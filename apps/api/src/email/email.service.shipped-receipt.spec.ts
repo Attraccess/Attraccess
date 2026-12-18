@@ -666,6 +666,16 @@ describe('EmailService shipped usage receipt', () => {
         expect(html).not.toContain(charged);
         expect(html).not.toContain('Lamp');
       });
+
+      it.each([
+        { locale: 'en' as const, charged: 'Charged until: 20 Sept 2026, 12:01 CEST' },
+        { locale: 'de' as const, charged: 'Abgerechnet bis: 20.09.2026, 12:01 MESZ' },
+      ])('writes the charged-until time formatted in the server zone in $locale', async ({ locale, charged }) => {
+        const html = await render(locale, { continues: true, project: 'Lamp' });
+
+        expect(html).toContain(charged);
+        expect(html).not.toMatch(/2026-09-20T/);
+      });
     });
   });
 });
