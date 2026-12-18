@@ -178,6 +178,14 @@ sagt das Formular das, behält Ihre Eingaben und bittet Sie, vor dem Speichern n
 lässt sich bis zum Speichern rückgängig machen. Das Token wird nach dem Speichern nie wieder angezeigt. Alles Weitere zur
 Verbindung steht in der [Betriebsanleitung](plugins/matter/operator.md).
 
+Gibt die Installation die Verbindung vor (die mitgelieferten Setups für Docker Compose, Coolify und balena), sind die
+Einstellungen nur lesbar und als **Von der Installation vorgegeben** markiert: Die Seite zeigt die URL, dass ein Token
+gesetzt ist (nie das Token) und ob das Zertifikat gegen die aus dem Token abgeleitete CA, eine CA-Datei oder gar nicht
+geprüft wird (`http` zu diesem Rechner). **Speichern**, **Ersetzen** und **Konfiguration entfernen** sind gesperrt, mit
+Begründung. Ein falscher Wert der Installation erscheint hier mit der zu korrigierenden Variable. Ändern Sie die
+Verbindung in der Installation und starten Sie Attraccess neu; siehe
+[Von der Installation vorgegeben](plugins/matter/operator.md#von-der-installation-vorgegeben).
+
 Benutzer mit `matter.devices.manage` sehen außerdem **Batterie-Benachrichtigungen**: **Schwach bei (%) oder weniger**
 (Standard 20) und **Kritisch bei (%) oder weniger** (Standard 10). Beide sind ganze Zahlen, und die kritische Schwelle muss unter
 der für schwach liegen. Das Formular prüft das schon beim Tippen. Siehe

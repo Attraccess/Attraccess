@@ -1,11 +1,40 @@
 # Matter: Betriebsanleitung
 
-<!-- llms-description: Betriebsanleitung für den Matter-Sidecar: Bauen und starten, Konfiguration, Anbindung an Attraccess, Topologien, Token-Rotation und Fehlersuche bei Geräten. -->
+<!-- llms-description: Betriebsanleitung für den Matter-Sidecar: das Container-Image, Bauen und starten, Konfiguration, Anbindung an Attraccess, Topologien, Token-Rotation und Fehlersuche bei Geräten. -->
 
 > [!NOTE]
 > Nur verfügbar, wenn das Plugin **Matter** installiert ist. Siehe [Plugins installieren](plugins/installing-plugins.md).
 
 > **Was der Sidecar tut.** Der Sidecar führt Matter aus: Er nimmt Geräte in Betrieb, teilt und entfernt sie (siehe [Inbetriebnahme](plugins/matter/commissioning.md)) und hält je Gerät ein Abonnement, über das er Zustand, Ereignisse und Erreichbarkeit an das Plugin überträgt. Er **speichert nichts**: Das Plugin verwahrt die Fabric in der Attraccess-Datenbank. Lesen Sie zuerst die [Architektur](plugins/matter/architecture.md) und das [Datenmodell](plugins/matter/data-model.md). Spielen Sie bei einem Update zuerst den Sidecar und dann das Plugin ein: Ein nicht zusammenpassendes Paar erscheint als `incompatible`.
+
+## Als Container betreiben
+
+Die mitgelieferten Installationen betreiben den Sidecar als eigenen Container neben Attraccess: die [Docker-Compose-Beispiele](installation/docker-compose.md#matter-sidecar), `coolify.docker-compose.yml` und `docker-compose.balena.yml`. Der Dienst ist standardmäßig enthalten. Ohne das Matter-Plugin beeinflusst er Attraccess nicht, und keiner der beiden Dienste wartet auf den anderen.
+
+| Image                               | Tags                                                                      |
+| ----------------------------------- | ------------------------------------------------------------------------- |
+| `ghcr.io/attraccess/matter-sidecar` | `latest` (Releases), `next` (Nightlies), `<Plugin-Version>`, `sha-<sha7>` |
+| `attraccess/matter-sidecar`         | dieselben, auf Docker Hub                                                 |
+
+Das Image erscheint zusammen mit dem Matter-Plugin: Jede Nightly und jedes Release, das `@attraccess/plugin-matter` veröffentlicht, veröffentlicht vorher das passende Image für `linux/amd64` und `linux/arm64`. Sein Versions-Tag ist die Version des Plugins. Verwenden Sie `latest` mit einem Release-Image von Attraccess und `next` mit einem Nightly-Image (`MATTER_SIDECAR_IMAGE=ghcr.io/attraccess/matter-sidecar:next`). balena baut das Image stattdessen aus dem Quellcode. Das Image läuft als Benutzer ohne Root-Rechte mit `node` als Hauptprozess, enthält nur das Sidecar-Bundle und die festgelegten matter.js-Pakete und kein Token. Es speichert nichts auf der Festplatte, braucht also kein Volume, und beim Ersetzen des Containers geht nichts verloren.
+
+**Was das Image setzt:** `MATTER_SIDECAR_BIND_HOST=0.0.0.0`, `MATTER_SIDECAR_ALLOWED_HOSTS=host.docker.internal`, `MATTER_SIDECAR_PORT=8581` und `MATTER_SIDECAR_IDLE_WITHOUT_TOKEN=true`. Sein Health-Check ruft `/health/live` über Loopback ab (`node /app/healthcheck.js`). Geben Sie dem Container etwa 15 Sekunden zum Beenden (`stop_grace_period`) und etwa 512 MB Arbeitsspeicher.
+
+**Host-Netzwerk (nur Linux).** Der Container nutzt `network_mode: host`: Matter findet und erreicht Geräte über mDNS und IPv6 im LAN, und ein Bridge-Netz eines Containers gibt das nicht weiter. Docker Desktop unter macOS und Windows hat kein echtes Host-Netzwerk, betreiben Sie ihn also auf einem Linux-Host. Attraccess bleibt in seinem eigenen Netz und erreicht den Sidecar über den Host als `https://host.docker.internal:8581` (`extra_hosts: host.docker.internal:host-gateway`).
+
+**Firewall.** Im Host-Netzwerk lauscht der Sidecar auf **allen Schnittstellen des Hosts** auf TCP 8581 (HTTPS; jede Anfrage außer den Health-Checks braucht das Token). **Sperren Sie diesen Port für das Internet.** Sobald eine Fabric existiert, nutzt der Sidecar außerdem mDNS (UDP 5353) und einen beim Start gewählten UDP-Port für Matter (`MATTER_SIDECAR_MATTER_PORT`); erlauben Sie diese im LAN.
+
+**TLS aus dem Token.** Ohne Zertifikatsdateien leitet der Sidecar Schlüssel und Zertifikat für TLS aus dem Token ab: Dasselbe Token ergibt immer dasselbe Zertifikat, Neustarts und neue Container ändern also nichts, und ein neues Token ergibt ein neues Zertifikat. Attraccess leitet die passende CA aus demselben Token ab und prüft Zertifikat und Hostnamen ganz normal; die Prüfung wird nie abgeschaltet. Das Zertifikat nennt die erlaubten Hosts sowie `localhost` und `127.0.0.1`. Zertifikatsdateien (`MATTER_SIDECAR_TLS_CERT_FILE`, `…_KEY_FILE`) haben immer Vorrang. Siehe [Sicherheitshinweise](#sicherheitshinweise).
+
+**Das Token.** Ein Token, das Attraccess und der Sidecar unter dem Namen `MATTER_SIDECAR_AUTH_TOKEN` teilen, nirgends mit einem Standardwert:
+
+- **Docker Compose:** `MATTER_SIDECAR_AUTH_TOKEN` in `.env` (`openssl rand -base64 48`).
+- **Coolify:** wird als `SERVICE_PASSWORD_64_MATTERSIDECAR` erzeugt und an beide Dienste übergeben; nichts einzugeben.
+- **balena:** Legen Sie `MATTER_SIDECAR_AUTH_TOKEN` als Geräte- oder Flottenvariable an (`openssl rand -base64 48`). balena übergibt es an beide Dienste.
+
+**Ohne Token** schreibt der Sidecar des Images eine Zeile, `Matter sidecar idle: set MATTER_SIDECAR_AUTH_TOKEN …`, bleibt gesund und tut nichts, bis das Token gesetzt ist und beide Dienste neu gestartet sind. Ohne `MATTER_SIDECAR_IDLE_WITHOUT_TOKEN=true` (außerhalb des Images) startet er ohne Token weiterhin nicht.
+
+**Updates und Versionsunterschiede.** Image und Plugin stammen aus derselben Release-Linie. Aktualisieren Sie zuerst den Sidecar (neues Image holen, Container neu erstellen), dann das Plugin. Bis beide zusammenpassen, zeigt die Matter-Seite `incompatible` und nennt die unterstützte Kombination (siehe [Eine inkompatible Kombination](#eine-inkompatible-kombination)); Attraccess selbst läuft weiter. Legen Sie ein Versions-Tag statt `latest` fest, wenn Sie das Plugin von Hand aktualisieren.
 
 ## Bauen und starten
 
@@ -27,9 +56,9 @@ Alle Einstellungen sind Umgebungsvariablen und werden validiert, bevor der Sidec
 | -------------------------------------------------------------- | ---------------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `MATTER_SIDECAR_AUTH_TOKEN` / `MATTER_SIDECAR_AUTH_TOKEN_FILE` | **erforderlich** | 32–512 druckbare ASCII-Zeichen | Das Service-Token. Die Datei-Variante wird beim Start gelesen, umgebende Leerzeichen werden entfernt. Setzen Sie nur eine der beiden.                                                                                                                     |
 | `MATTER_SIDECAR_AUTH_TOKEN_PREVIOUS` / `…_PREVIOUS_FILE`       | nicht gesetzt    | wie oben                       | Das alte Token, das während einer Rotation zusätzlich zum aktuellen akzeptiert wird.                                                                                                                                                                      |
-| `MATTER_SIDECAR_BIND_HOST`                                     | `127.0.0.1`      | eine Adresse                   | Adresse, auf der gelauscht wird. Alles außer Loopback braucht die nächsten zwei Zeilen.                                                                                                                                                                   |
+| `MATTER_SIDECAR_BIND_HOST`                                     | `127.0.0.1`      | eine Adresse                   | Adresse, auf der gelauscht wird (das Image setzt `0.0.0.0`). Alles außer Loopback braucht erlaubte Hosts und bietet HTTPS an.                                                                                                                             |
 | `MATTER_SIDECAR_ALLOWED_HOSTS`                                 | nicht gesetzt    | kommagetrennte Namen           | Zusätzlich zu Loopback akzeptierte `Host`-Namen. **Pflicht**, wenn die Bind-Adresse nicht Loopback ist.                                                                                                                                                   |
-| `MATTER_SIDECAR_TLS_CERT_FILE` / `MATTER_SIDECAR_TLS_KEY_FILE` | nicht gesetzt    | PEM-Dateipfade                 | HTTPS und WSS anbieten. Beide oder keine setzen.                                                                                                                                                                                                          |
+| `MATTER_SIDECAR_TLS_CERT_FILE` / `MATTER_SIDECAR_TLS_KEY_FILE` | nicht gesetzt    | PEM-Dateipfade                 | HTTPS und WSS mit diesem Zertifikat anbieten. Beide oder keine setzen. Ohne sie bietet eine Bindung außerhalb von Loopback HTTPS mit dem [aus dem Token abgeleiteten Zertifikat](#als-container-betreiben) an.                                            |
 | `MATTER_SIDECAR_ALLOW_INSECURE_REMOTE`                         | `false`          | `true` / `false`               | Nicht-Loopback-Bindung **ohne** TLS erlauben. Protokolliert eine Warnung. **In diesem Modus läuft Matter nicht**: Der Speicherkanal wird abgelehnt.                                                                                                       |
 | `MATTER_SIDECAR_PORT`                                          | `8581`           | `0`–`65535`                    | TCP-Port (`0` wählt einen freien Port)                                                                                                                                                                                                                    |
 | `MATTER_SIDECAR_MATTER_PORT`                                   | `0`              | `0`–`65535`                    | UDP-Port des Matter-Endpunkts des Controllers, sobald eine Fabric existiert (`0` wählt einen freien Port). Die Matter-Erkennung nutzt mDNS (UDP 5353).                                                                                                    |
@@ -41,8 +70,9 @@ Alle Einstellungen sind Umgebungsvariablen und werden validiert, bevor der Sidec
 | `MATTER_SIDECAR_ALLOW_ATTESTATION_OVERRIDE`                    | `false`          | `true` / `false`               | Nur Entwicklung: erlaubt einem Administrator, ein Gerät mit fehlgeschlagener Attestierung nach ausdrücklicher Bestätigung in Betrieb zu nehmen. Der Sidecar schreibt beim Start eine Warnung ins Log, wenn es an ist. **In Produktion ungesetzt lassen.** |
 | `MATTER_SIDECAR_DCL_REFRESH`                                   | `true`           | `true` / `false`               | Vertrauensspeicher der Attestierung aus dem CSA-DCL aktualisieren, wenn es erreichbar ist. `false` nutzt nur das mitgelieferte Seed und die zwischengespeicherte Kopie.                                                                                   |
 | `MATTER_SIDECAR_CLIENT_QUEUE_BYTES`                            | `1048576`        | `1`–`67108864`                 | Warteschlangenbudget je WebSocket-Client, einschließlich der Wiedergabe nach einem Neuverbinden                                                                                                                                                           |
+| `MATTER_SIDECAR_IDLE_WITHOUT_TOKEN`                            | `false`          | `true` / `false`               | Ohne jedes Token eine Zeile schreiben und warten, statt nicht zu starten. Das Container-Image setzt `true`.                                                                                                                                               |
 
-Der Sidecar startet nicht (und nennt die zu korrigierende Variable), wenn: kein Token gesetzt ist, ein Token falsche Länge oder Zeichen hat, sowohl `X` als auch `X_FILE` gesetzt sind, die Bind-Adresse nicht Loopback ist und kein erlaubter Host angegeben ist, die Bind-Adresse nicht Loopback ist ohne TLS und ohne `MATTER_SIDECAR_ALLOW_INSECURE_REMOTE=true`, oder nur eine der Dateien für Zertifikat und Schlüssel gesetzt ist.
+Der Sidecar startet nicht (und nennt die zu korrigierende Variable), wenn: kein Token gesetzt ist (außer mit `MATTER_SIDECAR_IDLE_WITHOUT_TOKEN=true`), ein Token falsche Länge oder Zeichen hat, sowohl `X` als auch `X_FILE` gesetzt sind, die Bind-Adresse nicht Loopback ist und kein erlaubter Host angegeben ist, oder nur eine der Dateien für Zertifikat und Schlüssel gesetzt ist.
 
 ### Speicher
 
@@ -64,7 +94,7 @@ Die Fabric hat einen von zwei Zuständen, die die Matter-Seite zeigt, sobald der
 Der Speicherkanal überträgt die Geheimnisse der Fabric. Sidecar und Plugin nutzen ihn nur über **TLS** oder **Loopback**:
 
 - Sidecar an Loopback gebunden (Standard): funktioniert mit `http://127.0.0.1:8581`.
-- Sidecar über ein Netzwerk erreichbar: Er muss selbst TLS anbieten (`MATTER_SIDECAR_TLS_CERT_FILE` und `MATTER_SIDECAR_TLS_KEY_FILE`), und die Sidecar-URL muss mit `https://` beginnen.
+- Sidecar über ein Netzwerk erreichbar: Er bietet selbst TLS an, mit `MATTER_SIDECAR_TLS_CERT_FILE` und `MATTER_SIDECAR_TLS_KEY_FILE` oder sonst mit dem aus dem Token abgeleiteten Zertifikat, und die Sidecar-URL muss mit `https://` beginnen.
 - Reines HTTP an einer Nicht-Loopback-Adresse (`MATTER_SIDECAR_ALLOW_INSECURE_REMOTE=true`) wird mit `insecure_transport` abgelehnt, auch hinter einem TLS-terminierenden Reverse-Proxy. Dasselbe gilt, wenn das Plugin eine `http://`-URL zu einem anderen Rechner bekommt.
 
 ### Ein Token erzeugen
@@ -101,9 +131,22 @@ Setup- und Freigabecodes sind Geheimnisse: Der Sidecar schwärzt sie in seinen L
 
 Eine Warnung erscheint, wenn die URL unverschlüsseltes `http` zu einer anderen Adresse als diesem Rechner nutzt: Das Token würde unverschlüsselt durchs Netz gehen.
 
+### Von der Installation vorgegeben
+
+Die mitgelieferten Installationen geben Attraccess die Verbindung stattdessen über seine Umgebung vor. Dann zeigt die Seite Infrastruktur URL und Vertrauen nur lesend, markiert als **Von der Installation vorgegeben**, und **Speichern**, **Ersetzen** und **Konfiguration entfernen** sind gesperrt; früher gespeicherte Einstellungen bleiben erhalten, werden aber nicht verwendet. Ohne diese Variablen funktioniert die Seite wie oben beschrieben.
+
+| Variable von Attraccess                                        | Bedeutung                                                                                                                                            |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `MATTER_SIDECAR_URL`                                           | Die Sidecar-URL, zum Beispiel `https://host.docker.internal:8581`. `http://` nur zu Loopback.                                                        |
+| `MATTER_SIDECAR_AUTH_TOKEN` / `MATTER_SIDECAR_AUTH_TOKEN_FILE` | Das Service-Token, dasselbe wie beim Sidecar. Setzen Sie nur eine der beiden.                                                                        |
+| `MATTER_SIDECAR_CA_FILE`                                       | Optional: PEM-Datei mit der CA der eigenen Zertifikatsdateien des Sidecars. Ohne sie vertraut eine `https://`-URL der aus dem Token abgeleiteten CA. |
+
+URL und Token müssen beide gesetzt sein, sonst werden die Variablen ignoriert. Ein falscher Wert hält Attraccess nicht an: Die Seite zeigt die Verbindung als **falsch konfiguriert** und nennt die zu korrigierende Variable. Das Token wird nie angezeigt, protokolliert oder zurückgegeben. Attraccess liest die Variablen beim Start, **starten Sie Attraccess also nach einer Änderung neu**. `pnpm serve --with-matter` setzt sie für die Entwicklung.
+
 ## Topologien
 
 - **Gleicher Host, Loopback (empfohlen).** Betreiben Sie den Sidecar neben Attraccess mit den Standardwerten. URL `http://127.0.0.1:8581`. TLS ist nicht nötig: Der Verkehr verlässt den Rechner nie. Bei Containern braucht das einen gemeinsamen Netzwerk-Namensraum.
+- **Container im Host-Netzwerk (mitgelieferte Installationen).** Siehe [Als Container betreiben](#als-container-betreiben). URL `https://host.docker.internal:8581`, TLS aus dem Token abgeleitet, eingerichtet über [die Installation](#von-der-installation-vorgegeben).
 - **Container-Netz oder zweiter Host.** Der Sidecar lauscht im Netzwerk und bietet selbst TLS an:
   `MATTER_SIDECAR_BIND_HOST=0.0.0.0`, `MATTER_SIDECAR_ALLOWED_HOSTS=matter-sidecar` (der Name, den Attraccess verwendet), `MATTER_SIDECAR_TLS_CERT_FILE` und `MATTER_SIDECAR_TLS_KEY_FILE`. Tragen Sie die CA auf der Matter-Seite ein. URL `https://matter-sidecar:8581`. Veröffentlichen Sie den Port nicht im Internet. Reines HTTP funktioniert hier nicht.
 - **Reverse-Proxy auf dem Host des Sidecars, mit TLS und Pfadpräfix.** Der Sidecar bleibt auf Loopback, der Proxy terminiert TLS und leitet `https://example.com/matter/…` an ihn weiter. Der Proxy muss das Präfix entfernen, WebSocket-Upgrades (`/v1/events`, `/v1/storage` und `/v1/commissioning/ble`) und den `Authorization`-Header weiterreichen und einen in `MATTER_SIDECAR_ALLOWED_HOSTS` aufgeführten `Host`-Namen übergeben. Erlauben Sie WebSocket-Nachrichten bis 16 MiB. Die URL `https://example.com/matter` führt zu `/matter/v1/...`. Ein Proxy auf einem anderen Host braucht auch TLS am Sidecar.
@@ -117,6 +160,8 @@ Rotieren Sie das Token, ohne etwas neu zu bauen und ohne dauerhafte Unterbrechun
 3. Entfernen Sie `MATTER_SIDECAR_AUTH_TOKEN_PREVIOUS` und starten Sie den Sidecar neu.
 
 Token-Dateien werden nur beim Start gelesen, daher braucht jeder Schritt einen Neustart.
+
+**Wenn die Installation die Verbindung vorgibt** (die mitgelieferten Manifeste), folgt das abgeleitete Zertifikat dem aktuellen Token, das alte Token kann den Wechsel also nicht überbrücken: Setzen Sie das neue Token für beide Dienste (`.env` von Compose, die Coolify-Variable oder die balena-Variable) und starten Sie beide neu. Matter pausiert, bis beide mit dem neuen Token laufen.
 
 ## Health und Version
 
@@ -197,6 +242,7 @@ Die Verbindungseinstellungen bleiben erhalten. Danach:
 
 - Jede Anfrage außer `/health/live` und `/health/ready` braucht `Authorization: Bearer <token>`. Halten Sie das Token geheim, übergeben Sie es dem Sidecar über ein Secret oder eine Datei und rotieren Sie es mit dem obigen Ablauf, wenn es abgeflossen sein könnte. Es gibt keine Sperre; Länge und Zufälligkeit schützen das Token, verwenden Sie daher ein erzeugtes.
 - Behalten Sie die Loopback-Bindung bei, solange der Sidecar nicht über ein Netzwerk erreichbar sein muss. Für eine entfernte Bindung nutzen Sie TLS (und tragen die CA auf der Matter-Seite ein). `MATTER_SIDECAR_ALLOW_INSECURE_REMOTE=true` sendet das Token unverschlüsselt, und Matter läuft damit nicht.
+- **Das abgeleitete Zertifikat ist nur so geheim wie das Token.** Wer das Token hat, kann denselben Schlüssel ableiten und sich gegenüber Attraccess **als Sidecar ausgeben**, und ihn außerdem aufrufen. Geben Sie das Token nur dem Sidecar und Attraccess. Wo das nicht reicht, verwenden Sie Zertifikatsdateien Ihrer eigenen CA (`MATTER_SIDECAR_TLS_CERT_FILE`, `…_KEY_FILE`, und `MATTER_SIDECAR_CA_FILE` oder das CA-Feld für Attraccess); sie haben immer Vorrang.
 - Anfragen mit Browser-`Origin`-Header werden mit HTTP 403 abgewiesen, ebenso ein `Host`, der weder Loopback noch in `MATTER_SIDECAR_ALLOWED_HOSTS` ist. Diese Prüfung läuft vor der Authentifizierung.
 - Der Speicherverkehr enthält die Geheimnisse der Fabric. Der Sidecar entscheidet anhand seiner eigenen Konfiguration: Ist er an eine Nicht-Loopback-Adresse ohne eigenes TLS gebunden, lehnt er den Speicherkanal mit `insecure_transport` (HTTP 403) ab. Das Plugin verschlüsselt jeden Wert, bevor es ihn speichert.
 - Fehlgeschlagene Authentifizierungen werden auf Warn-Ebene protokolliert (ratenbegrenzt) und enthalten nie das Token oder den Header-Wert. Setup-Codes, WLAN-Zugangsdaten, Thread-Datasets und Fabric-Geheimnisse erscheinen nie in Logs, Events oder Health-Ausgaben.
@@ -212,6 +258,9 @@ pnpm nx run matter-sidecar:test-built         # der gebaute Prozess
 pnpm nx run matter-contract:export-contracts  # schreibt dist/contracts/matter/
 pnpm nx run matter-contract:test-artifacts
 pnpm nx run-many -t lint,typecheck,test,e2e,pack-test -p plugin-matter   # e2e startet das Plugin gegen den echten Sidecar, einschließlich SIGTERM/SIGKILL
+pnpm nx run matter-sidecar:docker-build       # das Container-Image, als attraccess/matter-sidecar:local
+pnpm nx run plugin-matter:smoke-image         # das Plugin gegen dieses Image: Neustart, Update, falsche Version, Beenden, Leerlauf
+pnpm nx run @attraccess/source:check-matter-compose   # der Sidecar-Dienst in der Coolify-Datei und den Compose-Beispielen
 ```
 
 Die Tests simulieren Matter-Funktionen und -Geräte. Echtes Commissioning, echte Geräte, Thread und OTA bleiben bis zu späteren Tickets ungetestet.

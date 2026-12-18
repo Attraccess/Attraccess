@@ -167,6 +167,13 @@ type. If another administrator saves different settings while you edit, the form
 you to reload before you can save. **Clear CA certificate** can be undone until you save. The token is never shown again
 after saving. Everything else about the connection is in the [Operator Guide](plugins/matter/operator.md).
 
+When the deployment provides the connection (the shipped Docker Compose, Coolify and Balena setups), the settings are
+read-only and marked **Provided by the deployment**: the page shows the URL, that a token is set (never the token) and
+whether the certificate is checked against the CA derived from the token, a CA file or not at all (`http` to this
+machine). **Save**, **Replace** and **Remove configuration** are disabled, with the reason. A wrong deployment value
+shows here, naming the variable to fix. Change the connection in the deployment and restart Attraccess; see
+[Provided by the deployment](plugins/matter/operator.md#provided-by-the-deployment).
+
 Users with `matter.devices.manage` also see **Battery notifications**: **Low battery at or below (%)** (default 20) and
 **Critical at or below (%)** (default 10). Both are whole numbers, and the critical level must be lower than the low one. The
 form checks this while you type. See [Matter: Batteries and Alarms](plugins/matter/batteries.md#notifications).

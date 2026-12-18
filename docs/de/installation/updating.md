@@ -241,6 +241,12 @@ Attraccess führt Datenbankmigrationen automatisch beim Start durch. Lesen Sie z
 [Vor der Aktualisierung](#vor-der-aktualisierung). Das Upgrade von 1.x braucht zusätzliche Schritte, siehe
 [Umzug von SQLite auf PostgreSQL](#umzug-von-sqlite-auf-postgresql).
 
+`docker compose pull` holt auch den Matter-Sidecar. Wenn Sie das Matter-Plugin nutzen, aktualisieren Sie den Sidecar vor
+dem Plugin: Image holen und Container neu erstellen (`docker compose up -d matter-sidecar`), dann das Plugin unter
+**Einstellungen → Plugins** aktualisieren. Bis beide zusammenpassen, zeigt die Matter-Seite `incompatible`; Attraccess
+läuft weiter. Der Sidecar speichert keine Daten, das ist also gefahrlos. Siehe
+[Matter: Updates und Versionsunterschiede](plugins/matter/operator.md#als-container-betreiben).
+
 ## Klassisches Docker
 
 ```bash
