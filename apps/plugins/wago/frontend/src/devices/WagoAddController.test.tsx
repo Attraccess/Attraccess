@@ -107,7 +107,7 @@ describe('the WAGO add page', () => {
     expect(await screen.findByText('No setups in progress and no controllers waiting for enrollment.')).toBeTruthy();
   });
 
-  it('shows why the controllers could not be loaded', async () => {
+  it('shows only the error, with a retry, when the controllers could not be loaded', async () => {
     api.listControllers.mockRejectedValue(new Error('Controller list unavailable'));
     api.listCommissioningSessions.mockResolvedValue([]);
     render(
@@ -115,8 +115,39 @@ describe('the WAGO add page', () => {
         <WagoAddController onAdded={vi.fn()} onCancel={vi.fn()} />
       </Providers>,
     );
-    expect(await screen.findByText('Could not load the WAGO controllers')).toBeTruthy();
+    expect(await screen.findByText('Could not load the waiting controllers and setups')).toBeTruthy();
     expect(screen.getByText('Controller list unavailable')).toBeTruthy();
+    expect(screen.queryByText(/No setups in progress/)).toBeNull();
+    api.listControllers.mockResolvedValue([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('No setups in progress and no controllers waiting for enrollment.')).toBeTruthy();
+    expect(screen.queryByText('Could not load the waiting controllers and setups')).toBeNull();
+  });
+
+  it('counts a failed setups request as a load error and retries only that request', async () => {
+    api.listControllers.mockResolvedValue([]);
+    api.listCommissioningSessions.mockRejectedValue(new Error('Sessions unavailable'));
+    render(
+      <Providers>
+        <WagoAddController onAdded={vi.fn()} onCancel={vi.fn()} />
+      </Providers>,
+    );
+    expect(await screen.findByText('Sessions unavailable')).toBeTruthy();
+    expect(screen.queryByText(/No setups in progress/)).toBeNull();
+    api.listCommissioningSessions.mockResolvedValue([]);
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('No setups in progress and no controllers waiting for enrollment.')).toBeTruthy();
+    expect(api.listControllers).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the old list and warns that it may be out of date when a refresh fails', async () => {
+    mount([reported], []);
+    await entry('cc100-new');
+    api.listCommissioningSessions.mockRejectedValue(new Error('Sessions unavailable'));
+    await client.refetchQueries();
+    expect(await screen.findByText('The list could not be refreshed and may be out of date.')).toBeTruthy();
+    await entry('cc100-new');
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   });
 
   it('leaves with Cancel, placed on the right like on the other add pages', async () => {
@@ -280,7 +311,7 @@ describe('details of a pending entry', () => {
     mount([reported], []);
     const drawer = await openDetails('cc100-new');
     expect(within(drawer).getByRole('heading', { name: 'cc100-new' })).toBeTruthy();
-    expect(within(drawer).getByText('Not enrolled')).toBeTruthy();
+    expect(within(drawer).getAllByText('Not enrolled').length).toBeGreaterThan(0);
     fireEvent.click(within(drawer).getByRole('button', { name: 'Remove' }));
     const confirm = await screen.findByRole('alertdialog');
     expect(within(confirm).getByText(/never claimed\. Nothing is changed on the CC100/)).toBeTruthy();

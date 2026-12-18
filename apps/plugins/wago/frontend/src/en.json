@@ -29,9 +29,9 @@
     "untrusted": "Not enrolled"
   },
   "connectivity": {
-    "untrusted": "not enrolled",
-    "online": "online",
-    "offline": "offline",
+    "untrusted": "Not enrolled",
+    "online": "Online",
+    "offline": "Offline",
     "stale": "Not responding",
     "unknown": "Status unknown",
     "runtime_check": "Checking software",
@@ -56,6 +56,8 @@
     "description": "Choose the MQTT server used for new WAGO commissioning sessions. Change it before commissioning a controller.",
     "select": "Select an MQTT server",
     "server": "Default MQTT server",
+    "title": "MQTT server",
+    "none": "No default server",
     "empty": "No MQTT servers configured.",
     "save": "Save settings"
   },

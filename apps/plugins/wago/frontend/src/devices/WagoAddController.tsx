@@ -31,6 +31,12 @@ export function WagoAddController({ onAdded, onCancel }: WagoAddControllerProps)
     );
   }, [sessionsQuery.data]);
 
+  const failedQueries = [controllersQuery, sessionsQuery].filter((query) => query.isError);
+  const hasLoadError = failedQueries.length > 0;
+  const hasData = controllersQuery.data !== undefined && sessionsQuery.data !== undefined;
+  const isLoading = !hasLoadError && (controllersQuery.isPending || sessionsQuery.isPending);
+  const showList = !isLoading && (!hasLoadError || hasData);
+  const retry = () => failedQueries.forEach((query) => void query.refetch());
   const entries = pendingEntries(controllersQuery.data ?? [], sessionsQuery.data ?? []);
   const selected = entries.find((entry) => entry.key === selectedKey);
   const added = (controllerId: number) => onAdded(String(controllerId));
@@ -62,16 +68,26 @@ export function WagoAddController({ onAdded, onCancel }: WagoAddControllerProps)
       <section className="wg:flex wg:flex-col wg:gap-2">
         <h2 className="wg:text-lg wg:font-semibold">{t('deviceUi.add.pendingTitle')}</h2>
         <p className="wg:text-sm wg:text-muted">{t('deviceUi.add.pendingHint')}</p>
-        {controllersQuery.isError && (
-          <StatusAlert status="danger" title={t('deviceUi.add.loadError')}>
-            {controllersQuery.error instanceof Error ? controllersQuery.error.message : t('common.retry')}
-          </StatusAlert>
+        {hasLoadError && hasData && <StatusAlert status="warning" title={t('deviceUi.add.refreshError')} />}
+        {hasLoadError && !hasData && (
+          <>
+            <StatusAlert status="danger" title={t('deviceUi.add.loadError')}>
+              {failedQueries
+                .map((query) => (query.error instanceof Error ? query.error.message : null))
+                .find(Boolean) ?? t('common.retry')}
+            </StatusAlert>
+            <div>
+              <Button variant="secondary" onPress={retry}>
+                {t('deviceUi.add.retry')}
+              </Button>
+            </div>
+          </>
         )}
-        {controllersQuery.isPending ? (
-          <TableDataLoadingIndicator />
-        ) : entries.length === 0 ? (
+        {isLoading && <TableDataLoadingIndicator />}
+        {showList && entries.length === 0 && (
           <p className="wg:text-sm wg:text-muted">{t('deviceUi.add.pendingEmpty')}</p>
-        ) : (
+        )}
+        {showList && entries.length > 0 && (
           <ul className="wg:divide-y wg:divide-separator">
             {entries.map((entry) => (
               <PendingControllerRow

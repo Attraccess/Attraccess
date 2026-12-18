@@ -3,7 +3,12 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { MqttSettingsForm } from './MqttSettingsForm';
 
 const state = vi.hoisted(() => ({
-  settings: { data: { defaultMqttServerId: 7 }, isPending: false, isError: false, error: null as Error | null },
+  settings: {
+    data: { defaultMqttServerId: 7 as number | null },
+    isPending: false,
+    isError: false,
+    error: null as Error | null,
+  },
   servers: {
     data: [{ id: 7, name: 'Workshop broker', host: 'broker.example', port: 8883, useTls: true }],
     isPending: false,
@@ -26,6 +31,7 @@ vi.mock('../api/queries', () => ({
 }));
 beforeEach(() => {
   vi.clearAllMocks();
+  state.settings.data = { defaultMqttServerId: 7 };
   state.settings.isPending = false;
   state.settings.isError = false;
   state.servers.isError = false;
@@ -62,4 +68,30 @@ it('shows mutation errors', async () => {
   state.mutation.error = new Error('Settings update rejected');
   render(<MqttSettingsForm />);
   expect(await screen.findByText('Settings update rejected')).toBeTruthy();
+});
+it('shows "No default server" when none is stored and saves a chosen server', async () => {
+  state.settings.data = { defaultMqttServerId: null };
+  render(<MqttSettingsForm />);
+  const trigger = screen.getByRole('button', { name: /Default MQTT server/ });
+  await waitFor(() => expect(trigger.textContent).toContain('No default server'));
+  fireEvent.click(trigger);
+  fireEvent.click(await screen.findByRole('option', { name: /Workshop broker/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Save settings' }));
+  expect(state.mutation.mutate).toHaveBeenCalledWith(7);
+});
+it('clears the default server and saves null', async () => {
+  render(<MqttSettingsForm />);
+  const trigger = screen.getByRole('button', { name: /Default MQTT server/ });
+  await waitFor(() => expect(trigger.textContent).toContain('Workshop broker'));
+  fireEvent.click(trigger);
+  fireEvent.click(await screen.findByRole('option', { name: 'No default server' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Save settings' }));
+  expect(state.mutation.mutate).toHaveBeenCalledWith(null);
+});
+it('uses the HeroUI structure instead of custom spacing classes', () => {
+  const { container } = render(<MqttSettingsForm />);
+  expect(container.querySelector('fieldset')).not.toBeNull();
+  for (const element of container.querySelectorAll('form, fieldset, [data-slot="select"], p'))
+    expect(element.className).not.toMatch(/wg:/);
+  expect(screen.getByText(/Choose the MQTT server used for new WAGO/)).toBeTruthy();
 });
