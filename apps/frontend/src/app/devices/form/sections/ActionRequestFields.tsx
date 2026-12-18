@@ -1,6 +1,9 @@
+import { useDeviceForm } from '../DeviceFormContext';
 import { HttpRequestFields } from '../fields/HttpRequestFields';
+import { RecentPayloads } from '../fields/RecentPayloads';
 import { TemplateInput } from '../fields/TemplateInput';
 import type { DraftAction, DraftArgument } from '../model/draft';
+import { useRecentPayloads } from '../samples/useRecentPayloads';
 import { useFormTranslations } from '../useFormTranslations';
 
 interface ActionRequestFieldsProps {
@@ -13,6 +16,8 @@ interface ActionRequestFieldsProps {
 /** What an action sends: a message on a topic, or a request to an address. */
 export function ActionRequestFields({ path, request, inputs, onChange }: Readonly<ActionRequestFieldsProps>) {
   const { t } = useFormTranslations();
+  const { clearIssue } = useDeviceForm();
+  const payloads = useRecentPayloads(request.connectionId, request.kind === 'mqtt' ? request.topic : '');
   if (request.kind === 'mqtt') {
     return (
       <>
@@ -22,6 +27,7 @@ export function ActionRequestFields({ path, request, inputs, onChange }: Readonl
           description={t('actions.topicHint')}
           value={request.topic}
           inputs={inputs}
+          source={{ connectionId: request.connectionId, kind: 'topics' }}
           onChange={(topic) => onChange({ ...request, topic })}
         />
         <TemplateInput
@@ -31,6 +37,13 @@ export function ActionRequestFields({ path, request, inputs, onChange }: Readonl
           inputs={inputs}
           isMultiline
           onChange={(payload) => onChange({ ...request, payload })}
+        />
+        <RecentPayloads
+          payloads={payloads}
+          onPick={(payload) => {
+            clearIssue(`${path}.payload`);
+            onChange({ ...request, payload });
+          }}
         />
       </>
     );

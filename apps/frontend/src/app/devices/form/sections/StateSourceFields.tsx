@@ -1,5 +1,5 @@
 import { HttpRequestFields } from '../fields/HttpRequestFields';
-import { TextInput } from '../fields/TextInput';
+import { SuggestingTextInput } from '../fields/SuggestingTextInput';
 import type { DraftState } from '../model/draft';
 import { useFormTranslations } from '../useFormTranslations';
 
@@ -13,9 +13,10 @@ interface StateSourceFieldsProps {
 export function StateSourceFields({ path, source, onChange }: Readonly<StateSourceFieldsProps>) {
   const { t } = useFormTranslations();
   return source.kind === 'mqtt' ? (
-    <TextInput
+    <SuggestingTextInput
       path={`${path}.topic`}
       label={t('states.topic')}
+      source={{ connectionId: source.connectionId, kind: 'topics' }}
       description={t('states.topicHint')}
       value={source.topic}
       onChange={(topic) => onChange({ ...source, topic })}

@@ -34,6 +34,17 @@ Ein MQTT-Gerät nutzt genau einen Ihrer [MQTT-Server](mqtt/server-setup.md). Des
 > [!WARNING]
 > **Topics und Nachrichtentexte bleiben sichtbar** für alle, die Geräte oder Flows bearbeiten dürfen, und können in Flow-Logs stehen. Schreiben Sie keine Schlüssel oder Passwörter hinein, wo das Gerät einen anderen Weg zulässt.
 
+#### Vorschläge aus Live-Nachrichten
+
+Solange das Formular offen ist, empfängt es die Nachrichten des MQTT-Servers des Geräts und schlägt vor, was es dort sieht. Die Karte **MQTT-Server** zeigt **Nachrichten von … werden empfangen** und wie viele Topics gesehen wurden. **Pausieren** beendet den Empfang und behält die bisherigen Vorschläge. Auch solange der Browser-Tab im Hintergrund ist, pausiert das Formular.
+
+- **Topic**-Felder listen die Topics, die auf dem Server gesehen wurden. Tippen Sie einen Teil des Topics, um die Liste einzugrenzen.
+- **Wo der Wert steht** listet die Stellen in den JSON-Nachrichten des Topics, jeweils mit dem letzten Wert, zum Beispiel `ENERGY.Power — 12.4`.
+- Felder für einen Text des Geräts (**Text, der „ein“ bedeutet** / **„aus“ bedeutet**, **Text des Geräts** einer Auswahl, **Wert** eines Ereignisses, **Text, wenn online** und **Text, wenn offline**) listen die Werte, die an dieser Stelle gesehen wurden.
+- **Nachricht** einer Aktion zeigt die letzten Nachrichten auf ihrem Topic. Ein Klick übernimmt eine davon.
+
+Sie können immer etwas anderes eingeben. Vorschläge kommen nur aus Nachrichten, die ankommen, während das Formular offen ist: Nachrichten, die der Server aufbewahrt (retained), erscheinen sofort, andere, wenn das Gerät das nächste Mal sendet. Aufbewahrte Nachrichten kommen nur mit einem neuen Abonnement: Empfängt ein anderes Formular oder der Nachrichten-Explorer denselben Server gerade oder bis vor etwa einer Minute (etwa vor einem Neuladen), kommen sie nicht noch einmal. Warten Sie dann eine Minute und öffnen Sie das Formular erneut. Der Empfang abonniert `#` wie der [MQTT-Nachrichten-Explorer](mqtt/message-explorer.md), braucht dieselbe Berechtigung (`resources.update`) und wird im Audit-Log als Nachrichten-Abonnement vermerkt. Nichts davon wird gespeichert. Lehnt der Server ab oder empfangen zu viele gleichzeitig, zeigt die Karte **Vorschläge aus Live-Nachrichten sind gerade nicht verfügbar**; das Formular funktioniert wie bisher.
+
 ### Erreichbarkeit
 
 | Feld                                          | Bedeutung                                                                                                                                                                                                                                                 |
@@ -54,7 +65,7 @@ Ein Zustand ist ein Wert, den Sie lesen können, zum Beispiel „Eingeschaltet�
 | **Zähler, der nur steigt, zum Beispiel ein Stromzähler** | Bei Zählern ankreuzen. Wird der Zähler zurückgesetzt, startet das dann keinen Flow                                                                                                |
 | **Veraltet nach**                                        | Minuten ohne Nachricht, nach denen der Wert nicht mehr zählt. Leer: Der letzte Wert gilt, egal wie lange das Gerät schweigt. Setzen Sie es bei Messwerten                         |
 
-**Jetzt auslesen** zeigt, was das Gerät gesendet hat, und den Wert, den Attraccess daraus nimmt.
+**Jetzt auslesen** zeigt, was das Gerät gesendet hat, und den Wert, den Attraccess daraus nimmt. **Topic**, **Wo der Wert steht** und die Texte schlagen vor, was der MQTT-Server gesendet hat (siehe [Vorschläge aus Live-Nachrichten](#vorschläge-aus-live-nachrichten)).
 
 ### Ereignisse
 
@@ -66,7 +77,7 @@ Ein Ereignis ist etwas, das einmal passiert, zum Beispiel ein Tastendruck oder e
 
 Ein Flow bekommt `data.topic` und `data.payload` der Nachricht. Text, der gültiges JSON ist, wird als JSON gelesen.
 
-**30 Sekunden lauschen** zeigt die erste Nachricht, die zählt, und die, die nicht zählen.
+**30 Sekunden lauschen** zeigt die erste Nachricht, die zählt, und die, die nicht zählen. Die Felder schlagen Topics, Stellen und Werte vor, die auf dem Server gesehen wurden; bei einem Topic mit `+` oder `#` aus allen Topics, auf die es passt.
 
 ### Aktionen
 

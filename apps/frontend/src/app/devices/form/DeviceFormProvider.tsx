@@ -3,6 +3,7 @@ import { useCallback, useMemo, type ReactNode } from 'react';
 import { DeviceFormContext } from './DeviceFormContext';
 import { issueText, type DeviceIssue } from './issues';
 import type { DeviceDraft } from './model/draft';
+import { LiveSamplesProvider } from './samples/LiveSamplesProvider';
 import { useFormTranslations } from './useFormTranslations';
 
 interface DeviceFormProviderProps {
@@ -43,5 +44,14 @@ export function DeviceFormProvider(props: Readonly<DeviceFormProviderProps>) {
     }),
     [kind, draft, onChange, deviceId, issues, language, clearIssue, clearIssues, showIssues],
   );
-  return <DeviceFormContext value={value}>{children}</DeviceFormContext>;
+  return (
+    <DeviceFormContext value={value}>
+      {/* Only an MQTT device hears messages to suggest from; an HTTP device's fields stay plain. */}
+      {kind === 'mqtt' ? (
+        <LiveSamplesProvider connections={draft.connections}>{children}</LiveSamplesProvider>
+      ) : (
+        children
+      )}
+    </DeviceFormContext>
+  );
 }

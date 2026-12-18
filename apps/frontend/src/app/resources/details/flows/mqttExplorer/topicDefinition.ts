@@ -1,5 +1,5 @@
 import type { CustomDeviceDefinition } from '@attraccess/application-models';
-import type { ValueType } from './payloadValues';
+import type { ValueType } from '../../../../mqtt/explorer/payloadValues';
 
 /** A received topic as a part of an MQTT device. */
 export type TopicUse = { serverId: number; topic: string; name: string } & (

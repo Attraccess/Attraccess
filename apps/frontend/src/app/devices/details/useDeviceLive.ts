@@ -4,8 +4,8 @@ import { useCallback, useRef, useState } from 'react';
 import { isNotFoundError } from '../../../api/isNotFoundError';
 import { useLiveUpdates } from '../../../utils/live-updates';
 import type { DeviceLiveUpdate } from '../../../utils/live-updates/types';
+import { usePageVisible } from '../../mqtt/explorer/usePageVisible';
 import { refreshInterval } from '../shared/refreshInterval';
-import { usePageVisible } from '../shared/usePageVisible';
 
 export interface SeenEvent {
   part: string;

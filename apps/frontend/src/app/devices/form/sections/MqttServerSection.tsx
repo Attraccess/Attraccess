@@ -7,6 +7,7 @@ import { replaced } from '../model/replaced';
 import { ConnectionTrial } from '../trials/ConnectionTrial';
 import { useFormTranslations } from '../useFormTranslations';
 import { FormSection } from './FormSection';
+import { ListeningLine } from './ListeningLine';
 
 /** The one MQTT server an MQTT device is connected to. */
 export function MqttServerSection() {
@@ -35,6 +36,7 @@ export function MqttServerSection() {
           />
         )}
       </WithMqttServers>
+      {connection.serverId !== null && <ListeningLine serverId={connection.serverId} />}
       {/* A result only counts for what was tested. */}
       <ConnectionTrial key={JSON.stringify(connection)} connectionId={connection.id} />
     </FormSection>

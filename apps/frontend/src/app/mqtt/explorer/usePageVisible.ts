@@ -1,15 +1,18 @@
 import { useSyncExternalStore } from 'react';
 
-function subscribe(onChange: () => void) {
+function subscribeVisibility(onChange: () => void) {
   document.addEventListener('visibilitychange', onChange);
   return () => document.removeEventListener('visibilitychange', onChange);
 }
 
-/** Whether the browser tab shows the page: a hidden one need not keep devices observed. */
+/**
+ * Whether the tab is shown; live updates pause while it is hidden. For the explorer, the device form and the device
+ * page.
+ */
 export function usePageVisible(): boolean {
   return useSyncExternalStore(
-    subscribe,
-    () => document.visibilityState === 'visible',
+    subscribeVisibility,
+    () => document.visibilityState !== 'hidden',
     () => true,
   );
 }

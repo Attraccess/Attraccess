@@ -49,6 +49,7 @@ export function MqttSendFields({ path, request, inputs, onChange }: Readonly<Mqt
             label={t('actions.replyTopic')}
             value={reply.topic}
             inputs={inputs}
+            source={{ connectionId: request.connectionId, kind: 'topics' }}
             onChange={(topic) => onChange({ ...request, reply: { ...reply, topic } })}
           />
           <NumberInput

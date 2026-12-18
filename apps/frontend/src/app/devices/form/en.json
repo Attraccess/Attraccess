@@ -232,5 +232,24 @@
     "ignored": "Messages that do not count",
     "failed": "The test could not be run",
     "invalid": "Fill in the marked fields first."
+  },
+  "samples": {
+    "listening": "Listening for messages on {{server}} · {{seen}}",
+    "paused": "Paused listening for messages on {{server}} · {{seen}}",
+    "noMessages": "No messages yet",
+    "topicsSeen": {
+      "one": "{{formattedCount}} topic seen",
+      "many": "{{formattedCount}} topics seen"
+    },
+    "unavailable": "Suggestions from live messages are not available right now.",
+    "pause": "Pause",
+    "pauseOn": "Pause listening on {{server}}",
+    "resume": "Resume",
+    "resumeOn": "Resume listening on {{server}}",
+    "retry": "Try again",
+    "retryOn": "Try again to listen on {{server}}",
+    "suggestions": "Seen on the MQTT server:",
+    "recentPayloads": "Recent messages on this topic",
+    "usePayload": "Use message {{payload}}"
   }
 }

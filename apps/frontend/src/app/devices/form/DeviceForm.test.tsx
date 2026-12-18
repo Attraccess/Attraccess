@@ -47,6 +47,8 @@ vi.mock('@attraccess/react-query-client', async (original) => {
     },
   };
 });
+// The form listens for MQTT messages only with this permission; LiveSuggestions.test covers that.
+vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ hasPermission: () => false }) }));
 vi.mock('../../../components/toastProvider', () => ({
   useToastMessage: () => ({ success: vi.fn(), error: vi.fn() }),
 }));
@@ -167,6 +169,9 @@ describe('a new HTTP device', () => {
     expect(field('states.0.source.path')).not.toBeNull();
     expect(field('actions.0.request.topic')).toBeNull();
     expect(field('actions.0.request.path')).not.toBeNull();
+    // Nothing suggests from live MQTT messages, and no connection says that it listens.
+    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(cy('device-listening')).toBeNull();
   });
 
   it('starts in the name, and says that it is missing together with everything else', async () => {

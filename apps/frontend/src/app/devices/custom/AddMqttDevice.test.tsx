@@ -19,6 +19,8 @@ vi.mock('@attraccess/react-query-client', async (original) => ({
   useMqttDevicesDiscover: () => ({ mutate: api.discover, ...api.answer }),
   useMqttDevicesCreateOne: () => ({ mutateAsync: api.create }),
 }));
+// The form listens for MQTT messages only with this permission; LiveSuggestions.test covers that.
+vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ hasPermission: () => false }) }));
 vi.mock('../../../components/toastProvider', () => ({
   useToastMessage: () => ({ success: vi.fn(), error: vi.fn() }),
 }));

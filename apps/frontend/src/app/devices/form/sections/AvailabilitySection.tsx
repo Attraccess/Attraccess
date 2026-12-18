@@ -1,7 +1,7 @@
 import { LabeledSwitch } from '@attraccess/plugins-frontend-ui';
 import { RadioTowerIcon } from 'lucide-react';
 import { useDeviceForm } from '../DeviceFormContext';
-import { TextInput } from '../fields/TextInput';
+import { SuggestingTextInput } from '../fields/SuggestingTextInput';
 import type { DraftAvailability } from '../model/draft';
 import { useFormTranslations } from '../useFormTranslations';
 import { FormSection } from './FormSection';
@@ -12,6 +12,7 @@ export function AvailabilitySection() {
   const { draft, change, clearIssues } = useDeviceForm();
   const { availability, connections } = draft;
   const mqtt = connections.find(({ kind }) => kind === 'mqtt');
+  const valuesOn = { connectionId: availability?.connectionId ?? null, topic: availability?.topic ?? '' };
   const set = (patch: Partial<DraftAvailability>) =>
     change((all) => ({ ...all, availability: all.availability && { ...all.availability, ...patch } }));
   const toggle = (isOn: boolean) => {
@@ -34,27 +35,31 @@ export function AvailabilitySection() {
       </div>
       {availability && (
         <div className="grid items-start gap-4 sm:grid-cols-2">
-          <TextInput
+          <SuggestingTextInput
             path="availability.topic"
             label={t('availability.topic')}
+            source={{ connectionId: availability.connectionId, kind: 'topics' }}
             value={availability.topic}
             onChange={(topic) => set({ topic })}
           />
-          <TextInput
+          <SuggestingTextInput
             path="availability.online"
             label={t('availability.online')}
+            source={{ ...valuesOn, kind: 'values', path: availability.path }}
             value={availability.online}
             onChange={(online) => set({ online })}
           />
-          <TextInput
+          <SuggestingTextInput
             path="availability.offline"
             label={t('availability.offline')}
+            source={{ ...valuesOn, kind: 'values', path: availability.path }}
             value={availability.offline}
             onChange={(offline) => set({ offline })}
           />
-          <TextInput
+          <SuggestingTextInput
             path="availability.path"
             label={t('states.valuePath')}
+            source={{ ...valuesOn, kind: 'paths' }}
             description={t('states.valuePathHint')}
             value={availability.path}
             onChange={(path) => set({ path })}

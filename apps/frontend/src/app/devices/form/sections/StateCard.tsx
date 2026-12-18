@@ -1,8 +1,10 @@
 import { useDeviceForm } from '../DeviceFormContext';
+import { MaybeSuggestingTextInput } from '../fields/MaybeSuggestingTextInput';
 import { TextInput } from '../fields/TextInput';
 import type { DraftState } from '../model/draft';
 import { renamed } from '../model/renamed';
 import { replaced, without } from '../model/replaced';
+import { statePathSource } from '../samples/stateSources';
 import { StateTrial } from '../trials/StateTrial';
 import { useFormTranslations } from '../useFormTranslations';
 import { ItemCard } from './ItemCard';
@@ -45,9 +47,10 @@ export function StateCard({ index, state }: Readonly<{ index: number; state: Dra
         onChange={(name) => set(renamed(state, name, draft.states, 'state'))}
       />
       <StateSourceFields path={`${path}.source`} source={state.source} onChange={(source) => set({ source })} />
-      <TextInput
+      <MaybeSuggestingTextInput
         path={`${path}.path`}
         label={t('states.valuePath')}
+        source={statePathSource(state)}
         description={t('states.valuePathHint')}
         value={state.path}
         onChange={(valuePath) => set({ path: valuePath })}
