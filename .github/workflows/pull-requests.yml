@@ -154,6 +154,9 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           esp-idf: 'false'
+      # Always repo-wide, also for this file: the skip list, with a reason per group, is .prettierignore.
+      - name: Check formatting
+        run: pnpm format:check
       # Always repo-wide: an import cycle can close through a project the change does not touch.
       - name: Enforce file size limits and reject import cycles
         run: pnpm lint:files
