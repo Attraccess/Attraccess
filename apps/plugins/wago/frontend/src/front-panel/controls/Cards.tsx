@@ -244,20 +244,24 @@ export function OnboardCard({
   disabled: boolean;
   editTerminal: (terminal: Terminal) => void;
   editBus: () => void;
-  /** The controller's CC100 order number; its terminals are shown (the 751-9301 set when unknown). */
-  model?: string | null;
+  /**
+   * The controller's CC100 order number (null: recorded before variants, the 751-9301). Undefined while it is not
+   * known yet: the variant name and its unsupported terminals stay hidden rather than show the 751-9301's.
+   */
+  model: string | null | undefined;
 }) {
   const { t, language } = useWagoTranslations();
   const bus = busConnection(configuration.snapshot);
   const terminals = digitalTerminalsFor(model);
-  const variant = cc100VariantOf(model);
+  const variant = model === undefined ? null : cc100VariantOf(model);
   return (
     <Card className="wg:min-w-0">
       <Card.Header className="wg:flex wg:flex-row wg:flex-wrap wg:items-start wg:justify-between wg:gap-3">
         <div>
           <Card.Title>{t('panel.onboard')}</Card.Title>
           <Card.Description>
-            {t('panel.variant', { model: variant.model })} · {t('panel.terminalHint')}
+            {variant && `${t('panel.variant', { model: variant.model })} · `}
+            {t('panel.terminalHint')}
           </Card.Description>
         </div>
         <Button variant="ghost" size="sm" isDisabled={disabled} onPress={editBus}>
@@ -354,7 +358,7 @@ export function OnboardCard({
               })}
           </div>
         </section>
-        <UnsupportedTerminals model={model} />
+        {model !== undefined && <UnsupportedTerminals model={model} />}
       </Card.Content>
     </Card>
   );

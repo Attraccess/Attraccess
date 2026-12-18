@@ -157,15 +157,15 @@ const serverMessagePatterns: {
   },
   {
     pattern:
-      /^Controller model could not be recognised \(model '(.*)', compatible '(.*)'\)\. Attraccess commissions WAGO CC100 751-9301, 751-9401 and 751-9403 only\.$/,
-    key: "Controller model could not be recognised (model '{{model}}', compatible '{{compatible}}'). Attraccess commissions WAGO CC100 751-9301, 751-9401 and 751-9403 only.",
-    parameters: ['model', 'compatible'],
+      /^Controller model could not be recognised \(model '(.*)', compatible '(.*)'\)\. Attraccess commissions WAGO CC100 (.+) and (751-\d{4}) only\.$/,
+    key: "Controller model could not be recognised (model '{{model}}', compatible '{{compatible}}'). Attraccess commissions WAGO CC100 {{models}} and {{lastModel}} only.",
+    parameters: ['model', 'compatible', 'models', 'lastModel'],
   },
   {
     pattern:
-      /^Controller model (751-\d{4}) is not supported\. Attraccess commissions WAGO CC100 751-9301, 751-9401 and 751-9403 only\.$/,
-    key: 'Controller model {{model}} is not supported. Attraccess commissions WAGO CC100 751-9301, 751-9401 and 751-9403 only.',
-    parameters: ['model'],
+      /^Controller model (751-\d{4}) is not supported\. Attraccess commissions WAGO CC100 (.+) and (751-\d{4}) only\.$/,
+    key: 'Controller model {{model}} is not supported. Attraccess commissions WAGO CC100 {{models}} and {{lastModel}} only.',
+    parameters: ['model', 'models', 'lastModel'],
   },
   {
     pattern:

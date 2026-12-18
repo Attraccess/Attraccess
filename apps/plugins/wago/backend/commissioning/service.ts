@@ -55,6 +55,8 @@ import { type WagoCommissioningPreflightReport } from '../../shared/commissionin
 
 import { controllerSupport, CONTROLLER_IDENTITY_UNREADABLE } from './controller-support';
 
+import { IDENTITY_REFUSAL_NEXT_STEP, isIdentityRefusal } from './identity-refusal';
+
 import { WagoSshError } from './delivery/ssh-errors';
 
 import { managedProvisionPreflightScript } from '../runtime/managed/provisioning/provision';
@@ -79,6 +81,13 @@ export class WagoCommissioningService extends WagoCommissioningEnrollment implem
     @Optional() @Inject(WagoManagedRuntimeService) managedRuntime?: WagoManagedRuntimeService,
   ) {
     super(context, wago, artifacts, readiness, managedRuntime);
+  }
+
+  protected async toResponse(session: WagoCommissioningSession): Promise<CommissioningSessionResponse> {
+    return {
+      ...(await super.toResponse(session)),
+      deliveryRetryable: !(session.state === 'delivery_failed' && isIdentityRefusal(session.failureReason)),
+    };
   }
 
   protected async deliverWhileLocked(
@@ -207,7 +216,9 @@ export class WagoCommissioningService extends WagoCommissioningEnrollment implem
           ? 'Free space on the CC100, then retry installation.'
           : error instanceof WagoControllerLockError
             ? 'The CC100 was busy. No preparation started; retry installation.'
-            : 'Review the blocker. Clean up any interrupted preparation or runtime installation before retrying. Cleanup will not restore CODESYS or previous workloads.';
+            : isIdentityRefusal(attempt.safeFailure)
+              ? IDENTITY_REFUSAL_NEXT_STEP
+              : 'Review the blocker. Clean up any interrupted preparation or runtime installation before retrying. Cleanup will not restore CODESYS or previous workloads.';
     session.failureReason = attempt.safeFailure;
     return this.toResponse(await this.save(session, 'delivery_failed'));
   }

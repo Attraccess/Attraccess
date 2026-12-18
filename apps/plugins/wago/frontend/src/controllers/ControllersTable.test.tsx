@@ -132,6 +132,21 @@ it('does not ask users to resume commissioning when verified management finishes
   expect(screen.queryByText(/needs attention/)).toBeNull();
 });
 
+it.each([
+  ['751-9403', 'en', 'Controller model', 'WAGO CC100 751-9403'],
+  [null, 'en', 'Controller model', 'WAGO CC100 751-9301'],
+  ['751-9401', 'de', 'Steuerungsmodell', 'WAGO CC100 751-9401'],
+] as const)(
+  'shows the detected model %s in the details drawer (%s)',
+  async (controllerModel, language, label, value) => {
+    mount(vi.fn(), vi.fn(), { ...controller, controllerModel });
+    const drawer = await openDetails();
+    act(() => useTranslationState.getState().setLanguage(language));
+    const term = within(drawer).getByText(label);
+    expect(term.nextElementSibling?.textContent).toBe(value);
+  },
+);
+
 it('shows the saved SSH setup failure in the details drawer in the selected language', async () => {
   getUpdateStatus.mockResolvedValue({
     management: 'recovery_required',

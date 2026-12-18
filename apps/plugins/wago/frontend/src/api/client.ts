@@ -56,6 +56,8 @@ export interface CommissioningSession {
   operationDeadlineAt?: string | null;
   runtimeRecoveryAvailable?: boolean;
   managedAccessAvailable?: boolean;
+  /** False when delivery failed on an identity refusal (model, firmware, server baseline) that a retry cannot pass. */
+  deliveryRetryable?: boolean;
   managementControllerId?: number | null;
   dockerProvisionState?: string | null;
   platformReport?: string | null;

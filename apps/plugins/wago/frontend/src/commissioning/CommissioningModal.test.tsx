@@ -715,6 +715,35 @@ it('collects only name and IP when one broker is available, selects runtime auto
   expect(JSON.parse(request?.body ?? '{}')).toEqual({ name: 'Workshop', targetHost: '10.77.0.7', mqttServerId: 1 });
 });
 
+it.each([
+  [false, 'Nothing was changed on the controller. Resolve the issue above, then start a new commissioning session.'],
+  [true, 'Correct the issue above, then retry installation.'],
+])('offers a retry only when delivery can pass on retry (retryable: %s)', (deliveryRetryable, next) => {
+  activeSession = {
+    ...session,
+    state: 'delivery_failed',
+    deliveryRetryable,
+    failureReason: deliveryRetryable
+      ? 'Controller operation timed out.'
+      : 'Firmware 04.06.03(28) found on this 751-9402; 04.09.01(31) is required. Update the controller firmware, restart it, and start a new commissioning session.',
+    progressDetail: deliveryRetryable
+      ? null
+      : 'Nothing was changed on the controller. Start a new commissioning session once this is resolved.',
+  };
+  mount();
+  expect(screen.getByText(next)).toBeTruthy();
+  expect(Boolean(screen.queryByRole('button', { name: 'Retry installation' }))).toBe(deliveryRetryable);
+  if (deliveryRetryable) return;
+  expect(screen.queryByText('Correct the issue above, then retry installation.')).toBeNull();
+  act(() => useTranslationState.getState().setLanguage('de'));
+  expect(
+    screen.getByText(
+      'Auf der Steuerung wurde nichts geändert. Behebe das oben beschriebene Problem und starte dann eine neue Inbetriebnahme.',
+    ),
+  ).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Installation erneut versuchen' })).toBeNull();
+});
+
 it('shows a specific failure and only cleanup when an installation needs recovery', () => {
   activeSession = {
     ...session,

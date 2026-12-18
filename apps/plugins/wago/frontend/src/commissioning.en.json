@@ -127,6 +127,7 @@
   "managedRecoveryHint": "If cleanup cannot connect, open Recovery tools below to restore SSH access.",
   "cleanupNext": "Clean up the failed installation below, then retry. CODESYS and previous applications will not be restored.",
   "retryNext": "Correct the issue above, then retry installation.",
+  "newSessionNext": "Nothing was changed on the controller. Resolve the issue above, then start a new commissioning session.",
   "failedHost": "Controller: {{host}}",
   "managedAccount": "Automatic recovery login",
   "statusUnavailable": "Live status is unavailable",

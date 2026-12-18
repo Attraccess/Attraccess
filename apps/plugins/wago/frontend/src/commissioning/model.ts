@@ -31,6 +31,8 @@ export function sshCredentials(custom: boolean): SshCredentials {
 export function canInstall(session: CommissioningSession) {
   return (
     !session.runtimeRecoveryAvailable &&
+    // An identity refusal (model, firmware, server baseline) cannot pass on retry: only a new session can.
+    !(session.state === 'delivery_failed' && session.deliveryRetryable === false) &&
     !['starting', 'started', 'recovery_required', 'recovering'].includes(session.dockerProvisionState ?? '') &&
     ['awaiting_delivery', 'delivery_failed', 'awaiting_codesys_confirmation'].includes(session.state)
   );

@@ -138,7 +138,7 @@
   "controller": "Steuerung {{id}}",
   "variant": "WAGO CC100 {{model}}",
   "unsupported": "Noch nicht unterstützt",
-  "unsupportedHint": "Diese Klemmen dieses CC100-Modells werden zur Orientierung angezeigt. Attraccess kann sie noch nicht nutzen.",
+  "unsupportedHint": "Diese Klemmen des CC100-Modells werden nur zur Orientierung angezeigt; Attraccess kann sie noch nicht nutzen.",
   "unsupportedTerminal": "{{name}} ({{connector}}) · {{kind}}",
   "terminalKinds": {
     "digital-input": "Digitaleingang",

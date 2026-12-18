@@ -19,7 +19,7 @@ export function UnsupportedTerminals({ model }: { model: string | null | undefin
       <ul className="wg:flex wg:flex-wrap wg:gap-2">
         {terminals.map((terminal) => (
           <li key={terminal.name}>
-            <Chip size="sm" variant="soft" aria-disabled="true">
+            <Chip size="sm" variant="soft">
               {t('panel.unsupportedTerminal', {
                 name: terminal.name,
                 connector: terminal.connector,

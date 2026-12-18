@@ -33,7 +33,9 @@ export function CommissioningStatusPanel({ isActive, session }: { isActive: bool
           {t(
             canRecover(session) || session.dockerProvisionState
               ? 'commissioningUI.cleanupNext'
-              : 'commissioningUI.retryNext',
+              : session.deliveryRetryable === false
+                ? 'commissioningUI.newSessionNext'
+                : 'commissioningUI.retryNext',
           )}
         </p>
       </StatusAlert>

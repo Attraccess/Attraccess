@@ -18,7 +18,13 @@ export type RuntimeDeliveryBundle = {
 export type CommissioningSessionResponse = Omit<
   WagoCommissioningSession,
   'pairingCode' | 'deliveryToken' | 'initiatingPrincipal' | 'dockerProvisionToken'
-> & { runtimeRecoveryAvailable?: boolean; managedAccessAvailable?: boolean; operationDeadlineAt?: string | null };
+> & {
+  runtimeRecoveryAvailable?: boolean;
+  managedAccessAvailable?: boolean;
+  operationDeadlineAt?: string | null;
+  /** False when delivery failed on an identity refusal that a retry of this session cannot overcome. */
+  deliveryRetryable?: boolean;
+};
 
 export type TemporarySshCredential = { username: string; password: string };
 

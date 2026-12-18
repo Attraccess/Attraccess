@@ -8,6 +8,7 @@ import {
 } from '@attraccess/plugins-frontend-ui';
 import { Button, Drawer } from '@heroui/react';
 import { useRef, useState } from 'react';
+import { cc100VariantOf } from '../../../shared/cc100-variants';
 import type { CommissioningSession } from '../api/client';
 import { useRemoveControllerMutation } from '../api/queries';
 import { ControllerDropCountsRow, ControllerDropCountsWarning } from '../diagnostics/DropCounts';
@@ -40,6 +41,12 @@ export function ControllerDetailsDrawer({
   const target =
     controller?.trustState === 'claimed' ? { controller } : session?.managedAccessAvailable ? { session } : null;
   const claimed = controller?.trustState === 'claimed';
+  // A controller recorded before variants were stored is a 751-9301; a session knows its model only after delivery read it.
+  const model = controller
+    ? cc100VariantOf(controller.controllerModel).model
+    : session?.controllerModel
+      ? cc100VariantOf(session.controllerModel).model
+      : null;
   // Without managed SSH access (the same lookup the cleanup uses) removing cannot clean up the device.
   const runtimeStatus = useRuntimeStatus(target).data;
   const unmanaged = claimed && runtimeStatus?.management === 'reenrol_required';
@@ -92,6 +99,12 @@ export function ControllerDetailsDrawer({
             <div>
               <dt className="wg:text-sm wg:text-muted">{t('controllers.registration')}</dt>
               <dd>{t(`trust.${controller.trustState}`)}</dd>
+            </div>
+          )}
+          {model && (
+            <div>
+              <dt className="wg:text-sm wg:text-muted">{t('controllers.controllerModel')}</dt>
+              <dd>{t('controllers.controllerModelValue', { model })}</dd>
             </div>
           )}
           {session?.targetHost && (

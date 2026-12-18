@@ -127,6 +127,7 @@
   "managedRecoveryHint": "Wenn die Bereinigung keine Verbindung herstellen kann, öffne unten die Wiederherstellungsoptionen, um den SSH-Zugang wiederherzustellen.",
   "cleanupNext": "Bereinige unten die fehlgeschlagene Installation und versuche es erneut. CODESYS und vorherige Anwendungen werden nicht wiederhergestellt.",
   "retryNext": "Behebe das oben beschriebene Problem und versuche die Installation erneut.",
+  "newSessionNext": "Auf der Steuerung wurde nichts geändert. Behebe das oben beschriebene Problem und starte dann eine neue Inbetriebnahme.",
   "failedHost": "Steuerung: {{host}}",
   "managedAccount": "Automatische Wiederherstellungsanmeldung",
   "statusUnavailable": "Live-Status nicht verfügbar",

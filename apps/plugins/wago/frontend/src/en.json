@@ -31,6 +31,8 @@
     "detailsFor": "Details for {{name}}",
     "hardwareId": "Device ID",
     "address": "IP address",
+    "controllerModel": "Controller model",
+    "controllerModelValue": "WAGO CC100 {{model}}",
     "systemFirmware": "WAGO firmware",
     "search": "Search by name, device ID or IP address"
   },
