@@ -345,6 +345,7 @@ describe('area persistence adapters (real PostgreSQL)', () => {
         lastName: null,
         email: 'msg-bob3@example.test',
         locale: 'en',
+        dateTimeLocale: null,
       });
       const notifiedAt = new Date('2026-01-01T10:00:00.000Z');
       const bobEntry = participants.find((entry) => entry.userId === bob.id);
