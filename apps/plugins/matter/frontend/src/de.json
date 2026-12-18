@@ -196,7 +196,7 @@
     "stepsTitle": "So funktioniert das Hinzufügen",
     "steps": {
       "code": {
-        "text": "Scannen oder tippen Sie den Code vom Gerät oder seiner Verpackung."
+        "text": "Scannen Sie den Code vom Gerät oder seiner Verpackung, oder tippen Sie ihn ein."
       },
       "progress": {
         "text": "Attraccess fügt das Gerät hinzu und sagt Ihnen, was zu tun ist, wenn etwas schiefgeht."
@@ -240,7 +240,7 @@
       "pick": "Foto auswählen",
       "hint": "Das Foto bleibt in diesem Browser.",
       "failed": "Kein QR-Code gefunden",
-      "failedText": "Versuchen Sie ein schärferes, näheres Foto oder tippen Sie den Code ein.",
+      "failedText": "Versuchen Sie es mit einem schärferen, näheren Foto oder tippen Sie den Code ein.",
       "tooLarge": "Das Foto ist zu groß",
       "tooLargeText": "Nehmen Sie ein kleineres oder zugeschnittenes Foto (bis 20 MB)."
     },
@@ -991,7 +991,7 @@
       "title": "Kompatibilität",
       "ok": "Kompatibel",
       "incompatible": "Inkompatibel",
-      "noVersions": "Noch keine Version bekannt. Sie erscheint, sobald der Sidecar verbunden ist.",
+      "noVersions": "Noch keine Version bekannt. Die Version erscheint, sobald der Sidecar verbunden ist.",
       "versions": "Sidecar {{sidecar}}, matter.js {{matterJs}}, Wire-Version {{wire}}.",
       "versionsLastKnown": "Zuletzt bekannt: Sidecar {{sidecar}}, matter.js {{matterJs}}, Wire-Version {{wire}}."
     },
