@@ -797,8 +797,9 @@ it.each([false, true])('requires reviewed identity before confirming a host key 
   if (isolated) {
     fireEvent.click(screen.getByRole('button', { name: 'Use this controller' }));
   } else {
+    // Pasted as shown, with the key type in front.
     fireEvent.change(screen.getByLabelText('Reviewed SSH host-key fingerprint'), {
-      target: { value: 'SHA256:test' },
+      target: { value: 'Ed25519 SHA256:test' },
     });
     expect(button.disabled).toBe(false);
     fireEvent.click(button);

@@ -2,6 +2,7 @@ import { Button } from '@attraccess/plugins-frontend-ui';
 import { Input, Label, TextField } from '@heroui/react';
 import { useState } from 'react';
 import { useWagoTranslations } from '../../i18n';
+import { reviewedFingerprint } from './reviewedFingerprint';
 
 /** Key the step by session so a different session starts with an empty fingerprint. */
 export function HostKeyConfirmationStep({
@@ -16,6 +17,7 @@ export function HostKeyConfirmationStep({
 }) {
   const { t } = useWagoTranslations();
   const [fingerprint, setFingerprint] = useState('');
+  const reviewed = reviewedFingerprint(fingerprint);
   return (
     <details>
       <summary>{t('commissioningUI.trustedFingerprint')}</summary>
@@ -30,8 +32,8 @@ export function HostKeyConfirmationStep({
       </TextField>
       <Button
         variant="secondary"
-        isDisabled={!fingerprint || fingerprint !== expectedFingerprint}
-        onPress={() => onConfirm(fingerprint)}
+        isDisabled={!reviewed || reviewed !== expectedFingerprint}
+        onPress={() => onConfirm(reviewed)}
       >
         {t('commissioningUI.confirmKey')}
       </Button>
