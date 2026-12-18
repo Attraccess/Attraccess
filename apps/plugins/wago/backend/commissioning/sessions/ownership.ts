@@ -110,7 +110,7 @@ export abstract class WagoCommissioningOwnership extends WagoCommissioningRecove
    */
   async removeControllerSafely(
     id: number,
-    remove: (assertOwned: () => Promise<void>) => Promise<string>,
+    remove: (assertOwned: () => Promise<void>, options: WagoRemovalOptions) => Promise<string>,
     force = false,
     options: WagoRemovalOptions = {},
   ): Promise<void> {
@@ -124,8 +124,8 @@ export abstract class WagoCommissioningOwnership extends WagoCommissioningRecove
     const decommission = !force && controller.trustState === 'claimed';
     if (!sessions.length) {
       if (decommission) throw noManagedAccessFailure();
-      await this.wago.assertRemovableWithoutManualRevocation(id, options);
-      await remove(async () => undefined);
+      // remove() checks for broker credentials that need manual revocation before it revokes or deletes anything.
+      await remove(async () => undefined, options);
       return;
     }
     await this.withControllerLock(sessions[0].id, async () => {
@@ -140,7 +140,7 @@ export abstract class WagoCommissioningOwnership extends WagoCommissioningRecove
         if (!this.managedRuntime) throw noManagedAccessFailure();
         await this.managedRuntime.decommission(id, guard);
       }
-      const hardwareId = await remove(assertOwned);
+      const hardwareId = await remove(assertOwned, options);
       await this.managedRuntime?.retire(id);
       for (const candidate of await this.sessions.find({ where: { hardwareId } })) {
         await this.withDeliveryLock(candidate.id, async () => {

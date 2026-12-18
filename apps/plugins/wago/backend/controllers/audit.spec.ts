@@ -2,8 +2,19 @@ import type { AuthenticatedRequest, PluginAuditReceipt, PluginContext } from '@a
 import { BadRequestException } from '@nestjs/common';
 import { WagoControllerApi } from './controller';
 import type { WagoService } from './service';
+import type { WagoRemovalOptions } from './model';
 import type { WagoCommissioningService } from '../commissioning/service';
 import type { WagoCredentialRotationService } from '../credentials/service';
+
+/** Like removeControllerSafely: the removal callback gets the options it was called with. */
+const removeLikeTheService = async (
+  _id: number,
+  remove: (assertOwned: () => Promise<void>, options: WagoRemovalOptions) => Promise<unknown>,
+  _force?: boolean,
+  options: WagoRemovalOptions = {},
+) => {
+  await remove(async () => undefined, options);
+};
 
 describe('WAGO HTTP administration audit hooks', () => {
   const record = jest.fn<Promise<PluginAuditReceipt>, [{ action: string; outcome: string }]>();
@@ -17,9 +28,7 @@ describe('WAGO HTTP administration audit hooks', () => {
   };
   const commissioning = {
     removeByHardwareId: jest.fn(),
-    removeControllerSafely: jest.fn(async (_id: number, remove: (assertOwned: () => Promise<void>) => Promise<void>) =>
-      remove(async () => undefined),
-    ),
+    removeControllerSafely: jest.fn(removeLikeTheService),
   };
   const request = { user: { id: 7, authenticationMethod: 'session' }, body: { userId: 999 } } as AuthenticatedRequest;
   const controller = new WagoControllerApi(
@@ -31,9 +40,7 @@ describe('WAGO HTTP administration audit hooks', () => {
   beforeEach(() => {
     jest.resetAllMocks();
     record.mockResolvedValue({ status: 'recorded' });
-    commissioning.removeControllerSafely.mockImplementation(
-      async (_id: number, remove: (assertOwned: () => Promise<void>) => Promise<void>) => remove(async () => undefined),
-    );
+    commissioning.removeControllerSafely.mockImplementation(removeLikeTheService);
   });
 
   const routes = [
@@ -70,14 +77,17 @@ describe('WAGO HTTP administration audit hooks', () => {
   });
 
   describe('manual revocation confirmation', () => {
-    const confirm = (body: unknown, req = request) => controller.confirmManualRevocation(12, body as never, req);
+    const confirm = (body: unknown, req = request) => controller.confirmManualRevocation(12, body, req);
+    const credentials = [{ mqttServerId: 2, username: 'wago-controller-cc100-01' }];
 
     it.each([
       [{}],
-      [{ credentialsRevoked: false }],
-      [{ credentialsRevoked: 'true' }],
-      [{ credentialsRevoked: true, extra: 1 }],
-      [{ credentialsRevoked: true, force: 'yes' }],
+      [{ credentialsRevoked: false, credentials }],
+      [{ credentialsRevoked: 'true', credentials }],
+      [{ credentialsRevoked: true }],
+      [{ credentialsRevoked: true, credentials, extra: 1 }],
+      [{ credentialsRevoked: true, credentials, force: 'yes' }],
+      [{ credentialsRevoked: true, credentials: [{ ...credentials[0], password: 'x' }] }],
       [null],
     ])('rejects the body %j without touching anything', async (body) => {
       await expect(confirm(body)).rejects.toBeInstanceOf(BadRequestException);
@@ -86,18 +96,17 @@ describe('WAGO HTTP administration audit hooks', () => {
     });
 
     it.each([
-      [{ credentialsRevoked: true }, false, 'cleanup'],
-      [{ credentialsRevoked: true, force: false }, false, 'cleanup'],
-      [{ credentialsRevoked: true, force: true }, true, 'force'],
+      [{ credentialsRevoked: true, credentials }, false, 'cleanup'],
+      [{ credentialsRevoked: true, credentials, force: false }, false, 'cleanup'],
+      [{ credentialsRevoked: true, credentials, force: true }, true, 'force'],
     ])(
-      'removes with %j in the matching mode and audits exactly one entry naming the user',
+      'removes with %j in the matching mode, bound to the listed credentials, and audits one entry naming the user',
       async (body, forced, mode) => {
         service.remove.mockResolvedValue('hardware');
         await confirm(body);
-        expect(commissioning.removeControllerSafely).toHaveBeenCalledWith(12, expect.any(Function), forced, {
-          manualRevocationConfirmed: true,
-        });
-        expect(service.remove).toHaveBeenCalledWith(12, expect.any(Function), { manualRevocationConfirmed: true });
+        const options = { manuallyRevoked: credentials };
+        expect(commissioning.removeControllerSafely).toHaveBeenCalledWith(12, expect.any(Function), forced, options);
+        expect(service.remove).toHaveBeenCalledWith(12, expect.any(Function), options);
         expect(record.mock.calls.map(([event]) => [event.action, event.outcome])).toEqual([
           ['wago.manual_revocation_confirmed', 'attempted'],
           ['wago.manual_revocation_confirmed', 'succeeded'],
@@ -114,7 +123,7 @@ describe('WAGO HTTP administration audit hooks', () => {
 
     it('names the API token that confirmed it', async () => {
       service.remove.mockResolvedValue('hardware');
-      await confirm({ credentialsRevoked: true }, {
+      await confirm({ credentialsRevoked: true, credentials: [] }, {
         user: { id: 7, authenticationMethod: 'api-token', apiTokenId: 4 },
       } as AuthenticatedRequest);
       expect(record).toHaveBeenLastCalledWith(
@@ -124,7 +133,7 @@ describe('WAGO HTTP administration audit hooks', () => {
 
     it('records a failed removal as failed and keeps the error', async () => {
       commissioning.removeControllerSafely.mockRejectedValue(new Error('Removal stopped'));
-      await expect(confirm({ credentialsRevoked: true })).rejects.toThrow('Removal stopped');
+      await expect(confirm({ credentialsRevoked: true, credentials })).rejects.toThrow('Removal stopped');
       expect(record).toHaveBeenLastCalledWith(
         expect.objectContaining({ action: 'wago.manual_revocation_confirmed', outcome: 'failed' }),
       );
@@ -133,14 +142,14 @@ describe('WAGO HTTP administration audit hooks', () => {
     it('reports a cleanup error after the registration is gone, but records the removal as done', async () => {
       service.remove.mockResolvedValue('hardware');
       commissioning.removeControllerSafely.mockImplementation(async (_id: number, remove) => {
-        await remove(async () => undefined);
+        await remove(async () => undefined, {});
         throw new Error('cleanup failed');
       });
-      await expect(confirm({ credentialsRevoked: true })).rejects.toThrow('cleanup failed');
+      await expect(confirm({ credentialsRevoked: true, credentials })).rejects.toThrow('cleanup failed');
       expect(record).toHaveBeenLastCalledWith(expect.objectContaining({ outcome: 'succeeded' }));
     });
 
-    it('does not pass the confirmation on a plain DELETE', async () => {
+    it('does not pass a confirmation on a plain DELETE', async () => {
       service.remove.mockResolvedValue('hardware');
       await controller.removeController(12, request);
       expect((commissioning.removeControllerSafely.mock.calls[0] as unknown[])[3]).toEqual({});

@@ -232,6 +232,12 @@ describe('WAGO audit projection', () => {
     expect(wagoAuditDetails({ profileId } as never)).toEqual({});
   });
 
+  it('keeps only a known removal mode', () => {
+    expect(wagoAuditDetails({ removal: 'cleanup' })).toEqual({ removal: 'cleanup' });
+    expect(wagoAuditDetails({ removal: 'force' })).toEqual({ removal: 'force' });
+    expect(wagoAuditDetails({ removal: 'everything' } as never)).toEqual({});
+  });
+
   it.each([1, 1_000_000])('accepts profile version boundary %p', (profileVersion) => {
     expect(wagoAuditDetails({ profileVersion })).toEqual({ profileVersion });
   });

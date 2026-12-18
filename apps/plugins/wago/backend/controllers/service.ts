@@ -18,6 +18,8 @@ import {
 
 import { staleAfterMs } from './presence';
 
+import { manualRevocationConfirmed } from './removal';
+
 import { WagoController } from './entity';
 
 import { WagoEnrollment } from './enrollment.entity';
@@ -140,7 +142,8 @@ export class WagoService extends WagoSubscriptions implements OnApplicationBoots
         username: enrollment.identity,
         vhost: '/',
       });
-      if (manual && !options.manualRevocationConfirmed)
+      const credential = { mqttServerId: enrollment.mqttServerId, username: enrollment.identity };
+      if (manual && !manualRevocationConfirmed(options, credential))
         throw new ConflictException(`Manual credential revocation is required: ${manual.instructions.join(' ')}`);
       await assertOwned();
       enrollment.revokedAt = new Date().toISOString();

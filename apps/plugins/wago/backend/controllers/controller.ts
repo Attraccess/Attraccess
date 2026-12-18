@@ -16,6 +16,7 @@ import { type WagoConfigurationSnapshot, type WagoPresetApplication } from '../c
 import { type ConfigurationEditorMetadata } from '../configuration/editor';
 import { WagoAudit, wagoAuditPrincipal, type WagoAuditDetails } from '../audit/index';
 import { type WagoRemovalOptions } from './model';
+import { parseManualRevocationBody } from './removal';
 import { commissioningPrincipal } from '../commissioning/audit';
 import { WagoCommissioningService } from '../commissioning/service';
 import { WagoCredentialRotationService } from '../credentials/service';
@@ -185,42 +186,34 @@ export class WagoControllerApi {
     if (force !== undefined && force !== 'true' && force !== 'false')
       throw new BadRequestException('force must be true or false');
     const forced = force === 'true';
-    await this.removeWithAudit(id, request, forced ? 'forced_unclaim' : 'unclaim', {}, forced, {});
+    await this.removeWithAudit(id, request, forced ? 'forced_unclaim' : 'unclaim', {}, { force: forced });
   }
 
   /** What removing the controller needs done by hand on the broker, so the dialog can ask before it sends anything. */
-  @NotAnMcpTool('Host lifecycle: reports the broker credentials removal needs revoked by hand')
+  @NotAnMcpTool('Host lifecycle: reports which broker credentials a removal needs revoked by hand')
   @Get('controllers/:id/removal')
   removalInfo(@Param('id', ParseIntPipe) id: number) {
     return this.wago.removalInfo(id);
   }
 
-  // The operator revoked the controller's MQTT credentials on the broker by hand; the audit names them.
+  // The operator revoked the listed MQTT credentials on the broker by hand; the audit names them. The confirmation
+  // covers exactly the credentials the dialog listed: any other that needs manual revocation still answers 409.
   @NotAnMcpTool('Host lifecycle: removes a controller after the operator revoked its MQTT credentials by hand')
   @Post('controllers/:id/removal/manual-revocation')
   async confirmManualRevocation(
     @Param('id', ParseIntPipe) id: number,
-    @Body() body: { credentialsRevoked?: unknown; force?: unknown },
+    @Body() body: unknown,
     @Req() request: AuthenticatedRequest,
   ) {
-    if (
-      !body ||
-      typeof body !== 'object' ||
-      Object.keys(body).some((key) => key !== 'credentialsRevoked' && key !== 'force') ||
-      body.credentialsRevoked !== true
-    )
-      throw new BadRequestException('Confirm that the MQTT credentials were revoked');
-    if (body.force !== undefined && typeof body.force !== 'boolean')
-      throw new BadRequestException('force must be true or false');
-    const forced = body.force === true;
+    const { force, credentials } = parseManualRevocationBody(body);
     await this.removeWithAudit(
       id,
       request,
       'manual_revocation_confirmed',
-      { removal: forced ? 'force' : 'cleanup' },
-      forced,
+      { removal: force ? 'force' : 'cleanup' },
       {
-        manualRevocationConfirmed: true,
+        force,
+        manuallyRevoked: credentials,
       },
     );
   }
@@ -230,8 +223,7 @@ export class WagoControllerApi {
     request: AuthenticatedRequest,
     action: 'unclaim' | 'forced_unclaim' | 'manual_revocation_confirmed',
     details: WagoAuditDetails,
-    forced: boolean,
-    options: WagoRemovalOptions,
+    { force, ...options }: WagoRemovalOptions & { force: boolean },
   ): Promise<void> {
     // The audit covers the device cleanup, so a removal that stops there is recorded as failed. Once the registration
     // is gone the removal happened: a later error in tidying up its records is reported, but does not undo that.
@@ -241,12 +233,12 @@ export class WagoControllerApi {
       try {
         await this.commissioning.removeControllerSafely(
           id,
-          async (assertOwned) => {
-            const hardwareId = await this.wago.remove(id, assertOwned, options);
+          async (assertOwned, removalOptions) => {
+            const hardwareId = await this.wago.remove(id, assertOwned, removalOptions);
             removed = true;
             return hardwareId;
           },
-          forced,
+          force,
           options,
         );
       } catch (error) {

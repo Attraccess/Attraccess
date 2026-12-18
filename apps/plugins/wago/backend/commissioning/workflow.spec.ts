@@ -673,17 +673,33 @@ describe('commissioning workflows with in-memory storage and mocked device trans
       expect(await sessions().get(session.id)).not.toBeNull();
     });
 
-    it('passes the operator confirmation to the credential cleanup and still resets the device', async () => {
-      const options = { manualRevocationConfirmed: true };
-      await service.removeControllerSafely(9, remove, false, options);
+    it('passes the operator confirmation to the check, the removal and the session cleanup, and still resets the device', async () => {
+      const options = { manuallyRevoked: [{ mqttServerId: 1, username: 'wago-controller-x' }] };
+      const removeWithOptions = jest.fn(remove);
+      await sessions().update({ id: session.id }, { enrollmentId: 7 });
+      await service.removeControllerSafely(9, removeWithOptions, false, options);
       expect(wago.assertRemovableWithoutManualRevocation).toHaveBeenCalledWith(9, options);
+      expect(removeWithOptions).toHaveBeenCalledWith(expect.any(Function), options);
+      expect(wago.revokeEnrollmentById).toHaveBeenCalledWith(7, expect.any(Function), options);
       expect(order).toEqual(['decommission', 'remove', 'retire', 'forget']);
     });
 
-    it('passes the confirmation to the enrollment revocation of its sessions only when given', async () => {
+    it('passes no confirmation to the session cleanup of a plain removal', async () => {
       await sessions().update({ id: session.id }, { enrollmentId: 7 });
-      await service.removeControllerSafely(9, remove, true, { manualRevocationConfirmed: true });
-      expect(wago.revokeEnrollmentById).toHaveBeenCalledWith(7, expect.any(Function), { manualRevocationConfirmed: true });
+      await service.removeControllerSafely(9, remove, true);
+      expect(wago.revokeEnrollmentById).toHaveBeenCalledWith(7, expect.any(Function), {});
+    });
+
+    it('leaves the manual check of a controller without sessions to the removal itself', async () => {
+      await sessions().delete({ id: session.id });
+      const conflict = new ConflictException('Manual credential revocation is required: Remove it.');
+      const refusing = jest.fn(async () => {
+        throw conflict;
+      });
+      await expect(service.removeControllerSafely(9, refusing, true)).rejects.toBe(conflict);
+      expect(refusing).toHaveBeenCalledWith(expect.any(Function), {});
+      expect(managed.decommission).not.toHaveBeenCalled();
+      expect(await storage.tables.controllers.get(9)).not.toBeNull();
     });
 
     it('does not touch the device on force delete and keeps the recovery credentials', async () => {
