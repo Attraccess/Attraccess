@@ -32,7 +32,7 @@ jobs:
           esp-idf: 'false'
       - name: Lint all projects
         run: |
-          exclude="$(node scripts/ci-nx-exclude.mjs lint)"
+          exclude="$(node scripts/ci/ci-nx-exclude.mjs lint)"
           echo "Excluding: $exclude"
           pnpm nx run-many --target=lint --parallel=5 --exclude="$exclude"
 
@@ -48,7 +48,7 @@ jobs:
           esp-idf: 'false'
       - name: Typecheck all projects
         run: |
-          exclude="$(node scripts/ci-nx-exclude.mjs typecheck)"
+          exclude="$(node scripts/ci/ci-nx-exclude.mjs typecheck)"
           echo "Excluding: $exclude"
           pnpm nx run-many --target=typecheck --parallel=5 --exclude="$exclude"
 
@@ -69,7 +69,7 @@ jobs:
         with:
           esp-idf: 'false'
       - name: Test all projects
-        run: node scripts/ci-test-projects.mjs --group=core
+        run: node scripts/ci/ci-test-projects.mjs --group=core
 
   build:
     runs-on: ubuntu-latest
@@ -83,7 +83,7 @@ jobs:
         env:
           NODE_ENV: production
         run: |
-          exclude="$(node scripts/ci-nx-exclude.mjs build)"
+          exclude="$(node scripts/ci/ci-nx-exclude.mjs build)"
           echo "Excluding: $exclude"
           pnpm nx run-many --target=build --parallel=5 --exclude="$exclude"
 
@@ -115,7 +115,7 @@ jobs:
       # Outside the production env: React's production build has no `act`, so the frontend tests cannot run there.
       # Packing comes first so the later steps reuse the builds and packs made in the production env from the cache.
       - name: Test official plugin apps
-        run: node scripts/ci-test-projects.mjs --group=plugins
+        run: node scripts/ci/ci-test-projects.mjs --group=plugins
       # Loads every packed plugin in a real host (PostgreSQL) under its npm package name, as the marketplace installs
       # it. `pack-test` only inspects the tarball; this fails when a real host refuses the plugin.
       - name: Load packed official plugins in a real host

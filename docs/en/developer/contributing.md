@@ -66,7 +66,7 @@ Push your branch and create a pull request against the `main` branch on the orig
 
 ## Documentation pages
 
-Every page linked from `docs/en/_sidebar.md` or `docs/de/_sidebar.md` needs a one-sentence description for `llms.txt`, written in the language of the page, as an HTML comment directly below the first heading: `<!-- llms-description: ... -->`. After adding a page or changing a sidebar or description, run `node scripts/generate-llms-txt.mjs` and commit the updated `docs/llms.txt`; `lint` and `test` fail otherwise. See [AI Agents](developer/ai-agents.md).
+Every page linked from `docs/en/_sidebar.md` or `docs/de/_sidebar.md` needs a one-sentence description for `llms.txt`, written in the language of the page, as an HTML comment directly below the first heading: `<!-- llms-description: ... -->`. After adding a page or changing a sidebar or description, run `node scripts/docs/generate-llms-txt.mjs` and commit the updated `docs/llms.txt`; `lint` and `test` fail otherwise. See [AI Agents](developer/ai-agents.md).
 
 ## Issue Tracking
 

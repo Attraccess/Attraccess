@@ -5,11 +5,11 @@ RULES:
 - do not commit auto-generated code (e.g. react-query api client)
 - do not manually modify the CHANGELOG.md, it is auto generated
 - do not commit specs/plan files, repo is code/docs only.
-- every page linked from a docs sidebar needs `<!-- llms-description: <one sentence> -->` directly below its H1, written in the page's language. After any sidebar or description change run `node scripts/generate-llms-txt.mjs` and commit `docs/llms.txt` (it is a published file, not generated code); CI fails otherwise.
+- every page linked from a docs sidebar needs `<!-- llms-description: <one sentence> -->` directly below its H1, written in the page's language. After any sidebar or description change run `node scripts/docs/generate-llms-txt.mjs` and commit `docs/llms.txt` (it is a published file, not generated code); CI fails otherwise.
 
 ## Worktree Bootstrap
 
-Create worktrees with `scripts/create-worktree.sh <worktree-path> <branch>
+Create worktrees with `scripts/dev/create-worktree.sh <worktree-path> <branch>
 [start-point]`. It runs `scripts/setup-dev-dependencies.sh` after `git worktree
 add` succeeds, installing dependencies, creating `.env`, creating this
 worktree's own PostgreSQL database (`attraccess_<worktree-slug>`, written to
@@ -35,14 +35,14 @@ repositories, fill them with `git submodule update --init --checkout apps/cesent
 
 The Husky pre-commit hook runs `pnpm precommit`: the file-size, case-collision
 and import-cycle checks on the staged files, and a lite typecheck
-(`scripts/typecheck-staged.mjs`). It runs CI's `tsc` commands, with incremental
+(`scripts/checks/typecheck-staged.mjs`). It runs CI's `tsc` commands, with incremental
 build info, for the projects that own staged TypeScript files. It skips code
 generation and dependent projects. Lint, tests, the CRAP score and the full
 typecheck run only in CI. Before pushing, run the affected ones locally with
 `pnpm nx affected -t typecheck,lint,test,crap-score --base=origin/main`, or
 everything with `pnpm precommit:all`. PR and
 merge-queue CI also typecheck and build every project, so a change can fail
-there in a project it does not touch; `scripts/ci-nx-exclude.mjs` shows the
+there in a project it does not touch; `scripts/ci/ci-nx-exclude.mjs` shows the
 commands.
 
 - Git runs the hooks only after `pnpm install` has created `.husky/_`. In a

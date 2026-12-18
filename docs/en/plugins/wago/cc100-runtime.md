@@ -59,7 +59,7 @@ or action changes never require a bump.
 
 The comparison takes several minutes and checks committed changes only. A
 `runtimeVersion` increase always skips it. Run it locally with
-`node scripts/check-wago-runtime-version.mjs origin/main`.
+`node scripts/release/check-wago-runtime-version.mjs origin/main`.
 
 Managed updates keep an installed runtime of the same version, even if rebuilding
 the Docker image changes its config digest. They still refresh the signed management

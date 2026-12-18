@@ -62,7 +62,7 @@ Ein **Ressourcen-Flow** gehört zu einer Ressource und reagiert auf deren Ereign
 1. Öffnen Sie die [Detailseite](resources/resource-details.md) einer Ressource und deren **Einstellungen**
 2. Öffnen Sie **Flows**
 3. Klicken Sie auf **Flow erstellen**, geben Sie einen Namen und optional eine Beschreibung ein und bestätigen Sie
-4. Verwenden Sie den [Flow-Editor](flows/flow-editor.md), um Knoten hinzuzufügen und zu verbinden
+4. Verwenden Sie den [Flow-Editor](flows/flow-editor.md), um Knoten hinzuzufügen und zu verbinden. Der Flow einer Maschine öffnet sich im [einfachen Modus](flows/simple-mode.md), einem kurzen Formular, um Geräte bei Nutzungsbeginn und -ende zu schalten; der Schalter **Erweitert** öffnet die Arbeitsfläche
 
 > [!TIP]
 > Fangen Sie einfach an -- versuchen Sie einen **Button**-Trigger verbunden mit einem Knoten **Gerät steuern**, um Ihr Setup zu testen, bevor Sie komplexe Automatisierungen erstellen.
@@ -70,6 +70,7 @@ Ein **Ressourcen-Flow** gehört zu einer Ressource und reagiert auf deren Ereign
 ## Siehe auch
 
 - [Flow-Editor](flows/flow-editor.md) -- Den visuellen Editor verwenden
+- [Einfacher Modus](flows/simple-mode.md) -- Den Flow einer Maschine mit einem kurzen Formular einrichten
 - [Payloads, Variablen & Vorlagen](flows/payloads-variables-templates.md) -- Knotendaten und gespeicherte Werte verwenden
 - [Globale Flows](flows/global-flows.md) -- Flows, die auf jede Ressource reagieren
 - [Geräteknoten](flows/device-nodes.md) -- Auf Geräte reagieren, sie lesen und steuern

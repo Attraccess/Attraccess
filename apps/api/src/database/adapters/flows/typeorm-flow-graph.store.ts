@@ -20,6 +20,7 @@ import {
   type FlowOwnerRef,
   type FlowSummary,
   type FlowWithCanvas,
+  type ReplaceCanvasOptions,
 } from '../../../resources/flows/flow-graph.port';
 import { ScopedUnitOfWork, TransactionScope, UNIT_OF_WORK } from '../../unit-of-work';
 import { toEdgeRecord, toFlowRecord, toNodeRecord } from './flow-mappers';
@@ -199,15 +200,16 @@ export class TypeOrmFlowGraphStore implements FlowGraphStore {
     flowId: number,
     canvas: FlowCanvasInput,
     audit: CanvasAuditFactory,
+    options: ReplaceCanvasOptions = {},
   ): Promise<{ previous: FlowCanvas; saved: FlowCanvas } | null> {
     return this.unitOfWork.run(async (scope) => {
       const manager = this.unitOfWork.handleOf(scope);
       // Two saves of one canvas must not interleave their delete and insert (the second delete cannot see the first
       // save's new rows), so they queue on an advisory lock of the flow until the first transaction ends.
-      await manager.query('SELECT pg_advisory_xact_lock($1, $2)', [FLOW_CANVAS_LOCK, flowId]);
+      await this.lockCanvas(manager, flowId);
       const flow = await manager.findOne(Flow, {
         where: { id: flowId },
-        select: { id: true, resourceId: true, stopped: true },
+        select: { id: true, resourceId: true, stopped: true, editorMode: true },
       });
       if (!flow) return null;
       const previous = await this.loadCanvasWith(manager, flowId);
@@ -240,6 +242,11 @@ export class TypeOrmFlowGraphStore implements FlowGraphStore {
       });
       const savedNodes = await manager.save(ResourceFlowNode, newNodes);
       const savedEdges = await manager.save(ResourceFlowEdge, newEdges);
+      const saved = { nodes: savedNodes.map(toNodeRecord), edges: savedEdges.map(toEdgeRecord) };
+
+      if (flow.editorMode === 'simple' && options.fitsSimpleMode && !options.fitsSimpleMode(saved)) {
+        await manager.update(Flow, { id: flowId }, { editorMode: 'advanced' });
+      }
 
       // The saved canvas takes the place of one that waited for its repair.
       await manager.update(Flow, { id: flowId, stopped: Not(IsNull()) }, { stopped: null });
@@ -247,7 +254,25 @@ export class TypeOrmFlowGraphStore implements FlowGraphStore {
       const event = audit(previous, flow.stopped);
       if (event) await this.audit.record(event, scope);
 
-      return { previous, saved: { nodes: savedNodes.map(toNodeRecord), edges: savedEdges.map(toEdgeRecord) } };
+      return { previous, saved };
+    });
+  }
+
+  private async lockCanvas(manager: EntityManager, flowId: number): Promise<void> {
+    await manager.query('SELECT pg_advisory_xact_lock($1, $2)', [FLOW_CANVAS_LOCK, flowId]);
+  }
+
+  async setAdvancedMode(flowId: number): Promise<void> {
+    await this.flows.update({ id: flowId }, { editorMode: 'advanced' });
+  }
+
+  setSimpleModeIfFits(flowId: number, fits: (canvas: FlowCanvas) => boolean): Promise<boolean> {
+    return this.unitOfWork.run(async (scope) => {
+      const manager = this.unitOfWork.handleOf(scope);
+      await this.lockCanvas(manager, flowId);
+      if (!fits(await this.loadCanvasWith(manager, flowId))) return false;
+      await manager.update(Flow, { id: flowId }, { editorMode: 'simple' });
+      return true;
     });
   }
 
@@ -288,12 +313,9 @@ export class TypeOrmFlowGraphStore implements FlowGraphStore {
     return toFlowRecord(await this.flows.save(flow));
   }
 
-  async updateFlow(flow: FlowDraft & { id: number }): Promise<FlowRecord> {
-    const entity = await this.flows.findOneByOrFail({ id: flow.id });
-    entity.name = flow.name;
-    entity.description = flow.description;
-    entity.enabled = flow.enabled;
-    return toFlowRecord(await this.flows.save(entity));
+  async updateFlow(flow: Omit<FlowDraft, 'editorMode'> & { id: number }): Promise<FlowRecord> {
+    await this.flows.update({ id: flow.id }, { name: flow.name, description: flow.description, enabled: flow.enabled });
+    return toFlowRecord(await this.flows.findOneByOrFail({ id: flow.id }));
   }
 
   deleteFlow(

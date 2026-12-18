@@ -26,7 +26,7 @@
       "dependsOn": ["companion:build"],
       "cache": false,
       "options": {
-        "command": "node {projectRoot}/copy-companion-into-assets.js && node scripts/validate-api-assets.mjs --companion=local"
+        "command": "node {projectRoot}/copy-companion-into-assets.js && node scripts/checks/validate-api-assets.mjs --companion=local"
       }
     },
     "prepare-attractap-assets": {
@@ -34,7 +34,7 @@
       "dependsOn": ["attractap-firmware:build"],
       "cache": false,
       "options": {
-        "command": "node {projectRoot}/copy-attractap-firmware-into-assets.js && node scripts/validate-api-assets.mjs --attractap"
+        "command": "node {projectRoot}/copy-attractap-firmware-into-assets.js && node scripts/checks/validate-api-assets.mjs --attractap"
       }
     },
     "prepare-all-assets": {
@@ -42,7 +42,7 @@
       "dependsOn": ["companion:build", "attractap-firmware:build"],
       "cache": false,
       "options": {
-        "command": "node {projectRoot}/copy-companion-into-assets.js && node {projectRoot}/copy-attractap-firmware-into-assets.js && node scripts/validate-api-assets.mjs --companion=local --attractap"
+        "command": "node {projectRoot}/copy-companion-into-assets.js && node {projectRoot}/copy-attractap-firmware-into-assets.js && node scripts/checks/validate-api-assets.mjs --companion=local --attractap"
       }
     },
     "build": {
@@ -53,7 +53,7 @@
         "production",
         "^production",
         {
-          "runtime": "node scripts/validate-api-assets.mjs --hash"
+          "runtime": "node scripts/checks/validate-api-assets.mjs --hash"
         },
         {
           "externalDependencies": ["webpack-cli"]
@@ -220,7 +220,7 @@
         "default",
         "^production",
         "{workspaceRoot}/jest.preset.js",
-        "{workspaceRoot}/scripts/jest-docker-context.ts",
+        "{workspaceRoot}/scripts/test-utils/jest-docker-context.ts",
         "{workspaceRoot}/monitoring/grafana/provisioning/**/*",
         "{workspaceRoot}/monitoring/grafana/dashboards/**/*",
         "{workspaceRoot}/monitoring/prometheus/prometheus.yml",

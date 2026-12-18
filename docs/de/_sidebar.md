@@ -43,6 +43,7 @@
 - **Flows & Automatisierung**
   - [Überblick](flows/overview.md)
   - [Flow-Editor](flows/flow-editor.md)
+  - [Einfacher Modus](flows/simple-mode.md)
   - [Payloads, Variablen & Vorlagen](flows/payloads-variables-templates.md)
   - [Globale Flows](flows/global-flows.md)
   - [Knotentypen](flows/node-types.md)

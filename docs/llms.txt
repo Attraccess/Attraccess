@@ -50,6 +50,7 @@ The documentation pages are plain Markdown files. English pages live under https
 ## English: Flows & Automation
 - [Overview](https://docs.attraccess.com/en/flows/overview.md): Introduces flows, visual automations for resources, with use cases, resource versus global flows and creating a first flow.
 - [Flow Editor](https://docs.attraccess.com/en/flows/flow-editor.md): How to use the visual flow editor to add, connect and configure nodes and auto-layout automation workflows.
+- [Simple Mode](https://docs.attraccess.com/en/flows/simple-mode.md): How the simple mode wizard sets up a machine's flow (switch devices at usage start and end, watch their health) and how to switch between the wizard and the canvas.
 - [Payloads, Variables & Templates](https://docs.attraccess.com/en/flows/payloads-variables-templates.md): Explains flow payloads, trigger data, templates, arithmetic and unit conversion, and persistent flow variables.
 - [Global Flows](https://docs.attraccess.com/en/flows/global-flows.md): Global flows run independently of one resource and react to any resource, any device or variables; covers nodes and triggers.
 - [Node Types](https://docs.attraccess.com/en/flows/node-types.md): Reference of all built-in flow nodes, grouped into input triggers, processing nodes and output actions.
@@ -225,6 +226,7 @@ The documentation pages are plain Markdown files. English pages live under https
 ## Deutsch: Flows & Automatisierung
 - [Überblick](https://docs.attraccess.com/de/flows/overview.md): Stellt Flows als visuelle Automatisierungen vor, mit Anwendungsfällen, Ressourcen- und globalen Flows und dem ersten Flow.
 - [Flow-Editor](https://docs.attraccess.com/de/flows/flow-editor.md): So nutzen Sie den visuellen Flow-Editor, um Knoten hinzuzufügen, zu verbinden, zu konfigurieren und automatisch anzuordnen.
+- [Einfacher Modus](https://docs.attraccess.com/de/flows/simple-mode.md): Wie der einfache Modus den Flow einer Maschine einrichtet (Geräte bei Nutzungsbeginn und -ende schalten, Zustand überwachen) und wie man zur Arbeitsfläche wechselt.
 - [Payloads, Variablen & Vorlagen](https://docs.attraccess.com/de/flows/payloads-variables-templates.md): Erklärt Flow-Payloads, Trigger-Daten, Vorlagen, Arithmetik, Einheitenumrechnung und dauerhaft gespeicherte Flow-Variablen.
 - [Globale Flows](https://docs.attraccess.com/de/flows/global-flows.md): Globale Flows laufen unabhängig von einer Ressource und reagieren auf jede Ressource, jedes Gerät oder Variablen; mit Knoten und Triggern.
 - [Knotentypen](https://docs.attraccess.com/de/flows/node-types.md): Referenz aller eingebauten Flow-Knoten, gegliedert in Eingabe-Trigger, Verarbeitungs-Knoten und Ausgabe-Aktionen.
