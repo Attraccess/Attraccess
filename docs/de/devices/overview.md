@@ -55,10 +55,6 @@ Erscheint der Hinweis **Nicht alle Geräte können angezeigt werden**, funktioni
 | … antwortet nicht.                              | Das Plugin hat seine Geräteliste nicht rechtzeitig geliefert                                                                        |
 | … fehlt, ist deaktiviert oder nicht lizenziert. | Flows verwenden Geräte eines Plugins, das nicht läuft. Diese Flows können die Geräte weder lesen noch schalten, bis es wieder läuft |
 
-### Nach dem Update
-
-HTTP- und MQTT-Geräte waren bisher eine Art. Das Update ordnet jedes Gerät seiner Art zu und teilt ein Gerät, das beides oder mehrere MQTT-Server nutzte, in `<Name> (HTTP)` und `<Name> (MQTT)` auf. Die Liste **Geräte** zeigt dann den Hinweis **Einige Geräte wurden aufgeteilt** mit den Namen und der Zahl der Flow-Knoten, die sich keiner Hälfte zuordnen ließen. Prüfen Sie die dort genannten Flows und klicken Sie dann auf **Verstanden**. Einzelheiten: [MQTT-Geräte](devices/mqtt-devices.md#nach-dem-update) und [HTTP-Geräte](devices/http-devices.md#nach-dem-update).
-
 ## Die Seite eines Geräts
 
 Ein Gerät hat eine Seite, woher es auch kommt: `/devices/<Herkunft>/<Gerät>/<Tab>`. Die Kopfzeile zeigt Name, Herkunft, Typ, Modell und den **Status**, und **Löschen** für Geräte, die sich löschen lassen. Braucht das Gerät Aufmerksamkeit, zum Beispiel wegen einer schwachen Batterie, erscheint ein Hinweis mit **Ansehen**. Die Seite hat diese Tabs:

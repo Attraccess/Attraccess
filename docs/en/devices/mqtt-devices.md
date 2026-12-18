@@ -200,10 +200,6 @@ When the connection is back, the first values are the new starting point. They s
 - An MQTT server cannot be deleted while devices use it. Attraccess names them.
 - Creating, changing, deleting, renaming and trying out a device is recorded in the [audit log](settings/audit-log.md), without any secret.
 
-## After updating
-
-Devices you defined before HTTP and MQTT devices became two kinds were one kind. The update moves every one to its kind: a device that only used MQTT is now an MQTT device. A device that used several MQTT servers is split by server, and one that used HTTP and MQTT is split in two, named `<name> (HTTP)` and `<name> (MQTT)` (with several servers `<name> (MQTT <server>)`). The half with more states and actions keeps the original ID, the HTTP half on a tie. Flows are pointed to the half that has the state, event or action they use. A flow node that names none of them, such as a health node, stays with the device that kept the ID. The **Devices** list shows a notice that names the split devices and how many flow nodes could not be assigned. Check these flows, then click **Dismiss**. The update cannot be undone: restore your backup to go back.
-
 ## Limits
 
 | What                                               | Limit                                                        |

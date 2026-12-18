@@ -142,10 +142,6 @@ When the connection is back, the first values are the new starting point. They s
 - **Delete** is in the header of the device page and in the ⋮ menu of the list. It also deletes the stored logins. Attraccess names the flows that use the device first.
 - Creating, changing, deleting, renaming and trying out a device is recorded in the [audit log](settings/audit-log.md), without any secret.
 
-## After updating
-
-Devices you defined before HTTP and MQTT devices became two kinds were one kind. The update moves every one to its kind: a device that only used HTTP is now an HTTP device. A device that used HTTP and MQTT is split into `<name> (HTTP)` and `<name> (MQTT)`. The half with more states and actions keeps the original ID, the HTTP half on a tie. Flows are pointed to the half that has the state or action they use. The **Devices** list shows a notice that names the split devices and how many flow nodes could not be assigned and stayed with the device that kept the ID. Check these flows, then click **Dismiss**. The update cannot be undone: restore your backup to go back. See also [MQTT Devices](devices/mqtt-devices.md#after-updating).
-
 ## Limits
 
 | What                                      | Limit                                                |

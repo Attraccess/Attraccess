@@ -200,10 +200,6 @@ Ist die Verbindung wieder da, sind die ersten Werte der neue Ausgangspunkt. Sie 
 - Ein MQTT-Server lässt sich nicht löschen, solange Geräte ihn verwenden. Attraccess nennt sie.
 - Anlegen, Ändern, Umbenennen, Löschen und Ausprobieren eines Geräts stehen im [Audit-Protokoll](settings/audit-log.md), ohne Geheimnisse.
 
-## Nach dem Update
-
-Bisher waren HTTP- und MQTT-Geräte eine einzige Art von Gerät. Das Update ordnet jedes Gerät seiner Art zu: Ein Gerät, das nur MQTT nutzte, ist jetzt ein MQTT-Gerät. Ein Gerät, das mehrere MQTT-Server nutzte, wird je Server aufgeteilt, und eines, das HTTP und MQTT nutzte, in zwei Geräte mit den Namen `<Name> (HTTP)` und `<Name> (MQTT)` (bei mehreren Servern `<Name> (MQTT <Server>)`). Die Hälfte mit mehr Zuständen und Aktionen behält die ursprüngliche ID, bei Gleichstand die HTTP-Hälfte. Flows zeigen auf die Hälfte, die den Zustand, das Ereignis oder die Aktion hat, die sie verwenden. Ein Flow-Knoten, der nichts davon nennt, etwa ein Knoten für die Erreichbarkeit, bleibt bei dem Gerät, das die ID behalten hat. Die Liste **Geräte** zeigt einen Hinweis, der die aufgeteilten Geräte nennt und wie viele Flow-Knoten sich keiner Hälfte zuordnen ließen. Prüfen Sie diese Flows und klicken Sie dann auf **Verstanden**. Das Update lässt sich nicht rückgängig machen: Zum Zurückgehen stellen Sie Ihre Sicherung wieder her.
-
 ## Grenzen
 
 | Was                                                     | Grenze                                                                     |

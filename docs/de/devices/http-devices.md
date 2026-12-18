@@ -142,10 +142,6 @@ Ist die Verbindung wieder da, sind die ersten Werte der neue Ausgangspunkt. Sie 
 - **Löschen** steht in der Kopfzeile der Geräteseite und im ⋮-Menü der Liste. Mit dem Gerät werden auch seine gespeicherten Zugangsdaten gelöscht. Attraccess nennt vorher die Flows, die es verwenden.
 - Anlegen, Ändern, Umbenennen, Löschen und Ausprobieren eines Geräts stehen im [Audit-Protokoll](settings/audit-log.md), ohne Geheimnisse.
 
-## Nach dem Update
-
-Bisher waren HTTP- und MQTT-Geräte eine einzige Art von Gerät. Das Update ordnet jedes Gerät seiner Art zu: Ein Gerät, das nur HTTP nutzte, ist jetzt ein HTTP-Gerät. Ein Gerät, das HTTP und MQTT nutzte, wird in `<Name> (HTTP)` und `<Name> (MQTT)` aufgeteilt. Die Hälfte mit mehr Zuständen und Aktionen behält die ursprüngliche ID, bei Gleichstand die HTTP-Hälfte. Flows zeigen auf die Hälfte, die den Zustand oder die Aktion hat, die sie verwenden. Die Liste **Geräte** zeigt einen Hinweis, der die aufgeteilten Geräte nennt und wie viele Flow-Knoten sich keiner Hälfte zuordnen ließen und bei dem Gerät blieben, das die ID behalten hat. Prüfen Sie diese Flows und klicken Sie dann auf **Verstanden**. Das Update lässt sich nicht rückgängig machen: Zum Zurückgehen stellen Sie Ihre Sicherung wieder her. Siehe auch [MQTT-Geräte](devices/mqtt-devices.md#nach-dem-update).
-
 ## Grenzen
 
 | Was                                         | Grenze                                                    |

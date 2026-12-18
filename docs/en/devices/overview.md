@@ -55,10 +55,6 @@ If the notice **Not all devices can be shown** appears, at least one source of d
 | … does not answer.                      | The plugin did not give its list of devices in time                                                              |
 | … is missing, disabled or not licensed. | Flows use devices of a plugin that is not running. These flows cannot read or switch those devices until it runs |
 
-### After updating
-
-HTTP and MQTT devices used to be one kind. The update moves each device to its kind and splits a device that used both, or several MQTT servers, into `<name> (HTTP)` and `<name> (MQTT)`. The **Devices** list then shows the notice **Some devices were split** with the names, and how many flow nodes could not be assigned to one half. Check the flows named there, then click **Dismiss**. Details: [MQTT Devices](devices/mqtt-devices.md#after-updating) and [HTTP Devices](devices/http-devices.md#after-updating).
-
 ## The device page
 
 A device has one page, whatever it comes from: `/devices/<source>/<device>/<tab>`. Its header shows the name, the source, the type, the model and the **Status**, and **Delete** for devices that can be deleted. A notice with **Take a look** appears when the device needs attention, for example because of a low battery. The page has these tabs:
