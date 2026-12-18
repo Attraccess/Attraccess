@@ -77,9 +77,7 @@ describe('WagoDeviceProvider', () => {
       rig.registration.changed.mockClear();
       await jest.advanceTimersByTimeAsync(120_000);
       expect(rig.registration.changed).not.toHaveBeenCalled();
-      await expect(rig.provider.list()).resolves.toMatchObject([
-        { id: '1', name: 'Workshop', type: 'controller' },
-      ]);
+      await expect(rig.provider.list()).resolves.toMatchObject([{ id: '1', name: 'Workshop', type: 'controller' }]);
       await expect(rig.provider.describe('2')).resolves.toBeNull();
 
       await rig.wago.remove(1);

@@ -177,7 +177,7 @@ describe('the controller card', () => {
     expect(await screen.findByText(/Open the Configuration tab, review and publish/)).toBeTruthy();
     expect(screen.queryByRole('progressbar')).toBeNull();
     act(() => useTranslationState.getState().setLanguage('de'));
-    expect(screen.getByText(/Öffne den Tab „Konfiguration“, prüfe und veröffentliche/)).toBeTruthy();
+    expect(screen.getByText(/Öffnen Sie den Tab „Konfiguration“, prüfen und veröffentlichen Sie/)).toBeTruthy();
     expect(screen.queryByText(/Setze die Inbetriebnahme fort/)).toBeNull();
     act(() => useTranslationState.getState().setLanguage('en'));
     api.getRuntimeUpdateStatus.mockResolvedValue({

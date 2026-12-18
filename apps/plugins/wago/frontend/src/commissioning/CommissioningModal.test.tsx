@@ -730,7 +730,7 @@ it('shows a specific failure and only cleanup when an installation needs recover
   expect(screen.queryByRole('button', { name: 'Retry installation' })).toBeNull();
   expect(screen.queryByRole('checkbox')).toBeNull();
   act(() => useTranslationState.getState().setLanguage('de'));
-  expect(screen.getByText(/Prüfe den SSH-Zugriff auf Port 22/)).toBeTruthy();
+  expect(screen.getByText(/Prüfen Sie den SSH-Zugriff auf Port 22/)).toBeTruthy();
 });
 
 it('shows verified enrollment separately from unfinished configuration and management', async () => {

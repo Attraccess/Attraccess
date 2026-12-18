@@ -67,7 +67,7 @@ danach gefragt.
 - Das hinterlegte Passwort wird nur so gesendet, wie es die Generation des Geräts erwartet (Gen1 Basic, ab Gen2
   Digest). Findet eine Prüfung unter der Adresse ein Gerät einer anderen Generation, verwirft Attraccess das
   hinterlegte Passwort ebenfalls.
-- Unter **Shellys in deinem Netzwerk** gefundene Geräte werden ohne Passwort hinzugefügt. Hinterlegen Sie es in den **Einstellungen** des Geräts.
+- Unter **Shellys in Ihrem Netzwerk** gefundene Geräte werden ohne Passwort hinzugefügt. Hinterlegen Sie es in den **Einstellungen** des Geräts.
 
 ## Was Sie tun können
 
@@ -77,7 +77,7 @@ danach gefragt.
   Gerät und speichert es. Ist das Passwort falsch (oder antwortet das Gerät nicht), wird nichts hinzugefügt, damit Sie es
   korrigieren können. Ohne Passwort wird das Gerät mit **Passwort fehlt** hinzugefügt. Ein Gerät, das noch nicht
   geantwortet hat, ist registriert, erscheint aber erst in der Geräteliste, sobald es antwortet.
-- **Das Netzwerk durchsuchen:** **Gerät hinzufügen** → **Shelly** zeigt zuerst **Shellys in deinem Netzwerk**. Die Suche startet, sobald die Seite sich öffnet; sie lauscht auf Geräte,
+- **Das Netzwerk durchsuchen:** **Gerät hinzufügen** → **Shelly** zeigt zuerst **Shellys in Ihrem Netzwerk**. Die Suche startet, sobald die Seite sich öffnet; sie lauscht auf Geräte,
   die sich per mDNS melden, und prüft danach jede Adresse eines Subnetzes. Lassen Sie das Subnetz leer, um die eigenen
   Netze des Servers zu durchsuchen. Erlaubt sind nur private Bereiche bis höchstens /22. Alles Gefundene wird
   übernommen, und jedes Gerät mit Hardware-ID hat **Öffnen**, das seine Geräteseite öffnet.
@@ -136,7 +136,7 @@ Shelly ab Gen2 melden Änderungen sofort über eine Verbindung, die Attraccess a
 
 Flows merken sich einen Shelly über seine Hardware-ID (die MAC-Adresse), nicht über seine IP-Adresse.
 
-- Ändert sich die IP-Adresse, funktionieren die Flows weiter, sobald Attraccess die neue Adresse kennt: die Suche unter **Shellys in deinem Netzwerk** findet das Gerät wieder und aktualisiert seinen Eintrag. Feste Adressen (DHCP-Reservierungen) ersparen Ihnen das.
+- Ändert sich die IP-Adresse, funktionieren die Flows weiter, sobald Attraccess die neue Adresse kennt: die Suche unter **Shellys in Ihrem Netzwerk** findet das Gerät wieder und aktualisiert seinen Eintrag. Feste Adressen (DHCP-Reservierungen) ersparen Ihnen das.
 - Antwortet unter der gespeicherten Adresse ein anderer Shelly, schaltet Attraccess ihn nicht. Das Gerät gilt als nicht erreichbar.
 - Ein Ersatzgerät ist ein neues Gerät. Wählen Sie es in den Flow-Knoten aus.
 - Ein Gerät, das noch nie geantwortet hat, steht nicht in der Geräteliste und lässt sich noch nicht in Flows verwenden. Attraccess fragt weiter nach.
@@ -208,7 +208,7 @@ einsatzbereit ist.
 - Ein Shelly der Generation Gen2, Gen3 oder Gen4 in Bluetooth-Reichweite. Gen1-Geräte lassen sich nicht über
   Bluetooth einrichten. Bei manchen Gen2-Firmwares muss zuerst **RPC über Bluetooth** in der Weboberfläche des Geräts
   aktiviert werden. Ohne diese Option verbinden Sie das Gerät über seinen eigenen Access Point mit dem WLAN und
-  nutzen **Adresse eingeben** oder die Suche unter **Shellys in deinem Netzwerk**.
+  nutzen **Adresse eingeben** oder die Suche unter **Shellys in Ihrem Netzwerk**.
 - Ein 2,4-GHz-WLAN. Shelly-Geräte können keinem 5-GHz-Netzwerk beitreten.
 
 **Ablauf**
@@ -240,12 +240,12 @@ einsatzbereit ist.
   [Admin-Passwörter](#admin-passwörter)). Schlägt das fehl, wird die Einrichtung trotzdem abgeschlossen; hinterlegen
   Sie das Passwort später in den **Einstellungen** des Geräts unter **Shelly-Admin-Passwort**.
 - Muss das Gerät neu starten, um die WLAN-Einstellungen zu übernehmen, startet es neu und wird noch nicht hinzugefügt.
-  Fügen Sie es über die Suche unter **Shellys in deinem Netzwerk** oder mit **Adresse eingeben** hinzu, sobald es online ist, und hinterlegen Sie dann sein
+  Fügen Sie es über die Suche unter **Shellys in Ihrem Netzwerk** oder mit **Adresse eingeben** hinzu, sobald es online ist, und hinterlegen Sie dann sein
   Admin-Passwort. Bluetooth bleibt in diesem Fall an.
 - Ist ein Gerät mit dieser IP-Adresse bereits im Register, wird nichts hinzugefügt, aber das neue Admin-Passwort wird
   für dieses Gerät hinterlegt. Bluetooth wird trotzdem ausgeschaltet, wenn Sie das gewünscht haben.
 - Bricht die Bluetooth-Verbindung ab, wählen Sie **Von vorn beginnen**. Ein Gerät, das bereits Ihrem WLAN beigetreten ist, fügen Sie
-  über die Suche unter **Shellys in deinem Netzwerk** hinzu.
+  über die Suche unter **Shellys in Ihrem Netzwerk** hinzu.
 - Lehnt das Gerät das Ausschalten von Bluetooth ab, bleibt es eingerichtet und registriert. Schalten Sie Bluetooth in
   der Weboberfläche des Geräts aus. Bestätigt das Gerät das Ausschalten nicht, weist Attraccess darauf hin; prüfen Sie
   Bluetooth auch dann dort.

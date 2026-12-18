@@ -3,7 +3,7 @@
   "cancel": "Abbrechen",
   "new": {
     "templates": "Mit einer Vorlage anfangen",
-    "templatesText": "Trägt ein, was ein verbreitetes Gerät braucht. Du kannst danach alles ändern.",
+    "templatesText": "Trägt ein, was ein verbreitetes Gerät braucht. Sie können danach alles ändern.",
     "other": "Etwas anderes",
     "empty": "Leer anfangen",
     "emptyText": "Das Gerät selbst festlegen."
@@ -21,8 +21,8 @@
     "search": "Erneut suchen",
     "advanced": "Erweitert",
     "prefix": "Topic-Präfix",
-    "prefixHint": "Ändere es nur, wenn du es auch in den Geräten geändert hast.",
-    "prefixInvalid": "Gib ein Topic ohne + und # ein, und ohne / am Anfang oder Ende.",
+    "prefixHint": "Ändern Sie es nur, wenn Sie es auch in den Geräten geändert haben.",
+    "prefixInvalid": "Geben Sie ein Topic ohne + und # ein, und ohne / am Anfang oder Ende.",
     "searching": "Suche läuft… Das dauert ein paar Sekunden.",
     "failed": "Die Suche konnte nicht ausgeführt werden",
     "impossible": "Es konnte nicht gesucht werden: {{reason}}",
@@ -32,7 +32,7 @@
       "other": "{{name}}: {{reason}}"
     },
     "nothing": "Es wurden keine Geräte gefunden",
-    "nothingText": "Prüfe, ob das Gerät mit einem deiner MQTT-Server verbunden ist und die Ankündigung für Home Assistant darin eingeschaltet ist.",
+    "nothingText": "Prüfen Sie, ob das Gerät mit einem Ihrer MQTT-Server verbunden ist und die Ankündigung für Home Assistant darin eingeschaltet ist.",
     "found": {
       "one": "{{count}} Gerät gefunden",
       "many": "{{count}} Geräte gefunden"
@@ -51,8 +51,8 @@
     "addNamed": "{{name}} hinzufügen",
     "nameTitle": "Dieses Gerät hinzufügen",
     "nameLabel": "Name",
-    "nameHint": "Der Name in Attraccess. Du kannst ihn später ändern.",
-    "nameMissing": "Gib einen Namen ein.",
+    "nameHint": "Der Name in Attraccess. Sie können ihn später ändern.",
+    "nameMissing": "Geben Sie einen Namen ein.",
     "confirm": "Gerät hinzufügen",
     "addFailed": "Dieses Gerät konnte nicht hinzugefügt werden",
     "addFailedItem": "{{name}}: {{reason}}",

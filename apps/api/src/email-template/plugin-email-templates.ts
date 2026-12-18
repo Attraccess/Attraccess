@@ -15,6 +15,8 @@ export interface RegisteredPluginEmailTemplate {
   body: string;
   /** Earlier shipped bodies: a stored body equal to one of them is replaced with `body`. */
   previousBodies: string[];
+  /** Earlier shipped translations per locale and key: a stored one equal to one of them moves to `translations`. */
+  previousTranslations: Record<string, Record<string, string[]>>;
   translations: Record<string, Record<string, string>>;
 }
 
@@ -64,6 +66,21 @@ function validate(pluginName: string, template: PluginEmailTemplate): void {
     (!Array.isArray(template.previousBodies) || template.previousBodies.some((entry) => typeof entry !== 'string'))
   ) {
     throw new Error(`${where}: previousBodies must be a list of strings.`);
+  }
+  if (
+    template.previousTranslations !== undefined &&
+    !(
+      template.previousTranslations &&
+      typeof template.previousTranslations === 'object' &&
+      Object.values(template.previousTranslations).every(
+        (keys) =>
+          keys &&
+          typeof keys === 'object' &&
+          Object.values(keys).every((list) => Array.isArray(list) && list.every((entry) => typeof entry === 'string')),
+      )
+    )
+  ) {
+    throw new Error(`${where}: previousTranslations must map locale and key to a list of strings.`);
   }
   if (isFullMjmlDocument(template.body)) {
     throw new Error(`${where}: the body must be an MJML fragment without an <mjml> root element.`);
@@ -115,6 +132,12 @@ export function registerPluginEmailTemplates(pluginName: string, templates: read
       subject: template.subject,
       body: template.body,
       previousBodies: [...(template.previousBodies ?? [])],
+      previousTranslations: Object.fromEntries(
+        Object.entries(template.previousTranslations ?? {}).map(([locale, keys]) => [
+          locale,
+          Object.fromEntries(Object.entries(keys).map(([key, list]) => [key, [...list]])),
+        ]),
+      ),
       translations: Object.fromEntries(
         Object.entries(template.translations).map(([locale, texts]) => [locale, { ...texts }]),
       ),

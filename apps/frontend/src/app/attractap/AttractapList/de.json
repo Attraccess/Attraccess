@@ -19,7 +19,7 @@
       "connected": "Status"
     },
     "noData": "Keine Attractap gefunden",
-    "emptyHint": "Reader erscheinen hier, sobald sie gekoppelt sind. Ein neuer Reader zeigt einen Code und wartet in der Liste „Nicht gekoppelt“, wo du ihn koppelst. Nach dem Upgrade auf die Attractap-Firmware 2.6.0 muss jeder Reader neu gekoppelt werden.",
+    "emptyHint": "Reader erscheinen hier, sobald sie gekoppelt sind. Ein neuer Reader zeigt einen Code und wartet in der Liste „Nicht gekoppelt“, wo Sie ihn koppeln. Nach dem Upgrade auf die Attractap-Firmware 2.6.0 muss jeder Reader neu gekoppelt werden.",
     "actions": {
       "editReader": "Bearbeiten",
       "diagnostics": "Diagnose",
@@ -40,6 +40,6 @@
   },
   "connected": "Verbunden",
   "disconnected": "Nicht verbunden",
-  "pairFirst": "Kopple den neuen Reader in der Liste „Nicht gekoppelt“, bevor du ihn einrichtest.",
+  "pairFirst": "Koppeln Sie den neuen Reader in der Liste „Nicht gekoppelt“, bevor Sie ihn einrichten.",
   "bleBridge": "Bluetooth-Bridge"
 }

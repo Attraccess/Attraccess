@@ -1,5 +1,5 @@
 import type { EmailTemplateRecord, EmailTemplateTranslationRecord } from '@attraccess/application-models';
-import type { EmailTemplateStore } from './email-template-store.port';
+import { earlierTranslations, type EmailTemplateStore, type PreviousTranslations } from './email-template-store.port';
 import type { TransactionScope } from '../database/unit-of-work';
 
 /** The transaction the fake hands to `alsoInTransaction`, so a spec can assert what joined it. */
@@ -59,7 +59,14 @@ export class FakeEmailTemplateStore implements EmailTemplateStore {
   }
 
   async registerPluginTemplate(
-    template: { type: string; subject: string; body: string; variables: string[]; previousBodies?: readonly string[] },
+    template: {
+      type: string;
+      subject: string;
+      body: string;
+      variables: string[];
+      previousBodies?: readonly string[];
+      previousTranslations?: PreviousTranslations;
+    },
     translations: EmailTemplateTranslationRecord[],
   ) {
     this.record('registerPluginTemplate', template, translations);
@@ -72,6 +79,17 @@ export class FakeEmailTemplateStore implements EmailTemplateStore {
     }
     const body = template.previousBodies?.includes(existing.body) ? template.body : existing.body;
     this.templates.set(template.type, { ...existing, body, variables: template.variables });
+    for (const declared of translations) {
+      const row = this.translations.find(
+        (t) => t.templateType === template.type && t.locale === declared.locale && t.key === declared.key,
+      );
+      if (
+        row &&
+        earlierTranslations(template.previousTranslations, declared.locale, declared.key).includes(row.value)
+      ) {
+        row.value = declared.value;
+      }
+    }
   }
 
   async findTranslations(type: string, locale?: string) {

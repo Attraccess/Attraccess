@@ -1,6 +1,6 @@
 {
   "title": "Mitglied einladen",
-  "description": "Suche nach einem bestehenden Benutzer, um dieses Projekt zu teilen.",
+  "description": "Suchen Sie nach einem bestehenden Benutzer, um dieses Projekt zu teilen.",
   "inputs": {
     "user": "Benutzer",
     "role": "Rolle"

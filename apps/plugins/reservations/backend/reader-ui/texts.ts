@@ -125,8 +125,8 @@ export const readerTexts = {
     fit(pick(c.lang, `${reserved}/${slots} reserved`, `${reserved}/${slots} reserviert`), ROW_MAX),
   rowOwnUntil: (end: Date, c: ReaderClock) => {
     const until = readerTime(end, c);
-    const long = pick(c.lang, `Your booking until ${until}`, `Deine Buchung bis ${until}`);
-    return long.length <= ROW_MAX ? long : fit(pick(c.lang, `Yours until ${until}`, `Für dich bis ${until}`), ROW_MAX);
+    const long = pick(c.lang, `Your booking until ${until}`, `Ihre Buchung bis ${until}`);
+    return long.length <= ROW_MAX ? long : fit(pick(c.lang, `Yours until ${until}`, `Für Sie bis ${until}`), ROW_MAX);
   },
 
   /**
@@ -154,7 +154,7 @@ export const readerTexts = {
   slotsReserved: (reserved: number, slots: number, c: ReaderClock) =>
     pick(c.lang, `${reserved} of ${slots} slots reserved`, `${reserved} von ${slots} Plätzen reserviert`),
   own: (start: Date, end: Date, c: ReaderClock) =>
-    pick(c.lang, `Your booking ${range(start, end, c)}`, `Deine Buchung ${range(start, end, c)}`),
+    pick(c.lang, `Your booking ${range(start, end, c)}`, `Ihre Buchung ${range(start, end, c)}`),
   /** Its own line under the booking, so the parenthesis never starts a wrapped line by itself. */
   checkInLine: (deadline: Date, c: ReaderClock) =>
     pick(c.lang, `(check in by ${readerTime(deadline, c)})`, `(Check-in bis ${readerTime(deadline, c)})`),

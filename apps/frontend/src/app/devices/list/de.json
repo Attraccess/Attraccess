@@ -3,7 +3,7 @@
   "subtitle": "Alles, was Flows auslesen und schalten können",
   "add": "Gerät hinzufügen",
   "search": "Geräte durchsuchen",
-  "empty": "Es gibt noch keine Geräte. Wähle mit „Gerät hinzufügen“ die Art deines Geräts, etwa ein HTTP- oder MQTT-Gerät oder das eines Plugins wie Shelly oder Matter.",
+  "empty": "Es gibt noch keine Geräte. Wählen Sie mit „Gerät hinzufügen“ die Art Ihres Geräts, etwa ein HTTP- oder MQTT-Gerät oder das eines Plugins wie Shelly oder Matter.",
   "loadError": "Die Geräte konnten nicht geladen werden",
   "refreshError": "Die Geräte konnten nicht erneut gelesen werden. Die Werte sind nicht aktuell.",
   "columns": {

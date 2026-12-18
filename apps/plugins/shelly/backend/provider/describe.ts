@@ -48,7 +48,7 @@ function attentionOf({ authState, adminPasswordState }: ShellyDevice, hardwareId
           severity: 'danger',
           text: {
             en: 'The device rejected the stored admin password. Store the current one in the device settings.',
-            de: 'Das Gerät hat das gespeicherte Admin-Passwort abgelehnt. Speichere das aktuelle in den Geräteeinstellungen.',
+            de: 'Das Gerät hat das gespeicherte Admin-Passwort abgelehnt. Speichern Sie das aktuelle in den Geräteeinstellungen.',
           },
           link: passwordSection(hardwareId),
         },
@@ -59,7 +59,7 @@ function attentionOf({ authState, adminPasswordState }: ShellyDevice, hardwareId
           severity: 'warning',
           text: {
             en: 'The device is protected. Store its admin password in the device settings.',
-            de: 'Das Gerät ist geschützt. Speichere sein Admin-Passwort in den Geräteeinstellungen.',
+            de: 'Das Gerät ist geschützt. Speichern Sie sein Admin-Passwort in den Geräteeinstellungen.',
           },
           link: passwordSection(hardwareId),
         },

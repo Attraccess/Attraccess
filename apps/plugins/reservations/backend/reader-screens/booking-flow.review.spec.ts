@@ -97,7 +97,7 @@ describe('booking at a reader, the review before booking or changing', () => {
     await moved.tap('save');
     expect(moved.screen?.title).toBe('Diese neue Zeit anfragen?');
     expect(moved.texts()).toContain(
-      'Eine verwaltende Person muss die neue Zeit genehmigen. Bis dahin behältst du Di 2. Juni, 14:00-15:00.',
+      'Eine verwaltende Person muss die neue Zeit genehmigen. Bis dahin behalten Sie Di 2. Juni, 14:00-15:00.',
     );
     expect(moved.buttons().map((b) => b.text)).toEqual(['Zurück', 'Neue Zeit anfragen']);
   });

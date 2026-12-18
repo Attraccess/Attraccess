@@ -1,7 +1,7 @@
 {
   "title": "Fertig",
-  "subtitle": "Überprüfe deine E-Mails zur Verifizierung.",
-  "message": "Wir haben dir eine Bestätigungs-E-Mail geschickt. Bitte öffne sie und klicke auf den Link, um dein Konto zu bestätigen. Anschließend kannst du dich anmelden und die Anwendung nutzen.",
+  "subtitle": "Überprüfen Sie Ihre E-Mails zur Verifizierung.",
+  "message": "Wir haben Ihnen eine Bestätigungs-E-Mail geschickt. Bitte öffnen Sie sie und klicken Sie auf den Link, um Ihr Konto zu bestätigen. Anschließend können Sie sich anmelden und die Anwendung nutzen.",
   "actions": {
     "goToLogin": "Zur Anmeldung",
     "wrongDetails": "Etwas Falsches eingegeben? Admin-Daten korrigieren."

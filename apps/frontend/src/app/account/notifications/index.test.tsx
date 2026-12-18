@@ -218,7 +218,7 @@ describe('NotificationPreferencesForm', () => {
     const general = screen.getByTestId('notification-group-general');
     expect(within(general).getByText('RFID-Karten')).toBeInTheDocument();
     expect(
-      within(general).getByText('Wenn eine deiner RFID-Karten registriert, aktiviert, deaktiviert oder gelöscht wird.'),
+      within(general).getByText('Wenn eine Ihrer RFID-Karten registriert, aktiviert, deaktiviert oder gelöscht wird.'),
     ).toBeInTheDocument();
   });
 

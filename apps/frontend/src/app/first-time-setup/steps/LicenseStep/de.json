@@ -1,11 +1,11 @@
 {
   "title": "Lizenz",
-  "subtitle": "Aktiviere Attraccess mit einem Lizenzschlüssel.",
-  "intro": "Wenn du ein privater Nutzer oder eine gemeinnützige Organisation bist, klicke auf die Schaltfläche unten, um die kostenlose Community-Lizenz zu nutzen. Kommerzielle Nutzer fügen ihren bezahlten Lizenzschlüssel ein.",
+  "subtitle": "Aktivieren Sie Attraccess mit einem Lizenzschlüssel.",
+  "intro": "Wenn Sie ein privater Nutzer oder eine gemeinnützige Organisation sind, klicken Sie auf die Schaltfläche unten, um die kostenlose Community-Lizenz zu nutzen. Kommerzielle Nutzer fügen ihren bezahlten Lizenzschlüssel ein.",
   "inputs": {
     "licenseKey": {
       "label": "Lizenzschlüssel",
-      "description": "Füge deinen kommerziellen Lizenzschlüssel ein oder nutze die Community-Schaltfläche oben. Ändert der Schlüssel, welche Plugins geladen werden dürfen, startet der Server automatisch neu."
+      "description": "Fügen Sie Ihren kommerziellen Lizenzschlüssel ein oder nutzen Sie die Community-Schaltfläche oben. Ändert der Schlüssel, welche Plugins geladen werden dürfen, startet der Server automatisch neu."
     }
   },
   "actions": {
@@ -13,6 +13,6 @@
   },
   "success": {
     "title": "Lizenz gespeichert",
-    "description": "Dein Lizenzschlüssel wurde übernommen."
+    "description": "Ihr Lizenzschlüssel wurde übernommen."
   }
 }

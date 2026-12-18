@@ -1,6 +1,6 @@
 {
   "title": "Ersteinrichtung",
-  "subtitle": "Konfiguriere deine Instanz und lege den ersten Admin-Benutzer an.",
+  "subtitle": "Konfigurieren Sie Ihre Instanz und legen Sie den ersten Admin-Benutzer an.",
   "loading": "Einrichtungsstatus wird geprüft...",
   "steps": {
     "app": "Anwendungseinstellungen",

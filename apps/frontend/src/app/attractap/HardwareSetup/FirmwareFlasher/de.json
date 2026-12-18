@@ -2,7 +2,7 @@
   "success": {
     "toast": {
       "title": "Installation erfolgreich",
-      "description": "Du kannst den Reader nun einrichten und verwenden."
+      "description": "Sie können den Reader nun einrichten und verwenden."
     }
   },
   "action": {
@@ -28,20 +28,20 @@
   },
   "bridgeWarning": {
     "title": "GL.iNet GL-S10 vorbereiten",
-    "power": "Versorge den GL-S10 nie gleichzeitig über USB und PoE mit Strom.",
-    "wiring": "Öffne das Gehäuse und schließe einen 3,3-V-USB-TTL-Adapter an die seriellen Pads an: TX an RX, RX an TX und GND an GND. Lass den 3,3-V-Pin des Adapters frei: Er kann den Funk nicht versorgen, und die Bridge würde ständig neu starten. Verwende nie einen 5-V-Adapter.",
-    "downloadMode": "Halte den Download-Taster (GPIO0) gedrückt, während du die Micro-USB-Stromversorgung des GL-S10 einsteckst, und starte dann die Installation.",
+    "power": "Versorgen Sie den GL-S10 nie gleichzeitig über USB und PoE mit Strom.",
+    "wiring": "Öffnen Sie das Gehäuse und schließen Sie einen 3,3-V-USB-TTL-Adapter an die seriellen Pads an: TX an RX, RX an TX und GND an GND. Lassen Sie den 3,3-V-Pin des Adapters frei: Er kann den Funk nicht versorgen, und die Bridge würde ständig neu starten. Verwenden Sie nie einen 5-V-Adapter.",
+    "downloadMode": "Halten Sie den Download-Taster (GPIO0) gedrückt, während Sie die Micro-USB-Stromversorgung des GL-S10 einstecken, und starten Sie dann die Installation.",
     "docsLink": "Schritt-für-Schritt-Anleitung zu Pads und Verkabelung",
     "docsUrl": "https://docs.attraccess.com/#/de/attractap/ble-bridge",
     "confirm": "Jetzt installieren"
   },
   "powerCycle": {
     "title": "Bridge neu starten",
-    "description": "Die Firmware ist installiert. Die Bridge kann nicht automatisch neu gestartet werden: Zieh ihre Micro-USB-Stromversorgung ab und steck sie wieder ein, ohne GPIO0 zu halten, und lass den USB-TTL-Adapter verbunden. Richte danach PIN, Netzwerk und Server über dieselbe Verbindung ein.",
+    "description": "Die Firmware ist installiert. Die Bridge kann nicht automatisch neu gestartet werden: Ziehen Sie ihre Micro-USB-Stromversorgung ab und stecken Sie sie wieder ein, ohne GPIO0 zu halten, und lassen Sie den USB-TTL-Adapter verbunden. Richten Sie danach PIN, Netzwerk und Server über dieselbe Verbindung ein.",
     "continue": "Einrichtung fortsetzen"
   },
   "chipMismatch": {
     "title": "Falscher Chip für diese Firmware",
-    "description": "Diese Firmware ist für {{expected}} gebaut, das verbundene Gerät ist aber ein {{detected}}. Es wurde nichts installiert. Wähle die Firmware für dieses Gerät."
+    "description": "Diese Firmware ist für {{expected}} gebaut, das verbundene Gerät ist aber ein {{detected}}. Es wurde nichts installiert. Wählen Sie die Firmware für dieses Gerät."
   }
 }

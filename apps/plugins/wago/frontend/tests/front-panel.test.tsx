@@ -610,7 +610,7 @@ describe('meter readings', () => {
     expect(voltage).toHaveProperty('disabled', true);
     act(() => useTranslationState.getState().setLanguage('de'));
     expect(within(dialog).getByText('12 von 256 Kanälen auf diesem Controller aktiviert')).toBeTruthy();
-    expect(within(dialog).getByText(/Aktualisiere die CC100-Laufzeit, um Kanäle zu deaktivieren/)).toBeTruthy();
+    expect(within(dialog).getByText(/Aktualisieren Sie die CC100-Laufzeit, um Kanäle zu deaktivieren/)).toBeTruthy();
     act(() => useTranslationState.getState().setLanguage('en'));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Done' }));
     fireEvent.click(screen.getByRole('button', { name: 'Apply to controller' }));

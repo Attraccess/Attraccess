@@ -8,7 +8,7 @@
     "commission": "Neuen Controller in Betrieb nehmen",
     "commissionHint": "Installiert die Attraccess-Laufzeit auf einem CC100 und registriert ihn.",
     "pendingTitle": "Laufende Einrichtungen und wartende Controller",
-    "pendingHint": "Setze eine Einrichtung fort oder registriere einen Controller, der sich über MQTT gemeldet hat.",
+    "pendingHint": "Setzen Sie eine Einrichtung fort oder registrieren Sie einen Controller, der sich über MQTT gemeldet hat.",
     "pendingEmpty": "Keine laufenden Einrichtungen und keine Controller, die auf die Registrierung warten.",
     "loadError": "Die WAGO-Controller konnten nicht geladen werden",
     "cancel": "Abbrechen"

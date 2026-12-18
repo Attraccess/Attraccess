@@ -56,14 +56,14 @@
     "title": "Lizenzschlüssel entfernen?",
     "message": "Seine Module und Nutzungsgrenzen stehen nicht mehr zur Verfügung, außer ein anderer Schlüssel gewährt sie.",
     "messageLast": "Dies ist der einzige Lizenzschlüssel. Ohne ihn stehen lizenzierte Funktionen nicht mehr zur Verfügung.",
-    "keepCopy": "Der Schlüssel kann nicht erneut angezeigt werden; bewahre eine Kopie auf, um ihn später wieder hinzuzufügen.",
-    "addCommunityAgain": "Du kannst ihn jederzeit mit „Community-/Non-Profit-Lizenz verwenden“ wieder hinzufügen.",
+    "keepCopy": "Der Schlüssel kann nicht erneut angezeigt werden; bewahren Sie eine Kopie auf, um ihn später wieder hinzuzufügen.",
+    "addCommunityAgain": "Sie können ihn jederzeit mit „Community-/Non-Profit-Lizenz verwenden“ wieder hinzufügen.",
     "success": "Lizenzschlüssel entfernt",
     "failed": "Der Lizenzschlüssel konnte nicht entfernt werden"
   },
   "errors": {
     "invalid": "Dieser Lizenzschlüssel ist nicht gültig: {{reason}}",
     "duplicate": "Dieser Lizenzschlüssel ist bereits gespeichert.",
-    "limit": "Es kann kein weiterer Lizenzschlüssel gespeichert werden. Entferne zuerst einen."
+    "limit": "Es kann kein weiterer Lizenzschlüssel gespeichert werden. Entfernen Sie zuerst einen."
   }
 }

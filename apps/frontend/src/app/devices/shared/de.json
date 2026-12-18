@@ -42,7 +42,7 @@
   "lastKnown": "zuletzt bekannt: {{value}}",
   "lastKnownAt": "zuletzt bekannt: {{value}} ({{time}})",
   "servers": {
-    "none": "Ein MQTT-Gerät spricht über einen deiner MQTT-Server, und es gibt noch keinen.",
+    "none": "Ein MQTT-Gerät spricht über einen Ihrer MQTT-Server, und es gibt noch keinen.",
     "add": "MQTT-Server hinzufügen",
     "failed": "Die MQTT-Server konnten nicht geladen werden",
     "retry": "Erneut versuchen"

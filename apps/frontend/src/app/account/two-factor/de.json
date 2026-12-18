@@ -12,9 +12,9 @@
   "setup": {
     "startButton": "2FA aktivieren",
     "regenerateButton": "Setup neu generieren",
-    "scanHint": "Scanne den Code mit deiner Authenticator-App.",
+    "scanHint": "Scannen Sie den Code mit Ihrer Authenticator-App.",
     "secretLabel": "Manueller Schlüssel",
-    "secretHint": "Nutze diesen Schlüssel, wenn der QR-Code nicht funktioniert.",
+    "secretHint": "Nutzen Sie diesen Schlüssel, wenn der QR-Code nicht funktioniert.",
     "codeLabel": "Bestätigungscode",
     "verifyButton": "Bestätigen & aktivieren",
     "recoveryStartButton": "Neue Authenticator-App einrichten",
@@ -35,17 +35,17 @@
     "disableFailed": "2FA konnte nicht deaktiviert werden"
   },
   "recovery": {
-    "completeTitle": "Melde dich neu an",
-    "completeMessage": "Deine neue Authenticator-App ist eingerichtet. Alle deine Sitzungen wurden beendet. Melde dich mit der neuen App neu an.",
+    "completeTitle": "Melden Sie sich neu an",
+    "completeMessage": "Ihre neue Authenticator-App ist eingerichtet. Alle Ihre Sitzungen wurden beendet. Melden Sie sich mit der neuen App neu an.",
     "completeButton": "Zur Anmeldung"
   },
   "codes": {
     "title": "Wiederherstellungscodes",
     "remainingNone": "Keine Wiederherstellungscodes übrig",
-    "noneHint": "Du hast keine Wiederherstellungscodes mehr. Erzeuge jetzt neue, damit du dich auch ohne deine Authenticator-App anmelden kannst.",
-    "lowHint": "Jeder Wiederherstellungscode funktioniert nur einmal. Erzeuge neue Codes, bevor sie aufgebraucht sind.",
-    "passkeyHint": "Tipp: Füge unter Passkeys einen Passkey als zweite Anmeldemöglichkeit hinzu.",
-    "generateIntro": "Wenn du neue Codes erzeugst, werden alle alten Wiederherstellungscodes ungültig.",
+    "noneHint": "Sie haben keine Wiederherstellungscodes mehr. Erzeugen Sie jetzt neue, damit Sie sich auch ohne Ihre Authenticator-App anmelden können.",
+    "lowHint": "Jeder Wiederherstellungscode funktioniert nur einmal. Erzeugen Sie neue Codes, bevor sie aufgebraucht sind.",
+    "passkeyHint": "Tipp: Fügen Sie unter Passkeys einen Passkey als zweite Anmeldemöglichkeit hinzu.",
+    "generateIntro": "Wenn Sie neue Codes erzeugen, werden alle alten Wiederherstellungscodes ungültig.",
     "codeLabel": "Aktueller Authenticator-Code",
     "generateButton": "Neue Wiederherstellungscodes erzeugen",
     "remaining": {
@@ -54,17 +54,17 @@
     }
   },
   "codesDialog": {
-    "title": "Deine Wiederherstellungscodes",
-    "description": "Bewahre diese Codes sicher auf, zum Beispiel in einem Passwortmanager. Jeder Code funktioniert nur einmal und ersetzt bei der Anmeldung den Authenticator-Code. Sie werden nur jetzt angezeigt.",
+    "title": "Ihre Wiederherstellungscodes",
+    "description": "Bewahren Sie diese Codes sicher auf, zum Beispiel in einem Passwortmanager. Jeder Code funktioniert nur einmal und ersetzt bei der Anmeldung den Authenticator-Code. Sie werden nur jetzt angezeigt.",
     "copy": "Codes kopieren",
     "copied": "Codes kopiert",
-    "copiedDescription": "Die Codes sind in der Zwischenablage. Füge sie an einem sicheren Ort ein.",
+    "copiedDescription": "Die Codes sind in der Zwischenablage. Fügen Sie sie an einem sicheren Ort ein.",
     "copyFailed": "Die Codes konnten nicht kopiert werden",
-    "copyFailedDescription": "Lade die Codes stattdessen herunter oder schreibe sie auf.",
+    "copyFailedDescription": "Laden Sie die Codes stattdessen herunter oder schreiben Sie sie auf.",
     "download": ".txt herunterladen",
     "downloadFileName": "attraccess-wiederherstellungscodes.txt",
     "downloadHeader": "Attraccess-Wiederherstellungscodes. Jeder Code funktioniert nur einmal.",
-    "passkeyHint": "Tipp: Füge unter Passkeys zusätzlich einen Passkey hinzu, als zweite Anmeldemöglichkeit.",
+    "passkeyHint": "Tipp: Fügen Sie unter Passkeys zusätzlich einen Passkey hinzu, als zweite Anmeldemöglichkeit.",
     "confirm": "Ich habe diese Codes gespeichert",
     "done": "Fertig"
   }

@@ -207,7 +207,7 @@ void ReaderWorkflow::testStopWarnings()
     // The owner signed in reads "You" instead of the name.
     signOut({free});
     signIn("Alex", {saw(14 * 60), free});
-    assert(shown("Stoppt in 14 min · Du"));
+    assert(shown("Stoppt in 14 min · Sie"));
     signOut({saw(14 * 60), free});
 
     // The lock screen of the machine: the panel in place of the clock. A card that may do nothing here: the details.

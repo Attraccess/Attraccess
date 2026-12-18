@@ -38,7 +38,7 @@
   },
   "download": {
     "title": "Download",
-    "subtitle": "Companion-App für deine Plattform herunterladen",
+    "subtitle": "Companion-App für Ihre Plattform herunterladen",
     "noBinaries": "Kein Download verfügbar — Binärdateien sind in diesem Server-Build nicht gebündelt.",
     "button": "Herunterladen",
     "platforms": {
@@ -51,19 +51,19 @@
   },
   "setup": {
     "title": "Einrichtungsanleitung",
-    "subtitle": "So verbindest du ein neues Gerät",
+    "subtitle": "So verbinden Sie ein neues Gerät",
     "steps": {
       "download": {
         "title": "Herunterladen & installieren",
-        "description": "Lade die Companion-App für deine Plattform herunter und installiere sie. Unter macOS entpackst du den Download, verschiebst die App in den Ordner „Programme“ und öffnest sie einmal. Blockiert macOS sie, wählst du unter Systemeinstellungen → Datenschutz & Sicherheit „Dennoch öffnen“."
+        "description": "Laden Sie die Companion-App für Ihre Plattform herunter und installieren Sie sie. Unter macOS entpacken Sie den Download, verschieben die App in den Ordner „Programme“ und öffnen sie einmal. Blockiert macOS sie, wählen Sie unter Systemeinstellungen → Datenschutz & Sicherheit „Dennoch öffnen“."
       },
       "run": {
         "title": "Companion-App starten",
-        "description": "Öffne die installierte Companion-App. Beim ersten Start erscheint ein Einrichtungsassistent."
+        "description": "Öffnen Sie die installierte Companion-App. Beim ersten Start erscheint ein Einrichtungsassistent."
       },
       "url": {
         "title": "Attraccess-Server-URL eingeben",
-        "description": "Wenn du dazu aufgefordert wirst, gib die URL dieses Attraccess-Servers ein."
+        "description": "Wenn Sie dazu aufgefordert werden, geben Sie die URL dieses Attraccess-Servers ein."
       },
       "register": {
         "title": "Automatische Registrierung",
@@ -71,18 +71,18 @@
       },
       "name": {
         "title": "Gerät benennen",
-        "description": "Klicke in der Tabelle auf \"Umbenennen\", um dem Gerät einen erkennbaren Namen zu geben."
+        "description": "Klicken Sie in der Tabelle auf \"Umbenennen\", um dem Gerät einen erkennbaren Namen zu geben."
       },
       "flow": {
         "title": "Flow-Knoten hinzufügen",
-        "description": "Gehe zur Ressource, deren Flow diesen PC steuern soll → öffne den Flow-Tab → füge einen Knoten \"Gerät steuern\" hinzu, wähle diesen PC und entscheide, ob er gesperrt oder entsperrt wird."
+        "description": "Gehen Sie zur Ressource, deren Flow diesen PC steuern soll → öffnen Sie den Flow-Tab → fügen Sie einen Knoten \"Gerät steuern\" hinzu, wählen Sie diesen PC und entscheiden Sie, ob er gesperrt oder entsperrt wird."
       }
     }
   },
   "updateAvailable": "Update verfügbar",
   "deleteConfirm": {
     "title": "Gerät löschen",
-    "message": "Möchtest du <bold>{{name}}</bold> wirklich löschen? Das Token wird widerrufen und eine aktive Verbindung wird beendet.",
+    "message": "Möchten Sie <bold>{{name}}</bold> wirklich löschen? Das Token wird widerrufen und eine aktive Verbindung wird beendet.",
     "confirm": "Löschen",
     "cancel": "Abbrechen"
   }

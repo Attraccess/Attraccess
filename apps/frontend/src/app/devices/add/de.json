@@ -2,13 +2,13 @@
   "picker": {
     "title": "Gerät hinzufügen",
     "search": "Nach einer Geräteart suchen",
-    "none": "Es kann nichts hinzugefügt werden: Kein Plugin mit Geräten ist aktiv, oder du darfst es nicht nutzen.",
-    "noMatch": "Nichts passt zu deiner Suche."
+    "none": "Es kann nichts hinzugefügt werden: Kein Plugin mit Geräten ist aktiv, oder Sie dürfen es nicht nutzen.",
+    "noMatch": "Nichts passt zu Ihrer Suche."
   },
   "page": {
     "title": "{{title}} hinzufügen",
     "back": "Gerät hinzufügen",
     "notFound": "Diese Geräteart gibt es nicht",
-    "notFoundText": "Das Plugin fehlt oder ist deaktiviert, oder du darfst es nicht nutzen."
+    "notFoundText": "Das Plugin fehlt oder ist deaktiviert, oder Sie dürfen es nicht nutzen."
   }
 }

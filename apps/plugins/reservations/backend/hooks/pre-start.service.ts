@@ -147,12 +147,12 @@ export class PreStartService {
           ? pick(
               lang,
               `Reserved by ${holder} from ${from}, you have ${minutes} min. Start anyway?`,
-              `Reserviert von ${holder} ab ${from}, du hast ${minutes} Min. Trotzdem starten?`,
+              `Reserviert von ${holder} ab ${from}, Sie haben ${minutes} Min. Trotzdem starten?`,
             )
           : pick(
               lang,
               `Reserved from ${from}, you have ${minutes} min. Start anyway?`,
-              `Reserviert ab ${from}, du hast ${minutes} Min. Trotzdem starten?`,
+              `Reserviert ab ${from}, Sie haben ${minutes} Min. Trotzdem starten?`,
             ),
         tone: 'warning',
         confirmLabel: pick(lang, 'Start anyway', 'Trotzdem starten'),

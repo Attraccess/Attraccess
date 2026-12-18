@@ -35,7 +35,11 @@ export function AdminSettingsPluginSlot() {
   if (!isAllowed) return null;
   return (
     <div id="plugins" ref={section}>
-      <PluginSlot<AdminSettingsSlotContext> slotId={ADMIN_SETTINGS_SLOT} context={{}} sectionTitle={t('adminSettings')} />
+      <PluginSlot<AdminSettingsSlotContext>
+        slotId={ADMIN_SETTINGS_SLOT}
+        context={{}}
+        sectionTitle={t('adminSettings')}
+      />
     </div>
   );
 }

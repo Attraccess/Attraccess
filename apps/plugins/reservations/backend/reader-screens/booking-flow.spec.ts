@@ -305,7 +305,7 @@ describe('booking at a reader', () => {
       await book(BOB, '2026-06-01T10:30', '2026-06-04T10:30');
       const r = await reserveOn(reader(ALICE, 'de'));
       expect(r.texts()).toContain('An diesem Tag ist für 1 Std. nichts frei.');
-      expect(r.texts()).toContain('Versuche es mit einer kürzeren Dauer.');
+      expect(r.texts()).toContain('Versuchen Sie eine kürzere Dauer.');
       expect(r.screen?.actions).toBeUndefined();
       await r.tap('duration', 30);
       expect(r.selected()).toEqual(['30 min', '10:00-10:30']);

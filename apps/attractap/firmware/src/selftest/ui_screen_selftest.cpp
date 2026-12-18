@@ -52,7 +52,7 @@ namespace UiSelftest
             return R"({"t":"timeline","id":"bar","spanMinutes":1500,"cells":")" + cells +
                    R"(","selected":[300,420],"previous":[600,700],"ticks":[)" + ticks +
                    R"(],"legend":[{"kind":"free","label":"Frei"},{"kind":"reserved","label":"Reserviert"},)"
-                   R"({"kind":"maintenance","label":"Wartung"},{"kind":"selected","label":"Du"},{"kind":"previous","label":"Bisher"}]})";
+                   R"({"kind":"maintenance","label":"Wartung"},{"kind":"selected","label":"Sie"},{"kind":"previous","label":"Bisher"}]})";
         }
 
         uint32_t poolFree()

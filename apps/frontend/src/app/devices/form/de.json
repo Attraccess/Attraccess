@@ -13,7 +13,7 @@
   },
   "unsaved": {
     "title": "Ohne Speichern verlassen?",
-    "text": "Deine Änderungen an diesem Gerät gehen verloren.",
+    "text": "Ihre Änderungen an diesem Gerät gehen verloren.",
     "leave": "Verlassen",
     "stay": "Weiter bearbeiten"
   },
@@ -42,7 +42,7 @@
     "addAnotherHttp": "Weitere Adresse hinzufügen",
     "unnamed": "Adresse {{number}}",
     "server": "MQTT-Server",
-    "serverHint": "Der Server, mit dem das Gerät verbunden ist. Server richtest du unter Geräte, MQTT-Server ein.",
+    "serverHint": "Der Server, mit dem das Gerät verbunden ist. Server richten Sie unter Geräte, MQTT-Server ein.",
     "baseUrl": "Adresse",
     "baseUrlHint": "Zum Beispiel http://192.168.1.20. Zustände und Aktionen ergänzen ihren eigenen Pfad.",
     "login": "Anmeldung",
@@ -128,8 +128,8 @@
     "timeoutSeconds": "Aufgeben nach (Sekunden)",
     "timeoutSecondsHint": "Leer: keine Grenze.",
     "inputs": "Eingaben",
-    "inputsIntroHttp": "Werte, die ein Flow der Aktion mitgibt, zum Beispiel eine Helligkeit. Füge sie in Pfad oder gesendeten Inhalt ein.",
-    "inputsIntroMqtt": "Werte, die ein Flow der Aktion mitgibt, zum Beispiel eine Helligkeit. Füge sie in Topic oder Nachricht ein.",
+    "inputsIntroHttp": "Werte, die ein Flow der Aktion mitgibt, zum Beispiel eine Helligkeit. Fügen Sie sie in Pfad oder gesendeten Inhalt ein.",
+    "inputsIntroMqtt": "Werte, die ein Flow der Aktion mitgibt, zum Beispiel eine Helligkeit. Fügen Sie sie in Topic oder Nachricht ein.",
     "addInput": "Eingabe hinzufügen",
     "insert": "Eingabe einfügen",
     "remove": "Aktion {{name}} entfernen",
@@ -167,7 +167,7 @@
     "deviceText": "Text des Geräts",
     "sentText": "Wert, der gesendet wird"
   },
-  "removeSaved": "Es ist erst weg, wenn du das Gerät speicherst.",
+  "removeSaved": "Es ist erst weg, wenn Sie das Gerät speichern.",
   "confirmRemove": "Entfernen",
   "http": {
     "connection": "Verbindung",
@@ -216,7 +216,7 @@
     "rawShortened": "Antwort des Geräts (gekürzt)",
     "action": "Ausprobieren",
     "actionTitle": "{{name}} wirklich ausführen?",
-    "actionText": "Das Gerät tut es jetzt wirklich. Stell sicher, dass niemand gefährdet wird und nichts kaputtgehen kann.",
+    "actionText": "Das Gerät tut es jetzt wirklich. Stellen Sie sicher, dass niemand gefährdet wird und nichts kaputtgehen kann.",
     "actionConfirm": "Jetzt ausführen",
     "actionInputs": "Werte zum Ausprobieren",
     "outcome": {
@@ -228,13 +228,13 @@
       "unreachable": "Das Gerät ist nicht erreichbar."
     },
     "event": "30 Sekunden lauschen",
-    "listening": "Attraccess lauscht… Löse das Ereignis jetzt aus, drücke zum Beispiel die Taste.",
+    "listening": "Attraccess lauscht… Lösen Sie das Ereignis jetzt aus, drücken Sie zum Beispiel die Taste.",
     "eventCame": "Das Ereignis kam auf {{topic}} an:",
     "eventMissing": "Es kam kein Ereignis an: {{reason}}",
     "eventTimeout": "Innerhalb von {{seconds}} Sekunden kam kein Ereignis an.",
     "ignored": "Nachrichten, die nicht zählen",
     "failed": "Der Test konnte nicht ausgeführt werden",
-    "invalid": "Fülle zuerst die markierten Felder aus."
+    "invalid": "Füllen Sie zuerst die markierten Felder aus."
   },
   "samples": {
     "listening": "Nachrichten von {{server}} werden empfangen · {{seen}}",

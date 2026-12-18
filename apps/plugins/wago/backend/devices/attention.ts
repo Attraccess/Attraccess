@@ -72,7 +72,7 @@ export function controllerAttention(diagnostics: AttentionFacts, parts: readonly
       'incompatible',
       'danger',
       'The runtime on the controller does not fit this plugin version. Update it.',
-      'Die Laufzeit auf dem Controller passt nicht zu dieser Plugin-Version. Aktualisiere sie.',
+      'Die Laufzeit auf dem Controller passt nicht zu dieser Plugin-Version. Aktualisieren Sie sie.',
     );
   if (configuration.rejected)
     add(

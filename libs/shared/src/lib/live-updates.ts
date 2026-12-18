@@ -36,6 +36,7 @@ export function liveSubscriptionKey(subscription: LiveSubscription): string {
   if (subscription.topic === 'mqtt-messages') {
     return JSON.stringify([subscription.topic, subscription.mqttServerId, subscription.filter]);
   }
-  if (subscription.topic === 'device') return JSON.stringify([subscription.topic, subscription.provider, subscription.deviceId]);
+  if (subscription.topic === 'device')
+    return JSON.stringify([subscription.topic, subscription.provider, subscription.deviceId]);
   return `${subscription.topic}:${subscription.resourceId ?? ''}`;
 }

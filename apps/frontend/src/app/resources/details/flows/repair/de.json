@@ -12,7 +12,7 @@
     "description": "Attraccess kann den Flow in dieser Datei so nicht nutzen. Der hier gespeicherte Flow wurde nicht geändert. Den Text unten reparieren, dann lässt er sich auf der Arbeitsfläche zeigen.",
     "back": "Zurück zum Flow",
     "backTitle": "Eingefügten Text verwerfen?",
-    "backMessage": "Der hier eingefügte Text geht verloren, wenn du zurückgehst."
+    "backMessage": "Der hier eingefügte Text geht verloren, wenn Sie zurückgehen."
   },
   "loadError": "Der gestoppte Flow konnte nicht geladen werden.",
   "retry": "Erneut versuchen",
@@ -77,7 +77,7 @@
     },
     "answer_may_set_value": {
       "why": "Die Antwort einer früheren Anfrage oder Nachricht konnte {{name}} dieses Knotens setzen. Attraccess kann nicht erkennen, ob sie es getan hat.",
-      "fix": "Nutzt der Knoten seinen eigenen festen Wert, lass ihn, wie er ist. Kam der Wert aus der Antwort, setze davor einen Knoten „Payload setzen“, der {{name}} setzt."
+      "fix": "Nutzt der Knoten seinen eigenen festen Wert, lassen Sie ihn, wie er ist. Kam der Wert aus der Antwort, setzen Sie davor einen Knoten „Payload setzen“, der {{name}} setzt."
     },
     "dynamic_template": {
       "why": "Der Ausdruck nutzt alle Daten auf einmal oder bildet Namen erst beim Ausführen.",
@@ -157,7 +157,7 @@
     "copy": "JSON kopieren",
     "copied": "JSON kopiert",
     "copiedDescription": "Der Flow ist in der Zwischenablage.",
-    "masked": "Passwörter und andere Zugangsdaten stehen hier als [redacted]. Trage sie wieder ein, bevor du den Text nutzt."
+    "masked": "Passwörter und andere Zugangsdaten stehen hier als [redacted]. Tragen Sie sie wieder ein, bevor Sie den Text nutzen."
   },
   "copyFailed": {
     "title": "Nicht kopiert",

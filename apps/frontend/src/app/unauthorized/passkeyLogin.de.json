@@ -1,12 +1,12 @@
 {
   "signInButton": "Mit Passkey anmelden",
-  "signingIn": "Warte auf deinen Passkey...",
+  "signingIn": "Warten auf Ihren Passkey...",
   "error": {
     "title": "Passkey-Anmeldung fehlgeschlagen",
-    "description": "Dieser Passkey konnte nicht überprüft werden. Versuche es erneut oder melde dich mit deinem Passwort an."
+    "description": "Dieser Passkey konnte nicht überprüft werden. Versuchen Sie es erneut oder melden Sie sich mit Ihrem Passwort an."
   },
   "emailNotVerified": {
     "title": "E-Mail nicht verifiziert",
-    "description": "Bitte bestätige deine E-Mail-Adresse, bevor du dich anmeldest. Öffne den Aktivierungslink, den wir dir geschickt haben, oder melde dich mit deinem Passwort an, um einen neuen anzufordern."
+    "description": "Bitte bestätigen Sie Ihre E-Mail-Adresse, bevor Sie sich anmelden. Öffnen Sie den Aktivierungslink, den wir Ihnen geschickt haben, oder melden Sie sich mit Ihrem Passwort an, um einen neuen anzufordern."
   }
 }
