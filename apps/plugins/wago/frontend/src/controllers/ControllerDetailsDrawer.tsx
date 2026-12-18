@@ -1,21 +1,16 @@
 import { PluginApiError } from '@attraccess/plugins-frontend-sdk';
-import {
-  ConfirmableButton,
-  FlowsUsingDevice,
-  StandardDrawer,
-  StatusAlert,
-  useDateTimeFormatter,
-} from '@attraccess/plugins-frontend-ui';
+import { ConfirmableButton, FlowsUsingDevice, StandardDrawer, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { Button, Drawer } from '@heroui/react';
 import { useRef, useState } from 'react';
 import type { CommissioningSession } from '../api/client';
 import { useRemoveControllerMutation } from '../api/queries';
-import { ControllerDropCountsRow, ControllerDropCountsWarning } from '../diagnostics/DropCounts';
+import { ControllerDropCountsWarning } from '../diagnostics/DropCounts';
 import { useWagoTranslations } from '../i18n';
 import { NetworkChangeDetails } from '../runtime/NetworkChangeDetails';
 import { RuntimeUpdateDetails } from '../runtime/RuntimeUpdateDetails';
 import { useRuntimeStatus } from '../runtime/useRuntimeStatus';
 import { CommissioningStatus } from './CommissioningStatus';
+import { ControllerDetailsFields } from './ControllerDetailsFields';
 import { RemovalDialogMessage, type RemovalDialogMessageHandle } from './RemovalDialogMessage';
 import { ManualRevocationConfirmation } from './ManualRevocationConfirmation';
 import { RemoveControllerMessage } from './RemoveControllerMessage';
@@ -36,7 +31,6 @@ export function ControllerDetailsDrawer({
   onConfigure: (id: number) => void;
   onResume: (session: CommissioningSession) => void;
 }) {
-  const formatDateTime = useDateTimeFormatter({ showSeconds: true });
   const { t, tBackendMessage } = useWagoTranslations();
   const controller = row.kind === 'controller' ? row.controller : null;
   const session = row.session;
@@ -92,39 +86,7 @@ export function ControllerDetailsDrawer({
         <Drawer.CloseTrigger aria-label={t('common.close')} />
       </Drawer.Header>
       <Drawer.Body className="wg:space-y-4">
-        <dl className="wg:space-y-2">
-          <div>
-            <dt className="wg:text-sm wg:text-muted">{t('controllers.hardwareId')}</dt>
-            <dd className="wg:break-all">{controller?.hardwareId ?? session?.hardwareId}</dd>
-          </div>
-          {controller && (
-            <div>
-              <dt className="wg:text-sm wg:text-muted">{t('controllers.registration')}</dt>
-              <dd>{t(`trust.${controller.trustState}`)}</dd>
-            </div>
-          )}
-          {session?.targetHost && (
-            <div>
-              <dt className="wg:text-sm wg:text-muted">{t('controllers.address')}</dt>
-              <dd>{session.targetHost}</dd>
-            </div>
-          )}
-          {controller && (
-            <div>
-              <dt className="wg:text-sm wg:text-muted">{t('controllers.heartbeat')}</dt>
-              <dd>
-                {controller.lastHeartbeatAt ? formatDateTime(controller.lastHeartbeatAt) : t('controllers.never')}
-              </dd>
-            </div>
-          )}
-          {session?.firmwareBaseline && (
-            <div>
-              <dt className="wg:text-sm wg:text-muted">{t('controllers.systemFirmware')}</dt>
-              <dd>{session.firmwareBaseline}</dd>
-            </div>
-          )}
-          {controller?.trustState === 'claimed' && <ControllerDropCountsRow controllerId={controller.id} />}
-        </dl>
+        <ControllerDetailsFields controller={controller} session={session} />
         {session && (
           <CommissioningStatus session={session} runtimeUpdate={controller?.connectivity === 'runtime_update'} />
         )}
