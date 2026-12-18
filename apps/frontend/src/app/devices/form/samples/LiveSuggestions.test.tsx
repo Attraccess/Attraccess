@@ -53,10 +53,8 @@ vi.mock('@attraccess/react-query-client', async (original) => ({
       { id: 4, name: 'Lab broker' },
     ],
   }),
-  useMqttDevicesGetOneById: (_query: unknown, _key: unknown, options: { enabled?: boolean }) =>
-    options.enabled ? api.device : {},
-  useHttpDevicesGetOneById: (_query: unknown, _key: unknown, options: { enabled?: boolean }) =>
-    options.enabled ? api.device : {},
+  useMqttDevicesGetOneById: () => api.device,
+  useHttpDevicesGetOneById: () => api.device,
 }));
 vi.mock('../../../../components/toastProvider', () => ({
   useToastMessage: () => ({ success: vi.fn(), error: vi.fn() }),
@@ -176,7 +174,7 @@ describe('listening', () => {
     expect([...live.active.keys()]).toEqual(['3:#']);
     visibility.mockRestore();
 
-    await userEvent.click(within(field('connections.0.serverId')).getByRole('button'));
+    await userEvent.click(within(field('serverId')).getByRole('button'));
     await userEvent.click(await screen.findByRole('option', { name: 'Lab broker' }));
     expect([...live.active.keys()]).toEqual(['4:#']);
   });
@@ -277,7 +275,7 @@ describe('the fields', () => {
     show([MQTT]);
     emit(3, [['broker/only', 'x']]);
     // The device moves to another server: what the first one sent is no longer offered.
-    await userEvent.click(within(field('connections.0.serverId')).getByRole('button'));
+    await userEvent.click(within(field('serverId')).getByRole('button'));
     await userEvent.click(await screen.findByRole('option', { name: 'Lab broker' }));
     await press('Power');
     const topic = field('states.0.source.topic');

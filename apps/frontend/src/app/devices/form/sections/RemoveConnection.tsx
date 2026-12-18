@@ -1,16 +1,17 @@
 import { Button } from '@heroui/react';
 import { Trash2Icon } from 'lucide-react';
 import { useDeviceForm } from '../DeviceFormContext';
-import { isConnectionUsed } from '../model/connectionUsers';
-import type { DraftHttpConnection } from '../model/draft';
-import { without } from '../model/replaced';
 import { useFormTranslations } from '../useFormTranslations';
 
-/** Removes an extra address of an HTTP device. Only there while no state, action or other part goes to it. */
-export function RemoveConnection({ connection, name }: Readonly<{ connection: DraftHttpConnection; name: string }>) {
+interface RemoveConnectionProps {
+  name: string;
+  onRemove: () => void;
+}
+
+/** Removes an address of an HTTP device. Only offered while no state or action goes to it. */
+export function RemoveConnection({ name, onRemove }: Readonly<RemoveConnectionProps>) {
   const { t } = useFormTranslations();
-  const { draft, change, clearIssues } = useDeviceForm();
-  if (isConnectionUsed(draft, connection.id)) return null;
+  const { clearIssues } = useDeviceForm();
   return (
     <Button
       isIconOnly
@@ -19,7 +20,7 @@ export function RemoveConnection({ connection, name }: Readonly<{ connection: Dr
       aria-label={t('connections.remove', { name })}
       onPress={() => {
         clearIssues();
-        change((all) => ({ ...all, connections: without(all.connections, connection.uid) }));
+        onRemove();
       }}
       data-cy="device-remove-connection"
     >

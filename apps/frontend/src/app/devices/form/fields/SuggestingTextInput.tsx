@@ -10,7 +10,6 @@ import {
   type Suggestion,
   type SuggestionSource,
 } from '../samples/suggestions';
-import { useConnectionServer } from '../samples/useConnectionServer';
 import { useSamplesSelector } from '../samples/useSamplesSelector';
 import { useFormTranslations } from '../useFormTranslations';
 
@@ -24,7 +23,7 @@ export interface SuggestingTextInputProps {
   label: string;
   value: string;
   onChange: (value: string) => void;
-  /** What it suggests from what the server of its connection sent; any other text can still be typed. */
+  /** What it suggests from what the device's server sent; any other text can still be typed. */
   source: SuggestionSource;
   description?: string;
   isRequired?: boolean;
@@ -42,7 +41,7 @@ export function SuggestingTextInput(props: Readonly<SuggestingTextInputProps>) {
   const { t } = useFormTranslations();
   const { issueAt, clearIssue } = useDeviceForm();
   const live = useLiveSamples();
-  const serverId = useConnectionServer(source.connectionId);
+  const serverId = live?.serverId ?? null;
   const issue = issueAt(path);
   // Batches come every 250 ms: the field renders again for them only when it gets its first suggestion or loses its
   // last. The list is taken when it renders for another reason, such as typing, getting focus or opening, so rows do

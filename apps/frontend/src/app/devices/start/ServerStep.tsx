@@ -18,7 +18,7 @@ export function ServerStep({ onChosen, onBack }: Readonly<ServerStepProps>) {
       <ServerSelect label={t('server.label')} value={serverId} onChange={setServerId} />
       <div className="flex flex-wrap justify-end gap-2">
         <Button variant="secondary" onPress={onBack}>
-          {t('template.back')}
+          {t('back')}
         </Button>
         <Button
           variant="primary"

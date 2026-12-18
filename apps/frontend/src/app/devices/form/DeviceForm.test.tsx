@@ -24,9 +24,9 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock('@attraccess/react-query-client', async (original) => {
   const kind = (name: string) => ({
-    [`use${name}DevicesGetOneById`]: (_query: unknown, _key: unknown, options: { enabled?: boolean }) => {
-      if (options.enabled) api.asked.add(name);
-      return options.enabled ? api.device : {};
+    [`use${name}DevicesGetOneById`]: () => {
+      api.asked.add(name);
+      return api.device;
     },
     [`use${name}DevicesCreateOne`]: () => ({ mutateAsync: (...args: unknown[]) => api.create(name, ...args) }),
     [`use${name}DevicesUpdateOne`]: () => ({ mutateAsync: (...args: unknown[]) => api.update(name, ...args) }),
@@ -155,13 +155,14 @@ describe('a new HTTP device', () => {
 
   it('has no fields of MQTT: no server, no availability, no events, no topics', async () => {
     await start();
-    expect(screen.getByText('General')).toBeInTheDocument();
+    // The cards stand right under the page's h1.
+    expect(screen.getByRole('heading', { level: 2, name: 'General' })).toBeInTheDocument();
     expect(screen.getByText('Connection')).toBeInTheDocument();
     expect(screen.getByText('States')).toBeInTheDocument();
     expect(screen.getByText('Actions')).toBeInTheDocument();
     expect(screen.queryByText('Events')).toBeNull();
     expect(screen.queryByText('Availability')).toBeNull();
-    expect(field('connections.0.serverId')).toBeNull();
+    expect(field('serverId')).toBeNull();
     expect(cy('device-availability')).toBeNull();
     expect(screen.queryByRole('button', { name: /Add event|Add MQTT|Add HTTP/ })).toBeNull();
     await press('Add state');
@@ -170,6 +171,7 @@ describe('a new HTTP device', () => {
     expect(field('states.0.source.path')).not.toBeNull();
     expect(field('actions.0.request.topic')).toBeNull();
     expect(field('actions.0.request.path')).not.toBeNull();
+    expect(screen.getByText(/Insert them into the path or the content to send\./)).toBeInTheDocument();
     // Nothing suggests from live MQTT messages, and no connection says that it listens.
     expect(screen.queryByRole('combobox')).toBeNull();
     expect(cy('device-listening')).toBeNull();
@@ -288,8 +290,8 @@ describe('a new MQTT device that is not listed', () => {
 
   it('has the fields of MQTT only: server, availability, events, topics', async () => {
     await start();
-    expect(screen.getByText('General')).toBeInTheDocument();
-    expect(field('connections.0.serverId')).not.toBeNull();
+    expect(screen.getByRole('heading', { level: 2, name: 'MQTT server' })).toBeInTheDocument();
+    expect(field('serverId')).not.toBeNull();
     expect(screen.getByText('Availability')).toBeInTheDocument();
     expect(screen.getByText('Events')).toBeInTheDocument();
     expect(field('connections.0.baseUrl')).toBeNull();
@@ -302,6 +304,7 @@ describe('a new MQTT device that is not listed', () => {
     expect(field('actions.0.request.topic')).not.toBeNull();
     expect(field('actions.0.request.path')).toBeNull();
     expect(field('events.0.topic')).not.toBeNull();
+    expect(screen.getByText(/Insert them into the topic or message\./)).toBeInTheDocument();
   });
 
   it('sends the availability and the events', async () => {
@@ -432,7 +435,7 @@ describe('a saved MQTT device', () => {
 
   it('is loaded over the MQTT route only, and has no fields of HTTP', () => {
     expect([...api.asked]).toEqual(['Mqtt']);
-    expect(field('connections.0.serverId')).not.toBeNull();
+    expect(field('serverId')).not.toBeNull();
     expect(field('connections.0.baseUrl')).toBeNull();
     expect(screen.queryByText('Connection')).toBeNull();
   });
@@ -462,7 +465,16 @@ describe('a saved MQTT device', () => {
     api.connection.mockResolvedValue({ works: false, reason: 'timeout', status: null });
     await press('Test connection');
     expect(await screen.findByText(/does not work: There was no answer in time/)).toBeInTheDocument();
-    expect(api.connection.mock.calls[0][0].body).toMatchObject({ connectionId: 'mqtt', deviceId: 'd-1' });
+    // The server is the one of the definition; an MQTT device has no connections.
+    expect(api.connection.mock.calls[0][0].body).toMatchObject({ deviceId: 'd-1', definition: { serverId: 3 } });
+    expect(api.connection.mock.calls[0][0].body).not.toHaveProperty('connectionId');
+  });
+
+  it('shows a server that the API does not accept at the server field, named once', async () => {
+    api.update.mockRejectedValue(invalid({ path: 'serverId', message: 'This server does not exist.' }));
+    await press('Save');
+    expect(await screen.findByText('MQTT server: This server does not exist.')).toBeInTheDocument();
+    expect(within(field('serverId') as HTMLElement).getByText('This server does not exist.')).toBeInTheDocument();
   });
 
   it('reads a state and shows the answer beside the value', async () => {
@@ -542,11 +554,12 @@ describe('a saved MQTT device', () => {
     expect(await screen.findByText('offline')).toBeInTheDocument();
   });
 
-  it('leads to the first MQTT server, and tries again when the servers could not be loaded', async () => {
+  it('says why there is no server to choose, and tries again when the servers could not be loaded', async () => {
     cleanup();
     api.servers = { data: [] };
     show('/devices/mqtt/d-1/edit');
-    expect(screen.getByRole('link', { name: 'Add an MQTT server' })).toHaveAttribute('href', '/devices/mqtt/servers');
+    // The link to the servers is only for who may open them; WithMqttServers.test covers it.
+    expect(screen.getByText(/An MQTT device talks over one of your MQTT servers/)).toBeInTheDocument();
     cleanup();
     const refetch = vi.fn();
     api.servers = { isError: true, refetch };

@@ -28,7 +28,7 @@ export function useAddFoundDevices() {
   const issuesText = (issues: readonly DeviceIssue[], definition: NamedItems) =>
     issues
       .map((issue) =>
-        t('issues.item', { place: issuePlace(issue.path, definition, t, 'mqtt'), message: issueText(issue, language) }),
+        t('issues.item', { place: issuePlace(issue.path, definition, t), message: issueText(issue, language) }),
       )
       .join(' · ');
 

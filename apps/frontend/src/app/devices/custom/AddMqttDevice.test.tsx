@@ -12,6 +12,7 @@ const api = vi.hoisted(() => ({
   answer: {} as object,
   discover: vi.fn(),
   create: vi.fn(),
+  permissions: [] as string[],
 }));
 vi.mock('@attraccess/react-query-client', async (original) => ({
   ...(await original<typeof import('@attraccess/react-query-client')>()),
@@ -19,8 +20,10 @@ vi.mock('@attraccess/react-query-client', async (original) => ({
   useMqttDevicesDiscover: () => ({ mutate: api.discover, ...api.answer }),
   useMqttDevicesCreateOne: () => ({ mutateAsync: api.create }),
 }));
-// The form listens for MQTT messages only with this permission; LiveSuggestions.test covers that.
-vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ hasPermission: () => false }) }));
+// The form listens for MQTT messages only with resources.update; LiveSuggestions.test covers that.
+vi.mock('../../../hooks/useAuth', () => ({
+  useAuth: () => ({ hasPermission: (permission: string) => api.permissions.includes(permission) }),
+}));
 vi.mock('../../../components/toastProvider', () => ({
   useToastMessage: () => ({ success: vi.fn(), error: vi.fn() }),
 }));
@@ -45,10 +48,9 @@ const BROKER = { id: 1, name: 'Broker', problem: null };
 const GARAGE = { id: 2, name: 'Garage', problem: null };
 
 let onAdded: Mock<(deviceId: string) => void>;
+let onCancel: Mock<() => void>;
 const show = () => {
-  const router = createMemoryRouter([
-    { path: '*', element: <AddMqttDevice onAdded={onAdded} onCancel={() => undefined} /> },
-  ]);
+  const router = createMemoryRouter([{ path: '*', element: <AddMqttDevice onAdded={onAdded} onCancel={onCancel} /> }]);
   render(
     <QueryClientProvider client={new QueryClient()}>
       <RouterProvider router={router} />
@@ -67,7 +69,9 @@ beforeEach(() => {
   api.discover.mockReset();
   api.create.mockReset();
   api.create.mockResolvedValue({ id: 'new-id' });
+  api.permissions = [];
   onAdded = vi.fn();
+  onCancel = vi.fn();
 });
 afterEach(cleanup);
 
@@ -192,9 +196,17 @@ describe('found on the MQTT servers', () => {
     expect(screen.getByText('offline')).toBeInTheDocument();
   });
 
+  it('can be left from the list of found devices', async () => {
+    show();
+    await press('Cancel');
+    expect(onCancel).toHaveBeenCalledOnce();
+  });
+
   it('explains that a server is needed when there is none, and tries again when they could not be loaded', async () => {
     api.servers = [];
+    api.permissions = ['resources.update'];
     show();
+    expect(screen.getByText(/An MQTT device talks over one of your MQTT servers, and there is none yet/)).toBeVisible();
     expect(screen.getByRole('link', { name: 'Add an MQTT server' })).toHaveAttribute('href', '/devices/mqtt/servers');
     expect(api.discover).not.toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: 'My device is not listed' })).toBeNull();
@@ -296,10 +308,16 @@ describe('a device that is not listed', () => {
     });
   });
 
-  it('goes back to the found devices', async () => {
+  it('goes back to the found devices without searching every server again, or is left from there', async () => {
+    api.answer = answer([found('Plug', 1, 'Broker')], [BROKER]);
     show();
     await press('My device is not listed');
+    expect(screen.queryByRole('button', { name: 'Add Plug' })).toBeNull();
+    await press('Cancel');
+    expect(onCancel).toHaveBeenCalledOnce();
     await press('Back');
-    expect(screen.getByText('Found on your MQTT servers')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Found on your MQTT servers' })).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Add Plug' })).toBeInTheDocument();
+    expect(api.discover).toHaveBeenCalledOnce();
   });
 });

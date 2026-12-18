@@ -63,7 +63,7 @@ export function AddFoundDeviceDialog({
       </ModalBody>
       <ModalFooter>
         <Button variant="ghost" onPress={onClose}>
-          {t('find.cancel')}
+          {t('cancel')}
         </Button>
         <Button
           variant="primary"

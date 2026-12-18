@@ -1,14 +1,14 @@
 {
+  "back": "Zurück",
+  "cancel": "Abbrechen",
   "new": {
     "templates": "Mit einer Vorlage anfangen",
     "templatesText": "Trägt ein, was ein verbreitetes Gerät braucht. Du kannst danach alles ändern.",
     "other": "Etwas anderes",
     "empty": "Leer anfangen",
-    "emptyText": "Das Gerät selbst festlegen.",
-    "back": "Zurück"
+    "emptyText": "Das Gerät selbst festlegen."
   },
   "template": {
-    "back": "Anders anfangen",
     "continue": "Weiter",
     "missing": "Bitte ausfüllen",
     "invalid": "Mit diesen Angaben funktioniert die Vorlage nicht"
@@ -17,7 +17,7 @@
     "label": "MQTT-Server"
   },
   "find": {
-    "title": "Auf deinen MQTT-Servern gefunden",
+    "title": "Auf den MQTT-Servern gefunden",
     "search": "Erneut suchen",
     "advanced": "Erweitert",
     "prefix": "Topic-Präfix",
@@ -53,7 +53,6 @@
     "nameLabel": "Name",
     "nameHint": "Der Name in Attraccess. Du kannst ihn später ändern.",
     "nameMissing": "Gib einen Namen ein.",
-    "cancel": "Abbrechen",
     "confirm": "Gerät hinzufügen",
     "addFailed": "Dieses Gerät konnte nicht hinzugefügt werden",
     "addFailedItem": "{{name}}: {{reason}}",

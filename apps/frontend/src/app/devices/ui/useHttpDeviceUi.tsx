@@ -21,7 +21,7 @@ export function useHttpDeviceUi(): PluginDeviceUi {
           name: t('http.name'),
           description: t('http.description'),
           icon: <GlobeIcon className="size-5" />,
-          keywords: ['http', 'rest', 'api', 'url', 'template', 'custom'],
+          keywords: ['http', 'rest', 'api', 'url', 'template'],
           render: ({ onAdded, onCancel }) => <AddHttpDevice onAdded={onAdded} onCancel={onCancel} />,
         },
       ],

@@ -1,36 +1,33 @@
-import type { CustomDeviceProviderKey } from '@attraccess/application-models';
 import { StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { Spinner } from '@heroui/react';
-import { DeviceForm } from '../form/DeviceForm';
-import { draftOf } from '../form/model/draftOf';
+import { Fragment, type ReactNode } from 'react';
 import { useFormTranslations } from '../form/useFormTranslations';
-import { useDeviceKindDevice } from './useDeviceKindDevice';
 
-interface DeviceDefinitionProps {
-  kind: CustomDeviceProviderKey;
-  deviceId: string;
-  onSaved: () => void;
+interface SavedDevice {
+  id: string;
+  updatedAt: string;
 }
 
-/** The grouped form of a saved HTTP or MQTT device. */
-export function DeviceDefinition({ kind, deviceId, onSaved }: Readonly<DeviceDefinitionProps>) {
+interface DeviceDefinitionProps<Device extends SavedDevice> {
+  /** The saved device as its kind's route gave it. */
+  query: { data?: Device; error?: unknown; refetch: () => unknown };
+  onSaved: () => void;
+  /** The form of the kind; `onSaved` asks for the device again. */
+  children: (device: Device, onSaved: () => void) => ReactNode;
+}
+
+/** Loads a saved HTTP or MQTT device for its form; the form starts over from what was stored after each save. */
+export function DeviceDefinition<Device extends SavedDevice>(props: Readonly<DeviceDefinitionProps<Device>>) {
+  const { query, onSaved, children } = props;
   const { t } = useFormTranslations();
-  const { data: device, error, refetch } = useDeviceKindDevice(kind, deviceId);
+  const { data: device, error, refetch } = query;
   if (device) {
-    // Saved: ask again, and the form starts over from what was stored (`updatedAt` is its key).
     const saved = () => {
       void refetch();
       onSaved();
     };
-    return (
-      <DeviceForm
-        key={`${device.id}-${device.updatedAt}`}
-        kind={kind}
-        deviceId={device.id}
-        initialDraft={draftOf({ ...device, kind, isSaved: true })}
-        onSaved={saved}
-      />
-    );
+    // `updatedAt` is the key: after a save the form starts over from what was stored.
+    return <Fragment key={`${device.id}-${device.updatedAt}`}>{children(device, saved)}</Fragment>;
   }
   return error ? <StatusAlert status="danger" title={t('loadError')} /> : <Spinner aria-label={t('loading')} />;
 }

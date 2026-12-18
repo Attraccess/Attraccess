@@ -1,6 +1,5 @@
-import { useDeviceForm } from '../DeviceFormContext';
-import type { DraftHttpConnection } from '../model/draft';
 import { useFormTranslations } from '../useFormTranslations';
+import { useHttpConnections } from './HttpConnectionsContext';
 import { SelectInput } from './SelectInput';
 import { useConnectionNames } from './useConnectionNames';
 
@@ -14,22 +13,22 @@ interface HttpConnectionSelectProps {
   onChange: (connectionId: string | null) => void;
 }
 
-/** Which address of the device a request goes to. Only there when the device has more than one. */
+/**
+ * Which address of the device a request goes to, or a full address of its own. Only there when the device has an
+ * address: a request without one always has its full address.
+ */
 export function HttpConnectionSelect({ path, value, onChange }: Readonly<HttpConnectionSelectProps>) {
   const { t } = useFormTranslations();
-  const { draft } = useDeviceForm();
+  const connections = useHttpConnections();
   const nameOf = useConnectionNames();
-  const offered = draft.connections.filter(
-    (connection): connection is DraftHttpConnection => connection.kind === 'http',
-  );
-  if (offered.length < 2) return null;
+  if (connections.length === 0) return null;
   return (
     <SelectInput
       path={path}
       label={t('http.connection')}
       value={value ?? NONE}
       items={[
-        ...offered.map((connection) => ({ key: connection.id, label: nameOf(connection) })),
+        ...connections.map((connection) => ({ key: connection.id, label: nameOf(connection) })),
         { key: NONE, label: t('http.noConnection') },
       ]}
       onChange={(key) => onChange(key === NONE ? null : key)}

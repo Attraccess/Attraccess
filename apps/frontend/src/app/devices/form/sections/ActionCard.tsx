@@ -7,17 +7,25 @@ import { ActionTrial } from '../trials/ActionTrial';
 import { useFormTranslations } from '../useFormTranslations';
 import { ActionInputs } from './ActionInputs';
 import { ActionMoreFields } from './ActionMoreFields';
-import { ActionRequestFields } from './ActionRequestFields';
+import type { ActionParts } from './itemParts';
 import { ItemCard } from './ItemCard';
 import { RemoveItem } from './RemoveItem';
 
-export function ActionCard({ index, action }: Readonly<{ index: number; action: DraftAction }>) {
+interface ActionCardProps<Request> {
+  index: number;
+  action: DraftAction<Request>;
+  siblings: readonly DraftAction<Request>[];
+  onChange: (change: (actions: DraftAction<Request>[]) => DraftAction<Request>[]) => void;
+  parts: ActionParts<Request>;
+}
+
+export function ActionCard<Request>({ index, action, siblings, onChange, parts }: Readonly<ActionCardProps<Request>>) {
   const { t } = useFormTranslations();
-  const { draft, change, clearIssues } = useDeviceForm();
+  const { clearIssues } = useDeviceForm();
+  const { RequestFields } = parts;
   const path = `actions.${index}`;
   const title = action.name || t('unnamed');
-  const set = (patch: Partial<DraftAction>) =>
-    change((all) => ({ ...all, actions: replaced(all.actions, { ...action, ...patch }) }));
+  const set = (patch: Partial<DraftAction<Request>>) => onChange((all) => replaced(all, { ...action, ...patch }));
 
   return (
     <ItemCard
@@ -32,7 +40,7 @@ export function ActionCard({ index, action }: Readonly<{ index: number; action: 
           uses={{ action: action.key }}
           onRemove={() => {
             clearIssues();
-            change((all) => ({ ...all, actions: without(all.actions, action.uid) }));
+            onChange((all) => without(all, action.uid));
           }}
         />
       }
@@ -42,16 +50,16 @@ export function ActionCard({ index, action }: Readonly<{ index: number; action: 
         label={t('actions.name')}
         description={t('actions.nameHint')}
         value={action.name}
-        onChange={(name) => set(renamed(action, name, draft.actions, 'action'))}
+        onChange={(name) => set(renamed(action, name, siblings, 'action'))}
       />
-      <ActionRequestFields
+      <RequestFields
         path={`${path}.request`}
         request={action.request}
         inputs={action.arguments}
         onChange={(request) => set({ request })}
       />
-      <ActionInputs path={`${path}.arguments`} action={action} onChange={set} />
-      <ActionMoreFields path={path} action={action} onChange={set} />
+      <ActionInputs path={`${path}.arguments`} action={action} parts={parts} onChange={set} />
+      <ActionMoreFields path={path} action={action} parts={parts} onChange={set} />
       <ActionTrial action={action} />
     </ItemCard>
   );

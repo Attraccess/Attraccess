@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { issuePlace } from './issuePlace';
 import { issuesOf, issueText } from './issues';
-import { emptyDraftOf, newState } from './model/newItems';
+import { emptyHttpDraft, newHttpSource } from './model/httpItems';
+import { emptyMqttDraft, newMqttSource } from './model/mqttItems';
+import { newState } from './model/newItems';
 
 describe('issuesOf', () => {
   it('reads what is wrong with a definition and ignores every other error', () => {
@@ -22,6 +24,9 @@ describe('issueText', () => {
       'Die Aktion hat keine Eingabe „level“.',
     );
     expect(issueText({ message: 'Something new' }, 'de')).toBe('Something new');
+    expect(issueText({ message: 'Choose a connection of this device' }, 'de')).toBe(
+      'Wähle eine Verbindung dieses Geräts',
+    );
     const known = { message: '"Level" is missing.', messageDe: '"Stufe" fehlt.' };
     expect(issueText(known, 'de')).toBe('"Stufe" fehlt.');
     expect(issueText(known, 'en')).toBe('"Level" is missing.');
@@ -38,30 +43,48 @@ describe('issueText', () => {
 });
 
 describe('issuePlace', () => {
-  const t = (key: string) => key;
-  const empty = emptyDraftOf('mqtt');
-  const draft = { ...empty, states: [{ ...newState(empty, 'mqtt'), name: 'Power' }, newState(empty, 'mqtt')] };
+  // The card of the MQTT server and its one field have the same name.
+  const NAMES: Readonly<Record<string, string>> = {
+    'connections.titleMqtt': 'MQTT server',
+    'connections.server': 'MQTT server',
+  };
+  const t = (key: string) => NAMES[key] ?? key;
+  const states = [{ ...newState([], newMqttSource()), name: 'Power' }, newState([], newMqttSource())];
+  const mqtt = { ...emptyMqttDraft(3), states };
+
   it.each([
     ['name', 'device.name'],
     ['availability', 'availability.title'],
     ['availability.offline', 'availability.title, availability.offline'],
-    ['connections', 'connections.titleMqtt'],
-    ['connections.0.serverId', 'connections.titleMqtt, connections.server'],
-    ['connections.0.headers.1.value', 'connections.titleMqtt, http.headers'],
+    // Where the API reports a server that does not exist: named once, not "MQTT server, MQTT server".
+    ['serverId', 'MQTT server'],
     ['states.0.source.topic', 'states.title, Power, states.topic'],
     ['states.0.options.0.name', 'states.title, Power, choices.title'],
     ['states.0.cumulative', 'states.title, Power'],
     ['states.1.name', 'states.title, 2, device.name'],
     ['events.4.topic', 'events.title'],
-  ])('names where %s is', (path, place) => {
-    expect(issuePlace(path, draft, t as never, 'mqtt')).toBe(place);
+  ])('names where %s of an MQTT device is', (path, place) => {
+    expect(issuePlace(path, mqtt, t as never)).toBe(place);
+  });
+
+  it.each([
+    ['connections', 'connections.titleHttp'],
+    ['connections.0.baseUrl', 'connections.titleHttp, connections.baseUrl'],
+    ['connections.0.headers.1.value', 'connections.titleHttp, http.headers'],
+    ['states.0.source.connectionId', 'states.title, Power, http.connection'],
+    ['actions.0.request.path', 'actions.title, 1, http.path'],
+  ])('names where %s of an HTTP device is', (path, place) => {
+    const http = emptyHttpDraft();
+    const draft = {
+      ...http,
+      states: [{ ...newState([], newHttpSource(http.connections)), name: 'Power' }],
+      actions: [{ uid: 'a', name: '', request: { connectionId: 'http' } }],
+    };
+    expect(issuePlace(path, draft, t as never)).toBe(place);
   });
 
   it('names the full address of a request without a connection', () => {
-    const http = { ...emptyDraftOf('http'), connections: [] };
-    const states = [{ ...newState(http, 'http'), name: 'Power' }];
-    expect(issuePlace('states.0.source.path', { ...http, states }, t as never, 'http')).toBe(
-      'states.title, Power, http.fullAddress',
-    );
+    const states = [{ ...newState([], newHttpSource([])), name: 'Power' }];
+    expect(issuePlace('states.0.source.path', { states }, t as never)).toBe('states.title, Power, http.fullAddress');
   });
 });

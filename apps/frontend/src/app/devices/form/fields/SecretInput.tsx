@@ -1,4 +1,4 @@
-import { Button, FieldError, InputGroup, Label, TextField } from '@heroui/react';
+import { Button, FieldError, InputGroup, Label, TextField, Tooltip } from '@heroui/react';
 import { Eye, EyeOff } from 'lucide-react';
 import { useState } from 'react';
 import { useDeviceForm } from '../DeviceFormContext';
@@ -36,7 +36,11 @@ export function SecretInput({ path, label, value, isStored, onChange }: Readonly
   }
   return (
     <div className="flex w-full min-w-0 flex-col items-start gap-1">
-      {/* Not the shared PasswordInput: this field sits on a Card, so it takes the secondary fill. */}
+      {/*
+        Not the shared PasswordInput: this field sits on a Card, and the guard against fields on cards
+        (tools/generators, no-fields-in-cards) needs a literal variant="secondary" on the field it can see.
+        InputGroup takes the variant from the TextField; it is repeated there for the guard.
+      */}
       <TextField
         variant="secondary"
         fullWidth
@@ -61,15 +65,21 @@ export function SecretInput({ path, label, value, isStored, onChange }: Readonly
             data-form-type="other"
           />
           <InputGroup.Suffix>
-            <Button
-              variant="ghost"
-              isIconOnly
-              aria-label={t('secret.show')}
-              aria-pressed={isShown}
-              onPress={() => setShown((shown) => !shown)}
-            >
-              {isShown ? <EyeOff size={16} /> : <Eye size={16} />}
-            </Button>
+            {/* Like the shared PasswordInput: the button is the tooltip's trigger, one tab stop. */}
+            <Tooltip>
+              <Button
+                variant="ghost"
+                isIconOnly
+                // A toggle keeps one name and reports its state through aria-pressed.
+                aria-label={t('secret.show')}
+                aria-pressed={isShown}
+                onPress={() => setShown((shown) => !shown)}
+                data-cy={`device-field-${path}-toggle`}
+              >
+                {isShown ? <EyeOff size={16} /> : <Eye size={16} />}
+              </Button>
+              <Tooltip.Content>{t(isShown ? 'secret.hide' : 'secret.show')}</Tooltip.Content>
+            </Tooltip>
           </InputGroup.Suffix>
         </InputGroup>
         {issue && <FieldError>{issue}</FieldError>}

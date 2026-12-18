@@ -1,7 +1,7 @@
 import { HeadersEditor } from '../fields/HeadersEditor';
 import { MoreSettings } from '../fields/MoreSettings';
 import { TextInput } from '../fields/TextInput';
-import type { DraftHttpConnection } from '../model/draft';
+import type { DraftHttpConnection } from '../model/httpDraft';
 import { ConnectionTrial } from '../trials/ConnectionTrial';
 import { useFormTranslations } from '../useFormTranslations';
 import { LoginFields } from './LoginFields';

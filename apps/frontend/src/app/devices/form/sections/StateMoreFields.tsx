@@ -1,30 +1,28 @@
-import { CUSTOM_DEVICE_MIN_POLL_SECONDS } from '@attraccess/application-models';
-import { HeadersEditor } from '../fields/HeadersEditor';
 import { KeyInput } from '../fields/KeyInput';
+import { MaybeSuggestingTextInput } from '../fields/MaybeSuggestingTextInput';
 import { MoreSettings } from '../fields/MoreSettings';
 import { NumberInput } from '../fields/NumberInput';
-import { QosSelect } from '../fields/QosSelect';
-import { MaybeSuggestingTextInput } from '../fields/MaybeSuggestingTextInput';
 import type { DraftState } from '../model/draft';
-import { stateValueSource } from '../samples/stateSources';
 import { useFormTranslations } from '../useFormTranslations';
+import type { StateParts } from './itemParts';
 
 const FIELDS = ['onValue', 'offValue', 'factor', 'key'];
-const SOURCE_FIELDS = ['pollSeconds', 'headers', 'staleAfterMinutes', 'qos'];
 
-interface StateMoreFieldsProps {
+interface StateMoreFieldsProps<Source> {
   path: string;
-  state: DraftState;
-  onChange: (patch: Partial<DraftState>) => void;
+  state: DraftState<Source>;
+  parts: StateParts<Source>;
+  onChange: (patch: Partial<DraftState<Source>>) => void;
 }
 
-export function StateMoreFields({ path, state, onChange }: Readonly<StateMoreFieldsProps>) {
+export function StateMoreFields<Source>({ path, state, parts, onChange }: Readonly<StateMoreFieldsProps<Source>>) {
   const { t } = useFormTranslations();
   const { source, type } = state;
-  const values = stateValueSource(state);
-  const paths = [...FIELDS, ...SOURCE_FIELDS.map((field) => `source.${field}`)].map((field) => `${path}.${field}`);
+  const { MoreFields, MoreBelow } = parts;
+  const values = parts.valueSource?.(state);
+  const setSource = (next: Source) => onChange({ source: next });
   return (
-    <MoreSettings paths={paths}>
+    <MoreSettings paths={[...FIELDS, ...parts.morePaths].map((field) => `${path}.${field}`)}>
       <div className="grid items-start gap-4 sm:grid-cols-2">
         {type === 'boolean' && (
           <>
@@ -54,43 +52,10 @@ export function StateMoreFields({ path, state, onChange }: Readonly<StateMoreFie
             onChange={(factor) => onChange({ factor })}
           />
         )}
-        {source.kind === 'http' ? (
-          <NumberInput
-            path={`${path}.source.pollSeconds`}
-            label={t('states.pollSeconds')}
-            description={t('states.pollSecondsHint')}
-            value={source.pollSeconds}
-            minValue={CUSTOM_DEVICE_MIN_POLL_SECONDS}
-            isInteger
-            onChange={(pollSeconds) => onChange({ source: { ...source, pollSeconds } })}
-          />
-        ) : (
-          <>
-            <NumberInput
-              path={`${path}.source.staleAfterMinutes`}
-              label={t('states.staleAfterMinutes')}
-              description={t('states.staleAfterMinutesHint')}
-              value={source.staleAfterMinutes}
-              minValue={1}
-              isInteger
-              onChange={(staleAfterMinutes) => onChange({ source: { ...source, staleAfterMinutes } })}
-            />
-            <QosSelect
-              path={`${path}.source.qos`}
-              value={source.qos}
-              onChange={(qos) => onChange({ source: { ...source, qos } })}
-            />
-          </>
-        )}
+        <MoreFields path={`${path}.source`} source={source} onChange={setSource} />
         <KeyInput path={`${path}.key`} item={state} onChange={onChange} />
       </div>
-      {source.kind === 'http' && (
-        <HeadersEditor
-          path={`${path}.source.headers`}
-          headers={source.headers}
-          onChange={(headers) => onChange({ source: { ...source, headers } })}
-        />
-      )}
+      {MoreBelow && <MoreBelow path={`${path}.source`} source={source} onChange={setSource} />}
     </MoreSettings>
   );
 }

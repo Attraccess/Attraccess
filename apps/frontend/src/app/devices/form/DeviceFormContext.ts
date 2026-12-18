@@ -1,15 +1,19 @@
 import type { CustomDeviceProviderKey } from '@attraccess/application-models';
 import { createContext, use } from 'react';
+import type { DeviceKindApi } from './deviceKindApi';
 import type { DeviceIssue } from './issues';
-import type { DeviceDraft } from './model/draft';
 
 interface DeviceFormValue {
-  /** HTTP or MQTT: what the device is made of, and which fields the form has. */
-  kind: CustomDeviceProviderKey;
-  draft: DeviceDraft;
-  change: (change: (draft: DeviceDraft) => DeviceDraft) => void;
+  /** The provider of the device, which flows name it by. */
+  provider: CustomDeviceProviderKey;
+  /** The routes of the kind, for the tests of the form. */
+  api: DeviceKindApi;
   /** The saved device; undefined while a new one is made. */
   deviceId: string | undefined;
+  /** The name as it stands, for what a test logs. */
+  deviceName: string;
+  /** The definition as it stands, for the tests of the form. */
+  definition: () => Record<string, unknown>;
   /** What is wrong at this place of the definition, in the language of the page. */
   issueAt: (path: string) => string | undefined;
   hasIssueIn: (path: string) => boolean;
@@ -21,7 +25,10 @@ interface DeviceFormValue {
   showIssues: (issues: readonly DeviceIssue[]) => void;
 }
 
-/** The draft of the form and what is wrong with it, for its fields. */
+/**
+ * What the fields of both kinds of device share: where the API reports what is wrong, and how a part is tried out. The
+ * draft itself stays with the sections of its kind (HttpDeviceSections, MqttDeviceSections).
+ */
 export const DeviceFormContext = createContext<DeviceFormValue | null>(null);
 
 export function useDeviceForm(): DeviceFormValue {

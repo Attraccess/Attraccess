@@ -3,12 +3,17 @@ import {
   HttpDeviceDefinitionSchema,
   MQTT_DEVICE_TEMPLATES,
   MqttDeviceDefinitionSchema,
+  type CustomDeviceTemplateInput,
 } from '@attraccess/application-models';
 import { describe, expect, it } from 'vitest';
-import { definitionOf } from './definitionOf';
-import { draftOf } from './draftOf';
+import { httpDefinitionOf } from './httpDefinitionOf';
+import { httpDraftOf } from './httpDraftOf';
+import { emptyHttpDraft, newHttpRequest, newHttpSource, rewrittenHttpRequest } from './httpItems';
 import { keyFromName } from './keys';
-import { emptyDraftOf, newAction, newArgument, newState, newStateOption } from './newItems';
+import { mqttDefinitionOf } from './mqttDefinitionOf';
+import { mqttDraftOf } from './mqttDraftOf';
+import { emptyMqttDraft, newMqttRequest, newMqttSource, rewrittenMqttRequest } from './mqttItems';
+import { newAction, newArgument, newState, newStateOption } from './newItems';
 import { renamed } from './renamed';
 import { withArgument } from './withArgument';
 
@@ -65,61 +70,76 @@ const httpDefinition = HttpDeviceDefinitionSchema.parse({
   actions: [{ key: 'off', name: 'Off', request: { connectionId: null, path: 'http://x/off' } }],
 });
 
+/** An answer to every question of a template. */
+const templateValues = (inputs: readonly CustomDeviceTemplateInput[]) =>
+  Object.fromEntries(
+    inputs.map(({ key, type, default: preset, options }) => [
+      key,
+      preset ?? (type === 'server' ? '1' : (options?.[0].value ?? (/url|address|host/i.test(key) ? 'http://h' : 'x'))),
+    ]),
+  );
+
 describe('the form and the definition', () => {
-  it.each([
-    ['http', httpDefinition],
-    ['mqtt', mqttDefinition],
-  ] as const)('changes nothing of a saved %s device that nobody edited', (kind, definition) => {
-    const draft = draftOf({ kind, name: 'Plug', definition, isSaved: true });
-    const schema = kind === 'mqtt' ? MqttDeviceDefinitionSchema : HttpDeviceDefinitionSchema;
-    expect(schema.parse(definitionOf(draft, kind))).toEqual(definition);
+  it('changes nothing of a saved HTTP device that nobody edited', () => {
+    const draft = httpDraftOf({ name: 'Plug', definition: httpDefinition, isSaved: true });
+    expect(HttpDeviceDefinitionSchema.parse(httpDefinitionOf(draft))).toEqual(httpDefinition);
   });
 
-  it('sends an HTTP device without the fields of an MQTT device, and the other way round', () => {
-    const http = definitionOf(
-      draftOf({ kind: 'http', name: 'Plug', definition: httpDefinition, isSaved: true }),
-      'http',
-    );
+  it('changes nothing of a saved MQTT device that nobody edited', () => {
+    const draft = mqttDraftOf({ name: 'Plug', definition: mqttDefinition, isSaved: true });
+    expect(MqttDeviceDefinitionSchema.parse(mqttDefinitionOf(draft))).toEqual(mqttDefinition);
+  });
+
+  it('has its own model per kind: an HTTP device has no server, events or availability, an MQTT device no connections', () => {
+    const httpDraft = httpDraftOf({ name: 'Plug', definition: httpDefinition, isSaved: true });
+    expect(httpDraft).not.toHaveProperty('serverId');
+    expect(httpDraft).not.toHaveProperty('events');
+    const http = httpDefinitionOf(httpDraft);
     expect(http).toMatchObject({ connections: [{ id: 'http' }] });
     expect(http).not.toHaveProperty('serverId');
     expect(http).not.toHaveProperty('events');
-    const mqtt = definitionOf(
-      draftOf({ kind: 'mqtt', name: 'Plug', definition: mqttDefinition, isSaved: true }),
-      'mqtt',
-    );
+    expect(http).not.toHaveProperty('availability');
+
+    const mqttDraft = mqttDraftOf({ name: 'Plug', definition: mqttDefinition, isSaved: true });
+    expect(mqttDraft).toMatchObject({ serverId: 3 });
+    expect(mqttDraft).not.toHaveProperty('connections');
+    // Nothing of an MQTT device points at a connection.
+    expect(JSON.stringify(mqttDraft)).not.toContain('connectionId');
+    const mqtt = mqttDefinitionOf(mqttDraft);
     expect(mqtt).toMatchObject({ serverId: 3, availability: { topic: 'plug/lwt' }, events: [{ key: 'press' }] });
     expect(mqtt).not.toHaveProperty('connections');
   });
 
-  it.each(['http', 'mqtt'] as const)('starts an empty %s device with one connection of its kind', (kind) => {
-    const draft = emptyDraftOf(kind, 3);
+  it('starts an empty HTTP device with one address, which new states and actions go to', () => {
+    const draft = emptyHttpDraft();
     expect(draft.connections).toHaveLength(1);
-    expect(draft.connections[0].kind).toBe(kind);
-    expect(newState(draft, kind).source.kind).toBe(kind);
-    expect(newAction(draft, kind).request.kind).toBe(kind);
-    expect(newState(draft, kind).source.connectionId).toBe(draft.connections[0].id);
+    expect(newHttpSource(draft.connections).connectionId).toBe(draft.connections[0].id);
+    expect(newHttpRequest(draft.connections).connectionId).toBe(draft.connections[0].id);
+    // Without an address a request has a full address of its own.
+    expect(newHttpRequest([]).connectionId).toBeNull();
   });
 
-  it.each([
-    ...HTTP_DEVICE_TEMPLATES.map((template) => ['http', template] as const),
-    ...MQTT_DEVICE_TEMPLATES.map((template) => ['mqtt', template] as const),
-  ])('keeps what the %s template %s fills in', (kind, template) => {
-    const values = Object.fromEntries(
-      template.inputs.map(({ key, type, default: preset, options }) => [
-        key,
-        preset ??
-          (type === 'server' ? '1' : (options?.[0].value ?? (/url|address|host/i.test(key) ? 'http://h' : 'x'))),
-      ]),
-    );
-    const built = template.build(values, 'en');
-    const draft = draftOf({ kind, name: '', definition: built, isSaved: false });
-    const schema = kind === 'mqtt' ? MqttDeviceDefinitionSchema : HttpDeviceDefinitionSchema;
-    expect(schema.parse(definitionOf(draft, kind))).toEqual(built);
+  it('starts an empty MQTT device on the server that was chosen', () => {
+    const draft = emptyMqttDraft(3);
+    expect(draft).toMatchObject({ serverId: 3, availability: null, events: [] });
+    expect(newState(draft.states, newMqttSource()).source).toEqual({ topic: '', qos: null, staleAfterMinutes: null });
+    expect(emptyMqttDraft(null).serverId).toBeNull();
+  });
+
+  it.each(HTTP_DEVICE_TEMPLATES)('keeps what the HTTP template $id fills in', (template) => {
+    const built = template.build(templateValues(template.inputs), 'en');
+    const draft = httpDraftOf({ name: '', definition: built, isSaved: false });
+    expect(HttpDeviceDefinitionSchema.parse(httpDefinitionOf(draft))).toEqual(built);
+  });
+
+  it.each(MQTT_DEVICE_TEMPLATES)('keeps what the MQTT template $id fills in', (template) => {
+    const built = template.build(templateValues(template.inputs), 'en');
+    const draft = mqttDraftOf({ name: '', definition: built, isSaved: false });
+    expect(MqttDeviceDefinitionSchema.parse(mqttDefinitionOf(draft))).toEqual(built);
   });
 
   it('knows which secrets are stored, and sends null to keep them', () => {
-    const draft = draftOf({
-      kind: 'http',
+    const draft = httpDraftOf({
       name: 'Plug',
       definition: httpDefinition,
       storedSecrets: ['connections.0.login.password', 'connections.0.headers.0.value'],
@@ -130,16 +150,23 @@ describe('the form and the definition', () => {
       login: { isPasswordStored: true, password: null },
       headers: [{ isStored: true, value: null }],
     });
-    expect(definitionOf(draft, 'http')).toMatchObject({
+    expect(httpDefinitionOf(draft)).toMatchObject({
       connections: [{ login: { password: null }, headers: [{ value: null }] }],
     });
   });
 
   it('leaves out what does not belong to the chosen type', () => {
-    const empty = emptyDraftOf('http');
-    const state = { ...newState(empty, 'http'), name: 'Power', unit: 'W', factor: 2, onValue: 'yes', cumulative: true };
+    const empty = emptyHttpDraft();
+    const state = {
+      ...newState([], newHttpSource(empty.connections)),
+      name: 'Power',
+      unit: 'W',
+      factor: 2,
+      onValue: 'yes',
+      cumulative: true,
+    };
     const only = (type: 'number' | 'boolean' | 'text') =>
-      (definitionOf({ ...empty, states: [{ ...state, type }] }, 'http').states as Record<string, unknown>[])[0];
+      (httpDefinitionOf({ ...empty, states: [{ ...state, type }] }).states as Record<string, unknown>[])[0];
     expect(only('number')).toMatchObject({ unit: 'W', factor: 2, cumulative: true, onValue: null });
     expect(only('boolean')).toMatchObject({ unit: null, factor: null, cumulative: false, onValue: 'yes' });
     expect(only('text')).toMatchObject({ unit: null, onValue: null, options: [] });
@@ -147,15 +174,15 @@ describe('the form and the definition', () => {
 
   it('takes the value of a new choice from the text of the device, but keeps a saved one', () => {
     const option = { ...newStateOption(), match: 'E', name: '' };
-    const empty = emptyDraftOf('mqtt');
+    const empty = emptyMqttDraft(3);
     const states = [
       {
-        ...newState(empty, 'mqtt'),
+        ...newState([], newMqttSource()),
         type: 'enum' as const,
         options: [option, { ...option, value: 'eco', isSaved: true, name: 'Eco' }],
       },
     ];
-    expect(definitionOf({ ...empty, states }, 'mqtt')).toMatchObject({
+    expect(mqttDefinitionOf({ ...empty, states })).toMatchObject({
       states: [
         {
           options: [
@@ -180,7 +207,7 @@ describe('keys', () => {
   });
 
   it('follow the name until the item is saved or got a key of its own', () => {
-    const item = newState(emptyDraftOf('http'), 'http');
+    const item = newState([], newMqttSource());
     expect(renamed(item, 'Power', [item], 'state').key).toBe('power');
     expect(renamed({ ...item, isSaved: true }, 'Power', [item], 'state')).toMatchObject({
       key: 'state',
@@ -192,10 +219,9 @@ describe('keys', () => {
   it('are changed where an action uses them', () => {
     const input = { ...newArgument([]), key: 'value' };
     const http = {
-      ...newAction(emptyDraftOf('http'), 'http'),
+      ...newAction([], newHttpRequest([])),
       arguments: [input],
       request: {
-        kind: 'http' as const,
         connectionId: null,
         method: 'POST',
         path: '/{{args.value}}/{{args.other}}',
@@ -206,17 +232,16 @@ describe('keys', () => {
         ],
       },
     };
-    expect(withArgument(http, { ...input, key: 'level' }).request).toMatchObject({
+    expect(withArgument(http, { ...input, key: 'level' }, rewrittenHttpRequest).request).toMatchObject({
       path: '/{{args.level}}/{{args.other}}',
       body: '{{args.level}}',
       headers: [{ value: '{{args.level}}' }, { value: null }],
     });
 
     const mqtt = {
-      ...http,
+      ...newAction([], newMqttRequest()),
+      arguments: [input],
       request: {
-        kind: 'mqtt' as const,
-        connectionId: 'mqtt',
         topic: 'a/{{args.value}}',
         payload: '{{args.value}}',
         qos: null,
@@ -224,11 +249,11 @@ describe('keys', () => {
         reply: { topic: 'b/{{args.value}}', timeoutSeconds: 1 },
       },
     };
-    expect(withArgument(mqtt, { ...input, key: 'level' }).request).toMatchObject({
+    expect(withArgument(mqtt, { ...input, key: 'level' }, rewrittenMqttRequest).request).toMatchObject({
       topic: 'a/{{args.level}}',
       payload: '{{args.level}}',
       reply: { topic: 'b/{{args.level}}' },
     });
-    expect(withArgument(mqtt, { ...input, name: 'Level' }).request).toBe(mqtt.request);
+    expect(withArgument(mqtt, { ...input, name: 'Level' }, rewrittenMqttRequest).request).toBe(mqtt.request);
   });
 });

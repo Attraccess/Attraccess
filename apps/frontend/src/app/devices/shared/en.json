@@ -42,7 +42,7 @@
   "lastKnown": "last known: {{value}}",
   "lastKnownAt": "last known: {{value}} ({{time}})",
   "servers": {
-    "none": "There is no MQTT server yet.",
+    "none": "An MQTT device talks over one of your MQTT servers, and there is none yet.",
     "add": "Add an MQTT server",
     "failed": "The MQTT servers could not be loaded",
     "retry": "Try again"

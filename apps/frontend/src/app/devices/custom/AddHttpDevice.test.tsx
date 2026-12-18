@@ -17,10 +17,9 @@ vi.mock('../../../components/toastProvider', () => ({
 }));
 
 let onAdded: Mock<(deviceId: string) => void>;
+let onCancel: Mock<() => void>;
 const show = () => {
-  const router = createMemoryRouter([
-    { path: '*', element: <AddHttpDevice onAdded={onAdded} onCancel={() => undefined} /> },
-  ]);
+  const router = createMemoryRouter([{ path: '*', element: <AddHttpDevice onAdded={onAdded} onCancel={onCancel} /> }]);
   render(
     <QueryClientProvider client={new QueryClient()}>
       <RouterProvider router={router} />
@@ -34,6 +33,7 @@ beforeEach(() => {
   api.create.mockReset();
   api.create.mockResolvedValue({ id: 'new-id' });
   onAdded = vi.fn();
+  onCancel = vi.fn();
 });
 afterEach(cleanup);
 
@@ -45,6 +45,20 @@ it('shows the template of HTTP devices right away, and the empty start, without 
   expect(screen.queryByText(/Found on/)).toBeNull();
   expect(api.discover).not.toHaveBeenCalled();
   expect(cy('device-server-select')).toBeNull();
+});
+
+it('can be left from the first screen, which has no way back', async () => {
+  show();
+  expect(screen.queryByRole('button', { name: 'Back' })).toBeNull();
+  await press('Cancel');
+  expect(onCancel).toHaveBeenCalledOnce();
+});
+
+it('goes back from a template to the ways to start', async () => {
+  show();
+  await press('Switch (HTTP)');
+  await press('Back');
+  expect(screen.getByRole('button', { name: 'Start empty' })).toBeInTheDocument();
 });
 
 it('asks only the questions of the template, then adds the pre-filled device', async () => {

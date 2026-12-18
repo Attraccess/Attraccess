@@ -1,14 +1,14 @@
 {
+  "back": "Back",
+  "cancel": "Cancel",
   "new": {
     "templates": "Start from a template",
     "templatesText": "Fills in what a common device needs. You can change everything afterwards.",
     "other": "Something else",
     "empty": "Start empty",
-    "emptyText": "Define the device yourself.",
-    "back": "Back"
+    "emptyText": "Define the device yourself."
   },
   "template": {
-    "back": "Other way to start",
     "continue": "Continue",
     "missing": "Fill this in",
     "invalid": "The template does not work with these entries"
@@ -53,7 +53,6 @@
     "nameLabel": "Name",
     "nameHint": "The name in Attraccess. You can change it later.",
     "nameMissing": "Enter a name.",
-    "cancel": "Cancel",
     "confirm": "Add device",
     "addFailed": "This device could not be added",
     "addFailedItem": "{{name}}: {{reason}}",

@@ -1,24 +1,39 @@
 import { Button } from '@attraccess/plugins-frontend-ui';
 import { PlayIcon, PlusIcon } from 'lucide-react';
-import { useDeviceForm } from '../DeviceFormContext';
+import type { DraftAction } from '../model/draft';
 import { newAction } from '../model/newItems';
 import { useFormTranslations } from '../useFormTranslations';
 import { ActionCard } from './ActionCard';
 import { FormSection } from './FormSection';
+import type { ActionParts } from './itemParts';
 
-export function ActionsSection() {
+interface ActionsSectionProps<Request> {
+  actions: readonly DraftAction<Request>[];
+  onChange: (change: (actions: DraftAction<Request>[]) => DraftAction<Request>[]) => void;
+  /** The fields of the requests of the kind of device. */
+  parts: ActionParts<Request>;
+}
+
+/** What the device can be told to do; each kind sends it its own way. */
+export function ActionsSection<Request>({ actions, onChange, parts }: Readonly<ActionsSectionProps<Request>>) {
   const { t } = useFormTranslations();
-  const { draft, change, kind } = useDeviceForm();
   return (
     <FormSection icon={<PlayIcon className="size-4" />} title={t('actions.title')} intro={t('actions.intro')}>
-      {draft.actions.map((action, index) => (
-        <ActionCard key={action.uid} index={index} action={action} />
+      {actions.map((action, index) => (
+        <ActionCard
+          key={action.uid}
+          index={index}
+          action={action}
+          siblings={actions}
+          onChange={onChange}
+          parts={parts}
+        />
       ))}
       <Button
         size="sm"
         variant="secondary"
         className="self-start"
-        onPress={() => change((all) => ({ ...all, actions: [...all.actions, newAction(all, kind)] }))}
+        onPress={() => onChange((all) => [...all, newAction(all, parts.newRequest())])}
         data-cy="device-add-action"
       >
         <PlusIcon className="size-4" />

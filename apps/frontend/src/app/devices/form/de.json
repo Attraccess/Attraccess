@@ -36,7 +36,7 @@
   },
   "connections": {
     "titleHttp": "Verbindung",
-    "introHttp": "Wo Attraccess das Gerät erreicht. Zustände und Aktionen ergänzen ihren eigenen Pfad zu dieser Adresse.",
+    "introHttp": "Wo Attraccess das Gerät erreicht.",
     "titleMqtt": "MQTT-Server",
     "addHttp": "Adresse einrichten",
     "addAnotherHttp": "Weitere Adresse hinzufügen",
@@ -128,7 +128,8 @@
     "timeoutSeconds": "Aufgeben nach (Sekunden)",
     "timeoutSecondsHint": "Leer: keine Grenze.",
     "inputs": "Eingaben",
-    "inputsIntro": "Werte, die ein Flow der Aktion mitgibt, zum Beispiel eine Helligkeit. Füge sie in Topic, Adresse oder Nachricht ein.",
+    "inputsIntroHttp": "Werte, die ein Flow der Aktion mitgibt, zum Beispiel eine Helligkeit. Füge sie in Pfad oder gesendeten Inhalt ein.",
+    "inputsIntroMqtt": "Werte, die ein Flow der Aktion mitgibt, zum Beispiel eine Helligkeit. Füge sie in Topic oder Nachricht ein.",
     "addInput": "Eingabe hinzufügen",
     "insert": "Eingabe einfügen",
     "remove": "Aktion {{name}} entfernen",
@@ -188,7 +189,8 @@
     "stored": "Gespeichert. Der Wert wird nie angezeigt.",
     "replace": "Ersetzen",
     "keep": "Gespeicherten behalten",
-    "show": "Wert anzeigen"
+    "show": "Wert anzeigen",
+    "hide": "Wert verbergen"
   },
   "qos": {
     "label": "Zustellung (QoS)",

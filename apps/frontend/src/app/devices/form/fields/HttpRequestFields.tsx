@@ -1,5 +1,6 @@
 import { CUSTOM_DEVICE_HTTP_METHODS } from '@attraccess/application-models';
-import type { DraftArgument, DraftHttpRequest } from '../model/draft';
+import type { DraftArgument } from '../model/draft';
+import type { DraftHttpRequest } from '../model/httpDraft';
 import { useFormTranslations } from '../useFormTranslations';
 import { HttpConnectionSelect } from './HttpConnectionSelect';
 import { SelectInput } from './SelectInput';
@@ -16,8 +17,8 @@ interface HttpRequestFieldsProps {
 }
 
 /**
- * What is asked for over HTTP, and of which address when the device has several. Headers are under the settings most
- * devices do without.
+ * What is asked for over HTTP, and of which address of the device or of a full address. Headers are under the settings
+ * most devices do without.
  */
 export function HttpRequestFields({ path, request, onChange, inputs = NO_INPUTS }: Readonly<HttpRequestFieldsProps>) {
   const { t } = useFormTranslations();

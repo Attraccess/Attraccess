@@ -36,7 +36,7 @@
   },
   "connections": {
     "titleHttp": "Connection",
-    "introHttp": "Where Attraccess reaches the device. States and actions add their own path to this address.",
+    "introHttp": "Where Attraccess reaches the device.",
     "titleMqtt": "MQTT server",
     "addHttp": "Set up the address",
     "addAnotherHttp": "Add another address",
@@ -128,7 +128,8 @@
     "timeoutSeconds": "Give up after (seconds)",
     "timeoutSecondsHint": "Empty: no limit.",
     "inputs": "Inputs",
-    "inputsIntro": "Values a flow passes to the action, such as a brightness. Insert them into the topic, address or message.",
+    "inputsIntroHttp": "Values a flow passes to the action, such as a brightness. Insert them into the path or the content to send.",
+    "inputsIntroMqtt": "Values a flow passes to the action, such as a brightness. Insert them into the topic or message.",
     "addInput": "Add input",
     "insert": "Insert input",
     "remove": "Remove action {{name}}",
@@ -188,7 +189,8 @@
     "stored": "Stored. It is never shown.",
     "replace": "Replace",
     "keep": "Keep the stored one",
-    "show": "Show the value"
+    "show": "Show the value",
+    "hide": "Hide the value"
   },
   "qos": {
     "label": "Delivery (QoS)",

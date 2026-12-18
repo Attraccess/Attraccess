@@ -1,4 +1,3 @@
-import type { CustomDeviceProviderKey } from '@attraccess/application-models';
 import type { TFunction } from '@attraccess/plugins-frontend-ui';
 
 const LISTS = ['states', 'events', 'actions'] as const;
@@ -6,11 +5,14 @@ type List = (typeof LISTS)[number];
 
 interface NamedItem {
   name: string;
-  source?: { connectionId: string | null };
-  request?: { connectionId: string | null };
+  source?: unknown;
+  request?: unknown;
 }
-/** What names a place: the form as it stands, or a definition that is not accepted. */
-export type NamedItems = Readonly<Record<List, readonly NamedItem[]>>;
+/**
+ * What names a place: the form as it stands, or a definition that is not accepted. An HTTP device has no events, and
+ * an MQTT device found on a server has only what it announced.
+ */
+export type NamedItems = Readonly<Partial<Record<List, readonly NamedItem[]>>>;
 
 /** The labels of the fields, by their place inside a connection, state, event or action. */
 const FIELDS: Readonly<Record<string, string>> = {
@@ -19,7 +21,6 @@ const FIELDS: Readonly<Record<string, string>> = {
   connectionId: 'http.connection',
   'source.connectionId': 'http.connection',
   'request.connectionId': 'http.connection',
-  serverId: 'connections.server',
   baseUrl: 'connections.baseUrl',
   'login.username': 'connections.username',
   'login.password': 'connections.password',
@@ -48,7 +49,6 @@ const AVAILABILITY_FIELDS: Readonly<Record<string, string>> = {
   path: 'states.valuePath',
   online: 'availability.online',
   offline: 'availability.offline',
-  connectionId: 'http.connection',
 };
 
 /** Null for a place that has no label of its own. */
@@ -60,26 +60,32 @@ function fieldLabel(field: readonly string[], labels: Readonly<Record<string, st
   return Object.hasOwn(labels, key) ? labels[key] : null;
 }
 
-/** In which part of the form an issue is and which field it is about, for people who cannot see the field. */
-export function issuePlace(path: string, items: NamedItems, t: TFunction, kind: CustomDeviceProviderKey): string {
+/** Whether a request of the item goes to a full address of its own instead of a connection. */
+const hasFullAddress = ({ source, request }: NamedItem): boolean =>
+  ((source ?? request) as { connectionId?: unknown } | undefined)?.connectionId === null;
+
+/**
+ * In which part of the form an issue is and which field it is about, for people who cannot see the field. Only an HTTP
+ * device has `connections`, only an MQTT device `serverId` and `availability`.
+ */
+export function issuePlace(path: string, items: NamedItems, t: TFunction): string {
   const [section, index, ...field] = path.split('.');
-  const withField = (place: string, label: string | null) => (label === null ? place : `${place}, ${t(label)}`);
+  // A field named like its card, such as the MQTT server, is named once.
+  const withField = (place: string, label: string | null) =>
+    label === null || t(label) === place ? place : `${place}, ${t(label)}`;
   if (section === 'name') return t('device.name');
+  if (section === 'serverId') return withField(t('connections.titleMqtt'), 'connections.server');
   if (section === 'availability') {
     return withField(t('availability.title'), fieldLabel(path.split('.').slice(1), AVAILABILITY_FIELDS));
   }
-  if (section === 'connections') {
-    const title = t(kind === 'mqtt' ? 'connections.titleMqtt' : 'connections.titleHttp');
-    return withField(title, fieldLabel(field, FIELDS));
-  }
+  if (section === 'connections') return withField(t('connections.titleHttp'), fieldLabel(field, FIELDS));
   if (!LISTS.includes(section as List)) return t('device.title');
 
-  const item = index === undefined ? undefined : items[section as List][Number(index)];
+  const item = index === undefined ? undefined : items[section as List]?.[Number(index)];
   if (!item) return t(`${section}.title`);
-  const request = item.source ?? item.request;
   const label = fieldLabel(field, FIELDS);
   return withField(
     `${t(`${section}.title`)}, ${item.name || Number(index) + 1}`,
-    label === 'http.path' && request?.connectionId === null ? 'http.fullAddress' : label,
+    label === 'http.path' && hasFullAddress(item) ? 'http.fullAddress' : label,
   );
 }

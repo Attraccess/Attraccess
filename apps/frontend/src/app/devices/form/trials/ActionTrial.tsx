@@ -6,7 +6,7 @@ import { TrialInput } from './TrialInput';
 import { argumentsOf, type TrialValue } from './trialValues';
 
 /** Runs an action for real, after asking: something may start moving. */
-export function ActionTrial({ action }: Readonly<{ action: DraftAction }>) {
+export function ActionTrial({ action }: Readonly<{ action: DraftAction<unknown> }>) {
   const { t } = useFormTranslations();
   const [entered, setEntered] = useState<Record<string, TrialValue>>({});
   const inputs = argumentsOf(action.arguments, entered);
