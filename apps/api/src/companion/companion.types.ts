@@ -28,6 +28,14 @@ export class CompanionAuthenticateDto {
   @IsOptional()
   @IsString()
   appVersion?: string;
+
+  @ApiProperty({
+    description: 'File extension of the update package the client can install (e.g. .zip on macOS)',
+    required: false,
+  })
+  @IsOptional()
+  @IsString()
+  updateExtension?: string;
 }
 
 // ─── Server → Client DTOs ────────────────────────────────────────────────────
@@ -156,6 +164,7 @@ export interface CompanionAuthenticatePayload {
   platform?: string;
   arch?: string;
   appVersion?: string;
+  updateExtension?: string;
 }
 
 export interface CompanionSocket extends Omit<WebSocket, 'send'> {

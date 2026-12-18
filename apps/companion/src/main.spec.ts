@@ -156,7 +156,7 @@ it('registers then authenticates immediately and restores the server lock state'
   await tick();
   expect(saveCredentials).toHaveBeenCalledWith({ serverUrl: 'https://workspace.test', id: 4, token: 'fixture-token' });
   expect(socket.sendAuthenticate).toHaveBeenCalledWith(
-    expect.objectContaining({ id: 4, token: 'fixture-token', appVersion: '1.0.0' }),
+    expect.objectContaining({ id: 4, token: 'fixture-token', appVersion: '1.0.0', updateExtension: '.bin' }),
   );
   socket.emit('authenticated', { deviceId: 4, resources: [], locked: true });
   expect(showKioskOverlay).toHaveBeenCalledTimes(1);

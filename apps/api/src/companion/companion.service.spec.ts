@@ -27,7 +27,7 @@ const MANIFEST = {
   buildId: 'abc123',
   platforms: [
     { platform: 'linux', arch: 'x64', filename: 'companion-linux-x64.AppImage' },
-    { platform: 'darwin', arch: 'arm64', filename: 'companion-darwin-arm64.dmg' },
+    { platform: 'darwin', arch: 'arm64', filename: 'companion_mac_arm64.zip' },
   ],
 };
 

@@ -399,7 +399,7 @@ test('release publishes plugins on latest; no workflow publishes from the pushed
 });
 
 test('deliverable workflows avoid overlapping automatic PR builds and require downloaded artifacts', () => {
-  for (const name of ['companion', 'attractap-firmware', 'build-attractap-desktop', 'hardware']) {
+  for (const name of ['companion', 'attractap-firmware']) {
     const events = workflow(name).on;
     assert.equal(events.pull_request, undefined);
     assert.equal(events.push, undefined);
@@ -408,8 +408,18 @@ test('deliverable workflows avoid overlapping automatic PR builds and require do
   assert.ok(companion.jobs['build-companion-linux'].steps.some((step) => /test,test-renderer/.test(step.run ?? '')));
   const platformJobs = Object.entries(companion.jobs).filter(([name]) => name.startsWith('build-companion-'));
   assert.equal(platformJobs.length, 3);
-  for (const [, job] of platformJobs) {
-    assert.equal(job.steps.filter((step) => step.run === 'pnpm nx run companion:build').length, 1);
+  const buildTarget = {
+    'build-companion-linux': 'companion:build',
+    'build-companion-macos': 'companion:build-macos',
+    'build-companion-windows': 'companion:build',
+  };
+  for (const [name, job] of platformJobs) {
+    const builds = job.steps.filter((step) => /^pnpm nx run companion:build/.test(step.run ?? ''));
+    assert.deepEqual(
+      builds.map((step) => step.run),
+      [`pnpm nx run ${buildTarget[name]}`],
+      name,
+    );
   }
   // A cancelled or never-started platform build must fail the reusable workflow for its caller.
   assert.deepEqual(
@@ -425,10 +435,37 @@ test('deliverable workflows avoid overlapping automatic PR builds and require do
   );
 });
 
+test('no workflow or composite action uses a macOS runner', () => {
+  const files = [
+    ...fs.readdirSync('.github/workflows').map((name) => `.github/workflows/${name}`),
+    ...fs
+      .readdirSync('.github/actions')
+      .flatMap((name) => ['yml', 'yaml'].map((ext) => `.github/actions/${name}/action.${ext}`)),
+  ].filter((file) => fs.existsSync(file));
+  assert.ok(files.length > 10, 'found the workflow and action files');
+  for (const file of files) {
+    assert.doesNotMatch(fs.readFileSync(file, 'utf8'), /runs-on:.*macos|macos-(latest|\d)/i, file);
+  }
+  assert.ok(!fs.existsSync('.github/workflows/hardware.yml'), 'the simulator tests do not run in CI');
+  const macos = workflow('build-companion-binaries').jobs['build-companion-macos'];
+  assert.equal(macos['runs-on'], 'ubuntu-latest');
+  // rcodesign is checked against its pinned SHA-256, and the ZIPs are verified after the build and before the upload.
+  const stepIndex = (predicate) => macos.steps.findIndex(predicate);
+  const install = stepIndex((step) => /sha256sum -c/.test(step.run ?? ''));
+  const build = stepIndex((step) => step.run === 'pnpm nx run companion:build-macos');
+  const verify = stepIndex((step) => /verify-macos-zips\.sh/.test(step.run ?? ''));
+  const upload = stepIndex((step) => /actions\/upload-artifact/.test(step.uses ?? ''));
+  assert.ok(install >= 0 && install < build && build < verify && verify < upload, 'install, build, verify, upload');
+  assert.match(macos.env.APPLE_CODESIGN_SHA256, /^[0-9a-f]{64}$/);
+  const uploadStep = macos.steps[upload];
+  assert.equal(uploadStep.with['if-no-files-found'], 'error');
+  for (const arch of ['x64', 'arm64']) assert.match(uploadStep.with.path, new RegExp(`companion_mac_${arch}\\.zip`));
+});
+
 test('manual builds use the dispatch ref without accepting a separate checkout ref', () => {
   const { jobs, on: events } = workflow('balena-manual');
   assert.equal(events.workflow_dispatch.inputs.branch, undefined);
-  for (const name of ['attractap-firmware', 'build-attractap-desktop', 'build-companion-binaries']) {
+  for (const name of ['attractap-firmware', 'build-companion-binaries']) {
     const reusable = workflow(name);
     assert.equal(reusable.on.workflow_call?.inputs?.ref, undefined);
     for (const job of Object.values(reusable.jobs)) {
