@@ -103,7 +103,7 @@
   },
   "interrupted": {
     "title": "Unterbrochen",
-    "message": "Der Reader ist seit mehr als 15 Minuten offline, nachdem der Bootloader geschrieben wurde. Er hat womöglich in einem kritischen Zeitraum den Strom verloren. Bring ihn wieder online; verbindet er sich, geht der Ablauf weiter. Wenn nicht, muss er vermutlich ersetzt werden."
+    "message": "Der Reader ist seit mehr als 15 Minuten offline, nachdem der Bootloader geschrieben wurde. Er hat womöglich in einem kritischen Zeitraum den Strom verloren. Bringen Sie ihn wieder online; verbindet er sich, geht der Ablauf weiter. Wenn nicht, muss er vermutlich ersetzt werden."
   },
   "error": {
     "generic": "Die Anfrage ist fehlgeschlagen. Versuchen Sie es erneut.",

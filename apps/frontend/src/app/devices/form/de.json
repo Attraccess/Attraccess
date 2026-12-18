@@ -220,7 +220,7 @@
     "rawShortened": "Antwort des Geräts (gekürzt)",
     "action": "Ausprobieren",
     "actionTitle": "{{name}} wirklich ausführen?",
-    "actionText": "Das Gerät tut es jetzt wirklich. Stell sicher, dass niemand gefährdet wird und nichts kaputtgehen kann.",
+    "actionText": "Das Gerät tut es jetzt wirklich. Stellen Sie sicher, dass niemand gefährdet wird und nichts kaputtgehen kann.",
     "actionConfirm": "Jetzt ausführen",
     "actionInputs": "Werte zum Ausprobieren",
     "outcome": {

@@ -194,7 +194,7 @@ der Reader wieder da ist.
   erneuter Versuch die heruntergeladene Firmware noch einmal und macht dort weiter.
 - **Unterbrochen** heißt: Der Reader ist seit mehr als 15 Minuten offline, nachdem der Bootloader
   geschrieben wurde, und noch nicht gesichert. Er hat womöglich in einem kritischen Zeitraum den Strom
-  verloren. Bring ihn wieder online; verbindet er sich, geht der Ablauf mit dem weiter, was der Reader
+  verloren. Bringen Sie ihn wieder online; verbindet er sich, geht der Ablauf mit dem weiter, was der Reader
   meldet. Tut er es nicht, muss er vermutlich ersetzt werden.
 
 ### Nach dem Sichern

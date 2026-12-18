@@ -41,7 +41,7 @@
         },
         {
           "t": "text",
-          "text": "Starte die Maschine bis 10:15 Uhr, sonst wird die Buchung wieder freigegeben.",
+          "text": "Starten Sie die Maschine bis 10:15 Uhr, sonst wird die Buchung wieder freigegeben.",
           "style": "small",
           "align": "center"
         }
