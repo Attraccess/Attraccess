@@ -42,7 +42,7 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
     error: state.userError,
     refetch: state.refetchUser,
   }),
-  useGetLicenseInformation: () => ({ data: { modules: ['sso', 'attractap'] } }),
+  useGetLicenseInformation: () => ({ data: { valid: true, modules: ['sso', 'attractap'] } }),
   useGetAllSsoProviders: () => ({ data: state.providers }),
   useListRoles: () => ({ data: state.roles, isLoading: state.loading }),
   useListPermissions: () => ({ data: state.permissions }),

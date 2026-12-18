@@ -23,7 +23,6 @@ import {
   ApiError,
   SsoProvider,
   SsoProviderType,
-  useGetLicenseInformation,
   useDeleteUser,
   useGetOneUserById,
 } from '@attraccess/react-query-client';
@@ -35,6 +34,7 @@ import { useToastMessage } from '../../../components/toastProvider';
 import API_ERROR_TRANSLATIONS_EN from '../../../global-translations/api-errors.en.json';
 import API_ERROR_TRANSLATIONS_DE from '../../../global-translations/api-errors.de.json';
 import { useAuth } from '../../../hooks/useAuth';
+import { useModuleLicense } from '../../../components/licenseRefusal/useModuleLicense';
 import { getSsoManagedPermissionKeys, hasConfiguredPermissionMapping } from '@attraccess/shared';
 import { isNotFoundError } from '../../../api/isNotFoundError';
 import { useLastQueryError } from '../../../api/useLastQueryError';
@@ -62,7 +62,7 @@ export function UserDetails({ id, roleIdToAssign }: { id: number; roleIdToAssign
   } = useGetOneUserById({ path: { id } });
   // Kept through a retry, which clears `error` while it runs.
   const loadError = useLastQueryError(userError, user !== undefined, id);
-  const { data: license } = useGetLicenseInformation();
+  const hasAttractap = useModuleLicense('attractap').status === 'licensed';
   const ssoProviders = useSsoProviders();
 
   const providersById = useMemo(
@@ -196,7 +196,7 @@ export function UserDetails({ id, roleIdToAssign }: { id: number; roleIdToAssign
             key: 'rfid-cards',
             label: t('rfidCards.manage'),
             icon: <CreditCardIcon />,
-            isHidden: !license?.modules.includes('attractap') || !hasPermission('users.rfid-cards.manage'),
+            isHidden: !hasAttractap || !hasPermission('users.rfid-cards.manage'),
             onPress: () => navigate(`/users/${id}/rfid-cards`),
           },
         ]}

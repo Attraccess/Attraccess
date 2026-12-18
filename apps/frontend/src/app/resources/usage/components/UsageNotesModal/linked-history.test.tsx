@@ -50,7 +50,7 @@ vi.mock('@attraccess/react-query-client', async (original) => ({
     return { data: state.session, error: state.error, refetch: state.retry };
   },
   useGetLicenseInformation: () => ({
-    data: state.licensedModules ? { modules: state.licensedModules } : undefined,
+    data: state.licensedModules ? { valid: true, modules: state.licensedModules } : undefined,
   }),
   useGetUsageBillingTransaction: (...args: unknown[]) => {
     state.fetchBilling(...args);

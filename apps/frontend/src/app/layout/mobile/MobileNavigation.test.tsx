@@ -63,7 +63,7 @@ vi.mock('../../routes/index', () => ({
 }));
 
 vi.mock('@attraccess/react-query-client', () => ({
-  useGetLicenseInformation: () => ({ data: { modules: state.modules } }),
+  useGetLicenseInformation: () => ({ data: { valid: true, modules: state.modules } }),
   useMessagingGetUnreadCount: () => ({ data: { total: state.unread } }),
 }));
 

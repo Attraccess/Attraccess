@@ -1,9 +1,9 @@
 import { PropsWithChildren, useEffect, useMemo, useRef, useState } from 'react';
 import { PuzzleIcon } from 'lucide-react';
 import { useTranslations, useTranslationState } from '@attraccess/plugins-frontend-ui';
-import { useGetLicenseInformation } from '@attraccess/react-query-client';
 import type { DashboardWidgetSize, PluginDashboardWidget } from '@attraccess/plugins-frontend-sdk';
 import { useAuth } from '../../../hooks/useAuth';
+import { useModuleLicenses } from '../../../components/licenseRefusal/useModuleLicense';
 import usePluginState from '../../plugins/plugin.state';
 import { useCanOpenPage } from './access';
 import { BUILT_IN_WIDGETS } from './builtInWidgets';
@@ -110,9 +110,7 @@ function usePluginWidgets(): DashboardWidget[] {
 
 function useComputedDashboardWidgets(): DashboardWidgets {
   const { t } = useTranslations({ en, de });
-  const { isAuthenticated } = useAuth();
-  // The provider also wraps the logged-out pages of the layout, where the license cannot be read.
-  const { data: license } = useGetLicenseInformation({}, undefined, { enabled: isAuthenticated });
+  const { isSettled: isLicenseSettled } = useModuleLicenses();
   const arePluginsInitialized = usePluginState((state) => state.isInitialized);
   const canOpen = useCanOpenPage();
   const pluginWidgets = usePluginWidgets();
@@ -143,9 +141,9 @@ function useComputedDashboardWidgets(): DashboardWidgets {
     return {
       widgets: [...builtIns, ...pluginWidgets],
       titleOf: (id: string) => (BUILT_IN_IDS.has(id) ? t(`${id}.title`) : pluginTitles.current.get(id)),
-      isReady: !!license && arePluginsInitialized,
+      isReady: isLicenseSettled && arePluginsInitialized,
     };
-  }, [t, canOpen, pluginWidgets, license, arePluginsInitialized]);
+  }, [t, canOpen, pluginWidgets, isLicenseSettled, arePluginsInitialized]);
 }
 
 export function DashboardWidgetsProvider({ children }: PropsWithChildren) {

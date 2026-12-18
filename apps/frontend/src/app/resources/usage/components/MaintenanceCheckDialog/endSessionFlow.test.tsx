@@ -21,7 +21,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock('@attraccess/react-query-client', () => ({
-  useGetLicenseInformation: () => ({ data: { modules: state.modules } }),
+  useGetLicenseInformation: () => ({ data: { valid: true, modules: state.modules } }),
   useCanManageMaintenance: () => ({ data: { canManage: state.canManage } }),
   useGetOneResourceById: () => ({ data: { id: 5, askMaintenanceCheckOnSessionEnd: state.setting } }),
   useListMaintenanceRequestsKey: 'maintenance-requests',

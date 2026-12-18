@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Resource } from '@attraccess/react-query-client';
 import { MachineTab } from './machine';
+vi.mock('../../../../hooks/useAuth', () => ({ useAuth: () => ({ isAuthenticated: true }) }));
 
 type Warning = {
   flowId: number;
@@ -22,7 +23,7 @@ const state = vi.hoisted(() => ({
 }));
 
 vi.mock('@attraccess/react-query-client', () => ({
-  useGetLicenseInformation: () => ({ data: { modules: state.modules } }),
+  useGetLicenseInformation: () => ({ data: { valid: true, modules: state.modules } }),
   useResourceUsageGetActiveSession: () => ({
     data: { activeSessionCount: state.activeSessionCount },
   }),

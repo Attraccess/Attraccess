@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useCanOpenPage } from './access';
 
 const state = vi.hoisted(() => ({
-  license: { modules: [] as string[] } as { modules: string[] } | undefined,
+  license: { valid: true, modules: [] as string[] } as { valid: boolean; modules: string[] } | undefined,
   denied: new Set<string>(),
 }));
 
@@ -19,7 +19,7 @@ vi.mock('../../layout/sidebar/useShowNavItem', () => ({
 const canOpen = (path: string) => renderHook(() => useCanOpenPage()).result.current(path);
 
 beforeEach(() => {
-  state.license = { modules: [] };
+  state.license = { valid: true, modules: [] };
   state.denied = new Set();
 });
 
@@ -29,7 +29,7 @@ describe('useCanOpenPage', () => {
     ['/attractap/readers', 'attractap'],
   ])('needs the license module of %s', (path, module) => {
     expect(canOpen(path)).toBe(false);
-    state.license = { modules: [module] };
+    state.license = { valid: true, modules: [module] };
     expect(canOpen(path)).toBe(true);
   });
 
@@ -43,5 +43,10 @@ describe('useCanOpenPage', () => {
     state.license = undefined;
     expect(canOpen('/billing')).toBe(false);
     expect(canOpen('/resources')).toBe(true);
+  });
+
+  it('refuses licensed pages for an invalid key that lists the module', () => {
+    state.license = { valid: false, modules: ['billing'] };
+    expect(canOpen('/billing')).toBe(false);
   });
 });

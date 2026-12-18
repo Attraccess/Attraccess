@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { MaintenanceManagement } from './index';
 import { ResourceMaintenanceUpsertModal } from './upsert';
 import { RequestMaintenanceButton } from './request';
+vi.mock('../../../../hooks/useAuth', () => ({ useAuth: () => ({ isAuthenticated: true }) }));
 const state = vi.hoisted(() => ({
   now: new Date('2026-09-01T10:00:00.000Z'),
   rows: [] as unknown[],
@@ -37,7 +38,7 @@ vi.mock('@attraccess/react-query-client', () => ({
     state.callbacks.request = callbacks;
     return { mutate: state.request, isPending: false, error: state.error, reset: state.reset };
   },
-  useGetLicenseInformation: () => ({ data: { modules: state.licensed ? ['maintenance'] : [] } }),
+  useGetLicenseInformation: () => ({ data: { valid: true, modules: state.licensed ? ['maintenance'] : [] } }),
   useCanManageMaintenance: () => ({ data: { canManage: state.manager } }),
 }));
 vi.mock('./mark-done', () => ({

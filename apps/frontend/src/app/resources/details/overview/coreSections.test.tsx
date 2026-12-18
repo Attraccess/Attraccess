@@ -84,7 +84,7 @@ vi.mock('@attraccess/react-query-client', async (original) => ({
   useResourceIntroducersGetNames: () => query([{ userId: 2, username: 'Alex', role: 'introducer' }]),
   useCanManageMaintenance: () => query({ canManage: ['admin', 'maintainer'].includes(state.viewer) }),
   useResourceUsageCanControl: () => query({ canControl: ['member', 'maintainer'].includes(state.viewer) }),
-  useGetLicenseInformation: () => query({ modules: state.modules }),
+  useGetLicenseInformation: () => query({ valid: true, modules: state.modules }),
   useGetBillingConfiguration: () => query({ currency: '€', minorUnit: 2 }),
   useGetResourceBillingConfiguration: () =>
     query({ configuration: { creditsPerUsage: 100, creditsPerMinute: 25 }, additionalItems: [] }),

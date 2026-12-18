@@ -1,5 +1,6 @@
-import { useGetLicenseInformation, useMessagingGetUnreadCount } from '@attraccess/react-query-client';
+import { useMessagingGetUnreadCount } from '@attraccess/react-query-client';
 import { useMemo } from 'react';
+import { useModuleLicenses } from '../../../components/licenseRefusal/useModuleLicense';
 import {
   CreditCardIcon,
   DatabaseIcon,
@@ -283,7 +284,7 @@ export const SIDEBAR_ITEMS: (SidebarItem | SidebarItemGroup)[] = [
 ];
 
 export function useSidebarItems(): (SidebarItem | SidebarItemGroup)[] {
-  const { data: license } = useGetLicenseInformation();
+  const { isModuleLicensed } = useModuleLicenses();
   const { data: unread } = useMessagingGetUnreadCount();
 
   const allItems = useMemo(() => {
@@ -291,14 +292,10 @@ export function useSidebarItems(): (SidebarItem | SidebarItemGroup)[] {
   }, [unread?.total]);
 
   return useMemo(() => {
-    if (!license) {
-      return [];
-    }
-
     const itemsMatchingLicense = [] as typeof allItems;
 
     allItems.forEach((item) => {
-      if (item.licenseModule && !license?.modules.includes(item.licenseModule)) {
+      if (item.licenseModule && !isModuleLicensed(item.licenseModule)) {
         return;
       }
 
@@ -308,7 +305,7 @@ export function useSidebarItems(): (SidebarItem | SidebarItemGroup)[] {
       }
 
       const itemChildrenMatchingLicense = (item as SidebarItemGroup).items.filter((item) => {
-        if (item.licenseModule && !license?.modules.includes(item.licenseModule)) {
+        if (item.licenseModule && !isModuleLicensed(item.licenseModule)) {
           return false;
         }
 
@@ -326,5 +323,5 @@ export function useSidebarItems(): (SidebarItem | SidebarItemGroup)[] {
     });
 
     return itemsMatchingLicense;
-  }, [allItems, license]);
+  }, [allItems, isModuleLicensed]);
 }

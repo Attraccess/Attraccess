@@ -5,6 +5,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NotificationPreferencesForm } from './index';
 import userEvent from '@testing-library/user-event';
+vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ isAuthenticated: true }) }));
 const hoisted = vi.hoisted(() => ({
   mutate: vi.fn(),
   mutationOptions: {} as { onError: (error: unknown) => void },
@@ -93,7 +94,7 @@ vi.mock('@attraccess/react-query-client', () => ({
     hoisted.mutationOptions = options;
     return { mutate: hoisted.mutate, isPending: hoisted.isPending };
   },
-  useGetLicenseInformation: () => ({ data: { modules: ['maintenance'] } }),
+  useGetLicenseInformation: () => ({ data: { valid: true, modules: ['maintenance'] } }),
 }));
 
 vi.mock('../../../components/toastProvider', () => ({

@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider, useParams } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ScadaFeedSection } from './ScadaFeedSection';
+vi.mock('../../../../hooks/useAuth', () => ({ useAuth: () => ({ isAuthenticated: true }) }));
 
 const baseFeed = () => ({
   enabled: false,
@@ -36,6 +37,8 @@ const baseStatus = () => ({
 
 const mocks = vi.hoisted(() => ({
   modules: ['scada'] as string[],
+  valid: true,
+  failed: false,
   update: vi.fn(),
   rebirth: vi.fn(),
   feedRequests: vi.fn(),
@@ -54,7 +57,10 @@ vi.mock('@attraccess/react-query-client', () => ({
     WAITING_FOR_HOST: 'waiting_for_host',
     DISCONNECTED: 'disconnected',
   },
-  useGetLicenseInformation: () => ({ data: { modules: mocks.modules } }),
+  useGetLicenseInformation: () =>
+    mocks.failed
+      ? { data: undefined, isPending: false, failureCount: 3, isFetchedAfterMount: true, fetchStatus: 'idle' }
+      : { data: { valid: mocks.valid, modules: mocks.modules } },
   useScadaFeedGet: ({ path }: { path: { serverId: number } }) => {
     mocks.feedRequests();
     // Server 8 has an edge node of its own; both are cached, so switching never unmounts the section.
@@ -100,6 +106,8 @@ const regenerate = () => screen.queryByRole('button', { name: 'Regenerate pseudo
 beforeEach(() => {
   vi.clearAllMocks();
   mocks.modules = ['scada'];
+  mocks.valid = true;
+  mocks.failed = false;
   mocks.feed = baseFeed();
   mocks.status = baseStatus();
 });
@@ -114,6 +122,17 @@ describe('SCADA feed section', () => {
     expect(screen.getByRole('switch', { name: 'Publish the SCADA feed' })).toBeDisabled();
     expect(mocks.feedRequests).not.toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: 'Save SCADA feed' })).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['an invalid key that lists the module', () => (mocks.valid = false)],
+    ['a license that failed to load', () => (mocks.failed = true)],
+  ])('shows the not-licensed state for %s', (_name, arrange) => {
+    arrange();
+    show();
+
+    expect(document.querySelector('[data-cy="scada-feed-not-licensed"]')).toBeInTheDocument();
+    expect(mocks.feedRequests).not.toHaveBeenCalled();
   });
 
   it('says that the feed saves apart from the server form', () => {

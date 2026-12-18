@@ -1,5 +1,5 @@
 import { LabeledSwitch, useTranslations } from '@attraccess/plugins-frontend-ui';
-import { useGetLicenseInformation } from '@attraccess/react-query-client';
+import { useModuleLicense } from '../../../../components/licenseRefusal/useModuleLicense';
 import { ScadaFeedForm } from './ScadaFeedForm';
 import { ScadaFeedStatusPanel } from './ScadaFeedStatusPanel';
 import en from './en.json';
@@ -11,11 +11,11 @@ import de from './de.json';
  */
 export function ScadaFeedSection({ mqttServerId }: Readonly<{ mqttServerId: number }>) {
   const { t } = useTranslations({ en, de });
-  const { data: license } = useGetLicenseInformation();
+  const { status } = useModuleLicense('scada');
 
   // Nothing until the license is known: the settings requests of an unlicensed instance are refused.
-  if (!license) return null;
-  const licensed = license.modules.includes('scada');
+  if (status === 'loading') return null;
+  const licensed = status === 'licensed';
 
   return (
     <section className="w-full flex flex-col gap-4 pt-6 border-t border-default-200" data-cy="scada-feed-section">

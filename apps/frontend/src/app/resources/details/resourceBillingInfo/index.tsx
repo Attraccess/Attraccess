@@ -4,6 +4,7 @@ import { Fragment, HTMLAttributes, useState } from 'react';
 import { useGetBillingBalance } from '@attraccess/react-query-client';
 import { useNumberFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { dbCurrencyToUserCurrency } from '@attraccess/shared';
+import { useModuleLicense } from '../../../../components/licenseRefusal/useModuleLicense';
 import { useAuth } from '../../../../hooks/useAuth';
 import { useCreditsFormatter } from '../../../../hooks/useCreditsFormatter';
 import { ResourceBillingInfoEditor } from './editor';
@@ -32,9 +33,11 @@ export function ResourceBillingInfo(props: Readonly<ResourceBillingInfoProps>) {
   const formatCredits = useCreditsFormatter(billing.minorUnit);
 
   const { user: currentUser, hasPermission } = useAuth();
+  // Without the billing license the balance is not polled, although the section stays hidden.
+  const hasBilling = useModuleLicense('billing').status === 'licensed';
   const { data: balance } = useGetBillingBalance({ path: { userId: currentUser?.id ?? 0 } }, undefined, {
     refetchInterval: 5000,
-    enabled: isUserView,
+    enabled: isUserView && hasBilling,
   });
   const adjustedBalance = billing.currency ? dbCurrencyToUserCurrency(balance?.value ?? 0, billing.minorUnit) : 0;
 
