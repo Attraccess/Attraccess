@@ -1,7 +1,8 @@
 /* eslint-disable no-console -- CLI diagnostics are intentional. */
 // Pre-commit step: format the staged content of every file Prettier understands and stage the result.
 // It reads and writes the Git index, never a stash, so unstaged hunks stay where they are.
-import { lstatSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
+import { lstatSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { git, readBlobs } from '../lib/repo-files.mjs';
 
@@ -87,23 +88,71 @@ export async function pendingChanges(entries, topLevel, prettier, gitOptions) {
   return changes;
 }
 
-/** Stages the formatted content under the file's original mode. */
-export function stageChange(change, gitOptions) {
-  const oid = git(['hash-object', '-w', '--stdin'], { ...gitOptions, input: change.formatted }).trim();
-  git(['update-index', '--cacheinfo', `${change.mode},${oid},${change.file}`], gitOptions);
+/** Writes each formatted content as a blob, in one `hash-object` call, and returns their object ids. */
+export function writeBlobs(contents, gitOptions) {
+  const directory = mkdtempSync(path.join(os.tmpdir(), 'format-staged-'));
+  try {
+    const files = contents.map((content, index) => {
+      const file = path.join(directory, String(index));
+      writeFileSync(file, content);
+      return file;
+    });
+    const input = `${files.join('\n')}\n`;
+    return git(['hash-object', '-w', '--no-filters', '--stdin-paths'], { ...gitOptions, input })
+      .trim()
+      .split('\n');
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 }
 
-/** Updates the working copy only when it held exactly the staged content, so unstaged edits are never lost. */
-export function syncWorktree(change, topLevel) {
-  const file = path.join(topLevel, change.file);
+/** Stages the formatted content of every change under its original mode, in one `update-index` call. */
+export function stageChanges(changes, gitOptions) {
+  const oids = writeBlobs(
+    changes.map((change) => change.formatted),
+    gitOptions,
+  );
+  const input = changes.map((change, index) => `${change.mode} ${oids[index]}\t${change.file}\0`).join('');
+  git(['update-index', '-z', '--index-info'], { ...gitOptions, input });
+}
+
+/** True when `file` is a regular file in the working copy, reached without a symlinked directory. */
+export function isPlainWorktreeFile(file, topLevel) {
+  const absolute = path.join(topLevel, file);
   try {
-    if (!lstatSync(file).isFile() || !readFileSync(file).equals(Buffer.from(change.source))) return false;
+    return lstatSync(absolute).isFile() && canonicalPath(file, topLevel) === path.join(realpathSync(topLevel), file);
   } catch (error) {
-    if (error.code === 'ENOENT') return false;
+    // Missing, or a parent directory became a file.
+    if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return false;
     throw error;
   }
-  writeFileSync(file, change.formatted);
-  return true;
+}
+
+/**
+ * The changes whose working copy still holds exactly the old staged content, as Git sees it: line-ending
+ * conversion and filters apply, so a CRLF checkout of the staged LF content counts as unchanged.
+ */
+export function unchangedInWorktree(changes, topLevel, gitOptions) {
+  // `--stdin-paths` reads one path per line; a path with a newline is left alone.
+  const candidates = changes.filter(
+    (change) => !change.file.includes('\n') && isPlainWorktreeFile(change.file, topLevel),
+  );
+  if (candidates.length === 0) return [];
+  const input = `${candidates.map((change) => change.file).join('\n')}\n`;
+  const oids = git(['hash-object', '--stdin-paths'], { ...gitOptions, input })
+    .trim()
+    .split('\n');
+  return candidates.filter((change, index) => oids[index] === change.oid);
+}
+
+/**
+ * Writes the newly staged content to the working copy of `changes`. Git checks the files out itself, so line
+ * endings, filters and the file mode match a normal checkout.
+ */
+export function checkOut(changes, gitOptions) {
+  if (changes.length === 0) return;
+  const input = changes.map((change) => `${change.file}\0`).join('');
+  git(['checkout-index', '-f', '-z', '--stdin'], { ...gitOptions, input });
 }
 
 function reportUnformatted(changes) {
@@ -121,7 +170,8 @@ function reportUnformatted(changes) {
 export async function formatStaged({ cwd = process.cwd(), env = process.env } = {}) {
   const topLevel = git(['rev-parse', '--show-toplevel'], { cwd, env }).trim();
   const gitOptions = { cwd: topLevel, env };
-  const output = git(['diff', '--cached', '--raw', '-z', '--no-abbrev', '--diff-filter=ACMR'], gitOptions);
+  // T: a symlink that became a regular file; the mode filter in parseRawDiff drops the other type changes.
+  const output = git(['diff', '--cached', '--raw', '-z', '--no-abbrev', '--diff-filter=ACMRT'], gitOptions);
   const entries = parseRawDiff(output);
   if (entries.length === 0) return 0;
   const prettier = await import('prettier');
@@ -132,10 +182,12 @@ export async function formatStaged({ cwd = process.cwd(), env = process.env } = 
     reportUnformatted(changes);
     return 1;
   }
+  const synced = new Set(unchangedInWorktree(changes, topLevel, gitOptions));
+  stageChanges(changes, gitOptions);
+  checkOut([...synced], gitOptions);
   console.log('Prettier formatted these staged files:');
   for (const change of changes) {
-    stageChange(change, gitOptions);
-    const note = syncWorktree(change, topLevel) ? '' : ' (staged copy only; the working copy has unstaged edits)';
+    const note = synced.has(change) ? '' : ' (staged copy only; the working copy differs and was left as is)';
     console.log(`  ${change.file}${note}`);
   }
   return 0;
@@ -145,7 +197,7 @@ if (import.meta.main) {
   try {
     process.exitCode = await formatStaged();
   } catch (error) {
-    console.error(error.message);
+    console.error(`Formatting staged files failed: ${error.message}`);
     process.exitCode = 1;
   }
 }

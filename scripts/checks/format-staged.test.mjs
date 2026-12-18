@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
   copyFileSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -24,7 +25,8 @@ const pretty = "const greeting = 'hello';\n";
 function repository(t) {
   const root = mkdtempSync(path.join(os.tmpdir(), 'format-staged-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
-  const env = fixtureGitEnv();
+  // Without the developer's global and system Git config (rename detection, hook templates, line endings).
+  const env = { ...fixtureGitEnv(), GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
   const git = (...args) => execFileSync('git', args, { cwd: root, env, encoding: 'utf8' }).trim();
   const write = (file, content, mode) => {
     mkdirSync(path.dirname(path.join(root, file)), { recursive: true });
@@ -34,7 +36,6 @@ function repository(t) {
   git('init', '--quiet');
   git('config', 'user.name', 'Test');
   git('config', 'user.email', 'test@example.com');
-  git('config', 'commit.gpgsign', 'false');
   // Absolute, so linked worktrees (where .git is a file) find the hook too.
   git('config', 'core.hooksPath', path.join(root, '.git/hooks'));
   write('.prettierrc', '{ "singleQuote": true, "printWidth": 120 }\n');
@@ -243,6 +244,8 @@ test('git commit <paths> fails on an unformatted file and succeeds on a formatte
   assert.equal(rejected.status, 1);
   assert.match(rejected.stderr, /ugly\.ts[\s\S]*Run `pnpm format`, or stage the files and commit without paths/);
   assert.equal(repo.read('ugly.ts'), ugly);
+  assert.equal(repo.git('show', 'HEAD:ugly.ts') + '\n', pretty);
+  assert.equal(repo.git('diff', '--cached', '--name-only'), '');
   const accepted = commit(repo, '--only', 'pretty.ts');
   assert.equal(accepted.status, 0, accepted.stdout + accepted.stderr);
   assert.equal(repo.git('show', 'HEAD:pretty.ts') + '\n', pretty);
@@ -270,4 +273,120 @@ test('the hook works from a linked worktree', (t) => {
     encoding: 'utf8',
   });
   assert.equal(only.status, 1, only.stdout + only.stderr);
+  assert.match(only.stderr, /only\.ts[\s\S]*Run `pnpm format`/);
+});
+
+test('several files, odd names included, are staged in one batch', async (t) => {
+  const repo = repository(t);
+  const names = ['a, b.ts', 'with space.ts', '-dash.ts', 'ünïcode.ts'];
+  for (const name of names) repo.write(name, ugly);
+  repo.git('add', '--', ...names);
+  const result = await run(repo);
+  assert.equal(result.code, 0);
+  assert.equal(result.log.length, names.length + 1);
+  for (const name of names) {
+    assert.equal(repo.git('show', `:${name}`) + '\n', pretty, name);
+    assert.equal(repo.read(name), pretty, name);
+  }
+});
+
+test('a CRLF working copy (core.autocrlf) is formatted and stays CRLF', async (t) => {
+  const repo = repository(t);
+  repo.git('config', 'core.autocrlf', 'true');
+  repo.write('crlf.ts', ugly.replace('\n', '\r\n'));
+  repo.git('add', 'crlf.ts');
+  const result = await run(repo);
+  assert.deepEqual(result.log, ['Prettier formatted these staged files:', '  crlf.ts']);
+  assert.equal(repo.git('show', ':crlf.ts') + '\n', pretty);
+  assert.equal(repo.read('crlf.ts'), pretty.replace('\n', '\r\n'));
+  assert.equal(repo.git('diff', '--name-only'), '');
+});
+
+test('.editorconfig settings apply as in the Prettier CLI', async (t) => {
+  const repo = repository(t);
+  repo.write('.editorconfig', 'root = true\n\n[*]\nindent_style = space\nindent_size = 4\n');
+  repo.write('indent.ts', 'function f(){return 1}\n');
+  repo.git('add', '.');
+  await run(repo);
+  assert.equal(repo.read('indent.ts'), 'function f() {\n    return 1;\n}\n');
+});
+
+test('a staged file deleted from the working copy is formatted in the index only', async (t) => {
+  const repo = repository(t);
+  repo.write('deleted.ts', ugly);
+  repo.git('add', '.');
+  repo.write('moved/file.ts', ugly);
+  repo.git('add', '.');
+  rmSync(path.join(repo.root, 'deleted.ts'));
+  rmSync(path.join(repo.root, 'moved'), { recursive: true });
+  repo.write('moved', 'now a file\n');
+  const result = await run(repo);
+  assert.equal(result.code, 0);
+  assert.match(result.log.join('\n'), /deleted\.ts \(staged copy only/);
+  assert.match(result.log.join('\n'), /moved\/file\.ts \(staged copy only/);
+  assert.equal(repo.git('show', ':deleted.ts') + '\n', pretty);
+  assert.equal(existsSync(path.join(repo.root, 'deleted.ts')), false);
+});
+
+test('the working copy is never written through a symlinked directory', async (t) => {
+  const repo = repository(t);
+  repo.write('dir/file.ts', ugly);
+  repo.git('add', '.');
+  const outside = mkdtempSync(path.join(os.tmpdir(), 'format-staged-outside-'));
+  t.after(() => rmSync(outside, { recursive: true, force: true }));
+  writeFileSync(path.join(outside, 'file.ts'), ugly);
+  rmSync(path.join(repo.root, 'dir'), { recursive: true });
+  symlinkSync(outside, path.join(repo.root, 'dir'));
+  const result = await run(repo);
+  assert.match(result.log[1], /dir\/file\.ts \(staged copy only/);
+  assert.equal(repo.git('show', ':dir/file.ts') + '\n', pretty);
+  assert.equal(readFileSync(path.join(outside, 'file.ts'), 'utf8'), ugly);
+});
+
+test('a symlink replaced by a regular file is formatted', async (t) => {
+  const repo = repository(t);
+  repo.write('target.ts', pretty);
+  symlinkSync('target.ts', path.join(repo.root, 'typed.ts'));
+  repo.git('add', '.');
+  repo.git('commit', '--quiet', '-m', 'link');
+  rmSync(path.join(repo.root, 'typed.ts'));
+  repo.write('typed.ts', ugly);
+  repo.git('add', 'typed.ts');
+  const result = await run(repo);
+  assert.deepEqual(result.log, ['Prettier formatted these staged files:', '  typed.ts']);
+  assert.match(repo.git('ls-files', '--stage', 'typed.ts'), /^100644 /);
+  assert.equal(repo.read('typed.ts'), pretty);
+});
+
+test('git commit -a from a symlinked path to the checkout is formatted', (t) => {
+  const repo = repository(t);
+  installHook(repo);
+  repo.write('via-link.ts', pretty);
+  repo.git('add', '.');
+  repo.git('commit', '--quiet', '-m', 'tracked');
+  repo.write('via-link.ts', ugly);
+  const link = path.join(mkdtempSync(path.join(os.tmpdir(), 'format-staged-link-')), 'checkout');
+  t.after(() => rmSync(path.dirname(link), { recursive: true, force: true }));
+  symlinkSync(repo.root, link);
+  // Git takes the working directory from PWD, so the hook sees the symlinked path.
+  const result = spawnSync('git', ['commit', '--quiet', '-a', '-m', 'via link'], {
+    cwd: link,
+    env: { ...repo.env, PWD: link },
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 0, result.stdout + result.stderr);
+  assert.equal(repo.git('show', 'HEAD:via-link.ts') + '\n', pretty);
+});
+
+test('git commit stops on a syntax error and names the file', (t) => {
+  const repo = repository(t);
+  installHook(repo);
+  const head = repo.git('rev-parse', 'HEAD');
+  repo.write('broken.ts', 'const = ;\n');
+  repo.git('add', '.');
+  const result = commit(repo);
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /^Formatting staged files failed: Prettier could not format broken\.ts/);
+  assert.doesNotMatch(result.stderr, /\n\s+at /);
+  assert.equal(repo.git('rev-parse', 'HEAD'), head);
 });
