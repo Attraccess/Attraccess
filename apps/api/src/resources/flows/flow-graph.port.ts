@@ -1,6 +1,7 @@
 import type {
   FlowCanvasInput,
   FlowEdgeRecord,
+  FlowEditorMode,
   FlowNodeRecord,
   FlowRecord,
   ResourceFlowNodeType,
@@ -25,6 +26,7 @@ export interface FlowDraft {
   name: string;
   description: string | null;
   enabled: boolean;
+  editorMode: FlowEditorMode;
 }
 
 export interface FlowWithCanvas {
@@ -55,6 +57,14 @@ export class FlowCanvasIdConflictError extends Error {
     super('Canvas ids are already used by another flow');
     this.name = 'FlowCanvasIdConflictError';
   }
+}
+
+export interface ReplaceCanvasOptions {
+  /**
+   * Whether a saved canvas still fits simple mode. A simple flow whose saved canvas does not is moved to the canvas
+   * (editor mode advanced) in the same transaction.
+   */
+  fitsSimpleMode?: (saved: FlowCanvas) => boolean;
 }
 
 /**
@@ -109,6 +119,7 @@ export interface FlowGraphStore {
     flowId: number,
     canvas: FlowCanvasInput,
     audit: CanvasAuditFactory,
+    options?: ReplaceCanvasOptions,
   ): Promise<{ previous: FlowCanvas; saved: FlowCanvas } | null>;
 
   /** Global flows are ordered by name, a resource's flows by id. */
@@ -118,8 +129,15 @@ export interface FlowGraphStore {
   /** Why a flow is stopped and its old canvas (encrypted); null for a flow that can run. */
   findStopped(flowId: number): Promise<StoppedFlowRecord | null>;
   createFlow(draft: FlowDraft, owner: FlowOwnerRef): Promise<FlowRecord>;
-  /** Saves the metadata of a flow (name, description, enabled). */
-  updateFlow(flow: FlowDraft & { id: number }): Promise<FlowRecord>;
+  /** Saves the metadata of a flow (name, description, enabled); the editor mode has writers of its own. */
+  updateFlow(flow: Omit<FlowDraft, 'editorMode'> & { id: number }): Promise<FlowRecord>;
+  /** Moves a flow to the canvas (editor mode advanced). */
+  setAdvancedMode(flowId: number): Promise<void>;
+  /**
+   * Moves a flow to simple mode when its canvas, read under the canvas lock, `fits`; false (and nothing changed) when
+   * it does not. A concurrent canvas save cannot slip in between the check and the change.
+   */
+  setSimpleModeIfFits(flowId: number, fits: (canvas: FlowCanvas) => boolean): Promise<boolean>;
   /**
    * Deletes a flow with its canvas. The canvas is read in the same transaction, so the audit row holds exactly what
    * was deleted. Returns false (recording nothing) when a concurrent delete got there first.

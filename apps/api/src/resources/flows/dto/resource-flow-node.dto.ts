@@ -13,7 +13,8 @@ export class ResourceFlowNodeDto {
   id: string;
 
   @ApiProperty({
-    description: 'The type of the node. Core types use the ResourceFlowNodeType enum values; plugin-contributed types use "plugin.<pluginName>.<nodeName>".',
+    description:
+      'The type of the node. Core types use the ResourceFlowNodeType enum values; plugin-contributed types use "plugin.<pluginName>.<nodeName>".',
     example: 'input.resource.usage.started',
     type: 'string',
   })

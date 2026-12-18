@@ -2,7 +2,7 @@
 // Classic script, no dependencies. Registers tools only when the browser exposes WebMCP
 // (document.modelContext, or navigator.modelContext in older drafts). Never throws, never logs.
 // It also keeps the hidden llms-description comments out of the Docsify search index.
-// The pure helpers are exported via module.exports so Node (tests, scripts/generate-llms-txt.mjs)
+// The pure helpers are exported via module.exports so Node (tests, scripts/docs/generate-llms-txt.mjs)
 // parses sidebars and description comments exactly like the browser does.
 (function () {
   'use strict';

@@ -43,7 +43,8 @@
     "button": "Download",
     "platforms": {
       "windows-x64": "Windows x64",
-      "macos-universal": "macOS (Universal)",
+      "macos-arm64": "macOS (Apple Silicon)",
+      "macos-x64": "macOS (Intel)",
       "linux-x64": "Linux x64",
       "linux-arm64": "Linux arm64"
     }
@@ -54,7 +55,7 @@
     "steps": {
       "download": {
         "title": "Download & install",
-        "description": "Download the companion app for your platform and run the installer."
+        "description": "Download the companion app for your platform and install it. On macOS, unzip the download, move the app to your Applications folder and open it once; when macOS blocks it, choose Open Anyway under System Settings → Privacy & Security."
       },
       "run": {
         "title": "Launch the companion app",

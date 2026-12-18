@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import type { EditorBridge } from './editorBridge';
 import type { FlowDocumentCanvasDto, StoppedFlowDto } from '@attraccess/react-query-client';
 import { edgesHaveChanged, nodesHaveChanged } from './canvas/flowComparison';
 import { useFlowCanvasData } from './canvas/useFlowCanvasData';
@@ -11,7 +12,10 @@ import { StoppedFlowRepair } from './repair/StoppedFlowRepair';
 import { UnsavedRepairBanner } from './repair/UnsavedRepairBanner';
 
 /** The canvas of a flow, or the repair screen for a stopped flow and for a file that cannot be imported. */
-export function FlowEditorContent({ stopped }: Readonly<{ stopped: StoppedFlowDto | null }>) {
+export function FlowEditorContent({
+  stopped,
+  bridge,
+}: Readonly<{ stopped: StoppedFlowDto | null; bridge?: EditorBridge }>) {
   const { owner, nodes, edges } = useFlowContext();
   const [rejectedFile, setRejectedFile] = useState<CheckedDocument | null>(null);
   // A stopped flow shows its canvas once a repaired version is on it. Saving that version ends the stop.
@@ -21,6 +25,18 @@ export function FlowEditorContent({ stopped }: Readonly<{ stopped: StoppedFlowDt
   const data = useFlowCanvasData({ onFileRejected: setRejectedFile });
 
   const isStopped = stopped !== null;
+  // The page switches the editor mode: it asks whether there is something to save first, and saves it.
+  const { flowHasChanged, saveAsync } = data;
+  useEffect(() => {
+    if (!bridge) return;
+    bridge.current = {
+      isDirty: flowHasChanged,
+      save: () => saveAsync({ repairsStoppedFlow: false }).then(() => undefined),
+    };
+    return () => {
+      bridge.current = null;
+    };
+  }, [bridge, flowHasChanged, saveAsync]);
   useEffect(() => {
     if (!isStopped) setRepaired(null);
   }, [isStopped]);

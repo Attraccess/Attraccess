@@ -3,14 +3,14 @@
   "version": "2.1.0-beta.0",
   "license": "SEE LICENSE IN LICENSE.md",
   "scripts": {
-    "serve": "node --experimental-strip-types scripts/dev-serve.mts",
+    "serve": "node --experimental-strip-types scripts/dev/dev-serve.mts",
     "seed:dev": "nx run api:seed-dev",
     "lint:strict": "nx affected -t lint -- --max-warnings=0",
     "lint:files": "nx run @attraccess/source:lint-files",
     "prepare": "husky",
-    "precommit": "sh scripts/precommit.sh",
+    "precommit": "sh scripts/checks/precommit.sh",
     "precommit:all": "pnpm lint:files && pnpm lint:files --staged && pnpm nx run-many -t lint,typecheck,build,test,e2e,crap-score",
-    "services": "node --experimental-strip-types scripts/services-compose.mts",
+    "services": "node --experimental-strip-types scripts/dev/services-compose.mts",
     "crap-score": "nx run-many -t crap-score",
     "crap-score:affected": "nx affected -t crap-score",
     "test:tooling": "nx run @attraccess/source:test"

@@ -49,7 +49,7 @@ jobs:
       - uses: ./.github/actions/setup
       - uses: ./.github/actions/setup-browser-tests
       - name: Test all core projects and plugins
-        run: node scripts/ci-test-projects.mjs --group=software
+        run: node scripts/ci/ci-test-projects.mjs --group=software
       - name: Test packed Hello World fixture
         run: pnpm --dir examples/plugin-hello-world run pack-test
 

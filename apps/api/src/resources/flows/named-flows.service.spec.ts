@@ -113,7 +113,9 @@ describe('NamedFlowsService with global flows', () => {
       testActor,
     );
 
-    expect(graph.replaceCanvas).toHaveBeenCalledWith(5, expect.anything(), expect.any(Function));
+    expect(graph.replaceCanvas).toHaveBeenCalledWith(5, expect.anything(), expect.any(Function), {
+      fitsSimpleMode: expect.any(Function),
+    });
     expect(result.nodes).toEqual([
       expect.objectContaining({ flowId: 5, resourceId: null }),
       expect.objectContaining({ flowId: 5, resourceId: null }),

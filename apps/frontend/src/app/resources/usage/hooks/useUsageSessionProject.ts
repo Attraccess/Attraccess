@@ -7,6 +7,7 @@ import {
   UseResourceUsageGetHistoryKeyFn,
   UseResourceUsageGetSessionKeyFn,
   useGetProjectUsageHistoryKey,
+  useGetProjectUsageStatsKey,
 } from '@attraccess/react-query-client';
 import { useToastMessage } from '../../../../components/toastProvider';
 import en from '../components/HistoryTable/utils/translations/en.json';
@@ -44,6 +45,9 @@ export function useUsageSessionProject(resourceId: number) {
 
   const { mutate: updateSessionProject } = useResourceUsageUpdateSessionProject(undefined, {
     onSuccess: async (updatedUsage) => {
+      // The summary cards and charts of both the old and the new project read these stats. Not awaited: a slow or
+      // failing stats refetch must not hold back the toast or keep the project select disabled.
+      void queryClient.invalidateQueries({ queryKey: [useGetProjectUsageStatsKey] });
       await Promise.all([
         invalidateHistory(),
         queryClient.invalidateQueries({

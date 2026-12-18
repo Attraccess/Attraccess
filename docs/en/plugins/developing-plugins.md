@@ -2441,7 +2441,7 @@ so they share the workspace toolchain, caching and CI.
   CI's `plugins` job tests and packs every plugin app (selected by that tag), so
   the generic full build skips them. Lint and typecheck no longer exclude plugin
   apps. The exclusions for lint, typecheck and build live in one place,
-  `scripts/ci-nx-exclude.mjs`. List the plugin apps any time with:
+  `scripts/ci/ci-nx-exclude.mjs`. List the plugin apps any time with:
 
   ```bash
   pnpm nx show projects --projects=tag:type:plugin

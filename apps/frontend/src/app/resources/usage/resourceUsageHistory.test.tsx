@@ -106,6 +106,8 @@ vi.mock('./components/UsageNotesModal', () => ({
 }));
 beforeEach(() => {
   vi.clearAllMocks();
+  // clearAllMocks keeps implementations; one test makes the stats refetch hang.
+  state.invalidate.mockReset();
   state.permitted = true;
   state.type = 'machine';
   state.error = undefined;
@@ -150,7 +152,7 @@ it('accepts refreshed project assignments after a failed table edit', () => {
   const refreshedSession = { ...session, project: { id: 5, name: 'New project' } } as ResourceUsage;
   expect(result.current.resolveProjectId(refreshedSession)).toBe(5);
 });
-it('optimistically updates projects, rolls back failures and refreshes matching history queries', async () => {
+it('optimistically updates projects, rolls back failures and refreshes matching history and project queries', async () => {
   render(
     <MemoryRouter>
       <ResourceUsageHistory resourceId={7} />
@@ -182,12 +184,30 @@ it('optimistically updates projects, rolls back failures and refreshes matching 
   });
   expect(project).toHaveValue('');
   expect(state.success).toHaveBeenCalledWith({ title: 'Project updated' });
-  const predicate = state.invalidate.mock.calls[0][0].predicate;
+  expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['project-history'] });
+  // The project page's summary cards and charts read the project usage stats.
+  expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['project-stats'] });
+  const predicate = state.invalidate.mock.calls.find(([filters]) => filters.predicate)?.[0].predicate;
   expect(predicate({ queryKey: ['history', { path: { resourceId: 7 }, query: { page: 2 } }] })).toBe(true);
   expect(predicate({ queryKey: ['history', { path: { resourceId: 8 } }] })).toBe(false);
   expect(predicate({ queryKey: ['other', { path: { resourceId: 7 } }] })).toBe(false);
   expect(predicate({ queryKey: ['history'] })).toBe(false);
   act(() => state.callbacks?.onSettled(undefined, undefined));
+});
+it('confirms a project change without waiting for the project stats refetch', async () => {
+  const { result } = renderHook(() => useUsageSessionProject(7));
+  const session = { id: 11, project: { id: 4, name: 'Old project' } } as ResourceUsage;
+  act(() => result.current.handleProjectChange(session, 5));
+  // Only the stats refetch never settles, as when the stats request hangs or keeps failing.
+  state.invalidate.mockImplementation((filters: { queryKey?: unknown[] }) =>
+    filters.queryKey?.[0] === 'project-stats' ? new Promise(() => undefined) : Promise.resolve(),
+  );
+  // Not awaited: if onSuccess waited for the stats, awaiting it here would hang the test instead of failing it.
+  act(() => {
+    void state.callbacks?.onSuccess({ id: 11, project: { id: 5, name: 'New project' } });
+  });
+  expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['project-stats'] });
+  await waitFor(() => expect(state.success).toHaveBeenCalledWith({ title: 'Project updated' }));
 });
 it('filters users, paginates and opens session notes from the real history table', async () => {
   render(

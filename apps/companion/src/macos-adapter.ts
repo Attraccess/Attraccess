@@ -1,7 +1,6 @@
 import type { App } from 'electron';
 import { app, dialog, shell } from 'electron';
 import { execFileSync } from 'child_process';
-import { randomBytes } from 'crypto';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -13,7 +12,7 @@ import {
 } from './macos-lock';
 
 export class MacosAdapter implements OsAdapter {
-  readonly updateExtension = '.dmg';
+  readonly updateExtension = '.zip';
 
   async tryOsLock(): Promise<boolean> {
     // macOS kiosk lock is engaged inside showKioskOverlay() via win.setKiosk(true);
@@ -47,47 +46,46 @@ export class MacosAdapter implements OsAdapter {
     ];
   }
 
-  async applyUpdate(dest: string, version: string, _allowQuit: () => void): Promise<void> {
-    const tmpMount = path.join(os.tmpdir(), `attraccess-update-${version}-${randomBytes(4).toString('hex')}`);
+  async applyUpdate(dest: string, version: string, allowQuit: () => void): Promise<void> {
+    let tmpDir: string | undefined;
     // Derive once so the catch block can reference them for rollback
     const currentApp = process.execPath.replace(/\/Contents\/MacOS\/[^/]+$/, '');
     const newApp = currentApp + '.update';
     const oldApp = currentApp + '.old';
     try {
-      // hdiutil requires the mountpoint directory to exist before attaching
-      fs.mkdirSync(tmpMount, { recursive: true });
-      execFileSync('hdiutil', ['attach', dest, '-nobrowse', '-quiet', '-mountpoint', tmpMount]);
-      const findOutput = execFileSync('find', [tmpMount, '-maxdepth', '1', '-name', '*.app'], { encoding: 'utf8' }).trim();
-      const appMatches = findOutput ? findOutput.split('\n') : [];
-      if (appMatches.length === 0) throw new Error('no .app bundle found in DMG');
-      if (appMatches.length > 1) throw new Error(`ambiguous DMG: ${appMatches.length} .app bundles found`);
-      const appInDmg = appMatches[0];
+      // mkdtemp creates a fresh, private folder, so nothing else can place an .app in it before ditto runs
+      tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), `attraccess-update-${version}-`));
+      // ditto -x -k unpacks the ZIP and keeps the symlinks, permissions and signature of the bundle
+      execFileSync('ditto', ['-x', '-k', dest, tmpDir]);
+      const apps = fs.readdirSync(tmpDir).filter((name) => name.endsWith('.app'));
+      if (apps.length === 0) throw new Error('no .app bundle found in ZIP');
+      if (apps.length > 1) throw new Error(`ambiguous ZIP: ${apps.length} .app bundles found`);
+      const appInZip = path.join(tmpDir, apps[0]);
       // ditto merges into an existing dst directory; remove first so the new bundle fully replaces the old one
       fs.rmSync(newApp, { recursive: true, force: true });
-      execFileSync('ditto', [appInDmg, newApp]);
+      execFileSync('ditto', [appInZip, newApp]);
       fs.rmSync(oldApp, { recursive: true, force: true });
       fs.renameSync(currentApp, oldApp);
       fs.renameSync(newApp, currentApp);
       // Swap is complete — cleanup below must not divert into the manual-install fallback
       try { fs.rmSync(oldApp, { recursive: true, force: true }); } catch { /* best-effort */ }
-      try { execFileSync('hdiutil', ['detach', tmpMount, '-quiet']); } catch { /* best-effort */ }
-      try { fs.rmSync(tmpMount, { recursive: true, force: true }); } catch { /* best-effort */ }
+      try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch { /* best-effort */ }
       try { fs.unlinkSync(dest); } catch { /* best-effort cleanup */ }
       app.relaunch({ execPath: process.execPath });
-      _allowQuit();
+      allowQuit();
       app.quit();
     } catch (err) {
       console.error('[companion] macOS silent update failed, falling back to manual install:', err);
       // Restore the live bundle if it was moved aside before the failure
       try { if (!fs.existsSync(currentApp) && fs.existsSync(oldApp)) fs.renameSync(oldApp, currentApp); } catch { /* best-effort rollback */ }
-      try { execFileSync('hdiutil', ['detach', tmpMount, '-quiet']); } catch { /* best-effort */ }
-      try { fs.rmSync(tmpMount, { recursive: true, force: true }); } catch { /* best-effort */ }
-      const errMsg = await shell.openPath(dest);
-      if (errMsg) { console.error('[companion] failed to open macOS DMG:', errMsg); return; }
+      // Keep the new bundle if the rollback failed too: then it is the only complete copy at a known path
+      try { if (fs.existsSync(currentApp)) fs.rmSync(newApp, { recursive: true, force: true }); } catch { /* best-effort */ }
+      try { if (tmpDir) fs.rmSync(tmpDir, { recursive: true, force: true }); } catch { /* best-effort */ }
+      shell.showItemInFolder(dest);
       await dialog.showMessageBox({
         type: 'info',
-        title: 'Attraccess Companion — Update Ready',
-        message: `Version ${version} is ready to install.\n\nDrag "Attraccess Companion" from the opened disk image to your Applications folder, then relaunch.`,
+        title: 'Attraccess Companion — Install Update Manually',
+        message: `Version ${version} could not be installed automatically.\n\nThe downloaded ZIP is shown in Finder. Unzip it, drag "Attraccess Companion" into your Applications folder to replace the existing app, then open it again.`,
         buttons: ['OK'],
       });
     }

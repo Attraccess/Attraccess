@@ -52,8 +52,8 @@ Jede Seite, die in einer Seitenleiste verlinkt ist, braucht eine Beschreibung f�
    ```
 
 2. Tragen Sie die Seite in die Seitenleiste der jeweiligen Sprache ein.
-3. Führen Sie `node scripts/generate-llms-txt.mjs` aus und committen Sie die aktualisierte `docs/llms.txt`.
+3. Führen Sie `node scripts/docs/generate-llms-txt.mjs` aus und committen Sie die aktualisierte `docs/llms.txt`.
 
-Derselbe Satz ist die Beschreibung der Seite in Suchergebnissen. docs.attraccess.com wird mit `node scripts/build-docs-site.mjs` aus diesen Dateien gebaut: Jede Seite bekommt eine eigene Adresse, zum Beispiel `https://docs.attraccess.com/de/getting-started/overview`. Ältere Links mit `#/` öffnen weiterhin die richtige Seite.
+Derselbe Satz ist die Beschreibung der Seite in Suchergebnissen. docs.attraccess.com wird mit `node scripts/docs/build-docs-site.mjs` aus diesen Dateien gebaut: Jede Seite bekommt eine eigene Adresse, zum Beispiel `https://docs.attraccess.com/de/getting-started/overview`. Ältere Links mit `#/` öffnen weiterhin die richtige Seite.
 
-Die Targets `lint` und `test` führen `node scripts/generate-llms-txt.mjs --check` aus und schlagen mit den betroffenen Dateien fehl, wenn eine Beschreibung fehlt oder `llms.txt` veraltet ist.
+Die Targets `lint` und `test` führen `node scripts/docs/generate-llms-txt.mjs --check` aus und schlagen mit den betroffenen Dateien fehl, wenn eine Beschreibung fehlt oder `llms.txt` veraltet ist.

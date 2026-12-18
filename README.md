@@ -49,9 +49,9 @@ PostgreSQL is the only supported database. Every checkout gets its own database
 `attraccess_<folder>` inside the shared development PostgreSQL
 (`pnpm services up postgres`, host port `POSTGRES_PORT`, default 5432); the
 bootstrap starts that service when nothing answers, creates the database and writes
-`DATABASE_URL` into `.env` (`scripts/setup-dev-database.mjs`).
-Host installation is in `scripts/setup-host-dependencies.sh`; workspace setup is
-in `scripts/setup-workspace.sh`. To repeat workspace setup without installing
+`DATABASE_URL` into `.env` (`scripts/dev/setup-dev-database.mjs`).
+Host installation is in `scripts/dev/setup-host-dependencies.sh`; workspace setup is
+in `scripts/dev/setup-workspace.sh`. To repeat workspace setup without installing
 global tools, run `./scripts/setup-dev-dependencies.sh --workspace-only`.
 Docker (or any PostgreSQL reachable through `DATABASE_URL` / `DEV_POSTGRES_URL`) is needed for the
 development database; services and container tests need a running Docker daemon and the
@@ -76,7 +76,7 @@ INSTALL_ESP_IDF=true ./scripts/setup-dev-dependencies.sh --workspace-only
    ```bash
    cp .env.example .env
    pnpm services up postgres
-   node scripts/setup-dev-database.mjs
+   node scripts/dev/setup-dev-database.mjs
    ```
    `pnpm serve` runs the database step itself whenever it starts the API, so this is only needed for other tools.
 4. Run database migrations:

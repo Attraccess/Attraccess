@@ -6,6 +6,8 @@ import explorerEn from './mqttExplorer/en.json';
 import nodesDe from './node/de.json';
 import nodesEn from './node/en.json';
 import repairDe from './repair/de.json';
+import simpleModeDe from './simpleMode/de.json';
+import simpleModeEn from './simpleMode/en.json';
 import repairEn from './repair/en.json';
 
 /** Every key with the placeholders of its text, sorted. */
@@ -23,6 +25,7 @@ describe.each([
   ['repair', repairEn, repairDe],
   ['MQTT explorer', explorerEn, explorerDe],
   ['nodes', nodesEn, nodesDe],
+  ['simple mode', simpleModeEn, simpleModeDe],
 ])('%s texts', (_name, en, de) => {
   it('have the same keys and placeholders in English and German', () => {
     expect(texts(de)).toEqual(texts(en));
