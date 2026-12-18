@@ -154,9 +154,6 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           esp-idf: 'false'
-      # Always repo-wide, also for this file: the skip list, with a reason per group, is .prettierignore.
-      - name: Check formatting
-        run: pnpm format:check
       # Always repo-wide: an import cycle can close through a project the change does not touch.
       - name: Enforce file size limits and reject import cycles
         run: pnpm lint:files
@@ -198,6 +195,11 @@ jobs:
           exclude="$(node scripts/ci/ci-nx-exclude.mjs lint)"
           echo "Excluding: $exclude"
           pnpm nx affected --target=lint --parallel=5 --base=${{ env.NX_AFFECTED_BASE }} --exclude="$exclude"
+      # Always repo-wide, also for this file: the skip list, with a reason per group, is .prettierignore. Late and also
+      # after a failed step: formatting and the lint and typecheck results must not hide each other.
+      - name: Check formatting
+        if: ${{ !cancelled() }}
+        run: pnpm format:check
       # Blocking, all severities, prod and dev: only GHSAs listed (with a reason) under auditConfig.ignoreGhsas in
       # pnpm-workspace.yaml may stay open. Last, and also after a failed step: a newly published advisory must not
       # hide the change's own lint and typecheck results, nor they the advisory.
