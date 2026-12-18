@@ -26,7 +26,8 @@ pnpm-lock.yaml
 # Private submodules (empty in public clones, own formatting)
 /apps/cesentry/
 /apps/license-server/
-# Generated output that only nested .gitignore files exclude (prettier reads only the root .gitignore)
+# Generated output that only nested .gitignore files exclude (prettier reads only the root .gitignore);
+# keep in step with those files
 /apps/frontend/public/dependencies.json
 /apps/frontend/public/_attractap_assets/
 managed_components/

@@ -55,7 +55,7 @@ Pushen Sie Ihren Branch und erstellen Sie einen Pull Request gegen den `main`-Br
   pnpm nx lint api
   pnpm nx lint frontend
   ```
-- **Formatierung:** Prettier formatiert den Code. Der Pre-Commit-Hook formatiert die Dateien, die Sie stagen; mit `pnpm format` formatieren Sie alles. Dateien, deren Bytes unverändert bleiben müssen, stehen in `.prettierignore`.
+- **Formatierung:** Prettier formatiert den Code. Der Pre-Commit-Hook formatiert die Dateien, die Sie für den Commit vormerken (`git add`); mit `pnpm format` formatieren Sie alles. Dateien, die Prettier nicht anfassen darf, stehen mit Begründung in `.prettierignore`.
 - Folgen Sie den bestehenden Codemustern und Konventionen in der Codebasis
 
 ## Tests

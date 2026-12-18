@@ -35,9 +35,9 @@ repositories, fill them with `git submodule update --init --checkout apps/cesent
 
 The Husky pre-commit hook runs `pnpm precommit`. It first formats the staged
 files with Prettier and re-stages them (`scripts/checks/format-staged.mjs`); a
-partially staged file is formatted in the commit only, so unstaged edits stay.
-Then it runs the file-size, case-collision
-and import-cycle checks on the staged files, and a lite typecheck
+partially staged file is formatted in the commit only, so unstaged edits stay. A
+staged file Prettier cannot parse stops the commit and names the file. Then it
+runs the file-size, case-collision and import-cycle checks on the staged files, and a lite typecheck
 (`scripts/checks/typecheck-staged.mjs`). It runs CI's `tsc` commands, with incremental
 build info, for the projects that own staged TypeScript files. It skips code
 generation and dependent projects. Lint, tests, the CRAP score and the full
@@ -49,10 +49,9 @@ there in a project it does not touch; `scripts/ci/ci-nx-exclude.mjs` shows the
 commands.
 
 - `pnpm format` formats every file; `pnpm format:check` only reports. The skip
-  list, with a reason per entry, is `.prettierignore`.
+  list, with a reason per group, is `.prettierignore`.
 - `git commit <paths>` only checks formatting and fails on unformatted files:
-  run `pnpm format`, or stage the files and commit without paths. A staged file
-  Prettier cannot parse blocks the commit with its name.
+  run `pnpm format`, or stage the files and commit without paths.
 - Git runs the hooks only after `pnpm install` has created `.husky/_`. In a
   checkout without `node_modules`, commits skip every check.
 - `--no-verify` is for emergencies only (see `CONTRIBUTING.md`). Fix the
