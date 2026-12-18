@@ -14,8 +14,8 @@ const QUICK_ANSWERS = 4;
 export const refreshInterval = ({
   state,
 }: {
-  state: { dataUpdateCount: number; status?: QueryStatus; data?: unknown };
+  state: { dataUpdateCount: number; status?: QueryStatus };
 }): number | false => {
-  if (state.status === 'error' && state.data === undefined) return false;
+  if (state.status === 'error' && state.dataUpdateCount === 0) return false;
   return state.dataUpdateCount < QUICK_ANSWERS ? FIRST_REFRESH_MS : REFRESH_MS;
 };
