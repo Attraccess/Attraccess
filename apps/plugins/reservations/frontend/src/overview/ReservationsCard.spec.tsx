@@ -2,8 +2,11 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { browserTimeZone } from '../lib/time';
 import { berlin, bookingRoutes, mockFetch, renderWithProviders, reservationFixture } from '../test-utils';
+import { KeepFreeWatcher } from './KeepFreeWatcher';
 import { ReservationsCard } from './ReservationsCard';
+import { useReservationsSection } from './useReservationsSection';
 
 const rules = {
   approvalRequired: false,
@@ -71,16 +74,143 @@ describe('ReservationsCard', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('marks the selected view for assistive technology', async () => {
+  it('lists only the next three entries and opens the week in a drawer', async () => {
     const user = userEvent.setup();
-    mockFetch({ 'GET /resources/3/availability': availability() });
+    const hour = (n: number) => new Date(Date.now() + n * 3_600_000).toISOString();
+    mockFetch({
+      'GET /resources/3/availability': availability({
+        reservations: [1, 2, 3, 4].map((n) =>
+          reservationFixture({ id: n, mine: false, userName: null, startTime: hour(n), endTime: hour(n + 0.5) }),
+        ),
+      }),
+      'GET /resources/3/pending-decision': null,
+    });
     renderWithProviders(<ReservationsCard resourceId={3} />);
-    // A single-selection toggle group is a radio group: the chosen view is announced as checked.
-    expect(await screen.findByRole('radiogroup', { name: 'View' })).toBeInTheDocument();
-    expect(screen.getByRole('radio', { name: 'Week' })).toBeChecked();
-    expect(screen.getByRole('radio', { name: 'Day' })).not.toBeChecked();
-    await user.click(screen.getByRole('radio', { name: 'Day' }));
-    expect(screen.getByRole('radio', { name: 'Day' })).toBeChecked();
+    const next = await screen.findByRole('heading', { name: 'Next on this machine' });
+    expect(within(next.parentElement as HTMLElement).getAllByRole('listitem')).toHaveLength(3);
+    expect(screen.queryByRole('dialog', { name: 'Week' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Show week' }));
+    expect(await screen.findByRole('dialog', { name: 'Week' })).toBeInTheDocument();
+  });
+
+  it('keeps the Day/Week switch and the timeline in the drawer, not in the section', async () => {
+    const user = userEvent.setup();
+    mockFetch({ 'GET /resources/3/availability': availability(), 'GET /resources/3/pending-decision': null });
+    renderWithProviders(<ReservationsCard resourceId={3} />);
+    await screen.findByRole('heading', { name: 'Next on this machine' });
+    expect(screen.queryByRole('radiogroup', { name: 'View' })).not.toBeInTheDocument();
+    expect(document.querySelector('[data-cy="reservations-week"]')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Show week' }));
+    const drawer = await screen.findByRole('dialog', { name: 'Week' });
+    expect(within(drawer).getByRole('radiogroup', { name: 'View' })).toBeInTheDocument();
+  });
+
+  it('marks a pending booking in "Next on this machine"', async () => {
+    const hour = (n: number) => new Date(Date.now() + n * 3_600_000).toISOString();
+    mockFetch({
+      'GET /resources/3/availability': availability({
+        reservations: [
+          reservationFixture({ id: 1, mine: false, startTime: hour(1), endTime: hour(2) }),
+          reservationFixture({ id: 2, mine: false, status: 'pending', startTime: hour(3), endTime: hour(4) }),
+        ],
+      }),
+      'GET /resources/3/pending-decision': null,
+    });
+    renderWithProviders(<ReservationsCard resourceId={3} />);
+    const next = await screen.findByRole('heading', { name: 'Next on this machine' });
+    const [confirmed, pending] = within(next.parentElement as HTMLElement).getAllByRole('listitem');
+    expect(confirmed).not.toHaveTextContent('Waiting for approval');
+    expect(pending).toHaveTextContent('Waiting for approval');
+  });
+
+  it('names the timezone in the section only when it is not the browser one', async () => {
+    const local = browserTimeZone();
+    const other = local === 'Pacific/Chatham' ? 'Asia/Kathmandu' : 'Pacific/Chatham';
+    mockFetch({ 'GET /resources/3/availability': availability({ timezone: local }) });
+    renderWithProviders(<ReservationsCard resourceId={3} />);
+    await screen.findByRole('heading', { name: 'Next on this machine' });
+    expect(screen.queryByText(/^Times in /)).not.toBeInTheDocument();
+    cleanup();
+
+    mockFetch({ 'GET /resources/3/availability': availability({ timezone: other }) });
+    renderWithProviders(<ReservationsCard resourceId={3} />);
+    expect(await screen.findByText(`Times in ${other}`)).toBeInTheDocument();
+  });
+
+  it('opens the booking dialog from the Reserve button of the week drawer', async () => {
+    const user = userEvent.setup();
+    const calls = mockFetch({
+      ...bookingRoutes(),
+      'GET /resources/3/availability': availability(),
+      'GET /resources/3/pending-decision': null,
+      'GET /api/resources/3': { id: 3, name: 'Laser' },
+    });
+    renderWithProviders(<ReservationsCard resourceId={3} />);
+    await user.click(await screen.findByRole('button', { name: 'Show week' }));
+    const drawer = await screen.findByRole('dialog', { name: 'Week' });
+    await user.click(within(drawer).getByRole('button', { name: 'Reserve' }));
+    expect(await screen.findByRole('heading', { name: 'Reserve Laser' })).toBeInTheDocument();
+    // What the dialog offers first (a day or a time) is the booking dialog's own business: it is open.
+    await waitFor(() => expect(document.querySelector('[data-cy="reservations-booking-submit"]')).not.toBeNull());
+    expect(calls.some((call) => call.path.startsWith('/resources/3/booking/'))).toBe(true);
+  });
+
+  it('lists the same week as the section summary and the keep-or-free question, from one shared request', async () => {
+    const calls = mockFetch({
+      'GET /resources/3/availability': availability(),
+      'GET /resources/3/pending-decision': null,
+      'GET /mine': [],
+    });
+    function Page() {
+      useReservationsSection(3);
+      return (
+        <>
+          <KeepFreeWatcher resourceId={3} />
+          <ReservationsCard resourceId={3} />
+        </>
+      );
+    }
+    renderWithProviders(<Page />);
+    expect(await screen.findByRole('heading', { name: 'Next on this machine' })).toBeInTheDocument();
+    // One range per timezone: a browser in another zone asks again once the plugin zone is known.
+    const ranges = calls
+      .filter((call) => call.path === '/resources/3/availability')
+      .map(({ query }) => [query.from, query.to]);
+    expect(new Set(ranges.map((range) => range.join())).size).toBe(ranges.length);
+    for (const [from, to] of ranges) {
+      expect(new Date(to).getTime() - new Date(from).getTime()).toBe(7 * 24 * 3_600_000);
+    }
+  });
+
+  it('gives the focus back to "Show week" when the drawer closes', async () => {
+    const user = userEvent.setup();
+    mockFetch({ 'GET /resources/3/availability': availability(), 'GET /resources/3/pending-decision': null });
+    renderWithProviders(<ReservationsCard resourceId={3} />);
+    const showWeek = await screen.findByRole('button', { name: 'Show week' });
+    await user.click(showWeek);
+    const drawer = await screen.findByRole('dialog', { name: 'Week' });
+    await user.click(within(drawer).getByRole('button', { name: 'Close' }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Week' })).not.toBeInTheDocument());
+    await waitFor(() => expect(showWeek).toHaveFocus());
+  });
+
+  it('names the day of an open-ended maintenance like the day of every other entry', async () => {
+    mockFetch({
+      'GET /resources/3/availability': availability({
+        maintenance: [{ startTime: '2030-01-15T08:00:00.000Z', endTime: null }],
+      }),
+      'GET /resources/3/pending-decision': null,
+      'GET /mine': [],
+    });
+    renderWithProviders(<ReservationsCard resourceId={3} />);
+    const next = await screen.findByRole('heading', { name: 'Next on this machine' });
+    expect(within(next.parentElement as HTMLElement).getByText(/^Tue, Jan 15.*open end$/)).toBeInTheDocument();
+  });
+
+  it('says so when nothing is booked this week', async () => {
+    mockFetch({ 'GET /resources/3/availability': availability(), 'GET /resources/3/pending-decision': null });
+    renderWithProviders(<ReservationsCard resourceId={3} />);
+    expect(await screen.findByText('Nothing booked this week')).toBeInTheDocument();
   });
 
   it('shows an error with Retry instead of vanishing when loading fails', async () => {
@@ -96,20 +226,6 @@ describe('ReservationsCard', () => {
     failing = false;
     await user.click(screen.getByRole('button', { name: 'Retry' }));
     expect(await screen.findByRole('button', { name: 'Reserve' })).toBeInTheDocument();
-  });
-
-  it('keeps the card and its navigation when another range fails to load', async () => {
-    const user = userEvent.setup();
-    let requests = 0;
-    mockFetch({
-      'GET /resources/3/availability': () => (++requests === 1 ? { body: availability() } : { status: 500, body: {} }),
-      'GET /resources/3/pending-decision': null,
-    });
-    renderWithProviders(<ReservationsCard resourceId={3} />);
-    await user.click(await screen.findByRole('button', { name: 'Later' }));
-    expect(await screen.findByRole('button', { name: 'Retry' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Reserve' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Earlier' })).toBeInTheDocument();
   });
 
   it('shows a running booking as the current one, whatever range is visible', async () => {

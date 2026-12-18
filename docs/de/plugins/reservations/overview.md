@@ -37,7 +37,7 @@ Ressource aktiviert. Bei Ressourcen ohne aktivierte Reservierungen ändert sich 
 
 ## Wo es erscheint
 
-- Eine Buchungskarte auf der Detailseite der Ressource und eine Liste **Meine Reservierungen** für Mitglieder.
+- Ein kompakter Bereich **Diese Woche** auf der Detailseite der Ressource und eine Liste **Meine Reservierungen** für Mitglieder.
 - Eine Seite **Reservierungen verwalten** in der Seitenleiste für Verwaltende einer Ressource (Genehmigungen und alle
   Buchungen).
 - Ein Bereich **Reservierungen** in den Ressourceneinstellungen und in den Systemeinstellungen (Zeitzone) für

@@ -8,9 +8,10 @@
 ## Booking a resource
 
 1. Open the resource's [detail page](resources/resource-details.md). On resources with reservations enabled you see a
-   **This week** card with a day and a week view (on a phone, tap the small **This week** card to open it). The next
-   booking also appears below the resource name. Your own bookings are highlighted; other people's bookings
-   appear as **Reserved**.
+   compact **This week** section: a **Reserve** button, your own bookings on this resource and the next three
+   entries on the machine in the coming seven days, today included (bookings and maintenance), listed under **Next on
+   this machine** (or **Nothing booked this week**). Click **Show week** to open the whole week in a side panel (on a
+   phone it slides up from the bottom). Other people's bookings appear as **Reserved**, or with the holder's name where you may see it.
 2. Click **Reserve**.
 3. Choose how long you need the resource, then the day. The calendar marks for your duration which days are mostly
    free and which have only some times left. No day is chosen for you: until you choose one, the dialog shows
@@ -77,7 +78,7 @@ and doors work as described above.
   [audit log](settings/audit-log.md). Running bookings are never
   cancelled. Raising the limit cancels nothing.
 - Handover and overrun notices on such machines are only sent when the holder would lack a slot.
-- The **This week** card shows for each booking how many slots are reserved at the busiest moment of its period,
+- The week view shows for each booking how many slots are reserved at the busiest moment of its period,
   buffers included, for example "2 of 3 slots reserved". The count turns red when every slot is taken.
 - A reader shows "Reserved" only when no free slot is left; otherwise it shows a count such as "2 of 3 slots reserved"
   (in the short status row "2/3 reserved").
@@ -199,7 +200,7 @@ name of the current user of a resource may also see who holds a booking on it. E
 - **Does not see the name:** people who may only see **Available** or **In Use** (supervised-use machines with the
   "introduced" setting), and people who may not see the machine's activity at all.
 - **Where it applies:** the notice on the resource page, the refusal when you press Start (in the web interface, the API
-  and on the reader), the availability view in the booking card, the calendar feeds and Attractap readers after a card tap (see [Attractap readers](#attractap-readers)). Notes, reasons and decisions of a booking stay visible to the holder and the
+  and on the reader), the week view (**Show week**), the calendar feeds and Attractap readers after a card tap (see [Attractap readers](#attractap-readers)). Notes, reasons and decisions of a booking stay visible to the holder and the
   managers only. Managers always get the override confirmation that names the holder.
 - A calendar feed is checked when it is requested, with the permissions of the feed's owner at that time.
 

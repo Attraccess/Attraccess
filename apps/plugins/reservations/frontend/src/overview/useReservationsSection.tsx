@@ -3,7 +3,7 @@ import { CalendarCheckIcon } from 'lucide-react';
 import { useReservationsTranslations } from '../i18n';
 import { useFormatters } from '../lib/useFormatters';
 import { useNowAtBoundaries } from '../lib/useNowAtBoundaries';
-import { useWeekAvailability } from '../lib/useWeekAvailability';
+import { useAvailabilityAhead, WEEK_DAYS } from '../lib/useAvailabilityAhead';
 import { describeBookings, spansOf } from './describeBookings';
 
 /**
@@ -12,7 +12,7 @@ import { describeBookings, spansOf } from './describeBookings';
  */
 export function useReservationsSection(resourceId: number): ResourceSectionState {
   const { t } = useReservationsTranslations();
-  const { query, availability, to } = useWeekAvailability(resourceId);
+  const { query, availability, to } = useAvailabilityAhead(resourceId, WEEK_DAYS);
   const format = useFormatters(availability?.timezone);
   const spans = spansOf(availability?.reservations ?? [], to);
   const now = useNowAtBoundaries(spans.flatMap((span) => [span.start, span.end]));

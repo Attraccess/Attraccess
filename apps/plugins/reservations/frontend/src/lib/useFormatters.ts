@@ -43,6 +43,8 @@ export function useFormatters(timezone?: string | null) {
       dayKey: (dateKey: string) => day(noonOf(dateKey, zone)),
       date: (value: Instant) => formatDate(value, zone, locale),
       dateTime,
+      /** "Thu 17 Dec, 14:00". */
+      dayTime,
       duration: (minutes: number) => formatDuration(minutes, language),
       range: (start: Instant, end: Instant) => `${dateTime(start)} – ${until(start, end, dateTime)}`,
       /** "14:00 – 15:00"; with both days when the booking ends on another one. */
