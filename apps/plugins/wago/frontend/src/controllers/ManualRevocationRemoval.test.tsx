@@ -171,6 +171,31 @@ it('asks again when the server needs other credentials revoked than the dialog l
   await waitFor(() => expect(confirmManualRevocation).toHaveBeenLastCalledWith(1, true, changed.credentials));
 });
 
+it('does not carry a tick over to a list that changed after it was ticked', async () => {
+  mount();
+  const dialog = await open(true);
+  const box = await within(dialog).findByRole('checkbox', { name: 'I revoked the credentials' });
+  fireEvent.click(box);
+  expect((box as HTMLInputElement).checked).toBe(true);
+  const changed = {
+    ...manual,
+    credentials: [...manual.credentials, { mqttServerId: 2, username: 'other', vhost: '/' }],
+  };
+  getControllerRemoval.mockResolvedValue(changed);
+  await client.refetchQueries({ queryKey: ['wago', 'controller-removal', 1] });
+  await within(dialog).findByText('MQTT user "other" in vhost "/" on Workshop broker');
+  await waitFor(() =>
+    expect(
+      (within(dialog).getByRole('checkbox', { name: 'I revoked the credentials' }) as HTMLInputElement).checked,
+    ).toBe(false),
+  );
+  fireEvent.click(confirmButton(dialog, true));
+  expect((await within(dialog).findByRole('alert')).textContent).toContain(
+    'Confirm that you revoked the credentials first.',
+  );
+  expect(confirmManualRevocation).not.toHaveBeenCalled();
+});
+
 it('starts unticked again when the dialog is reopened', async () => {
   mount();
   let dialog = await open(true);

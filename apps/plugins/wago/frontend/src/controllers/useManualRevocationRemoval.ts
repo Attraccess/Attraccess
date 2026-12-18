@@ -1,34 +1,51 @@
 import { PluginApiError } from '@attraccess/plugins-frontend-sdk';
 import { useState } from 'react';
+import type { ControllerRemovalInfo } from '../api/client';
 import { useConfirmManualRevocationMutation, useControllerRemovalQuery } from '../api/queries';
+
+type Credentials = ControllerRemovalInfo['credentials'];
+/** A tick confirms the list it was given, never a list that arrived later. */
+type Tick = { key: string; credentials: Credentials } | null;
+
+const listKey = (credentials: Credentials = []) =>
+  credentials
+    .map((credential) => `${credential.mqttServerId}:${credential.username}`)
+    .sort()
+    .join('\n');
 
 /**
  * The removal dialogs of the controller details drawer: whether the broker credentials must be revoked by hand, the
  * "I revoked the credentials" ticks of the Remove and Force delete dialogs, and the confirmed removal. It only reads
- * the removal info; `ManualRevocationConfirmation` fetches it when a dialog opens.
+ * the removal info; `ManualRevocationConfirmation` fetches it when a dialog opens. A tick counts only while the
+ * listed credentials are the ones that were ticked, so a list that changes (a refetch) shows the box unticked again.
  */
 export function useManualRevocationRemoval(controllerId: number | null) {
   const removal = useControllerRemovalQuery(controllerId, { enabled: false });
   const confirmMutation = useConfirmManualRevocationMutation();
-  const [revoked, setRevoked] = useState({ remove: false, force: false });
-  const setTick = (force: boolean, value: boolean) =>
-    setRevoked((current) =>
-      current[force ? 'force' : 'remove'] === value ? current : { ...current, [force ? 'force' : 'remove']: value },
-    );
+  const [ticks, setTicks] = useState<{ remove: Tick; force: Tick }>({ remove: null, force: null });
+  const current = removal.data?.credentials ?? [];
+  const tickFor = (force: boolean) => {
+    const tick = ticks[force ? 'force' : 'remove'];
+    return tick && tick.key === listKey(current) ? tick : null;
+  };
   return {
     required: removal.data?.manualRevocationRequired === true,
-    isRevoked: (force: boolean) => revoked[force ? 'force' : 'remove'],
-    setRevoked: setTick,
-    /** Confirms exactly the credentials the dialog listed. */
+    isRevoked: (force: boolean) => tickFor(force) !== null,
+    setRevoked: (force: boolean, value: boolean) => {
+      const slot = force ? 'force' : 'remove';
+      const next = value ? { key: listKey(current), credentials: current } : null;
+      setTicks((ticked) => (ticked[slot]?.key === next?.key ? ticked : { ...ticked, [slot]: next }));
+    },
+    /** Confirms exactly the credentials that were listed when the box was ticked. */
     confirmRemoval: (id: number, force: boolean) =>
-      confirmMutation.mutateAsync({ id, force, credentials: removal.data?.credentials ?? [] }),
+      confirmMutation.mutateAsync({ id, force, credentials: tickFor(force)?.credentials ?? [] }),
     /**
      * A 409 can mean the credentials needing manual revocation changed (a provider went away or came back): look
      * again so the dialog shows the current list, and ask for the confirmation again.
      */
     refetchAfter: (error: unknown) => {
       if (!(error instanceof PluginApiError && error.status === 409)) return;
-      setRevoked({ remove: false, force: false });
+      setTicks({ remove: null, force: null });
       void removal.refetch();
     },
   };

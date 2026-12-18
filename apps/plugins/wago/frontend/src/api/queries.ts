@@ -248,6 +248,8 @@ export function useControllerRemovalQuery(controllerId: number | null, { enabled
     queryKey: queryKeys.controllerRemoval(controllerId ?? 0),
     queryFn: () => getControllerRemoval(controllerId ?? 0),
     enabled: enabled && controllerId !== null,
+    // Each fetch may probe the broker; the dialog fetches when it opens and after a refused removal.
+    refetchOnWindowFocus: false,
     retry: (failureCount, error) =>
       !(error instanceof PluginApiError && error.status >= 400 && error.status < 500) && failureCount < 3,
   });
