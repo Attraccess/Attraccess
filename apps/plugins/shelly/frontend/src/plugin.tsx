@@ -27,6 +27,7 @@ import { MqttSection } from './device/MqttSection';
 import de from './de.json';
 import en from './en.json';
 import { ShellyAdminSettings } from './settings/ShellyAdminSettings';
+import { SHELLY_DEVICES_PATH } from './shellyPaths';
 
 // The UI language the app is showing right now, read each time the host asks.
 const labels = () => (useTranslationState.getState().language === 'de' ? de : en).plugin;
@@ -64,7 +65,7 @@ export default class ShellyPlugin implements AttraccessFrontendPlugin {
 
   /** The old device page lives on the host's device list now. */
   getRoutes(): RouteConfig[] {
-    return [{ path: '/shelly', authRequired: true, element: <Navigate replace to="/devices?provider=shelly" /> }];
+    return [{ path: '/shelly', authRequired: true, element: <Navigate replace to={SHELLY_DEVICES_PATH} /> }];
   }
 
   getDeviceUi(): PluginDeviceUi {

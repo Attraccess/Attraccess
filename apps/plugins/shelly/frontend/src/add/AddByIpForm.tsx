@@ -8,7 +8,16 @@ import { TextFieldRow } from '../shared/TextFieldRow';
 import { useShellyTranslations } from '../i18n';
 import { Button, PasswordInput, StatusAlert, TranslationMessage } from '@attraccess/plugins-frontend-ui';
 
-export function AddByIpForm({ onAdded, onCancel }: { onAdded: (deviceId: string) => void; onCancel: () => void }) {
+export function AddByIpForm({
+  onAdded,
+  onCancel,
+  onDone,
+}: {
+  onAdded: (deviceId: string) => void;
+  onCancel: () => void;
+  /** Leaves after the device was added without a page to open yet (it has not told its hardware ID). */
+  onDone: () => void;
+}) {
   const { t, tMessage } = useShellyTranslations();
   const [ipAddress, setIpAddress] = useState('');
   const [name, setName] = useState('');
@@ -56,7 +65,7 @@ export function AddByIpForm({ onAdded, onCancel }: { onAdded: (deviceId: string)
           {t('add.pending')}
         </StatusAlert>
         <div className="sh:flex sh:justify-end">
-          <Button variant="primary" onPress={onCancel}>
+          <Button variant="primary" onPress={onDone} data-cy="shelly-add-done">
             {t('common.done')}
           </Button>
         </div>

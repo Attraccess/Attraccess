@@ -45,7 +45,7 @@ afterEach(cleanup);
 it('adds a trimmed address once and preserves failed input for retry', async () => {
   vi.mocked(addDevice).mockRejectedValueOnce(new Error('Registry unavailable')).mockResolvedValueOnce(device);
   const saved = vi.fn();
-  render(<AddByIpForm onAdded={saved} onCancel={vi.fn()} />);
+  render(<AddByIpForm onAdded={saved} onCancel={vi.fn()} onDone={vi.fn()} />);
   fireEvent.change(screen.getByLabelText('IP address'), { target: { value: ' 192.0.2.7 ' } });
   fireEvent.change(screen.getByLabelText('Name (optional)'), { target: { value: ' Workshop light ' } });
   fireEvent.click(screen.getByRole('button', { name: 'Add device' }));
@@ -67,7 +67,7 @@ it('sends an optional admin password with the add and keeps the form when the de
     .mockRejectedValueOnce(new Error('The device rejected this admin password.'))
     .mockResolvedValueOnce(device);
   const saved = vi.fn();
-  render(<AddByIpForm onAdded={saved} onCancel={vi.fn()} />);
+  render(<AddByIpForm onAdded={saved} onCancel={vi.fn()} onDone={vi.fn()} />);
   fireEvent.change(screen.getByLabelText('IP address'), { target: { value: '192.0.2.7' } });
   fireEvent.change(screen.getByLabelText('Admin password (optional)'), { target: { value: 'wrong' } });
   fireEvent.click(screen.getByRole('button', { name: 'Add device' }));
@@ -83,7 +83,7 @@ it('sends an optional admin password with the add and keeps the form when the de
 it('treats an admin password of only spaces as none', async () => {
   vi.mocked(addDevice).mockResolvedValue(device);
   const saved = vi.fn();
-  render(<AddByIpForm onAdded={saved} onCancel={vi.fn()} />);
+  render(<AddByIpForm onAdded={saved} onCancel={vi.fn()} onDone={vi.fn()} />);
   fireEvent.change(screen.getByLabelText('IP address'), { target: { value: '192.0.2.7' } });
   fireEvent.change(screen.getByLabelText('Admin password (optional)'), { target: { value: '   ' } });
   fireEvent.click(screen.getByRole('button', { name: 'Add device' }));
@@ -93,11 +93,17 @@ it('treats an admin password of only spaces as none', async () => {
 it('does not open a device that has not told its hardware ID, and says so', async () => {
   vi.mocked(addDevice).mockResolvedValue({ ...device, hardwareId: null });
   const saved = vi.fn();
-  render(<AddByIpForm onAdded={saved} onCancel={vi.fn()} />);
+  const cancel = vi.fn();
+  const done = vi.fn();
+  render(<AddByIpForm onAdded={saved} onCancel={cancel} onDone={done} />);
   fireEvent.change(screen.getByLabelText('IP address'), { target: { value: '192.0.2.7' } });
   fireEvent.click(screen.getByRole('button', { name: 'Add device' }));
   expect(await screen.findByText('Device added, not answering yet')).toBeTruthy();
   expect(saved).not.toHaveBeenCalled();
+  // The device was added: "Done" leaves for the device list, it does not cancel.
+  fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+  expect(done).toHaveBeenCalledOnce();
+  expect(cancel).not.toHaveBeenCalled();
 });
 it('asks only for the new admin password; the server uses the stored one', async () => {
   vi.mocked(setAdminPassword).mockResolvedValue(device);
@@ -159,7 +165,12 @@ it('discovers devices once per submission and distinguishes new from known devic
   });
   vi.mocked(listDevices).mockResolvedValue([device]);
   const open = vi.fn();
-  render(<DiscoverPanel onOpen={open} onCancel={vi.fn()} />);
+  const cancel = vi.fn();
+  const done = vi.fn();
+  render(<DiscoverPanel onOpen={open} onCancel={cancel} onDone={done} />);
+  // Before a search, the button cancels.
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+  expect(cancel).toHaveBeenCalledOnce();
   fireEvent.change(screen.getByPlaceholderText('192.168.1.0/24'), { target: { value: ' 192.0.2.0/24 ' } });
   fireEvent.click(screen.getByRole('button', { name: /Start discovery/ }));
   expect(await screen.findByText('Found 2, added 1')).toBeTruthy();
@@ -168,12 +179,16 @@ it('discovers devices once per submission and distinguishes new from known devic
   // A device that told its hardware ID can be opened on its own page.
   fireEvent.click(await screen.findByRole('button', { name: 'Open' }));
   expect(open).toHaveBeenCalledExactlyOnceWith('A0B1C2D3E4F5');
+  // After a search, which may have added devices, it is "Done" and leaves for the device list.
+  fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+  expect(done).toHaveBeenCalledOnce();
+  expect(cancel).toHaveBeenCalledOnce();
 });
 it('reports discovery failures and supports an mDNS-only retry with no results', async () => {
   vi.mocked(discoverDevices)
     .mockRejectedValueOnce(new Error('Invalid subnet'))
     .mockResolvedValueOnce({ subnets: [], probed: 1, devices: [] });
-  render(<DiscoverPanel onOpen={vi.fn()} onCancel={vi.fn()} />);
+  render(<DiscoverPanel onOpen={vi.fn()} onCancel={vi.fn()} onDone={vi.fn()} />);
   fireEvent.click(screen.getByRole('button', { name: /Start discovery/ }));
   expect(await screen.findByText('Invalid subnet')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: /Start discovery/ }));

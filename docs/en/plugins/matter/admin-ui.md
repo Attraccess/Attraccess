@@ -17,9 +17,9 @@ the connection to the sidecar, batteries, health) is a **Matter** section under 
 | Connection, fabric, Thread, batteries, health | **Settings** → section **Matter**                                                                                      |
 
 The old addresses still work: `/matter` and `/matter/devices` open the Matter devices in the list,
-`/matter/devices/<nodeId>` opens the device page, `/matter/commissioning` opens the device list, and `/matter/batteries`,
-`/matter/infrastructure`, `/matter/thread`, `/matter/health` and `/matter/updates` open the matching tab of the section
-under Settings.
+`/matter/devices/<nodeId>` opens the device page, `/matter/commissioning` opens **Add device** → **Matter device**, and
+`/matter/batteries`, `/matter/infrastructure`, `/matter/thread`, `/matter/health` and `/matter/updates` open the
+matching tab of the section under Settings.
 
 ## Who sees what
 

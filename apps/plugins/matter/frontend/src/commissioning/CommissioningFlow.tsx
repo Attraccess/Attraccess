@@ -1,5 +1,7 @@
 import { Spinner } from '@heroui/react';
 import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { MATTER_DEVICES_PATH } from '../matterPaths';
 import { useMatterPermissions } from '../permissions';
 import { useMatterErrorText } from '../useMatterErrorText';
 import { isActive } from './api';
@@ -34,9 +36,9 @@ import { useFocusOnChange } from './useFocusOnChange';
 export function CommissioningFlow({
   state,
   onAdded,
-  onCancel,
-}: Readonly<{ state: CommissioningState; onAdded: (nodeId: string) => void; onCancel: () => void }>) {
+}: Readonly<{ state: CommissioningState; onAdded: (nodeId: string) => void }>) {
   const errorText = useMatterErrorText();
+  const navigate = useNavigate();
   const { canManage, canCommission } = useMatterPermissions();
   const { session, failure } = state;
   const [retained, setRetained] = useState<string | null>(null);
@@ -248,7 +250,8 @@ export function CommissioningFlow({
         onOverride={() => retained && void start(retained, true)}
         onTryBluetooth={bluetoothUsable && !bluetoothRuledOut ? () => startAgain(true) : undefined}
         onOpenDevice={onAdded}
-        onOpenDevices={onCancel}
+        // The device may have been added after all: the list of Matter devices, not back to the kind picker.
+        onOpenDevices={() => navigate(MATTER_DEVICES_PATH)}
       />
     );
   }

@@ -9,6 +9,7 @@ import { MatterFabricSetupBanner } from '../fabric-setup/MatterFabricSetupBanner
 import { MATTER_SETTINGS_TAB_PARAM } from '../matterPaths';
 import { useMatterPermissions } from '../permissions';
 import { MATTER_SETTINGS_TABS } from './matterSettingsTabs';
+import { MatterSettingsTabPicker } from './MatterSettingsTabPicker';
 
 /**
  * The plugin's section on the host's Settings page: the overviews that are about Matter as a whole (network and
@@ -62,8 +63,17 @@ export function MatterAdminSettings() {
       <div ref={root} className="mt:flex mt:min-w-0 mt:flex-col mt:gap-4" data-cy="matter-page">
         <MatterDegradedBanner permissions={permissions} onInfrastructure={onInfrastructure} />
         <MatterFabricSetupBanner permissions={permissions} hidden={active.key === 'network' || onInfrastructure} />
+        <div className="mt:sm:hidden">
+          <MatterSettingsTabPicker
+            tabs={visible.map((tab) => ({ key: tab.key, label: t(`tabs.${tab.key}`) }))}
+            selectedKey={active.key}
+            onSelect={select}
+            aria-label={t('tabs.label')}
+          />
+        </div>
         <Tabs selectedKey={active.key} onSelectionChange={select} data-cy="matter-tabs">
-          <Tabs.ListContainer>
+          {/* Below `sm` the picker above stands in for the tab row, which does not fit there. */}
+          <Tabs.ListContainer className="mt:hidden mt:sm:block">
             <Tabs.List aria-label={t('tabs.label')}>
               {visible.map((tab) => (
                 <Tabs.Tab

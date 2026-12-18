@@ -78,9 +78,7 @@ function DevicePage() {
 
 function AddPage() {
   const navigate = useNavigate();
-  return (
-    <AddMatterDevice onAdded={(nodeId) => navigate(matterDevicePath(nodeId))} onCancel={() => navigate('/devices')} />
-  );
+  return <AddMatterDevice onAdded={(nodeId) => navigate(matterDevicePath(nodeId))} />;
 }
 
 /**

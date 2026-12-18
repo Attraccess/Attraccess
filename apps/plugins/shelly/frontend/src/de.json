@@ -231,7 +231,7 @@
       "ip": "IP-Adresse",
       "passwordSet": "Admin-Passwort festgelegt",
       "passwordStored": "Admin-Passwort in Attraccess hinterlegt",
-      "passwordNotStored": "Attraccess konnte das Admin-Passwort nicht hinterlegen. Hinterlege es in den Einstellungen des Geräts unter „Admin-Passwort“.",
+      "passwordNotStored": "Attraccess konnte das Admin-Passwort nicht hinterlegen. Hinterlege es in den Einstellungen des Geräts in der Karte „Shelly-Admin-Passwort“.",
       "bluetoothOff": "Bluetooth ausgeschaltet",
       "bluetoothOn": "Bluetooth bleibt eingeschaltet",
       "bluetoothRefused": "Das Gerät hat das Ausschalten von Bluetooth abgelehnt. Es ist eingerichtet und registriert; schalte Bluetooth bei Bedarf in der Weboberfläche des Geräts aus.",
@@ -329,7 +329,7 @@
     "notFound": "Dieses Shelly ist dem Shelly-Plugin (noch) nicht bekannt.",
     "locked": {
       "title": "Admin-Passwort nötig",
-      "message": "Das Gerät ist geschützt und Attraccess hat kein funktionierendes Admin-Passwort dafür. Hinterlege es unter Einstellungen, „Admin-Passwort“."
+      "message": "Das Gerät ist geschützt und Attraccess hat kein funktionierendes Admin-Passwort dafür. Hinterlege es unter Einstellungen in der Karte „Shelly-Admin-Passwort“."
     }
   },
   "settings": {

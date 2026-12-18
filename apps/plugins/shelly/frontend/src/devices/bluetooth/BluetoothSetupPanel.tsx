@@ -13,9 +13,12 @@ import { useSetupSession } from './useSetupSession';
 export function BluetoothSetupPanel({
   onAdded,
   onCancel,
+  onDone,
 }: {
   onAdded: (deviceId: string) => void;
   onCancel: () => void;
+  /** Leaves once the setup is done (the device was added, or restarts to be added later). */
+  onDone: () => void;
 }) {
   const { t } = useShellyTranslations();
   const { phase, connect, run, reset } = useSetupSession(() => undefined);
@@ -23,11 +26,13 @@ export function BluetoothSetupPanel({
   // The link and the steps cannot be interrupted halfway.
   const busy = phase.kind === 'connecting' || phase.kind === 'running';
 
-  const cancel = useCallback(() => {
+  const isDone = phase.kind === 'done';
+  const close = useCallback(() => {
     if (busy) return;
     reset();
-    onCancel();
-  }, [busy, onCancel, reset]);
+    if (isDone) onDone();
+    else onCancel();
+  }, [busy, isDone, onCancel, onDone, reset]);
 
   return (
     <div className="sh:flex sh:flex-col sh:gap-5">
@@ -44,7 +49,7 @@ export function BluetoothSetupPanel({
           busy={busy}
           onSelect={() => void connect()}
           onRetry={reset}
-          onClose={cancel}
+          onClose={close}
           onOpen={onAdded}
         />
       </div>

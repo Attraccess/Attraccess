@@ -4,8 +4,10 @@ import { Button } from '@attraccess/plugins-frontend-ui';
 import { Card } from '@heroui/react';
 import { ArrowLeftIcon, BluetoothIcon, KeyboardIcon } from 'lucide-react';
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { BluetoothSetupPanel } from '../devices/bluetooth/BluetoothSetupPanel';
 import { useShellyTranslations } from '../i18n';
+import { SHELLY_DEVICES_PATH } from '../shellyPaths';
 import { AddByIpForm } from './AddByIpForm';
 import { DiscoverPanel } from './DiscoverPanel';
 
@@ -14,6 +16,9 @@ type Step = 'start' | 'address' | 'bluetooth';
 export function AddShellyDevice({ onAdded, onCancel }: { onAdded: (deviceId: string) => void; onCancel: () => void }) {
   const { t } = useShellyTranslations();
   const [step, setStep] = useState<Step>('start');
+  const navigate = useNavigate();
+  // "Done" after a search or an add that has no page to open yet: the Shellys in the device list, not the kind picker.
+  const done = () => navigate(SHELLY_DEVICES_PATH);
 
   if (step !== 'start') {
     return (
@@ -24,9 +29,9 @@ export function AddShellyDevice({ onAdded, onCancel }: { onAdded: (deviceId: str
           </Button>
         </div>
         {step === 'address' ? (
-          <AddByIpForm onAdded={onAdded} onCancel={onCancel} />
+          <AddByIpForm onAdded={onAdded} onCancel={onCancel} onDone={done} />
         ) : (
-          <BluetoothSetupPanel onAdded={onAdded} onCancel={onCancel} />
+          <BluetoothSetupPanel onAdded={onAdded} onCancel={onCancel} onDone={done} />
         )}
       </div>
     );
@@ -36,7 +41,7 @@ export function AddShellyDevice({ onAdded, onCancel }: { onAdded: (deviceId: str
     <div className="sh:flex sh:flex-col sh:gap-6">
       <section className="sh:flex sh:flex-col sh:gap-3" aria-label={t('add.found')}>
         <h2 className="sh:text-lg sh:font-semibold">{t('add.found')}</h2>
-        <DiscoverPanel onOpen={onAdded} onCancel={onCancel} autoStart />
+        <DiscoverPanel onOpen={onAdded} onCancel={onCancel} onDone={done} autoStart />
       </section>
       <section className="sh:flex sh:flex-col sh:gap-3" aria-label={t('add.otherWays')}>
         <h2 className="sh:text-lg sh:font-semibold">{t('add.otherWays')}</h2>

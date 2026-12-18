@@ -80,11 +80,14 @@ function ResultSummary({
 export function DiscoverPanel({
   onOpen,
   onCancel,
+  onDone,
   autoStart = false,
 }: {
   /** Opens the page of a found device. */
   onOpen: (deviceId: string) => void;
   onCancel: () => void;
+  /** Leaves after a search, which may have added devices. */
+  onDone: () => void;
   /** Search once when the panel opens, so the found devices are the first thing the user sees. */
   autoStart?: boolean;
 }) {
@@ -156,7 +159,7 @@ export function DiscoverPanel({
       {result && !running && <ResultSummary result={result} hardwareIds={hardwareIds} onOpen={onOpen} />}
 
       <div className="sh:flex sh:justify-end sh:gap-2 sh:pt-2">
-        <Button variant="secondary" onPress={onCancel}>
+        <Button variant="secondary" onPress={result ? onDone : onCancel} data-cy="shelly-discover-close">
           {t(result ? 'common.done' : 'common.cancel')}
         </Button>
         <Button variant="primary" type="submit" isPending={running} onPress={submit} data-cy="shelly-discover-submit">

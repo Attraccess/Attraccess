@@ -350,9 +350,12 @@ describe('failure screens', () => {
 
   it('a timeout says to check Devices and offers the way there', async () => {
     commissioning.getCurrentSession.mockResolvedValue(failed('timeout'));
+    const user = userEvent.setup();
     renderMatter('/devices/new/matter/device');
     expect(await screen.findByTestId('matter-failure-screen')).toHaveAttribute('data-code', 'timeout');
-    expect(screen.getByTestId('matter-failure-open-devices')).toBeInTheDocument();
+    // The device list narrowed to Matter, not back to the kind picker (the host's cancel).
+    await user.click(screen.getByTestId('matter-failure-open-devices'));
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/devices?provider=matter'));
   });
 
   it('already_commissioned offers to open the device that is in the fabric', async () => {

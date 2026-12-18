@@ -18,9 +18,9 @@ ein Bereich **Matter** unter **Einstellungen**.
 | Verbindung, Fabric, Thread, Batterien, Zustand   | **Einstellungen** → Bereich **Matter**                                                                                       |
 
 Die alten Adressen funktionieren weiter: `/matter` und `/matter/devices` öffnen die Matter-Geräte in der Liste,
-`/matter/devices/<nodeId>` öffnet die Geräteseite, `/matter/commissioning` öffnet die Geräteliste, und `/matter/batteries`,
-`/matter/infrastructure`, `/matter/thread`, `/matter/health` und `/matter/updates` öffnen den passenden Tab des Bereichs
-unter Einstellungen.
+`/matter/devices/<nodeId>` öffnet die Geräteseite, `/matter/commissioning` öffnet **Gerät hinzufügen** →
+**Matter-Gerät**, und `/matter/batteries`, `/matter/infrastructure`, `/matter/thread`, `/matter/health` und
+`/matter/updates` öffnen den passenden Tab des Bereichs unter Einstellungen.
 
 ## Wer was sieht
 

@@ -6,18 +6,16 @@ import { CommissioningTab } from '../tabs/CommissioningTab';
 /**
  * "Matter device" in the host's add page: the commissioning flow (setup code or QR, network or Bluetooth, naming) under
  * the connection banner. The host keeps this mounted for the whole add, so the flow's state survives every step; it
- * opens the device's page through `onAdded`.
+ * opens the device's page through `onAdded`. Leaving without a device is the host's "← Add device"; a failure that may
+ * have added the device after all leads to the Matter device list instead.
  */
-export function AddMatterDevice({
-  onAdded,
-  onCancel,
-}: Readonly<{ onAdded: (nodeId: string) => void; onCancel: () => void }>) {
+export function AddMatterDevice({ onAdded }: Readonly<{ onAdded: (nodeId: string) => void }>) {
   const permissions = useMatterPermissions();
   return (
     <MatterConnectionScope settingsActive={false} pollFabric>
       <div className="mt:flex mt:min-w-0 mt:flex-col mt:gap-4" data-cy="matter-page">
         <MatterDegradedBanner permissions={permissions} onInfrastructure={false} />
-        <CommissioningTab onAdded={onAdded} onCancel={onCancel} />
+        <CommissioningTab onAdded={onAdded} />
       </div>
     </MatterConnectionScope>
   );

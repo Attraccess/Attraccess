@@ -60,8 +60,9 @@ function installBluetooth(
 function renderPanel() {
   const onAdded = vi.fn();
   const onCancel = vi.fn();
-  const { unmount } = render(<BluetoothSetupPanel onAdded={onAdded} onCancel={onCancel} />);
-  return { onAdded, onCancel, unmount };
+  const onDone = vi.fn();
+  const { unmount } = render(<BluetoothSetupPanel onAdded={onAdded} onCancel={onCancel} onDone={onDone} />);
+  return { onAdded, onCancel, onDone, unmount };
 }
 
 /** A promise the test settles by hand. */
@@ -298,13 +299,17 @@ describe('BluetoothSetupPanel', () => {
   it('tells the operator to restart when Wi-Fi needs a reboot, and registers nothing', async () => {
     installBluetooth(createFakeDevice({ networks: NETWORKS, restartRequiredOnWifi: true }));
     const user = userEvent.setup();
-    renderPanel();
+    const { onCancel, onDone } = renderPanel();
     await user.click(screen.getByRole('button', { name: /Select device/ }));
     await fillAndStart(user);
 
     expect(await screen.findByText('The device is restarting')).toBeInTheDocument();
     expect(addDevice).not.toHaveBeenCalled();
     expect(storeAdminPassword).not.toHaveBeenCalled();
+    // The setup is done: "Done" leaves for the device list instead of cancelling back to the picker.
+    await user.click(screen.getByRole('button', { name: 'Done' }));
+    expect(onDone).toHaveBeenCalledOnce();
+    expect(onCancel).not.toHaveBeenCalled();
   });
 
   it('shows progress per step and cannot be closed while the steps run', async () => {

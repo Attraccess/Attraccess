@@ -1,6 +1,5 @@
 {
   "page": {
-    "title": "Matter",
     "insecure": "Insecure connection",
     "insecureText": "The sidecar is reached over plain http on a non-loopback address. The token travels unencrypted. Use https, or keep the sidecar on the same host.",
     "insecureTextReadOnly": "The sidecar is reached over plain http on a non-loopback address. The token travels unencrypted. Ask an administrator to check the connection settings.",
@@ -453,12 +452,8 @@
   "devices": {
     "nodeFallback": "Node {{nodeId}}",
     "unknown": "Unknown",
-    "software": "Software",
     "hardware": "Hardware {{version}}",
-    "endpoints": "Parts",
-    "details": "Details",
     "actionFor": "{{action}}: {{name}}",
-    "back": "All devices",
     "noDevices": "No Matter devices in the fabric. Devices appear here once they are commissioned.",
     "loadError": "The devices could not be loaded.",
     "detailError": "The device could not be loaded.",
@@ -908,7 +903,6 @@
       "text": "It was removed, or it never joined this fabric. Its history from the audit log is shown below."
     },
     "label": {
-      "device": "Device name",
       "part": "Part name",
       "save": "Save name",
       "byteCount": "{{count}} of {{max}} bytes used. Umlauts and other non-ASCII letters count as two bytes or more.",
@@ -918,8 +912,7 @@
         "device_unreachable": "The device could not be reached, so the name was not changed.",
         "timeout": "The device did not answer in time. Check its name before trying again."
       }
-    },
-    "alarm": "Alarm: {{what}}"
+    }
   },
   "profile": {
     "on_off_actuator": "Switch",

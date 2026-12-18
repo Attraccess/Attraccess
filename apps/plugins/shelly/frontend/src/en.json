@@ -231,7 +231,7 @@
       "ip": "IP address",
       "passwordSet": "Admin password set",
       "passwordStored": "Admin password stored in Attraccess",
-      "passwordNotStored": "Attraccess could not store the admin password. Store it in the device's Settings, “Admin password”.",
+      "passwordNotStored": "Attraccess could not store the admin password. Store it in the device's Settings, card “Shelly admin password”.",
       "bluetoothOff": "Bluetooth switched off",
       "bluetoothOn": "Bluetooth left on",
       "bluetoothRefused": "The device refused to switch Bluetooth off. It is set up and registered; switch Bluetooth off in the device's web interface if you want to.",
@@ -329,7 +329,7 @@
     "notFound": "This Shelly is not known to the Shelly plugin (yet).",
     "locked": {
       "title": "Admin password needed",
-      "message": "This device is protected and Attraccess has no working admin password for it. Store it under Settings, “Admin password”."
+      "message": "This device is protected and Attraccess has no working admin password for it. Store it under Settings, card “Shelly admin password”."
     }
   },
   "settings": {

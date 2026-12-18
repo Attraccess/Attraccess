@@ -193,7 +193,8 @@ describe('the old addresses, deep links and the tab in the URL', () => {
     ['/matter/devices/7', '/devices/matter/7'],
     ['/matter/devices/abc', '/devices?provider=matter'],
     ['/matter/devices/7/endpoints', '/devices/matter/7/endpoints'],
-    ['/matter/devices/7/health', '/devices/matter/7/details'],
+    ['/matter/devices/7/health', '/devices/matter/7/node'],
+    ['/matter/devices/7/details', '/devices/matter/7/node'],
     ['/matter/devices/7/history', '/devices/matter/7/history'],
     ['/matter/devices/7/unknown', '/devices/matter/7'],
     ['/matter/devices/abc/details', '/devices?provider=matter'],
@@ -249,6 +250,37 @@ describe('the old addresses, deep links and the tab in the URL', () => {
     expect(screen.getByRole('tab', { name: 'Software Updates' })).toHaveAttribute('aria-selected', 'true');
     back();
     await waitFor(() => expect(where()).toBe('/elsewhere'));
+  });
+});
+
+describe('responsive navigation', () => {
+  const pickerOf = () => document.querySelector('[data-cy="matter-tabs-mobile-picker"]') as HTMLElement;
+
+  it('offers a picker below sm instead of the tab row, and the picker switches the tab', async () => {
+    const user = userEvent.setup();
+    renderMatter('/settings', { before: '/elsewhere' });
+    const tablist = await screen.findByRole('tablist');
+    const picker = pickerOf();
+    expect(picker).toBeInTheDocument();
+    // The picker lives in the block hidden from `sm` up; the tab row is hidden below it.
+    expect(picker.closest('.mt\\:sm\\:hidden')).not.toBeNull();
+    expect(tablist.closest('.mt\\:hidden.mt\\:sm\\:block')).not.toBeNull();
+    await user.click(within(picker).getByRole('button'));
+    await user.click(await screen.findByRole('option', { name: 'Health' }));
+    expect(where()).toBe('/settings?matterTab=health');
+    expect(navigation()).toBe('REPLACE');
+    expect(await screen.findByTestId('matter-tab-health')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Health' })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('lists only the visible tabs in the picker', async () => {
+    const user = userEvent.setup();
+    signIn('thread.network.read');
+    renderMatter('/settings?matterTab=thread');
+    await screen.findByRole('tablist');
+    await user.click(within(pickerOf()).getByRole('button'));
+    const options = await screen.findAllByRole('option');
+    expect(options.map((option) => option.textContent)).toEqual(['Thread Network', 'Health']);
   });
 });
 

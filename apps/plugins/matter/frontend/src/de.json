@@ -1,6 +1,5 @@
 {
   "page": {
-    "title": "Matter",
     "insecure": "Unsichere Verbindung",
     "insecureText": "Der Sidecar wird über unverschlüsseltes http an einer Nicht-Loopback-Adresse erreicht. Das Token wird unverschlüsselt übertragen. Verwende https oder betreibe den Sidecar auf demselben Host.",
     "insecureTextReadOnly": "Der Sidecar wird über unverschlüsseltes http an einer Nicht-Loopback-Adresse erreicht. Das Token wird unverschlüsselt übertragen. Bitte einen Administrator, die Verbindungseinstellungen zu prüfen.",
@@ -453,12 +452,8 @@
   "devices": {
     "nodeFallback": "Node {{nodeId}}",
     "unknown": "Unbekannt",
-    "software": "Software",
     "hardware": "Hardware {{version}}",
-    "endpoints": "Teile",
-    "details": "Details",
     "actionFor": "{{action}}: {{name}}",
-    "back": "Alle Geräte",
     "noDevices": "Keine Matter-Geräte in der Fabric. Geräte erscheinen hier, sobald sie in Betrieb genommen wurden.",
     "loadError": "Die Geräte konnten nicht geladen werden.",
     "detailError": "Das Gerät konnte nicht geladen werden.",
@@ -908,7 +903,6 @@
       "text": "Es wurde entfernt oder ist dieser Fabric nie beigetreten. Unten steht sein Verlauf aus dem Audit-Log."
     },
     "label": {
-      "device": "Gerätename",
       "part": "Name des Teils",
       "save": "Namen speichern",
       "byteCount": "{{count}} von {{max}} Bytes belegt. Umlaute und andere Sonderzeichen zählen als zwei oder mehr Bytes.",
@@ -918,8 +912,7 @@
         "device_unreachable": "Das Gerät war nicht erreichbar, daher wurde der Name nicht geändert.",
         "timeout": "Das Gerät hat nicht rechtzeitig geantwortet. Prüfe seinen Namen, bevor du es erneut versuchst."
       }
-    },
-    "alarm": "Alarm: {{what}}"
+    }
   },
   "profile": {
     "on_off_actuator": "Schalter",

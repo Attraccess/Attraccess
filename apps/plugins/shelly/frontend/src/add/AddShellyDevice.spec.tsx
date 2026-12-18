@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { addDevice, discoverDevices, listDevices, type ShellyDevice } from '../api';
 import { AddShellyDevice } from './AddShellyDevice';
@@ -17,6 +18,24 @@ vi.mock('../devices/bluetooth/BluetoothSetupPanel', () => ({
 }));
 
 const known = { id: 7, hardwareId: 'A0B1C2D3E4F5' } as ShellyDevice;
+
+function Where() {
+  const location = useLocation();
+  return <output data-testid="location">{location.pathname + location.search}</output>;
+}
+
+/** The add page inside the host's router; anything else it navigates to shows only the location. */
+function renderAdd(onAdded = vi.fn(), onCancel = vi.fn()) {
+  return render(
+    <MemoryRouter initialEntries={['/devices/new/shelly']}>
+      <Where />
+      <Routes>
+        <Route path="/devices/new/shelly" element={<AddShellyDevice onAdded={onAdded} onCancel={onCancel} />} />
+        <Route path="*" element={null} />
+      </Routes>
+    </MemoryRouter>,
+  );
+}
 
 beforeEach(() => {
   vi.resetAllMocks();
@@ -42,7 +61,7 @@ afterEach(cleanup);
 
 it('shows the Shellys found on the network first, then the other ways', async () => {
   const onAdded = vi.fn();
-  render(<AddShellyDevice onAdded={onAdded} onCancel={vi.fn()} />);
+  renderAdd(onAdded);
   expect(await screen.findByText('Found light')).toBeTruthy();
   expect(discoverDevices).toHaveBeenCalledExactlyOnceWith({ cidr: undefined });
   const headings = screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent);
@@ -56,7 +75,7 @@ it('shows the Shellys found on the network first, then the other ways', async ()
 it('opens the address form inline, passes the new device on and goes back to the start', async () => {
   vi.mocked(addDevice).mockResolvedValue({ hardwareId: 'A0B1C2D3E4F5' } as ShellyDevice);
   const onAdded = vi.fn();
-  render(<AddShellyDevice onAdded={onAdded} onCancel={vi.fn()} />);
+  renderAdd(onAdded);
   await screen.findByText('Found light');
   fireEvent.click(screen.getByRole('button', { name: 'Enter an address' }));
   expect(screen.queryByText('Found light')).toBeNull();
@@ -70,11 +89,20 @@ it('opens the address form inline, passes the new device on and goes back to the
 
 it('opens the Bluetooth setup inline and passes the new device on', async () => {
   const onAdded = vi.fn();
-  render(<AddShellyDevice onAdded={onAdded} onCancel={vi.fn()} />);
+  renderAdd(onAdded);
   await screen.findByText('Found light');
   fireEvent.click(screen.getByRole('button', { name: 'Set up a new Shelly over Bluetooth' }));
   fireEvent.click(screen.getByRole('button', { name: 'bluetooth panel' }));
   expect(onAdded).toHaveBeenCalledExactlyOnceWith('BLE-1');
   fireEvent.click(screen.getByRole('button', { name: 'Back' }));
   expect(await screen.findByText('Other ways to add a Shelly')).toBeTruthy();
+});
+
+it('leaves for the Shellys in the device list with "Done" after a search, not back to the picker', async () => {
+  const onCancel = vi.fn();
+  renderAdd(vi.fn(), onCancel);
+  await screen.findByText('Found light');
+  fireEvent.click(screen.getByRole('button', { name: 'Done' }));
+  await waitFor(() => expect(screen.getByTestId('location').textContent).toBe('/devices?provider=shelly'));
+  expect(onCancel).not.toHaveBeenCalled();
 });

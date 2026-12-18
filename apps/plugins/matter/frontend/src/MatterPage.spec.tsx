@@ -500,8 +500,9 @@ describe('plugin registration', () => {
     expect(ui.kinds.map(({ provider, name, description }) => [provider, name, description])).toEqual([
       ['matter', 'Matter device', 'Pair with a setup code or QR code'],
     ]);
-    expect(ui.tabs?.map(({ key }) => key)).toEqual(['endpoints', 'details', 'history']);
-    for (const { key } of ui.tabs ?? []) expect(['overview', 'settings', 'flows']).not.toContain(key);
+    expect(ui.tabs?.map(({ key }) => key)).toEqual(['endpoints', 'node', 'history']);
+    // `details` is the host's old address that redirects to the Overview: a tab with that key could never open.
+    for (const { key } of ui.tabs ?? []) expect(['overview', 'settings', 'flows', 'details']).not.toContain(key);
   });
 
   it('passes the host auth state on to the page', async () => {
