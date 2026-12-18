@@ -1,12 +1,12 @@
-// Where a request of an HTTP or MQTT device goes.
-import type { CustomDeviceDefinition, CustomDeviceHttpRequest } from '@attraccess/application-models';
+// Where a request of an HTTP device goes.
+import type { HttpDeviceDefinition, HttpDeviceRequest } from '@attraccess/application-models';
 import { argumentsIn } from './action-arguments';
 
-type Connections = Pick<CustomDeviceDefinition, 'connections'>;
+type Connections = Pick<HttpDeviceDefinition, 'connections'>;
 
 export function httpConnectionOf({ connections }: Connections, id: string | null) {
   const connection = id === null ? undefined : connections.find((candidate) => candidate.id === id);
-  return connection?.kind === 'http' ? connection : null;
+  return connection ?? null;
 }
 
 /** Scheme, host and port at the start of a text that may still contain places for arguments. */
@@ -25,13 +25,13 @@ export function originOf(url: string): string | null {
 }
 
 /** The server a request goes to, as far as the definition says it. */
-export function requestOrigin(definition: Connections, request: CustomDeviceHttpRequest): string | null {
+export function requestOrigin(definition: Connections, request: HttpDeviceRequest): string | null {
   const connection = httpConnectionOf(definition, request.connectionId);
   return originOf(request.connectionId === null ? request.path : (connection?.baseUrl ?? ''));
 }
 
 /** Whether an argument decides which server a request goes to. */
-export const hasOpenAddress = ({ connectionId, path }: CustomDeviceHttpRequest): boolean =>
+export const hasOpenAddress = ({ connectionId, path }: HttpDeviceRequest): boolean =>
   connectionId === null && argumentsIn(START.exec(path)?.[0] ?? path).length > 0;
 
 /**

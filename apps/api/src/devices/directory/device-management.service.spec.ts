@@ -71,6 +71,7 @@ describe('the device management service', () => {
       new DeviceReadService(registry, watch),
       new DeviceViewService(watch),
       {} as never,
+      {} as never,
       audit as never,
     );
   });
@@ -268,7 +269,8 @@ describe('the device management service with HTTP and MQTT devices', () => {
       new DeviceControlService(rig.registry),
       new DeviceReadService(rig.registry, watch),
       new DeviceViewService(watch),
-      rig.devices,
+      rig.httpDevices,
+      rig.mqttDevices,
       audit as never,
     );
   });
@@ -280,11 +282,11 @@ describe('the device management service with HTTP and MQTT devices', () => {
   });
 
   const httpDevice = (type: 'plug' | 'lock' = 'plug') =>
-    rig.add(
+    rig.addHttp(
       {
         type,
-        connections: [{ id: 'web', kind: 'http', baseUrl: web.url }],
-        actions: [{ key: 'open', name: 'Open', request: { kind: 'http', connectionId: 'web', path: '/open' } }],
+        connections: [{ id: 'web', baseUrl: web.url }],
+        actions: [{ key: 'open', name: 'Open', request: { connectionId: 'web', path: '/open' } }],
       },
       'Door',
     );
@@ -292,14 +294,14 @@ describe('the device management service with HTTP and MQTT devices', () => {
   it('renames an HTTP device through its service, which keeps its definition', async () => {
     const deviceId = await httpDevice();
     await service.rename({ provider: 'http', deviceId }, 'Front door', actor, none);
-    expect(await rig.devices.get('http', deviceId)).toMatchObject({ name: 'Front door' });
+    expect(await rig.httpDevices.get(deviceId)).toMatchObject({ name: 'Front door' });
     expect(rig.recorded.map(({ action }) => action)).toEqual(['custom_device.created', 'custom_device.updated']);
   });
 
   it('deletes an HTTP device through its service, with one entry in the audit log', async () => {
     const deviceId = await httpDevice();
     await service.remove({ provider: 'http', deviceId }, actor, none);
-    expect(await rig.devices.record(deviceId)).toBeNull();
+    expect(await rig.httpDevices.record(deviceId)).toBeNull();
     expect(rig.recorded.map(({ action }) => action)).toEqual(['custom_device.created', 'custom_device.deleted']);
     expect(rig.recorded[1]).toMatchObject({ actor });
     expect(audit.record).not.toHaveBeenCalled();
@@ -308,7 +310,7 @@ describe('the device management service with HTTP and MQTT devices', () => {
   it('does not delete an HTTP device asked for as an MQTT one', async () => {
     const deviceId = await httpDevice();
     await expect(service.remove({ provider: 'mqtt', deviceId }, actor, none)).rejects.toBeInstanceOf(NotFoundException);
-    expect(await rig.devices.record(deviceId)).not.toBeNull();
+    expect(await rig.httpDevices.record(deviceId)).not.toBeNull();
   });
 
   it('runs an action of an HTTP lock only once it was confirmed', async () => {

@@ -1,4 +1,5 @@
-// The HTTP or MQTT device of one resource or one global flow. Equal connections, actions and events are shared.
+// The HTTP device, or the MQTT device of one server, of one resource or one global flow. Equal connections, actions and
+// events are shared.
 import type {
   CustomDeviceActionDefinition,
   CustomDeviceConnection,
@@ -6,7 +7,7 @@ import type {
   CustomDeviceEventDefinition,
   CustomDeviceHeader,
   CustomDeviceLogin,
-} from '@attraccess/application-models';
+} from './types';
 import { shortText, uniqueKey, uniqueName } from './names';
 import type { OnlineReport } from './online-reports';
 

@@ -1,6 +1,7 @@
-// What an observed device is heard through: its MQTT servers and the HTTP requests somebody looks at.
-import type { CustomDeviceStateDefinition } from '@attraccess/application-models';
-import type { DeviceHealthState, DeviceReading } from '@attraccess/plugins-backend-sdk';
+// What an observed device is heard through: the MQTT server of an MQTT device, or the HTTP requests somebody looks at
+// of an HTTP device.
+import type { CustomDeviceStateValue } from '@attraccess/application-models';
+import type { DeviceEventOccurrence, DeviceHealthState, DeviceReading } from '@attraccess/plugins-backend-sdk';
 
 export interface Verdict {
   /** Null: not known yet. */
@@ -15,21 +16,29 @@ export interface SourceUpdate {
   live: boolean;
 }
 
-export interface SourceListener {
-  /** Whether the source works may have changed, and these values did. The source answers with both already. */
-  changed(...updates: SourceUpdate[]): void;
-}
-
 export interface StateValue {
-  state: CustomDeviceStateDefinition;
+  state: CustomDeviceStateValue;
   reading: DeviceReading;
 }
 
 export interface DeviceSource {
+  /** Begins to hear the device. `keys`: the states somebody looks at; `health`: whether its health is looked at, too. */
+  open(keys: ReadonlySet<string>, health: boolean): void;
+  /** What is looked at has changed. */
+  look(keys: ReadonlySet<string>, health: boolean): void;
   verdicts(): Verdict[];
   /** Every state of the source as it is now. */
   readings(): StateValue[];
+  /** The events the source keeps for whoever listens late. */
+  kept(): DeviceEventOccurrence[];
   release(): void;
+}
+
+/** What a source tells about the device it hears. */
+export interface SourceListener {
+  /** Whether the source works may have changed, and these values did. The source answers with both already. */
+  changed(...updates: SourceUpdate[]): void;
+  event(occurrence: DeviceEventOccurrence): void;
 }
 
 const BEST_FIRST: readonly DeviceHealthState[] = ['reachable', 'faulted', 'stale', 'unknown', 'unreachable'];

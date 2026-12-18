@@ -1,14 +1,14 @@
-import type { CustomDeviceDefinition } from '@attraccess/application-models';
+import type { MqttDeviceDefinition } from '@attraccess/application-models';
 import type { DeviceText } from '@attraccess/plugins-backend-sdk';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsIn, IsOptional, IsString, Matches, MaxLength } from 'class-validator';
 import { DeviceTextDto } from '../../directory/device-model.dto';
-import { DEFINITION } from './custom-device.dto';
+import { DEFINITION } from './definition';
 
 export const DEFAULT_PREFIX = 'homeassistant';
 
 /** Every MQTT server is searched. */
-export class DiscoverCustomDevicesDto {
+export class DiscoverMqttDevicesDto {
   @ApiPropertyOptional({ default: DEFAULT_PREFIX, description: 'The topic under which devices announce themselves' })
   @IsOptional()
   @IsString()
@@ -66,7 +66,7 @@ export class DiscoveredDeviceDto {
     nullable: true,
     description: 'Ready to be sent to `POST /devices/mqtt`; null when nothing of the device is supported',
   })
-  definition!: CustomDeviceDefinition | null;
+  definition!: MqttDeviceDefinition | null;
 
   @ApiProperty({ type: UnsupportedEntityDto, isArray: true, description: 'What was not taken over' })
   unsupported!: UnsupportedEntityDto[];

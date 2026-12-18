@@ -1,5 +1,5 @@
 // Converts all flows together, because links carry data from one to another.
-import type { CustomDeviceDefinition, FlowRepairProblem } from '@attraccess/application-models';
+import type { CustomDeviceDefinition, FlowRepairProblem } from './types';
 import { groupBy } from 'lodash-es';
 import { randomUUID } from 'node:crypto';
 import { convertNode, isProblem } from './convert-node';
@@ -16,7 +16,7 @@ import {
   type FlowNode,
 } from './flows';
 import { chooseLabels } from './labels';
-import { shortText, uniqueName } from './names';
+import { cut, shortText, uniqueName } from './names';
 import { findOnlineReports, HEALTH_LABEL, ownReport, type OnlineReport } from './online-reports';
 import { flowProblem, type Problem } from './problems';
 import { readReferences, rewriteNode, rewriteTemplate, type Labels, type References } from './references';
@@ -25,6 +25,8 @@ export interface World {
   flows: readonly Flow[];
   resourceNames: ReadonlyMap<number, string>;
   servers: ReadonlySet<number>;
+  /** For the names of devices of one owner that use several servers. */
+  serverNames?: ReadonlyMap<number, string>;
   pcs: ReadonlySet<number>;
 }
 
@@ -112,7 +114,18 @@ function labelsOf(flows: readonly Flow[], references: ReferencesByNode): Labels 
   return chooseLabels(producers, apart, (producer) => owners.get(producer) ?? new Set());
 }
 
-type Device = { id: string; name: string; builder: DeviceBuilder };
+/** One device has one kind: HTTP, or MQTT with one server. An owner that uses several gets several devices. */
+type Device = {
+  id: string;
+  owner: string;
+  name: string;
+  kind: 'http' | 'mqtt';
+  serverId: number | null;
+  builder: DeviceBuilder;
+};
+
+const MAX_NAME = 200;
+const withSuffix = (name: string, suffix: string): string => `${cut(name, MAX_NAME - suffix.length)}${suffix}`;
 
 const ownerOf = ({ id, resourceId }: Flow): string => (resourceId === null ? `flow ${id}` : `resource ${resourceId}`);
 const topicKey = ({ serverId, topic }: OnlineReport): string => `${serverId} ${topic}`;
@@ -122,6 +135,7 @@ const healthTrigger = (node: FlowNode, deviceId: string): FlowNode => ({
   ...node,
   type: HEALTH_TRIGGER,
   data: {
+    // Still `custom`: 1797400000000 gives every node the kind of its device.
     provider: 'custom',
     deviceId,
     startWhen: 'becomes',
@@ -155,13 +169,23 @@ class Converter {
       flows,
       devices: (encrypt) => {
         const names = new Set<string>();
-        return devices.map(({ id, name, builder }) => {
-          const own = uniqueName(name, names);
+        return devices.map((device) => {
+          const own = uniqueName(this.nameOf(device, devices), names);
           names.add(own);
-          return { id, name: own, definition: builder.definition(encrypt) };
+          return { id: device.id, name: own, definition: device.builder.definition(encrypt) };
         });
       },
     };
+  }
+
+  /** The name of the owner; only when it has several devices, with what tells them apart. */
+  private nameOf(device: Device, all: readonly Device[]): string {
+    const own = all.filter(({ owner }) => owner === device.owner);
+    if (own.length === 1) return device.name;
+    if (device.kind === 'http') return withSuffix(device.name, ' (HTTP)');
+    if (own.filter(({ kind }) => kind === 'mqtt').length === 1) return withSuffix(device.name, ' (MQTT)');
+    const server = device.serverId === null ? '' : (this.world.serverNames?.get(device.serverId) ?? device.serverId);
+    return withSuffix(device.name, ` (MQTT, ${shortText(String(server), 60)})`);
   }
 
   /**
@@ -176,8 +200,9 @@ class Converter {
       const reports = own.flatMap((flow) => flow.nodes.flatMap((node) => reportOf(flow, node)?.report ?? []));
       const report = ownReport(nodes, reports);
       if (!report) continue;
-      this.deviceOf(own[0]).builder.reportsOnline(report);
-      this.reporting.set(`${ownerOf(own[0])} ${topicKey(report)}`, this.deviceOf(own[0]));
+      const device = this.deviceOf(own[0], 'mqtt', report.serverId);
+      device.builder.reportsOnline(report);
+      this.reporting.set(`${ownerOf(own[0])} ${topicKey(report)}`, device);
     }
     return flows.map((flow) => {
       const changed = new Map<string, FlowNode>();
@@ -199,22 +224,25 @@ class Converter {
     const own = this.reporting.get(`${ownerOf(flow)} ${topicKey(report)}`);
     if (own) return own;
     const name = shortText(report.topic.split('/').slice(0, -1).join('/'), 150);
-    const device = this.device(`report ${topicKey(report)}`, name);
+    const device = this.device(`report ${topicKey(report)}`, name, 'mqtt', report.serverId);
     device.builder.reportsOnline(report);
     return device;
   }
 
-  /** One per resource, for all its flows; one per global flow. */
-  private deviceOf(flow: Flow): Device {
+  /** One HTTP device and one MQTT device per server and resource, for all its flows; the same per global flow. */
+  private deviceOf(flow: Flow, kind: Device['kind'], serverId: unknown = null): Device {
     const { name, resourceId } = flow;
     const wanted = resourceId === null ? name : this.world.resourceNames.get(resourceId);
-    return this.device(ownerOf(flow), wanted?.trim() || 'Device');
+    return this.device(ownerOf(flow), wanted?.trim() || 'Device', kind, serverId);
   }
 
-  private device(key: string, name: string): Device {
+  /** `serverId` that is no server of the world still gets a device, which stays empty and is not kept. */
+  private device(owner: string, name: string, kind: Device['kind'], serverId: unknown = null): Device {
+    const key = kind === 'http' ? `${owner} http` : `${owner} mqtt ${String(serverId)}`;
     const known = this.devices.get(key);
     if (known) return known;
-    const device = { id: randomUUID(), name, builder: new DeviceBuilder() };
+    const server = typeof serverId === 'number' ? serverId : null;
+    const device = { id: randomUUID(), owner, name, kind, serverId: server, builder: new DeviceBuilder() };
     this.devices.set(key, device);
     return device;
   }
@@ -243,7 +271,10 @@ class Converter {
     const result = convertNode(node, {
       servers: this.world.servers,
       pcs: this.world.pcs,
-      device: this.deviceOf(flow),
+      devices: {
+        http: () => this.deviceOf(flow, 'http'),
+        mqtt: (serverId) => this.deviceOf(flow, 'mqtt', serverId),
+      },
       label: this.labels.get(key) ?? 'device',
       rewrite: (expression) => (all.length === 0 ? rewriteTemplate(expression, shapes, this.labels) : expression),
     });

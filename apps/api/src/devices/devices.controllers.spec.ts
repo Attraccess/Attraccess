@@ -3,18 +3,18 @@ import { type ExecutionContext, type INestApplication, RequestMethod, type Type 
 import { Test } from '@nestjs/testing';
 import supertest from 'supertest';
 import { ResourceListVisibilityService } from '../resources/visibility/resource-list-visibility.service';
-import { CustomDeviceService } from './custom/custom-device.service';
-import { CustomDeviceDiscoveryService } from './custom/discovery/custom-device-discovery.service';
+import { MqttDeviceDiscoveryService } from './custom/discovery/mqtt-device-discovery.service';
 import { HttpDeviceController } from './custom/http-device.controller';
+import { HttpDeviceService } from './custom/http-device.service';
 import { MqttDeviceController } from './custom/mqtt-device.controller';
-import { CustomDeviceTrialService } from './custom/trial/custom-device-trial.service';
+import { MqttDeviceService } from './custom/mqtt-device.service';
+import { HttpDeviceTrialService } from './custom/trial/http-device-trial.service';
+import { MqttDeviceTrialService } from './custom/trial/mqtt-device-trial.service';
 import { DeviceDirectoryController } from './directory/device-directory.controller';
 import { DeviceDirectoryService } from './directory/device-directory.service';
 import { DeviceManagementService } from './directory/device-management.service';
 import { ResourceDevicesController } from './directory/resource-devices.controller';
 import { ResourceDevicesService } from './directory/resource-devices.service';
-import { DeviceSplitNoticeController } from './split-notice/device-split-notice.controller';
-import { DEVICE_SPLIT_NOTICE_STORE } from './split-notice/device-split-notice.port';
 
 type Method = 'get' | 'post' | 'put' | 'delete';
 
@@ -40,13 +40,7 @@ function routesOf(controller: Type): { method: Method; path: string }[] {
 }
 
 // In the order of the module: the ones with a path of their own come before `devices/:provider/:deviceId`.
-const controllers = [
-  HttpDeviceController,
-  MqttDeviceController,
-  DeviceSplitNoticeController,
-  DeviceDirectoryController,
-  ResourceDevicesController,
-];
+const controllers = [HttpDeviceController, MqttDeviceController, DeviceDirectoryController, ResourceDevicesController];
 const routes = controllers.flatMap(routesOf);
 
 describe('device routes', () => {
@@ -59,7 +53,6 @@ describe('device routes', () => {
     directory: { list: answer(), details: answer(), flowsUsing: answer() },
     management: { runAction: answer(), readState: answer(), rename: answer(), remove: answer() },
     resource: { list: answer() },
-    splits: { list: jest.fn().mockResolvedValue([]), clear: answer() },
   };
   const calls = () =>
     Object.values(services).flatMap((service) => Object.values(service).flatMap(({ mock }) => mock.calls));
@@ -69,13 +62,14 @@ describe('device routes', () => {
     const moduleRef = await Test.createTestingModule({
       controllers,
       providers: [
-        { provide: CustomDeviceService, useValue: services.devices },
-        { provide: CustomDeviceTrialService, useValue: services.trials },
-        { provide: CustomDeviceDiscoveryService, useValue: services.discovery },
+        { provide: HttpDeviceService, useValue: services.devices },
+        { provide: MqttDeviceService, useValue: services.devices },
+        { provide: HttpDeviceTrialService, useValue: services.trials },
+        { provide: MqttDeviceTrialService, useValue: services.trials },
+        { provide: MqttDeviceDiscoveryService, useValue: services.discovery },
         { provide: DeviceDirectoryService, useValue: services.directory },
         { provide: DeviceManagementService, useValue: services.management },
         { provide: ResourceDevicesService, useValue: services.resource },
-        { provide: DEVICE_SPLIT_NOTICE_STORE, useValue: services.splits },
         { provide: ResourceListVisibilityService, useValue: { canSee: async () => true } },
       ],
     })
@@ -99,7 +93,7 @@ describe('device routes', () => {
   });
 
   it('are all known', () => {
-    expect(controllers.map((controller) => routesOf(controller).length)).toEqual([7, 9, 2, 7, 1]);
+    expect(controllers.map((controller) => routesOf(controller).length)).toEqual([7, 9, 7, 1]);
   });
 
   it('has the same routes for HTTP and MQTT devices, with events and discovery for MQTT only', () => {
@@ -128,12 +122,10 @@ describe('device routes', () => {
     );
   });
 
-  it('answers the split notice from its own controller', async () => {
+  it('has no split notice any more', async () => {
     permissions.add('resources.update');
-    const server = () => supertest(app.getHttpServer());
-    await server().get('/devices/split-notice').expect(200, { splits: [] });
-    await server().delete('/devices/split-notice').expect(204);
-    expect(services.splits.clear).toHaveBeenCalledTimes(1);
+    await supertest(app.getHttpServer()).get('/devices/split-notice').expect(404);
+    await supertest(app.getHttpServer()).delete('/devices/split-notice').expect(404);
   });
 
   it('has no route under /devices/custom any more', async () => {

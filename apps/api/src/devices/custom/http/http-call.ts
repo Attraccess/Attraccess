@@ -1,9 +1,5 @@
 // The request of a state or an action as it is sent: addresses joined, arguments put in, secrets decrypted.
-import type {
-  CustomDeviceConnection,
-  CustomDeviceDefinition,
-  CustomDeviceHttpRequest,
-} from '@attraccess/application-models';
+import type { HttpDeviceConnection, HttpDeviceDefinition, HttpDeviceRequest } from '@attraccess/application-models';
 import { withArguments, type ActionArguments } from '../model/action-arguments';
 import { hasOpenAddress, httpConnectionOf, joinAddress } from '../model/http-address';
 import { CustomDeviceRefusal } from '../model/refusal';
@@ -25,7 +21,6 @@ const HEADER_VALUE = /^[\t\x20-\x7e\x80-\xff]*$/;
 /** Names that say themselves that the value is a login. */
 const CREDENTIAL_NAME = /authorization|cookie|token|key|secret|auth/i;
 
-type HttpConnection = Extract<CustomDeviceConnection, { kind: 'http' }>;
 type Header = { name: string; value: string; secret: boolean };
 
 const opened = (value: string | null, decrypt: Decrypt): string => {
@@ -37,7 +32,7 @@ const opened = (value: string | null, decrypt: Decrypt): string => {
   }
 };
 
-function loginHeaders({ login }: HttpConnection, decrypt: Decrypt): Header[] {
+function loginHeaders({ login }: HttpDeviceConnection, decrypt: Decrypt): Header[] {
   if (login.type === 'none') return [];
   const value =
     login.type === 'bearer'
@@ -47,7 +42,7 @@ function loginHeaders({ login }: HttpConnection, decrypt: Decrypt): Header[] {
 }
 
 const ownHeaders = (
-  { headers }: Pick<CustomDeviceHttpRequest, 'headers'>,
+  { headers }: Pick<HttpDeviceRequest, 'headers'>,
   decrypt: Decrypt,
   given: ActionArguments,
 ): Header[] =>
@@ -74,8 +69,8 @@ function checkedUrl(url: string, base: string | null): string {
  * and an administrator fills in the arguments, so they must not choose the server the secrets go to.
  */
 export function httpCall(
-  definition: Pick<CustomDeviceDefinition, 'connections'>,
-  request: CustomDeviceHttpRequest,
+  definition: Pick<HttpDeviceDefinition, 'connections'>,
+  request: HttpDeviceRequest,
   decrypt: Decrypt,
   given: ActionArguments = {},
   keptSecrets = false,

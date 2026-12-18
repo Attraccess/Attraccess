@@ -1,55 +1,51 @@
 // Offers the devices administrators define to flows and pages, like a plugin offers its own: one provider for the HTTP
-// devices and one for the MQTT devices.
-import type { CustomDeviceKind, CustomDeviceRecord } from '@attraccess/application-models';
-import {
-  MAIN_DEVICE_PART,
-  unavailableReading,
-  type DeviceActionRequest,
-  type DeviceActionResult,
-  type DeviceDescription,
-  type DeviceObservation,
-  type DeviceObserver,
-  type DeviceProvider,
-  type DeviceProviderRegistration,
-  type DeviceReading,
-  type DeviceReadRequest,
+// devices (`http-device.provider.ts`) and one for the MQTT devices (`mqtt-device.provider.ts`). What both do alike is here.
+import type { CustomDeviceProviderKey } from '@attraccess/application-models';
+import type {
+  DeviceActionRequest,
+  DeviceActionResult,
+  DeviceDescription,
+  DeviceHealth,
+  DeviceObservation,
+  DeviceObserver,
+  DeviceProvider,
+  DeviceProviderRegistration,
+  DeviceReading,
+  DeviceReadRequest,
 } from '@attraccess/plugins-backend-sdk';
 import { Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
-import { EncryptionService } from '../../encryption/encryption.service';
-import { GONE } from '../errors';
 import { checkedDescription } from '../model/description-check';
 import { DeviceProviderRegistry } from '../provider-registry.service';
-import { CustomDeviceActionsService } from './actions/custom-device-actions.service';
-import { CustomDeviceService } from './custom-device.service';
-import { httpCall } from './http/http-call';
-import { fetchText } from './http/http-exchange';
-import { HttpPollsService } from './http/http-polls.service';
-import { descriptionOf, UNKNOWN } from './model/description';
-import { CustomDeviceRefusal } from './model/refusal';
-import { readingOf } from './model/state-value';
-import { MqttTopicsService } from './mqtt/mqtt-topics.service';
-import { CustomDeviceObservation } from './observation/custom-device-observation';
+import type { CustomDeviceServiceBase } from './custom-device-service.base';
+import type { StoredDevice } from './device-store.port';
+import { UNKNOWN } from './model/description';
+import type { CustomDeviceObservation, ObservedRecord } from './observation/custom-device-observation';
 
-const refused = (reason: string): DeviceActionResult => ({ outcome: 'refused', reason });
-
-/** The devices of one kind under the key of its provider: `http` or `mqtt` (see `customDeviceProviderOf`). */
-export class CustomDeviceProvider implements DeviceProvider, OnModuleInit, OnModuleDestroy {
+// inheritance: HTTP and MQTT devices share one lifecycle (provider contract); the generic base keeps their data models apart, as the kinds differ only in their definition type.
+export abstract class CustomDeviceProvider<Stored extends ObservedRecord & StoredDevice<unknown>>
+  implements DeviceProvider, OnModuleInit, OnModuleDestroy
+{
   private readonly logger = new Logger(CustomDeviceProvider.name);
-  private readonly observations = new Map<string, Set<CustomDeviceObservation>>();
+  private readonly observations = new Map<string, Set<CustomDeviceObservation<Stored>>>();
   private registration: DeviceProviderRegistration | null = null;
   private stopListening: () => void = () => undefined;
 
-  constructor(
+  protected constructor(
+    /** What the Devices page shows as the name of the provider. */
     readonly name: string,
-    private readonly key: string,
-    private readonly kind: CustomDeviceKind,
+    private readonly key: CustomDeviceProviderKey,
     private readonly registry: DeviceProviderRegistry,
-    private readonly devices: CustomDeviceService,
-    private readonly actions: CustomDeviceActionsService,
-    private readonly topics: MqttTopicsService,
-    private readonly polls: HttpPollsService,
-    private readonly encryption: EncryptionService,
+    protected readonly devices: Pick<
+      CustomDeviceServiceBase<unknown, Stored, unknown>,
+      'onChange' | 'records' | 'record'
+    >,
   ) {}
+
+  abstract read(request: DeviceReadRequest): Promise<DeviceReading>;
+  abstract execute(request: DeviceActionRequest): Promise<DeviceActionResult>;
+
+  protected abstract describeRecord(record: Stored, health: DeviceHealth): DeviceDescription;
+  protected abstract observationOf(deviceId: string, observer: DeviceObserver): CustomDeviceObservation<Stored>;
 
   onModuleInit(): void {
     this.stopListening = this.devices.onChange((id) => {
@@ -69,7 +65,7 @@ export class CustomDeviceProvider implements DeviceProvider, OnModuleInit, OnMod
   async list(): Promise<readonly DeviceDescription[]> {
     // One record that cannot be described (a stored definition the code no longer understands) must not make the
     // provider unavailable for every other device: it is left out of the list, and said in the log.
-    return (await this.devices.records(this.kind)).flatMap((record) => {
+    return (await this.devices.records()).flatMap((record) => {
       try {
         return [checkedDescription(this.descriptionOf(record))];
       } catch (error) {
@@ -80,17 +76,12 @@ export class CustomDeviceProvider implements DeviceProvider, OnModuleInit, OnMod
   }
 
   async describe(deviceId: string): Promise<DeviceDescription | null> {
-    const record = await this.mine(deviceId);
+    const record = await this.devices.record(deviceId);
     return record && this.descriptionOf(record);
   }
 
   observe(deviceId: string, observer: DeviceObserver): DeviceObservation {
-    const observation = new CustomDeviceObservation(deviceId, observer, {
-      find: (id) => this.mine(id),
-      topics: this.topics,
-      polls: this.polls,
-      decrypt: this.decrypt,
-    });
+    const observation = this.observationOf(deviceId, observer);
     const own = this.observations.get(deviceId) ?? new Set();
     this.observations.set(deviceId, own.add(observation));
     return {
@@ -104,46 +95,8 @@ export class CustomDeviceProvider implements DeviceProvider, OnModuleInit, OnMod
     };
   }
 
-  async read({ deviceId, part, state: key, timeoutMs }: DeviceReadRequest): Promise<DeviceReading> {
-    const definition = (await this.mine(deviceId))?.definition;
-    const state = part === MAIN_DEVICE_PART && definition?.states.find((candidate) => candidate.key === key);
-    if (!definition || !state || state.source.kind !== 'http') return unavailableReading('not_reported');
-    try {
-      const answer = await fetchText(httpCall(definition, state.source, this.decrypt), timeoutMs);
-      if ('reason' in answer) return unavailableReading(answer.reason, null, { unit: state.unit });
-      return readingOf(state, answer.text, { observedAt: new Date().toISOString() });
-    } catch (error) {
-      if (error instanceof CustomDeviceRefusal) return unavailableReading(error.reason, null, { unit: state.unit });
-      throw error;
-    }
-  }
-
-  async execute(request: DeviceActionRequest): Promise<DeviceActionResult> {
-    const definition = (await this.mine(request.deviceId))?.definition;
-    if (!definition) return refused(GONE.device);
-    if (request.part !== MAIN_DEVICE_PART) return refused(GONE.part);
-    const action = definition.actions.find(({ key }) => key === request.action);
-    if (!action) return refused(GONE.action);
-    const result = await this.actions.run({
-      definition,
-      action,
-      given: request.arguments,
-      keptSecrets: request.origin === 'test',
-    });
-    // What an error page says is no result: a flow that goes on must not take it for the device's answer.
-    return result.outcome === 'rejected' ? { outcome: result.outcome, reason: result.reason } : result;
-  }
-
-  /** Another kind of device is none of this provider's. */
-  private async mine(deviceId: string): Promise<CustomDeviceRecord | null> {
-    const record = await this.devices.record(deviceId);
-    return record?.kind === this.kind ? record : null;
-  }
-
-  private readonly decrypt = (value: string): string => this.encryption.decryptIfEncrypted(value) ?? '';
-
-  private descriptionOf(record: CustomDeviceRecord): DeviceDescription {
+  private descriptionOf(record: Stored): DeviceDescription {
     const [observation] = this.observations.get(record.id) ?? [];
-    return descriptionOf(record, observation?.health ?? UNKNOWN);
+    return this.describeRecord(record, observation?.health ?? UNKNOWN);
   }
 }

@@ -3,21 +3,19 @@ import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Req }
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { auditActorOf } from '../../audit/recorder/audit-event';
 import { INVALID, NOT_FOUND } from './controller-responses';
-import { CustomDeviceService } from './custom-device.service';
-import { CustomDeviceDto, SaveCustomDeviceDto } from './dto/custom-device.dto';
-import { DiscoverCustomDevicesDto, DiscoveredDevicesDto } from './dto/discovery.dto';
+import { MqttDeviceService } from './mqtt-device.service';
+import { DiscoverMqttDevicesDto, DiscoveredDevicesDto } from './dto/discovery.dto';
+import { MqttDeviceDto, SaveMqttDeviceDto } from './dto/mqtt-device.dto';
+import { TestMqttDeviceConnectionDto, TestMqttDeviceEventDto, TestMqttDeviceStateDto } from './dto/mqtt-trial.dto';
 import {
   CustomDeviceActionTestDto,
   CustomDeviceConnectionTestDto,
   CustomDeviceEventTestDto,
   CustomDeviceStateTestDto,
   TestCustomDeviceActionDto,
-  TestCustomDeviceConnectionDto,
-  TestCustomDeviceEventDto,
-  TestCustomDeviceStateDto,
 } from './dto/trial.dto';
-import { CustomDeviceDiscoveryService } from './discovery/custom-device-discovery.service';
-import { CustomDeviceTrialService } from './trial/custom-device-trial.service';
+import { MqttDeviceDiscoveryService } from './discovery/mqtt-device-discovery.service';
+import { MqttDeviceTrialService } from './trial/mqtt-device-trial.service';
 
 /** MQTT devices: one MQTT server, MQTT states, events, availability and actions. */
 @ApiTags('Devices')
@@ -25,32 +23,32 @@ import { CustomDeviceTrialService } from './trial/custom-device-trial.service';
 @Auth('resources.update')
 export class MqttDeviceController {
   constructor(
-    private readonly devices: CustomDeviceService,
-    private readonly trials: CustomDeviceTrialService,
-    private readonly discovery: CustomDeviceDiscoveryService,
+    private readonly devices: MqttDeviceService,
+    private readonly trials: MqttDeviceTrialService,
+    private readonly discovery: MqttDeviceDiscoveryService,
   ) {}
 
   @Get()
   @ApiOperation({ summary: 'All MQTT devices', operationId: 'mqttDevicesGetAll' })
-  @ApiResponse({ status: 200, type: CustomDeviceDto, isArray: true })
-  getAll(): Promise<CustomDeviceDto[]> {
-    return this.devices.list('mqtt');
+  @ApiResponse({ status: 200, type: MqttDeviceDto, isArray: true })
+  getAll(): Promise<MqttDeviceDto[]> {
+    return this.devices.list();
   }
 
   @Get(':id')
   @ApiOperation({ summary: 'One MQTT device', operationId: 'mqttDevicesGetOneById' })
-  @ApiResponse({ status: 200, type: CustomDeviceDto })
+  @ApiResponse({ status: 200, type: MqttDeviceDto })
   @ApiResponse(NOT_FOUND)
-  getOneById(@Param('id', ParseUUIDPipe) id: string): Promise<CustomDeviceDto> {
-    return this.devices.get('mqtt', id);
+  getOneById(@Param('id', ParseUUIDPipe) id: string): Promise<MqttDeviceDto> {
+    return this.devices.get(id);
   }
 
   @Post()
   @ApiOperation({ summary: 'Define an MQTT device', operationId: 'mqttDevicesCreateOne' })
-  @ApiResponse({ status: 201, type: CustomDeviceDto })
+  @ApiResponse({ status: 201, type: MqttDeviceDto })
   @ApiResponse(INVALID)
-  createOne(@Body() body: SaveCustomDeviceDto, @Req() req: AuthenticatedRequest): Promise<CustomDeviceDto> {
-    return this.devices.create('mqtt', body, auditActorOf(req.user));
+  createOne(@Body() body: SaveMqttDeviceDto, @Req() req: AuthenticatedRequest): Promise<MqttDeviceDto> {
+    return this.devices.create(body.name, body.definition, auditActorOf(req.user));
   }
 
   @Put(':id')
@@ -59,15 +57,15 @@ export class MqttDeviceController {
     description: 'Takes effect at once, also for flows that are waiting for it.',
     operationId: 'mqttDevicesUpdateOne',
   })
-  @ApiResponse({ status: 200, type: CustomDeviceDto })
+  @ApiResponse({ status: 200, type: MqttDeviceDto })
   @ApiResponse(INVALID)
   @ApiResponse(NOT_FOUND)
   updateOne(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() body: SaveCustomDeviceDto,
+    @Body() body: SaveMqttDeviceDto,
     @Req() req: AuthenticatedRequest,
-  ): Promise<CustomDeviceDto> {
-    return this.devices.update('mqtt', id, body, auditActorOf(req.user));
+  ): Promise<MqttDeviceDto> {
+    return this.devices.update(id, body.name, body.definition, auditActorOf(req.user));
   }
 
   @Post('test/connection')
@@ -75,8 +73,8 @@ export class MqttDeviceController {
   @ApiOperation({ summary: 'Try a connection of an MQTT device', operationId: 'mqttDevicesTestConnection' })
   @ApiResponse({ status: 200, type: CustomDeviceConnectionTestDto })
   @ApiResponse(INVALID)
-  testConnection(@Body() body: TestCustomDeviceConnectionDto): Promise<CustomDeviceConnectionTestDto> {
-    return this.trials.connection('mqtt', body);
+  testConnection(@Body() body: TestMqttDeviceConnectionDto): Promise<CustomDeviceConnectionTestDto> {
+    return this.trials.connection(body);
   }
 
   @Post('test/state')
@@ -88,8 +86,8 @@ export class MqttDeviceController {
   })
   @ApiResponse({ status: 200, type: CustomDeviceStateTestDto })
   @ApiResponse(INVALID)
-  testState(@Body() body: TestCustomDeviceStateDto): Promise<CustomDeviceStateTestDto> {
-    return this.trials.state('mqtt', body);
+  testState(@Body() body: TestMqttDeviceStateDto): Promise<CustomDeviceStateTestDto> {
+    return this.trials.state(body);
   }
 
   @Post('test/action')
@@ -106,7 +104,7 @@ export class MqttDeviceController {
     @Body() body: TestCustomDeviceActionDto,
     @Req() req: AuthenticatedRequest,
   ): Promise<CustomDeviceActionTestDto> {
-    return this.trials.action('mqtt', body, auditActorOf(req.user));
+    return this.trials.action(body, auditActorOf(req.user));
   }
 
   @Post('test/event')
@@ -114,8 +112,8 @@ export class MqttDeviceController {
   @ApiOperation({ summary: 'Wait for one event of an MQTT device', operationId: 'mqttDevicesTestEvent' })
   @ApiResponse({ status: 200, type: CustomDeviceEventTestDto })
   @ApiResponse(INVALID)
-  testEvent(@Body() body: TestCustomDeviceEventDto): Promise<CustomDeviceEventTestDto> {
-    return this.trials.event('mqtt', body);
+  testEvent(@Body() body: TestMqttDeviceEventDto): Promise<CustomDeviceEventTestDto> {
+    return this.trials.event(body);
   }
 
   @Post('discover')
@@ -127,7 +125,7 @@ export class MqttDeviceController {
     operationId: 'mqttDevicesDiscover',
   })
   @ApiResponse({ status: 200, type: DiscoveredDevicesDto })
-  discover(@Body() body: DiscoverCustomDevicesDto): Promise<DiscoveredDevicesDto> {
+  discover(@Body() body: DiscoverMqttDevicesDto): Promise<DiscoveredDevicesDto> {
     return this.discovery.discover(body);
   }
 }

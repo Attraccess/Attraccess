@@ -1,4 +1,3 @@
-import { CustomDeviceDefinitionSchema } from '@attraccess/application-models';
 import { convert, convertOne, edges, flow, node } from './flow-builder.test-fixture';
 import type { Flow, FlowNode } from './flows';
 import { runNew, runOld, type Answers } from './run-flow.test-fixture';
@@ -58,12 +57,11 @@ describe('the same text before and after the update', () => {
       node('send', SEND, { serverId: 1, topic: `t/${template}`, payload: template }),
       say('say', template),
     ];
-    const { flow: converted, definition } = convertOne(nodes);
+    const { flow: converted, devices } = convertOne(nodes);
 
-    expect(
-      runNew(converted, definition, { node: 'start', payload: newStart(converted.nodes[0], MESSAGE) }, {}),
-    ).toEqual(runOld(flow(nodes), start, {}));
-    expect(CustomDeviceDefinitionSchema.parse(definition)).toEqual(definition);
+    expect(runNew(converted, devices, { node: 'start', payload: newStart(converted.nodes[0], MESSAGE) }, {})).toEqual(
+      runOld(flow(nodes), start, {}),
+    );
   });
 
   it.each(TEMPLATES.filter((template) => !/serverId|#payload/.test(template)))(
@@ -87,10 +85,10 @@ describe('the same text before and after the update', () => {
         say('after', template),
       ];
       const answers: Answers = { call: { data: { ...MESSAGE, payload: { ...MESSAGE.payload, value: 5 } } } };
-      const { flow: converted, definition } = convertOne(nodes);
+      const { flow: converted, devices } = convertOne(nodes);
 
       expect(
-        runNew(converted, definition, { node: 'start', payload: newStart(converted.nodes[0], MESSAGE) }, answers),
+        runNew(converted, devices, { node: 'start', payload: newStart(converted.nodes[0], MESSAGE) }, answers),
       ).toEqual(runOld(flow(nodes), start, answers));
     },
   );
@@ -106,10 +104,10 @@ describe('the same text before and after the update', () => {
     ['an object', { a: 1 }, '{{a}} {{#with this}}{{a}}{{/with}} {{"a"}}'],
   ])('with %s as the whole answer', (_name, answer, template) => {
     const nodes = [node('start', 'input.button'), http('call'), say('say', template)];
-    const { flow: converted, definition } = convertOne(nodes);
+    const { flow: converted, devices } = convertOne(nodes);
     const begin = { node: 'start', payload: { usageId: 1 } };
 
-    expect(runNew(converted, definition, begin, { call: { data: answer } })).toEqual(
+    expect(runNew(converted, devices, begin, { call: { data: answer } })).toEqual(
       runOld(flow(nodes), begin, { call: { data: answer } }),
     );
   });
@@ -131,9 +129,9 @@ describe('the same branch before and after the update', () => {
     ];
     const answers = { call: { data: { 'ENERGY.Power': 5, '1-0:1.8.0': 1234.5, a: { b: 1 }, 'a.b': 2 } } };
     const begin = { node: 'start', payload: { usageId: 1 } };
-    const { flow: converted, definition } = convertOne(nodes);
+    const { flow: converted, devices } = convertOne(nodes);
 
-    const notes = runNew(converted, definition, begin, answers);
+    const notes = runNew(converted, devices, begin, answers);
     expect(notes).toEqual(runOld(flow(nodes), begin, answers));
     expect(String(notes.at(-1)?.did.value)).toBe(value);
   });
@@ -263,10 +261,9 @@ describe('random flows', () => {
           ? { serverId: 1, topic: 's', payload: { v: 'start' } }
           : { user: 'me' };
       const start = old.nodes[0].type === 'input.button' ? { usageId: 4 } : payload;
-      const definition = devices[0]?.definition;
       const now = runNew(
         { nodes: flows[0].nodes, edges: old.edges },
-        definition,
+        devices,
         { node: '0', payload: newStart(flows[0].nodes[0], start) },
         answers,
       );

@@ -1,6 +1,5 @@
-// One HTTP or MQTT device as it is observed: what its sources say, told in the order the core needs it. An edit swaps
-// the sources and starts over with what is known; a deletion ends it, until a device with the ID exists again.
-import type { CustomDeviceRecord } from '@attraccess/application-models';
+// One HTTP or MQTT device as it is observed: what its source says, told in the order the core needs it. An edit swaps
+// the source and starts over with what is known; a deletion ends it, until a device with the ID exists again.
 import {
   MAIN_DEVICE_PART,
   type DeviceDescription,
@@ -13,27 +12,25 @@ import {
   type DeviceStateRef,
 } from '@attraccess/plugins-backend-sdk';
 import { Logger } from '@nestjs/common';
-import { httpCall, type Decrypt } from '../http/http-call';
-import type { HttpPollsService } from '../http/http-polls.service';
-import { descriptionOf, UNKNOWN } from '../model/description';
-import type { MqttTopicsService } from '../mqtt/mqtt-topics.service';
-import { HttpSource } from './http-source';
-import { MqttSource } from './mqtt-source';
-import { judged, type SourceUpdate, type StateValue } from './source';
+import { UNKNOWN } from '../model/description';
+import { judged, type DeviceSource, type SourceListener, type SourceUpdate, type StateValue } from './source';
 
-export interface ObservationContext {
-  find(id: string): Promise<CustomDeviceRecord | null>;
-  topics: MqttTopicsService;
-  polls: HttpPollsService;
-  decrypt: Decrypt;
-  /** Shorter in tests. */
-  minuteMs?: number;
+/** The part of a stored device that is observed, whichever kind it is. */
+export interface ObservedRecord {
+  definition: { states: readonly { key: string }[] };
+}
+
+/** What differs between the kinds: where to find the device, what hears it and how it is described. */
+export interface ObservationContext<Stored extends ObservedRecord> {
+  find(id: string): Promise<Stored | null>;
+  /** The source that hears the device; it tells what it hears to `listener`. */
+  hear(record: Stored, listener: SourceListener): DeviceSource;
+  describe(record: Stored, health: DeviceHealth): DeviceDescription;
 }
 
 const RETRY_MS = 10_000;
 const logger = new Logger('CustomDeviceObservation');
 
-type Sources = { mqtt: MqttSource; http: HttpSource };
 type Focus = readonly DeviceStateRef[] | 'all';
 
 const told = ({ state, reading }: StateValue): DeviceStateReading => ({
@@ -42,10 +39,10 @@ const told = ({ state, reading }: StateValue): DeviceStateReading => ({
   reading,
 });
 
-export class CustomDeviceObservation implements DeviceObservation {
+export class CustomDeviceObservation<Stored extends ObservedRecord> implements DeviceObservation {
   health: DeviceHealth = UNKNOWN;
-  private record: CustomDeviceRecord | null = null;
-  private sources: Sources | null = null;
+  private record: Stored | null = null;
+  private sources: DeviceSource | null = null;
   private wanted: Focus = [];
   private wantsHealth = false;
   /** What the observer last heard: values, or that there are none now. */
@@ -62,7 +59,7 @@ export class CustomDeviceObservation implements DeviceObservation {
   constructor(
     private readonly deviceId: string,
     private readonly observer: DeviceObserver,
-    private readonly context: ObservationContext,
+    private readonly context: ObservationContext<Stored>,
   ) {
     void this.load();
   }
@@ -78,11 +75,11 @@ export class CustomDeviceObservation implements DeviceObservation {
   focus(states: Focus, { health = false }: DeviceFocusOptions = {}): void {
     this.wanted = states;
     this.wantsHealth = health;
-    this.sources?.http.look(this.focused(), health);
+    this.sources?.look(this.focused(), health);
   }
 
   kept(): readonly DeviceEventOccurrence[] {
-    return this.sources?.mqtt.kept() ?? [];
+    return this.sources?.kept() ?? [];
   }
 
   /** Takes the device as it is stored now. Never throws. */
@@ -103,7 +100,7 @@ export class CustomDeviceObservation implements DeviceObservation {
 
   // --- the device --------------------------------------------------------------------------------
 
-  private use(record: CustomDeviceRecord | null): void {
+  private use(record: Stored | null): void {
     const before = this.sources;
     const known = this.record !== null;
     this.sources = null;
@@ -123,24 +120,21 @@ export class CustomDeviceObservation implements DeviceObservation {
     if (known && this.said === 'nothing') this.snapshot(UNKNOWN);
   }
 
-  private hear(record: CustomDeviceRecord): void {
+  private hear(record: Stored): void {
     const sources = this.open(record);
     this.sources = sources;
     this.opening = true;
     try {
-      sources.mqtt.open();
-      sources.http.look(this.focused(), this.wantsHealth);
+      sources.open(this.focused(), this.wantsHealth);
     } finally {
       this.opening = false;
     }
   }
 
-  private open(record: CustomDeviceRecord): Sources {
-    const { definition } = record;
-    const { topics, polls, decrypt, minuteMs } = this.context;
-    let own: Sources | null = null;
+  private open(record: Stored): DeviceSource {
+    let own: DeviceSource | null = null;
     const isCurrent = () => own !== null && this.sources === own;
-    const listener = {
+    const listener: SourceListener = {
       changed: (...updates: SourceUpdate[]) => {
         if (!isCurrent() || this.opening) return;
         // A snapshot has every value in it already.
@@ -155,16 +149,12 @@ export class CustomDeviceObservation implements DeviceObservation {
         else this.observer.event(occurrence);
       },
     };
-    own = {
-      mqtt: new MqttSource(definition, topics, listener, minuteMs),
-      http: new HttpSource(definition, polls, (state) => httpCall(definition, state.source, decrypt), listener),
-    };
+    own = this.context.hear(record, listener);
     return own;
   }
 
-  private close(sources: Sources | null): void {
-    sources?.http.release();
-    sources?.mqtt.release();
+  private close(sources: DeviceSource | null): void {
+    sources?.release();
   }
 
   private focused(): Set<string> {
@@ -177,7 +167,7 @@ export class CustomDeviceObservation implements DeviceObservation {
   /** Tells what the sources add up to now. */
   private verdict(): 'snapshot' | 'other' {
     if (!this.sources || this.released) return 'other';
-    const { works, health, reason } = judged([...this.sources.mqtt.verdicts(), ...this.sources.http.verdicts()]);
+    const { works, health, reason } = judged(this.sources.verdicts());
     if (works === null) return 'other';
     const next = { state: health, reason, since: this.sinceOf(health, reason) };
     if (works && this.said !== 'values') {
@@ -194,7 +184,7 @@ export class CustomDeviceObservation implements DeviceObservation {
     if (!sources) return;
     this.health = health;
     this.said = 'values';
-    this.observer.snapshot(this.description(), [...sources.mqtt.readings(), ...sources.http.readings()].map(told));
+    this.observer.snapshot(this.description(), sources.readings().map(told));
     this.tellEarlyEvents();
   }
 
@@ -223,6 +213,6 @@ export class CustomDeviceObservation implements DeviceObservation {
   }
 
   private description(): DeviceDescription {
-    return descriptionOf(this.record as CustomDeviceRecord, this.health);
+    return this.context.describe(this.record as Stored, this.health);
   }
 }

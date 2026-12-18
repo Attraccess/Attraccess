@@ -1,14 +1,8 @@
-// The secret values of a definition: stored encrypted, never answered by the API, and only ever sent to the server they
-// were entered for.
-import type { CustomDeviceDefinition, CustomDeviceHeader } from '@attraccess/application-models';
+// The secret values of an HTTP device: stored encrypted, never answered by the API, and only ever sent to the server
+// they were entered for. MQTT devices have none.
+import type { CustomDeviceHeader, HttpDeviceDefinition } from '@attraccess/application-models';
+import type { DefinitionIssue } from './definition-issue';
 import { originOf, requestOrigin } from './http-address';
-
-export interface DefinitionIssue {
-  path: (string | number)[];
-  message: string;
-  /** The message in German, when whoever found it knows it. The web app translates the others. */
-  messageDe?: string;
-}
 
 interface SecretSlot {
   path: (string | number)[];
@@ -45,10 +39,9 @@ function headerSlots(
 }
 
 /** Every secret of a definition. */
-function secretSlots(definition: CustomDeviceDefinition): SecretSlot[] {
+function secretSlots(definition: HttpDeviceDefinition): SecretSlot[] {
   const slots: SecretSlot[] = [];
   definition.connections.forEach((connection, index) => {
-    if (connection.kind !== 'http') return;
     const { login, headers, id } = connection;
     const [path, owner, origin] = [['connections', index], `connection ${id}`, originOf(connection.baseUrl)];
     if (login.type === 'basic') {
@@ -71,12 +64,10 @@ function secretSlots(definition: CustomDeviceDefinition): SecretSlot[] {
     slots.push(...headerSlots(headers, path, owner, origin));
   });
   definition.states.forEach(({ key, source }, index) => {
-    if (source.kind !== 'http') return;
     const origin = requestOrigin(definition, source);
     slots.push(...headerSlots(source.headers, ['states', index, 'source'], `state ${key}`, origin));
   });
   definition.actions.forEach(({ key, request }, index) => {
-    if (request.kind !== 'http') return;
     const origin = requestOrigin(definition, request);
     slots.push(...headerSlots(request.headers, ['actions', index, 'request'], `action ${key}`, origin));
   });
@@ -91,10 +82,10 @@ const encrypted = (value: string, encrypt: (plaintext: string) => string) => (va
  * another server: then it stays null and has to be entered again. `kept`: the paths of the secrets that were kept.
  */
 export function sealSecrets(
-  given: CustomDeviceDefinition,
-  stored: CustomDeviceDefinition | null,
+  given: HttpDeviceDefinition,
+  stored: HttpDeviceDefinition | null,
   encrypt: (plaintext: string) => string,
-): { definition: CustomDeviceDefinition; issues: DefinitionIssue[]; kept: Set<string> } {
+): { definition: HttpDeviceDefinition; issues: DefinitionIssue[]; kept: Set<string> } {
   const definition = structuredClone(given);
   const before = new Map((stored ? secretSlots(stored) : []).map((slot) => [slot.identity, slot]));
   const issues: DefinitionIssue[] = [];
@@ -122,8 +113,8 @@ export function sealSecrets(
 }
 
 /** The definition as the API answers it: without secret values, and where one is stored. */
-export function withoutSecrets(stored: CustomDeviceDefinition): {
-  definition: CustomDeviceDefinition;
+export function withoutSecrets(stored: HttpDeviceDefinition): {
+  definition: HttpDeviceDefinition;
   storedSecrets: string[];
 } {
   const definition = structuredClone(stored);

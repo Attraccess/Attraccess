@@ -77,19 +77,17 @@ describe('an HTTP or MQTT device on a real broker (e2e)', () => {
   it('starts a flow once per message although other topics of devices match it too', async () => {
     const device = await deviceAt(first);
     devices.push(device);
-    const connections = [{ id: 'broker', kind: 'mqtt' as const, serverId: BROKER }];
-    const source = { kind: 'mqtt' as const, connectionId: 'broker' };
     const states = ['button', 'battery'].map((name) => ({
       key: name,
       name,
       type: 'text' as const,
-      source: { ...source, topic: `remote/${name}` },
+      source: { topic: `remote/${name}` },
     }));
-    const event = { key: 'press', name: 'Press', connectionId: 'broker', topic: 'remote/#' };
+    const event = { key: 'press', name: 'Press', topic: 'remote/#' };
     await device.publishAsync('remote/battery', '80', { retain: true, qos: 1 });
     const ids = [
-      await rig.add({ connections, states, events: [event] }, 'Remote'),
-      await rig.add({ connections, states }, 'The same remote'),
+      await rig.addMqtt({ serverId: BROKER, states, events: [event] }, 'Remote'),
+      await rig.addMqtt({ serverId: BROKER, states }, 'The same remote'),
     ];
     const flows = new DeviceFlowRig();
     flows.offer('mqtt', rig.mqtt);
@@ -139,7 +137,7 @@ describe('an HTTP or MQTT device on a real broker (e2e)', () => {
 
     const { devices: found } = await rig.discovery.discover({});
     expect(found).toHaveLength(1);
-    const id = await rig.add(found[0].definition as never, found[0].name);
+    const id = await rig.addMqtt(found[0].definition as never, found[0].name);
 
     watch.watch('mqtt', id);
     const model = () => watch.model('mqtt', id);

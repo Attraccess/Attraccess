@@ -1,5 +1,5 @@
 // The arguments of one action: what its device gets from the flow, and the settings of the node that fill them in.
-import type { CustomDeviceArgument } from '@attraccess/application-models';
+import type { CustomDeviceArgument } from './types';
 import type { Data } from './flows';
 import { cut, uniqueKey, withoutTexts } from './names';
 import type { Parts } from './split-template';

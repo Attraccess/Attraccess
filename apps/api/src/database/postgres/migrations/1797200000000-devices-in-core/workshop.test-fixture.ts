@@ -1,6 +1,6 @@
 // Runs flows for real: the engine, the device services and the providers as the API wires them, against an MQTT broker,
 // an HTTP device and a PC that remember what reached them.
-import type { CustomDeviceRecord, FlowNodeRecord } from '@attraccess/application-models';
+import type { FlowNodeRecord } from '@attraccess/application-models';
 import { CompanionRig } from '../../../../companion/devices/companion-rig.test-fixture';
 import {
   BROKER,
@@ -16,6 +16,7 @@ import {
 } from '../../../../resources/flows/execution/fixtures/fake-flow-trigger-store.test-fixture';
 import { ResourceFlowsExecutorService } from '../../../../resources/flows/execution/resource-flows-executor.service';
 import { FlowLogRecorderService } from '../../../../resources/flows/logs/flow-log-recorder.service';
+import { reshape, type DeviceKind, type Json } from '../1797400000000-http-and-mqtt-device-tables/reshape';
 import { convertFlows } from './convert-flows';
 import type { Data, Flow } from './flows';
 
@@ -60,19 +61,26 @@ export class Workshop {
     const converted = conversion.flows.filter(({ old }) => !stops.includes(old.id));
     expect(converted.flatMap(({ problems }) => problems)).toEqual([]);
     expect(conversion.flows.filter(({ problems }) => problems.length > 0).map(({ old }) => old.id)).toEqual(stops);
-    for (const device of conversion.devices((text) => this.custom.encryption.encrypt(text)))
-      await this.custom.store.create(device.id, { kind: 'mqtt', ...device } as Pick<
-        CustomDeviceRecord,
-        'kind' | 'name' | 'definition'
-      >);
-    // As the update to HTTP and MQTT devices left them: the devices are offered as MQTT ones.
+    // As the update to HTTP and MQTT devices leaves them: the rows of this migration, each in the shape of its kind.
+    const kinds = new Map<string, DeviceKind>();
+    for (const device of conversion.devices((text) => this.custom.encryption.encrypt(text))) {
+      const { kind, definition } = reshape(device.definition as unknown as Json);
+      kinds.set(device.id, kind);
+      await (kind === 'http' ? this.custom.httpStore : this.custom.mqttStore).create(device.id, {
+        name: device.name,
+        definition,
+      } as never);
+    }
+    this.rig.offer('http', this.custom.http);
     this.rig.offer('mqtt', this.custom.mqtt);
     this.rig.offer('companion', this.companion.provider);
 
     const used = converted.map(({ old, nodes }) => ({
       ...old,
       nodes: nodes.map((node) =>
-        node.data.provider === 'custom' ? { ...node, data: { ...node.data, provider: 'mqtt' } } : node,
+        node.data.provider === 'custom'
+          ? { ...node, data: { ...node.data, provider: kinds.get(String(node.data.deviceId)) } }
+          : node,
       ),
     }));
     this.nodes = used.flatMap(({ id: flowId, resourceId, nodes }) =>

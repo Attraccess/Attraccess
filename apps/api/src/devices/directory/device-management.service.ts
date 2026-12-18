@@ -1,5 +1,9 @@
 // What an administrator does with one device on its page: tries an action, asks for a value now, renames or deletes it.
-import { isCustomDeviceProvider } from '@attraccess/application-models';
+import {
+  HTTP_DEVICE_PROVIDER,
+  isCustomDeviceProvider,
+  type CustomDeviceProviderKey,
+} from '@attraccess/application-models';
 import type { DeviceAction, DeviceDescription, DeviceProvider } from '@attraccess/plugins-backend-sdk';
 import {
   BadGatewayException,
@@ -12,7 +16,8 @@ import {
 } from '@nestjs/common';
 import { AUDIT_RECORDER, type AuditActor, type AuditRecorder } from '../../audit/recorder/audit-event';
 import { auditSubjectKeyId } from '../../audit/policies/administration';
-import { CustomDeviceService } from '../custom/custom-device.service';
+import { HttpDeviceService } from '../custom/http-device.service';
+import { MqttDeviceService } from '../custom/mqtt-device.service';
 import { actionNeedsConfirmation } from '../errors';
 import { DeviceControlService } from '../flow/device-control.service';
 import { DeviceReadService } from '../flow/device-read.service';
@@ -52,7 +57,8 @@ export class DeviceManagementService {
     private readonly control: DeviceControlService,
     private readonly reads: DeviceReadService,
     private readonly view: DeviceViewService,
-    private readonly custom: CustomDeviceService,
+    private readonly httpDevices: HttpDeviceService,
+    private readonly mqttDevices: MqttDeviceService,
     @Inject(AUDIT_RECORDER) private readonly audit: AuditRecorder,
   ) {}
 
@@ -119,6 +125,11 @@ export class DeviceManagementService {
     }
   }
 
+  /** The devices an administrator defined, of the kind whose provider it is. */
+  private customDevices(provider: CustomDeviceProviderKey): HttpDeviceService | MqttDeviceService {
+    return provider === HTTP_DEVICE_PROVIDER ? this.httpDevices : this.mqttDevices;
+  }
+
   /** The permissions the provider asks for on top of the one of the endpoint. */
   private requirePermissions(device: DeviceRef, what: ProviderPermission, held: ReadonlySet<string>): void {
     if (isCustomDeviceProvider(device.provider)) return;
@@ -130,7 +141,8 @@ export class DeviceManagementService {
     this.requirePermissions(device, 'rename', held);
     const description = await this.described(device);
     if (!description.renamable) throw new ConflictException('This device cannot be renamed here.');
-    if (isCustomDeviceProvider(device.provider)) await this.custom.rename(device.deviceId, name, actor);
+    if (isCustomDeviceProvider(device.provider))
+      await this.customDevices(device.provider).rename(device.deviceId, name, actor);
     else await this.viaProvider(device, (provider) => provider.rename?.(device.deviceId, name));
     await this.record('device.renamed', device, name, actor, { previousName: line(description.name) });
   }
@@ -140,7 +152,9 @@ export class DeviceManagementService {
     const description = await this.described(device);
     if (!description.removable) throw new ConflictException('This device cannot be deleted here.');
     // HTTP and MQTT devices record their own deletion.
-    if (isCustomDeviceProvider(device.provider)) return this.custom.remove(device.deviceId, actor);
+    if (isCustomDeviceProvider(device.provider)) {
+      return this.customDevices(device.provider).remove(device.deviceId, actor);
+    }
     await this.viaProvider(device, (provider) => provider.remove?.(device.deviceId));
     await this.record('device.deleted', device, description.name, actor, {});
   }

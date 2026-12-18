@@ -1,16 +1,16 @@
-import { CustomDeviceStateSchema, type CustomDeviceStateDefinition } from '@attraccess/application-models';
+import { MqttDeviceStateSchema, type CustomDeviceStateValue } from '@attraccess/application-models';
 import { readingOf } from './state-value';
 import { pathSteps, valueAt } from './value-path';
 
-const state = (settings: Partial<CustomDeviceStateDefinition>) =>
-  CustomDeviceStateSchema.parse({
+const state = (settings: Partial<CustomDeviceStateValue>) =>
+  MqttDeviceStateSchema.parse({
     key: 'x',
     name: 'X',
     type: 'text',
-    source: { kind: 'mqtt', connectionId: 'm', topic: 't' },
+    source: { topic: 't' },
     ...settings,
   });
-const read = (settings: Partial<CustomDeviceStateDefinition>, text: string) => {
+const read = (settings: Partial<CustomDeviceStateValue>, text: string) => {
   const { value, reason } = readingOf(state(settings), text, { observedAt: null });
   return reason ?? value;
 };

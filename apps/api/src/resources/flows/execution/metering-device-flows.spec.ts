@@ -111,14 +111,12 @@ const plugMeterFlow = (deviceId: string) => ({
 
 /** An MQTT Tasmota plug (default topic layout `<topic>/<prefix>/<command>`) that is asked for its readings. */
 const TASMOTA_PLUG = {
-  connections: [{ id: 'broker', kind: 'mqtt' as const, serverId: BROKER }],
+  serverId: BROKER,
   actions: [
     {
       key: 'ask',
       name: 'Ask for the readings',
       request: {
-        kind: 'mqtt' as const,
-        connectionId: 'broker',
         topic: `${PLUG}/cmnd/Status`,
         payload: '10',
         qos: 1,
@@ -145,7 +143,7 @@ describe('metering a Tasmota plug over MQTT (flows as customers build them)', ()
     custom.broker.onPublish = ({ topic, payload }) => {
       if (plug.online && topic === `${PLUG}/cmnd/Status` && payload === '10') answer();
     };
-    const { nodes, edges } = plugMeterFlow(await custom.add(TASMOTA_PLUG));
+    const { nodes, edges } = plugMeterFlow(await custom.addMqtt(TASMOTA_PLUG));
     executor = createExecutor(nodes, edges, devices);
   });
 

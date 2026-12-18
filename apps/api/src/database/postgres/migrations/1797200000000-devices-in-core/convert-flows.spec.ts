@@ -65,14 +65,15 @@ describe('devices', () => {
       http('e', { url: 'http://u:p@10.0.0.5/notify?key=1' }),
       waitFor('f', { topic: 'workshop/+/temp' }),
     ];
-    const { definition, data } = convertOne(nodes);
+    const { devices, definition, data } = convertOne(nodes);
 
+    expect(devices.map(({ name }) => name)).toEqual(['Laser (MQTT)', 'Laser (HTTP)']);
     expect(definition.actions.map(({ name }) => name)).toEqual([
       'Publish ON to workshop/laser/power',
       'Publish ON to workshop/laser/power 2',
       'Publish to a/b',
-      'POST 10.0.0.5/notify',
     ]);
+    expect(devices[1].definition.actions.map(({ name }) => name)).toEqual(['POST 10.0.0.5/notify']);
     expect(definition.actions[2]).toMatchObject({
       key: 'Publish_to_a_b',
       arguments: [{ key: 'payload_value', name: 'payload.value', type: 'text', required: true }],
@@ -95,7 +96,7 @@ describe('devices', () => {
 
   it('get names and keys without a login, while the same is sent', () => {
     const token = '123456:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsaw';
-    const { definition } = convertOne([
+    const { devices } = convertOne([
       started,
       send('a', { topic: 'door/set', payload: '{"password":"hunter2"}' }),
       send('b', { topic: 'door/set', payload: '{"password":"other"}' }),
@@ -104,22 +105,28 @@ describe('devices', () => {
       http('h', { url: `https://api.telegram.org/bot${token}/sendMessage?chat_id=hunter2` }),
       http('i', { url: `https://${token.slice(7)}.example.com/x`, body: '{{mapValue id "{\\"1\\":\\"hunter2\\"}"}}' }),
     ]);
-    const { actions, events, connections } = definition;
+    const [mqtt, plain] = devices.map(({ definition }) => definition);
+    const { events } = mqtt;
 
-    expect(actions.map(({ key, name }) => [key, name])).toEqual([
+    expect(mqtt.actions.map(({ key, name }) => [key, name])).toEqual([
       ['Publish_to_door_set', 'Publish to door/set'],
       ['Publish_to_door_set_2', 'Publish to door/set 2'],
       ['Publish_unlock_to_set', 'Publish unlock to …/set'],
+    ]);
+    expect(plain.actions.map(({ key, name }) => [key, name])).toEqual([
       ['POST_api_telegram_org_sendMessage', 'POST api.telegram.org/…/sendMessage'],
       ['POST_example_com_x', 'POST ….example.com/x'],
     ]);
     expect(events).toMatchObject([{ key: 'Message_on_state', name: 'Message on …/state' }]);
-    expect(connections.map(({ id }) => id)).toEqual(['mqtt_1', 'http_api_telegram_org', 'http_example_com']);
-    expect(actions[4].arguments).toMatchObject([{ key: 'mapValue_id', name: 'mapValue id …' }]);
-    expect(actions.map(({ request }) => (request.kind === 'mqtt' ? request.payload : request.path))).toEqual([
+    expect(mqtt.connections.map(({ id }) => id)).toEqual(['mqtt_1']);
+    expect(plain.connections.map(({ id }) => id)).toEqual(['http_api_telegram_org', 'http_example_com']);
+    expect(plain.actions[1].arguments).toMatchObject([{ key: 'mapValue_id', name: 'mapValue id …' }]);
+    expect(mqtt.actions.map(({ request }) => (request.kind === 'mqtt' ? request.payload : request.path))).toEqual([
       '{"password":"hunter2"}',
       '{"password":"other"}',
       'unlock',
+    ]);
+    expect(plain.actions.map(({ request }) => (request.kind === 'mqtt' ? request.payload : request.path))).toEqual([
       `/bot${token}/sendMessage?chat_id=hunter2`,
       '/x',
     ]);

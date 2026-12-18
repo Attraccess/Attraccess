@@ -1,11 +1,11 @@
-import type { CustomDeviceEventDefinition } from '@attraccess/application-models';
+import type { MqttDeviceEvent } from '@attraccess/application-models';
 import { MAIN_DEVICE_PART, type DeviceEventOccurrence } from '@attraccess/plugins-backend-sdk';
 import { textOf, valueAt } from '../model/value-path';
 import type { TopicMessage } from './mqtt-topics.service';
 
 /** The event a message is; null when it does not count as one. */
 export function eventOf(
-  { key, includeRetained, match }: CustomDeviceEventDefinition,
+  { key, includeRetained, match }: MqttDeviceEvent,
   { id, topic, payload, content, retained, observedAt }: TopicMessage,
 ): DeviceEventOccurrence | null {
   if (retained && !includeRetained) return null;

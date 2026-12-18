@@ -1,18 +1,19 @@
-// Trying out a device before it is saved.
+// Trying out an HTTP or MQTT device before it is saved: what both kinds have in common.
 import { DEVICE_ACTION_OUTCOMES, type DeviceActionOutcome, type DeviceReading } from '@attraccess/plugins-backend-sdk';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsBoolean, IsInt, IsObject, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
 import { DeviceReadingDto } from '../../directory/device-model.dto';
-import { DEFINITION } from './custom-device.dto';
+import { DEFINITION } from './definition';
 
 export const DEFAULT_LISTEN_SECONDS = 30;
 export const MAX_LISTEN_SECONDS = 120;
 
-class TrialDto {
+export class TrialDto {
   @ApiProperty({
     ...DEFINITION,
-    description: 'The device as it stands in the form. Only the tried part and its connection have to be complete.',
+    description:
+      'The device as it stands in the form (`HttpDeviceDefinition` or `MqttDeviceDefinition`, as the route says). Only the tried part and where it goes have to be complete.',
   })
   @IsObject()
   definition!: Record<string, unknown>;
@@ -26,7 +27,7 @@ class TrialDto {
   deviceId?: string;
 }
 
-class ListeningTrialDto extends TrialDto {
+export class ListeningTrialDto extends TrialDto {
   @ApiPropertyOptional({
     type: 'integer',
     minimum: 1,
@@ -39,27 +40,6 @@ class ListeningTrialDto extends TrialDto {
   @Min(1)
   @Max(MAX_LISTEN_SECONDS)
   seconds?: number;
-}
-
-export class TestCustomDeviceConnectionDto extends TrialDto {
-  @ApiProperty({ description: 'The `id` of the connection' })
-  @IsString()
-  @MaxLength(80)
-  connectionId!: string;
-}
-
-export class TestCustomDeviceStateDto extends ListeningTrialDto {
-  @ApiProperty({ description: 'The `key` of the state' })
-  @IsString()
-  @MaxLength(80)
-  stateKey!: string;
-}
-
-export class TestCustomDeviceEventDto extends ListeningTrialDto {
-  @ApiProperty({ description: 'The `key` of the event' })
-  @IsString()
-  @MaxLength(80)
-  eventKey!: string;
 }
 
 export class TestCustomDeviceActionDto extends TrialDto {

@@ -3,49 +3,48 @@ import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Req }
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { auditActorOf } from '../../audit/recorder/audit-event';
 import { INVALID, NOT_FOUND } from './controller-responses';
-import { CustomDeviceService } from './custom-device.service';
-import { CustomDeviceDto, SaveCustomDeviceDto } from './dto/custom-device.dto';
+import { HttpDeviceService } from './http-device.service';
+import { HttpDeviceDto, SaveHttpDeviceDto } from './dto/http-device.dto';
+import { TestHttpDeviceConnectionDto, TestHttpDeviceStateDto } from './dto/http-trial.dto';
 import {
   CustomDeviceActionTestDto,
   CustomDeviceConnectionTestDto,
   CustomDeviceStateTestDto,
   TestCustomDeviceActionDto,
-  TestCustomDeviceConnectionDto,
-  TestCustomDeviceStateDto,
 } from './dto/trial.dto';
-import { CustomDeviceTrialService } from './trial/custom-device-trial.service';
+import { HttpDeviceTrialService } from './trial/http-device-trial.service';
 
-/** HTTP devices: only HTTP connections, states and actions; no events and no availability. */
+/** HTTP devices: connections, states and actions over HTTP; no events and no availability. */
 @ApiTags('Devices')
 @Controller('devices/http')
 @Auth('resources.update')
 export class HttpDeviceController {
   constructor(
-    private readonly devices: CustomDeviceService,
-    private readonly trials: CustomDeviceTrialService,
+    private readonly devices: HttpDeviceService,
+    private readonly trials: HttpDeviceTrialService,
   ) {}
 
   @Get()
   @ApiOperation({ summary: 'All HTTP devices', operationId: 'httpDevicesGetAll' })
-  @ApiResponse({ status: 200, type: CustomDeviceDto, isArray: true })
-  getAll(): Promise<CustomDeviceDto[]> {
-    return this.devices.list('http');
+  @ApiResponse({ status: 200, type: HttpDeviceDto, isArray: true })
+  getAll(): Promise<HttpDeviceDto[]> {
+    return this.devices.list();
   }
 
   @Get(':id')
   @ApiOperation({ summary: 'One HTTP device', operationId: 'httpDevicesGetOneById' })
-  @ApiResponse({ status: 200, type: CustomDeviceDto })
+  @ApiResponse({ status: 200, type: HttpDeviceDto })
   @ApiResponse(NOT_FOUND)
-  getOneById(@Param('id', ParseUUIDPipe) id: string): Promise<CustomDeviceDto> {
-    return this.devices.get('http', id);
+  getOneById(@Param('id', ParseUUIDPipe) id: string): Promise<HttpDeviceDto> {
+    return this.devices.get(id);
   }
 
   @Post()
   @ApiOperation({ summary: 'Define an HTTP device', operationId: 'httpDevicesCreateOne' })
-  @ApiResponse({ status: 201, type: CustomDeviceDto })
+  @ApiResponse({ status: 201, type: HttpDeviceDto })
   @ApiResponse(INVALID)
-  createOne(@Body() body: SaveCustomDeviceDto, @Req() req: AuthenticatedRequest): Promise<CustomDeviceDto> {
-    return this.devices.create('http', body, auditActorOf(req.user));
+  createOne(@Body() body: SaveHttpDeviceDto, @Req() req: AuthenticatedRequest): Promise<HttpDeviceDto> {
+    return this.devices.create(body.name, body.definition, auditActorOf(req.user));
   }
 
   @Put(':id')
@@ -54,15 +53,15 @@ export class HttpDeviceController {
     description: 'Takes effect at once, also for flows that are waiting for it.',
     operationId: 'httpDevicesUpdateOne',
   })
-  @ApiResponse({ status: 200, type: CustomDeviceDto })
+  @ApiResponse({ status: 200, type: HttpDeviceDto })
   @ApiResponse(INVALID)
   @ApiResponse(NOT_FOUND)
   updateOne(
     @Param('id', ParseUUIDPipe) id: string,
-    @Body() body: SaveCustomDeviceDto,
+    @Body() body: SaveHttpDeviceDto,
     @Req() req: AuthenticatedRequest,
-  ): Promise<CustomDeviceDto> {
-    return this.devices.update('http', id, body, auditActorOf(req.user));
+  ): Promise<HttpDeviceDto> {
+    return this.devices.update(id, body.name, body.definition, auditActorOf(req.user));
   }
 
   @Post('test/connection')
@@ -70,8 +69,8 @@ export class HttpDeviceController {
   @ApiOperation({ summary: 'Try a connection of an HTTP device', operationId: 'httpDevicesTestConnection' })
   @ApiResponse({ status: 200, type: CustomDeviceConnectionTestDto })
   @ApiResponse(INVALID)
-  testConnection(@Body() body: TestCustomDeviceConnectionDto): Promise<CustomDeviceConnectionTestDto> {
-    return this.trials.connection('http', body);
+  testConnection(@Body() body: TestHttpDeviceConnectionDto): Promise<CustomDeviceConnectionTestDto> {
+    return this.trials.connection(body);
   }
 
   @Post('test/state')
@@ -79,8 +78,8 @@ export class HttpDeviceController {
   @ApiOperation({ summary: 'Read one state of an HTTP device now', operationId: 'httpDevicesTestState' })
   @ApiResponse({ status: 200, type: CustomDeviceStateTestDto })
   @ApiResponse(INVALID)
-  testState(@Body() body: TestCustomDeviceStateDto): Promise<CustomDeviceStateTestDto> {
-    return this.trials.state('http', body);
+  testState(@Body() body: TestHttpDeviceStateDto): Promise<CustomDeviceStateTestDto> {
+    return this.trials.state(body);
   }
 
   @Post('test/action')
@@ -97,6 +96,6 @@ export class HttpDeviceController {
     @Body() body: TestCustomDeviceActionDto,
     @Req() req: AuthenticatedRequest,
   ): Promise<CustomDeviceActionTestDto> {
-    return this.trials.action('http', body, auditActorOf(req.user));
+    return this.trials.action(body, auditActorOf(req.user));
   }
 }

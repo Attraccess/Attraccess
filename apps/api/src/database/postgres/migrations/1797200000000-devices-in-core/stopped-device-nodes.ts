@@ -1,5 +1,5 @@
 // What a stopped flow uses of devices. Its nodes are gone, so this is all the Devices page can know of it.
-import type { StoppedDeviceNode } from '@attraccess/application-models';
+import type { StoppedDeviceNode } from './types';
 import type { FlowNode } from './flows';
 
 /** The settings that name a device and what is used of it. Texts stay out: they may hold login data. */

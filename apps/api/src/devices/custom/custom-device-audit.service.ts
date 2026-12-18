@@ -1,4 +1,4 @@
-import type { CustomDeviceKind, CustomDeviceRecord } from '@attraccess/application-models';
+import type { CustomDeviceProviderKey } from '@attraccess/application-models';
 import type { DeviceActionOutcome } from '@attraccess/plugins-backend-sdk';
 import { Inject, Injectable } from '@nestjs/common';
 import { cutText } from './cut-text';
@@ -6,7 +6,7 @@ import { auditSubjectKeyId } from '../../audit/policies/administration';
 import { AUDIT_RECORDER, type AuditActor, type AuditRecorder } from '../../audit/recorder/audit-event';
 
 export interface TestedAction {
-  kind: CustomDeviceKind;
+  kind: CustomDeviceProviderKey;
   /** Null: the device was not saved yet. */
   deviceId: string | null;
   deviceName: string;
@@ -14,6 +14,14 @@ export interface TestedAction {
   /** The server or topic, without a login. */
   target: string;
   outcome: DeviceActionOutcome;
+}
+
+/** What the audit log says about a saved device: how many of each part it has. */
+export interface SavedDevice {
+  id: string;
+  kind: CustomDeviceProviderKey;
+  name: string;
+  parts: { connections: number; states: number; events: number; actions: number };
 }
 
 /** The audit log takes one line of at most 256 characters. */
@@ -30,10 +38,9 @@ export class CustomDeviceAuditService {
 
   async saved(
     what: 'created' | 'updated' | 'deleted',
-    { id, kind, name, definition }: Pick<CustomDeviceRecord, 'id' | 'kind' | 'name' | 'definition'>,
+    { id, kind, name, parts }: SavedDevice,
     actor: AuditActor,
   ): Promise<void> {
-    const { connections, states, events, actions } = definition;
     await this.audit.record({
       domain: 'administration',
       action: `custom_device.${what}`,
@@ -43,10 +50,10 @@ export class CustomDeviceAuditService {
         deviceId: id,
         deviceKind: kind,
         deviceName: line(name),
-        connections: connections.length,
-        states: states.length,
-        events: events.length,
-        actions: actions.length,
+        connections: parts.connections,
+        states: parts.states,
+        events: parts.events,
+        actions: parts.actions,
       },
     });
   }

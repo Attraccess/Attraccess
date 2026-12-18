@@ -1,11 +1,6 @@
-// A stored definition as the flow nodes and the Devices page see it: one device with one part.
-import type {
-  CustomDeviceActionDefinition,
-  CustomDeviceArgument,
-  CustomDeviceEventDefinition,
-  CustomDeviceRecord,
-  CustomDeviceStateDefinition,
-} from '@attraccess/application-models';
+// A stored definition as the flow nodes and the Devices page see it: one device with one part. What both kinds describe
+// the same way is here; `http-description.ts` and `mqtt-description.ts` say the rest.
+import type { CustomDeviceArgument } from '@attraccess/application-models';
 import {
   MAIN_DEVICE_PART,
   type DeviceAction,
@@ -28,17 +23,21 @@ const same = (text: string): DeviceText => ({ en: text, de: text });
 const optionsOf = (options: readonly { value?: string; name: string }[]) =>
   options.map(({ value = '', name }) => ({ value, name: same(name) }));
 
-const stateOf = ({ key, name, type, unit, options, cumulative, source }: CustomDeviceStateDefinition): DeviceState => ({
+export const stateOf = (
+  { key, name, type, unit, options, cumulative }: DescribedState,
+  /** Whether the device can be asked for it now. */
+  readable: boolean,
+): DeviceState => ({
   key,
   name: same(name),
   type,
   unit,
   cumulative,
-  readable: source.kind === 'http',
+  readable,
   ...(type === 'enum' ? { options: optionsOf(options) } : {}),
 });
 
-const eventOf = ({ key, name }: CustomDeviceEventDefinition): DeviceEvent => ({ key, name: same(name) });
+export const eventOf = ({ key, name }: { key: string; name: string }): DeviceEvent => ({ key, name: same(name) });
 
 function argumentOf(argument: CustomDeviceArgument): DeviceArgument {
   // What was left empty in the form is not said at all.
@@ -50,48 +49,61 @@ function argumentOf(argument: CustomDeviceArgument): DeviceArgument {
   } as DeviceArgument;
 }
 
-/** HTTP answers and MQTT replies confirm; a broker that took a message says nothing about the device. */
-const confirms = ({ request, waitForAnswer }: CustomDeviceActionDefinition): boolean =>
-  request.kind === 'http' ? waitForAnswer : request.reply !== null;
-
 const LOCK_GUARD: DeviceText = {
   en: 'This really operates a lock. Make sure that is safe right now.',
   de: 'Das betätigt wirklich ein Schloss. Stell sicher, dass das jetzt unbedenklich ist.',
 };
 
-const actionOf = (action: CustomDeviceActionDefinition, type: DeviceDescription['type']): DeviceAction => {
-  const { key, name, request, timeoutSeconds } = action;
-  // One exchange at a time per reply topic: nobody can say beforehand how long the ones before take.
-  const queued = request.kind === 'mqtt' && request.reply !== null;
-  return {
-    key,
-    name: same(name),
-    arguments: action.arguments.map(argumentOf),
-    timeoutSeconds: queued || timeoutSeconds === null ? null : timeoutSeconds + LAST_RESORT_SECONDS,
-    confirms: confirms(action),
-    // Which action opens it is the administrator's secret: every action of a lock is guarded.
-    ...(type === 'lock' ? { guard: { text: LOCK_GUARD } } : {}),
-  };
-};
+interface DescribedState {
+  key: string;
+  name: string;
+  type: DeviceState['type'];
+  unit: string | null;
+  options: readonly { value?: string; name: string }[];
+  cumulative: boolean;
+}
 
-export const descriptionOf = (
-  { id, name, definition }: Pick<CustomDeviceRecord, 'id' | 'name' | 'definition'>,
-  health: DeviceHealth = UNKNOWN,
+interface DescribedAction {
+  key: string;
+  name: string;
+  arguments: readonly CustomDeviceArgument[];
+  timeoutSeconds: number | null;
+}
+
+export const actionOf = (
+  action: DescribedAction,
+  type: DeviceDescription['type'],
+  {
+    confirms,
+    queued,
+  }: {
+    /** HTTP answers and MQTT replies confirm; a broker that took a message says nothing about the device. */
+    confirms: boolean;
+    /** One exchange at a time per reply topic: nobody can say beforehand how long the ones before take. */
+    queued: boolean;
+  },
+): DeviceAction => ({
+  key: action.key,
+  name: same(action.name),
+  arguments: action.arguments.map(argumentOf),
+  timeoutSeconds: queued || action.timeoutSeconds === null ? null : action.timeoutSeconds + LAST_RESORT_SECONDS,
+  confirms,
+  // Which action opens it is the administrator's secret: every action of a lock is guarded.
+  ...(type === 'lock' ? { guard: { text: LOCK_GUARD } } : {}),
+});
+
+export const deviceOf = (
+  { id, name }: { id: string; name: string },
+  { type, model }: { type: DeviceDescription['type']; model: string | null },
+  part: { states: DeviceState[]; events: DeviceEvent[]; actions: DeviceAction[] },
+  health: DeviceHealth,
 ): DeviceDescription => ({
   id,
   name,
-  type: definition.type,
-  model: definition.model,
+  type,
+  model,
   health,
   removable: true,
   renamable: true,
-  parts: [
-    {
-      key: MAIN_DEVICE_PART,
-      name: same(name),
-      states: definition.states.map(stateOf),
-      events: definition.events.map(eventOf),
-      actions: definition.actions.map((action) => actionOf(action, definition.type)),
-    },
-  ],
+  parts: [{ key: MAIN_DEVICE_PART, name: same(name), ...part }],
 });
