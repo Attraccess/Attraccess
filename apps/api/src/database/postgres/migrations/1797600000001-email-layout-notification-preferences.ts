@@ -1,11 +1,13 @@
 import { createHash } from 'crypto';
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
-// SHA-256 (LF line endings) of the default layouts with the hard-coded English "Notification preferences" link:
-// the one the baseline seeded (after 1797300000000 for older databases) and the layout.mjml file shipped until then.
+// SHA-256 (LF line endings) of the default layouts with the hard-coded English "Notification preferences" link, all
+// after 1797300000000: the one the baseline seeded, the layout.mjml file shipped until then, and the one
+// 1782200000000-email-layout stored on the SQLite installs that were transferred to PostgreSQL.
 const OLD_DEFAULT_LAYOUT_SHA256 = [
   'aa026c66465347bf1262f4448c905d0247dc68f10eb872d86acb332bd38cf1de',
   '3c811f1132c06f9f4132e8d34650aeb86a1a48b8a286b7ed5bd0b2acfcc87f66',
+  '15c3be9efc4d8cc0e0a4f4a54799053b0a779a481d2aac3aea09c1d2ba6e4d95',
 ];
 
 /**

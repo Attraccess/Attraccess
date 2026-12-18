@@ -1,3 +1,5 @@
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import type { DataSource } from 'typeorm';
 import { readDefaultLayoutBody } from '../../../email-template/email-defaults';
 import { closeTestDataSource, createTestDataSource } from '../../../test-utils/test-database';
@@ -49,6 +51,24 @@ describe('EmailLayoutNotificationPreferences1797600000001 (persistence)', () => 
     await run();
 
     expect(await stored()).toBe(readDefaultLayoutBody().replaceAll('\n', '\r\n'));
+  });
+
+  it('switches the SQLite-era default layout after its website link switch, with CRLF line endings kept', async () => {
+    // The layout 1782200000000-email-layout stored, as 1797300000000 left it.
+    const source1782 = readFileSync(join(__dirname, '../../migrations/1782200000000-email-layout.ts'), 'utf8');
+    const original = (/const DEFAULT_GLOBAL_LAYOUT = `([^`]*)`;/.exec(source1782)?.[1] as string)
+      .replaceAll('href="https://attraccess.org"', 'href="https://attraccess.com"')
+      .replaceAll('>attraccess.org</a>', '>attraccess.com</a>');
+    expect(original).toContain('>Notification preferences</a>');
+    await store(original.replaceAll('\n', '\r\n'));
+
+    await run();
+
+    expect(await stored()).toBe(
+      original
+        .replace('>Notification preferences</a>', '>{{host.notificationPreferencesLabel}}</a>')
+        .replaceAll('\n', '\r\n'),
+    );
   });
 
   it('keeps a layout an administrator edited', async () => {
