@@ -22,7 +22,7 @@
     "unsupportedForResourceType": "not supported by this resource",
     "unsupportedInGlobalFlow": "not available in global flows",
     "failureEdgeNeverFires": {
-      "message": "This Failure connection never runs: On failure does not use the failure output.",
+      "message": "This connection from the failure output never runs: “On failure” does not use the failure output.",
       "fix": "Use failure output"
     },
     "genericConfig": {

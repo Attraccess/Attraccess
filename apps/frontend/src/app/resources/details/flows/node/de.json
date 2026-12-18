@@ -22,7 +22,7 @@
     "unsupportedForResourceType": "von dieser Ressource nicht unterstützt",
     "unsupportedInGlobalFlow": "in globalen Flows nicht verfügbar",
     "failureEdgeNeverFires": {
-      "message": "Diese Fehler-Verbindung wird nie ausgeführt: „Bei Fehler“ nutzt den Fehlerausgang nicht.",
+      "message": "Diese Verbindung vom Fehlerausgang wird nie ausgeführt: „Bei Fehler“ nutzt den Fehlerausgang nicht.",
       "fix": "Fehlerausgang nutzen"
     },
     "genericConfig": {

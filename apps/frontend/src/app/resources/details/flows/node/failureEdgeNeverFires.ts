@@ -1,7 +1,11 @@
+import type { ExternalEffectFailureBehavior } from '@attraccess/application-models';
 import { ResourceFlowNodeType, type ResourceFlowNodeSchemaDto } from '@attraccess/react-query-client';
 
+/** The On failure value that makes the engine follow a node's Failure edge. */
+export const FAILURE_OUTPUT: ExternalEffectFailureBehavior = 'failure-output';
+
 const FAILURE_HANDLE = 'failure';
-const FAILURE_OUTPUT = 'failure-output';
+// Same core-vs-plugin test as the engine's resolveNodeFailurePolicy.
 const CORE_NODE_TYPES: ReadonlySet<string> = new Set(Object.values(ResourceFlowNodeType));
 
 export interface FailureEdgeNeverFiresInput {
@@ -17,8 +21,8 @@ export interface FailureEdgeNeverFiresInput {
  * "not failure-output", as core nodes then fail the flow.
  *
  * Plugin nodes decide their behaviour in `getFailureBehavior(config)`, which the editor cannot run. They follow the
- * core convention only when they declare a `failureBehavior` config property (or carry the key in their data, for
- * dynamic schemas); without it the editor cannot know their behaviour and never warns.
+ * core convention only when they declare a `failureBehavior` config property that allows `failure-output` (or carry
+ * the key in their data, for dynamic schemas); without it the editor cannot know their behaviour and never warns.
  */
 export function failureEdgeNeverFires({ schema, nodeId, data, edges }: FailureEdgeNeverFiresInput): boolean {
   if (!schema.outputs.includes(FAILURE_HANDLE)) return false;
@@ -32,6 +36,8 @@ function usesFailureBehaviorSetting(
   data: FailureEdgeNeverFiresInput['data'],
 ) {
   if (CORE_NODE_TYPES.has(schema.type)) return true;
-  const properties = schema.configSchema['properties'] as Record<string, unknown> | undefined;
-  return Boolean(properties && 'failureBehavior' in properties) || Boolean(data && 'failureBehavior' in data);
+  const properties = schema.configSchema['properties'] as Record<string, { enum?: unknown[] }> | undefined;
+  const property = properties?.['failureBehavior'];
+  if (property) return !Array.isArray(property.enum) || property.enum.includes(FAILURE_OUTPUT);
+  return Boolean(data && 'failureBehavior' in data);
 }

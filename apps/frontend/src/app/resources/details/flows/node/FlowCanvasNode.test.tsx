@@ -15,7 +15,7 @@ const endSession: ResourceFlowNodeSchemaDto = {
   isOutput: true,
   supportedByResource: true,
   supportedFlowScopes: ['resource'],
-  configSchema: { properties: { failureBehavior: { type: 'string' } } },
+  configSchema: {},
 };
 
 const flowContext = vi.hoisted(() => ({
@@ -47,7 +47,7 @@ function nodeProps(data: Record<string, unknown>): NodeProps {
 }
 
 const failureEdge: Edge = { id: 'e1', source: 'end', sourceHandle: 'failure', target: 'next', targetHandle: 'input' };
-const warning = 'This Failure connection never runs: On failure does not use the failure output.';
+const warning = 'This connection from the failure output never runs: “On failure” does not use the failure output.';
 
 describe('FlowCanvasNode', () => {
   beforeEach(() => {
@@ -58,21 +58,29 @@ describe('FlowCanvasNode', () => {
   });
 
   it('follows the Failure edge and the On failure setting live', () => {
-    const view = render(<FlowCanvasNode {...nodeProps({ failureBehavior: 'fail-flow' })} />);
+    // Edge changes keep the node's data object, as in React Flow.
+    const failFlow = { failureBehavior: 'fail-flow' };
+    const view = render(<FlowCanvasNode {...nodeProps(failFlow)} />);
     expect(screen.queryByText(warning)).not.toBeInTheDocument();
 
     flowContext.edges = [failureEdge];
-    view.rerender(<FlowCanvasNode {...nodeProps({ failureBehavior: 'fail-flow' })} />);
+    view.rerender(<FlowCanvasNode {...nodeProps(failFlow)} />);
     expect(screen.getByText(warning)).toBeInTheDocument();
 
+    flowContext.edges = [];
+    view.rerender(<FlowCanvasNode {...nodeProps(failFlow)} />);
+    expect(screen.queryByText(warning)).not.toBeInTheDocument();
+
+    flowContext.edges = [failureEdge];
     view.rerender(<FlowCanvasNode {...nodeProps({ failureBehavior: 'failure-output' })} />);
     expect(screen.queryByText(warning)).not.toBeInTheDocument();
 
-    view.rerender(<FlowCanvasNode {...nodeProps({})} />);
+    const unset = {};
+    view.rerender(<FlowCanvasNode {...nodeProps(unset)} />);
     expect(screen.getByText(warning)).toBeInTheDocument();
 
     flowContext.edges = [{ ...failureEdge, sourceHandle: 'output' }];
-    view.rerender(<FlowCanvasNode {...nodeProps({})} />);
+    view.rerender(<FlowCanvasNode {...nodeProps(unset)} />);
     expect(screen.queryByText(warning)).not.toBeInTheDocument();
   });
 
@@ -94,7 +102,9 @@ describe('FlowCanvasNode', () => {
     render(<FlowCanvasNode {...nodeProps({})} />);
 
     expect(
-      screen.getByText('Diese Fehler-Verbindung wird nie ausgeführt: „Bei Fehler“ nutzt den Fehlerausgang nicht.'),
+      screen.getByText(
+        'Diese Verbindung vom Fehlerausgang wird nie ausgeführt: „Bei Fehler“ nutzt den Fehlerausgang nicht.',
+      ),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Fehlerausgang nutzen' })).toBeInTheDocument();
   });

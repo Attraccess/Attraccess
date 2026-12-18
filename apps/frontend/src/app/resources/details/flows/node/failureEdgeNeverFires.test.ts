@@ -38,6 +38,10 @@ describe.each(coreNodes)('%s', (type, outputs) => {
     expect(check({ schema, edges })).toBe(false);
   });
 
+  it('does not warn about edges without a source handle', () => {
+    expect(check({ schema, edges: [{ source: 'node-1', sourceHandle: null }, { source: 'node-1' }] })).toBe(false);
+  });
+
   it("does not warn about another node's Failure edge", () => {
     expect(check({ schema, edges: [{ source: 'node-2', sourceHandle: 'failure' }] })).toBe(false);
   });
@@ -66,7 +70,23 @@ describe('plugin nodes', () => {
   it('use the failureBehavior key in their data when the schema is dynamic', () => {
     const schema = pluginSchema(undefined, true);
     expect(check({ schema, data: { failureBehavior: 'log-and-continue' } })).toBe(true);
+    expect(check({ schema, data: { failureBehavior: 'failure-output' } })).toBe(false);
     expect(check({ schema, data: {} })).toBe(false);
+  });
+
+  it('warn with a declared property even without data', () => {
+    expect(check({ schema: pluginSchema({ failureBehavior: { type: 'string' } }), data: undefined })).toBe(true);
+  });
+
+  it('never warn when their failureBehavior property does not offer the failure output', () => {
+    const schema = pluginSchema({ failureBehavior: { type: 'string', enum: ['abort', 'ignore'] } });
+    expect(check({ schema, data: { failureBehavior: 'abort' } })).toBe(false);
+    expect(check({ schema: pluginSchema({ failureBehavior: { enum: ['fail-flow', 'failure-output'] } }) })).toBe(true);
+  });
+
+  it('never warn without a failure output, even with a failureBehavior property', () => {
+    const schema = { ...pluginSchema({ failureBehavior: { type: 'string' } }), outputs: ['output'] };
+    expect(check({ schema, data: { failureBehavior: 'fail-flow' } })).toBe(false);
   });
 
   it('never warn without a failureBehavior property, as their behaviour is unknown', () => {

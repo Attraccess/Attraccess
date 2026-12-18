@@ -3,7 +3,7 @@ import type { NodeProps } from '@xyflow/react';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useFlowContext } from '../context/flowContext';
 import { AttraccessNode } from './index';
-import { failureEdgeNeverFires } from './failureEdgeNeverFires';
+import { FAILURE_OUTPUT, failureEdgeNeverFires } from './failureEdgeNeverFires';
 import nodesDeTranslations from './de.json';
 import nodesEnTranslations from './en.json';
 
@@ -24,7 +24,7 @@ export function FlowCanvasNode(props: NodeProps) {
   );
   // updateNodeData replaces the data, so keep every other field.
   const switchToFailureOutput = useCallback(
-    () => updateNodeData(id, { ...data, failureBehavior: 'failure-output' }),
+    () => updateNodeData(id, { ...data, failureBehavior: FAILURE_OUTPUT }),
     [updateNodeData, id, data],
   );
 
