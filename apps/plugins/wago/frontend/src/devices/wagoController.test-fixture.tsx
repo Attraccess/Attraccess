@@ -19,6 +19,8 @@ export const wagoApi = {
   retryRuntimeUpdate: vi.fn(),
   restoreManagedAccess: vi.fn(),
   removeController: vi.fn(),
+  getControllerRemoval: vi.fn().mockResolvedValue({ manualRevocationRequired: false, credentials: [] }),
+  listMqttServers: vi.fn().mockResolvedValue([]),
   claimController: vi.fn(),
 };
 

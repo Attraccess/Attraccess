@@ -18,6 +18,7 @@ describe('WAGO audit domain declaration', () => {
       'wago.claim',
       'wago.unclaim',
       'wago.forced_unclaim',
+      'wago.manual_revocation_confirmed',
       'wago.credential_rotation',
       'wago.network_change',
       'wago.network_credential_retirement',
@@ -34,7 +35,13 @@ describe('WAGO audit domain declaration', () => {
       'wago.runtime_update',
     ])
       expect(actions).toContain(action);
-    expect(actions).toHaveLength(27);
+    expect(actions).toHaveLength(28);
+  });
+
+  it('allows only the removal mode as detail of the manual revocation confirmation', () => {
+    const entry = WAGO_AUDIT_DOMAIN.actions.find((item) => item.action === 'wago.manual_revocation_confirmed');
+    expect(entry?.subjectTypes).toEqual(['wago.controller']);
+    expect(entry?.details).toEqual({ removal: { type: 'string', oneOf: ['cleanup', 'force'] } });
   });
 
   it('declares every commissioning action with the commissioning subject', () => {
@@ -86,6 +93,7 @@ describe('WAGO audit domain declaration', () => {
         'presetId',
         'profileId',
         'profileVersion',
+        'removal',
         'result',
         'revision',
         'sourceRevision',

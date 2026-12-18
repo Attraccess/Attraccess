@@ -31,6 +31,9 @@ describe('WagoService enrollment and claim lifecycle', () => {
     ...overrides,
   });
 
+  /** A broker with an automatic credential provider, so removal needs nothing done by hand. */
+  const automatic = jest.fn().mockResolvedValue([{ providerId: 'rabbitmq' }]);
+
   type Fixture = Awaited<ReturnType<typeof createService>>;
   const withBrokerConfig = (context: Fixture['context']) => {
     (context as unknown as { getMqttServerConfig: jest.Mock }).getMqttServerConfig = jest.fn().mockResolvedValue({});
@@ -52,7 +55,7 @@ describe('WagoService enrollment and claim lifecycle', () => {
       });
     }
     const revoke = jest.fn().mockResolvedValue(undefined);
-    (context.getMqttCredentialProvisioning as jest.Mock).mockReturnValue({ revoke });
+    (context.getMqttCredentialProvisioning as jest.Mock).mockReturnValue({ revoke, availableProviders: automatic });
 
     await expect(service.remove(claimed.id)).resolves.toBe(claimed.hardwareId);
 
@@ -71,7 +74,10 @@ describe('WagoService enrollment and claim lifecycle', () => {
     const claimed = { ...controller(), trustState: 'claimed' as const, enrollmentId: null };
     const { service, context, tables, test } = await createService([claimed]);
     await tables.configurationDrafts.insert({ controllerId: 1, snapshot: '{}', updatedAt: '2026-01-01T00:00:00.000Z' });
-    (context.getMqttCredentialProvisioning as jest.Mock).mockReturnValue({ revoke: jest.fn() });
+    (context.getMqttCredentialProvisioning as jest.Mock).mockReturnValue({
+      revoke: jest.fn(),
+      availableProviders: automatic,
+    });
     jest.spyOn(tables.controllers, 'delete').mockRejectedValueOnce(new Error('database unavailable'));
 
     await expect(service.remove(claimed.id)).rejects.toThrow('database unavailable');

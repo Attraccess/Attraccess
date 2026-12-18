@@ -1,6 +1,6 @@
-import { FLOW_NODE_PREVIEW_QUERY_KEY } from '@attraccess/plugins-frontend-sdk';
+import { FLOW_NODE_PREVIEW_QUERY_KEY, PluginApiError } from '@attraccess/plugins-frontend-sdk';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { ClaimControllerInput, CreateCommissioningSessionInput } from './client';
+import type { ClaimControllerInput, ControllerRemovalInfo, CreateCommissioningSessionInput } from './client';
 import {
   acknowledgeConfigurationRejection,
   claimController,
@@ -17,6 +17,8 @@ import {
   recoverCommissioningSession,
   removeCommissioningSession,
   removeController,
+  getControllerRemoval,
+  confirmManualRevocation,
   restartCommissioningEnrollment,
   revokeCommissioningSession,
   rollbackConfiguration,
@@ -31,6 +33,7 @@ export const queryKeys = {
   draft: (controllerId: number) => ['wago', 'configuration-draft', controllerId] as const,
   revisions: (controllerId: number) => ['wago', 'configuration-revisions', controllerId] as const,
   commissioningSessions: ['wago', 'commissioning-sessions'] as const,
+  controllerRemoval: (controllerId: number) => ['wago', 'controller-removal', controllerId] as const,
 };
 
 export function useSettingsQuery() {
@@ -236,15 +239,44 @@ export function useRemoveCommissioningSessionMutation() {
   });
 }
 
-export function useRemoveControllerMutation() {
+/**
+ * What removing the controller needs done by hand on its broker. The removal dialogs fetch it when they open; the
+ * drawer only reads it (`enabled: false`), because the check may probe the broker. A 4xx is not retried.
+ */
+export function useControllerRemovalQuery(controllerId: number | null, { enabled = true }: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: queryKeys.controllerRemoval(controllerId ?? 0),
+    queryFn: () => getControllerRemoval(controllerId ?? 0),
+    enabled: enabled && controllerId !== null,
+    // Each fetch may probe the broker; the dialog fetches when it opens and after a refused removal.
+    refetchOnWindowFocus: false,
+    retry: (failureCount, error) =>
+      !(error instanceof PluginApiError && error.status >= 400 && error.status < 500) && failureCount < 3,
+  });
+}
+
+function useRemovalMutation<Variables extends { id: number }>(mutationFn: (variables: Variables) => Promise<void>) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, force }: { id: number; force?: boolean }) => removeController(id, force),
-    onSuccess: async () => {
+    mutationFn,
+    onSuccess: async (_result, { id }) => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.controllers });
       await queryClient.invalidateQueries({ queryKey: queryKeys.commissioningSessions });
+      // The controller is gone: drop its removal info instead of refetching a 404.
+      queryClient.removeQueries({ queryKey: queryKeys.controllerRemoval(id) });
     },
   });
+}
+
+export function useRemoveControllerMutation() {
+  return useRemovalMutation(({ id, force }: { id: number; force?: boolean }) => removeController(id, force));
+}
+
+export function useConfirmManualRevocationMutation() {
+  return useRemovalMutation(
+    ({ id, force, credentials }: { id: number; force: boolean; credentials: ControllerRemovalInfo['credentials'] }) =>
+      confirmManualRevocation(id, force, credentials),
+  );
 }
 
 export function useRevokeCommissioningSessionMutation() {

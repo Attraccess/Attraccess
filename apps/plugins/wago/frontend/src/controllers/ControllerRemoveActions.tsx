@@ -6,7 +6,11 @@ import { useRemoveControllerMutation } from '../api/queries';
 import { useWagoTranslations } from '../i18n';
 import { useRuntimeStatus } from '../runtime/useRuntimeStatus';
 import { RemovalDialogMessage, type RemovalDialogMessageHandle } from './RemovalDialogMessage';
+import { ManualRevocationConfirmation } from './ManualRevocationConfirmation';
 import { RemoveControllerMessage } from './RemoveControllerMessage';
+import { useManualRevocationRemoval } from './useManualRevocationRemoval';
+
+const isRefusal = (error: unknown) => error instanceof PluginApiError && [401, 403].includes(error.status);
 
 interface ControllerRemoveActionsProps {
   controller: WagoController;
@@ -23,6 +27,7 @@ export function ControllerRemoveActions({ controller, onRemoved }: ControllerRem
   const runtimeStatus = useRuntimeStatus(claimed ? { controller } : null).data;
   const unmanaged = claimed && runtimeStatus?.management === 'reenrol_required';
   const removeMutation = useRemoveControllerMutation();
+  const manual = useManualRevocationRemoval(controller.id);
   const removeMessage = useRef<RemovalDialogMessageHandle>(null);
   const forceMessage = useRef<RemovalDialogMessageHandle>(null);
   // A failed removal also offers force delete, unless the server refused the user.
@@ -31,14 +36,18 @@ export function ControllerRemoveActions({ controller, onRemoved }: ControllerRem
   const remove = async (force: boolean) => {
     const dialog = force ? forceMessage : removeMessage;
     dialog.current?.showError(null);
+    if (manual.required && !manual.isRevoked(force)) {
+      dialog.current?.showError(t('remove.manualRequired'));
+      throw new Error(t('remove.manualRequired'));
+    }
     try {
-      await removeMutation.mutateAsync({ id: controller.id, force });
+      await manual.submit(controller.id, force, (id, forced) => removeMutation.mutateAsync({ id, force: forced }));
       onRemoved();
     } catch (error) {
+      manual.refetchAfter(error);
       dialog.current?.showError(error instanceof Error ? error.message : t('remove.error'));
-      const refused = error instanceof PluginApiError && [401, 403].includes(error.status);
       // Hiding force delete while its own dialog is open would unmount the dialog and its error.
-      if (!force) setLastFailure(refused ? 'refused' : 'failed');
+      if (!force) setLastFailure(isRefusal(error) ? 'refused' : 'failed');
       throw error;
     }
   };
@@ -58,6 +67,14 @@ export function ControllerRemoveActions({ controller, onRemoved }: ControllerRem
                 claimed={claimed}
                 unmanaged={unmanaged}
               />
+              <ManualRevocationConfirmation
+                controllerId={controller.id}
+                checked={manual.isRevoked(false)}
+                onCheckedChange={(value) => {
+                  manual.setRevoked(false, value);
+                  if (value) removeMessage.current?.showError(null);
+                }}
+              />
             </RemovalDialogMessage>
           ),
           confirmLabel: t('remove.title'),
@@ -75,6 +92,14 @@ export function ControllerRemoveActions({ controller, onRemoved }: ControllerRem
               <RemovalDialogMessage ref={forceMessage}>
                 <p>{t('remove.forceDescription', { name })}</p>
                 <FlowsUsingDevice provider="wago" deviceId={String(controller.id)} />
+                <ManualRevocationConfirmation
+                  controllerId={controller.id}
+                  checked={manual.isRevoked(true)}
+                  onCheckedChange={(value) => {
+                    manual.setRevoked(true, value);
+                    if (value) forceMessage.current?.showError(null);
+                  }}
+                />
               </RemovalDialogMessage>
             ),
             confirmLabel: t('remove.force'),
