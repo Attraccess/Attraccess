@@ -39,7 +39,7 @@ describe('AttractapIntroductionRequestHandler', () => {
         { provide: MessagingService, useValue: { sendIntroductionRequest } },
         {
           provide: ReaderIntroductionsService,
-          useValue: { requestedAt: (_reader: number, at: Date) => ({ requestedAt: at.toISOString() }) },
+          useValue: { requestedAt: (at: Date) => ({ requestedAt: at.toISOString() }) },
         },
         { provide: ResourceListVisibilityService, useValue: { canSee } },
         { provide: RbacService, useValue: { getEffectivePermissions: jest.fn(async () => permissions) } },

@@ -166,13 +166,12 @@ async function otherSessionsAccess(
 /** Asking for an introduction for whoever has none, granting them for whoever may. */
 async function introductionOffer(
   { readerIntroductions }: ResourceListServiceResourceListPayloadContext,
-  readerId: number,
   user: { id: number; effectivePermissions: Set<string> },
   resourceId: number,
   { visible, hasIntroduction, knownGroups }: { visible: boolean; hasIntroduction: boolean; knownGroups: KnownGroups },
 ) {
   const [introductionRequest, introductionManagement] = await Promise.all([
-    hasIntroduction ? null : readerIntroductions.requestInfo(readerId, user, resourceId, visible),
+    hasIntroduction ? null : readerIntroductions.requestInfo(user, resourceId, visible),
     readerIntroductions.managementInfo(user, resourceId, knownGroups),
   ]);
   return {
@@ -198,8 +197,7 @@ export async function sendResourceListToSockets(
   onlyIfResourceMatches?: { resourceIds?: Set<number>; requestId?: number },
 ) {
   const revision = ++context.resourceListRevision;
-  const readerId = sockets[0].readerId;
-  const offsetMinutes = (at: Date) => context.readerTimeZone.readerUtcOffsetMinutes(readerId, at);
+  const offsetMinutes = (at: Date) => context.readerTimeZone.readerUtcOffsetMinutes(at);
   const reader = await context.attractapService.findReaderById(sockets[0].readerId);
   if (!reader) {
     throw new Error(`Reader not found: ${sockets[0].readerId}`);
@@ -384,7 +382,7 @@ export async function sendResourceListToSockets(
             : {}),
           ...(offers.documentation && visible && hasReaderDocumentation(resource) ? { hasDocumentation: true } : {}),
           ...(offers.introductions
-            ? await introductionOffer(context, readerId, viewer, resource.id, {
+            ? await introductionOffer(context, viewer, resource.id, {
                 visible,
                 hasIntroduction,
                 knownGroups,

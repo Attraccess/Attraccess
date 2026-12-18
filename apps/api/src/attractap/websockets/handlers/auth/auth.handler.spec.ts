@@ -92,7 +92,7 @@ describe('AttractapAuthHandler', () => {
 
         await expect(handler.authenticateSessionReader(mockSocket as any, 42)).resolves.toBe(true);
 
-        expect(serverTimeFor).toHaveBeenCalledWith(42);
+        expect(serverTimeFor).toHaveBeenCalledTimes(1);
         const authenticated = mockSocket.sendMessage.mock.calls
           .map(([message]) => message.data)
           .filter((event) => event.type === AttractapEventType.READER_AUTHENTICATED);

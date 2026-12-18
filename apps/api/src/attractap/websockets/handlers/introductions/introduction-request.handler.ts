@@ -95,7 +95,7 @@ export class AttractapIntroductionRequestHandler {
       }
       return;
     }
-    await reply({ success: true, ...this.introductions.requestedAt(socket.readerId, sentAt) });
+    await reply({ success: true, ...this.introductions.requestedAt(sentAt) });
   }
 
   /**

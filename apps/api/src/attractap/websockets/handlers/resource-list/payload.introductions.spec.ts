@@ -32,7 +32,7 @@ describe('documentation and introductions in the resource list', () => {
       introductionRequest: { state: 'nobody' },
       introductionManagement: { groups: [] },
     });
-    expect(readerIntroductions.requestInfo).toHaveBeenCalledWith(42, expect.objectContaining({ id: 1 }), 10, true);
+    expect(readerIntroductions.requestInfo).toHaveBeenCalledWith(expect.objectContaining({ id: 1 }), 10, true);
   });
 
   it('sends older firmware and signed-out readers the list they know', async () => {
@@ -56,6 +56,6 @@ describe('documentation and introductions in the resource list', () => {
     expect(allowed).toMatchObject({ hasDocumentation: true, canRequestMaintenance: false });
     fixture.listVisibility.filterVisible.mockResolvedValue([]);
     expect(await listFor(capable)).not.toHaveProperty('hasDocumentation');
-    expect(readerIntroductions.requestInfo).toHaveBeenLastCalledWith(42, expect.anything(), 10, false);
+    expect(readerIntroductions.requestInfo).toHaveBeenLastCalledWith(expect.anything(), 10, false);
   });
 });

@@ -61,7 +61,7 @@ describe('ReaderIntroductionsService', () => {
   describe('asking', () => {
     it('names who the request goes to, with the real number', async () => {
       messaging.introductionReceivers.mockResolvedValue(introducers(11));
-      const info = await service.requestInfo(1, user('resources.read'), 5, true);
+      const info = await service.requestInfo(user('resources.read'), 5, true);
       expect(info).toMatchObject({ state: 'allowed', receiverCount: 11 });
       expect(info.receivers).toHaveLength(8);
       expect(info.requestedAt).toBeUndefined();
@@ -69,7 +69,7 @@ describe('ReaderIntroductionsService', () => {
 
     it('tells when the person asked before, so the reader knows after a new sign-in', async () => {
       messaging.lastIntroductionRequestAt.mockResolvedValue(new Date('2026-01-01T13:32:00Z'));
-      await expect(service.requestInfo(1, user('resources.read'), 5, true)).resolves.toMatchObject({
+      await expect(service.requestInfo(user('resources.read'), 5, true)).resolves.toMatchObject({
         requestedAt: '2026-01-01T13:32:00.000Z',
         requestedAtUtcOffsetMinutes: 60,
       });
@@ -78,9 +78,9 @@ describe('ReaderIntroductionsService', () => {
 
     it('offers nothing without introducers, or to somebody the server denies the machine', async () => {
       messaging.introductionReceivers.mockResolvedValue([]);
-      await expect(service.requestInfo(1, user('resources.read'), 5, true)).resolves.toEqual({ state: 'nobody' });
-      await expect(service.requestInfo(1, user('resources.read'), 5, false)).resolves.toEqual({ state: 'denied' });
-      await expect(service.requestInfo(1, user(), 5, true)).resolves.toEqual({ state: 'denied' });
+      await expect(service.requestInfo(user('resources.read'), 5, true)).resolves.toEqual({ state: 'nobody' });
+      await expect(service.requestInfo(user('resources.read'), 5, false)).resolves.toEqual({ state: 'denied' });
+      await expect(service.requestInfo(user(), 5, true)).resolves.toEqual({ state: 'denied' });
     });
   });
 

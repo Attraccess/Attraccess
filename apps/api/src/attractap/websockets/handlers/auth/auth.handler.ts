@@ -53,7 +53,7 @@ export class AttractapAuthHandler {
       new AttractapEvent(AttractapEventType.READER_AUTHENTICATED, {
         name: reader.name,
         language,
-        serverTime: this.readerTimeZone.serverTimeFor(reader.id),
+        serverTime: this.readerTimeZone.serverTimeFor(),
         // The reader shows maintenance and faults in the new way only with a server that answers its events.
         capabilities: { maintenance: true },
       }),

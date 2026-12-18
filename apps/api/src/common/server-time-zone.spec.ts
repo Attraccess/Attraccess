@@ -1,16 +1,17 @@
-import { serverTimeZone } from './server-time-zone';
+import { serverTimeZone, timeZoneOrUtc } from './server-time-zone';
 
 describe('serverTimeZone', () => {
-  it('is the zone the runtime reports (TZ)', () => {
-    expect(serverTimeZone('Europe/Berlin')).toBe('Europe/Berlin');
-    expect(serverTimeZone('UTC')).toBe('UTC');
+  it('keeps a zone name', () => {
+    expect(timeZoneOrUtc('Europe/Berlin')).toBe('Europe/Berlin');
+    expect(timeZoneOrUtc('UTC')).toBe('UTC');
   });
 
-  it.each([null, '', 'Nowhere/City', '+01:00x'])('is UTC for %p', (resolved) => {
-    expect(serverTimeZone(resolved as unknown as string)).toBe('UTC');
+  it.each([null, undefined, '', 'Nowhere/City', '+01:00', '-05:00', '+01:00x'])('is UTC for %p', (resolved) => {
+    expect(timeZoneOrUtc(resolved)).toBe('UTC');
   });
 
-  it('reads the zone of this process when asked for nothing', () => {
-    expect(serverTimeZone()).toBe(Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC');
+  // Jest gives tests a copy of `process.env`, so a test cannot change the zone of the runtime.
+  it('reads the zone of this process', () => {
+    expect(serverTimeZone()).toBe(timeZoneOrUtc(Intl.DateTimeFormat().resolvedOptions().timeZone));
   });
 });
