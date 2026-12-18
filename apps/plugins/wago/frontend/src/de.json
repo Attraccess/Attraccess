@@ -56,6 +56,7 @@
     "description": "Wählen Sie den MQTT-Server für neue WAGO-Inbetriebnahmen. Ändern Sie diese Einstellung vor der Inbetriebnahme einer Steuerung.",
     "select": "MQTT-Server auswählen",
     "server": "Standard-MQTT-Server",
+    "none": "Kein Standardserver",
     "empty": "Keine MQTT-Server konfiguriert.",
     "save": "Einstellungen speichern"
   },
