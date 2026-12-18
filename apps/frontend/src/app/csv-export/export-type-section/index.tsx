@@ -2,10 +2,10 @@
 // FEATURE: CSV export — step 2 of new export flow
 import { Card, DateValue, RangeValue } from '@heroui/react';
 import { FileSpreadsheetIcon } from 'lucide-react';
-import { useGetLicenseInformation } from '@attraccess/react-query-client';
 import { ResourceUsageCard } from './resource-usage-card';
 import { ResourceHoursSummaryCard } from './resource-hours-summary-card';
 import { BillingTransactionsCard } from './billing-transactions-card';
+import { useModuleLicense } from '../../../components/licenseRefusal/useModuleLicense';
 import { useAuth } from '../../../hooks/useAuth';
 
 import type { ExportTypeKey } from '../range-search-params';
@@ -18,7 +18,7 @@ interface Props {
 
 export function ExportTypeSection(props: Props) {
   const { range, onOpen, t } = props;
-  const { data: license } = useGetLicenseInformation();
+  const hasBilling = useModuleLicense('billing').status === 'licensed';
   const { hasPermission } = useAuth();
 
   return (
@@ -41,11 +41,9 @@ export function ExportTypeSection(props: Props) {
           {hasPermission('resources.reports.export') && (
             <ResourceHoursSummaryCard range={range} onPress={() => onOpen('resourceHoursSummary')} t={t} />
           )}
-          {license?.modules.includes('billing') &&
-            hasPermission('resources.reports.export') &&
-            hasPermission('billing.read') && (
-              <BillingTransactionsCard range={range} onPress={() => onOpen('billingTransactions')} t={t} />
-            )}
+          {hasBilling && hasPermission('resources.reports.export') && hasPermission('billing.read') && (
+            <BillingTransactionsCard range={range} onPress={() => onOpen('billingTransactions')} t={t} />
+          )}
         </div>
       </Card.Content>
     </Card>

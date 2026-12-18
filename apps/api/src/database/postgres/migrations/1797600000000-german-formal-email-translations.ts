@@ -321,8 +321,8 @@ const FORMAL_TRANSLATIONS: Array<[string, string, string, string]> = [
  * the database, so an existing installation keeps the informal texts the earlier versions stored. A translation that
  * still equals the informal text we shipped is replaced; one an administrator edited (or already replaced) is not.
  */
-export class GermanFormalEmailTranslations1797500000000 implements MigrationInterface {
-  name = 'GermanFormalEmailTranslations1797500000000';
+export class GermanFormalEmailTranslations1797600000000 implements MigrationInterface {
+  name = 'GermanFormalEmailTranslations1797600000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     for (const [templateType, key, informal, formal] of FORMAL_TRANSLATIONS) {

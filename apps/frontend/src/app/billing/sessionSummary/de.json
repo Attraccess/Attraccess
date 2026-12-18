@@ -6,10 +6,5 @@
   "loading": "Abrechnung wird geladen",
   "loadError": "Die Abrechnungswährung konnte nicht geladen werden.",
   "retry": "Erneut versuchen",
-  "allParts": "Darin sind alle Abschnitte der Sitzung enthalten, vor und nach jeder Aufteilung.",
-  "part": {
-    "title": "Projekt gewechselt",
-    "total": "Kosten für den Abschnitt vor der Aufteilung",
-    "continues": "Die Aufteilung hat Ihre Sitzung nicht beendet: Sie lief weiter. Der Betrag gilt nur für den beendeten Abschnitt."
-  }
+  "allParts": "Darin sind alle Abschnitte der Sitzung enthalten, vor und nach jeder Aufteilung."
 }

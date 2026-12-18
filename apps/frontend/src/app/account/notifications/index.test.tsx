@@ -5,6 +5,7 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NotificationPreferencesForm } from './index';
 import userEvent from '@testing-library/user-event';
+vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ isAuthenticated: true }) }));
 const hoisted = vi.hoisted(() => ({
   mutate: vi.fn(),
   mutationOptions: {} as { onError: (error: unknown) => void },
@@ -14,6 +15,7 @@ const hoisted = vi.hoisted(() => ({
   successToast: vi.fn(),
   errorToast: vi.fn(),
   isPending: false,
+  license: { valid: true, modules: ['maintenance'] } as { valid: boolean; modules: string[] } | undefined,
   preferences: {
     categories: [
       { category: 'messages', channels: { email: true, push: false, toast: true } },
@@ -93,7 +95,7 @@ vi.mock('@attraccess/react-query-client', () => ({
     hoisted.mutationOptions = options;
     return { mutate: hoisted.mutate, isPending: hoisted.isPending };
   },
-  useGetLicenseInformation: () => ({ data: { modules: ['maintenance'] } }),
+  useGetLicenseInformation: () => ({ data: hoisted.license }),
 }));
 
 vi.mock('../../../components/toastProvider', () => ({
@@ -131,6 +133,7 @@ beforeEach(() => {
   hoisted.pushState.isBusy = false;
   hoisted.pushState.isLoadingKey = false;
   hoisted.locale = 'en';
+  hoisted.license = { valid: true, modules: ['maintenance'] };
 });
 
 afterEach(() => {
@@ -138,6 +141,18 @@ afterEach(() => {
 });
 
 describe('NotificationPreferencesForm', () => {
+  it.each([
+    ['an invalid key that lists maintenance', { valid: false, modules: ['maintenance'] }],
+    ['a failed license load', undefined],
+    ['a valid key without maintenance', { valid: true, modules: [] as string[] }],
+  ])('hides the maintenance categories for %s', (_name, license) => {
+    hoisted.license = license;
+    renderForm();
+
+    expect(screen.queryByText('Maintenance requests')).not.toBeInTheDocument();
+    expect(screen.getAllByText('Messages').length).toBeGreaterThan(0);
+  });
+
   it('renders notification categories with email, push, and toast columns', () => {
     renderForm();
 

@@ -4,6 +4,7 @@ import { MemoryRouter, useLocation } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { UserManagementPage } from './index';
+vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ isAuthenticated: true }) }));
 const state = vi.hoisted(() => ({
   query: vi.fn(),
   refetch: vi.fn(),
@@ -32,7 +33,7 @@ vi.mock('./invite-user-modal', () => ({
 }));
 vi.mock('@attraccess/react-query-client', () => ({
   useListRoles: () => ({ data: roles }),
-  useGetLicenseInformation: () => ({ data: { modules: ['sso'] } }),
+  useGetLicenseInformation: () => ({ data: { valid: true, modules: ['sso'] } }),
   useGetAllSsoProviders: () => ({ data: [{ id: 8, name: 'Organization login' }] }),
   useFindMany: (query: unknown) => {
     state.query(query);

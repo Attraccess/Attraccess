@@ -13,8 +13,8 @@ const OLD_DEFAULT_LAYOUT_SHA256 = [
  * A stored layout that is still byte-for-byte an old default is updated; a layout an administrator edited keeps its
  * English text.
  */
-export class EmailLayoutNotificationPreferences1797500000001 implements MigrationInterface {
-  name = 'EmailLayoutNotificationPreferences1797500000001';
+export class EmailLayoutNotificationPreferences1797600000001 implements MigrationInterface {
+  name = 'EmailLayoutNotificationPreferences1797600000001';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     const [layout]: Array<{ value: string }> = await queryRunner.query(

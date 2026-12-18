@@ -1,14 +1,14 @@
 import type { DataSource } from 'typeorm';
 import { readDefaultLayoutBody } from '../../../email-template/email-defaults';
 import { closeTestDataSource, createTestDataSource } from '../../../test-utils/test-database';
-import { EmailLayoutNotificationPreferences1797500000001 } from './1797500000001-email-layout-notification-preferences';
+import { EmailLayoutNotificationPreferences1797600000001 } from './1797600000001-email-layout-notification-preferences';
 import { postgresMigrations } from './index';
 
 jest.setTimeout(120_000);
 
-describe('EmailLayoutNotificationPreferences1797500000001 (persistence)', () => {
+describe('EmailLayoutNotificationPreferences1797600000001 (persistence)', () => {
   let source: DataSource;
-  const migration = new EmailLayoutNotificationPreferences1797500000001();
+  const migration = new EmailLayoutNotificationPreferences1797600000001();
   const run = async () => {
     const runner = source.createQueryRunner();
     try {
@@ -23,7 +23,7 @@ describe('EmailLayoutNotificationPreferences1797500000001 (persistence)', () => 
     source.query(`UPDATE "setting" SET "value" = $1 WHERE "parent" = 'email_layout' AND "key" = 'body'`, [value]);
 
   beforeEach(async () => {
-    const index = postgresMigrations.indexOf(EmailLayoutNotificationPreferences1797500000001);
+    const index = postgresMigrations.indexOf(EmailLayoutNotificationPreferences1797600000001);
     source = await createTestDataSource({ migrations: postgresMigrations.slice(0, index), migrationsRun: true });
   });
   afterEach(() => closeTestDataSource(source));

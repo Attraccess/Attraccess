@@ -2,7 +2,7 @@ import { EmailTemplateType } from '@attraccess/application-models';
 import type { DataSource } from 'typeorm';
 import { SHIPPED_TRANSLATIONS } from '../../../email-template/email-defaults';
 import { closeTestDataSource, createTestDataSource } from '../../../test-utils/test-database';
-import { GermanFormalEmailTranslations1797500000000 } from './1797500000000-german-formal-email-translations';
+import { GermanFormalEmailTranslations1797600000000 } from './1797600000000-german-formal-email-translations';
 import { postgresMigrations } from './index';
 
 jest.setTimeout(120_000);
@@ -10,9 +10,9 @@ jest.setTimeout(120_000);
 const INFORMAL =
   /\b(du|dein\w*|dich|dir|klicke|bestätige|kopiere|prüfe|kontaktiere|öffne|wähle|gib|scanne|stell|bring|starte|storniere|folge|melde|lade|nutze|verwende|achte|beachte|setze|versuche)\b/i;
 
-describe('GermanFormalEmailTranslations1797500000000 (persistence)', () => {
+describe('GermanFormalEmailTranslations1797600000000 (persistence)', () => {
   let source: DataSource;
-  const migration = new GermanFormalEmailTranslations1797500000000();
+  const migration = new GermanFormalEmailTranslations1797600000000();
   const run = async () => {
     const runner = source.createQueryRunner();
     try {
@@ -36,7 +36,7 @@ describe('GermanFormalEmailTranslations1797500000000 (persistence)', () => {
 
   describe('on a database that stores the informal texts', () => {
     beforeEach(async () => {
-      const index = postgresMigrations.indexOf(GermanFormalEmailTranslations1797500000000);
+      const index = postgresMigrations.indexOf(GermanFormalEmailTranslations1797600000000);
       source = await createTestDataSource({ migrations: postgresMigrations.slice(0, index), migrationsRun: true });
     });
 
