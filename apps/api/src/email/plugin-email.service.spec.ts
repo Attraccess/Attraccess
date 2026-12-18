@@ -15,10 +15,11 @@ jest.mock('nodemailer', () => ({
   createTransport: jest.fn(),
 }));
 
-/** Host layout with a marker the tests look for; `{{content}}` is where plugin content lands. */
+/** Host layout with markers the tests look for; `{{content}}` is where plugin content lands. */
 const LAYOUT_MJML =
   '<mjml><mj-body><mj-section><mj-column><mj-text>HOST-LAYOUT for {{user.username}}</mj-text></mj-column></mj-section>' +
-  '{{content}}</mj-body></mjml>';
+  '{{content}}<mj-section><mj-column><mj-text>FOOTER: {{host.notificationPreferencesLabel}}</mj-text></mj-column>' +
+  '</mj-section></mj-body></mjml>';
 
 describe('PluginEmailService', () => {
   const alice = { id: 1, username: 'alice', email: 'alice@example.com' } as NotificationRecipient;
@@ -72,6 +73,15 @@ describe('PluginEmailService', () => {
     expect(mail.html).not.toContain('<b>Bob</b>');
     expect(mail.text).toBe('Hello <b>Bob</b> & co\nsecond line\n\nNew paragraph');
     expect(metricsService.emailSentTotal.inc).toHaveBeenCalledWith({ status: 'success' });
+  });
+
+  it("labels the layout's footer link in the recipient's language", async () => {
+    const { service, sendMail } = setup();
+    await service.sendPluginEmail({ ...alice, locale: 'de' }, { subject: 'S', text: 'Hallo' });
+    await service.sendPluginEmail(alice, { subject: 'S', text: 'Hello' });
+
+    expect(sendMail.mock.calls[0][0].html).toContain('FOOTER: Benachrichtigungseinstellungen');
+    expect(sendMail.mock.calls[1][0].html).toContain('FOOTER: Notification preferences');
   });
 
   it('keeps template syntax in plugin content literal instead of evaluating it', async () => {

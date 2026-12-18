@@ -6,6 +6,7 @@ import * as lifecycle from '../messages';
 import * as changes from '../messages-change';
 import * as ops from '../messages-ops';
 import { EMAIL_TEMPLATES, PLACEHOLDERS } from './build';
+import { PREVIOUS_GERMAN_TEXTS } from './previous-german-texts';
 
 const T_KEY = /\{\{t "([^"]+)"/g;
 const PLACEHOLDER = /\{(\w+)\}/g;
@@ -249,5 +250,8 @@ describe('formal German texts (ATT-1524)', () => {
     }
     const stillNeeded = EMAIL_TEMPLATES.find((template) => template.id === 'still-needed');
     expect(stillNeeded?.previousTranslations?.de.subject).toHaveLength(1);
+    // A mistyped template id would never apply.
+    const ids = EMAIL_TEMPLATES.map((template) => template.id);
+    for (const id of Object.keys(PREVIOUS_GERMAN_TEXTS)) expect(ids).toContain(id);
   });
 });
