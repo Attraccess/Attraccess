@@ -306,6 +306,7 @@ describe('Infrastructure', () => {
     expect(screen.getByTestId('matter-fabric-section')).toBeInTheDocument();
     expect(screen.getByTestId('matter-credential-configured')).toBeInTheDocument();
     expect(screen.queryByLabelText(/^Token/)).not.toBeInTheDocument();
+    expect(screen.queryByTestId('matter-settings-deployment')).not.toBeInTheDocument();
   });
 
   it('shows settings the deployment provides read-only, says why, and disables every change', async () => {
@@ -347,7 +348,8 @@ describe('Infrastructure', () => {
       caCertificate: null,
       updatedAt: null,
       source: 'deployment',
-      deploymentTrust: 'none',
+      // As the API sends it: no trust while a variable is wrong.
+      deploymentTrust: null,
       deploymentProblem: 'MATTER_SIDECAR_URL: plain http is only allowed to a loopback address; use https.',
     });
     renderMatter('/matter/infrastructure');
@@ -357,6 +359,40 @@ describe('Infrastructure', () => {
     expect(screen.getByTestId('matter-credential-deployment')).toHaveTextContent('not in use');
     // A LAN address over plain HTTP is not "the same host": with a problem no trust is claimed.
     expect(screen.queryByTestId('matter-trust-deployment')).not.toBeInTheDocument();
+  });
+
+  it('names plain HTTP to this machine for the development setup', async () => {
+    api.getSettings.mockResolvedValue({
+      url: 'http://127.0.0.1:8581',
+      credentialConfigured: true,
+      credentialUpdatedAt: null,
+      caCertificate: null,
+      updatedAt: null,
+      source: 'deployment',
+      deploymentTrust: 'none',
+      deploymentProblem: null,
+    });
+    renderMatter('/matter/infrastructure');
+    expect(await screen.findByTestId('matter-trust-deployment')).toHaveTextContent('plain HTTP to this machine');
+  });
+
+  it('points a rejected token to the deployment variables instead of the locked form', async () => {
+    api.getStatus.mockResolvedValue(status({ state: 'degraded', reason: 'unauthorized' }));
+    api.getSettings.mockResolvedValue({
+      url: 'https://host.docker.internal:8581',
+      credentialConfigured: true,
+      credentialUpdatedAt: null,
+      caCertificate: null,
+      updatedAt: null,
+      source: 'deployment',
+      deploymentTrust: 'derived',
+      deploymentProblem: null,
+    });
+    renderMatter('/matter/infrastructure');
+    await screen.findByTestId('matter-settings-deployment');
+    expect(await screen.findByTestId('matter-hint')).toHaveTextContent(
+      'Set the same MATTER_SIDECAR_AUTH_TOKEN for the sidecar and for Attraccess',
+    );
   });
 
   it('shows the CA certificate from MATTER_SIDECAR_CA_FILE read-only', async () => {

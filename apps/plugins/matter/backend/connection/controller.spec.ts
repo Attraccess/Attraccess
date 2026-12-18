@@ -55,11 +55,18 @@ function fakeContext(options: { audit?: boolean; hostVersion?: string | undefine
 const request = (extra: Record<string, unknown> = {}) =>
   ({ user: { id: 7, authenticationMethod: 'session', ...extra } }) as unknown as AuthenticatedRequest;
 
-async function setup(options: Parameters<typeof fakeContext>[0] & { env?: Record<string, string> } = {}) {
+async function setup(
+  options: Parameters<typeof fakeContext>[0] & { env?: Record<string, string>; files?: Record<string, string> } = {},
+) {
   const harness = fakeContext(options);
+  const files = options.files ?? {};
+  const readFile = (path: string) => {
+    if (path in files) return files[path];
+    throw new Error('ENOENT');
+  };
   const settings = new MatterSettingsService(
     harness.context,
-    options.env ? readDeploymentConnection(options.env, () => '') : undefined,
+    options.env ? readDeploymentConnection(options.env, readFile) : undefined,
   );
   const service = new MatterConnectionService(harness.context, settings);
   const gate = new MatterOperationGate();
@@ -409,7 +416,10 @@ describe('connection provided by the deployment (ATT-1000)', () => {
       deploymentProblem: null,
     });
     expect(await harness.getRow()).toBeNull();
-    const everything = JSON.stringify([view, harness.controller.status(), harness.log, harness.audit.mock.calls]);
+    // The logger's mock calls, not the logger object: JSON.stringify drops the jest.fn()s themselves.
+    const logged = Object.values(harness.log).map((fn) => fn.mock.calls);
+    expect(logged.flat().length).toBeGreaterThan(0);
+    const everything = JSON.stringify([view, harness.controller.status(), logged, harness.audit.mock.calls]);
     expect(everything).not.toContain(TOKEN);
   });
 
@@ -457,7 +467,23 @@ describe('connection provided by the deployment (ATT-1000)', () => {
     const view = await harness.controller.get();
     expect(view).toMatchObject({ source: 'deployment', credentialConfigured: false, deploymentTrust: null });
     expect(view.deploymentProblem).toContain('MATTER_SIDECAR_URL: plain http is only allowed to a loopback address');
-    expect(JSON.stringify([view, harness.controller.status()])).not.toContain(TOKEN);
+    const logged = Object.values(harness.log).map((fn) => fn.mock.calls);
+    expect(JSON.stringify([view, harness.controller.status(), logged])).not.toContain(TOKEN);
+  });
+
+  it('never returns or logs the contents of MATTER_SIDECAR_AUTH_TOKEN_FILE, valid or not', async () => {
+    for (const contents of [TOKEN, `${TOKEN} with spaces`]) {
+      const harness = await setup({
+        env: { MATTER_SIDECAR_URL: 'https://host.docker.internal:8581', MATTER_SIDECAR_AUTH_TOKEN_FILE: '/run/token' },
+        files: { '/run/token': contents },
+      });
+      service = harness.service;
+      await harness.service.onModuleInit();
+      const view = await harness.controller.get();
+      const logged = Object.values(harness.log).map((fn) => fn.mock.calls);
+      expect(JSON.stringify([view, harness.controller.status(), logged])).not.toContain(TOKEN);
+      await harness.service.onModuleDestroy();
+    }
   });
 
   it('ignores a row stored before the deployment provided the connection', async () => {

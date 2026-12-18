@@ -62,7 +62,7 @@ function readToken(env: Env, readFile: FileReader): { token?: string; problem?: 
   }
   if (token === undefined || !SERVICE_TOKEN_PATTERN.test(token)) {
     const source = file !== undefined ? 'MATTER_SIDECAR_AUTH_TOKEN_FILE' : 'MATTER_SIDECAR_AUTH_TOKEN';
-    return { problem: `${source}: the token must be 32-512 printable ASCII characters.` };
+    return { problem: `${source}: the token must be 32-512 printable ASCII characters, without spaces.` };
   }
   return { token };
 }

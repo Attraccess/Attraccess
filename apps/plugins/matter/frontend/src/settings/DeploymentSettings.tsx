@@ -2,6 +2,7 @@ import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { Description, Input, Label, TextArea, TextField } from '@heroui/react';
 import type { ConnectionSettings } from '../api';
 import { MatterTerm } from '../glossary/MatterTerm';
+import { TermExplanation } from '../glossary/TermExplanation';
 import { useMatterTranslations } from '../i18n';
 
 /**
@@ -9,7 +10,10 @@ import { useMatterTranslations } from '../i18n';
  * environment): shown read-only with the reason, Save, Replace and Remove disabled. Nothing secret is shown; the CA
  * certificate, when one comes from a file, is public.
  */
-export function DeploymentSettings({ settings }: Readonly<{ settings: ConnectionSettings }>) {
+export function DeploymentSettings({
+  settings,
+  explainSidecar = false,
+}: Readonly<{ settings: ConnectionSettings; explainSidecar?: boolean }>) {
   const { t } = useMatterTranslations();
   // Settings with a problem are not used, so no trust is claimed for them.
   const trust = settings.deploymentProblem ? null : settings.deploymentTrust;
@@ -17,8 +21,9 @@ export function DeploymentSettings({ settings }: Readonly<{ settings: Connection
     <section className="mt:flex mt:flex-col mt:gap-4" data-cy="matter-settings-deployment">
       <div className="mt:flex mt:items-center mt:gap-1">
         <h2 className="mt:text-lg mt:font-semibold">{t('form.title')}</h2>
-        <MatterTerm term="sidecar" />
+        {!explainSidecar && <MatterTerm term="sidecar" />}
       </div>
+      {explainSidecar && <TermExplanation term="sidecar" className="mt:text-muted" />}
       <StatusAlert status="accent" title={t('form.deployment.title')} data-cy="matter-settings-deployment-notice">
         {t('form.deployment.text')}
       </StatusAlert>

@@ -87,7 +87,7 @@ describe('readDeploymentConnection', () => {
     [
       'a short token',
       { MATTER_SIDECAR_URL: 'https://matter.lan', MATTER_SIDECAR_AUTH_TOKEN: 'short-secret' },
-      'MATTER_SIDECAR_AUTH_TOKEN: the token must be 32-512 printable ASCII characters.',
+      'MATTER_SIDECAR_AUTH_TOKEN: the token must be 32-512 printable ASCII characters, without spaces.',
     ],
     [
       'both token variables',
