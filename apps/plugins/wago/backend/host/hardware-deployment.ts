@@ -8,7 +8,7 @@ import {
   isCc100HardwareProfile,
 } from '../../shared/hardware-profile';
 import { wagoCodesysClassificationShell } from './codesys-classification';
-import { wagoFw31IdentityCheck } from './firmware-identity';
+import { wagoCc100IdentityCheck } from './firmware-identity';
 import { wagoHostIoGuardShell } from './host-io-guard';
 import { wagoPrivilegeProbeShell } from './privilege-probe';
 import { wagoSerialDeploymentPreflight } from './serial-deployment';
@@ -28,6 +28,38 @@ export const WAGO_RUN_LEDS = {
   green: '/sys/devices/platform/led/leds/run-green/brightness',
   red: '/sys/devices/platform/led/leds/run-red/brightness',
 } as const;
+
+/**
+ * Selects the onboard I/O of this controller and sets `din`/`dout` for the checks. The 751-9301, 751-9401 and 751-9403
+ * have the DIN/DOUT registers. The 751-9402 has neither: its terminals belong to an I/O coprocessor whose shared memory
+ * FW31 and FW32 export as the UIO device named `UIO_SHM`. Then `wago_onboard_shm` (and `din`/`dout`) name that
+ * character device, which the runtime opens read-write through WAGO's `/dev/ONBOARD_IO` link. Anything ambiguous
+ * leaves the register paths, which fail as `missing-register`.
+ */
+export function wagoOnboardIoShell(): string {
+  return `din="$root${WAGO_DIN}"
+dout="$root${WAGO_DOUT}"
+wago_onboard_shm=
+if ! test -e "$din" && ! test -L "$din" && ! test -e "$dout" && ! test -L "$dout"; then
+  for wago_uio in "$root"/sys/class/uio/uio[0-9]*; do
+    test -f "$wago_uio/name" && test "$(cat "$wago_uio/name" 2>/dev/null)" = UIO_SHM || continue
+    wago_uio_device="$root/dev/\${wago_uio##*/}"
+    test -c "$wago_uio_device" && test ! -L "$wago_uio_device" || continue
+    test -z "$wago_onboard_shm" || { wago_onboard_shm=ambiguous; break; }
+    wago_onboard_shm=$wago_uio_device
+  done
+  test "$wago_onboard_shm" != ambiguous || wago_onboard_shm=
+  # Docker resolves WAGO's udev link at every start, so a renumbered UIO device still reaches the I/O block.
+  if test -n "$wago_onboard_shm" && test -L "$root/dev/ONBOARD_IO" &&
+    test "$(readlink -f "$root/dev/ONBOARD_IO")" = "$(readlink -f "$wago_onboard_shm")"; then
+    din=$wago_onboard_shm; dout=$wago_onboard_shm
+  else
+    wago_onboard_shm=
+  fi
+fi
+wago_onboard_registers=
+test -n "$wago_onboard_shm" || wago_onboard_registers=1`;
+}
 
 /** Narrow ownership is reapplied to volatile sysfs files on every controller boot. */
 export function codesysStopped(): string {
@@ -91,16 +123,22 @@ completed_recovery() {
 export function hardwareOwnership(): string {
   return `${codesysDisabled()}
 ${wagoHostIoGuardShell()}
-din="$root${WAGO_DIN}"
-dout="$root${WAGO_DOUT}"
+${wagoOnboardIoShell()}
 wago_host_io_guard allow-owned || fail "$host_io_guard_reason"
-test -f "$root${WAGO_DIN}" && test ! -L "$root${WAGO_DIN}" &&
-  test -f "$root${WAGO_DOUT}" && test ! -L "$root${WAGO_DOUT}" || fail 'missing-register'
-chown 10001:10001 "$root${WAGO_DIN}" "$root${WAGO_DOUT}" || fail 'io-ownership-failed'
-chmod 0400 "$root${WAGO_DIN}" || fail 'io-permission-failed'
-chmod 0600 "$root${WAGO_DOUT}" || fail 'io-permission-failed'
-test "$(stat -c '%u:%g:%a' "$root${WAGO_DIN}")" = 10001:10001:400 &&
-  test "$(stat -c '%u:%g:%a' "$root${WAGO_DOUT}")" = 10001:10001:600 || fail 'io-permission-unverified'
+if test -n "$wago_onboard_shm"; then
+  # 751-9402: the I/O coprocessor's UIO block. Its owner word, not file ownership, excludes WAGO's own writers.
+  chown 10001:10001 "$wago_onboard_shm" || fail 'io-ownership-failed'
+  chmod 0600 "$wago_onboard_shm" || fail 'io-permission-failed'
+  test "$(stat -c '%u:%g:%a' "$wago_onboard_shm")" = 10001:10001:600 || fail 'io-permission-unverified'
+else
+  test -f "$root${WAGO_DIN}" && test ! -L "$root${WAGO_DIN}" &&
+    test -f "$root${WAGO_DOUT}" && test ! -L "$root${WAGO_DOUT}" || fail 'missing-register'
+  chown 10001:10001 "$root${WAGO_DIN}" "$root${WAGO_DOUT}" || fail 'io-ownership-failed'
+  chmod 0400 "$root${WAGO_DIN}" || fail 'io-permission-failed'
+  chmod 0600 "$root${WAGO_DOUT}" || fail 'io-permission-failed'
+  test "$(stat -c '%u:%g:%a' "$root${WAGO_DIN}")" = 10001:10001:400 &&
+    test "$(stat -c '%u:%g:%a' "$root${WAGO_DOUT}")" = 10001:10001:600 || fail 'io-permission-unverified'
+fi
 # Status LEDs are best-effort: a failed grant only leaves the RUN LED dark.
 for led in "$root${WAGO_RUN_LEDS.green}" "$root${WAGO_RUN_LEDS.red}"; do
   if test -f "$led" && test ! -L "$led"; then chown 10001:10001 "$led" && chmod 0600 "$led" || :; fi
@@ -293,7 +331,11 @@ export function wagoHardwareDeploymentDockerArgs(
         ` \${wago_led_${die}:+--mount "type=bind,src=$wago_led_${die},dst=/run/attraccess-wago/io/led-run-${die}"}`,
     )
     .join('');
-  return `--user 10001:10001 --cap-drop ALL --security-opt no-new-privileges --network host --env WAGO_HARDWARE_PROFILE=${profile} --mount ${quote(`type=bind,src=${testRoot}${WAGO_DIN},dst=/run/attraccess-wago/io/din,readonly`)} --mount ${quote(`type=bind,src=${testRoot}${WAGO_DOUT},dst=/run/attraccess-wago/io/dout`)}${leds}${serial}`;
+  // Preflight sets wago_onboard_shm on the 751-9402 only, wago_onboard_registers otherwise: then the block replaces the
+  // DIN/DOUT registers.
+  const registers = `--mount ${quote(`type=bind,src=${testRoot}${WAGO_DIN},dst=/run/attraccess-wago/io/din,readonly`)} --mount ${quote(`type=bind,src=${testRoot}${WAGO_DOUT},dst=/run/attraccess-wago/io/dout`)}`;
+  const onboard = `\${wago_onboard_shm:+--env WAGO_ONBOARD_IO=shared-memory --device "$root/dev/ONBOARD_IO:/run/attraccess-wago/io/onboard:rw"}\${wago_onboard_registers:+${registers}}`;
+  return `--user 10001:10001 --cap-drop ALL --security-opt no-new-privileges --network host --env WAGO_HARDWARE_PROFILE=${profile} ${onboard}${leds}${serial}`;
 }
 
 export function wagoHardwareDeploymentReportScript(testRoot = ''): string {
@@ -318,15 +360,14 @@ config_docker=missing
 [ ! -x "$root/etc/config-tools/config_docker" ] || config_docker=present
 platform=unsupported-firmware
 if test -f "$root/etc/os-release" &&
-  ${wagoFw31IdentityCheck(true)}; then platform=supported; fi
-din="$root${WAGO_DIN}"
-dout="$root${WAGO_DOUT}"
+  ${wagoCc100IdentityCheck(true)}; then platform=supported; fi
+${wagoOnboardIoShell()}
 wago_led_green=
 wago_led_red=
 if test -f "$root${WAGO_RUN_LEDS.green}" && test ! -L "$root${WAGO_RUN_LEDS.green}"; then wago_led_green="$root${WAGO_RUN_LEDS.green}"; fi
 if test -f "$root${WAGO_RUN_LEDS.red}" && test ! -L "$root${WAGO_RUN_LEDS.red}"; then wago_led_red="$root${WAGO_RUN_LEDS.red}"; fi
 hardware=accessible
-if ! test -f "$din" || ! test -f "$dout" || test -L "$din" || test -L "$dout"; then
+if test -z "$wago_onboard_shm" && { ! test -f "$din" || ! test -f "$dout" || test -L "$din" || test -L "$dout"; }; then
   hardware=missing-register
 else
   ${wagoPrivilegeProbeShell()}
@@ -387,6 +428,15 @@ if [ -n "$docker_cli" ] && [ -n "$daemon_cli" ]; then
         done <<EOF_MOUNTS
 $mounts
 EOF_MOUNTS
+        # A device passed through to another container (the 751-9402 I/O block) is a writer too.
+        devices=$(docker inspect --format '{{range .HostConfig.Devices}}{{.PathOnHost}}{{"\\n"}}{{end}}' "$container") || exit 1
+        while IFS= read -r source; do
+          [ -n "$source" ] || continue
+          canonical=$(readlink -f "$source") || exit 1
+          [ "$canonical" != "$output_canonical" ] || conflict=1
+        done <<EOF_DEVICES
+$devices
+EOF_DEVICES
         [ "$conflict" = 0 ] || exclusivity=output-container-conflict
       done
     fi

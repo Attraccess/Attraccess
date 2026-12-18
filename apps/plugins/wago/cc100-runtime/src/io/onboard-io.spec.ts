@@ -2,7 +2,8 @@ import { readFile, writeFile } from 'node:fs/promises';
 
 import { join } from 'node:path';
 
-import { CC100_DIGITAL_PROFILE } from './onboard-profile';
+import { SHARED_MEMORY_IO_PATH } from './shared-memory';
+import { CC100_DIGITAL_PROFILE, CC100_SHARED_MEMORY_CHANNELS } from './onboard-profile';
 import { CC100_DIGITAL_TERMINALS, CC100_VARIANTS } from '../../../shared/cc100-variants';
 import { RUN_LED_PATHS } from './status-led';
 import { hash } from '../runtime';
@@ -35,7 +36,17 @@ describe('CC100 packed digital I/O', () => {
       'cc100-751-9301-fw31-digital-rtu-v1',
     ]);
     expect(manifest.hardware.models).toEqual([...CC100_DIGITAL_PROFILE.models]);
-    expect(manifest.deployment.devices).toEqual([{ source: '/dev/ttySTM1', target: '/dev/serial', permissions: 'rw' }]);
+    expect(manifest.deployment.devices).toEqual([
+      { source: '/dev/ttySTM1', target: '/dev/serial', permissions: 'rw' },
+      {
+        source: '/dev/ONBOARD_IO',
+        target: SHARED_MEMORY_IO_PATH,
+        permissions: 'rw',
+        models: ['751-9402'],
+        environment: 'WAGO_ONBOARD_IO=shared-memory',
+        replaces: Object.values(CC100_DIGITAL_PROFILE.registers).map((register) => register.path),
+      },
+    ]);
     expect(manifest.deployment.privileged).toBe(false);
     const mounts: { target: string; optional?: boolean }[] = manifest.deployment.mounts;
     expect(mounts.filter((mount) => mount.optional).map((mount) => mount.target)).toEqual(Object.values(RUN_LED_PATHS));
@@ -74,15 +85,17 @@ describe('CC100 packed digital I/O', () => {
     },
   );
 
-  it('drives exactly the DIN/DOUT terminals every supported CC100 variant shares', () => {
-    expect(CC100_DIGITAL_PROFILE.models).toEqual(['751-9301', '751-9401', '751-9403']);
+  it('drives the same configuration-v1 channels on every supported CC100 variant', () => {
+    expect(CC100_DIGITAL_PROFILE.models).toEqual(['751-9301', '751-9401', '751-9402', '751-9403']);
     expect(CC100_DIGITAL_PROFILE.channels.map(({ channel, name }) => ({ channel, name }))).toEqual(
       CC100_DIGITAL_TERMINALS.map(({ channel, name }) => ({ channel, name })),
     );
     for (const model of CC100_DIGITAL_PROFILE.models)
       expect(
-        CC100_VARIANTS[model].terminals.filter((terminal) => terminal.channel !== undefined).map((t) => t.name),
-      ).toEqual(CC100_DIGITAL_PROFILE.channels.map(({ name }) => name));
+        CC100_VARIANTS[model].terminals.filter((terminal) => terminal.channel !== undefined).map((t) => t.channel),
+      ).toEqual(CC100_DIGITAL_PROFILE.channels.map(({ channel }) => channel));
+    // The 751-9402 drives DO1..DO4 on X5 DIO1..DIO4 (coprocessor outputs 9..12) and reads X12 DI1..DI8 (21..28).
+    expect(CC100_SHARED_MEMORY_CHANNELS.map(({ id }) => id)).toEqual([9, 10, 11, 12, 21, 22, 23, 24, 25, 26, 27, 28]);
   });
 
   it('refuses points for analog, RTD, CAN or DALI terminals on every variant (e.g. a 751-9403 has no AI)', async () => {

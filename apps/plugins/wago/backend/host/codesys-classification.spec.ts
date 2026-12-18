@@ -56,7 +56,7 @@ if(f==='comm-change')fs.writeFileSync(root+'/proc/88/comm','codesys3\\n');
 if(f==='volatile-status')fs.writeFileSync(root+'/proc/88/status','State: R (running)\\nUid: 0 0 0 0\\nGid: 0 0 0 0\\nGroups: 0\\nVmRSS: 1024 kB\\nvoluntary_ctxt_switches: 42\\n');
 if(f==='uid-change'||f==='gid-change')fs.writeFileSync(root+'/proc/88/status',f==='uid-change'?'Uid: 0 0 0 1\\nGid: 0 0 0 0\\n':'Uid: 0 0 0 0\\nGid: 0 0 0 1\\n');
 if(f==='duplicate-ending-status')fs.appendFileSync(root+'/proc/88/status','Gid: 0 0 0 0\\n');
-console.log(f==='wrong-hash'?'0'.repeat(64)+'  -':'f37752c01173911379286db7f4ae0f9ab5d6327c63d49c7a07b2ba37de9bd6bf  -');
+console.log(f==='wrong-hash'?'0'.repeat(64)+'  -':f==='fw32-provider'?'263e8b42dd916663168762b92304524301c5abaff601535f6120f31387792525  -':'f37752c01173911379286db7f4ae0f9ab5d6327c63d49c7a07b2ba37de9bd6bf  -');
 `,
       0o700,
     );
@@ -65,6 +65,9 @@ console.log(f==='wrong-hash'?'0'.repeat(64)+'  -':'f37752c01173911379286db7f4ae0
 
   it('ignores volatile provider status fields', () => {
     expect(classify('volatile-status')).toBe('inactive');
+  });
+  it('recognises the parameter provider of firmware 04.10.06(32) by its own digest', () => {
+    expect(classify('fw32-provider')).toBe('inactive');
   });
   it('does not read unrelated process identity files', () => {
     processFixture(99, 'unrelated');

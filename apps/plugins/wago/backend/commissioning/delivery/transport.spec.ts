@@ -16,6 +16,7 @@ describe('commissioning SSH transport boundaries', () => {
 
   it.each([
     ['dropbear_2025.88', 0, 'supported'],
+    ['dropbear_2025.89', 0, 'supported'],
     ['dropbear_2026.1', 0, 'UNSUPPORTED'],
     ['dropbear_2025.88', 1, 'rejected'],
   ])(

@@ -4,23 +4,18 @@ import {
   CONTROLLER_IDENTITY_UNREADABLE,
   FIRMWARE_BASELINE_UNSUPPORTED,
   firmwareMismatchMessage,
-  WAGO_9402_REFUSAL,
 } from './controller-support';
 import type { DeliveryAttempt } from './delivery/delivery-attempt';
 import { IDENTITY_REFUSAL_NEXT_STEP, isIdentityRefusal } from './identity-refusal';
 
 const refusals = [
-  ['the 751-9402', WAGO_9402_REFUSAL],
   ['an older firmware', firmwareMismatchMessage('751-9403', '04.06.03(28)')],
   ['a firmware 31 with a foreign system release', firmwareMismatchMessage('751-9301', '04.09.01(31)')],
+  ['a firmware 32 with a foreign system release', firmwareMismatchMessage('751-9402', '04.10.06(32)')],
   ['the server firmware baseline', FIRMWARE_BASELINE_UNSUPPORTED],
   [
     'an unrecognised model',
-    "Controller model could not be recognised (model 'CC100-751-9999', compatible 'wago,x'). Attraccess commissions WAGO CC100 751-9301, 751-9401 and 751-9403 only.",
-  ],
-  [
-    'an unsupported model',
-    'Controller model 751-9412 is not supported. Attraccess commissions WAGO CC100 751-9301 only.',
+    "Controller model could not be recognised (model 'CC100-751-9999', compatible 'wago,x'). Attraccess commissions WAGO CC100 751-9301, 751-9401, 751-9402 and 751-9403 only.",
   ],
   [
     'a model the bundled runtime lacks',

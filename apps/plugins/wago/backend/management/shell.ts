@@ -26,7 +26,7 @@ export function managementKeyCommand(
     throw new Error('invalid_transaction');
   const selectedKey = publicKey ?? '';
   if (action === 'install') assertManagementPublicKey(selectedKey);
-  // OpenSSH authorized_keys(5) and bundled Dropbear 2025.88 svr-authpubkeyoptions.c.
+  // OpenSSH authorized_keys(5) and bundled Dropbear 2025.88/2025.89 svr-authpubkeyoptions.c.
   // These limit the new key only. Shell access still has the existing account's privileges.
   const entry = `no-agent-forwarding,no-port-forwarding,no-pty,no-X11-forwarding ${selectedKey}`;
   const helpers = managementShellHelpers();

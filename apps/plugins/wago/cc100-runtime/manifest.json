@@ -1,11 +1,11 @@
 {
   "runtime": "attraccess-wago-cc100",
-  "runtimeVersion": "0.3.14",
+  "runtimeVersion": "0.4.0",
   "image": "ghcr.io/attraccess/wago-cc100-runtime:<commit-sha>",
   "imageDigest": "Recorded by the publishing workflow as ghcr.io/attraccess/wago-cc100-runtime:<commit-sha>@sha256:<digest>",
   "protocolVersion": "1.0.0",
   "hardware": {
-    "models": ["751-9301", "751-9401", "751-9403"],
+    "models": ["751-9301", "751-9401", "751-9402", "751-9403"],
     "platform": "linux/arm/v7",
     "firmwareBaseline": "31"
   },
@@ -44,6 +44,14 @@
         "source": "/dev/ttySTM1",
         "target": "/dev/serial",
         "permissions": "rw"
+      },
+      {
+        "source": "/dev/ONBOARD_IO",
+        "target": "/run/attraccess-wago/io/onboard",
+        "permissions": "rw",
+        "models": ["751-9402"],
+        "environment": "WAGO_ONBOARD_IO=shared-memory",
+        "replaces": ["/run/attraccess-wago/io/din", "/run/attraccess-wago/io/dout"]
       }
     ],
     "supplementaryGroups": ["Host dialout GID, verified by the installer"],

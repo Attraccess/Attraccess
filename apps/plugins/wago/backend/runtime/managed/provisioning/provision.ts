@@ -106,7 +106,7 @@ wago_management_stage=policy
 grep -Eq '^[#@]includedir[[:space:]]+/etc/sudoers.d[[:space:]]*$' /etc/sudoers
 test -d /etc/sudoers.d && test ! -L /etc/sudoers.d
 wago_management_stage=peer
-test "$(/usr/sbin/dropbear -V 2>&1)" = 'Dropbear v2025.88'
+case "$(/usr/sbin/dropbear -V 2>&1)" in 'Dropbear v2025.88' | 'Dropbear v2025.89') ;; *) exit 1 ;; esac
 `;
 
 export const managedFailureTrap = String.raw`

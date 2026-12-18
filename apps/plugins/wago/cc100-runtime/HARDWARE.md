@@ -15,13 +15,17 @@ permissions, stop PLC software, or mount hardware itself.
   preexisting CODESYS programs or other workloads. The installer must always stop
   and permanently disable CODESYS, then verify its process and boot state before
   granting I/O access. Failure must block runtime launch.
-- Verify a supported model (`751-9301`, `751-9401` or `751-9403`, see [Variants](#variants))
-  listed in `manifest.json` `hardware.models`, and firmware `04.09.01(31)`, before selecting
+- Verify a supported model (`751-9301`, `751-9401`, `751-9402` or `751-9403`, see [Variants](#variants))
+  listed in `manifest.json` `hardware.models`, and firmware `04.09.01(31)` or `04.10.06(32)`, before selecting
   `WAGO_HARDWARE_PROFILE=cc100-751-9301-fw31-digital-rtu-v1`, the profile named in `manifest.json`.
-  The profile keeps its `751-9301` name but drives all three supported variants.
+  The profile keeps its `751-9301` name but drives every supported variant.
 - Mount only the two files listed in `manifest.json` at their exact container
   destinations. DIN is read-only; DOUT is read-write. Missing sources must fail
   installation, not become directories. No manual `WAGO_IO_PATHS` is supported.
+  The 751-9402 has no DIN/DOUT: instead pass its I/O coprocessor block, WAGO's
+  `/dev/ONBOARD_IO` link to the UIO device `UIO_SHM`, at `/run/attraccess-wago/io/onboard`
+  (read-write, owned by UID 10001) and set `WAGO_ONBOARD_IO=shared-memory`
+  (see [751-9402](#751-9402-io-coprocessor)).
 - Run UID 10001, drop all capabilities, enable no-new-privileges. Provision only
   the necessary read access to DIN and read/write access to DOUT on the host.
   The installer persists this narrow grant through a supported boot hook. It must
@@ -105,18 +109,37 @@ table lives in `../shared/cc100-variants.ts`.
 | -------------------------- | -------- | --------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
 | 751-9301                   | `0x1011` | `CC100-751-9301`            | `wago,stm32mp151-cc100-751_9301-1011` | 8 DI (X12), 4 DO 0.5 A (X5), 2 AI 0-10 V (X14), 2 AO 0-10 V (X6), 2 RTD Pt1000/Ni1000 (X13), RS-485 (X11), 2 Ethernet, microSD | Supported; hardware-qualified on FW31                                               |
 | 751-9401                   | `0x1013` | `CC100-751-9401`            | `wago,stm32mp151-cc100-751_9301-1013` | As 751-9301, plus CAN/CANopen on X8                                                                                            | Supported from WAGO documentation (same DIN/DOUT registers); not tested on hardware |
-| 751-9402, 751-9402/000-001 | `0x1012` | `CC100-751-9401` (WAGO bug) | `wago,stm32mp151-cc100-751_9301-1012` | 8 DI, 8 configurable DIO (X5), 2 AI, 2 AIO, 2 RTD, 2 RS-485 (X8, X11), TPM, USB-C                                              | Detected and refused (see below)                                                    |
+| 751-9402, 751-9402/000-001 | `0x1012` | `CC100-751-9401` (WAGO bug) | `wago,stm32mp151-cc100-751_9301-1012` | 8 DI, 8 configurable DIO (X5), 2 AI, 2 AIO, 2 RTD, 2 RS-485 (X8, X11), TPM, USB-C                                              | Supported through its I/O coprocessor; hardware-qualified on FW31 (see below)       |
 | 751-9403                   | `0x1018` | `CC100-751-9403`            | `wago,stm32mp151-cc100-751_9301-1018` | 8 DI, 4 DO, no AI, 2 AO, 2 RTD, RS-485, DALI (X14)                                                                             | Supported from WAGO documentation; not tested on hardware                           |
 
-The 751-9402 reports the 9401 model string; commissioning tells them apart by the
-`-1012` `compatible` entry. Model and first `compatible` entry must form one of these
-pairs, or commissioning refuses the controller as an unrecognised model. Only the
-`wago,` vendor prefix, `cc100` and the DEVCONF suffix of the `compatible` entry are
-checked (`^wago,[a-z0-9_-]*cc100[a-z0-9_-]*-<DEVCONF>$`): the entries above come from
-the FW28/FW30 images, and FW31's device tree is not public. A 751-9402 whose firmware
-reports `CC100-751-9402` is also detected, and refused. The
-751-9412/000-001 "Secure CC100" (separate firmware line) and every other model are
-not supported.
+The 751-9402 reports the 9401 model string on FW28 to FW32; commissioning tells them apart
+by the `-1012` `compatible` entry. Model and first `compatible` entry must form one of these
+pairs (the 751-9402 may also report `CC100-751-9402`), or commissioning refuses the
+controller as an unrecognised model. Only the `wago,` vendor prefix, `cc100` and the
+DEVCONF suffix of the `compatible` entry are checked
+(`^wago,[a-z0-9_-]*cc100[a-z0-9_-]*-<DEVCONF>$`). The entries above come from the FW28/FW30
+images; the FW31 and FW32 images carry the same ones, and a 751-9402 on FW28 and FW31 reported
+exactly the table's strings. The 751-9412/000-001 "Secure CC100" (separate firmware line)
+and every other model are not supported.
+
+**Firmware.** Every supported variant must run `04.09.01(31)` or `04.10.06(32)`. Both
+images ship the same `/etc/os-release` (PTXdist 2024.12.0, CTL); only `/etc/REVISIONS`
+differs. `manifest.json` keeps `firmwareBaseline: "31"`, the oldest firmware the runtime
+supports. Both images also ship WAGO's placeholder Dropbear host keys (ECDSA
+`SHA256:JCfoAJTi…`, RSA 1039 `SHA256:Tq3usuUI…`, Ed25519 `SHA256:K1WQBPX6…`), which
+commissioning refuses. FW32's `/usr/sbin/setup_ssh_keys` replaces them on a regular boot,
+but not on the first one after a firmware update. FW31 has no such script and never replaces
+them (a 751-9402 on FW31 kept all three over several reboots); the operator creates new keys
+with `dropbearkey`, as the commissioning guide describes.
+
+The two images differ in parts commissioning checks. FW31 ships Dropbear 2025.88 and FW32
+Dropbear 2025.89; managed access accepts both. WAGO's parameter provider `/usr/sbin/pp_codesys3`
+has a different SHA-256 in each `root.ext4` (`f37752c0…` and `263e8b42…`); the CODESYS check
+pins both. A firmware update keeps the old settings, including runtime selection `0` in
+`/etc/specific/rtsversion`, but installs the image's default `/etc/rc.d/S98_runtime` link.
+`config_runtime runtime-version=0` changes nothing when the selection is already `0`, so
+preparation removes that link itself, as WAGO's `clear_runtime` does, and only when it points
+to `/etc/init.d/runtime`.
 
 **Shared register profile.** The 751-9401 and 751-9403 device trees enable the same
 `din_spi` and `dout_drv` drivers as the 751-9301, so the same register profile applies:
@@ -125,20 +148,84 @@ DIN at `/sys/devices/platform/soc/44009000.spi/spi_master/spi0/spi0.0/din`, DOUT
 (`cc100-751-9301-fw31-digital-v1` / `-digital-rtu-v1`, names unchanged) drives all three.
 DI1..DI8, DO1..DO4 and RS-485 Modbus are configurable; the other terminals (AI, AO,
 RTD, CAN, DALI) are shown as not supported yet. `manifest.json` declares
-`hardware.models: ["751-9301", "751-9401", "751-9403"]`; an older manifest with
+`hardware.models: ["751-9301", "751-9401", "751-9402", "751-9403"]`; an older manifest with
 `model: "751-9301"` is read as 751-9301 only, and delivery refuses a variant the bundled
-runtime does not list. Every supported variant must run firmware `04.09.01(31)`.
+runtime does not list.
 
-**751-9402.** `din_spi`, `dout_drv`, the ADC and the DAC are disabled in its device tree.
+### 751-9402 I/O coprocessor
+
+`din_spi`, `dout_drv`, the ADC and the DAC are disabled in the 751-9402 device tree.
 `/etc/init.d/load_m4_firmware` loads `/lib/firmware/0x1012_CM4.elf` onto the Cortex-M4
-coprocessor through remoteproc, and Linux exchanges I/O data with it over a UIO
-shared-memory device (udev rule `50-wago-cc100-uio-shm.rules`, name `UIO_SHM`, symlink
-`/dev/ONBOARD_IO`). No public documentation of the shared-memory layout exists: WAGO/cc100-howtos,
-all WAGO GitHub repositories and a GitHub code search turned up nothing. Its consumers
-are closed `wago_intern` CODESYS components; only ELF symbol names such as
-`DIO_viaSPI`, `Access_openShm`, `aout.c` and `iadc.c` hint at it. Attraccess therefore
-detects the 751-9402 and refuses it before changing anything on the controller.
-Supporting it needs WAGO's interface specification.
+coprocessor through remoteproc (FW32 also links `0x101B_CM4.elf` to it). Linux exchanges
+I/O data with it over shared memory, which FW31 and FW32 export as the UIO device `UIO_SHM`
+(udev rule `50-wago-cc100-uio-shm.rules`, link `/dev/ONBOARD_IO`; FW28 used `/dev/mem`
+at `0x10040000` instead). WAGO publishes no specification. Its own client is the
+closed library `/usr/lib/libioaccess.so.0` (0.0.5 on FW31, 0.0.6 on FW32), used by
+`pp_onboardio`, which serves the WBM I/O check. The layout below was read from that
+library's exported functions and from dumps of the live block, and the runtime
+re-implements only its digital part, in a Python helper inside the container
+(`src/io/shared-memory.ts`), loading nothing from the host. Protocol version 3, the same
+in FW31 and FW32:
+
+| Offset          | Meaning                                                                                                                      |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `+0x00`         | magic `0x1012`                                                                                                               |
+| `+0x10`         | protocol version (3)                                                                                                         |
+| `+0x14`         | block size (`0x584`)                                                                                                         |
+| `+0x18`         | write-permission owner; `0` is free                                                                                          |
+| `+0x1c`         | descriptor count (22)                                                                                                        |
+| `+0x20`/`+0x24` | coprocessor / host state; the host announces itself with `+0x24 = 2`, `+0x08 = +0x00`, waits while `+0x20 == 1`, then `4`    |
+| `+0x28`/`+0x2c` | lock: the host writes `+0x2c = 2` and waits for `+0x28 == 4`, then releases with `+0x2c = 1`                                 |
+| `+0xb4`         | descriptors, 56 bytes each: u16 kind A/B `+0`/`+4`, u16 channel A/B `+8`/`+10`, flags `+0x0c`, status `+0x14`, value `+0x18` |
+
+Kinds: `0x64` digital input, `0x65` digital output, `0xa0` analog input, `0xb0` analog
+output. X12 DI1..DI8 are inputs 21..28. Each X5 pin DIO1..DIO8 is one descriptor with input
+1..8 and output 9..16; flags bit 7 selects output mode, bit 1 requests a configuration
+change (acknowledged in status bit 1), bit 0 marks a new value. Status bit 2 is a channel
+fault; status bit 0 of an X5 descriptor is clear while X5 has no field supply. Runtime
+mapping: configuration-v1 DO1..DO4 drive X5 DIO1..DIO4 (outputs 9..12, switched to output
+mode before the first write), DI1..DI8 read X12 DI1..DI8. DIO5..DIO8, the analog, RTD and
+second RS-485 (X8) terminals are shown as not supported yet. RS-485 Modbus uses the X11 port
+(`/dev/ttySTM1`, which WAGO names `/dev/ttyRUNTIME0`; `/dev/serial` points to the X8 port
+`/dev/ttySTM2` on this model).
+
+The X5 outputs are high-side switches of the field supply on X5 Uin+ (pin 1) and 0V
+(pin 2), unlike the 751-9301, whose outputs are fed from the system supply. Without it the
+outputs stay off; the controller and its inputs still work.
+
+**Exclusivity.** `pp_onboardio` keeps the block open permanently, so open file descriptors
+cannot tell writers apart. The block's write-permission owner word is WAGO's own contract:
+the runtime claims it (`0x41ac0001`) before its first request and refuses to start while
+another owner holds it. While the runtime holds it, the WBM I/O check cannot enter control
+mode (WDA answers `Could Not Set Parameter`). CODESYS is disabled as on every variant. A
+removal (`decommission`) switches the outputs off, returns X5 DIO1..DIO4 to inputs and
+releases the owner word. The installer grants UID 10001 the UIO device itself (mode 0600,
+reapplied at every boot) and passes it as a Docker device; the guard that rejects other
+containers also rejects one that has it passed through.
+
+**Hardware evidence (2026-12-18, 751-9402 on FW28 and FW31, nothing wired to the outputs).**
+On FW28, WAGO's library through a test program and the WDA I/O check both switched X5
+DIO1. On FW31 (`04.09.01(31)`, updated from FW28 with WAGO's `fwupdate` and the `.raucb`
+from the release `.wup`), a standalone native client of the protocol above:
+
+- read X12 DI1 as `1` while X12 Uout+ (pin 1) was bridged to DI1 (pin 3), and `0` otherwise,
+  in step with each bridge over 90 seconds;
+- switched X5 DIO1 to output and toggled it 30 times, once a second; with 24 V on X5 Uin+ the
+  DIO1 LED followed (without the field supply neither this client nor WAGO's I/O check lit it);
+- blocked the WBM I/O check while it held the owner word, and released it afterwards.
+
+FW32's library uses the same offsets and protocol version (compared instruction by
+instruction).
+
+**Commissioning evidence (2026-12-18, same 751-9402, nothing wired to the outputs).** Attraccess
+commissioned it end to end on FW31 and, after WAGO's update to `04.10.06(32)`, again on FW32:
+identity `751-9402`, CODESYS disabled, vendor Docker, runtime 0.4.0 with `/dev/ONBOARD_IO`
+(`/dev/uio0`, owned by 10001, mode 0600), claim, and managed SSH (Dropbear 2025.88 on FW31,
+2025.89 on FW32). On both, DIO1 switched from the Attraccess UI lit its LED with 24 V on X5 Uin+,
+DI1 read `On` while bridged to X12 Uout+, and the runtime reconnected by itself after a restart
+(FW31). Removing the controller on FW31 released the owner word and restored factory root access.
+The FW32 run first stopped at the two update effects described under **Firmware** (stale
+`S98_runtime`, new `pp_codesys3` digest).
 
 ## State Contract
 
@@ -177,7 +264,8 @@ documents both sysfs paths, packed access, decimal values and LSB = DI1/DO1.
 The [751-9301 product page](https://www.wago.com/global/controllers/compact-controller-100/p/751-9301)
 specifies 8DI/4DO. This establishes the documented layout, not physical FW31
 evidence. The 751-9401 and 751-9403 rely on the same documentation and their
-device trees (see [Variants](#variants)); neither has been tested on hardware. Tests use temporary files and synthetic register bytes only.
+device trees (see [Variants](#variants)); neither has been tested on hardware. The
+751-9402 evidence is listed in [its section](#751-9402-io-coprocessor). Tests use temporary files and synthetic register bytes only.
 
 Physical startup/reboot, disconnect, pulse completion/retry, duplicate commands,
 guards/feedback and all configured policies remain to be exercised on isolated

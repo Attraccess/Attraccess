@@ -32,7 +32,7 @@ import { SshRunLimits } from '../model';
 
 import { runProcess } from './process';
 
-import { wagoFw31IdentityRead } from '../../host/firmware-identity';
+import { wagoCc100IdentityRead } from '../../host/firmware-identity';
 
 import { parseWagoCodesysClassification, wagoCodesysClassificationShell } from '../../host/codesys-classification';
 
@@ -230,7 +230,7 @@ export abstract class WagoCommissioningTransport extends WagoCommissioningOwners
       host,
       fingerprint,
       credential,
-      `${wagoFw31IdentityRead()}; root=''; ${wagoCodesysClassificationShell()}\nprintf '\\nCODESYS='; wago_codesys_classify`,
+      `${wagoCc100IdentityRead()}; root=''; ${wagoCodesysClassificationShell()}\nprintf '\\nCODESYS='; wago_codesys_classify`,
     );
     const marker = '\nCODESYS=';
     const markerIndex = output.indexOf(marker);

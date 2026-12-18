@@ -18,7 +18,7 @@ import {
   WagoStorageCapacityError,
 } from './service';
 import { WagoDeviceOperations } from '../runtime/device-operations';
-import { wagoFw31IdentityRead } from '../host/firmware-identity';
+import { wagoCc100IdentityRead } from '../host/firmware-identity';
 import { WagoManagedProvisioningError } from '../runtime/managed/provisioning/provisioning-error';
 import { WagoService } from '../controllers/service';
 
@@ -472,7 +472,7 @@ describe('WagoCommissioningService transport and diagnostics', () => {
       const service = new WagoCommissioningService({} as PluginContext, {} as WagoService);
       const credential = { username, password: 'fixture-only' };
       const firmware = fw31IdentityOutput();
-      const script = `${wagoFw31IdentityRead()}; root=''; ${wagoCodesysClassificationShell()}\nprintf '\\nCODESYS='; wago_codesys_classify`;
+      const script = `${wagoCc100IdentityRead()}; root=''; ${wagoCodesysClassificationShell()}\nprintf '\\nCODESYS='; wago_codesys_classify`;
       const ssh = jest.fn();
       let output = '';
       jest.mocked(spawn).mockImplementation(((command: string, args: string[]) => {

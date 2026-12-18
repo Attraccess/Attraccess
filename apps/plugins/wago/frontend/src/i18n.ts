@@ -145,27 +145,21 @@ const serverMessagePatterns: {
   },
   {
     pattern:
-      /^Firmware (.+) found on this (751-\d{4}); 04\.09\.01\(31\) is required\. Update the controller firmware, restart it, and start a new commissioning session\.$/,
-    key: 'Firmware {{firmware}} found on this {{model}}; 04.09.01(31) is required. Update the controller firmware, restart it, and start a new commissioning session.',
+      /^Firmware (.+) found on this (751-\d{4}); 04\.09\.01\(31\) or 04\.10\.06\(32\) is required\. Update the controller firmware, restart it, and start a new commissioning session\.$/,
+    key: 'Firmware {{firmware}} found on this {{model}}; 04.09.01(31) or 04.10.06(32) is required. Update the controller firmware, restart it, and start a new commissioning session.',
     parameters: ['firmware', 'model'],
   },
   {
     pattern:
-      /^This (751-\d{4}) reports firmware 04\.09\.01\(31\), but its system release does not match WAGO's firmware 04\.09\.01\(31\) image\. Reinstall the controller firmware, restart it, and start a new commissioning session\.$/,
-    key: "This {{model}} reports firmware 04.09.01(31), but its system release does not match WAGO's firmware 04.09.01(31) image. Reinstall the controller firmware, restart it, and start a new commissioning session.",
-    parameters: ['model'],
+      /^This (751-\d{4}) reports firmware (04\.09\.01\(31\)|04\.10\.06\(32\)), but its system release does not match WAGO's firmware \2 image\. Reinstall the controller firmware, restart it, and start a new commissioning session\.$/,
+    key: "This {{model}} reports firmware {{firmware}}, but its system release does not match WAGO's firmware {{firmware}} image. Reinstall the controller firmware, restart it, and start a new commissioning session.",
+    parameters: ['model', 'firmware'],
   },
   {
     pattern:
       /^Controller model could not be recognised \(model '(.*)', compatible '(.*)'\)\. Attraccess commissions WAGO CC100 (.+) and (751-\d{4}) only\.$/,
     key: "Controller model could not be recognised (model '{{model}}', compatible '{{compatible}}'). Attraccess commissions WAGO CC100 {{models}} and {{lastModel}} only.",
     parameters: ['model', 'compatible', 'models', 'lastModel'],
-  },
-  {
-    pattern:
-      /^Controller model (751-\d{4}) is not supported\. Attraccess commissions WAGO CC100 (.+) and (751-\d{4}) only\.$/,
-    key: 'Controller model {{model}} is not supported. Attraccess commissions WAGO CC100 {{models}} and {{lastModel}} only.',
-    parameters: ['model', 'models', 'lastModel'],
   },
   {
     pattern:

@@ -262,6 +262,7 @@ export function OnboardCard({
           <Card.Description>
             {variant && `${t('panel.variant', { model: variant.model })} · `}
             {t('panel.terminalHint')}
+            {variant?.model === '751-9402' && ` ${t('panel.fieldSupplyHint')}`}
           </Card.Description>
         </div>
         <Button variant="ghost" size="sm" isDisabled={disabled} onPress={editBus}>

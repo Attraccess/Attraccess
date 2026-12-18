@@ -161,7 +161,7 @@ describe('fixed managed executor and recovery programs', () => {
   });
 
   it.each(['native', 'terse'] as const)(
-    'provisions on actual FW31 tools without chpasswd, getent or visudo and restores interrupted cutover/reboot (%s stat)',
+    'provisions on actual FW31 tools without chpasswd, getent or visudo and restores interrupted cutover/reboot (%s stat, FW31 or FW32 Dropbear)',
     (statStyle) => {
       const fixture = fw31ShellFixture(statStyle);
       try {
@@ -188,7 +188,9 @@ describe('fixed managed executor and recovery programs', () => {
         fixture.file('bin/cut', '#!/bin/sh\nexec /usr/bin/cut "$@"\n', 0o700);
         fixture.file('bin/sudo', '#!/bin/sh\nexit 0\n', 0o700);
         fixture.file('etc/sudoers', '#includedir ' + fixture.root + '/etc/sudoers.d\n');
-        fixture.file('usr/sbin/dropbear', '#!/bin/sh\necho "Dropbear v2025.88"\n', 0o700);
+        // FW31 ships Dropbear 2025.88 and FW32 2025.89; both stat styles cover one each.
+        const dropbear = statStyle === 'native' ? '2025.88' : '2025.89';
+        fixture.file('usr/sbin/dropbear', `#!/bin/sh\necho "Dropbear v${dropbear}"\n`, 0o700);
         // Restoring SSH only counts once a daemon listens on port 22.
         fixture.file(
           'proc/net/tcp',

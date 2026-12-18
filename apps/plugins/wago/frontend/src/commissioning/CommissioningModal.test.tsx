@@ -725,7 +725,7 @@ it.each([
     deliveryRetryable,
     failureReason: deliveryRetryable
       ? 'Controller operation timed out.'
-      : 'Firmware 04.06.03(28) found on this 751-9402; 04.09.01(31) is required. Update the controller firmware, restart it, and start a new commissioning session.',
+      : 'Firmware 04.06.03(28) found on this 751-9402; 04.09.01(31) or 04.10.06(32) is required. Update the controller firmware, restart it, and start a new commissioning session.',
     progressDetail: deliveryRetryable
       ? null
       : 'Nothing was changed on the controller. Start a new commissioning session once this is resolved.',

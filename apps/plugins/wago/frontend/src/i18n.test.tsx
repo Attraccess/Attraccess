@@ -719,28 +719,27 @@ it('has an English and German catalog entry for every literal WAGO translation k
     const {
       CONTROLLER_IDENTITY_UNREADABLE,
       FIRMWARE_BASELINE_UNSUPPORTED,
-      WAGO_9402_REFUSAL,
       firmwareMismatchMessage,
     } = await import('../../backend/commissioning/controller-support');
     const { IDENTITY_REFUSAL_NEXT_STEP } = await import('../../backend/commissioning/identity-refusal');
-    const unsupportedModel =
-      'Controller model 751-9412 is not supported. Attraccess commissions WAGO CC100 751-9301, 751-9401, 751-9403 and 751-9404 only.';
+    const unrecognisedModel =
+      "Controller model could not be recognised (model 'CC100-751-9412', compatible 'wago,x'). Attraccess commissions WAGO CC100 751-9301, 751-9401, 751-9402, 751-9403 and 751-9404 only.";
     const { result } = renderHook(() => useWagoTranslations());
     const messages = [
       ...Object.values(WAGO_SSH_FAILURE_MESSAGES),
       CONTROLLER_IDENTITY_UNREADABLE,
-      WAGO_9402_REFUSAL,
       FIRMWARE_BASELINE_UNSUPPORTED,
       IDENTITY_REFUSAL_NEXT_STEP,
       PLACEHOLDER_HOST_KEY_MESSAGE,
-      unsupportedModel,
+      unrecognisedModel,
       'The controller at 192.168.8.190 did not answer on SSH port 22 (no route or timed out). Check its power, cable and IP address.',
       'The controller at 192.168.8.190 refused the connection on port 22: SSH is disabled or not running. Enable SSH on the controller (WBM › Ports and Services › SSH) and try again.',
       "Something answered on port 22 at 192.168.8.190, but it is not an SSH server. Check the controller's IP address.",
       'The controller offers no SSH host key Attraccess accepts (offered: DSS, RSA-1024). Supported: Ed25519, ECDSA, RSA ≥ 2048 bits.',
       firmwareMismatchMessage('751-9403', '04.06.03(28)'),
       firmwareMismatchMessage('751-9401', '04.09.01(31)'),
-      "Controller model could not be recognised (model 'CC100-751-9999', compatible 'wago,unknown'). Attraccess commissions WAGO CC100 751-9301, 751-9401 and 751-9403 only.",
+      firmwareMismatchMessage('751-9402', '04.10.06(32)'),
+      "Controller model could not be recognised (model 'CC100-751-9999', compatible 'wago,unknown'). Attraccess commissions WAGO CC100 751-9301, 751-9401, 751-9402 and 751-9403 only.",
       'The bundled CC100 runtime does not support the 751-9403. Update Attraccess to a release whose runtime supports this model.',
       'WAGO CC100 751-9401 on firmware 04.09.01(31).',
     ];
@@ -749,16 +748,17 @@ it('has an English and German catalog entry for every literal WAGO translation k
     const german = messages.map((message) => result.current.tBackendMessage(message));
     german.forEach((text, index) => expect(text, messages[index]).not.toBe(messages[index]));
     // The supported list is a parameter: a new variant keeps the German text, with its own conjunction.
-    expect(result.current.tBackendMessage(unsupportedModel)).toBe(
-      'Das Steuerungsmodell 751-9412 wird nicht unterstützt. Attraccess nimmt nur WAGO CC100 751-9301, 751-9401, 751-9403 und 751-9404 in Betrieb.',
+    expect(result.current.tBackendMessage(unrecognisedModel)).toBe(
+      "Das Steuerungsmodell wurde nicht erkannt (Modell 'CC100-751-9412', compatible 'wago,x'). Attraccess nimmt nur WAGO CC100 751-9301, 751-9401, 751-9402, 751-9403 und 751-9404 in Betrieb.",
     );
-    expect(german.slice(-9)).toEqual([
+    expect(german.slice(-10)).toEqual([
       expect.stringContaining('192.168.8.190'),
       expect.stringContaining('192.168.8.190'),
       expect.stringContaining('192.168.8.190'),
       expect.stringContaining('DSS, RSA-1024'),
-      expect.stringMatching(/751-9403.*04\.06\.03\(28\).*04\.09\.01\(31\)/),
+      expect.stringMatching(/751-9403.*04\.06\.03\(28\).*04\.09\.01\(31\) oder 04\.10\.06\(32\)/),
       expect.stringContaining('751-9401'),
+      expect.stringMatching(/751-9402.*04\.10\.06\(32\).*04\.10\.06\(32\)/),
       expect.stringMatching(/CC100-751-9999.*wago,unknown/),
       expect.stringContaining('751-9403'),
       expect.stringMatching(/751-9401.*04\.09\.01\(31\)/),

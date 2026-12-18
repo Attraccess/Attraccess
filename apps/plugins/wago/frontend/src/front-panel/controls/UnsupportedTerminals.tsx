@@ -4,12 +4,13 @@ import { useWagoTranslations } from '../../i18n';
 
 /**
  * The onboard terminals of the controller's CC100 variant that Attraccess cannot configure yet (analog, RTD, CAN,
- * DALI): shown so the panel matches the device, never editable. The RS-485 port has its own bus settings.
+ * DALI, the 751-9402's DIO5-DIO8 and second RS-485 port on X8): shown so the panel matches the device, never editable.
+ * The RS-485 port on X11 has its own bus settings.
  */
 export function UnsupportedTerminals({ model }: { model: string | null | undefined }) {
   const { t } = useWagoTranslations();
   const terminals = cc100VariantOf(model).terminals.filter(
-    (terminal) => !isConfigurableCc100Terminal(terminal) && terminal.kind !== 'rs485',
+    (terminal) => !isConfigurableCc100Terminal(terminal) && !(terminal.kind === 'rs485' && terminal.connector === 'X11'),
   );
   if (!terminals.length) return null;
   return (

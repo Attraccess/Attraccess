@@ -1,5 +1,6 @@
 import { MANAGEMENT_INSPECTION_COMMAND, parseManagementInspection } from './inspection';
 import { managementKeyCommand } from './shell';
+import { isManagedDropbearVersion } from './model';
 import type {
   ManagementAdapter,
   ManagementInspection,
@@ -36,13 +37,19 @@ export class WagoManagementProvider implements ManagementAdapter {
       mode === 'key_only' &&
       inspection.model === 'cc100' &&
       inspection.firmware === '31' &&
-      (inspection.ssh === 'openssh' || (inspection.ssh === 'dropbear' && inspection.dropbearVersion === '2025.88')) &&
+      (inspection.ssh === 'openssh' ||
+        (inspection.ssh === 'dropbear' && isManagedDropbearVersion(inspection.dropbearVersion))) &&
       inspection.uid !== null &&
       inspection.uid > 0
     ) {
       return {
         support: 'supported',
-        evidence: inspection.ssh === 'openssh' ? 'openssh-authorized-keys' : 'dropbear-2025.88-authorized-keys',
+        evidence:
+          inspection.ssh === 'openssh'
+            ? 'openssh-authorized-keys'
+            : inspection.dropbearVersion === '2025.89'
+              ? 'dropbear-2025.89-authorized-keys'
+              : 'dropbear-2025.88-authorized-keys',
         minimumPrivileges: false,
         rebootSafeWatchdog: false,
       };

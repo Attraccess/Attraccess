@@ -1,12 +1,16 @@
-import { CC100_REQUIRED_FIRMWARE, readCc100Identity } from '../host/firmware-identity';
+import {
+  CC100_SUPPORTED_FIRMWARE,
+  CC100_SUPPORTED_FIRMWARE_TEXT,
+  readCc100Identity,
+  type Cc100Firmware,
+} from '../host/firmware-identity';
 import { SUPPORTED_CC100_MODELS, type Cc100Model, type SupportedCc100Model } from '../../shared/cc100-variants';
 
-export type ControllerSupportReason =
-  'baseline' | 'unreadable' | 'unrecognised-model' | 'unsupported-model' | 'unsupported-firmware';
+export type ControllerSupportReason = 'baseline' | 'unreadable' | 'unrecognised-model' | 'unsupported-firmware';
 
 /** Whether delivery may continue on this controller and, if not, the operator message that says why. */
 export type ControllerSupport =
-  | { supported: true; reason: 'supported'; variant: SupportedCc100Model; firmware: typeof CC100_REQUIRED_FIRMWARE }
+  | { supported: true; reason: 'supported'; variant: SupportedCc100Model; firmware: Cc100Firmware }
   | {
       supported: false;
       reason: ControllerSupportReason;
@@ -20,9 +24,6 @@ export type ControllerSupport =
 
 const supportedList = `${SUPPORTED_CC100_MODELS.slice(0, -1).join(', ')} and ${SUPPORTED_CC100_MODELS.at(-1)}`;
 
-export const WAGO_9402_REFUSAL =
-  'WAGO 751-9402 detected. Its onboard I/O is run by a coprocessor whose interface Attraccess cannot use yet; commissioning is not supported for this model.';
-
 export const CONTROLLER_IDENTITY_UNREADABLE =
   "The controller's model and firmware could not be read after login. Check that the controller is a WAGO CC100 and retry; if it persists, restart the controller.";
 
@@ -30,12 +31,12 @@ export const FIRMWARE_BASELINE_UNSUPPORTED =
   'This server is configured for a CC100 firmware baseline other than 31 (WAGO_CC100_FIRMWARE_BASELINE). Ask the administrator to set it to 31.';
 
 export function firmwareMismatchMessage(model: Cc100Model, firmware: string | null): string {
-  if (firmware === CC100_REQUIRED_FIRMWARE)
-    return `This ${model} reports firmware ${CC100_REQUIRED_FIRMWARE}, but its system release does not match WAGO's firmware ${CC100_REQUIRED_FIRMWARE} image. Reinstall the controller firmware, restart it, and start a new commissioning session.`;
-  return `Firmware ${firmware ?? 'unknown'} found on this ${model}; ${CC100_REQUIRED_FIRMWARE} is required. Update the controller firmware, restart it, and start a new commissioning session.`;
+  if ((CC100_SUPPORTED_FIRMWARE as readonly (string | null)[]).includes(firmware))
+    return `This ${model} reports firmware ${firmware}, but its system release does not match WAGO's firmware ${firmware} image. Reinstall the controller firmware, restart it, and start a new commissioning session.`;
+  return `Firmware ${firmware ?? 'unknown'} found on this ${model}; ${CC100_SUPPORTED_FIRMWARE_TEXT} is required. Update the controller firmware, restart it, and start a new commissioning session.`;
 }
 
-/** Classifies the framed identity read (`wagoFw31IdentityRead`) against the configured firmware baseline. */
+/** Classifies the framed identity read (`wagoCc100IdentityRead`) against the configured firmware baseline. */
 export function controllerSupport(inspection: string, firmwareBaseline: string): ControllerSupport {
   const identity = readCc100Identity(inspection);
   switch (identity.status) {
@@ -64,17 +65,6 @@ export function controllerSupport(inspection: string, firmwareBaseline: string):
         variant: null,
         firmware: null,
         message: `Controller model could not be recognised (model '${identity.deviceTreeModel ?? 'unreadable'}', compatible '${identity.compatible ?? 'unreadable'}'). Attraccess commissions WAGO CC100 ${supportedList} only.`,
-      };
-    case 'unsupported-model':
-      return {
-        supported: false,
-        reason: 'unsupported-model',
-        variant: identity.model,
-        firmware: identity.firmware,
-        message:
-          identity.model === '751-9402'
-            ? WAGO_9402_REFUSAL
-            : `Controller model ${identity.model} is not supported. Attraccess commissions WAGO CC100 ${supportedList} only.`,
       };
     case 'unsupported-firmware':
       return {

@@ -4,7 +4,7 @@ const reasons = {
     'Local account lookup is unsupported. FW31 must use local files for passwd and group in /etc/nsswitch.conf.',
   policy:
     'The sudo policy does not allow the scoped management helper. Check /etc/sudoers and its /etc/sudoers.d include.',
-  peer: 'Unsupported SSH server. Managed access requires FW31 Dropbear 2025.88.',
+  peer: 'Unsupported SSH server. Managed access requires Dropbear 2025.88 (FW31) or 2025.89 (FW32).',
   filesystem:
     'Management paths have unsafe ownership, permissions or an active installation lock. Finish cleanup before retrying.',
   account:

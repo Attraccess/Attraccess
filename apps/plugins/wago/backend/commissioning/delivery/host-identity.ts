@@ -13,7 +13,7 @@ import {
 } from '../../host/ssh-host-keys';
 
 /**
- * Controller SSH host keys. CC100 FW31 (dropbear 2025.88) offers Ed25519, ECDSA and RSA; FW28 (dropbear 2022.83) has
+ * Controller SSH host keys. CC100 FW31 (dropbear 2025.88) and FW32 (2025.89) offer Ed25519, ECDSA and RSA; FW28 (dropbear 2022.83) has
  * no Ed25519. The scan pins one key by its SHA-256 fingerprint, preferring Ed25519, then ECDSA, then RSA of at least
  * 2048 bits (RSA only with rsa-sha2-512/256 signatures). DSS is never used. Every later connection trusts exactly that
  * key with strict host-key checking.
@@ -29,8 +29,9 @@ export type PinnedHostKey = {
 export type ScannedHostKey = { fingerprint: string; family: HostKeyFamily; label: string };
 
 /**
- * WAGO's public placeholder host keys from WAGO/cc100-firmware-sdk `ptxproj/projectroot/etc/dropbear/`. The firmware
- * replaces them at boot (`/usr/sbin/setup_ssh_keys`), but not on the first boot after a firmware update.
+ * WAGO's public placeholder host keys from WAGO/cc100-firmware-sdk `ptxproj/projectroot/etc/dropbear/`. FW32 replaces
+ * them at boot (`/usr/sbin/setup_ssh_keys`), but not on the first boot after a firmware update; FW31 has no such script
+ * and keeps them until the operator creates new keys.
  */
 export const WAGO_PLACEHOLDER_HOST_KEYS: ReadonlySet<string> = new Set([
   'SHA256:K1WQBPX6U6ANQnylvrza5bAXetM7KtYn6qj/x0PvZhM', // ed25519
@@ -40,7 +41,7 @@ export const WAGO_PLACEHOLDER_HOST_KEYS: ReadonlySet<string> = new Set([
 ]);
 
 export const PLACEHOLDER_HOST_KEY_MESSAGE =
-  "The controller still uses WAGO's factory placeholder SSH host key (normal right after a firmware update). Restart the controller once so it creates its own keys, then try again.";
+  "The controller still uses WAGO's factory placeholder SSH host keys. Firmware 04.10.06(32) replaces them when it restarts, but not on the first start after a firmware update: restart it again. Firmware 04.09.01(31) never replaces them: create new host keys on the controller as the Attraccess documentation describes, or update it to 04.10.06(32). Then try again.";
 
 /** A scan failure with a fixed text; `failure` names the connection failure behind it, when there is one. */
 export class WagoHostKeyScanError extends ConflictException {

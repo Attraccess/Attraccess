@@ -8,7 +8,7 @@ import {
   fw31Revisions,
 } from '../fixtures/fw31-identity';
 import { WagoService } from '../controllers/service';
-import { CONTROLLER_IDENTITY_UNREADABLE, WAGO_9402_REFUSAL } from './controller-support';
+import { CONTROLLER_IDENTITY_UNREADABLE } from './controller-support';
 import type { DeliveryAttempt } from './delivery/delivery-attempt';
 import { WAGO_SSH_FAILURE_MESSAGES, WagoSshError } from './delivery/ssh-errors';
 import type { RuntimeDeliveryBundle } from './model';
@@ -16,7 +16,7 @@ import { WagoCommissioningService } from './service';
 import type { WagoCommissioningSession } from './sessions/session.entity';
 
 const MARKER = 'INJECTED-STDERR-MARKER';
-const supportedList = '751-9301, 751-9401 and 751-9403';
+const supportedList = '751-9301, 751-9401, 751-9402 and 751-9403';
 
 function session(): WagoCommissioningSession {
   return {
@@ -98,18 +98,23 @@ describe('delivery identity step', () => {
   afterEach(() => jest.restoreAllMocks());
 
   it.each<[string, string, string | null, string]>([
-    ['a 751-9402', cc100IdentityOutput('751-9402'), '751-9402', WAGO_9402_REFUSAL],
+    [
+      'a 751-9402 on FW28',
+      cc100IdentityOutput('751-9402', fw28Revisions),
+      '751-9402',
+      'Firmware 04.06.03(28) found on this 751-9402; 04.09.01(31) or 04.10.06(32) is required. Update the controller firmware, restart it, and start a new commissioning session.',
+    ],
     [
       'a 751-9301 on FW28',
       cc100IdentityOutput('751-9301', fw28Revisions),
       '751-9301',
-      'Firmware 04.06.03(28) found on this 751-9301; 04.09.01(31) is required. Update the controller firmware, restart it, and start a new commissioning session.',
+      'Firmware 04.06.03(28) found on this 751-9301; 04.09.01(31) or 04.10.06(32) is required. Update the controller firmware, restart it, and start a new commissioning session.',
     ],
     [
       'a 751-9403 on FW28',
       cc100IdentityOutput('751-9403', fw28Revisions),
       '751-9403',
-      'Firmware 04.06.03(28) found on this 751-9403; 04.09.01(31) is required. Update the controller firmware, restart it, and start a new commissioning session.',
+      'Firmware 04.06.03(28) found on this 751-9403; 04.09.01(31) or 04.10.06(32) is required. Update the controller firmware, restart it, and start a new commissioning session.',
     ],
     [
       'an unrecognised model',

@@ -11,10 +11,16 @@ export const DIGITAL_TERMINALS = CC100_DIGITAL_TERMINALS.map((terminal) => ({
   direction: terminal.kind === 'digital-output' ? ('output' as const) : ('input' as const),
 }));
 
-/** The configurable digital terminals of a controller's variant (the legacy 751-9301 set when it is unknown). */
+/**
+ * The configurable digital terminals of a controller's variant (the legacy 751-9301 set when it is unknown), labelled as
+ * printed on that variant: the 751-9402's DO1..DO4 are its X5 DIO1..DIO4.
+ */
 export function digitalTerminalsFor(model: string | null | undefined) {
-  const channels = new Set(cc100VariantOf(model).terminals.map((terminal) => terminal.channel));
-  return DIGITAL_TERMINALS.filter((terminal) => channels.has(terminal.channel));
+  const labels = new Map(cc100VariantOf(model).terminals.map((terminal) => [terminal.channel, terminal.name]));
+  return DIGITAL_TERMINALS.filter((terminal) => labels.has(terminal.channel)).map((terminal) => ({
+    ...terminal,
+    label: labels.get(terminal.channel) ?? terminal.label,
+  }));
 }
 
 export function availableDigitalTerminals(

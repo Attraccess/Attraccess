@@ -38,6 +38,22 @@ it.each([
     ],
   ],
   [
+    '751-9402',
+    [
+      'DIO5 (X5) · digital input/output',
+      'DIO6 (X5) · digital input/output',
+      'DIO7 (X5) · digital input/output',
+      'DIO8 (X5) · digital input/output',
+      'AI1 (X14) · analog input',
+      'AI2 (X14) · analog input',
+      'AIO1 (X6) · analog input/output',
+      'AIO2 (X6) · analog input/output',
+      'PT1 (X13) · RTD temperature input',
+      'PT2 (X13) · RTD temperature input',
+      'RS-485 (X8) · RS-485',
+    ],
+  ],
+  [
     '751-9403',
     [
       'AO1 (X6) · analog output',
@@ -69,6 +85,23 @@ it('lists them in German', () => {
 it('shows the 751-9301 terminals for a controller commissioned before variants were recorded', () => {
   render(<UnsupportedTerminals model={null} />);
   expect(shownTerminals('Not supported yet')).toHaveLength(6);
+});
+
+it('offers X5 DIO1-DIO4 as outputs and DI1-DI8 as configurable terminals on the 751-9402', () => {
+  expect(digitalTerminalsFor('751-9402').map((terminal) => terminal.label)).toEqual([
+    'DIO1',
+    'DIO2',
+    'DIO3',
+    'DIO4',
+    'DI1',
+    'DI2',
+    'DI3',
+    'DI4',
+    'DI5',
+    'DI6',
+    'DI7',
+    'DI8',
+  ]);
 });
 
 it.each(['751-9301', '751-9401', '751-9403', null])(

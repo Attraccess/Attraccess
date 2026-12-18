@@ -354,6 +354,9 @@ describe('executable isolated management shell fixtures', () => {
   {
     it.each([
       ['31', '2025.88', 'dropbear', 1004, 'supported'],
+      // FW=31 marks any firmware the identity check accepts, 04.10.06(32) included.
+      ['31', '2025.89', 'dropbear', 1004, 'supported'],
+      ['31', '2025.89\nDROPBEAR=2025.88', 'dropbear', 1004, 'UNSUPPORTED'],
       ['31', 'unknown', 'dropbear', 1004, 'UNSUPPORTED'],
       ['31', '', 'dropbear', 1004, 'UNSUPPORTED'],
       ['unrecognized', '2025.88', 'dropbear', 1004, 'UNSUPPORTED'],

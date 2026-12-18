@@ -21,7 +21,7 @@
   "notVerified": "Management baseline not verified",
   "inspectionRequired": "Inspection required",
   "qualificationRequired": "qualification_required",
-  "limitations": "Automatic FW31 management hardening is not implemented. Missing operations are a restricted management account, root/password restrictions, WBM and service restrictions, and recovery that survives reboot. The FW31 vendor procedure for applying, restoring and persisting these changes is still needed. Key enrollment supports an existing non-root OpenSSH account or a detected Dropbear 2025.88 account. The new key disables forwarding and PTY allocation; account privileges and existing access remain enabled. Exceptions never count as hardened. Physical hardware verification is separate.",
+  "limitations": "Automatic FW31 management hardening is not implemented. Missing operations are a restricted management account, root/password restrictions, WBM and service restrictions, and recovery that survives reboot. The FW31 vendor procedure for applying, restoring and persisting these changes is still needed. Key enrollment supports an existing non-root OpenSSH account or a detected Dropbear 2025.88 (FW31) or 2025.89 (FW32) account. The new key disables forwarding and PTY allocation; account privileges and existing access remain enabled. Exceptions never count as hardened. Physical hardware verification is separate.",
   "firmware": "Firmware / SSH / service control",
   "peerVersion": "Connected SSH peer version",
   "wbm": "Possible WBM listeners (HTTP/HTTPS)",

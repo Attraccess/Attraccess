@@ -6,14 +6,14 @@
  * the DEVCONF code, and `model` names the order number (except on the 751-9402, whose firmware reports
  * `CC100-751-9401`, a WAGO bug on FW28 and FW30). The 751-9402/000-001 has the same device tree as the 751-9402.
  *
- * Only the 751-9301 is qualified on hardware. 9401 and 9403 share its documented onboard registers; the 9402 runs its
- * onboard IO through a coprocessor whose interface is not public, so it is detected and refused.
+ * The 751-9301 and 751-9402 are qualified on hardware. 9401 and 9403 share the 9301's documented onboard registers; the
+ * 9402 runs its onboard I/O through a coprocessor that the runtime reaches through its shared memory (see HARDWARE.md).
  */
 export const CC100_MODELS = ['751-9301', '751-9401', '751-9402', '751-9403'] as const;
 export type Cc100Model = (typeof CC100_MODELS)[number];
 
-/** Variants Attraccess commissions. They share the DIN/DOUT register set of the 751-9301 (see `HARDWARE.md`). */
-export const SUPPORTED_CC100_MODELS = ['751-9301', '751-9401', '751-9403'] as const satisfies readonly Cc100Model[];
+/** Variants Attraccess commissions: every current one. */
+export const SUPPORTED_CC100_MODELS = CC100_MODELS;
 export type SupportedCc100Model = (typeof SUPPORTED_CC100_MODELS)[number];
 
 /** Controllers commissioned before variants were detected are all 751-9301 (storage version 4 backfills them). */
@@ -50,9 +50,8 @@ export type Cc100Variant = {
   readonly devconf: string;
   /** The exact `/sys/firmware/devicetree/base/model` string, without its terminating NUL. */
   readonly deviceTreeModel: string;
-  /** The first `/sys/firmware/devicetree/base/compatible` entry of the FW28/FW30 images (FW31's is not public). */
+  /** The first `/sys/firmware/devicetree/base/compatible` entry of the FW28/FW30 images. */
   readonly compatible: string;
-  readonly supported: boolean;
   readonly terminals: readonly Cc100Terminal[];
 };
 
@@ -68,7 +67,7 @@ const digitalInputs = range(8, (i) => ({
 const analogInputs = range(2, (i) => ({ name: `AI${i + 1}`, connector: 'X14', kind: 'analog-input' }));
 const analogOutputs = range(2, (i) => ({ name: `AO${i + 1}`, connector: 'X6', kind: 'analog-output' }));
 const rtdInputs = range(2, (i) => ({ name: `PT${i + 1}`, connector: 'X13', kind: 'rtd' }));
-const rs485 = (connector: string, name = 'RS-485'): Cc100Terminal => ({ name, connector, kind: 'rs485' });
+const rs485 = (connector: string): Cc100Terminal => ({ name: 'RS-485', connector, kind: 'rs485' });
 
 /** The DIN/DOUT digital terminals shared by 751-9301, 751-9401 and 751-9403, in configuration-v1 channel order. */
 export const CC100_DIGITAL_TERMINALS = [...digitalOutputs, ...digitalInputs] as const;
@@ -79,7 +78,6 @@ export const CC100_VARIANTS: Readonly<Record<Cc100Model, Cc100Variant>> = {
     devconf: '1011',
     deviceTreeModel: 'CC100-751-9301',
     compatible: 'wago,stm32mp151-cc100-751_9301-1011',
-    supported: true,
     terminals: [...digitalOutputs, ...digitalInputs, ...analogInputs, ...analogOutputs, ...rtdInputs, rs485('X11')],
   },
   '751-9401': {
@@ -87,7 +85,6 @@ export const CC100_VARIANTS: Readonly<Record<Cc100Model, Cc100Variant>> = {
     devconf: '1013',
     deviceTreeModel: 'CC100-751-9401',
     compatible: 'wago,stm32mp151-cc100-751_9301-1013',
-    supported: true,
     terminals: [
       ...digitalOutputs,
       ...digitalInputs,
@@ -101,18 +98,19 @@ export const CC100_VARIANTS: Readonly<Record<Cc100Model, Cc100Variant>> = {
   '751-9402': {
     model: '751-9402',
     devconf: '1012',
-    // WAGO's FW28 and FW30 device trees report the 751-9402 as CC100-751-9401.
+    // WAGO's device trees (FW28 to FW32) report the 751-9402 as CC100-751-9401.
     deviceTreeModel: 'CC100-751-9401',
     compatible: 'wago,stm32mp151-cc100-751_9301-1012',
-    supported: false,
     terminals: [
-      ...range(8, (i) => ({ name: `DIO${i + 1}`, connector: 'X5', kind: 'digital-io' as const })),
-      ...range(8, (i) => ({ name: `DI${i + 1}`, connector: 'X12', kind: 'digital-input' as const })),
+      // X5 DIO1..DIO4 are the configuration-v1 outputs DO1..DO4; they switch the field supply on X5 Uin+.
+      ...range(4, (i) => ({ name: `DIO${i + 1}`, connector: 'X5', kind: 'digital-output' as const, channel: i })),
+      ...range(4, (i) => ({ name: `DIO${i + 5}`, connector: 'X5', kind: 'digital-io' as const })),
+      ...digitalInputs,
       ...analogInputs,
       ...range(2, (i) => ({ name: `AIO${i + 1}`, connector: 'X6', kind: 'analog-io' as const })),
       ...rtdInputs,
-      rs485('X8', 'RS-485 (X8)'),
-      rs485('X11', 'RS-485 (X11)'),
+      rs485('X8'),
+      rs485('X11'),
     ],
   },
   '751-9403': {
@@ -120,7 +118,6 @@ export const CC100_VARIANTS: Readonly<Record<Cc100Model, Cc100Variant>> = {
     devconf: '1018',
     deviceTreeModel: 'CC100-751-9403',
     compatible: 'wago,stm32mp151-cc100-751_9301-1018',
-    supported: true,
     terminals: [
       ...digitalOutputs,
       ...digitalInputs,

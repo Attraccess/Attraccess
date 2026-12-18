@@ -1,4 +1,4 @@
-import { FIRMWARE_BASELINE_UNSUPPORTED, WAGO_9402_REFUSAL } from './controller-support';
+import { FIRMWARE_BASELINE_UNSUPPORTED } from './controller-support';
 
 /** The next step after an identity refusal: delivery stopped before anything on the controller changed. */
 export const IDENTITY_REFUSAL_NEXT_STEP =
@@ -10,12 +10,10 @@ export const IDENTITY_REFUSAL_NEXT_STEP =
  * must change first.
  */
 const IDENTITY_REFUSALS: readonly (string | RegExp)[] = [
-  WAGO_9402_REFUSAL,
   FIRMWARE_BASELINE_UNSUPPORTED,
   /^Firmware .+ found on this \S+; .+ is required\. Update the controller firmware/,
   /^This \S+ reports firmware .+, but its system release does not match /,
   /^Controller model could not be recognised /,
-  /^Controller model \S+ is not supported\. /,
   /^The bundled CC100 runtime does not support the /,
 ];
 

@@ -15,8 +15,13 @@ PTXDIST_PLATFORM_VERSION="-trunk"
 PTXDIST_BUILD_DATE="2026-04-29T14:25:04+0000"
 `;
 export const fw31Revisions = 'FIRMWARE=04.09.01(31)\n';
+/** FW32 04.10.06(32) ships the same os-release as FW31; only REVISIONS differs. */
+export const fw32Revisions = 'FIRMWARE=04.10.06(32)\n';
 export const fw31Model = 'CC100-751-9301\0';
-/** The FW28/FW30 device-tree compatible lists, NUL-separated and NUL-terminated (FW31's is not public). */
+/**
+ * The device-tree compatible lists, NUL-separated and NUL-terminated: the FW28/FW30 images, unchanged in FW31 and FW32
+ * (the 751-9402's read from a controller on FW28 and FW31).
+ */
 export const cc100DeviceTrees = {
   '751-9301': {
     model: fw31Model,

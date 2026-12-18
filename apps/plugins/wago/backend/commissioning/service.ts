@@ -1,4 +1,5 @@
 import { MANAGEMENT_INSPECTION_COMMAND, parseManagementInspection } from '../management/inspection';
+import { isManagedDropbearVersion } from '../management/model';
 
 import { ConflictException, Inject, Injectable, OnApplicationBootstrap, Optional } from '@nestjs/common';
 
@@ -147,8 +148,8 @@ export class WagoCommissioningService extends WagoCommissioningEnrollment implem
         const managementPeer = parseManagementInspection(
           await this.run(session.targetHost, session.hostKeyFingerprint, credential, MANAGEMENT_INSPECTION_COMMAND),
         );
-        if (managementPeer.ssh !== 'dropbear' || managementPeer.dropbearVersion !== '2025.88')
-          throw new Error('Managed SSH requires the FW31 Dropbear 2025.88 peer');
+        if (managementPeer.ssh !== 'dropbear' || !isManagedDropbearVersion(managementPeer.dropbearVersion))
+          throw new Error('Managed SSH requires the Dropbear 2025.88 (FW31) or 2025.89 (FW32) peer');
         await this.managedRuntime.enrol(
           session,
           (script) =>

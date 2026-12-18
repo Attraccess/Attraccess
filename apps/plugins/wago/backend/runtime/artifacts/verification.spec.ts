@@ -29,7 +29,7 @@ describe('validateRuntimeManifest hardware models', () => {
   });
 
   it.each([
-    ['the unsupported 751-9402', ['751-9301', '751-9402']],
+    ['the out-of-scope 751-9412', ['751-9301', '751-9412']],
     ['an unknown model', ['751-9301', '751-9999']],
     ['an empty list', []],
     ['a duplicated model', ['751-9301', '751-9301']],

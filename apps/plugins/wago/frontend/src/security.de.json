@@ -21,7 +21,7 @@
   "notVerified": "Verwaltungsbasissicherung nicht verifiziert",
   "inspectionRequired": "Prüfung erforderlich",
   "qualificationRequired": "Qualifizierung erforderlich",
-  "limitations": "Automatische Absicherung des FW31-Verwaltungszugriffs ist nicht implementiert. Es fehlen ein eingeschränktes Verwaltungskonto, Root-/Passworteinschränkungen, WBM- und Diensteinschränkungen sowie neustartfeste Wiederherstellung. Das FW31-Herstellerverfahren zum Anwenden, Wiederherstellen und dauerhaften Speichern dieser Änderungen wird noch benötigt. Die Schlüsselregistrierung unterstützt ein vorhandenes Nicht-Root-OpenSSH-Konto oder ein erkanntes Dropbear-2025.88-Konto. Der neue Schlüssel deaktiviert Weiterleitung und PTY-Zuweisung; Kontoberechtigungen und vorhandener Zugriff bleiben aktiv. Ausnahmen gelten nie als abgesichert. Die physische Hardwareprüfung erfolgt separat.",
+  "limitations": "Automatische Absicherung des FW31-Verwaltungszugriffs ist nicht implementiert. Es fehlen ein eingeschränktes Verwaltungskonto, Root-/Passworteinschränkungen, WBM- und Diensteinschränkungen sowie neustartfeste Wiederherstellung. Das FW31-Herstellerverfahren zum Anwenden, Wiederherstellen und dauerhaften Speichern dieser Änderungen wird noch benötigt. Die Schlüsselregistrierung unterstützt ein vorhandenes Nicht-Root-OpenSSH-Konto oder ein erkanntes Dropbear-2025.88- (FW31) oder -2025.89-Konto (FW32). Der neue Schlüssel deaktiviert Weiterleitung und PTY-Zuweisung; Kontoberechtigungen und vorhandener Zugriff bleiben aktiv. Ausnahmen gelten nie als abgesichert. Die physische Hardwareprüfung erfolgt separat.",
   "firmware": "Firmware / SSH / Dienststeuerung",
   "peerVersion": "Version der verbundenen SSH-Gegenstelle",
   "wbm": "Mögliche WBM-Listener (HTTP/HTTPS)",
