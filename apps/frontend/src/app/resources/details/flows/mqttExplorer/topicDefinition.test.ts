@@ -1,6 +1,6 @@
 import { CustomDeviceDefinitionSchema } from '@attraccess/application-models';
 import { describe, expect, it } from 'vitest';
-import { addTopic, EMPTY_DEFINITION, newKey } from './topicDefinition';
+import { addTopic, EMPTY_DEFINITION, isOnServer, newKey } from './topicDefinition';
 
 const event = { as: 'event', serverId: 3, topic: 'lamp/pressed', name: 'Pressed' } as const;
 const state = {
@@ -31,14 +31,25 @@ describe('addTopic', () => {
     expect(again.key).toBe('Power');
   });
 
-  it('adds another value of the same message and a connection for another server', () => {
+  it('adds another value of the same message', () => {
     const { definition } = addTopic(EMPTY_DEFINITION, state);
     const volts = addTopic(definition, { ...state, path: 'V', unit: null });
     expect(volts.key).toBe('Power_2');
-    expect(addTopic(definition, { ...state, serverId: 4 }).definition.connections.map(({ id }) => id)).toEqual([
-      'mqtt',
-      'mqtt_2',
-    ]);
+    expect(volts.definition.connections).toEqual([{ id: 'mqtt', kind: 'mqtt', serverId: 3 }]);
+  });
+
+  it('never adds a second MQTT server to a device', () => {
+    const { definition } = addTopic(EMPTY_DEFINITION, state);
+    expect(() => addTopic(definition, { ...state, serverId: 4 })).toThrow(/one MQTT server/);
+  });
+});
+
+describe('isOnServer', () => {
+  it('is true only for a device on this server', () => {
+    const { definition } = addTopic(EMPTY_DEFINITION, state);
+    expect(isOnServer(definition, 3)).toBe(true);
+    expect(isOnServer(definition, 4)).toBe(false);
+    expect(isOnServer(EMPTY_DEFINITION, 3)).toBe(false);
   });
 });
 

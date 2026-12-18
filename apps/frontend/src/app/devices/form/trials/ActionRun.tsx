@@ -21,7 +21,14 @@ export function ActionRun({ action, inputs }: Readonly<ActionRunProps>) {
   const { mutateAsync } = useDeviceKindApi(kind).testAction;
   const { start, result, problem, isPending } = useTrial((device) =>
     mutateAsync({
-      body: { ...device, actionKey: action.key, arguments: inputs, deviceName: draft.name.trim() || undefined },
+      // The button above asked first, so a guarded (lock) action counts as confirmed.
+      body: {
+        ...device,
+        actionKey: action.key,
+        arguments: inputs,
+        deviceName: draft.name.trim() || undefined,
+        confirmed: true,
+      },
     }),
   );
   // A result only counts for what was tested. The button waits for it anyway, so no action runs twice at once.

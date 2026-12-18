@@ -1,7 +1,7 @@
 import type { CustomDeviceDefinition } from '@attraccess/application-models';
 import type { ValueType } from './payloadValues';
 
-/** A received topic as a part of a self-defined device. */
+/** A received topic as a part of an MQTT device. */
 export type TopicUse = { serverId: number; topic: string; name: string } & (
   { as: 'event' } | { as: 'state'; path: string | null; type: ValueType; unit: string | null }
 );
@@ -27,8 +27,21 @@ export function newKey(name: string, taken: readonly string[]): string {
   }
 }
 
+/** The MQTT server an MQTT device is connected to; null while it has none. */
+function serverOf(definition: Pick<CustomDeviceDefinition, 'connections'>): number | null {
+  const connection = definition.connections.find((entry) => entry.kind === 'mqtt');
+  return connection?.kind === 'mqtt' ? connection.serverId : null;
+}
+
+/** Whether a topic of this server can be added to the device: an MQTT device uses one MQTT server. */
+export const isOnServer = (definition: Pick<CustomDeviceDefinition, 'connections'>, serverId: number): boolean =>
+  serverOf(definition) === serverId;
+
 function withServer(definition: CustomDeviceDefinition, serverId: number) {
-  const existing = definition.connections.find((entry) => entry.kind === 'mqtt' && entry.serverId === serverId);
+  const existing = definition.connections.find((entry) => entry.kind === 'mqtt');
+  if (existing && serverOf(definition) !== serverId) {
+    throw new Error('An MQTT device uses one MQTT server, and this device uses another one');
+  }
   if (existing) return { definition, connectionId: existing.id };
   const connectionId = newKey(
     'mqtt',

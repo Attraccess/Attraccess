@@ -155,6 +155,22 @@ describe('UseTopicDialog', () => {
     });
   });
 
+  it('offers and suggests only devices on the server of the topic', async () => {
+    const elsewhere = {
+      ...lamp,
+      id: 'elsewhere',
+      name: 'Elsewhere',
+      definition: { ...lamp.definition, connections: [{ id: 'mqtt', kind: 'mqtt', serverId: 4 }] },
+    };
+    state.devices = [elsewhere, lamp];
+    state.nodes = [{ id: 'n1', type: 'input.device.event', data: { provider: 'mqtt', deviceId: 'elsewhere' } }];
+    const user = show();
+    // The flow uses a device on another server, so a new device is suggested.
+    await user.click(screen.getByRole('button', { name: /New device Device/ }));
+    const options = within(screen.getByRole('listbox')).getAllByRole('option');
+    expect(options.map((option) => option.textContent)).toEqual(['Lamp', 'New device']);
+  });
+
   it('stays open and shows why when the device cannot be saved', async () => {
     state.devices = [lamp];
     state.update.mockRejectedValueOnce(new Error('forbidden'));

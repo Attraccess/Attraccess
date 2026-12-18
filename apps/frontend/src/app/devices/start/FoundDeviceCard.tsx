@@ -15,16 +15,26 @@ interface FoundDeviceCardProps {
 
 const lengthOf = (list: unknown): number => (Array.isArray(list) ? list.length : 0);
 
+/** The device's own ID, which tells two of the same kind apart: the discovery ID without its server. */
+const ownIdOf = ({ discoveryId, serverId }: DiscoveredDeviceDto): string =>
+  discoveryId.startsWith(`${serverId}:`) ? discoveryId.slice(`${serverId}:`.length) : discoveryId;
+
 /** A device that was found, with where, what it is, what of it can be used and what cannot. */
 export function FoundDeviceCard({ device, onAdd }: Readonly<FoundDeviceCardProps>) {
   const { t, language } = useStartTranslations();
   const { t: tShared } = useSharedTranslations();
   const { name, model, definition, unsupported, notes, alreadyAdded, serverName } = device;
+  const ownId = ownIdOf(device);
   return (
     <Card className="gap-2 p-4" data-cy="device-found">
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1 text-sm wrap-anywhere">
           <h3 className="font-medium">{name}</h3>
+          {ownId !== name && (
+            <p className="text-xs text-muted" data-cy="device-found-id">
+              {t('find.id', { id: ownId })}
+            </p>
+          )}
           <p className="text-muted" data-cy="device-found-server">
             {t('find.onServer', { name: serverName })}
           </p>

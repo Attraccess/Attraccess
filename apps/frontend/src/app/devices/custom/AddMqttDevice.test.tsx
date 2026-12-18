@@ -95,6 +95,19 @@ describe('found on the MQTT servers', () => {
     expect(screen.queryByText(/not connected/)).toBeNull();
   });
 
+  it('tells two devices of the same name apart by their own ID, without the server', () => {
+    api.answer = answer(
+      [
+        found('Plug', 1, 'Broker', { discoveryId: '1:tasmota_A1B2C3' }),
+        found('Plug', 1, 'Broker', { discoveryId: '1:tasmota_D4E5F6' }),
+      ],
+      [BROKER],
+    );
+    show();
+    const ids = Array.from(document.querySelectorAll('[data-cy="device-found-id"]')).map((id) => id.textContent);
+    expect(ids).toEqual(['ID tasmota_A1B2C3', 'ID tasmota_D4E5F6']);
+  });
+
   it('keeps listing the devices of the other servers when one server fails', () => {
     api.answer = answer(
       [found('Plug', 1, 'Broker')],

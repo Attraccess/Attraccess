@@ -1,20 +1,22 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, render, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryRouter, RouterProvider } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import { devicesRoutes } from './routes';
 
+const LIST = {
+  data: {
+    devices: [
+      { provider: 'mqtt', id: 'd-1' },
+      { provider: 'http', id: 'd-2' },
+    ],
+  },
+};
+const api = vi.hoisted(() => ({ list: {} as object }));
 vi.mock('@attraccess/react-query-client', async (original) => ({
   ...(await original<typeof import('@attraccess/react-query-client')>()),
-  useDevicesGetAll: () => ({
-    data: {
-      devices: [
-        { provider: 'mqtt', id: 'd-1' },
-        { provider: 'http', id: 'd-2' },
-      ],
-    },
-  }),
+  useDevicesGetAll: () => api.list,
 }));
 vi.mock('./add/AddDevicePage', () => ({ AddDevicePage: () => <p>add</p> }));
 vi.mock('./details/DeviceDetailsPage', () => ({ DeviceDetailsPage: () => <p>details</p> }));
@@ -33,7 +35,11 @@ const go = async (from: string) => {
   await waitFor(() => expect(router.state.location.pathname).not.toBe(from.split('?')[0]));
   return router.state.location.pathname;
 };
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  api.list = LIST;
+});
+api.list = LIST;
 
 it.each([
   ['/devices/custom/d-1', '/devices/mqtt/d-1'],
@@ -46,4 +52,18 @@ it.each([
   ['/devices/mqtt/d-1/details', '/devices/mqtt/d-1'],
 ])('sends %s to %s', async (from, to) => {
   expect(await go(from)).toBe(to);
+});
+
+it('names what it waits for while it finds out which kind an old device is now', () => {
+  api.list = {};
+  const router = createMemoryRouter(
+    devicesRoutes.map(({ path, element }) => ({ path, element })),
+    { initialEntries: ['/devices/custom/d-1'] },
+  );
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <RouterProvider router={router} />
+    </QueryClientProvider>,
+  );
+  expect(screen.getByLabelText('Opening the device…')).toBeInTheDocument();
 });

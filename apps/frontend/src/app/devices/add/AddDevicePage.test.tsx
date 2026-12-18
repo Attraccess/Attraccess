@@ -40,7 +40,7 @@ afterEach(cleanup);
 it('shows the steps of the option, and opens the new device when they finish', async () => {
   options.entries = [entry];
   const router = show('/devices/new/shelly');
-  expect(screen.getByText('Add Shelly')).toBeInTheDocument();
+  expect(screen.getByRole('heading', { level: 1, name: 'Add a new Shelly' })).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Finish' }));
   expect(router.state.location.pathname).toBe('/devices/shelly/abc');
 });
@@ -50,6 +50,32 @@ it('takes the person back to the choice on cancel', async () => {
   const router = show('/devices/new/shelly');
   await userEvent.click(screen.getByRole('button', { name: 'Quit' }));
   expect(router.state.location.pathname).toBe('/devices/new');
+});
+
+it('goes back to the choice over the named back link', async () => {
+  options.entries = [entry];
+  const router = show('/devices/new/shelly');
+  await userEvent.click(screen.getByRole('button', { name: 'Add device' }));
+  expect(router.state.location.pathname).toBe('/devices/new');
+});
+
+it('keeps the page when the add page of a plugin throws', () => {
+  const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  options.entries = [
+    {
+      ...entry,
+      kind: {
+        ...entry.kind,
+        render: () => {
+          throw new Error('broken plugin');
+        },
+      },
+    },
+  ];
+  show('/devices/new/shelly');
+  expect(screen.getByRole('heading', { level: 1, name: 'Add a new Shelly' })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Add device' })).toBeInTheDocument();
+  error.mockRestore();
 });
 
 it('says when no plugin offers the kind', () => {

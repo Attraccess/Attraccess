@@ -1,9 +1,8 @@
-import type { AttraccessFrontendPluginAuthData, PluginDeviceUi } from '@attraccess/plugins-frontend-sdk';
+import type { PluginDeviceUi } from '@attraccess/plugins-frontend-sdk';
 import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../../hooks/useAuth';
 import usePluginState from '../../plugins/plugin.state';
-import { toPluginAuthUser } from '../../plugins/toPluginAuthUser';
 import { useHttpDeviceUi } from './useHttpDeviceUi';
 import { useMqttDeviceUi } from './useMqttDeviceUi';
 
@@ -44,16 +43,4 @@ export function useDeviceUis(): DeviceUiEntry[] {
     return entries;
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `revision` and `language` ask the plugins again.
   }, [plugins, http, mqtt, revision, language]);
-}
-
-/** The signed-in user as a plugin's `isVisible` wants him. */
-export function useDeviceUiAuth(): AttraccessFrontendPluginAuthData | null {
-  const { user } = useAuth();
-  return useMemo(
-    () =>
-      user
-        ? { authToken: '', user: toPluginAuthUser(user), effectivePermissions: user.effectivePermissions ?? [] }
-        : null,
-    [user],
-  );
 }

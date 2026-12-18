@@ -1,6 +1,7 @@
 import { CUSTOM_DEVICE_HTTP_METHODS } from '@attraccess/application-models';
 import type { DraftArgument, DraftHttpRequest } from '../model/draft';
 import { useFormTranslations } from '../useFormTranslations';
+import { HttpConnectionSelect } from './HttpConnectionSelect';
 import { SelectInput } from './SelectInput';
 import { TemplateInput } from './TemplateInput';
 
@@ -14,7 +15,10 @@ interface HttpRequestFieldsProps {
   inputs?: readonly DraftArgument[];
 }
 
-/** What is asked for over HTTP. Headers are under the settings most devices do without. */
+/**
+ * What is asked for over HTTP, and of which address when the device has several. Headers are under the settings most
+ * devices do without.
+ */
 export function HttpRequestFields({ path, request, onChange, inputs = NO_INPUTS }: Readonly<HttpRequestFieldsProps>) {
   const { t } = useFormTranslations();
   const { method, connectionId, body } = request;
@@ -23,6 +27,11 @@ export function HttpRequestFields({ path, request, onChange, inputs = NO_INPUTS 
   const methods = Array.from(new Set<string>([...CUSTOM_DEVICE_HTTP_METHODS, method]));
   return (
     <>
+      <HttpConnectionSelect
+        path={`${path}.connectionId`}
+        value={connectionId}
+        onChange={(next) => onChange({ connectionId: next })}
+      />
       <div className="grid items-start gap-4 sm:grid-cols-[10rem_1fr]">
         <SelectInput
           path={`${path}.method`}

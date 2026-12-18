@@ -1,6 +1,7 @@
 import type { DeviceKindUi } from '@attraccess/plugins-frontend-sdk';
 import { useMemo } from 'react';
-import { useDeviceUiAuth, useDeviceUis, type DeviceUiEntry } from '../ui/useDeviceUis';
+import { useDeviceUiAuth } from '../ui/useDeviceUiAuth';
+import { useDeviceUis, type DeviceUiEntry } from '../ui/useDeviceUis';
 
 export interface DeviceKindEntry {
   kind: DeviceKindUi;

@@ -193,10 +193,13 @@ it('lists the devices that were split and goes away when dismissed', async () =>
     { name: 'Boiler', httpDeviceId: 'h-1', mqttDeviceId: 'm-1', otherMqttDeviceIds: [], unresolvedNodes: 2 },
   ];
   show();
-  expect(screen.getByText(/Boiler was split/)).toBeInTheDocument();
+  const item = screen.getByRole('link', { name: 'Boiler (HTTP)' }).closest('li') as HTMLElement;
+  expect(item).toHaveTextContent(
+    'Boiler used HTTP and MQTT and was split into Boiler (HTTP) and Boiler (MQTT). Check its flows. ' +
+      '2 flow nodes could not be assigned to one of them and stayed with the device that kept the old ID.',
+  );
   expect(screen.getByRole('link', { name: 'Boiler (HTTP)' })).toHaveAttribute('href', '/devices/http/h-1');
   expect(screen.getByRole('link', { name: 'Boiler (MQTT)' })).toHaveAttribute('href', '/devices/mqtt/m-1');
-  expect(screen.getByText(/2 flow node/)).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
   expect(state.dismiss).toHaveBeenCalled();
 });
@@ -214,8 +217,21 @@ it('says that the device used several servers, and names the halves as they are 
   };
   state.splits = [{ name: 'Twin', httpDeviceId: null, mqttDeviceId: 'm-1', otherMqttDeviceIds: ['m-2'] }];
   show();
-  expect(screen.getByText(/used several MQTT servers/)).toBeInTheDocument();
-  const notice = within(screen.getByText(/used several MQTT servers/).closest('li') as HTMLElement);
+  const notices = document.querySelector('[data-cy="device-split-notice"]') as HTMLElement;
+  const item = within(notices).getByRole('listitem');
+  expect(item).toHaveTextContent(
+    'Twin used several MQTT servers and was split into Twin (MQTT Broker A) and Twin (MQTT Broker B). Check its flows.',
+  );
+  const notice = within(item);
   expect(notice.getByRole('link', { name: 'Twin (MQTT Broker A)' })).toHaveAttribute('href', '/devices/mqtt/m-1');
   expect(notice.getByRole('link', { name: 'Twin (MQTT Broker B)' })).toHaveAttribute('href', '/devices/mqtt/m-2');
+});
+
+it('counts one flow node that stayed in the singular', () => {
+  state.list = { data: { devices: [], providers: [] }, isLoading: false };
+  state.splits = [
+    { name: 'Boiler', httpDeviceId: 'h-1', mqttDeviceId: 'm-1', otherMqttDeviceIds: [], unresolvedNodes: 1 },
+  ];
+  show();
+  expect(screen.getByText(/1 flow node could not be assigned/)).toBeInTheDocument();
 });

@@ -35,12 +35,15 @@
   },
   "split": {
     "title": "Einige Geräte wurden aufgeteilt",
-    "text": "Dieses Gerät nutzte HTTP und MQTT und besteht jetzt aus zwei Geräten: {{name}} wurde aufgeteilt. Prüfe seine Flows:",
-    "textServers": "Dieses Gerät nutzte mehrere MQTT-Server und besteht jetzt aus einem Gerät je Server: {{name}} wurde aufgeteilt. Prüfe seine Flows:",
+    "text": "{{name}} nutzte HTTP und MQTT und wurde aufgeteilt in <halves/>. Prüfe seine Flows.",
+    "textServers": "{{name}} nutzte mehrere MQTT-Server und wurde aufgeteilt in <halves/>. Prüfe seine Flows.",
     "http": "{{name}} (HTTP)",
     "mqtt": "{{name}} (MQTT)",
     "otherMqtt": "{{name}} (MQTT {{count}})",
-    "unresolved": "{{count}} Flow-Knoten ließen sich keinem der beiden zuordnen und blieben bei dem Gerät, das die alte ID behalten hat.",
+    "unresolved": {
+      "one": "{{count}} Flow-Knoten ließ sich keinem von ihnen zuordnen und blieb bei dem Gerät, das die alte ID behalten hat.",
+      "many": "{{count}} Flow-Knoten ließen sich keinem von ihnen zuordnen und blieben bei dem Gerät, das die alte ID behalten hat."
+    },
     "dismiss": "Verstanden"
   }
 }

@@ -4,6 +4,7 @@ import { useCallback } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { PluginSlotBoundary } from '../../plugins/PluginSlotBoundary';
 import { devicePath, NEW_DEVICE_PATH } from '../shared/devicePaths';
+import { DeviceKindSteps } from './DeviceKindSteps';
 import { useDeviceKinds } from './useDeviceKinds';
 import { useAddTranslations } from './useAddTranslations';
 
@@ -32,7 +33,7 @@ export function AddDevicePage() {
   const { kind, owner } = entry;
   const body = (
     <PluginSlotBoundary pluginName={owner.pluginName ?? undefined} slotId="device.add" contributionKey={kind.provider}>
-      {kind.render({ onAdded, onCancel })}
+      <DeviceKindSteps kind={kind} onAdded={onAdded} onCancel={onCancel} />
     </PluginSlotBoundary>
   );
   return (
@@ -42,6 +43,7 @@ export function AddDevicePage() {
         subtitle={kind.description}
         icon={kind.icon}
         backTo={NEW_DEVICE_PATH}
+        backLabel={t('page.back')}
       />
       {owner.manifestName ? (
         <PluginLiveUpdatesIdentityProvider name={owner.manifestName}>{body}</PluginLiveUpdatesIdentityProvider>

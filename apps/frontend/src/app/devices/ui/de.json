@@ -2,10 +2,10 @@
   "definition": "Definition",
   "http": {
     "name": "HTTP-Gerät",
-    "description": "Ein Gerät, das du über HTTP erreichst."
+    "description": "Ein Gerät, das du über HTTP erreichst"
   },
   "mqtt": {
     "name": "MQTT-Gerät",
-    "description": "Ein Gerät, das über einen deiner MQTT-Server spricht."
+    "description": "Ein Gerät, das über einen deiner MQTT-Server spricht"
   }
 }

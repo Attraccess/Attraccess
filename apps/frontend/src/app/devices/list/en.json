@@ -35,12 +35,15 @@
   },
   "split": {
     "title": "Some devices were split",
-    "text": "This device used HTTP and MQTT, so it is two devices now: {{name}} was split. Check its flows:",
-    "textServers": "This device used several MQTT servers, so it is one device per server now: {{name}} was split. Check its flows:",
+    "text": "{{name}} used HTTP and MQTT and was split into <halves/>. Check its flows.",
+    "textServers": "{{name}} used several MQTT servers and was split into <halves/>. Check its flows.",
     "http": "{{name}} (HTTP)",
     "mqtt": "{{name}} (MQTT)",
     "otherMqtt": "{{name}} (MQTT {{count}})",
-    "unresolved": "{{count}} flow node(s) could not be assigned to one of them and stayed with the device that kept the old ID.",
+    "unresolved": {
+      "one": "{{count}} flow node could not be assigned to one of them and stayed with the device that kept the old ID.",
+      "many": "{{count}} flow nodes could not be assigned to one of them and stayed with the device that kept the old ID."
+    },
     "dismiss": "Dismiss"
   }
 }

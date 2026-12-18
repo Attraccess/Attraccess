@@ -517,6 +517,8 @@ describe('a saved MQTT device', () => {
     const dialog = await screen.findByRole('alertdialog', { name: 'Really run Dim?' });
     await userEvent.click(within(dialog).getByRole('button', { name: 'Run now' }));
     expect(await screen.findByText('Done. The device confirmed it.')).toBeInTheDocument();
+    // The person was asked: a lock's action would be refused without it.
+    expect(api.action).toHaveBeenCalledWith({ body: expect.objectContaining({ confirmed: true }) });
     type('actions.0.request.topic', 'plug/y');
     expect(screen.queryByText('Done. The device confirmed it.')).toBeNull();
     expect(field('arguments.level')).toHaveValue('70');

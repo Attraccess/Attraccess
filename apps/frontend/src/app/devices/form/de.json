@@ -39,11 +39,14 @@
     "introHttp": "Wo Attraccess das Gerät erreicht. Zustände und Aktionen ergänzen ihren eigenen Pfad zu dieser Adresse.",
     "titleMqtt": "MQTT-Server",
     "addHttp": "Adresse einrichten",
+    "addAnotherHttp": "Weitere Adresse hinzufügen",
+    "unnamed": "Adresse {{number}}",
     "server": "MQTT-Server",
     "serverHint": "Der Server, mit dem das Gerät verbunden ist. Server richtest du unter Geräte, MQTT-Server ein.",
     "baseUrl": "Adresse",
     "baseUrlHint": "Zum Beispiel http://192.168.1.20. Zustände und Aktionen ergänzen ihren eigenen Pfad.",
     "login": "Anmeldung",
+    "noLogin": "ohne Anmeldung",
     "loginTypes": {
       "none": "Keine",
       "basic": "Benutzername und Passwort",
@@ -51,7 +54,8 @@
     },
     "username": "Benutzername",
     "password": "Passwort",
-    "token": "Zugriffstoken"
+    "token": "Zugriffstoken",
+    "remove": "Adresse {{name}} entfernen"
   },
   "states": {
     "title": "Zustände",
@@ -166,6 +170,7 @@
   "confirmRemove": "Entfernen",
   "http": {
     "connection": "Verbindung",
+    "noConnection": "Ohne Verbindung (vollständige Adresse)",
     "method": "Methode",
     "path": "Pfad",
     "pathHint": "Wird an die Adresse der Verbindung angehängt, zum Beispiel /status.",

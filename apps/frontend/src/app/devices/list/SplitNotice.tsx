@@ -1,8 +1,11 @@
-import { useDevicesDismissSplitNotice, useDevicesGetAll, useDevicesGetSplitNotice } from '@attraccess/react-query-client';
+import {
+  useDevicesDismissSplitNotice,
+  useDevicesGetAll,
+  useDevicesGetSplitNotice,
+} from '@attraccess/react-query-client';
 import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { useQueryClient } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
-import { devicePath } from '../shared/devicePaths';
+import { SplitNoticeItem } from './SplitNoticeItem';
 import { useListTranslations } from './useListTranslations';
 
 /** Devices that the update split into an HTTP and an MQTT device, until somebody dismisses the notice. */
@@ -24,35 +27,7 @@ export function SplitNotice() {
       <StatusAlert status="warning" title={t('split.title')} data-cy="device-split-notice">
         <ul className="flex flex-col gap-2">
           {data.splits.map((split) => (
-            <li key={`${split.httpDeviceId}-${split.mqttDeviceId}`} className="wrap-anywhere">
-              {t(split.httpDeviceId ? 'split.text' : 'split.textServers', { name: split.name })}{' '}
-              {split.httpDeviceId && (
-                <Link
-                  to={devicePath({ provider: 'http', id: split.httpDeviceId })}
-                  className="text-accent hover:underline"
-                >
-                  {nameOf('http', split.httpDeviceId, t('split.http', { name: split.name }))}
-                </Link>
-              )}
-              {split.httpDeviceId && split.mqttDeviceId && ', '}
-              {split.mqttDeviceId && (
-                <Link
-                  to={devicePath({ provider: 'mqtt', id: split.mqttDeviceId })}
-                  className="text-accent hover:underline"
-                >
-                  {nameOf('mqtt', split.mqttDeviceId, t('split.mqtt', { name: split.name }))}
-                </Link>
-              )}
-              {split.otherMqttDeviceIds.map((id, index) => (
-                <span key={id}>
-                  ,{' '}
-                  <Link to={devicePath({ provider: 'mqtt', id })} className="text-accent hover:underline">
-                    {nameOf('mqtt', id, t('split.otherMqtt', { name: split.name, count: index + 2 }))}
-                  </Link>
-                </span>
-              ))}
-              {(split.unresolvedNodes ?? 0) > 0 && ` ${t('split.unresolved', { count: split.unresolvedNodes })}`}
-            </li>
+            <SplitNoticeItem key={`${split.httpDeviceId}-${split.mqttDeviceId}`} split={split} nameOf={nameOf} />
           ))}
         </ul>
         <Button

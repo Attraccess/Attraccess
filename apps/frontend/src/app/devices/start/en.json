@@ -38,6 +38,7 @@
       "many": "{{count}} devices found"
     },
     "onServer": "on {{name}}",
+    "id": "ID {{id}}",
     "offers": "States: {{states}}. Events: {{events}}. Actions: {{actions}}.",
     "unsupported": {
       "one": "{{count}} part is not supported",

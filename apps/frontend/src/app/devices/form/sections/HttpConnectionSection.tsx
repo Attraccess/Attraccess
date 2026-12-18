@@ -1,26 +1,32 @@
 import { Button } from '@attraccess/plugins-frontend-ui';
 import { CableIcon, PlusIcon } from 'lucide-react';
 import { useDeviceForm } from '../DeviceFormContext';
-import { HeadersEditor } from '../fields/HeadersEditor';
-import { MoreSettings } from '../fields/MoreSettings';
-import { TextInput } from '../fields/TextInput';
-import type { DraftHttpConnection } from '../model/draft';
+import { useConnectionNames } from '../fields/useConnectionNames';
+import type { DraftConnection, DraftHttpConnection } from '../model/draft';
 import { newConnection } from '../model/newItems';
 import { replaced } from '../model/replaced';
-import { ConnectionTrial } from '../trials/ConnectionTrial';
 import { useFormTranslations } from '../useFormTranslations';
+import { HttpConnectionFields } from './HttpConnectionFields';
 import { FormSection } from './FormSection';
-import { LoginFields } from './LoginFields';
+import { ItemCard } from './ItemCard';
+import { RemoveConnection } from './RemoveConnection';
 
-/** The one address an HTTP device is reached at: where it is, how to log in, and which headers go with every request. */
+const isHttp = (connection: DraftConnection): connection is DraftHttpConnection => connection.kind === 'http';
+
+/**
+ * Where an HTTP device is reached. Most devices have one address, shown as it is; a device with several shows one
+ * card per address, and states and actions choose theirs.
+ */
 export function HttpConnectionSection() {
   const { t } = useFormTranslations();
   const { draft, change } = useDeviceForm();
-  const index = draft.connections.findIndex(({ kind }) => kind === 'http');
-  const connection = draft.connections[index] as DraftHttpConnection | undefined;
-  const path = `connections.${index}`;
-  const set = (patch: Partial<DraftHttpConnection>) =>
-    connection && change((all) => ({ ...all, connections: replaced(all.connections, { ...connection, ...patch }) }));
+  const nameOf = useConnectionNames();
+  const connections = draft.connections.filter(isHttp);
+  const set = (connection: DraftHttpConnection, patch: Partial<DraftHttpConnection>) =>
+    change((all) => ({ ...all, connections: replaced(all.connections, { ...connection, ...patch }) }));
+  const add = () =>
+    change((all) => ({ ...all, connections: [...all.connections, newConnection('http', all.connections)] }));
+  const pathOf = (connection: DraftHttpConnection) => `connections.${draft.connections.indexOf(connection)}`;
 
   return (
     <FormSection
@@ -28,40 +34,33 @@ export function HttpConnectionSection() {
       title={t('connections.titleHttp')}
       intro={t('connections.introHttp')}
     >
-      {connection ? (
-        <>
-          <TextInput
-            path={`${path}.baseUrl`}
-            label={t('connections.baseUrl')}
-            description={t('connections.baseUrlHint')}
-            value={connection.baseUrl}
-            onChange={(baseUrl) => set({ baseUrl })}
-          />
-          <LoginFields path={`${path}.login`} login={connection.login} onChange={(login) => set({ login })} />
-          <MoreSettings paths={[`${path}.headers`]}>
-            <HeadersEditor
-              path={`${path}.headers`}
-              headers={connection.headers}
-              onChange={(headers) => set({ headers })}
-            />
-          </MoreSettings>
-          {/* A result only counts for what was tested. */}
-          <ConnectionTrial key={JSON.stringify(connection)} connectionId={connection.id} />
-        </>
-      ) : (
-        <Button
-          size="sm"
-          variant="secondary"
-          className="self-start"
-          onPress={() =>
-            change((all) => ({ ...all, connections: [...all.connections, newConnection('http', all.connections)] }))
-          }
-          data-cy="device-add-connection"
-        >
-          <PlusIcon className="size-4" />
-          {t('connections.addHttp')}
-        </Button>
+      {connections.length === 1 && (
+        <HttpConnectionFields
+          path={pathOf(connections[0])}
+          connection={connections[0]}
+          onChange={(patch) => set(connections[0], patch)}
+        />
       )}
+      {connections.length > 1 &&
+        connections.map((connection) => (
+          <ItemCard
+            key={connection.uid}
+            path={pathOf(connection)}
+            title={nameOf(connection)}
+            startsOpen={connection.baseUrl === ''}
+            aside={<RemoveConnection connection={connection} name={nameOf(connection)} />}
+          >
+            <HttpConnectionFields
+              path={pathOf(connection)}
+              connection={connection}
+              onChange={(patch) => set(connection, patch)}
+            />
+          </ItemCard>
+        ))}
+      <Button size="sm" variant="secondary" className="self-start" onPress={add} data-cy="device-add-connection">
+        <PlusIcon className="size-4" />
+        {t(connections.length === 0 ? 'connections.addHttp' : 'connections.addAnotherHttp')}
+      </Button>
     </FormSection>
   );
 }

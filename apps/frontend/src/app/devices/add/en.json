@@ -6,7 +6,7 @@
     "noMatch": "Nothing matches your search."
   },
   "page": {
-    "title": "Add {{title}}",
+    "title": "Add a new {{title}}",
     "back": "Add device",
     "notFound": "This kind of device does not exist",
     "notFoundText": "Its plugin may be missing or disabled, or you may not use it."
