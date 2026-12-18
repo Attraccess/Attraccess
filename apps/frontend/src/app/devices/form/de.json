@@ -187,7 +187,8 @@
   "secret": {
     "stored": "Gespeichert. Der Wert wird nie angezeigt.",
     "replace": "Ersetzen",
-    "keep": "Gespeicherten behalten"
+    "keep": "Gespeicherten behalten",
+    "show": "Wert anzeigen"
   },
   "qos": {
     "label": "Zustellung (QoS)",

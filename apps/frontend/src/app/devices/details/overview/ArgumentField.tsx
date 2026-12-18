@@ -29,6 +29,7 @@ export function ArgumentField({ argument, value, onChange, isInvalid }: Readonly
   if (argument.type === 'choice') {
     return (
       <Select
+        variant="secondary"
         label={label}
         description={hint}
         value={value === undefined ? undefined : String(value)}
@@ -64,6 +65,7 @@ export function ArgumentField({ argument, value, onChange, isInvalid }: Readonly
   if (argument.type === 'number' || argument.type === 'duration') {
     return (
       <TextField
+        variant="secondary"
         type="number"
         value={value === undefined ? '' : String(value)}
         onChange={(text) => onChange(text === '' ? undefined : Number(text))}
@@ -72,7 +74,7 @@ export function ArgumentField({ argument, value, onChange, isInvalid }: Readonly
         data-cy={dataCy}
       >
         <Label>{label}</Label>
-        <Input min={argument.min} max={argument.max} step={argument.step} />
+        <Input variant="secondary" min={argument.min} max={argument.max} step={argument.step} />
         {hint && <Description>{hint}</Description>}
       </TextField>
     );
@@ -80,6 +82,7 @@ export function ArgumentField({ argument, value, onChange, isInvalid }: Readonly
   if (argument.type === 'color') {
     return (
       <TextField
+        variant="secondary"
         value={typeof value === 'string' ? value : '#ffffff'}
         onChange={onChange}
         isRequired={argument.required}
@@ -87,13 +90,14 @@ export function ArgumentField({ argument, value, onChange, isInvalid }: Readonly
         data-cy={dataCy}
       >
         <Label>{label}</Label>
-        <Input type="color" className="h-10 w-20 p-1" />
+        <Input variant="secondary" type="color" className="h-10 w-20 p-1" />
         {hint && <Description>{hint}</Description>}
       </TextField>
     );
   }
   return (
     <TextField
+      variant="secondary"
       value={typeof value === 'string' ? value : ''}
       onChange={(text) => onChange(text === '' ? undefined : text)}
       isRequired={argument.required}
@@ -101,7 +105,11 @@ export function ArgumentField({ argument, value, onChange, isInvalid }: Readonly
       data-cy={dataCy}
     >
       <Label>{label}</Label>
-      {argument.multiline ? <TextArea rows={3} /> : <Input autoComplete="off" />}
+      {argument.multiline ? (
+        <TextArea variant="secondary" rows={3} />
+      ) : (
+        <Input variant="secondary" autoComplete="off" />
+      )}
       {hint && <Description>{hint}</Description>}
     </TextField>
   );

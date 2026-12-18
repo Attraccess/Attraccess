@@ -1,5 +1,6 @@
-import { PasswordInput } from '@attraccess/plugins-frontend-ui';
-import { Button } from '@heroui/react';
+import { Button, FieldError, InputGroup, Label, TextField } from '@heroui/react';
+import { Eye, EyeOff } from 'lucide-react';
+import { useState } from 'react';
 import { useDeviceForm } from '../DeviceFormContext';
 import { useFormTranslations } from '../useFormTranslations';
 
@@ -16,6 +17,7 @@ interface SecretInputProps {
 export function SecretInput({ path, label, value, isStored, onChange }: Readonly<SecretInputProps>) {
   const { t } = useFormTranslations();
   const { issueAt, clearIssue } = useDeviceForm();
+  const [isShown, setShown] = useState(false);
   const issue = issueAt(path);
 
   // With an issue the stored one is of no use any more, so the field opens by itself.
@@ -34,21 +36,44 @@ export function SecretInput({ path, label, value, isStored, onChange }: Readonly
   }
   return (
     <div className="flex w-full min-w-0 flex-col items-start gap-1">
-      <PasswordInput
+      {/* Not the shared PasswordInput: this field sits on a Card, so it takes the secondary fill. */}
+      <TextField
+        variant="secondary"
         fullWidth
-        label={label}
-        autoComplete="new-password"
-        ignorePasswordManagers
         value={value ?? ''}
         isInvalid={issue !== undefined}
         validationBehavior="aria"
-        errorMessage={issue}
         onChange={(next) => {
           clearIssue(path);
           onChange(next);
         }}
-        data-cy={`device-field-${path}`}
-      />
+      >
+        <Label>{label}</Label>
+        <InputGroup variant="secondary">
+          <InputGroup.Input
+            type={isShown ? 'text' : 'password'}
+            autoComplete="new-password"
+            spellCheck={false}
+            data-cy={`device-field-${path}`}
+            data-1p-ignore
+            data-lpignore="true"
+            data-bwignore
+            data-form-type="other"
+          />
+          <InputGroup.Suffix>
+            <Button
+              variant="ghost"
+              isIconOnly
+              aria-label={t('secret.show')}
+              aria-pressed={isShown}
+              onPress={() => setShown((shown) => !shown)}
+            >
+              {isShown ? <EyeOff size={16} /> : <Eye size={16} />}
+            </Button>
+          </InputGroup.Suffix>
+        </InputGroup>
+        {issue && <FieldError>{issue}</FieldError>}
+      </TextField>
       {isStored && value !== null && (
         <Button size="sm" variant="ghost" onPress={() => onChange(null)}>
           {t('secret.keep')}

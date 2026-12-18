@@ -187,7 +187,8 @@
   "secret": {
     "stored": "Stored. It is never shown.",
     "replace": "Replace",
-    "keep": "Keep the stored one"
+    "keep": "Keep the stored one",
+    "show": "Show the value"
   },
   "qos": {
     "label": "Delivery (QoS)",

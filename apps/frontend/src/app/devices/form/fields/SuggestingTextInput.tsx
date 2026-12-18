@@ -70,6 +70,7 @@ export function SuggestingTextInput(props: Readonly<SuggestingTextInputProps>) {
 
   return (
     <ComboBox
+      variant="secondary"
       isRequired={isRequired}
       isReadOnly={isReadOnly}
       autoFocus={autoFocus}
@@ -101,6 +102,7 @@ export function SuggestingTextInput(props: Readonly<SuggestingTextInputProps>) {
     >
       <Label>{label}</Label>
       <Input
+        variant="secondary"
         ref={inputRef}
         spellCheck={false}
         autoComplete="off"

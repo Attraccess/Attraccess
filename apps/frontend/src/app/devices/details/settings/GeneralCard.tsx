@@ -35,9 +35,15 @@ export function GeneralCard({ device }: Readonly<{ device: DeviceDetailsDto }>) 
       <Card.Content className="flex flex-col gap-4">
         {device.renamable ? (
           <>
-            <TextField value={name} onChange={setName} maxLength={200} data-cy="device-settings-name">
+            <TextField
+              variant="secondary"
+              value={name}
+              onChange={setName}
+              maxLength={200}
+              data-cy="device-settings-name"
+            >
               <Label>{t('settings.name')}</Label>
-              <Input autoComplete="off" />
+              <Input variant="secondary" autoComplete="off" />
             </TextField>
             <Button
               variant="primary"
