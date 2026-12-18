@@ -7,13 +7,14 @@ import type {
   CustomDeviceKind,
   CustomDeviceStateDefinition,
 } from '@attraccess/application-models';
-import { unavailableReading, type DeviceValue } from '@attraccess/plugins-backend-sdk';
+import { unavailableReading, type DeviceAction, type DeviceValue } from '@attraccess/plugins-backend-sdk';
 import { Injectable } from '@nestjs/common';
 import { cutText } from '../cut-text';
 import { safeAuditOrigin } from '../../../audit/policies/administration';
 import type { AuditActor } from '../../../audit/recorder/audit-event';
 import { EncryptionService } from '../../../encryption/encryption.service';
 import { MqttClientService } from '../../../mqtt/mqtt-client.service';
+import { actionNeedsConfirmation } from '../../errors';
 import { argumentValues, InvalidArgumentError } from '../../model/arguments';
 import { CustomDeviceActionsService } from '../actions/custom-device-actions.service';
 import { CustomDeviceAuditService } from '../custom-device-audit.service';
@@ -138,8 +139,11 @@ export class CustomDeviceTrialService {
   ): Promise<CustomDeviceActionTestDto> {
     const { definition, kept } = await this.use(kind, trial, { list: 'actions', key: trial.actionKey });
     const [action] = definition.actions;
+    const [described] = descriptionOf({ id: '', name: '', definition }).parts[0].actions;
+    // The same guard as on the device page: a lock is not operated without a confirmation.
+    if (described.guard && trial.confirmed !== true) throw actionNeedsConfirmation(described.guard);
     const saved = trial.deviceId === undefined ? null : await this.devices.record(trial.deviceId);
-    const given = this.argumentsOf(definition, trial.arguments ?? {});
+    const given = this.argumentsOf(described, trial.arguments ?? {});
     const limited = { ...action, timeoutSeconds: action.timeoutSeconds ?? ACTION_LIMIT_SECONDS };
     const { outcome, reason, data } = await this.actions.run({
       definition,
@@ -270,10 +274,9 @@ export class CustomDeviceTrialService {
     return sealed;
   }
 
-  private argumentsOf(definition: CustomDeviceDefinition, given: Record<string, unknown>): Record<string, DeviceValue> {
-    const [part] = descriptionOf({ id: '', name: '', definition }).parts;
+  private argumentsOf(action: DeviceAction, given: Record<string, unknown>): Record<string, DeviceValue> {
     try {
-      return argumentValues(part.actions[0], given);
+      return argumentValues(action, given);
     } catch (error) {
       if (!(error instanceof InvalidArgumentError)) throw error;
       throw invalidDefinition([

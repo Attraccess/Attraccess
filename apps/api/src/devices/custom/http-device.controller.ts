@@ -1,5 +1,5 @@
 import { Auth, type AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Req } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { auditActorOf } from '../../audit/recorder/audit-event';
 import { INVALID, NOT_FOUND } from './controller-responses';
@@ -65,15 +65,6 @@ export class HttpDeviceController {
     return this.devices.update('http', id, body, auditActorOf(req.user));
   }
 
-  @Delete(':id')
-  @HttpCode(204)
-  @ApiOperation({ summary: 'Delete an HTTP device', operationId: 'httpDevicesDeleteOne' })
-  @ApiResponse({ status: 204, description: 'Deleted. Flows that use it keep their nodes.' })
-  @ApiResponse(NOT_FOUND)
-  deleteOne(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthenticatedRequest): Promise<void> {
-    return this.devices.remove(id, auditActorOf(req.user), 'http');
-  }
-
   @Post('test/connection')
   @HttpCode(200)
   @ApiOperation({ summary: 'Try a connection of an HTTP device', operationId: 'httpDevicesTestConnection' })
@@ -96,7 +87,8 @@ export class HttpDeviceController {
   @HttpCode(200)
   @ApiOperation({
     summary: 'Run one action of an HTTP device',
-    description: 'It really happens, once, and is written to the audit log.',
+    description:
+      'It really happens, once, and is written to the audit log. An action of a lock is refused unless `confirmed` is true.',
     operationId: 'httpDevicesTestAction',
   })
   @ApiResponse({ status: 200, type: CustomDeviceActionTestDto })

@@ -26,6 +26,8 @@ export function trialDefinition(given: Item, { list, key }: Tried): TrialDefinit
   const connection =
     list === 'connections' ? index : connections.findIndex(({ id }) => id === (connectionOf(items[index]) ?? ''));
   const definition = {
+    // The type decides whether an action needs a confirmation: a lock's does.
+    ...(given.type === undefined ? {} : { type: given.type }),
     connections: connection < 0 ? [] : [connections[connection]],
     ...(list === 'connections' ? {} : { [list]: [items[index]] }),
   };

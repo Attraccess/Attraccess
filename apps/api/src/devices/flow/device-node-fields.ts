@@ -379,7 +379,7 @@ export function healthFields(config: Config): Fields {
     },
   };
   // Only the devices administrators define are heard through a connection that can be away while the device is fine.
-  const connection =
+  const connection: Record<string, Property> =
     typeof config.provider === 'string' && isCustomDeviceProvider(config.provider)
       ? { ignoreConnectionLoss: ignoreConnectionLossProperty() }
       : {};

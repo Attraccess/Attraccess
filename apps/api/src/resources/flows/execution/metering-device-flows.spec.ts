@@ -76,7 +76,7 @@ const total = '{{device.data.payload.StatusSNS.ENERGY.Total}}';
 const askPlug = (id: string, deviceId: string) => ({
   id,
   type: T.OUTPUT_DEVICE_CONTROL,
-  data: { provider: 'custom', deviceId, parts: ['main'], action: 'ask', failureBehavior: 'fail-flow' },
+  data: { provider: 'mqtt', deviceId, parts: ['main'], action: 'ask', failureBehavior: 'fail-flow' },
 });
 
 /** A resource flow that meters a Tasmota plug: read the counter at the start and on every collection. */
@@ -140,7 +140,7 @@ describe('metering a Tasmota plug over MQTT (flows as customers build them)', ()
     plug = { total: 1234.567, online: true };
     custom = new CustomDeviceRig();
     devices = new DeviceFlowRig();
-    devices.offer('custom', custom.provider);
+    devices.offer('mqtt', custom.mqtt);
     // Like a real plug it answers at once: the reply is delivered while the publish of the command is still in flight.
     custom.broker.onPublish = ({ topic, payload }) => {
       if (plug.online && topic === `${PLUG}/cmnd/Status` && payload === '10') answer();

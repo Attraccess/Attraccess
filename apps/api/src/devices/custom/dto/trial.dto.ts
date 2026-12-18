@@ -1,7 +1,8 @@
 // Trying out a device before it is saved.
 import { DEVICE_ACTION_OUTCOMES, type DeviceActionOutcome, type DeviceReading } from '@attraccess/plugins-backend-sdk';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsInt, IsObject, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
+import { Transform } from 'class-transformer';
+import { IsBoolean, IsInt, IsObject, IsOptional, IsString, IsUUID, Max, MaxLength, Min } from 'class-validator';
 import { DeviceReadingDto } from '../../directory/device-model.dto';
 import { DEFINITION } from './custom-device.dto';
 
@@ -77,6 +78,15 @@ export class TestCustomDeviceActionDto extends TrialDto {
   @IsString()
   @MaxLength(200)
   deviceName?: string;
+
+  @ApiPropertyOptional({
+    description: 'Required for an action of a lock (`type: lock`): the person was asked and confirmed',
+  })
+  @IsOptional()
+  // Implicit conversion would turn "false", "0" or 1 into true: only the boolean `true` confirms a guarded action.
+  @Transform(({ obj, key }) => obj[key])
+  @IsBoolean()
+  confirmed?: boolean;
 }
 
 const REASON = {

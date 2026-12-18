@@ -383,7 +383,8 @@ describe('DevicesInCore1797200000000 (persistence)', () => {
         await custom.store.create(device.id, { kind: 'mqtt', ...device } as unknown as Parameters<
           typeof custom.store.create
         >[1]);
-      rig.offer('custom', custom.provider);
+      // The nodes of this migration still name `custom`: the MQTT devices stand in for what it was until 1797400000000.
+      rig.offer('custom', custom.mqtt);
       const audit = { record: jest.fn() };
       const graph = new TypeOrmFlowGraphStore(source, unitOfWorkFor(source), audit as never);
       const directory = new TypeOrmFlowResourceDirectory(source);

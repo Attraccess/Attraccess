@@ -74,6 +74,24 @@ describe('the Matter devices', () => {
       expect(write).toHaveBeenCalledWith('30', { endpointId: 0, label: 'Basement hub' }, null);
     });
 
+    it('takes a name as the endpoint for names does: trimmed, and refused when it is too long for the device', async () => {
+      const write = jest.spyOn(h.labels, 'write');
+      // 17 umlauts are 34 bytes: more than a device keeps.
+      await expect(h.provider.rename('30', 'ü'.repeat(17))).rejects.toMatchObject({ status: 400 });
+      expect(write).not.toHaveBeenCalled();
+      await h.provider.rename('30', '  Basement hub ');
+      expect(write).toHaveBeenCalledWith('30', { endpointId: 0, label: 'Basement hub' }, null);
+    });
+
+    it('asks for the keys of the plugin endpoints that do the same', () => {
+      expect(h.provider.permissions).toEqual({
+        remove: ['matter.devices.commission'],
+        rename: ['matter.devices.manage'],
+        execute: ['matter.devices.command-direct'],
+        read: ['matter.devices.read'],
+      });
+    });
+
     it('is every command the device takes, also while it cannot be reached', async () => {
       const part = endpoint(1, [6]);
       part.clusters = part.clusters.map((cluster) => ({ ...cluster, acceptedCommandIds: [0, 1] }));

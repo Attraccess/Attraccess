@@ -89,6 +89,7 @@ export class DeviceDirectoryController {
   })
   @ApiResponse({ status: 200, type: DeviceActionRunDto })
   @ApiResponse({ status: 400, description: 'An argument does not fit, or a guarded action was not confirmed' })
+  @ApiResponse({ status: 403, description: 'The provider asks for a permission the person does not have' })
   @ApiResponse({ status: 404, description: 'There is no such device or action' })
   runAction(
     @Param('provider') provider: string,
@@ -96,7 +97,7 @@ export class DeviceDirectoryController {
     @Body() body: RunDeviceActionDto,
     @Req() req: AuthenticatedRequest,
   ): Promise<DeviceActionRunDto> {
-    return this.management.runAction({ provider, deviceId }, body, auditActorOf(req.user));
+    return this.management.runAction({ provider, deviceId }, body, auditActorOf(req.user), held(req));
   }
 
   @Post(':provider/:deviceId/read')
@@ -107,13 +108,15 @@ export class DeviceDirectoryController {
     operationId: 'devicesReadState',
   })
   @ApiResponse({ status: 200, type: DeviceStateReadDto })
+  @ApiResponse({ status: 403, description: 'The provider asks for a permission the person does not have' })
   @ApiResponse({ status: 404, description: 'There is no such device or state' })
   readState(
     @Param('provider') provider: string,
     @Param('deviceId') deviceId: string,
     @Body() body: ReadDeviceStateDto,
+    @Req() req: AuthenticatedRequest,
   ): Promise<DeviceStateReadDto> {
-    return this.management.readState({ provider, deviceId }, body.part, body.state);
+    return this.management.readState({ provider, deviceId }, body.part, body.state, held(req));
   }
 
   @Patch(':provider/:deviceId')

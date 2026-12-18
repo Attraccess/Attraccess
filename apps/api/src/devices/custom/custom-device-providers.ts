@@ -26,7 +26,7 @@ export type CustomDeviceProviderParts =
 
 /** The provider of the devices of one kind. */
 export const customDeviceProviderOf = (kind: CustomDeviceKind, ...parts: CustomDeviceProviderParts) =>
-  new CustomDeviceProvider(CUSTOM_DEVICE_PROVIDER_NAMES[kind], CUSTOM_DEVICE_PROVIDERS[kind], [kind], ...parts);
+  new CustomDeviceProvider(CUSTOM_DEVICE_PROVIDER_NAMES[kind], CUSTOM_DEVICE_PROVIDERS[kind], kind, ...parts);
 
 const inject = [
   DeviceProviderRegistry,

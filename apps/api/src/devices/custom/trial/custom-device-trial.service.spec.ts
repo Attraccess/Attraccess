@@ -233,6 +233,26 @@ describe('CustomDeviceTrialService', () => {
       expect(web.requests).toEqual([]);
       expect(rig.recorded).toEqual([]);
     });
+
+    it('operates a lock only once the person confirmed it, like the device page', async () => {
+      const definition = { ...form(), type: 'lock' };
+      const trial = { definition, actionKey: 'go', arguments: { level: 3 } };
+      for (const confirmed of [undefined, false]) {
+        await expect(rig.trials.action('http', { ...trial, confirmed }, ACTOR)).rejects.toMatchObject({
+          status: 400,
+          response: {
+            code: 'DEVICE_ACTION_NEEDS_CONFIRMATION',
+            text: { en: expect.stringContaining('lock'), de: expect.stringContaining('Schloss') },
+          },
+        });
+      }
+      expect(web.requests).toEqual([]);
+      expect(rig.recorded).toEqual([]);
+      await expect(rig.trials.action('http', { ...trial, confirmed: true }, ACTOR)).resolves.toMatchObject({
+        outcome: 'confirmed',
+      });
+      expect(web.requests.map(({ url }) => url)).toEqual(['/go/3']);
+    });
   });
 
   it('names the places of the whole form, and what is not there', async () => {

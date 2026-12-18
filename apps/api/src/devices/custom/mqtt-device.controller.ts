@@ -1,5 +1,5 @@
 import { Auth, type AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
-import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Req } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Put, Req } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { auditActorOf } from '../../audit/recorder/audit-event';
 import { INVALID, NOT_FOUND } from './controller-responses';
@@ -70,15 +70,6 @@ export class MqttDeviceController {
     return this.devices.update('mqtt', id, body, auditActorOf(req.user));
   }
 
-  @Delete(':id')
-  @HttpCode(204)
-  @ApiOperation({ summary: 'Delete an MQTT device', operationId: 'mqttDevicesDeleteOne' })
-  @ApiResponse({ status: 204, description: 'Deleted. Flows that use it keep their nodes.' })
-  @ApiResponse(NOT_FOUND)
-  deleteOne(@Param('id', ParseUUIDPipe) id: string, @Req() req: AuthenticatedRequest): Promise<void> {
-    return this.devices.remove(id, auditActorOf(req.user), 'mqtt');
-  }
-
   @Post('test/connection')
   @HttpCode(200)
   @ApiOperation({ summary: 'Try a connection of an MQTT device', operationId: 'mqttDevicesTestConnection' })
@@ -105,7 +96,8 @@ export class MqttDeviceController {
   @HttpCode(200)
   @ApiOperation({
     summary: 'Run one action of an MQTT device',
-    description: 'It really happens, once, and is written to the audit log.',
+    description:
+      'It really happens, once, and is written to the audit log. An action of a lock is refused unless `confirmed` is true.',
     operationId: 'mqttDevicesTestAction',
   })
   @ApiResponse({ status: 200, type: CustomDeviceActionTestDto })

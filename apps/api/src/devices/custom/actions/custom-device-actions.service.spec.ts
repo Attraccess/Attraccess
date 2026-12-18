@@ -37,16 +37,18 @@ describe('the actions of an HTTP or MQTT device', () => {
     given: Record<string, DeviceValue> = {},
     origin: 'flow' | 'test' = 'flow',
   ): Promise<DeviceActionResult> =>
-    rig.provider.execute({
-      deviceId,
-      part: 'main',
-      action,
-      arguments: given,
-      origin,
-      executionId: '00000000-0000-4000-8000-000000000001',
-      correlationId: null,
-      flow: null,
-    });
+    rig.providerFor(deviceId).then((provider) =>
+      provider.execute({
+        deviceId,
+        part: 'main',
+        action,
+        arguments: given,
+        origin,
+        executionId: '00000000-0000-4000-8000-000000000001',
+        correlationId: null,
+        flow: null,
+      }),
+    );
 
   describe('over HTTP', () => {
     const http = (more: object = {}, action: object = {}) => ({
@@ -278,7 +280,7 @@ describe('the actions of an HTTP or MQTT device', () => {
       states: [{ key: 'power', name: 'Power', type: 'number', unit: 'W', path: 'power', source }],
     });
     const read = (state = 'power', timeoutMs = 1_000) =>
-      rig.provider.read({ deviceId: id, part: 'main', state, timeoutMs });
+      rig.http.read({ deviceId: id, part: 'main', state, timeoutMs });
     web.answer = (_request, response) => response.end('{"power":7}');
     await expect(read()).resolves.toMatchObject({ available: true, value: 7, unit: 'W', freshness: 'fresh' });
     web.answer = (_request, response) => response.end('{"power":"off"}');

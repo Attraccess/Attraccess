@@ -1,4 +1,4 @@
-import type { CustomDeviceRecord } from '@attraccess/application-models';
+import type { CustomDeviceKind, CustomDeviceRecord } from '@attraccess/application-models';
 import { CustomDevice } from '@attraccess/database-entities';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -19,8 +19,9 @@ const toRecord = ({ id, kind, name, definition, createdAt, updatedAt }: CustomDe
 export class TypeOrmCustomDeviceStore implements CustomDeviceStore {
   constructor(@InjectRepository(CustomDevice) private readonly devices: Repository<CustomDevice>) {}
 
-  async list(): Promise<CustomDeviceRecord[]> {
-    return (await this.devices.find({ order: { name: 'ASC', id: 'ASC' } })).map(toRecord);
+  async list(kind?: CustomDeviceKind): Promise<CustomDeviceRecord[]> {
+    const where = kind === undefined ? {} : { kind };
+    return (await this.devices.find({ where, order: { name: 'ASC', id: 'ASC' } })).map(toRecord);
   }
 
   async find(id: string): Promise<CustomDeviceRecord | null> {

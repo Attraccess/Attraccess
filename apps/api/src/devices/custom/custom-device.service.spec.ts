@@ -268,7 +268,6 @@ describe('CustomDeviceService', () => {
       expect((await rig.devices.list('mqtt')).map(({ id }) => id)).toEqual([mqtt.id]);
       await expect(rig.devices.get('mqtt', http.id)).rejects.toMatchObject({ status: 404 });
       await expect(save({}, mqtt.id)).rejects.toMatchObject({ status: 404 });
-      await expect(rig.devices.remove(http.id, ACTOR, 'mqtt')).rejects.toMatchObject({ status: 404 });
       expect(await rig.devices.get('http', http.id)).toMatchObject({ id: http.id, kind: 'http' });
     });
   });
@@ -315,7 +314,7 @@ describe('CustomDeviceService', () => {
     const { id } = await save({});
     expect(changed).toHaveBeenCalledWith({ kind: 'changed', key: 'http' });
     await rig.devices.remove(id, ACTOR);
-    await expect(rig.devices.get(id)).rejects.toMatchObject({ status: 404 });
+    await expect(rig.devices.get('http', id)).rejects.toMatchObject({ status: 404 });
     await expect(save({}, id)).rejects.toMatchObject({ status: 404 });
     await expect(rig.devices.remove(id, ACTOR)).rejects.toMatchObject({ status: 404 });
   });

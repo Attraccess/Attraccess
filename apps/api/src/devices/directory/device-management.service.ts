@@ -1,11 +1,11 @@
 // What an administrator does with one device on its page: tries an action, asks for a value now, renames or deletes it.
 import { isCustomDeviceProvider } from '@attraccess/application-models';
-import type { DeviceDescription, DeviceProvider } from '@attraccess/plugins-backend-sdk';
+import type { DeviceAction, DeviceDescription, DeviceProvider } from '@attraccess/plugins-backend-sdk';
 import {
   BadGatewayException,
-  BadRequestException,
   ConflictException,
   ForbiddenException,
+  HttpException,
   Inject,
   Injectable,
   NotFoundException,
@@ -13,6 +13,7 @@ import {
 import { AUDIT_RECORDER, type AuditActor, type AuditRecorder } from '../../audit/recorder/audit-event';
 import { auditSubjectKeyId } from '../../audit/policies/administration';
 import { CustomDeviceService } from '../custom/custom-device.service';
+import { actionNeedsConfirmation } from '../errors';
 import { DeviceControlService } from '../flow/device-control.service';
 import { DeviceReadService } from '../flow/device-read.service';
 import { partOf } from '../model/device-model';
@@ -28,6 +29,20 @@ const line = (text: string): string => {
   const plain = text.replace(/[\x00-\x1f]+/g, ' ');
   return plain.length <= 256 ? plain : `${plain.slice(0, 253)}...`;
 };
+
+/**
+ * The arguments of a test for the audit log: only those the action declares, and of a text only that it was given, so
+ * a code typed into it never lands in the log.
+ */
+export function auditedArguments(action: DeviceAction, given: Record<string, unknown>): string {
+  const told = (action.arguments ?? []).flatMap(({ key, type }) => {
+    if (!Object.hasOwn(given, key)) return [];
+    return [[key, type === 'text' ? '…' : given[key]] as const];
+  });
+  return line(JSON.stringify(Object.fromEntries(told)));
+}
+
+type ProviderPermission = keyof NonNullable<DeviceProvider['permissions']>;
 
 @Injectable()
 export class DeviceManagementService {
@@ -49,19 +64,17 @@ export class DeviceManagementService {
   }
 
   /** Runs one action once, as an administrator's test. A guarded action has to be confirmed. */
-  async runAction(device: DeviceRef, body: RunDeviceActionDto, actor: AuditActor): Promise<DeviceActionRunDto> {
+  async runAction(
+    device: DeviceRef,
+    body: RunDeviceActionDto,
+    actor: AuditActor,
+    held: ReadonlySet<string>,
+  ): Promise<DeviceActionRunDto> {
+    this.requirePermissions(device, 'execute', held);
     const description = await this.described(device);
     const action = partOf(description, body.part)?.actions.find(({ key }) => key === body.action);
     if (!action) throw new NotFoundException('The device has no such action.');
-    if (action.guard && body.confirmed !== true) {
-      throw new BadRequestException({
-        statusCode: 400,
-        error: 'Bad Request',
-        code: 'DEVICE_ACTION_NEEDS_CONFIRMATION',
-        message: action.guard.text.en,
-        text: action.guard.text,
-      });
-    }
+    if (action.guard && body.confirmed !== true) throw actionNeedsConfirmation(action.guard);
     const startedAt = Date.now();
     const result = await this.control.execute(device, [body.part], body.action, body.arguments, {
       origin: 'test',
@@ -80,7 +93,7 @@ export class DeviceManagementService {
         deviceName: line(description.name),
         partKey: line(body.part),
         actionName: line(action.name.en),
-        arguments: line(JSON.stringify(body.arguments)),
+        arguments: auditedArguments(action, body.arguments),
         actionOutcome: result.outcome,
       },
     });
@@ -88,7 +101,13 @@ export class DeviceManagementService {
   }
 
   /** Asks the device itself for one state. */
-  async readState(device: DeviceRef, part: string, state: string): Promise<DeviceStateReadDto> {
+  async readState(
+    device: DeviceRef,
+    part: string,
+    state: string,
+    held: ReadonlySet<string>,
+  ): Promise<DeviceStateReadDto> {
+    this.requirePermissions(device, 'read', held);
     await this.described(device);
     await this.view.look([{ ...device, focus: [{ part, state }] }]);
     try {
@@ -101,7 +120,7 @@ export class DeviceManagementService {
   }
 
   /** The permissions the provider asks for on top of the one of the endpoint. */
-  private requirePermissions(device: DeviceRef, what: 'remove' | 'rename', held: ReadonlySet<string>): void {
+  private requirePermissions(device: DeviceRef, what: ProviderPermission, held: ReadonlySet<string>): void {
     if (isCustomDeviceProvider(device.provider)) return;
     const required = this.registry.all().find(({ key }) => key === device.provider)?.provider.permissions?.[what] ?? [];
     if (required.some((permission) => !held.has(permission))) throw new ForbiddenException('Insufficient permissions');
@@ -135,7 +154,8 @@ export class DeviceManagementService {
       if (!work) throw new ConflictException('This provider cannot do that.');
       await work;
     } catch (error) {
-      if (error instanceof ConflictException) throw error;
+      // What the provider answers itself, such as a name it does not take (400), stays its answer.
+      if (error instanceof HttpException) throw error;
       if (error instanceof DeviceProviderUnavailableError) throw new BadGatewayException(error.message);
       throw new BadGatewayException(error instanceof Error ? error.message : String(error));
     }

@@ -1,12 +1,18 @@
-import type { CustomDeviceRecord } from '@attraccess/application-models';
+import type { CustomDeviceKind, CustomDeviceRecord } from '@attraccess/application-models';
 import type { CustomDeviceInput, CustomDeviceStore } from '../custom-device-store.port';
 
 /** In-memory CustomDeviceStore for unit tests. */
 export class FakeCustomDeviceStore implements CustomDeviceStore {
   readonly devices = new Map<string, CustomDeviceRecord>();
 
-  async list(): Promise<CustomDeviceRecord[]> {
-    return [...this.devices.values()].map((device) => structuredClone(device));
+  /** The kind of every list asked for (undefined: all), so tests see that a kind is not filtered from all devices. */
+  readonly listed: (CustomDeviceKind | undefined)[] = [];
+
+  async list(kind?: CustomDeviceKind): Promise<CustomDeviceRecord[]> {
+    this.listed.push(kind);
+    return [...this.devices.values()]
+      .filter((device) => kind === undefined || device.kind === kind)
+      .map((device) => structuredClone(device));
   }
 
   async find(id: string): Promise<CustomDeviceRecord | null> {

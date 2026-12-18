@@ -53,7 +53,7 @@ describe('device routes', () => {
   const permissions = new Set<string>();
   const answer = () => jest.fn().mockResolvedValue({});
   const services = {
-    devices: { list: answer(), get: answer(), create: answer(), update: answer(), remove: answer() },
+    devices: { list: answer(), get: answer(), create: answer(), update: answer() },
     trials: { connection: answer(), state: answer(), action: answer(), event: answer() },
     discovery: { discover: answer() },
     directory: { list: answer(), details: answer(), flowsUsing: answer() },
@@ -99,7 +99,7 @@ describe('device routes', () => {
   });
 
   it('are all known', () => {
-    expect(controllers.map((controller) => routesOf(controller).length)).toEqual([8, 10, 2, 7, 1]);
+    expect(controllers.map((controller) => routesOf(controller).length)).toEqual([7, 9, 2, 7, 1]);
   });
 
   it('has the same routes for HTTP and MQTT devices, with events and discovery for MQTT only', () => {
@@ -110,13 +110,27 @@ describe('device routes', () => {
     expect(http.filter((route) => !mqtt.includes(route))).toEqual([]);
   });
 
-  it('answers the routes of a kind from the services of devices, not from a provider of the directory', async () => {
+  it('deletes and renames HTTP and MQTT devices through the device pages, like those of every provider', async () => {
     permissions.add('resources.update');
     const server = () => supertest(app.getHttpServer());
     await server().delete(`/devices/http/${PARAMETERS.id}`).expect(204);
     await server().delete(`/devices/mqtt/${PARAMETERS.id}`).expect(204);
-    expect(services.devices.remove).toHaveBeenCalledTimes(2);
-    expect(services.management.remove).not.toHaveBeenCalled();
+    await server().patch(`/devices/http/${PARAMETERS.id}`).send({ name: 'Laser' }).expect(204);
+    expect(services.management.remove.mock.calls.map(([device]) => device)).toEqual([
+      { provider: 'http', deviceId: PARAMETERS.id },
+      { provider: 'mqtt', deviceId: PARAMETERS.id },
+    ]);
+    expect(services.management.rename).toHaveBeenCalledWith(
+      { provider: 'http', deviceId: PARAMETERS.id },
+      'Laser',
+      expect.anything(),
+      permissions,
+    );
+  });
+
+  it('answers the split notice from its own controller', async () => {
+    permissions.add('resources.update');
+    const server = () => supertest(app.getHttpServer());
     await server().get('/devices/split-notice').expect(200, { splits: [] });
     await server().delete('/devices/split-notice').expect(204);
     expect(services.splits.clear).toHaveBeenCalledTimes(1);

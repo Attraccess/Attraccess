@@ -72,11 +72,7 @@ export class CustomDeviceDiscoveryService {
     added: readonly CustomDeviceRecord[],
   ): Promise<{ server: DiscoveredServerDto; devices: DiscoveredDeviceDto[] }> {
     const failed = (problem: string) => ({ server: { id, name, problem }, devices: [] });
-    try {
-      await this.client.connect(id, false);
-    } catch {
-      return failed('broker_disconnected');
-    }
+    if (!(await this.connected(id))) return failed('broker_disconnected');
     try {
       const entities: AnnouncedEntity[] = [];
       for (const { topic, text } of await this.announcements(id, prefix)) {
@@ -86,6 +82,24 @@ export class CustomDeviceDiscoveryService {
       return { server: { id, name, problem: null }, devices };
     } catch {
       return failed('search_failed');
+    }
+  }
+
+  /**
+   * Whether the server could be connected to within the time a search listens. A server that does not answer would
+   * otherwise hold up the answer for every server until the connection gives up.
+   */
+  private async connected(serverId: number): Promise<boolean> {
+    const cancel = new AbortController();
+    const connecting = this.client.connect(serverId, false).then(
+      () => true,
+      () => false,
+    );
+    const late = wait(this.listenMs, false, { signal: cancel.signal }).catch(() => false);
+    try {
+      return await Promise.race([connecting, late]);
+    } finally {
+      cancel.abort();
     }
   }
 

@@ -94,7 +94,7 @@ describe('CustomDeviceDiscoveryService', () => {
     const { definition, name } = await found('switch', { stat_t: 'plug/state', cmd_t: 'plug/set' });
     const id = await rig.add(definition as never, name);
     await expect(
-      rig.provider.execute({ deviceId: id, part: 'main', action: 'thing_on', arguments: {} } as never),
+      rig.mqtt.execute({ deviceId: id, part: 'main', action: 'thing_on', arguments: {} } as never),
     ).resolves.toEqual({ outcome: 'sent' });
     expect(rig.broker.published).toMatchObject([{ topic: 'plug/set', payload: 'ON' }]);
     expect((await discover())[0].alreadyAdded).toEqual([{ id, name: 'Thing' }]);
@@ -221,6 +221,28 @@ describe('CustomDeviceDiscoveryService', () => {
         [FIRST, [{ id, name: 'Plug' }]],
         [SECOND, []],
       ]);
+    });
+
+    it('does not wait longer than it listens for a server that does not answer', async () => {
+      announceOn(FIRST, 'a', 'Plug');
+      // Like a server behind a firewall: the connection would only give up after ten seconds.
+      const connect = several.broker.service.connect.bind(several.broker.service);
+      jest
+        .spyOn(several.broker.service, 'connect')
+        .mockImplementation((serverId: number, keepTrying?: boolean) =>
+          serverId === THIRD ? new Promise<void>(() => undefined) : connect(serverId, keepTrying),
+        );
+      several.discovery.listenMs = 200;
+      const started = Date.now();
+      const result = await several.discovery.discover({});
+      expect(Date.now() - started).toBeLessThan(2_000);
+      expect(result.devices.map(({ serverId }) => serverId)).toEqual([FIRST]);
+      expect(result.servers.map(({ id, problem }) => [id, problem])).toEqual([
+        [FIRST, null],
+        [SECOND, null],
+        [THIRD, 'broker_disconnected'],
+      ]);
+      expect(result.reason).toBeNull();
     });
 
     it('does not stop at a server whose search fails', async () => {

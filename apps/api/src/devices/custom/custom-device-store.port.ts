@@ -8,8 +8,8 @@ export interface CustomDeviceInput {
 }
 
 export interface CustomDeviceStore {
-  /** Every HTTP and MQTT device, by name. */
-  list(): Promise<CustomDeviceRecord[]>;
+  /** Every HTTP and MQTT device, or only those of one kind, by name. */
+  list(kind?: CustomDeviceKind): Promise<CustomDeviceRecord[]>;
   /** Null also for an ID that is no UUID: a flow may name anything. */
   find(id: string): Promise<CustomDeviceRecord | null>;
   create(id: string, input: CustomDeviceInput): Promise<CustomDeviceRecord>;

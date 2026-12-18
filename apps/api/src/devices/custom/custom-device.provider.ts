@@ -15,7 +15,6 @@ import {
   type DeviceReadRequest,
 } from '@attraccess/plugins-backend-sdk';
 import { Logger, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
-import { SYSTEM_AUDIT_ACTOR } from '../../audit/recorder/audit-event';
 import { EncryptionService } from '../../encryption/encryption.service';
 import { GONE } from '../errors';
 import { checkedDescription } from '../model/description-check';
@@ -33,7 +32,7 @@ import { CustomDeviceObservation } from './observation/custom-device-observation
 
 const refused = (reason: string): DeviceActionResult => ({ outcome: 'refused', reason });
 
-/** The devices of the given kinds, under one provider key. The two kinds have a provider each (`HttpDeviceProvider`). */
+/** The devices of one kind under the key of its provider: `http` or `mqtt` (see `customDeviceProviderOf`). */
 export class CustomDeviceProvider implements DeviceProvider, OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(CustomDeviceProvider.name);
   private readonly observations = new Map<string, Set<CustomDeviceObservation>>();
@@ -43,7 +42,7 @@ export class CustomDeviceProvider implements DeviceProvider, OnModuleInit, OnMod
   constructor(
     readonly name: string,
     private readonly key: string,
-    private readonly kinds: readonly CustomDeviceKind[],
+    private readonly kind: CustomDeviceKind,
     private readonly registry: DeviceProviderRegistry,
     private readonly devices: CustomDeviceService,
     private readonly actions: CustomDeviceActionsService,
@@ -70,7 +69,7 @@ export class CustomDeviceProvider implements DeviceProvider, OnModuleInit, OnMod
   async list(): Promise<readonly DeviceDescription[]> {
     // One record that cannot be described (a stored definition the code no longer understands) must not make the
     // provider unavailable for every other device: it is left out of the list, and said in the log.
-    return (await this.devices.records()).filter(this.isMine).flatMap((record) => {
+    return (await this.devices.records(this.kind)).flatMap((record) => {
       try {
         return [checkedDescription(this.descriptionOf(record))];
       } catch (error) {
@@ -135,20 +134,10 @@ export class CustomDeviceProvider implements DeviceProvider, OnModuleInit, OnMod
     return result.outcome === 'rejected' ? { outcome: result.outcome, reason: result.reason } : result;
   }
 
-  async remove(deviceId: string): Promise<void> {
-    await this.devices.remove(deviceId, SYSTEM_AUDIT_ACTOR);
-  }
-
-  async rename(deviceId: string, name: string): Promise<void> {
-    await this.devices.rename(deviceId, name, SYSTEM_AUDIT_ACTOR);
-  }
-
-  private readonly isMine = ({ kind }: CustomDeviceRecord): boolean => this.kinds.includes(kind);
-
   /** Another kind of device is none of this provider's. */
   private async mine(deviceId: string): Promise<CustomDeviceRecord | null> {
     const record = await this.devices.record(deviceId);
-    return record && this.isMine(record) ? record : null;
+    return record?.kind === this.kind ? record : null;
   }
 
   private readonly decrypt = (value: string): string => this.encryption.decryptIfEncrypted(value) ?? '';

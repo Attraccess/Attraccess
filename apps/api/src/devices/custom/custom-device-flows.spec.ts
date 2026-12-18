@@ -18,12 +18,12 @@ describe('device nodes with messages the broker keeps', () => {
 
   const offer = () => {
     rig = new DeviceFlowRig();
-    rig.offer('tested', custom.provider);
+    rig.offer('mqtt', custom.mqtt);
   };
 
   beforeEach(async () => {
     custom = new CustomDeviceRig();
-    node = { provider: 'tested', deviceId: await custom.add(door), part: 'main', event: 'door' };
+    node = { provider: 'mqtt', deviceId: await custom.add(door), part: 'main', event: 'door' };
     custom.broker.send(BROKER, 'door/a', { open: true }, true);
   });
 
@@ -48,7 +48,7 @@ describe('device nodes with messages the broker keeps', () => {
   it('starts it also for a message that came before this instance was the one to start flows', async () => {
     offer();
     // A read node of another flow has the device observed already.
-    const release = rig.watch.watch('tested', node.deviceId);
+    const release = rig.watch.watch('mqtt', node.deviceId);
     await eventually(() => expect(custom.topics.kept(BROKER, 'door/+')).toHaveLength(1));
     const trigger = rig.addNode(EVENT, node);
     await rig.start();
@@ -103,7 +103,7 @@ describe('device nodes with messages the broker keeps', () => {
 
     const pressTwice = async (deviceId: string) => {
       offer();
-      const trigger = rig.addNode(EVENT, { provider: 'tested', deviceId, part: 'main', event: 'button' });
+      const trigger = rig.addNode(EVENT, { provider: 'mqtt', deviceId, part: 'main', event: 'button' });
       await rig.start();
       await eventually(() => expect(custom.broker.filters(BROKER)).toContain('plug/#'));
       await quiet();
@@ -136,20 +136,20 @@ describe('device health nodes of a device that is observed already', () => {
   it('start with the opt-in for a device that was found offline before this instance was the one to start flows', async () => {
     const custom = new CustomDeviceRig();
     const rig = new DeviceFlowRig();
-    rig.offer('tested', custom.provider);
+    rig.offer('mqtt', custom.mqtt);
     const deviceId = await custom.add({
       connections: door.connections,
       availability: { connectionId: 'broker', topic: 'plug/LWT', online: 'Online', offline: 'Offline' },
     });
     custom.broker.send(BROKER, 'plug/LWT', 'Offline', true);
-    const release = rig.watch.watch('tested', deviceId);
+    const release = rig.watch.watch('mqtt', deviceId);
     await eventually(() => {
-      const model = rig.watch.model('tested', deviceId);
+      const model = rig.watch.model('mqtt', deviceId);
       expect(model?.health.state).toBe('unreachable');
       expect(model?.interruption).not.toBeNull();
     });
     const trigger = rig.addNode(ResourceFlowNodeType.INPUT_DEVICE_HEALTH_CHANGED, {
-      provider: 'tested',
+      provider: 'mqtt',
       deviceId,
       startWhen: 'becomes',
       states: ['reachable', 'unreachable'],

@@ -59,11 +59,11 @@ Changes to [HTTP devices](devices/http-devices.md) and [MQTT devices](devices/mq
 
 What somebody does on the [device page](devices/overview.md#the-device-page) of any device, whether it is your own or comes from a plugin such as Shelly, Matter, WAGO or CESentry, is recorded in the **Administration** domain:
 
-| Action                 | Event title             | Recorded details                                                                                                                             |
-| ---------------------- | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `device.renamed`       | Device renamed          | Source, device ID, new name and previous name                                                                                                |
-| `device.deleted`       | Device deleted          | Source, device ID and name                                                                                                                   |
-| `device.action_tested` | Device action tried out | Source, device ID, name, part, action, the arguments as given and the outcome (confirmed, sent, rejected, unconfirmed, refused, unreachable) |
+| Action                 | Event title             | Recorded details                                                                                                                                                                                                        |
+| ---------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `device.renamed`       | Device renamed          | Source, device ID, new name and previous name                                                                                                                                                                           |
+| `device.deleted`       | Device deleted          | Source, device ID and name                                                                                                                                                                                              |
+| `device.action_tested` | Device action tried out | Source, device ID, name, part, action, the arguments the action declares (text arguments only as `…`, so typed codes are never recorded) and the outcome (confirmed, sent, rejected, unconfirmed, refused, unreachable) |
 
 A test run counts as succeeded when the device confirmed it or it was sent and cannot be confirmed; every other outcome counts as failed. A guarded action that was not confirmed is refused before anything is sent and is not recorded as a run. **Read now** and looking at a device are not recorded. For an HTTP or MQTT device, the `custom_device.*` events above are recorded as well.
 

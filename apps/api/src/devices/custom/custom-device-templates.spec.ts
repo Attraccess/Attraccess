@@ -152,7 +152,7 @@ describe('devices made from a template', () => {
   const make = async (template: CustomDeviceTemplate, { values, says }: Sample) => {
     web.answer = ({ url }, response) => response.end(says[url] ?? '{"ison":true}');
     const deviceId = await rig.add(template.build({ address: web.url, ...values }, 'en'), 'Laser', template.kind);
-    const { parts } = (await rig.provider.describe(deviceId)) as DeviceDescription;
+    const { parts } = (await rig.providerOf(template.kind).describe(deviceId)) as DeviceDescription;
     return { deviceId, part: parts[0] };
   };
 
@@ -194,7 +194,7 @@ describe('devices made from a template', () => {
     expect(part.actions.map(({ key }) => key)).toEqual(Object.keys(sample.actions));
     for (const [action, { sends, answers }] of Object.entries(sample.actions)) {
       rig.broker.onPublish = () => answers && rig.broker.send(BROKER, ...answers);
-      const { outcome } = await rig.provider.execute({ ...REQUEST, deviceId, action });
+      const { outcome } = await rig.providerOf(template.kind).execute({ ...REQUEST, deviceId, action });
       expect([action, outcome, ...lastSent()]).toEqual([action, sample.outcome ?? 'sent', ...sends]);
     }
   });

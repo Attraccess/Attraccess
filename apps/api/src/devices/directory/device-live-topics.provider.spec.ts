@@ -3,7 +3,7 @@ import { DeviceWatchService } from '../device-watch.service';
 import { DeviceProviderRegistry } from '../provider-registry.service';
 import { eventually } from '../testing/device-flow-rig.test-fixture';
 import { FakeDeviceProvider } from '../testing/fake-device-provider.test-fixture';
-import { DeviceLiveTopicsProvider } from './device-live-topics.provider';
+import { DEVICE_LIVE_BATCH_MS, DeviceLiveTopicsProvider } from './device-live-topics.provider';
 
 const subscription = { topic: 'device', provider: 'fake', deviceId: 'plug' } as const;
 
@@ -37,11 +37,10 @@ describe('the device live topic', () => {
     provider.set('power', 17);
     await eventually(() =>
       expect(
-        seen.some(
-          ({ readings }) =>
-            (readings as { state: string; reading: { value: unknown } }[] | undefined)?.some(
-              ({ state, reading }) => state === 'power' && reading.value === 17,
-            ),
+        seen.some(({ readings }) =>
+          (readings as { state: string; reading: { value: unknown } }[] | undefined)?.some(
+            ({ state, reading }) => state === 'power' && reading.value === 17,
+          ),
         ),
       ).toBe(true),
     );
@@ -55,5 +54,49 @@ describe('the device live topic', () => {
     await eventually(() => expect(provider.observers.has('plug')).toBe(true));
     listening.unsubscribe();
     expect(provider.observers.has('plug')).toBe(false);
+  });
+
+  it('keeps the observation while a second page still listens after the first one left', async () => {
+    const first = topic.source(subscription).subscribe();
+    const second = topic.source(subscription).subscribe();
+    await eventually(() => expect(provider.observers.has('plug')).toBe(true));
+    first.unsubscribe();
+    expect(provider.observers.has('plug')).toBe(true);
+    second.unsubscribe();
+    expect(provider.observers.has('plug')).toBe(false);
+  });
+
+  describe('the health it tells', () => {
+    const listen = () => {
+      const seen: Record<string, unknown>[] = [];
+      const listening = topic.source(subscription).subscribe(({ data }) => seen.push(data as Record<string, unknown>));
+      const told = () => seen.filter(({ eventType }) => eventType === 'values');
+      return { listening, told };
+    };
+
+    it('is nothing before the provider said anything about the device', async () => {
+      provider.connected = false;
+      const { listening, told } = listen();
+      await eventually(() => expect(provider.observers.has('plug')).toBe(true));
+      await new Promise((resolve) => setTimeout(resolve, DEVICE_LIVE_BATCH_MS * 2));
+      expect(told()).toEqual([]);
+      provider.reconnect();
+      await eventually(() => expect(told()).toHaveLength(1));
+      expect(told()[0]).toMatchObject({ health: { state: 'reachable' }, interrupted: null });
+      listening.unsubscribe();
+    });
+
+    it('is what the provider reported while it is heard, and what the description says while it is not', async () => {
+      const { listening, told } = listen();
+      await eventually(() => expect(told()).toHaveLength(1));
+      provider.health('unreachable', 'device_unreachable');
+      await eventually(() => expect(told().at(-1)).toMatchObject({ health: { state: 'unreachable' } }));
+      provider.disconnect();
+      // The same as the device page shows: an interrupted provider's last word is not taken as the health now.
+      await eventually(() =>
+        expect(told().at(-1)).toMatchObject({ health: { state: 'reachable' }, interrupted: 'disconnected' }),
+      );
+      listening.unsubscribe();
+    });
   });
 });

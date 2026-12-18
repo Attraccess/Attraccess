@@ -64,7 +64,7 @@ describe('CustomDeviceObservation', () => {
     unchecked = false,
   ) => {
     const id = await (unchecked ? rig.addUnchecked(definition) : rig.add(definition));
-    const observation = rig.provider.observe(id, observer);
+    const observation = (await rig.providerFor(id)).observe(id, observer);
     observation.focus?.(focus === 'all' ? 'all' : focus.map((state) => ({ part: 'main', state })));
     return { id, observation };
   };
@@ -254,7 +254,7 @@ describe('CustomDeviceObservation', () => {
         keep(changes);
         snapshot(device, changes, options);
       };
-      const { focus } = rig.provider.observe(id, observer);
+      const { focus } = rig.http.observe(id, observer);
       const look = (...keys: string[]) => focus?.(keys.map((state) => ({ part: 'main', state })));
       look('one');
       await hears({ kind: 'snapshot', health: 'reachable', values: { one: 1, two: 'not_reported' } });
@@ -350,7 +350,7 @@ describe('CustomDeviceObservation', () => {
       Object.assign(stored?.definition.connections[0] ?? {}, {
         login: { type: 'basic', username: 'me', password: 'v1.broken' },
       });
-      rig.provider.observe(id, observer).focus?.('all');
+      rig.http.observe(id, observer).focus?.('all');
       await hears({ kind: 'interrupted', reason: 'secret_unreadable' });
       expect(web.requests).toEqual([]);
     });
@@ -403,7 +403,7 @@ describe('CustomDeviceObservation', () => {
       const listen = jest.spyOn(rig.topics, 'listen').mockImplementationOnce(() => {
         throw new Error('broken');
       });
-      const observation = rig.provider.observe(id, observer);
+      const observation = rig.mqtt.observe(id, observer);
       await jest.advanceTimersByTimeAsync(1);
       expect(said).toEqual([{ kind: 'interrupted', reason: 'provider_unavailable' }]);
       await jest.advanceTimersByTimeAsync(10_000);
@@ -421,7 +421,7 @@ describe('CustomDeviceObservation', () => {
     jest.useFakeTimers();
     try {
       const find = jest.spyOn(rig.store, 'find').mockRejectedValueOnce(new Error('down'));
-      rig.provider.observe('5f0f1d0e-6f0b-4a53-9a53-0a1b2c3d4e5f', observer);
+      rig.mqtt.observe('5f0f1d0e-6f0b-4a53-9a53-0a1b2c3d4e5f', observer);
       await jest.advanceTimersByTimeAsync(1);
       expect(said).toEqual([{ kind: 'interrupted', reason: 'provider_unavailable' }]);
       await jest.advanceTimersByTimeAsync(10_000);

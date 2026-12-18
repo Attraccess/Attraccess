@@ -10,15 +10,21 @@ import type {
   PluginContext,
 } from '@attraccess/plugins-backend-sdk';
 import type { NodeStateSnapshot } from '@attraccess/matter-contract';
-import { Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { MatterNodeRemovalService } from '../commissioning/removal.service';
 import { MatterConnectionService } from '../connection/connection.service';
 import { MatterChangeBus } from '../devices/change-bus';
 import { MatterLabelService } from '../devices/label.service';
+import { labelSchema } from '../devices/schemas';
 import { MatterDeviceReadService, type LiveNode } from '../devices/live.service';
 import { MatterEndpointStateService } from '../devices/state.service';
 import { PLUGIN_CONTEXT } from '../plugin-context';
-import { MATTER_DEVICES_COMMISSION, MATTER_DEVICES_MANAGE } from '../permission-keys';
+import {
+  MATTER_DEVICES_COMMAND_DIRECT,
+  MATTER_DEVICES_COMMISSION,
+  MATTER_DEVICES_MANAGE,
+  MATTER_DEVICES_READ,
+} from '../permission-keys';
 import { MatterDeviceControlService } from './control.service';
 import { describeDevice } from './describe-device';
 import { DeviceModel, emptySnapshot } from './device-model';
@@ -56,6 +62,9 @@ export class MatterDeviceProviderService implements DeviceProvider, OnModuleInit
   readonly permissions = {
     remove: [MATTER_DEVICES_COMMISSION],
     rename: [MATTER_DEVICES_MANAGE],
+    // A test action is a direct command; Read now asks the device like the plugin's endpoint read does.
+    execute: [MATTER_DEVICES_COMMAND_DIRECT],
+    read: [MATTER_DEVICES_READ],
   } as const;
   private registration: DeviceProviderRegistration | undefined;
   private readonly stops: (() => void)[] = [];
@@ -138,8 +147,11 @@ export class MatterDeviceProviderService implements DeviceProvider, OnModuleInit
   }
 
   async rename(deviceId: string, name: string): Promise<void> {
+    // The same check as the plugin's own endpoint: trimmed, and short enough for the device. Nothing is written otherwise.
+    const parsed = labelSchema.safeParse({ endpointId: 0, label: name });
+    if (!parsed.success) throw new BadRequestException(parsed.error.issues.map(({ message }) => `name: ${message}`));
     // The device's own name (NodeLabel of its first part); the host audits who renamed it.
-    await this.labels.write(deviceId, { endpointId: 0, label: name }, null);
+    await this.labels.write(deviceId, parsed.data, null);
   }
 
   /** The values of every device; none while nobody can say. They only narrow what the devices offer. */

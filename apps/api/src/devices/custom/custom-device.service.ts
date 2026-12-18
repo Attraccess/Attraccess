@@ -70,9 +70,8 @@ export class CustomDeviceService implements OnModuleInit {
   }
 
   /** Every device, or only those of one kind. */
-  async records(kind?: CustomDeviceKind): Promise<CustomDeviceRecord[]> {
-    const all = await this.store.list();
-    return kind === undefined ? all : all.filter((record) => record.kind === kind);
+  records(kind?: CustomDeviceKind): Promise<CustomDeviceRecord[]> {
+    return this.store.list(kind);
   }
 
   record(id: string): Promise<CustomDeviceRecord | null> {
@@ -134,10 +133,10 @@ export class CustomDeviceService implements OnModuleInit {
     await this.audit.saved('updated', record, actor);
   }
 
-  /** `kind`: only a device of this kind is meant. */
-  async remove(id: string, actor: AuditActor, kind?: CustomDeviceKind): Promise<void> {
+  /** Through the device pages (`DELETE /devices/:provider/:deviceId`), which found the device under its own kind. */
+  async remove(id: string, actor: AuditActor): Promise<void> {
     const record = await this.store.find(id);
-    if (!record || (kind !== undefined && record.kind !== kind) || !(await this.store.delete(id))) throw notFound();
+    if (!record || !(await this.store.delete(id))) throw notFound();
     this.changed(id);
     await this.audit.saved('deleted', record, actor);
   }

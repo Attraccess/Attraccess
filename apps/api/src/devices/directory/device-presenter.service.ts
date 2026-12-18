@@ -3,8 +3,9 @@ import { isCustomDeviceProvider } from '@attraccess/application-models';
 import type { DeviceDescription, DeviceHealth, DevicePart, DeviceState } from '@attraccess/plugins-backend-sdk';
 import { Injectable } from '@nestjs/common';
 import { DeviceWatchService } from '../device-watch.service';
-import { partOf, stateOf, UNKNOWN_HEALTH } from '../model/device-model';
+import { partOf, stateOf } from '../model/device-model';
 import type { DeviceRef } from '../model/node-config';
+import { shownHealth } from '../model/shown-health';
 import type { DeviceFlowWithNodesDto, DeviceNodeUseDto } from './device-directory.dto';
 import { DeviceLookupService } from './device-lookup.service';
 import type { DevicePartDto, DeviceSummaryDto, DeviceValueDto } from './device-model.dto';
@@ -62,10 +63,9 @@ export class DevicePresenterService {
 
   /** A provider may learn how a device is only by observing it. */
   private health(device: DeviceRef, description: DeviceDescription | null): DeviceHealth {
-    if (!description) return UNKNOWN_HEALTH;
-    if (description.health.state !== 'unknown') return description.health;
-    const model = this.devices.model(device.provider, device.deviceId);
-    return model?.known && model.interruption === null ? model.health : description.health;
+    // A description that was just asked for and knows how the device is is the newest word on it.
+    if (description && description.health.state !== 'unknown') return description.health;
+    return shownHealth(description, this.devices.model(device.provider, device.deviceId));
   }
 
   values(device: DeviceRef, description: DeviceDescription): DeviceValueDto[] {

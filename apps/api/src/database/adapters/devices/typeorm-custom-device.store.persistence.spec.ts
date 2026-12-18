@@ -32,6 +32,15 @@ describe('TypeOrmCustomDeviceStore on real PostgreSQL', () => {
     expect((await store.list()).map(({ name }) => name)).toEqual(['Drill', 'Laser']);
   });
 
+  it('lists only the devices of one kind when asked for a kind', async () => {
+    await store.create(randomUUID(), { kind: 'mqtt', name: 'Plug', definition });
+    await store.create(randomUUID(), { kind: 'http', name: 'Meter', definition });
+    await store.create(randomUUID(), { kind: 'http', name: 'Laser', definition });
+    expect((await store.list('http')).map(({ name }) => name)).toEqual(['Laser', 'Meter']);
+    expect((await store.list('mqtt')).map(({ name }) => name)).toEqual(['Plug']);
+    expect(await store.list()).toHaveLength(3);
+  });
+
   it('replaces a definition as a whole', async () => {
     const id = randomUUID();
     await store.create(id, { kind: 'http', name: 'Laser', definition });

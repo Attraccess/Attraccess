@@ -9,6 +9,7 @@ import { LiveTopicProvider } from '../../live-updates/live-topic-provider';
 import { LiveTopicsService } from '../../live-updates/live-topics.service';
 import { DeviceWatchService, type DeviceUpdate } from '../device-watch.service';
 import type { DeviceModel } from '../model/device-model';
+import { shownHealth } from '../model/shown-health';
 
 export const DEVICE_LIVE_PERMISSION = 'resources.update';
 /** Changes that follow each other within this time are told once. */
@@ -16,10 +17,13 @@ export const DEVICE_LIVE_BATCH_MS = 100;
 
 type DeviceSubscription = Extract<LiveSubscription, { topic: 'device' }>;
 
-/** Every value and the health as the model knows them now. */
+/**
+ * Every value and the health as the model knows them now. The health follows the rule of the API's answers; the
+ * description it falls back to is the one the provider reported, and what it reports since is newer than that.
+ */
 export function deviceLiveState(model: DeviceModel) {
   return {
-    health: model.health,
+    health: shownHealth(model.gone ? null : model.description, model),
     interrupted: model.interruption,
     readings: (model.description?.parts ?? []).flatMap(({ key: part, states }) =>
       states.flatMap(({ key: state }) => {
@@ -57,7 +61,8 @@ export class DeviceLiveTopicsProvider implements LiveTopicProvider, OnModuleInit
       const tell = () => {
         timer = null;
         const model = this.devices.model(provider, deviceId);
-        if (model) subscriber.next({ data: { eventType: 'values', ...deviceLiveState(model) } });
+        // Nothing to tell before the provider said anything: an unknown health would only flicker on the page.
+        if (model?.known) subscriber.next({ data: { eventType: 'values', ...deviceLiveState(model) } });
       };
       const soon = () => {
         timer ??= setTimeout(tell, DEVICE_LIVE_BATCH_MS);

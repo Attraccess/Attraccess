@@ -14,7 +14,6 @@ describe('the controllers of HTTP and MQTT devices', () => {
     get: answer('get'),
     create: answer('create'),
     update: answer('update'),
-    remove: answer('remove'),
   };
   const trials = {
     connection: answer('connection'),
@@ -35,11 +34,11 @@ describe('the controllers of HTTP and MQTT devices', () => {
   ] as const)('pass on who changed or tried something, and the kind of the %s device', async (kind, controller) => {
     await controller.createOne(body, USER);
     await controller.updateOne('id', body, USER);
-    await controller.deleteOne('id', USER);
     await controller.testAction(body, USER);
     expect(devices.create).toHaveBeenCalledWith(kind, body, ACTOR);
     expect(devices.update).toHaveBeenCalledWith(kind, 'id', body, ACTOR);
-    expect(devices.remove).toHaveBeenCalledWith('id', ACTOR, kind);
+    // Deleting goes through the device pages, like for every provider (`DELETE /devices/:provider/:deviceId`).
+    expect(controller).not.toHaveProperty('deleteOne');
     expect(trials.action).toHaveBeenCalledWith(kind, body, ACTOR);
   });
 

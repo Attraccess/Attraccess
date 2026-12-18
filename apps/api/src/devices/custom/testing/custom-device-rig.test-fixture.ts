@@ -41,13 +41,9 @@ export class CustomDeviceRig {
   readonly polls = new HttpPollsService();
   readonly devices: CustomDeviceService;
   readonly actions: CustomDeviceActionsService;
+  /** The providers as the API has them, under the keys `http` and `mqtt` of `registry`. */
   readonly http: CustomDeviceProvider;
   readonly mqtt: CustomDeviceProvider;
-  /**
-   * Serves devices of both kinds under one key (`custom`, in a registry of its own), for tests that do not care which
-   * provider a device belongs to, and for flows as the update to devices converted them.
-   */
-  readonly provider: CustomDeviceProvider;
   readonly trials: CustomDeviceTrialService;
   readonly discovery: CustomDeviceDiscoveryService;
   /** The MQTT servers that exist. */
@@ -73,16 +69,8 @@ export class CustomDeviceRig {
     const parts = [this.devices, this.actions, this.topics, this.polls, this.encryption] as const;
     this.http = customDeviceProviderOf('http', this.registry, ...parts);
     this.mqtt = customDeviceProviderOf('mqtt', this.registry, ...parts);
-    this.provider = new CustomDeviceProvider(
-      'HTTP/MQTT',
-      'custom',
-      ['http', 'mqtt'],
-      new DeviceProviderRegistry(),
-      ...parts,
-    );
     this.http.onModuleInit();
     this.mqtt.onModuleInit();
-    this.provider.onModuleInit();
     this.trials = new CustomDeviceTrialService(
       this.devices,
       this.actions,
@@ -116,8 +104,19 @@ export class CustomDeviceRig {
     return id;
   }
 
+  /** The provider of the devices of a kind. */
+  providerOf(kind: CustomDeviceKind): CustomDeviceProvider {
+    return kind === 'http' ? this.http : this.mqtt;
+  }
+
+  /** The provider of a device that was added. */
+  async providerFor(deviceId: string): Promise<CustomDeviceProvider> {
+    const record = await this.store.find(deviceId);
+    if (!record) throw new Error(`There is no device ${deviceId}.`);
+    return this.providerOf(record.kind);
+  }
+
   stop(): void {
-    this.provider.onModuleDestroy();
     this.http.onModuleDestroy();
     this.mqtt.onModuleDestroy();
     this.polls.onModuleDestroy();

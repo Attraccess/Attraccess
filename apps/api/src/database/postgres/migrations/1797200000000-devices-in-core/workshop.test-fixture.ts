@@ -66,7 +66,7 @@ export class Workshop {
         'kind' | 'name' | 'definition'
       >);
     // As the update to HTTP and MQTT devices left them: the devices are offered as MQTT ones.
-    this.rig.offer('mqtt', this.custom.provider);
+    this.rig.offer('mqtt', this.custom.mqtt);
     this.rig.offer('companion', this.companion.provider);
 
     const used = converted.map(({ old, nodes }) => ({

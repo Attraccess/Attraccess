@@ -92,9 +92,9 @@ describe('an HTTP or MQTT device on a real broker (e2e)', () => {
       await rig.add({ connections, states }, 'The same remote'),
     ];
     const flows = new DeviceFlowRig();
-    flows.offer('tested', rig.provider);
+    flows.offer('mqtt', rig.mqtt);
     const trigger = flows.addNode(ResourceFlowNodeType.INPUT_DEVICE_EVENT, {
-      provider: 'tested',
+      provider: 'mqtt',
       deviceId: ids[0],
       part: MAIN_DEVICE_PART,
       event: 'press',
@@ -109,7 +109,7 @@ describe('an HTTP or MQTT device on a real broker (e2e)', () => {
       // What the broker keeps reaches both, although only the wider topic is subscribed.
       await battery(watch, 'mqtt', ids[1]);
       await flows.start();
-      await battery(flows.watch, 'tested', ids[0]);
+      await battery(flows.watch, 'mqtt', ids[0]);
       await quiet(500);
       for (const presses of [1, 2]) {
         await device.publishAsync('remote/button', 'press', { qos: 1 });
@@ -162,7 +162,7 @@ describe('an HTTP or MQTT device on a real broker (e2e)', () => {
     await device.subscribeAsync('plug/set', { qos: 1 });
     const key = found[0].definition?.actions[0].key as string;
     await expect(
-      rig.provider.execute({ deviceId: id, part: 'main', action: key, arguments: {}, origin: 'flow' } as never),
+      rig.mqtt.execute({ deviceId: id, part: 'main', action: key, arguments: {}, origin: 'flow' } as never),
     ).resolves.toEqual({ outcome: 'sent' });
     await expect(received).resolves.toBe('ON');
 

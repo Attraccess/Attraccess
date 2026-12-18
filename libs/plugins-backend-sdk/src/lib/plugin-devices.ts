@@ -348,12 +348,17 @@ export interface DeviceProvider {
   /** As shown to administrators, for example `Matter`. */
   readonly name: string;
   /**
-   * What a person needs besides `resources.update` to remove or rename a device on the device page, for example the
-   * permission the plugin's own endpoint for it needs. Core refuses with 403 when one is missing.
+   * What a person needs besides `resources.update` to do something with a device on the device page, for example the
+   * permission the plugin's own endpoint for the same thing needs. Core refuses with 403 when one is missing. Flows
+   * are not affected.
    */
   readonly permissions?: {
     readonly remove?: readonly string[];
     readonly rename?: readonly string[];
+    /** To try an action (`POST /devices/:provider/:deviceId/actions`). */
+    readonly execute?: readonly string[];
+    /** To ask the device itself for a value (**Read now**, `POST /devices/:provider/:deviceId/read`). */
+    readonly read?: readonly string[];
   };
   /** Every device. Throw when nobody can say now; an empty list says there is none. */
   list(): Promise<readonly DeviceDescription[]>;
