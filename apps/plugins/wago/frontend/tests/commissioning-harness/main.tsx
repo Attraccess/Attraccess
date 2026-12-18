@@ -5,6 +5,7 @@ import '@heroui/styles/css';
 import '../../src/styles.css';
 import { WagoAddController } from '../../src/devices/WagoAddController';
 import { WagoConfigurationTab } from '../../src/devices/WagoConfigurationTab';
+import { WagoControllerSection } from '../../src/devices/WagoControllerSection';
 
 const client = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } });
 const root = document.getElementById('root');
@@ -28,19 +29,34 @@ function ConfigurationPage() {
   return (
     <main aria-label="Inputs & outputs">
       <h1>Inputs &amp; outputs</h1>
-      <button type="button" onClick={() => navigate('/devices/new/wago/controller')}>
-        WAGO controllers
+      <button type="button" onClick={() => navigate(`/devices/wago/${deviceId}/settings`)}>
+        Controller settings
       </button>
       <WagoConfigurationTab deviceId={deviceId ?? ''} />
     </main>
   );
 }
 
+// A controller that was enrolled is a device: its Settings card shows its details and the setup progress.
+function SettingsPage() {
+  const { deviceId } = useParams<{ deviceId: string }>();
+  return (
+    <main aria-label="Controller settings">
+      <h1>Controller settings</h1>
+      <WagoControllerSection deviceId={deviceId ?? ''} />
+    </main>
+  );
+}
+
+// `?device=<id>` opens the Settings card of that device, as a reload on its device page does.
+const device = new URLSearchParams(window.location.search).get('device');
+
 createRoot(root).render(
   <QueryClientProvider client={client}>
-    <MemoryRouter initialEntries={['/devices/new/wago/controller']}>
+    <MemoryRouter initialEntries={[device ? `/devices/wago/${device}/settings` : '/devices/new/wago/controller']}>
       <Routes>
         <Route path="/devices/new/wago/controller" element={<AddPage />} />
+        <Route path="/devices/wago/:deviceId/settings" element={<SettingsPage />} />
         <Route path="/devices/wago/:deviceId/configuration" element={<ConfigurationPage />} />
       </Routes>
     </MemoryRouter>

@@ -157,9 +157,25 @@ class CommissioningDesktop(unittest.TestCase):
         details.get_by_role("button", name="Setup progress", exact=True).click()
         expect(self.page.get_by_role("dialog", name="Commission a controller")).to_be_visible()
 
+    def open_enrolled_controller(self):
+        # The enrolled controller is a device now: reload on its Settings card and open the setup from there.
+        status, body = self.fixture.api("/api/wago/controllers", method="GET")
+        self.assertEqual(status, 200)
+        controller = next(item for item in json.loads(body) if item["name"] == "Workshop fixture")
+        self.page.goto(f"{self.fixture.url}/?device={controller['id']}")
+        self.open_setup_progress()
+
+    def open_setup_progress(self):
+        self.button("Setup progress").click()
+        expect(self.page.get_by_role("dialog", name="Commission a controller")).to_be_visible()
+
     def resume(self):
         self.button("Close").click()
-        self.open_saved_session()
+        # Before the controller reports itself, its setup is listed on the add page; afterwards it is a device.
+        if self.button("Details").count():
+            self.open_saved_session()
+        else:
+            self.open_setup_progress()
 
     def open_runtime_step(self):
         self.button("Commission a new controller").click()
@@ -236,8 +252,7 @@ class CommissioningDesktop(unittest.TestCase):
         self.assertEqual(self.fixture.api("/fixture/discover")[0], 200)
         # Discovery normally arrives through the host live-update stream, which
         # this loopback harness does not mount. Reload to read the saved state.
-        self.page.reload()
-        self.open_saved_session()
+        self.open_enrolled_controller()
         expect(self.button("Configure inputs and outputs")).to_be_visible(timeout=10000)
         security = self.page.get_by_role("region", name="Management security", exact=True)
         self.credentials("Temporary SSH", security)
@@ -296,8 +311,8 @@ class CommissioningDesktop(unittest.TestCase):
         expect(editor.get_by_role("button", name="Configure DO1", exact=True)).to_be_enabled()
         self.assertEqual(editor.locator("textarea").count(), 0)
         self.capture("configuration-navigation")
-        self.button("WAGO controllers").click()
-        self.open_saved_session()
+        self.button("Controller settings").click()
+        self.open_setup_progress()
         expect(self.button("Clean up failed installation")).to_be_enabled()
         expect(self.page.get_by_text("Verifying commissioned controller", exact=True)).to_be_visible()
         expect(self.page.get_by_text(re.compile("Physical qualification: required"))).to_be_visible()
