@@ -1,5 +1,5 @@
 import { customDeviceReasonText } from './custom-device-reasons';
-import type { CustomDeviceTemplateValues } from './device-template-types';
+import { withoutTrailingSlash, type CustomDeviceTemplateValues } from './device-template-types';
 import { HTTP_DEVICE_TEMPLATES } from './http-device-templates';
 import { HttpDeviceDefinitionSchema } from './http-device';
 import { MQTT_DEVICE_TEMPLATES } from './mqtt-device-templates';
@@ -111,5 +111,21 @@ describe('reasons', () => {
     expect(customDeviceReasonText('HTTP 404')).toBeNull();
     expect(customDeviceReasonText('toString')).toBeNull();
     expect(customDeviceReasonText(null)).toBeNull();
+  });
+});
+
+describe('withoutTrailingSlash', () => {
+  it('cuts every slash at the end and nothing else', () => {
+    expect(withoutTrailingSlash('http://host/')).toBe('http://host');
+    expect(withoutTrailingSlash('tele/dust///')).toBe('tele/dust');
+    expect(withoutTrailingSlash('/a/b')).toBe('/a/b');
+    expect(withoutTrailingSlash('///')).toBe('');
+    expect(withoutTrailingSlash('')).toBe('');
+  });
+
+  it('is fast on a very long run of slashes', () => {
+    const started = Date.now();
+    expect(withoutTrailingSlash(`x${'/'.repeat(200_000)}y/`)).toBe(`x${'/'.repeat(200_000)}y`);
+    expect(Date.now() - started).toBeLessThan(500);
   });
 });

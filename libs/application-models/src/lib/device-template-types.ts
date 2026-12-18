@@ -26,7 +26,11 @@ export interface CustomDeviceTemplateReader {
 export const trimmedTemplateValue = (value: CustomDeviceTemplateValues[string]): string => String(value ?? '').trim();
 
 /** A topic or address as it is put before `/…`. */
-export const withoutTrailingSlash = (text: string): string => text.replace(/\/+$/, '');
+export const withoutTrailingSlash = (text: string): string => {
+  let end = text.length;
+  while (end > 0 && text[end - 1] === '/') end -= 1;
+  return text.slice(0, end);
+};
 
 /** The reader of the values of a template; a value that is not entered is the default of its input. */
 export function templateReader(
