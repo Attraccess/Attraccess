@@ -35,9 +35,11 @@ describe('onboard I/O selection (751-9402 coprocessor block or DIN/DOUT register
         '-c',
         `set -eu
 test() { if [ "$1" = -c ]; then [ -f "$2" ]; else command test "$@"; fi; }
-root='${root}'
+root=$1
 ${wagoOnboardIoShell()}
 printf '%s|%s|%s\\n' "$wago_onboard_shm" "$din" "$dout"`,
+        'onboard-io-shell',
+        root,
       ],
       { encoding: 'utf8' },
     );
