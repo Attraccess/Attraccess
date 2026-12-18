@@ -43,6 +43,24 @@ directories, and the vendored OpenSCAD WebAssembly runtime are excluded. Maintai
 public scripts and firmware headers remain covered. The directory exclusions are
 shared with the import-cycle check in `scripts/lib/repo-files.mjs`.
 
+## Formatting
+
+Prettier lays out code the same way everywhere (`.prettierrc`: single quotes, 120
+columns). `pnpm format` formats every file; `pnpm format:check` lists the ones that
+are not formatted without changing them.
+
+The pre-commit hook formats the files you staged and stages the result, so a commit
+is always formatted. It formats the staged content: when a file also has unstaged
+edits, only the commit is formatted and your working copy stays as it was. A staged
+file Prettier cannot parse (a real syntax error) stops the commit and names the file.
+`git commit <paths>` commits a temporary index that the hook cannot rewrite, so there
+it only checks: an unformatted file stops the commit. Run `pnpm format`, or stage the
+files and commit without paths.
+
+Some files must keep their exact bytes (email MJML templates, the frozen database
+baseline, `CHANGELOG.md`, lock files, vendored and generated output). They are listed,
+each group with its reason, in `.prettierignore`.
+
 ## File names that differ only by case
 
 `pnpm lint:files` (and `--staged`) rejects paths that differ only by letter
