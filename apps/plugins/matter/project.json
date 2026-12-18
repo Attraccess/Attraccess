@@ -197,6 +197,18 @@
       "options": {
         "command": "node scripts/crap-score/run.mjs apps/plugins/matter"
       }
+    },
+    "smoke-image": {
+      "executor": "nx:run-commands",
+      "cache": false,
+      "options": {
+        "command": "jest --config ./apps/plugins/matter/jest.image-smoke.config.ts",
+        "cwd": ".",
+        "env": {
+          "TS_NODE_COMPILER_OPTIONS": "{\"moduleResolution\":\"node10\",\"module\":\"commonjs\",\"customConditions\":null}",
+          "NODE_OPTIONS": "--experimental-vm-modules"
+        }
+      }
     }
   }
 }

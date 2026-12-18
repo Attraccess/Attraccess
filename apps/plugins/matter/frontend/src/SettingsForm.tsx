@@ -27,6 +27,9 @@ const EMPTY: ConnectionSettings = {
   credentialUpdatedAt: null,
   caCertificate: null,
   updatedAt: null,
+  source: 'settings',
+  deploymentTrust: null,
+  deploymentProblem: null,
 };
 
 /**

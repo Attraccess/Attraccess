@@ -47,6 +47,8 @@ const PORTS_FILE = join(process.cwd(), '.dev-serve-ports.json');
 const CHOICES_FILE = join(process.cwd(), '.dev-serve-choices.json');
 
 const MATTER_HOST = '127.0.0.1';
+/** Read by the Matter plugin: with a token it uses this sidecar connection instead of the stored settings. */
+export const MATTER_URL_ENV = 'MATTER_SIDECAR_URL';
 
 function url(port: number, host = 'localhost'): string {
   return `http://${host}:${port}`;
@@ -320,14 +322,17 @@ export async function main() {
     childEnv.MATTER_SIDECAR_PORT = String(resolved.matterPort);
     const token = ensureMatterToken(join(process.cwd(), '.env'));
     if (token) childEnv[MATTER_TOKEN_ENV] = token;
+    // The API gets the sidecar connection the way a deployment provides it: the Matter plugin connects on its own and
+    // shows the settings read-only (ATT-1000). The token (or MATTER_SIDECAR_AUTH_TOKEN_FILE) is shared by name.
+    childEnv[MATTER_URL_ENV] = url(resolved.matterPort, MATTER_HOST);
     projects.push('matter-sidecar');
   }
 
   console.log(banner(resolved));
   if (resolved.matterPort !== undefined) {
     console.log(
-      `Matter: under Devices → Matter → Infrastructure, enter ${url(resolved.matterPort, MATTER_HOST)} and the ` +
-        `token ${MATTER_TOKEN_ENV} from .env.`,
+      `Matter: the API gets ${MATTER_URL_ENV}=${url(resolved.matterPort, MATTER_HOST)} and ${MATTER_TOKEN_ENV}; ` +
+        'install the Matter plugin (--with-plugin=matter) and it connects without manual entry.',
     );
   }
   writePortsFile(resolved);

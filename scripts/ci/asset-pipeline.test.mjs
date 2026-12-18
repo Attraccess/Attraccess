@@ -160,8 +160,9 @@ test('nightly publishes plugins and the image from one gate and never moves nigh
   );
 
   const steps = jobs['publish-plugins'].steps;
-  const publish = steps.find((step) => /plugin-publish-plan\.mjs/.test(step.run ?? ''));
+  const publish = steps.find((step) => /plugin-publish-plan\.mjs (?!.*--dry-run)/.test(step.run ?? ''));
   assert.match(publish.run, /^node apps\/plugins\/scripts\/plugin-publish-plan\.mjs --channel=next --out=/);
+  assertSidecarImageBeforePublish(steps, publish, 'next');
   // npm trusted publishing authenticates through OIDC; the plan sets the dist-tag itself.
   assert.equal(publish.env, undefined);
   assert.equal(nightly.permissions['id-token'], 'write');
@@ -360,11 +361,27 @@ test('a nightly where only the npm package checks failed counts as published', (
   }
 });
 
+/**
+ * The Matter sidecar image (ATT-1000) is planned with a dry run of the same channel and pushed for both platforms
+ * before the npm publish, only when that plan publishes the Matter plugin.
+ */
+function assertSidecarImageBeforePublish(steps, publish, channel) {
+  const plan = steps.find((step) => /plugin-publish-plan\.mjs .*--dry-run/.test(step.run ?? ''));
+  assert.match(plan.run, new RegExp(`--channel=${channel} --dry-run`));
+  assert.match(plan.run, /matter-sidecar-image-tags\.mjs/);
+  const push = steps.find((step) => step.uses === './.github/actions/matter-sidecar-image');
+  assert.equal(push.if, `steps.${plan.id}.outputs.publish == 'true'`);
+  assert.equal(push.with.platforms, 'linux/amd64,linux/arm64');
+  assert.ok(steps.indexOf(plan) < steps.indexOf(push), 'the image is planned before it is pushed');
+  assert.ok(steps.indexOf(push) < steps.indexOf(publish), 'the image is pushed before the plugin publishes');
+}
+
 test('release publishes plugins on latest; no workflow publishes from the pushed range or to alpha', () => {
   const release = workflow('release');
   const { plugins } = release.jobs;
-  const step = plugins.steps.find((s) => /plugin-publish-plan\.mjs/.test(s.run ?? ''));
+  const step = plugins.steps.find((s) => /plugin-publish-plan\.mjs (?!.*--dry-run)/.test(s.run ?? ''));
   assert.match(step.run, /^node apps\/plugins\/scripts\/plugin-publish-plan\.mjs --channel=latest --out=/);
+  assertSidecarImageBeforePublish(plugins.steps, step, 'latest');
   // npm trusted publishing authenticates through OIDC; the plan sets the dist-tag itself.
   assert.equal(step.env, undefined);
   assert.equal(release.permissions['id-token'], 'write');

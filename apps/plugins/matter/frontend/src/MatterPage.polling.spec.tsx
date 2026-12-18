@@ -55,6 +55,9 @@ const empty: ConnectionSettings = {
   credentialUpdatedAt: null,
   caCertificate: null,
   updatedAt: null,
+  source: 'settings',
+  deploymentTrust: null,
+  deploymentProblem: null,
 };
 const configured: ConnectionSettings = {
   url: 'https://matter.example.com',
@@ -62,6 +65,9 @@ const configured: ConnectionSettings = {
   credentialUpdatedAt: '2026-11-05T09:00:00.000Z',
   caCertificate: '-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----',
   updatedAt: '2026-11-05T09:00:00.000Z',
+  source: 'settings',
+  deploymentTrust: null,
+  deploymentProblem: null,
 };
 
 // The status and settings polling of the Infrastructure tab.

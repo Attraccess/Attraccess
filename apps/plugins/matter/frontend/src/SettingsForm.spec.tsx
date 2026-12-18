@@ -239,6 +239,9 @@ describe('focus after a dialog closes (ATT-1202)', () => {
       credentialUpdatedAt: null,
       caCertificate: null,
       updatedAt: null,
+      source: 'settings',
+      deploymentTrust: null,
+      deploymentProblem: null,
     };
     await act(async () => {
       view.rerender(<SettingsForm settings={removed} onSave={vi.fn()} onRemove={onRemove} />);

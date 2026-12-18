@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import {
   devOnlyPackages,
   installedDevOnlyPackages,
+  matterInImage,
   missingCommands,
   onnxruntimeProblems,
   requiredPackages,
@@ -88,6 +89,32 @@ test('finds removed build output and Python-linked GDB variants', () => {
     join(directory, 'gdb/xtensa-esp-elf-gdb/bin/xtensa-esp-elf-gdb-3.13'),
   ]);
   assert.deepEqual(shippedLeftovers(join(directory, 'nothing'), join(directory, 'nothing')), []);
+});
+
+test('finds matter.js and the Matter plugin in the core image (ATT-1000)', () => {
+  write('modules/@matter/main/package.json');
+  write('modules/@attraccess/plugin-matter/package.json');
+  write('modules/@attraccess/plugins-backend-sdk/package.json');
+  write('modules/.pnpm/@matter+general@0.18.0/node_modules/x');
+  write('modules/.pnpm/@attraccess+plugin-matter@0.5.4/node_modules/x');
+  write('modules/.pnpm/@nestjs+core@12.0.0/node_modules/x');
+  write('plugins/@attraccess-plugin-matter/package.json');
+  write('plugins/plugin-wago/package.json');
+  write('plugins/matter/package.json');
+  const found = matterInImage({
+    modulesDirectories: [join(directory, 'modules')],
+    pluginDirectories: [join(directory, 'plugins')],
+  });
+  assert.deepEqual(found.sort(), [
+    join(directory, 'modules/.pnpm/@attraccess+plugin-matter@0.5.4'),
+    join(directory, 'modules/.pnpm/@matter+general@0.18.0'),
+    join(directory, 'modules/@attraccess/plugin-matter'),
+    join(directory, 'modules/@matter'),
+    join(directory, 'plugins/@attraccess-plugin-matter'),
+    join(directory, 'plugins/matter'),
+  ]);
+  assert.deepEqual(matterInImage({ modulesDirectories: [join(directory, 'none')], pluginDirectories: [] }), []);
+  assert.deepEqual(matterInImage(), []);
 });
 
 // The image installs what Nx derives from these manifests. Nx drops root devDependencies from it, but adds a

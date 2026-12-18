@@ -169,7 +169,8 @@ jobs:
   # A failed or cancelled job blocks; a skipped one (HIL variable off) does not.
   # Nothing publishes when `changes` found the commit already published.
   publish-gate:
-    needs: [changes, lint, typecheck, test, build, plugins, build-companion, build-attractap-firmware, attractap-lab-hil]
+    needs:
+      [changes, lint, typecheck, test, build, plugins, build-companion, build-attractap-firmware, attractap-lab-hil]
     if: always() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && needs.changes.outputs.changed == 'true'
     runs-on: ubuntu-latest
     steps:
@@ -180,7 +181,9 @@ jobs:
     # Without an explicit condition a skipped job further up (HIL variable off) would skip this job too.
     if: ${{ !cancelled() && needs.publish-gate.result == 'success' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # 60, not 30: the Matter sidecar image builds its arm64 builder stage under QEMU (no BUILDPLATFORM, see its
+    # Dockerfile), which can take several times as long as the amd64 build.
+    timeout-minutes: 60
     outputs:
       replaced: ${{ steps.publish.outputs.replaced }}
     steps:
@@ -194,6 +197,24 @@ jobs:
       # Build in its own step; the publish step then reuses the local Nx cache.
       - name: Build official plugin packages
         run: pnpm nx run-many --target=build --projects=tag:type:plugin,plugins-backend-sdk
+      # The Matter sidecar image ships with @attraccess/plugin-matter (ATT-1000): pushed only when this plan publishes
+      # the plugin, and before the npm publish, so a published plugin never waits for its sidecar. A dry run decides;
+      # the publish below plans again from the same commit and run number, so both agree on the version.
+      - name: Plan the Matter sidecar image
+        id: sidecar
+        run: |
+          node apps/plugins/scripts/plugin-publish-plan.mjs --channel=next --dry-run --out="$RUNNER_TEMP/sidecar-plan.json"
+          node scripts/ci/matter-sidecar-image-tags.mjs "$RUNNER_TEMP/sidecar-plan.json" --ghcr="$GHCR_IMAGE_NAME" --dockerhub="$DOCKERHUB_IMAGE_NAME"
+      - name: Build and push the Matter sidecar image
+        if: steps.sidecar.outputs.publish == 'true'
+        uses: ./.github/actions/matter-sidecar-image
+        with:
+          tags: ${{ steps.sidecar.outputs.tags }}
+          version: ${{ steps.sidecar.outputs.version }}
+          platforms: linux/amd64,linux/arm64
+          ghcr-token: ${{ secrets.GITHUB_TOKEN }}
+          dockerhub-username: ${{ secrets.DOCKERHUB_USERNAME }}
+          dockerhub-token: ${{ secrets.DOCKERHUB_TOKEN }}
       # Publishes what npm lacks: every plugin whose inputs changed since the commit recorded on its `next`
       # version, including changes merged in earlier runs that failed. Never moves `next` backwards. `replaced` lists
       # each package it published with the version `next` named before, for check-npm-plugins to wait past.

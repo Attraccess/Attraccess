@@ -210,7 +210,7 @@ describe('Matter plugin against the real sidecar', () => {
     const certificate = await selfSignedCertificate();
     const port = await startSidecar({
       authTokens: [NEW_TOKEN],
-      tls: { cert: Buffer.from(certificate.cert), key: Buffer.from(certificate.key) },
+      tls: { source: 'files', cert: Buffer.from(certificate.cert), key: Buffer.from(certificate.key) },
     });
     const url = `https://127.0.0.1:${port}`;
     await put({ url, credential: NEW_TOKEN }).expect(200);

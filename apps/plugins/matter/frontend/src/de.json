@@ -47,10 +47,12 @@
     "unavailableReadOnly": "Der Sidecar ist nicht erreichbar. Attraccess versucht es automatisch erneut. Bleibt es dabei, bitte einen Administrator, den Sidecar und die Verbindungseinstellungen zu prüfen.",
     "unauthorized": "Der Sidecar hat das Token abgelehnt. Prüfe das Token (auch nach einer Rotation) und gib es erneut ein.",
     "unauthorizedReadOnly": "Der Sidecar hat das Token abgelehnt. Ein Administrator muss ein gültiges Token eingeben.",
+    "unauthorizedDeployment": "Der Sidecar hat das Token abgelehnt. Setzen Sie für Sidecar und Attraccess dasselbe MATTER_SIDECAR_AUTH_TOKEN und starten Sie beide neu.",
     "incompatible": "Die Versionen passen nicht zusammen. Bringe Attraccess, das Matter-Plugin oder den Sidecar per Update oder Downgrade auf die unten gezeigte unterstützte Kombination.",
     "incompatibleReadOnly": "Die Versionen passen nicht zur unten gezeigten unterstützten Kombination. Bitte einen Administrator, Attraccess, das Matter-Plugin oder den Sidecar per Update oder Downgrade anzupassen.",
     "misconfigured": "URL, CA-Zertifikat oder TLS-Einrichtung sind ungültig. Prüfe URL und Pfadpräfix sowie, ob die CA zum Sidecar-Zertifikat passt.",
     "misconfiguredReadOnly": "URL, CA-Zertifikat oder TLS-Einrichtung sind ungültig. Bitte einen Administrator, die Verbindungseinstellungen zu prüfen.",
+    "misconfiguredDeployment": "Die Sidecar-Einstellungen der Installation sind fehlerhaft oder passen nicht zum Sidecar. Prüfen Sie die unten genannten Variablen und ob MATTER_SIDECAR_URL und das Token zum Sidecar passen; starten Sie Attraccess danach neu.",
     "hostVersion": "Diese Attraccess-Version meldet ihre Version nicht. Aktualisiere Attraccess auf {{attraccess}} oder neuer.",
     "hostVersionReadOnly": "Diese Attraccess-Version meldet ihre Version nicht. Bitte einen Administrator, Attraccess auf {{attraccess}} oder neuer zu aktualisieren."
   },
@@ -90,6 +92,21 @@
       "credential": "Das Token muss aus 32 bis 512 druckbaren ASCII-Zeichen ohne Leerzeichen bestehen.",
       "caShape": "Gib ein oder mehrere PEM-Zertifikate (-----BEGIN CERTIFICATE-----) ein und sonst nichts.",
       "caTooLong": "Der Zertifikatstext ist größer als 64 KiB."
+    },
+    "deployment": {
+      "title": "Von der Installation vorgegeben",
+      "text": "Die Umgebung von Attraccess legt die Verbindung zum Sidecar fest (MATTER_SIDECAR_URL und MATTER_SIDECAR_AUTH_TOKEN oder MATTER_SIDECAR_AUTH_TOKEN_FILE), deshalb können Sie sie hier nicht ändern. Ändern Sie diese Variablen dort, wo Attraccess installiert ist (.env von Docker Compose, Coolify- oder balena-Variablen), und starten Sie Attraccess neu.",
+      "problem": "Die Einstellungen der Installation sind fehlerhaft",
+      "urlDescription": "Festgelegt durch MATTER_SIDECAR_URL.",
+      "credential": "von der Installation festgelegt",
+      "credentialMissing": "wird nicht verwendet (siehe das Problem oben)",
+      "ca": "CA-Zertifikat",
+      "caDescription": "Gelesen aus MATTER_SIDECAR_CA_FILE.",
+      "trust": {
+        "derived": "Zertifikat: geprüft gegen die CA, die Attraccess aus dem Token ableitet. Ein CA-Zertifikat müssen Sie nicht eingeben.",
+        "ca_file": "Zertifikat: vertraut über das CA-Zertifikat in MATTER_SIDECAR_CA_FILE.",
+        "none": "Zertifikat: keines, unverschlüsseltes HTTP zu diesem Rechner (nur Entwicklung)."
+      }
     }
   },
   "error": {

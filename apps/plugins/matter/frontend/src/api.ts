@@ -37,6 +37,12 @@ export interface ConnectionSettings {
   credentialUpdatedAt: string | null;
   caCertificate: string | null;
   updatedAt: string | null;
+  /** `deployment`: Attraccess's environment provides the connection and it is read-only here. */
+  source: 'deployment' | 'settings';
+  /** With `deployment`: how the sidecar's certificate is trusted. */
+  deploymentTrust: 'derived' | 'ca_file' | 'none' | null;
+  /** With `deployment`: what is wrong with the environment (names variables, never values). */
+  deploymentProblem: string | null;
 }
 
 export interface SettingsInput {

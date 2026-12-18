@@ -249,7 +249,12 @@ export function createSidecar(options: SidecarOptions): Sidecar {
         'the attestation override is enabled (MATTER_SIDECAR_ALLOW_ATTESTATION_OVERRIDE=true); never use this in production',
       );
     }
-    logger('info', 'listening', { host: config.host, port, tls: config.tls !== null });
+    logger('info', 'listening', {
+      host: config.host,
+      port,
+      tls: config.tls !== null,
+      ...(config.tls ? { tlsSource: config.tls.source } : {}),
+    });
     if (config.insecureRemote) {
       logger('warn', 'serving plain HTTP on a non-loopback address (MATTER_SIDECAR_ALLOW_INSECURE_REMOTE=true)', {
         host: config.host,

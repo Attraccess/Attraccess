@@ -293,6 +293,8 @@ describe('development server launcher', () => {
     expect(args).toContain('--projects=api,frontend,matter-sidecar');
     expect(options.env.MATTER_SIDECAR_PORT).toBe('8583');
     expect(options.env.MATTER_SIDECAR_AUTH_TOKEN).toBe('fixture-token');
+    // The plugin takes the connection from the API's environment, so nothing is entered by hand.
+    expect(options.env.MATTER_SIDECAR_URL).toBe('http://127.0.0.1:8583');
     expect(JSON.parse(state.write.mock.calls[0][1]).matterSidecar).toEqual({
       port: 8583,
       url: 'http://127.0.0.1:8583',

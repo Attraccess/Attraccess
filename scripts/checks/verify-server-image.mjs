@@ -154,6 +154,33 @@ export function onnxruntimeProblems(binDirectory, platform = process.platform, a
   return problems;
 }
 
+/**
+ * matter.js and the Matter plugin never ship in the core image (ATT-1000): the plugin comes from the marketplace and
+ * matter.js runs in the Matter sidecar image. Lists every `@matter/*` package and every copy of the Matter plugin
+ * under the given node_modules folders (pnpm's store included) and plugin folders.
+ */
+export function matterInImage({ modulesDirectories = [], pluginDirectories = [] } = {}) {
+  const found = [];
+  const list = (directory) => (fs.existsSync(directory) ? fs.readdirSync(directory) : []);
+  for (const modules of modulesDirectories) {
+    if (list(modules).includes('@matter')) found.push(path.join(modules, '@matter'));
+    if (list(path.join(modules, '@attraccess')).includes('plugin-matter')) {
+      found.push(path.join(modules, '@attraccess', 'plugin-matter'));
+    }
+    for (const entry of list(path.join(modules, '.pnpm'))) {
+      if (entry.startsWith('@matter+') || entry.startsWith('@attraccess+plugin-matter@')) {
+        found.push(path.join(modules, '.pnpm', entry));
+      }
+    }
+  }
+  for (const plugins of pluginDirectories) {
+    for (const entry of list(plugins)) {
+      if (/(^|[-_@+/])plugin-matter($|@)|^matter$/.test(entry)) found.push(path.join(plugins, entry));
+    }
+  }
+  return found;
+}
+
 function assertNone(problem, found) {
   if (found.length) throw new Error(`${problem}: ${found.join(', ')}`);
 }
@@ -199,6 +226,13 @@ export function main(apiDirectory = '/app/dist/apps/api') {
     requiredFiles.filter((file) => !fs.existsSync(file)),
   );
   assertNone('Removed build output or tools are back', shippedLeftovers());
+  assertNone(
+    'matter.js or the Matter plugin is in the core image (they ship as the plugin and the matter-sidecar image)',
+    matterInImage({
+      modulesDirectories: [path.join(apiDirectory, 'node_modules')],
+      pluginDirectories: [process.env.PLUGIN_DIR ?? '/app/storage/plugins'],
+    }),
+  );
   for (const [variable, args] of [
     ['ESP_COREDUMP_CMD', ['--help']],
     ['ESP_COREDUMP_XTENSA_GDB', ['--version']],

@@ -1,6 +1,8 @@
 import { COMPATIBILITY_TABLE, errorEnvelopeSchema } from '@attraccess/matter-contract';
+import { deriveSidecarCaCertificate } from '@attraccess/matter-contract/tls-identity';
 import { request as httpsRequest } from 'node:https';
 import { WebSocket } from 'ws';
+import { loadConfig } from './config';
 import { TEST_TOKEN } from './testing/config';
 import { selfSignedCertificate } from './testing/certs';
 import { WsClient, http, startSidecar, upgradeStatus, validHeaders, type Running } from './testing/harness';
@@ -121,7 +123,7 @@ describe('native TLS', () => {
   it('serves HTTPS and WSS, and warns when plain HTTP is used on a remote bind', async () => {
     const certificate = await selfSignedCertificate();
     running = await startSidecar({
-      tls: { cert: Buffer.from(certificate.cert), key: Buffer.from(certificate.key) },
+      tls: { source: 'files', cert: Buffer.from(certificate.cert), key: Buffer.from(certificate.key) },
     });
     const status = await new Promise<number>((resolve, reject) => {
       const req = httpsRequest(
@@ -156,6 +158,49 @@ describe('native TLS', () => {
     expect(secure).toBe(101);
     expect(running.logs.join('\n')).toContain('"tls":true');
     expect(running.logs.join('\n')).not.toContain('MATTER_SIDECAR_ALLOW_INSECURE_REMOTE');
+  });
+
+  it('serves HTTPS and WSS with the identity derived from the token, which a client trusts by deriving the CA', async () => {
+    const { tls } = loadConfig({
+      MATTER_SIDECAR_AUTH_TOKEN: TEST_TOKEN,
+      MATTER_SIDECAR_BIND_HOST: '0.0.0.0',
+      MATTER_SIDECAR_ALLOWED_HOSTS: 'host.docker.internal',
+    });
+    running = await startSidecar({ tls, allowedHosts: ['host.docker.internal'] });
+    const ca = deriveSidecarCaCertificate(TEST_TOKEN);
+    const headers = { ...validHeaders(), host: 'host.docker.internal' };
+    const status = await new Promise<number>((resolve, reject) => {
+      const req = httpsRequest(
+        {
+          host: '127.0.0.1',
+          port: running.port,
+          path: '/v1/capabilities',
+          ca,
+          servername: 'host.docker.internal',
+          headers,
+        },
+        (res) => {
+          res.resume();
+          resolve(res.statusCode ?? 0);
+        },
+      );
+      req.on('error', reject);
+      req.end();
+    });
+    expect(status).toBe(200);
+    const secure = await new Promise<number>((resolve, reject) => {
+      // ws hands servername through to tls.connect; its ClientOptions type does not list it.
+      const options = { ca, servername: 'host.docker.internal', headers };
+      const socket = new WebSocket(`wss://127.0.0.1:${running.port}/v1/events`, options);
+      socket.on('open', () => {
+        socket.terminate();
+        resolve(101);
+      });
+      socket.on('error', reject);
+    });
+    expect(secure).toBe(101);
+    expect(running.logs.join('\n')).toContain('"tlsSource":"derived"');
+    expect(running.logs.join('\n')).not.toContain(TEST_TOKEN);
   });
 
   it('logs a warning when serving plain HTTP on a non-loopback address', async () => {

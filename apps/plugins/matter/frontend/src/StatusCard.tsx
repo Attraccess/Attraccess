@@ -27,7 +27,11 @@ function Combination({ entry }: Readonly<{ entry: SupportedCombination | Record<
   );
 }
 
-export function StatusCard({ status, canManage }: Readonly<{ status: ConnectionStatus; canManage: boolean }>) {
+export function StatusCard({
+  status,
+  canManage,
+  managedByDeployment = false,
+}: Readonly<{ status: ConnectionStatus; canManage: boolean; managedByDeployment?: boolean }>) {
   const { t } = useMatterTranslations();
   const formatDateTime = useDateTimeFormatter({ showSeconds: true });
   // While the sidecar is not connected, its versions are what it reported last (or what this plugin expects): say so.
@@ -53,7 +57,9 @@ export function StatusCard({ status, canManage }: Readonly<{ status: ConnectionS
             </Chip>
           )}
         </div>
-        <p data-cy="matter-hint">{t(hintKey(status, canManage), { attraccess: minimumAttraccess(status) })}</p>
+        <p data-cy="matter-hint">
+          {t(hintKey(status, canManage, managedByDeployment), { attraccess: minimumAttraccess(status) })}
+        </p>
         <dl className="mt:grid mt:grid-cols-1 mt:gap-3 mt:sm:grid-cols-2">
           <Fact label={t('status.since')}>{formatDateTime(status.since)}</Fact>
           {status.nextRetryAt && (

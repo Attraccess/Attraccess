@@ -29,6 +29,7 @@ import { MatterNodeSharingService } from './commissioning/sharing.service';
 import { MATTER_AUDIT_DOMAIN } from './connection/audit';
 import { MatterConnectionController } from './connection/controller';
 import { MatterConnectionService } from './connection/connection.service';
+import { DEPLOYMENT_CONNECTION, readDeploymentConnection } from './connection/deployment-config';
 import { MatterSettingsService } from './connection/settings.service';
 import { DeviceAuditService } from './devices/audit.service';
 import { MatterChangeBus } from './devices/change-bus';
@@ -80,6 +81,8 @@ const plugin: PluginBackendModule = {
       ],
       providers: [
         { provide: PLUGIN_CONTEXT, useValue: context },
+        // The connection the deployment provides in the API's environment, read once at start (ATT-1000).
+        { provide: DEPLOYMENT_CONNECTION, useFactory: () => readDeploymentConnection() },
         MatterSettingsService,
         MatterConnectionService,
         // The sidecar's matter.js storage, served over the storage channel.
