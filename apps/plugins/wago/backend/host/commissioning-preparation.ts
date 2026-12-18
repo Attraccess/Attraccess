@@ -72,9 +72,9 @@ timeout -k 5 45 "$root/etc/config-tools/config_runtime" --wait runtime-version=0
 # S98_runtime link. config_runtime acts only on a different selection, so it leaves that link; remove it
 # as its clear_runtime does, and only when it is the vendor runtime link.
 if test "$(cat "$root/etc/specific/rtsversion")" = 0 && test -L "$root/etc/rc.d/S98_runtime"; then
-  case "$(readlink -f "$root/etc/rc.d/S98_runtime")" in
-    */etc/init.d/runtime) rm -f "$root/etc/rc.d/S98_runtime" || fail 'codesys-boot-enabled' ;;
-  esac
+  if test "$(readlink -f "$root/etc/rc.d/S98_runtime")" = "$(readlink -f "$root/etc/init.d/runtime")"; then
+    rm -f "$root/etc/rc.d/S98_runtime" || fail 'codesys-boot-enabled'
+  fi
 fi
 ${codesysDisabled()}
 sync || fail 'Controller persistence flush failed'

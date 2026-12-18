@@ -256,13 +256,16 @@ export async function scanHostKey(host: string, probe = probeSshServer): Promise
     if (offered.some(isPinnableAlgorithm)) throw new WagoSshError('connection-lost');
     keys = [];
   }
-  if (keys.some((key) => WAGO_PLACEHOLDER_HOST_KEYS.has(key.fingerprint)))
-    throw new WagoHostKeyScanError(PLACEHOLDER_HOST_KEY_MESSAGE);
+  // A placeholder key is never pinned. Firmware 32 replaces the RSA key one restart after the others, so a genuine
+  // Ed25519 or ECDSA key is pinned while the RSA key is still a placeholder: later connections trust only the pin.
   const accepted = keys.filter(isAcceptable);
+  const genuine = accepted.filter((key) => !WAGO_PLACEHOLDER_HOST_KEYS.has(key.fingerprint));
   for (const family of preference) {
-    const key = accepted.find((candidate) => families[candidate.type].family === family);
+    const key = genuine.find((candidate) => families[candidate.type].family === family);
     if (key) return { fingerprint: key.fingerprint, family, label: families[key.type].label };
   }
+  if (keys.some((key) => WAGO_PLACEHOLDER_HOST_KEYS.has(key.fingerprint)))
+    throw new WagoHostKeyScanError(PLACEHOLDER_HOST_KEY_MESSAGE);
   const offers = [
     ...new Set([
       ...(offered ?? []).map(offeredLabel),

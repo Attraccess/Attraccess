@@ -149,11 +149,20 @@ describe('controller host-key scan', () => {
     );
   });
 
+  it('refuses a controller that serves only WAGO placeholder keys with the restart instruction', async () => {
+    keyscan = `${placeholder.ed25519}\n${placeholder.ecdsa}\n`;
+    await expect(scanHostKey(host, offering(null))).rejects.toThrow(PLACEHOLDER_HOST_KEY_MESSAGE);
+  });
+
   it.each(Object.entries(placeholder))(
-    'refuses the WAGO placeholder %s key with the restart instruction',
+    'never pins the WAGO placeholder %s key, but pins a genuine key served next to it',
     async (_, line) => {
-      keyscan = `${ecdsaLine()}\n${line}\n`;
-      await expect(scanHostKey(host, offering(null))).rejects.toThrow(PLACEHOLDER_HOST_KEY_MESSAGE);
+      const genuine = ecdsaLine();
+      keyscan = `${line}\n${genuine}\n`;
+      await expect(scanHostKey(host, offering(null))).resolves.toMatchObject({
+        fingerprint: fingerprintOf(genuine),
+        family: 'ecdsa',
+      });
     },
   );
 
