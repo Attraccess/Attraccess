@@ -5,6 +5,7 @@ import {
 } from '@attraccess/plugins-backend-sdk';
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { COMPATIBILITY_TABLE } from '@attraccess/matter-contract';
+import { deriveSidecarTlsIdentity } from '@attraccess/matter-contract/tls-identity';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { FakeSidecar, HOST_VERSION, TOKEN, entry } from '../testing/fake-sidecar.test-utils';
@@ -14,6 +15,7 @@ import { MatterConnectionController } from './controller';
 import { MatterConnectionService } from './connection.service';
 import { matterStorage } from '../plugin-storage/access';
 import { MATTER_STORAGE } from '../plugin-storage/tables';
+import { readDeploymentConnection } from './deployment-config';
 import { CONNECTION_ROW_ID, type MatterConnection } from './entity';
 import { MatterSettingsService } from './settings.service';
 import { MAX_URL_LENGTH } from './validation';
@@ -53,9 +55,12 @@ function fakeContext(options: { audit?: boolean; hostVersion?: string | undefine
 const request = (extra: Record<string, unknown> = {}) =>
   ({ user: { id: 7, authenticationMethod: 'session', ...extra } }) as unknown as AuthenticatedRequest;
 
-async function setup(options: Parameters<typeof fakeContext>[0] = {}) {
+async function setup(options: Parameters<typeof fakeContext>[0] & { env?: Record<string, string> } = {}) {
   const harness = fakeContext(options);
-  const settings = new MatterSettingsService(harness.context);
+  const settings = new MatterSettingsService(
+    harness.context,
+    options.env ? readDeploymentConnection(options.env, () => '') : undefined,
+  );
   const service = new MatterConnectionService(harness.context, settings);
   const gate = new MatterOperationGate();
   const controller = new MatterConnectionController(settings, service, gate);
@@ -90,6 +95,9 @@ describe('Matter connection settings API', () => {
       credentialUpdatedAt: null,
       caCertificate: null,
       updatedAt: null,
+      source: 'settings',
+      deploymentTrust: null,
+      deploymentProblem: null,
     });
     expect(harness.controller.status()).toMatchObject({ state: 'not_configured', wireVersion: 1 });
   });
@@ -369,5 +377,104 @@ describe('Matter connection settings API', () => {
       source.match(/@(Get|Put|Post|Delete)\(/g)?.length ?? -1,
     );
     expect(COMPATIBILITY_TABLE).toHaveLength(1);
+  });
+});
+
+describe('connection provided by the deployment (ATT-1000)', () => {
+  let fake: FakeSidecar | undefined;
+  let service: MatterConnectionService | undefined;
+  afterEach(async () => {
+    service?.onModuleDestroy();
+    await fake?.stop();
+    fake = undefined;
+    service = undefined;
+  });
+
+  it('connects over the certificate derived from the token, with nothing entered, and never shows the token', async () => {
+    const identity = deriveSidecarTlsIdentity(TOKEN, []);
+    fake = await FakeSidecar.start({ tls: { cert: identity.certificateChain, key: identity.privateKey } });
+    const harness = await setup({ env: { MATTER_SIDECAR_URL: fake.url, MATTER_SIDECAR_AUTH_TOKEN: TOKEN } });
+    service = harness.service;
+    await harness.service.onModuleInit();
+    await until(() => harness.controller.status().state === 'connected');
+    const view = await harness.controller.get();
+    expect(view).toEqual({
+      url: fake.url,
+      credentialConfigured: true,
+      credentialUpdatedAt: null,
+      caCertificate: null,
+      updatedAt: null,
+      source: 'deployment',
+      deploymentTrust: 'derived',
+      deploymentProblem: null,
+    });
+    expect(await harness.getRow()).toBeNull();
+    const everything = JSON.stringify([view, harness.controller.status(), harness.log, harness.audit.mock.calls]);
+    expect(everything).not.toContain(TOKEN);
+  });
+
+  it('refuses a sidecar whose certificate comes from another token: verification stays on', async () => {
+    const identity = deriveSidecarTlsIdentity(`${TOKEN}-other`, []);
+    fake = await FakeSidecar.start({ tls: { cert: identity.certificateChain, key: identity.privateKey } });
+    const harness = await setup({ env: { MATTER_SIDECAR_URL: fake.url, MATTER_SIDECAR_AUTH_TOKEN: TOKEN } });
+    service = harness.service;
+    await harness.service.onModuleInit();
+    await until(() => harness.controller.status().state === 'degraded');
+    // A certificate the plugin does not trust is a configuration problem, not an outage.
+    expect(harness.controller.status().reason).toBe('misconfigured');
+    expect(fake.requests).toHaveLength(0);
+  });
+
+  it('locks the stored settings: save and remove answer 409, and nothing is stored or audited', async () => {
+    const harness = await setup({
+      env: { MATTER_SIDECAR_URL: 'https://host.docker.internal:8581', MATTER_SIDECAR_AUTH_TOKEN: TOKEN },
+    });
+    service = harness.service;
+    for (const attempt of [
+      () => harness.controller.put({ url: 'https://evil.example', credential: TOKEN }, request()),
+      () => harness.controller.remove(request()),
+    ]) {
+      const error = await attempt().catch((caught: unknown) => caught);
+      expect(error).toBeInstanceOf(ConflictException);
+      expect((error as ConflictException).getResponse()).toMatchObject({ code: 'managed_by_deployment' });
+    }
+    await expect(harness.settings.save({ url: 'https://x.example', credential: TOKEN }, 1)).rejects.toThrow(
+      'The deployment provides the Matter sidecar connection',
+    );
+    await expect(harness.settings.remove()).rejects.toThrow('The deployment provides');
+    expect(await harness.getRow()).toBeNull();
+    expect(harness.audit).not.toHaveBeenCalled();
+  });
+
+  it('shows a wrong environment as misconfigured, naming the variable only', async () => {
+    const harness = await setup({
+      env: { MATTER_SIDECAR_URL: 'http://matter.lan:8581', MATTER_SIDECAR_AUTH_TOKEN: TOKEN },
+    });
+    service = harness.service;
+    await harness.service.onModuleInit();
+    expect(harness.controller.status()).toMatchObject({ state: 'degraded', reason: 'misconfigured' });
+    expect(JSON.stringify(harness.controller.status())).toContain('MATTER_SIDECAR_URL');
+    const view = await harness.controller.get();
+    expect(view).toMatchObject({ source: 'deployment', credentialConfigured: false, deploymentTrust: 'none' });
+    expect(view.deploymentProblem).toContain('MATTER_SIDECAR_URL: plain http is only allowed to a loopback address');
+    expect(JSON.stringify([view, harness.controller.status()])).not.toContain(TOKEN);
+  });
+
+  it('ignores a row stored before the deployment provided the connection', async () => {
+    const harness = await setup({
+      env: { MATTER_SIDECAR_URL: 'https://host.docker.internal:8581', MATTER_SIDECAR_AUTH_TOKEN: TOKEN },
+    });
+    service = harness.service;
+    await harness.setRow({
+      id: CONNECTION_ROW_ID,
+      url: 'https://old.example',
+      encryptedCredential: 'enc:b2xk',
+      caCertificate: null,
+      credentialUpdatedAt: '2026-01-01T00:00:00.000Z',
+      updatedAt: '2026-01-01T00:00:00.000Z',
+      updatedBy: 1,
+    });
+    expect((await harness.controller.get()).url).toBe('https://host.docker.internal:8581');
+    expect((await harness.settings.clientConfig())?.url).toBe('https://host.docker.internal:8581');
   });
 });

@@ -296,6 +296,9 @@ describe('Infrastructure', () => {
       credentialUpdatedAt: iso(DAY),
       caCertificate: null,
       updatedAt: iso(DAY),
+      source: 'settings',
+      deploymentTrust: null,
+      deploymentProblem: null,
     });
     renderMatter('/matter/infrastructure');
     expect(await screen.findByTestId('matter-status-card')).toBeInTheDocument();
@@ -303,6 +306,55 @@ describe('Infrastructure', () => {
     expect(screen.getByTestId('matter-fabric-section')).toBeInTheDocument();
     expect(screen.getByTestId('matter-credential-configured')).toBeInTheDocument();
     expect(screen.queryByLabelText(/^Token/)).not.toBeInTheDocument();
+  });
+
+  it('shows settings the deployment provides read-only, says why, and disables every change', async () => {
+    api.getSettings.mockResolvedValue({
+      url: 'https://host.docker.internal:8581',
+      credentialConfigured: true,
+      credentialUpdatedAt: null,
+      caCertificate: null,
+      updatedAt: null,
+      source: 'deployment',
+      deploymentTrust: 'derived',
+      deploymentProblem: null,
+    });
+    renderMatter('/matter/infrastructure');
+    expect(await screen.findByTestId('matter-settings-deployment')).toBeInTheDocument();
+    expect(screen.queryByTestId('matter-settings')).not.toBeInTheDocument();
+    expect(screen.getByTestId('matter-settings-deployment-notice')).toHaveTextContent(
+      /environment sets the sidecar connection .* restart Attraccess/,
+    );
+    expect(screen.getByTestId('matter-url-readonly')).toHaveValue('https://host.docker.internal:8581');
+    expect(screen.getByTestId('matter-url-readonly')).toHaveAttribute('readonly');
+    expect(screen.getByTestId('matter-credential-deployment')).toHaveTextContent('Token: set by the deployment');
+    expect(screen.getByTestId('matter-trust-deployment')).toHaveTextContent(/derives from the token/);
+    for (const id of ['matter-save', 'matter-remove', 'matter-replace-credential'])
+      expect(screen.getByTestId(id)).toBeDisabled();
+    expect(screen.queryByTestId('matter-settings-deployment-problem')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/^Token/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByTestId('matter-save'));
+    expect(api.saveSettings).not.toHaveBeenCalled();
+    expect(api.removeSettings).not.toHaveBeenCalled();
+  });
+
+  it('shows what is wrong with the deployment settings', async () => {
+    api.getSettings.mockResolvedValue({
+      url: 'http://matter.lan:8581',
+      credentialConfigured: false,
+      credentialUpdatedAt: null,
+      caCertificate: null,
+      updatedAt: null,
+      source: 'deployment',
+      deploymentTrust: 'none',
+      deploymentProblem: 'MATTER_SIDECAR_URL: plain http is only allowed to a loopback address; use https.',
+    });
+    renderMatter('/matter/infrastructure');
+    expect(await screen.findByTestId('matter-settings-deployment-problem')).toHaveTextContent(
+      'MATTER_SIDECAR_URL: plain http is only allowed',
+    );
+    expect(screen.getByTestId('matter-credential-deployment')).toHaveTextContent('not usable');
+    expect(screen.getByTestId('matter-trust-deployment')).toHaveTextContent('Plain HTTP to the same host');
   });
 
   it('labels the versions of an unavailable sidecar as last known', async () => {

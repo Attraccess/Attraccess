@@ -7,12 +7,14 @@ import { useMatterConnection } from '../MatterConnectionContext';
 import { useMatterPermissions } from '../permissions';
 import { SettingsForm } from '../SettingsForm';
 import { BatteryLevelsForm } from '../settings/BatteryLevelsForm';
+import { DeploymentSettings } from '../settings/DeploymentSettings';
 import { StatusCard } from '../StatusCard';
 
 /**
  * Infrastructure: the connection status, the connection settings (manage, right after the status so a first-run
  * "enter the URL and token" hint is not buried) and the fabric section. Visible with `matter.devices.read`; the
  * settings and the fabric setup need `matter.devices.manage`. No secret is ever shown: the credential is write-only.
+ * When the deployment provides the connection, the settings are shown read-only (DeploymentSettings).
  */
 export function InfrastructureTab() {
   const { t } = useMatterTranslations();
@@ -39,7 +41,8 @@ export function InfrastructureTab() {
           {settingsError}
         </StatusAlert>
       )}
-      {permissions.canManage && settings && (
+      {permissions.canManage && settings?.source === 'deployment' && <DeploymentSettings settings={settings} />}
+      {permissions.canManage && settings && settings.source !== 'deployment' && (
         <SettingsForm settings={settings} onSave={save} onRemove={remove} explainSidecar={!status} />
       )}
       {permissions.canManage && <BatteryLevelsForm />}

@@ -92,6 +92,19 @@
       "credential": "The token must be 32 to 512 printable ASCII characters, without spaces.",
       "caShape": "Enter one or more PEM certificates (-----BEGIN CERTIFICATE-----) and nothing else.",
       "caTooLong": "The certificate text is larger than 64 KiB."
+    },
+    "deployment": {
+      "title": "Provided by the deployment",
+      "text": "Attraccess's environment sets the sidecar connection (MATTER_SIDECAR_URL and the token), so it cannot be changed here. Change it in the deployment and restart Attraccess.",
+      "problem": "The deployment's settings are wrong",
+      "urlDescription": "Set by MATTER_SIDECAR_URL.",
+      "credential": "set by the deployment",
+      "credentialMissing": "not usable (see the problem above)",
+      "trust": {
+        "derived": "Certificate: trusted through the certificate the sidecar derives from the token. No CA certificate needs to be entered.",
+        "ca_file": "Certificate: trusted through the CA certificate in MATTER_SIDECAR_CA_FILE.",
+        "none": "Plain HTTP to the same host (development)."
+      }
     }
   },
   "error": {

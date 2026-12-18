@@ -92,6 +92,19 @@
       "credential": "Das Token muss aus 32 bis 512 druckbaren ASCII-Zeichen ohne Leerzeichen bestehen.",
       "caShape": "Gib ein oder mehrere PEM-Zertifikate (-----BEGIN CERTIFICATE-----) ein und sonst nichts.",
       "caTooLong": "Der Zertifikatstext ist größer als 64 KiB."
+    },
+    "deployment": {
+      "title": "Von der Installation vorgegeben",
+      "text": "Die Umgebung von Attraccess legt die Verbindung zum Sidecar fest (MATTER_SIDECAR_URL und das Token), deshalb können Sie sie hier nicht ändern. Ändern Sie sie in der Installation und starten Sie Attraccess neu.",
+      "problem": "Die Einstellungen der Installation sind fehlerhaft",
+      "urlDescription": "Festgelegt durch MATTER_SIDECAR_URL.",
+      "credential": "von der Installation festgelegt",
+      "credentialMissing": "nicht verwendbar (siehe das Problem oben)",
+      "trust": {
+        "derived": "Zertifikat: vertraut über das Zertifikat, das der Sidecar aus dem Token ableitet. Ein CA-Zertifikat müssen Sie nicht eingeben.",
+        "ca_file": "Zertifikat: vertraut über das CA-Zertifikat in MATTER_SIDECAR_CA_FILE.",
+        "none": "Unverschlüsseltes HTTP zum selben Host (Entwicklung)."
+      }
     }
   },
   "error": {

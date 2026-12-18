@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import plugin from './plugin';
 import { MATTER_AUDIT_DOMAIN } from './connection/audit';
+import { DEPLOYMENT_CONNECTION } from './connection/deployment-config';
 import { MatterConnectionController } from './connection/controller';
 import { MatterBatterySettingsController } from './battery/controller';
 import { MatterOverviewController } from './devices/overview.controller';
@@ -35,7 +36,25 @@ describe('matter plugin backend', () => {
       MatterBatterySettingsController,
       MatterOverviewController,
     ]);
-    expect(module.providers).toHaveLength(34);
+    expect(module.providers).toHaveLength(35);
+    // The deployment's connection is read from the API's environment when the plugin starts (ATT-1000).
+    const deployment = (module.providers as Array<{ provide?: unknown; useFactory?: () => unknown }>).find(
+      (provider) => provider.provide === DEPLOYMENT_CONNECTION,
+    );
+    const saved = { url: process.env.MATTER_SIDECAR_URL, token: process.env.MATTER_SIDECAR_AUTH_TOKEN };
+    try {
+      process.env.MATTER_SIDECAR_URL = 'https://host.docker.internal:8581';
+      process.env.MATTER_SIDECAR_AUTH_TOKEN = 'plugin-spec-token-0123456789abcdef012345';
+      expect(deployment?.useFactory?.()).toMatchObject({ provided: true, trust: 'derived', problem: null });
+    } finally {
+      for (const [name, value] of [
+        ['MATTER_SIDECAR_URL', saved.url],
+        ['MATTER_SIDECAR_AUTH_TOKEN', saved.token],
+      ] as const) {
+        if (value === undefined) delete process.env[name];
+        else process.env[name] = value;
+      }
+    }
     expect(plugin.flowNodes).toBeUndefined();
     expect(plugin.notificationCategories?.map((category) => category.id)).toEqual(['battery']);
     expect(plugin.emailTemplates?.map((template) => template.id)).toEqual([

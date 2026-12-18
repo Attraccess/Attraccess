@@ -11,6 +11,7 @@ export default {
   moduleNameMapper: {
     // Same ESM-only mapping as the API's own jest config: the host's device services load it.
     '^lodash-es$': 'lodash',
+    '^@attraccess/matter-contract/tls-identity$': '<rootDir>/../../../libs/matter-contract/src/tls-identity.ts',
     '^@attraccess/(.*)$': '<rootDir>/../../../libs/$1/src/index.ts',
   },
   testTimeout: 60000,
