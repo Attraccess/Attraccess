@@ -350,12 +350,6 @@
       "managers-only": "Managers only",
       "any-user": "Any signed-in user"
     },
-    "groups": {
-      "rules": "Booking rules",
-      "limits": "Buffers and limits",
-      "checkIn": "Check-in and reminders",
-      "hours": "Bookable hours"
-    },
     "fields": {
       "timeStepMinutes": "Time step (minutes)",
       "minDurationMinutes": "Minimum duration (minutes)",
@@ -510,5 +504,28 @@
     "now": "Now",
     "group": "Reservations",
     "keywords": ["booking", "calendar"]
+  },
+  "settingsItems": {
+    "groupLabel": "Reservations",
+    "booking": {
+      "title": "Booking",
+      "description": "Switch reservations on, who may book, approval and check-in"
+    },
+    "rules": {
+      "title": "Booking rules",
+      "description": "Time step, duration, how far ahead"
+    },
+    "limits": {
+      "title": "Limits and buffers",
+      "description": "Buffers around bookings and bookings per person"
+    },
+    "checkIn": {
+      "title": "Check-in",
+      "description": "Check-in window and reminders"
+    },
+    "hours": {
+      "title": "Bookable hours",
+      "description": "The weekly hours open for booking"
+    }
   }
 }

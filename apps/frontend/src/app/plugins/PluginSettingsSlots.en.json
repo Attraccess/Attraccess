@@ -1,5 +1,6 @@
 {
   "resourceSettings": "Plugin settings",
   "userAccount": "Plugin account settings",
-  "adminSettings": "Plugin system settings"
+  "adminSettings": "Plugin system settings",
+  "pluginEntryDescription": "Settings added by the plugin {{plugin}}"
 }

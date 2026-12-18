@@ -350,12 +350,6 @@
       "managers-only": "Nur verwaltende Personen",
       "any-user": "Jeder angemeldete Nutzer"
     },
-    "groups": {
-      "rules": "Buchungsregeln",
-      "limits": "Puffer und Limits",
-      "checkIn": "Check-in und Erinnerungen",
-      "hours": "Buchbare Zeiten"
-    },
     "fields": {
       "timeStepMinutes": "Zeitraster (Minuten)",
       "minDurationMinutes": "Mindestdauer (Minuten)",
@@ -510,5 +504,28 @@
     "now": "Jetzt",
     "group": "Reservierungen",
     "keywords": ["Buchung", "Kalender"]
+  },
+  "settingsItems": {
+    "groupLabel": "Reservierungen",
+    "booking": {
+      "title": "Buchung",
+      "description": "Reservierungen einschalten, wer buchen darf, Genehmigung und Check-in"
+    },
+    "rules": {
+      "title": "Buchungsregeln",
+      "description": "Zeitraster, Dauer, wie weit im Voraus"
+    },
+    "limits": {
+      "title": "Limits und Puffer",
+      "description": "Puffer um Buchungen und Buchungen pro Person"
+    },
+    "checkIn": {
+      "title": "Check-in",
+      "description": "Check-in-Fenster und Erinnerungen"
+    },
+    "hours": {
+      "title": "Buchbare Zeiten",
+      "description": "Die Wochenzeiten, in denen gebucht werden kann"
+    }
   }
 }

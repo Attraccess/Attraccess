@@ -35,8 +35,13 @@ still work.
 
 ## Enabling reservations for a resource
 
-Open the resource's settings page. The **Reservations** section is shown to users with the **Manage Resources**
+Open the resource's settings page. The **Reservations** group is shown to users with the **Manage Resources**
 permission (the API also allows the resource's maintainers). Reservations are **disabled** by default.
+
+The group has five entries, which you can also find through the search field of the settings page (for example
+"buffer" or "check-in"): **Booking**, **Booking rules**, **Limits and buffers**, **Check-in** and **Bookable hours**.
+Each entry has its own **Save** button, which is enabled when that entry has valid changes. Saving changes only that
+entry's settings, so edits you have not saved in another entry stay untouched.
 
 | Setting                         | Default      | Allowed values / meaning                                                                                                                                  |
 | ------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |

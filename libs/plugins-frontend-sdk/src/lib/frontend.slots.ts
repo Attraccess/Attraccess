@@ -31,7 +31,8 @@ export const RESOURCE_ACTIVE_SESSION_SLOT = 'resource.active-session';
 export const RESOURCE_LIST_ROW_SLOT = 'resource.list.row';
 
 // Resource settings page, for users who may manage the resource. Context: ResourceSlotContext.
-// The host wraps each contribution in a titled section (see `PluginSlotContribution.title`).
+// Each contribution becomes a group of the page's settings directory: its optional `settingsItems` as entries, or
+// without them one entry titled `title` that shows `render()` (see `ResourceSettingsContribution`).
 export const RESOURCE_SETTINGS_SLOT = 'resource.settings';
 
 // User account page, for the signed-in user's own account. Context: UserSlotContext.
@@ -151,4 +152,29 @@ export interface PluginSlotContribution<Context extends PluginSlotContext = Plug
   title?: string;
   // Render the contributed UI for one mount of the slot, given its context.
   render(context: Context): ReactNode;
+}
+
+// One entry a plugin adds to the resource settings directory. The host opens it inline like its own entries, finds it
+// through `title`, `description` and `searchTerms`, and renders it inside the plugin's error boundary.
+export interface ResourceSettingsItem<Context extends ResourceSlotContext = ResourceSlotContext> {
+  // Unique within the contribution.
+  key: string;
+  title: string;
+  // One line under the title in the directory.
+  description: string;
+  icon?: ReactNode;
+  // Extra words the directory search matches, for example field labels.
+  searchTerms?: string[];
+  // The editor, mounted when the entry is first opened.
+  render(context: Context): ReactNode;
+}
+
+// A contribution to RESOURCE_SETTINGS_SLOT. A host that knows `settingsItems` shows them as a group of the settings
+// directory, headed by `groupLabel` (default: `title`). `render` stays required: a host that does not know
+// `settingsItems`, or a contribution without them, shows it as one entry titled `title`.
+export interface ResourceSettingsContribution<
+  Context extends ResourceSlotContext = ResourceSlotContext,
+> extends PluginSlotContribution<Context> {
+  groupLabel?: string;
+  settingsItems?: ResourceSettingsItem<Context>[];
 }
