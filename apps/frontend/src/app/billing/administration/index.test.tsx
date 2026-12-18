@@ -6,6 +6,7 @@ import { MemoryRouter, useLocation, useSearchParams } from 'react-router-dom';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { UserIdentity } from '@attraccess/plugins-frontend-ui';
 import { BillingAdministrationPage } from './index';
+vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ isAuthenticated: true }) }));
 
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),

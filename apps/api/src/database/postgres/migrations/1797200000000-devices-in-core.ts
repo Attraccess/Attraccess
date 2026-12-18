@@ -10,7 +10,7 @@ import { lazyEncrypt, readWorld, writeConversion } from './1797200000000-devices
  * new places.
  *
  * Variant: this migration still writes the combined shape of the table `custom_device` and the provider `custom` in
- * the nodes, but every row it writes is HTTP only or MQTT only with one server. 1797500000000 turns those rows into the
+ * the nodes, but every row it writes is HTTP only or MQTT only with one server. 1797600000000 turns those rows into the
  * tables `http_device` and `mqtt_device` and the nodes into `http` or `mqtt`, so that logic exists once. A flow whose meaning is not certain is not guessed at: it is stored
  * as it was, encrypted, and stopped until somebody repairs it. Nodes of plugins are removed with their connections.
  */

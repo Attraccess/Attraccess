@@ -5,7 +5,7 @@ import { randomUUID } from 'node:crypto';
 import type { DataSource, MigrationInterface } from 'typeorm';
 import { closeTestDataSource, createTestDataSource } from '../../../test-utils/test-database';
 import { DevicesInCore1797200000000 } from './1797200000000-devices-in-core';
-import { HttpAndMqttDeviceTables1797500000000 } from './1797500000000-http-and-mqtt-device-tables';
+import { HttpAndMqttDeviceTables1797600000000 } from './1797600000000-http-and-mqtt-device-tables';
 import { postgresMigrations } from './index';
 import { httpDescriptionOf } from '../../../devices/custom/model/http-description';
 import { mqttDescriptionOf } from '../../../devices/custom/model/mqtt-description';
@@ -14,7 +14,7 @@ import { missingIn, useOf } from '../../../devices/directory/node-use';
 
 jest.setTimeout(180_000);
 
-const index = postgresMigrations.indexOf(HttpAndMqttDeviceTables1797500000000 as never);
+const index = postgresMigrations.indexOf(HttpAndMqttDeviceTables1797600000000 as never);
 const earlier = postgresMigrations.slice(0, index);
 const beforeDevices = postgresMigrations.slice(0, postgresMigrations.indexOf(DevicesInCore1797200000000 as never));
 type Row = Record<string, unknown>;
@@ -92,7 +92,7 @@ const online = (connectionId: string) => ({ connectionId, topic: 'lwt', path: nu
 
 const base = { type: 'plug', model: null, discoveryId: null, availability: null, states: [], events: [], actions: [] };
 
-describe('HttpAndMqttDeviceTables1797500000000 (persistence)', () => {
+describe('HttpAndMqttDeviceTables1797600000000 (persistence)', () => {
   let source: DataSource;
   let logs: string[] = [];
   const ids = { meter: randomUUID(), plug: randomUUID(), httpFirst: randomUUID(), mqttFirst: randomUUID() };
@@ -134,7 +134,7 @@ describe('HttpAndMqttDeviceTables1797500000000 (persistence)', () => {
       );
     return id;
   }
-  async function migrate(migration: MigrationInterface = new HttpAndMqttDeviceTables1797500000000()): Promise<void> {
+  async function migrate(migration: MigrationInterface = new HttpAndMqttDeviceTables1797600000000()): Promise<void> {
     const runner = source.createQueryRunner();
     await runner.startTransaction();
     try {
@@ -365,7 +365,7 @@ describe('HttpAndMqttDeviceTables1797500000000 (persistence)', () => {
     expect(await table('http_device')).toEqual(devices);
     expect(await table('mqtt_device')).toEqual([]);
     expect(await nodeData(flow)).toEqual(nodes);
-    await expect(new HttpAndMqttDeviceTables1797500000000().down()).rejects.toThrow('Restore the database backup');
+    await expect(new HttpAndMqttDeviceTables1797600000000().down()).rejects.toThrow('Restore the database backup');
   });
 
   it('fails without changing anything when a device is already in the table of its kind', async () => {

@@ -1,5 +1,5 @@
 // What this migration writes, as it was when the migration was made. Local on purpose: a migration is frozen, so it must
-// not follow the types of the product. This is the combined shape of `custom_device` that 1797500000000 reads.
+// not follow the types of the product. This is the combined shape of `custom_device` that 1797600000000 reads.
 
 export interface CustomDeviceHeader {
   name: string;

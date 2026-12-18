@@ -7,6 +7,8 @@ const state = vi.hoisted(() => ({
   maintenances: [] as unknown[],
   ready: true,
   modules: ['maintenance'] as string[] | undefined,
+  valid: true,
+  licenseFailed: false,
   readinessPending: false,
   maintenancePending: false,
 }));
@@ -17,7 +19,11 @@ vi.mock('@attraccess/react-query-client', () => ({
   useResourceUsageGetActiveSession: () => ({ data: state.active }),
   UseResourceUsageGetActiveSessionKeyFn: () => ['active'],
   useGetLicenseInformation: () =>
-    state.modules ? { data: { modules: state.modules }, isPending: false } : { data: undefined, isPending: true },
+    state.licenseFailed
+      ? { data: undefined, isPending: false, failureCount: 3, isFetchedAfterMount: true, fetchStatus: 'idle' }
+      : state.modules
+        ? { data: { valid: state.valid, modules: state.modules }, isPending: false }
+        : { data: undefined, isPending: true },
   // Like React Query 5: a disabled query without data stays pending.
   useFindMaintenances: (_options: unknown, _key: unknown, query: { enabled: boolean }) =>
     query.enabled && !state.maintenancePending
@@ -28,7 +34,7 @@ vi.mock('@attraccess/react-query-client', () => ({
       ? { data: undefined, isPending: true }
       : { data: { ready: state.ready, reasons: [] }, isPending: false },
 }));
-vi.mock('../../../../../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 1 } }) }));
+vi.mock('../../../../../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 1 }, isAuthenticated: true }) }));
 vi.mock('../../../../../utils/live-updates', () => ({ useLiveUpdates: vi.fn() }));
 
 const session = (userId: number) => ({ id: userId, userId, startTime: '2026-01-01T10:00:00Z' });
@@ -38,6 +44,8 @@ beforeEach(() => {
   state.maintenances = [];
   state.ready = true;
   state.modules = ['maintenance'];
+  state.valid = true;
+  state.licenseFailed = false;
   state.readinessPending = false;
   state.maintenancePending = false;
   state.active = { usage: null, usages: [], activeSessionCount: 0 };
@@ -123,6 +131,17 @@ describe('useResourceStatus', () => {
 
     state.modules = [];
     rerender();
+    expect(result.current).toMatchObject({ kind: 'available' });
+  });
+
+  it.each([
+    ['an invalid key', () => (state.valid = false)],
+    ['a license that failed to load', () => (state.licenseFailed = true)],
+  ])('settles without maintenance for %s', (_name, arrange) => {
+    // A maintenance the API would report: it must not be asked for, so the resource stays available.
+    state.maintenances = [maintenance];
+    arrange();
+    const { result } = renderHook(() => useResourceStatus(5));
     expect(result.current).toMatchObject({ kind: 'available' });
   });
 });

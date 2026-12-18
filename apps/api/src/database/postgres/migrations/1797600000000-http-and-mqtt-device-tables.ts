@@ -1,5 +1,5 @@
 import type { MigrationInterface, QueryRunner } from 'typeorm';
-import { reshape, type DeviceKind, type Json } from './1797500000000-http-and-mqtt-device-tables/reshape';
+import { reshape, type DeviceKind, type Json } from './1797600000000-http-and-mqtt-device-tables/reshape';
 
 const OLD_PROVIDER = 'custom';
 const TABLES: Record<DeviceKind, string> = { http: 'http_device', mqtt: 'mqtt_device' };
@@ -19,8 +19,8 @@ const TABLES: Record<DeviceKind, string> = { http: 'http_device', mqtt: 'mqtt_de
  * fails the migration, which then changes nothing, rather than being dropped with `custom_device`. It cannot be undone:
  * `down` refuses.
  */
-export class HttpAndMqttDeviceTables1797500000000 implements MigrationInterface {
-  name = 'HttpAndMqttDeviceTables1797500000000';
+export class HttpAndMqttDeviceTables1797600000000 implements MigrationInterface {
+  name = 'HttpAndMqttDeviceTables1797600000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     for (const table of Object.values(TABLES)) {

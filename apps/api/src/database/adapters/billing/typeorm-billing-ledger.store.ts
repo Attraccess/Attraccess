@@ -355,7 +355,7 @@ export class TypeOrmBillingLedgerStore implements BillingLedgerStore {
   async findUsageReceipt(transactionId: number): Promise<UsageReceiptSource | null> {
     const row = await this.transactions.findOne({
       where: { id: transactionId, status: BillingTransactionStatus.Completed },
-      relations: { items: true, user: true, resourceUsage: { resource: true, user: true } },
+      relations: { items: true, user: true, resourceUsage: { resource: true, user: true, project: true } },
     });
     return row ? toUsageReceipt(row) : null;
   }

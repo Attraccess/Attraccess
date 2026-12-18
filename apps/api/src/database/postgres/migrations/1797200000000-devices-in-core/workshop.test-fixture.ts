@@ -20,7 +20,7 @@ import {
 } from '../../../../resources/flows/execution/fixtures/fake-flow-trigger-store.test-fixture';
 import { ResourceFlowsExecutorService } from '../../../../resources/flows/execution/resource-flows-executor.service';
 import { FlowLogRecorderService } from '../../../../resources/flows/logs/flow-log-recorder.service';
-import { reshape, type DeviceKind, type Json } from '../1797500000000-http-and-mqtt-device-tables/reshape';
+import { reshape, type DeviceKind, type Json } from '../1797600000000-http-and-mqtt-device-tables/reshape';
 import { convertFlows } from './convert-flows';
 import type { Data, Flow } from './flows';
 

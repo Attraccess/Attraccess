@@ -1,10 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
-import {
-  useGetLicenseInformation,
-  useGetUsageBillingTransaction,
-  useResourceUsageGetSession,
-} from '@attraccess/react-query-client';
+import { useGetUsageBillingTransaction, useResourceUsageGetSession } from '@attraccess/react-query-client';
+import { useModuleLicense } from '../../../../../components/licenseRefusal/useModuleLicense';
 import { useAuth } from '../../../../../hooks/useAuth';
 import { TransactionDetailsModalView } from '../../../../billing/dashboard/summary/transactionDetailsModal/TransactionDetailsModalView';
 import { UsageNotesDrawer } from './drawer';
@@ -41,9 +38,9 @@ function OpenUsageNotesModal({
   const { t } = useTranslations({ en, de });
   const { user } = useAuth();
   const { data: session, error, refetch } = useResourceUsageGetSession({ path: { resourceId, usageId } });
-  const { data: license } = useGetLicenseInformation();
+  const billingLicense = useModuleLicense('billing');
   // Without the billing module the lookup can only fail with 403, so it is not sent and nothing about billing shows.
-  const isBillingLicensed = license?.modules.includes('billing') === true;
+  const isBillingLicensed = billingLicense.status === 'licensed';
   const isOwnSession = !!user && session?.userId === user.id;
   const showsBilling = isBillingLicensed && isOwnSession;
   const {

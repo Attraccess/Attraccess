@@ -28,9 +28,8 @@ export function SessionBillingSummary() {
   const lastTransaction = useRef<BillingTransaction | undefined>(undefined);
   if (transaction) lastTransaction.current = transaction;
   const displayedTransaction = transaction ?? lastTransaction.current;
-  // Set for a charge of one part of a session whose project was switched.
+  // Set for a charge of a session whose project was switched.
   const switched = displayedTransaction?.switchedSession;
-  const endedAtSwitch = switched?.continues === true;
   // Live updates include the receipt fields but do not load the session/resource relations.
   const { data: details } = useGetBillingTransaction(
     { path: { userId: user?.id ?? 0, transactionId: displayedTransaction?.id ?? 0 } },
@@ -55,6 +54,8 @@ export function SessionBillingSummary() {
 
   useLiveTransactionUpdates({
     onUpdate: (incoming) => {
+      // A part charged at a split is no session end: its receipt is the e-mail, the popup waits for the real end.
+      if (incoming.switchedSession?.continues === true) return;
       // When a switched session ends, its cost is that of all parts, even if the last one is free.
       const endsSwitchedSession = incoming.switchedSession?.continues === false;
       if (
@@ -86,11 +87,11 @@ export function SessionBillingSummary() {
       {() => (
         <>
           <ModalHeader>
-            <ModalHeading>{t(endedAtSwitch ? 'part.title' : 'title')}</ModalHeading>
+            <ModalHeading>{t('title')}</ModalHeading>
           </ModalHeader>
           <ModalBody>
             <p>{switched?.resourceName ?? details?.resourceUsage?.resource?.name}</p>
-            <p className="text-sm text-muted">{t(endedAtSwitch ? 'part.total' : 'total')}</p>
+            <p className="text-sm text-muted">{t('total')}</p>
             {configuration ? (
               <p className="text-3xl font-semibold" data-cy="session-billing-total">
                 {formatNumber(
@@ -112,7 +113,7 @@ export function SessionBillingSummary() {
             ) : (
               <Spinner aria-label={t('loading')} />
             )}
-            {switched && <p className="text-sm">{t(endedAtSwitch ? 'part.continues' : 'allParts')}</p>}
+            {switched && <p className="text-sm">{t('allParts')}</p>}
             <p className="text-sm text-muted">{t('historyHint')}</p>
           </ModalBody>
           <ModalFooter>

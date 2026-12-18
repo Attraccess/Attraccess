@@ -135,7 +135,7 @@ const healthTrigger = (node: FlowNode, deviceId: string): FlowNode => ({
   ...node,
   type: HEALTH_TRIGGER,
   data: {
-    // Still `custom`: 1797500000000 gives every node the kind of its device.
+    // Still `custom`: 1797600000000 gives every node the kind of its device.
     provider: 'custom',
     deviceId,
     startWhen: 'becomes',
