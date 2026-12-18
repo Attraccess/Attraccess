@@ -554,6 +554,7 @@
   "Controller model {{model}} is not supported. Attraccess commissions WAGO CC100 {{models}} and {{lastModel}} only.": "Das Steuerungsmodell {{model}} wird nicht unterstützt. Attraccess nimmt nur WAGO CC100 {{models}} und {{lastModel}} in Betrieb.",
   "The bundled CC100 runtime does not support the {{model}}. Update Attraccess to a release whose runtime supports this model.": "Die mitgelieferte CC100-Laufzeit unterstützt den {{model}} nicht. Aktualisiere Attraccess auf eine Version, deren Laufzeit dieses Modell unterstützt.",
   "WAGO CC100 {{model}} on firmware {{firmware}}.": "WAGO CC100 {{model}} mit Firmware {{firmware}}.",
+  "Unsupported CC100 model or firmware baseline.": "Nicht unterstütztes CC100-Modell oder Firmware-Basisversion.",
   "Commissioning SSH host-key scan failed.": "Der SSH-Hostschlüssel der Steuerung konnte bei der Inbetriebnahme nicht abgefragt werden.",
   "Nothing was changed on the controller. Start a new commissioning session once this is resolved.": "Auf der Steuerung wurde nichts geändert. Beginne eine neue Inbetriebnahme, sobald das Problem behoben ist."
 }
