@@ -713,12 +713,11 @@ stops with `409 Manual credential revocation is required` **before** it touches 
 CC100, so a controller is never reset and then kept. **Remove** and **Force delete**
 both then show which credentials to revoke, and a checkbox:
 
-- the MQTT user `wago-controller-<hardware ID>` in the vhost `/`, with its ACLs, on the
-  MQTT server shown in the dialog; an enrollment that was never used shows its own user
-  the same way;
-- revoke them on the broker first. Remove or disable the user and its ACLs there, and
-  do not grant wildcard access in its place;
-- then tick **I revoked the credentials** and confirm. Without the tick the dialog asks
+- First revoke them on the broker. On the MQTT server shown in the dialog, remove or
+  disable the MQTT user `wago-controller-<hardware ID>` in the vhost `/` and its ACLs,
+  and do not grant wildcard access in its place. An enrollment that was never used
+  shows its own user the same way.
+- Then tick **I revoked the credentials** and confirm. Without the tick the dialog asks
   for it and sends nothing.
 
 With the tick, **Remove** cleans up a managed CC100 exactly as above, and **Force

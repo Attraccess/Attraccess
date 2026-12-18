@@ -30,7 +30,7 @@ export function ManualRevocationConfirmation({
     <div className="wg:space-y-3">
       <StatusAlert status="warning">
         <p>{t('remove.manualWarning')}</p>
-        <ul className="wg:list-disc wg:pl-5">
+        <ul className="wg:list-disc wg:pl-5 wg:wrap-anywhere">
           {removal.credentials.map((credential) => (
             <li key={`${credential.mqttServerId}:${credential.username}`}>
               {t('remove.manualCredential', {
