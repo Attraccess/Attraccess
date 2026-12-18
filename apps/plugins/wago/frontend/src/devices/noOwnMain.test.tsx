@@ -1,7 +1,7 @@
 import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
@@ -50,22 +50,27 @@ it('renders the add step, the controller section and the settings form without a
       <MqttSettingsForm />
     </Providers>,
   );
-  await waitFor(() => expect(screen.getByText('MQTT server')).toBeTruthy());
+  await waitFor(() => expect(screen.getByText('Default MQTT server')).toBeTruthy());
   await waitFor(() => expect(screen.queryByRole('progressbar')).toBeNull());
   expect(landmarks(container)).toBe(0);
 });
 
 it('has no <main> in any of the plugin UI source files, including the Configuration and History tabs', () => {
-  const root = join(__dirname, '..');
   const offenders: string[] = [];
+  let scanned = 0;
   const walk = (dir: string) => {
-    for (const name of readdirSync(dir)) {
-      const path = join(dir, name);
-      if (statSync(path).isDirectory()) walk(path);
-      else if (/\.tsx$/.test(name) && !/\.(test|spec)\.tsx$|test-fixture/.test(name))
-        if (/<main[\s>]|role="main"/.test(readFileSync(path, 'utf8'))) offenders.push(path);
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const path = join(dir, entry.name);
+      if (entry.isDirectory()) walk(path);
+      else if (/\.tsx?$/.test(entry.name) && !/\.(test|spec)\.tsx?$|test-fixture/.test(entry.name)) {
+        scanned += 1;
+        if (/<main[\s/>]|role=\{?["'`]main["'`]|createElement\(["'`]main["'`]/.test(readFileSync(path, 'utf8')))
+          offenders.push(path);
+      }
     }
   };
-  walk(root);
+  walk(join(import.meta.dirname, '..'));
+  // Proves the walk found the plugin sources: an empty walk would pass without checking anything.
+  expect(scanned).toBeGreaterThan(100);
   expect(offenders).toEqual([]);
 });

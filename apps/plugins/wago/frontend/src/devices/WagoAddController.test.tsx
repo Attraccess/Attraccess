@@ -115,13 +115,13 @@ describe('the WAGO add page', () => {
         <WagoAddController onAdded={vi.fn()} onCancel={vi.fn()} />
       </Providers>,
     );
-    expect(await screen.findByText('Could not load the waiting controllers and setups')).toBeTruthy();
+    expect(await screen.findByText('The waiting controllers and setups could not be loaded')).toBeTruthy();
     expect(screen.getByText('Controller list unavailable')).toBeTruthy();
     expect(screen.queryByText(/No setups in progress/)).toBeNull();
     api.listControllers.mockResolvedValue([]);
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByText('No setups in progress and no controllers waiting for enrollment.')).toBeTruthy();
-    expect(screen.queryByText('Could not load the waiting controllers and setups')).toBeNull();
+    expect(screen.queryByText('The waiting controllers and setups could not be loaded')).toBeNull();
   });
 
   it('counts a failed setups request as a load error and retries only that request', async () => {
@@ -148,6 +148,7 @@ describe('the WAGO add page', () => {
     expect(await screen.findByText('The list could not be refreshed and may be out of date.')).toBeTruthy();
     await entry('cc100-new');
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    expect(screen.queryByText('The waiting controllers and setups could not be loaded')).toBeNull();
   });
 
   it('leaves with Cancel, placed on the right like on the other add pages', async () => {
@@ -311,7 +312,8 @@ describe('details of a pending entry', () => {
     mount([reported], []);
     const drawer = await openDetails('cc100-new');
     expect(within(drawer).getByRole('heading', { name: 'cc100-new' })).toBeTruthy();
-    expect(within(drawer).getAllByText('Not enrolled').length).toBeGreaterThan(0);
+    // The status chip and the trust row both read "Not enrolled".
+    expect(within(drawer).getAllByText('Not enrolled')).toHaveLength(2);
     fireEvent.click(within(drawer).getByRole('button', { name: 'Remove' }));
     const confirm = await screen.findByRole('alertdialog');
     expect(within(confirm).getByText(/never claimed\. Nothing is changed on the CC100/)).toBeTruthy();

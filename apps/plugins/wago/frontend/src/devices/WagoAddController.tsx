@@ -36,7 +36,11 @@ export function WagoAddController({ onAdded, onCancel }: WagoAddControllerProps)
   const hasData = controllersQuery.data !== undefined && sessionsQuery.data !== undefined;
   const isLoading = !hasLoadError && (controllersQuery.isPending || sessionsQuery.isPending);
   const showList = !isLoading && (!hasLoadError || hasData);
-  const retry = () => failedQueries.forEach((query) => void query.refetch());
+  const isRetrying = failedQueries.some((query) => query.isFetching);
+  const loadErrorMessage = failedQueries
+    .map((query) => (query.error instanceof Error ? query.error.message : undefined))
+    .find(Boolean);
+  const retry = () => failedQueries.forEach((query) => void query.refetch({ cancelRefetch: false }));
   const entries = pendingEntries(controllersQuery.data ?? [], sessionsQuery.data ?? []);
   const selected = entries.find((entry) => entry.key === selectedKey);
   const added = (controllerId: number) => onAdded(String(controllerId));
@@ -72,12 +76,10 @@ export function WagoAddController({ onAdded, onCancel }: WagoAddControllerProps)
         {hasLoadError && !hasData && (
           <>
             <StatusAlert status="danger" title={t('deviceUi.add.loadError')}>
-              {failedQueries
-                .map((query) => (query.error instanceof Error ? query.error.message : null))
-                .find(Boolean) ?? t('common.retry')}
+              {loadErrorMessage}
             </StatusAlert>
             <div>
-              <Button variant="secondary" onPress={retry}>
+              <Button size="sm" variant="secondary" isPending={isRetrying} onPress={retry}>
                 {t('deviceUi.add.retry')}
               </Button>
             </div>

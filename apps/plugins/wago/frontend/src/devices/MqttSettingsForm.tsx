@@ -1,7 +1,7 @@
 import { Button, StatusAlert, TableDataLoadingIndicator } from '@attraccess/plugins-frontend-ui';
 import { Description, FieldGroup, Fieldset, Form, Label, ListBox, Select } from '@heroui/react';
 import type { Key } from '@heroui/react';
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useMqttServersQuery, useSettingsQuery, useUpdateSettingsMutation } from '../api/queries';
 import { useWagoTranslations } from '../i18n';
 
@@ -14,6 +14,7 @@ export function MqttSettingsForm() {
   const serversQuery = useMqttServersQuery();
   const updateSettingsMutation = useUpdateSettingsMutation();
   const [defaultServerId, setDefaultServerId] = useState<Key>(NO_DEFAULT);
+  const descriptionId = useId();
 
   useEffect(() => {
     setDefaultServerId(settingsQuery.data?.defaultMqttServerId?.toString() ?? NO_DEFAULT);
@@ -35,8 +36,7 @@ export function MqttSettingsForm() {
       }}
     >
       <Fieldset>
-        <Fieldset.Legend>{t('settings.title')}</Fieldset.Legend>
-        <Description>{t('settings.description')}</Description>
+        <Description id={descriptionId}>{t('settings.description')}</Description>
         <FieldGroup>
           {isLoading ? (
             <TableDataLoadingIndicator />
@@ -45,6 +45,8 @@ export function MqttSettingsForm() {
           ) : (
             <Select
               name="defaultMqttServerId"
+              aria-describedby={descriptionId}
+              placeholder={t('settings.select')}
               value={defaultServerId}
               onChange={(value) => {
                 updateSettingsMutation.reset();

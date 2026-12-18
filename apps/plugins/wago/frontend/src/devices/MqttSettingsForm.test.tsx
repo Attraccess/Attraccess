@@ -95,3 +95,17 @@ it('uses the HeroUI structure instead of custom spacing classes', () => {
     expect(element.className).not.toMatch(/wg:/);
   expect(screen.getByText(/Choose the MQTT server used for new WAGO/)).toBeTruthy();
 });
+it('links the description to the server field for screen readers', () => {
+  render(<MqttSettingsForm />);
+  const description = screen.getByText(/Choose the MQTT server used for new WAGO/);
+  const trigger = screen.getByRole('button', { name: /Default MQTT server/ });
+  expect(description.id).not.toBe('');
+  expect(trigger.getAttribute('aria-describedby')?.split(' ')).toContain(description.id);
+});
+it('asks for a server when the stored default no longer exists', async () => {
+  state.settings.data = { defaultMqttServerId: 99 };
+  render(<MqttSettingsForm />);
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: /Default MQTT server/ }).textContent).toContain('Select an MQTT server'),
+  );
+});

@@ -10,7 +10,7 @@
     "pendingTitle": "Setups in progress and waiting controllers",
     "pendingHint": "Continue a setup or enroll a controller that reported itself over MQTT.",
     "pendingEmpty": "No setups in progress and no controllers waiting for enrollment.",
-    "loadError": "Could not load the waiting controllers and setups",
+    "loadError": "The waiting controllers and setups could not be loaded",
     "refreshError": "The list could not be refreshed and may be out of date.",
     "retry": "Try again",
     "cancel": "Cancel"
