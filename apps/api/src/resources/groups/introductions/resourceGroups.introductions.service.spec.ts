@@ -77,8 +77,8 @@ describe('ResourceGroupsIntroductionsService notifications', () => {
       body: 'You received an introduction for group "Wood shop".',
     });
     expect(texts('de')).toEqual({
-      title: 'Dein Gruppenzugriff hat sich geändert',
-      body: 'Du hast eine Einweisung für die Gruppe „Wood shop“ erhalten.',
+      title: 'Ihr Gruppenzugriff hat sich geändert',
+      body: 'Sie haben eine Einweisung für die Gruppe „Wood shop“ erhalten.',
     });
     const request = notifications.dispatchToUser.mock.calls[0][1];
     await request.sendEmail({ id: 3, email: 'user@example.com' }, 'de');
@@ -87,8 +87,8 @@ describe('ResourceGroupsIntroductionsService notifications', () => {
       NotificationCategory.ACCESS_CHANGES,
       {
         accessChange: {
-          title: 'Dein Gruppenzugriff hat sich geändert',
-          body: 'Du hast eine Einweisung für die Gruppe „Wood shop“ erhalten.',
+          title: 'Ihr Gruppenzugriff hat sich geändert',
+          body: 'Sie haben eine Einweisung für die Gruppe „Wood shop“ erhalten.',
           url: '/resource-groups/5',
         },
       },
@@ -188,7 +188,7 @@ describe('ResourceGroupsIntroductionsService notifications', () => {
       }),
     );
     expect(texts('en').body).toBe('Your introduction for group "Wood shop" was revoked.');
-    expect(texts('de').body).toBe('Deine Einweisung für die Gruppe „Wood shop“ wurde widerrufen.');
+    expect(texts('de').body).toBe('Ihre Einweisung für die Gruppe „Wood shop“ wurde widerrufen.');
   });
 
   it('does not notify when a group introduction is revoked twice without an effective access change', async () => {

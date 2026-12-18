@@ -24,7 +24,7 @@ export const UNSUPPORTED = {
   },
   off_delay: {
     en: 'The device never reports "off" itself. Use its topic as an event instead.',
-    de: 'Das Gerät meldet „aus“ nie selbst. Verwende sein Topic stattdessen als Ereignis.',
+    de: 'Das Gerät meldet „aus“ nie selbst. Verwenden Sie sein Topic stattdessen als Ereignis.',
   },
   code: {
     en: 'The lock asks for a code.',

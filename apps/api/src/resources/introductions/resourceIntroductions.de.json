@@ -1,5 +1,5 @@
 {
-  "title": "Dein Ressourcenzugriff hat sich geändert",
-  "granted": "Du hast eine Einweisung für die Ressource „{resourceName}“ erhalten.",
-  "revoked": "Deine Einweisung für die Ressource „{resourceName}“ wurde widerrufen."
+  "title": "Ihr Ressourcenzugriff hat sich geändert",
+  "granted": "Sie haben eine Einweisung für die Ressource „{resourceName}“ erhalten.",
+  "revoked": "Ihre Einweisung für die Ressource „{resourceName}“ wurde widerrufen."
 }
