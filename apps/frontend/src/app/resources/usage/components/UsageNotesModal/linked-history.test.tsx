@@ -32,6 +32,7 @@ const state = vi.hoisted(() => ({
   fetchOperatingDuration: vi.fn(),
   canViewOperatingDuration: false,
   licensedModules: ['billing'] as string[] | undefined,
+  licenseValid: true,
 }));
 vi.mock('../../hooks/useUsageSessionProject', () => ({ useUsageSessionProject: () => ({ updatingSessionIds: {} }) }));
 vi.mock('../../../operatingDuration', () => ({
@@ -42,16 +43,18 @@ vi.mock('../../../operatingDuration', () => ({
   },
   attributedOperatingDurationForUsage: () => undefined,
 }));
-vi.mock('../../../../../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 1 } }) }));
+vi.mock('../../../../../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 1 }, isAuthenticated: true }) }));
 vi.mock('@attraccess/react-query-client', async (original) => ({
   ...(await original<typeof import('@attraccess/react-query-client')>()),
   useResourceUsageGetSession: (...args: unknown[]) => {
     state.fetchSession(...args);
     return { data: state.session, error: state.error, refetch: state.retry };
   },
-  useGetLicenseInformation: () => ({
-    data: state.licensedModules ? { valid: true, modules: state.licensedModules } : undefined,
-  }),
+  // Without modules, the license is still loading.
+  useGetLicenseInformation: () =>
+    state.licensedModules
+      ? { data: { valid: state.licenseValid, modules: state.licensedModules } }
+      : { data: undefined, isPending: true, failureCount: 0, isFetchedAfterMount: false, fetchStatus: 'fetching' },
   useGetUsageBillingTransaction: (...args: unknown[]) => {
     state.fetchBilling(...args);
     return { data: { transactionId: state.transactionId }, error: state.billingError, refetch: state.retryBilling };
@@ -79,6 +82,7 @@ beforeEach(() => {
   state.operatingDurationError = undefined;
   state.canViewOperatingDuration = false;
   state.licensedModules = ['billing'];
+  state.licenseValid = true;
 });
 afterEach(cleanup);
 
@@ -168,6 +172,14 @@ it('hides billing and skips the billing lookup when billing is not licensed', ()
   expect(screen.queryByRole('alert')).toBeNull();
   expect(screen.queryByText('Unable to load the related billing overview.')).toBeNull();
   expect(screen.queryByRole('button', { name: 'Retry billing lookup' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Open billing overview' })).toBeNull();
+  expect(state.fetchBilling).toHaveBeenLastCalledWith({ path: { usageId: 8 } }, undefined, { enabled: false });
+});
+
+it('hides billing and skips the billing lookup when the license is invalid, although it lists billing', () => {
+  state.licenseValid = false;
+  render(<UsageNotesModal isOpen resourceId={2} usageId={8} onClose={vi.fn()} />);
+  expect(screen.getByText('Loaded oak boards')).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Open billing overview' })).toBeNull();
   expect(state.fetchBilling).toHaveBeenLastCalledWith({ path: { usageId: 8 } }, undefined, { enabled: false });
 });

@@ -2,18 +2,23 @@ import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSidebarItems, SIDEBAR_ITEMS, type SidebarItem } from './navigation';
 
-const state = vi.hoisted(() => ({ license: undefined as unknown, isAuthenticated: true, licenseQuery: vi.fn() }));
+const state = vi.hoisted(() => ({
+  license: undefined as unknown,
+  /** Without a license: whether the request failed (after its retries) or is still running. */
+  failed: true,
+  isAuthenticated: true,
+  licenseQuery: vi.fn(),
+}));
 
 vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/react-query-client')>()),
   useGetLicenseInformation: (_p: unknown, _q: unknown, options: { enabled: boolean }) => {
     state.licenseQuery(options);
-    return {
-      ...(state.license ? { data: state.license, isPending: false } : { data: undefined, isPending: true }),
-      failureCount: state.license ? 0 : 3,
-      isFetchedAfterMount: !state.license,
-      fetchStatus: options.enabled ? 'fetching' : 'idle',
-    };
+    if (state.license) return { data: state.license, isPending: false, fetchStatus: 'idle' };
+    if (!options.enabled) return { data: undefined, isPending: true, failureCount: 0, fetchStatus: 'idle' };
+    return state.failed
+      ? { data: undefined, isPending: false, failureCount: 3, isFetchedAfterMount: true, fetchStatus: 'idle' }
+      : { data: undefined, isPending: true, failureCount: 0, isFetchedAfterMount: false, fetchStatus: 'fetching' };
   },
   useMessagingGetUnreadCount: () => ({ data: undefined }),
 }));
@@ -31,6 +36,7 @@ const gated = leaves.filter((item) => item.licenseModule).map((item) => item.pat
 
 beforeEach(() => {
   state.license = undefined;
+  state.failed = true;
   state.isAuthenticated = true;
 });
 
@@ -40,6 +46,13 @@ describe('useSidebarItems licensing', () => {
   });
 
   it('keeps every ungated entry and hides gated ones when the license failed to load', () => {
+    const shown = paths();
+    ungated.forEach((path) => expect(shown).toContain(path));
+    gated.forEach((path) => expect(shown).not.toContain(path));
+  });
+
+  it('keeps every ungated entry and hides gated ones while the license loads', () => {
+    state.failed = false;
     const shown = paths();
     ungated.forEach((path) => expect(shown).toContain(path));
     gated.forEach((path) => expect(shown).not.toContain(path));
@@ -65,7 +78,9 @@ describe('useSidebarItems licensing', () => {
 
   it('requests no license while signed out', () => {
     state.isAuthenticated = false;
-    paths();
+    const shown = paths();
     expect(state.licenseQuery).toHaveBeenLastCalledWith({ enabled: false });
+    ungated.forEach((path) => expect(shown).toContain(path));
+    gated.forEach((path) => expect(shown).not.toContain(path));
   });
 });

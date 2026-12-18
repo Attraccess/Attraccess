@@ -34,7 +34,7 @@ vi.mock('@attraccess/react-query-client', () => ({
       ? { data: undefined, isPending: true }
       : { data: { ready: state.ready, reasons: [] }, isPending: false },
 }));
-vi.mock('../../../../../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 1 } }) }));
+vi.mock('../../../../../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 1 }, isAuthenticated: true }) }));
 vi.mock('../../../../../utils/live-updates', () => ({ useLiveUpdates: vi.fn() }));
 
 const session = (userId: number) => ({ id: userId, userId, startTime: '2026-01-01T10:00:00Z' });
@@ -138,6 +138,8 @@ describe('useResourceStatus', () => {
     ['an invalid key', () => (state.valid = false)],
     ['a license that failed to load', () => (state.licenseFailed = true)],
   ])('settles without maintenance for %s', (_name, arrange) => {
+    // A maintenance the API would report: it must not be asked for, so the resource stays available.
+    state.maintenances = [maintenance];
     arrange();
     const { result } = renderHook(() => useResourceStatus(5));
     expect(result.current).toMatchObject({ kind: 'available' });

@@ -39,6 +39,7 @@ const mocks = vi.hoisted(() => ({
   modules: ['scada'] as string[],
   valid: true,
   failed: false,
+  loading: false,
   update: vi.fn(),
   rebirth: vi.fn(),
   feedRequests: vi.fn(),
@@ -58,9 +59,11 @@ vi.mock('@attraccess/react-query-client', () => ({
     DISCONNECTED: 'disconnected',
   },
   useGetLicenseInformation: () =>
-    mocks.failed
-      ? { data: undefined, isPending: false, failureCount: 3, isFetchedAfterMount: true, fetchStatus: 'idle' }
-      : { data: { valid: mocks.valid, modules: mocks.modules } },
+    mocks.loading
+      ? { data: undefined, isPending: true, failureCount: 0, isFetchedAfterMount: false, fetchStatus: 'fetching' }
+      : mocks.failed
+        ? { data: undefined, isPending: false, failureCount: 3, isFetchedAfterMount: true, fetchStatus: 'idle' }
+        : { data: { valid: mocks.valid, modules: mocks.modules } },
   useScadaFeedGet: ({ path }: { path: { serverId: number } }) => {
     mocks.feedRequests();
     // Server 8 has an edge node of its own; both are cached, so switching never unmounts the section.
@@ -108,6 +111,7 @@ beforeEach(() => {
   mocks.modules = ['scada'];
   mocks.valid = true;
   mocks.failed = false;
+  mocks.loading = false;
   mocks.feed = baseFeed();
   mocks.status = baseStatus();
 });
@@ -122,6 +126,15 @@ describe('SCADA feed section', () => {
     expect(screen.getByRole('switch', { name: 'Publish the SCADA feed' })).toBeDisabled();
     expect(mocks.feedRequests).not.toHaveBeenCalled();
     expect(screen.queryByRole('button', { name: 'Save SCADA feed' })).not.toBeInTheDocument();
+  });
+
+  it('renders nothing and asks the API nothing while the license loads', () => {
+    mocks.loading = true;
+    show();
+
+    expect(document.querySelector('[data-cy="scada-feed-section"]')).toBeNull();
+    expect(document.querySelector('[data-cy="scada-feed-not-licensed"]')).toBeNull();
+    expect(mocks.feedRequests).not.toHaveBeenCalled();
   });
 
   it.each([

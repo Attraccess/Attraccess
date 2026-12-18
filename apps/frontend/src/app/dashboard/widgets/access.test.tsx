@@ -5,11 +5,17 @@ import { useCanOpenPage } from './access';
 const state = vi.hoisted(() => ({
   license: { valid: true, modules: [] as string[] } as { valid: boolean; modules: string[] } | undefined,
   denied: new Set<string>(),
+  failed: false,
 }));
 
 vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  useGetLicenseInformation: () => ({ data: state.license }),
+  useGetLicenseInformation: () =>
+    state.license
+      ? { data: state.license }
+      : state.failed
+        ? { data: undefined, isPending: false, failureCount: 3, isFetchedAfterMount: true, fetchStatus: 'idle' }
+        : { data: undefined, isPending: true, failureCount: 0, isFetchedAfterMount: false, fetchStatus: 'fetching' },
 }));
 vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ isAuthenticated: true }) }));
 vi.mock('../../layout/sidebar/useShowNavItem', () => ({
@@ -21,6 +27,7 @@ const canOpen = (path: string) => renderHook(() => useCanOpenPage()).result.curr
 beforeEach(() => {
   state.license = { valid: true, modules: [] };
   state.denied = new Set();
+  state.failed = false;
 });
 
 describe('useCanOpenPage', () => {
@@ -41,6 +48,13 @@ describe('useCanOpenPage', () => {
 
   it('refuses licensed pages until the license has loaded', () => {
     state.license = undefined;
+    expect(canOpen('/billing')).toBe(false);
+    expect(canOpen('/resources')).toBe(true);
+  });
+
+  it('refuses licensed pages when the license failed to load', () => {
+    state.license = undefined;
+    state.failed = true;
     expect(canOpen('/billing')).toBe(false);
     expect(canOpen('/resources')).toBe(true);
   });
