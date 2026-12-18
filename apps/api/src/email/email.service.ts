@@ -11,7 +11,7 @@ import { EmailTemplateKey, EmailTemplateService } from '../email-template/email-
 import { ExternalCallTimer } from '../metrics/instrumentation/external/external.helper';
 import { MetricsService } from '../metrics/metrics.service';
 import { SettingsService } from '../settings/settings.service';
-import { emailDateTimeFormatter } from './email-date-time';
+import { emailDateTimeFormatter, emailDateTimeLocale } from './email-date-time';
 import { describeAllocation, receiptFormatters, receiptUsageContext } from './usage-receipt-allocation';
 import { EMAIL_RECIPIENT_DIRECTORY, EmailRecipientDirectory } from './email-recipient-directory.port';
 import {
@@ -104,7 +104,7 @@ export class EmailService {
     const formatDateTime = emailDateTimeFormatter(language, user.dateTimeLocale);
     const { secondsFormatter, formatRange } = receiptFormatters(
       getSupportedDeviceLanguage(user.locale) ? user.locale : language,
-      user.dateTimeLocale,
+      emailDateTimeLocale(language, user.dateTimeLocale),
     );
 
     const items = (transaction.items ?? []).map((item) => ({

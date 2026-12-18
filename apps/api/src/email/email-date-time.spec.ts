@@ -1,4 +1,4 @@
-import { serverTimeZone } from '../common/server-time-zone';
+import { serverTimeZone, timeZoneOrUtc } from '../common/server-time-zone';
 import { emailDateTimeFormatter } from './email-date-time';
 
 describe('emailDateTimeFormatter', () => {
@@ -22,7 +22,7 @@ describe('emailDateTimeFormatter', () => {
 
   it('defaults to the zone of the server, UTC when that is not a zone', () => {
     expect(emailDateTimeFormatter('en', undefined, 'UTC')(winter)).toMatch(/^18 Dec 2026, 11:38 (UTC|GMT)$/);
-    expect(emailDateTimeFormatter('de', undefined, serverTimeZone('Nowhere/City'))(winter)).toMatch(
+    expect(emailDateTimeFormatter('de', undefined, timeZoneOrUtc('Nowhere/City'))(winter)).toMatch(
       /^18\.12\.2026, 11:38 (UTC|GMT)$/,
     );
     expect(emailDateTimeFormatter('en')(winter)).toBe(

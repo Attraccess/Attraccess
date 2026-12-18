@@ -21,8 +21,12 @@ jest.mock('nodemailer', () => ({
 
 describe('EmailService shipped usage receipt', () => {
   // Receipt times are in the zone of the server, which these specs set to Europe/Berlin.
+  // Segment lines use the date and time locale of the whole email: en-GB or de-DE for the email language.
   const range = (locale: string) =>
-    segmentRangeFormatter(locale, 'Europe/Berlin')('2026-09-20T10:00:00.000Z', '2026-09-20T10:30:00.000Z');
+    segmentRangeFormatter(locale === 'de' ? 'de-DE' : 'en-GB', 'Europe/Berlin')(
+      '2026-09-20T10:00:00.000Z',
+      '2026-09-20T10:30:00.000Z',
+    );
 
   const scope = {
     get setup() {
@@ -350,7 +354,7 @@ describe('EmailService shipped usage receipt', () => {
           '0.8 — your share of 2.4',
           '90 s — your share of 240 s',
           'People: 2, total 1.2 (0.18 credits), your share 0.6 (0.09 credits)',
-          `${range('en').start} – ${range('en').end}: People: 2`,
+          '20/09/2026, 12:00 – 12:30 CEST: People: 2',
           'People: 4, total 120 s (0.06 credits), your share 30 s (0.03 credits)',
         ],
       },
@@ -361,7 +365,7 @@ describe('EmailService shipped usage receipt', () => {
           '0.8 — dein Anteil an 2.4',
           '90 s — dein Anteil an 240 s',
           'Personen: 2, gesamt 1.2 (0.18 Credits), dein Anteil 0.6 (0.09 Credits)',
-          `${range('de').start} – ${range('de').end}: Personen: 2`,
+          '20.09.26, 12:00 – 12:30 MESZ: Personen: 2',
           'Personen: 4, gesamt 120 s (0.06 Credits), dein Anteil 30 s (0.03 Credits)',
         ],
       },

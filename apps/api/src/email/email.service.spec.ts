@@ -6,6 +6,11 @@ import { ReceiptItem, ReceiptTransaction, ReceiptUsage } from './email-receipt.t
 import { NotificationRecipient } from '@attraccess/application-models';
 import { EmailTemplateType } from '@attraccess/application-models';
 import { EmailTemplateService } from './../email-template/email-template.service';
+import {
+  EMAIL_TEMPLATE_DEFAULTS,
+  readDefaultTemplateBody,
+  SHIPPED_TRANSLATIONS,
+} from './../email-template/email-defaults';
 import { EmailService } from './email.service';
 import { inheritTestScope } from './../test-utils/inherit-test-scope';
 import { makeUser, setup, TestUser } from './email.service.test-fixture';
@@ -13,6 +18,10 @@ import { makeUser, setup, TestUser } from './email.service.test-fixture';
 jest.mock('nodemailer', () => ({
   createTransport: jest.fn(),
 }));
+
+// The instance's time zone is a process setting; the specs choose it here.
+let mockZone = 'UTC';
+jest.mock('../common/server-time-zone', () => ({ serverTimeZone: () => mockZone }));
 
 describe('EmailService', () => {
   const scope = {
@@ -264,6 +273,83 @@ describe('EmailService', () => {
     expect(callArg.html).toContain('Hello dana');
     expect(callArg.html).toContain('alice ended your session on Laser Cutter');
     expect(callArg.html).toContain('https://frontend.example/resources/3');
+  });
+
+  describe('the end time of a session-ended email', () => {
+    beforeEach(() => {
+      mockZone = 'Europe/Berlin';
+    });
+    afterEach(() => {
+      mockZone = 'UTC';
+    });
+
+    // The shipped template and translations, so the "Ended at" line and its {{#if}} are the real ones.
+    const send = async (user: TestUser, endedAt: Date | string | null) => {
+      const type = EmailTemplateType.RESOURCE_SESSION_ENDED;
+      const { service, sendMail, emailTemplateService } = scope.setup();
+      emailTemplateService.findOne.mockResolvedValue({
+        type,
+        subject: EMAIL_TEMPLATE_DEFAULTS[type].subject,
+        body: readDefaultTemplateBody(type),
+      });
+      emailTemplateService.getTranslationsMap.mockResolvedValue(
+        Object.fromEntries(
+          SHIPPED_TRANSLATIONS.filter((row) => row.templateType === type && row.locale === user.locale).map((row) => [
+            row.key,
+            row.value,
+          ]),
+        ),
+      );
+      await service.sendResourceSessionEndedEmail(
+        user,
+        { id: 3, name: 'Laser Cutter' },
+        { id: 99, endedAt, endedBy: 'alice' },
+      );
+      return (sendMail as jest.Mock).mock.calls[0][0].html as string;
+    };
+
+    it.each([
+      {
+        endedAt: new Date('2026-01-01T12:00:00.000Z'),
+        locale: 'en',
+        dateTimeLocale: null,
+        text: 'Ended at: 1 Jan 2026, 13:00 CET',
+      },
+      {
+        endedAt: '2026-01-01T12:00:00.000Z',
+        locale: 'en',
+        dateTimeLocale: null,
+        text: 'Ended at: 1 Jan 2026, 13:00 CET',
+      },
+      {
+        endedAt: '2026-07-01T12:00:00.000Z',
+        locale: 'de',
+        dateTimeLocale: null,
+        text: 'Beendet am: 01.07.2026, 14:00 MESZ',
+      },
+      {
+        endedAt: '2026-01-01T12:00:00.000Z',
+        locale: 'de',
+        dateTimeLocale: 'en-US',
+        // ICU puts a narrow no-break space before PM; the check reads it as a space.
+        text: 'Beendet am: 01/01/2026, 01:00 PM GMT+1',
+      },
+    ])(
+      'reads $text for $locale and the formatting locale $dateTimeLocale',
+      async ({ endedAt, locale, dateTimeLocale, text }) => {
+        const html = await send(scope.makeUser({ locale, dateTimeLocale } as Partial<TestUser>), endedAt);
+
+        expect(html.replace(/\u202f/g, ' ')).toContain(text);
+        expect(html).not.toMatch(/2026-0[17]-01T/);
+      },
+    );
+
+    it('leaves the line out when the session has no end time', async () => {
+      const html = await send(scope.makeUser({ locale: 'en' } as Partial<TestUser>), null);
+
+      expect(html).toContain('Laser Cutter');
+      expect(html).not.toContain('Ended at');
+    });
   });
 
   describe('sendResourceHealthChangedEmail', () => {

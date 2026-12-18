@@ -1,5 +1,4 @@
 import { formatCredits } from '@attraccess/shared';
-import { validateDateTimeLocale } from '@attraccess/shared';
 import { serverTimeZone } from '../common/server-time-zone';
 import type { ReceiptItem, ReceiptUsage } from './email-receipt.types';
 
@@ -55,29 +54,25 @@ export function segmentRangeFormatter(locale: string, timeZone?: string) {
 
 export type SegmentRangeFormatter = ReturnType<typeof segmentRangeFormatter>;
 
-/** Number and time formatters of a receipt in the reader's language. */
+/**
+ * Number and time formatters of a receipt. Numbers follow `numberLocale`, the reader's language. The segment time
+ * ranges follow `dateTimeLocale`, the locale every date and time of the email uses (`emailDateTimeLocale`), in the
+ * server zone.
+ */
 export function receiptFormatters(
-  language: string,
-  dateTimeLocale?: string | null,
+  numberLocale: string,
+  dateTimeLocale: string,
 ): {
   secondsFormatter: Intl.NumberFormat;
   formatRange: SegmentRangeFormatter;
 } {
   const secondsFormatOptions = { maximumFractionDigits: 3 };
-  // The time ranges follow the recipient's date/time formatting locale, when they chose one.
-  const rangeLocale = validateDateTimeLocale(dateTimeLocale).locale;
-  const timeZone = serverTimeZone();
+  const formatRange = segmentRangeFormatter(dateTimeLocale, serverTimeZone());
   try {
-    return {
-      secondsFormatter: new Intl.NumberFormat(language, secondsFormatOptions),
-      formatRange: segmentRangeFormatter(rangeLocale ?? language, timeZone),
-    };
+    return { secondsFormatter: new Intl.NumberFormat(numberLocale, secondsFormatOptions), formatRange };
   } catch {
     // Persisted locales are not restricted to valid Intl tags. Match the default email language.
-    return {
-      secondsFormatter: new Intl.NumberFormat('en', secondsFormatOptions),
-      formatRange: segmentRangeFormatter(rangeLocale ?? 'en', timeZone),
-    };
+    return { secondsFormatter: new Intl.NumberFormat('en', secondsFormatOptions), formatRange };
   }
 }
 

@@ -55,14 +55,14 @@ describe('SessionEndingSoonEmailService', () => {
     expect(emailService.sendEmail).toHaveBeenCalledWith(recipient, EmailTemplateType.RESOURCE_SESSION_ENDING_SOON, {
       ...base,
       resource: { id: 4, name: 'Laser', url: 'https://attraccess.example/resources/4' },
-      session: { id: 10, endsAt: '04 Jun 2026, 14:15 CEST', minutesLeft: 15 },
+      session: { id: 10, endsAt: '4 Jun 2026, 14:15 CEST', minutesLeft: 15 },
     });
   });
 
   it('formats an end that is a string too', async () => {
     await service.send(recipient, resource, { id: 10, endsAt: '2026-06-04T12:15:00.000Z', minutesLeft: 5 });
 
-    expect(emailService.sendEmail.mock.calls[0][2].session.endsAt).toBe('04 Jun 2026, 14:15 CEST');
+    expect(emailService.sendEmail.mock.calls[0][2].session.endsAt).toBe('4 Jun 2026, 14:15 CEST');
   });
 
   it('follows the German language and the date/time formatting locale of the recipient', async () => {

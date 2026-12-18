@@ -61,7 +61,7 @@ describe('RecoveryNoticesService', () => {
       const [english, german] = dispatch.sendSecurityNotice.mock.calls;
       expect(english[1]).toEqual({
         title: 'Your two-factor sign-in was reset',
-        body: expect.stringContaining('administrator Ada Admin on 01 Dec 2026, 11:00 CET'),
+        body: expect.stringContaining('administrator Ada Admin on 1 Dec 2026, 11:00 CET'),
         dedupeKey: 'two-factor-reset-2',
       });
       expect(german[1].title).toBe('Deine Zwei-Faktor-Anmeldung wurde zurückgesetzt');
@@ -81,6 +81,8 @@ describe('RecoveryNoticesService', () => {
       const { body } = dispatch.sendSecurityNotice.mock.calls[0][1];
       expect(body).toContain('access to the server');
       expect(body).not.toContain('administrator Ada');
+      expect(body).toContain('1 Dec 2026, 11:00 CET');
+      expect(body).not.toContain(' UTC');
     });
 
     it('tells nobody about a user that does not exist', async () => {
