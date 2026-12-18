@@ -1,5 +1,5 @@
 import type { EmailTemplateRecord, EmailTemplateTranslationRecord } from '@attraccess/application-models';
-import type { EmailTemplateStore } from './email-template-store.port';
+import { earlierTranslations, type EmailTemplateStore, type PreviousTranslations } from './email-template-store.port';
 import type { TransactionScope } from '../database/unit-of-work';
 
 /** The transaction the fake hands to `alsoInTransaction`, so a spec can assert what joined it. */
@@ -65,7 +65,7 @@ export class FakeEmailTemplateStore implements EmailTemplateStore {
       body: string;
       variables: string[];
       previousBodies?: readonly string[];
-      previousTranslations?: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
+      previousTranslations?: PreviousTranslations;
     },
     translations: EmailTemplateTranslationRecord[],
   ) {
@@ -83,7 +83,10 @@ export class FakeEmailTemplateStore implements EmailTemplateStore {
       const row = this.translations.find(
         (t) => t.templateType === template.type && t.locale === declared.locale && t.key === declared.key,
       );
-      if (row && template.previousTranslations?.[declared.locale]?.[declared.key]?.includes(row.value)) {
+      if (
+        row &&
+        earlierTranslations(template.previousTranslations, declared.locale, declared.key).includes(row.value)
+      ) {
         row.value = declared.value;
       }
     }

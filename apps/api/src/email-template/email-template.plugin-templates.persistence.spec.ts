@@ -180,6 +180,38 @@ describe('EmailTemplateService with plugin templates (real SQLite)', () => {
 
       expect(await translations()).toEqual({ 'de:subject': 'Mein Betreff', 'de:body': 'Gebucht {when}' });
     });
+
+    it('matches any of several earlier texts and ignores inherited names such as a key called "constructor"', async () => {
+      const withConstructorKey = (de: Record<string, string>) =>
+        declared({
+          body: '<mj-section><mj-column><mj-text>{{t "constructor" "Built"}} {{t "body" "Booked {when}" when=reservation.when}}</mj-text></mj-column></mj-section>',
+          translations: { de },
+        });
+      registerPluginEmailTemplates('demo', [
+        withConstructorKey({ subject: 'Bestätigt: {resource}', body: 'Gebucht {when}', constructor: 'Gebaut' }),
+      ]);
+      await service.onApplicationBootstrap();
+      await service.setTranslations(
+        KEY,
+        'de',
+        { subject: 'Bestätigt: {resource}', body: 'Du hast gebucht {when}', constructor: 'Gebaut' },
+        ACTOR,
+      );
+
+      registerPluginEmailTemplates('demo', [
+        {
+          ...withConstructorKey({ subject: 'Bestätigt: {resource}', body: 'Gebucht {when}', constructor: 'Gebaut' }),
+          previousTranslations: { de: { body: ['Ganz alt {when}', 'Du hast gebucht {when}'] } },
+        },
+      ]);
+      await service.findOne(KEY);
+
+      expect(await translations()).toEqual({
+        'de:subject': 'Bestätigt: {resource}',
+        'de:body': 'Gebucht {when}',
+        'de:constructor': 'Gebaut',
+      });
+    });
   });
 
   it('follows a changed variable list of the declaration', async () => {

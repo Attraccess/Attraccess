@@ -4,6 +4,19 @@ import type { TransactionScope } from '../database/unit-of-work';
 /** The unit of work a read joins. */
 export type EmailTemplateReadContext = TransactionScope;
 
+/** Earlier shipped values of plugin translations: locale -> key -> values (`PluginEmailTemplate.previousTranslations`). */
+export type PreviousTranslations = Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
+
+/** The earlier values listed for one translation; own properties only, so a key like `constructor` finds nothing. */
+export function earlierTranslations(
+  previous: PreviousTranslations | undefined,
+  locale: string,
+  key: string,
+): readonly string[] {
+  const byKey = previous && Object.hasOwn(previous, locale) ? previous[locale] : undefined;
+  return byKey && Object.hasOwn(byKey, key) ? byKey[key] : [];
+}
+
 export interface EmailTemplateContent {
   subject?: string;
   body?: string;
@@ -39,7 +52,7 @@ export interface EmailTemplateStore {
     template: {
       type: string;
       previousBodies?: readonly string[];
-      previousTranslations?: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
+      previousTranslations?: PreviousTranslations;
     } & EmailTemplateDefaults,
     translations: EmailTemplateTranslationRecord[],
   ): Promise<void>;

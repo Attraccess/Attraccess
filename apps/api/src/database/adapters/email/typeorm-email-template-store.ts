@@ -8,6 +8,8 @@ import {
   EmailTemplateDefaults,
   EmailTemplateReadContext,
   EmailTemplateStore,
+  earlierTranslations,
+  PreviousTranslations,
 } from '../../../email-template/email-template-store.port';
 import { legacyEngineTransactionScope } from '../common/legacy-engine-transaction';
 import { TransactionHandles } from '../common/transaction-handles';
@@ -81,7 +83,7 @@ export class TypeOrmEmailTemplateStore implements EmailTemplateStore {
     template: {
       type: string;
       previousBodies?: readonly string[];
-      previousTranslations?: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
+      previousTranslations?: PreviousTranslations;
     } & EmailTemplateDefaults,
     translations: EmailTemplateTranslationRecord[],
   ): Promise<void> {
@@ -102,8 +104,8 @@ export class TypeOrmEmailTemplateStore implements EmailTemplateStore {
         // the stored value keeps an admin edit made in the meantime.
         const translationRepository = manager.getRepository(EmailTemplateTranslation);
         for (const declared of translations) {
-          const earlier = template.previousTranslations?.[declared.locale]?.[declared.key];
-          if (!earlier?.length) continue;
+          const earlier = earlierTranslations(template.previousTranslations, declared.locale, declared.key);
+          if (!earlier.length) continue;
           await translationRepository.update(
             {
               templateType: asType(declared.templateType),
