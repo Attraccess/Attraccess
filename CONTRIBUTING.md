@@ -49,8 +49,8 @@ Prettier lays out code the same way everywhere (`.prettierrc`: single quotes, 12
 columns). `pnpm format` formats every file; `pnpm format:check` lists the ones that
 are not formatted without changing them.
 
-The pre-commit hook formats the files you staged and stages the result, so a commit
-is always formatted. It formats the staged content: when a file also has unstaged
+The pre-commit hook formats the files you staged and stages the result, so every staged
+file Prettier handles is committed formatted. It formats the staged content: when a file also has unstaged
 edits, only the commit is formatted and your working copy stays as it was. A staged
 file Prettier cannot parse (a real syntax error) stops the commit and names the file.
 `git commit <paths>` commits a temporary index that the hook cannot rewrite, so there
