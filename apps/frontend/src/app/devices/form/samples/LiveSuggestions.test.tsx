@@ -2,9 +2,10 @@ import '@testing-library/jest-dom/vitest';
 import { act, cleanup, configure, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { createMemoryRouter, RouterProvider } from 'react-router-dom';
+import { createMemoryRouter, RouterProvider, useParams } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { EditDevicePage } from '../EditDevicePage';
+import { HttpDeviceDefinition } from '../../custom/HttpDeviceDefinition';
+import { MqttDeviceDefinition } from '../../custom/MqttDeviceDefinition';
 
 // Coverage instrumentation plus parallel nx tasks make renders slow.
 configure({ asyncUtilTimeout: 10_000 });
@@ -52,7 +53,8 @@ vi.mock('@attraccess/react-query-client', async (original) => ({
       { id: 4, name: 'Lab broker' },
     ],
   }),
-  useCustomDevicesGetOneById: () => api.device,
+  useMqttDevicesGetOneById: () => api.device,
+  useHttpDevicesGetOneById: () => api.device,
 }));
 vi.mock('../../../../components/toastProvider', () => ({
   useToastMessage: () => ({ success: vi.fn(), error: vi.fn() }),
@@ -82,32 +84,37 @@ const field = (path: string) => document.querySelector(`[data-cy="device-field-$
 const press = (name: string | RegExp) => userEvent.click(screen.getByRole('button', { name }));
 const options = () => screen.queryAllByRole('option').map((option) => option.textContent);
 
+function EditMqtt() {
+  const { deviceId = '' } = useParams();
+  return <MqttDeviceDefinition deviceId={deviceId} onSaved={() => undefined} />;
+}
+function EditHttp() {
+  const { deviceId = '' } = useParams();
+  return <HttpDeviceDefinition deviceId={deviceId} onSaved={() => undefined} />;
+}
+
+/** An MQTT device on its server, or an HTTP device with an HTTP connection. */
 function show(connections: object[], withItems = true, actions: object[] = []) {
-  api.device = {
-    data: {
-      id: 'd-1',
-      name: 'Plug',
-      storedSecrets: [],
-      definition: {
-        connections,
-        states: withItems
-          ? [
-              {
-                key: 'power',
-                name: 'Power',
-                type: 'boolean',
-                source: { kind: 'mqtt', connectionId: 'mqtt', topic: 'stat/plug1/POWER' },
-              },
-            ]
-          : [],
-        events: withItems ? [{ key: 'press', name: 'Pressed', connectionId: 'mqtt', topic: 'z2m/remote/+' }] : [],
-        actions,
-      },
-    },
-  };
-  const router = createMemoryRouter([{ path: '/devices/custom/:deviceId/edit', element: <EditDevicePage /> }], {
-    initialEntries: ['/devices/custom/d-1/edit'],
-  });
+  const kind = connections.some((connection) => 'baseUrl' in connection) ? 'http' : 'mqtt';
+  const definition =
+    kind === 'http'
+      ? { connections, states: [], actions }
+      : {
+          serverId: (connections[0] as { serverId: number }).serverId,
+          states: withItems
+            ? [{ key: 'power', name: 'Power', type: 'boolean', source: { topic: 'stat/plug1/POWER' } }]
+            : [],
+          events: withItems ? [{ key: 'press', name: 'Pressed', topic: 'z2m/remote/+' }] : [],
+          actions,
+        };
+  api.device = { data: { id: 'd-1', name: 'Plug', updatedAt: '1', storedSecrets: [], definition } };
+  const router = createMemoryRouter(
+    [
+      { path: '/devices/mqtt/:deviceId/edit', element: <EditMqtt /> },
+      { path: '/devices/http/:deviceId/edit', element: <EditHttp /> },
+    ],
+    { initialEntries: [`/devices/${kind}/d-1/edit`] },
+  );
   render(
     <QueryClientProvider client={new QueryClient()}>
       <RouterProvider router={router} />
@@ -115,7 +122,7 @@ function show(connections: object[], withItems = true, actions: object[] = []) {
   );
 }
 
-const MQTT = { id: 'mqtt', kind: 'mqtt', serverId: 3 };
+const MQTT = { serverId: 3 };
 
 beforeEach(() => {
   api.granted = true;
@@ -125,23 +132,31 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('listening', () => {
-  it('subscribes to all topics once per server, however many connections and fields use it', async () => {
-    show([MQTT, { id: 'mqtt_2', kind: 'mqtt', serverId: 3 }, { id: 'lab', kind: 'mqtt', serverId: 4 }]);
+  it('subscribes to all topics once for the server of the device, however many fields use it', async () => {
+    show([MQTT], true, [
+      {
+        key: 'on',
+        name: 'On',
+        request: { topic: 'cmnd/plug1/POWER', payload: 'ON' },
+      },
+    ]);
     await screen.findByRole('button', { name: 'Power' });
-    expect([...live.active.keys()].sort()).toEqual(['3:#', '4:#']);
-    expect(live.opened).toHaveLength(2);
+    expect([...live.active.keys()]).toEqual(['3:#']);
+    expect(live.opened).toHaveLength(1);
   });
 
-  it('does not listen without the permission or without an MQTT server', async () => {
+  it('does not listen without the permission, nor for an HTTP device', async () => {
     api.granted = false;
     show([MQTT]);
     await screen.findByRole('button', { name: 'Power' });
     expect(live.opened).toEqual([]);
     cleanup();
     api.granted = true;
-    show([{ id: 'http', kind: 'http', baseUrl: 'http://192.168.1.20', login: { type: 'none' } }], false);
-    await screen.findByRole('button', { name: 'HTTP: http://192.168.1.20' });
+    show([{ id: 'http', baseUrl: 'http://192.168.1.20', login: { type: 'none' } }], false);
+    await waitFor(() => expect(field('connections.0.baseUrl')).toHaveValue('http://192.168.1.20'));
     expect(live.opened).toEqual([]);
+    // An HTTP connection never says that it listens.
+    expect(document.querySelector('[data-cy="device-listening"]')).toBeNull();
   });
 
   it('stops while the tab is hidden and when the server changes', async () => {
@@ -159,16 +174,14 @@ describe('listening', () => {
     expect([...live.active.keys()]).toEqual(['3:#']);
     visibility.mockRestore();
 
-    await press('MQTT: Broker');
-    await userEvent.click(within(field('connections.0.serverId')).getByRole('button'));
+    await userEvent.click(within(field('serverId')).getByRole('button'));
     await userEvent.click(await screen.findByRole('option', { name: 'Lab broker' }));
     expect([...live.active.keys()]).toEqual(['4:#']);
   });
 
-  it('shows what it hears in the connection, and can be paused and tried again', async () => {
+  it('shows what it hears in the MQTT server card, and can be paused and tried again', async () => {
     show([MQTT]);
-    await press('MQTT: Broker');
-    const line = screen.getByText(/Listening for messages on Broker/);
+    const line = await screen.findByText(/Listening for messages on Broker/);
     expect(line).toHaveTextContent('Listening for messages on Broker · No messages yet');
     emit(3, [
       ['stat/plug1/POWER', 'ON'],
@@ -258,17 +271,20 @@ describe('the fields', () => {
     await waitFor(() => expect(options()).toEqual(['hold', 'single']));
   });
 
-  it('suggest only what the server of their own connection sent', async () => {
-    show([MQTT, { id: 'lab', kind: 'mqtt', serverId: 4 }]);
+  it('suggest only what the server of the device sent', async () => {
+    show([MQTT]);
+    emit(3, [['broker/only', 'x']]);
+    // The device moves to another server: what the first one sent is no longer offered.
+    await userEvent.click(within(field('serverId')).getByRole('button'));
+    await userEvent.click(await screen.findByRole('option', { name: 'Lab broker' }));
     await press('Power');
-    emit(4, [['lab/only', 'x']]);
     const topic = field('states.0.source.topic');
     await userEvent.clear(topic);
     await userEvent.type(topic, 'o');
     expect(screen.queryByRole('listbox')).toBeNull();
-    emit(3, [['broker/only', 'x']]);
+    emit(4, [['lab/only', 'x']]);
     await userEvent.type(topic, 'n');
-    await waitFor(() => expect(options()).toEqual(['broker/only']));
+    await waitFor(() => expect(options()).toEqual(['lab/only']));
   });
 
   it('keep what was typed when Enter or Tab is pressed while the pointer only rests on a suggestion', async () => {
@@ -294,7 +310,7 @@ describe('the fields', () => {
       {
         key: 'switch',
         name: 'Switch',
-        request: { kind: 'mqtt', connectionId: 'mqtt', topic: 'cmnd/plug1/POWER', payload: '' },
+        request: { topic: 'cmnd/plug1/POWER', payload: '' },
         arguments: [{ key: 'level', name: 'Level', type: 'number' }],
       },
     ]);

@@ -1,8 +1,8 @@
 {
   "loadingTitle": "Sitzungen werden überprüft",
   "loadingDescription": "Laden...",
-  "title": "Du hast {{count}} aktive Nutzungssitzungen",
-  "description": "Du hast aktuell {{count}} laufende Sitzungen. Du kannst schnell auf deine Sitzungen filtern oder alle beenden.",
+  "title": "Sie haben {{count}} aktive Nutzungssitzungen",
+  "description": "Sie haben aktuell {{count}} laufende Sitzungen. Sie können schnell auf Ihre Sitzungen filtern oder alle beenden.",
   "showMine": "Meine anzeigen",
   "endAll": "Alle beenden",
   "endedAll": {

@@ -58,7 +58,7 @@ export class SessionEndService {
         body: pick(
           lang,
           `Your booking runs until ${until}. Keep it or free the rest?`,
-          `Deine Reservierung läuft bis ${until}. Behalten oder den Rest freigeben?`,
+          `Ihre Reservierung läuft bis ${until}. Behalten oder den Rest freigeben?`,
         ),
         choices: [
           { id: 'keep', label: pick(lang, 'Keep', 'Behalten') },

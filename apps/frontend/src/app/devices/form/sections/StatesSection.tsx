@@ -1,24 +1,32 @@
 import { Button } from '@attraccess/plugins-frontend-ui';
 import { GaugeIcon, PlusIcon } from 'lucide-react';
-import { useDeviceForm } from '../DeviceFormContext';
+import type { DraftState } from '../model/draft';
 import { newState } from '../model/newItems';
 import { useFormTranslations } from '../useFormTranslations';
 import { FormSection } from './FormSection';
+import type { StateParts } from './itemParts';
 import { StateCard } from './StateCard';
 
-export function StatesSection() {
+interface StatesSectionProps<Source> {
+  states: readonly DraftState<Source>[];
+  onChange: (change: (states: DraftState<Source>[]) => DraftState<Source>[]) => void;
+  /** The fields of the sources of the kind of device. */
+  parts: StateParts<Source>;
+}
+
+/** What can be read from the device; each kind reads it its own way. */
+export function StatesSection<Source>({ states, onChange, parts }: Readonly<StatesSectionProps<Source>>) {
   const { t } = useFormTranslations();
-  const { draft, change } = useDeviceForm();
   return (
     <FormSection icon={<GaugeIcon className="size-4" />} title={t('states.title')} intro={t('states.intro')}>
-      {draft.states.map((state, index) => (
-        <StateCard key={state.uid} index={index} state={state} />
+      {states.map((state, index) => (
+        <StateCard key={state.uid} index={index} state={state} siblings={states} onChange={onChange} parts={parts} />
       ))}
       <Button
         size="sm"
         variant="secondary"
         className="self-start"
-        onPress={() => change((all) => ({ ...all, states: [...all.states, newState(all)] }))}
+        onPress={() => onChange((all) => [...all, newState(all, parts.newSource())])}
         data-cy="device-add-state"
       >
         <PlusIcon className="size-4" />

@@ -1,5 +1,6 @@
 // Tab navigation whose active tab is the URL: HeroUI tabs from `sm` up, a select picker below it.
 // FEATURE: one routed-tabs implementation for host pages and plugins (resource details, the Matter page)
+import { TabsListContainer } from '../tabs-list-container';
 import {
   ListBox,
   ListBoxItem,
@@ -110,7 +111,7 @@ export function RoutedTabs({
       </div>
       <div className="hidden sm:block">
         <Tabs aria-label={ariaLabel} selectedKey={activeKey} onSelectionChange={select} data-cy={dataCy}>
-          <Tabs.ListContainer>
+          <TabsListContainer>
             <TabList>
               {visible.map((item) => (
                 <Tab key={item.key} id={item.key}>
@@ -122,7 +123,7 @@ export function RoutedTabs({
                 </Tab>
               ))}
             </TabList>
-          </Tabs.ListContainer>
+          </TabsListContainer>
         </Tabs>
       </div>
     </div>

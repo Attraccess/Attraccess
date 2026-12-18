@@ -1,6 +1,8 @@
 import {
-  useCustomDevicesGetAllKey,
-  useCustomDevicesGetOneByIdKey,
+  useHttpDevicesGetAllKey,
+  useHttpDevicesGetOneByIdKey,
+  useMqttDevicesGetAllKey,
+  useMqttDevicesGetOneByIdKey,
   useDevicesGetAllKey,
   useDevicesGetOneKey,
   useResourceDevicesGetAllKey,
@@ -9,8 +11,10 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback } from 'react';
 
 const KEYS = [
-  useCustomDevicesGetAllKey,
-  useCustomDevicesGetOneByIdKey,
+  useHttpDevicesGetAllKey,
+  useHttpDevicesGetOneByIdKey,
+  useMqttDevicesGetAllKey,
+  useMqttDevicesGetOneByIdKey,
   useDevicesGetAllKey,
   useDevicesGetOneKey,
   useResourceDevicesGetAllKey,

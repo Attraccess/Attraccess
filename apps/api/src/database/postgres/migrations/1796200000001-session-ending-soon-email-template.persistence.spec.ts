@@ -7,6 +7,7 @@ import {
 } from '../../../email-template/email-defaults';
 import { closeTestDataSource, createTestDataSource } from '../../../test-utils/test-database';
 import { SessionEndingSoonEmailTemplate1796200000001 } from './1796200000001-session-ending-soon-email-template';
+import { GermanFormalEmailTranslations1797700000000 } from './1797700000000-german-formal-email-translations';
 import { postgresMigrations } from './index';
 
 jest.setTimeout(120_000);
@@ -54,8 +55,14 @@ describe('SessionEndingSoonEmailTemplate1796200000001 (persistence)', () => {
     });
   });
 
-  it('stores the shipped German texts', async () => {
+  it('stores the German texts, which the formal-address migration then moves to the shipped "Sie" texts', async () => {
     await run('up');
+    const runner = source.createQueryRunner();
+    try {
+      await new GermanFormalEmailTranslations1797700000000().up(runner);
+    } finally {
+      await runner.release();
+    }
 
     const shipped = SHIPPED_TRANSLATIONS.filter((row) => row.templateType === TYPE && row.locale === 'de');
     expect(shipped.length).toBeGreaterThan(0);

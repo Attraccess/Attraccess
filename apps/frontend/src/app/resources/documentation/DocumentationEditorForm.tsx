@@ -23,7 +23,7 @@ import {
 } from '@attraccess/react-query-client';
 import { Markdown } from '../../../components/markdown/index';
 import { useNavigate } from 'react-router-dom';
-import { Button, PageHeader, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { Button, PageHeader, useTranslations, TabsListContainer } from '@attraccess/plugins-frontend-ui';
 import { useToastMessage } from '../../../components/toastProvider';
 import en from './documentationEditor.en.json';
 import de from './documentationEditor.de.json';
@@ -182,7 +182,7 @@ export function DocumentationEditorForm({
               className="w-full"
               data-cy="documentation-editor-markdown-tabs"
             >
-              <Tabs.ListContainer>
+              <TabsListContainer>
                 <TabList>
                   <Tab id="edit" data-cy="documentation-editor-markdown-edit-tab">
                     <Tabs.Indicator />
@@ -193,7 +193,7 @@ export function DocumentationEditorForm({
                     {t('preview')}
                   </Tab>
                 </TabList>
-              </Tabs.ListContainer>
+              </TabsListContainer>
               <TabPanel id="edit" className="pt-4">
                 <TextField
                   value={markdownContent}

@@ -17,9 +17,9 @@ const state = vi.hoisted(() => ({
 }));
 vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/react-query-client')>()),
-  useCustomDevicesGetAll: () => ({ data: state.devices }),
-  useCustomDevicesCreateOne: () => ({ mutateAsync: state.create }),
-  useCustomDevicesUpdateOne: () => ({ mutateAsync: state.update }),
+  useMqttDevicesGetAll: () => ({ data: state.devices }),
+  useMqttDevicesCreateOne: () => ({ mutateAsync: state.create }),
+  useMqttDevicesUpdateOne: () => ({ mutateAsync: state.update }),
 }));
 vi.mock('../../../../devices/shared/useRefreshDevices', () => ({ useRefreshDevices: () => state.refresh }));
 vi.mock('../context/index', () => ({
@@ -35,7 +35,16 @@ vi.mock('../../../../../components/toastProvider', () => ({
 const lamp = {
   id: 'lamp',
   name: 'Lamp',
-  definition: { connections: [{ id: 'mqtt', kind: 'mqtt', serverId: 3 }], states: [], events: [], actions: [] },
+  definition: {
+    type: 'other',
+    model: null,
+    discoveryId: null,
+    serverId: 3,
+    availability: null,
+    states: [],
+    events: [],
+    actions: [],
+  },
 };
 const onClose = vi.fn();
 const show = (payload: string | null = '{"power":5}') => {
@@ -65,14 +74,14 @@ describe('UseTopicDialog', () => {
       body: {
         name: 'Workshop lamp',
         definition: expect.objectContaining({
-          connections: [{ id: 'mqtt', kind: 'mqtt', serverId: 3 }],
+          serverId: 3,
           events: [expect.objectContaining({ key: 'lamp', name: 'lamp' })],
         }),
       },
     });
     expect(state.refresh).toHaveBeenCalledOnce();
     expect(state.addStartNode).toHaveBeenCalledWith('input.device.event', {
-      provider: 'custom',
+      provider: 'mqtt',
       deviceId: 'new-device',
       part: 'main',
       event: 'lamp',
@@ -86,7 +95,7 @@ describe('UseTopicDialog', () => {
       {
         id: 'n1',
         type: 'processing.device.read-state',
-        data: { provider: 'custom', deviceId: 'lamp', label: 'power' },
+        data: { provider: 'mqtt', deviceId: 'lamp', label: 'power' },
       },
       { id: 'n2', type: 'input.button', data: {} },
     ];
@@ -115,7 +124,7 @@ describe('UseTopicDialog', () => {
       },
     });
     expect(state.updateNodeData).toHaveBeenCalledWith('n1', {
-      provider: 'custom',
+      provider: 'mqtt',
       deviceId: 'lamp',
       part: 'main',
       state: 'power',
@@ -148,11 +157,27 @@ describe('UseTopicDialog', () => {
     expect(state.updateNodeData).toHaveBeenCalledWith('n1', {
       ...others,
       ...condition,
-      provider: 'custom',
+      provider: 'mqtt',
       deviceId: 'lamp',
       part: 'main',
       state: 'lamp',
     });
+  });
+
+  it('offers and suggests only devices on the server of the topic', async () => {
+    const elsewhere = {
+      ...lamp,
+      id: 'elsewhere',
+      name: 'Elsewhere',
+      definition: { ...lamp.definition, serverId: 4 },
+    };
+    state.devices = [elsewhere, lamp];
+    state.nodes = [{ id: 'n1', type: 'input.device.event', data: { provider: 'mqtt', deviceId: 'elsewhere' } }];
+    const user = show();
+    // The flow uses a device on another server, so a new device is suggested.
+    await user.click(screen.getByRole('button', { name: /New device Device/ }));
+    const options = within(screen.getByRole('listbox')).getAllByRole('option');
+    expect(options.map((option) => option.textContent)).toEqual(['Lamp', 'New device']);
   });
 
   it('stays open and shows why when the device cannot be saved', async () => {

@@ -1,9 +1,7 @@
 import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { MatterTerm } from '../glossary/MatterTerm';
 import { useMatterTranslations } from '../i18n';
-import { matterDevicePath, matterTabPath } from '../matterPaths';
 import type { CommissioningSessionView } from './api';
 import { CARRIER_REASONS } from './bluetooth/bluetoothApi';
 import { OverrideDialog } from './OverrideDialog';
@@ -51,6 +49,8 @@ export function FailureScreen({
   onStartAgain,
   onOverride,
   onTryBluetooth,
+  onOpenDevice,
+  onOpenDevices,
 }: Readonly<{
   session: CommissioningSessionView;
   canOverride: boolean;
@@ -60,9 +60,12 @@ export function FailureScreen({
   onStartAgain: () => void;
   onOverride: () => void;
   onTryBluetooth?: () => void;
+  /** Opens the device the code belongs to (already in the fabric). */
+  onOpenDevice: (nodeId: string) => void;
+  /** Leaves the flow for the device list. */
+  onOpenDevices: () => void;
 }>) {
   const { t } = useMatterTranslations();
-  const navigate = useNavigate();
   const [dialog, setDialog] = useState(false);
   const code = session.state === 'interrupted' ? 'interrupted' : (session.failure?.code ?? 'internal');
   const key = KNOWN.has(code) ? code : 'unknown';
@@ -100,20 +103,12 @@ export function FailureScreen({
       )}
       <div className="mt:flex mt:flex-wrap mt:gap-2">
         {existingNodeId && (
-          <Button
-            variant="primary"
-            onPress={() => navigate(matterDevicePath(existingNodeId))}
-            data-cy="matter-failure-open-device"
-          >
+          <Button variant="primary" onPress={() => onOpenDevice(existingNodeId)} data-cy="matter-failure-open-device">
             {t('commissioning.failure.openDevice')}
           </Button>
         )}
         {(code === 'interrupted' || code === 'timeout' || (code === 'already_commissioned' && !existingNodeId)) && (
-          <Button
-            variant="secondary"
-            onPress={() => navigate(matterTabPath('devices'))}
-            data-cy="matter-failure-open-devices"
-          >
+          <Button variant="secondary" onPress={onOpenDevices} data-cy="matter-failure-open-devices">
             {t('commissioning.failure.openDevices')}
           </Button>
         )}

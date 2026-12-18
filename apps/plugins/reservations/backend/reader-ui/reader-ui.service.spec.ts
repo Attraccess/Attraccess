@@ -296,8 +296,8 @@ describe('ReaderUiService', () => {
       expect(row(en)).toBe('Your booking until 16:00');
       expect(body(en)).toBe('Your booking 10:00-16:00 (check in by 10:15)');
       const de = await slots({ userId: HOLDER, language: 'de' });
-      expect(row(de)).toBe('Deine Buchung bis 16:00');
-      expect(body(de)).toBe('Deine Buchung 10:00-16:00 (Check-in bis 10:15)');
+      expect(row(de)).toBe('Ihre Buchung bis 16:00');
+      expect(body(de)).toBe('Ihre Buchung 10:00-16:00 (Check-in bis 10:15)');
       expectHostValid(en);
       expectHostValid(de);
     });
@@ -504,10 +504,7 @@ describe('ReaderUiService', () => {
       expect(await pageOf({ userId: OTHER, language: 'de', ...inSession })).toEqual([undefined, 'Reserviert ab 14:00']);
       // The own booking has begun; what comes next matters more once it is near.
       await book(MANAGER, '2026-06-01T10:10:00', '2026-06-01T12:00:00');
-      expect(await pageOf({ userId: MANAGER, language: 'de', ...inSession })).toEqual([
-        undefined,
-        'Für dich bis 14:00',
-      ]);
+      expect(await pageOf({ userId: MANAGER, language: 'de', ...inSession })).toEqual([undefined, 'Für Sie bis 14:00']);
       h.setNow('2026-06-01T11:30:00Z');
       expect(await pageOf({ userId: MANAGER, language: 'de', ...inSession })).toEqual([undefined, 'Kim ab 14:00']);
       expect(await pageOf({ userId: OTHER, ...inSession })).toEqual([undefined, 'Reserved until 14:00']);
@@ -522,8 +519,8 @@ describe('ReaderUiService', () => {
         'Reserviert von Kim, Check-in bis 10:15',
       ]);
       expect(await pageOf({ userId: HOLDER, language: 'de' })).toEqual([
-        'für dich bis 16:00',
-        'Deine Buchung, Check-in bis 10:15',
+        'für Sie bis 16:00',
+        'Ihre Buchung, Check-in bis 10:15',
       ]);
       await h.reservations.markCheckedIn(booking.id, 5, h.clock());
       expect(await pageOf({ userId: OTHER })).toEqual(['reserved until 16:00', 'Reserved 10:00-16:00']);

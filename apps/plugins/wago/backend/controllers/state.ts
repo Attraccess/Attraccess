@@ -17,7 +17,7 @@ import { WagoCommandHandler } from '../commands/handler';
 
 import { WagoDiagnosticsStore } from '../diagnostics/store';
 
-import { PLUGIN_CONTEXT } from './model';
+import { PLUGIN_CONTEXT, type WagoRemovalOptions, type WagoRemovalInfo } from './model';
 
 import { WagoControllerSummary } from './model';
 
@@ -163,7 +163,11 @@ export abstract class WagoServiceState {
 
   protected abstract scheduleEnrollmentExpiry(enrollment: WagoEnrollment, delay?: number): void;
 
-  protected abstract revokeEnrollment(enrollment: WagoEnrollment, assertOwned?: () => Promise<void>): Promise<void>;
+  protected abstract revokeEnrollment(
+    enrollment: WagoEnrollment,
+    assertOwned?: () => Promise<void>,
+    options?: WagoRemovalOptions,
+  ): Promise<void>;
 
   protected abstract clearClaimAcknowledgement(enrollmentId: number): void;
 
@@ -233,11 +237,19 @@ export abstract class WagoServiceState {
     manualInstructions?: readonly string[];
   }>;
 
-  abstract revokeEnrollmentById(id: number, assertOwned?: () => Promise<void>): Promise<void>;
+  abstract revokeEnrollmentById(
+    id: number,
+    assertOwned?: () => Promise<void>,
+    options?: WagoRemovalOptions,
+  ): Promise<void>;
 
   abstract deleteEnrollmentById(id: number, assertOwned?: () => Promise<void>): Promise<void>;
 
-  abstract remove(id: number, assertOwned?: () => Promise<void>): Promise<string>;
+  abstract remove(id: number, assertOwned?: () => Promise<void>, options?: WagoRemovalOptions): Promise<string>;
+
+  abstract removalInfo(id: number): Promise<WagoRemovalInfo>;
+
+  abstract assertRemovableWithoutManualRevocation(id: number, options?: WagoRemovalOptions): Promise<void>;
 
   abstract completeManualCredentials(
     id: number,

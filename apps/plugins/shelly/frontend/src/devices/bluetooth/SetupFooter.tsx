@@ -1,4 +1,4 @@
-// Footer actions per phase, like the plugin's other drawers: the dismiss
+// Actions per phase: the dismiss
 // button first, the phase's primary action last.
 import { BluetoothIcon } from 'lucide-react';
 import { Button } from '@attraccess/plugins-frontend-ui';
@@ -19,6 +19,7 @@ export function SetupFooter({
   onSelect,
   onRetry,
   onClose,
+  onOpen,
 }: {
   phase: SetupPhase;
   supported: boolean;
@@ -26,10 +27,12 @@ export function SetupFooter({
   onSelect: () => void;
   onRetry: () => void;
   onClose: () => void;
+  /** Opens the page of the registered device. */
+  onOpen: (deviceId: string) => void;
 }) {
   const { t } = useShellyTranslations();
   const canSelect = supported && (phase.kind === 'start' || phase.kind === 'connecting');
-  const done = phase.kind === 'done';
+  const done = phase.kind === 'done' && !phase.hardwareId;
   return (
     <>
       <Button variant={done ? 'primary' : 'secondary'} isDisabled={busy} onPress={onClose} data-cy="shelly-ble-close">
@@ -53,6 +56,11 @@ export function SetupFooter({
       {phase.kind === 'running' && (
         <Button variant="primary" isPending data-cy="shelly-ble-start">
           {t('ble.begin')}
+        </Button>
+      )}
+      {phase.kind === 'done' && phase.hardwareId && (
+        <Button variant="primary" onPress={() => onOpen(phase.hardwareId as string)} data-cy="shelly-ble-open">
+          {t('ble.result.open')}
         </Button>
       )}
       {phase.kind === 'failed' && (

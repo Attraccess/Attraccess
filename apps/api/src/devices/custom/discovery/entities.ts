@@ -1,6 +1,6 @@
-// Turns one announced entity into the states and actions of a self-defined device, with exactly the meaning it has in
+// Turns one announced entity into the states and actions of an HTTP or MQTT device, with exactly the meaning it has in
 // Home Assistant. What has another meaning throws an `UnsupportedError`.
-import type { CustomDeviceDefinitionInput } from '@attraccess/application-models';
+import type { MqttDeviceDefinitionInput } from '@attraccess/application-models';
 import { cutText } from '../cut-text';
 import { isPublishTopic } from '../../../mqtt/topic-filter';
 import type { Config } from './abbreviations';
@@ -9,10 +9,8 @@ import { commandMessage, haText, jsonText, placeOfTemplate } from './templates';
 import { UnsupportedError, type UnsupportedReason } from './unsupported';
 import { WORDS, type Language } from './words';
 
-export const CONNECTION = 'mqtt';
-
-type State = NonNullable<CustomDeviceDefinitionInput['states']>[number];
-type Action = NonNullable<CustomDeviceDefinitionInput['actions']>[number];
+type State = NonNullable<MqttDeviceDefinitionInput['states']>[number];
+type Action = NonNullable<MqttDeviceDefinitionInput['actions']>[number];
 type Argument = NonNullable<Action['arguments']>[number];
 /** The keys are still short: `''` is the entity itself. */
 export interface Converted {
@@ -63,7 +61,7 @@ class Builder {
     this.converted.states.push({
       key: this.key + suffix,
       name: this.label(suffix === '' ? null : word, word),
-      source: { kind: 'mqtt', connectionId: CONNECTION, topic, qos: this.qos(), staleAfterMinutes: this.expiry() },
+      source: { topic, qos: this.qos(), staleAfterMinutes: this.expiry() },
       path: path === '' ? null : path,
       ...value,
     });
@@ -87,7 +85,7 @@ class Builder {
       key: `${this.key}${suffix}`,
       name: this.label(word, word),
       arguments: args,
-      request: { kind: 'mqtt', connectionId: CONNECTION, topic, payload, qos: this.qos(), retain },
+      request: { topic, payload, qos: this.qos(), retain },
     });
   }
 

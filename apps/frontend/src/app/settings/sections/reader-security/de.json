@@ -1,7 +1,7 @@
 {
   "title": "Reader-Sicherheit",
   "description": "Schlüssel, um Attractap-Reader über das Netzwerk abzusichern. Abgesicherte Reader akzeptieren nur Updates, die mit diesen Schlüsseln signiert sind.",
-  "warning": "Der Signaturschlüssel geht verloren, wenn die Datenbank oder AUTH_SESSION_SECRET und zugleich jedes Backup des Signaturschlüssels verloren gehen. Geht dann auch der Wiederherstellungsschlüssel verloren, können abgesicherte Reader nie wieder aktualisiert werden. Bewahre die Wiederherstellungsdatei und ein Backup des Signaturschlüssels samt ihrer Passphrasen sicher und getrennt voneinander auf.",
+  "warning": "Der Signaturschlüssel geht verloren, wenn die Datenbank oder AUTH_SESSION_SECRET und zugleich jedes Backup des Signaturschlüssels verloren gehen. Geht dann auch der Wiederherstellungsschlüssel verloren, können abgesicherte Reader nie wieder aktualisiert werden. Bewahren Sie die Wiederherstellungsdatei und ein Backup des Signaturschlüssels samt ihrer Passphrasen sicher und getrennt voneinander auf.",
   "loadFailed": "Der Schlüsselstatus konnte nicht geladen werden.",
   "retry": "Erneut versuchen",
   "error": "Das hat nicht geklappt",
@@ -46,25 +46,25 @@
   },
   "recovery": {
     "title": "Wiederherstellungsschlüssel herunterladen",
-    "description": "Die Datei wird mit einer Passphrase deiner Wahl verschlüsselt. Weder Datei noch Passphrase werden hier gespeichert. Du kannst sie erneut herunterladen, bis du sie geprüft hast.",
+    "description": "Die Datei wird mit einer Passphrase Ihrer Wahl verschlüsselt. Weder Datei noch Passphrase werden hier gespeichert. Sie können sie erneut herunterladen, bis Sie sie geprüft haben.",
     "submit": "Herunterladen"
   },
   "backup": {
     "title": "Backup des Signaturschlüssels herunterladen",
-    "description": "Das Backup wird mit einer Passphrase deiner Wahl verschlüsselt und kann mit openssl gelesen werden. Entschlüssele für espsecure eine temporäre Kopie. Weder Datei noch Passphrase werden hier gespeichert.",
+    "description": "Das Backup wird mit einer Passphrase Ihrer Wahl verschlüsselt und kann mit openssl gelesen werden. Entschlüsseln Sie für espsecure eine temporäre Kopie. Weder Datei noch Passphrase werden hier gespeichert.",
     "submit": "Herunterladen"
   },
   "check": {
     "title": "Wiederherstellungsschlüssel prüfen",
-    "description": "Lade die heruntergeladene Wiederherstellungsdatei hoch und gib ihre Passphrase ein. Passt sie, löscht der Server seine Kopie des Wiederherstellungsschlüssels und Reader können abgesichert werden.",
+    "description": "Laden Sie die heruntergeladene Wiederherstellungsdatei hoch und geben Sie ihre Passphrase ein. Passt sie, löscht der Server seine Kopie des Wiederherstellungsschlüssels und Reader können abgesichert werden.",
     "submit": "Prüfen"
   },
   "restore": {
     "title": "Schlüssel wiederherstellen",
-    "description": "Lade ein Backup des Signaturschlüssels oder die Wiederherstellungsdatei mit ihrer Passphrase hoch. Nach einer Wiederherstellung aus der Wiederherstellungsdatei wird ein neuer Wiederherstellungsschlüssel erzeugt, den du erneut prüfen musst.",
+    "description": "Laden Sie ein Backup des Signaturschlüssels oder die Wiederherstellungsdatei mit ihrer Passphrase hoch. Nach einer Wiederherstellung aus der Wiederherstellungsdatei wird ein neuer Wiederherstellungsschlüssel erzeugt, den Sie erneut prüfen müssen.",
     "replaces": "Das ersetzt den aktuellen Signaturschlüssel, frühere Backups davon passen danach nicht mehr. Eine Wiederherstellung aus der Wiederherstellungsdatei ersetzt außerdem den Wiederherstellungsschlüssel durch einen neuen.",
     "submit": "Wiederherstellen",
-    "sourceLabel": "Woraus stellst du wieder her?",
+    "sourceLabel": "Woraus stellen Sie wieder her?",
     "source": {
       "signing-backup": "Backup des Signaturschlüssels",
       "recovery-file": "Wiederherstellungsdatei"

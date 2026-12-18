@@ -5,7 +5,7 @@
     "partTime": "Zeit seit der letzten Aufteilung",
     "meter": "Zählerstand",
     "meterValue": "{{value}} ",
-    "meterWaiting": "Warte auf die erste Messung",
+    "meterWaiting": "Warten auf die erste Messung",
     "meterUnavailable": "Messwert nicht verfügbar",
     "meterAsOf": "Stand {{time}}",
     "meterCost": "{{name}}: Kosten bisher",
@@ -14,15 +14,15 @@
     "estimateUnavailable": "Schätzung überschreitet den unterstützten Abrechnungsbereich",
     "estimateLoading": "Wird berechnet…",
     "estimatePartUnavailable": "Schätzung nicht verfügbar",
-    "estimateWaiting": "Warte auf Zählerdaten der Sitzung",
+    "estimateWaiting": "Warten auf Zählerdaten der Sitzung",
     "estimate": "Voraussichtliche Kosten bisher",
     "partEstimate": "Voraussichtliche Kosten seit der letzten Aufteilung",
     "estimateNote": "Schätzung ohne zugeordnete Betriebsminuten und zusätzliche Flow-Positionen.",
     "partEstimateNote": "Nur der Abschnitt seit der letzten Aufteilung; frühere Abschnitte wurden beim Aufteilen abgerechnet. Schätzung ohne zugeordnete Betriebsminuten und zusätzliche Flow-Positionen.",
     "billingValue": "{{credits}} {{currency}}",
-    "meterShare": "{{value}} — dein Anteil",
+    "meterShare": "{{value}} — Ihr Anteil",
     "provisional": "vorläufig bis zur nächsten Messung",
-    "meterShareCost": "{{name}}: dein Kostenanteil bisher"
+    "meterShareCost": "{{name}}: Ihr Kostenanteil bisher"
   },
   "setup": {
     "title": "Zähler nicht eingerichtet",

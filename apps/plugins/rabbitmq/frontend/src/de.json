@@ -39,7 +39,7 @@
     "save": "Änderungen speichern",
     "create": "Benutzer erstellen",
     "usernameRequired": "Ein Benutzername ist erforderlich.",
-    "usernameTaken": "Ein Benutzer mit diesem Namen existiert bereits. Bearbeite ihn stattdessen.",
+    "usernameTaken": "Ein Benutzer mit diesem Namen existiert bereits. Bearbeiten Sie ihn stattdessen.",
     "passwordRequired": "Zum Erstellen eines Benutzers ist ein Passwort erforderlich.",
     "saveError": "Benutzer konnte nicht gespeichert werden."
   },

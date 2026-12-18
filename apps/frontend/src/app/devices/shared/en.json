@@ -42,16 +42,20 @@
   "lastKnown": "last known: {{value}}",
   "lastKnownAt": "last known: {{value}} ({{time}})",
   "servers": {
-    "none": "There is no MQTT server yet.",
+    "none": "An MQTT device talks over one of your MQTT servers, and there is none yet.",
     "add": "Add an MQTT server",
     "failed": "The MQTT servers could not be loaded",
     "retry": "Try again"
   },
   "delete": {
     "title": "Delete {{name}}?",
-    "message": "The device and its stored logins are deleted. This cannot be undone.",
+    "message": "The device is deleted. This cannot be undone.",
     "confirm": "Delete device",
     "success": "Device deleted",
     "error": "The device could not be deleted"
+  },
+  "providers": {
+    "http": "HTTP device",
+    "mqtt": "MQTT device"
   }
 }

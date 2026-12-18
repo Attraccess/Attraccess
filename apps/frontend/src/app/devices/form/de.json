@@ -1,10 +1,6 @@
 {
-  "createTitle": "Neues Gerät",
-  "editTitle": "{{name}} bearbeiten",
-  "editFallbackTitle": "Gerät bearbeiten",
   "loading": "Gerät wird geladen…",
   "loadError": "Das Gerät konnte nicht geladen werden",
-  "notFound": "Dieses Gerät gibt es nicht",
   "save": "Speichern",
   "create": "Gerät anlegen",
   "cancel": "Abbrechen",
@@ -17,35 +13,36 @@
   },
   "unsaved": {
     "title": "Ohne Speichern verlassen?",
-    "text": "Deine Änderungen an diesem Gerät gehen verloren.",
+    "text": "Ihre Änderungen an diesem Gerät gehen verloren.",
     "leave": "Verlassen",
     "stay": "Weiter bearbeiten"
   },
   "more": "Weitere Einstellungen",
   "unnamed": "Ohne Namen",
   "device": {
-    "title": "Gerät",
+    "title": "Allgemein",
     "name": "Name",
     "type": "Art",
     "typeHint": "Bestimmt das Symbol und welches Gerät zuerst vorgeschlagen wird.",
-    "model": "Hersteller und Modell",
-    "availability": "Das Gerät meldet selbst, ob es online ist",
-    "availabilityHint": "Viele MQTT-Geräte tun das auf einem eigenen Topic. Sonst urteilt Attraccess nach den Werten, die ankommen.",
-    "availabilityTopic": "Topic",
+    "model": "Hersteller und Modell"
+  },
+  "availability": {
+    "title": "Erreichbarkeit",
+    "switch": "Das Gerät meldet selbst, ob es online ist",
+    "hint": "Viele MQTT-Geräte tun das auf einem eigenen Topic. Sonst urteilt Attraccess nach den Werten, die ankommen.",
+    "topic": "Topic",
     "online": "Text, wenn online",
     "offline": "Text, wenn offline"
   },
   "connections": {
-    "title": "Verbindungen",
-    "intro": "Wie Attraccess das Gerät erreicht. Die meisten Geräte brauchen eine.",
-    "addMqtt": "MQTT-Server hinzufügen",
-    "addHttp": "HTTP-Adresse hinzufügen",
-    "mqtt": "MQTT",
-    "http": "HTTP",
-    "mqttNamed": "MQTT: {{name}}",
-    "httpNamed": "HTTP: {{name}}",
+    "titleHttp": "Verbindung",
+    "introHttp": "Wo Attraccess das Gerät erreicht.",
+    "titleMqtt": "MQTT-Server",
+    "addHttp": "Adresse einrichten",
+    "addAnotherHttp": "Weitere Adresse hinzufügen",
+    "unnamed": "Adresse {{number}}",
     "server": "MQTT-Server",
-    "serverHint": "Der Server, mit dem das Gerät verbunden ist. Server richtest du unter Geräte, MQTT-Server ein.",
+    "serverHint": "Der Server, mit dem das Gerät verbunden ist. Server richten Sie unter Geräte, MQTT-Server ein.",
     "baseUrl": "Adresse",
     "baseUrlHint": "Zum Beispiel http://192.168.1.20. Zustände und Aktionen ergänzen ihren eigenen Pfad.",
     "login": "Anmeldung",
@@ -58,10 +55,7 @@
     "username": "Benutzername",
     "password": "Passwort",
     "token": "Zugriffstoken",
-    "remove": "Verbindung {{name}} entfernen",
-    "removeTitle": "Diese Verbindung entfernen?",
-    "removeUses": "Diese verwenden sie und brauchen danach eine andere Verbindung:",
-    "removeAvailability": "Ob das Gerät online ist"
+    "remove": "Adresse {{name}} entfernen"
   },
   "states": {
     "title": "Zustände",
@@ -98,7 +92,6 @@
   "events": {
     "title": "Ereignisse",
     "intro": "Etwas, das einmal passiert, zum Beispiel ein Tastendruck oder ein gescannter Code. Flows können damit starten.",
-    "needsMqtt": "Ereignisse kommen über MQTT. Füge zuerst unter Verbindungen einen MQTT-Server hinzu.",
     "add": "Ereignis hinzufügen",
     "name": "Name",
     "nameHint": "Zum Beispiel „Taste gedrückt“.",
@@ -135,7 +128,8 @@
     "timeoutSeconds": "Aufgeben nach (Sekunden)",
     "timeoutSecondsHint": "Leer: keine Grenze.",
     "inputs": "Eingaben",
-    "inputsIntro": "Werte, die ein Flow der Aktion mitgibt, zum Beispiel eine Helligkeit. Füge sie in Topic, Adresse oder Nachricht ein.",
+    "inputsIntroHttp": "Werte, die ein Flow der Aktion mitgibt, zum Beispiel eine Helligkeit. Fügen Sie sie in Pfad oder gesendeten Inhalt ein.",
+    "inputsIntroMqtt": "Werte, die ein Flow der Aktion mitgibt, zum Beispiel eine Helligkeit. Fügen Sie sie in Topic oder Nachricht ein.",
     "addInput": "Eingabe hinzufügen",
     "insert": "Eingabe einfügen",
     "remove": "Aktion {{name}} entfernen",
@@ -173,7 +167,7 @@
     "deviceText": "Text des Geräts",
     "sentText": "Wert, der gesendet wird"
   },
-  "removeSaved": "Es ist erst weg, wenn du das Gerät speicherst.",
+  "removeSaved": "Es ist erst weg, wenn Sie das Gerät speichern.",
   "confirmRemove": "Entfernen",
   "http": {
     "connection": "Verbindung",
@@ -194,7 +188,9 @@
   "secret": {
     "stored": "Gespeichert. Der Wert wird nie angezeigt.",
     "replace": "Ersetzen",
-    "keep": "Gespeicherten behalten"
+    "keep": "Gespeicherten behalten",
+    "show": "Wert anzeigen",
+    "hide": "Wert verbergen"
   },
   "qos": {
     "label": "Zustellung (QoS)",
@@ -220,7 +216,7 @@
     "rawShortened": "Antwort des Geräts (gekürzt)",
     "action": "Ausprobieren",
     "actionTitle": "{{name}} wirklich ausführen?",
-    "actionText": "Das Gerät tut es jetzt wirklich. Stell sicher, dass niemand gefährdet wird und nichts kaputtgehen kann.",
+    "actionText": "Das Gerät tut es jetzt wirklich. Stellen Sie sicher, dass niemand gefährdet wird und nichts kaputtgehen kann.",
     "actionConfirm": "Jetzt ausführen",
     "actionInputs": "Werte zum Ausprobieren",
     "outcome": {
@@ -232,13 +228,13 @@
       "unreachable": "Das Gerät ist nicht erreichbar."
     },
     "event": "30 Sekunden lauschen",
-    "listening": "Attraccess lauscht… Löse das Ereignis jetzt aus, drücke zum Beispiel die Taste.",
+    "listening": "Attraccess lauscht… Lösen Sie das Ereignis jetzt aus, drücken Sie zum Beispiel die Taste.",
     "eventCame": "Das Ereignis kam auf {{topic}} an:",
     "eventMissing": "Es kam kein Ereignis an: {{reason}}",
     "eventTimeout": "Innerhalb von {{seconds}} Sekunden kam kein Ereignis an.",
     "ignored": "Nachrichten, die nicht zählen",
     "failed": "Der Test konnte nicht ausgeführt werden",
-    "invalid": "Fülle zuerst die markierten Felder aus."
+    "invalid": "Füllen Sie zuerst die markierten Felder aus."
   },
   "samples": {
     "listening": "Nachrichten von {{server}} werden empfangen · {{seen}}",

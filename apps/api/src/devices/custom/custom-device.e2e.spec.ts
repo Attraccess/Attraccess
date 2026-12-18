@@ -1,4 +1,4 @@
-// The parts of self-defined devices that depend on how a real broker behaves: kept messages, an edit of the server and
+// The parts of HTTP and MQTT devices that depend on how a real broker behaves: kept messages, an edit of the server and
 // a broker that goes away.
 import { ResourceFlowNodeType } from '@attraccess/application-models';
 import { MAIN_DEVICE_PART } from '@attraccess/plugins-backend-sdk';
@@ -33,7 +33,7 @@ async function deviceAt(container: StartedTestContainer): Promise<MqttClient> {
   return client;
 }
 
-describe('a self-defined device on a real broker (e2e)', () => {
+describe('an HTTP or MQTT device on a real broker (e2e)', () => {
   let [first, second]: StartedTestContainer[] = [];
   let store: FakeMqttServerStore;
   let client: MqttClientService;
@@ -77,29 +77,27 @@ describe('a self-defined device on a real broker (e2e)', () => {
   it('starts a flow once per message although other topics of devices match it too', async () => {
     const device = await deviceAt(first);
     devices.push(device);
-    const connections = [{ id: 'broker', kind: 'mqtt' as const, serverId: BROKER }];
-    const source = { kind: 'mqtt' as const, connectionId: 'broker' };
     const states = ['button', 'battery'].map((name) => ({
       key: name,
       name,
       type: 'text' as const,
-      source: { ...source, topic: `remote/${name}` },
+      source: { topic: `remote/${name}` },
     }));
-    const event = { key: 'press', name: 'Press', connectionId: 'broker', topic: 'remote/#' };
+    const event = { key: 'press', name: 'Press', topic: 'remote/#' };
     await device.publishAsync('remote/battery', '80', { retain: true, qos: 1 });
     const ids = [
-      await rig.add({ connections, states, events: [event] }, 'Remote'),
-      await rig.add({ connections, states }, 'The same remote'),
+      await rig.addMqtt({ serverId: BROKER, states, events: [event] }, 'Remote'),
+      await rig.addMqtt({ serverId: BROKER, states }, 'The same remote'),
     ];
     const flows = new DeviceFlowRig();
-    flows.offer('tested', rig.provider);
+    flows.offer('mqtt', rig.mqtt);
     const trigger = flows.addNode(ResourceFlowNodeType.INPUT_DEVICE_EVENT, {
-      provider: 'tested',
+      provider: 'mqtt',
       deviceId: ids[0],
       part: MAIN_DEVICE_PART,
       event: 'press',
     });
-    const release = watch.watch('custom', ids[1]);
+    const release = watch.watch('mqtt', ids[1]);
     const battery = (from: DeviceWatchService, provider: string, id: string) =>
       eventually(
         () => expect(from.model(provider, id)?.reading(MAIN_DEVICE_PART, 'battery')).toMatchObject({ value: '80' }),
@@ -107,9 +105,9 @@ describe('a self-defined device on a real broker (e2e)', () => {
       );
     try {
       // What the broker keeps reaches both, although only the wider topic is subscribed.
-      await battery(watch, 'custom', ids[1]);
+      await battery(watch, 'mqtt', ids[1]);
       await flows.start();
-      await battery(flows.watch, 'tested', ids[0]);
+      await battery(flows.watch, 'mqtt', ids[0]);
       await quiet(500);
       for (const presses of [1, 2]) {
         await device.publishAsync('remote/button', 'press', { qos: 1 });
@@ -137,12 +135,12 @@ describe('a self-defined device on a real broker (e2e)', () => {
     await device.publishAsync('plug/online', 'online', { retain: true, qos: 1 });
     await device.publishAsync('plug/power', '10', { retain: true, qos: 1 });
 
-    const { devices: found } = await rig.discovery.discover({ serverId: BROKER });
+    const { devices: found } = await rig.discovery.discover({});
     expect(found).toHaveLength(1);
-    const id = await rig.add(found[0].definition as never, found[0].name);
+    const id = await rig.addMqtt(found[0].definition as never, found[0].name);
 
-    watch.watch('custom', id);
-    const model = () => watch.model('custom', id);
+    watch.watch('mqtt', id);
+    const model = () => watch.model('mqtt', id);
     const state = found[0].definition?.states.find(({ name }) => name === 'Power')?.key as string;
     const power = (value: number) =>
       eventually(() => expect(model()?.reading(MAIN_DEVICE_PART, state)).toMatchObject({ value }), 20_000);
@@ -162,7 +160,7 @@ describe('a self-defined device on a real broker (e2e)', () => {
     await device.subscribeAsync('plug/set', { qos: 1 });
     const key = found[0].definition?.actions[0].key as string;
     await expect(
-      rig.provider.execute({ deviceId: id, part: 'main', action: key, arguments: {}, origin: 'flow' } as never),
+      rig.mqtt.execute({ deviceId: id, part: 'main', action: key, arguments: {}, origin: 'flow' } as never),
     ).resolves.toEqual({ outcome: 'sent' });
     await expect(received).resolves.toBe('ON');
 

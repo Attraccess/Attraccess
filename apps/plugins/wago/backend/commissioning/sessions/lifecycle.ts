@@ -1,3 +1,4 @@
+import { type WagoRemovalOptions } from '../../controllers/model';
 import { WagoCommissioningSession } from './session.entity';
 
 import { CommissioningSessionResponse } from '../model';
@@ -193,11 +194,18 @@ export abstract class WagoCommissioningProgress extends WagoCommissioningTranspo
     await this.save(session, 'invalid_verifier_revoked');
   }
 
-  protected async revokeSessionEnrollment(session: WagoCommissioningSession): Promise<void> {
+  protected async revokeSessionEnrollment(
+    session: WagoCommissioningSession,
+    options?: WagoRemovalOptions,
+  ): Promise<void> {
     if (session.enrollmentId == null) return;
     await this.operationContext.getStore()?.assertOwned();
     try {
-      await this.wago.revokeEnrollmentById(session.enrollmentId, this.operationContext.getStore()?.assertOwned);
+      await this.wago.revokeEnrollmentById(
+        session.enrollmentId,
+        this.operationContext.getStore()?.assertOwned,
+        ...(options ? [options] : []),
+      );
     } catch {
       throw new ConflictException('Commissioning credential revocation requires attention.');
     }

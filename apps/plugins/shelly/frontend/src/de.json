@@ -1,10 +1,6 @@
 {
   "devices": {
-    "title": "Shelly-Geräte",
     "table": "Shelly-Geräte",
-    "description": "Automatisch erkannte und manuell hinzugefügte Shelly-Geräte.",
-    "discover": "Suchen",
-    "add": "Gerät hinzufügen",
     "loadError": "Geräte konnten nicht geladen werden",
     "device": "Gerät",
     "address": "Adresse",
@@ -14,19 +10,11 @@
     "unknown": "Unbekannt",
     "generation": "Gen {{generation}}",
     "generationPlus": "Gen {{generation}}+",
-    "empty": "Noch keine Geräte vorhanden. Starte die Suche oder füge dein erstes Shelly-Gerät über seine IP-Adresse hinzu.",
+    "empty": "Noch keine Shelly-Geräte vorhanden. Fügen Sie eines über „Gerät hinzufügen“ auf der Geräteseite hinzu.",
     "probeError": "Geräteprüfung fehlgeschlagen: {{message}}",
-    "info": "Geräteinformationen anzeigen",
-    "manageFirmware": "Firmware verwalten",
-    "password": "Admin-Passwort festlegen",
     "reprobe": "Gerät erneut prüfen",
-    "storePassword": "Admin-Passwort hinterlegen",
-    "delete": "Gerät löschen",
-    "deleteDescription": "{{name}} ({{address}}) aus der Registrierung entfernen? Das Gerät selbst wird nicht verändert. Hat Attraccess dafür einen Broker-Benutzer angelegt, wird dieser ebenfalls entfernt.",
-    "bluetooth": "Über Bluetooth einrichten",
-    "mqtt": "MQTT konfigurieren",
-    "identityUnknown": "Noch nicht in Flows verfügbar: Das Gerät hat bisher nicht geantwortet. Sobald es antwortet, lässt es sich dort verwenden.",
-    "addressUnknown": "Adresse unbekannt"
+    "addressUnknown": "Adresse unbekannt",
+    "add": "Gerät hinzufügen"
   },
   "auth": {
     "none": "Keine Authentifizierung",
@@ -36,19 +24,27 @@
     "passwordRejected": "Passwort abgelehnt"
   },
   "add": {
-    "title": "Gerät hinzufügen",
-    "description": "Gib die IP-Adresse des Geräts ein. Wir prüfen GET /shelly, um Generation und Modell zu erkennen.",
+    "description": "Geben Sie die IP-Adresse des Geräts ein. Wir prüfen GET /shelly, um Generation und Modell zu erkennen, oder suchen Sie im Netzwerk nach Shelly-Geräten.",
     "ip": "IP-Adresse",
     "name": "Name (optional)",
     "placeholder": "Werkstattbeleuchtung",
     "password": "Admin-Passwort (optional)",
-    "passwordDescription": "Für ein Gerät mit aktivierter Authentifizierung. Attraccess prüft es am Gerät und speichert es verschlüsselt, damit du es nicht erneut eingeben musst. Ist das Passwort falsch, wird das Gerät nicht hinzugefügt.",
+    "passwordDescription": "Für ein Gerät mit aktivierter Authentifizierung. Attraccess prüft es am Gerät und speichert es verschlüsselt, damit Sie es nicht erneut eingeben müssen. Ist das Passwort falsch, wird das Gerät nicht hinzugefügt.",
     "error": "Gerät konnte nicht hinzugefügt werden",
-    "required": "Eine IP-Adresse ist erforderlich."
+    "required": "Eine IP-Adresse ist erforderlich.",
+    "back": "Zurück",
+    "found": "Shellys in Ihrem Netzwerk",
+    "otherWays": "Andere Wege, ein Shelly hinzuzufügen",
+    "wayAddress": "Adresse eingeben",
+    "wayAddressHint": "Fügen Sie ein Shelly hinzu, dessen IP-Adresse Sie kennen.",
+    "wayBluetooth": "Neues Shelly über Bluetooth einrichten",
+    "wayBluetoothHint": "Richte ein auf Werkseinstellungen zurückgesetztes Shelly von diesem Browser aus ein: WLAN, Admin-Passwort und Registrierung.",
+    "pendingTitle": "Gerät hinzugefügt, antwortet noch nicht",
+    "pending": "Das Gerät ist registriert, hat aber bisher nicht geantwortet und lässt sich deshalb noch nicht öffnen. Es erscheint in der Geräteliste, sobald es antwortet."
   },
   "password": {
     "title": "Admin-Passwort",
-    "description": "Admin-Passwort von {{name}} ({{address}}) festlegen oder ändern. Attraccess speichert das neue Passwort verschlüsselt und verwendet es für jeden Aufruf des Geräts.",
+    "description": "Admin-Passwort festlegen oder ändern. Attraccess speichert das neue Passwort verschlüsselt und verwendet es für jeden Aufruf des Geräts.",
     "new": "Neues Admin-Passwort",
     "newDescription": "Schützt die lokale Weboberfläche und API des Geräts.",
     "error": "Passwort konnte nicht festgelegt werden",
@@ -56,8 +52,7 @@
     "save": "Passwort speichern"
   },
   "storePassword": {
-    "title": "Admin-Passwort hinterlegen",
-    "description": "Für {{name}} ({{address}}) ist die Authentifizierung aktiviert. Gib sein Admin-Passwort einmal ein: Attraccess prüft es am Gerät und speichert es verschlüsselt für alle weiteren Aufrufe.",
+    "description": "Für dieses Gerät ist die Authentifizierung aktiviert. Geben Sie sein Admin-Passwort einmal ein: Attraccess prüft es am Gerät und speichert es verschlüsselt für alle weiteren Aufrufe.",
     "fieldDescription": "Das aktuelle Admin-Passwort des Geräts (Benutzername „admin“).",
     "rejected": "Das Gerät akzeptiert das hinterlegte Passwort nicht mehr. Vermutlich wurde es außerhalb von Attraccess geändert oder das Gerät zurückgesetzt.",
     "error": "Passwort konnte nicht hinterlegt werden",
@@ -65,10 +60,9 @@
     "save": "Prüfen und hinterlegen"
   },
   "discovery": {
-    "title": "Geräte suchen",
     "description": "Sucht nach Shelly-Geräten, die sich über mDNS melden, und prüft anschließend jede Adresse eines Subnetzes. Gefundene Geräte werden registriert.",
     "subnet": "Zu durchsuchendes Subnetz (optional)",
-    "subnetDescription": "Leer lassen, um die Netzwerke des Servers zu durchsuchen. Nur private Bereiche, maximal /22. Bei Attraccess in einem Container erforderlich, da dessen Netzwerk nicht dein LAN ist.",
+    "subnetDescription": "Leer lassen, um die Netzwerke des Servers zu durchsuchen. Nur private Bereiche, maximal /22. Bei Attraccess in einem Container erforderlich, da dessen Netzwerk nicht Ihr LAN ist.",
     "error": "Gerätesuche fehlgeschlagen",
     "running": "Adressen werden geprüft – ein /24-Netz dauert einige Sekunden.",
     "start": "Suche starten",
@@ -79,14 +73,14 @@
       "one": "{{count}} Adresse in {{subnets}} geprüft.",
       "many": "{{count}} Adressen in {{subnets}} geprüft."
     },
-    "hint": "Kein Gerät hat auf GET /shelly geantwortet. Wenn Attraccess in einem Container läuft, gib das Subnetz deiner Geräte an. Das Netzwerk des Containers ist nicht dein LAN.",
+    "hint": "Kein Gerät hat auf GET /shelly geantwortet. Wenn Attraccess in einem Container läuft, geben Sie das Subnetz Ihrer Geräte an. Das Netzwerk des Containers ist nicht Ihr LAN.",
     "via": "über {{source}}",
     "scan": "Subnetzsuche",
     "added": "Hinzugefügt",
-    "known": "Bereits bekannt"
+    "known": "Bereits bekannt",
+    "open": "Öffnen"
   },
   "info": {
-    "title": "Geräteinformationen",
     "loadError": "Geräteinformationen konnten nicht geladen werden",
     "notReported": "Nicht gemeldet",
     "on": "Ein",
@@ -109,7 +103,6 @@
     "checking": "Wird geprüft…",
     "unavailable": "Nicht verfügbar",
     "available": "{{version}} verfügbar",
-    "updateAvailable": "Firmware-Aktualisierung verfügbar: {{version}}",
     "empty": "Noch keine Firmware-Informationen geladen.",
     "installed": "Installiert",
     "stable": "Stabiler Kanal",
@@ -117,7 +110,6 @@
     "upToDate": "Aktuell",
     "nothingNewer": "Keine neuere Version",
     "checked": "Geprüft",
-    "description": "Firmware-Aktualisierungen für {{name}} ({{address}}) prüfen und installieren.",
     "error": "Firmware-Prüfung fehlgeschlagen",
     "running": "Aktualisierung läuft",
     "installing": "Firmware des Kanals {{stage}}{{version}} wird installiert. Das Gerät startet während der Aktualisierung neu und ist kurzzeitig offline. Diese Seite prüft weiterhin den Status.",
@@ -128,35 +120,34 @@
     "install": "{{stage}} {{version}} installieren",
     "stableStage": "stabil",
     "betaStage": "Beta",
-    "timeout": "Das Gerät hat die erwartete Firmware-Version nicht innerhalb von 5 Minuten gemeldet. Prüfe das Gerät und die Firmware manuell erneut."
+    "timeout": "Das Gerät hat die erwartete Firmware-Version nicht innerhalb von 5 Minuten gemeldet. Prüfen Sie das Gerät und die Firmware manuell erneut."
   },
   "common": {
     "cancel": "Abbrechen",
     "close": "Schließen",
-    "delete": "Löschen",
     "done": "Fertig",
     "refresh": "Aktualisieren"
   },
   "ble": {
     "title": "Über Bluetooth einrichten",
-    "description": "Verbinde dich von diesem Browser aus mit einem zurückgesetzten Shelly, richte WLAN und ein Admin-Passwort ein und füge ihn zu Attraccess hinzu.",
+    "description": "Verbinden Sie sich von diesem Browser aus mit einem zurückgesetzten Shelly, richten Sie WLAN und ein Admin-Passwort ein und fügen Sie ihn zu Attraccess hinzu.",
     "unsupported": {
       "title": "Bluetooth ist hier nicht verfügbar",
-      "noApi": "Dieser Browser unterstützt kein Web Bluetooth. Öffne Attraccess in Chrome oder Edge auf einem Desktop- oder Android-Gerät.",
-      "insecure": "Web Bluetooth funktioniert nur auf HTTPS-Seiten oder auf localhost. Öffne Attraccess über HTTPS.",
-      "alternatives": "Du kannst das Gerät trotzdem über „Gerät hinzufügen“ hinzufügen, wenn du seine IP-Adresse kennst, oder „Suchen“ nutzen, sobald es im Netzwerk ist."
+      "noApi": "Dieser Browser unterstützt kein Web Bluetooth. Öffnen Sie Attraccess in Chrome oder Edge auf einem Desktop- oder Android-Gerät.",
+      "insecure": "Web Bluetooth funktioniert nur auf HTTPS-Seiten oder auf localhost. Öffnen Sie Attraccess über HTTPS.",
+      "alternatives": "Sie können das Gerät trotzdem über „Adresse eingeben“ hinzufügen, wenn Sie seine IP-Adresse kennen, oder das Netzwerk durchsuchen, sobald es darin ist."
     },
     "start": {
-      "intro": "Geh zum Shelly und stell sicher, dass er Strom hat und auf Werkseinstellungen zurückgesetzt ist. Funktioniert mit Shelly Gen2, Gen3 und Gen4. Gen1-Geräte lassen sich nicht über Bluetooth einrichten.",
+      "intro": "Gehen Sie zum Shelly und stellen Sie sicher, dass er Strom hat und auf Werkseinstellungen zurückgesetzt ist. Funktioniert mit Shelly Gen2, Gen3 und Gen4. Gen1-Geräte lassen sich nicht über Bluetooth einrichten.",
       "select": "Gerät auswählen",
       "connecting": "Verbindung zum Gerät wird hergestellt…",
-      "hint": "Dein Browser zeigt eine Liste von Bluetooth-Geräten in der Nähe. Wähle den Shelly aus (sein Name beginnt mit „Shelly“)."
+      "hint": "Ihr Browser zeigt eine Liste von Bluetooth-Geräten in der Nähe. Wählen Sie den Shelly aus (sein Name beginnt mit „Shelly“)."
     },
     "connect": {
       "title": "Verbindung fehlgeschlagen",
-      "noRpcService": "Dieses Gerät bietet Shellys Bluetooth-RPC-Dienst nicht an. Gen1-Geräte tun das nie. Aktiviere bei manchen Gen2-Firmwares „RPC über Bluetooth“ in der Weboberfläche des Geräts. Andernfalls verbinde es über seinen eigenen Access Point mit dem WLAN und nutze dann „Gerät hinzufügen“ oder „Suchen“.",
-      "adapterOff": "Bluetooth ist an diesem Computer ausgeschaltet oder nicht vorhanden. Schalte es ein und versuche es erneut.",
-      "linkLost": "Die Bluetooth-Verbindung konnte nicht hergestellt werden. Gehe näher an das Gerät heran und versuche es erneut.",
+      "noRpcService": "Dieses Gerät bietet Shellys Bluetooth-RPC-Dienst nicht an. Gen1-Geräte tun das nie. Aktivieren Sie bei manchen Gen2-Firmwares „RPC über Bluetooth“ in der Weboberfläche des Geräts. Andernfalls verbinden Sie es über seinen eigenen Access Point mit dem WLAN und fügen Sie es dann über „Adresse eingeben“ hinzu.",
+      "adapterOff": "Bluetooth ist an diesem Computer ausgeschaltet oder nicht vorhanden. Schalten Sie es ein und versuchen Sie es erneut.",
+      "linkLost": "Die Bluetooth-Verbindung konnte nicht hergestellt werden. Gehen Sie näher an das Gerät heran und versuchen Sie es erneut.",
       "generic": "Die Kommunikation mit dem Gerät über Bluetooth ist fehlgeschlagen."
     },
     "device": {
@@ -168,10 +159,10 @@
     },
     "wifi": {
       "title": "WLAN-Netzwerk",
-      "description": "Wähle das 2,4-GHz-Netzwerk, dem das Gerät beitreten soll.",
+      "description": "Wählen Sie das 2,4-GHz-Netzwerk, dem das Gerät beitreten soll.",
       "scanning": "Suche nach Netzwerken – das kann einige Sekunden dauern…",
-      "scanFailed": "Das Gerät konnte nicht nach Netzwerken suchen. Gib den Netzwerknamen selbst ein.",
-      "scanFailedProtected": "Das Gerät konnte nicht nach Netzwerken suchen. Falls es schon ein Admin-Passwort hat, gib es unten ein und wähle „Erneut suchen“, oder gib den Netzwerknamen selbst ein.",
+      "scanFailed": "Das Gerät konnte nicht nach Netzwerken suchen. Geben Sie den Netzwerknamen selbst ein.",
+      "scanFailedProtected": "Das Gerät konnte nicht nach Netzwerken suchen. Falls es schon ein Admin-Passwort hat, geben Sie es unten ein und wählen Sie „Erneut suchen“, oder geben Sie den Netzwerknamen selbst ein.",
       "rescan": "Erneut suchen",
       "networks": "Vom Gerät gefundene Netzwerke",
       "other": "Anderes Netzwerk (Name eingeben)",
@@ -197,15 +188,15 @@
     },
     "disable": {
       "label": "Bluetooth am Gerät nach der Einrichtung ausschalten",
-      "description": "Lass es nur eingeschaltet, wenn du das Gerät als BLU- oder BTHome-Gateway nutzt. Solange Bluetooth an ist, kann jeder in der Nähe versuchen, sich zu verbinden."
+      "description": "Lassen Sie es nur eingeschaltet, wenn Sie das Gerät als BLU- oder BTHome-Gateway nutzen. Solange Bluetooth an ist, kann jeder in der Nähe versuchen, sich zu verbinden."
     },
     "begin": "Einrichtung starten",
     "validation": {
-      "ssid": "Wähle ein WLAN-Netzwerk oder gib eines ein.",
-      "wifiPassword": "Gib das WLAN-Passwort ein.",
+      "ssid": "Wählen Sie ein WLAN-Netzwerk oder geben Sie eines ein.",
+      "wifiPassword": "Geben Sie das WLAN-Passwort ein.",
       "adminPassword": "Ein Admin-Passwort ist erforderlich."
     },
-    "secretsNote": "Das WLAN-Passwort geht direkt von diesem Browser über Bluetooth an das Gerät; es wird nicht an Attraccess gesendet und nicht gespeichert. Sobald das Gerät hinzugefügt ist, wird das Admin-Passwort auch an Attraccess gesendet, das es verschlüsselt speichert, damit du es nicht erneut eingeben musst.",
+    "secretsNote": "Das WLAN-Passwort geht direkt von diesem Browser über Bluetooth an das Gerät; es wird nicht an Attraccess gesendet und nicht gespeichert. Sobald das Gerät hinzugefügt ist, wird das Admin-Passwort auch an Attraccess gesendet, das es verschlüsselt speichert, damit Sie es nicht erneut eingeben müssen.",
     "steps": {
       "password": "Admin-Passwort festlegen",
       "passwordCheck": "Admin-Passwort prüfen",
@@ -224,13 +215,13 @@
     "failure": {
       "title": "Einrichtung bei „{{step}}“ fehlgeschlagen",
       "titleGeneric": "Einrichtung fehlgeschlagen",
-      "wrongPassword": "Das Gerät hat das Admin-Passwort abgelehnt. Prüfe es und versuche es erneut.",
-      "linkLost": "Die Bluetooth-Verbindung wurde unterbrochen. Gehe näher an das Gerät heran und beginne von vorn. Wenn das Gerät schon im WLAN ist, füge es über „Suchen“ hinzu.",
-      "joinTimeout": "Das Gerät hat innerhalb von 60 Sekunden keine IP-Adresse erhalten (letzter Status: {{status}}). Prüfe das Passwort und ob das Netzwerk 2,4 GHz nutzt – Shelly-Geräte können keinem 5-GHz-Netzwerk beitreten.",
-      "timeout": "Das Gerät hat nicht rechtzeitig über Bluetooth geantwortet. Gehe näher heran und versuche es erneut.",
+      "wrongPassword": "Das Gerät hat das Admin-Passwort abgelehnt. Prüfen Sie es und versuchen Sie es erneut.",
+      "linkLost": "Die Bluetooth-Verbindung wurde unterbrochen. Gehen Sie näher an das Gerät heran und beginnen Sie von vorn. Wenn das Gerät schon im WLAN ist, fügen Sie es über „Adresse eingeben“ hinzu.",
+      "joinTimeout": "Das Gerät hat innerhalb von 60 Sekunden keine IP-Adresse erhalten (letzter Status: {{status}}). Prüfen Sie das Passwort und ob das Netzwerk 2,4 GHz nutzt – Shelly-Geräte können keinem 5-GHz-Netzwerk beitreten.",
+      "timeout": "Das Gerät hat nicht rechtzeitig über Bluetooth geantwortet. Gehen Sie näher heran und versuchen Sie es erneut.",
       "rpc": "Das Gerät hat die Anfrage abgelehnt: {{method}} lieferte „{{message}}“ (Code {{code}}).",
-      "registerFailed": "Das Gerät ist im Netzwerk, aber Attraccess konnte es nicht hinzufügen ({{message}}). Füge es über „Suchen“ oder „Gerät hinzufügen“ hinzu.",
-      "registerFailedNoDetail": "Das Gerät ist im Netzwerk, aber Attraccess konnte es nicht hinzufügen. Füge es über „Suchen“ oder „Gerät hinzufügen“ hinzu.",
+      "registerFailed": "Das Gerät ist im Netzwerk, aber Attraccess konnte es nicht hinzufügen ({{message}}). Fügen Sie es über „Adresse eingeben“ hinzu.",
+      "registerFailedNoDetail": "Das Gerät ist im Netzwerk, aber Attraccess konnte es nicht hinzufügen. Fügen Sie es über „Adresse eingeben“ hinzu.",
       "generic": "Bei der Kommunikation mit dem Gerät ist etwas schiefgelaufen.",
       "retry": "Von vorn beginnen"
     },
@@ -240,19 +231,19 @@
       "ip": "IP-Adresse",
       "passwordSet": "Admin-Passwort festgelegt",
       "passwordStored": "Admin-Passwort in Attraccess hinterlegt",
-      "passwordNotStored": "Attraccess konnte das Admin-Passwort nicht hinterlegen. Hinterlege es über „Admin-Passwort hinterlegen“ im Menü des Geräts.",
+      "passwordNotStored": "Attraccess konnte das Admin-Passwort nicht hinterlegen. Hinterlegen Sie es in den Einstellungen des Geräts in der Karte „Shelly-Admin-Passwort“.",
       "bluetoothOff": "Bluetooth ausgeschaltet",
       "bluetoothOn": "Bluetooth bleibt eingeschaltet",
-      "bluetoothRefused": "Das Gerät hat das Ausschalten von Bluetooth abgelehnt. Es ist eingerichtet und registriert; schalte Bluetooth bei Bedarf in der Weboberfläche des Geräts aus.",
-      "bluetoothUnknown": "Das Gerät hat nicht bestätigt, dass Bluetooth aus ist. Es ist eingerichtet und registriert; prüfe Bluetooth in der Weboberfläche des Geräts.",
+      "bluetoothRefused": "Das Gerät hat das Ausschalten von Bluetooth abgelehnt. Es ist eingerichtet und registriert; schalten Sie Bluetooth bei Bedarf in der Weboberfläche des Geräts aus.",
+      "bluetoothUnknown": "Das Gerät hat nicht bestätigt, dass Bluetooth aus ist. Es ist eingerichtet und registriert; prüfen Sie Bluetooth in der Weboberfläche des Geräts.",
       "alreadyRegistered": "Ein Gerät mit der IP {{ip}} ist in Attraccess bereits registriert, daher wurde nichts hinzugefügt.",
       "restartTitle": "Das Gerät startet neu",
-      "restart": "Das WLAN ist eingestellt und das Gerät startet neu. Sobald es online ist, füge es über „Suchen“ (oder „Gerät hinzufügen“) hinzu und hinterlege dann sein Admin-Passwort. Bluetooth bleibt eingeschaltet."
+      "restart": "Das WLAN ist eingestellt und das Gerät startet neu. Sobald es online ist, fügen Sie es über „Adresse eingeben“ hinzu und hinterlegen Sie dann sein Admin-Passwort. Bluetooth bleibt eingeschaltet.",
+      "open": "Gerät öffnen"
     }
   },
   "mqtt": {
     "title": "MQTT",
-    "description": "MQTT-Broker-Einstellungen von {{name}} ({{address}}).",
     "status": {
       "connected": "Verbunden",
       "disconnected": "Nicht verbunden",
@@ -269,7 +260,7 @@
     },
     "host": "Broker-Host",
     "port": "Port",
-    "hostRequired": "Gib den Broker-Host ein.",
+    "hostRequired": "Geben Sie den Broker-Host ein.",
     "hostHint": "Loopback-Adressen und Namen ohne Punkt lösen meist nur auf dem Attraccess-Server auf. Das Gerät muss diese Adresse aus seinem eigenen Netz erreichen.",
     "tls": {
       "label": "TLS",
@@ -282,7 +273,7 @@
       "label": "Zugangsdaten",
       "manual": "Manuell",
       "auto": "Broker-Benutzer automatisch anlegen",
-      "autoNeedsServer": "Wähle oben zuerst einen Attraccess-MQTT-Server.",
+      "autoNeedsServer": "Wählen Sie oben zuerst einen Attraccess-MQTT-Server.",
       "autoChecking": "Server wird geprüft…",
       "autoUnavailable": "Dieser Server kann Broker-Benutzer nicht automatisch anlegen.",
       "autoDescription": "Über {{provider}}.",
@@ -300,7 +291,7 @@
     "topicPrefix": "Topic-Präfix",
     "gen1Cloud": {
       "title": "Shelly Cloud wird abgeschaltet",
-      "message": "Wenn du MQTT auf einem Gen1-Gerät einschaltest, schaltet es dort Shelly Cloud ab."
+      "message": "Wenn Sie MQTT auf einem Gen1-Gerät einschalten, schaltet es dort Shelly Cloud ab."
     },
     "restart": {
       "title": "Das Gerät startet neu",
@@ -317,21 +308,47 @@
     "connectedTitle": "Verbunden",
     "connectedMessage": "Gerät mit dem Broker verbunden.",
     "timeoutTitle": "Gespeichert, aber das Gerät ist noch nicht verbunden",
-    "timeoutMessage": "Prüfe, ob das Gerät die Broker-Adresse aus seinem Netz erreicht, ob die Zugangsdaten stimmen und ob die TLS-Einstellung zum Broker passt.",
+    "timeoutMessage": "Prüfen Sie, ob das Gerät die Broker-Adresse aus seinem Netz erreicht, ob die Zugangsdaten stimmen und ob die TLS-Einstellung zum Broker passt.",
     "recheck": "Erneut prüfen",
     "error": "MQTT-Einstellungen konnten nicht gespeichert werden",
     "loadError": "MQTT-Einstellungen konnten nicht gelesen werden",
     "revokeFailedTitle": "Broker-Benutzer nicht entfernt",
-    "revokeFailed": "Attraccess konnte den angelegten Broker-Benutzer „{{username}}“ nicht entfernen. Entferne ihn von Hand auf dem Broker.",
-    "portInvalid": "Gib einen Port von 1 bis 65535 ein.",
-    "usernameRequired": "Gib einen Benutzernamen ein.",
-    "usernameIsProvisioned": "Das ist der Broker-Benutzer, den Attraccess für das Gerät angelegt hat. Behalte „Broker-Benutzer automatisch anlegen“ oder nutze einen anderen Benutzernamen.",
-    "passwordRequired": "Gib ein Passwort ein: Das Gerät hat für diesen Benutzernamen noch keins.",
+    "revokeFailed": "Attraccess konnte den angelegten Broker-Benutzer „{{username}}“ nicht entfernen. Entfernen Sie ihn von Hand auf dem Broker.",
+    "portInvalid": "Geben Sie einen Port von 1 bis 65535 ein.",
+    "usernameRequired": "Geben Sie einen Benutzernamen ein.",
+    "usernameIsProvisioned": "Das ist der Broker-Benutzer, den Attraccess für das Gerät angelegt hat. Behalten Sie „Broker-Benutzer automatisch anlegen“ oder nutzen Sie einen anderen Benutzernamen.",
+    "passwordRequired": "Geben Sie ein Passwort ein: Das Gerät hat für diesen Benutzernamen noch keins.",
     "gen1TlsServer": {
       "title": "Dieser Server nutzt TLS",
-      "message": "Gen1-Geräte unterstützen kein MQTT über TLS. Gib den unverschlüsselten MQTT-Port des Brokers ein (meist 1883)."
+      "message": "Gen1-Geräte unterstützen kein MQTT über TLS. Geben Sie den unverschlüsselten MQTT-Port des Brokers ein (meist 1883)."
     },
     "restartUnconfirmedTitle": "Neustart nicht bestätigt",
-    "restartUnconfirmed": "Die Einstellungen wurden gespeichert, aber das Gerät hat seinen Neustart nicht bestätigt. Verbindet es sich nicht, starte es von Hand neu."
+    "restartUnconfirmed": "Die Einstellungen wurden gespeichert, aber das Gerät hat seinen Neustart nicht bestätigt. Verbindet es sich nicht, starten Sie es von Hand neu."
+  },
+  "device": {
+    "notFound": "Dieses Shelly ist dem Shelly-Plugin (noch) nicht bekannt.",
+    "locked": {
+      "title": "Admin-Passwort nötig",
+      "message": "Das Gerät ist geschützt und Attraccess hat kein funktionierendes Admin-Passwort dafür. Hinterlegen Sie es unter Einstellungen in der Karte „Shelly-Admin-Passwort“."
+    }
+  },
+  "settings": {
+    "description": "Die Firmware aller Shelly-Geräte. Öffnen Sie den Tab „Firmware“ eines Geräts, um ein Update zu installieren.",
+    "openFirmware": "Firmware"
+  },
+  "plugin": {
+    "kind": {
+      "name": "Shelly",
+      "description": "Im Netzwerk oder neu per Bluetooth"
+    },
+    "sections": {
+      "connection": "Shelly-Verbindung",
+      "adminPassword": "Shelly-Admin-Passwort",
+      "mqtt": "Shelly-MQTT"
+    },
+    "tabs": {
+      "firmware": "Firmware",
+      "diagnostics": "Diagnose"
+    }
   }
 }

@@ -1,4 +1,10 @@
-import { Button, ResourceSelector, StandardDrawer, useTranslations } from '@attraccess/plugins-frontend-ui';
+import {
+  Button,
+  ResourceSelector,
+  StandardDrawer,
+  useTranslations,
+  TabsListContainer,
+} from '@attraccess/plugins-frontend-ui';
 import de from './AttractapEditor.de.json';
 import en from './AttractapEditor.en.json';
 import {
@@ -128,7 +134,7 @@ export function AttractapEditor(props: Readonly<Props>) {
               className="w-full"
               data-cy="attractap-editor-tabs"
             >
-              <Tabs.ListContainer>
+              <TabsListContainer>
                 <TabList>
                   <Tab id="general" data-cy="attractap-editor-general-tab">
                     <Tabs.Indicator />
@@ -153,7 +159,7 @@ export function AttractapEditor(props: Readonly<Props>) {
                     </Tab>
                   )}
                 </TabList>
-              </Tabs.ListContainer>
+              </TabsListContainer>
               <TabPanel id="general" className="pt-4">
                 <GeneralSettings
                   name={name}

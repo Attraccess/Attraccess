@@ -19,7 +19,7 @@
     "addField": "Feld hinzufügen",
     "reorderField": "Feld verschieben",
     "emptyFieldsTitle": "Keine Felder",
-    "emptyFieldsDescription": "Füge mindestens ein Feld hinzu, damit Mitglieder etwas ausfüllen können.",
+    "emptyFieldsDescription": "Fügen Sie mindestens ein Feld hinzu, damit Mitglieder etwas ausfüllen können.",
     "save": "Formular speichern",
     "delete": "Löschen",
     "deleteField": "Feld löschen",
@@ -33,7 +33,7 @@
       "many": "Das Formular wird von allen {{count}} Ressourcen entfernt, für die es gilt. Seine Einreichungen bleiben erhalten und in der Nutzungshistorie sichtbar."
     },
     "validation": {
-      "missingFieldName": "Bitte vergib für jedes Feld eine Beschriftung, bevor du speicherst."
+      "missingFieldName": "Bitte vergeben Sie für jedes Feld eine Beschriftung, bevor Sie speichern."
     },
     "defaultsHint": "Jede Ressource kann diese Standardwerte unter Einstellungen → Formulare überschreiben.",
     "deleteCancel": "Abbrechen",
@@ -65,7 +65,7 @@
         "step": "Schrittweite"
       },
       "select": {
-        "description": "Definiere die Optionen, aus denen Nutzer wählen können.",
+        "description": "Definieren Sie die Optionen, aus denen Nutzer wählen können.",
         "optionPlaceholder": "Optionswert",
         "addOption": "Option hinzufügen",
         "maxOptions": "Maximale Anzahl von Optionen erreicht"
@@ -75,7 +75,7 @@
       },
       "image": {
         "maxImages": "Max. Bilder",
-        "maxImagesInvalid": "Gib eine ganze Zahl von {{min}} bis {{max}} ein",
+        "maxImagesInvalid": "Geben Sie eine ganze Zahl von {{min}} bis {{max}} ein",
         "description": "Benutzer können bis zu so viele Fotos anhängen."
       }
     },
@@ -92,7 +92,7 @@
     "booleanNo": "Nein",
     "booleanLabel": "Ja/Nein-Feld Vorschau",
     "selectPlaceholder": "Eine Option auswählen",
-    "empty": "Füge Felder hinzu, um die Vorschau zu sehen."
+    "empty": "Fügen Sie Felder hinzu, um die Vorschau zu sehen."
   },
   "globalList": {
     "title": "Formulare",
@@ -130,7 +130,7 @@
     "resourceWithName": "Ressource: {{name}}",
     "groupPicker": "Gruppe",
     "groupPlaceholder": "Gruppe auswählen",
-    "missingOwner": "Wähle für diesen Geltungsbereich eine Ressource oder Gruppe."
+    "missingOwner": "Wählen Sie für diesen Geltungsbereich eine Ressource oder Gruppe."
   },
   "appliesTo": {
     "title": {

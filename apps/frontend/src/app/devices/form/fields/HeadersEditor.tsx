@@ -3,7 +3,7 @@ import { Button } from '@heroui/react';
 import { PlusIcon, Trash2Icon } from 'lucide-react';
 import { useDeviceForm } from '../DeviceFormContext';
 import type { DraftArgument, DraftHeader } from '../model/draft';
-import { newHeader } from '../model/newItems';
+import { newHeader } from '../model/httpItems';
 import { useFormTranslations } from '../useFormTranslations';
 import { SecretInput } from './SecretInput';
 import { TemplateInput } from './TemplateInput';

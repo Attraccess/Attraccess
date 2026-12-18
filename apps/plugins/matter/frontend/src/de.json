@@ -1,7 +1,5 @@
 {
   "page": {
-    "title": "Matter",
-    "subtitle": "Geräte, Infrastruktur und Zustand der Matter-Integration.",
     "insecure": "Unsichere Verbindung",
     "insecureText": "Der Sidecar wird über unverschlüsseltes http an einer Nicht-Loopback-Adresse erreicht. Das Token wird unverschlüsselt übertragen. Verwende https oder betreibe den Sidecar auf demselben Host.",
     "insecureTextReadOnly": "Der Sidecar wird über unverschlüsseltes http an einer Nicht-Loopback-Adresse erreicht. Das Token wird unverschlüsselt übertragen. Bitte einen Administrator, die Verbindungseinstellungen zu prüfen.",
@@ -117,13 +115,12 @@
   },
   "tabs": {
     "label": "Matter-Bereiche",
-    "devices": "Geräte",
     "batteries": "Batterien",
     "infrastructure": "Infrastruktur",
     "thread": "Thread-Netzwerk",
-    "commissioning": "Inbetriebnahme",
     "health": "Systemzustand",
-    "updates": "Software-Updates"
+    "updates": "Software-Updates",
+    "network": "Netzwerk"
   },
   "banner": {
     "title": {
@@ -206,6 +203,7 @@
       "label": "Einrichtungscode",
       "hint": "Der QR-Code oder die 11- oder 21-stellige Nummer auf dem Gerät oder der Verpackung. Ein Freigabecode aus einer anderen Matter-App geht auch.",
       "start": "Gerät hinzufügen",
+      "cancel": "Abbrechen",
       "problem": {
         "empty": "Gib den Einrichtungscode ein.",
         "format": "Das ist kein Einrichtungscode. Prüfe ihn auf Tippfehler.",
@@ -455,14 +453,8 @@
   "devices": {
     "nodeFallback": "Node {{nodeId}}",
     "unknown": "Unbekannt",
-    "vendorProduct": "Hersteller / Produkt",
-    "software": "Software",
     "hardware": "Hardware {{version}}",
-    "endpoints": "Teile",
-    "details": "Details",
-    "detailsFor": "Details: {{name}}",
     "actionFor": "{{action}}: {{name}}",
-    "back": "Alle Geräte",
     "noDevices": "Keine Matter-Geräte in der Fabric. Geräte erscheinen hier, sobald sie in Betrieb genommen wurden.",
     "loadError": "Die Geräte konnten nicht geladen werden.",
     "detailError": "Das Gerät konnte nicht geladen werden.",
@@ -912,7 +904,6 @@
       "text": "Es wurde entfernt oder ist dieser Fabric nie beigetreten. Unten steht sein Verlauf aus dem Audit-Log."
     },
     "label": {
-      "device": "Gerätename",
       "part": "Name des Teils",
       "save": "Namen speichern",
       "byteCount": "{{count}} von {{max}} Bytes belegt. Umlaute und andere Sonderzeichen zählen als zwei oder mehr Bytes.",
@@ -922,8 +913,7 @@
         "device_unreachable": "Das Gerät war nicht erreichbar, daher wurde der Name nicht geändert.",
         "timeout": "Das Gerät hat nicht rechtzeitig geantwortet. Prüfe seinen Namen, bevor du es erneut versuchst."
       }
-    },
-    "alarm": "Alarm: {{what}}"
+    }
   },
   "profile": {
     "on_off_actuator": "Schalter",
@@ -973,7 +963,8 @@
     "fix": {
       "infrastructure": "Infrastruktur öffnen",
       "devices": "Geräte öffnen",
-      "thread": "Thread-Netzwerk öffnen"
+      "thread": "Thread-Netzwerk öffnen",
+      "network": "Netzwerk öffnen"
     },
     "connection": {
       "title": "Sidecar-Verbindung",
@@ -1227,5 +1218,20 @@
     "save": "Schwellen speichern",
     "saved": "Schwellen gespeichert",
     "saveError": "Die Schwellen konnten nicht gespeichert werden"
+  },
+  "deviceUi": {
+    "settingsTitle": "Matter",
+    "add": {
+      "name": "Matter-Gerät",
+      "description": "Mit Setup-Code oder QR-Code koppeln"
+    },
+    "sections": {
+      "fabric": "Fabric und Freigabe"
+    },
+    "tabs": {
+      "endpoints": "Teile",
+      "details": "Details",
+      "history": "Verlauf"
+    }
   }
 }

@@ -1,4 +1,4 @@
-import type { CustomDeviceStateDefinition } from '@attraccess/application-models';
+import type { CustomDeviceStateValue } from '@attraccess/application-models';
 import { unavailableReading, type DeviceReading } from '@attraccess/plugins-backend-sdk';
 import { readingOf } from '../model/state-value';
 import { DeviceText } from '../model/value-path';
@@ -10,7 +10,7 @@ export class StateValues {
   /** States that have no value since the source is heard (again): the next one was not seen changing. */
   private readonly baselines = new Set<string>();
 
-  constructor(readonly states: readonly CustomDeviceStateDefinition[]) {
+  constructor(readonly states: readonly CustomDeviceStateValue[]) {
     for (const state of states) {
       this.held.set(state.key, unavailableReading('not_reported', null, { unit: state.unit }));
       this.baselines.add(state.key);
@@ -27,7 +27,7 @@ export class StateValues {
 
   /** Takes a text the device sent for some states, and says which values were seen changing. */
   take(
-    states: readonly CustomDeviceStateDefinition[],
+    states: readonly CustomDeviceStateValue[],
     text: string | DeviceText,
     details: Parameters<typeof readingOf>[2],
     seenLive: boolean,
@@ -46,7 +46,7 @@ export class StateValues {
   }
 
   /** The values only count as the last known ones. `again`: whatever comes next is a baseline. */
-  lose(states: readonly CustomDeviceStateDefinition[], reason: string, again = true): StateValue[] {
+  lose(states: readonly CustomDeviceStateValue[], reason: string, again = true): StateValue[] {
     return states.map((state) => {
       const reading = unavailableReading(reason, this.get(state.key), { unit: state.unit });
       this.held.set(state.key, reading);

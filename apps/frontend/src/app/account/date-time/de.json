@@ -1,5 +1,5 @@
 {
-  "description": "Wähle das Datums- und Zeitformat unabhängig von der Sprache der App. Diese Einstellungen werden in deinem Konto gespeichert.",
+  "description": "Wählen Sie das Datums- und Zeitformat unabhängig von der Sprache der App. Diese Einstellungen werden in Ihrem Konto gespeichert.",
   "languageDefault": "Sprache der App verwenden",
   "preview": "Vorschau",
   "save": "Speichern",
@@ -9,6 +9,6 @@
   "custom": "Eigener Sprachcode",
   "locale": "Sprachcode für die Formatierung",
   "examples": "Beispiele: en-GB, en-US, de-DE",
-  "invalid": "Gib einen gültigen Sprachcode ein, zum Beispiel en-GB.",
-  "unsupported": "Dein Browser unterstützt diesen Sprachcode nicht."
+  "invalid": "Geben Sie einen gültigen Sprachcode ein, zum Beispiel en-GB.",
+  "unsupported": "Ihr Browser unterstützt diesen Sprachcode nicht."
 }

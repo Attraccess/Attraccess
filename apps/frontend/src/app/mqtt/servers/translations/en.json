@@ -61,4 +61,4 @@
   "failedToUpdate": "Failed to update MQTT server.",
   "failedToCreate": "Failed to create MQTT server.",
   "failedToConnect": "Failed to connect to MQTT server"
-} 
+}

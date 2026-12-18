@@ -1,5 +1,5 @@
 {
-  "prompt": "Verifizierungs-E-Mail nicht erhalten oder Link abgelaufen? Gib deine E-Mail ein, um einen neuen zu erhalten.",
+  "prompt": "Verifizierungs-E-Mail nicht erhalten oder Link abgelaufen? Geben Sie Ihre E-Mail ein, um einen neuen zu erhalten.",
   "emailLabel": "E-Mail-Adresse",
   "button": "Verifizierungs-E-Mail erneut senden",
   "confirmationButton": "E-Mail erneut senden",

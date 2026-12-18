@@ -23,7 +23,7 @@ Eigene Gerätenamen hat Attraccess nicht: Der Name eines Geräts ist das auf dem
 
 1. Spielen Sie die Datenbank wie unter [Backup und Wiederherstellung](installation/backup-restore.md) beschrieben ein, mit demselben `AUTH_SESSION_SECRET`.
 2. Starten Sie Attraccess. Es verbindet sich mit dem Sidecar und hängt den Speicher an. Der Sidecar braucht keine eigenen Daten, ein neuer, leerer Sidecar funktioniert also auch.
-3. Prüfen Sie **Geräte → Matter**.
+3. Prüfen Sie **Geräte → Alle Geräte** (Filter **Herkunft** = **Matter**) und **Einstellungen → Matter**.
 
 Der Sidecar setzt seine Nachrichtenzähler und den Node-ID-Vergeber bei jedem Anhängen des Speichers weiter. Eine zurückgespielte, ältere Datenbank verwendet deshalb nie einen Zähler oder eine Node-ID zweimal.
 
@@ -40,7 +40,7 @@ Eine Sicherung ist eine Momentaufnahme:
 
 ## Umzug auf einen neuen Server
 
-Spielen Sie die Datenbank ein und setzen Sie dasselbe `AUTH_SESSION_SECRET`. Betreiben Sie einen Sidecar im selben Netzwerk wie die Geräte. Haben sich seine Adresse oder sein Token geändert, tragen Sie die neuen auf der Matter-Seite ein.
+Spielen Sie die Datenbank ein und setzen Sie dasselbe `AUTH_SESSION_SECRET`. Betreiben Sie einen Sidecar im selben Netzwerk wie die Geräte. Haben sich seine Adresse oder sein Token geändert, tragen Sie die neuen unter **Einstellungen → Matter → Infrastruktur** ein.
 
 ## Sicherungen früherer Releases
 

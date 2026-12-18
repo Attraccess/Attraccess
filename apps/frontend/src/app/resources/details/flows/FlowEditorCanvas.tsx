@@ -38,7 +38,7 @@ import { editorHoldsFlowNodes, useMqttNodeUses } from './mqttExplorer/mqttNodes'
 import { useRememberedOpen } from './mqttExplorer/useRememberedOpen';
 import { useAuth } from '../../../../hooks/useAuth';
 import { MQTT_EXPLORER_PERMISSION } from '../../../mqtt/explorer/permission';
-import { useCustomDevicesGetAll, useMqttServersGetAll } from '@attraccess/react-query-client';
+import { useMqttDevicesGetAll, useMqttServersGetAll } from '@attraccess/react-query-client';
 
 const edgeTypes = { 'attraccess-edge': EdgeWithDeleteButton };
 
@@ -85,7 +85,7 @@ export function FlowEditorCanvas(props: Readonly<Props>) {
   // Stable props, so the explorer panel does not re-render on every canvas change (e.g. each drag frame).
   const mqttExplorerToggleRef = useRef<HTMLButtonElement>(null);
   const closeMqttExplorer = useCallback(() => setMqttExplorerOpen(false), [setMqttExplorerOpen]);
-  const { data: customDevices, isLoading: devicesPending } = useCustomDevicesGetAll({}, undefined, {
+  const { data: customDevices, isLoading: devicesPending } = useMqttDevicesGetAll({}, undefined, {
     enabled: showMqttExplorer,
   });
   const mqttNodes = useMqttNodeUses(nodes, customDevices);

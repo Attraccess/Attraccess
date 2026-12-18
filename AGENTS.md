@@ -5,7 +5,7 @@ RULES:
 - do not commit auto-generated code (e.g. react-query api client)
 - do not manually modify the CHANGELOG.md, it is auto generated
 - do not commit specs/plan files, repo is code/docs only.
-- every page linked from a docs sidebar needs `<!-- llms-description: <one sentence> -->` directly below its H1, written in the page's language. After any sidebar or description change run `node scripts/docs/generate-llms-txt.mjs` and commit `docs/llms.txt` (it is a published file, not generated code); CI fails otherwise.
+- every page linked from a docs sidebar needs `<!-- llms-description: <one sentence> -->` below its H1 (Prettier keeps one blank line between them), written in the page's language. After any sidebar or description change run `node scripts/docs/generate-llms-txt.mjs` and commit `docs/llms.txt` (it is a published file, not generated code); CI fails otherwise.
 
 ## Worktree Bootstrap
 
@@ -33,8 +33,11 @@ repositories, fill them with `git submodule update --init --checkout apps/cesent
 
 ## Committing
 
-The Husky pre-commit hook runs `pnpm precommit`: the file-size, case-collision
-and import-cycle checks on the staged files, and a lite typecheck
+The Husky pre-commit hook runs `pnpm precommit`. It first formats the staged
+files with Prettier and re-stages them (`scripts/checks/format-staged.mjs`); a
+partially staged file is formatted in the commit only, so unstaged edits stay. A
+staged file Prettier cannot parse stops the commit and names the file. Then it
+runs the file-size, case-collision and import-cycle checks on the staged files, and a lite typecheck
 (`scripts/checks/typecheck-staged.mjs`). It runs CI's `tsc` commands, with incremental
 build info, for the projects that own staged TypeScript files. It skips code
 generation and dependent projects. Lint, tests, the CRAP score and the full
@@ -45,6 +48,10 @@ merge-queue CI also typecheck and build every project, so a change can fail
 there in a project it does not touch; `scripts/ci/ci-nx-exclude.mjs` shows the
 commands.
 
+- `pnpm format` formats every file; `pnpm format:check` only reports. The skip
+  list, with a reason per group, is `.prettierignore`.
+- `git commit <paths>` only checks formatting and fails on unformatted files:
+  run `pnpm format`, or stage the files and commit without paths.
 - Git runs the hooks only after `pnpm install` has created `.husky/_`. In a
   checkout without `node_modules`, commits skip every check.
 - `--no-verify` is for emergencies only (see `CONTRIBUTING.md`). Fix the

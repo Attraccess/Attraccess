@@ -20,17 +20,17 @@ export function changed(m: MessageContext, r: ReservationRow, previous: TimeSpan
     holder: pick(
       lang,
       `You changed your booking of ${resourceName}. New time: ${next}. Before: ${old}.`,
-      `Du hast deine Reservierung von ${resourceName} geändert. Neue Zeit: ${next}. Vorher: ${old}.`,
+      `Sie haben Ihre Reservierung von ${resourceName} geändert. Neue Zeit: ${next}. Vorher: ${old}.`,
     ),
     manager: pick(
       lang,
       `A manager changed your booking of ${resourceName}. New time: ${next}. Before: ${old}.`,
-      `Eine verwaltende Person hat deine Reservierung von ${resourceName} geändert. Neue Zeit: ${next}. Vorher: ${old}.`,
+      `Eine verwaltende Person hat Ihre Reservierung von ${resourceName} geändert. Neue Zeit: ${next}. Vorher: ${old}.`,
     ),
     approved: pick(
       lang,
       `The new time of your booking of ${resourceName} was approved. New time: ${next}. Before: ${old}.`,
-      `Die neue Zeit deiner Reservierung von ${resourceName} wurde genehmigt. Neue Zeit: ${next}. Vorher: ${old}.`,
+      `Die neue Zeit Ihrer Reservierung von ${resourceName} wurde genehmigt. Neue Zeit: ${next}. Vorher: ${old}.`,
     ),
   };
   const comment = by === 'approved' ? r.decisionReason : null;
@@ -80,7 +80,7 @@ export function changeRequested(
       pick(
         lang,
         `${holderName} would like to change the booking of ${resourceName}. Requested time: ${when(m, change)}. Current time: ${when(m, r)}. Please approve or reject the change.`,
-        `${holderName} möchte die Reservierung von ${resourceName} ändern. Gewünschte Zeit: ${when(m, change)}. Aktuelle Zeit: ${when(m, r)}. Bitte genehmige die Änderung oder lehne sie ab.`,
+        `${holderName} möchte die Reservierung von ${resourceName} ändern. Gewünschte Zeit: ${when(m, change)}. Aktuelle Zeit: ${when(m, r)}. Bitte genehmigen Sie die Änderung oder lehnen Sie sie ab.`,
       ),
       ...(r.note ? [pick(lang, `Note: ${r.note}`, `Hinweis: ${r.note}`)] : []),
     ],
@@ -103,12 +103,12 @@ export function changeRefused(
     rejected: pick(
       lang,
       `The new time for your booking of ${resourceName} (${when(m, change)}) was rejected.`,
-      `Die neue Zeit für deine Reservierung von ${resourceName} (${when(m, change)}) wurde abgelehnt.`,
+      `Die neue Zeit für Ihre Reservierung von ${resourceName} (${when(m, change)}) wurde abgelehnt.`,
     ),
     expired: pick(
       lang,
       `Nobody decided on the new time for your booking of ${resourceName} (${when(m, change)}) in time, so the request has expired.`,
-      `Über die neue Zeit für deine Reservierung von ${resourceName} (${when(m, change)}) wurde nicht rechtzeitig entschieden, daher ist die Anfrage abgelaufen.`,
+      `Über die neue Zeit für Ihre Reservierung von ${resourceName} (${when(m, change)}) wurde nicht rechtzeitig entschieden, daher ist die Anfrage abgelaufen.`,
     ),
     capacity: pick(
       lang,
@@ -143,7 +143,7 @@ export function changeRefused(
       pick(
         lang,
         `Your booking stays as it was: ${when(m, r)}.`,
-        `Deine Reservierung bleibt wie sie war: ${when(m, r)}.`,
+        `Ihre Reservierung bleibt wie sie war: ${when(m, r)}.`,
       ),
     ],
     path: ROUTES.reservation(r.id),
@@ -187,7 +187,7 @@ export function maintenanceInRequest(
       pick(
         lang,
         `Your booking stays as it was: ${when(m, r)}.`,
-        `Deine Reservierung bleibt wie sie war: ${when(m, r)}.`,
+        `Ihre Reservierung bleibt wie sie war: ${when(m, r)}.`,
       ),
     ],
     path: ROUTES.reservation(r.id),
@@ -205,7 +205,7 @@ export function cancelledByHolder(m: MessageContext, r: ReservationRow): NoticeT
       pick(
         lang,
         `You cancelled your booking of ${resourceName} (${when(m, r)}).`,
-        `Du hast deine Reservierung von ${resourceName} (${when(m, r)}) storniert.`,
+        `Sie haben Ihre Reservierung von ${resourceName} (${when(m, r)}) storniert.`,
       ),
     ],
     path: ROUTES.reservation(r.id),
@@ -223,7 +223,7 @@ export function endedByHolder(m: MessageContext, r: ReservationRow): NoticeText 
       pick(
         lang,
         `You ended your booking of ${resourceName} at ${end}. The rest of the time is free again.`,
-        `Du hast deine Reservierung von ${resourceName} um ${end} beendet. Die restliche Zeit ist wieder frei.`,
+        `Sie haben Ihre Reservierung von ${resourceName} um ${end} beendet. Die restliche Zeit ist wieder frei.`,
       ),
     ],
     path: ROUTES.reservation(r.id),

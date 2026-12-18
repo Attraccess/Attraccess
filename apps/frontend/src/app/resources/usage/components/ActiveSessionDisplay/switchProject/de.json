@@ -4,7 +4,7 @@
   "change": "Projekt wechseln",
   "dialog": {
     "title": "Projekt wechseln",
-    "description": "Die Maschine läuft weiter. Wähle das neue Projekt und worauf sich der Wechsel bezieht.",
+    "description": "Die Maschine läuft weiter. Wählen Sie das neue Projekt und worauf sich der Wechsel bezieht.",
     "select": "Neues Projekt",
     "placeholder": "Projekt wählen",
     "cancel": "Abbrechen",
@@ -14,7 +14,7 @@
     },
     "replaced": {
       "title": "Diese Sitzung hat sich geändert",
-      "description": "Sie wurde beendet oder ihr Projekt wurde anderswo gewechselt, während dieser Dialog offen war. Schließe den Dialog und prüfe deine Sitzung."
+      "description": "Sie wurde beendet oder ihr Projekt wurde anderswo gewechselt, während dieser Dialog offen war. Schließen Sie den Dialog und prüfen Sie Ihre Sitzung."
     }
   },
   "success": {
@@ -35,7 +35,7 @@
   },
   "ended": {
     "title": "Sitzung läuft nicht mehr",
-    "description": "Die Sitzung wurde beendet, während du ein Projekt ausgewählt hast. Hier wurde das Projekt nicht gewechselt."
+    "description": "Die Sitzung wurde beendet, während Sie ein Projekt ausgewählt haben. Hier wurde das Projekt nicht gewechselt."
   },
   "errors": {
     "INSUFFICIENT_BALANCE": {
@@ -48,11 +48,11 @@
     },
     "PROJECT_SWITCH_DEVICE_FAILED": {
       "title": "Projekt nicht gewechselt",
-      "description": "Das Projekt wurde nicht gewechselt, weil ein verbundenes Gerät die Änderung nicht angenommen hat. Deine Sitzung läuft unter dem bisherigen Projekt weiter. Technische Details: {{error}}"
+      "description": "Das Projekt wurde nicht gewechselt, weil ein verbundenes Gerät die Änderung nicht angenommen hat. Ihre Sitzung läuft unter dem bisherigen Projekt weiter. Technische Details: {{error}}"
     },
     "PROJECT_SWITCH_UNCONFIRMED": {
       "title": "Projektwechsel nicht bestätigt",
-      "description": "Der Server hat nicht geantwortet, daher ist unklar, ob das Projekt gewechselt wurde. Prüfe das bei deiner Sitzung angezeigte Projekt, bevor du es erneut versuchst. Technische Details: {{error}}"
+      "description": "Der Server hat nicht geantwortet, daher ist unklar, ob das Projekt gewechselt wurde. Prüfen Sie das bei Ihrer Sitzung angezeigte Projekt, bevor Sie es erneut versuchen. Technische Details: {{error}}"
     },
     "FLOW_EXECUTION_ERROR": {
       "title": "Projekt nicht gewechselt",
@@ -68,35 +68,35 @@
     },
     "No active usage session found": {
       "title": "Projekt nicht gewechselt",
-      "description": "Das Projekt wurde nicht gewechselt, weil die Sitzung, die du ändern wolltest, nicht mehr läuft. Sie wurde beendet oder aufgeteilt und läuft dann als neuer Abschnitt weiter. Prüfe deine Sitzung."
+      "description": "Das Projekt wurde nicht gewechselt, weil die Sitzung, die Sie ändern wollten, nicht mehr läuft. Sie wurde beendet oder aufgeteilt und läuft dann als neuer Abschnitt weiter. Prüfen Sie Ihre Sitzung."
     },
     "Project not found": {
       "title": "Projekt nicht gewechselt",
-      "description": "Das Projekt wurde nicht gewechselt. Das ausgewählte Projekt existiert nicht mehr oder du bist kein Mitglied mehr."
+      "description": "Das Projekt wurde nicht gewechselt. Das ausgewählte Projekt existiert nicht mehr oder Sie sind kein Mitglied mehr."
     },
     "A usage lifecycle operation is already in progress for this resource": {
       "title": "Projekt nicht gewechselt",
-      "description": "Das Projekt wurde nicht gewechselt, weil gerade eine andere Sitzungsänderung an dieser Maschine läuft. Versuche es gleich noch einmal."
+      "description": "Das Projekt wurde nicht gewechselt, weil gerade eine andere Sitzungsänderung an dieser Maschine läuft. Versuchen Sie es gleich noch einmal."
     },
     "MachineBusyError": {
       "title": "Projekt nicht gewechselt",
-      "description": "Das Projekt wurde nicht gewechselt, weil gerade eine andere Sitzungsänderung an dieser Maschine läuft. Versuche es gleich noch einmal."
+      "description": "Das Projekt wurde nicht gewechselt, weil gerade eine andere Sitzungsänderung an dieser Maschine läuft. Versuchen Sie es gleich noch einmal."
     },
     "SessionChangeInterruptedError": {
       "title": "Projekt nicht gewechselt",
-      "description": "Das Projekt wurde nicht gewechselt, weil der Server während des Wechsels neu gestartet wurde. Prüfe die Maschine und versuche es erneut."
+      "description": "Das Projekt wurde nicht gewechselt, weil der Server während des Wechsels neu gestartet wurde. Prüfen Sie die Maschine und versuchen Sie es erneut."
     },
     "The project of this session was changed meanwhile": {
       "title": "Projekt nicht gewechselt",
-      "description": "Das Projekt wurde nicht gewechselt, weil das Projekt dieser Sitzung inzwischen anderswo gewechselt wurde. Prüfe das bei deiner Sitzung angezeigte Projekt und versuche es erneut."
+      "description": "Das Projekt wurde nicht gewechselt, weil das Projekt dieser Sitzung inzwischen anderswo gewechselt wurde. Prüfen Sie das bei Ihrer Sitzung angezeigte Projekt und versuchen Sie es erneut."
     },
     "Usage session changed during the project switch": {
       "title": "Projekt nicht gewechselt",
-      "description": "Das Projekt wurde nicht gewechselt, weil sich die Sitzung inzwischen geändert hat. Prüfe deine Sitzung und versuche es erneut."
+      "description": "Das Projekt wurde nicht gewechselt, weil sich die Sitzung inzwischen geändert hat. Prüfen Sie Ihre Sitzung und versuchen Sie es erneut."
     },
     "The tentative usage session was cancelled": {
       "title": "Projekt nicht gewechselt",
-      "description": "Das Projekt wurde nicht gewechselt, weil sich die Sitzung inzwischen geändert hat. Prüfe deine Sitzung und versuche es erneut."
+      "description": "Das Projekt wurde nicht gewechselt, weil sich die Sitzung inzwischen geändert hat. Prüfen Sie Ihre Sitzung und versuchen Sie es erneut."
     }
   },
   "mode": {

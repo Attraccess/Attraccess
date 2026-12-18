@@ -10,10 +10,14 @@ export function git(args, options = {}) {
 }
 
 // Batch by object ID so filenames containing whitespace or newlines remain safe.
-export function readBlobs(files) {
+export function readBlobs(files, options = {}) {
   const result = new Map();
   if (files.length === 0) return result;
-  const output = git(['cat-file', '--batch'], { input: files.map(({ oid }) => oid).join('\n') + '\n', encoding: null });
+  const output = git(['cat-file', '--batch'], {
+    ...options,
+    input: files.map(({ oid }) => oid).join('\n') + '\n',
+    encoding: null,
+  });
   let offset = 0;
   for (const { file } of files) {
     const end = output.indexOf(10, offset);

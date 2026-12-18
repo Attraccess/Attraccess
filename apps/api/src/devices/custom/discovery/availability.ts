@@ -1,11 +1,10 @@
 // How an announced device says whether it is online, as far as one topic can tell it.
-import type { CustomDeviceDefinitionInput } from '@attraccess/application-models';
+import type { MqttDeviceDefinitionInput } from '@attraccess/application-models';
 import { isPublishTopic } from '../../../mqtt/topic-filter';
 import type { Config } from './abbreviations';
-import { CONNECTION } from './entities';
 import { haText, placeOfTemplate } from './templates';
 
-export type Availability = NonNullable<CustomDeviceDefinitionInput['availability']>;
+export type Availability = NonNullable<MqttDeviceDefinitionInput['availability']>;
 
 /** `none`: it does not say. `partly`: it depends on more than the one topic. `unsupported`: no topic tells it alone. */
 export type AvailabilityResult = {
@@ -17,7 +16,6 @@ function one(item: Config, defaults: Config): Availability | null {
   const path = placeOfTemplate(item.value_template);
   if (typeof item.topic !== 'string' || !isPublishTopic(item.topic) || path === null) return null;
   return {
-    connectionId: CONNECTION,
     topic: item.topic,
     path: path === '' ? null : path,
     online: haText(item.payload_available ?? defaults.payload_available ?? 'online'),

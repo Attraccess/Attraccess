@@ -137,14 +137,14 @@ void ReaderWorkflow::testUiPlugins()
     assert(lv_screen_active() == Display::resourceDetailsScreen.getScreen());
 
     // --- The texts on the page are for who signed in: the next person does not see them --------------
-    server.push("UI_SLOT_UPDATE", slotPayload(1, "resource.details.status", 1, R"({"t":"text","text":"für dich bis 16:00"})", "mine"), 33);
-    server.push("UI_SLOT_UPDATE", slotPayload(1, "resource.details.card", 1, R"({"t":"text","text":"Deine Buchung 14:00-16:00"})", "mine"), 34);
+    server.push("UI_SLOT_UPDATE", slotPayload(1, "resource.details.status", 1, R"({"t":"text","text":"für Sie bis 16:00"})", "mine"), 33);
+    server.push("UI_SLOT_UPDATE", slotPayload(1, "resource.details.card", 1, R"({"t":"text","text":"Ihre Buchung 14:00-16:00"})", "mine"), 34);
     pump();
-    assert(label(lv_screen_active(), "Verfügbar · für dich bis 16:00") && label(lv_screen_active(), "Deine Buchung 14:00-16:00"));
+    assert(label(lv_screen_active(), "Verfügbar · für Sie bis 16:00") && label(lv_screen_active(), "Ihre Buchung 14:00-16:00"));
     click("Abmelden");
     list(false); login(); openResource("Lasercutter");
     assert(lv_screen_active() == Display::resourceDetailsScreen.getScreen());
-    assert(label(lv_screen_active(), "Verfügbar") && !label(lv_screen_active(), "Deine Buchung 14:00-16:00"));
+    assert(label(lv_screen_active(), "Verfügbar") && !label(lv_screen_active(), "Ihre Buchung 14:00-16:00"));
     std::cout << "PASS the plugin texts on the resource page end with the sign-in" << std::endl;
 
     // --- Confirm step -------------------------------------------------------------------------------
@@ -621,9 +621,9 @@ void ReaderWorkflow::testFooterClockAndLockscreenStatus()
 
     // Privacy: a card holder's own row never reaches the lock screen after signing out.
     cardSessionId = "cs-23"; list(); login(); pump();
-    server.push("UI_SLOT_UPDATE", slotPayload(1, "resourceList.row.status", 3, R"({"t":"text","text":"Deine Buchung bis 16:00"})", "pub"), 43);
+    server.push("UI_SLOT_UPDATE", slotPayload(1, "resourceList.row.status", 3, R"({"t":"text","text":"Ihre Buchung bis 16:00"})", "pub"), 43);
     pump();
-    assert(label(lv_screen_active(), "Deine Buchung bis 16:00"));
+    assert(label(lv_screen_active(), "Ihre Buchung bis 16:00"));
     // Signing out wipes the row statuses and tells the server, which sends the signed-out ones again. The server
     // answers every READER_SESSION_ENDED, also when its own card-session timer ended the session first.
     const auto sessionEndsBefore = server.count("READER_SESSION_ENDED");
@@ -631,9 +631,9 @@ void ReaderWorkflow::testFooterClockAndLockscreenStatus()
     assert(server.count("READER_SESSION_ENDED") == sessionEndsBefore + 1);
     list(false); pump();
     openLockscreen();
-    assert(!label(lv_screen_active(), "Deine Buchung bis 16:00") && label(lv_screen_active(), "Verfügbar"));
+    assert(!label(lv_screen_active(), "Ihre Buchung bis 16:00") && label(lv_screen_active(), "Verfügbar"));
     closeLockscreen();
-    assert(!label(lv_screen_active(), "Deine Buchung bis 16:00"));
+    assert(!label(lv_screen_active(), "Ihre Buchung bis 16:00"));
     // The server then sends the signed-out status again and it shows.
     server.push("UI_SLOT_UPDATE", slotPayload(1, "resourceList.row.status", 4, R"({"t":"text","text":"Frei bis 14:00"})", "pub"), 44);
     pump();
@@ -706,22 +706,22 @@ void ReaderWorkflow::testFooterClockAndLockscreenStatus()
     cardSessionId = "cs-25";
     tapCard();
     assert(lv_screen_active() == Display::lockscreen.getScreen());
-    pushRow(1, R"({"t":"text","text":"Deine Buchung bis 16:00"})");
+    pushRow(1, R"({"t":"text","text":"Ihre Buchung bis 16:00"})");
     pump(600); // past the lock screen's own poll
-    assert(!label(Display::lockscreen.getScreen(), "Deine Buchung bis 16:00") && !label(Display::lockscreen.getScreen(), "Frei bis 14:00"));
+    assert(!label(Display::lockscreen.getScreen(), "Ihre Buchung bis 16:00") && !label(Display::lockscreen.getScreen(), "Frei bis 14:00"));
     assert(lockscreenShows("Verfügbar"));
     server.push("CARD_AUTHENTICATION_DATA", R"({"username":"Alex","language":"de","cardSessionId":"cs-25","hasIntroduction":true,"requiresSupervisor":false})");
     pump(250); nfc.setPresent(0, false); list();
     assert(lv_screen_active() == Display::resourceDetailsScreen.getScreen());
-    pushRow(1, R"({"t":"text","text":"Deine Buchung bis 16:30"})");
+    pushRow(1, R"({"t":"text","text":"Ihre Buchung bis 16:30"})");
     pump(600);
-    assert(!label(Display::lockscreen.getScreen(), "Deine Buchung bis 16:30") && lockscreenShows("Verfügbar"));
+    assert(!label(Display::lockscreen.getScreen(), "Ihre Buchung bis 16:30") && lockscreenShows("Verfügbar"));
     click(LV_SYMBOL_LEFT);
     click("Abmelden");
     list(false);
-    assert(!label(lv_screen_active(), "Deine Buchung bis 16:30"));
+    assert(!label(lv_screen_active(), "Ihre Buchung bis 16:30"));
     openLockscreen();
-    assert(!label(lv_screen_active(), "Deine Buchung bis 16:30") && lockscreenShows("Verfügbar"));
+    assert(!label(lv_screen_active(), "Ihre Buchung bis 16:30") && lockscreenShows("Verfügbar"));
     // The signed-out status shows again once the server sends it.
     pushRow(1, R"({"t":"text","text":"Frei bis 14:00"})");
     assert(lockscreenShows("Frei bis 14:00"));
@@ -729,13 +729,13 @@ void ReaderWorkflow::testFooterClockAndLockscreenStatus()
     // A sign-in that times out ends the login on the server: the own row the server sent meanwhile goes, and so
     // does the card session of a verified card the reader no longer waits for.
     tapCard();
-    pushRow(1, R"({"t":"text","text":"Deine Buchung bis 17:00"})");
+    pushRow(1, R"({"t":"text","text":"Ihre Buchung bis 17:00"})");
     const auto readerEnds = server.count("READER_SESSION_ENDED");
     hostAdvanceMillis(31000); pump();
     assert(server.count("READER_SESSION_ENDED") == readerEnds + 1);
-    assert(!label(Display::lockscreen.getScreen(), "Deine Buchung bis 17:00"));
+    assert(!label(Display::lockscreen.getScreen(), "Ihre Buchung bis 17:00"));
     clearStatus(); pump(600);
-    assert(!label(lv_screen_active(), "Deine Buchung bis 17:00") && !label(Display::lockscreen.getScreen(), "Deine Buchung bis 17:00"));
+    assert(!label(lv_screen_active(), "Ihre Buchung bis 17:00") && !label(Display::lockscreen.getScreen(), "Ihre Buchung bis 17:00"));
     server.push("CARD_AUTHENTICATION_DATA", R"({"username":"Alex","language":"de","cardSessionId":"cs-late","hasIntroduction":true,"requiresSupervisor":false})");
     pump();
     assert(!State::getApiState().userAuthenticated && lv_screen_active() != Display::resourceDetailsScreen.getScreen());
@@ -770,7 +770,7 @@ void ReaderWorkflow::testFooterClockAndLockscreenStatus()
         const bool reset = std::strcmp(flow, "RESET_NFC_CARD") == 0;
         cardSessionId = reset ? "cs-27" : "cs-26";
         list(); login();
-        pushRow(1, R"({"t":"text","text":"Deine Buchung bis 18:00"})");
+        pushRow(1, R"({"t":"text","text":"Ihre Buchung bis 18:00"})");
         openResource("Lasercutter");
         assert(lv_screen_active() == Display::resourceDetailsScreen.getScreen());
         const auto ends = server.count("READER_SESSION_ENDED");
@@ -780,14 +780,14 @@ void ReaderWorkflow::testFooterClockAndLockscreenStatus()
         assert(server.count("READER_SESSION_ENDED") == ends + 1);
         assert(server.last("CARD_SESSION_ENDED")["data"]["payload"]["cardSessionId"] == cardSessionId);
         assert(!State::getApiState().userAuthenticated);
-        assert(!label(Display::lockscreen.getScreen(), "Deine Buchung bis 18:00"));
+        assert(!label(Display::lockscreen.getScreen(), "Ihre Buchung bis 18:00"));
         click("Abbrechen");
         assert(server.count(reset ? "RESET_NFC_CARD_CANCEL" : "ENROLL_NEW_CARD_CANCEL") > 0);
         pump(300); list(false);
         assert(lv_screen_active() == Display::resourceListScreen.getScreen());
-        assert(!label(lv_screen_active(), "Deine Buchung bis 18:00"));
+        assert(!label(lv_screen_active(), "Ihre Buchung bis 18:00"));
         openLockscreen();
-        assert(!label(lv_screen_active(), "Deine Buchung bis 18:00") && lockscreenShows("Verfügbar"));
+        assert(!label(lv_screen_active(), "Ihre Buchung bis 18:00") && lockscreenShows("Verfügbar"));
         closeLockscreen();
     }
     std::cout << "PASS a web-started enrollment or reset signs out first and the own row never reaches the lock screen" << std::endl;

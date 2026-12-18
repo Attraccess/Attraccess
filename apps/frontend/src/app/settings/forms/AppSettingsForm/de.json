@@ -10,7 +10,7 @@
     },
     "licenseKey": {
       "label": "Lizenzschlüssel",
-      "description": "Füge einen neuen Lizenzschlüssel zum Aktualisieren ein. Ändert ein gültiger neuer Schlüssel, welche Plugins geladen werden dürfen (z. B. WAGO), startet der Server automatisch neu."
+      "description": "Fügen Sie einen neuen Lizenzschlüssel zum Aktualisieren ein. Ändert ein gültiger neuer Schlüssel, welche Plugins geladen werden dürfen (z. B. WAGO), startet der Server automatisch neu."
     },
     "defaultLanguage": {
       "label": "Standardsprache des Systems"
@@ -23,6 +23,6 @@
   "loading": "Einstellungen werden geladen...",
   "success": {
     "title": "Einstellungen gespeichert",
-    "description": "Deine Änderungen wurden übernommen."
+    "description": "Ihre Änderungen wurden übernommen."
   }
 }

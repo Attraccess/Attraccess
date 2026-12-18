@@ -42,7 +42,7 @@ Ein Schlüssel wird nach dem Speichern nie wieder angezeigt; die Liste kennzeich
 Die Leistungen aller gültigen Schlüssel werden zusammengefasst:
 
 - **Module:** jedes Modul, das einer der Schlüssel gewährt.
-- **Nutzungsgrenzen:** Für Benutzer und Ressourcen zählt der großzügigste Wert unter den Schlüsseln, die die Grenze setzen. Ein Schlüssel, der eine Grenze nicht setzt, sagt dazu nichts: Ein Schlüssel, der nur ein Modul freischaltet, lässt die Grenzen deiner anderen Schlüssel unverändert. Ein Schlüssel mit der Grenze 0 macht sie unbegrenzt. Eine Grenze, die kein Schlüssel setzt, ist unbegrenzt.
+- **Nutzungsgrenzen:** Für Benutzer und Ressourcen zählt der großzügigste Wert unter den Schlüsseln, die die Grenze setzen. Ein Schlüssel, der eine Grenze nicht setzt, sagt dazu nichts: Ein Schlüssel, der nur ein Modul freischaltet, lässt die Grenzen Ihrer anderen Schlüssel unverändert. Ein Schlüssel mit der Grenze 0 macht sie unbegrenzt. Eine Grenze, die kein Schlüssel setzt, ist unbegrenzt.
 
 Ein Schlüssel, der ungültig wird oder abläuft, gewährt nichts mehr und ist in der Liste markiert; die anderen Schlüssel gelten weiter. Attraccess startet nur dann nicht, wenn Schlüssel gespeichert sind und keiner davon gültig ist. Wirkt sich eine Änderung darauf aus, welche Plugins geladen werden dürfen, startet Attraccess automatisch neu (siehe [Lizenz fehlt](plugins/installing-plugins.md#lizenz-fehlt)).
 
@@ -146,6 +146,10 @@ Abhaengig von Ihrer Attraccess-Version und installierten Plugins koennen zusaetz
 - **Erscheinungsbild** -- Anpassung des Erscheinungsbilds der Anwendung. Siehe [Erscheinungsbild](setup/branding.md).
 - **E-Mail-Vorlagen** -- Benachrichtigungs-E-Mails anpassen. Siehe [E-Mail-Vorlagen](setup/email-templates.md).
 - **Sicherheit** -- Cookie- und Sitzungseinstellungen. Siehe [Sicherheit](settings/security.md).
+
+## Plugin-Bereiche
+
+Plugins, die Geräte oder eine eigene Verwaltung anbieten, können dieser Seite einen Bereich mit dem Namen des Plugins hinzufügen. Er enthält, was das Plugin als Ganzes betrifft, zum Beispiel der Bereich **Matter** (Netzwerk, Thread, Verbindung zum Sidecar, Batterien, Systemzustand, Software-Updates), **Shelly** (die Firmware aller Geräte), **WAGO** (der Standard-MQTT-Server für neue Controller) und **CESentry** (die mitgelieferte Firmware). Nur Benutzer mit der Berechtigung **Systemkonfiguration verwalten** sehen diese Bereiche. Die Geräte eines Plugins selbst stehen auf den [Geräteseiten](devices/overview.md#die-seite-eines-geräts), nicht hier.
 
 ## Siehe auch
 

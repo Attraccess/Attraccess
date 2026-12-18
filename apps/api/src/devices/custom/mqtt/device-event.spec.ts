@@ -1,4 +1,4 @@
-import { CustomDeviceDefinitionSchema } from '@attraccess/application-models';
+import { MqttDeviceDefinitionSchema } from '@attraccess/application-models';
 import { BROKER } from '../testing/custom-device-rig.test-fixture';
 import { FakeMqttBroker } from '../testing/fake-mqtt-broker.test-fixture';
 import { eventOf } from './device-event';
@@ -8,9 +8,9 @@ const DEEP = `{"list":${'['.repeat(20_000)}${']'.repeat(20_000)},"action":"press
 
 describe('eventOf', () => {
   const event = (match: { path: string; value: string } | null, includeRetained = false) =>
-    CustomDeviceDefinitionSchema.parse({
-      connections: [{ id: 'broker', kind: 'mqtt', serverId: BROKER }],
-      events: [{ key: 'button', name: 'Button', connectionId: 'broker', topic: 'plug/#', match, includeRetained }],
+    MqttDeviceDefinitionSchema.parse({
+      serverId: BROKER,
+      events: [{ key: 'button', name: 'Button', topic: 'plug/#', match, includeRetained }],
     }).events[0];
 
   /** As it arrives from the broker. */

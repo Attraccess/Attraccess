@@ -17,34 +17,33 @@ export function issuesOf(error: unknown): DeviceIssue[] | null {
 
 const INVALID: DeviceTextDto = { en: 'This is missing or not valid', de: 'Das fehlt oder ist ungültig' };
 
-/** The API says these in English only. */
+/** The API says these in English only; where it sends `messageDe`, that one counts. */
 const MESSAGES: Readonly<Record<string, string>> = {
-  'Enter one topic without + and #.': 'Gib ein einzelnes Topic ohne + und # ein.',
+  'Enter one topic without + and #.': 'Geben Sie ein einzelnes Topic ohne + und # ein.',
   'Use + and # only for whole levels, and # only at the end.':
-    'Verwende + und # nur für ganze Ebenen und # nur am Ende.',
+    'Verwenden Sie + und # nur für ganze Ebenen und # nur am Ende.',
   'Enter a place such as ENERGY.Power or sensors[0].value.':
-    'Gib eine Stelle wie ENERGY.Power oder sensors[0].value ein.',
+    'Geben Sie eine Stelle wie ENERGY.Power oder sensors[0].value ein.',
   'Enter a full address such as http://192.168.1.20/status, or choose a connection.':
-    'Gib eine vollständige Adresse wie http://192.168.1.20/status ein oder wähle eine Verbindung.',
+    'Geben Sie eine vollständige Adresse wie http://192.168.1.20/status ein oder wählen Sie eine Verbindung.',
   'Do not put a login into the address. Enter it in a connection.':
-    'Schreib keine Zugangsdaten in die Adresse. Gib sie in einer Verbindung ein.',
-  'Enter a name.': 'Gib einen Namen ein.',
-  'Enter a value.': 'Gib einen Wert ein.',
-  'This server does not exist.': 'Wähle einen MQTT-Server, den es gibt.',
+    'Schreiben Sie keine Zugangsdaten in die Adresse. Geben Sie sie in einer Verbindung ein.',
+  'Enter a name.': 'Geben Sie einen Namen ein.',
+  'Enter a value.': 'Geben Sie einen Wert ein.',
+  'This server does not exist.': 'Wählen Sie einen MQTT-Server, den es gibt.',
   'Online and offline must be different.': 'Online und offline müssen verschieden sein.',
-  'Enter at least one choice.': 'Gib mindestens einen Auswahlwert ein.',
+  'Enter at least one choice.': 'Geben Sie mindestens einen Auswahlwert ein.',
   'This is none of the choices.': 'Das ist keiner der Auswahlwerte.',
-  'Enter this secret.': 'Gib diesen geheimen Wert ein.',
+  'Enter this secret.': 'Geben Sie diesen geheimen Wert ein.',
   'The address changed. Enter this secret again, so it is not sent to another server unnoticed.':
-    'Die Adresse hat sich geändert. Gib diesen geheimen Wert neu ein, damit er nicht unbemerkt an einen anderen Server geht.',
+    'Die Adresse hat sich geändert. Geben Sie diesen geheimen Wert neu ein, damit er nicht unbemerkt an einen anderen Server geht.',
   'Use letters, digits, - and _, starting with a letter':
-    'Verwende Buchstaben, Ziffern, - und _ und beginne mit einem Buchstaben',
+    'Verwenden Sie Buchstaben, Ziffern, - und _ und beginnen Sie mit einem Buchstaben',
   'Not a valid header name': 'Kein gültiger Name für einen Header',
-  'Enter an address such as http://192.168.1.20': 'Gib eine Adresse wie http://192.168.1.20 ein',
+  'Enter an address such as http://192.168.1.20': 'Geben Sie eine Adresse wie http://192.168.1.20 ein',
   'This key is used twice': 'Diesen Schlüssel gibt es zweimal',
   'This ID is used twice': 'Diese ID gibt es zweimal',
-  'Choose a connection of the kind HTTP': 'Wähle eine HTTP-Verbindung',
-  'Choose a connection of the kind MQTT': 'Wähle eine MQTT-Verbindung',
+  'Choose a connection of this device': 'Wählen Sie eine Verbindung dieses Geräts',
 };
 
 /** What the schema says when nobody wrote a message for it; it helps nobody who is not a developer. */

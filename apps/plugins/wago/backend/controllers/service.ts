@@ -9,9 +9,16 @@ import {
 
 import { PluginContext } from '@attraccess/plugins-backend-sdk';
 
-import { PLUGIN_CONTEXT, ENROLLMENT_RETRY_MS, MAX_PENDING_CONFIGURATION_REPORTS } from './model';
+import {
+  PLUGIN_CONTEXT,
+  ENROLLMENT_RETRY_MS,
+  MAX_PENDING_CONFIGURATION_REPORTS,
+  type WagoRemovalOptions,
+} from './model';
 
 import { staleAfterMs } from './presence';
+
+import { manualRevocationConfirmed } from './removal';
 
 import { WagoController } from './entity';
 
@@ -125,6 +132,7 @@ export class WagoService extends WagoSubscriptions implements OnApplicationBoots
   protected async revokeEnrollment(
     enrollment: WagoEnrollment,
     assertOwned: () => Promise<void> = async () => undefined,
+    options: WagoRemovalOptions = {},
   ): Promise<void> {
     if (!enrollment.revokedAt) {
       await assertOwned();
@@ -134,7 +142,8 @@ export class WagoService extends WagoSubscriptions implements OnApplicationBoots
         username: enrollment.identity,
         vhost: '/',
       });
-      if (manual)
+      const credential = { mqttServerId: enrollment.mqttServerId, username: enrollment.identity };
+      if (manual && !manualRevocationConfirmed(options, credential))
         throw new ConflictException(`Manual credential revocation is required: ${manual.instructions.join(' ')}`);
       await assertOwned();
       enrollment.revokedAt = new Date().toISOString();

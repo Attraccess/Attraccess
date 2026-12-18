@@ -6,6 +6,7 @@ import * as lifecycle from '../messages';
 import * as changes from '../messages-change';
 import * as ops from '../messages-ops';
 import { EMAIL_TEMPLATES, PLACEHOLDERS } from './build';
+import { PREVIOUS_GERMAN_TEXTS } from './previous-german-texts';
 
 const T_KEY = /\{\{t "([^"]+)"/g;
 const PLACEHOLDER = /\{(\w+)\}/g;
@@ -178,7 +179,7 @@ describe('reservation email templates', () => {
     expect(text(0)).not.toContain('waits for approval');
     expect(text(1)).toContain('was approved');
     expect(text(1)).toContain('Comment: Fine');
-    expect(text(2, 'de')).toContain('Du hast deine Reservierung');
+    expect(text(2, 'de')).toContain('Sie haben Ihre Reservierung');
     expect(text(2, 'de')).toContain('wartet weiterhin auf Genehmigung');
     expect(text(3)).toContain('Requested time: Tue, 2 Jun 2026');
     expect(text(4)).toContain('Reason: Too long');
@@ -194,7 +195,7 @@ describe('reservation email templates', () => {
     expect(en.hrefs).toEqual(['https://app.test/reservations']);
     const window = { startTime: r.startTime, endTime: r2.endTime, reason: null };
     const de = renderEmail(ops.maintenanceAffected({ ...m, lang: 'de' }, [r, r2], window).email, 'de');
-    expect(de.text).toContain('Diese Reservierungen von dir');
+    expect(de.text).toContain('Diese Reservierungen von Ihnen');
     expect(de.text).toContain('Mo., 1. Juni 2026, 14:00 MESZ – 15:00; Di., 2. Juni 2026, 10:00 MESZ – 11:00');
     const one = renderEmail(notices[11].email, 'en');
     expect(one.text).toContain('Your booking (Mon, 1 Jun 2026, 14:00 CEST – 15:00) overlaps');
@@ -219,5 +220,38 @@ describe('reservation email templates', () => {
     const reminder = ops.reminder24h(m, r, settings).email;
     expect(renderEmail(reminder, 'en').subject).toBe('Reminder: Laser from 14:00');
     expect(renderEmail(reminder, 'de').subject).toBe('Erinnerung: Laser ab 14:00');
+  });
+});
+
+describe('formal German texts (ATT-1524)', () => {
+  const INFORMAL = /\b([Dd]u|[Dd]ein\w*|[Dd]ich|[Dd]ir)\b|Klicke|Bestätige|Öffne|Wähle/;
+
+  it('addresses the recipient formally in every shipped German text', () => {
+    for (const template of EMAIL_TEMPLATES) {
+      for (const [key, text] of Object.entries(template.translations.de)) {
+        expect({ template: template.id, key, informal: INFORMAL.test(text) }).toEqual({
+          template: template.id,
+          key,
+          informal: false,
+        });
+      }
+    }
+  });
+
+  it('lists the informal texts of earlier releases so an installed translation moves on', () => {
+    const withPrevious = EMAIL_TEMPLATES.filter((template) => template.previousTranslations?.de);
+    expect(withPrevious.length).toBeGreaterThan(15);
+    for (const template of withPrevious) {
+      for (const [key, earlier] of Object.entries(template.previousTranslations?.de ?? {})) {
+        expect(template.translations.de[key]).toBeDefined();
+        expect(earlier.length).toBeGreaterThan(0);
+        for (const text of earlier) expect(text).not.toBe(template.translations.de[key]);
+      }
+    }
+    const stillNeeded = EMAIL_TEMPLATES.find((template) => template.id === 'still-needed');
+    expect(stillNeeded?.previousTranslations?.de.subject).toHaveLength(1);
+    // A mistyped template id would never apply.
+    const ids = EMAIL_TEMPLATES.map((template) => template.id);
+    for (const id of Object.keys(PREVIOUS_GERMAN_TEXTS)) expect(ids).toContain(id);
   });
 });

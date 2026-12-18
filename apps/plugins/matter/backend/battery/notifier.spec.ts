@@ -97,7 +97,7 @@ describe('Matter battery notifications', () => {
     ]);
     expect(h.notifications.sent[0]).toMatchObject({
       category: 'battery',
-      url: '/matter/devices/5',
+      url: '/devices/matter/5',
       body: expect.stringContaining('(20%)'),
       email: { template: 'battery-warning', variables: { device: { name: 'Front door', nodeId: '5' } } },
     });

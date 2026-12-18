@@ -1,9 +1,10 @@
-import type { CustomDeviceArgument, CustomDeviceDefinition } from '@attraccess/application-models';
+import type { CUSTOM_DEVICE_TYPES, CustomDeviceArgument, CustomDeviceStateValue } from '@attraccess/application-models';
 
-// The device as it stands in the form: the definition, plus what only the form needs to know. Numbers may be missing
-// while somebody types, and what does not fit the chosen type is kept, so switching back loses nothing.
+// What the drafts of HTTP and MQTT devices share: the device as it stands in the form, plus what only the form needs to
+// know. Numbers may be missing while somebody types, and what does not fit the chosen type is kept, so switching back
+// loses nothing. Each kind has its own draft (httpDraft.ts, mqttDraft.ts) with its own sources and requests.
 
-interface DraftItem {
+export interface DraftItem {
   /** Names the item in the form only; keys can change and repeat while somebody types. */
   uid: string;
 }
@@ -25,52 +26,6 @@ export interface DraftHeader extends DraftItem {
   isStored: boolean;
 }
 
-export interface DraftLogin {
-  type: 'none' | 'basic' | 'bearer';
-  username: string;
-  password: string | null;
-  token: string | null;
-  isPasswordStored: boolean;
-  isTokenStored: boolean;
-}
-
-export interface DraftMqttConnection extends DraftItem {
-  id: string;
-  kind: 'mqtt';
-  serverId: number | null;
-}
-
-export interface DraftHttpConnection extends DraftItem {
-  id: string;
-  kind: 'http';
-  baseUrl: string;
-  login: DraftLogin;
-  headers: DraftHeader[];
-}
-
-export type DraftConnection = DraftMqttConnection | DraftHttpConnection;
-
-export interface DraftHttpRequest {
-  kind: 'http';
-  connectionId: string | null;
-  method: string;
-  path: string;
-  headers: DraftHeader[];
-  body: string;
-}
-
-export interface DraftHttpSource extends DraftHttpRequest {
-  pollSeconds: number | null;
-}
-
-export interface DraftMqttSource {
-  kind: 'mqtt';
-  connectionId: string;
-  topic: string;
-  qos: number | null;
-  staleAfterMinutes: number | null;
-}
-
 export interface DraftChoice extends DraftItem {
   value: string;
   name: string;
@@ -82,24 +37,17 @@ export interface DraftStateOption extends DraftChoice {
   isSaved: boolean;
 }
 
-export interface DraftState extends DraftKeyed {
-  source: DraftHttpSource | DraftMqttSource;
+/** A state, read from where `Source` says: a request of an HTTP device or a topic of an MQTT device. */
+export interface DraftState<Source> extends DraftKeyed {
+  source: Source;
   path: string;
-  type: CustomDeviceDefinition['states'][number]['type'];
+  type: CustomDeviceStateValue['type'];
   unit: string;
   factor: number | null;
   onValue: string;
   offValue: string;
   options: DraftStateOption[];
   cumulative: boolean;
-}
-
-export interface DraftEvent extends DraftKeyed {
-  connectionId: string;
-  topic: string;
-  qos: number | null;
-  includeRetained: boolean;
-  match: { path: string; value: string } | null;
 }
 
 export interface DraftArgument extends DraftKeyed {
@@ -118,42 +66,28 @@ export interface DraftArgument extends DraftKeyed {
   booleanDefault: boolean | null;
 }
 
-export interface DraftMqttRequest {
-  kind: 'mqtt';
-  connectionId: string;
-  topic: string;
-  payload: string;
-  qos: number | null;
-  retain: boolean | null;
-  reply: { topic: string; timeoutSeconds: number | null } | null;
-}
-
-export interface DraftAction extends DraftKeyed {
+/** An action, which sends what `Request` says: an HTTP request or an MQTT message. */
+export interface DraftAction<Request> extends DraftKeyed {
   arguments: DraftArgument[];
-  request: DraftHttpRequest | DraftMqttRequest;
+  request: Request;
   waitForAnswer: boolean;
   timeoutSeconds: number | null;
 }
 
-export interface DraftAvailability {
-  connectionId: string;
-  topic: string;
-  path: string;
-  online: string;
-  offline: string;
+/** What every device of the form has. */
+export interface DraftDevice<Source, Request> {
+  name: string;
+  type: (typeof CUSTOM_DEVICE_TYPES)[number];
+  model: string;
+  states: DraftState<Source>[];
+  actions: DraftAction<Request>[];
 }
 
-export interface DeviceDraft {
-  name: string;
-  type: CustomDeviceDefinition['type'];
-  model: string;
-  discoveryId: string | null;
-  connections: DraftConnection[];
-  availability: DraftAvailability | null;
-  states: DraftState[];
-  events: DraftEvent[];
-  actions: DraftAction[];
-}
+/** The fields of the General card. */
+export type DraftGeneral = Pick<DraftDevice<unknown, unknown>, 'name' | 'type' | 'model'>;
+
+/** Changes a draft of one kind; its sections get it with the draft. */
+export type DraftChange<Draft> = (change: (draft: Draft) => Draft) => void;
 
 let lastUid = 0;
 export const newUid = (): string => `item-${++lastUid}`;

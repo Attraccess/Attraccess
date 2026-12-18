@@ -195,6 +195,7 @@ export const READER_UI_RESERVED_STATUS_STRINGS: readonly string[] = [
   'introduction needed',
   'außer betrieb',
   'von dir belegt',
+  'von ihnen belegt',
   'einweisung nötig',
 ];
 

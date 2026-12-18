@@ -21,6 +21,7 @@ export function NumberInput(props: Readonly<NumberInputProps>) {
   const issue = issueAt(path);
   return (
     <NumberField
+      variant="secondary"
       className="w-full min-w-0"
       value={value ?? NaN}
       minValue={minValue}

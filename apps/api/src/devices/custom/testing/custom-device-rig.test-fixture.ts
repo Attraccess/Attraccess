@@ -1,30 +1,41 @@
-// The services of self-defined devices as the API wires them, with the database, the broker and the audit log in memory.
-import type { CustomDeviceDefinitionInput } from '@attraccess/application-models';
+// The services of HTTP and MQTT devices as the API wires them, with the database, the broker and the audit log in memory.
+import {
+  HttpDeviceDefinitionSchema,
+  MqttDeviceDefinitionSchema,
+  type HttpDeviceDefinitionInput,
+  type MqttDeviceDefinitionInput,
+} from '@attraccess/application-models';
 import { ConfigService } from '@nestjs/config';
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import { randomUUID } from 'node:crypto';
 import type { AddressInfo } from 'node:net';
 import type { AuditRecorder } from '../../../audit/recorder/audit-event';
 import { EncryptionService } from '../../../encryption/encryption.service';
 import { MqttServerUpdateChecks } from '../../../mqtt/mqtt-server-update-checks';
 import type { MqttServerStore } from '../../../mqtt/mqtt-server-store.port';
 import { DeviceProviderRegistry } from '../../provider-registry.service';
-import { CustomDeviceActionsService } from '../actions/custom-device-actions.service';
+import { HttpDeviceActionsService } from '../actions/http-device-actions.service';
+import { MqttDeviceActionsService } from '../actions/mqtt-device-actions.service';
 import { CustomDeviceAuditService } from '../custom-device-audit.service';
-import { CustomDeviceProvider } from '../custom-device.provider';
-import { CustomDeviceService } from '../custom-device.service';
-import { CustomDeviceDiscoveryService } from '../discovery/custom-device-discovery.service';
+import { MqttDeviceDiscoveryService } from '../discovery/mqtt-device-discovery.service';
+import { HttpDeviceProvider } from '../http-device.provider';
+import { HttpDeviceService } from '../http-device.service';
 import { HttpPollsService } from '../http/http-polls.service';
+import { MqttDeviceProvider } from '../mqtt-device.provider';
+import { MqttDeviceService } from '../mqtt-device.service';
 import { MqttExchangeService } from '../mqtt/mqtt-exchange.service';
 import { MqttTopicsService } from '../mqtt/mqtt-topics.service';
-import { CustomDeviceTrialService } from '../trial/custom-device-trial.service';
-import { FakeCustomDeviceStore } from './fake-custom-device.store.test-fixture';
+import { HttpDeviceTrialService } from '../trial/http-device-trial.service';
+import { MqttDeviceTrialService } from '../trial/mqtt-device-trial.service';
+import { FakeHttpDeviceStore, FakeMqttDeviceStore } from './fake-device.store.test-fixture';
 import { FakeMqttBroker } from './fake-mqtt-broker.test-fixture';
 
 export const ACTOR = { id: 1, authenticationMethod: 'session' } as const;
 export const BROKER = 1;
 
 export class CustomDeviceRig {
-  readonly store = new FakeCustomDeviceStore();
+  readonly httpStore = new FakeHttpDeviceStore();
+  readonly mqttStore = new FakeMqttDeviceStore();
   readonly recorded: Parameters<AuditRecorder['record']>[0][] = [];
   readonly encryption = new EncryptionService({
     get: () => ({ AUTH_SESSION_SECRET: 'a secret of this test' }),
@@ -33,11 +44,18 @@ export class CustomDeviceRig {
   readonly registry = new DeviceProviderRegistry();
   readonly topics: MqttTopicsService;
   readonly polls = new HttpPollsService();
-  readonly devices: CustomDeviceService;
-  readonly actions: CustomDeviceActionsService;
-  readonly provider: CustomDeviceProvider;
-  readonly trials: CustomDeviceTrialService;
-  readonly discovery: CustomDeviceDiscoveryService;
+  readonly httpDevices: HttpDeviceService;
+  readonly mqttDevices: MqttDeviceService;
+  readonly httpActions: HttpDeviceActionsService;
+  readonly mqttActions: MqttDeviceActionsService;
+  /** The providers as the API has them, under the keys `http` and `mqtt` of `registry`. */
+  readonly http: HttpDeviceProvider;
+  readonly mqtt: MqttDeviceProvider;
+  readonly httpTrials: HttpDeviceTrialService;
+  readonly mqttTrials: MqttDeviceTrialService;
+  readonly discovery: MqttDeviceDiscoveryService;
+  /** The MQTT servers that exist. */
+  readonly serverRecords = [{ id: BROKER, name: 'Workshop broker' }];
 
   constructor(readonly broker = new FakeMqttBroker(BROKER)) {
     this.topics = broker.topics();
@@ -47,40 +65,60 @@ export class CustomDeviceRig {
       record: async (event: (typeof this.recorded)[number]) => void this.recorded.push(event),
     } as unknown as AuditRecorder);
     const servers = {
-      findExistingServerIds: async (ids: number[]) => new Set(ids.filter((id) => id === BROKER)),
-      findServer: async (id: number) => (id === BROKER ? { id, name: 'Workshop broker' } : null),
+      findExistingServerIds: async (ids: number[]) =>
+        new Set(ids.filter((id) => this.serverRecords.some((server) => server.id === id))),
+      findServer: async (id: number) => this.serverRecords.find((server) => server.id === id) ?? null,
+      listServers: async () => this.serverRecords,
     } as unknown as MqttServerStore;
-    this.devices = new CustomDeviceService(this.store, servers, this.encryption, this.serverChecks, audit);
-    this.devices.onModuleInit();
+    this.httpDevices = new HttpDeviceService(this.httpStore, this.encryption, audit);
+    this.mqttDevices = new MqttDeviceService(this.mqttStore, servers, this.serverChecks, audit);
+    this.mqttDevices.onModuleInit();
     const exchange = new MqttExchangeService(this.broker.service, this.broker.events);
-    this.actions = new CustomDeviceActionsService(exchange, this.encryption);
-    this.provider = new CustomDeviceProvider(
-      this.registry,
-      this.devices,
-      this.actions,
-      this.topics,
-      this.polls,
-      this.encryption,
-    );
-    this.provider.onModuleInit();
-    this.trials = new CustomDeviceTrialService(
-      this.devices,
-      this.actions,
+    this.httpActions = new HttpDeviceActionsService(this.encryption);
+    this.mqttActions = new MqttDeviceActionsService(exchange);
+    this.http = new HttpDeviceProvider(this.registry, this.httpDevices, this.httpActions, this.polls, this.encryption);
+    this.mqtt = new MqttDeviceProvider(this.registry, this.mqttDevices, this.mqttActions, this.topics);
+    this.http.onModuleInit();
+    this.mqtt.onModuleInit();
+    this.httpTrials = new HttpDeviceTrialService(this.httpDevices, this.httpActions, this.encryption, audit);
+    this.mqttTrials = new MqttDeviceTrialService(
+      this.mqttDevices,
+      this.mqttActions,
       this.topics,
       this.broker.service,
-      this.encryption,
       audit,
     );
-    this.discovery = new CustomDeviceDiscoveryService(this.devices, this.broker.service, this.topics, servers);
+    this.discovery = new MqttDeviceDiscoveryService(this.mqttDevices, this.broker.service, this.topics, servers);
     this.discovery.listenMs = 30;
   }
 
-  async add(definition: CustomDeviceDefinitionInput, name = 'Laser'): Promise<string> {
-    return (await this.devices.create({ name, definition: definition as Record<string, unknown> }, ACTOR)).id;
+  /** Adds an HTTP device through the service, with all its checks. */
+  async addHttp(definition: HttpDeviceDefinitionInput, name = 'Laser'): Promise<string> {
+    return (await this.httpDevices.create(name, definition, ACTOR)).id;
+  }
+
+  /** Adds an MQTT device through the service, with all its checks. */
+  async addMqtt(definition: MqttDeviceDefinitionInput, name = 'Laser'): Promise<string> {
+    return (await this.mqttDevices.create(name, definition, ACTOR)).id;
+  }
+
+  /** Stores a definition as it is, without the checks of the service, such as what a migration left. */
+  async addHttpUnchecked(definition: HttpDeviceDefinitionInput, name = 'Laser'): Promise<string> {
+    const id = randomUUID();
+    await this.httpStore.create(id, { name, definition: HttpDeviceDefinitionSchema.parse(definition) });
+    return id;
+  }
+
+  /** Stores a definition as it is, without the checks of the service (a server that does not exist, for example). */
+  async addMqttUnchecked(definition: MqttDeviceDefinitionInput, name = 'Laser'): Promise<string> {
+    const id = randomUUID();
+    await this.mqttStore.create(id, { name, definition: MqttDeviceDefinitionSchema.parse(definition) });
+    return id;
   }
 
   stop(): void {
-    this.provider.onModuleDestroy();
+    this.http.onModuleDestroy();
+    this.mqtt.onModuleDestroy();
     this.polls.onModuleDestroy();
     this.topics.onModuleDestroy();
   }

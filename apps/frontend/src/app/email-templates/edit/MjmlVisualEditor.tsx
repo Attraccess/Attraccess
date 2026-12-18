@@ -70,7 +70,7 @@ export const warningTranslations = {
     headDropped:
       'Diese Vorlage enthält Dokument-Styles (<mj-head>), die der visuelle Editor nicht übernehmen kann. Beim Speichern werden sie entfernt; stattdessen gelten die Styles des globalen Layouts.',
     scriptsStripped:
-      'Diese Vorlage enthält <script>-Tags, die aus der visuellen Vorschau entfernt wurden. Wechsle zum Code-Editor, um Vorlagen mit Skripten zu bearbeiten.',
+      'Diese Vorlage enthält <script>-Tags, die aus der visuellen Vorschau entfernt wurden. Wechseln Sie zum Code-Editor, um Vorlagen mit Skripten zu bearbeiten.',
   },
 };
 export interface MjmlVisualEditorProps {

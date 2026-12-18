@@ -1,9 +1,9 @@
 {
-  "title": "Deine Karte wurde an {{resource}} abgelehnt",
+  "title": "Ihre Karte wurde an {{resource}} abgelehnt",
   "reasons": {
-    "no_introduction": "Du hast keine Einweisung für diese Ressource.",
-    "retraining_required": "Du brauchst zuerst eine Auffrischung der Einweisung.",
-    "not_permitted": "Du darfst diese Ressource nicht nutzen.",
+    "no_introduction": "Sie haben keine Einweisung für diese Ressource.",
+    "retraining_required": "Sie brauchen zuerst eine Auffrischung der Einweisung.",
+    "not_permitted": "Sie dürfen diese Ressource nicht nutzen.",
     "maintenance": "Die Ressource ist in Wartung.",
     "out_of_order": "Die Ressource ist außer Betrieb.",
     "in_use": "Die Ressource ist belegt.",

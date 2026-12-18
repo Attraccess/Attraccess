@@ -18,7 +18,7 @@ export function ListeningLine({ serverId }: Readonly<{ serverId: number }>) {
   const status = live?.statusOf(serverId) ?? 'off';
   if (!live || status === 'off') return null;
 
-  const server = servers.find(({ id }) => id === serverId)?.name ?? t('connections.mqtt');
+  const server = servers.find(({ id }) => id === serverId)?.name ?? t('connections.titleMqtt');
   const seen =
     count === 0 ? t('samples.noMessages') : t('samples.topicsSeen', { count, formattedCount: formatNumber(count) });
   // One button for every state, so that it keeps the focus when trying again works.

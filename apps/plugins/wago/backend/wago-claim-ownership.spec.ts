@@ -32,7 +32,11 @@ describe('commissioning ownership through WAGO broker continuations', () => {
       createdAt: now,
       expiresAt: new Date(Date.now() + 60_000).toISOString(),
     });
-    const provider = { provision: jest.fn(), revoke: jest.fn().mockResolvedValue(undefined) };
+    const provider = {
+      availableProviders: jest.fn().mockResolvedValue([{ providerId: 'rabbitmq' }]),
+      provision: jest.fn(),
+      revoke: jest.fn().mockResolvedValue(undefined),
+    };
     const context = {
       getMqttServerConfig: jest.fn().mockResolvedValue({}),
       getMqttCredentialProvisioning: () => provider,

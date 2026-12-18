@@ -1,14 +1,14 @@
 {
   "context": "{{resource}} · {{form}}",
   "remaining": {
-    "one": "Du kannst noch {{count}} Foto hinzufügen.",
-    "many": "Du kannst noch {{count}} Fotos hinzufügen."
+    "one": "Sie können noch {{count}} Foto hinzufügen.",
+    "many": "Sie können noch {{count}} Fotos hinzufügen."
   },
-  "removeError": "Das Foto konnte nicht entfernt werden. Versuche es erneut.",
-  "done": "Fertig, du kannst zurück zum Leser gehen.",
-  "doneUsedUp": "Fertig, alle Fotos sind hinzugefügt. Du kannst zurück zum Leser gehen.",
+  "removeError": "Das Foto konnte nicht entfernt werden. Versuchen Sie es erneut.",
+  "done": "Fertig, Sie können zurück zum Leser gehen.",
+  "doneUsedUp": "Fertig, alle Fotos sind hinzugefügt. Sie können zurück zum Leser gehen.",
   "expiredTitle": "Link abgelaufen",
-  "expired": "Dieser Link ist abgelaufen — öffne das Formular am Leser erneut.",
+  "expired": "Dieser Link ist abgelaufen — öffnen Sie das Formular am Leser erneut.",
   "loadErrorTitle": "Seite nicht verfügbar",
-  "loadError": "Die Seite konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut."
+  "loadError": "Die Seite konnte nicht geladen werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut."
 }

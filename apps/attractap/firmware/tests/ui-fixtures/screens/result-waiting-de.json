@@ -41,7 +41,7 @@
         },
         {
           "t": "text",
-          "text": "Eine verantwortliche Person entscheidet. Du bekommst eine Nachricht, sobald es so weit ist.",
+          "text": "Eine verwaltende Person entscheidet. Sie erhalten dann eine Nachricht.",
           "style": "small",
           "align": "center"
         }

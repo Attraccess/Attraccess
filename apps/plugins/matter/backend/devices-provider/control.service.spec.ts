@@ -185,6 +185,16 @@ describe('the actions of a Matter device', () => {
     });
   });
 
+  it('guard the commands that unlock a door, and only them', async () => {
+    const actions = (await h.provider.describe('5'))?.parts.flatMap((part) => part.actions) ?? [];
+    expect(actions.find(({ key }) => key === 'doorLock.unlock')?.guard?.text).toEqual({
+      en: expect.stringContaining('unlocks'),
+      de: expect.stringContaining('entriegelt'),
+    });
+    expect(actions.find(({ key }) => key === 'doorLock.lock')?.guard).toBeUndefined();
+    expect(actions.find(({ key }) => key === 'onOff.off')?.guard).toBeUndefined();
+  });
+
   it('are unconfirmed when something breaks after they were sent', async () => {
     jest.spyOn(h.commands, 'settled').mockRejectedValue(new Error('boom'));
     expect(await act(h, '5', '1', 'onOff.on')).toMatchObject({ outcome: 'unconfirmed' });

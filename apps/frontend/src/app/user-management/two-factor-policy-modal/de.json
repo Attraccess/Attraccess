@@ -1,6 +1,6 @@
 {
   "title": "Zwei-Faktor-Richtlinie",
-  "subtitle": "Lege fest, wann 2FA erforderlich ist",
+  "subtitle": "Legen Sie fest, wann 2FA erforderlich ist",
   "warning": {
     "title": "Gilt beim nächsten Login",
     "description": "Wenn 2FA erforderlich ist, werden Nutzer ohne 2FA beim nächsten Anmelden zur Einrichtung aufgefordert."

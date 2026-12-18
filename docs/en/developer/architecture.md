@@ -31,17 +31,17 @@ Attraccess/
 
 The backend is a NestJS application that provides the REST API. It is organized into feature modules:
 
-| Module             | Description                                                                             |
-| ------------------ | --------------------------------------------------------------------------------------- |
-| **resources**      | Resource management (machines, doors)                                                   |
-| **users-and-auth** | User accounts, authentication, SSO                                                      |
-| **settings**       | System configuration                                                                    |
-| **attractap**      | RFID reader communication                                                               |
-| **billing**        | Usage-based billing                                                                     |
-| **mqtt**           | MQTT broker integration                                                                 |
-| **devices**        | Devices of plugins, Companion PCs and self-defined devices, and what flows do with them |
-| **projects**       | Project management                                                                      |
-| **plugins**        | Plugin loading and management                                                           |
+| Module             | Description                                                                              |
+| ------------------ | ---------------------------------------------------------------------------------------- |
+| **resources**      | Resource management (machines, doors)                                                    |
+| **users-and-auth** | User accounts, authentication, SSO                                                       |
+| **settings**       | System configuration                                                                     |
+| **attractap**      | RFID reader communication                                                                |
+| **billing**        | Usage-based billing                                                                      |
+| **mqtt**           | MQTT broker integration                                                                  |
+| **devices**        | Devices of plugins, Companion PCs and HTTP and MQTT devices, and what flows do with them |
+| **projects**       | Project management                                                                       |
+| **plugins**        | Plugin loading and management                                                            |
 
 ### Frontend (`apps/frontend`)
 

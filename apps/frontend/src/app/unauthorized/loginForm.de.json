@@ -1,6 +1,6 @@
 {
   "title": "Willkommen zurück, Maker!",
-  "subtitle": "Melde dich an, um Maschinen zu buchen.",
+  "subtitle": "Melden Sie sich an, um Maschinen zu buchen.",
   "noAccount": "Noch kein Konto?",
   "signUpButton": "Konto erstellen",
   "username": "E-Mail oder Benutzername",
@@ -13,7 +13,7 @@
   "accordion": {
     "title": "Anmelden mit E-Mail oder Benutzername und Passwort"
   },
-  "twoFactorInstruction": "Gib den sechsstelligen Code aus deiner Authenticator-App ein, um die Anmeldung abzuschließen.",
+  "twoFactorInstruction": "Geben Sie den sechsstelligen Code aus Ihrer Authenticator-App ein, um die Anmeldung abzuschließen.",
   "verifyCode": "Code bestätigen",
   "changeCredentials": "E-Mail, Benutzername oder Passwort ändern",
   "recoveryCode": "Wiederherstellungscode",

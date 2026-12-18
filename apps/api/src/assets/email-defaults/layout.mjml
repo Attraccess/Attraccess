@@ -50,7 +50,7 @@
           &nbsp;·&nbsp;
           <a href="{{host.frontend}}" style="color:#536369;">{{host.frontend}}</a>
           &nbsp;·&nbsp;
-          <a href="{{host.notificationPreferencesUrl}}" style="color:#536369;">Notification preferences</a>
+          <a href="{{host.notificationPreferencesUrl}}" style="color:#536369;">{{host.notificationPreferencesLabel}}</a>
         </mj-text>
       </mj-column>
     </mj-section>

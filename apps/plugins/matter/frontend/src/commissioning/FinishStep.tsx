@@ -1,13 +1,11 @@
 import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { isNamingRelevant } from '../devices/endpointType';
 import { LabelField } from '../devices/LabelField';
 import { labelTooLong } from '../devices/labelLimits';
 import { useEndpointLabel } from '../devices/useEndpointLabel';
 import { MatterTerm } from '../glossary/MatterTerm';
 import { useMatterTranslations } from '../i18n';
-import { matterDevicePath } from '../matterPaths';
 import { useMatterErrorText } from '../useMatterErrorText';
 import { finishSession, type CommissioningSessionView } from './api';
 import { PartDetails } from './PartDetails';
@@ -20,12 +18,15 @@ import { useFocusOnChange } from './useFocusOnChange';
  * written), or skip: the device stays as it is. `onDone` runs when the page should return to the start of the flow.
  * Parts that only serve the device (root, bridge, power source, software updates) are not offered.
  */
-export function FinishStep({ session, onDone }: Readonly<{ session: CommissioningSessionView; onDone: () => void }>) {
+export function FinishStep({
+  session,
+  onDone,
+  onOpenDevice,
+}: Readonly<{ session: CommissioningSessionView; onDone: () => void; onOpenDevice: (nodeId: string) => void }>) {
   const { t } = useMatterTranslations();
   const errorText = useMatterErrorText();
   const { numbered } = useEndpointLabel();
   const detailsOf = usePartDetails();
-  const navigate = useNavigate();
   const [name, setName] = useState(session.nodeLabel ?? '');
   const [partNames, setPartNames] = useState<Record<number, string>>({});
   const [busy, setBusy] = useState(false);
@@ -71,7 +72,7 @@ export function FinishStep({ session, onDone }: Readonly<{ session: Commissionin
   // Opening the device while naming still saves what was typed: a name must not be dropped silently.
   const openDevice = async () => {
     if (!done && !invalid && !(await finish(true))) return;
-    navigate(matterDevicePath(session.nodeId as string));
+    onOpenDevice(session.nodeId as string);
   };
   const deviceLink = session.nodeId ? (
     <Button

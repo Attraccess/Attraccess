@@ -38,12 +38,12 @@ After a [project split](resources/usage-tracking.md#split-from-now), **Usage Sto
 
 Usage form answers are addressed by form ID and field ID, for example `formSubmissions.12.answers.34.value`. Only submitted forms are present. Notes, end times and optional user fields may be empty or absent. Usage and door triggers have different shapes; inspect the actual run before choosing paths.
 
-The examples on this page use a [self-defined device](devices/self-defined-devices.md) named "Laser status" with the event "Status" for the MQTT topic `workshop/laser/status`. When the message `{"temperature":42,"running":true}` arrives, **Device event** passes on:
+The examples on this page use an [MQTT device](devices/mqtt-devices.md) named "Laser status" with the event "Status" for the MQTT topic `workshop/laser/status`. When the message `{"temperature":42,"running":true}` arrives, **Device event** passes on:
 
 ```json
 {
   "device": {
-    "provider": "custom",
+    "provider": "mqtt",
     "deviceId": "7",
     "deviceName": "Laser status",
     "part": "main",
@@ -279,7 +279,7 @@ Use `{{json someTextField}}` to preserve arbitrary text as a JSON string. Values
 2. Add **Device event** with the device "Laser status" and its event "Status".
 3. Connect **Get Variables**: scope **Resource**, key `targetTemperature`, payload path `limits.temperature`.
 4. Connect **If**: payload path `device.data.payload.temperature`, operator `>`, enable **Comparison value is a payload path**, comparison value `limits.temperature`.
-5. Connect **True** to **Control device** with an action that has a text input, for example a [web service or an MQTT message you defined](devices/self-defined-devices.md#actions). Choose **Use a value from the flow** for the text and enter `Laser at {{device.data.payload.temperature}} °C, limit {{limits.temperature}} °C`.
+5. Connect **True** to **Control device** with an action that has a text input, for example a [web service](devices/http-devices.md#actions) or an [MQTT message](devices/mqtt-devices.md#actions) you defined. Choose **Use a value from the flow** for the text and enter `Laser at {{device.data.payload.temperature}} °C, limit {{limits.temperature}} °C`.
 
 With the example reading of `42`, the True branch sends `Laser at 42 °C, limit 40 °C`. **If** uses numeric conversion for `>`, `<`, `>=` and `<=`; equality and inequality compare string representations.
 

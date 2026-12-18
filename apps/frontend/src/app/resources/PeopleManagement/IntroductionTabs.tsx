@@ -2,7 +2,7 @@
 // FEATURE: ATT-1151 Mass introduction
 import { Key, ReactNode, useEffect, useState } from 'react';
 import { DrawerBody, DrawerFooter, Tab, TabList, TabPanel, Tabs } from '@heroui/react';
-import { useTranslations } from '@attraccess/plugins-frontend-ui';
+import { useTranslations, TabsListContainer } from '@attraccess/plugins-frontend-ui';
 import { useMassIntroductionSession } from './massIntroduction/useMassIntroductionSession';
 import { INITIAL_MASS_INTRODUCTION_SETUP, MassIntroductionContent } from './massIntroduction/MassIntroductionPanel';
 import { MassIntroductionActions } from './massIntroduction/MassIntroductionActions';
@@ -45,7 +45,7 @@ export function IntroductionTabs(props: Readonly<IntroductionTabsProps>) {
           disabledKeys={isRunning ? ['individual'] : []}
           data-cy="introduction-tabs"
         >
-          <Tabs.ListContainer>
+          <TabsListContainer>
             <TabList>
               <Tab id="individual" data-cy="introduction-tab-individual">
                 <Tabs.Indicator />
@@ -56,17 +56,12 @@ export function IntroductionTabs(props: Readonly<IntroductionTabsProps>) {
                 {t('addModal.tabs.mass')}
               </Tab>
             </TabList>
-          </Tabs.ListContainer>
+          </TabsListContainer>
           <TabPanel id="individual" className="flex flex-col gap-4 pt-4">
             {individualFields}
           </TabPanel>
           <TabPanel id="mass" className="pt-4">
-            <MassIntroductionContent
-              target={target}
-              state={massIntroduction}
-              setup={setup}
-              onSetupChange={setSetup}
-            />
+            <MassIntroductionContent target={target} state={massIntroduction} setup={setup} onSetupChange={setSetup} />
           </TabPanel>
         </Tabs>
       </DrawerBody>

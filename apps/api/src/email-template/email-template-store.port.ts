@@ -4,6 +4,19 @@ import type { TransactionScope } from '../database/unit-of-work';
 /** The unit of work a read joins. */
 export type EmailTemplateReadContext = TransactionScope;
 
+/** Earlier shipped values of plugin translations: locale -> key -> values (`PluginEmailTemplate.previousTranslations`). */
+export type PreviousTranslations = Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
+
+/** The earlier values listed for one translation; own properties only, so a key like `constructor` finds nothing. */
+export function earlierTranslations(
+  previous: PreviousTranslations | undefined,
+  locale: string,
+  key: string,
+): readonly string[] {
+  const byKey = previous && Object.hasOwn(previous, locale) ? previous[locale] : undefined;
+  return byKey && Object.hasOwn(byKey, key) ? byKey[key] : [];
+}
+
 export interface EmailTemplateContent {
   subject?: string;
   body?: string;
@@ -31,11 +44,16 @@ export interface EmailTemplateStore {
   ): Promise<void>;
   /**
    * Stores a plugin template and its shipped translations in one transaction when it is not stored yet; an existing
-   * template gets its variable list updated, and its body replaced when it still equals one of `previousBodies`.
+   * template gets its variable list updated, its body replaced when it still equals one of `previousBodies`, and a
+   * translation replaced by the declared one when it still equals one of `previousTranslations` (locale, key).
    * A concurrent seeding is a no-op instead of a conflict.
    */
   registerPluginTemplate(
-    template: { type: string; previousBodies?: readonly string[] } & EmailTemplateDefaults,
+    template: {
+      type: string;
+      previousBodies?: readonly string[];
+      previousTranslations?: PreviousTranslations;
+    } & EmailTemplateDefaults,
     translations: EmailTemplateTranslationRecord[],
   ): Promise<void>;
   /** Translations of a template, of one locale when given. */

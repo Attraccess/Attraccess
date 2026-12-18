@@ -17,7 +17,7 @@
 2. Klicken Sie auf **Reservieren**.
 3. Wählen Sie, wie lange Sie die Ressource brauchen, und dann den Tag. Der Kalender markiert passend zu Ihrer Dauer,
    welche Tage meist frei sind und an welchen nur noch wenig frei ist. Ein Tag wird nicht für Sie vorausgewählt: Bis Sie
-   einen wählen, zeigt der Dialog **Wähle einen Tag** und **Reservieren** bleibt deaktiviert. Ändern Sie die Dauer,
+   einen wählen, zeigt der Dialog **Wählen Sie einen Tag** und **Reservieren** bleibt deaktiviert. Ändern Sie die Dauer,
    bleibt Ihr Tag erhalten und die freien Zeiten werden neu gesucht.
 4. Wählen Sie eine der freien Zeiten an diesem Tag. Der Dialog schlägt bis zu vier vor: die früheste freie Zeit und die
    erste freie Zeit ab 12:00, ab 15:00 und ab 18:00 Uhr. Die erste ist ausgewählt, und die Schaltfläche nennt die Zeit,
@@ -174,7 +174,7 @@ Zeitfenster wird sofort frei.
 Beenden Sie Ihre Sitzung während Ihrer eigenen laufenden Buchung, werden Sie gefragt: **Behalten oder Rest
 freigeben?**
 
-- Im Web erscheint ein Dialog auf der Ressourcenseite („Deine Buchung läuft bis 16:00. Behalten oder den Rest
+- Im Web erscheint ein Dialog auf der Ressourcenseite („Ihre Buchung läuft bis 16:00. Behalten oder den Rest
   freigeben?“). Ignorieren Sie ihn, bleibt die Buchung bestehen. Die Frage wird 15 Minuten lang gemerkt.
 - Auf einem Attractap-Reader mit Bildschirm erscheint die Frage nach dem Stopp. Ohne Antwort gilt **Behalten**.
 
@@ -186,7 +186,7 @@ Beim Start einer Ressource prüft das Plugin die Buchungen **anderer** Personen.
   mit „Von Alex Beispiel bis 16:00 reserviert.“, wenn Sie sehen dürfen, wer die Maschine nutzt (siehe
   [Wer den Namen der buchenden Person sieht](#wer-den-namen-der-buchenden-person-sieht)).
 - **Eine fremde Buchung beginnt bald:** Beginnt sie innerhalb des Bestätigungsfensters der Ressource
-  (standardmäßig 60 Minuten), werden Sie um Bestätigung gebeten: „Reserviert ab 14:00, du hast 40 Min. Trotzdem
+  (standardmäßig 60 Minuten), werden Sie um Bestätigung gebeten: „Reserviert ab 14:00, Sie haben 40 Min. Trotzdem
   starten?“. Auf einem Reader ohne Bildschirm wird der Start standardmäßig abgelehnt. Beginnen mehrere Buchungen
   innerhalb des Fensters, bestätigen Sie jede einzeln.
 - **Ihre eigene Buchung:** Während oder kurz vor Ihrer eigenen Buchung starten Sie ohne Rückfrage.
@@ -234,7 +234,7 @@ Zeiten. Welche Regel gilt, legt die Einstellung
 An einem Attractap Touch ab Firmware 2.23.0 können Sie ohne Smartphone oder Computer buchen, ändern und stornieren: Melden
 Sie sich mit Ihrer Karte an, öffnen Sie die Ressource und tippen Sie auf **Reservieren**. Haben Sie dort schon
 Buchungen, nennt die Kachel ihre Zahl und öffnet die Liste, mit **Neu reservieren** darunter (mit älterer Firmware stehen
-sie unter **Deine Buchungen**). Der Reader fragt zuerst nach dem Tag, in einem Kalender mit denselben Markierungen wie im Web,
+sie unter **Ihre Buchungen**). Der Reader fragt zuerst nach dem Tag, in einem Kalender mit denselben Markierungen wie im Web,
 schlägt dann die freien Zeiten an diesem Tag vor und folgt denselben Regeln wie das Web. Vor dem Buchen zeigt ein
 Bestätigungsbildschirm die Zeit und, wo zutreffend, dass eine verwaltende Person sie genehmigen muss, sowie eine Warnung,
 wenn die Zeit ein Wartungsfenster überschneidet; buchen können Sie trotzdem. Eine Notiz lässt sich nur im Web hinzufügen, und der Reader zeigt auch Verwaltenden nur die eigenen
@@ -286,8 +286,8 @@ Zeile.
 **Nach dem Auflegen einer Karte.** Die Texte folgen der Sprache der Person, die die Karte aufgelegt hat. Endet die
 Kartensitzung, kehrt der Reader zu den Texten oben zurück.
 
-- **Die eigene Buchung** (laufend oder beginnt im Fenster für frühes Einchecken): Die Liste zeigt „Deine Buchung bis
-  16:00“ („Für dich bis Mi 16:00“, wenn sie an einem anderen Tag endet), die Details „Deine Buchung 14:00-16:00“,
+- **Die eigene Buchung** (laufend oder beginnt im Fenster für frühes Einchecken): Die Liste zeigt „Ihre Buchung bis
+  16:00“ („Für Sie bis Mi 16:00“, wenn sie an einem anderen Tag endet), die Details „Ihre Buchung 14:00-16:00“,
   bei noch offenem Check-in mit dem Zusatz „(Check-in bis 14:15)“.
 - **Wer den Namen der buchenden Person sehen darf** (Verwaltende der Ressource und alle anderen, die sehen dürfen, wer
   die Maschine nutzt, siehe [Wer den Namen der buchenden Person sieht](#wer-den-namen-der-buchenden-person-sieht)),
@@ -308,13 +308,13 @@ Kartensitzung, kehrt der Reader zu den Texten oben zurück.
 zwei kurzen Stellen statt in einer längeren Zeile. Für Zeiten an einem anderen Tag und für Namen gelten die Regeln oben,
 Namen stehen dort nur mit dem Vornamen.
 
-| Situation                                                              | Statuszeile                      | Karte                                     |
-| ---------------------------------------------------------------------- | -------------------------------- | ----------------------------------------- |
-| Frei, die nächste Buchung folgt                                        | „Verfügbar · frei bis 14:00“     | „Dann reserviert von Kim bis 15:00“       |
-| Ihre eigene Buchung, Check-in noch offen                               | „Verfügbar · für dich bis 16:00“ | „Deine Buchung, Check-in bis 14:15“       |
-| Die Buchung einer anderen Person läuft, niemand nutzt die Maschine     | „Reserviert bis 16:00“ in Gelb   | „Reserviert von Alex, Check-in bis 14:15“ |
-| Sie nutzen die Maschine, bald beginnt die Buchung einer anderen Person | der eigene Status des Readers    | „Kim ab 14:00“ neben Ihrer Sitzung        |
-| Jemand nutzt die Maschine während Ihrer Buchung                        | der eigene Status des Readers    | „Für dich bis 16:00“                      |
+| Situation                                                              | Statuszeile                     | Karte                                     |
+| ---------------------------------------------------------------------- | ------------------------------- | ----------------------------------------- |
+| Frei, die nächste Buchung folgt                                        | „Verfügbar · frei bis 14:00“    | „Dann reserviert von Kim bis 15:00“       |
+| Ihre eigene Buchung, Check-in noch offen                               | „Verfügbar · für Sie bis 16:00“ | „Ihre Buchung, Check-in bis 14:15“        |
+| Die Buchung einer anderen Person läuft, niemand nutzt die Maschine     | „Reserviert bis 16:00“ in Gelb  | „Reserviert von Alex, Check-in bis 14:15“ |
+| Sie nutzen die Maschine, bald beginnt die Buchung einer anderen Person | der eigene Status des Readers   | „Kim ab 14:00“ neben Ihrer Sitzung        |
+| Jemand nutzt die Maschine während Ihrer Buchung                        | der eigene Status des Readers   | „Für Sie bis 16:00“                       |
 
 An einer Maschine mit mehreren Plätzen wird die Statuszeile auch gelb, während andere sie nutzen, sobald eine laufende
 Buchung den letzten freien Platz belegt: „Reserviert bis 16:00 · 2/3“. Eine Tür hat keine Karte und zeigt
@@ -324,12 +324,12 @@ Buchung den letzten freien Platz belegt: „Reserviert bis 16:00 · 2/3“. Eine
 
 | Situation                                                                 | Was der Reader tut                                                                                                                                                                         |
 | ------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Die Buchung einer anderen Person beginnt im Bestätigungsfenster           | Fragt „Reserviert ab 14:00, du hast 40 Min. Trotzdem starten?“ mit Countdown. Abbrechen oder keine Antwort startet nichts. Der Name steht nur dabei, wenn Sie Namen sehen dürfen.          |
+| Die Buchung einer anderen Person beginnt im Bestätigungsfenster           | Fragt „Reserviert ab 14:00, Sie haben 40 Min. Trotzdem starten?“ mit Countdown. Abbrechen oder keine Antwort startet nichts. Der Name steht nur dabei, wenn Sie Namen sehen dürfen.        |
 | Die Buchung einer anderen Person läuft                                    | Lehnt ab: „Von einer anderen Person bis 16:00 reserviert“ (mit Namen, wenn Sie Namen sehen dürfen). Verwaltende bekommen stattdessen die Override-Frage, die buchende Person wird genannt. |
 | Sie starten innerhalb Ihrer Buchung oder im Fenster für frühes Einchecken | Keine Frage. Der Start checkt die Buchung ein und der Bildschirm aktualisiert sich.                                                                                                        |
 | Sie beenden eine Sitzung innerhalb Ihrer eigenen laufenden Buchung        | Fragt „Behalten oder den Rest freigeben?“. **Rest freigeben** beendet die Buchung vorzeitig. Ohne Antwort innerhalb von 15 Sekunden bleibt die Buchung bestehen.                           |
 
-Um eine laufende Buchung ohne Sitzung freizugeben, öffnen Sie sie unter **Deine Buchungen** und tippen Sie auf **Jetzt
+Um eine laufende Buchung ohne Sitzung freizugeben, öffnen Sie sie unter **Ihre Buchungen** und tippen Sie auf **Jetzt
 beenden und Rest freigeben**.
 
 **Reader ohne Bildschirm.** Attractap-Lite-Reader, Touch-Reader mit älterer Firmware und Reader, deren
@@ -364,7 +364,7 @@ gesendet. Die Texte nutzen Ihre Sprache, sofern bekannt, sonst die Standardsprac
 | Buchung abgelehnt, abgelaufen, storniert, nicht erschienen | Information, was passiert ist und warum.                                                                                                                                                                                                                                         |
 | Wartung überschneidet Ihre Buchung                         | Ein Hinweis pro Wartung, der alle Ihre betroffenen Buchungen aufführt. Buchungen werden nicht automatisch storniert. Für eine gewünschte neue Zeit im Wartungsfenster kommt ein eigener Hinweis.                                                                                 |
 | Ressource wird gestört / erholt sich                       | Für Buchungen, die laufen oder innerhalb von 24 Stunden beginnen.                                                                                                                                                                                                                |
-| Vor dem Beginn einer fremden Buchung                       | Bei laufender Sitzung: „Die Ressource ist ab 14:00 reserviert. Bitte beende deine Sitzung rechtzeitig.“                                                                                                                                                                          |
+| Vor dem Beginn einer fremden Buchung                       | Bei laufender Sitzung: „Die Ressource ist ab 14:00 reserviert. Bitte beenden Sie Ihre Sitzung rechtzeitig.“                                                                                                                                                                      |
 | Fremde Sitzung läuft bei Ihrem Beginn noch                 | Sie und die andere Person werden informiert (geprüft in den ersten fünf Minuten Ihrer Buchung). Die Sitzung wird nicht beendet.                                                                                                                                                  |
 | Jemand hat Ihre Buchung übersteuert                        | Sie erfahren, wer trotzdem gestartet hat.                                                                                                                                                                                                                                        |
 

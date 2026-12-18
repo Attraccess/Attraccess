@@ -1,13 +1,13 @@
 {
   "confirm": {
     "title": "Konto löschen?",
-    "description": "Damit wird das Konto {{email}} endgültig gelöscht. Deine persönlichen Daten werden anonymisiert, du wirst abgemeldet und kannst dich nicht mehr anmelden. Dies kann nicht rückgängig gemacht werden.",
+    "description": "Damit wird das Konto {{email}} endgültig gelöscht. Ihre persönlichen Daten werden anonymisiert, Sie werden abgemeldet und können sich nicht mehr anmelden. Dies kann nicht rückgängig gemacht werden.",
     "action": "Konto löschen",
     "cancel": "Abbrechen"
   },
   "success": {
     "title": "Konto gelöscht",
-    "message": "Dein Konto wurde gelöscht und kann nicht mehr zum Anmelden verwendet werden.",
+    "message": "Ihr Konto wurde gelöscht und kann nicht mehr zum Anmelden verwendet werden.",
     "backToLogin": "Zurück zur Anmeldung"
   },
   "error": {
@@ -18,10 +18,10 @@
   "apiErrors": {
     "invalidLink": "Der Bestätigungslink ist ungültig.",
     "DeleteAccountTokenInvalidException": "Der Bestätigungslink ist ungültig oder wurde bereits verwendet.",
-    "DeleteAccountTokenExpiredException": "Der Bestätigungslink ist abgelaufen. Bitte fordere einen neuen an.",
-    "UserHasActiveUsageSessions": "Dein Konto hat noch aktive Nutzungssitzungen. Beende diese, bevor du dein Konto löschst.",
-    "Cannot delete the last administrator": "Du bist der letzte Administrator, daher kann dein Konto nicht gelöscht werden. Ernenne zuerst einen anderen Benutzer zum Administrator.",
-    "TooManyAuthAttempts": "Zu viele Versuche. Bitte warte {{retryAfterSeconds}} Sekunden, bevor du es erneut versuchst.",
-    "unexpectedError": "Etwas ist schiefgelaufen. Bitte versuche es erneut."
+    "DeleteAccountTokenExpiredException": "Der Bestätigungslink ist abgelaufen. Bitte fordern Sie einen neuen an.",
+    "UserHasActiveUsageSessions": "Ihr Konto hat noch aktive Nutzungssitzungen. Beenden Sie diese, bevor Sie Ihr Konto löschen.",
+    "Cannot delete the last administrator": "Sie sind der letzte Administrator, daher kann Ihr Konto nicht gelöscht werden. Ernennen Sie zuerst einen anderen Benutzer zum Administrator.",
+    "TooManyAuthAttempts": "Zu viele Versuche. Bitte warten Sie {{retryAfterSeconds}} Sekunden, bevor Sie es erneut versuchen.",
+    "unexpectedError": "Etwas ist schiefgelaufen. Bitte versuchen Sie es erneut."
   }
 }

@@ -209,7 +209,7 @@ describe('Notification email language fallback', () => {
     expect(templates.getTranslationsMap).toHaveBeenCalledWith(EmailTemplateType.RESOURCE_SESSION_ENDING_SOON, 'de');
     expect(sendMail).toHaveBeenCalledTimes(1);
     const [mail] = sendMail.mock.calls[0];
-    expect(mail.subject).toBe('Deine Sitzung auf Laser endet bald');
+    expect(mail.subject).toBe('Ihre Sitzung auf Laser endet bald');
     expect(mail.html).toContain('wird in etwa 5 Minuten automatisch beendet');
     expect(mail.html).toContain('Automatisches Ende: 04.06.2026, 14:15 MESZ');
     expect(mail.html).not.toContain(endsAt.toISOString());

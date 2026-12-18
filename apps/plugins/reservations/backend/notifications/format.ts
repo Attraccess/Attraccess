@@ -97,7 +97,7 @@ export function checkInRules(
     return pick(
       lang,
       'Check-in is not required: the booking stays yours until it ends, even if you do not start a session.',
-      'Ein Check-in ist nicht erforderlich: Die Reservierung bleibt bis zum Ende bei dir, auch wenn du keine Sitzung startest.',
+      'Ein Check-in ist nicht erforderlich: Die Reservierung bleibt bis zum Ende bei Ihnen, auch wenn Sie keine Sitzung starten.',
     );
   }
   const early = settings.earlyCheckInMinutes;
@@ -105,7 +105,7 @@ export function checkInRules(
   return pick(
     lang,
     `Check-in is required: start a session on the resource ${early > 0 ? `up to ${minutesText(lang, early)} before the start or ` : ''}within ${minutesText(lang, grace)} after the start. Without a check-in the booking is released as a no-show.`,
-    `Ein Check-in ist erforderlich: Starte ${early > 0 ? `bis zu ${minutesText(lang, early)} vor dem Beginn oder ` : ''}innerhalb von ${minutesText(lang, grace)} nach dem Beginn eine Sitzung an der Ressource. Ohne Check-in verfällt die Reservierung und der Zeitraum wird für andere freigegeben.`,
+    `Ein Check-in ist erforderlich: Starten Sie ${early > 0 ? `bis zu ${minutesText(lang, early)} vor dem Beginn oder ` : ''}innerhalb von ${minutesText(lang, grace)} nach dem Beginn eine Sitzung an der Ressource. Ohne Check-in verfällt die Reservierung und der Zeitraum wird für andere freigegeben.`,
   );
 }
 

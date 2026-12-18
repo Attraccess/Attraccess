@@ -159,7 +159,7 @@ void testReaderUiTextWrapping()
         "Reserved by Anna Mueller 13:55-14:25",
         "Reserviert von Anna Mueller 13:55-14:25",
         "Your booking Tue 13:55-Tue 14:25",
-        "Deine Buchung Di 13:55-Di 14:25",
+        "Ihre Buchung Di 13:55-Di 14:25",
         "(check in by 14:10)",
         "(Check-in bis Di 14:10)",
         "dann reserviert von Wolfgang Mohrman",
@@ -180,7 +180,7 @@ void testReaderUiTextWrapping()
         "Frei bis 13:55, dann reserviert von Lukasz Simek bis Di 14:25",
         "Reserved by bea 13:55-14:25 (check in by 14:10)",
         "Reserviert von Lukasz Simek 13:55-14:25 (Check-in bis 14:10)",
-        "Deine Buchung Di 13:55-Di 14:25 (Check-in bis Di 14:10)",
+        "Ihre Buchung Di 13:55-Di 14:25 (Check-in bis Di 14:10)",
         "Reserved by Anna Mueller Tue 13:55-Tue 14:25",
     };
     for (const lv_font_t *font : fonts)

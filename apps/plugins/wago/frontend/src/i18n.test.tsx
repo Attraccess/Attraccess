@@ -83,12 +83,12 @@ function leaves(record: Record<string, unknown>, prefix = ''): Record<string, st
       shelly: useShellyTranslations(),
       rabbitmq: useRabbitmqTranslations(),
     }));
-    expect(result.current.wago.t('controllers.title')).toBe('WAGO-Steuerungen');
-    expect(result.current.shelly.t('devices.title')).toBe('Shelly-Geräte');
+    expect(result.current.wago.t('deviceUi.add.name')).toBe('WAGO-CC100-Controller');
+    expect(result.current.shelly.t('devices.table')).toBe('Shelly-Geräte');
     expect(result.current.rabbitmq.t('users.title')).toBe('RabbitMQ-Benutzer');
     act(() => useTranslationState.getState().setLanguage('en'));
-    expect(result.current.wago.t('controllers.title')).toBe('WAGO controllers');
-    expect(result.current.shelly.t('devices.title')).toBe('Shelly Devices');
+    expect(result.current.wago.t('deviceUi.add.name')).toBe('WAGO CC100 controller');
+    expect(result.current.shelly.t('devices.table')).toBe('Shelly devices');
     expect(result.current.rabbitmq.t('users.title')).toBe('RabbitMQ users');
   });
 }
@@ -692,13 +692,15 @@ it('has an English and German catalog entry for every literal WAGO translation k
     expect(result.current.tBackendMessage(runtime)).toBe(runtime);
     act(() => useTranslationState.getState().setLanguage('de'));
     expect(result.current.tBackendMessage(runtime)).toBe(
-      'Laufzeitbereitstellung fehlgeschlagen: Lokales Zeitlimit überschritten, SSH-Exitcode unknown, 301 s vergangen. Start der Laufzeitüberwachung nicht verifiziert: Bereitschaft. Verwende vor dem erneuten Versuch die geprüfte Wiederherstellung.',
+      'Laufzeitbereitstellung fehlgeschlagen: Lokales Zeitlimit überschritten, SSH-Exitcode unknown, 301 s vergangen. Start der Laufzeitüberwachung nicht verifiziert: Bereitschaft. Verwenden Sie vor dem erneuten Versuch die geprüfte Wiederherstellung.',
     );
     expect(
       result.current.tBackendMessage(
         'Protocol version "vendor.v2" is invalid; install a CC100 runtime using protocol 1.x.',
       ),
-    ).toBe('Protokollversion „vendor.v2“ ist ungültig; installiere eine CC100-Laufzeitumgebung mit Protokoll 1.x.');
+    ).toBe(
+      'Protokollversion „vendor.v2“ ist ungültig; installieren Sie eine CC100-Laufzeitumgebung mit Protokoll 1.x.',
+    );
     expect(result.current.tBackendMessage('Protocol 2.3 is incompatible; this plugin supports protocol 1.x.')).toBe(
       'Protokoll 2.3 ist inkompatibel; dieses Plugin unterstützt Protokoll 1.x.',
     );
@@ -707,7 +709,7 @@ it('has an English and German catalog entry for every literal WAGO translation k
         'Controller is missing required capabilities: digital-output.v1, diagnostics.v2. Update the CC100 runtime.',
       ),
     ).toBe(
-      'Der Steuerung fehlen erforderliche Fähigkeiten: digital-output.v1, diagnostics.v2. Aktualisiere die CC100-Laufzeitumgebung.',
+      'Der Steuerung fehlen erforderliche Fähigkeiten: digital-output.v1, diagnostics.v2. Aktualisieren Sie die CC100-Laufzeitumgebung.',
     );
   });
 }

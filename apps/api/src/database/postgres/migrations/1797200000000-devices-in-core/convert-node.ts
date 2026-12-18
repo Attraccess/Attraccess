@@ -23,10 +23,13 @@ const WAIT = 'processing.device.wait';
 /** The longest time a timer can hold. */
 const MAX_WAIT_SECONDS = 2_147_483;
 
+export type NodeDevice = { id: string; builder: DeviceBuilder };
+
 export interface ConversionContext {
   servers: ReadonlySet<number>;
   pcs: ReadonlySet<number>;
-  device: { id: string; builder: DeviceBuilder };
+  /** The HTTP device of the flow's owner, and its MQTT device for a server. Only what is used stays a device. */
+  devices: { http(): NodeDevice; mqtt(serverId: unknown): NodeDevice };
   label: string;
   rewrite(expression: string): string;
 }
@@ -43,7 +46,8 @@ const custom = (id: string): Data => ({ provider: 'custom', deviceId: id });
 const failureBehaviorOf = (node: FlowNode): string => oldFailureBehavior(node) ?? 'failure-output';
 
 function control(
-  { device, label, rewrite }: ConversionContext,
+  { label, rewrite }: ConversionContext,
+  device: NodeDevice,
   node: FlowNode,
   { key, arguments: args }: NewAction,
 ): Data {
@@ -59,13 +63,14 @@ function control(
 }
 
 function waitNode(context: ConversionContext, node: FlowNode): Data {
+  const device = context.devices.mqtt(node.data.serverId);
   const { data } = node;
   const timeout = numberSetting(data, 'timeoutSeconds', { min: 1, max: MAX_WAIT_SECONDS });
   if (timeout === null) throw invalid('timeoutSeconds', 'The time to wait is missing');
-  const event = addMqttEvent(context.device.builder, data, context.servers, 'subscribeQos');
+  const event = addMqttEvent(device.builder, data, context.servers, 'subscribeQos');
   if (event === null) throw tooMuch();
   return {
-    ...custom(context.device.id),
+    ...custom(device.id),
     part: 'main',
     waitFor: 'event',
     event,
@@ -101,12 +106,18 @@ function companionTrigger({ type, data }: FlowNode, { pcs, label }: ConversionCo
 
 function converted(node: FlowNode, context: ConversionContext): { type: string; data: Data } {
   const { type, data } = node;
-  const { device, servers, pcs, label } = context;
-  if (type === HTTP_SEND) return { type: CONTROL, data: control(context, node, addHttpAction(device.builder, data)) };
-  if (type === MQTT_SEND)
-    return { type: CONTROL, data: control(context, node, addMqttAction(device.builder, data, servers)) };
+  const { devices, servers, pcs, label } = context;
+  if (type === HTTP_SEND) {
+    const device = devices.http();
+    return { type: CONTROL, data: control(context, device, node, addHttpAction(device.builder, data)) };
+  }
+  if (type === MQTT_SEND) {
+    const device = devices.mqtt(data.serverId);
+    return { type: CONTROL, data: control(context, device, node, addMqttAction(device.builder, data, servers)) };
+  }
   if (type === MQTT_WAIT) return { type: WAIT, data: waitNode(context, node) };
   if (type === MQTT_TRIGGER) {
+    const device = devices.mqtt(data.serverId);
     const event = addMqttEvent(device.builder, data, servers, null);
     if (event === null) throw tooMuch();
     return { type: EVENT, data: { ...custom(device.id), part: 'main', event, label } };

@@ -64,7 +64,7 @@ describe('RecoveryNoticesService', () => {
         body: expect.stringContaining('administrator Ada Admin on 1 Dec 2026, 11:00 CET'),
         dedupeKey: 'two-factor-reset-2',
       });
-      expect(german[1].title).toBe('Deine Zwei-Faktor-Anmeldung wurde zurückgesetzt');
+      expect(german[1].title).toBe('Ihre Zwei-Faktor-Anmeldung wurde zurückgesetzt');
       expect(german[1].body).toContain('01.12.2026, 11:00 MEZ');
       expect(german[1].body).toContain('Ada Admin');
     });

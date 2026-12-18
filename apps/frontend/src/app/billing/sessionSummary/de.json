@@ -1,7 +1,7 @@
 {
-  "title": "Abrechnung deiner Sitzung",
+  "title": "Abrechnung Ihrer Sitzung",
   "total": "Gesamtkosten dieser Sitzung",
-  "historyHint": "Die Abrechnungsdetails findest du in deinem Zahlungsverlauf.",
+  "historyHint": "Die Abrechnungsdetails finden Sie in Ihrem Zahlungsverlauf.",
   "close": "Fertig",
   "loading": "Abrechnung wird geladen",
   "loadError": "Die Abrechnungswährung konnte nicht geladen werden.",

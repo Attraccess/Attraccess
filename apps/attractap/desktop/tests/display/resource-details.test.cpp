@@ -207,7 +207,7 @@ namespace
             {"22-in-use-manager", [](Brief &b, User &u) { runBy(b, "Kim Sommer", false); stopsIn(b, 2 * 3600); b.allowTakeOver = true; price(b); canExtendOthers(b, u); }, oneBooking, false, 0, false, {}, {Message::TakeOver, Message::EndSessionOf}, {"Sitzung von Kim beenden", "für Kim"}},
             {"30-shared-free-place", [](Brief &b, User &) { price(b); b.maxParallelSessions = 3; b.activeSessionCount = 2; b.hasActiveUsage = true; b.activeUsageId = 8; std::snprintf(b.activeUser, sizeof(b.activeUser), "kim"); }, mayReserve, false, NoManage, false, {}, {Message::UseResource}, {"In Verwendung 2/3"}},
             {"31-shared-own-session", [](Brief &b, User &u) { withOwnSession(b, u); b.maxParallelSessions = 3; b.activeSessionCount = 2; }, mayReserve, false, NoManage, false, {}, {Message::EndSession}},
-            {"40-maintenance-user", [](Brief &b, User &u) { maintenance(b, u, false); }, {1, false}, false, NoManage, false, {}, {}, {"Laserröhre wird getauscht.", "Bitte nicht einschalten.", "Deine Buchungen"}},
+            {"40-maintenance-user", [](Brief &b, User &u) { maintenance(b, u, false); }, {1, false}, false, NoManage, false, {}, {}, {"Laserröhre wird getauscht.", "Bitte nicht einschalten.", "Ihre Buchungen"}},
             {"41-maintenance-manager", [](Brief &b, User &u) { maintenance(b, u, true); price(b); canExtendOthers(b, u); b.activeSessions.clear(); }, oneBooking, false, 2, false, {}, {Message::UseDespiteMaintenance}, {"Preis"}},
             {"42-fault-user", [](Brief &b, User &) { b.isHealthy = false; }, oneBooking, false, NoManage, false, fault, {}, {"Außer Betrieb"}},
             {"43-fault-manager", [](Brief &b, User &u) { b.isHealthy = false; price(b); canExtendOthers(b, u); b.activeSessions.clear(); }, oneBooking, false, 1, false, fault, {Message::UseDespiteFault}},
@@ -225,7 +225,7 @@ namespace
                 std::snprintf(b.name, sizeof(b.name), "Fünf-Achs-CNC-Bearbeitungszentrum Halle 3 Nord"); }, {2, true, {}, duringSession.card}, true, 12, true, {}, {Message::TakeOver, Message::EndSessionOf}},
             {"62-several-faults", [](Brief &b, User &u) { b.isHealthy = false; canExtendOthers(b, u); b.activeSessions.clear(); }, none, false, 1, false, faults, {Message::UseDespiteFault}, {"Und 2 weitere Störungen"}},
             {"63-several-meters", [](Brief &b, User &u) { withOwnSession(b, u); }, none, false, NoManage, false, {}, {Message::EndSession}, {"Verbrauch"}},
-            {"64-booking-without-right", [](Brief &b, User &) { price(b); }, {1, false}, false, NoManage, false, {}, {Message::UseResource}, {"Deine Buchungen"}},
+            {"64-booking-without-right", [](Brief &b, User &) { price(b); }, {1, false}, false, NoManage, false, {}, {Message::UseResource}, {"Ihre Buchungen"}},
             {"65-other-plugin", [](Brief &b, User &u) { withOwnSession(b, u); }, {2, true, {}, {}, false, true}, false, NoManage, true, {}, {Message::EndSession}, {"Spülen starten", "Filterzustand", "Nächste Reinigung: Freitag", "Materialvorrat niedrig"}},
             {"66-older-plugin", [](Brief &b, User &) { price(b); }, {3, true, {}, {}, true}, false, NoManage, false, {}, {Message::UseResource}, {"Reservieren", "Do 17. Dez., 14:00-15:00", "Fr 18. Dez., 15:00-17:00", "Alle 3 Buchungen", "Frei bis 14:00,"}},
             {"67-own-session-in-maintenance", [](Brief &b, User &u) { withOwnSession(b, u); maintenance(b, u, false); }, none, false, NoManage, false, {}, {Message::EndSession}, {"Kosten bisher", "Sitzung 23:4"}},
@@ -293,7 +293,7 @@ namespace
         actions["t"] = "col";
         JsonArray buttons = actions["c"].to<JsonArray>();
         addButton(buttons, "reserve", german ? "Reservieren" : "Reserve", "auto");
-        addNode(buttons, "text", german ? "Deine Buchungen" : "Your bookings")["style"] = "small";
+        addNode(buttons, "text", german ? "Ihre Buchungen" : "Your bookings")["style"] = "small";
         JsonObject first = addButton(buttons, "booking", german ? "Do 17. Dez., 14:00-15:00" : "Thu 17 Dec, 14:00-15:00", "secondary");
         first["value"] = 1;
         first["chevron"] = true;
@@ -342,7 +342,7 @@ namespace
         JsonDocument tree;
         tree["t"] = "button";
         tree["id"] = slots.bookings > 0 ? "bookings" : "reserve";
-        tree["text"] = slots.mayReserve ? (german ? "Reservieren" : "Reserve") : (german ? "Deine Buchungen" : "Your bookings");
+        tree["text"] = slots.mayReserve ? (german ? "Reservieren" : "Reserve") : (german ? "Ihre Buchungen" : "Your bookings");
         if (slots.bookings > 0)
             tree["caption"] = german ? std::to_string(slots.bookings) + (slots.bookings == 1 ? " eigene Buchung" : " eigene Buchungen")
                                      : std::to_string(slots.bookings) + (slots.bookings == 1 ? " booking of yours" : " bookings of yours");
@@ -450,7 +450,7 @@ namespace
     {
         static const std::vector<std::vector<const char *>> order = {
             {"Preis", "Kosten bisher"}, {"Verlängern"}, {"Projekt"}, {"Einweisung anfragen", "Erneut anfragen"},
-            {"Reservieren", "Deine Buchungen"}, {"Verbrauch"}, {"Anleitung"}, {"Problem melden"}};
+            {"Reservieren", "Ihre Buchungen"}, {"Verbrauch"}, {"Anleitung"}, {"Problem melden"}};
         for (size_t i = 0; i < order.size(); ++i)
             for (const char *start : order[i])
                 if (caption.rfind(start, 0) == 0) return static_cast<int>(i);

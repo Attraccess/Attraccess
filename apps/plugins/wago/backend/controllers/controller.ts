@@ -14,7 +14,9 @@ import {
 } from '@nestjs/common';
 import { type WagoConfigurationSnapshot, type WagoPresetApplication } from '../configuration/model';
 import { type ConfigurationEditorMetadata } from '../configuration/editor';
-import { WagoAudit, wagoAuditPrincipal } from '../audit/index';
+import { WagoAudit, wagoAuditPrincipal, type WagoAuditDetails } from '../audit/index';
+import { type WagoRemovalOptions } from './model';
+import { parseManualRevocationBody } from './removal';
 import { commissioningPrincipal } from '../commissioning/audit';
 import { WagoCommissioningService } from '../commissioning/service';
 import { WagoCredentialRotationService } from '../credentials/service';
@@ -184,20 +186,60 @@ export class WagoControllerApi {
     if (force !== undefined && force !== 'true' && force !== 'false')
       throw new BadRequestException('force must be true or false');
     const forced = force === 'true';
+    await this.removeWithAudit(id, request, forced ? 'forced_unclaim' : 'unclaim', {}, { force: forced });
+  }
+
+  /** What removing the controller needs done by hand on the broker, so the dialog can ask before it sends anything. */
+  @NotAnMcpTool('Host lifecycle: reports which broker credentials a removal needs revoked by hand')
+  @Get('controllers/:id/removal')
+  removalInfo(@Param('id', ParseIntPipe) id: number) {
+    return this.wago.removalInfo(id);
+  }
+
+  // The operator revoked the listed MQTT credentials on the broker by hand; the audit names them. The confirmation
+  // covers exactly the credentials the dialog listed: any other that needs manual revocation still answers 409.
+  @NotAnMcpTool('Host lifecycle: removes a controller after the operator revoked its MQTT credentials by hand')
+  @Post('controllers/:id/removal/manual-revocation')
+  async confirmManualRevocation(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() body: unknown,
+    @Req() request: AuthenticatedRequest,
+  ) {
+    const { force, credentials } = parseManualRevocationBody(body);
+    await this.removeWithAudit(
+      id,
+      request,
+      'manual_revocation_confirmed',
+      { removal: force ? 'force' : 'cleanup' },
+      {
+        force,
+        manuallyRevoked: credentials,
+      },
+    );
+  }
+
+  private async removeWithAudit(
+    id: number,
+    request: AuthenticatedRequest,
+    action: 'unclaim' | 'forced_unclaim' | 'manual_revocation_confirmed',
+    details: WagoAuditDetails,
+    { force, ...options }: WagoRemovalOptions & { force: boolean },
+  ): Promise<void> {
     // The audit covers the device cleanup, so a removal that stops there is recorded as failed. Once the registration
     // is gone the removal happened: a later error in tidying up its records is reported, but does not undo that.
     let removed = false;
     let cleanupFailure: { error: unknown } | undefined;
-    await this.audit.run(wagoAuditPrincipal(request), id, forced ? 'forced_unclaim' : 'unclaim', {}, async () => {
+    await this.audit.run(wagoAuditPrincipal(request), id, action, details, async () => {
       try {
         await this.commissioning.removeControllerSafely(
           id,
-          async (assertOwned) => {
-            const hardwareId = await this.wago.remove(id, assertOwned);
+          async (assertOwned, removalOptions) => {
+            const hardwareId = await this.wago.remove(id, assertOwned, removalOptions);
             removed = true;
             return hardwareId;
           },
-          forced,
+          force,
+          options,
         );
       } catch (error) {
         if (!removed) throw error;

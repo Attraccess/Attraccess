@@ -1,4 +1,4 @@
-import { useCustomDevicesTestEvent } from '@attraccess/react-query-client';
+import { useMqttDevicesTestEvent } from '@attraccess/react-query-client';
 import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { deviceReasonText } from '../../shared/deviceReasonText';
 import { useFormTranslations } from '../useFormTranslations';
@@ -11,7 +11,7 @@ const SECONDS = 30;
 /** Waits for the event, so somebody can press the button and see that it arrives. */
 export function EventTrial({ eventKey }: Readonly<{ eventKey: string }>) {
   const { t, language } = useFormTranslations();
-  const { mutateAsync } = useCustomDevicesTestEvent();
+  const { mutateAsync } = useMqttDevicesTestEvent();
   const { start, result, problem, isPending } = useTrial((device) =>
     mutateAsync({ body: { ...device, eventKey, seconds: SECONDS } }),
   );
