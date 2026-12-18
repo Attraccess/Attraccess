@@ -26,6 +26,7 @@ import { createSqliteSource } from '../../sqlite/sqlite-source';
 import { copyMigratedSqlite, disposeMigratedSqliteTemplate } from '../../sqlite/sqlite-import.test-fixture';
 import { postgresMigrations } from './index';
 import { DevicesInCore1797200000000 } from './1797200000000-devices-in-core';
+import { FlowEditorMode1797400000000 } from './1797400000000-flow-editor-mode';
 
 jest.setTimeout(180_000);
 afterAll(disposeMigratedSqliteTemplate);
@@ -93,6 +94,8 @@ describe('DevicesInCore1797200000000 (persistence)', () => {
     await runner.startTransaction();
     try {
       await new DevicesInCore1797200000000().up(runner);
+      // The entities the later steps read know the editor mode, which the next migration adds.
+      await new FlowEditorMode1797400000000().up(runner);
       await runner.commitTransaction();
     } catch (error) {
       await runner.rollbackTransaction();

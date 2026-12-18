@@ -1,6 +1,6 @@
 import { ApiProperty, ApiPropertyOptional, PickType } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
-import { IsBoolean, IsNotEmpty, IsOptional, IsString, MaxLength, ValidateIf } from 'class-validator';
+import { IsBoolean, IsIn, IsNotEmpty, IsOptional, IsString, MaxLength, ValidateIf } from 'class-validator';
 import { StoppedFlowDto } from './stopped-flow.dto';
 import { rawValue } from '../../forms/dto/raw-value.transform';
 
@@ -49,6 +49,15 @@ export class UpdateGlobalFlowDto {
   @unlessOmitted
   @IsBoolean()
   enabled?: boolean;
+
+  @ApiPropertyOptional({
+    description:
+      'How the flow is edited: with the wizard (simple) or on the canvas (advanced). Only flows of machines can be simple, and only when the wizard shows their whole graph; global flows are always advanced.',
+    enum: ['simple', 'advanced'],
+  })
+  @unlessOmitted
+  @IsIn(['simple', 'advanced'])
+  editorMode?: 'simple' | 'advanced';
 }
 
 export class GlobalFlowDto extends PickType(CreateGlobalFlowDto, ['name'] as const) {
@@ -60,6 +69,9 @@ export class GlobalFlowDto extends PickType(CreateGlobalFlowDto, ['name'] as con
 
   @ApiProperty({ example: true })
   enabled: boolean;
+
+  @ApiProperty({ enum: ['advanced'], example: 'advanced', description: 'Global flows are always edited on the canvas' })
+  editorMode: 'advanced';
 
   @ApiProperty({ enum: ['global'], example: 'global' })
   scope: 'global';

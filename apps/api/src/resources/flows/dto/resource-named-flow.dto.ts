@@ -21,6 +21,13 @@ export class ResourceFlowDto {
   enabled: boolean;
 
   @ApiProperty({
+    description: 'How the flow is edited: with the wizard (simple) or on the canvas (advanced)',
+    enum: ['simple', 'advanced'],
+    example: 'simple',
+  })
+  editorMode: 'simple' | 'advanced';
+
+  @ApiProperty({
     description: 'Set while the flow waits for its repair: it has no nodes then and never runs',
     nullable: true,
     type: StoppedFlowDto,

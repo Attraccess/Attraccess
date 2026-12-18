@@ -1,0 +1,68 @@
+{
+  "title": "Welche Geräte schaltet diese Ressource?",
+  "description": "Wählen Sie die Geräte. Sie werden geschaltet, wenn eine Nutzung beginnt und endet. Für mehr nutzen Sie den Schalter „Erweitert“.",
+  "loadError": "Dieser Flow konnte nicht geladen werden.",
+  "validation": "In diesem Flow braucht etwas Aufmerksamkeit:",
+  "addDevice": "Gerät hinzufügen",
+  "save": "Speichern",
+  "device": {
+    "loading": "Geräte werden geladen…",
+    "loadFailed": "Die Geräte konnten nicht geladen werden.",
+    "remove": "Dieses Gerät entfernen",
+    "part": "Teil des Geräts",
+    "start": "Bei Nutzungsbeginn",
+    "end": "Bei Nutzungsende",
+    "nothing": "Nichts tun",
+    "duplicate": "Dieses Gerät mit diesem Teil steht schon in der Liste. Jedes kann nur einmal vorkommen.",
+    "needsAction": "Wählen Sie eine Aktion für den Beginn, das Ende oder beides."
+  },
+  "health": {
+    "label": "Ressource als ungesund markieren, solange ein Gerät nicht erreichbar oder gestört ist",
+    "help": "Neue Sitzungen sind dann gesperrt und die Wartenden werden benachrichtigt. Ist das Gerät wieder erreichbar, ist die Ressource wieder gesund."
+  },
+  "mode": {
+    "notFitting": {
+      "title": "Dieser Flow wird auf der Arbeitsfläche gezeigt",
+      "description": "Er enthält mehr, als der einfache Modus zeigen kann."
+    },
+    "incomplete": {
+      "title": "Änderungen verwerfen?",
+      "description": "Die Änderungen lassen sich noch nicht speichern: Ein Gerät braucht eine Aktion oder steht doppelt in der Liste. Verwerfen Sie sie und wechseln Sie, oder brechen Sie ab und stellen Sie das Formular fertig.",
+      "confirm": "Verwerfen und wechseln",
+      "cancel": "Abbrechen"
+    },
+    "unsaved": {
+      "title": "Änderungen zuerst speichern?",
+      "description": "Sie haben Änderungen, die nicht gespeichert sind. Sie werden gespeichert, bevor der Editor wechselt.",
+      "confirm": "Speichern und wechseln",
+      "cancel": "Abbrechen"
+    },
+    "removal": {
+      "title": "Zurück zum einfachen Modus?",
+      "description": "Der einfache Modus kann nicht alles von der Arbeitsfläche zeigen. Das wird aus dem Flow entfernt:",
+      "confirm": "Entfernen und wechseln",
+      "cancel": "Abbrechen",
+      "node": "{{type}} „{{label}}“ wird entfernt",
+      "nodeNoLabel": "{{type}} wird entfernt",
+      "failureBehavior": "{{type}} „{{label}}“: Die Fehlerbehandlung wird auf den Standard zurückgesetzt",
+      "failureBehaviorNoLabel": "{{type}}: Die Fehlerbehandlung wird auf den Standard zurückgesetzt",
+      "setting": "{{type}} „{{label}}“: {{setting}} wird entfernt",
+      "settingNoLabel": "{{type}}: {{setting}} wird entfernt",
+      "edge": "Die Verbindung von {{source}} zu {{target}} wird entfernt",
+      "reset": "{{type}} „{{label}}“: {{setting}} wird auf den Wert des einfachen Modus zurückgesetzt",
+      "resetNoLabel": "{{type}}: {{setting}} wird auf den Wert des einfachen Modus zurückgesetzt",
+      "settings": {
+        "checkCurrent": "Die Prüfung der Erreichbarkeit beim Start von Attraccess",
+        "identifier": "Der Bezeichner",
+        "reason": "Die Begründung",
+        "ignoreConnectionLoss": "Das Ignorieren eines Verbindungsverlusts",
+        "parts": "Die Auswahl der Teile",
+        "other": "Die Einstellung „{{setting}}“"
+      }
+    }
+  },
+  "sharedMachine": {
+    "title": "Diese Maschine können mehrere Personen gleichzeitig nutzen",
+    "description": "Die Geräte werden bei Beginn und Ende jeder Sitzung geschaltet, auch wenn andere die Maschine noch nutzen. Damit sie erst mit der letzten Sitzung ausgehen, nutzen Sie den Schalter „Erweitert“ und prüfen Sie die Zahl der aktiven Sitzungen."
+  }
+}

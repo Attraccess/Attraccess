@@ -22,11 +22,12 @@ function toResourceFlowDto({
   name,
   description,
   enabled,
+  editorMode,
   stopped,
   createdAt,
   updatedAt,
 }: FlowRecord): ResourceFlowDto {
-  return { id, name, description, enabled, stopped, createdAt, updatedAt };
+  return { id, name, description, enabled, editorMode, stopped, createdAt, updatedAt };
 }
 
 /** The named flows of one resource. A flow of another resource, or a global flow, is not found here. */
@@ -74,7 +75,7 @@ export class ResourceNamedFlowsController {
   @ApiOperation({
     summary: 'Update a flow of a resource',
     description:
-      'Change name, description or the on/off switch. Runs already in progress finish when a flow is turned off.',
+      'Change name, description, the on/off switch or the editor mode (simple only when the wizard shows the whole graph). Runs already in progress finish when a flow is turned off.',
     operationId: 'updateResourceFlow',
   })
   @ApiParam({ name: 'flowId', type: 'integer' })

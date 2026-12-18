@@ -45,6 +45,7 @@ export const toFlowRecord = (flow: Flow): FlowRecord => ({
   name: flow.name,
   description: flow.description,
   enabled: flow.enabled,
+  editorMode: flow.editorMode,
   scope: flow.scope,
   resourceId: flow.resourceId,
   stopped: toSummary(flow.stoppedInfo),

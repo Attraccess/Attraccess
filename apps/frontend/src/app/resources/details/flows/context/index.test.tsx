@@ -6,12 +6,14 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { FlowProvider, useFlowContext, type FlowContextType } from './index';
 
 const state = vi.hoisted(() => ({
-  schemas: undefined as undefined | { type: string; label: string }[],
+  schemas: undefined as
+    undefined | { type: string; label: string; outputs: string[]; configSchema?: Record<string, unknown> }[],
   mounts: vi.fn(),
   rendered: vi.fn(),
 }));
 
-vi.mock('@attraccess/react-query-client', () => ({
+vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
+  ResourceFlowNodeType: (await importOriginal<typeof import('@attraccess/react-query-client')>()).ResourceFlowNodeType,
   useGetOneResourceById: () => ({ data: undefined }),
   useGetNodeSchemas: () => ({ data: state.schemas, isLoading: false, isError: false }),
   useGetGlobalFlowNodeSchemas: () => ({ data: undefined, isLoading: false, isError: false }),
@@ -19,7 +21,12 @@ vi.mock('@attraccess/react-query-client', () => ({
 vi.mock('../liveLogs', () => ({ useLiveLogs: () => ({ liveLogs: [] }) }));
 vi.mock('../useFlowLogKeepAlive', () => ({ useFlowLogKeepAlive: () => ({ isPausedForInactivity: false }) }));
 vi.mock('../node/index', () => ({
-  AttraccessNode: (props: { schema: { type: string }; validationErrors?: { message: string }[]; node: NodeProps }) => {
+  AttraccessNode: (props: {
+    schema: { type: string };
+    validationErrors?: { message: string }[];
+    node: NodeProps;
+    onUseFailureOutput?: () => void;
+  }) => {
     state.rendered(props);
     useEffect(() => {
       state.mounts(props.node.id);
@@ -27,6 +34,7 @@ vi.mock('../node/index', () => ({
     return (
       <div data-testid={`node-${props.node.id}`}>
         {props.schema.type}: {props.validationErrors?.map((error) => error.message).join(' ') ?? 'ok'}
+        {props.onUseFailureOutput && <button onClick={props.onUseFailureOutput}>use failure output</button>}
       </div>
     );
   },
@@ -53,8 +61,8 @@ function show() {
 beforeEach(() => {
   vi.clearAllMocks();
   state.schemas = [
-    { type: 'trigger', label: 'Trigger' },
-    { type: 'action', label: 'Action' },
+    { type: 'trigger', label: 'Trigger', outputs: [] },
+    { type: 'action', label: 'Action', outputs: [] },
   ];
 });
 afterEach(cleanup);
@@ -80,8 +88,8 @@ it('keeps every node type component identical across validation errors, node cha
   // A refetch that returns the same node types in a new array (other order, other labels) keeps the object itself.
   const sameTypes = context.flowNodeTypes;
   state.schemas = [
-    { type: 'action', label: 'Action (new)' },
-    { type: 'trigger', label: 'Trigger (new)' },
+    { type: 'action', label: 'Action (new)', outputs: [] },
+    { type: 'trigger', label: 'Trigger (new)', outputs: [] },
   ];
   view.rerender(
     <FlowProvider owner={{ kind: 'resource', resourceId: 7, flowId: 3 }}>
@@ -169,4 +177,44 @@ it('removes the edges of a node it removes and keeps the others', () => {
 
   expect(context.nodes.map((node) => node.id)).toEqual(['nut', 'OK']);
   expect(context.edges.map((edge) => edge.id)).toEqual(['success']);
+});
+
+it('warns about a Failure edge that never runs and switches On failure without dropping other data', () => {
+  state.schemas = [
+    { type: 'trigger', label: 'Trigger', outputs: [] },
+    {
+      type: 'plugin.fake.command',
+      label: 'Command',
+      outputs: ['output', 'failure'],
+      configSchema: { properties: { failureBehavior: { type: 'string' } } },
+    },
+  ];
+  // React Flow keeps unmeasured nodes hidden in happy-dom, so the button is found by text, not by role.
+  render(
+    <FlowProvider owner={{ kind: 'resource', resourceId: 7, flowId: 3 }}>
+      <RealCanvas onError={vi.fn()} />
+    </FlowProvider>,
+  );
+  const position = { x: 0, y: 0 };
+  act(() =>
+    context.setNodes([
+      { id: 'cmd', type: 'plugin.fake.command', position, data: { command: 'on', failureBehavior: 'fail-flow' } },
+      { id: 'next', type: 'trigger', position, data: {} },
+    ]),
+  );
+  expect(screen.queryByText('use failure output')).toBeNull();
+
+  act(() => context.setEdges([{ id: 'fail', source: 'cmd', sourceHandle: 'failure', target: 'next' }]));
+  act(() => screen.getByText('use failure output').click());
+
+  expect(context.nodes.find((node) => node.id === 'cmd')?.data).toEqual({
+    command: 'on',
+    failureBehavior: 'failure-output',
+  });
+  expect(screen.queryByText('use failure output')).toBeNull();
+
+  act(() => context.updateNodeData('cmd', { command: 'on', failureBehavior: 'log-and-continue' }));
+  expect(screen.getByText('use failure output')).toBeInTheDocument();
+  act(() => context.setEdges([]));
+  expect(screen.queryByText('use failure output')).toBeNull();
 });

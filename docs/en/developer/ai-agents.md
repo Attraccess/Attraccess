@@ -52,8 +52,8 @@ Every page that is linked from a sidebar needs a description for `llms.txt`:
    ```
 
 2. Add the page to the sidebar of its language.
-3. Run `node scripts/generate-llms-txt.mjs` and commit the updated `docs/llms.txt`.
+3. Run `node scripts/docs/generate-llms-txt.mjs` and commit the updated `docs/llms.txt`.
 
-The same sentence is the page's description in search results. docs.attraccess.com is built from these files with `node scripts/build-docs-site.mjs`: every page gets its own address, for example `https://docs.attraccess.com/en/getting-started/overview`. Older links with `#/` still open the right page.
+The same sentence is the page's description in search results. docs.attraccess.com is built from these files with `node scripts/docs/build-docs-site.mjs`: every page gets its own address, for example `https://docs.attraccess.com/en/getting-started/overview`. Older links with `#/` still open the right page.
 
-The `lint` and `test` targets run `node scripts/generate-llms-txt.mjs --check` and fail with the affected files if a description is missing or `llms.txt` is out of date.
+The `lint` and `test` targets run `node scripts/docs/generate-llms-txt.mjs --check` and fail with the affected files if a description is missing or `llms.txt` is out of date.

@@ -82,6 +82,45 @@ describe('flow adapters on real PostgreSQL', () => {
     graph.createFlow({ name, description: null, enabled }, { scope: 'global' });
 
   describe('flow graph store', () => {
+    describe('editor mode', () => {
+      const modeOf = async (made: Awaited<ReturnType<typeof instance>>, resourceId: number, flowId: number) =>
+        (await made.graph.findFlow(flowId, { scope: 'resource', resourceId }))?.editorMode;
+
+      it('sets simple mode only when the canvas fits, and advanced at any time', async () => {
+        const made = await instance();
+        const { resourceId, flowId } = await resourceFlow(made, 'Mode');
+        await made.graph.replaceCanvas(flowId, canvas('mode'), () => undefined);
+        expect(await made.graph.setSimpleModeIfFits(flowId, () => false)).toBe(false);
+        expect(await modeOf(made, resourceId, flowId)).toBe('advanced');
+        const seen: number[] = [];
+        expect(
+          await made.graph.setSimpleModeIfFits(flowId, (current) => {
+            seen.push(current.nodes.length);
+            return true;
+          }),
+        ).toBe(true);
+        expect(seen).toEqual([2]);
+        expect(await modeOf(made, resourceId, flowId)).toBe('simple');
+        await made.graph.setAdvancedMode(flowId);
+        expect(await modeOf(made, resourceId, flowId)).toBe('advanced');
+      });
+
+      it('moves a simple flow to advanced with a canvas that does not fit, and leaves its other settings', async () => {
+        const made = await instance();
+        const { resourceId, flowId } = await resourceFlow(made, 'Downgrade');
+        await made.graph.setSimpleModeIfFits(flowId, () => true);
+        await made.graph.updateFlow({ id: flowId, name: 'Renamed', description: null, enabled: false });
+        await made.graph.replaceCanvas(flowId, canvas('fits'), () => undefined, { fitsSimpleMode: () => true });
+        expect(await modeOf(made, resourceId, flowId)).toBe('simple');
+        await made.graph.replaceCanvas(flowId, canvas('extra'), () => undefined, { fitsSimpleMode: () => false });
+        expect(await made.graph.findFlow(flowId, { scope: 'resource', resourceId })).toMatchObject({
+          editorMode: 'advanced',
+          name: 'Renamed',
+          enabled: false,
+        });
+      });
+    });
+
     it('keeps the fractional canvas positions the editor sends (dragging a node never yields whole numbers)', async () => {
       const made = await instance();
       const { graph } = made;

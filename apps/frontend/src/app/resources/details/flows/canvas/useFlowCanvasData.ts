@@ -85,6 +85,7 @@ export function useFlowCanvasData({ onFileRejected }: { onFileRejected: (file: C
 
   const {
     save: saveFlow,
+    saveAsync: saveFlowAsync,
     isError: saveFailed,
     isPending: isSaving,
   } = useSaveFlowCanvas(owner, {
@@ -179,7 +180,18 @@ export function useFlowCanvasData({ onFileRejected }: { onFileRejected: (file: C
     [nodes, edges, saveFlow],
   );
 
+  const saveAsync = useCallback(
+    ({ repairsStoppedFlow }: { repairsStoppedFlow: boolean }) =>
+      saveFlowAsync({
+        nodes: nodes as ResourceFlowNodeDto[],
+        edges: connectedEdges(nodes, edges) as ResourceFlowEdgeDto[],
+        ...(repairsStoppedFlow && { repairsStoppedFlow }),
+      }),
+    [nodes, edges, saveFlowAsync],
+  );
+
   return {
+    saveAsync,
     originalFlowData,
     isFlowError,
     isFlowLoading,

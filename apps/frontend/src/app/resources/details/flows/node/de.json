@@ -21,6 +21,10 @@
     },
     "unsupportedForResourceType": "von dieser Ressource nicht unterstützt",
     "unsupportedInGlobalFlow": "in globalen Flows nicht verfügbar",
+    "failureEdgeNeverFires": {
+      "message": "Diese Verbindung vom Fehlerausgang wird nie ausgeführt: „Bei Fehler“ nutzt den Fehlerausgang nicht.",
+      "fix": "Fehlerausgang nutzen"
+    },
     "genericConfig": {
       "overridableByInput": "Überschreibbar durch Eingabe: {{fieldName}}",
       "selectAvailableOption": "Wählen Sie eine verfügbare Option.",
