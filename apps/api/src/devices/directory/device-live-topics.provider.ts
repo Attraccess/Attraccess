@@ -8,8 +8,7 @@ import { Observable } from 'rxjs';
 import { LiveTopicProvider } from '../../live-updates/live-topic-provider';
 import { LiveTopicsService } from '../../live-updates/live-topics.service';
 import { DeviceWatchService, type DeviceUpdate } from '../device-watch.service';
-import type { DeviceModel } from '../model/device-model';
-import { shownHealth } from '../model/shown-health';
+import { UNKNOWN_HEALTH, type DeviceModel } from '../model/device-model';
 
 export const DEVICE_LIVE_PERMISSION = 'resources.update';
 /** Changes that follow each other within this time are told once. */
@@ -18,12 +17,13 @@ export const DEVICE_LIVE_BATCH_MS = 100;
 type DeviceSubscription = Extract<LiveSubscription, { topic: 'device' }>;
 
 /**
- * Every value and the health as the model knows them now. The health follows the rule of the API's answers; the
- * description it falls back to is the one the provider reported, and what it reports since is newer than that.
+ * Every value and the health as the model knows them now. Unlike the API's answers (`shownHealth`, which falls back to
+ * a description the provider was just asked for), the description here is an old snapshot: the health the provider
+ * reported since is newer, and it is unknown once the provider is gone, so that is what is sent.
  */
 export function deviceLiveState(model: DeviceModel) {
   return {
-    health: shownHealth(model.gone ? null : model.description, model),
+    health: model.gone || !model.known ? UNKNOWN_HEALTH : model.health,
     interrupted: model.interruption,
     readings: (model.description?.parts ?? []).flatMap(({ key: part, states }) =>
       states.flatMap(({ key: state }) => {

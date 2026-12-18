@@ -11,12 +11,15 @@ describe('the device live topic', () => {
   let provider: FakeDeviceProvider;
   let watch: DeviceWatchService;
   let topic: DeviceLiveTopicsProvider;
+  let unregister: () => void;
 
   beforeEach(() => {
     const registry = new DeviceProviderRegistry();
     watch = new DeviceWatchService(registry);
     provider = new FakeDeviceProvider();
-    registry.register('fake', provider).setReady(true);
+    const registration = registry.register('fake', provider);
+    registration.setReady(true);
+    unregister = registration.unregister;
     topic = new DeviceLiveTopicsProvider({ register: jest.fn() } as never, watch);
   });
 
@@ -86,16 +89,24 @@ describe('the device live topic', () => {
       listening.unsubscribe();
     });
 
-    it('is what the provider reported while it is heard, and what the description says while it is not', async () => {
+    it('is what the provider reported last, also while it is not heard: the old description is older', async () => {
       const { listening, told } = listen();
       await eventually(() => expect(told()).toHaveLength(1));
       provider.health('unreachable', 'device_unreachable');
       await eventually(() => expect(told().at(-1)).toMatchObject({ health: { state: 'unreachable' } }));
       provider.disconnect();
-      // The same as the device page shows: an interrupted provider's last word is not taken as the health now.
       await eventually(() =>
-        expect(told().at(-1)).toMatchObject({ health: { state: 'reachable' }, interrupted: 'disconnected' }),
+        expect(told().at(-1)).toMatchObject({ health: { state: 'unreachable' }, interrupted: 'disconnected' }),
       );
+      listening.unsubscribe();
+    });
+
+    it('is unknown once the provider is gone, not what the device was last', async () => {
+      const { listening, told } = listen();
+      await eventually(() => expect(told()).toHaveLength(1));
+      expect(told()[0]).toMatchObject({ health: { state: 'reachable' } });
+      unregister();
+      await eventually(() => expect(told().at(-1)).toMatchObject({ health: { state: 'unknown' } }));
       listening.unsubscribe();
     });
   });
