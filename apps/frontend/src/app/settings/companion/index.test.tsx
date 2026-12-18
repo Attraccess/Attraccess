@@ -84,18 +84,30 @@ it('labels all supported platforms and points downloads at the API endpoint', ()
     version: '2.0.0',
     platforms: [
       ['win32', 'x64'],
-      ['darwin', 'universal'],
+      ['darwin', 'arm64'],
+      ['darwin', 'x64'],
       ['linux', 'arm64'],
       ['linux', 'x64'],
       ['custom', 'riscv'],
     ].map(([platform, arch]) => ({ platform, arch, filename: `${platform}-${arch}.bin` })),
   };
   show();
-  for (const label of ['Windows x64', 'macOS (Universal)', 'Linux arm64', 'Linux x64', 'custom riscv'])
-    expect(screen.getByText(label)).toBeTruthy();
+  const expected = [
+    ['download.platforms.windows-x64', 'win32/x64'],
+    ['download.platforms.macos-arm64', 'darwin/arm64'],
+    ['download.platforms.macos-x64', 'darwin/x64'],
+    ['download.platforms.linux-arm64', 'linux/arm64'],
+    ['download.platforms.linux-x64', 'linux/x64'],
+    ['custom riscv', 'custom/riscv'],
+  ];
+  // Each label must sit on the card whose link downloads that platform, so swapped macOS labels fail.
+  for (const [label, path] of expected)
+    expect(screen.getByText(label).parentElement?.querySelector('a')).toHaveAttribute(
+      'href',
+      `https://api.example.test/api/companion/download/${path}`,
+    );
   const downloads = screen.getAllByRole('link');
-  expect(downloads).toHaveLength(5);
-  expect(downloads[0]).toHaveAttribute('href', 'https://api.example.test/api/companion/download/win32/x64');
+  expect(downloads).toHaveLength(6);
   expect(downloads[0]).toHaveAttribute('download', 'win32-x64.bin');
 });
 it('shows live connection/version status, trims renamed devices and refreshes the list', async () => {

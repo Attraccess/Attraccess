@@ -15,10 +15,7 @@ afterEach(() => {
   fs.rmSync(root, { recursive: true, force: true });
 });
 
-const host = [
-  process.platform,
-  process.platform === 'darwin' ? 'universal' : process.platform === 'win32' ? 'x64' : process.arch,
-];
+const host = [process.platform, process.platform === 'win32' ? 'x64' : process.arch];
 function companion(platforms = [host]) {
   const entries = platforms.map(([platform, arch]) => {
     const filename = `${platform}-${arch}.bin`;
@@ -49,12 +46,32 @@ test('local Companion assets accept one host while CI requires every installer',
   companion([
     ['linux', 'x64'],
     ['linux', 'arm64'],
-    ['darwin', 'universal'],
+    ['darwin', 'x64'],
+    ['darwin', 'arm64'],
     ['win32', 'x64'],
   ]);
   validateCompanion(root, true);
   companion([process.platform === 'linux' ? ['win32', 'x64'] : ['linux', 'x64']]);
   assert.throws(() => validateCompanion(root), /Missing Companion/);
+});
+
+test('CI Companion validation names each missing installer, including a leftover universal DMG', () => {
+  const all = [
+    ['win32', 'x64'],
+    ['darwin', 'x64'],
+    ['darwin', 'arm64'],
+    ['linux', 'x64'],
+    ['linux', 'arm64'],
+  ];
+  for (const missing of all) {
+    companion(all.filter((entry) => entry !== missing));
+    assert.throws(
+      () => validateCompanion(root, true),
+      new RegExp(`Missing Companion installer for ${missing.join('/')}`),
+    );
+  }
+  companion([...all.filter(([platform]) => platform !== 'darwin'), ['darwin', 'universal']]);
+  assert.throws(() => validateCompanion(root, true), /Missing Companion installer for darwin\/x64/);
 });
 
 test('Companion validation rejects missing, empty and corrupted installers', () => {

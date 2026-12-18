@@ -187,16 +187,13 @@ This skips the local hook but **CI still validates** all commits in the PR range
 
 ### Companion App Code Signing
 
-The `.github/workflows/companion.yml` workflow signs binaries on releases. The following secrets must be configured in the repository settings:
+The reusable `.github/workflows/build-companion-binaries.yml` workflow (called by the PR, nightly, release and other build workflows, see its header) signs the Windows binary whenever these secrets are set:
 
-| Secret                       | Description                                                                                          |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `WINDOWS_CERT_BASE64`        | Base64-encoded PFX file for Authenticode EV signing (`base64 certificate.pfx`)                       |
-| `WINDOWS_CERT_PASSWORD`      | Password for the PFX file                                                                            |
-| `APPLE_CERTIFICATE`          | Base64-encoded `.p12` Apple Developer ID certificate (`base64 certificate.p12`)                      |
-| `APPLE_CERTIFICATE_PASSWORD` | Password for the `.p12` file                                                                         |
-| `APPLE_ID`                   | Apple ID used for notarization (e.g. `developer@example.com`)                                        |
-| `APPLE_ID_PASSWORD`          | App-specific password for the Apple ID ([create one here](https://appleid.apple.com/account/manage)) |
-| `APPLE_TEAM_ID`              | Apple Developer Team ID (10-character string, found in the Developer portal)                         |
+| Secret                  | Description                                                                    |
+| ----------------------- | ------------------------------------------------------------------------------ |
+| `WINDOWS_CERT_BASE64`   | Base64-encoded PFX file for Authenticode EV signing (`base64 certificate.pfx`) |
+| `WINDOWS_CERT_PASSWORD` | Password for the PFX file                                                      |
 
-PR builds skip code signing entirely — only release builds require these secrets. Without them, release builds will fail at the signing step.
+Without them the Windows binary is built unsigned.
+
+The macOS ZIPs (`companion_mac_x64.zip`, `companion_mac_arm64.zip`) are built on a Linux runner and ad-hoc signed with [`rcodesign`](https://github.com/indygreg/apple-platform-rs) by the electron-builder `afterPack` hook `apps/companion/tools/after-pack-macos-sign.cjs`. They are not notarized, so macOS asks users to allow the first launch. Developer ID signing and notarization would later need an Apple Developer certificate and an App Store Connect API key as repository secrets, used by the same hook, without a macOS runner.
