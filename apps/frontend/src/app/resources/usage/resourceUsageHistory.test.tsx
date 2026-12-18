@@ -202,11 +202,12 @@ it('confirms a project change without waiting for the project stats refetch', as
   state.invalidate.mockImplementation((filters: { queryKey?: unknown[] }) =>
     filters.queryKey?.[0] === 'project-stats' ? new Promise(() => undefined) : Promise.resolve(),
   );
-  await act(async () => {
-    await state.callbacks?.onSuccess({ id: 11, project: { id: 5, name: 'New project' } });
+  // Not awaited: if onSuccess waited for the stats, awaiting it here would hang the test instead of failing it.
+  act(() => {
+    void state.callbacks?.onSuccess({ id: 11, project: { id: 5, name: 'New project' } });
   });
   expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['project-stats'] });
-  expect(state.success).toHaveBeenCalledWith({ title: 'Project updated' });
+  await waitFor(() => expect(state.success).toHaveBeenCalledWith({ title: 'Project updated' }));
 });
 it('filters users, paginates and opens session notes from the real history table', async () => {
   render(
