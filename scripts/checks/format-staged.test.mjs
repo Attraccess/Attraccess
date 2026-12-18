@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
+  chmodSync,
   copyFileSync,
   existsSync,
   mkdirSync,
@@ -389,4 +390,36 @@ test('git commit stops on a syntax error and names the file', (t) => {
   assert.match(result.stderr, /^Formatting staged files failed: Prettier could not format broken\.ts/);
   assert.doesNotMatch(result.stderr, /\n\s+at /);
   assert.equal(repo.git('rev-parse', 'HEAD'), head);
+});
+
+test('unstaged edits a clean filter hides and an unstaged mode change are kept', async (t) => {
+  const repo = repository(t);
+  repo.git('config', 'filter.strip.clean', "sed '/SECRET/d'");
+  repo.git('config', 'filter.strip.smudge', 'cat');
+  repo.write('.gitattributes', 'filtered.js filter=strip\n');
+  repo.write('filtered.js', ugly);
+  repo.write('mode.ts', ugly);
+  repo.git('add', '.');
+  const hidden = `${ugly}// SECRET token\n`;
+  repo.write('filtered.js', hidden);
+  chmodSync(path.join(repo.root, 'mode.ts'), 0o755);
+  const result = await run(repo);
+  assert.equal(result.code, 0);
+  assert.equal(repo.git('show', ':filtered.js') + '\n', pretty);
+  assert.equal(repo.read('filtered.js'), hidden);
+  assert.equal(repo.read('mode.ts'), pretty);
+  assert.equal(statSync(path.join(repo.root, 'mode.ts')).mode & 0o777, 0o755);
+});
+
+test('a working copy that cannot be written is reported and the commit goes on', async (t) => {
+  const repo = repository(t);
+  repo.write('readonly.ts', ugly);
+  repo.write('"quoted".ts', ugly);
+  repo.git('add', '.');
+  chmodSync(path.join(repo.root, 'readonly.ts'), 0o444);
+  const result = await run(repo);
+  assert.equal(result.code, 0);
+  assert.match(result.log.join('\n'), /readonly\.ts \(staged copy only/);
+  assert.equal(repo.git('show', ':readonly.ts') + '\n', pretty);
+  assert.equal(repo.read('"quoted".ts'), pretty);
 });
