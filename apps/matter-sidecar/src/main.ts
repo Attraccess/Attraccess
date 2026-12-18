@@ -1,6 +1,5 @@
 import { IDLE_MESSAGE, idlesWithoutToken, loadConfig } from './config';
 import { createLogger } from './logger';
-import { createSidecar } from './sidecar';
 import { isOperational, startupFailure } from './startup-failure';
 
 // A supervisor that closes our stdout must not crash the sidecar with EPIPE; the log lines are simply lost.
@@ -33,6 +32,8 @@ async function main(): Promise<void> {
   const config = loadConfig();
   // From here on the configured tokens are masked in every log line, as a safety net.
   logger = createLogger(undefined, config.authTokens);
+  // Loaded only here, so an idle sidecar never loads matter.js (about 100 MB of memory it would not use).
+  const { createSidecar } = await import('./sidecar.js');
   const sidecar = createSidecar({ config, logger });
   let signalled = false;
   const onSignal = (signal: NodeJS.Signals) => {
@@ -43,7 +44,7 @@ async function main(): Promise<void> {
     setTimeout(() => process.exit(1), config.shutdownGraceMs + 1_000).unref();
     sidecar.stop().then(
       () => process.exit(0),
-      (error) => fatal('shutdown failed', error),
+      (error: unknown) => fatal('shutdown failed', error),
     );
   };
   process.on('SIGTERM', onSignal);

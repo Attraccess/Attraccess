@@ -126,6 +126,10 @@ describe('service token', () => {
     expect(config.authTokens).toEqual([TOKEN, OTHER]);
   });
 
+  it('trims an inline token like the plugin does (a pasted variable ending in a newline)', () => {
+    expect(loadConfig({ MATTER_SIDECAR_AUTH_TOKEN: ` ${TOKEN}\n` }).authTokens).toEqual([TOKEN]);
+  });
+
   it('accepts the previous token from the environment while rotating', () => {
     expect(loadConfig({ ...base, MATTER_SIDECAR_AUTH_TOKEN_PREVIOUS: OTHER }).authTokens).toEqual([TOKEN, OTHER]);
   });
@@ -181,6 +185,15 @@ describe('bind, allowed hosts and TLS', () => {
     for (const host of ['matter.internal', 'other', 'localhost']) expect(server.checkHost(host)).toBe(host);
     expect(server.checkIP('127.0.0.1')).toBe('127.0.0.1');
     expect(tls.key.toString()).toContain('BEGIN PRIVATE KEY');
+  });
+
+  it('never serves plain HTTP on a non-loopback bind without a usable token unless the operator allows it', () => {
+    const withoutToken: Record<string, string> = { ...remote };
+    delete withoutToken.MATTER_SIDECAR_AUTH_TOKEN;
+    expect(problemsOf(withoutToken).join()).toContain('a non-loopback bind needs TLS');
+    expect(problemsOf({ ...remote, MATTER_SIDECAR_AUTH_TOKEN: 'too-short' }).join()).toContain(
+      'a non-loopback bind needs TLS',
+    );
   });
 
   it('derives the same certificate on every start with the same token and hosts, and a new one for a new token', () => {

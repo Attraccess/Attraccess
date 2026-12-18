@@ -145,7 +145,8 @@ function resolveToken(
     problems.push(`${name} and ${name}_FILE are both set; set only one`);
     return undefined;
   }
-  let token = values.inline;
+  // Trimmed like the plugin does (a pasted device variable often ends in a newline), so both sides see the same token.
+  let token = values.inline?.trim();
   if (values.file !== undefined) {
     try {
       token = readFile(values.file).trim();
@@ -249,6 +250,13 @@ export function loadConfig(
       key: Buffer.from(derived.privateKey),
       ca: Buffer.from(derived.caCertificate),
     };
+  }
+  // Fail closed: whatever changes above, a non-loopback bind never serves plain HTTP unless the operator chose it.
+  if (remote && !tls && !allowInsecure) {
+    problems.push(
+      'MATTER_SIDECAR_TLS_CERT_FILE / MATTER_SIDECAR_TLS_KEY_FILE: a non-loopback bind needs TLS. Set both, or a ' +
+        'service token to derive the certificate from, or MATTER_SIDECAR_ALLOW_INSECURE_REMOTE=true for a trusted network',
+    );
   }
   if (remote && allowedHosts.length === 0) {
     problems.push(
