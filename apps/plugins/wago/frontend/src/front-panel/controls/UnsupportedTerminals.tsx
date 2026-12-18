@@ -10,7 +10,8 @@ import { useWagoTranslations } from '../../i18n';
 export function UnsupportedTerminals({ model }: { model: string | null | undefined }) {
   const { t } = useWagoTranslations();
   const terminals = cc100VariantOf(model).terminals.filter(
-    (terminal) => !isConfigurableCc100Terminal(terminal) && !(terminal.kind === 'rs485' && terminal.connector === 'X11'),
+    (terminal) =>
+      !isConfigurableCc100Terminal(terminal) && !(terminal.kind === 'rs485' && terminal.connector === 'X11'),
   );
   if (!terminals.length) return null;
   return (
