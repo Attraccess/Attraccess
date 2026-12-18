@@ -5,7 +5,12 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runProcess } from './process';
 import { WagoSshError, type WagoSshFailure } from './ssh-errors';
-import { PINNABLE_HOST_KEY_SCAN_TYPES, PINNABLE_HOST_KEY_TYPES, type HostKeyFamily } from '../../host/ssh-host-keys';
+import {
+  isPinnableHostKeyType,
+  PINNABLE_HOST_KEY_SCAN_TYPES,
+  PINNABLE_HOST_KEY_TYPES,
+  type HostKeyFamily,
+} from '../../host/ssh-host-keys';
 
 /**
  * Controller SSH host keys. CC100 FW31 (dropbear 2025.88) offers Ed25519, ECDSA and RSA; FW28 (dropbear 2022.83) has
@@ -58,7 +63,8 @@ function offeredLabel(algorithm: string): string {
   if (algorithm === 'ssh-rsa' || algorithm.startsWith('rsa-sha2-')) return 'RSA';
   if (algorithm.startsWith('ecdsa-')) return 'ECDSA';
   if (algorithm === 'ssh-ed25519') return 'Ed25519';
-  return /^[a-z0-9@.-]{1,64}$/.test(algorithm) ? algorithm : 'unknown';
+  // Other names come from the server unauthenticated: never echo them.
+  return 'other';
 }
 
 type KeyLine = { line: string; type: string; bits: number; fingerprint: string };
@@ -88,22 +94,36 @@ async function fingerprintLines(lines: string[]): Promise<KeyLine[]> {
 }
 
 /** The host keys of the accepted families the controller serves, fingerprinted. */
-async function scanKeys(host: string): Promise<KeyLine[]> {
-  const output = await runProcess(
-    'ssh-keyscan',
-    ['-T', '15', '-t', PINNABLE_HOST_KEY_SCAN_TYPES, host],
-    undefined,
-    undefined,
-    {
-      timeoutMs: 20_000,
-      maxOutputBytes: 65_536,
-    },
-  );
-  const lines = output
-    .split('\n')
-    .filter((line) => /^\S+ (?:ssh-ed25519|ecdsa-sha2-nistp(?:256|384|521)|ssh-rsa) [A-Za-z0-9+/=]+$/.test(line))
-    .filter((line) => line.split(' ')[0] === host);
+async function scanKeys(host: string, types = PINNABLE_HOST_KEY_SCAN_TYPES): Promise<KeyLine[]> {
+  const output = await runProcess('ssh-keyscan', ['-T', '15', '-t', types, host], undefined, undefined, {
+    timeoutMs: 20_000,
+    maxOutputBytes: 65_536,
+  });
+  const lines = output.split('\n').filter((line) => {
+    const fields = line.split(' ');
+    return (
+      fields.length === 3 &&
+      fields[0] === host &&
+      isPinnableHostKeyType(fields[1]) &&
+      /^[A-Za-z0-9+/=]+$/.test(fields[2])
+    );
+  });
   return fingerprintLines(lines);
+}
+
+/** ssh-keyscan exits non-zero when it got no key; only a missing OpenSSH client is a failure of its own. */
+async function scanKeysOrNone(host: string, types?: string): Promise<KeyLine[]> {
+  try {
+    return await scanKeys(host, types);
+  } catch (error) {
+    if (error instanceof WagoSshError) throw error;
+    return [];
+  }
+}
+
+/** A KEXINIT host-key algorithm that a key Attraccess pins would be used with. */
+function isPinnableAlgorithm(algorithm: string): boolean {
+  return algorithm === 'ssh-ed25519' || algorithm.startsWith('ecdsa-sha2-nistp') || algorithm.startsWith('rsa-sha2-');
 }
 
 function isAcceptable(key: KeyLine): boolean {
@@ -224,7 +244,17 @@ export function kexinitHostKeyAlgorithms(packet: Buffer): string[] | null | unde
  */
 export async function scanHostKey(host: string, probe = probeSshServer): Promise<ScannedHostKey> {
   const { offered } = await probe(host);
-  const keys = await scanKeys(host);
+  let keys: KeyLine[];
+  try {
+    keys = await scanKeys(host);
+  } catch (error) {
+    if (error instanceof WagoSshError) throw error;
+    // ssh-keyscan exits non-zero when it got no key. Only call that "no acceptable key" when the key exchange showed
+    // what the server offers and none of it is acceptable; otherwise the scan itself went wrong.
+    if (!offered) throw error;
+    if (offered.some(isPinnableAlgorithm)) throw new WagoSshError('connection-lost');
+    keys = [];
+  }
   if (keys.some((key) => WAGO_PLACEHOLDER_HOST_KEYS.has(key.fingerprint)))
     throw new WagoHostKeyScanError(PLACEHOLDER_HOST_KEY_MESSAGE);
   const accepted = keys.filter(isAcceptable);
@@ -235,15 +265,22 @@ export async function scanHostKey(host: string, probe = probeSshServer): Promise
   const offers = [
     ...new Set([
       ...(offered ?? []).map(offeredLabel),
-      ...keys.map((key) => (families[key.type]?.family === 'rsa' ? `RSA ${key.bits} bits` : offeredLabel(key.type))),
+      ...keys.map((key) => (families[key.type]?.family === 'rsa' ? `RSA-${key.bits}` : offeredLabel(key.type))),
     ]),
   ];
   // An RSA key the scan measured replaces the bare "RSA" the key exchange advertised.
-  const labels = offers.some((label) => label.startsWith('RSA ')) ? offers.filter((label) => label !== 'RSA') : offers;
+  const labels = offers.some((label) => label.startsWith('RSA-')) ? offers.filter((label) => label !== 'RSA') : offers;
   throw new WagoHostKeyScanError(
     `The controller offers no SSH host key Attraccess accepts (offered: ${labels.join(', ') || 'none'}). Supported: Ed25519, ECDSA, RSA ≥ 2048 bits.`,
   );
 }
+
+/**
+ * ssh-keyscan rounds for a pinned key. Ed25519 first, alone: every pin from before ECDSA/RSA support and every FW31
+ * controller uses it, so the usual connection costs one key exchange. The last round rescans every type so that one
+ * dropped connection in an earlier round is not mistaken for a changed key.
+ */
+const PINNED_SCAN_ROUNDS = ['ed25519', 'ecdsa,rsa', PINNABLE_HOST_KEY_SCAN_TYPES];
 
 /**
  * The pinned key for a later connection: the scanned key whose fingerprint is the pinned one, and the single host-key
@@ -256,18 +293,20 @@ export async function pinnedHostKey(
   expectedFingerprint: string,
   probe = probeSshServer,
 ): Promise<PinnedHostKey> {
-  let keys: KeyLine[];
-  try {
-    keys = await scanKeys(host);
-  } catch (error) {
-    // ssh-keyscan exits non-zero when it got no key; only a missing client is its own failure.
-    if (error instanceof WagoSshError) throw error;
-    keys = [];
+  let served = false;
+  for (const [round, types] of PINNED_SCAN_ROUNDS.entries()) {
+    // The confirming rescan only runs when earlier rounds saw keys, none of them the pinned one.
+    if (round === PINNED_SCAN_ROUNDS.length - 1 && !served) break;
+    const keys = await scanKeysOrNone(host, types);
+    served ||= keys.length > 0;
+    const key = keys.find((candidate) => candidate.fingerprint === expectedFingerprint);
+    if (key) {
+      if (!isAcceptable(key)) throw new WagoSshError('host-key-changed');
+      return { knownHosts: `${key.line}\n`, algorithms: families[key.type].algorithms };
+    }
   }
-  if (!keys.length) throw new WagoSshError(await noKeyFailure(host, probe));
-  const key = keys.find((candidate) => candidate.fingerprint === expectedFingerprint);
-  if (!key || !isAcceptable(key)) throw new WagoSshError('host-key-changed');
-  return { knownHosts: `${key.line}\n`, algorithms: families[key.type].algorithms };
+  if (!served) throw new WagoSshError(await noKeyFailure(host, probe));
+  throw new WagoSshError('host-key-changed');
 }
 
 /** Why a controller that served no host key could not be reached: the probe tells the connection failures apart. */

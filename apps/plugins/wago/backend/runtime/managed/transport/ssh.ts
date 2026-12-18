@@ -167,22 +167,29 @@ export async function managedSsh(
   const directory = await mkdtemp(join(tmpdir(), 'attraccess-managed-ssh-'));
   let agent: ReturnType<typeof spawn> | undefined;
   try {
-    const scanned = await processOutput(
-      'ssh-keyscan',
-      ['-T', '15', '-t', PINNABLE_HOST_KEY_SCAN_TYPES, access.host],
-      '',
-      signal,
-    );
-    // The pinned fingerprint selects the one key commissioning confirmed; only its algorithm is offered to SSH.
-    const line = scanned.split('\n').find((entry) => {
-      const fields = entry.trim().split(/\s+/);
-      return (
-        fields.length === 3 &&
-        isPinnableHostKeyType(fields[1]) &&
-        `SHA256:${createHash('sha256').update(Buffer.from(fields[2], 'base64')).digest('base64').replace(/=+$/, '')}` ===
-          access.fingerprint
+    // The pinned fingerprint selects the one key commissioning confirmed; only its algorithm is offered to SSH. Ed25519
+    // is scanned alone first: nearly every pin uses it, so the usual operation costs one extra key exchange, not three.
+    let line: string | undefined;
+    for (const types of ['ed25519', PINNABLE_HOST_KEY_SCAN_TYPES]) {
+      const full = types === PINNABLE_HOST_KEY_SCAN_TYPES;
+      // ssh-keyscan fails when it gets no key; only the full scan's failure is reported as before.
+      const scanned = await processOutput('ssh-keyscan', ['-T', '15', '-t', types, access.host], '', signal).catch(
+        (error: unknown) => {
+          if (full || signal.aborted) throw error;
+          return '';
+        },
       );
-    });
+      line = scanned.split('\n').find((entry) => {
+        const fields = entry.trim().split(/\s+/);
+        return (
+          fields.length === 3 &&
+          isPinnableHostKeyType(fields[1]) &&
+          `SHA256:${createHash('sha256').update(Buffer.from(fields[2], 'base64')).digest('base64').replace(/=+$/, '')}` ===
+            access.fingerprint
+        );
+      });
+      if (line) break;
+    }
     if (!line) throw new RuntimeUpdateError('host_identity');
     const knownHosts = join(directory, 'known_hosts'),
       publicKey = join(directory, 'identity.pub'),

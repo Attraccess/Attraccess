@@ -64,13 +64,36 @@ function keygenLine(line: string) {
 const fingerprintOf = (line: string) => keygenLine(line).fingerprint;
 
 let keyscan: string;
+const scanTypes: Record<string, (type: string) => boolean> = {
+  ed25519: (type) => type === 'ssh-ed25519',
+  ecdsa: (type) => type.startsWith('ecdsa-sha2-'),
+  rsa: (type) => type === 'ssh-rsa',
+};
+/** ssh-keyscan as it behaves: only the requested key types, and exit 1 (a rejection) when it got none. */
+function keyscanFor(types: string) {
+  const wanted = types.split(',').map((type) => scanTypes[type]);
+  const lines = keyscan.split('\n').filter((line) => {
+    const type = line.split(' ')[1] ?? '';
+    return !Object.values(scanTypes).some((known) => known(type)) || wanted.some((match) => match(type));
+  });
+  if (!lines.some((line) => Object.values(scanTypes).some((known) => known(line.split(' ')[1] ?? ''))))
+    throw new Error('Commissioning subprocess failed.');
+  return lines.join('\n');
+}
+const keyscanCalls = () => jest.mocked(runProcess).mock.calls.filter(([command]) => command === 'ssh-keyscan');
 beforeEach(() => {
   keyscan = '';
   jest.mocked(runProcess).mockReset();
   jest.mocked(runProcess).mockImplementation(async (command, args) => {
     if (command === 'ssh-keyscan') {
-      expect(args).toEqual(['-T', '15', '-t', 'ed25519,ecdsa,rsa', host]);
-      return keyscan;
+      expect(args).toEqual([
+        '-T',
+        '15',
+        '-t',
+        expect.stringMatching(/^(?:ed25519|ecdsa|rsa)(?:,(?:ecdsa|rsa))*$/),
+        host,
+      ]);
+      return keyscanFor(args[3]);
     }
     if (command === 'ssh-keygen') {
       const lines = readFileSync(args[1], 'utf8').split('\n').filter(Boolean);
@@ -116,7 +139,7 @@ describe('controller host-key scan', () => {
     const scan = scanHostKey(host, offering(['ssh-rsa', 'rsa-sha2-256']));
     await expect(scan).rejects.toBeInstanceOf(WagoHostKeyScanError);
     await expect(scan).rejects.toThrow(
-      'The controller offers no SSH host key Attraccess accepts (offered: RSA 1024 bits). Supported: Ed25519, ECDSA, RSA ≥ 2048 bits.',
+      'The controller offers no SSH host key Attraccess accepts (offered: RSA-1024). Supported: Ed25519, ECDSA, RSA ≥ 2048 bits.',
     );
   });
 
@@ -169,7 +192,8 @@ describe('pinned host key for later connections', () => {
     expect(error).toBeInstanceOf(WagoSshError);
     expect(error).toMatchObject({
       failure: 'host-key-changed',
-      message: "The controller's SSH host key changed since it was scanned; do not continue until you have checked why.",
+      message:
+        "The controller's SSH host key changed since it was scanned; do not continue until you have checked why.",
     });
   });
 
@@ -203,6 +227,31 @@ describe('pinned host key for later connections', () => {
     await expect(pinnedHostKey(host, 'SHA256:pinned', offering(['ssh-ed25519']))).rejects.toMatchObject({
       failure: 'tools-missing',
     });
+  });
+
+  it('costs one key scan for an Ed25519 pin', async () => {
+    const pinned = ed25519Line();
+    keyscan = [pinned, ecdsaLine(), rsaLine(2048)].join('\n') + '\n';
+    await pinnedHostKey(host, fingerprintOf(pinned));
+    expect(keyscanCalls().map(([, args]) => args[3])).toEqual(['ed25519']);
+  });
+
+  it('does not report a changed key when one scan round lost its connection', async () => {
+    const pinned = ecdsaLine();
+    keyscan = [ed25519Line(), pinned].join('\n') + '\n';
+    const real = jest.mocked(runProcess).getMockImplementation()!;
+    let dropped = false;
+    jest.mocked(runProcess).mockImplementation(async (command, args, ...rest) => {
+      if (command === 'ssh-keyscan' && args[3] === 'ecdsa,rsa' && !dropped) {
+        dropped = true;
+        throw new Error('Commissioning subprocess failed.');
+      }
+      return real(command, args, ...rest);
+    });
+    await expect(pinnedHostKey(host, fingerprintOf(pinned))).resolves.toMatchObject({
+      algorithms: 'ecdsa-sha2-nistp521',
+    });
+    expect(keyscanCalls().map(([, args]) => args[3])).toEqual(['ed25519', 'ecdsa,rsa', 'ed25519,ecdsa,rsa']);
   });
 
   it('never pins the SHA-1 ssh-rsa signature algorithm', async () => {
