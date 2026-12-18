@@ -198,8 +198,8 @@ cannot tell writers apart. The block's write-permission owner word is WAGO's own
 the runtime claims it (`0x41ac0001`) before its first request and refuses to start while
 another owner holds it. While the runtime holds it, the WBM I/O check cannot enter control
 mode (WDA answers `Could Not Set Parameter`). CODESYS is disabled as on every variant. A
-removal (`decommission`) switches the outputs off, returns X5 DIO1..DIO4 to inputs and
-releases the owner word. The installer grants UID 10001 the UIO device itself (mode 0600,
+removal (`decommission`) switches the outputs off, returns every terminal in output mode to
+input (also those an earlier runtime left switched) and releases the owner word. The installer grants UID 10001 the UIO device itself (mode 0600,
 reapplied at every boot) and passes it as a Docker device; the guard that rejects other
 containers also rejects one that has it passed through.
 

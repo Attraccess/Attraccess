@@ -75,6 +75,7 @@ if w[9]!=4:
   time.sleep(0.0001)
  w[9]=4
 if w[6] not in (0,OWNER): fail('busy')
+claimed=w[6]==0
 w[6]=OWNER
 def find(kind,ch):
  for i in range(w[7]):
@@ -103,7 +104,12 @@ for line in sys.stdin:
   # Every output-mode terminal goes back to input, also those an earlier helper switched. Without the lock the write
   # permission stays held, so no other writer meets terminals still in output mode.
   if w[6]!=OWNER: reply('V 0'); break
-  if not lock(): w[11]=1; reply('E lock'); break
+  if not lock():
+   w[11]=1
+   # A block this helper found unowned and switched nothing on holds no Attraccess output: give the permission back.
+   if claimed and not outputs: w[6]=0; reply('V 0')
+   else: reply('E lock')
+   break
   for i in range(w[7]):
    d=(0xb4+i*56)//4
    if (h[d*2]==0x65 or h[d*2+2]==0x65) and w[d+3]&0x80: mode(d,-1)
@@ -178,8 +184,8 @@ export class SharedMemoryOnboardIo {
 
   /**
    * Hands every output-mode terminal back to input and releases the write permission (controller removal), also when
-   * no helper runs. Later requests are refused. Fails when the coprocessor did not grant access: the permission then
-   * stays held.
+   * no helper runs. Later requests are refused. Fails when the coprocessor did not grant access to a block that may
+   * hold Attraccess outputs: the permission then stays held.
    */
   async release(): Promise<void> {
     const released = this.queue.then(() => {
@@ -246,15 +252,14 @@ export class SharedMemoryOnboardIo {
         if (!waiting) continue;
         const value = /^V (\d{1,10})$/.exec(reply);
         const error = /^([EF]) (busy|protocol|lock|fault|channel)$/.exec(reply);
-        if (value) {
-          this.lastError = undefined;
-          waiting.resolve(Number(value[1]));
-        } else if (error) {
+        if (value) waiting.resolve(Number(value[1]));
+        else if (error) {
           const code = error[2] as SharedMemoryErrorCode;
-          this.lastError = new SharedMemoryIoError(code, MESSAGES[code]);
-          waiting.reject(this.lastError);
-          // The helper exits after a fatal reply: requests already sent to it fail with the same reason.
-          if (error[1] === 'F') return this.fail(child, this.lastError);
+          const failure = new SharedMemoryIoError(code, MESSAGES[code]);
+          waiting.reject(failure);
+          // The helper exits after a fatal reply: requests already sent to it, and those until the restart, fail with
+          // the same reason. A request error (fault, channel) leaves the helper serving.
+          if (error[1] === 'F') return this.fail(child, failure);
         } else waiting.reject(new SharedMemoryIoError('helper', MESSAGES.helper));
       }
     });
@@ -268,6 +273,7 @@ export class SharedMemoryOnboardIo {
   private fail(child: ChildProcessWithoutNullStreams, error: Error): void {
     if (this.child !== child) return;
     this.child = undefined;
+    this.lastError = error instanceof SharedMemoryIoError ? error : undefined;
     this.restartAt = Date.now() + this.restartDelayMs;
     child.kill('SIGKILL');
     for (const waiting of this.pending.splice(0)) waiting.reject(error);

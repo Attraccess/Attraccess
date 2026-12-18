@@ -167,11 +167,27 @@ describe('SharedMemoryOnboardIo (751-9402 coprocessor protocol)', () => {
   });
 
   it('keeps the write permission when the coprocessor does not grant the lock for the release', async () => {
-    await writeFile(path, block({ lockGrant: 0 }));
+    // An earlier helper held the block, so outputs it switched may still be in output mode.
+    await writeFile(path, block({ owner: SHARED_MEMORY_IO_OWNER, lockGrant: 0 }));
     io = new SharedMemoryOnboardIo(path, 8000);
     await expect(io.release()).rejects.toMatchObject({ code: 'lock' });
     expect((await readFile(path)).readUInt32LE(0x18)).toBe(SHARED_MEMORY_IO_OWNER);
   }, 15000);
+
+  it('gives back a write permission it claimed itself and used for no output, also without the lock', async () => {
+    await writeFile(path, block({ lockGrant: 0 }));
+    io = new SharedMemoryOnboardIo(path, 8000);
+    await expect(io.release()).resolves.toBeUndefined();
+    expect((await readFile(path)).readUInt32LE(0x18)).toBe(0);
+  }, 15000);
+
+  it('does not report a request error once the helper has stopped', async () => {
+    await writeFile(path, block({ fault: true }));
+    io = new SharedMemoryOnboardIo(path, 5000, 60_000);
+    await expect(io.write(9, true)).rejects.toMatchObject({ code: 'fault' });
+    (io as unknown as { stop(): void }).stop();
+    await expect(io.read(SHARED_MEMORY_DIGITAL_INPUT, 21)).rejects.toMatchObject({ code: 'helper' });
+  });
 
   it('drives configuration-v1 DO1 and DI1 of the 751-9402 through the onboard adapter', async () => {
     const memory = block();
