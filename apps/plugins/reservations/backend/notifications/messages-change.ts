@@ -151,7 +151,7 @@ export function changeRefused(
   };
 }
 
-/** Holder: maintenance was planned for the requested new time, so it can no longer be approved as it is. */
+/** Holder: maintenance overlaps the requested new time. A warning only: the request can still be approved. */
 export function maintenanceInRequest(
   m: MessageContext,
   r: ReservationRow,
@@ -181,8 +181,8 @@ export function maintenanceInRequest(
     lines: [
       pick(
         lang,
-        `${resourceName} is in maintenance from ${start}${until}. The new time you asked for (${when(m, change)}) overlaps it and cannot be approved. Please choose another time.`,
-        `${resourceName} befindet sich ab ${start}${until} in Wartung. Die gewünschte neue Zeit (${when(m, change)}) überschneidet sich damit und kann nicht genehmigt werden. Bitte wähle eine andere Zeit.`,
+        `${resourceName} is in maintenance from ${start}${until}. The new time you asked for (${when(m, change)}) overlaps it. The request can still be approved, but the machine may not be usable then.`,
+        `${resourceName} befindet sich ab ${start}${until} in Wartung. Die gewünschte neue Zeit (${when(m, change)}) überschneidet sich damit. Die Anfrage kann trotzdem genehmigt werden, die Maschine ist dann aber möglicherweise nicht nutzbar.`,
       ),
       pick(
         lang,

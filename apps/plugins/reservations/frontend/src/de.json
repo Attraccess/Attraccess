@@ -139,14 +139,7 @@
     "howLong": "Wie lange?",
     "when": "Wann?",
     "end": "Ende",
-    "suggestion": {
-      "next": "Nächster freier Termin",
-      "laterToday": "Heute später",
-      "tomorrow": "Morgen, {{day}}"
-    },
-    "otherTime": "Andere Zeit",
     "suggestedTimes": "Zurück zu den Vorschlägen",
-    "nothingFree": "Bis {{day}} ist für {{duration}} nichts frei. Versuche es mit einer kürzeren Dauer.",
     "dayFull": "An diesem Tag ist für {{duration}} nichts frei. Wähle einen anderen Tag oder eine kürzere Dauer.",
     "today": "Heute",
     "todayOn": "Heute, {{day}}",
@@ -189,7 +182,12 @@
     },
     "limitBody": "Mehr sind für diese Ressource nicht möglich. Storniere oder ändere eine davon.",
     "submitAt": "{{time}} reservieren",
-    "requestSubmitAt": "{{time}} anfragen"
+    "requestSubmitAt": "{{time}} anfragen",
+    "freeTimesOn": "Freie Zeiten am {{day}}",
+    "chooseDay": "Wähle einen Tag",
+    "otherTimeOnDay": "Andere Zeit an diesem Tag",
+    "maintenanceUntil": "Die Ressource ist von {{from}} bis etwa {{until}} in Wartung. Sie ist zu dieser Zeit möglicherweise nicht nutzbar.",
+    "maintenanceOpen": "Die Ressource ist ab {{from}} in Wartung, ein Ende ist nicht bekannt. Sie ist zu dieser Zeit möglicherweise nicht nutzbar."
   },
   "change": {
     "title": "Buchung für {{resource}} ändern",

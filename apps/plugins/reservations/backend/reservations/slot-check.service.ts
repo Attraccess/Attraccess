@@ -1,27 +1,21 @@
-import type { PluginContext, PluginTransactionScope } from '@attraccess/plugins-backend-sdk';
+import type { PluginTransactionScope } from '@attraccess/plugins-backend-sdk';
 import { Inject, Injectable } from '@nestjs/common';
-import { PLUGIN_CONTEXT } from '../constants';
 import { exceedsCapacity } from './capacity';
 import { DirectoryService } from './directory.service';
 import { ReservationError } from './errors';
 import { OccupancyService } from './occupancy';
 import { type BlockedSpan, blockedSpan } from './rules';
 
-/** The checks that need other bookings or the host's maintenance, shared by booking and changing. */
+/**
+ * The checks that need other bookings, shared by booking and changing. Maintenance is no check: it only warns
+ * (`BookingOptionsService`), a booking may overlap it.
+ */
 @Injectable()
 export class SlotCheckService {
   constructor(
-    @Inject(PLUGIN_CONTEXT) private readonly context: PluginContext,
     @Inject(OccupancyService) private readonly occupancy: OccupancyService,
     @Inject(DirectoryService) private readonly directory: DirectoryService,
   ) {}
-
-  async assertNoMaintenance(resourceId: number, span: BlockedSpan): Promise<void> {
-    const windows = await this.context.resourceAccess.getMaintenanceWindows(resourceId, span.start, span.end);
-    if (windows.length > 0) {
-      throw new ReservationError('MAINTENANCE', 'The resource is in maintenance during this time');
-    }
-  }
 
   /**
    * Throws when the span finds no free slot for `userId`. Runs inside the serialized booking transaction (and under

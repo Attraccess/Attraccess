@@ -262,12 +262,20 @@ describe('ReservationsCard', () => {
     await waitFor(() => expect(dialog).toHaveTextContent('Reserve Laser'));
     expect(await screen.findByText('Your booking is confirmed immediately.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
-    await user.click(screen.getByRole('radio', { name: /^Later today/ }));
+    await waitFor(() => expect(document.querySelector('[data-mark="mostly"]')).toBeInTheDocument());
+    await user.click(
+      screen
+        .getAllByRole('button')
+        .filter((button) => button.closest('[role="gridcell"]') && !button.closest('[data-outside-month]'))
+        .find((button) => button.textContent === '16') as HTMLElement,
+    );
+    await user.click(await screen.findByRole('radio', { name: /^06:00 PM/ }));
     await user.type(screen.getByRole('textbox', { name: 'Note (optional)' }), 'Signs');
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     await user.click(screen.getByRole('button', { name: 'Reserve' }));
-    expect(await screen.findByRole('radio', { name: /^Next free/ })).toBeChecked();
+    expect(await screen.findByText('Choose a day')).toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: /^06:00 PM/ })).not.toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Note (optional)' })).toHaveValue('');
   });
 
@@ -283,7 +291,7 @@ describe('ReservationsCard', () => {
     const dialog = await screen.findByRole('dialog');
     expect(await screen.findByText(/A manager has to approve this booking/)).toBeInTheDocument();
     expect(dialog).toHaveTextContent('15 min before the start until 15 min after it');
-    expect(screen.getByRole('button', { name: /^Request 11:00/ })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /^Request/ })).toBeDisabled();
   });
 
   it('words the check-in window without "0 min before" when early check-in is off', async () => {

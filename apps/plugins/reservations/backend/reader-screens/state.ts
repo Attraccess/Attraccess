@@ -1,4 +1,3 @@
-import type { SuggestionKind } from '../booking-options/suggestions';
 import type { LocalDate } from '../time/zone';
 
 /**
@@ -9,7 +8,7 @@ import type { LocalDate } from '../time/zone';
 export interface FlowState {
   /** Wanted duration. */
   minutes?: number;
-  offers?: { kind: SuggestionKind; start: number }[];
+  offers?: { start: number }[];
   /** The preselected offer. */
   pick?: number;
   day?: number;
@@ -21,12 +20,16 @@ export interface FlowState {
   bar?: number;
   /** The month the calendar shows. */
   month?: number;
+  /** The calendar is the day step of a new booking: a tap on a day leads to that day's suggestions. */
+  pickDay?: boolean;
   /** The booking this is about; on the date screens the one being changed. */
   booking?: number;
   /** `changeCount` of that booking as it was shown, so a change made elsewhere is never overwritten or cancelled unseen. */
   seen?: number;
   /** The change request the question is about. */
   change?: number;
+  /** The screen the review before saving came from, which its back button leads to. */
+  from?: 'suggestions' | 'time';
   /** Set when the booking was opened from the list: the list's first entry. */
   list?: number;
 }

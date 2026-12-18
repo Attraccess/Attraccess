@@ -216,7 +216,7 @@ export async function createHarness(options: { share?: { memory: InMemoryPluginS
   const store = new ReservationStore(context);
   const changeRequests = new ChangeRequestStore(context);
   const occupancy = new OccupancyService(store, changeRequests);
-  const slots = new SlotCheckService(context, occupancy, directory);
+  const slots = new SlotCheckService(occupancy, directory);
   const settings = new ResourceSettingsService(context);
   const globalSettings = new GlobalSettingsService(context);
   const access = new AccessService(context);

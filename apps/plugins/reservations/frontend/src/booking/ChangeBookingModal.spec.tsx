@@ -102,6 +102,25 @@ describe('changing a booking', () => {
     expect(screen.queryByText(/has to approve the new time/)).not.toBeInTheDocument();
   });
 
+  it('warns about a new time inside maintenance and still saves it', async () => {
+    const moved = booked({ startTime: berlin(15, 16), endTime: berlin(16, 16) });
+    const maintenance = [{ startTime: berlin(14, 16), endTime: null }];
+    const { user, calls } = await open(booked(), moved, { maintenance });
+    // The time the booking has is no news.
+    expect(screen.queryByText(/in maintenance from/)).not.toBeInTheDocument();
+    await openSelect(user, 'reservations-booking-start');
+    await user.click(screen.getByRole('option', { name: /^09:00/ }));
+    await waitFor(() => expect(submit()).toBeEnabled());
+    expect(screen.queryByText(/in maintenance from/)).not.toBeInTheDocument();
+    await openSelect(user, 'reservations-booking-start');
+    await user.click(screen.getByRole('option', { name: /^03:00 PM/ }));
+    expect(await screen.findByText(/with no known end/)).toBeInTheDocument();
+    await waitFor(() => expect(submit()).toBeEnabled());
+    await user.click(submit());
+    await screen.findByRole('alertdialog');
+    expect(sent(calls)).toEqual([{ startTime: berlin(15, 16), durationMinutes: 60, changeCount: 0 }]);
+  });
+
   it('applies right away when a manager changes the booking of somebody else', async () => {
     const { user } = await open(booked({ mine: false }), booked({ mine: false }), { approvalRequired: true });
     const promise = () => screen.queryByText(/The change applies right away and the holder is notified/);

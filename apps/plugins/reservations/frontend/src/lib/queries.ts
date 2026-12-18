@@ -25,11 +25,12 @@ export const ROOT_KEY = 'reservations';
 
 export const keys = {
   availability: (resourceId: number, from: string, to: string) => [ROOT_KEY, 'availability', resourceId, from, to],
-  bookingOptions: (resourceId: number, durationMinutes?: number) => [
+  bookingOptions: (resourceId: number, durationMinutes?: number, date?: string) => [
     ROOT_KEY,
     'booking-options',
     resourceId,
     durationMinutes ?? 'default',
+    date ?? 'any',
   ],
   bookingMonth: (query: BookingMonthQuery) => [ROOT_KEY, 'booking-month', query],
   bookingDay: (query: BookingDayQuery | null) => [ROOT_KEY, 'booking-day', query],
@@ -61,11 +62,14 @@ export function useAvailability(resourceId: number, from: Date, to: Date, enable
   });
 }
 
-/** Suggested free times, presets and own bookings; the last answer stays visible while another duration loads. */
-export function useBookingOptions(resourceId: number, durationMinutes?: number) {
+/**
+ * Suggested free times, presets and own bookings; the last answer stays visible while another duration or day loads.
+ * With a `date` the suggestions are the free times of that day.
+ */
+export function useBookingOptions(resourceId: number, durationMinutes?: number, date?: string) {
   return useQuery({
-    queryKey: keys.bookingOptions(resourceId, durationMinutes),
-    queryFn: ({ signal }) => getBookingOptions(resourceId, durationMinutes, signal),
+    queryKey: keys.bookingOptions(resourceId, durationMinutes, date),
+    queryFn: ({ signal }) => getBookingOptions(resourceId, durationMinutes, signal, date),
     retry: false,
     placeholderData: keepPreviousData,
   });

@@ -23,6 +23,10 @@ const RESERVATION = {
 } as const;
 
 const iso = (date: Date) => date.toISOString();
+const spanOf = ({ startTime, endTime }: { startTime: Date; endTime: Date | null }) => ({
+  startTime: iso(startTime),
+  endTime: endTime && iso(endTime),
+});
 const dateOrNull = (day: LocalDate | null) => (day ? localDateText(day) : null);
 
 /** Free times for the booking dialogs. The readers get the same answers from the same service. */
@@ -40,15 +44,25 @@ export class BookingOptionsController {
   @ApiOperation({ summary: 'Durations, suggested free times and the caller’s own bookings of a resource' })
   @ApiParam(RESOURCE_ID)
   @ApiQuery({ ...DURATION, required: false, description: `${DURATION.description}; default 1 hour` })
+  @ApiQuery({
+    name: 'date',
+    type: String,
+    required: false,
+    example: '2026-06-01',
+    description:
+      'Only suggest times on this day (YYYY-MM-DD, plugin timezone): up to four, the earliest and the first from 12:00, 15:00 and 18:00 on. Without it the next free times over the coming days are suggested',
+  })
   @ApiOkResponse({ type: BookingOptionsDto })
   @ApiReservationErrors({ badRequest: true, notFound: true })
   async getOptions(
     @Param('resourceId', ParseIntPipe) resourceId: number,
     @Query('durationMinutes') durationMinutes: string | undefined,
+    @Query('date') date: string | undefined,
     @Req() request: AuthenticatedRequest,
   ): Promise<BookingOptionsDto> {
     const actor = principalOf(request);
-    const found = await this.options.options(actor, resourceId, parseDuration(durationMinutes));
+    const day = date === undefined || date === '' ? undefined : requireDay(date, 'date must be YYYY-MM-DD');
+    const found = await this.options.options(actor, resourceId, parseDuration(durationMinutes), day);
     const { settings } = found;
     return {
       enabled: settings.enabled,
@@ -71,6 +85,7 @@ export class BookingOptionsController {
         endTime: iso(new Date(start.getTime() + found.durationMinutes * 60_000)),
       })),
       preselected: found.preselected,
+      maintenance: found.maintenance.map(spanOf),
     };
   }
 
@@ -140,6 +155,7 @@ export class BookingOptionsController {
       barStart: iso(plan.bar.start),
       barEnd: iso(plan.bar.end),
       segments: plan.segments.map(({ start, end, kind }) => ({ startTime: iso(start), endTime: iso(end), kind })),
+      maintenance: plan.maintenance.map(spanOf),
       durationMinutes: plan.durationMinutes,
       starts: plan.starts.map(iso),
       startTime: plan.start && iso(plan.start),

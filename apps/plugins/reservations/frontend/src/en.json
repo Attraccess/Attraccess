@@ -139,14 +139,7 @@
     "howLong": "How long?",
     "when": "When?",
     "end": "End",
-    "suggestion": {
-      "next": "Next free",
-      "laterToday": "Later today",
-      "tomorrow": "Tomorrow, {{day}}"
-    },
-    "otherTime": "Other time",
     "suggestedTimes": "Back to the suggested times",
-    "nothingFree": "Nothing is free for {{duration}} until {{day}}. Try a shorter time.",
     "dayFull": "Nothing is free on this day for {{duration}}. Choose another day or a shorter time.",
     "today": "Today",
     "todayOn": "Today, {{day}}",
@@ -189,7 +182,12 @@
     },
     "limitBody": "That is the most for this resource. Cancel one to make room, or change one.",
     "submitAt": "Reserve {{time}}",
-    "requestSubmitAt": "Request {{time}}"
+    "requestSubmitAt": "Request {{time}}",
+    "freeTimesOn": "Free times on {{day}}",
+    "chooseDay": "Choose a day",
+    "otherTimeOnDay": "Other time on this day",
+    "maintenanceUntil": "The resource is in maintenance from {{from}} until about {{until}}. It may not be usable at this time.",
+    "maintenanceOpen": "The resource is in maintenance from {{from}} with no known end. It may not be usable at this time."
   },
   "change": {
     "title": "Change booking of {{resource}}",

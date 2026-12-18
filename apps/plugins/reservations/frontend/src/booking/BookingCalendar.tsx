@@ -27,10 +27,12 @@ interface Props {
   timezone: string;
   today: string;
   lastDay: string;
-  /** The chosen day, `YYYY-MM-DD`. */
-  value: string;
+  /** The chosen day, `YYYY-MM-DD`; null while none is chosen. */
+  value: string | null;
   /** The month to open with, `YYYY-MM`. */
   month: string;
+  /** Takes the keyboard focus on opening: in a popover, not in the middle of a form. */
+  autoFocus?: boolean;
   onSelect: (date: string) => void;
   onPickMonth: (shownMonth: string) => void;
 }
@@ -41,7 +43,7 @@ export function BookingCalendar(props: Readonly<Props>) {
   const { t } = useReservationsTranslations();
   const format = useFormatters(timezone);
   const legendId = useId();
-  const [focused, setFocused] = useState(monthOf(value) === props.month ? value : `${props.month}-01`);
+  const [focused, setFocused] = useState(value && monthOf(value) === props.month ? value : `${props.month}-01`);
   const month = monthOf(focused);
   const query = useBookingMonth({ resourceId, reservationId, month, durationMinutes });
   const marks = useMemo(() => new Map(query.data?.days.map(({ date, mark }) => [date, mark])), [query.data]);
@@ -49,12 +51,12 @@ export function BookingCalendar(props: Readonly<Props>) {
 
   const first = monthOf(today);
   // A booking may lie beyond the last bookable day when the rules changed after it was made.
-  const last = [monthOf(lastDay), monthOf(value), props.month].sort()[2];
+  const last = [monthOf(lastDay), value ? monthOf(value) : first, props.month].sort()[2];
   const minValue = useMemo(() => parseDate(`${first}-01`), [first]);
   const maxValue = useMemo(() => parseDate(`${addMonths(last, 1)}-01`).subtract({ days: 1 }), [last]);
   // With a zone, "today" in the spoken labels is the day in the plugin timezone.
   const selected = useMemo(
-    () => toZoned(toCalendarDateTime(parseDate(value), new Time(12)), timezone),
+    () => (value ? toZoned(toCalendarDateTime(parseDate(value), new Time(12)), timezone) : null),
     [value, timezone],
   );
   const show = (next: string) => () => setFocused(`${next}-01`);
@@ -84,7 +86,7 @@ export function BookingCalendar(props: Readonly<Props>) {
           aria-label={t('booking.pickDay', { duration: format.duration(durationMinutes) })}
           aria-busy={query.isPending}
           className={`rv:w-full rv:max-w-full ${query.isPending ? 'rv:animate-pulse rv:opacity-50' : ''}`}
-          autoFocus
+          autoFocus={props.autoFocus}
           firstDayOfWeek="mon"
           minValue={minValue}
           maxValue={maxValue}

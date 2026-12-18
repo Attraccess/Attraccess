@@ -440,15 +440,20 @@ An Attractap-Lite-Lesern (ohne Display) startet ein kurzes Auflegen Ihrer Karte 
 Mit dem Plugin [Reservierungen](plugins/reservations/overview.md) können Sie an einem Touchleser ab Firmware 2.23.0 eine Ressource buchen, Ihre Buchung ändern und sie stornieren. Reservierungen müssen für die Ressource eingeschaltet sein.
 
 1. Melden Sie sich mit Ihrer Karte an und tippen Sie auf den Namen der Ressource, um die Details zu öffnen. Tippen Sie auf die Kachel **Reservieren**. Haben Sie dort schon Buchungen, erscheinen zuerst diese; tippen Sie dann auf **Neu reservieren**.
-2. Wählen Sie, wie lange Sie sie brauchen, und eine der vorgeschlagenen Zeiten. Die Schaltfläche unten nennt die Zeit, die sie bucht, zum Beispiel **18:00 reservieren**.
-3. Für eine andere Zeit tippen Sie auf **Andere Zeit**. Ändern Sie Beginn und Dauer mit **-** und **+**, tippen Sie auf den Balken, um zu einer Uhrzeit zu springen, oder auf das Datum, um einen Tag im Kalender zu wählen. Wählbar sind nur freie Zeiten.
-4. Der Leser bestätigt die Buchung und sagt, bis wann Sie die Maschine starten müssen. Braucht die Ressource eine Genehmigung, sagt er, dass zuerst jemand darüber entscheidet.
+2. Tippen Sie im Kalender auf einen Tag. Die Markierungen zeigen, welche Tage meist frei sind (für die Standarddauer) und an welchen nur noch wenig frei ist.
+3. Wählen Sie, wie lange Sie sie brauchen, und eine der vorgeschlagenen Zeiten an diesem Tag. Die Schaltfläche unten nennt die gewählte Zeit, zum Beispiel **10:00 reservieren**, und öffnet den Bestätigungsbildschirm (Schritt 5); gebucht ist damit noch nichts. Der Zurück-Pfeil führt zum Kalender zurück.
+4. Für eine andere Zeit tippen Sie auf **Andere Zeit**. Ändern Sie Beginn und Dauer mit **-** und **+**, tippen Sie auf den Balken, um zu einer Uhrzeit zu springen, oder auf das Datum, um einen anderen Tag im Kalender zu wählen. Wählbar sind nur freie Zeiten. Auch hier öffnet die Schaltfläche unten den Bestätigungsbildschirm.
+5. Der Bestätigungsbildschirm fragt **Diese Zeit reservieren?** und zeigt Tag, Zeit und Ressource. Muss zuerst eine verwaltende Person die Buchung genehmigen, sagt er das, und Frage und Schaltfläche lauten auf **anfragen**, zum Beispiel **10:00 anfragen**. Er warnt, wenn die Zeit eine Wartung überschneidet (mit „Ende unbekannt“, wenn es keins gibt). Eine Wartung hindert Sie nie am Buchen. **Zurück** führt zur gewählten Zeit zurück; **10:00 reservieren** bucht sie.
+6. Ist gebucht, bestätigt der Leser die Buchung und sagt, bis wann Sie die Maschine starten müssen. Braucht die Ressource eine Genehmigung, sagt er, dass zuerst jemand darüber entscheidet.
 
 ![Dauern und vier vorgeschlagene Zeiten, darunter die Schaltfläche, die die gewählte Zeit bucht](../../_media/attractap/reserve-suggestions-de.png)
 
 ![Der Tag als Balken mit freien und reservierten Zeiten, darunter Beginn und Dauer](../../_media/attractap/reserve-time-de.png)
 
-Haben Sie eigene Buchungen für diese Ressource, steht ihre Zahl auf der Kachel **Reservieren**, zum Beispiel **2 eigene Buchungen**. Tippen Sie darauf, um sie zu sehen. Tippen Sie auf eine Buchung und dann auf **Zeit ändern** oder **Buchung stornieren**. Während eine Buchung läuft, können Sie ihr Ende ändern oder sie beenden und den Rest freigeben. Vor dem Stornieren und Beenden fragt der Leser immer nach. Dürfen Sie hier nichts Neues reservieren, heißt die Kachel **Deine Buchungen**.
+> [!NOTE]
+> Die ersten beiden Bilder zeigen den früheren Ablauf, bei dem die Vorschläge vor der Tageswahl kamen. Der Kalenderschritt und der Bestätigungsbildschirm sind darauf noch nicht zu sehen.
+
+Haben Sie eigene Buchungen für diese Ressource, steht ihre Zahl auf der Kachel **Reservieren**, zum Beispiel **2 eigene Buchungen**. Tippen Sie darauf, um sie zu sehen. Tippen Sie auf eine Buchung und dann auf **Zeit ändern** oder **Buchung stornieren**. Während eine Buchung läuft, können Sie ihr Ende ändern oder sie beenden und den Rest freigeben. Auch eine neue Zeit geht über den Bestätigungsbildschirm: Er fragt **Diese neue Zeit speichern?** oder, wenn eine verwaltende Person sie genehmigen muss, **Diese neue Zeit anfragen?**; bis dahin behalten Sie die bisherige Zeit. Vor einer Wartung in der neuen Zeit warnt er wie bei einer neuen Buchung. Vor dem Ändern einer Zeit, dem Stornieren und dem Beenden fragt der Leser immer nach. Dürfen Sie hier nichts Neues reservieren, heißt die Kachel **Deine Buchungen**.
 
 ![Die Liste der eigenen Buchungen mit der Schaltfläche Neu reservieren](../../_media/attractap/reserve-own-bookings-de.png)
 
