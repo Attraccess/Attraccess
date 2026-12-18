@@ -294,12 +294,12 @@ test('several files, odd names included, are staged in one batch', async (t) => 
 test('a CRLF working copy (core.autocrlf) is formatted and stays CRLF', async (t) => {
   const repo = repository(t);
   repo.git('config', 'core.autocrlf', 'true');
-  repo.write('crlf.ts', ugly.replace('\n', '\r\n'));
+  repo.write('crlf.ts', ugly.replaceAll('\n', '\r\n'));
   repo.git('add', 'crlf.ts');
   const result = await run(repo);
   assert.deepEqual(result.log, ['Prettier formatted these staged files:', '  crlf.ts']);
   assert.equal(repo.git('show', ':crlf.ts') + '\n', pretty);
-  assert.equal(repo.read('crlf.ts'), pretty.replace('\n', '\r\n'));
+  assert.equal(repo.read('crlf.ts'), pretty.replaceAll('\n', '\r\n'));
   assert.equal(repo.git('diff', '--name-only'), '');
 });
 
