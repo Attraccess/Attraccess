@@ -8,6 +8,7 @@ import {
   type WagoPresetApplication,
   type ConfigurationValidationError,
 } from './model';
+// Every supported CC100 variant shares these terminals (pinned by digital-variants.spec.ts), so they are the variant check.
 import { DIGITAL_TERMINALS } from './digital';
 import { configurationLimitErrors } from '../../shared/configuration-limits';
 
