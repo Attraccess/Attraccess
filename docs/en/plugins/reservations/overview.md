@@ -44,11 +44,11 @@ are not enabled, nothing changes.
 
 ## In this section
 
-| Page                                                                 | For            | Covers                                                                    |
-| -------------------------------------------------------------------- | -------------- | ------------------------------------------------------------------------- |
-| [Using Reservations](plugins/reservations/using-reservations.md)     | Members        | Booking, changing, check-in, approval, start protection, readers, feeds   |
+| Page                                                                 | For            | Covers                                                                            |
+| -------------------------------------------------------------------- | -------------- | --------------------------------------------------------------------------------- |
+| [Using Reservations](plugins/reservations/using-reservations.md)     | Members        | Booking, changing, check-in, approval, start protection, readers, feeds           |
 | [Administering Reservations](plugins/reservations/administration.md) | Administrators | Installation, per-resource settings, time zone (`TZ`), email templates, audit log |
-| [Reservations API](plugins/reservations/api.md)                      | Integrators    | REST endpoints and error codes                                            |
+| [Reservations API](plugins/reservations/api.md)                      | Integrators    | REST endpoints and error codes                                                    |
 
 ## See also
 

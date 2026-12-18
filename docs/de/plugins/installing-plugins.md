@@ -168,7 +168,7 @@ Der Bereich verwendet `GET` und `POST /api/plugins/update-policy` (Berechtigung 
 }
 ```
 
-Wochentage sind von 1 (Montag) bis 7 (Sonntag) nummeriert, `startMinute` ist die Minute des Tages (120 ist 02:00 Uhr). Das Fenster gilt immer in der Zeitzone des Servers (`TZ`); ein in `schedule` gesendetes `timeZone` wird angenommen und ignoriert (eine früher gespeicherte Richtlinie funktioniert weiter). Ungültige Werte, unbekannte Felder (auch das frühere `maintenanceWindow`) und das Einschalten ohne Wochentag werden mit `400` beantwortet.
+Wochentage sind von 1 (Montag) bis 7 (Sonntag) nummeriert, `startMinute` ist die Minute des Tages (120 ist 02:00 Uhr). Das Fenster gilt immer in der Zeitzone des Servers (`TZ`); ein in `schedule` gesendetes `timeZone` wird angenommen und ignoriert (eine früher gespeicherte Richtlinie funktioniert weiter). Die Antwort nennt diese Zone im schreibgeschützten Feld `serverTimeZone`. Ungültige Werte, unbekannte Felder (auch das frühere `maintenanceWindow`) und das Einschalten ohne Wochentag werden mit `400` beantwortet.
 
 ## Plugin hochladen
 

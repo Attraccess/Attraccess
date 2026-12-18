@@ -108,7 +108,7 @@ The documentation pages are plain Markdown files. English pages live under https
 ## English: Reservations
 - [Overview](https://docs.attraccess.com/en/plugins/reservations/overview.md): The Reservations plugin lets members book a resource for a time window; overview, prerequisites and links to member, administrator and API pages.
 - [Using Reservations](https://docs.attraccess.com/en/plugins/reservations/using-reservations.md): How members book resources, check in, handle approvals and use calendar feeds with the Reservations plugin.
-- [Administering Reservations](https://docs.attraccess.com/en/plugins/reservations/administration.md): How administrators install, configure and operate the Reservations plugin: timezone, email templates, start checks and audit log.
+- [Administering Reservations](https://docs.attraccess.com/en/plugins/reservations/administration.md): How administrators install, configure and operate the Reservations plugin: time zone (`TZ`), email templates, start checks and audit log.
 - [Reservations API](https://docs.attraccess.com/en/plugins/reservations/api.md): Reference for the Reservations plugin API, including error codes.
 
 ## English: WAGO

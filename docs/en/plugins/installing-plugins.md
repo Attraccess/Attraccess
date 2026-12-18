@@ -164,7 +164,7 @@ The panel uses `GET` and `POST /api/plugins/update-policy` (permission `system.p
 }
 ```
 
-Weekdays are numbered from 1 (Monday) to 7 (Sunday), and `startMinute` is the minute of the day (120 is 02:00). The window always runs in the server's time zone (`TZ`); a `timeZone` sent in `schedule` is accepted and ignored (an update policy that saved one before keeps working). Invalid values, unknown fields (including the former `maintenanceWindow`) and switching on without a weekday are answered with `400`.
+Weekdays are numbered from 1 (Monday) to 7 (Sunday), and `startMinute` is the minute of the day (120 is 02:00). The window always runs in the server's time zone (`TZ`); a `timeZone` sent in `schedule` is accepted and ignored (an update policy that saved one before keeps working). The response names that zone in the read-only field `serverTimeZone`. Invalid values, unknown fields (including the former `maintenanceWindow`) and switching on without a weekday are answered with `400`.
 
 ## Uploading a Plugin
 

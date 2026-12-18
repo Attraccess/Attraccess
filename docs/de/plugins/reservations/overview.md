@@ -48,11 +48,11 @@ Ressource aktiviert. Bei Ressourcen ohne aktivierte Reservierungen ändert sich 
 
 ## In diesem Bereich
 
-| Seite                                                                   | Für             | Inhalt                                                                          |
-| ----------------------------------------------------------------------- | --------------- | ------------------------------------------------------------------------------- |
-| [Reservierungen nutzen](plugins/reservations/using-reservations.md)     | Mitglieder      | Buchen, Ändern, Check-in, Genehmigung, Startschutz, Reader, Feeds               |
+| Seite                                                                   | Für             | Inhalt                                                                                 |
+| ----------------------------------------------------------------------- | --------------- | -------------------------------------------------------------------------------------- |
+| [Reservierungen nutzen](plugins/reservations/using-reservations.md)     | Mitglieder      | Buchen, Ändern, Check-in, Genehmigung, Startschutz, Reader, Feeds                      |
 | [Reservierungen administrieren](plugins/reservations/administration.md) | Administratoren | Installation, Einstellungen pro Ressource, Zeitzone (`TZ`), E-Mail-Vorlagen, Audit-Log |
-| [Reservierungs-API](plugins/reservations/api.md)                        | Integratoren    | REST-Endpunkte und Fehlercodes                                                  |
+| [Reservierungs-API](plugins/reservations/api.md)                        | Integratoren    | REST-Endpunkte und Fehlercodes                                                         |
 
 ## Siehe auch
 
