@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { ApiError, SsoProviderType } from '@attraccess/react-query-client';
 import { UserManagementDetailsPage } from './index';
 const state = vi.hoisted(() => ({
+  license: { valid: true, modules: ['sso', 'attractap'] } as { valid: boolean; modules: string[] } | undefined,
   user: undefined as Record<string, unknown> | undefined,
   me: 1,
   manageCards: false,
@@ -42,7 +43,7 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
     error: state.userError,
     refetch: state.refetchUser,
   }),
-  useGetLicenseInformation: () => ({ data: { valid: true, modules: ['sso', 'attractap'] } }),
+  useGetLicenseInformation: () => ({ data: state.license }),
   useGetAllSsoProviders: () => ({ data: state.providers }),
   useListRoles: () => ({ data: state.roles, isLoading: state.loading }),
   useListPermissions: () => ({ data: state.permissions }),
@@ -106,6 +107,7 @@ function tree(path = '/users/7') {
 beforeEach(() => {
   vi.clearAllMocks();
   Object.assign(state, {
+    license: { valid: true, modules: ['sso', 'attractap'] },
     user: { id: 7, username: 'Ada', authenticationDetails: [] },
     me: 1,
     manageCards: false,
@@ -288,6 +290,17 @@ it('reports deletion failures and lets the administrator cancel', async () => {
   expect(state.error).toHaveBeenCalledWith(expect.objectContaining({ error, baseTranslationKey: 'apiErrors' }));
   fireEvent.click(await screen.findByRole('button', { name: 'delete.actions.cancel' }));
   expect(state.remove).not.toHaveBeenCalled();
+});
+
+it.each([
+  ['an invalid key that lists attractap', { valid: false, modules: ['attractap'] }],
+  ['a failed license load', undefined],
+  ['a valid key without attractap', { valid: true, modules: ['sso'] }],
+])('hides the RFID management action for %s', (_name, license) => {
+  state.manageCards = true;
+  state.license = license;
+  show();
+  expect(screen.queryByRole('button', { name: 'rfidCards.manage' })).toBeNull();
 });
 
 it('shows the RFID management action only with the dedicated permission', () => {
