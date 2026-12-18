@@ -49,8 +49,6 @@ const pluginStorageBoundaryConfig = (files, testFiles = []) => [
   ...(testFiles.length > 0
     ? [{ files: testFiles, rules: { 'no-restricted-imports': ['error', pluginTestStorageBoundary] } }]
     : []),
-  // Last, so it switches off every layout rule an earlier block turned on: Prettier owns formatting.
-  prettierConfig,
 ];
 const pluginTestFiles = (root) => [
   `${root}/**/*.{spec,test}.{ts,tsx,js,mjs,cjs}`,
@@ -189,6 +187,8 @@ module.exports = [
         },
       ]
     : []),
+  // Last, so it switches off every layout rule an earlier block turned on: Prettier owns formatting.
+  prettierConfig,
 ];
 
 // Shared with project configs that lint from their own folder (see no-hook-return-type.config.cjs).
