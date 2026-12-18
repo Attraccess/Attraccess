@@ -130,7 +130,7 @@ jobs:
         id: sidecar
         run: |
           node apps/plugins/scripts/plugin-publish-plan.mjs --channel=latest --dry-run --out="$RUNNER_TEMP/sidecar-plan.json"
-          node scripts/matter-sidecar-image-tags.mjs "$RUNNER_TEMP/sidecar-plan.json" --ghcr="$GHCR_IMAGE_NAME" --dockerhub="$DOCKERHUB_IMAGE_NAME"
+          node scripts/ci/matter-sidecar-image-tags.mjs "$RUNNER_TEMP/sidecar-plan.json" --ghcr="$GHCR_IMAGE_NAME" --dockerhub="$DOCKERHUB_IMAGE_NAME"
       - name: Build and push the Matter sidecar image
         if: steps.sidecar.outputs.publish == 'true'
         uses: ./.github/actions/matter-sidecar-image

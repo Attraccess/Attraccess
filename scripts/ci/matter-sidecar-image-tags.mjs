@@ -5,7 +5,7 @@
 // sidecar. Tags: the plugin's channel version, `sha-<sha7>` and the channel (`next` for nightlies, `latest` for
 // releases). The image names sit next to the server image's: `<namespace>/matter-sidecar`.
 //
-//   node scripts/matter-sidecar-image-tags.mjs <plan.json> [--ghcr=<owner/name>] [--dockerhub=<owner/name>]
+//   node scripts/ci/matter-sidecar-image-tags.mjs <plan.json> [--ghcr=<owner/name>] [--dockerhub=<owner/name>]
 //
 // It reads the commit from GITHUB_SHA and writes `publish`, `version` and `tags` to GITHUB_OUTPUT when set.
 import { appendFileSync, readFileSync } from 'node:fs';
