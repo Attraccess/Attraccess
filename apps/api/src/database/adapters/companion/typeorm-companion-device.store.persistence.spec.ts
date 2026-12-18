@@ -65,7 +65,7 @@ describe('TypeOrmCompanionDeviceStore on real PostgreSQL', () => {
     await node(resourceA, control, 'companion', '7');
     await node(resourceA, control, 'companion', '7');
     await node(resourceB, control, 'companion', '8');
-    await node(resourceB, control, 'custom', '7');
+    await node(resourceB, control, 'http', '7');
     await node(resourceB, ResourceFlowNodeType.INPUT_DEVICE_EVENT, 'companion', '7');
 
     expect(await store.findResourcesControlledBy(7)).toEqual([{ id: resourceA, name: 'Printer' }]);

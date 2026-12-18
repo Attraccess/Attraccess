@@ -1,4 +1,4 @@
-import type { CustomDeviceDefinition, CustomDeviceHttpRequest } from '@attraccess/application-models';
+import type { HttpDeviceDefinition, HttpDeviceRequest } from '@attraccess/application-models';
 import { FakeHttpDevice } from '../testing/custom-device-rig.test-fixture';
 import { httpCall } from './http-call';
 import { exchange, fetchText, type ExchangeOptions } from './http-exchange';
@@ -8,7 +8,7 @@ const opened = (value: string) => {
   return value.replace('sealed:', '');
 };
 
-describe('a request of a self-defined device', () => {
+describe('a request of an HTTP device', () => {
   let device: FakeHttpDevice;
   let other: FakeHttpDevice;
 
@@ -22,8 +22,7 @@ describe('a request of a self-defined device', () => {
     await other.stop();
   });
 
-  const request = (more: Partial<CustomDeviceHttpRequest>): CustomDeviceHttpRequest => ({
-    kind: 'http',
+  const request = (more: Partial<HttpDeviceRequest>): HttpDeviceRequest => ({
     connectionId: null,
     method: 'GET',
     path: '',
@@ -31,8 +30,8 @@ describe('a request of a self-defined device', () => {
     body: '',
     ...more,
   });
-  const connection = (more: object = {}): Pick<CustomDeviceDefinition, 'connections'> => ({
-    connections: [{ id: 'web', kind: 'http', baseUrl: device.url, login: { type: 'none' }, headers: [], ...more }],
+  const connection = (more: object = {}): Pick<HttpDeviceDefinition, 'connections'> => ({
+    connections: [{ id: 'web', baseUrl: device.url, login: { type: 'none' }, headers: [], ...more }],
   });
   const options: ExchangeOptions = { maxBytes: 1_000, timeoutMs: 2_000 };
 

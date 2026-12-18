@@ -17,7 +17,7 @@ export function issuesOf(error: unknown): DeviceIssue[] | null {
 
 const INVALID: DeviceTextDto = { en: 'This is missing or not valid', de: 'Das fehlt oder ist ungültig' };
 
-/** The API says these in English only. */
+/** The API says these in English only; where it sends `messageDe`, that one counts. */
 const MESSAGES: Readonly<Record<string, string>> = {
   'Enter one topic without + and #.': 'Geben Sie ein einzelnes Topic ohne + und # ein.',
   'Use + and # only for whole levels, and # only at the end.':
@@ -43,8 +43,7 @@ const MESSAGES: Readonly<Record<string, string>> = {
   'Enter an address such as http://192.168.1.20': 'Geben Sie eine Adresse wie http://192.168.1.20 ein',
   'This key is used twice': 'Diesen Schlüssel gibt es zweimal',
   'This ID is used twice': 'Diese ID gibt es zweimal',
-  'Choose a connection of the kind HTTP': 'Wählen Sie eine HTTP-Verbindung',
-  'Choose a connection of the kind MQTT': 'Wählen Sie eine MQTT-Verbindung',
+  'Choose a connection of this device': 'Wählen Sie eine Verbindung dieses Geräts',
 };
 
 /** What the schema says when nobody wrote a message for it; it helps nobody who is not a developer. */

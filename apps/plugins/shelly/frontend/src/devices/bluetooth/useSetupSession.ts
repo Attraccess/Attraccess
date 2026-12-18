@@ -6,7 +6,7 @@
 // stores it encrypted so the device is ready to use without another prompt.
 import { PluginApiError } from '@attraccess/plugins-frontend-sdk';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { addDevice, listDevices, storeAdminPassword } from '../../api';
+import { addDevice, listDevices, storeAdminPassword, type ShellyDevice } from '../../api';
 import { useShellyTranslations } from '../../i18n';
 import { SetupStepError, type SetupStep } from '../../bluetooth/errors';
 import {
@@ -37,7 +37,15 @@ export type SetupPhase =
   | { kind: 'form'; info: BleDeviceInfo; advertisedName: string; rpc: AuthenticatingRpc }
   | { kind: 'running'; info: BleDeviceInfo; disableBluetooth: boolean; statuses: StepStatuses }
   | { kind: 'failed'; info: BleDeviceInfo; disableBluetooth: boolean; statuses: StepStatuses; failure: SetupFailure }
-  | { kind: 'done'; info: BleDeviceInfo; outcome: SetupOutcome; name: string; passwordStored: boolean };
+  | {
+      kind: 'done';
+      info: BleDeviceInfo;
+      outcome: SetupOutcome;
+      name: string;
+      passwordStored: boolean;
+      /** The host's name of the registered device; null while it has not answered or was not registered. */
+      hardwareId: string | null;
+    };
 
 /**
  * Adds the device; an address that is in the registry already is reported, not thrown. Returns the id of the device
@@ -57,17 +65,21 @@ async function register(input: {
   }
 }
 
-async function findDeviceId(ipAddress: string): Promise<number | null> {
+async function findDevice(ipAddress: string): Promise<ShellyDevice | null> {
   try {
-    return (await listDevices()).find((device) => device.ipAddress === ipAddress)?.id ?? null;
+    return (await listDevices()).find((device) => device.ipAddress === ipAddress) ?? null;
   } catch {
     return null;
   }
 }
 
+async function findDeviceId(ipAddress: string): Promise<number | null> {
+  return (await findDevice(ipAddress))?.id ?? null;
+}
+
 /**
  * Stores the admin password for the registered device. Best effort: the device is set up either way, and a password
- * that could not be stored is entered later through the row's "Store admin password" action.
+ * that could not be stored is entered later in the device's admin password settings.
  */
 async function storePassword(deviceId: number | null, password: string): Promise<boolean> {
   if (deviceId === null) return false;
@@ -107,7 +119,7 @@ export function useSetupSession(onRegistered: () => void) {
     setPhase({ kind: 'connecting' });
     try {
       const conn = await connectShellyOverBle();
-      // The drawer may have gone while the chooser was open; never keep that link.
+      // The panel may have gone while the chooser was open; never keep that link.
       if (!mounted.current) return conn.disconnect();
       connection.current = conn;
       const info = await getDeviceInfo(conn.rpc);
@@ -154,7 +166,9 @@ export function useSetupSession(onRegistered: () => void) {
             },
           },
         );
-        setPhase({ kind: 'done', info, outcome, name: values.name, passwordStored });
+        // Storing the password probed the device, so it has told its hardware ID by now.
+        const hardwareId = outcome.ipAddress ? ((await findDevice(outcome.ipAddress))?.hardwareId ?? null) : null;
+        if (mounted.current) setPhase({ kind: 'done', info, outcome, name: values.name, passwordStored, hardwareId });
       } catch (err) {
         if (err instanceof SetupStepError) statuses[err.step] = 'failed';
         setPhase({

@@ -95,9 +95,6 @@
   "noFlowUses": "no flow uses it",
   "usedByFlows": "used by {{flows}}",
   "globalFlow": "{{flow}} (global)",
-  "leaveTitle": "Leave with unapplied changes?",
-  "leaveHint": "Your edits will be kept when you return to this controller.",
-  "leave": "Leave page",
   "commandResults": {
     "rejected": "The controller rejected the command. Refresh the applied configuration and try again.",
     "timeout": "The controller did not acknowledge the command in time. Check its connection before retrying.",

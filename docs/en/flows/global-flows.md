@@ -116,7 +116,7 @@ The warning on the resource settings page for machines that allow several simult
 
 Call a web service, for example of your chat, whenever anybody starts using any machine.
 
-1. Create a [self-defined device](devices/self-defined-devices.md#a-device-with-a-web-interface) with the address of the web service and an action "Send message" that has a text input.
+1. Create an [HTTP device](devices/http-devices.md#a-device-with-a-web-interface) with the address of the web service and an action "Send message" that has a text input.
 2. Open **Devices** → **Flows** and click **New flow**.
 3. Enter the name `Notify on starts`, add a description if you like, and confirm. The editor opens.
 4. Add a **Usage started** trigger from the palette.

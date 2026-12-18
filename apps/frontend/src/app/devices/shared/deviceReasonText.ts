@@ -1,7 +1,7 @@
 import { customDeviceReasonText } from '@attraccess/application-models';
 import type { DeviceTextDto } from '@attraccess/react-query-client';
 
-/** Reasons that are not about self-defined devices. */
+/** Reasons that are not about HTTP or MQTT devices. */
 const REASONS: Readonly<Record<string, DeviceTextDto>> = {
   device_unreachable: { en: 'The device does not answer', de: 'Das Gerät antwortet nicht' },
   provider_unavailable: {

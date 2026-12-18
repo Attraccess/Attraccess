@@ -66,5 +66,4 @@ export const companionDescription = (
   type: 'computer',
   parts: [PART],
   health,
-  link: '/devices/companion',
 });

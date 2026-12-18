@@ -1,4 +1,4 @@
-// An MQTT broker in memory, behind the methods of `MqttClientService` that self-defined devices use. Like Mosquitto, it
+// An MQTT broker in memory, behind the methods of `MqttClientService` that HTTP and MQTT devices use. Like Mosquitto, it
 // sends a message once for every subscription that matches; as in the service, it only has the ones no other covers. It
 // keeps retained messages and sends them again for every new subscription.
 import { EventEmitter2 } from '@nestjs/event-emitter';

@@ -1,0 +1,50 @@
+{
+  "values": {
+    "title": "Aktuelle Werte",
+    "live": "Live",
+    "readNow": "Jetzt auslesen",
+    "readNowError": "Das Gerät konnte nicht gefragt werden",
+    "none": "Dieser Teil meldet keine Werte."
+  },
+  "ago": {
+    "seconds": "vor {{count}} s",
+    "minutes": "vor {{count}} min"
+  },
+  "actions": {
+    "title": "Aktionen testen",
+    "hint": "Führt die Aktion einmal am echten Gerät aus.",
+    "run": "Ausführen",
+    "none": "Dieser Teil bietet keine Aktionen.",
+    "required": "Bitte ausfüllen",
+    "outcome": {
+      "confirmed": "{{action}} — vom Gerät bestätigt ({{seconds}} s)",
+      "sent": "{{action}} — gesendet; das Gerät kann sie nicht bestätigen ({{seconds}} s)",
+      "rejected": "{{action}} — vom Gerät abgelehnt ({{seconds}} s)",
+      "unconfirmed": "{{action}} — gesendet, aber das Gerät hat sie nicht bestätigt; vielleicht hat es sie trotzdem ausgeführt ({{seconds}} s)",
+      "refused": "{{action}} — nicht gesendet ({{seconds}} s)",
+      "unreachable": "{{action}} — das Gerät war nicht erreichbar ({{seconds}} s)"
+    },
+    "outcomeLabel": {
+      "confirmed": "Bestätigt",
+      "sent": "Gesendet",
+      "rejected": "Abgelehnt",
+      "unconfirmed": "Nicht bestätigt",
+      "refused": "Nicht gesendet",
+      "unreachable": "Nicht erreichbar"
+    },
+    "failed": "Die Aktion konnte nicht ausgeführt werden",
+    "guard": {
+      "title": "„{{device}}“: {{action}}?",
+      "confirm": "{{action}}",
+      "cancel": "Abbrechen"
+    }
+  },
+  "events": {
+    "title": "Ereignisse",
+    "none": "Dieser Teil meldet keine Ereignisse.",
+    "seen": "Gesehen, solange diese Seite offen ist",
+    "seenNone": "Noch keine.",
+    "missed": "(früher verpasst)"
+  },
+  "forbidden": "Das dürfen Sie bei diesem Gerät nicht."
+}

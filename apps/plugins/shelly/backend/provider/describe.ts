@@ -14,8 +14,6 @@ import { componentKey, type ComponentReading, type ShellyComponent, type StateKe
 import type { ReadValue } from '../state/convert';
 import { describeAction, describeEvent, describeState, partName } from './texts';
 
-const SHELLY_PAGE = '/shelly';
-
 const describePart = (component: ShellyComponent): DevicePart => ({
   key: componentKey(component),
   name: partName(component),
@@ -38,7 +36,10 @@ const TYPES: readonly (readonly [pattern: RegExp, type: DeviceType])[] = [
 const typeOf = (components: readonly ShellyComponent[]): DeviceType =>
   TYPES.find(([pattern]) => components.some(({ kind }) => pattern.test(kind)))?.[1] ?? 'other';
 
-function attentionOf({ authState, adminPasswordState }: ShellyDevice): DeviceAttention[] {
+/** The Settings section of the device page where the admin password is stored. */
+const passwordSection = (hardwareId: string) => `/devices/shelly/${hardwareId}/settings`;
+
+function attentionOf({ authState, adminPasswordState }: ShellyDevice, hardwareId: string): DeviceAttention[] {
   if (authState !== 'required' || adminPasswordState === 'stored') return [];
   return adminPasswordState === 'rejected'
     ? [
@@ -46,10 +47,10 @@ function attentionOf({ authState, adminPasswordState }: ShellyDevice): DeviceAtt
           key: 'password_rejected',
           severity: 'danger',
           text: {
-            en: 'The device rejected the stored admin password. Store the current one on the Shelly page.',
-            de: 'Das Gerät hat das gespeicherte Admin-Passwort abgelehnt. Speichern Sie das aktuelle auf der Shelly-Seite.',
+            en: 'The device rejected the stored admin password. Store the current one in the device settings.',
+            de: 'Das Gerät hat das gespeicherte Admin-Passwort abgelehnt. Speichern Sie das aktuelle in den Geräteeinstellungen.',
           },
-          link: SHELLY_PAGE,
+          link: passwordSection(hardwareId),
         },
       ]
     : [
@@ -57,10 +58,10 @@ function attentionOf({ authState, adminPasswordState }: ShellyDevice): DeviceAtt
           key: 'password_missing',
           severity: 'warning',
           text: {
-            en: 'The device is protected. Store its admin password on the Shelly page.',
-            de: 'Das Gerät ist geschützt. Speichern Sie sein Admin-Passwort auf der Shelly-Seite.',
+            en: 'The device is protected. Store its admin password in the device settings.',
+            de: 'Das Gerät ist geschützt. Speichern Sie sein Admin-Passwort in den Geräteeinstellungen.',
           },
-          link: SHELLY_PAGE,
+          link: passwordSection(hardwareId),
         },
       ];
 }
@@ -73,8 +74,8 @@ export function describeDevice(device: IdentifiedDevice, health: DeviceHealth): 
     model: device.model ? `Shelly ${device.model}` : 'Shelly',
     parts: device.components.map(describePart),
     health,
-    link: SHELLY_PAGE,
-    attention: attentionOf(device),
+    removable: true,
+    attention: attentionOf(device, device.hardwareId),
   };
 }
 

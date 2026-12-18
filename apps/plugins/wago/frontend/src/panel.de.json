@@ -95,9 +95,6 @@
   "noFlowUses": "kein Flow verwendet ihn",
   "usedByFlows": "verwendet von {{flows}}",
   "globalFlow": "{{flow}} (global)",
-  "leaveTitle": "Mit nicht angewendeten Änderungen verlassen?",
-  "leaveHint": "Änderungen bleiben erhalten, wenn Sie zu diesem Controller zurückkehren.",
-  "leave": "Seite verlassen",
   "commandResults": {
     "rejected": "Der Controller hat den Befehl abgelehnt. Angewendete Konfiguration aktualisieren und erneut versuchen.",
     "timeout": "Der Controller hat den Befehl nicht rechtzeitig bestätigt. Vor einem erneuten Versuch die Verbindung prüfen.",

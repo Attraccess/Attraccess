@@ -1,4 +1,4 @@
-/** Why a self-defined device has no value or did not do something. Saved nowhere; a page shows the text. */
+/** Why an HTTP or MQTT device has no value or did not do something. Saved nowhere; a page shows the text. */
 export const CUSTOM_DEVICE_REASONS = {
   not_reported: { en: 'Nothing was reported yet', de: 'Bisher wurde nichts gemeldet' },
   stale: { en: 'Nothing was reported for too long', de: 'Seit zu langer Zeit wurde nichts gemeldet' },
@@ -6,6 +6,11 @@ export const CUSTOM_DEVICE_REASONS = {
     en: 'The MQTT server is not connected',
     de: 'Der MQTT-Server ist nicht verbunden',
   },
+  no_mqtt_servers: {
+    en: 'No MQTT server is set up yet',
+    de: 'Es ist noch kein MQTT-Server eingerichtet',
+  },
+  search_failed: { en: 'The search on this server failed', de: 'Die Suche auf diesem Server ist fehlgeschlagen' },
   device_offline: { en: 'The device says it is offline', de: 'Das Gerät meldet sich als offline' },
   availability_unknown: {
     en: 'The device has not said yet whether it is online',

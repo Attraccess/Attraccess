@@ -1,8 +1,9 @@
 import { useDevicesGetAll } from '@attraccess/react-query-client';
 import { DataTable, PageHeader, StatusAlert } from '@attraccess/plugins-frontend-ui';
-import { PlusIcon, SearchIcon } from 'lucide-react';
+import { PlusIcon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { FIND_DEVICES_PATH, NEW_DEVICE_PATH } from '../shared/devicePaths';
+import { AddDevicePicker } from '../add/AddDevicePicker';
+import { DEVICES_PATH, devicePath, NEW_DEVICE_PATH } from '../shared/devicePaths';
 import { refreshInterval } from '../shared/refreshInterval';
 import { ProviderProblems } from './ProviderProblems';
 import { useDeviceColumns } from './useDeviceColumns';
@@ -10,7 +11,7 @@ import { useDeviceFilters } from './useDeviceFilters';
 import { useListTranslations } from './useListTranslations';
 
 /** Every device of core and the plugins, with what it reports now and which flows use it. */
-export function DevicesPage() {
+export function DevicesPage({ isPickerOpen = false }: Readonly<{ isPickerOpen?: boolean }>) {
   const { t } = useListTranslations();
   const navigate = useNavigate();
   const { data, isLoading, error, refetch, isFetching } = useDevicesGetAll({}, undefined, {
@@ -27,20 +28,12 @@ export function DevicesPage() {
         subtitle={t('subtitle')}
         actions={[
           {
-            key: 'find',
-            label: t('find'),
-            icon: <SearchIcon className="size-4" />,
-            variant: 'secondary',
-            onPress: () => navigate(FIND_DEVICES_PATH),
-            dataCy: 'devices-find',
-          },
-          {
-            key: 'create',
-            label: t('create'),
+            key: 'add',
+            label: t('add'),
             icon: <PlusIcon className="size-4" />,
             variant: 'primary',
             onPress: () => navigate(NEW_DEVICE_PATH),
-            dataCy: 'devices-create',
+            dataCy: 'devices-add',
           },
         ]}
       />
@@ -55,6 +48,7 @@ export function DevicesPage() {
         columns={columns}
         rows={devices}
         getRowId={({ provider, id }) => `${provider}/${id}`}
+        rowProps={(device) => ({ onAction: () => navigate(devicePath(device)) })}
         search={{ placeholder: t('search') }}
         filters={filters}
         defaultSort={{ column: 'name', direction: 'ascending' }}
@@ -65,6 +59,7 @@ export function DevicesPage() {
         emptyMessage={t('empty')}
         data-cy="devices-table"
       />
+      <AddDevicePicker isOpen={isPickerOpen} onClose={() => navigate(DEVICES_PATH)} />
     </div>
   );
 }

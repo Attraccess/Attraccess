@@ -5,6 +5,8 @@ import type { LiveSamplesStore } from './LiveSamplesStore';
 export type ListeningStatus = 'off' | 'listening' | 'paused' | 'unavailable';
 
 interface LiveSamplesValue {
+  /** The server of the MQTT device, whose messages the fields suggest from; null until one is chosen. */
+  serverId: number | null;
   store: LiveSamplesStore;
   statusOf: (serverId: number) => ListeningStatus;
   setPaused: (serverId: number, isPaused: boolean) => void;
@@ -12,7 +14,7 @@ interface LiveSamplesValue {
   retry: (serverId: number) => void;
 }
 
-/** What the device form hears on the MQTT servers of its connections, for the fields that suggest from it. */
+/** What the form of an MQTT device hears on its server, for the fields that suggest from it. */
 export const LiveSamplesContext = createContext<LiveSamplesValue | null>(null);
 
 /** For SuggestingTextInput, useSamplesSelector and ListeningLine; null outside a device form, which suggests nothing. */

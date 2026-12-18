@@ -69,6 +69,27 @@ describe('live topic provider registry', () => {
     },
   );
 
+  describe('a topic of one device', () => {
+    const service = new LiveTopicsService();
+    service.register({ topics: [{ topic: 'device', scope: 'device' }], source: () => new Subject() });
+
+    it('takes the provider and the ID of the device', () => {
+      const subscription = { topic: 'device', provider: 'mqtt', deviceId: '5f0f1d0e-6f0b-4a53-9a53-0a1b2c3d4e5f' };
+      expect(service.parse(subscription)).toEqual(subscription);
+    });
+
+    it.each([
+      { topic: 'device', provider: 'mqtt' },
+      { topic: 'device', provider: 'mqtt', deviceId: '' },
+      { topic: 'device', provider: '', deviceId: 'plug' },
+      { topic: 'device', deviceId: 'plug' },
+      { topic: 'device', provider: 'mqtt', deviceId: 'plug', resourceId: 1 },
+      { topic: 'device', provider: 'mqtt', deviceId: 7 },
+    ])('rejects %j', (value) => {
+      expect(() => service.parse(value)).toThrow('Invalid topic');
+    });
+  });
+
   it('routes only registered topics and can accept a provider after construction', async () => {
     const service = new LiveTopicsService();
     expect(() => service.parse({ topic: 'billing' })).toThrow('Unsupported');

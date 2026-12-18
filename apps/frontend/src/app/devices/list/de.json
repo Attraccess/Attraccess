@@ -1,10 +1,9 @@
 {
   "title": "Geräte",
   "subtitle": "Alles, was Flows auslesen und schalten können",
-  "create": "Neues Gerät",
-  "find": "Geräte suchen",
+  "add": "Gerät hinzufügen",
   "search": "Geräte durchsuchen",
-  "empty": "Es gibt noch keine Geräte. Legen Sie selbst eines an, suchen Sie Geräte auf einem MQTT-Server oder richten Sie ein Plugin wie Shelly oder Matter ein.",
+  "empty": "Es gibt noch keine Geräte. Wählen Sie mit „Gerät hinzufügen“ die Art Ihres Geräts, etwa ein HTTP- oder MQTT-Gerät oder das eines Plugins wie Shelly oder Matter.",
   "loadError": "Die Geräte konnten nicht geladen werden",
   "refreshError": "Die Geräte konnten nicht erneut gelesen werden. Die Werte sind nicht aktuell.",
   "columns": {
@@ -23,10 +22,10 @@
   "actions": {
     "open": "Öffnen",
     "edit": "Bearbeiten",
-    "delete": "Löschen",
-    "setUp": "Zu {{provider}}"
+    "delete": "Löschen"
   },
   "providers": {
+    "settings": "Einstellungen öffnen",
     "title": "Nicht alle Geräte können angezeigt werden",
     "status": {
       "not_ready": "{{provider}} ist nicht bereit.",

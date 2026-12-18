@@ -1,6 +1,7 @@
 import type { PluginUserModel } from '@attraccess/application-models';
 import { ReactNode } from 'react';
 import { IPlugin } from 'react-pluggable';
+import { PluginDeviceUi } from './frontend.device-ui';
 import { RouteConfig } from './frontend.routing';
 import { PluginSlotContribution } from './frontend.slots';
 
@@ -11,6 +12,7 @@ export enum FRONTEND_FUNCTION {
   GET_SIDEBAR_ITEMS = 'GET_SIDEBAR_ITEMS',
   GET_SIDEBAR_GROUPS = 'GET_SIDEBAR_GROUPS',
   GET_SLOT_CONTRIBUTIONS = 'GET_SLOT_CONTRIBUTIONS',
+  GET_DEVICE_UI = 'GET_DEVICE_UI',
 }
 
 // A navigation entry a plugin contributes to the app sidebar. The host renders
@@ -122,6 +124,9 @@ export interface AttraccessFrontendPlugin extends IPlugin {
   // Optional. Return the contributions this plugin renders into host slots
   // (generic embedded extension points). See frontend.slots.ts.
   getSlotContributions?(): PluginSlotContribution[];
+  // Optional. For a plugin that offers devices: the entries it plugs into the host's device pages (add options,
+  // sections of the Settings tab, extra tabs). See frontend.device-ui.ts.
+  getDeviceUi?(): PluginDeviceUi;
   // Optional. Return the dashboard widgets the current user may use. Only ids listed in the manifest's
   // `dashboardWidgets` are offered; a widget a user pinned and no longer gets shows as "no longer accessible".
   getDashboardWidgets?(): PluginDashboardWidget[];

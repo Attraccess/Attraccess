@@ -25,10 +25,13 @@ Die Standardrollen erhalten die Schlüssel einmal, wenn das Plugin zum ersten Ma
 **Systemadministrator** (`system-admin`) erhält keinen davon. **Administrator** hält immer alle. Eigene Rollen
 erhalten sie nur, wenn Sie sie hinzufügen.
 
-Die Seite **Geräte → Matter** und ihr Seitenleisten-Eintrag erscheinen für Benutzer mit `matter.devices.read` oder
-`thread.network.read`. Ein Benutzer mit nur `matter.devices.read` sieht die Statusansichten, aber kein
-Einstellungsformular und keine Verwaltungs-Bedienelemente. Vergeben Sie `matter.devices.manage` zusammen mit
-`matter.devices.read`: Die Seite zeigt die Verwaltungs-Bedienelemente nur Benutzern, die beide Schlüssel halten.
+Der Bereich **Matter** unter **Einstellungen** und die Matter-Tabs einer Geräteseite (**Teile**, **Details**, **Verlauf**)
+erscheinen für Benutzer mit `matter.devices.read` oder `thread.network.read`; **Gerät hinzufügen** → **Matter-Gerät** und
+die Karte **Fabric und Freigabe** brauchen `matter.devices.commission`. Die Seite Einstellungen selbst braucht
+`system.settings.manage`, und Geräte aufzulisten und zu öffnen braucht `resources.update`, wie bei jedem Gerät. Ein
+Benutzer mit nur `matter.devices.read` sieht die Statusansichten, aber kein Einstellungsformular und keine
+Verwaltungs-Bedienelemente. Vergeben Sie `matter.devices.manage` zusammen mit `matter.devices.read`: Die Seiten zeigen die
+Verwaltungs-Bedienelemente nur Benutzern, die beide Schlüssel halten.
 
 `matter.devices.manage` bedeutet volle Kontrolle über die Fabric: Damit lässt sich Attraccess auf einen anderen Sidecar
 lenken und die Fabric anlegen. Vergeben Sie den Schlüssel nur an Personen, denen Sie auch direkte Befehle anvertrauen
@@ -78,7 +81,7 @@ Diese Aktionen gibt es noch nicht. Ihre Schlüssel stehen schon fest, sodass Sie
 Was Matter-Geräte in [Flows](plugins/matter/flow-node.md) tun, also einen Befehl ausführen oder einen Wert liefern,
 braucht keinen Matter-Schlüssel: Es gelten die Flow-Berechtigungen. Denselben Befehl direkt zu senden, erfordert
 `matter.devices.command-direct`. Auch die [Geräteseite](devices/overview.md) unter **Alle Geräte** zeigt und testet
-Matter-Geräte allein mit `resources.update`.
+Matter-Geräte allein mit `resources.update`. Zum Umbenennen eines Geräts braucht es außerdem `matter.devices.manage`, zum Löschen `matter.devices.commission`.
 
 > [!WARNING]
 > Flows und die Seite **Alle Geräte** schützt allein `resources.update`. Wer diese Berechtigung hat, sieht jedes
@@ -123,7 +126,7 @@ Upgrade gilt:
 
 - **Administrator** und **Ressourcen-Verwalter** haben vollen Matter- und Thread-Zugriff.
 - Benutzer, die Matter nur über **Systemadministrator** oder über eine eigene Rolle mit `system.plugins.manage`
-  erreichten, **verlieren den Zugriff** auf die Matter-Seite und ihre API.
+  erreichten, **verlieren den Zugriff** auf die Matter-Seiten und ihre API.
 
 Um den Zugriff wiederherzustellen, legen Sie eine eigene Rolle an oder bearbeiten eine, fügen die nötigen
 Matter-Schlüssel hinzu (zum Beispiel `matter.devices.read` und `matter.devices.manage`) und weisen sie den Benutzern

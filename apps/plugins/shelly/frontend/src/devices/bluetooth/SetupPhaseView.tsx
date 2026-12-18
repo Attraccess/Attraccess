@@ -1,4 +1,4 @@
-// The drawer body for each phase of a Bluetooth setup.
+// The body for each phase of a Bluetooth setup.
 import { StatusAlert } from '@attraccess/plugins-frontend-ui';
 import type { BleDeviceInfo } from '../../bluetooth/provisioning';
 import { DeviceSummary } from './DeviceSummary';

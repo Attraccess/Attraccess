@@ -2,7 +2,7 @@
 
 <!-- llms-description: How to watch live MQTT messages and publish test messages for any configured MQTT server, who may use the explorer and where to find it. -->
 
-The message explorer lets you watch live MQTT messages and publish test messages for any MQTT server configured in Attraccess. It works with every broker (Mosquitto, RabbitMQ, EMQX, ...). Use it to test [devices](devices/self-defined-devices.md) and flows that use MQTT.
+The message explorer lets you watch live MQTT messages and publish test messages for any MQTT server configured in Attraccess. It works with every broker (Mosquitto, RabbitMQ, EMQX, ...). Use it to test [MQTT devices](devices/mqtt-devices.md) and flows that use MQTT.
 
 ## Who can use it
 
@@ -89,4 +89,4 @@ A subscription is recorded once per person, server and filter within 5 minutes, 
 
 - [MQTT Server Setup](devices/mqtt/server-setup.md)
 - [Flow Editor](flows/flow-editor.md)
-- [Self-Defined Devices](devices/self-defined-devices.md)
+- [MQTT Devices](devices/mqtt-devices.md)

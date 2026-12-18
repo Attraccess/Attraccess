@@ -1,19 +1,10 @@
 {
   "controllers": {
-    "title": "WAGO controllers",
-    "description": "Manage your CC100 controllers, configuration and software updates.",
-    "loadError": "Could not load WAGO controllers",
-    "commission": "Commission controller",
-    "table": "WAGO controllers and commissioning sessions",
-    "controller": "Device",
     "runtime": "Software",
     "heartbeat": "Last seen",
-    "mainAction": "Main action",
     "claim": "Enroll",
-    "configure": "Configure",
     "progress": "Setup progress",
     "resume": "Continue setup",
-    "empty": "No controllers or commissioning sessions yet.",
     "never": "Not seen yet",
     "enrollment": "CC100 setup",
     "enrolling": "Setting up",
@@ -31,8 +22,7 @@
     "detailsFor": "Details for {{name}}",
     "hardwareId": "Device ID",
     "address": "IP address",
-    "systemFirmware": "WAGO firmware",
-    "search": "Search by name, device ID or IP address"
+    "systemFirmware": "WAGO firmware"
   },
   "trust": {
     "claimed": "Enrolled",
@@ -63,7 +53,6 @@
     "revoked": "Enrollment cancelled"
   },
   "settings": {
-    "title": "WAGO settings",
     "description": "Choose the MQTT server used for new WAGO commissioning sessions. Change it before commissioning a controller.",
     "select": "Select an MQTT server",
     "server": "Default MQTT server",
@@ -104,8 +93,6 @@
     "presetApplication": "Preset application"
   },
   "common": {
-    "settings": "Settings",
-    "refresh": "Refresh",
     "cancel": "Cancel",
     "remove": "Remove",
     "retry": "Please try again.",

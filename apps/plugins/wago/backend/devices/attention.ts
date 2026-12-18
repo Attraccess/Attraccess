@@ -58,8 +58,11 @@ export interface AttentionFacts extends Pick<WagoDiagnostics, 'controllerId' | '
 /** What an administrator should look at: the configuration, faults, and flows that do not fit it. */
 export function controllerAttention(diagnostics: AttentionFacts, parts: readonly DevicePart[]): DeviceAttention[] {
   const items: DeviceAttention[] = [];
+  const page = controllerPath(diagnostics.controllerId);
+  // The runtime and the registration are looked at on the Settings tab; the rest on the Configuration tab.
+  const links: Record<string, string> = { incompatible: `${page}/settings` };
   const add = (key: string, severity: DeviceAttention['severity'], en: string, de: string) =>
-    items.push({ key, severity, text: { en, de }, link: controllerPath(diagnostics.controllerId) });
+    items.push({ key, severity, text: { en, de }, link: links[key] ?? `${page}/configuration` });
   const nameOf = (channelId: string): DeviceText =>
     parts.find(({ key }) => key === channelId)?.name ?? { en: channelId, de: channelId };
   const { configuration, faults, references, incompatible } = diagnostics;

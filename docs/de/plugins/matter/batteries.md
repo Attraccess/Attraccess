@@ -31,7 +31,7 @@ Batteriestatus.
 - **Geräteliste**: ein Chip mit der schwächsten Batterie des Geräts, etwa **Batterie 8 %**, oder mit ihrem Status
   (**OK**, **Niedrig**, **Kritisch**), wenn das Gerät keine Prozentangabe meldet. Rot, wenn die Batterie kritisch ist,
   gelb, wenn sie Aufmerksamkeit braucht: niedrig, zu tauschen oder mit Ladefehler.
-- **Tab Batterien** (mit `matter.devices.read`): alle Batterien der Fabric, die schwächste zuerst, unbekannte Ladungen
+- **Tab Batterien** des Bereichs **Matter** unter **Einstellungen** (mit `matter.devices.read`): alle Batterien der Fabric, die schwächste zuerst, unbekannte Ladungen
   zuletzt. Siehe [Batterien](plugins/matter/admin-ui.md#batterien).
 - **Geräteseite**: alle Werte jeder Batterie.
 

@@ -1,20 +1,20 @@
 # Geräte aus Plugins
 
-<!-- llms-description: Für Plugin-Entwickler: Geräte mit context.devices für Flows und die Geräteseite anbieten, mit Zuständen, Ereignissen, Aktionen, Beobachten, Ergebnissen, Bereitschaft und Tests. -->
+<!-- llms-description: Für Plugin-Entwickler: Geräte mit context.devices und getDeviceUi() für Flows und die gemeinsamen Geräteseiten anbieten, mit abgesicherten Testaktionen, Umbenennen, Löschen und Live-Updates. -->
 
-Ein Plugin, das mit Hardware spricht, bietet seine Geräte Attraccess an. Sie erscheinen dann auf der [Geräteseite](devices/overview.md), in der Kachel **Geräte** einer Ressource und in den sechs [Geräteknoten](flows/device-nodes.md). Das Plugin baut dafür keine Flow-Knoten und keine Kachel.
+Ein Plugin, das mit Hardware spricht, bietet seine Geräte Attraccess an. Sie erscheinen dann auf der [Geräteseite](devices/overview.md), in der Kachel **Geräte** einer Ressource und in den sechs [Geräteknoten](flows/device-nodes.md). Das Plugin baut dafür keine Flow-Knoten und keine Kachel, und auch keine Liste und keine Geräteseite: Hinzufügen, Anzeigen, Testen und Bearbeiten eines Geräts geschehen auf den [Seiten von Attraccess](#seiten-für-ihre-geräte), und das Plugin steckt seine eigenen Teile dort ein.
 
 **Verfügbar ab Attraccess 2.1.0-beta.0.** Setzen Sie `attraccessVersion.min` auf `2.1.0-beta.0` (npm: `attraccess.host` auf `^2.1.0-beta.0`) und verwenden Sie `@attraccess/plugins-backend-sdk` aus derselben Version.
 
 ## Wer macht was
 
-| Das Plugin                                                           | Attraccess                                                                       |
-| -------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Koppelt und speichert seine Geräte, hat eine eigene Verwaltungsseite | Listet die Geräte auf und lässt Administratoren sie auswählen                    |
-| Beschreibt sie: Teile, Zustände, Ereignisse, Aktionen                | Baut aus der Beschreibung die Einstellungen der Flow-Knoten                      |
-| Meldet Werte, Ereignisse und Unterbrechungen, sobald sie geschehen   | Grenzwerte, Hysterese, Ausgangswerte nach einer Unterbrechung, Starten von Flows |
-| Fragt ein Gerät nach einem Wert, wenn es dazu aufgefordert wird      | Zeitlimits, „nicht verfügbar“, Zähler                                            |
-| Führt eine Aktion einmal aus und sagt, wie es ausging                | Fehlereinstellungen, mehrere Teile auf einmal, das Ergebnis im Flow              |
+| Das Plugin                                                                     | Attraccess                                                                           |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ |
+| Koppelt und speichert seine Geräte, bietet seine Schritte und Einstellungen an | Listet die Geräte auf, lässt Administratoren sie auswählen und gibt ihnen eine Seite |
+| Beschreibt sie: Teile, Zustände, Ereignisse, Aktionen                          | Baut aus der Beschreibung die Einstellungen der Flow-Knoten                          |
+| Meldet Werte, Ereignisse und Unterbrechungen, sobald sie geschehen             | Grenzwerte, Hysterese, Ausgangswerte nach einer Unterbrechung, Starten von Flows     |
+| Fragt ein Gerät nach einem Wert, wenn es dazu aufgefordert wird                | Zeitlimits, „nicht verfügbar“, Zähler                                                |
+| Führt eine Aktion einmal aus und sagt, wie es ausging                          | Fehlereinstellungen, mehrere Teile auf einmal, das Ergebnis im Flow                  |
 
 Attraccess speichert nichts von dem, was ein Anbieter sagt. Gespeicherte Flow-Knoten verweisen nur über Schlüssel darauf.
 
@@ -25,7 +25,7 @@ const registration = context.devices.register(provider);
 registration.setReady(true);
 ```
 
-`context.devices` braucht keine Berechtigung. Ein Plugin hat **einen** Anbieter. Gespeicherte Flow-Knoten nennen ihn mit dem **Namen des Plugins** (`provider`). Ein Plugin, das seinen Namen ändert, verliert deshalb seinen Platz in Flows. Der Schlüssel ist der Name des Plugins ohne `@attraccess/plugin-`: `@attraccess/plugin-shelly` und `shelly` sind beide `shelly`. `custom` und `companion` gehören Attraccess.
+`context.devices` braucht keine Berechtigung. Ein Plugin hat **einen** Anbieter. Gespeicherte Flow-Knoten nennen ihn mit dem **Namen des Plugins** (`provider`). Ein Plugin, das seinen Namen ändert, verliert deshalb seinen Platz in Flows. Der Schlüssel ist der Name des Plugins ohne `@attraccess/plugin-`: `@attraccess/plugin-shelly` und `shelly` sind beide `shelly`. `http`, `mqtt` und `companion` gehören Attraccess; kein Plugin darf Geräte unter diesen Schlüsseln anbieten.
 
 | Methode                    | Wann                                                                                                                                                                                                                        |
 | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -44,7 +44,8 @@ const describe = (relay: Relay): DeviceDescription => ({
   type: 'plug',
   model: 'Demo R1',
   health: { state: relay.connected ? 'reachable' : 'unreachable', reason: null, since: relay.connectedChangedAt },
-  link: `/demo/relays/${relay.serialNumber}`,
+  removable: true,
+  renamable: true,
   parts: [
     {
       key: MAIN_DEVICE_PART,
@@ -69,6 +70,8 @@ const describe = (relay: Relay): DeviceDescription => ({
           arguments: [{ key: 'on', name: { en: 'On', de: 'Ein' }, type: 'boolean', required: true }],
           timeoutSeconds: 10,
           confirms: true,
+          // Optional: ein Testlauf auf der Geräteseite fragt vorher nach, und Attraccess lehnt ihn ohne Bestätigung ab.
+          guard: { text: { en: 'The relay switches the machine.', de: 'Das Relais schaltet die Maschine.' } },
         },
       ],
     },
@@ -85,7 +88,9 @@ Regeln:
 - Ein Gerät ohne Teile hat einen Teil mit dem Schlüssel `MAIN_DEVICE_PART` (`main`). Die Oberfläche zeigt dann keinen Teil an.
 - Schreiben Sie die Einheit in `unit` und geben Sie den Wert in dieser Einheit an. Ein Zähler, der nur wächst, hat `cumulative: true`: Ein Absinken startet dann nie einen Flow.
 - `readable: true` nur, wenn sich das Gerät selbst nach dem Wert fragen lässt. Ohne die Angabe liefert Lesen den zuletzt gemeldeten Wert.
-- `attention` nennt, worum sich ein Administrator kümmern sollte, zum Beispiel eine leere Batterie, mit Schweregrad und Link. Es erscheint bei der Ressource unter **Handlungsbedarf**.
+- `attention` nennt, worum sich ein Administrator kümmern sollte, zum Beispiel eine leere Batterie, mit Schweregrad und einem `link`. Es erscheint bei der Ressource unter **Handlungsbedarf**. Verlinken Sie eine Seite von Attraccess, auf der es sich lösen lässt: die Geräteseite (`/devices/<Anbieter>/<ID>`), einen ihrer Tabs (`/devices/<Anbieter>/<ID>/<Tab>`) oder die Einstellungen.
+- `removable: true` lässt die Geräteseite **Löschen** anbieten, `renamable: true` ein Namensfeld unter **Einstellungen**. Ohne sie bietet die Seite beides nicht an. Die zugehörigen Methoden des Anbieters werden dann aufgerufen, siehe [Umbenennen und löschen](#umbenennen-und-löschen).
+- Für das Gerät selbst gibt es keinen `link`: Die Seite hat Attraccess.
 - `health` ist `reachable`, `sleeping`, `stale`, `unreachable`, `faulted` oder `unknown`. Verwenden Sie nur, was zutrifft.
 
 `list()` und `describe()` **werfen einen Fehler**, wenn gerade niemand Auskunft geben kann. Eine leere Liste heißt „es gibt keine“, und `null` heißt „dieses Gerät gibt es nicht mehr“: Attraccess zeigt Flow-Knoten dann als defekt an.
@@ -146,6 +151,14 @@ export class RelayProvider implements DeviceProvider {
     return relay ? readingOf(relay) : unavailableReading('timeout');
   }
 
+  async rename(deviceId: string, name: string): Promise<void> {
+    await this.relays.rename(deviceId, name);
+  }
+
+  async remove(deviceId: string): Promise<void> {
+    await this.relays.forget(deviceId);
+  }
+
   async execute(request: DeviceActionRequest): Promise<DeviceActionResult> {
     const relay = await this.relays.find(request.deviceId);
     if (!relay || request.part !== MAIN_DEVICE_PART || request.action !== 'set') {
@@ -200,6 +213,90 @@ Attraccess prüft die Angaben gegen Ihre Beschreibung, bevor es `execute` aufruf
 - `origin` ist `flow` oder `test` (jemand hat die Aktion auf der Geräteseite ausprobiert). `flow` nennt Durchlauf und Knoten für Ihr eigenes Protokoll.
 - Attraccess prüft keine Berechtigungen Ihres Plugins: Wer Flows bearbeiten darf, darf jedes Gerät verwenden. Lehnen Sie Aktionen ab, die nie aus einem Flow laufen dürfen.
 
+### Umbenennen und löschen
+
+`rename(deviceId, name)` wird nur für ein Gerät aufgerufen, das `renamable: true` sagt, und `remove(deviceId)` nur für eines mit `removable: true`. Werfen Sie einen Fehler, wenn es nicht geht: Die Person sieht ihn, und das Gerät bleibt. Ein Anbieter kann zusätzlich zu `resources.update` weitere Berechtigungen verlangen: `permissions = { rename: [...], remove: [...], execute: [...], read: [...] }` (`DeviceProvider.permissions`). `execute` gilt für das Ausprobieren einer Aktion auf der Geräteseite, `read` für **Jetzt auslesen**. Attraccess antwortet mit 403, bevor es Ihre Methode aufruft, wenn der Person eine der genannten fehlt. Nennen Sie die Berechtigungen, die die eigenen Endpunkte Ihres Plugins für dasselbe verlangen, damit die Geräteseite kein Weg an ihnen vorbei ist. Flows sind davon nicht betroffen. Matter und CESentry nutzen das. Sagen Sie Attraccess nach `remove` mit `registration.changed()` (oder `observer.device(null)`) Bescheid, damit Flows und Seiten es bemerken. Attraccess fragt vor **Löschen** nach, nennt die Flows, die das Gerät verwenden, und schreibt beide Aktionen ins [Audit-Protokoll](settings/audit-log.md#geräte-aller-herkünfte).
+
+### Testaktionen und `guard`
+
+In der **Übersicht** der Geräteseite kann ein Administrator jede Aktion einmal am echten Gerät ausführen (`origin: 'test'`). Geben Sie einer Aktion einen `guard` mit einem kurzen Text in beiden Sprachen, wenn sie eine Wirkung in der echten Welt hat, etwa eine Tür zu öffnen oder eine Maschine zu starten. Die Seite fragt dann mit dem Namen des Geräts und der Aktion nach, und die API lehnt den Lauf ab, wenn die Anfrage nicht `confirmed: true` enthält. Die Prüfung geschieht auf dem Server, nicht nur auf der Seite. Flows werden nicht gefragt: Der Guard schützt nur den manuellen Test.
+
+Die API der Seiten liegt unter `/api/devices` und braucht `resources.update`:
+
+| Anfrage                             | Was sie tut                                                                                            |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `POST /:provider/:deviceId/actions` | Führt eine Aktion aus (`part`, `action`, `arguments`, `confirmed`) und antwortet mit Ergebnis und Zeit |
+| `POST /:provider/:deviceId/read`    | Fragt das Gerät selbst nach einem Zustand (**Jetzt auslesen**); ruft `read` des Anbieters auf          |
+| `PATCH /:provider/:deviceId`        | Benennt das Gerät um (`name`); ruft `rename` auf                                                       |
+| `DELETE /:provider/:deviceId`       | Löscht das Gerät; ruft `remove` auf                                                                    |
+
+### Das Live-Topic
+
+Solange eine Geräteseite offen ist, abonniert der Browser das Live-Topic `device` für dieses Gerät (siehe [Live-Updates](plugins/developing-plugins.md#live-updates)). Attraccess ruft dann Ihr `observe` auf und behält die Beobachtung, bis die Seite geschlossen wird. Jedes `readings`, `health` und `event`, das Sie melden, erreicht die Seite nach etwa einer Zehntelsekunde, die Werte ändern sich also ohne Abfragen. Wer abonniert, braucht `resources.update`. Ein Anbieter, der abfragt, fragt deshalb nur für offene Seiten oder Flows ab.
+
+## Seiten für Ihre Geräte
+
+Attraccess hat **einen Satz Seiten** für die Geräte aller Anbieter:
+
+| Seite                        | Adresse                              | Inhalt                                                                      |
+| ---------------------------- | ------------------------------------ | --------------------------------------------------------------------------- |
+| Liste                        | `/devices` (`?provider=<Schlüssel>`) | Alle Geräte, nach Anbieter filterbar                                        |
+| Auswahl **Gerät hinzufügen** | öffnet sich über der Liste           | Ein Eintrag je Geräteart jedes aktiven Plugins                              |
+| Seite zum Hinzufügen         | `/devices/new/<Anbieter>`            | Die Schritte einer Geräteart, von Ihrem Plugin gezeichnet                   |
+| Geräteseite                  | `/devices/<Anbieter>/<ID>`           | Tabs **Übersicht**, **Einstellungen**, **Flows** und die Tabs Ihres Plugins |
+
+Die **Übersicht** (aktuelle Werte mit **Jetzt auslesen**, Testaktionen, Ereignisse), das Namensfeld und **Löschen** kommen aus der Beschreibung Ihres Backends. Ihr **Frontend**-Plugin ergänzt, was nur es wissen kann, mit `getDeviceUi()` aus dem Frontend-SDK (`@attraccess/plugins-frontend-sdk`):
+
+```tsx
+import type { PluginDeviceUi } from '@attraccess/plugins-frontend-sdk';
+
+getDeviceUi(): PluginDeviceUi {
+  return {
+    provider: 'demo', // der Schlüssel des Backend-Anbieters
+    providerName: 'Demo-Relais', // auf Tabs und in der Geräteliste gezeigt
+    kinds: [
+      {
+        provider: 'demo', // die Seite zum Hinzufügen ist /devices/new/demo
+        name: 'Demo-Relais',
+        description: 'Im Netzwerk',
+        icon: <WifiIcon className="size-5" />,
+        keywords: ['ip', 'lan'], // weitere Wörter, die die Suche der Auswahl findet
+        isVisible: (auth) => hasPluginAuthPermission(auth, 'resources.update'),
+        render: ({ onAdded, onCancel }) => <AddRelay onAdded={onAdded} onCancel={onCancel} />,
+      },
+    ],
+    sections: [
+      {
+        key: 'connection',
+        title: 'Verbindung',
+        render: ({ deviceId, onSaved }) => <ConnectionForm deviceId={deviceId} onSaved={onSaved} />,
+      },
+    ],
+    tabs: [
+      {
+        key: 'firmware', // Teil der Adresse: /devices/demo/<ID>/firmware
+        title: 'Firmware',
+        render: ({ deviceId }) => <FirmwareTab deviceId={deviceId} />,
+      },
+    ],
+  };
+}
+```
+
+| Teil       | Wo es erscheint                                                                                                                                                                                                                                               |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `kinds`    | Je ein Eintrag in der Auswahl **Gerät hinzufügen**, meist genau einer, ohne Gruppen. Sein `render` erscheint auf der Seite zum Hinzufügen `/devices/new/<Anbieter>`. Rufen Sie `onAdded(deviceId)` auf, öffnet sich die Geräteseite; `onCancel()` geht zurück |
+| `sections` | Karten im Tab **Einstellungen**, unter **Allgemein**. Jede hat ihr eigenes Formular und **Speichern**. Mit `layout: 'bare'` zeichnen Sie mehrere Karten selbst                                                                                                |
+| `tabs`     | Weitere Tabs der Geräteseite mit dem Namen `<Titel> · <providerName>`, zum Beispiel **Firmware · Shelly**                                                                                                                                                     |
+
+- Eine Geräteart entscheidet in ihrem eigenen `render`, wie ein Gerät hinzugefügt wird: Zeigen Sie zuerst, was sich finden lässt (im Netzwerk gefunden, auf einem Server angekündigt), und danach die anderen Wege (per Adresse, per Code, aus einer Vorlage), wie es Shelly und MQTT-Geräte tun. Bieten Sie nicht je Weg einen Auswahl-Eintrag an.
+- `isVisible` blendet eine Geräteart, einen Abschnitt oder Tab aus, zum Beispiel für Personen ohne eine Berechtigung Ihres Plugins. Ein Abschnitt oder Tab bekommt dafür das `device` (`PluginDeviceDetails`: Anbieter, ID, Name, Typ, Modell, `removable`, `renamable`, Status).
+- Schlüssel sind stabil und in Ihrem Plugin eindeutig. Ein Tab darf nicht `overview`, `settings` oder `flows` heißen.
+- Das Host-Frontend zeichnet jedes Teil in einer Fehlergrenze: Ein Teil, das einen Fehler wirft, bringt die Seite nicht zum Absturz.
+- `getDeviceUi()` ist optional. Ohne sie haben die Geräte trotzdem die gemeinsamen Seiten, nur ohne Ihre Schritte und Einstellungen.
+- Ergänzen Sie keinen Seitenleisten-Eintrag und keine Seite für Ihre Geräte. Hatte Ihr Plugin welche, geben Sie eine Route zurück, die auf `/devices?provider=<Schlüssel>` weiterleitet, damit Lesezeichen weiter funktionieren.
+- Was das **Plugin als Ganzes** betrifft (eine Verbindung, Standardwerte, eine Übersicht aller Geräte), gehört in die Admin-Einstellungen: Geben Sie in `getSlotContributions()` einen Beitrag für `ADMIN_SETTINGS_SLOT` zurück. Er erscheint als eigener Abschnitt unter **Einstellungen**.
+
 ## Tests
 
 Das Attraccess-Repository enthält zwei Testreihen für Anbieter:
@@ -209,7 +306,7 @@ Das Attraccess-Repository enthält zwei Testreihen für Anbieter:
 
 Sie sind nicht Teil des npm-Pakets. Plugins außerhalb des Repositorys können die erste Datei kopieren; sie braucht nur die Typen des SDK und einen Test-Runner mit `describe`, `it` und `expect`.
 
-Vollständige Anbieter zum Nachlesen: Shelly (`apps/plugins/shelly/backend/provider`, Abfrage und WebSocket), Matter (`apps/plugins/matter/backend/devices-provider`) und WAGO (`apps/plugins/wago/backend/devices`).
+Vollständige Anbieter zum Nachlesen: Shelly (`apps/plugins/shelly/backend/provider`, Abfrage und WebSocket), Matter (`apps/plugins/matter/backend/devices-provider`) und WAGO (`apps/plugins/wago/backend/devices`). Für `getDeviceUi()` lesen Sie `apps/plugins/shelly/frontend/src/plugin.tsx`.
 
 ## Wenn ein Plugin trotzdem Flow-Knoten ergänzt
 

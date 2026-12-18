@@ -1,15 +1,17 @@
 import './styles.css';
-import type {
-  AttraccessFrontendPlugin,
-  AttraccessFrontendPluginAuthData,
-  PluginSidebarItem,
-  RouteConfig,
+import {
+  ADMIN_SETTINGS_SLOT,
+  type AttraccessFrontendPlugin,
+  type AttraccessFrontendPluginAuthData,
+  type PluginDeviceUi,
+  type PluginSlotContribution,
+  type RouteConfig,
 } from '@attraccess/plugins-frontend-sdk';
 import type { PluginStore } from 'react-pluggable';
-import { ControllersPage } from './controllers/ControllersPage';
-import { ConfigurationPage } from './configuration/ConfigurationPage';
-import { HistoryPage } from './front-panel/HistoryPage';
-import { WagoLogoIcon } from './shared/WagoLogoIcon';
+import { Navigate } from 'react-router-dom';
+import { deviceUiText, getWagoDeviceUi } from './devices/getWagoDeviceUi';
+import { MqttSettingsForm } from './devices/MqttSettingsForm';
+import { RedirectToController } from './devices/RedirectToController';
 
 export default class WagoPlugin implements AttraccessFrontendPlugin {
   pluginStore!: PluginStore;
@@ -44,21 +46,32 @@ export default class WagoPlugin implements AttraccessFrontendPlugin {
 
   getRoutes(): RouteConfig[] {
     return [
-      { path: '/wago', authRequired: 'resources.update', element: <ControllersPage /> },
+      { path: '/wago', authRequired: true, element: <Navigate replace to="/devices?provider=wago" /> },
       {
         path: '/wago/controllers/:controllerId/configuration',
-        authRequired: 'resources.update',
-        element: <ConfigurationPage />,
+        authRequired: true,
+        element: <RedirectToController tab="configuration" />,
       },
       {
         path: '/wago/controllers/:controllerId/configuration/history',
-        authRequired: 'resources.update',
-        element: <HistoryPage />,
+        authRequired: true,
+        element: <RedirectToController tab="history" />,
       },
     ];
   }
 
-  getSidebarItems(): PluginSidebarItem[] {
-    return [{ label: 'WAGO', path: '/wago', group: 'devices', icon: <WagoLogoIcon /> }];
+  getDeviceUi(): PluginDeviceUi {
+    return getWagoDeviceUi();
+  }
+
+  getSlotContributions(): PluginSlotContribution[] {
+    return [
+      {
+        slotId: ADMIN_SETTINGS_SLOT,
+        key: 'wago-settings',
+        title: deviceUiText().settingsTitle,
+        render: () => <MqttSettingsForm />,
+      },
+    ];
   }
 }

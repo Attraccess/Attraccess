@@ -11,17 +11,17 @@ Diese Seite behandelt Geräte, die bereits in Ihrem Netzwerk sind (Ethernet oder
 
 Schalten Sie das Gerät vor dem Start ein. Ein neues oder zurückgesetztes Gerät ist bereit zum Koppeln; ein Gerät, das schon eine andere App steuert, braucht einen Freigabecode aus dieser App (siehe [Multi-Admin](#multi-admin)). Ein neues WLAN-Gerät muss in Bluetooth-Reichweite des Browsers oder eines Readers sein.
 
-Öffnen Sie **Geräte → Matter → Inbetriebnahme**. Der Tab braucht `matter.devices.commission`. Er öffnet direkt mit dem Code und hat drei Schritte:
+Öffnen Sie **Geräte → Alle Geräte → Gerät hinzufügen → Matter-Gerät**. Der Eintrag wird nur Benutzern mit `matter.devices.commission` angezeigt. Die Seite (`/devices/new/matter`) öffnet direkt mit dem Code und hat drei Schritte:
 
 1. **Code.** Scannen, als Foto hochladen oder eintippen (siehe [Eingabeformen](#eingabeformen)). Ein gescannter oder hochgeladener Code startet sofort, ein getippter mit **Gerät hinzufügen**. Attraccess erkennt am Code, wie es das Gerät erreicht (siehe [Das Gerät erreichen](#das-gerät-erreichen)); braucht es Bluetooth, folgt der [Bluetooth-Schritt](#inbetriebnahme-über-bluetooth) von selbst.
 2. **Hinzufügen.** Jeder Schritt steht mit seinem Live-Zustand in der Liste: **Gerät finden**, **Einrichtungscode prüfen** (PASE), **Gerät auslesen**, **Prüfen, ob das Gerät echt ist** (Attestierung), **Zu Attraccess hinzufügen** (die Fabric), **Mit dem Gerät verbinden** (CASE) und **Seine Teile auslesen**. Über Bluetooth kommt **Verbindung über Bluetooth** vor die Code-Prüfung und **Mit dem WLAN verbinden** vor **Mit dem Gerät verbinden**. **Abbrechen** stoppt den Versuch nach einer Rückfrage.
 3. **Benennen.** Die Überschrift lautet **Gerät hinzugefügt**. Vergeben Sie einen Namen und, wo Teile es erlauben, Namen für die Teile, dann **Speichern**. Auch **Überspringen** ist möglich; das Gerät ist bereits in der Fabric.
 
-Nach einer erfolgreichen Inbetriebnahme steht das Gerät in der Geräteliste. Einen eigenen Schritt zum Hinzufügen gibt es nicht. Ein Benutzer mit nur `matter.devices.commission` kann das Gerät in Schritt 3 trotzdem benennen.
+Nach einer erfolgreichen Inbetriebnahme steht das Gerät in der Geräteliste. Einen eigenen Schritt zum Hinzufügen gibt es nicht. **Gerät öffnen** im letzten Schritt öffnet seine Seite. Ein Benutzer mit nur `matter.devices.commission` kann das Gerät in Schritt 3 trotzdem benennen.
 
 ### Zuerst: eine Fabric
 
-Die Inbetriebnahme fügt das Gerät der Matter-**Fabric** von Attraccess hinzu, also muss es zuerst eine geben. Bis dahin zeigt der Tab keine Code-Eingabe. Stattdessen erklärt er den Grund und bietet **Matter einrichten** an, das den Einrichtungsdialog auf demselben Tab öffnet; danach zeigt der Tab die Schritte oben ohne Neuladen. Die Einrichtung braucht `matter.devices.manage`; andere Benutzer lesen, dass ein Administrator mit **Matter-Geräte verwalten** sie übernehmen muss. Ist der Sidecar nicht verbunden oder ist Matter pausiert, sagt der Tab das stattdessen. Siehe [Matter einrichten](plugins/matter/admin-ui.md#matter-einrichten).
+Die Inbetriebnahme fügt das Gerät der Matter-**Fabric** von Attraccess hinzu, also muss es zuerst eine geben. Bis dahin zeigt die Seite keine Code-Eingabe. Stattdessen erklärt sie den Grund und bietet **Matter einrichten** an, das den Einrichtungsdialog auf derselben Seite öffnet; danach zeigt die Seite die Schritte oben ohne Neuladen. Die Einrichtung braucht `matter.devices.manage`; andere Benutzer lesen, dass ein Administrator mit **Matter-Geräte verwalten** sie übernehmen muss. Ist der Sidecar nicht verbunden oder ist Matter pausiert, sagt die Seite das stattdessen. Siehe [Matter einrichten](plugins/matter/admin-ui.md#matter-einrichten).
 
 ### Eingabeformen
 
@@ -99,7 +99,7 @@ Der letzte Schritt mit der Überschrift **Gerät hinzugefügt** ist freiwillig; 
   Teil ist und kann, etwa „Schalter (Ein/Aus) · Steckdose“, „Leistung“ oder „Energie“, mit denselben Bezeichnungen wie
   auf der Geräteseite. So lassen sich die Teile eines Geräts unterscheiden, bevor Sie sie benennen.
 
-Umbenennen können Sie später auf der Geräteseite (braucht `matter.devices.manage`). Felder für Beschreibung oder Ort gibt
+Umbenennen können Sie später auf der Geräteseite unter **Einstellungen** → **Allgemein** (braucht `matter.devices.manage`). Felder für Beschreibung oder Ort gibt
 es nicht. Schlägt das Schreiben eines Namens fehl, bleibt der Schritt offen, sodass Sie es erneut versuchen können.
 
 ## Inbetriebnahme über Bluetooth
@@ -206,12 +206,12 @@ Ein fehlgeschlagener Versuch endet immer. Der Override startet einen **neuen** V
 Ein Matter-Gerät kann mehreren Fabrics gleichzeitig angehören, zum Beispiel Attraccess und einem Smartphone-Ökosystem.
 
 - **Eingehend.** Um ein Gerät hinzuzufügen, das schon ein anderes Ökosystem (Apple Home, Google Home, SmartThings, Home Assistant, …) steuert, nutzen Sie dessen Funktion „Teilen“ bzw. „In weiterer App hinzufügen“. Sie zeigt einen Freigabecode. Geben Sie ihn wie jeden anderen Code ein; das Gerät muss noch in seinem Freigabefenster sein (wenige Minuten).
-- **Ausgehend.** Auf der Geräteseite öffnet **Mit anderem Controller teilen** nach einer Rückfrage ein Kopplungsfenster und zeigt einen einmaligen manuellen Code und QR-Code mit Countdown. Die Seite öffnet das Fenster immer für 3 Minuten. Die API (`POST /api/matter/nodes/:id/share` mit `timeoutSec`) akzeptiert 180 bis 900 Sekunden, Standard ist ebenfalls 180. **Fenster schließen** beendet es vorzeitig; danach funktioniert der Code nicht mehr. Der Code wird einmal angezeigt und weder gespeichert noch geloggt. Ein entferntes Gerät lässt sich nicht teilen. Braucht `matter.devices.commission`. Öffnen, Schließen und das Ende des Fensters werden ohne den Code auditiert.
-- **Weitere Administratoren.** Die Geräteseite listet die anderen Fabrics des Geräts schreibgeschützt als **Außerhalb von Attraccess verwaltet** (Fabric-Index, Hersteller, Label). Attraccess ordnet nichts, was eine andere Fabric tut, einem Attraccess-Benutzer zu.
+- **Ausgehend.** Auf dem Tab **Einstellungen** der Geräteseite öffnet in der Karte **Fabric und Freigabe** **Mit anderem Controller teilen** nach einer Rückfrage ein Kopplungsfenster und zeigt einen einmaligen manuellen Code und QR-Code mit Countdown. Die Seite öffnet das Fenster immer für 3 Minuten. Die API (`POST /api/matter/nodes/:id/share` mit `timeoutSec`) akzeptiert 180 bis 900 Sekunden, Standard ist ebenfalls 180. **Fenster schließen** beendet es vorzeitig; danach funktioniert der Code nicht mehr. Der Code wird einmal angezeigt und weder gespeichert noch geloggt. Ein entferntes Gerät lässt sich nicht teilen. Braucht `matter.devices.commission`. Öffnen, Schließen und das Ende des Fensters werden ohne den Code auditiert.
+- **Weitere Administratoren.** Der Tab **Details** der Geräteseite listet die anderen Fabrics des Geräts schreibgeschützt als **Außerhalb von Attraccess verwaltet** (Fabric-Index, Hersteller, Label). Attraccess ordnet nichts, was eine andere Fabric tut, einem Attraccess-Benutzer zu.
 
 ## Ein Gerät entfernen
 
-Auf der Geräteseite, mit `matter.devices.commission`:
+Auf dem Tab **Einstellungen** der Geräteseite, in der Karte **Fabric und Freigabe**, mit `matter.devices.commission`:
 
 | Aktion                                 | Was passiert                                                                                                                                                                                                                                                |
 | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

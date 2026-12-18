@@ -1,19 +1,18 @@
 import { LabeledSwitch } from '@attraccess/plugins-frontend-ui';
 import { SuggestingTextInput } from '../fields/SuggestingTextInput';
-import type { DraftEvent } from '../model/draft';
+import type { DraftEvent } from '../model/mqttDraft';
 import { useFormTranslations } from '../useFormTranslations';
 
 interface EventMatchFieldsProps {
   path: string;
-  /** Where the event comes from, for the suggestions; the topic may have wildcards. */
-  connectionId: string;
+  /** Where the event comes from, for the suggestions; it may have wildcards. */
   topic: string;
   match: DraftEvent['match'];
   onChange: (match: DraftEvent['match']) => void;
 }
 
 /** Narrows an event down to the messages with one value, such as one button of a remote control. */
-export function EventMatchFields({ path, connectionId, topic, match, onChange }: Readonly<EventMatchFieldsProps>) {
+export function EventMatchFields({ path, topic, match, onChange }: Readonly<EventMatchFieldsProps>) {
   const { t } = useFormTranslations();
   return (
     <>
@@ -25,14 +24,14 @@ export function EventMatchFields({ path, connectionId, topic, match, onChange }:
           <SuggestingTextInput
             path={`${path}.value`}
             label={t('events.matchValue')}
-            source={{ connectionId, kind: 'values', topic, path: match.path }}
+            source={{ kind: 'values', topic, path: match.path }}
             value={match.value}
             onChange={(value) => onChange({ ...match, value })}
           />
           <SuggestingTextInput
             path={`${path}.path`}
             label={t('states.valuePath')}
-            source={{ connectionId, kind: 'paths', topic }}
+            source={{ kind: 'paths', topic }}
             description={t('states.valuePathHint')}
             value={match.path}
             onChange={(next) => onChange({ ...match, path: next })}

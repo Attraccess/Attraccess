@@ -1,4 +1,4 @@
-// Sends one HTTP request of a self-defined device and says what came of it. Errors of the HTTP library hold the whole
+// Sends one HTTP request of an HTTP device and says what came of it. Errors of the HTTP library hold the whole
 // request, logins included, so they end here: only a reason leaves.
 import type { CustomDeviceReason } from '@attraccess/application-models';
 import axios from 'axios';

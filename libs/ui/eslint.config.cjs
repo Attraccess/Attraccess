@@ -12,4 +12,6 @@ module.exports = [
       'no-console': ['error', { allow: ['warn', 'error', 'info', 'debug', 'trace'] }],
     },
   },
+  // Last: flat/react re-enables layout rules that Prettier owns.
+  baseConfig.prettierConfig,
 ];

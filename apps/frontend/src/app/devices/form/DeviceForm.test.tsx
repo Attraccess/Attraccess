@@ -3,10 +3,12 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import userEvent from '@testing-library/user-event';
 import { ApiError } from '@attraccess/react-query-client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { createMemoryRouter, RouterProvider } from 'react-router-dom';
+import { createMemoryRouter, RouterProvider, useNavigate, useParams } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { NewDevicePage } from '../start/NewDevicePage';
-import { EditDevicePage } from './EditDevicePage';
+import { AddHttpDevice } from '../custom/AddHttpDevice';
+import { AddMqttDevice } from '../custom/AddMqttDevice';
+import { HttpDeviceDefinition } from '../custom/HttpDeviceDefinition';
+import { MqttDeviceDefinition } from '../custom/MqttDeviceDefinition';
 
 const api = vi.hoisted(() => ({
   device: {} as object,
@@ -18,22 +20,33 @@ const api = vi.hoisted(() => ({
   action: vi.fn(),
   event: vi.fn(),
   askFlows: vi.fn(),
+  asked: new Set<string>(),
 }));
-vi.mock('@attraccess/react-query-client', async (original) => ({
-  ...(await original<typeof import('@attraccess/react-query-client')>()),
-  useMqttServersGetAll: () => api.servers,
-  useCustomDevicesGetOneById: () => api.device,
-  useCustomDevicesCreateOne: () => ({ mutateAsync: api.create }),
-  useCustomDevicesUpdateOne: () => ({ mutateAsync: api.update }),
-  useCustomDevicesTestConnection: () => ({ mutateAsync: api.connection }),
-  useCustomDevicesTestState: () => ({ mutateAsync: api.state }),
-  useCustomDevicesTestAction: () => ({ mutateAsync: api.action }),
-  useCustomDevicesTestEvent: () => ({ mutateAsync: api.event }),
-  useDevicesGetFlows: (options: object) => {
-    api.askFlows(options);
-    return { data: { flows: [{ id: 2, name: 'Start', enabled: true, resourceId: 5, resourceName: 'Laser' }] } };
-  },
-}));
+vi.mock('@attraccess/react-query-client', async (original) => {
+  const kind = (name: string) => ({
+    [`use${name}DevicesGetOneById`]: () => {
+      api.asked.add(name);
+      return api.device;
+    },
+    [`use${name}DevicesCreateOne`]: () => ({ mutateAsync: (...args: unknown[]) => api.create(name, ...args) }),
+    [`use${name}DevicesUpdateOne`]: () => ({ mutateAsync: (...args: unknown[]) => api.update(name, ...args) }),
+    [`use${name}DevicesTestConnection`]: () => ({ mutateAsync: api.connection }),
+    [`use${name}DevicesTestState`]: () => ({ mutateAsync: api.state }),
+    [`use${name}DevicesTestAction`]: () => ({ mutateAsync: api.action }),
+  });
+  return {
+    ...(await original<typeof import('@attraccess/react-query-client')>()),
+    useMqttServersGetAll: () => api.servers,
+    ...kind('Http'),
+    ...kind('Mqtt'),
+    useMqttDevicesTestEvent: () => ({ mutateAsync: api.event }),
+    useMqttDevicesDiscover: () => ({ mutate: vi.fn(), data: { devices: [], servers: [], reason: null } }),
+    useDevicesGetFlows: (options: object) => {
+      api.askFlows(options);
+      return { data: { flows: [{ id: 2, name: 'Start', enabled: true, resourceId: 5, resourceName: 'Laser' }] } };
+    },
+  };
+});
 // The form listens for MQTT messages only with this permission; LiveSuggestions.test covers that.
 vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ hasPermission: () => false }) }));
 vi.mock('../../../components/toastProvider', () => ({
@@ -44,11 +57,40 @@ const invalid = (...issues: { path: string; message: string }[]) => ({
   body: { code: 'CUSTOM_DEVICE_INVALID', issues },
 });
 
+/** What the form sent: the call is `(kind, request)`. */
+const sent = (call: ReturnType<typeof vi.fn>, index = 0) => ({
+  kind: call.mock.calls[index][0] as string,
+  ...call.mock.calls[index][1],
+});
+
+function NewHttp() {
+  const navigate = useNavigate();
+  return (
+    <AddHttpDevice onAdded={(id) => navigate(`/devices/http/${id}/details`)} onCancel={() => navigate('/devices')} />
+  );
+}
+function NewMqtt() {
+  const navigate = useNavigate();
+  return (
+    <AddMqttDevice onAdded={(id) => navigate(`/devices/mqtt/${id}/details`)} onCancel={() => navigate('/devices')} />
+  );
+}
+function EditHttp() {
+  const { deviceId = '' } = useParams();
+  return <HttpDeviceDefinition deviceId={deviceId} onSaved={() => undefined} />;
+}
+function EditMqtt() {
+  const { deviceId = '' } = useParams();
+  return <MqttDeviceDefinition deviceId={deviceId} onSaved={() => undefined} />;
+}
+
 function show(path: string) {
   const router = createMemoryRouter(
     [
-      { path: '/devices/custom/new', element: <NewDevicePage /> },
-      { path: '/devices/custom/:deviceId/edit', element: <EditDevicePage /> },
+      { path: '/devices/http/new', element: <NewHttp /> },
+      { path: '/devices/mqtt/new', element: <NewMqtt /> },
+      { path: '/devices/http/:deviceId/edit', element: <EditHttp /> },
+      { path: '/devices/mqtt/:deviceId/edit', element: <EditMqtt /> },
       { path: '*', element: <p>Elsewhere</p> },
     ],
     { initialEntries: [path] },
@@ -68,23 +110,23 @@ const cy = (name: string) => document.querySelector(`[data-cy="${name}"]`) as HT
 
 beforeEach(() => {
   vi.clearAllMocks();
+  api.asked.clear();
   api.servers = { data: [{ id: 3, name: 'Broker' }] };
   api.create.mockResolvedValue({ id: 'new-id' });
   api.update.mockResolvedValue({ id: 'd-1' });
 });
 afterEach(cleanup);
 
-describe('a new device', () => {
+describe('a new HTTP device', () => {
   const start = async () => {
-    const router = show('/devices/custom/new');
+    const router = show('/devices/http/new');
     await press('Start empty');
     return router;
   };
 
-  it('is created with keys from the names, and then opened', async () => {
+  it('is created over the HTTP route with keys from the names, and then opened', async () => {
     const router = await start();
     type('name', 'Plug');
-    await press('Add HTTP address');
     type('connections.0.baseUrl', 'http://192.168.1.20');
     await press('Add state');
     type('states.0.name', 'Tür offen');
@@ -94,15 +136,45 @@ describe('a new device', () => {
     type('actions.0.request.path', '/open');
     await press('Create device');
 
-    await waitFor(() => expect(router.state.location.pathname).toBe('/devices/custom/new-id/details'));
-    expect(api.create.mock.calls[0][0].body).toMatchObject({
-      name: 'Plug',
-      definition: {
-        connections: [{ id: 'http', baseUrl: 'http://192.168.1.20' }],
-        states: [{ key: 'tuer_offen', source: { connectionId: 'http', path: '/door' } }],
-        actions: [{ key: 'open', request: { connectionId: 'http', path: '/open' } }],
+    await waitFor(() => expect(router.state.location.pathname).toBe('/devices/http/new-id/details'));
+    expect(sent(api.create)).toMatchObject({
+      kind: 'Http',
+      body: {
+        name: 'Plug',
+        definition: {
+          connections: [{ id: 'http', baseUrl: 'http://192.168.1.20' }],
+          states: [{ key: 'tuer_offen', source: { connectionId: 'http', path: '/door' } }],
+          actions: [{ key: 'open', request: { connectionId: 'http', path: '/open' } }],
+        },
       },
     });
+    // An HTTP device has no events and no availability.
+    expect(Object.keys(sent(api.create).body.definition)).not.toEqual(expect.arrayContaining(['events']));
+    expect(sent(api.create).body.definition).not.toHaveProperty('availability');
+  });
+
+  it('has no fields of MQTT: no server, no availability, no events, no topics', async () => {
+    await start();
+    // The cards stand right under the page's h1.
+    expect(screen.getByRole('heading', { level: 2, name: 'General' })).toBeInTheDocument();
+    expect(screen.getByText('Connection')).toBeInTheDocument();
+    expect(screen.getByText('States')).toBeInTheDocument();
+    expect(screen.getByText('Actions')).toBeInTheDocument();
+    expect(screen.queryByText('Events')).toBeNull();
+    expect(screen.queryByText('Availability')).toBeNull();
+    expect(field('serverId')).toBeNull();
+    expect(cy('device-availability')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Add event|Add MQTT|Add HTTP/ })).toBeNull();
+    await press('Add state');
+    await press('Add action');
+    expect(field('states.0.source.topic')).toBeNull();
+    expect(field('states.0.source.path')).not.toBeNull();
+    expect(field('actions.0.request.topic')).toBeNull();
+    expect(field('actions.0.request.path')).not.toBeNull();
+    expect(screen.getByText(/Insert them into the path or the content to send\./)).toBeInTheDocument();
+    // Nothing suggests from live MQTT messages, and no connection says that it listens.
+    expect(screen.queryByRole('combobox')).toBeNull();
+    expect(cy('device-listening')).toBeNull();
   });
 
   it('starts in the name, and says that it is missing together with everything else', async () => {
@@ -142,7 +214,7 @@ describe('a new device', () => {
     await press('Add action');
     await press('Add input');
     type('actions.0.arguments.0.name', 'Level');
-    await press('Insert input: Full address');
+    await press('Insert input: Path');
     await userEvent.click(await screen.findByRole('menuitem', { name: 'Level' }));
     expect(field('actions.0.request.path')).toHaveValue('{{args.level}}');
     type('actions.0.arguments.0.name', 'Brightness');
@@ -159,16 +231,16 @@ describe('a new device', () => {
   });
 
   it('starts from a template once its questions are answered', async () => {
-    show('/devices/custom/new');
-    await press('Tasmota plug (MQTT)');
+    show('/devices/http/new');
+    await press('Switch (HTTP)');
     await press('Continue');
     expect(screen.getAllByText('Fill this in').length).toBeGreaterThan(0);
-    await userEvent.click(cy('device-server-select').querySelector('button') as HTMLElement);
-    await userEvent.click(await screen.findByRole('option', { name: 'Broker' }));
-    fireEvent.change(cy('device-template-topic'), { target: { value: 'tasmota_1' } });
+    fireEvent.change(cy('device-template-address'), { target: { value: 'http://192.168.1.20' } });
+    fireEvent.change(cy('device-template-onPath'), { target: { value: '/on' } });
+    fireEvent.change(cy('device-template-offPath'), { target: { value: '/off' } });
     await press('Continue');
-    expect(screen.getByRole('button', { name: 'Power' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'MQTT: Broker' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Switch on' })).toBeInTheDocument();
+    expect(field('connections.0.baseUrl')).toHaveValue('http://192.168.1.20');
 
     // What the template filled in is saved nowhere yet.
     await press('Cancel');
@@ -180,83 +252,192 @@ describe('a new device', () => {
     await press('Cancel');
     await waitFor(() => expect(router.state.location.pathname).toBe('/devices'));
   });
+});
 
-  it('leads to the first MQTT server, and tries again when the servers could not be loaded', async () => {
-    api.servers = { data: [] };
+describe('a new MQTT device that is not listed', () => {
+  const start = async () => {
+    const router = show('/devices/mqtt/new');
+    await press('My device is not listed');
+    await press('Start empty');
+    return router;
+  };
+
+  it('is created over the MQTT route, on the only server, without asking for it', async () => {
+    const router = await start();
+    type('name', 'Plug');
+    await press('Add state');
+    type('states.0.name', 'Power');
+    type('states.0.source.topic', 'stat/plug/POWER');
+    await press('Add action');
+    type('actions.0.name', 'Switch');
+    type('actions.0.request.topic', 'cmnd/plug/POWER');
+    await press('Create device');
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/devices/mqtt/new-id/details'));
+    expect(sent(api.create)).toMatchObject({
+      kind: 'Mqtt',
+      body: {
+        name: 'Plug',
+        definition: {
+          serverId: 3,
+          states: [{ key: 'power', source: { topic: 'stat/plug/POWER' } }],
+          actions: [{ key: 'switch', request: { topic: 'cmnd/plug/POWER' } }],
+        },
+      },
+    });
+    expect(sent(api.create).body.definition).not.toHaveProperty('connections');
+  });
+
+  it('has the fields of MQTT only: server, availability, events, topics', async () => {
     await start();
-    await press('Add MQTT server');
-    expect(screen.getByRole('link', { name: 'Add an MQTT server' })).toHaveAttribute('href', '/devices/mqtt/servers');
-    cleanup();
-    const refetch = vi.fn();
-    api.servers = { isError: true, refetch };
+    expect(screen.getByRole('heading', { level: 2, name: 'MQTT server' })).toBeInTheDocument();
+    expect(field('serverId')).not.toBeNull();
+    expect(screen.getByText('Availability')).toBeInTheDocument();
+    expect(screen.getByText('Events')).toBeInTheDocument();
+    expect(field('connections.0.baseUrl')).toBeNull();
+    expect(screen.queryByRole('button', { name: /Add HTTP|Set up the address/ })).toBeNull();
+    await press('Add state');
+    await press('Add action');
+    await press('Add event');
+    expect(field('states.0.source.topic')).not.toBeNull();
+    expect(field('states.0.source.path')).toBeNull();
+    expect(field('actions.0.request.topic')).not.toBeNull();
+    expect(field('actions.0.request.path')).toBeNull();
+    expect(field('events.0.topic')).not.toBeNull();
+    expect(screen.getByText(/Insert them into the topic or message\./)).toBeInTheDocument();
+  });
+
+  it('sends the availability and the events', async () => {
     await start();
-    await press('Add MQTT server');
-    expect(screen.getByText('The MQTT servers could not be loaded')).toBeInTheDocument();
-    await press('Try again');
-    expect(refetch).toHaveBeenCalledOnce();
+    type('name', 'Plug');
+    await userEvent.click(screen.getByRole('switch', { name: /reports itself whether it is online/ }));
+    type('availability.topic', 'plug/lwt');
+    await press('Add event');
+    type('events.0.name', 'Pressed');
+    type('events.0.topic', 'plug/press');
+    await press('Create device');
+    await waitFor(() => expect(api.create).toHaveBeenCalled());
+    expect(sent(api.create).body.definition).toMatchObject({
+      availability: { topic: 'plug/lwt' },
+      events: [{ key: 'pressed', topic: 'plug/press' }],
+    });
   });
 });
 
-describe('a saved device', () => {
-  const connections = [
-    { id: 'mqtt', kind: 'mqtt', serverId: 3 },
-    {
-      id: 'http',
-      kind: 'http',
-      baseUrl: 'http://192.168.1.20',
-      login: { type: 'basic', username: 'admin', password: null },
-    },
-  ];
-  const mqtt = { connectionId: 'mqtt', topic: 'plug/x' };
+describe('a saved HTTP device', () => {
   beforeEach(() => {
     api.device = {
       data: {
         id: 'd-1',
         name: 'Plug',
-        storedSecrets: ['connections.1.login.password'],
+        updatedAt: '1',
+        storedSecrets: ['connections.0.login.password'],
         definition: {
-          connections,
-          states: [{ key: 'on', name: 'Is on', type: 'boolean', source: { kind: 'mqtt', ...mqtt } }],
-          events: [{ key: 'press', name: 'Pressed', ...mqtt }],
+          connections: [
+            {
+              id: 'http',
+              baseUrl: 'http://192.168.1.20',
+              login: { type: 'basic', username: 'admin', password: null },
+            },
+          ],
+          states: [{ key: 'on', name: 'Is on', type: 'boolean', source: { connectionId: 'http', path: '/on' } }],
           actions: [
             {
-              key: 'dim',
-              name: 'Dim',
-              request: { kind: 'mqtt', ...mqtt, payload: '{{args.level}}' },
-              arguments: [{ key: 'level', name: 'Level', type: 'number', default: 50, unit: '%' }],
+              key: 'open',
+              name: 'Open',
+              request: { connectionId: 'http', method: 'POST', path: '/open' },
             },
           ],
         },
       },
     };
-    show('/devices/custom/d-1/edit');
+    show('/devices/http/d-1/edit');
+  });
+
+  it('is loaded over the HTTP route only, and has the name in its General card', () => {
+    expect([...api.asked]).toEqual(['Http']);
+    expect(field('name')).toHaveValue('Plug');
+    expect(screen.queryByText('Events')).toBeNull();
+    expect(screen.queryByText('Availability')).toBeNull();
   });
 
   it('keeps stored passwords unless they are replaced, and never shows them', async () => {
-    await press('HTTP: http://192.168.1.20');
     expect(screen.getByText('Stored. It is never shown.')).toBeInTheDocument();
     await press('Save');
     await waitFor(() => expect(api.update).toHaveBeenCalled());
-    expect(api.update.mock.calls[0][0]).toMatchObject({
+    expect(sent(api.update)).toMatchObject({
+      kind: 'Http',
       path: { id: 'd-1' },
-      body: { definition: { connections: [{}, { login: { password: null } }] } },
+      body: { definition: { connections: [{ login: { password: null } }] } },
     });
   });
 
   it('asks for the password again when the API says that the address changed', async () => {
     api.update.mockRejectedValue(
       invalid({
-        path: 'connections.1.login.password',
+        path: 'connections.0.login.password',
         message: 'The address changed. Enter this secret again, so it is not sent to another server unnoticed.',
       }),
     );
     await press('Save');
-    await waitFor(() => expect(field('connections.1.login.password')).toBeInTheDocument());
-    type('connections.1.login.password', 'secret');
+    await waitFor(() => expect(field('connections.0.login.password')).toBeInTheDocument());
+    type('connections.0.login.password', 'secret');
     api.update.mockResolvedValue({ id: 'd-1' });
     await press('Save');
     await waitFor(() => expect(api.update).toHaveBeenCalledTimes(2));
-    expect(api.update.mock.calls[1][0].body.definition.connections[1].login.password).toBe('secret');
+    expect(sent(api.update, 1).body.definition.connections[0].login.password).toBe('secret');
+  });
+
+  it('tests the connection over the HTTP route', async () => {
+    api.connection.mockResolvedValue({ works: true, reason: null, status: 200 });
+    await press('Test connection');
+    expect(await screen.findByText('The connection works.')).toBeInTheDocument();
+    expect(api.connection.mock.calls[0][0].body).toMatchObject({ connectionId: 'http', deviceId: 'd-1' });
+  });
+
+  it('lists the flows that use an action before it is removed, by the provider http', async () => {
+    await press('Remove action Open');
+    const dialog = await screen.findByRole('alertdialog', { name: 'Remove the action Open?' });
+    expect(api.askFlows).toHaveBeenCalledWith({
+      path: { provider: 'http', deviceId: 'd-1' },
+      query: { action: 'open' },
+    });
+    expect(within(dialog).getByRole('link', { name: 'Start (Laser)' })).toBeInTheDocument();
+  });
+});
+
+describe('a saved MQTT device', () => {
+  const mqtt = { topic: 'plug/x' };
+  beforeEach(() => {
+    api.device = {
+      data: {
+        id: 'd-1',
+        name: 'Plug',
+        updatedAt: '1',
+        storedSecrets: [],
+        definition: {
+          serverId: 3,
+          states: [{ key: 'on', name: 'Is on', type: 'boolean', source: mqtt }],
+          events: [{ key: 'press', name: 'Pressed', ...mqtt }],
+          actions: [
+            {
+              key: 'dim',
+              name: 'Dim',
+              request: { ...mqtt, payload: '{{args.level}}' },
+              arguments: [{ key: 'level', name: 'Level', type: 'number', default: 50, unit: '%' }],
+            },
+          ],
+        },
+      },
+    };
+    show('/devices/mqtt/d-1/edit');
+  });
+
+  it('is loaded over the MQTT route only, and has no fields of HTTP', () => {
+    expect([...api.asked]).toEqual(['Mqtt']);
+    expect(field('serverId')).not.toBeNull();
+    expect(field('connections.0.baseUrl')).toBeNull();
+    expect(screen.queryByText('Connection')).toBeNull();
   });
 
   it('keeps the key of a renamed state', async () => {
@@ -264,14 +445,15 @@ describe('a saved device', () => {
     type('states.0.name', 'Switched on');
     await press('Save');
     await waitFor(() => expect(api.update).toHaveBeenCalled());
-    expect(api.update.mock.calls[0][0].body.definition.states[0]).toMatchObject({ key: 'on', name: 'Switched on' });
+    expect(sent(api.update)).toMatchObject({ kind: 'Mqtt' });
+    expect(sent(api.update).body.definition.states[0]).toMatchObject({ key: 'on', name: 'Switched on' });
   });
 
   it('lists the flows that use an action before it is removed', async () => {
     await press('Remove action Dim');
     const dialog = await screen.findByRole('alertdialog', { name: 'Remove the action Dim?' });
     expect(api.askFlows).toHaveBeenCalledWith({
-      path: { provider: 'custom', deviceId: 'd-1' },
+      path: { provider: 'mqtt', deviceId: 'd-1' },
       query: { action: 'dim' },
     });
     expect(within(dialog).getByRole('link', { name: 'Start (Laser)' })).toBeInTheDocument();
@@ -279,18 +461,20 @@ describe('a saved device', () => {
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Dim' })).toBeNull());
   });
 
-  it('names what goes over a connection before it is removed', async () => {
-    await userEvent.click(screen.getAllByRole('button', { name: /^Remove connection / })[0]);
-    const dialog = await screen.findByRole('alertdialog', { name: 'Remove this connection?' });
-    expect(dialog).toHaveTextContent('Is onPressedDim');
-  });
-
-  it('tests a connection', async () => {
+  it('tests the connection', async () => {
     api.connection.mockResolvedValue({ works: false, reason: 'timeout', status: null });
-    await press('MQTT: Broker');
     await press('Test connection');
     expect(await screen.findByText(/does not work: There was no answer in time/)).toBeInTheDocument();
-    expect(api.connection.mock.calls[0][0].body).toMatchObject({ connectionId: 'mqtt', deviceId: 'd-1' });
+    // The server is the one of the definition; an MQTT device has no connections.
+    expect(api.connection.mock.calls[0][0].body).toMatchObject({ deviceId: 'd-1', definition: { serverId: 3 } });
+    expect(api.connection.mock.calls[0][0].body).not.toHaveProperty('connectionId');
+  });
+
+  it('shows a server that the API does not accept at the server field, named once', async () => {
+    api.update.mockRejectedValue(invalid({ path: 'serverId', message: 'This server does not exist.' }));
+    await press('Save');
+    expect(await screen.findByText('MQTT server: This server does not exist.')).toBeInTheDocument();
+    expect(within(field('serverId') as HTMLElement).getByText('This server does not exist.')).toBeInTheDocument();
   });
 
   it('reads a state and shows the answer beside the value', async () => {
@@ -347,6 +531,8 @@ describe('a saved device', () => {
     const dialog = await screen.findByRole('alertdialog', { name: 'Really run Dim?' });
     await userEvent.click(within(dialog).getByRole('button', { name: 'Run now' }));
     expect(await screen.findByText('Done. The device confirmed it.')).toBeInTheDocument();
+    // The person was asked: a lock's action would be refused without it.
+    expect(api.action).toHaveBeenCalledWith({ body: expect.objectContaining({ confirmed: true }) });
     type('actions.0.request.topic', 'plug/y');
     expect(screen.queryByText('Done. The device confirmed it.')).toBeNull();
     expect(field('arguments.level')).toHaveValue('70');
@@ -367,10 +553,25 @@ describe('a saved device', () => {
     await press('Listen for 30 seconds');
     expect(await screen.findByText('offline')).toBeInTheDocument();
   });
+
+  it('says why there is no server to choose, and tries again when the servers could not be loaded', async () => {
+    cleanup();
+    api.servers = { data: [] };
+    show('/devices/mqtt/d-1/edit');
+    // The link to the servers is only for who may open them; WithMqttServers.test covers it.
+    expect(screen.getByText(/An MQTT device talks over one of your MQTT servers/)).toBeInTheDocument();
+    cleanup();
+    const refetch = vi.fn();
+    api.servers = { isError: true, refetch };
+    show('/devices/mqtt/d-1/edit');
+    expect(screen.getByText('The MQTT servers could not be loaded')).toBeInTheDocument();
+    await press('Try again');
+    expect(refetch).toHaveBeenCalledOnce();
+  });
 });
 
 it('says that a device to edit does not exist', () => {
   api.device = { error: new ApiError({} as never, { status: 404 } as never, 'Not Found') };
-  show('/devices/custom/d-1/edit');
-  expect(screen.getByText('This device does not exist')).toBeInTheDocument();
+  show('/devices/http/d-1/edit');
+  expect(screen.getByText('The device could not be loaded')).toBeInTheDocument();
 });

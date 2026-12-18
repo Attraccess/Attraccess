@@ -1,8 +1,14 @@
 // The templates with what real devices send: each state gets its exact value, and each action sends what the device takes.
 import {
-  CUSTOM_DEVICE_TEMPLATES,
-  type CustomDeviceTemplate,
+  HTTP_DEVICE_PROVIDER,
+  HTTP_DEVICE_TEMPLATES,
+  MQTT_DEVICE_PROVIDER,
+  MQTT_DEVICE_TEMPLATES,
+  type CustomDeviceProviderKey,
+  type CustomDeviceTemplateInput,
   type CustomDeviceTemplateValues,
+  type HttpDeviceTemplate,
+  type MqttDeviceTemplate,
 } from '@attraccess/application-models';
 import {
   MAIN_DEVICE_PART,
@@ -123,6 +129,14 @@ const SAMPLES: Record<string, Sample[]> = {
   ],
 };
 
+/** A template with the provider whose devices it makes. */
+type Offered = (HttpDeviceTemplate | MqttDeviceTemplate) & { provider: CustomDeviceProviderKey };
+
+const TEMPLATES: readonly Offered[] = [
+  ...HTTP_DEVICE_TEMPLATES.map((template): Offered => ({ ...template, provider: HTTP_DEVICE_PROVIDER })),
+  ...MQTT_DEVICE_TEMPLATES.map((template): Offered => ({ ...template, provider: MQTT_DEVICE_PROVIDER })),
+];
+
 const REQUEST = {
   part: MAIN_DEVICE_PART,
   arguments: {},
@@ -149,12 +163,17 @@ describe('devices made from a template', () => {
     await web.stop();
   });
 
-  const make = async (template: CustomDeviceTemplate, { values, says }: Sample) => {
+  const make = async (template: Offered, { values, says }: Sample) => {
     web.answer = ({ url }, response) => response.end(says[url] ?? '{"ison":true}');
-    const deviceId = await rig.add(template.build({ address: web.url, ...values }, 'en'));
-    const { parts } = (await rig.provider.describe(deviceId)) as DeviceDescription;
+    const built = template.build({ address: web.url, ...values }, 'en');
+    const deviceId =
+      template.provider === HTTP_DEVICE_PROVIDER
+        ? await rig.addHttp(built as never)
+        : await rig.addMqtt(built as never);
+    const { parts } = (await providerOf(template).describe(deviceId)) as DeviceDescription;
     return { deviceId, part: parts[0] };
   };
+  const providerOf = ({ provider }: Offered) => (provider === HTTP_DEVICE_PROVIDER ? rig.http : rig.mqtt);
 
   /** Over HTTP method and path, over MQTT topic and text. */
   const lastSent = (): unknown[] => {
@@ -163,7 +182,7 @@ describe('devices made from a template', () => {
     return message ? [message.topic, message.payload] : [request?.method, request?.url];
   };
 
-  const cases = CUSTOM_DEVICE_TEMPLATES.flatMap((template) =>
+  const cases = TEMPLATES.flatMap((template) =>
     (SAMPLES[template.id] ?? [null]).map((sample) => ({
       id: template.id,
       measures: sample?.values.measures ?? '',
@@ -176,11 +195,11 @@ describe('devices made from a template', () => {
     if (!sample) throw new Error('Add what this device sends and takes to the samples.');
     const { deviceId, part } = await make(template, sample);
     expect(part.states.map(({ key }) => key)).toEqual(Object.keys(sample.states));
-    watch.watch('custom', deviceId);
+    watch.watch(template.provider, deviceId);
     await eventually(() => expect(rig.broker.filters(BROKER).length + web.requests.length).toBeGreaterThan(0));
     for (const [topic, text] of Object.entries(sample.says)) rig.broker.send(BROKER, topic, text);
     await eventually(() => {
-      const model = watch.model('custom', deviceId);
+      const model = watch.model(template.provider, deviceId);
       for (const [key, value] of Object.entries(sample.states)) {
         expect(model?.reading(MAIN_DEVICE_PART, key)).toMatchObject({ available: true, value, reason: null });
       }
@@ -194,13 +213,14 @@ describe('devices made from a template', () => {
     expect(part.actions.map(({ key }) => key)).toEqual(Object.keys(sample.actions));
     for (const [action, { sends, answers }] of Object.entries(sample.actions)) {
       rig.broker.onPublish = () => answers && rig.broker.send(BROKER, ...answers);
-      const { outcome } = await rig.provider.execute({ ...REQUEST, deviceId, action });
+      const { outcome } = await providerOf(template).execute({ ...REQUEST, deviceId, action });
       expect([action, outcome, ...lastSent()]).toEqual([action, sample.outcome ?? 'sent', ...sends]);
     }
   });
 
   it('are tried with everything a sensor can measure', () => {
-    const { inputs = [] } = CUSTOM_DEVICE_TEMPLATES.find(({ id }) => id === 'zigbee2mqtt-sensor') ?? {};
+    const { inputs = [] as readonly CustomDeviceTemplateInput[] } =
+      MQTT_DEVICE_TEMPLATES.find(({ id }) => id === 'zigbee2mqtt-sensor') ?? {};
     const choices = inputs.find(({ key }) => key === 'measures')?.options?.map(({ value }) => value);
     expect(SAMPLES['zigbee2mqtt-sensor'].map(({ values }) => values.measures)).toEqual(choices);
   });

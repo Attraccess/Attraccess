@@ -123,7 +123,12 @@ it('does not ask again after a wrong password, and starts over with a new one', 
   expect(fake.frames).toHaveLength(frames);
   const device = await rig.provider.describe(fake.mac);
   expect(device?.health).toMatchObject({ state: 'faulted', reason: 'password_rejected' });
-  expect(device?.attention).toEqual([expect.objectContaining({ key: 'password_rejected', link: '/shelly' })]);
+  expect(device?.attention).toEqual([
+    expect.objectContaining({
+      key: 'password_rejected',
+      link: expect.stringMatching(/^\/devices\/shelly\/[0-9A-F]+\/settings$/),
+    }),
+  ]);
 
   await rig.registry.saveAdminPassword(id, { encrypted: 'enc(new)', username: 'admin' });
   await says('snapshot Saw on=false');

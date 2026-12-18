@@ -34,7 +34,7 @@ describe('EmailLayoutWebsiteLink1797300000000 (persistence)', () => {
     const layout = (await stored()) as string;
 
     expect(layout).not.toContain('attraccess.org');
-    // The footer label became a variable in 1797600000001, which this fresh install has not run yet.
+    // The footer label became a variable in 1797700000001, which this fresh install has not run yet.
     const withoutLabelVariable = readDefaultLayoutBody().replace(
       '{{host.notificationPreferencesLabel}}',
       'Notification preferences',

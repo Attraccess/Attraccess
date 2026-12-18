@@ -1,62 +1,34 @@
-import {
-  CUSTOM_DEVICE_DEFAULT_ACTION_SECONDS,
-  CUSTOM_DEVICE_DEFAULT_POLL_SECONDS,
-  type CustomDeviceHeader,
-} from '@attraccess/application-models';
+import { CUSTOM_DEVICE_DEFAULT_ACTION_SECONDS } from '@attraccess/application-models';
 import type {
-  DeviceDraft,
   DraftAction,
   DraftArgument,
   DraftChoice,
-  DraftConnection,
-  DraftEvent,
-  DraftHeader,
-  DraftHttpRequest,
-  DraftHttpSource,
+  DraftGeneral,
   DraftKeyed,
-  DraftLogin,
-  DraftMqttRequest,
-  DraftMqttSource,
   DraftState,
   DraftStateOption,
 } from './draft';
 import { newUid } from './draft';
-import { keyFromName, newConnectionId } from './keys';
+import { keyFromName } from './keys';
 
-export const NO_LOGIN: DraftLogin = {
-  type: 'none',
-  username: '',
-  password: '',
-  token: null,
-  isPasswordStored: false,
-  isTokenStored: false,
-};
+// New items of both kinds of device; httpItems.ts and mqttItems.ts add what only one kind has.
 
-export const EMPTY_DRAFT: DeviceDraft = {
-  name: '',
-  type: 'other',
-  model: '',
-  discoveryId: null,
-  connections: [],
-  availability: null,
-  states: [],
-  events: [],
-  actions: [],
-};
+const emptyDrafts = new WeakSet<object>();
 
-export function newConnection(kind: DraftConnection['kind'], connections: readonly DraftConnection[]): DraftConnection {
-  const base = { uid: newUid(), id: newConnectionId(kind, connections) };
-  return kind === 'mqtt'
-    ? { ...base, kind, serverId: null }
-    : { ...base, kind, baseUrl: '', login: NO_LOGIN, headers: [] };
+/** Marks a draft that nothing was entered for: nothing of it is a loss when it is left. */
+export function markedEmpty<Draft extends object>(draft: Draft): Draft {
+  emptyDrafts.add(draft);
+  return draft;
 }
 
-export const newHeader = (
-  { name, value, secret }: CustomDeviceHeader = { name: '', value: '', secret: false },
-  isStored = false,
-): DraftHeader => ({ uid: newUid(), name, value: value ?? null, secret, isStored });
+/** Whether the draft was made as an empty one: nothing of it is a loss when it is left. */
+export const isEmptyDraft = (draft: object): boolean => emptyDrafts.has(draft);
 
-const newKeyed = (taken: readonly DraftKeyed[], fallback: string): DraftKeyed => ({
+/** The General card of a new device. */
+export const NEW_GENERAL: DraftGeneral = { name: '', type: 'other', model: '' };
+
+/** The name and key of a new state, event, action or input. */
+export const newKeyed = (taken: readonly DraftKeyed[], fallback: string): DraftKeyed => ({
   uid: newUid(),
   key: keyFromName(
     '',
@@ -68,30 +40,10 @@ const newKeyed = (taken: readonly DraftKeyed[], fallback: string): DraftKeyed =>
   hasOwnKey: false,
 });
 
-const httpRequest = (connectionId: string | null): DraftHttpRequest => ({
-  kind: 'http',
-  connectionId,
-  method: 'GET',
-  path: '',
-  headers: [],
-  body: '',
-});
-
-/** The source of a state over this connection; null: an address of its own. */
-export const sourceOver = (connection: DraftConnection | null): DraftHttpSource | DraftMqttSource =>
-  connection?.kind === 'mqtt'
-    ? { kind: 'mqtt', connectionId: connection.id, topic: '', qos: null, staleAfterMinutes: null }
-    : { ...httpRequest(connection?.id ?? null), pollSeconds: CUSTOM_DEVICE_DEFAULT_POLL_SECONDS };
-
-/** The request of an action over this connection; null: an address of its own. */
-export const requestOver = (connection: DraftConnection | null): DraftHttpRequest | DraftMqttRequest =>
-  connection?.kind === 'mqtt'
-    ? { kind: 'mqtt', connectionId: connection.id, topic: '', payload: '', qos: null, retain: null, reply: null }
-    : httpRequest(connection?.id ?? null);
-
-export const newState = ({ states, connections }: DeviceDraft): DraftState => ({
+/** A state read from `source`, the new source of the kind of device. */
+export const newState = <Source>(states: readonly DraftState<Source>[], source: Source): DraftState<Source> => ({
   ...newKeyed(states, 'state'),
-  source: sourceOver(connections[0] ?? null),
+  source,
   path: '',
   type: 'boolean',
   unit: '',
@@ -112,19 +64,14 @@ export const newStateOption = (): DraftStateOption => ({
   isSaved: false,
 });
 
-export const newEvent = ({ events }: DeviceDraft, connectionId: string): DraftEvent => ({
-  ...newKeyed(events, 'event'),
-  connectionId,
-  topic: '',
-  qos: null,
-  includeRetained: false,
-  match: null,
-});
-
-export const newAction = ({ actions, connections }: DeviceDraft): DraftAction => ({
+/** An action that sends `request`, the new request of the kind of device. */
+export const newAction = <Request>(
+  actions: readonly DraftAction<Request>[],
+  request: Request,
+): DraftAction<Request> => ({
   ...newKeyed(actions, 'action'),
   arguments: [],
-  request: requestOver(connections[0] ?? null),
+  request,
   waitForAnswer: true,
   timeoutSeconds: CUSTOM_DEVICE_DEFAULT_ACTION_SECONDS,
 });

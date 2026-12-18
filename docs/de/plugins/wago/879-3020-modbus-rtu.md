@@ -44,7 +44,7 @@ Richtungssteuerung der Firmware; er schaltet keine GPIOs und benötigt keinen pr
 
 ## Messwerte konfigurieren
 
-1. Wählen Sie unter **WAGO-Steuerungen** beim Controller **Konfigurieren**. Die Frontplatte
+1. Öffnen Sie die Geräteseite des Controllers (**Geräte → Alle Geräte**, Filter **Herkunft** = **WAGO**) und wählen Sie den Tab **Konfiguration · WAGO**. Die Frontplatte
    **Ein- & Ausgänge** öffnet sich.
 2. Wählen Sie auf der Karte **Integrierte CC100-Ein- und Ausgänge** die Zusammenfassung der
    RS-485-Schnittstelle (zum Beispiel `RS-485-Schnittstelle · 9600 E1`), um

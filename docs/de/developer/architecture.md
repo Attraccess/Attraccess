@@ -31,17 +31,17 @@ Attraccess/
 
 Das Backend ist eine NestJS-Anwendung, die die REST-API bereitstellt. Es ist in Feature-Module organisiert:
 
-| Modul              | Beschreibung                                                                     |
-| ------------------ | -------------------------------------------------------------------------------- |
-| **resources**      | Ressourcenverwaltung (Maschinen, Türen)                                          |
-| **users-and-auth** | Benutzerkonten, Authentifizierung, SSO                                           |
-| **settings**       | Systemkonfiguration                                                              |
-| **attractap**      | RFID-Leser-Kommunikation                                                         |
-| **billing**        | Nutzungsbasierte Abrechnung                                                      |
-| **mqtt**           | MQTT-Broker-Integration                                                          |
-| **devices**        | Geräte der Plugins, Companion-PCs und eigene Geräte, und was Flows mit ihnen tun |
-| **projects**       | Projektverwaltung                                                                |
-| **plugins**        | Plugin-Verwaltung und -Laden                                                     |
+| Modul              | Beschreibung                                                                               |
+| ------------------ | ------------------------------------------------------------------------------------------ |
+| **resources**      | Ressourcenverwaltung (Maschinen, Türen)                                                    |
+| **users-and-auth** | Benutzerkonten, Authentifizierung, SSO                                                     |
+| **settings**       | Systemkonfiguration                                                                        |
+| **attractap**      | RFID-Leser-Kommunikation                                                                   |
+| **billing**        | Nutzungsbasierte Abrechnung                                                                |
+| **mqtt**           | MQTT-Broker-Integration                                                                    |
+| **devices**        | Geräte der Plugins, Companion-PCs sowie HTTP- und MQTT-Geräte, und was Flows mit ihnen tun |
+| **projects**       | Projektverwaltung                                                                          |
+| **plugins**        | Plugin-Verwaltung und -Laden                                                               |
 
 ### Frontend (`apps/frontend`)
 

@@ -1,4 +1,4 @@
-import { CUSTOM_DEVICE_PROVIDER, ResourceFlowNodeType } from '@attraccess/application-models';
+import { HTTP_DEVICE_PROVIDER, ResourceFlowNodeType } from '@attraccess/application-models';
 import { deviceReading, type DeviceProvider } from '@attraccess/plugins-backend-sdk';
 import { NotFoundException } from '@nestjs/common';
 import { DeviceWatchService } from '../device-watch.service';
@@ -68,7 +68,8 @@ describe('the device directory', () => {
     };
     const lookup = new DeviceLookupService(registry);
     const presenter = new DevicePresenterService(lookup, watch, view);
-    directory = new DeviceDirectoryController(new DeviceDirectoryService(lookup, view, presenter, flows));
+    // Deleting and renaming are not tried here: device-management.service.spec.ts does.
+    directory = new DeviceDirectoryController(new DeviceDirectoryService(lookup, view, presenter, flows), {} as never);
     tile = new ResourceDevicesController(new ResourceDevicesService(lookup, view, presenter, flows));
   });
 
@@ -101,10 +102,10 @@ describe('the device directory', () => {
         name: 'Laser plug',
         type: 'plug',
         model: null,
-        link: null,
+        removable: false,
+        renamable: false,
         health: { state: 'reachable' },
         attention: [],
-        custom: false,
         missing: null,
       });
       expect(devices[0].flows).toEqual([laser, global]);
@@ -183,10 +184,11 @@ describe('the device directory', () => {
     });
 
     it('lists the devices of a provider that is not ready', async () => {
-      registry.register(CUSTOM_DEVICE_PROVIDER, new FakeDeviceProvider());
+      registry.register(HTTP_DEVICE_PROVIDER, new FakeDeviceProvider());
       const { providers, devices } = await directory.getAll();
       expect(providers[1]).toMatchObject({ ready: false, status: 'not_ready' });
-      expect(devices[1]).toMatchObject({ provider: 'custom', custom: true });
+      expect(devices[1]).toMatchObject({ provider: 'http' });
+      expect(devices[1]).not.toHaveProperty('custom');
     });
 
     it('takes the health from the observation when the provider knows it only then', async () => {

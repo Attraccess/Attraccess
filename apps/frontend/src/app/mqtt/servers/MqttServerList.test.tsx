@@ -93,6 +93,9 @@ describe('MqttServerList', () => {
       document.querySelector('[data-cy="mqtt-server-list-delete-confirmation-delete-button"]') as HTMLElement,
     );
     const dialog = await screen.findByRole('alertdialog', { name: 'Broker & Co was not deleted' });
-    expect(within(dialog).getByRole('link', { name: 'Plug & Co' })).toHaveAttribute('href', '/devices/custom/d-1/edit');
+    expect(within(dialog).getByRole('link', { name: 'Plug & Co' })).toHaveAttribute(
+      'href',
+      '/devices/mqtt/d-1/settings',
+    );
   });
 });

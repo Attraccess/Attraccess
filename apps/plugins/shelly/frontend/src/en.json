@@ -1,10 +1,6 @@
 {
   "devices": {
-    "title": "Shelly Devices",
     "table": "Shelly devices",
-    "description": "Discovered and manually added Shelly devices.",
-    "discover": "Discover",
-    "add": "Add device",
     "loadError": "Failed to load devices",
     "device": "Device",
     "address": "Address",
@@ -14,19 +10,11 @@
     "unknown": "Unknown",
     "generation": "Gen {{generation}}",
     "generationPlus": "Gen {{generation}}+",
-    "empty": "No devices yet. Run discovery, or add your first Shelly by its IP.",
+    "empty": "No Shelly devices yet. Add one with “Add device” on the Devices page.",
     "probeError": "Probe failed: {{message}}",
-    "info": "View device info",
-    "manageFirmware": "Manage firmware",
-    "password": "Set admin password",
     "reprobe": "Re-probe device",
-    "storePassword": "Store admin password",
-    "delete": "Delete device",
-    "deleteDescription": "Remove {{name}} ({{address}}) from the registry? The device itself is not changed. If Attraccess created a broker user for it, that user is removed too.",
-    "bluetooth": "Set up over Bluetooth",
-    "mqtt": "Configure MQTT",
-    "identityUnknown": "Not available in flows yet: the device has not answered so far. Once it does, it can be used there.",
-    "addressUnknown": "Address unknown"
+    "addressUnknown": "Address unknown",
+    "add": "Add device"
   },
   "auth": {
     "none": "No auth",
@@ -36,19 +24,27 @@
     "passwordRejected": "Password rejected"
   },
   "add": {
-    "title": "Add a device",
-    "description": "Enter the device's IP address. We probe GET /shelly to detect its generation and model.",
+    "description": "Enter the device's IP address. We probe GET /shelly to detect its generation and model, or search the network for Shelly devices.",
     "ip": "IP address",
     "name": "Name (optional)",
     "placeholder": "Workshop light",
     "password": "Admin password (optional)",
     "passwordDescription": "For a device with authentication enabled. Attraccess checks it against the device and stores it encrypted, so you do not have to enter it again. If the password is wrong, the device is not added.",
     "error": "Could not add the device",
-    "required": "IP address is required."
+    "required": "IP address is required.",
+    "back": "Back",
+    "found": "Shellys on your network",
+    "otherWays": "Other ways to add a Shelly",
+    "wayAddress": "Enter an address",
+    "wayAddressHint": "Add a Shelly whose IP address you know.",
+    "wayBluetooth": "Set up a new Shelly over Bluetooth",
+    "wayBluetoothHint": "Set up a factory-reset Shelly from this browser: Wi-Fi, admin password and registration.",
+    "pendingTitle": "Device added, not answering yet",
+    "pending": "The device is registered but has not answered so far, so it cannot be opened yet. It appears in the device list as soon as it answers."
   },
   "password": {
     "title": "Admin password",
-    "description": "Set or change the admin password of {{name}} ({{address}}). Attraccess stores the new password encrypted and uses it for every call to the device.",
+    "description": "Set or change the admin password. Attraccess stores the new password encrypted and uses it for every call to the device.",
     "new": "New admin password",
     "newDescription": "Protects the device's local web interface and API.",
     "error": "Could not set password",
@@ -56,8 +52,7 @@
     "save": "Save password"
   },
   "storePassword": {
-    "title": "Store admin password",
-    "description": "{{name}} ({{address}}) has authentication enabled. Enter its admin password once: Attraccess checks it against the device and stores it encrypted for every later call.",
+    "description": "This device has authentication enabled. Enter its admin password once: Attraccess checks it against the device and stores it encrypted for every later call.",
     "fieldDescription": "The device's current admin password (username “admin”).",
     "rejected": "The device no longer accepts the stored password. It was probably changed or the device was reset outside Attraccess.",
     "error": "Could not store the password",
@@ -65,7 +60,6 @@
     "save": "Check and store"
   },
   "discovery": {
-    "title": "Discover devices",
     "description": "Listens for Shelly devices announcing over mDNS, then probes every address of a subnet. Everything found is added to the registry.",
     "subnet": "Subnet to scan (optional)",
     "subnetDescription": "Leave empty to scan the server's own networks. Private ranges only, /22 at most. Required when Attraccess runs in a container, since its network is not your LAN.",
@@ -83,10 +77,10 @@
     "via": "via {{source}}",
     "scan": "subnet scan",
     "added": "Added",
-    "known": "Already known"
+    "known": "Already known",
+    "open": "Open"
   },
   "info": {
-    "title": "Device info",
     "loadError": "Could not load device info",
     "notReported": "Not reported",
     "on": "On",
@@ -109,7 +103,6 @@
     "checking": "Checking…",
     "unavailable": "Unavailable",
     "available": "{{version}} available",
-    "updateAvailable": "Firmware update available: {{version}}",
     "empty": "No firmware info loaded yet.",
     "installed": "Installed",
     "stable": "Stable channel",
@@ -117,7 +110,6 @@
     "upToDate": "Up to date",
     "nothingNewer": "Nothing newer",
     "checked": "Checked",
-    "description": "Check for and install firmware updates on {{name}} ({{address}}).",
     "error": "Firmware check failed",
     "running": "Update running",
     "installing": "Installing the {{stage}} firmware{{version}}. The device reboots during the update and is offline for a moment — this page keeps checking.",
@@ -133,7 +125,6 @@
   "common": {
     "cancel": "Cancel",
     "close": "Close",
-    "delete": "Delete",
     "done": "Done",
     "refresh": "Refresh"
   },
@@ -144,7 +135,7 @@
       "title": "Bluetooth is not available here",
       "noApi": "This browser cannot use Web Bluetooth. Open Attraccess in Chrome or Edge on a desktop or Android device.",
       "insecure": "Web Bluetooth only works on HTTPS pages or on localhost. Open Attraccess over HTTPS.",
-      "alternatives": "You can still add the device with “Add device” if you know its IP address, or use “Discover” once it is on your network."
+      "alternatives": "You can still add the device with “Enter an address” if you know its IP address, or search the network once it is on it."
     },
     "start": {
       "intro": "Stand next to the Shelly and make sure it is powered and factory reset. Works with Shelly Gen2, Gen3 and Gen4 devices. Gen1 devices cannot be set up over Bluetooth.",
@@ -154,7 +145,7 @@
     },
     "connect": {
       "title": "Could not connect",
-      "noRpcService": "This device does not offer Shelly's Bluetooth RPC service. Gen1 devices never do. On some Gen2 firmware, enable “RPC over Bluetooth” in the device's web interface. Otherwise join it to Wi-Fi through its own access point, then use “Add device” or “Discover”.",
+      "noRpcService": "This device does not offer Shelly's Bluetooth RPC service. Gen1 devices never do. On some Gen2 firmware, enable “RPC over Bluetooth” in the device's web interface. Otherwise join it to Wi-Fi through its own access point, then add it with “Enter an address”.",
       "adapterOff": "Bluetooth is switched off or missing on this computer. Switch it on and try again.",
       "linkLost": "The Bluetooth connection could not be established. Move closer to the device and try again.",
       "generic": "Could not talk to the device over Bluetooth."
@@ -225,12 +216,12 @@
       "title": "Setup failed at “{{step}}”",
       "titleGeneric": "Setup failed",
       "wrongPassword": "The device rejected the admin password. Check it and try again.",
-      "linkLost": "The Bluetooth connection was lost. Move closer to the device and start over. If the device already joined Wi-Fi, use “Discover” to add it.",
+      "linkLost": "The Bluetooth connection was lost. Move closer to the device and start over. If the device already joined Wi-Fi, add it with “Enter an address”.",
       "joinTimeout": "The device did not get an IP address within 60 seconds (last status: {{status}}). Check the password, and that the network is 2.4 GHz — Shelly devices cannot join 5 GHz networks.",
       "timeout": "The device did not answer over Bluetooth in time. Move closer and try again.",
       "rpc": "The device refused the request: {{method}} returned “{{message}}” (code {{code}}).",
-      "registerFailed": "The device is on the network, but Attraccess could not add it ({{message}}). Use “Discover” or “Add device” to add it.",
-      "registerFailedNoDetail": "The device is on the network, but Attraccess could not add it. Use “Discover” or “Add device” to add it.",
+      "registerFailed": "The device is on the network, but Attraccess could not add it ({{message}}). Add it with “Enter an address”.",
+      "registerFailedNoDetail": "The device is on the network, but Attraccess could not add it. Add it with “Enter an address”.",
       "generic": "Something went wrong while talking to the device.",
       "retry": "Start over"
     },
@@ -240,19 +231,19 @@
       "ip": "IP address",
       "passwordSet": "Admin password set",
       "passwordStored": "Admin password stored in Attraccess",
-      "passwordNotStored": "Attraccess could not store the admin password. Use “Store admin password” in the device's menu to store it.",
+      "passwordNotStored": "Attraccess could not store the admin password. Store it in the device's Settings, card “Shelly admin password”.",
       "bluetoothOff": "Bluetooth switched off",
       "bluetoothOn": "Bluetooth left on",
       "bluetoothRefused": "The device refused to switch Bluetooth off. It is set up and registered; switch Bluetooth off in the device's web interface if you want to.",
       "bluetoothUnknown": "The device did not confirm that Bluetooth is off. It is set up and registered; check Bluetooth in the device's web interface.",
       "alreadyRegistered": "A device with the IP {{ip}} is already registered in Attraccess, so nothing was added.",
       "restartTitle": "The device is restarting",
-      "restart": "Wi-Fi is set and the device is restarting. Once it is online, use “Discover” (or “Add device”) to add it, then store its admin password. Bluetooth is left on."
+      "restart": "Wi-Fi is set and the device is restarting. Once it is online, add it with “Enter an address”, then store its admin password. Bluetooth is left on.",
+      "open": "Open device"
     }
   },
   "mqtt": {
     "title": "MQTT",
-    "description": "MQTT broker settings of {{name}} ({{address}}).",
     "status": {
       "connected": "Connected",
       "disconnected": "Not connected",
@@ -333,5 +324,31 @@
     },
     "restartUnconfirmedTitle": "Restart not confirmed",
     "restartUnconfirmed": "The settings were saved, but the device did not confirm its restart. If it does not connect, restart it by hand."
+  },
+  "device": {
+    "notFound": "This Shelly is not known to the Shelly plugin (yet).",
+    "locked": {
+      "title": "Admin password needed",
+      "message": "This device is protected and Attraccess has no working admin password for it. Store it under Settings, card “Shelly admin password”."
+    }
+  },
+  "settings": {
+    "description": "The firmware of every Shelly device. Open a device's Firmware tab to install an update.",
+    "openFirmware": "Firmware"
+  },
+  "plugin": {
+    "kind": {
+      "name": "Shelly",
+      "description": "On your network or new over Bluetooth"
+    },
+    "sections": {
+      "connection": "Shelly connection",
+      "adminPassword": "Shelly admin password",
+      "mqtt": "Shelly MQTT"
+    },
+    "tabs": {
+      "firmware": "Firmware",
+      "diagnostics": "Diagnostics"
+    }
   }
 }

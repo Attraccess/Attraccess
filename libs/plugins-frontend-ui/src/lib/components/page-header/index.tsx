@@ -2,10 +2,10 @@ import { ReactNode, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { Button, cn } from '@heroui/react';
+import { useTranslations } from '../../i18n';
 import { PageAction, PageHeaderActions } from './actions';
 import { usePageHeaderAccessory } from './accessory';
 import { usePageHeaderTitle } from './usePageHeaderTitle';
-import { useTranslations } from '../../i18n';
 
 export type {
   PageAction,
@@ -25,6 +25,8 @@ interface PageHeaderProps {
   subtitle?: string | ReactNode;
   backTo?: string;
   onBack?: () => void;
+  /** Shown beside the back arrow, naming where it goes, such as "Add device". Without it the arrow stands alone. */
+  backLabel?: string;
   actions?: PageAction[];
   maxVisibleActions?: number;
   moreActionsLabel?: string;
@@ -42,6 +44,7 @@ export function PageHeader({
   subtitle,
   backTo,
   onBack,
+  backLabel,
   actions,
   maxVisibleActions,
   moreActionsLabel,
@@ -52,8 +55,8 @@ export function PageHeader({
   thumbnailTransitionName,
   titleTransitionName,
 }: Readonly<PageHeaderProps>) {
-  const navigate = useNavigate();
   const { t } = useTranslations({ en: { back: 'Go back' }, de: { back: 'Zurück' } });
+  const navigate = useNavigate();
   const headerRef = useRef<HTMLDivElement>(null);
   const Accessory = usePageHeaderAccessory(headerRef);
   // `vtBack` tells the host's page transitions that this is a back navigation (the page slides back), wherever it goes.
@@ -87,12 +90,13 @@ export function PageHeader({
           <Button
             variant="ghost"
             onPress={goBack}
-            isIconOnly
-            aria-label={t('back')}
+            isIconOnly={!backLabel}
+            aria-label={backLabel ? undefined : t('back')}
             className={cn('mr-4', isInTitleBar && 'max-md:hidden')}
             data-cy="back-button"
           >
             <ArrowLeft className="w-6 h-6" />
+            {backLabel}
           </Button>
         )}
         <div className="flex-shrink flex flex-col">

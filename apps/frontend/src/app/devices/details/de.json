@@ -1,25 +1,33 @@
 {
   "fallbackTitle": "Gerät",
   "subtitle": "{{provider}} · {{type}}",
-  "subtitleWithModel": "{{provider}} · {{type}} · {{model}}",
+  "subtitleWithModel": "{{provider}} · {{model}} · {{type}}",
   "loading": "Gerät wird geladen…",
   "notFound": "Dieses Gerät gibt es nicht",
   "notFoundText": "Vielleicht wurde es gelöscht, oder sein Plugin kennt es nicht mehr.",
   "loadError": "Das Gerät konnte nicht geladen werden",
   "retry": "Erneut versuchen",
   "refreshError": "Die Werte sind nicht aktuell, weil das Gerät nicht erneut gelesen werden konnte.",
-  "edit": "Bearbeiten",
   "delete": "Löschen",
-  "setUp": "Zu {{provider}}",
-  "setUpHint": "Dieses Gerät wird in {{provider}} eingerichtet. Hier sehen Sie nur, was es Flows bietet.",
   "attentionLink": "Ansehen",
-  "states": "Zustände",
-  "events": "Ereignisse",
-  "actions": "Aktionen",
   "nothing": "Dieses Gerät bietet im Moment keine Zustände, Ereignisse oder Aktionen an. Flows können verwenden, ob es erreichbar ist.",
   "flows": "Verwendet von Flows",
   "noFlows": "Kein Flow verwendet dieses Gerät.",
-  "arguments": "Fragt nach: {{names}}",
   "node": "Knoten",
-  "health": "Status"
+  "health": "Status",
+  "tabs": {
+    "label": "Geräteseiten",
+    "overview": "Übersicht",
+    "settings": "Einstellungen",
+    "flows": "Flows ({{count}})",
+    "plugin": "{{title}} · {{provider}}"
+  },
+  "settings": {
+    "general": "Allgemein",
+    "name": "Name",
+    "save": "Speichern",
+    "renamed": "Gerät umbenannt",
+    "renameError": "Das Gerät konnte nicht umbenannt werden",
+    "fixedName": "Dieses Gerät lässt sich hier nicht umbenennen."
+  }
 }

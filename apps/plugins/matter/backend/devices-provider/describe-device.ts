@@ -6,7 +6,7 @@ import { matchProfiles, primaryProfile } from '../profiles/matching';
 import { attentionOf } from './attention';
 import { describeParts, type CommandSeconds } from './describe-parts';
 import type { DeviceModel } from './device-model';
-import { pageOf, titleOf } from './node-facts';
+import { titleOf } from './node-facts';
 
 const TYPES: Partial<Record<PrimaryProfile, DeviceType>> = {
   bridge_aggregator: 'bridge',
@@ -63,7 +63,8 @@ export function describeDevice(model: DeviceModel, seconds: CommandSeconds): Dev
     model: [node.vendorName, node.productName].filter(Boolean).join(' ') || null,
     parts: describeParts(model, seconds),
     health: healthOf(model),
-    link: pageOf(nodeId),
+    removable: true,
+    renamable: node.labelWritable,
     attention: attentionOf(model),
   };
 }

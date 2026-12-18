@@ -115,7 +115,7 @@ it('shows all meter sections and keeps available phases current when one registe
       }),
     },
   });
-  render(<FrontPanel controllerId={1} onClose={vi.fn()} onHistory={vi.fn()} />, { wrapper });
+  render(<FrontPanel controllerId={1} />, { wrapper });
   await screen.findByText('L2 voltage');
   expect(screen.getByText('L3 voltage')).toBeTruthy();
   expect(screen.getByText('50.123 Hz')).toBeTruthy();
@@ -184,7 +184,7 @@ function required<T>(value: T | null | undefined): T {
 
 describe('front panel', () => {
   it('exposes an interactive output switch and sends a manual command when clicked', async () => {
-    render(<FrontPanel controllerId={1} onClose={vi.fn()} onHistory={vi.fn()} />, { wrapper: wrapper });
+    render(<FrontPanel controllerId={1} />, { wrapper: wrapper });
     const control = await screen.findByRole('switch', { name: 'Switch DO1 Laser power' });
     await waitFor(() => expect(control.getAttribute('aria-disabled')).not.toBe('true'));
     fireEvent.click(control);
@@ -198,7 +198,7 @@ describe('front panel', () => {
   });
 
   it('exposes an interactive input inversion switch in the terminal settings', async () => {
-    render(<FrontPanel controllerId={1} onClose={vi.fn()} onHistory={vi.fn()} />, { wrapper: wrapper });
+    render(<FrontPanel controllerId={1} />, { wrapper: wrapper });
     fireEvent.click(await screen.findByRole('button', { name: 'Configure DI1' }));
     const control = await screen.findByRole('switch', { name: 'Invert input' });
     fireEvent.click(control);
@@ -219,7 +219,7 @@ describe('front panel', () => {
   });
 
   it('shows every terminal and switches languages through the host store', async () => {
-    render(<FrontPanel controllerId={1} onClose={vi.fn()} onHistory={vi.fn()} />, { wrapper: wrapper });
+    render(<FrontPanel controllerId={1} />, { wrapper: wrapper });
     await screen.findByText('CC100 onboard I/O');
     for (const terminal of DIGITAL_TERMINALS) expect(screen.getByText(terminal.label)).toBeTruthy();
     expect(screen.queryByText('Unapplied changes')).toBeNull();
@@ -230,7 +230,7 @@ describe('front panel', () => {
   });
 
   it('translates the shared bus baud rate while its drawer is open', async () => {
-    render(<FrontPanel controllerId={1} onClose={vi.fn()} onHistory={vi.fn()} />, { wrapper: wrapper });
+    render(<FrontPanel controllerId={1} />, { wrapper: wrapper });
     fireEvent.click(await screen.findByRole('button', { name: 'RS-485 port · 9600 E1' }));
     expect(await screen.findByText('Baud rate')).toBeTruthy();
     act(() => useTranslationState.getState().setLanguage('de'));
@@ -239,7 +239,7 @@ describe('front panel', () => {
   });
 
   it('cancels a new device without changing the working configuration', async () => {
-    render(<FrontPanel controllerId={1} onClose={vi.fn()} onHistory={vi.fn()} />, { wrapper: wrapper });
+    render(<FrontPanel controllerId={1} />, { wrapper: wrapper });
     fireEvent.click(await screen.findByRole('button', { name: 'Add Modbus device' }, { timeout: 10000 }));
     await screen.findByRole('dialog');
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
@@ -359,7 +359,7 @@ describe('front panel', () => {
   ])('shows $label and allows confirmation regardless of output state', async ({ value, current, label }) => {
     const diagnostics = api.diagnostics();
     diagnostics.data.channels[0].samples[0] = { kind: 'output', value, current };
-    render(<FrontPanel controllerId={1} onClose={vi.fn()} onHistory={vi.fn()} />, { wrapper: wrapper });
+    render(<FrontPanel controllerId={1} />, { wrapper: wrapper });
     fireEvent.click(await screen.findByRole('button', { name: /^Configure DO1/ }));
     fireEvent.change(await screen.findByRole('textbox', { name: 'Name' }), { target: { value: 'Changed label' } });
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
@@ -385,7 +385,7 @@ describe('front panel', () => {
   });
 
   async function openApplyReview() {
-    render(<FrontPanel controllerId={1} onClose={vi.fn()} onHistory={vi.fn()} />, { wrapper: wrapper });
+    render(<FrontPanel controllerId={1} />, { wrapper: wrapper });
     fireEvent.click(await screen.findByRole('button', { name: /^Configure DO1/ }));
     fireEvent.change(await screen.findByRole('textbox', { name: 'Name' }), { target: { value: 'Changed label' } });
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
@@ -444,7 +444,7 @@ describe('front panel', () => {
   it('keeps focus on Apply to controller while the review loads and returns it when the review closes', async () => {
     let finishReview: (value: unknown) => void = () => undefined;
     api.review.mockImplementationOnce(() => new Promise((resolve) => (finishReview = resolve)));
-    render(<FrontPanel controllerId={1} onClose={vi.fn()} onHistory={vi.fn()} />, { wrapper: wrapper });
+    render(<FrontPanel controllerId={1} />, { wrapper: wrapper });
     fireEvent.click(await screen.findByRole('button', { name: /^Configure DO1/ }));
     fireEvent.change(await screen.findByRole('textbox', { name: 'Name' }), { target: { value: 'Changed label' } });
     fireEvent.click(screen.getByRole('button', { name: 'Done' }));
@@ -511,36 +511,9 @@ describe('front panel', () => {
 describe('front panel page actions', () => {
   const dirtyDraft = { ...draft, snapshot: JSON.stringify({ ...snapshot, logicalChannels: [] }) };
 
-  it('leaves for the controller list or revision history directly when nothing is unapplied', async () => {
-    const onClose = vi.fn();
-    const onHistory = vi.fn();
-    render(<FrontPanel controllerId={1} onClose={onClose} onHistory={onHistory} />, { wrapper });
-    await screen.findByText('CC100 onboard I/O');
-    expect(screen.getByText('WAGO / Workshop CC100')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'WAGO controllers' }));
-    expect(onClose).toHaveBeenCalledTimes(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Revision history' }));
-    expect(onHistory).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole('alertdialog')).toBeNull();
-  });
-
-  it('asks before leaving with unapplied changes and only leaves once confirmed', async () => {
-    api.getDraft.mockResolvedValue(dirtyDraft);
-    const onClose = vi.fn();
-    const onHistory = vi.fn();
-    render(<FrontPanel controllerId={1} onClose={onClose} onHistory={onHistory} />, { wrapper });
-    await screen.findByText('Unapplied changes');
-    fireEvent.click(screen.getByRole('button', { name: 'Revision history' }));
-    const dialog = await screen.findByRole('alertdialog', { name: 'Leave with unapplied changes?' });
-    expect(onHistory).not.toHaveBeenCalled();
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Leave page' }));
-    expect(onHistory).toHaveBeenCalledTimes(1);
-    expect(onClose).not.toHaveBeenCalled();
-  });
-
   it('discards unapplied changes from the warning back to the applied configuration', async () => {
     api.getDraft.mockResolvedValue(dirtyDraft);
-    render(<FrontPanel controllerId={1} onClose={vi.fn()} onHistory={vi.fn()} />, { wrapper });
+    render(<FrontPanel controllerId={1} />, { wrapper });
     await screen.findByText('Unapplied changes');
     fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
     await waitFor(() => expect(screen.queryByText('Unapplied changes')).toBeNull());
@@ -552,7 +525,7 @@ describe('front panel page actions', () => {
     api.getDraft.mockResolvedValue(dirtyDraft);
     let finishSave: (value: unknown) => void = () => undefined;
     api.save.mockImplementationOnce(() => new Promise((resolve) => (finishSave = resolve)));
-    render(<FrontPanel controllerId={1} onClose={vi.fn()} onHistory={vi.fn()} />, { wrapper });
+    render(<FrontPanel controllerId={1} />, { wrapper });
     await screen.findByText('Unapplied changes');
     fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
     await waitFor(() => expect(api.save).toHaveBeenCalledTimes(1));
@@ -578,7 +551,7 @@ describe('front panel page actions', () => {
         },
       },
     });
-    render(<FrontPanel controllerId={1} onClose={vi.fn()} onHistory={vi.fn()} />, { wrapper });
+    render(<FrontPanel controllerId={1} />, { wrapper });
     expect(
       await screen.findByText('The controller rejected this configuration. Correct the settings and apply again.'),
     ).toBeTruthy();
@@ -598,7 +571,7 @@ describe('meter readings', () => {
 
   it('adds a meter with the recommended readings and switches readings per register and section', async () => {
     withCapabilities(['front-panel-v1', CHANNEL_ENABLED_CAPABILITY]);
-    render(<FrontPanel controllerId={1} onClose={vi.fn()} onHistory={vi.fn()} />, { wrapper });
+    render(<FrontPanel controllerId={1} />, { wrapper });
     fireEvent.click(await screen.findByRole('button', { name: 'Add Modbus device' }, { timeout: 10000 }));
     const dialog = await screen.findByRole('dialog');
     // The onboard output channel counts too.
@@ -626,7 +599,7 @@ describe('meter readings', () => {
   });
 
   it('adds only the recommended readings and locks the switches when the runtime cannot disable channels', async () => {
-    render(<FrontPanel controllerId={1} onClose={vi.fn()} onHistory={vi.fn()} />, { wrapper });
+    render(<FrontPanel controllerId={1} />, { wrapper });
     fireEvent.click(await screen.findByRole('button', { name: 'Add Modbus device' }, { timeout: 10000 }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText(/cannot disable channels/)).toBeTruthy();
@@ -661,7 +634,7 @@ describe('meter readings', () => {
     };
     api.getDraft.mockResolvedValue(meterDraft);
     api.baseline.mockResolvedValue({ ...meterDraft, revision: 7, state: 'applied' });
-    render(<FrontPanel controllerId={1} onClose={vi.fn()} onHistory={vi.fn()} />, { wrapper });
+    render(<FrontPanel controllerId={1} />, { wrapper });
     const card = (await screen.findByText('Hall meter')).closest('.card') ?? document.body;
     const row = (name: string) => required(within(card as HTMLElement).getByText(name).parentElement);
     expect(within(row('L2 voltage')).getByText('—')).toBeTruthy();
@@ -695,7 +668,7 @@ describe('meter readings', () => {
         guard: { channelId: power, when: 'on' },
       }),
     );
-    render(<FrontPanel controllerId={1} onClose={vi.fn()} onHistory={vi.fn()} />, { wrapper });
+    render(<FrontPanel controllerId={1} />, { wrapper });
     fireEvent.click(await screen.findByRole('button', { name: 'Configure Hall meter' }, { timeout: 10000 }));
     const dialog = await screen.findByRole('dialog');
     const active = within(dialog).getByRole('switch', { name: 'Active power' });
@@ -738,7 +711,7 @@ describe('meter readings', () => {
   it('offers to disable every unused reading of a custom map over the channel limit', async () => {
     withCapabilities(['front-panel-v1', CHANNEL_ENABLED_CAPABILITY]);
     serve(overLimit());
-    render(<FrontPanel controllerId={1} onClose={vi.fn()} onHistory={vi.fn()} />, { wrapper });
+    render(<FrontPanel controllerId={1} />, { wrapper });
     fireEvent.click(await screen.findByRole('button', { name: 'Configure First meter' }, { timeout: 10000 }));
     const dialog = await screen.findByRole('dialog');
     expect(within(dialog).getByText(/^262 of 256 channels enabled on this controller\. Disable readings/)).toBeTruthy();
@@ -750,7 +723,7 @@ describe('meter readings', () => {
 
   it('blocks saving over the channel limit when the runtime cannot disable readings', async () => {
     serve(overLimit());
-    render(<FrontPanel controllerId={1} onClose={vi.fn()} onHistory={vi.fn()} />, { wrapper });
+    render(<FrontPanel controllerId={1} />, { wrapper });
     fireEvent.click(await screen.findByRole('button', { name: 'Configure First meter' }, { timeout: 10000 }));
     const dialog = await screen.findByRole('dialog');
     const status = within(dialog).getByText(/^262 of 256 channels enabled/);
@@ -771,7 +744,7 @@ describe('meter readings', () => {
   it('shows a reading without a channel as not configured rather than disabled', async () => {
     // An older runtime only gets the recommended readings, so the other registers have no channel.
     serve(addDevice(emptyPanel(), 'Hall meter').configuration);
-    render(<FrontPanel controllerId={1} onClose={vi.fn()} onHistory={vi.fn()} />, { wrapper });
+    render(<FrontPanel controllerId={1} />, { wrapper });
     const card = (await screen.findByText('Hall meter')).closest('.card') ?? document.body;
     const row = (name: string) => required(within(card as HTMLElement).getByText(name).parentElement);
     expect(within(row('Total reactive power')).getByText('Not configured')).toBeTruthy();
@@ -785,7 +758,7 @@ describe('meter readings', () => {
     [{ isSuccess: false, isError: true, data: undefined }, 'The controller status did not load'],
   ])('waits for the runtime capabilities before adding a meter (%j)', async (diagnostics, hint) => {
     api.diagnostics.mockReturnValue({ ...diagnostics, refetch: vi.fn() });
-    render(<FrontPanel controllerId={1} onClose={vi.fn()} onHistory={vi.fn()} />, { wrapper });
+    render(<FrontPanel controllerId={1} />, { wrapper });
     const add = await screen.findByRole('button', { name: 'Add Modbus device' }, { timeout: 10000 });
     expect(add).toHaveProperty('disabled', true);
     expect(document.getElementById(add.getAttribute('aria-describedby') ?? '')?.textContent).toContain(hint);

@@ -1,5 +1,5 @@
 // Short ways to write old flows in tests.
-import type { CustomDeviceDefinition } from '@attraccess/application-models';
+import type { CustomDeviceDefinition } from './types';
 import { convertFlows, type FlowResult, type World } from './convert-flows';
 import type { Data, Flow, FlowEdge, FlowNode } from './flows';
 
@@ -54,6 +54,8 @@ export function convertOne(nodes: FlowNode[], own: Partial<Flow> = {}) {
   return {
     flow: { nodes: flows[0].nodes, edges: flows[0].old.edges },
     data: (id: string) => flows[0].nodes.find((found) => found.id === id)?.data ?? {},
+    devices,
+    /** The first device; flows of one kind and one server have only this one. */
     definition: devices[0]?.definition,
   };
 }
