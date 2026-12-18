@@ -134,7 +134,7 @@
   "readingNotConfigured": "Nicht konfiguriert",
   "controller": "Steuerung {{id}}",
   "variant": "WAGO CC100 {{model}}",
-  "fieldSupplyHint": "Die Ausgänge an X5 schalten die 24-V-Feldversorgung an X5 Uin+ (Pin 1) und 0V (Pin 2); ohne sie bleiben sie aus.",
+  "fieldSupplyHint": "Die Ausgänge an X5 schalten die 24-V-Feldversorgung an X5 Uin+ (Pin 1) und 0V (Pin 2). Schließen Sie diese Versorgung an, sonst bleiben die Ausgänge aus.",
   "unsupported": "Noch nicht unterstützt",
   "unsupportedHint": "Diese Klemmen des CC100-Modells werden nur zur Orientierung angezeigt; Attraccess kann sie noch nicht nutzen.",
   "unsupportedTerminal": "{{name}} ({{connector}}) · {{kind}}",

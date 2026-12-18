@@ -777,3 +777,9 @@ it('has an English and German catalog entry for every literal WAGO translation k
     ]);
   });
 }
+
+it('tells German users of a 751-9402 to connect the X5 field supply', () => {
+  const hint = (wagoTranslations.de as { panel: { fieldSupplyHint: string } }).panel.fieldSupplyHint;
+  expect(hint).toContain('Schließen Sie diese Versorgung an');
+  expect(hint).toContain('sonst bleiben die Ausgänge aus');
+});
