@@ -96,6 +96,21 @@
       "inputs": ["default", "{workspaceRoot}/pnpm-lock.yaml"],
       "outputs": []
     },
+    "check-matter-compose": {
+      "executor": "nx:run-commands",
+      "cache": true,
+      "options": {
+        "command": "node scripts/checks/check-matter-compose.mjs"
+      },
+      "inputs": [
+        "{workspaceRoot}/scripts/checks/check-matter-compose.mjs",
+        "{workspaceRoot}/scripts/checks/matter-sidecar-manifests.mjs",
+        "{workspaceRoot}/coolify.docker-compose.yml",
+        "{workspaceRoot}/docs/en/installation/docker-compose.md",
+        "{workspaceRoot}/docs/de/installation/docker-compose.md"
+      ],
+      "outputs": []
+    },
     "check-brand-assets": {
       "executor": "nx:run-commands",
       "cache": true,

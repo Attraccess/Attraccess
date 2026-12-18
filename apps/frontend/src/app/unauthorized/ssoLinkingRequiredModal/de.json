@@ -1,7 +1,7 @@
 {
   "title": "Kontoverknüpfung erforderlich",
-  "subtitle": "Bitte verknüpfe dein Konto mit deinem SSO-Konto",
-  "description": "Wir haben bereits ein Konto mit der E-Mail-Adresse {{email}} gefunden. Bitte gib dein Passwort ein, um es mit deinem SSO-Konto zu verknüpfen.",
+  "subtitle": "Bitte verknüpfen Sie Ihr Konto mit Ihrem SSO-Konto",
+  "description": "Wir haben bereits ein Konto mit der E-Mail-Adresse {{email}} gefunden. Bitte geben Sie Ihr Passwort ein, um es mit Ihrem SSO-Konto zu verknüpfen.",
   "inputs": {
     "password": {
       "label": "Passwort"
@@ -13,7 +13,7 @@
     "restartSso": "Erneut per SSO anmelden"
   },
   "errors": {
-    "passwordRequired": "Dieses Konto hat noch kein Passwort. Lege über „Passwort vergessen?“ auf der Anmeldeseite eines fest und versuche es dann erneut.",
+    "passwordRequired": "Dieses Konto hat noch kein Passwort. Legen Sie über „Passwort vergessen?“ auf der Anmeldeseite eines fest und versuchen Sie es dann erneut.",
     "alreadyLinked": "Dieses Konto ist bereits mit SSO verknüpft.",
     "subjectTaken": "Diese SSO-Identität ist bereits mit einem anderen Konto verknüpft.",
     "invalidPassword": "Ungültiges Passwort. Bitte erneut versuchen."

@@ -1,4 +1,4 @@
-import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { Button, useTranslations, TabsListContainer } from '@attraccess/plugins-frontend-ui';
 import { Tab, TabList, TabPanel, Tabs } from '@heroui/react';
 import { AttractapFirmware } from '@attraccess/react-query-client';
 import { ArrowLeft } from 'lucide-react';
@@ -88,7 +88,7 @@ export function SetupTabs({ openDeviceSettings, transport = 'serial' }: Props) {
         className="w-full"
         data-cy="attractap-setup-tabs"
       >
-        <Tabs.ListContainer>
+        <TabsListContainer>
           <TabList>
             {canFlash && (
               <Tab id="firmware" data-cy="attractap-setup-firmware-tab">
@@ -109,7 +109,7 @@ export function SetupTabs({ openDeviceSettings, transport = 'serial' }: Props) {
               {t('tabs.security')}
             </Tab>
           </TabList>
-        </Tabs.ListContainer>
+        </TabsListContainer>
 
         {canFlash && (
           <TabPanel id="firmware" className="pt-4">

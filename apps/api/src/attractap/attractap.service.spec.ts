@@ -91,7 +91,7 @@ describe.each(['en', 'de', 'de-DE', undefined, 'fr'])('AttractapService RFID car
     expect(request.title(user)).toBe(locale?.startsWith('de') ? 'RFID-Karte registriert' : 'RFID card registered');
     expect(request.body(user)).toBe(
       locale?.startsWith('de')
-        ? 'RFID-Karte #7 wurde für dein Konto registriert.'
+        ? 'RFID-Karte #7 wurde für Ihr Konto registriert.'
         : 'RFID card #7 was registered for your account.',
     );
   });
@@ -165,7 +165,7 @@ describe.each(['en', 'de', 'de-DE', undefined, 'fr'])('AttractapService RFID car
     expect(request.title(user)).toBe(locale?.startsWith('de') ? 'RFID-Karte gelöscht' : 'RFID card deleted');
     expect(request.body(user)).toBe(
       locale?.startsWith('de')
-        ? 'RFID-Karte #7 wurde aus deinem Konto gelöscht.'
+        ? 'RFID-Karte #7 wurde aus Ihrem Konto gelöscht.'
         : 'RFID card #7 was deleted from your account.',
     );
   });

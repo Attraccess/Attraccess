@@ -14,9 +14,9 @@
   },
   "invitations": {
     "title": "Projekteinladungen",
-    "description": "Nimm Einladungen an oder lehne sie ab, um gemeinsam an Projekten zu arbeiten.",
+    "description": "Nehmen Sie Einladungen an oder lehnen Sie sie ab, um gemeinsam an Projekten zu arbeiten.",
     "invitedBy": "Eingeladen von {{name}}",
-    "empty": "Du hast keine offenen Einladungen.",
+    "empty": "Sie haben keine offenen Einladungen.",
     "roles": {
       "viewer": "Betrachter"
     },
@@ -33,7 +33,7 @@
     "label": "Projekte",
     "searchPlaceholder": "Projekte nach Namen suchen…",
     "empty": "Noch keine Projekte.",
-    "emptyActive": "Keine aktiven Projekte. Stelle „Archivierte Projekte“ auf „Anzeigen“, um archivierte zu sehen.",
+    "emptyActive": "Keine aktiven Projekte. Stellen Sie „Archivierte Projekte“ auf „Anzeigen“, um archivierte zu sehen.",
     "loadError": "Die Projekte konnten nicht geladen werden.",
     "columns": {
       "name": "Name",

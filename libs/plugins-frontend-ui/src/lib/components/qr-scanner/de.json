@@ -1,7 +1,7 @@
 {
   "preview": "Kameravorschau",
   "starting": "Kamera wird gestartet",
-  "hint": "Halte einen QR-Code vor die Kamera. Wird er nicht erkannt, halte ihn näher heran.",
+  "hint": "Halten Sie einen QR-Code vor die Kamera. Wird er nicht erkannt, halten Sie ihn näher heran.",
   "found": "QR-Code gefunden",
   "camera": "Kamera",
   "cameraNumber": "Kamera {{number}}",
@@ -13,11 +13,11 @@
     },
     "denied": {
       "title": "Kamerazugriff verweigert",
-      "text": "Erlaube den Kamerazugriff für diese Seite in den Browser-Einstellungen."
+      "text": "Erlauben Sie den Kamerazugriff für diese Seite in den Browser-Einstellungen."
     },
     "missing": {
       "title": "Keine Kamera gefunden",
-      "text": "Schließe eine Kamera an dieses Gerät an."
+      "text": "Schließen Sie eine Kamera an dieses Gerät an."
     },
     "busy": {
       "title": "Kamera nicht verfügbar",
@@ -25,7 +25,7 @@
     },
     "decoder": {
       "title": "Der Scanner konnte nicht geladen werden",
-      "text": "Prüfe die Verbindung zu Attraccess."
+      "text": "Prüfen Sie die Verbindung zu Attraccess."
     }
   }
 }

@@ -10,29 +10,29 @@
   },
   "connect": {
     "title": "Attractap verbinden",
-    "description": "Schließe deinen Attractap an einen USB-Port an, klicke auf Verbinden und wähle im Browser-Dialog den richtigen seriellen Port aus.",
-    "bleBridgeHint": "Du installierst Firmware auf einer Attractap BLE-Bridge (GL.iNet GL-S10)? Schließe stattdessen deinen 3,3-V-USB-TTL-Adapter an und versetze die Bridge zuerst in den Download-Modus.",
+    "description": "Schließen Sie Ihren Attractap an einen USB-Port an, klicken Sie auf Verbinden und wählen Sie im Browser-Dialog den richtigen seriellen Port aus.",
+    "bleBridgeHint": "Sie installieren Firmware auf einer Attractap BLE-Bridge (GL.iNet GL-S10)? Schließen Sie stattdessen Ihren 3,3-V-USB-TTL-Adapter an und versetzen Sie die Bridge zuerst in den Download-Modus.",
     "button": {
       "label": "Per USB verbinden"
     },
     "bluetooth": {
-      "hint": "Schon geflasht und noch nicht gekoppelt? Richte das Gerät ohne Kabel ein, solange seine Bluetooth-Einrichtung offen ist. Ein Attractap Touch öffnet sie für 10 Minuten nach dem Start oder mit der Schaltfläche „Bluetooth-Einrichtung“ auf seinem Display. Ein Attractap Lite öffnet sie für 10 Minuten nach dem Einschalten (sein LED-Ring pulsiert doppelt blau). Eine BLE-Bridge öffnet sie, wenn du ihre Taste 3 Sekunden gedrückt hältst (die Bluetooth-LED blinkt doppelt; 10 Sekunden setzen die Bridge zurück).",
+      "hint": "Schon geflasht und noch nicht gekoppelt? Richten Sie das Gerät ohne Kabel ein, solange seine Bluetooth-Einrichtung offen ist. Ein Attractap Touch öffnet sie für 10 Minuten nach dem Start oder mit der Schaltfläche „Bluetooth-Einrichtung“ auf seinem Display. Ein Attractap Lite öffnet sie für 10 Minuten nach dem Einschalten (sein LED-Ring pulsiert doppelt blau). Eine BLE-Bridge öffnet sie, wenn Sie ihre Taste 3 Sekunden gedrückt halten (die Bluetooth-LED blinkt doppelt; 10 Sekunden setzen die Bridge zurück).",
       "button": "Per Bluetooth einrichten",
       "unavailable": {
         "title": "Bluetooth-Einrichtung ist in diesem Browser nicht verfügbar",
-        "description": "Die Einrichtung per Bluetooth braucht Web Bluetooth, das Chrome und Edge auf dem Computer und Chrome unter Android (über HTTPS) bieten. Öffne die Seite dort oder verbinde das Gerät per USB; auch das braucht Chrome oder Edge auf einem Computer."
+        "description": "Die Einrichtung per Bluetooth braucht Web Bluetooth, das Chrome und Edge auf dem Computer und Chrome unter Android (über HTTPS) bieten. Öffnen Sie die Seite dort oder verbinden Sie das Gerät per USB; auch das braucht Chrome oder Edge auf einem Computer."
       },
       "blocked": {
         "title": "Bluetooth ist für diese Seite blockiert",
-        "description": "Der Browser hat seine Geräteliste nicht geöffnet, weil Bluetooth für diese Seite blockiert ist. Klicke auf das Symbol links neben der Adresse, öffne die Website-Einstellungen und stelle Bluetooth (bzw. Bluetooth-Geräte) auf Zulassen. Lade die Seite dann neu und versuche es erneut. Fehlt diese Einstellung, prüfe in den Browser-Einstellungen (Datenschutz und Sicherheit → Website-Einstellungen), ob Websites nach Bluetooth-Geräten fragen dürfen und ob deine Organisation Web Bluetooth blockiert. In Brave ist Web Bluetooth standardmäßig aus: Öffne brave://flags/#brave-web-bluetooth-api, stelle Web Bluetooth API auf Enabled und starte den Browser neu. Oder richte das Gerät per USB ein."
+        "description": "Der Browser hat seine Geräteliste nicht geöffnet, weil Bluetooth für diese Seite blockiert ist. Klicken Sie auf das Symbol links neben der Adresse, öffnen Sie die Website-Einstellungen und stellen Sie Bluetooth (bzw. Bluetooth-Geräte) auf Zulassen. Laden Sie die Seite dann neu und versuchen Sie es erneut. Fehlt diese Einstellung, prüfen Sie in den Browser-Einstellungen (Datenschutz und Sicherheit → Website-Einstellungen), ob Websites nach Bluetooth-Geräten fragen dürfen und ob Ihre Organisation Web Bluetooth blockiert. In Brave ist Web Bluetooth standardmäßig aus: Öffnen Sie brave://flags/#brave-web-bluetooth-api, stellen Sie Web Bluetooth API auf Enabled und starten Sie den Browser neu. Oder richten Sie das Gerät per USB ein."
       },
       "failed": {
         "title": "Bluetooth-Verbindung fehlgeschlagen",
-        "description": "Prüfe, ob die Bluetooth-Einrichtung des Geräts noch offen ist (sie schließt nach 10 Minuten), und halte es nah an diesen Computer oder dieses Telefon. Fragt dein Computer nach einer Bluetooth-Kopplung, bestätige sie. Wähle in der Liste des Browsers das richtige Gerät (ein Attractap Touch zeigt seinen Namen auf dem Display) und versuche es erneut. Klappt es weiterhin nicht, richte es per USB ein."
+        "description": "Prüfen Sie, ob die Bluetooth-Einrichtung des Geräts noch offen ist (sie schließt nach 10 Minuten), und halten Sie es nah an diesen Computer oder dieses Telefon. Fragt Ihr Computer nach einer Bluetooth-Kopplung, bestätigen Sie sie. Wählen Sie in der Liste des Browsers das richtige Gerät (ein Attractap Touch zeigt seinen Namen auf dem Display) und versuchen Sie es erneut. Klappt es weiterhin nicht, richten Sie es per USB ein."
       },
       "lost": {
         "title": "Bluetooth-Verbindung getrennt",
-        "description": "Das Gerät hat die Verbindung getrennt: Es war außer Reichweite, wurde neu gestartet oder sein 10-minütiges Einrichtungsfenster ist abgelaufen. Noch nicht gespeicherte Einstellungen sind verloren. Ist es noch nicht gekoppelt, öffne seine Bluetooth-Einrichtung erneut (siehe oben) und verbinde dich noch einmal."
+        "description": "Das Gerät hat die Verbindung getrennt: Es war außer Reichweite, wurde neu gestartet oder sein 10-minütiges Einrichtungsfenster ist abgelaufen. Noch nicht gespeicherte Einstellungen sind verloren. Ist es noch nicht gekoppelt, öffnen Sie seine Bluetooth-Einrichtung erneut (siehe oben) und verbinden Sie sich noch einmal."
       },
       "closedAfterPairing": {
         "title": "Einrichtung abgeschlossen",

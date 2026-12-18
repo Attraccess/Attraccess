@@ -284,7 +284,7 @@ const section: ResourceOverviewContribution = {
 
 ## Abhängigkeiten von anderen Attraccess-Plugins
 
-Deklariere Plugin-Abhängigkeiten in `package.json` unter `attraccess.dependencies`:
+Deklarieren Sie Plugin-Abhängigkeiten in `package.json` unter `attraccess.dependencies`:
 
 ```json
 {
@@ -296,9 +296,9 @@ Deklariere Plugin-Abhängigkeiten in `package.json` unter `attraccess.dependenci
 
 `name` ist die unveränderliche npm-Paketidentität, `version` ein Semver-Bereich (kein Dist-Tag und keine URL). `required` ist standardmäßig `true`. Doppelte Identitäten werden abgelehnt. Diese Einträge beschreiben installierte Attraccess-Plugins mit eigenen Modulen, Berechtigungen, Migrationen und Zustand. Normale JavaScript-Abhängigkeiten gehören weiterhin in das oberste npm-Feld `dependencies`.
 
-Der Marktplatz löst alle erforderlichen direkten und indirekten Abhängigkeiten vor der Installation auf und zeigt Versionen, Quellen, Klassifizierung und Berechtigungen zur Bestätigung. Kompatible installierte Plugins werden weiterverwendet; fehlende Plugins werden gemeinsam installiert. Konflikte und Zyklen blockieren den Vorgang. Abhängigkeiten werden aus der ausgewählten Registry aufgelöst; veröffentliche sie daher dort ebenfalls. Bereits installierte kompatible Plugins können aus einer anderen Registry stammen.
+Der Marktplatz löst alle erforderlichen direkten und indirekten Abhängigkeiten vor der Installation auf und zeigt Versionen, Quellen, Klassifizierung und Berechtigungen zur Bestätigung. Kompatible installierte Plugins werden weiterverwendet; fehlende Plugins werden gemeinsam installiert. Konflikte und Zyklen blockieren den Vorgang. Abhängigkeiten werden aus der ausgewählten Registry aufgelöst; veröffentlichen Sie sie daher dort ebenfalls. Bereits installierte kompatible Plugins können aus einer anderen Registry stammen.
 
-Optionale Abhängigkeiten (`required: false`) werden nicht automatisch installiert und blockieren die Aktivierung nicht. Wenn sie installiert sind, muss ihre Version kompatibel sein. Erforderliche Plugins werden vor ihren abhängigen Plugins geladen und migriert. Fehlende, inkompatible, deaktivierte oder fehlgeschlagene Abhängigkeiten halten abhängige Plugins inaktiv. Die Plugin-Einstellungen zeigen die Ursache. Repariere die Abhängigkeit und starte neu.
+Optionale Abhängigkeiten (`required: false`) werden nicht automatisch installiert und blockieren die Aktivierung nicht. Wenn sie installiert sind, muss ihre Version kompatibel sein. Erforderliche Plugins werden vor ihren abhängigen Plugins geladen und migriert. Fehlende, inkompatible, deaktivierte oder fehlgeschlagene Abhängigkeiten halten abhängige Plugins inaktiv. Die Plugin-Einstellungen zeigen die Ursache. Reparieren Sie die Abhängigkeit und starten Sie neu.
 
 Updates und Downgrades müssen auch die Anforderungen installierter abhängiger Plugins erfüllen. Beim Entfernen einer erforderlichen Abhängigkeit müssen alle direkt und indirekt abhängigen Plugins ausdrücklich zur gemeinsamen Entfernung bestätigt werden. Automatisch installierte Abhängigkeiten bleiben normale Plugins; sie werden nicht automatisch entfernt, wenn ihr letztes abhängiges Plugin entfernt wird. Paketänderungen werden gemeinsam übernommen; Migrationen und Aktivierung erfolgen beim Neustart gemäß dem bestehenden Lebenszyklus. Beim Entfernen eines Plugins bleiben Daten und Geheimnisse erhalten, egal wie es installiert wurde, außer die Administration entscheidet sich, seine Daten zu löschen.
 
@@ -401,7 +401,7 @@ function Reports() {
   return (
     <ModuleNotLicensed
       title="Nicht in der Lizenz enthalten"
-      description="Die Lizenz enthält Berichte nicht. Bitte eine Administratorin oder einen Administrator um eine passende Lizenz."
+      description="Die Lizenz enthält Berichte nicht. Bitten Sie eine Administratorin oder einen Administrator um eine passende Lizenz."
     />
   );
 }
@@ -1450,7 +1450,10 @@ await context.notifications.dispatch({
   überstehen also Neustarts und Plugin-Upgrades, und neue Standardtexte eines Plugin-Updates ersetzen die gespeicherten
   nicht. Nur die Variablenliste folgt der Deklaration. Eine Ausnahme: Listen Sie die Texte früherer Plugin-Versionen in
   `previousBodies` auf, dann ersetzt der Host einen gespeicherten Text, der einem davon noch genau gleicht, durch den
-  neuen `body`; ein von Admins geänderter Text bleibt. **Standard wiederherstellen** im Editor stellt die aktuell
+  neuen `body`; ein von Admins geänderter Text bleibt. Übersetzungen funktionieren ebenso
+  mit `previousTranslations`, einer Zuordnung von Sprache und Schlüssel zu den früher mitgelieferten Texten
+  (`{ de: { greeting: ['Hallo du'] } }`): Eine gespeicherte Übersetzung, die einem davon noch genau gleicht, wird durch
+  den deklarierten Text ersetzt, eine geänderte bleibt. **Standard wiederherstellen** im Editor stellt die aktuell
   deklarierte Fassung mit ihren mitgelieferten Übersetzungen wieder her. Vorlagen eines deaktivierten oder
   deinstallierten Plugins bleiben gespeichert, werden aber weder gelistet noch gesendet.
 - **Admin-Oberfläche.** Plugin-Vorlagen stehen in derselben Vorlagenliste wie die Kernvorlagen, danach, nach Plugin
@@ -1793,7 +1796,7 @@ die Plugin-Quellen nicht.
 
 ## Übersetzungen und Sprachwechsel
 
-Verwende `useTranslations` aus `@attraccess/plugins-frontend-ui` mit eigenen
+Verwenden Sie `useTranslations` aus `@attraccess/plugins-frontend-ui` mit eigenen
 englischen und deutschen Übersetzungskatalogen. Der Hook übernimmt die Sprache
 des Hosts und aktualisiert Plugin-Seiten, Dialoge und Slot-Beiträge automatisch
 beim Sprachwechsel. Plugins benötigen weder eigene Spracherkennung noch eine
@@ -1810,18 +1813,18 @@ export function DevicesPage() {
 }
 ```
 
-Übersetze auch Beschreibungen, Platzhalter und Barrierefreiheitsbeschriftungen.
-Verwende `{{name}}` für dynamische Werte und den zurückgegebenen `language`-Wert
+Übersetzen Sie auch Beschreibungen, Platzhalter und Barrierefreiheitsbeschriftungen.
+Verwenden Sie `{{name}}` für dynamische Werte und den zurückgegebenen `language`-Wert
 für Datums- und Zahlenformatierung. Fehlende deutsche Einträge fallen auf Englisch
-zurück. Benutzereingaben und Protokollkennungen bleiben unverändert. Speichere
+zurück. Benutzereingaben und Protokollkennungen bleiben unverändert. Speichern Sie
 für Meldungen im React-Zustand Übersetzungsschlüssel und Parameter statt bereits
 übersetzter Texte, damit sie beim Sprachwechsel ebenfalls aktualisiert werden.
 
 Interpolierte Werte werden als reiner Text eingesetzt, ein Name wie `R&D <Lab>`
 erscheint also genau so, wie er eingegeben wurde; React maskiert den Text beim
-Rendern. Übergib `{ escapeValues: true }` nur, wenn der übersetzte Text als HTML
+Rendern. Übergeben Sie `{ escapeValues: true }` nur, wenn der übersetzte Text als HTML
 eingefügt wird, etwa über `dangerouslySetInnerHTML` oder als HTML-String für eine
-Fremdbibliothek. Setze unmaskierte `t()`-Ausgaben nie in `dangerouslySetInnerHTML`
+Fremdbibliothek. Setzen Sie unmaskierte `t()`-Ausgaben nie in `dangerouslySetInnerHTML`
 ein; Code, der `t()`-Ausgaben als Markup auswertet (Tags, Markdown, Rich Text),
 zählt ebenfalls als HTML. Die Option maskiert nur eingesetzte Werte: Der Katalogtext selbst und Werte
 in dreifachen Klammern wie `{{{name}}}` werden nie maskiert. Frühere Versionen
@@ -1832,10 +1835,10 @@ Text in einem Wert, etwa `<bold>`, bleibt reiner Text, auch in verschachtelten
 Objekten und Arrays. Seine Vorlagen dürfen Werte nur einsetzen, nicht in Helfern
 vergleichen.
 
-Teile **`@attraccess/plugins-frontend-ui` über Module Federation** mit
+Teilen Sie **`@attraccess/plugins-frontend-ui` über Module Federation** mit
 `requiredVersion: '*'`, `import: false` und `generate: false`. Eine eigene Kopie
 würde einen separaten Sprachzustand erzeugen. Die gemeinsame Konfiguration
-`createPluginFederationConfig` enthält diesen Eintrag bereits. Deklariere die
+`createPluginFederationConfig` enthält diesen Eintrag bereits. Deklarieren Sie die
 Bibliothek als Peer-Abhängigkeit (`^2.0.0-0`). Jedes Plugin mit SDK 2.0 verlangt
 ohnehin Attraccess ab `2.0.0-0` in `attraccess.host` und `attraccessVersion.min`,
 und diese Hosts teilen die Bibliothek.
@@ -1851,7 +1854,7 @@ Plugins wie der Kern aussehen und sich verhalten, statt eigene Kopien mitzubring
 | `ConfirmableButton`                                     | Button, der vor seiner Aktion in einem `StatusDialog` um Bestätigung bittet       |
 | `TableRowActions`, `TableActionsColumnHeader`           | Aktionen einer Tabellenzeile: ⋮-Menü in der letzten Spalte „Aktionen“             |
 | `DataTable`, `useTableUrlState`                         | Jede Tabelle: sortierbare Spalten, Suche, Filter, Seiten, Leer- und Fehlerzustand |
-| `DeleteConfirmationModal`                               | **Veraltet**: nutze `ConfirmableButton`                                           |
+| `DeleteConfirmationModal`                               | **Veraltet**: nutzen Sie `ConfirmableButton`                                      |
 | `StandardModal`, `StandardDrawer`                       | Umfangreichere Modals und Drawer (Formulare, Listen)                              |
 | `Button`                                                | Buttons mit Ladeanzeige                                                           |
 | `AlertStatusIcon`, `StatusAlert`                        | Hinweise mit Statussymbol                                                         |
@@ -1865,24 +1868,24 @@ Plugins wie der Kern aussehen und sich verhalten, statt eigene Kopien mitzubring
 Unter 768 px zeigt der Host Titel und Zurück-Aktion des ersten `PageHeader`
 der Seite in seiner oberen Leiste. Die Überschrift dieses Seitenkopfs bleibt dann
 nur für Screenreader erhalten und sein Zurück-Button wird nicht wiederholt;
-Untertitel, Symbol und Aktionen bleiben im Inhalt. Rendere deinen Seitentitel mit
-`PageHeader`, sonst zeigt die Leiste die Beschriftung deines
+Untertitel, Symbol und Aktionen bleiben im Inhalt. Rendern Sie Ihren Seitentitel mit
+`PageHeader`, sonst zeigt die Leiste die Beschriftung Ihres
 Seitenleisteneintrags.
 
 Ein Titel, der als Element übergeben wird, erscheint in dieser Leiste ein zweites
-Mal, außerhalb deiner Seite und ihrer Provider; er darf also nicht vom Kontext
-deiner Seite abhängen. Übergib bei einem Titel wie „Name + Chip“ ein `<span>` und
-setze `data-title-text` auf sein Kind mit dem Namen
+Mal, außerhalb Ihrer Seite und ihrer Provider; er darf also nicht vom Kontext
+Ihrer Seite abhängen. Übergeben Sie bei einem Titel wie „Name + Chip“ ein `<span>` und
+setzen Sie `data-title-text` auf sein Kind mit dem Namen
 (`<span><span data-title-text>{name}</span><Chip/></span>`): Die Leiste kürzt dann
-nur den Namen und lässt den Chip sichtbar. Halte außerdem Seitenleisten-Beschriftungen kurz: Auf dem Handy
+nur den Namen und lässt den Chip sichtbar. Halten Sie außerdem Seitenleisten-Beschriftungen kurz: Auf dem Handy
 zeigt das Menü **Mehr** sie unter einer Kachel in höchstens zwei Zeilen.
 
-QR-Codes scannst du mit `QrScannerModal` (oder `QrScanner` innerhalb einer Seite).
+QR-Codes scannen Sie mit `QrScannerModal` (oder `QrScanner` innerhalb einer Seite).
 Er zeigt die Kamera, lässt den Benutzer eine auswählen und umrandet jeden Code im
 Bild. `findProblem` gibt null für einen brauchbaren Code zurück (grüner Rahmen, dann
 `onScan`), sonst in wenigen Worten den Grund (roter Rahmen mit diesem Text; das
-Scannen geht weiter). Attraccess 2.0.0 bis 2.0.2 haben den Scanner nicht: Verlange
-ein späteres Release, oder prüfe `typeof QrScanner` und biete dort einen anderen Weg an.
+Scannen geht weiter). Attraccess 2.0.0 bis 2.0.2 haben den Scanner nicht: Verlangen Sie
+ein späteres Release, oder prüfen Sie `typeof QrScanner` und bieten Sie dort einen anderen Weg an.
 
 ```tsx
 <QrScannerModal
@@ -1895,16 +1898,16 @@ ein späteres Release, oder prüfe `typeof QrScanner` und biete dort einen ander
 />
 ```
 
-Verwende `StatusDialog` für kurze Hinweise und Bestätigungen. Nur `error` zeigt
+Verwenden Sie `StatusDialog` für kurze Hinweise und Bestätigungen. Nur `error` zeigt
 eine rote (Danger-)Aktionsschaltfläche, alle anderen Status eine primäre. Escape
-ruft `onClose` auf, ein Klick auf den Hintergrund bewirkt nichts. Nimm
+ruft `onClose` auf, ein Klick auf den Hintergrund bewirkt nichts. Nehmen Sie
 `StandardModal` nur, wenn der Dialog umfangreichere Inhalte braucht.
 
-Bestätige zerstörerische oder unumkehrbare Aktionen mit `ConfirmableButton`. Er
+Bestätigen Sie zerstörerische oder unumkehrbare Aktionen mit `ConfirmableButton`. Er
 nimmt ein `label`, eine Aktion `onConfirm`, einen `status` und die Texte des
 Dialogs in `confirm`. Während `onConfirm` läuft, bleibt der Dialog offen und zeigt
 den Ladezustand; er schließt sich, wenn die Aktion gelingt, und bleibt offen, wenn
-sie einen Fehler wirft. Melde den Fehler also selbst (zum Beispiel als Toast).
+sie einen Fehler wirft. Melden Sie den Fehler also selbst (zum Beispiel als Toast).
 `renderActivator` ersetzt den Standard-Button.
 
 ```tsx
@@ -1916,8 +1919,8 @@ sie einen Fehler wirft. Melde den Fehler also selbst (zum Beispiel als Toast).
 />
 ```
 
-Gib jeder Tabelle mit Zeilenaktionen eine letzte Spalte mit der Überschrift
-`<TableActionsColumnHeader />` und setze in ihre Zellen ein `TableRowActions`.
+Geben Sie jeder Tabelle mit Zeilenaktionen eine letzte Spalte mit der Überschrift
+`<TableActionsColumnHeader />` und setzen Sie in ihre Zellen ein `TableRowActions`.
 Jede Aktion hat ein `label` und ein `icon`; `tone: 'danger'` markiert
 zerstörerische Aktionen, die einen eigenen letzten Abschnitt bekommen, und
 `confirm` fragt nach, bevor `onPress` läuft:
@@ -1944,11 +1947,11 @@ zerstörerische Aktionen, die einen eigenen letzten Abschnitt bekommen, und
 />
 ```
 
-Baue jede Tabelle mit `DataTable`, damit alle Tabellen gleich sortieren, suchen
+Bauen Sie jede Tabelle mit `DataTable`, damit alle Tabellen gleich sortieren, suchen
 und blättern. Sie umhüllt die HeroUI-Tabelle und braucht **Attraccess
-`2.0.0-beta.2` oder neuer**: Trage das als `attraccess.host`,
-`attraccessVersion.min` und in den Bereich der Peer-Abhängigkeit ein, wenn du sie
-nutzt. Jede Spalte hat eine `id`, einen `header` und einen `cell`-Renderer;
+`2.0.0-beta.2` oder neuer**: Tragen Sie das als `attraccess.host`,
+`attraccessVersion.min` und in den Bereich der Peer-Abhängigkeit ein, wenn Sie sie
+nutzen. Jede Spalte hat eine `id`, einen `header` und einen `cell`-Renderer;
 `sortable`-Spalten sortieren beim Klick auf die Überschrift (erster Klick
 aufsteigend, zweiter absteigend, immer nur eine Spalte) und `searchable`-Spalten
 durchsucht das Suchfeld, das `search` hinzufügt. Eine Spalte mit `isActions`
@@ -1994,10 +1997,10 @@ im Speicher. Texte sortieren nach Sprache und numerisch („Laser 2“ vor
 „Laser 10“), Zahlen und Daten nach Wert, und leere Werte stehen immer am Ende.
 Sortierung, Suchtext und Seite stehen in der URL (`sort=<spalte>:<asc|desc>`,
 `q`, `page`), sodass ein Neuladen oder ein geteilter Link die Ansicht
-wiederherstellt. Gib jeder Tabelle ein `urlPrefix`, wenn eine Seite mehrere
+wiederherstellt. Geben Sie jeder Tabelle ein `urlPrefix`, wenn eine Seite mehrere
 zeigt, und einer Tabelle in einem Dialog `persistInUrl={false}`.
 
-Filter deklarierst du mit `filters`, damit jede Tabelle sie gleich zeigt: nach
+Filter deklarieren Sie mit `filters`, damit jede Tabelle sie gleich zeigt: nach
 dem Suchfeld, eine Änderung springt zurück auf Seite 1, und ein leeres Ergebnis
 bietet an, zurückzusetzen, was es einschränkt: **Suche zurücksetzen**, **Filter
 zurücksetzen** oder **Suche und Filter zurücksetzen**. Ein Filter ist ein
@@ -2037,18 +2040,18 @@ const filters: DataTableFilter<Server>[] = [
 <DataTable aria-label={t('servers')} columns={columns} rows={servers} search filters={filters} />;
 ```
 
-Für eine Liste, die die API seitenweise liefert, rufe `useTableUrlState()` selbst
-auf, gib Sortierung, Suchtext (`debouncedQuery`, etwa 300 ms verzögert) und Seite
-an deine Abfrage weiter und rendere die Tabelle mit `mode="server"`, `state` und
+Für eine Liste, die die API seitenweise liefert, rufen Sie `useTableUrlState()` selbst
+auf, geben Sie Sortierung, Suchtext (`debouncedQuery`, etwa 300 ms verzögert) und Seite
+an Ihre Abfrage weiter und rendern Sie die Tabelle mit `mode="server"`, `state` und
 `totalItems`; `toApiSort(state.sort)` macht aus der Sortierung die
-Query-Parameter `sortBy` und `sortDirection`. Gib dieselben `filters` an
-`useTableUrlState({ filters })` und an die Tabelle und schicke
-`state.filters[id]` an deine Abfrage. Eine geänderte Sortierung, Suche oder ein
+Query-Parameter `sortBy` und `sortDirection`. Geben Sie dieselben `filters` an
+`useTableUrlState({ filters })` und an die Tabelle weiter und schicken Sie
+`state.filters[id]` an Ihre Abfrage. Eine geänderte Sortierung, Suche oder ein
 geänderter Filter springt zurück auf Seite 1.
 
 Die Exporte `StandardModal` und `StandardDrawer` aus
 `@attraccess/plugins-frontend-sdk` sind **veraltet** (Re-Exports der obigen
-Komponenten); importiere sie aus `@attraccess/plugins-frontend-ui`.
+Komponenten); importieren Sie sie aus `@attraccess/plugins-frontend-ui`.
 
 Jeder Host ab Attraccess 2.0 und `@attraccess/plugins-frontend-ui` 2.0 enthalten
 diese Komponenten, sofern oben nichts anderes steht; das Minimum `2.0.0-0`, das ein Plugin mit SDK 2.0 ohnehin

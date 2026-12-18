@@ -39,6 +39,15 @@ describe('plugin email template registry', () => {
     expect(getPluginEmailTemplate('plugin.demo.b')?.previousBodies).toEqual([]);
   });
 
+  it('keeps the earlier shipped translations of a declaration, and none when it lists none', () => {
+    registerPluginEmailTemplates('demo', [
+      template({ previousTranslations: { de: { subject: ['Alt'] } } }),
+      template({ id: 'b' }),
+    ]);
+    expect(getPluginEmailTemplate('plugin.demo.confirmed')?.previousTranslations).toEqual({ de: { subject: ['Alt'] } });
+    expect(getPluginEmailTemplate('plugin.demo.b')?.previousTranslations).toEqual({});
+  });
+
   it('replaces an earlier registration of the same plugin and bumps the version', () => {
     registerPluginEmailTemplates('demo', [template()]);
     const before = pluginEmailTemplatesVersion();
@@ -67,6 +76,12 @@ describe('plugin email template registry', () => {
     ['a partial in the body', { body: '<mj-text>{{> footer}}</mj-text>' }, /partials and decorators/],
     ['previousBodies that is not a list', { previousBodies: 'old' as never }, /previousBodies/],
     ['previousBodies with a non-string entry', { previousBodies: [1] as never }, /previousBodies/],
+    ['previousTranslations that is not a map', { previousTranslations: 'old' as never }, /previousTranslations/],
+    [
+      'previousTranslations with a non-list entry',
+      { previousTranslations: { de: { a: 'x' } } as never },
+      /previousTranslations/,
+    ],
   ])('rejects %s', (_name, patch, message) => {
     expect(() => registerPluginEmailTemplates('demo', [template(patch as Partial<PluginEmailTemplate>)])).toThrow(
       message,

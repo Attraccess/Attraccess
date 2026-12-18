@@ -22,12 +22,12 @@
           "c": [
             {
               "t": "text",
-              "text": "Du hast schon 5 Buchungen",
+              "text": "Sie haben schon 5 Buchungen",
               "style": "large"
             },
             {
               "t": "text",
-              "text": "Mehr sind für diese Maschine nicht möglich. Storniere oder ändere eine davon."
+              "text": "Mehr sind für diese Maschine nicht möglich. Stornieren oder ändern Sie eine davon."
             }
           ]
         },

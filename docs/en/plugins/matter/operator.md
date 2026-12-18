@@ -1,11 +1,42 @@
 # Matter: Operator Guide
 
-<!-- llms-description: Operator guide for the Matter sidecar: build and start, configuration, connecting Attraccess, topologies, credential rotation and device troubleshooting. -->
+<!-- llms-description: Operator guide for the Matter sidecar: the container image, build and start, configuration, connecting Attraccess, topologies, credential rotation and device troubleshooting. -->
 
 > [!NOTE]
 > Only available when the **Matter** plugin is installed. See [Installing Plugins](plugins/installing-plugins.md).
 
 > **What the sidecar does.** The sidecar runs Matter: it commissions, shares and removes devices (see [Commissioning](plugins/matter/commissioning.md)) and keeps one subscription per device, over which it streams state, events and health to the plugin. It **stores nothing**: the plugin keeps the fabric in the Attraccess database. Read the [architecture](plugins/matter/architecture.md) and the [data model](plugins/matter/data-model.md) first. When you upgrade, deploy the sidecar first and then the plugin: a mismatched pair shows as `incompatible`.
+
+## Run it as a container
+
+The shipped deployments run the sidecar as its own container next to Attraccess: the [Docker Compose examples](installation/docker-compose.md#matter-sidecar), `coolify.docker-compose.yml` and `docker-compose.balena.yml`. The service is there by default. Without the Matter plugin it does nothing that affects Attraccess, and neither service waits for the other.
+
+| Image                               | Tags                                                                      |
+| ----------------------------------- | ------------------------------------------------------------------------- |
+| `ghcr.io/attraccess/matter-sidecar` | `latest` (releases), `next` (nightlies), `<plugin version>`, `sha-<sha7>` |
+| `attraccess/matter-sidecar`         | the same, on Docker Hub                                                   |
+
+The image is published together with the Matter plugin: each nightly or release that publishes `@attraccess/plugin-matter` pushes the matching image first, for `linux/amd64` and `linux/arm64`. Its version tag is the plugin's version. Use `latest` with a release Attraccess image and `next` with a nightly one (`MATTER_SIDECAR_IMAGE=ghcr.io/attraccess/matter-sidecar:next`). balena builds the image from source instead. The image runs as a non-root user with `node` as its main process, holds only the sidecar bundle and the pinned matter.js packages, and contains no token. It keeps nothing on disk, so it needs no volume, and replacing the container loses nothing.
+
+**What the image sets:** `MATTER_SIDECAR_BIND_HOST=0.0.0.0`, `MATTER_SIDECAR_ALLOWED_HOSTS=host.docker.internal`, `MATTER_SIDECAR_PORT=8581` and `MATTER_SIDECAR_IDLE_WITHOUT_TOKEN=true`. Its health check calls `/health/live` over loopback (`node /app/healthcheck.js`). Give the container about 15 seconds to stop (`stop_grace_period`) and about 512 MB of memory.
+
+**Host networking (Linux only).** The container uses `network_mode: host`: Matter finds and reaches devices with mDNS and IPv6 on the LAN, which a bridged container network does not pass on. Docker Desktop on macOS and Windows has no real host networking, so run it on a Linux host. Attraccess stays on its own network and reaches the sidecar through the host as `https://host.docker.internal:8581` (`extra_hosts: host.docker.internal:host-gateway`).
+
+**Firewall.** On the host network the sidecar listens on **all host interfaces** on TCP 8581 (HTTPS, every request but the health checks needs the token). Attraccess reaches it from its Docker network through the host gateway, so a default-deny host firewall (ufw, firewalld) blocks Attraccess too: **allow TCP 8581 from the Docker bridge networks** (for example `ufw allow in from 172.16.0.0/12 to any port 8581 proto tcp`) and **block it from the internet** and other untrusted networks. Otherwise the Matter page shows **Degraded** – **Unavailable**. Once a fabric exists, the sidecar also uses mDNS (UDP 5353) and a UDP port for Matter, chosen at start (`MATTER_SIDECAR_MATTER_PORT`); allow those on the LAN.
+
+**TLS from the token.** Without certificate files, the sidecar derives a TLS key and certificate from the token: the same token always gives the same certificate, so restarts and new containers change nothing, and a new token gives a new certificate. Attraccess derives the matching CA from the same token and checks the certificate and the host name normally; verification is never turned off. The certificate names the allowed hosts plus `localhost` and `127.0.0.1`. Certificate files (`MATTER_SIDECAR_TLS_CERT_FILE`, `…_KEY_FILE`) always take precedence. See [Security notes](#security-notes).
+
+**The token.** One token, shared by Attraccess and the sidecar under the name `MATTER_SIDECAR_AUTH_TOKEN`, with no default anywhere:
+
+- **Docker Compose:** `MATTER_SIDECAR_AUTH_TOKEN` in `.env` (`openssl rand -base64 48`).
+- **Coolify:** generated as `SERVICE_PASSWORD_64_MATTERSIDECAR` and passed to both services; nothing to enter.
+- **balena:** add `MATTER_SIDECAR_AUTH_TOKEN` as a device or fleet variable (`openssl rand -base64 48`). balena passes it to both services.
+
+**Without a token** the image's sidecar logs one line, `Matter sidecar idle: set MATTER_SIDECAR_AUTH_TOKEN …`, stays healthy and does nothing until the token is set and both services are restarted. Started without `MATTER_SIDECAR_IDLE_WITHOUT_TOKEN=true` (outside the image), it still refuses to start without a token.
+
+### Upgrades and version skew
+
+The image and the plugin come from the same release line. Upgrade the sidecar first (pull the new image, recreate the container), then the plugin. Until both match, the Matter page shows `incompatible` and names the supported combination (see [An incompatible combination](#an-incompatible-combination)); Attraccess itself keeps running. Pin a version tag instead of `latest` if you update the plugin by hand.
 
 ## Build and start
 
@@ -27,9 +58,9 @@ All settings are environment variables, validated before the sidecar listens. An
 | -------------------------------------------------------------- | ------------ | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `MATTER_SIDECAR_AUTH_TOKEN` / `MATTER_SIDECAR_AUTH_TOKEN_FILE` | **required** | 32–512 printable ASCII characters | The service token. The file variant is read at start-up and surrounding whitespace is trimmed. Set only one of the two.                                                                                     |
 | `MATTER_SIDECAR_AUTH_TOKEN_PREVIOUS` / `…_PREVIOUS_FILE`       | unset        | same                              | The old token, accepted alongside the current one while you rotate it.                                                                                                                                      |
-| `MATTER_SIDECAR_BIND_HOST`                                     | `127.0.0.1`  | an address                        | Address to listen on. Anything but loopback needs the next two rows.                                                                                                                                        |
+| `MATTER_SIDECAR_BIND_HOST`                                     | `127.0.0.1`  | an address                        | Address to listen on (the image sets `0.0.0.0`). Anything but loopback needs allowed hosts, and serves HTTPS.                                                                                               |
 | `MATTER_SIDECAR_ALLOWED_HOSTS`                                 | unset        | comma-separated names             | Extra `Host` names accepted besides loopback. **Required** when the bind address is not loopback.                                                                                                           |
-| `MATTER_SIDECAR_TLS_CERT_FILE` / `MATTER_SIDECAR_TLS_KEY_FILE` | unset        | PEM file paths                    | Serve HTTPS and WSS. Set both or neither.                                                                                                                                                                   |
+| `MATTER_SIDECAR_TLS_CERT_FILE` / `MATTER_SIDECAR_TLS_KEY_FILE` | unset        | PEM file paths                    | Serve HTTPS and WSS with this certificate. Set both or neither. Without them, a non-loopback bind serves HTTPS with the [certificate derived from the token](#run-it-as-a-container).                       |
 | `MATTER_SIDECAR_ALLOW_INSECURE_REMOTE`                         | `false`      | `true` / `false`                  | Allow a non-loopback bind **without** TLS. Logs a warning. **Matter does not run in this mode**: the storage channel is refused.                                                                            |
 | `MATTER_SIDECAR_PORT`                                          | `8581`       | `0`–`65535`                       | TCP port (`0` picks a free port)                                                                                                                                                                            |
 | `MATTER_SIDECAR_MATTER_PORT`                                   | `0`          | `0`–`65535`                       | UDP port of the controller's Matter endpoint once a fabric exists (`0` picks a free port). Matter discovery uses mDNS (UDP 5353).                                                                           |
@@ -41,8 +72,9 @@ All settings are environment variables, validated before the sidecar listens. An
 | `MATTER_SIDECAR_ALLOW_ATTESTATION_OVERRIDE`                    | `false`      | `true` / `false`                  | Development only: lets an administrator commission a device whose attestation fails, after an explicit confirmation. The sidecar logs a warning at start-up when it is on. **Keep it unset in production.** |
 | `MATTER_SIDECAR_DCL_REFRESH`                                   | `true`       | `true` / `false`                  | Refresh the attestation trust store from the CSA DCL when it is reachable. `false` uses the bundled seed and the cached copy only.                                                                          |
 | `MATTER_SIDECAR_CLIENT_QUEUE_BYTES`                            | `1048576`    | `1`–`67108864`                    | Per-WebSocket-client queue budget, including the replay after a reconnect                                                                                                                                   |
+| `MATTER_SIDECAR_IDLE_WITHOUT_TOKEN`                            | `false`      | `true` / `false`                  | Without any token, log one line and wait instead of refusing to start. The container image sets `true`.                                                                                                     |
 
-The sidecar refuses to start (and names the variable to fix) when: there is no token, a token has the wrong length or characters, both `X` and `X_FILE` are set, the bind address is not loopback and there is no allowed host, the bind address is not loopback without TLS and without `MATTER_SIDECAR_ALLOW_INSECURE_REMOTE=true`, or only one of the certificate and key files is set.
+The sidecar refuses to start (and names the variable to fix) when: there is no token (unless `MATTER_SIDECAR_IDLE_WITHOUT_TOKEN=true`), a token has the wrong length or characters, both `X` and `X_FILE` are set, the bind address is not loopback and there is no allowed host, or only one of the certificate and key files is set.
 
 ### Storage
 
@@ -64,7 +96,7 @@ The fabric is in one of two states, shown in the **Matter** section under **Sett
 The storage channel carries the fabric secrets. The sidecar and the plugin only use it over **TLS** or **loopback**:
 
 - Sidecar bound to loopback (the default): works with `http://127.0.0.1:8581`.
-- Sidecar reachable over a network: it must serve TLS itself (`MATTER_SIDECAR_TLS_CERT_FILE` and `MATTER_SIDECAR_TLS_KEY_FILE`), and the sidecar URL must start with `https://`.
+- Sidecar reachable over a network: it serves TLS itself, with `MATTER_SIDECAR_TLS_CERT_FILE` and `MATTER_SIDECAR_TLS_KEY_FILE` or else with the certificate derived from the token, and the sidecar URL must start with `https://`.
 - Plain HTTP on a non-loopback address (`MATTER_SIDECAR_ALLOW_INSECURE_REMOTE=true`) is refused with `insecure_transport`, even behind a TLS-terminating reverse proxy. The same applies when the plugin is given an `http://` URL to another machine.
 
 ### Generating a token
@@ -101,9 +133,22 @@ Over `http://` the URL must point to this machine (loopback). The page shows the
 
 A warning appears when the URL is plain `http` to an address other than this machine: the token would cross the network unencrypted.
 
+### Provided by the deployment
+
+The shipped deployments give Attraccess the connection in its environment instead. Then the Infrastructure page shows the URL and the trust read-only, marked **Provided by the deployment**, and **Save**, **Replace** and **Remove configuration** are disabled; settings stored earlier are kept but not used. Without these variables the page works as described above.
+
+| Attraccess variable                                            | Meaning                                                                                                                                   |
+| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `MATTER_SIDECAR_URL`                                           | The sidecar URL, for example `https://host.docker.internal:8581`. `http://` only to loopback.                                             |
+| `MATTER_SIDECAR_AUTH_TOKEN` / `MATTER_SIDECAR_AUTH_TOKEN_FILE` | The service token, the same as the sidecar's. Set only one of the two.                                                                    |
+| `MATTER_SIDECAR_CA_FILE`                                       | Optional PEM file with the CA of the sidecar's own certificate files. Without it, an `https://` URL trusts the CA derived from the token. |
+
+Both the URL and a token must be set; otherwise the variables are ignored. A wrong value does not stop Attraccess: the page shows the connection as **misconfigured** and names the variable to fix. The token is never shown, logged or returned. Attraccess reads the variables at start, so **restart Attraccess after changing them**. `pnpm serve --with-matter` sets them for development.
+
 ## Topologies
 
 - **Same host, loopback (recommended).** Run the sidecar next to Attraccess with the defaults. URL `http://127.0.0.1:8581`. No TLS needed: traffic never leaves the machine. With containers this needs a shared network namespace.
+- **Container on the host network (shipped deployments).** See [Run it as a container](#run-it-as-a-container). URL `https://host.docker.internal:8581`, TLS derived from the token, configured through [the deployment](#provided-by-the-deployment).
 - **Container network or second host.** The sidecar listens on the network and serves TLS itself:
   `MATTER_SIDECAR_BIND_HOST=0.0.0.0`, `MATTER_SIDECAR_ALLOWED_HOSTS=matter-sidecar` (the name Attraccess uses), `MATTER_SIDECAR_TLS_CERT_FILE` and `MATTER_SIDECAR_TLS_KEY_FILE`. Enter the CA in the Matter section under Settings. URL `https://matter-sidecar:8581`. Do not publish the port to the internet. Plain HTTP does not work here.
 - **Reverse proxy on the sidecar's host, with TLS and a path prefix.** The sidecar stays on loopback and the proxy terminates TLS and forwards `https://example.com/matter/…` to it. The proxy must strip the prefix, forward WebSocket upgrades (`/v1/events`, `/v1/storage` and `/v1/commissioning/ble`) and the `Authorization` header, and pass a `Host` name listed in `MATTER_SIDECAR_ALLOWED_HOSTS`. Allow WebSocket messages of up to 16 MiB. URL `https://example.com/matter` leads to `/matter/v1/...`. A proxy on another host needs TLS on the sidecar as well.
@@ -117,6 +162,8 @@ Rotate the token without rebuilding anything and without a lasting interruption:
 3. Remove `MATTER_SIDECAR_AUTH_TOKEN_PREVIOUS` and restart the sidecar.
 
 Token files are read at start-up only, so each step needs a restart.
+
+**When the deployment provides the connection** (the shipped manifests), the derived certificate follows the current token, so the old token cannot bridge the change: set the new token for both services (Compose `.env`, the Coolify variable or the balena variable) and restart both. Matter pauses until both run with the new token.
 
 ## Health and version
 
@@ -195,8 +242,10 @@ The connection settings are kept. Then:
 
 ## Security notes
 
-- Every request except `/health/live` and `/health/ready` needs `Authorization: Bearer <token>`. Keep the token secret, give it to the sidecar through a secret or file, and rotate it with the procedure above when it may have leaked. There is no lockout; the token's length and randomness protect it, so use a generated one.
+- Every request except `/health/live` and `/health/ready` needs `Authorization: Bearer <token>`. Keep the token secret, give it to the sidecar through a secret or file, and rotate it with the procedure above when it may have leaked. There is no lockout; the token's length and randomness protect it.
+- **Use a randomly generated token** (`openssl rand -base64 48`, or the one Coolify generates), never a passphrase you chose. The certificate derived from the token is sent to every client before authentication, so anyone on the network can use it to test guesses offline. The derivation runs a memory-hard scrypt step before HKDF, which slows guessing down but does not make a weak token safe.
 - Keep the default loopback bind unless the sidecar must be reached across a network. For a remote bind, use TLS (and enter the CA in the Matter section under Settings). `MATTER_SIDECAR_ALLOW_INSECURE_REMOTE=true` sends the token unencrypted and Matter does not run with it.
+- **The derived certificate is only as secret as the token.** Anyone who has the token can derive the same key and **impersonate the sidecar** towards Attraccess, as well as call it. Give the token only to the sidecar and to Attraccess. Where that is not enough, use certificate files from your own CA (`MATTER_SIDECAR_TLS_CERT_FILE`, `…_KEY_FILE`, and `MATTER_SIDECAR_CA_FILE` or, when the connection is not provided by the deployment, the CA field for Attraccess); they always take precedence.
 - Requests with a browser `Origin` header are refused with HTTP 403, and a `Host` that is neither loopback nor in `MATTER_SIDECAR_ALLOWED_HOSTS` is refused too. The check runs before authentication.
 - Storage traffic carries the fabric secrets. The sidecar decides from its own configuration: bound to a non-loopback address without its own TLS, it refuses the storage channel with `insecure_transport` (HTTP 403). The plugin encrypts every value before it stores it.
 - Failed authentications are logged at warn level (rate-limited) and never include the token or the header value. Setup codes, Wi-Fi credentials, Thread datasets and fabric secrets never appear in logs, events or health output.
@@ -212,6 +261,9 @@ pnpm nx run matter-sidecar:test-built         # the built process
 pnpm nx run matter-contract:export-contracts  # writes dist/contracts/matter/
 pnpm nx run matter-contract:test-artifacts
 pnpm nx run-many -t lint,typecheck,test,e2e,pack-test -p plugin-matter   # e2e runs the plugin against the real sidecar, including SIGTERM/SIGKILL
+pnpm nx run matter-sidecar:docker-build       # the container image, as attraccess/matter-sidecar:local
+pnpm nx run plugin-matter:smoke-image         # the plugin against that image: restart, upgrade, mismatch, shutdown, idle
+pnpm nx run @attraccess/source:check-matter-compose   # the sidecar service in the Coolify file and the Compose examples
 ```
 
 The tests simulate Matter features and devices. Real commissioning, devices, Thread and OTA are untested until later tickets.

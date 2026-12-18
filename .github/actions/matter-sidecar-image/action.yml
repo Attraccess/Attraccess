@@ -1,0 +1,102 @@
+name: 'Matter sidecar image'
+description: >
+  Build the Matter sidecar image (apps/matter-sidecar/Dockerfile, ATT-1000) and push it, or load it into the local
+  Docker engine for the smoke tests. The image carries no token and no state; see docs/en/plugins/matter/operator.md.
+  Omit the Docker Hub credentials to push to GHCR only; set push to "false" to build without pushing (fork PRs get
+  neither registry credentials nor a writable GITHUB_TOKEN).
+
+inputs:
+  tags:
+    description: 'Newline- or comma-separated image tags'
+    required: true
+  version:
+    description: 'Version recorded in the org.opencontainers.image.version label (empty for PR builds)'
+    required: false
+    default: ''
+  platforms:
+    description: 'Target platforms; more than one needs push "true" (the local engine loads one platform)'
+    required: false
+    default: 'linux/amd64'
+  push:
+    description: 'Push the image to the registries ("false" only builds it)'
+    required: false
+    default: 'true'
+  load:
+    description: 'Load the image into the local Docker engine (single platform only)'
+    required: false
+    default: 'false'
+  setup-builder:
+    description: >
+      Set up a new Buildx builder ("false" reuses the one an earlier use of this action in the same job set up, so a
+      push after the tested build reuses its layers instead of building again)
+    required: false
+    default: 'true'
+  ghcr-token:
+    description: 'Token for the GHCR login (secrets.GITHUB_TOKEN); unused when push is "false"'
+    required: false
+    default: ''
+  dockerhub-username:
+    description: 'Docker Hub username (empty skips the Docker Hub login)'
+    required: false
+    default: ''
+  dockerhub-token:
+    description: 'Docker Hub token (empty skips the Docker Hub login)'
+    required: false
+    default: ''
+
+outputs:
+  digest:
+    description: 'Image digest (sha256:...)'
+    value: ${{ steps.build.outputs.digest }}
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Login to GitHub Container Registry
+      if: inputs.push == 'true'
+      uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+      with:
+        registry: ghcr.io
+        username: ${{ github.actor }}
+        password: ${{ inputs.ghcr-token }}
+
+    - name: Login to Docker Hub
+      if: inputs.push == 'true' && inputs.dockerhub-username != '' && inputs.dockerhub-token != ''
+      uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+      with:
+        username: ${{ inputs.dockerhub-username }}
+        password: ${{ inputs.dockerhub-token }}
+
+    - name: Read Node.js version
+      id: node-version
+      shell: bash
+      run: echo "value=$(cat .nvmrc | tr -d '[:space:]')" >> "$GITHUB_OUTPUT"
+
+    # Only the production install of the pinned matter.js packages runs per platform; the builder stage runs natively.
+    - name: Set up QEMU
+      if: contains(inputs.platforms, ',')
+      uses: docker/setup-qemu-action@v4
+
+    - name: Set up Docker Buildx
+      if: inputs.setup-builder == 'true'
+      uses: docker/setup-buildx-action@v4
+
+    - name: Build
+      id: build
+      uses: docker/build-push-action@b66d8774c665b789105b440514f0c97e6f19b06f
+      with:
+        context: .
+        file: apps/matter-sidecar/Dockerfile
+        platforms: ${{ inputs.platforms }}
+        push: ${{ inputs.push }}
+        load: ${{ inputs.load }}
+        tags: ${{ inputs.tags }}
+        build-args: |
+          NODE_VERSION=${{ steps.node-version.outputs.value }}
+          COMMIT_SHA=${{ github.sha }}
+          VERSION=${{ inputs.version }}
+        # Its own cache scope, so it never evicts or reads the server image's layers. Only main-branch builds export
+        # it (see docker-build-push); export errors never fail a build. mode=min: the builder stage holds the whole
+        # workspace install, which would crowd other jobs out of the repository's Actions cache.
+        cache-from: type=gha,scope=matter-sidecar
+        cache-to: ${{ (github.event_name != 'pull_request' && github.event_name != 'merge_group') && 'type=gha,mode=min,scope=matter-sidecar,ignore-error=true' || '' }}

@@ -1,5 +1,6 @@
 import type { PluginEmailTemplate } from '@attraccess/plugins-backend-sdk';
 import { Condition, Paragraph, TEMPLATE_SPECS, TemplateSpec } from './template-specs';
+import { PREVIOUS_GERMAN_TEXTS } from './previous-german-texts';
 import { CHANGE_TEMPLATE_SPECS } from './template-specs-change';
 
 /** `{name}` placeholders of the texts and the template variable each is filled from. */
@@ -103,6 +104,10 @@ function toTemplate(spec: TemplateSpec): PluginEmailTemplate {
     // Installed templates still greeting by username, or with retired paragraphs, move on unless an admin edited them.
     previousBodies: previousBodies(spec),
     translations: { de },
+    // Installed translations that still read as before ATT-1524 ("du") move to the formal text unless an admin edited them.
+    previousTranslations: {
+      de: Object.fromEntries(Object.entries(PREVIOUS_GERMAN_TEXTS[spec.id] ?? {}).map(([k, v]) => [k, [...v]])),
+    },
   };
 }
 

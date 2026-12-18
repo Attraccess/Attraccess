@@ -270,11 +270,11 @@ describe('EmailService shipped usage receipt', () => {
         locale: 'de',
         texts: [
           'Geteilt',
-          '0.8 — dein Anteil an 2.4',
-          '90 s — dein Anteil an 240 s',
-          'Personen: 2, gesamt 1.2 (0.18 Credits), dein Anteil 0.6 (0.09 Credits)',
+          '0.8 — Ihr Anteil an 2.4',
+          '90 s — Ihr Anteil an 240 s',
+          'Personen: 2, gesamt 1.2 (0.18 Credits), Ihr Anteil 0.6 (0.09 Credits)',
           `${range('de').start} – ${range('de').end}: Personen: 2`,
-          'Personen: 4, gesamt 120 s (0.06 Credits), dein Anteil 30 s (0.03 Credits)',
+          'Personen: 4, gesamt 120 s (0.06 Credits), Ihr Anteil 30 s (0.03 Credits)',
         ],
       },
     ] as const)('renders the shared breakdown in $locale', async ({ locale, texts }) => {
@@ -312,7 +312,7 @@ describe('EmailService shipped usage receipt', () => {
       },
       {
         locale: 'de',
-        notice: 'Ausstehend: Dein Anteil wird separat abgerechnet, sobald der Zähler wieder gelesen werden kann.',
+        notice: 'Ausstehend: Ihr Anteil wird separat abgerechnet, sobald der Zähler wieder gelesen werden kann.',
         quantity: '>Ausstehend</td>',
         absent: ['Endwert nicht verfügbar', 'Geteilt', '>Nicht verfügbar</td>'],
       },

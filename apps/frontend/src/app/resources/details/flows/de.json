@@ -1,8 +1,8 @@
 {
   "title": "Flows für {{resourceName}}",
-  "subtitle": "Mit Flows kannst du Arbeitsabläufe für deine Ressourcen automatisieren und beispielsweise Smarte Steckdosen oder Lampen ansteuern.",
+  "subtitle": "Mit Flows können Sie Arbeitsabläufe für Ihre Ressourcen automatisieren und beispielsweise Smarte Steckdosen oder Lampen ansteuern.",
   "loading": "Flow wird geladen…",
-  "loadError": "Flow konnte nicht geladen werden. Bitte versuche es erneut.",
+  "loadError": "Flow konnte nicht geladen werden. Bitte versuchen Sie es erneut.",
   "actions": {
     "save": "Speichern",
     "layout": "Knoten anordnen",
@@ -35,9 +35,9 @@
   },
   "saveRefused": {
     "title": "Flow nicht gespeichert",
-    "FLOW_STOPPED": "Ein Update hat diesen Flow gestoppt. Lade die Seite neu, um ihn zu reparieren. Es wurde nichts gespeichert, der alte Inhalt ist also noch da.",
-    "FLOW_NODES_REPLACED": "Diese Knoten gibt es nicht mehr: {{nodes}}. Ein Update hat den gespeicherten Flow umgewandelt. Lade die Seite neu, um ihn zu sehen.",
-    "FLOW_NODES_UNKNOWN": "Diese Knoten sind hier unbekannt: {{nodes}}. Installiere ihr Plugin oder entferne sie und speichere dann erneut."
+    "FLOW_STOPPED": "Ein Update hat diesen Flow gestoppt. Laden Sie die Seite neu, um ihn zu reparieren. Es wurde nichts gespeichert, der alte Inhalt ist also noch da.",
+    "FLOW_NODES_REPLACED": "Diese Knoten gibt es nicht mehr: {{nodes}}. Ein Update hat den gespeicherten Flow umgewandelt. Laden Sie die Seite neu, um ihn zu sehen.",
+    "FLOW_NODES_UNKNOWN": "Diese Knoten sind hier unbekannt: {{nodes}}. Installieren Sie ihr Plugin oder entfernen Sie sie und speichern Sie dann erneut."
   },
   "global": {
     "saveUnsupportedNodes": {
@@ -47,19 +47,19 @@
   },
   "unsavedChanges": {
     "title": "Ungespeicherte Änderungen verwerfen?",
-    "description": "Deine Änderungen an diesem Flow wurden nicht gespeichert. Wenn du die Seite jetzt verlässt, gehen sie verloren.",
+    "description": "Ihre Änderungen an diesem Flow wurden nicht gespeichert. Wenn Sie die Seite jetzt verlassen, gehen sie verloren.",
     "leave": "Ohne Speichern verlassen",
     "stay": "Bleiben"
   },
   "logKeepAlive": {
     "warning": {
-      "title": "Bist du noch da?",
-      "description": "Das Flow-Logging für diese Seite endet in 15 Minuten, wenn du nicht aktiv bist.",
+      "title": "Sind Sie noch da?",
+      "description": "Das Flow-Logging für diese Seite endet in 15 Minuten, wenn Sie nicht aktiv sind.",
       "action": "Ich bin noch da"
     },
     "timedOut": {
       "title": "Flow-Logging für diese Seite pausiert",
-      "description": "Du warst inaktiv, deshalb hält diese Seite das Flow-Logging nicht mehr aufrecht. Es läuft nur weiter, wenn jemand anderes an diesem Flow arbeitet. Bewege die Maus oder drücke eine Taste, um fortzufahren."
+      "description": "Sie waren inaktiv, deshalb hält diese Seite das Flow-Logging nicht mehr aufrecht. Es läuft nur weiter, wenn jemand anderes an diesem Flow arbeitet. Bewegen Sie die Maus oder drücken Sie eine Taste, um fortzufahren."
     }
   }
 }

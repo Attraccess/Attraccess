@@ -9,7 +9,12 @@ import { MatterOperationGate } from '../commissioning/operation-gate';
 import { conflict } from '../fabric/errors';
 import { MATTER_OPERATIONS } from '../permissions';
 import { MatterConnectionService } from './connection.service';
-import { MissingCredentialError, MatterSettingsService, type PublicSettings } from './settings.service';
+import {
+  ManagedByDeploymentError,
+  MissingCredentialError,
+  MatterSettingsService,
+  type PublicSettings,
+} from './settings.service';
 import { settingsSchema, validationMessages } from './validation';
 import type { ConnectionStatus } from '../client/connection';
 
@@ -41,6 +46,7 @@ export class MatterConnectionController {
   @Put()
   @NotAnMcpTool('Credential flow: stores the sidecar credential')
   async put(@Body() body: unknown, @Req() request: AuthenticatedRequest): Promise<PublicSettings> {
+    this.refuseWhenManaged();
     const parsed = settingsSchema.safeParse(body);
     if (!parsed.success) throw new BadRequestException(validationMessages(parsed.error));
     const principal = principalOf(request);
@@ -66,6 +72,7 @@ export class MatterConnectionController {
   @Delete()
   @HttpCode(204)
   async remove(@Req() request: AuthenticatedRequest): Promise<void> {
+    this.refuseWhenManaged();
     const removed = await this.settings.remove();
     if (removed) await this.settings.audit('matter.connection_removed', principalOf(request));
     await this.service.reload();
@@ -89,6 +96,12 @@ export class MatterConnectionController {
     await this.settings.audit('matter.connection_reconnect_requested', principalOf(request));
     await this.service.reload();
     return this.service.connection.status();
+  }
+
+  /** 409 `managed_by_deployment`: the API's environment provides the connection, so it cannot be changed here. */
+  private refuseWhenManaged(): void {
+    if (this.settings.managedByDeployment)
+      throw conflict('managed_by_deployment', new ManagedByDeploymentError().message);
   }
 
   @Auth(...MATTER_OPERATIONS.connectionStatus)

@@ -88,6 +88,7 @@ jobs:
         plugins,
         wago-runtime-version,
         repo-checks,
+        matter-sidecar-image,
       ]
     if: always()
     runs-on: ubuntu-latest
@@ -418,6 +419,10 @@ jobs:
       - name: Validate docker-compose.balena.yml with balena's parser
         if: ${{ !cancelled() }}
         run: pnpm nx run @attraccess/source:check-balena-compose
+      # The Matter sidecar service in coolify.docker-compose.yml and in the docs' Compose examples (ATT-1000).
+      - name: Validate the Matter sidecar in the Compose manifests
+        if: ${{ !cancelled() }}
+        run: pnpm nx run @attraccess/source:check-matter-compose
       # Builds the restic backup sidecar (docker/backup) and runs its backup/restore round trip against a real
       # PostgreSQL, only when the sidecar changed.
       - name: Detect sidecar changes
@@ -444,6 +449,75 @@ jobs:
           docker run --rm --network host \
             -e TEST_DATABASE_URL=postgres://attraccess:attraccess@127.0.0.1:55432/postgres \
             -v "$PWD/docker/backup/test:/test:ro" --entrypoint sh attraccess-backup /test/backup-restore.test.sh
+
+  matter-sidecar-image:
+    # Builds the Matter sidecar image (ATT-1000) and runs the plugin against it: connect, restart, upgrade, version
+    # mismatch, shutdown and the idle mode. Only when something the image or its manifests are made of changed. Pushes
+    # a pr-/mq- tag only where the server preview image pushes (not from forks).
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    # It runs PR code (install, smoke tests) before it pushes: no PR write access.
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Detect Matter sidecar changes
+        id: changes
+        run: |
+          if git diff --quiet "$NX_AFFECTED_BASE"...HEAD -- apps/matter-sidecar libs/matter-contract apps/plugins/matter \
+              package.json pnpm-lock.yaml pnpm-workspace.yaml patches .dockerignore tsconfig.base.json .nvmrc \
+              .github/actions/matter-sidecar-image .github/workflows/pull-requests.yml; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: ./.github/actions/setup
+        if: steps.changes.outputs.changed == 'true'
+        with:
+          esp-idf: 'false'
+      - name: Build the Matter sidecar image
+        if: steps.changes.outputs.changed == 'true'
+        uses: ./.github/actions/matter-sidecar-image
+        with:
+          tags: attraccess/matter-sidecar:ci
+          push: 'false'
+          load: 'true'
+      - name: Smoke-test the image with the plugin
+        if: steps.changes.outputs.changed == 'true'
+        env:
+          MATTER_SIDECAR_IMAGE: attraccess/matter-sidecar:ci
+        run: pnpm nx run plugin-matter:smoke-image
+      - name: Compute image tags
+        id: tags
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          set -euo pipefail
+          if [[ "${{ github.event_name }}" == "pull_request" && "${{ github.event.pull_request.head.repo.full_name }}" != "${{ github.repository }}" ]]; then
+            echo "push=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          sha="${GITHUB_SHA:0:7}"
+          if [[ "${{ github.event_name }}" == "merge_group" ]]; then suffix="mq-${sha}"; else suffix="pr-${{ github.event.pull_request.number }}-${sha}"; fi
+          tags=()
+          [[ -n "$GHCR_IMAGE_NAME" ]] && tags+=("ghcr.io/${GHCR_IMAGE_NAME%/*}/matter-sidecar:${suffix}")
+          [[ -n "$DOCKERHUB_IMAGE_NAME" ]] && tags+=("${DOCKERHUB_IMAGE_NAME%/*}/matter-sidecar:${suffix}")
+          if [[ ${#tags[@]} -eq 0 ]]; then echo "push=false" >> "$GITHUB_OUTPUT"; exit 0; fi
+          echo "push=true" >> "$GITHUB_OUTPUT"
+          { echo "tags<<EOF"; printf '%s\n' "${tags[@]}"; echo "EOF"; } >> "$GITHUB_OUTPUT"
+      # Same builder (no new one), so this reuses the layers of the tested build instead of building again.
+      - name: Push the Matter sidecar image
+        if: steps.tags.outputs.push == 'true'
+        uses: ./.github/actions/matter-sidecar-image
+        with:
+          setup-builder: 'false'
+          tags: ${{ steps.tags.outputs.tags }}
+          ghcr-token: ${{ secrets.GITHUB_TOKEN }}
+          dockerhub-username: ${{ secrets.DOCKERHUB_USERNAME }}
+          dockerhub-token: ${{ secrets.DOCKERHUB_TOKEN }}
 
   browser-e2e:
     runs-on: ubuntu-latest

@@ -3,10 +3,10 @@ import type { ReaderClock } from '../reader-ui/texts';
 
 const text = (en: string, de: string) => (c: ReaderClock) => pick(c.lang, en, de);
 
-/** Every fixed text of the reader's booking screens (Latin-1 only; German uses the informal address). */
+/** Every fixed text of the reader's booking screens (Latin-1 only; German uses the formal address (Sie)). */
 export const screenTexts = {
   reserveButton: text('Reserve', 'Reservieren'),
-  yourBookings: text('Your bookings', 'Deine Buchungen'),
+  yourBookings: text('Your bookings', 'Ihre Buchungen'),
   ownBookings: (count: number, c: ReaderClock) =>
     count === 1
       ? pick(c.lang, '1 booking of yours', '1 eigene Buchung')
@@ -43,7 +43,7 @@ export const screenTexts = {
   reviewRequestTitle: text('Request this time?', 'Diese Zeit anfragen?'),
   reviewSaveTitle: text('Save this new time?', 'Diese neue Zeit speichern?'),
   reviewRequestNewTitle: text('Request this new time?', 'Diese neue Zeit anfragen?'),
-  tryShorter: text('Try a shorter time.', 'Versuche es mit einer kürzeren Dauer.'),
+  tryShorter: text('Try a shorter time.', 'Versuchen Sie eine kürzere Dauer.'),
 
   today: text('Today', 'Heute'),
   start: text('Start', 'Beginn'),
@@ -64,7 +64,7 @@ export const screenTexts = {
     pick(
       c.lang,
       `A manager has to approve the new time. Until then you keep ${range}.`,
-      `Eine verwaltende Person muss die neue Zeit genehmigen. Bis dahin behältst du ${range}.`,
+      `Eine verwaltende Person muss die neue Zeit genehmigen. Bis dahin behalten Sie ${range}.`,
     ),
   stillWaits: text(
     'This booking is still waiting for approval, also with the new time.',
@@ -72,7 +72,7 @@ export const screenTexts = {
   ),
   onlyShorter: text(
     'You are not allowed to book here any more. You can only shorten this booking.',
-    'Du darfst hier nicht mehr buchen. Du kannst diese Buchung nur noch verkürzen.',
+    'Sie dürfen hier nicht mehr buchen. Sie können diese Buchung nur noch verkürzen.',
   ),
   justTaken: (time: string, next: string | null, c: ReaderClock) =>
     next === null
@@ -108,8 +108,8 @@ export const screenTexts = {
   legendFree: text('Free', 'Frei'),
   legendReserved: text('Reserved', 'Reserviert'),
   legendMaintenance: text('Maintenance', 'Wartung'),
-  legendOwn: text('Your booking', 'Deine Buchung'),
-  legendSelected: text('You', 'Du'),
+  legendOwn: text('Your booking', 'Ihre Buchung'),
+  legendSelected: text('You', 'Sie'),
   legendNewTime: text('New', 'Neu'),
   legendPrevious: text('Current', 'Bisher'),
 
@@ -127,7 +127,7 @@ export const screenTexts = {
   bookedPlace: (name: string, door: boolean, c: ReaderClock) =>
     `${door ? pick(c.lang, 'Door', 'Tür') : pick(c.lang, 'Machine', 'Maschine')}: ${name}`,
 
-  bookingTitle: text('Your booking', 'Deine Buchung'),
+  bookingTitle: text('Your booking', 'Ihre Buchung'),
   changeTime: text('Change time', 'Zeit ändern'),
   changeEnd: text('Change end time', 'Ende ändern'),
   cancelBooking: text('Cancel booking', 'Buchung stornieren'),
@@ -142,10 +142,10 @@ export const screenTexts = {
       `Einchecken von ${from} bis ${until} Uhr: einfach die Maschine starten.`,
     ),
   checkedInAt: (time: string, c: ReaderClock) =>
-    pick(c.lang, `You checked in at ${time}.`, `Du hast um ${time} Uhr eingecheckt.`),
+    pick(c.lang, `You checked in at ${time}.`, `Sie haben um ${time} Uhr eingecheckt.`),
   managerDecides: text(
     'A manager decides. You get a message as soon as they have.',
-    'Eine verwaltende Person entscheidet. Du bekommst dann eine Nachricht.',
+    'Eine verwaltende Person entscheidet. Sie erhalten dann eine Nachricht.',
   ),
 
   cancelTitle: text('Cancel this booking?', 'Diese Buchung stornieren?'),
@@ -166,11 +166,11 @@ export const screenTexts = {
     pick(
       c.lang,
       `The requested time becomes free. Your booking stays ${range}.`,
-      `Die angefragte Zeit wird frei. Deine Buchung bleibt ${range}.`,
+      `Die angefragte Zeit wird frei. Ihre Buchung bleibt ${range}.`,
     ),
   keepRequest: text('Keep request', 'Anfrage behalten'),
 
-  reserved: text('Reserved for you', 'Für dich reserviert'),
+  reserved: text('Reserved for you', 'Für Sie reserviert'),
   newTimeSaved: text('New time saved', 'Neue Zeit gespeichert'),
   cancelled: text('Booking cancelled', 'Buchung storniert'),
   ended: text('Booking ended', 'Buchung beendet'),
@@ -178,40 +178,40 @@ export const screenTexts = {
     pick(
       c.lang,
       `A manager decides. Until then you keep ${range}.`,
-      `Eine verwaltende Person entscheidet. Bis dahin behältst du ${range}.`,
+      `Eine verwaltende Person entscheidet. Bis dahin behalten Sie ${range}.`,
     ),
   startBy: (time: string, c: ReaderClock) =>
     pick(
       c.lang,
       `Start the machine by ${time} to check in, or the booking is released.`,
-      `Starte die Maschine bis ${time} Uhr, sonst wird die Buchung wieder freigegeben.`,
+      `Starten Sie die Maschine bis ${time} Uhr, sonst wird die Buchung wieder freigegeben.`,
     ),
   change: text('Change', 'Ändern'),
   done: text('Done', 'Fertig'),
 
   limitTitle: (count: number, c: ReaderClock) =>
     count === 1
-      ? pick(c.lang, 'You already have 1 booking', 'Du hast schon 1 Buchung')
-      : pick(c.lang, `You already have ${count} bookings`, `Du hast schon ${count} Buchungen`),
+      ? pick(c.lang, 'You already have 1 booking', 'Sie haben schon 1 Buchung')
+      : pick(c.lang, `You already have ${count} bookings`, `Sie haben schon ${count} Buchungen`),
   limitBody: (door: boolean, c: ReaderClock) =>
     door
       ? pick(
           c.lang,
           'That is the most for this door. Cancel one to make room, or change one.',
-          'Mehr sind für diese Tür nicht möglich. Storniere oder ändere eine davon.',
+          'Mehr sind für diese Tür nicht möglich. Stornieren oder ändern Sie eine davon.',
         )
       : pick(
           c.lang,
           'That is the most for this machine. Cancel one to make room, or change one.',
-          'Mehr sind für diese Maschine nicht möglich. Storniere oder ändere eine davon.',
+          'Mehr sind für diese Maschine nicht möglich. Stornieren oder ändern Sie eine davon.',
         ),
   more: text('More bookings', 'Weitere Buchungen'),
-  noBookings: text('You have no bookings here.', 'Du hast hier keine Buchungen.'),
+  noBookings: text('You have no bookings here.', 'Sie haben hier keine Buchungen.'),
 
   disabled: text('Reservations are switched off here.', 'Reservierungen sind hier ausgeschaltet.'),
-  notAllowed: text('You are not allowed to book here.', 'Du darfst hier nicht reservieren.'),
+  notAllowed: text('You are not allowed to book here.', 'Sie dürfen hier nicht reservieren.'),
   changedMeanwhile: text(
     'Your booking changed in the meantime. Please look at it again.',
-    'Deine Buchung hat sich inzwischen geändert. Bitte sieh sie dir noch einmal an.',
+    'Ihre Buchung hat sich inzwischen geändert. Bitte sehen Sie sie sich noch einmal an.',
   ),
 };

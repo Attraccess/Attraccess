@@ -1,6 +1,6 @@
 {
   "title": "Ist die Maschine in Ordnung?",
-  "description": "Bevor deine Sitzung endet: Muss die Maschine gewartet werden?",
+  "description": "Bevor Ihre Sitzung endet: Muss die Maschine gewartet werden?",
   "machineOk": "Maschine ist in Ordnung",
   "needsMaintenance": "Wartung nötig",
   "reasonLabel": "Was ist das Problem?",
@@ -9,10 +9,10 @@
   "continue": "Weiter",
   "filed": {
     "title": "Die Wartungsberechtigten wurden benachrichtigt",
-    "description": "Deine Wartungsanfrage wurde gesendet."
+    "description": "Ihre Wartungsanfrage wurde gesendet."
   },
   "notFiled": {
     "title": "Wartungsanfrage nicht gesendet",
-    "description": "Deine Sitzung wurde beendet, aber die Wartungsanfrage konnte nicht gesendet werden. Bitte versuche es über „Problem melden“ erneut."
+    "description": "Ihre Sitzung wurde beendet, aber die Wartungsanfrage konnte nicht gesendet werden. Bitte versuchen Sie es über „Problem melden“ erneut."
   }
 }

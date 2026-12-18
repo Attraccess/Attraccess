@@ -45,6 +45,9 @@ export const configuredSettings: ConnectionSettings = {
   credentialUpdatedAt: '2026-11-05T09:00:00.000Z',
   caCertificate: '-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----',
   updatedAt: '2026-11-05T09:00:00.000Z',
+  source: 'settings',
+  deploymentTrust: null,
+  deploymentProblem: null,
 };
 
 export const fabricStatus = (overrides: Partial<FabricStatus> = {}): FabricStatus => ({

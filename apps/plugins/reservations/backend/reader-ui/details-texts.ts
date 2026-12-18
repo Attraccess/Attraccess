@@ -80,7 +80,7 @@ async function duringSession({
     };
   }
   // The session can be somebody else's, so the line says whose booking it is.
-  return subject && { card: pick(clock.lang, `Yours until ${until(subject)}`, `Für dich bis ${until(subject)}`) };
+  return subject && { card: pick(clock.lang, `Yours until ${until(subject)}`, `Für Sie bis ${until(subject)}`) };
 }
 
 async function whileFree({ subject, isOwn, checkInBy, nameOf, clock }: Facts): Promise<DetailsTexts | undefined> {
@@ -91,10 +91,10 @@ async function whileFree({ subject, isOwn, checkInBy, nameOf, clock }: Facts): P
   const checkIn = checkInBy && readerTime(checkInBy, clock);
   if (isOwn) {
     return {
-      status: pick(lang, `yours until ${end}`, `für dich bis ${end}`),
+      status: pick(lang, `yours until ${end}`, `für Sie bis ${end}`),
       card: checkIn
-        ? pick(lang, `Your booking, check in by ${checkIn}`, `Deine Buchung, Check-in bis ${checkIn}`)
-        : pick(lang, `Your booking ${start}-${end}`, `Deine Buchung ${start}-${end}`),
+        ? pick(lang, `Your booking, check in by ${checkIn}`, `Ihre Buchung, Check-in bis ${checkIn}`)
+        : pick(lang, `Your booking ${start}-${end}`, `Ihre Buchung ${start}-${end}`),
     };
   }
   const holder = await nameOf(subject);

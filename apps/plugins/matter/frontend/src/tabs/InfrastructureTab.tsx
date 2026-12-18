@@ -5,12 +5,14 @@ import { useMatterConnection } from '../MatterConnectionContext';
 import { useMatterPermissions } from '../permissions';
 import { SettingsForm } from '../SettingsForm';
 import { BatteryLevelsForm } from '../settings/BatteryLevelsForm';
+import { DeploymentSettings } from '../settings/DeploymentSettings';
 import { StatusCard } from '../StatusCard';
 
 /**
  * Infrastructure: the connection status, the connection settings (manage, right after the status so a first-run
  * "enter the URL and token" hint is not buried) and the battery levels. Visible with `matter.devices.read`; the
  * settings need `matter.devices.manage`. No secret is ever shown: the credential is write-only.
+ * When the deployment provides the connection, the settings are shown read-only (DeploymentSettings).
  */
 export function InfrastructureTab() {
   const { t } = useMatterTranslations();
@@ -30,13 +32,22 @@ export function InfrastructureTab() {
           {t('status.outdated.text')}
         </StatusAlert>
       )}
-      {status && <StatusCard status={status} canManage={permissions.canManage} />}
+      {status && (
+        <StatusCard
+          status={status}
+          canManage={permissions.canManage}
+          managedByDeployment={settings?.source === 'deployment'}
+        />
+      )}
       {settingsError && !settings && (
         <StatusAlert status="danger" title={t('form.loadError')} data-cy="matter-settings-load-error">
           {settingsError}
         </StatusAlert>
       )}
-      {permissions.canManage && settings && (
+      {permissions.canManage && settings?.source === 'deployment' && (
+        <DeploymentSettings settings={settings} explainSidecar={!status} />
+      )}
+      {permissions.canManage && settings && settings.source !== 'deployment' && (
         <SettingsForm settings={settings} onSave={save} onRemove={remove} explainSidecar={!status} />
       )}
       {permissions.canManage && <BatteryLevelsForm />}

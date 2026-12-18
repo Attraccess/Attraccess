@@ -228,7 +228,7 @@ describe('LoginForm – resend verification email', () => {
 
   it.each([
     ['en', 'Please wait 17 seconds before trying again.'],
-    ['de', 'Bitte warte 17 Sekunden, bevor du es erneut versuchst.'],
+    ['de', 'Bitte warten Sie 17 Sekunden, bevor Sie es erneut versuchen.'],
   ] as const)('shows the rate-limit retry time in %s', (language, message) => {
     locale.current = language;
     const apiError = new Error('Too many attempts') as Error & { body: Record<string, unknown> };

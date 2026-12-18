@@ -32,9 +32,7 @@ it('explains the USB fallback instead of connecting when Web Bluetooth is missin
   fireEvent.click(screen.getByRole('button', { name: 'Set up over Bluetooth' }));
   expect(await screen.findByText('Bluetooth setup is not available in this browser')).toBeTruthy();
   // Edge has no Web Bluetooth on Android: only Chrome is named there.
-  expect(
-    screen.getByText(/Chrome and Edge offer on a computer and Chrome offers on Android/),
-  ).toBeTruthy();
+  expect(screen.getByText(/Chrome and Edge offer on a computer and Chrome offers on Android/)).toBeTruthy();
   expect(state.connectBluetooth).not.toHaveBeenCalled();
 });
 
@@ -105,5 +103,5 @@ it('has the reader copy in German', async () => {
   expect(screen.getByText(/Schaltfläche „Bluetooth-Einrichtung“ auf seinem Display/)).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'Per Bluetooth einrichten' }));
   expect(await screen.findByText('Bluetooth-Verbindung fehlgeschlagen')).toBeTruthy();
-  expect(screen.getByText(/Fragt dein Computer nach einer Bluetooth-Kopplung, bestätige sie/)).toBeTruthy();
+  expect(screen.getByText(/Fragt Ihr Computer nach einer Bluetooth-Kopplung, bestätigen Sie sie/)).toBeTruthy();
 });

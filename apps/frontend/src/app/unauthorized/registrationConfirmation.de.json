@@ -1,7 +1,7 @@
 {
-  "title": "Prüfe deine E-Mails",
+  "title": "Prüfen Sie Ihre E-Mails",
   "lead": "Wir haben einen Aktivierungslink an diese Adresse gesendet:",
-  "instruction": "Öffne den Link in dieser E-Mail, um dein Konto zu aktivieren, und melde dich danach an.",
-  "spamHint": "Nichts gefunden? Schau in deinem Spam-Ordner nach.",
+  "instruction": "Öffnen Sie den Link in dieser E-Mail, um Ihr Konto zu aktivieren, und melden Sie sich danach an.",
+  "spamHint": "Nichts gefunden? Schauen Sie in Ihrem Spam-Ordner nach.",
   "backToSignIn": "Zurück zur Anmeldung"
 }

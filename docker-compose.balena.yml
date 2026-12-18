@@ -85,6 +85,13 @@ services:
       - backup-status:/backup-status:ro
     environment:
       - VALKEY_URL=redis://valkey:6379
+      # Matter sidecar connection, used by the Matter plugin once it is installed (docs/en/plugins/matter/operator.md).
+      # The token comes from the MATTER_SIDECAR_AUTH_TOKEN device or fleet variable (not service-specific, so balena
+      # injects it here and into matter-sidecar). Without it the plugin uses its own settings page and the sidecar idles.
+      # On another port, set MATTER_SIDECAR_URL and MATTER_SIDECAR_PORT as device variables (balena does not interpolate).
+      - MATTER_SIDECAR_URL=https://host.docker.internal:8581
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
     env_file:
       - .env.docker-compose
     # Attraccess only starts once the backup service reports its settings as present and valid (or BACKUP_DISABLED=true):
@@ -114,6 +121,34 @@ services:
       - postgres
       - valkey
       - backup
+
+  # The Matter sidecar (ATT-1000): the Matter controller the Matter plugin talks to, built from this commit like the
+  # attraccess service. Stateless: no volume. Without the plugin it runs no Matter networking and attraccess does not
+  # depend on it. Host networking: Matter needs mDNS and IPv6 UDP on the LAN. It listens on port 8581 on every host
+  # interface with HTTPS (certificate derived from the token) and the token: keep that port off the internet.
+  # Set MATTER_SIDECAR_AUTH_TOKEN (openssl rand -base64 48) as a device or fleet variable; until then it logs that it
+  # is idle and Attraccess runs without Matter.
+  matter-sidecar:
+    build:
+      context: .
+      dockerfile: apps/matter-sidecar/Dockerfile
+    restart: unless-stopped
+    network_mode: host
+    environment:
+      - MATTER_SIDECAR_BIND_HOST=0.0.0.0
+      - MATTER_SIDECAR_ALLOWED_HOSTS=host.docker.internal
+      - MATTER_SIDECAR_PORT=8581
+    healthcheck:
+      # Liveness only: /health/ready stays 503 until the plugin attaches its storage.
+      test: ['CMD', 'node', '/app/healthcheck.js']
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+    # Longer than the sidecar's own shutdown grace (MATTER_SIDECAR_SHUTDOWN_GRACE_MS, 5 s by default).
+    stop_grace_period: 15s
+    # Tunable: raise it for large fabrics.
+    mem_limit: 512m
 
   monitoring-init:
     build:

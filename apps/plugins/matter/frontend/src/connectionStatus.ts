@@ -35,10 +35,18 @@ const READ_ONLY_HINTS = new Set([
   'hint.hostVersion',
 ]);
 
-/** What the administrator can do about the current state, or what a read-only user should expect. */
-export function hintKey(status: ConnectionStatus, canManage = true): string {
+// Hints that tell an administrator to enter something on the settings page; when the deployment provides the
+// connection that page is locked, so they point to the deployment's variables instead.
+const DEPLOYMENT_HINTS = new Set(['hint.unauthorized', 'hint.misconfigured']);
+
+/**
+ * What the administrator can do about the current state, or what a read-only user should expect. `managedByDeployment`:
+ * the API's environment provides the connection.
+ */
+export function hintKey(status: ConnectionStatus, canManage = true, managedByDeployment = false): string {
   const key = baseHintKey(status);
-  return !canManage && READ_ONLY_HINTS.has(key) ? `${key}ReadOnly` : key;
+  if (!canManage) return READ_ONLY_HINTS.has(key) ? `${key}ReadOnly` : key;
+  return managedByDeployment && DEPLOYMENT_HINTS.has(key) ? `${key}Deployment` : key;
 }
 
 function baseHintKey(status: ConnectionStatus): string {

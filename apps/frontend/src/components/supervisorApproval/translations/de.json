@@ -15,7 +15,7 @@
     },
     "error": {
       "title": "Genehmigung fehlgeschlagen",
-      "description": "Die Anfrage ist möglicherweise abgelaufen. Bitte versuche es erneut."
+      "description": "Die Anfrage ist möglicherweise abgelaufen. Bitte versuchen Sie es erneut."
     }
   }
 }

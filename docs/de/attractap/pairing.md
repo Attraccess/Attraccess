@@ -1,16 +1,17 @@
 # Reader koppeln und verschlüsselte Verbindung
+
 <!-- llms-description: Wie ein Leser mit einer Admin-Freigabe in die Installation aufgenommen wird: Status, erneutes Koppeln und verschlüsselte Verbindung. -->
 
-Ein neuer Attractap-Reader kommt durch **eine einzige Freigabe eines Admins** in deine
+Ein neuer Attractap-Reader kommt durch **eine einzige Freigabe eines Admins** in Ihre
 Installation. Der Reader zeigt einen kurzen Code, der alle 30 Sekunden wechselt (Touch-Reader auf
 dem Display und als QR-Code, Lite-Reader als Farbmuster auf dem LED-Ring). Ein Admin bestätigt
 diesen Code in Attraccess. Dieser eine Schritt legt den Reader an, vertraut seinem Schlüssel,
-stellt ihm ein Zertifikat aus und lässt ihn die Zertifizierungsstelle deiner Installation
+stellt ihm ein Zertifikat aus und lässt ihn die Zertifizierungsstelle Ihrer Installation
 speichern.
 
 Danach spricht der Reader mit dem Server über eine gegenseitig authentifizierte, verschlüsselte
 TLS-1.3-Sitzung innerhalb des normalen WebSockets. Einfaches `ws://` funktioniert, `wss://` ist
-optional, und der Reader prüft immer, dass er mit _deinem_ Server spricht. Reader können sich nicht
+optional, und der Reader prüft immer, dass er mit _Ihrem_ Server spricht. Reader können sich nicht
 mehr selbst registrieren: Niemand kann einen Reader hinzufügen, ohne dass ein Admin ihn freigibt.
 
 ## Reader-Status
@@ -25,46 +26,46 @@ Nur gekoppelte Reader stehen in den Tabellen **Aktive Attractaps** und **Veralte
 
 ## Neuen Reader koppeln
 
-Dafür brauchst du die Berechtigung `resources.update` (im Rollen-Editor als **Ressourcen
-bearbeiten** angezeigt). Die Kopplung wirkt sofort; du musst den Reader danach nicht speichern.
+Dafür brauchen Sie die Berechtigung `resources.update` (im Rollen-Editor als **Ressourcen
+bearbeiten** angezeigt). Die Kopplung wirkt sofort; Sie müssen den Reader danach nicht speichern.
 
-1. Verbinde den Reader mit deinem Netzwerk und trage deine Serveradresse ein (siehe
+1. Verbinden Sie den Reader mit Ihrem Netzwerk und tragen Sie Ihre Serveradresse ein (siehe
    [Einrichtung](attractap/setup.md)). Ein Reader ohne Zugangsdaten startet direkt die Kopplung
    und zeigt seinen Code.
-2. Lies den Code am Reader ab:
+2. Lesen Sie den Code am Reader ab:
    - **Touch-Reader** zeigen den Code (z. B. `K7P-3XQ`) mit Countdown und einen QR-Code.
-     **Scanne den QR-Code** mit dem Smartphone: Er öffnet Attraccess mit eingetragenem Code
-     (`<deine Adresse>/?enroll=K7P3XQ`). Melde dich bei Bedarf an und gib den Reader frei. Der
-     QR-Code erscheint nur, wenn der Server seine öffentliche Adresse kennt; sonst tippst du den
+     **Scannen Sie den QR-Code** mit dem Smartphone: Er öffnet Attraccess mit eingetragenem Code
+     (`<Ihre Adresse>/?enroll=K7P3XQ`). Melden Sie sich bei Bedarf an und geben Sie den Reader frei. Der
+     QR-Code erscheint nur, wenn der Server seine öffentliche Adresse kennt; sonst tippen Sie den
      Code ein.
    - **Lite-Reader** haben kein Display. Der LED-Ring zeigt ein Farbmuster, und der
      **Web-Flasher** zeigt den Code (siehe unten).
-3. Öffne in Attraccess die Reader-Seite (**Geräte** > **Attractap-Lesegeräte**). Der wartende
-   Reader steht im Block **Nicht gekoppelt** als **Neuer Reader**. Klicke **Koppeln**, gib den Code
-   ein, vergib optional einen Namen und klicke **Freigeben**. Oder folge einfach dem QR-Link: Er
+3. Öffnen Sie in Attraccess die Reader-Seite (**Geräte** > **Attractap-Lesegeräte**). Der wartende
+   Reader steht im Block **Nicht gekoppelt** als **Neuer Reader**. Klicken Sie auf **Koppeln**, geben Sie den Code
+   ein, vergeben Sie optional einen Namen und klicken Sie auf **Freigeben**. Oder folgen Sie einfach dem QR-Link: Er
    öffnet denselben Dialog mit eingetragenem Code und zeigt, zu welchem Reader der Code gehört (Typ
    und Firmware).
 4. Der Reader zeigt kurz Grün, wechselt in die verschlüsselte Sitzung und ist einsatzbereit. Seine
-   Einstellungen öffnen sich, damit du Ressourcen zuweisen kannst.
+   Einstellungen öffnen sich, damit Sie Ressourcen zuweisen können.
 
 Codes bestehen aus den Zeichen `23456789ABCDEFGHJKMNPQRSTUVWXYZ`; `0`, `O`, `1`, `I` und `L`
 kommen nie vor. Der Code wechselt alle 30 Sekunden; der vorherige Code bleibt bis zum nächsten
 Wechsel gültig, ein soeben abgelesener Code funktioniert also noch. Eine wartende Anfrage dauert
 höchstens 10 Minuten; danach fragt der Reader mit einem neuen Code erneut an und behält seinen
 Schlüssel. Das ist kein Fehler: Der Reader zeigt keine Störung und wartet nur kurz auf seinen
-nächsten Code. Zeigen zufällig zwei Reader gleichzeitig denselben Code, bittet Attraccess dich, auf
+nächsten Code. Zeigen zufällig zwei Reader gleichzeitig denselben Code, bittet Attraccess Sie, auf
 den nächsten Code zu warten.
 
-Du kannst auch aus dem Block **Nicht gekoppelt** freigeben: Klicke in der Zeile des Readers auf
-**Koppeln** und gib den Code ein, den er zeigt. Touch-Reader verlangen immer den Code: Er beweist, dass du genau diesen
-Reader vor dir hast.
+Sie können auch aus dem Block **Nicht gekoppelt** freigeben: Klicken Sie in der Zeile des Readers auf
+**Koppeln** und geben Sie den Code ein, den er zeigt. Touch-Reader verlangen immer den Code: Er beweist, dass Sie genau diesen
+Reader vor sich haben.
 
 ### Lite-Reader: LED-Muster
 
 Ein Lite-Reader zeigt das Muster auf seinem Ring aus 24 LEDs, aufgeteilt in **8 Segmente zu je
 3 LEDs**:
 
-- Das **Startsegment blinkt**; lies die Segmente von dort **im Uhrzeigersinn**.
+- Das **Startsegment blinkt**; lesen Sie die Segmente von dort **im Uhrzeigersinn**.
 - Jedes Segment zeigt eine von sechs Farben: Rot, Grün, Blau, Gelb, Weiß (volle Helligkeit, nicht
   atmend) oder Magenta.
 - Ein langsam **weiß atmender** Ring bedeutet, dass der Reader noch kein Muster hat (er hat die
@@ -73,12 +74,12 @@ Ein Lite-Reader zeigt das Muster auf seinem Ring aus 24 LEDs, aufgeteilt in **8 
 - Nach der Freigabe blinkt der Ring **grün** bei Erfolg oder **rot**, wenn die Kopplung
   fehlgeschlagen ist. Eine einfach abgelaufene Anfrage blinkt nicht rot.
 
-Vergleiche die acht Farben mit der Farbliste, die die Freigabeseite für den wartenden
-Lite-Reader zeigt, und gib den Reader frei. Das Muster wechselt zusammen mit dem Code alle
+Vergleichen Sie die acht Farben mit der Farbliste, die die Freigabeseite für den wartenden
+Lite-Reader zeigt, und geben Sie den Reader frei. Das Muster wechselt zusammen mit dem Code alle
 30 Sekunden. Der LED-Leitfaden für die Lite-Variante liegt nur auf Englisch vor (Seite „LED Guide (Lite)“ der englischen Dokumentation).
 
-Lite-Reader berechnen auch den normalen Code. Öffne den Web-Flasher, verbinde den Reader und
-drücke **Freigeben** neben dem angezeigten Code, oder lies die Zeile `Enrollment: code=XXX-XXX`
+Lite-Reader berechnen auch den normalen Code. Öffnen Sie den Web-Flasher, verbinden Sie den Reader und
+drücken Sie **Freigeben** neben dem angezeigten Code, oder lesen Sie die Zeile `Enrollment: code=XXX-XXX`
 auf der seriellen Konsole.
 
 ## Nach dem Upgrade: jeder Reader koppelt neu
@@ -102,11 +103,11 @@ könnte), bietet ihm die neueste Firmware für seine Variante an und überträgt
 Verbindung nichts: keine Maschinen, keine Karten, kein Eintrag für den Reader. Der Reader zeigt währenddessen
 den Namen „Firmware update“. Nach dem Update startet er die neue Firmware und koppelt wie ein neuer Reader. Der
 Server protokolliert für jeden `Updating an old reader with token sign-in`. Steht stattdessen
-`has no newer image for it` im Log, hat er keine Firmware für die Variante dieses Readers: Flashe ihn dann per
+`has no newer image for it` im Log, hat er keine Firmware für die Variante dieses Readers: Flashen Sie ihn dann per
 USB mit dem Web-Flasher. Höchstens 50 alte Reader aktualisieren gleichzeitig; die übrigen verbinden sich
 später erneut.
 
-Kann der Server nicht beweisen, dass er deine Installation ist, zeigt ein Touch-Reader auf seinem
+Kann der Server nicht beweisen, dass er Ihre Installation ist, zeigt ein Touch-Reader auf seinem
 Verbindungsbildschirm **Server konnte nicht überprüft werden** und versucht es alle 30 Sekunden
 erneut; ein Lite-Reader blinkt bei jedem gescheiterten Versuch **rot**. Er meldet sich nicht von
 selbst neu an und löscht seine gespeicherte Zertifizierungsstelle und seinen Schlüssel nie aufgrund
@@ -114,11 +115,11 @@ einer nicht authentifizierten Nachricht.
 
 ## Kopplung entfernen, erneut koppeln
 
-Diese Aktionen findest du im Tab **Kopplung** der Einstellungen eines gekoppelten Readers.
+Diese Aktionen finden Sie im Tab **Kopplung** der Einstellungen eines gekoppelten Readers.
 
-- **Erneut koppeln**: nutze das, nachdem der Reader zurückgesetzt wurde, oder wenn du einen
-  anderen Reader einsetzt (zum Beispiel nach einem Defekt). Der neue Reader zeigt seinen Code, du
-  gibst ihn für den bestehenden Eintrag frei. Name, Maschinen und Einstellungen bleiben; die alte
+- **Erneut koppeln**: nutzen Sie das, nachdem der Reader zurückgesetzt wurde, oder wenn Sie einen
+  anderen Reader einsetzen (zum Beispiel nach einem Defekt). Der neue Reader zeigt seinen Code, Sie
+  geben ihn für den bestehenden Eintrag frei. Name, Maschinen und Einstellungen bleiben; die alte
   Kopplung funktioniert sofort nicht mehr.
 - **Kopplung entfernen**: fragt nach einer Bestätigung und trennt den Reader dann innerhalb einer
   Sekunde. Er zeigt „Kopplung entfernt“, erzeugt einen **neuen Schlüssel** und wartet wieder auf
@@ -132,8 +133,8 @@ Benutzer und Zeitpunkt. Er bleibt auch erhalten, wenn der Reader gelöscht wird.
 ### Einfaches HTTP
 
 Wird die Admin-Seite über einfaches HTTP geöffnet (weder HTTPS noch localhost), zeigt die
-Kopplungsseite eine Warnung: Wer das Netzwerk kontrolliert, könnte dir gefälschte Angaben zeigen,
-auch einen gefälschten Reader, der nicht deiner ist. Nutze HTTPS oder ein vertrauenswürdiges Netz.
+Kopplungsseite eine Warnung: Wer das Netzwerk kontrolliert, könnte Ihnen gefälschte Angaben zeigen,
+auch einen gefälschten Reader, der nicht Ihrer ist. Nutzen Sie HTTPS oder ein vertrauenswürdiges Netz.
 Die Kopplung wird nicht blockiert.
 
 ### Sichere Reader
@@ -154,20 +155,20 @@ Reader aus dem Gerätelabor (Chip **Laborschlüssel (nicht gesichert)**), zeigt 
 
 ### Was ein Angreifer kann und was nicht
 
-Der Code wird aus den Schlüsseln und Zufallswerten beider Seiten berechnet. Deine Freigabe ist
+Der Code wird aus den Schlüsseln und Zufallswerten beider Seiten berechnet. Ihre Freigabe ist
 deshalb an genau den Reader und den Server gebunden, die ihn berechnet haben. Ein Touch-Reader
-prüft deinen Server gegen eine Verpflichtung, die er erhalten hat, bevor der Code berechnet wurde.
+prüft Ihren Server gegen eine Verpflichtung, die er erhalten hat, bevor der Code berechnet wurde.
 Ein Angreifer, der **während der Anmeldung aktiv im Netzwerk** ist, kann einen Reader dazu bringen,
-dem Angreifer statt deinem Server zu vertrauen. Er kann ihn aber nicht dazu bringen, deinem Server
-so zu vertrauen, dass du es freigeben würdest: Der Code am Reader weicht dann vom Code des Servers
-ab, und deine Freigabe schlägt fehl („Dieser Code passt nicht zum Reader“). Wird ein richtig abgelesener Code
-abgelehnt, höre auf und prüfe das Netzwerk, bevor du es erneut versuchst. Der Reader berechnet
-einen neuen Code nur im 30-Sekunden-Takt deines Servers; ein Angreifer kann ihn also nicht schneller
+dem Angreifer statt Ihrem Server zu vertrauen. Er kann ihn aber nicht dazu bringen, Ihrem Server
+so zu vertrauen, dass Sie es freigeben würden: Der Code am Reader weicht dann vom Code des Servers
+ab, und Ihre Freigabe schlägt fehl („Dieser Code passt nicht zum Reader“). Wird ein richtig abgelesener Code
+abgelehnt, hören Sie auf und prüfen Sie das Netzwerk, bevor Sie es erneut versuchen. Der Reader berechnet
+einen neuen Code nur im 30-Sekunden-Takt Ihres Servers; ein Angreifer kann ihn also nicht schneller
 durch Codes jagen, um einen passenden zu finden.
 
 Versuche sind begrenzt: drei pro Minute und Verbindung, zehn pro zehn Minuten und zwanzig
 wartende Anfragen pro Adresse, insgesamt 200 wartende Anfragen und fünf falsche Codes pro Admin
-und Minute. Damit die Grenzen pro Adresse hinter einem Reverse Proxy funktionieren, setze
+und Minute. Damit die Grenzen pro Adresse hinter einem Reverse Proxy funktionieren, setzen Sie
 `TRUST_PROXY` (siehe unten).
 
 ## Betrieb
@@ -196,7 +197,7 @@ fallen nie auf eine unverschlüsselte Verbindung zurück.
 Unbekannte `attractap-*`-Subprotokollversionen (z. B. `attractap-session.v2`) lehnt der Server
 beim WebSocket-Upgrade mit HTTP 400 ab.
 
-Setze [`TRUST_PROXY`](installation/environment-variables.md), damit die Begrenzungen der Kopplung
+Setzen Sie [`TRUST_PROXY`](installation/environment-variables.md), damit die Begrenzungen der Kopplung
 pro Adresse die echte Adresse des Readers sehen und nicht die des Proxys. Ohne diese Einstellung
 teilen sich alle Reader hinter dem Proxy ein Limit.
 
@@ -214,11 +215,11 @@ sich selbst.
 
 ### Ältere Firmware
 
-| Reader-Firmware | Verhalten mit diesem Server                                                                                                                                                          |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| älter als 1.8.0 | Meldet sich mit Token oder der alten Registrierungsanfrage an, bekommt die neueste Firmware per Funk und koppelt danach.                                                       |
+| Reader-Firmware | Verhalten mit diesem Server                                                                                                                                                                  |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| älter als 1.8.0 | Meldet sich mit Token oder der alten Registrierungsanfrage an, bekommt die neueste Firmware per Funk und koppelt danach.                                                                     |
 | 1.8.0 bis 2.5.x | Über die verschlüsselte Verbindung gekoppelt: zeigt nach dem Upgrade seinen Code wieder und koppelt neu. Meldet sich noch per Token an (nie gekoppelt): aktualisiert per Funk, koppelt dann. |
-| 2.6.0 und neuer | Koppelt mit dem Ablauf auf dieser Seite und bietet nie einen Token an.                                                                                                               |
+| 2.6.0 und neuer | Koppelt mit dem Ablauf auf dieser Seite und bietet nie einen Token an.                                                                                                                       |
 
 ### Metriken
 

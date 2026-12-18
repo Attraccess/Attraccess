@@ -1,27 +1,27 @@
 {
   "title": "{{client}} den Zugriff auf Attraccess erlauben?",
-  "intro": "Diese App möchte über die Attraccess-MCP-Schnittstelle in deinem Namen handeln. Sie darf nur das, was unten aufgeführt ist, und nur das, was du selbst darfst.",
+  "intro": "Diese App möchte über die Attraccess-MCP-Schnittstelle in Ihrem Namen handeln. Sie darf nur das, was unten aufgeführt ist, und nur das, was Sie selbst dürfen.",
   "loopback": {
     "title": "App auf diesem Gerät",
-    "message": "Die App kehrt zu {{host}} zurück, also zu diesem Gerät. Fahre nur fort, wenn du sie selbst gestartet hast."
+    "message": "Die App kehrt zu {{host}} zurück, also zu diesem Gerät. Fahren Sie nur fort, wenn Sie sie selbst gestartet haben."
   },
   "external": {
     "title": "Adresse prüfen",
-    "message": "Die App kehrt zu {{host}} zurück. Fahre nur fort, wenn du die Adresse kennst und ihr vertraust."
+    "message": "Die App kehrt zu {{host}} zurück. Fahren Sie nur fort, wenn Sie die Adresse kennen und ihr vertrauen."
   },
   "selfRegistered": "Die App hat sich selbst registriert, daher kann Attraccess ihren Namen nicht bestätigen.",
   "permissions": {
     "title": "Zu erlaubende Berechtigungen",
-    "hint": "Wähle, was die App tun darf. Du kannst mehr oder weniger erlauben, als sie angefragt hat, aber nie mehr, als du selbst darfst.",
-    "all": "Die App hat keine bestimmten Berechtigungen genannt und fragt daher alles an, was du heute darfst ({{count}} Berechtigungen).",
-    "none": "Du hast derzeit keine Berechtigungen, die die App nutzen könnte.",
+    "hint": "Wählen Sie, was die App tun darf. Sie können mehr oder weniger erlauben, als sie angefragt hat, aber nie mehr, als Sie selbst dürfen.",
+    "all": "Die App hat keine bestimmten Berechtigungen genannt und fragt daher alles an, was Sie heute dürfen ({{count}} Berechtigungen).",
+    "none": "Sie haben derzeit keine Berechtigungen, die die App nutzen könnte.",
     "label": "Berechtigungen",
     "placeholder": "Berechtigungen auswählen",
     "searchPlaceholder": "Berechtigungen suchen...",
     "empty": "Keine Berechtigungen gefunden",
     "picker": {
-      "title": "Wähle, was die App darf",
-      "description": "Wähle den minimal nötigen Zugriff für die App. Sie kann nur Berechtigungen nutzen, die du aktuell besitzt.",
+      "title": "Wählen Sie, was die App darf",
+      "description": "Wählen Sie den minimal nötigen Zugriff für die App. Sie kann nur Berechtigungen nutzen, die Sie aktuell besitzen.",
       "selectedCount": "{{selected}} von {{total}} Berechtigungen ausgewählt",
       "previewLabel": "Zugriffsbereich",
       "emptyPreview": "Keine Zugriffe ausgewählt",
@@ -33,36 +33,36 @@
     }
   },
   "unavailable": {
-    "title": "Für dein Konto nicht erlaubt",
-    "message": "Die App fragt Berechtigungen an, die du nicht hast: {{permissions}}. Die App erhält nur die Berechtigungen, die du unten auswählst."
+    "title": "Für Ihr Konto nicht erlaubt",
+    "message": "Die App fragt Berechtigungen an, die Sie nicht haben: {{permissions}}. Die App erhält nur die Berechtigungen, die Sie unten auswählen."
   },
   "approve": "Erlauben",
   "deny": "Ablehnen",
-  "returningApproved": "Zugriff erlaubt. Zurück zur App … Falls nichts passiert, kannst du diesen Tab schließen.",
-  "returningDenied": "Zugriff abgelehnt. Zurück zur App … Falls nichts passiert, kannst du diesen Tab schließen.",
-  "notice": "Der Zugriff gilt höchstens 7 Tage. Ablehnen hat keine Folgen für dein Konto. Verlierst du in Attraccess eine Berechtigung, verliert sie die App ebenfalls.",
+  "returningApproved": "Zugriff erlaubt. Zurück zur App … Falls nichts passiert, können Sie diesen Tab schließen.",
+  "returningDenied": "Zugriff abgelehnt. Zurück zur App … Falls nichts passiert, können Sie diesen Tab schließen.",
+  "notice": "Der Zugriff gilt höchstens 7 Tage. Ablehnen hat keine Folgen für Ihr Konto. Verlieren Sie in Attraccess eine Berechtigung, verliert sie die App ebenfalls.",
   "error": {
     "title": "Diese Anfrage kann nicht beantwortet werden",
-    "expired": "Die Autorisierungsanfrage ist abgelaufen oder wurde bereits beantwortet. Starte die Verbindung in deiner App erneut.",
-    "generic": "Etwas ist schiefgelaufen. Starte die Verbindung in deiner App erneut.",
-    "missing": "Der Link ist unvollständig. Starte die Verbindung in deiner App erneut.",
-    "disabled": "Die MCP-Anmeldung ist auf diesem Server nicht verfügbar. Verwende stattdessen einen API-Token.",
-    "framed": "Zu deiner Sicherheit kann diese Seite nicht innerhalb einer anderen Seite angezeigt werden. Öffne den Link in einem eigenen Browser-Tab.",
+    "expired": "Die Autorisierungsanfrage ist abgelaufen oder wurde bereits beantwortet. Starten Sie die Verbindung in Ihrer App erneut.",
+    "generic": "Etwas ist schiefgelaufen. Starten Sie die Verbindung in Ihrer App erneut.",
+    "missing": "Der Link ist unvollständig. Starten Sie die Verbindung in Ihrer App erneut.",
+    "disabled": "Die MCP-Anmeldung ist auf diesem Server nicht verfügbar. Verwenden Sie stattdessen einen API-Token.",
+    "framed": "Zu Ihrer Sicherheit kann diese Seite nicht innerhalb einer anderen Seite angezeigt werden. Öffnen Sie den Link in einem eigenen Browser-Tab.",
     "close": "Schließen"
   },
   "authorizeError": {
     "title": "Die App kann sich nicht verbinden",
-    "invalid_client": "Diese App ist bei Attraccess nicht registriert. Starte die Verbindung in deiner App erneut.",
-    "invalid_redirect_uri": "Die App möchte zu einer Adresse zurückkehren, die sie nicht registriert hat. Starte die Verbindung in deiner App erneut.",
-    "request": "Die App hat eine ungültige Anmeldeanfrage gesendet ({{code}}). Starte die Verbindung in deiner App erneut oder wende dich an ihre Entwickler."
+    "invalid_client": "Diese App ist bei Attraccess nicht registriert. Starten Sie die Verbindung in Ihrer App erneut.",
+    "invalid_redirect_uri": "Die App möchte zu einer Adresse zurückkehren, die sie nicht registriert hat. Starten Sie die Verbindung in Ihrer App erneut.",
+    "request": "Die App hat eine ungültige Anmeldeanfrage gesendet ({{code}}). Starten Sie die Verbindung in Ihrer App erneut oder wenden Sie sich an ihre Entwickler."
   },
   "tools": {
     "title": {
       "one": "{{count}} Tool aktiviert",
       "many": "{{count}} Tools aktiviert"
     },
-    "description": "Die App kann diese Tools mit den gewählten Berechtigungen nutzen. Jeder Aufruf wird weiterhin gegen deine Berechtigungen geprüft.",
+    "description": "Die App kann diese Tools mit den gewählten Berechtigungen nutzen. Jeder Aufruf wird weiterhin gegen Ihre Berechtigungen geprüft.",
     "none": "Diese Auswahl aktiviert keine Tools."
   },
-  "selectionError": "Diese Auswahl konnte nicht erlaubt werden. Prüfe sie und versuche es erneut oder starte die Verbindung in deiner App neu."
+  "selectionError": "Diese Auswahl konnte nicht erlaubt werden. Prüfen Sie sie und versuchen Sie es erneut oder starten Sie die Verbindung in Ihrer App neu."
 }

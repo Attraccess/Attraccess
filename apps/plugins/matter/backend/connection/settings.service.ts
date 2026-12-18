@@ -1,9 +1,10 @@
 import type { PluginAuditPrincipal, PluginContext } from '@attraccess/plugins-backend-sdk';
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { SidecarClientConfig } from '../client/rest-client';
 import { PLUGIN_CONTEXT } from '../plugin-context';
 import { matterStorage } from '../plugin-storage/access';
+import { DEPLOYMENT_CONNECTION, type DeploymentConnection, type DeploymentTrust } from './deployment-config';
 import { CONNECTION_ROW_ID, type MatterConnection } from './entity';
 import { normalizeUrl, type SettingsInput } from './validation';
 
@@ -13,21 +14,67 @@ export type PublicSettings = {
   credentialUpdatedAt: string | null;
   caCertificate: string | null;
   updatedAt: string | null;
+  /**
+   * `deployment`: the API's environment provides the connection (`MATTER_SIDECAR_URL` and a token); the settings are
+   * read-only. `settings`: administrators configure it here.
+   */
+  source: 'deployment' | 'settings';
+  /** With `deployment`: how the sidecar's certificate is trusted, or null when the URL is invalid. */
+  deploymentTrust: DeploymentTrust | null;
+  /** With `deployment`: what is wrong with the environment, naming variables only. */
+  deploymentProblem: string | null;
 };
 
 export class MissingCredentialError extends Error {}
 export class CredentialUnreadableError extends Error {}
+/** The deployment provides the connection: the stored settings cannot be changed. */
+export class ManagedByDeploymentError extends Error {
+  constructor() {
+    super(
+      'The deployment provides the Matter sidecar connection; change it in the deployment, then restart Attraccess.',
+    );
+  }
+}
 
-/** Reads and writes the one row of connection settings. The credential is encrypted at rest and never returned. */
+/**
+ * Reads and writes the one row of connection settings. The credential is encrypted at rest and never returned.
+ * When the deployment provides the connection (see `readDeploymentConnection`), that wins and the row is locked.
+ */
 @Injectable()
 export class MatterSettingsService {
-  constructor(@Inject(PLUGIN_CONTEXT) private readonly context: PluginContext) {}
+  private readonly deployment: DeploymentConnection;
+
+  constructor(
+    @Inject(PLUGIN_CONTEXT) private readonly context: PluginContext,
+    @Optional() @Inject(DEPLOYMENT_CONNECTION) deployment?: DeploymentConnection,
+  ) {
+    this.deployment = deployment ?? { provided: false };
+  }
+
+  /** True when the deployment provides the connection and the stored settings are locked. */
+  get managedByDeployment(): boolean {
+    return this.deployment.provided;
+  }
 
   private get storage() {
     return matterStorage(this.context);
   }
 
   async publicView(): Promise<PublicSettings> {
+    const deployment = this.deployment;
+    if (deployment.provided) {
+      return {
+        url: deployment.url,
+        credentialConfigured: deployment.client !== null,
+        credentialUpdatedAt: null,
+        caCertificate: deployment.caCertificate,
+        updatedAt: null,
+        source: 'deployment',
+        deploymentTrust: deployment.trust,
+        deploymentProblem: deployment.problem,
+      };
+    }
+    const stored = { source: 'settings' as const, deploymentTrust: null, deploymentProblem: null };
     const row = await this.storage.tables.connection.get(CONNECTION_ROW_ID);
     if (!row) {
       return {
@@ -36,6 +83,7 @@ export class MatterSettingsService {
         credentialUpdatedAt: null,
         caCertificate: null,
         updatedAt: null,
+        ...stored,
       };
     }
     return {
@@ -44,11 +92,18 @@ export class MatterSettingsService {
       credentialUpdatedAt: row.credentialUpdatedAt,
       caCertificate: row.caCertificate,
       updatedAt: row.updatedAt,
+      ...stored,
     };
   }
 
   /** The decrypted settings for the sidecar client, or null when nothing is configured. */
   async clientConfig(): Promise<SidecarClientConfig | null> {
+    if (this.deployment.provided) {
+      if (this.deployment.client) return this.deployment.client;
+      throw new CredentialUnreadableError(
+        `The deployment's Matter sidecar settings are wrong: ${this.deployment.problem}`,
+      );
+    }
     const row = await this.storage.tables.connection.get(CONNECTION_ROW_ID);
     if (!row) return null;
     try {
@@ -64,6 +119,7 @@ export class MatterSettingsService {
 
   /** Read and write in one host transaction, so a concurrent save cannot slip between them. */
   save(input: SettingsInput, userId: number | null): Promise<{ credentialChanged: boolean; caChanged: boolean }> {
+    if (this.deployment.provided) return Promise.reject(new ManagedByDeploymentError());
     return this.storage.transaction(async (tables) => {
       const existing = await tables.connection.get(CONNECTION_ROW_ID);
       if (!existing && input.credential === undefined) {
@@ -103,6 +159,7 @@ export class MatterSettingsService {
   }
 
   remove(): Promise<boolean> {
+    if (this.deployment.provided) return Promise.reject(new ManagedByDeploymentError());
     return this.storage.transaction(async (tables) => (await tables.connection.delete({ id: CONNECTION_ROW_ID })) > 0);
   }
 

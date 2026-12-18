@@ -254,7 +254,7 @@ describe('ResourceIntroducersService', () => {
         'You were made an introducer for resource "Laser Cutter".',
       );
       expect(defaultsReq.body({ locale: 'de' } as User)).toBe(
-        'Du wurdest zum Einweiser für die Ressource „Laser Cutter“ ernannt.',
+        'Sie wurden zum Einweiser für die Ressource „Laser Cutter“ ernannt.',
       );
     });
 
@@ -323,7 +323,7 @@ describe('ResourceIntroducersService', () => {
         'Your maintainer status for resource "Laser Cutter" was revoked.',
       );
       expect(revokeReq.body({ locale: 'de' } as User)).toBe(
-        'Dein Wartenden-Status für die Ressource „Laser Cutter“ wurde entzogen.',
+        'Ihr Wartenden-Status für die Ressource „Laser Cutter“ wurde entzogen.',
       );
     });
 
@@ -353,25 +353,25 @@ describe('ResourceIntroducersService', () => {
         ResourceIntroducerType.MAINTAINER,
         true,
         'You were made a maintainer for resource "Laser Cutter".',
-        'Du wurdest zum Wartenden für die Ressource „Laser Cutter“ ernannt.',
+        'Sie wurden zum Wartenden für die Ressource „Laser Cutter“ ernannt.',
       ],
       [
         ResourceIntroducerType.INTRODUCER,
         true,
         'You were made an introducer for resource "Laser Cutter".',
-        'Du wurdest zum Einweiser für die Ressource „Laser Cutter“ ernannt.',
+        'Sie wurden zum Einweiser für die Ressource „Laser Cutter“ ernannt.',
       ],
       [
         ResourceIntroducerType.MAINTAINER,
         false,
         'Your maintainer status for resource "Laser Cutter" was revoked.',
-        'Dein Wartenden-Status für die Ressource „Laser Cutter“ wurde entzogen.',
+        'Ihr Wartenden-Status für die Ressource „Laser Cutter“ wurde entzogen.',
       ],
       [
         ResourceIntroducerType.INTRODUCER,
         false,
         'Your introducer status for resource "Laser Cutter" was revoked.',
-        'Dein Einweiser-Status für die Ressource „Laser Cutter“ wurde entzogen.',
+        'Ihr Einweiser-Status für die Ressource „Laser Cutter“ wurde entzogen.',
       ],
     ])('names the resource for %s (granted: %s) in English and German', async (type, granted, enBody, deBody) => {
       fixture.store.findDirect.mockResolvedValue(granted ? null : grantRecord({ id: 8, userId: 2, type }));
@@ -384,7 +384,7 @@ describe('ResourceIntroducersService', () => {
 
       const request = fixture.notifications.dispatchToUser.mock.calls[0][1];
       expect(request.title({ locale: 'en' } as User)).toBe('Your resource access changed');
-      expect(request.title({ locale: 'de' } as User)).toBe('Dein Ressourcenzugriff hat sich geändert');
+      expect(request.title({ locale: 'de' } as User)).toBe('Ihr Ressourcenzugriff hat sich geändert');
       expect(request.body({ locale: 'en' } as User)).toBe(enBody);
       expect(request.body({ locale: null } as unknown as User)).toBe(enBody);
       expect(request.body({ locale: 'de' } as User)).toBe(deBody);

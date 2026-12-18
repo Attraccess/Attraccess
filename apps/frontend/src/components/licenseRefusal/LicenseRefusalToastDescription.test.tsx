@@ -115,12 +115,12 @@ describe('license refusal message', () => {
     expect(message()).toHaveTextContent("The license's usage limit for this feature is reached");
   });
 
-  it('speaks German (Du-form) with translated limit names', () => {
+  it('speaks German (Sie-form) with translated limit names', () => {
     act(() => useTranslationState.getState().setLanguage('de'));
     show(refusal(LicenseRefusalCode.UsageLimitReached, { usageLimits: ['resources', 'users'] }), ADMIN);
     expect(screen.getByText('Von der Lizenz blockiert')).toBeInTheDocument();
     expect(message()).toHaveTextContent('Die Nutzungsgrenze der Lizenz für Ressourcen und Benutzer ist erreicht');
-    expect(message()).toHaveTextContent('Prüfe die Nutzungsgrenzen');
+    expect(message()).toHaveTextContent('Prüfen Sie die Nutzungsgrenzen');
     expect(screen.getByRole('link', { name: 'Lizenzeinstellungen öffnen' })).toBeInTheDocument();
   });
 });

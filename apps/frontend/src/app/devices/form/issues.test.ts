@@ -18,14 +18,14 @@ describe('issuesOf', () => {
 
 describe('issueText', () => {
   it('says known messages in German and keeps unknown ones', () => {
-    expect(issueText({ message: 'Enter a value.' }, 'de')).toBe('Gib einen Wert ein.');
+    expect(issueText({ message: 'Enter a value.' }, 'de')).toBe('Geben Sie einen Wert ein.');
     expect(issueText({ message: 'Enter a value.' }, 'en')).toBe('Enter a value.');
     expect(issueText({ message: 'The action has no argument "level".' }, 'de')).toBe(
       'Die Aktion hat keine Eingabe „level“.',
     );
     expect(issueText({ message: 'Something new' }, 'de')).toBe('Something new');
     expect(issueText({ message: 'Choose a connection of this device' }, 'de')).toBe(
-      'Wähle eine Verbindung dieses Geräts',
+      'Wählen Sie eine Verbindung dieses Geräts',
     );
     const known = { message: '"Level" is missing.', messageDe: '"Stufe" fehlt.' };
     expect(issueText(known, 'de')).toBe('"Stufe" fehlt.');

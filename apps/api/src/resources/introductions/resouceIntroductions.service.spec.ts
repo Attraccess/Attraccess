@@ -120,8 +120,8 @@ describe('ResourceIntroductionsService notifications', () => {
     await flushNotifications();
 
     expect(texts('de')).toEqual({
-      title: 'Dein Ressourcenzugriff hat sich geändert',
-      body: 'Du hast eine Einweisung für die Ressource „Laser Cutter“ erhalten.',
+      title: 'Ihr Ressourcenzugriff hat sich geändert',
+      body: 'Sie haben eine Einweisung für die Ressource „Laser Cutter“ erhalten.',
     });
     expect(texts('fr').body).toBe('You received an introduction for resource "Laser Cutter".');
     expect(texts(null).body).toBe('You received an introduction for resource "Laser Cutter".');
@@ -226,7 +226,7 @@ describe('ResourceIntroductionsService notifications', () => {
       expect.objectContaining({ category: NotificationCategory.ACCESS_CHANGES, url: '/resources/7' }),
     );
     expect(texts('en').body).toBe('Your introduction for resource "Laser Cutter" was revoked.');
-    expect(texts('de').body).toBe('Deine Einweisung für die Ressource „Laser Cutter“ wurde widerrufen.');
+    expect(texts('de').body).toBe('Ihre Einweisung für die Ressource „Laser Cutter“ wurde widerrufen.');
   });
 
   it('does not notify when a resource introduction is revoked twice without an effective access change', async () => {

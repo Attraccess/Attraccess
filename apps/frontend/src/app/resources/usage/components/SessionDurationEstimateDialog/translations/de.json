@@ -1,13 +1,13 @@
 {
-  "title": "Wie lange nutzt du diese Maschine?",
+  "title": "Wie lange nutzen Sie diese Maschine?",
   "label": "Geplante Nutzungsdauer",
   "hours": "Stunden",
   "minutes": "Minuten",
   "quickPicks": "Schnellauswahl",
-  "hint": "Die Sitzung endet spätestens nach dieser Zeit automatisch. Du kannst während der Nutzung verlängern.",
+  "hint": "Die Sitzung endet spätestens nach dieser Zeit automatisch. Sie können während der Nutzung verlängern.",
   "max": "Die maximale Sitzungsdauer dieser Maschine beträgt {{max}}.",
   "tooLong": "Die Zeit darf nicht länger als {{max}} sein.",
-  "tooShort": "Gib mindestens eine Minute ein.",
+  "tooShort": "Geben Sie mindestens eine Minute ein.",
   "tooLongAbsolute": "Die Zeit darf nicht länger als 30 Tage sein.",
   "cancel": "Abbrechen",
   "confirm": "Starten"

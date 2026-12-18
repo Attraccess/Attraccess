@@ -141,7 +141,7 @@
   },
   "preview": {
     "title": "Live-Vorschau",
-    "subtitle": "Gib ein Kandidatenpasswort ein — der Server prüft es gegen die noch nicht gespeicherten Werte links, inklusive HIBP, zxcvbn und Liste häufiger Passwörter.",
+    "subtitle": "Geben Sie ein Kandidatenpasswort ein — der Server prüft es gegen die noch nicht gespeicherten Werte links, inklusive HIBP, zxcvbn und Liste häufiger Passwörter.",
     "passwordLabel": "Kandidaten-Passwort",
     "pass": "Würde akzeptiert",
     "fail": "Würde abgelehnt",
@@ -168,7 +168,7 @@
   },
   "diff": {
     "title": "Änderungen an der Passwortrichtlinie bestätigen",
-    "subtitle": "Diese Regeln gelten ab sofort für jede Passwortprüfung. Bitte prüfe, was sich ändert.",
+    "subtitle": "Diese Regeln gelten ab sofort für jede Passwortprüfung. Bitte prüfen Sie, was sich ändert.",
     "field": "Feld",
     "before": "Vorher",
     "after": "Nachher",

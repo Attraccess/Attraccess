@@ -26,7 +26,7 @@ Einige Ressourcen können außerdem **beaufsichtigte Nutzung** erlauben oder erf
 Bei beaufsichtigten Sitzungen ist die Aufsicht ein Einweiser, der die Sitzung bestätigt und für die Beaufsichtigung verantwortlich bleibt. Ein Wartender oder Ressourcenverwalter darf nur beaufsichtigen, wenn er zusätzlich Einweiser ist.
 
 > [!NOTE]
-> **Einweiser vs. Wartender:** Beide können die Maschine bedienen und in den Wartungsmodus versetzen (oder daraus entfernen). Der Unterschied: Nur ein **Einweiser** kann anderen Benutzern Einweisungen erteilen. Verwende **Wartender** für Personen, die die Maschine warten, aber nicht über den Zugang anderer entscheiden sollen.
+> **Einweiser vs. Wartender:** Beide können die Maschine bedienen und in den Wartungsmodus versetzen (oder daraus entfernen). Der Unterschied: Nur ein **Einweiser** kann anderen Benutzern Einweisungen erteilen. Verwenden Sie **Wartender** für Personen, die die Maschine warten, aber nicht über den Zugang anderer entscheiden sollen.
 
 ## Einweisung erteilen
 

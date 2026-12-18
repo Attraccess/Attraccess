@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Tabs } from '@heroui/react';
-import { PageHeader, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { PageHeader, useTranslations, TabsListContainer } from '@attraccess/plugins-frontend-ui';
 import { RfidKeychainCard } from './RfidKeychainCard';
 import { SmartPlugCover } from './SmartPlugCover';
 import { DEFAULT_CARD_LABEL } from './download';
@@ -19,7 +19,7 @@ export default function PrintablesPage() {
     <div>
       <PageHeader title={t('pageTitle')} subtitle={t('pageSubtitle')} />
       <Tabs defaultSelectedKey="rfid-keychain-card" className="max-w-[1050px]">
-        <Tabs.ListContainer>
+        <TabsListContainer>
           <Tabs.List aria-label={t('modelSelection')}>
             <Tabs.Tab id="rfid-keychain-card" data-cy="printables-tab-rfid-keychain-card" className="whitespace-nowrap">
               {t('cardTitle')}
@@ -30,7 +30,7 @@ export default function PrintablesPage() {
               <Tabs.Indicator />
             </Tabs.Tab>
           </Tabs.List>
-        </Tabs.ListContainer>
+        </TabsListContainer>
         <Tabs.Panel id="rfid-keychain-card" className="pt-5">
           <RfidKeychainCard label={label} onLabelChange={setLabel} />
         </Tabs.Panel>

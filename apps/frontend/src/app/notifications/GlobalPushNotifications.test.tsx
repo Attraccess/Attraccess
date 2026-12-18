@@ -121,8 +121,8 @@ describe('GlobalPushNotifications', () => {
       wrapper: ({ children }) => <TestWrapper initialRoute="/messages">{children}</TestWrapper>,
     });
     expect(await screen.findByText('Push-Benachrichtigungen aktivieren')).toBeInTheDocument();
-    expect(screen.getByText(/Erhalte Benachrichtigungen über neue Nachrichten/)).toBeInTheDocument();
-    expect(screen.getByText(/Möchtest du Push-Benachrichtigungen aktivieren/)).toBeInTheDocument();
+    expect(screen.getByText(/Erhalten Sie Benachrichtigungen über neue Nachrichten/)).toBeInTheDocument();
+    expect(screen.getByText(/Möchten Sie Push-Benachrichtigungen aktivieren/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Jetzt nicht' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Erlauben' })).toBeInTheDocument();
   });
