@@ -12,6 +12,10 @@ describe('refreshInterval', () => {
     expect(refreshInterval({ state: { dataUpdateCount: 0, status: 'error' } })).toBe(false);
   });
 
+  it('asks again once a retry after a failed first load succeeded', () => {
+    expect(refreshInterval({ state: { dataUpdateCount: 1, status: 'success', data: { devices: [] } } })).toBe(2_000);
+  });
+
   it('keeps asking when a refresh failed but the page still has its data', () => {
     expect(refreshInterval({ state: { dataUpdateCount: 5, status: 'error', data: { devices: [] } } })).toBe(15_000);
   });
