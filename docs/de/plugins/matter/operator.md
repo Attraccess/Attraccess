@@ -34,7 +34,9 @@ Das Image erscheint zusammen mit dem Matter-Plugin: Jede Nightly und jedes Relea
 
 **Ohne Token** schreibt der Sidecar des Images eine Zeile, `Matter sidecar idle: set MATTER_SIDECAR_AUTH_TOKEN …`, bleibt gesund und tut nichts, bis das Token gesetzt ist und beide Dienste neu gestartet sind. Ohne `MATTER_SIDECAR_IDLE_WITHOUT_TOKEN=true` (außerhalb des Images) startet er ohne Token weiterhin nicht.
 
-**Updates und Versionsunterschiede.** Image und Plugin stammen aus derselben Release-Linie. Aktualisieren Sie zuerst den Sidecar (neues Image holen, Container neu erstellen), dann das Plugin. Bis beide zusammenpassen, zeigt die Matter-Seite `incompatible` und nennt die unterstützte Kombination (siehe [Eine inkompatible Kombination](#eine-inkompatible-kombination)); Attraccess selbst läuft weiter. Legen Sie ein Versions-Tag statt `latest` fest, wenn Sie das Plugin von Hand aktualisieren.
+### Updates und Versionsunterschiede
+
+Image und Plugin stammen aus derselben Release-Linie. Aktualisieren Sie zuerst den Sidecar (neues Image holen, Container neu erstellen), dann das Plugin. Bis beide zusammenpassen, zeigt die Matter-Seite `incompatible` und nennt die unterstützte Kombination (siehe [Eine inkompatible Kombination](#eine-inkompatible-kombination)); Attraccess selbst läuft weiter. Legen Sie ein Versions-Tag statt `latest` fest, wenn Sie das Plugin von Hand aktualisieren.
 
 ## Bauen und starten
 

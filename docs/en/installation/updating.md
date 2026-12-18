@@ -241,7 +241,7 @@ Upgrading from 1.x needs extra steps, see [Moving from SQLite to PostgreSQL](#mo
 `docker compose pull` also pulls the Matter sidecar. If you use the Matter plugin, update the sidecar before the plugin:
 pull and recreate it (`docker compose up -d matter-sidecar`), then update the plugin under **Settings → Plugins**. Until
 both match, the Matter page shows `incompatible`; Attraccess keeps running. The sidecar keeps no data, so this is safe.
-See [Matter: upgrades and version skew](plugins/matter/operator.md#run-it-as-a-container).
+See [Matter: upgrades and version skew](plugins/matter/operator.md#upgrades-and-version-skew).
 
 ## Plain Docker
 

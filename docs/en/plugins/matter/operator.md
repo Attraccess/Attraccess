@@ -16,7 +16,7 @@ The shipped deployments run the sidecar as its own container next to Attraccess:
 | `ghcr.io/attraccess/matter-sidecar` | `latest` (releases), `next` (nightlies), `<plugin version>`, `sha-<sha7>` |
 | `attraccess/matter-sidecar`         | the same, on Docker Hub                                                   |
 
-The image is published together with the Matter plugin: each nightly or release that publishes `@attraccess/plugin-matter` pushes the matching image first, for `linux/amd64` and `linux/arm64`. Its version tag is the plugin's version. Use `latest` with a release Attraccess image and `next` with a nightly one (`MATTER_SIDECAR_IMAGE=ghcr.io/attraccess/matter-sidecar:next`). Balena builds the image from source instead. The image runs as a non-root user with `node` as its main process, holds only the sidecar bundle and the pinned matter.js packages, and contains no token. It keeps nothing on disk, so it needs no volume, and replacing the container loses nothing.
+The image is published together with the Matter plugin: each nightly or release that publishes `@attraccess/plugin-matter` pushes the matching image first, for `linux/amd64` and `linux/arm64`. Its version tag is the plugin's version. Use `latest` with a release Attraccess image and `next` with a nightly one (`MATTER_SIDECAR_IMAGE=ghcr.io/attraccess/matter-sidecar:next`). balena builds the image from source instead. The image runs as a non-root user with `node` as its main process, holds only the sidecar bundle and the pinned matter.js packages, and contains no token. It keeps nothing on disk, so it needs no volume, and replacing the container loses nothing.
 
 **What the image sets:** `MATTER_SIDECAR_BIND_HOST=0.0.0.0`, `MATTER_SIDECAR_ALLOWED_HOSTS=host.docker.internal`, `MATTER_SIDECAR_PORT=8581` and `MATTER_SIDECAR_IDLE_WITHOUT_TOKEN=true`. Its health check calls `/health/live` over loopback (`node /app/healthcheck.js`). Give the container about 15 seconds to stop (`stop_grace_period`) and about 512 MB of memory.
 
@@ -30,11 +30,13 @@ The image is published together with the Matter plugin: each nightly or release 
 
 - **Docker Compose:** `MATTER_SIDECAR_AUTH_TOKEN` in `.env` (`openssl rand -base64 48`).
 - **Coolify:** generated as `SERVICE_PASSWORD_64_MATTERSIDECAR` and passed to both services; nothing to enter.
-- **Balena:** add `MATTER_SIDECAR_AUTH_TOKEN` as a device or fleet variable (`openssl rand -base64 48`). Balena passes it to both services.
+- **balena:** add `MATTER_SIDECAR_AUTH_TOKEN` as a device or fleet variable (`openssl rand -base64 48`). balena passes it to both services.
 
 **Without a token** the image's sidecar logs one line, `Matter sidecar idle: set MATTER_SIDECAR_AUTH_TOKEN …`, stays healthy and does nothing until the token is set and both services are restarted. Started without `MATTER_SIDECAR_IDLE_WITHOUT_TOKEN=true` (outside the image), it still refuses to start without a token.
 
-**Upgrades and version skew.** The image and the plugin come from the same release line. Upgrade the sidecar first (pull the new image, recreate the container), then the plugin. Until both match, the Matter page shows `incompatible` and names the supported combination (see [An incompatible combination](#an-incompatible-combination)); Attraccess itself keeps running. Pin a version tag instead of `latest` if you update the plugin by hand.
+### Upgrades and version skew
+
+The image and the plugin come from the same release line. Upgrade the sidecar first (pull the new image, recreate the container), then the plugin. Until both match, the Matter page shows `incompatible` and names the supported combination (see [An incompatible combination](#an-incompatible-combination)); Attraccess itself keeps running. Pin a version tag instead of `latest` if you update the plugin by hand.
 
 ## Build and start
 
@@ -161,7 +163,7 @@ Rotate the token without rebuilding anything and without a lasting interruption:
 
 Token files are read at start-up only, so each step needs a restart.
 
-**When the deployment provides the connection** (the shipped manifests), the derived certificate follows the current token, so the old token cannot bridge the change: set the new token for both services (Compose `.env`, the Coolify variable or the Balena variable) and restart both. Matter pauses until both run with the new token.
+**When the deployment provides the connection** (the shipped manifests), the derived certificate follows the current token, so the old token cannot bridge the change: set the new token for both services (Compose `.env`, the Coolify variable or the balena variable) and restart both. Matter pauses until both run with the new token.
 
 ## Health and version
 

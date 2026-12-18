@@ -245,7 +245,7 @@ Attraccess führt Datenbankmigrationen automatisch beim Start durch. Lesen Sie z
 dem Plugin: Image holen und Container neu erstellen (`docker compose up -d matter-sidecar`), dann das Plugin unter
 **Einstellungen → Plugins** aktualisieren. Bis beide zusammenpassen, zeigt die Matter-Seite `incompatible`; Attraccess
 läuft weiter. Der Sidecar speichert keine Daten, das ist also gefahrlos. Siehe
-[Matter: Updates und Versionsunterschiede](plugins/matter/operator.md#als-container-betreiben).
+[Matter: Updates und Versionsunterschiede](plugins/matter/operator.md#updates-und-versionsunterschiede).
 
 ## Klassisches Docker
 
