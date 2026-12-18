@@ -5,18 +5,23 @@
 
 ## Firmware-Richtlinie für alle Varianten
 
-Jede CC100-Variante, die Attraccess in Betrieb nimmt (`751-9301`, `751-9401`, `751-9403`; siehe
+Jede CC100-Variante, die Attraccess in Betrieb nimmt (`751-9301`, `751-9401`, `751-9402`, `751-9403`; siehe
 [unterstützte Controller-Varianten](plugins/wago/cc100-commissioning.md#unterstützte-controller-varianten)),
-muss genau die Firmware **04.09.01(31)** ausführen. Es gibt eine Firmware-Basis für alle
-Varianten, nicht eine je Variante. Die Bereitstellung lehnt jede andere Firmware ab und nennt
-die gefundene und die benötigte Version; aktualisieren Sie den Controller, starten Sie ihn neu
-und beginnen Sie eine neue Inbetriebnahmesitzung.
+muss die Firmware **04.09.01(31)** oder **04.10.06(32)** ausführen. Dieselbe Regel gilt für alle
+Varianten, nicht eine je Variante. Beide Firmwares liefern dieselbe `/etc/os-release` aus; nur
+`/etc/REVISIONS` unterscheidet sie. Die Bereitstellung lehnt jede andere Firmware ab und nennt
+die gefundene und die akzeptierten Versionen; aktualisieren Sie den Controller, starten Sie ihn neu
+und beginnen Sie eine neue Inbetriebnahmesitzung. Die Servereinstellung `WAGO_CC100_FIRMWARE_BASELINE`
+bleibt `31`: Sie nennt die älteste akzeptierte Firmware-Generation, und Firmware 32 wird darunter
+akzeptiert.
 
-FW31 ist nur auf dem `751-9301` an Hardware qualifiziert. Die Unterstützung von `751-9401` und
-`751-9403` beruht auf der Dokumentation von WAGO: Die Release Notes von FW30 und FW31 führen
-alle Varianten auf, und ein Firmware-Image dient allen. Diese beiden Varianten wurden nicht an
-Hardware getestet. Der `751-9402` wird unabhängig von seiner Firmware erkannt und abgelehnt, weil
-seine Onboard-E/A auf einem Koprozessor mit nicht dokumentierter Schnittstelle laufen.
+FW31 ist auf dem `751-9301` und dem `751-9402` (Lesen eines Eingangs, Schreiben eines Ausgangs) an
+Hardware qualifiziert. Die Unterstützung von `751-9401` und `751-9403` beruht auf der Dokumentation
+von WAGO: Die Release Notes von FW30 und FW31 führen alle Varianten auf, und ein Firmware-Image dient
+allen. Diese beiden Varianten wurden nicht an Hardware getestet. Der `751-9402` betreibt seine
+Onboard-E/A auf einem Koprozessor; die Laufzeit steuert ihn über das Shared-Memory-Gerät
+`/dev/ONBOARD_IO` an (siehe
+[unterstützte Controller-Varianten](plugins/wago/cc100-commissioning.md#unterstützte-controller-varianten)).
 
 ## Ablösung vom 2026-09-06: destruktive Inbetriebnahme
 
@@ -154,7 +159,7 @@ Sowohl ein laufender CODESYS-Prozess als auch sein gespeicherter Boot-Link `S98_
 die Installation, ohne SPS-Daten zu verändern.
 
 Die Verwaltungsoberfläche unterstützt additive Schlüssel für ein vorhandenes Nicht-Root-OpenSSH-Konto
-oder einen **Dropbear-2025.88**-Peer, der auf derselben erfolgreich authentifizierten,
+oder einen **Dropbear-2025.88**-Peer (Firmware 31) bzw. **Dropbear-2025.89**-Peer (Firmware 32), der auf derselben erfolgreich authentifizierten,
 gepinnten SSH-Verbindung identifiziert wurde. Der Identifikationsdatensatz von OpenSSH wird im Speicher geparst
 und verworfen; fehlende, doppelte oder widersprüchliche Datensätze bleiben unbekannt. Der Zugriff auf die ausführbare Datei von Root-Prozessen
 ist nicht erforderlich. Unbekannte Versionen, gemischte Daemons und Root-Konten

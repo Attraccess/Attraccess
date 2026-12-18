@@ -20,11 +20,11 @@ there is no separate workload-preservation, Docker or mandatory WBM gate.
 Delivery validates the pinned SSH identity, offline runtime checksum and broker
 requirements, then prepares the controller under its operation lock:
 
-1. Verify the CC100 identity (a supported `751-9301`, `751-9401` or `751-9403`
-   on firmware `04.09.01(31)`), required firmware-installed tools
+1. Verify the CC100 identity (a supported `751-9301`, `751-9401`, `751-9402` or `751-9403`
+   on firmware `04.09.01(31)` or `04.10.06(32)`), required firmware-installed tools
    and expected vendor getter results.
    The device-tree `model` and the DEVCONF suffix of the first `compatible` entry must form a known pair;
-   a `751-9402` is refused here, before anything on the controller changes
+   anything else is refused here, before anything on the controller changes
    (see [supported controller variants](plugins/wago/cc100-commissioning.md#supported-controller-variants)).
    Read `/etc/os-release` as text; reject duplicate/conflicting fields.
    BSP `VERSION_ID="2024.12.0"` alone is insufficient.
@@ -72,6 +72,18 @@ and deploys with:
 --mount type=bind,src=/sys/devices/platform/led/leds/run-green/brightness,dst=/run/attraccess-wago/io/led-run-green
 --mount type=bind,src=/sys/devices/platform/led/leds/run-red/brightness,dst=/run/attraccess-wago/io/led-run-red
 ```
+
+On a `751-9402` the onboard I/O is on a coprocessor, so there are no DIN/DOUT registers.
+The installer passes the shared-memory device instead of the two register mounts:
+
+```text
+--env WAGO_ONBOARD_IO=shared-memory
+--device /dev/ONBOARD_IO:/run/attraccess-wago/io/onboard:rw
+```
+
+It grants UID `10001` the UIO device itself (mode `0600`, reapplied at every boot).
+The runtime claims the coprocessor's write permission before its first request and
+refuses to start while another owner holds it.
 
 The two RUN LED mounts are optional status feedback. They are added only when the
 files exist, and a failed LED grant never blocks I/O (see [RUN LED status](#run-led-status)).
