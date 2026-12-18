@@ -23,7 +23,7 @@ und bereitet dann den Controller unter seiner Operationssperre vor:
 1. Die Bereitstellung prüft die Identität des CC100 (ein unterstützter `751-9301`, `751-9401` oder `751-9403`
    mit Firmware `04.09.01(31)`), die erforderlichen von der Firmware installierten Werkzeuge
    und die erwarteten Ergebnisse der Hersteller-Getter.
-   Device-Tree-`model` und erster `compatible`-Eintrag müssen ein bekanntes Paar bilden;
+   Device-Tree-`model` und das DEVCONF-Suffix des ersten `compatible`-Eintrags müssen ein bekanntes Paar bilden;
    ein `751-9402` wird hier abgelehnt, bevor sich auf dem Controller etwas ändert
    (siehe [unterstützte Controller-Varianten](plugins/wago/cc100-commissioning.md#unterstützte-controller-varianten)).
    Sie liest `/etc/os-release` als Text und lehnt doppelte/widersprüchliche Felder ab.

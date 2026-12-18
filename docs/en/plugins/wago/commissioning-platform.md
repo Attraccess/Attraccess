@@ -23,7 +23,7 @@ requirements, then prepares the controller under its operation lock:
 1. Verify the CC100 identity (a supported `751-9301`, `751-9401` or `751-9403`
    on firmware `04.09.01(31)`), required firmware-installed tools
    and expected vendor getter results.
-   The device-tree `model` and first `compatible` entry must form a known pair;
+   The device-tree `model` and the DEVCONF suffix of the first `compatible` entry must form a known pair;
    a `751-9402` is refused here, before anything on the controller changes
    (see [supported controller variants](plugins/wago/cc100-commissioning.md#supported-controller-variants)).
    Read `/etc/os-release` as text; reject duplicate/conflicting fields.

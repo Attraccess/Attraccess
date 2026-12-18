@@ -50,7 +50,7 @@ export type Cc100Variant = {
   readonly devconf: string;
   /** The exact `/sys/firmware/devicetree/base/model` string, without its terminating NUL. */
   readonly deviceTreeModel: string;
-  /** The exact first `/sys/firmware/devicetree/base/compatible` entry. */
+  /** The first `/sys/firmware/devicetree/base/compatible` entry of the FW28/FW30 images (FW31's is not public). */
   readonly compatible: string;
   readonly supported: boolean;
   readonly terminals: readonly Cc100Terminal[];
@@ -150,11 +150,25 @@ export function isConfigurableCc100Terminal(terminal: Cc100Terminal): boolean {
   return terminal.channel !== undefined;
 }
 
-/** The variant whose device tree reports this `model` and first `compatible` entry; null for anything else. */
+/**
+ * The first `compatible` entry of a CC100 device tree for this DEVCONF code, as a POSIX ERE that both TypeScript and the
+ * on-device awk gate use. Only the WAGO vendor prefix, "cc100" and the DEVCONF suffix are fixed, so a renamed SoC prefix
+ * in a later firmware does not turn installed controllers away.
+ */
+export function cc100CompatiblePattern(devconf: string): string {
+  return `^wago,[a-z0-9_-]*cc100[a-z0-9_-]*-${devconf}$`;
+}
+
+/**
+ * The variant whose device tree reports this `model` and first `compatible` entry; null for anything else. The model
+ * must be the variant's own (`CC100-<order number>`) or, for the 751-9402, WAGO's known `CC100-751-9401`.
+ */
 export function cc100VariantFromDeviceTree(model: string, compatible: string): Cc100Variant | null {
   return (
     Object.values(CC100_VARIANTS).find(
-      (variant) => variant.deviceTreeModel === model && variant.compatible === compatible,
+      (variant) =>
+        new RegExp(cc100CompatiblePattern(variant.devconf)).test(compatible) &&
+        (model === variant.deviceTreeModel || model === `CC100-${variant.model}`),
     ) ?? null
   );
 }

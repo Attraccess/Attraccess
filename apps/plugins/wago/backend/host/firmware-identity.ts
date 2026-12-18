@@ -1,5 +1,6 @@
 import {
   CC100_VARIANTS,
+  cc100CompatiblePattern,
   cc100VariantFromDeviceTree,
   type Cc100Model,
   type SupportedCc100Model,
@@ -183,10 +184,12 @@ export function isCc100Fw31Identity(output: string): boolean {
   return readCc100Identity(output).status === 'supported';
 }
 
-/** Exact model/compatible pairs the on-device gates accept: the supported variants only. */
+/** Model/compatible pairs the on-device gates accept: the supported variants only, as `cc100VariantFromDeviceTree`. */
 const supportedDeviceTrees = Object.values(CC100_VARIANTS)
-  .filter((variant) => variant.supported)
-  .map((variant) => `(model == "${variant.deviceTreeModel}" && compatible == "${variant.compatible}")`)
+  .filter((variant) => variant.supported && variant.deviceTreeModel === `CC100-${variant.model}`)
+  .map(
+    (variant) => `(model == "${variant.deviceTreeModel}" && compatible ~ /${cc100CompatiblePattern(variant.devconf)}/)`,
+  )
   .join(' || ');
 
 const identityAwk = `

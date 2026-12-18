@@ -196,6 +196,29 @@ describe('CC100 variant identity (TypeScript and on-device awk agree)', () => {
     agree(cc100IdentityOutput(model, fw28Revisions), false);
   });
 
+  it('also refuses a 751-9402 whose firmware reports its own order number', () => {
+    const output = fw31IdentityOutput(
+      fw31OsRelease,
+      fw31Revisions,
+      'CC100-751-9402\0',
+      cc100DeviceTrees['751-9402'].compatible,
+    );
+    expect(readCc100Identity(output)).toMatchObject({ status: 'unsupported-model', model: '751-9402' });
+    agree(output, false);
+  });
+
+  it('accepts a 751-9301 whose compatible entry names another SoC prefix with the same DEVCONF', () => {
+    // FW31's device tree is not public: only vendor, "cc100" and the DEVCONF suffix decide.
+    const output = fw31IdentityOutput(
+      fw31OsRelease,
+      fw31Revisions,
+      fw31Model,
+      'wago,stm32mp153-cc100-1011\0st,stm32mp153\0',
+    );
+    expect(readCc100Identity(output)).toMatchObject({ status: 'supported', model: '751-9301' });
+    agree(output, true);
+  });
+
   it('reports the 751-9402 model before its FW28 firmware', () =>
     expect(readCc100Identity(cc100IdentityOutput('751-9402', fw28Revisions))).toEqual({
       status: 'unsupported-model',
@@ -226,11 +249,18 @@ describe('CC100 variant identity (TypeScript and on-device awk agree)', () => {
       'wago,stm32mp151-cc100-751_9301-1013',
     ],
     [
-      'the 9402 DEVCONF with its own order number',
-      'CC100-751-9402\0',
-      cc100DeviceTrees['751-9402'].compatible,
-      'CC100-751-9402',
-      'wago,stm32mp151-cc100-751_9301-1012',
+      'a compatible entry from another vendor',
+      fw31Model,
+      'acme,stm32mp151-cc100-751_9301-1011\0',
+      'CC100-751-9301',
+      'acme,stm32mp151-cc100-751_9301-1011',
+    ],
+    [
+      'a compatible entry with a longer DEVCONF',
+      fw31Model,
+      'wago,stm32mp151-cc100-751_9301-10111\0',
+      'CC100-751-9301',
+      'wago,stm32mp151-cc100-751_9301-10111',
     ],
     [
       'a Secure CC100',

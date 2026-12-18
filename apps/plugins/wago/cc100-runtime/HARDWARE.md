@@ -110,7 +110,11 @@ table lives in `../shared/cc100-variants.ts`.
 
 The 751-9402 reports the 9401 model string; commissioning tells them apart by the
 `-1012` `compatible` entry. Model and first `compatible` entry must form one of these
-pairs, or commissioning refuses the controller as an unrecognised model. The
+pairs, or commissioning refuses the controller as an unrecognised model. Only the
+`wago,` vendor prefix, `cc100` and the DEVCONF suffix of the `compatible` entry are
+checked (`^wago,[a-z0-9_-]*cc100[a-z0-9_-]*-<DEVCONF>$`): the entries above come from
+the FW28/FW30 images, and FW31's device tree is not public. A 751-9402 whose firmware
+reports `CC100-751-9402` is also detected, and refused. The
 751-9412/000-001 "Secure CC100" (separate firmware line) and every other model are
 not supported.
 
