@@ -1,7 +1,7 @@
 import { renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useGetLicenseInformation } from '@attraccess/react-query-client';
-import { useModuleLicense, useModuleLicenses } from './useModuleLicense';
+import { useModuleLicense } from './useModuleLicense';
 
 const auth = vi.hoisted(() => ({ isAuthenticated: true }));
 
@@ -33,14 +33,6 @@ describe('license requests while signed out', () => {
     expect(result.current.status).toBe('loading');
   });
 
-  it('useModuleLicenses disables the license query and is not settled', () => {
-    auth.isAuthenticated = false;
-    answer(disabled);
-    const { result } = renderHook(() => useModuleLicenses());
-    expect(vi.mocked(useGetLicenseInformation).mock.calls[0][2]).toMatchObject({ enabled: false });
-    expect(result.current.isSettled).toBe(false);
-  });
-
   it('enables the license query once signed in', () => {
     answer({ data: undefined, isPending: true, failureCount: 0, isFetchedAfterMount: false, fetchStatus: 'fetching' });
     renderHook(() => useModuleLicense('billing'));
@@ -48,25 +40,20 @@ describe('license requests while signed out', () => {
   });
 });
 
-describe('useModuleLicenses', () => {
-  it('licenses only listed modules of a valid key', () => {
+describe('useModuleLicense states', () => {
+  it('is licensed only for a valid key that lists the module', () => {
     answer({ data: { valid: true, modules: ['billing'] } });
-    const { result } = renderHook(() => useModuleLicenses());
-    expect(result.current.isSettled).toBe(true);
-    expect(result.current.isModuleLicensed('billing')).toBe(true);
-    expect(result.current.isModuleLicensed('attractap')).toBe(false);
+    expect(renderHook(() => useModuleLicense('billing')).result.current.status).toBe('licensed');
+    expect(renderHook(() => useModuleLicense('attractap')).result.current.status).toBe('missing');
   });
 
-  it('licenses nothing with an invalid key that still lists modules', () => {
+  it('is missing with an invalid key that still lists the module', () => {
     answer({ data: { valid: false, modules: ['billing'] } });
-    const { result } = renderHook(() => useModuleLicenses());
-    expect(result.current.isModuleLicensed('billing')).toBe(false);
+    expect(renderHook(() => useModuleLicense('billing')).result.current.status).toBe('missing');
   });
 
-  it('is settled but licenses nothing when the license failed to load', () => {
+  it('is unknown when the license failed to load', () => {
     answer(failed);
-    const { result } = renderHook(() => useModuleLicenses());
-    expect(result.current.isSettled).toBe(true);
-    expect(result.current.isModuleLicensed('billing')).toBe(false);
+    expect(renderHook(() => useModuleLicense('billing')).result.current.status).toBe('unknown');
   });
 });

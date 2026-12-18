@@ -3,7 +3,7 @@ import { PuzzleIcon } from 'lucide-react';
 import { useTranslations, useTranslationState } from '@attraccess/plugins-frontend-ui';
 import type { DashboardWidgetSize, PluginDashboardWidget } from '@attraccess/plugins-frontend-sdk';
 import { useAuth } from '../../../hooks/useAuth';
-import { useModuleLicenses } from '../../../components/licenseRefusal/useModuleLicense';
+import { useLicensedModules } from '../../../components/licenseRefusal/useLicensedModules';
 import usePluginState from '../../plugins/plugin.state';
 import { useCanOpenPage } from './access';
 import { BUILT_IN_WIDGETS } from './builtInWidgets';
@@ -110,7 +110,7 @@ function usePluginWidgets(): DashboardWidget[] {
 
 function useComputedDashboardWidgets(): DashboardWidgets {
   const { t } = useTranslations({ en, de });
-  const { isSettled: isLicenseSettled } = useModuleLicenses();
+  const { isSettled: isLicenseSettled } = useLicensedModules();
   const arePluginsInitialized = usePluginState((state) => state.isInitialized);
   const canOpen = useCanOpenPage();
   const pluginWidgets = usePluginWidgets();

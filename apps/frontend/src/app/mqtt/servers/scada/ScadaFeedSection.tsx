@@ -13,7 +13,8 @@ export function ScadaFeedSection({ mqttServerId }: Readonly<{ mqttServerId: numb
   const { t } = useTranslations({ en, de });
   const { status } = useModuleLicense('scada');
 
-  // Nothing until the license is known: the settings requests of an unlicensed instance are refused.
+  // Nothing while the license loads: the settings requests of an unlicensed instance are refused. A license that
+  // failed to load counts as not licensed.
   if (status === 'loading') return null;
   const licensed = status === 'licensed';
 

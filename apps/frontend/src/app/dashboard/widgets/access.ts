@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { SIDEBAR_ITEMS, SidebarItem } from '../../layout/sidebar/navigation';
 import { useShowNavItem } from '../../layout/sidebar/useShowNavItem';
-import { useModuleLicenses } from '../../../components/licenseRefusal/useModuleLicense';
+import { useLicensedModules } from '../../../components/licenseRefusal/useLicensedModules';
 
 // The license module the sidebar requires for a path, from the entry itself or its group.
 const LICENSE_MODULE_BY_PATH = new Map(
@@ -19,7 +19,7 @@ const LICENSE_MODULE_BY_PATH = new Map(
 export function useCanOpenPage() {
   const showNavItem = useShowNavItem();
   // Also used on the logged-out pages of the layout; the license is not requested while signed out.
-  const { isModuleLicensed } = useModuleLicenses();
+  const { isModuleLicensed } = useLicensedModules();
 
   return useCallback(
     (path: string) => {

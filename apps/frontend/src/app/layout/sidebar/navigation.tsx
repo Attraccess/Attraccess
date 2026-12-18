@@ -1,6 +1,6 @@
 import { useMessagingGetUnreadCount } from '@attraccess/react-query-client';
 import { useMemo } from 'react';
-import { useModuleLicenses } from '../../../components/licenseRefusal/useModuleLicense';
+import { useLicensedModules } from '../../../components/licenseRefusal/useLicensedModules';
 import {
   CreditCardIcon,
   DatabaseIcon,
@@ -284,7 +284,7 @@ export const SIDEBAR_ITEMS: (SidebarItem | SidebarItemGroup)[] = [
 ];
 
 export function useSidebarItems(): (SidebarItem | SidebarItemGroup)[] {
-  const { isModuleLicensed } = useModuleLicenses();
+  const { isModuleLicensed } = useLicensedModules();
   const { data: unread } = useMessagingGetUnreadCount();
 
   const allItems = useMemo(() => {

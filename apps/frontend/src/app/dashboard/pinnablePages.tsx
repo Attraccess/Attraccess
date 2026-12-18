@@ -11,7 +11,7 @@ import {
 import { usePluginSidebarContributions } from '../layout/sidebar/usePluginSidebarContributions';
 import { useShowNavItem } from '../layout/sidebar/useShowNavItem';
 import usePluginState from '../plugins/plugin.state';
-import { useModuleLicenses } from '../../components/licenseRefusal/useModuleLicense';
+import { useLicensedModules } from '../../components/licenseRefusal/useLicensedModules';
 import sidebarDe from '../layout/sidebar.de.json';
 import sidebarEn from '../layout/sidebar.en.json';
 import { PinnablePage, PinnablePages, PinnablePagesContext } from './pinnablePagesContext';
@@ -47,7 +47,7 @@ function builtInPages(items: (SidebarItem | SidebarItemGroup)[], prefix: string,
  */
 function useComputedPinnablePages(): PinnablePages {
   const { t } = useTranslations({ en: sidebarEn, de: sidebarDe });
-  const { isSettled: isLicenseSettled } = useModuleLicenses();
+  const { isSettled: isLicenseSettled } = useLicensedModules();
   const licensedItems = useSidebarItems();
   const showNavItem = useShowNavItem();
   const { pluginNavItems } = usePluginSidebarContributions();

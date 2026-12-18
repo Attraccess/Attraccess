@@ -33,7 +33,8 @@ export function ResourceBillingInfo(props: Readonly<ResourceBillingInfoProps>) {
   const formatCredits = useCreditsFormatter(billing.minorUnit);
 
   const { user: currentUser, hasPermission } = useAuth();
-  // Without the billing license the balance is not polled, although the section stays hidden.
+  // This hook runs before the early return below, so it needs its own license check: without the billing license
+  // the balance is not polled.
   const hasBilling = useModuleLicense('billing').status === 'licensed';
   const { data: balance } = useGetBillingBalance({ path: { userId: currentUser?.id ?? 0 } }, undefined, {
     refetchInterval: 5000,
