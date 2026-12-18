@@ -27,9 +27,12 @@ export class ReaderUiAlertsService implements OnModuleInit {
     try {
       const open = await this.listOpen();
       for (const alert of open) {
-        // The retired time-zone-conflict alert: nothing raises or shows it any more, so open ones are closed quietly.
+        // The retired time-zone-conflict alert: nothing raises or shows it any more, so open ones are closed quietly
+        // (no audit entry). A failure must not keep the crash-loop suspensions below from being restored.
         if ((alert.kind as string) === 'time-zone-conflict') {
-          await this.store.clear(alert.id, null);
+          await this.store.clear(alert.id, null).catch((error: unknown) => {
+            this.logger.warn(`Could not close retired reader UI alert ${alert.id}: ${(error as Error).message}`);
+          });
           continue;
         }
         if (alert.kind !== 'crash-loop' || !alert.readerId) continue;

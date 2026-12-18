@@ -63,6 +63,14 @@ describe('AutomaticUpdatesPanel', () => {
     expect(nextWindow()).toHaveTextContent('Attraccess restarts during this window if it installed an update.');
   });
 
+  it('names a server zone this browser does not know, without the next window and without failing', async () => {
+    hoisted.updatePolicy = { ...ENABLED_POLICY, serverTimeZone: 'Mars/Olympus' };
+    await renderPanel();
+    expect(weekday('Monday')).toBeChecked();
+    expect(screen.getByText(/server's time zone \(Mars\/Olympus\)/)).toBeInTheDocument();
+    expect(nextWindow()).toBeNull();
+  });
+
   it('needs a weekday and asks before it switches automatic updates on', async () => {
     const user = await renderPanel();
     await user.click(master());

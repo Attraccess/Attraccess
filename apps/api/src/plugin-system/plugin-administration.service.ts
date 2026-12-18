@@ -80,6 +80,7 @@ export class PluginAdministrationService {
       maintenanceWeekdays: policy.schedule.weekdays.join(','),
       maintenanceStartMinute: policy.schedule.startMinute,
       maintenanceDurationMinutes: policy.schedule.durationMinutes,
+      // Not chosen by the admin: the server zone (`TZ`) the window runs in when the policy was saved.
       maintenanceTimeZone: serverTimeZone(),
       prerelease: policy.prerelease ? 1 : 0,
     });

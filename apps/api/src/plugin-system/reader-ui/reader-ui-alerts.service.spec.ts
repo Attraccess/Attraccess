@@ -1,12 +1,11 @@
 import { ReaderUiAlertsService } from './reader-ui-alerts.service';
 import { InMemoryReaderUiAlertStore } from './reader-ui-stores.test-fixture';
 
-function setup() {
-  const store = new InMemoryReaderUiAlertStore();
+function setup(store = new InMemoryReaderUiAlertStore()) {
   const audit = { record: jest.fn().mockResolvedValue(undefined) };
   const gauge = { set: jest.fn() };
   const service = new ReaderUiAlertsService(store, audit as never, { readerUiOpenAlerts: gauge } as never);
-  return { service, rows: store.rows, audit, gauge };
+  return { service, store, rows: store.rows, audit, gauge };
 }
 
 describe('ReaderUiAlertsService', () => {
@@ -47,6 +46,19 @@ describe('ReaderUiAlertsService', () => {
     expect((await service.listOpen()).map((alert) => alert.id)).toEqual([current.id]);
     expect(await service.findOpen(retired.id)).toBeNull();
     expect(audit.record).not.toHaveBeenCalled();
+  });
+
+  it('still restores crash-loop suspensions at boot when closing a retired alert fails', async () => {
+    const { service, store } = setup();
+    // Listed, and closed, before the crash-loop alert.
+    await store.open({ kind: 'time-zone-conflict' as never, message: 'a vs b', plugin: 'p', readerId: 5 });
+    await service.raise('crash-loop', 'PANIC', { readerId: 7 });
+    const restarted = setup(store);
+    jest.spyOn(store, 'clear').mockRejectedValueOnce(new Error('db hiccup'));
+
+    await restarted.service.onModuleInit();
+
+    expect(restarted.service.isReaderSuspended(7)).toBe(true);
   });
 
   it('suspends a crash-looping reader until cleared by an admin', async () => {
