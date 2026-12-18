@@ -19,6 +19,7 @@ const isOffered = (source: Source) => source !== 'camera' || typeof QrScanner ==
  * leaves the browser. It lives in this component's state only: no storage, no URL, no cache. `error` is the translated
  * text of a refused start; `initialValue` is the code the person entered before going back from the next step.
  * `bluetoothNext` says the code goes straight to the Bluetooth step (the person chose to try over Bluetooth).
+ * `onCancel` leaves the add page without a device.
  */
 export function CodeEntryStep({
   starting,
@@ -26,12 +27,14 @@ export function CodeEntryStep({
   initialValue = '',
   bluetoothNext = false,
   onStart,
+  onCancel,
 }: Readonly<{
   starting: boolean;
   error: string | null;
   initialValue?: string;
   bluetoothNext?: boolean;
   onStart: (code: string) => void;
+  onCancel: () => void;
 }>) {
   const { t } = useMatterTranslations();
   const [source, setSource] = useState<Source>('type');
@@ -116,16 +119,19 @@ export function CodeEntryStep({
           {t(`commissioning.code.problem.${parsed.problem ?? 'empty'}`)}
         </FieldError>
       </TextField>
-      <div>
-        <Button variant="primary" type="submit" isPending={starting} data-cy="matter-code-start">
-          {t('commissioning.code.start')}
-        </Button>
-      </div>
       {error && (
         <StatusAlert status="danger" title={t('commissioning.code.failed')} data-cy="matter-code-request-error">
           {error}
         </StatusAlert>
       )}
+      <div className="mt:flex mt:justify-end mt:gap-2">
+        <Button variant="secondary" onPress={onCancel} data-cy="matter-code-cancel">
+          {t('commissioning.code.cancel')}
+        </Button>
+        <Button variant="primary" type="submit" isPending={starting} data-cy="matter-code-start">
+          {t('commissioning.code.start')}
+        </Button>
+      </div>
     </form>
   );
 }

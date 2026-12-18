@@ -203,6 +203,7 @@
       "label": "Setup code",
       "hint": "The QR code or the 11 or 21 digit number on the device or its box. A sharing code from another Matter app works too.",
       "start": "Add device",
+      "cancel": "Cancel",
       "problem": {
         "empty": "Enter the setup code.",
         "format": "This is not a setup code. Check it for typos.",

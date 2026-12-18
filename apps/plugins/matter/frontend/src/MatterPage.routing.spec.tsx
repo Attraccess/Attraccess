@@ -157,7 +157,7 @@ describe('no request a role would get a 403 for, on any route', () => {
     '/matter/infrastructure',
     '/matter/batteries',
     '/matter/thread',
-    '/devices/new/matter/device',
+    '/devices/new/matter',
     '/matter/health',
     '/matter/updates',
     '/settings',

@@ -203,6 +203,7 @@
       "label": "Einrichtungscode",
       "hint": "Der QR-Code oder die 11- oder 21-stellige Nummer auf dem Gerät oder der Verpackung. Ein Freigabecode aus einer anderen Matter-App geht auch.",
       "start": "Gerät hinzufügen",
+      "cancel": "Abbrechen",
       "problem": {
         "empty": "Gib den Einrichtungscode ein.",
         "format": "Das ist kein Einrichtungscode. Prüfe ihn auf Tippfehler.",

@@ -76,7 +76,7 @@ describe('a fresh installation, for an administrator', () => {
     expect(within(banner).getByRole('button', { name: 'Set up Matter' })).toBeInTheDocument();
     cleanup();
     // Commissioning: the gate says the same in place of the flow, once.
-    renderMatter('/devices/new/matter/device');
+    renderMatter('/devices/new/matter');
     await screen.findByTestId('matter-commissioning-no-fabric');
     expect(screen.queryByTestId('matter-fabric-setup-banner')).not.toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Set up Matter' })).toHaveLength(1);
@@ -92,7 +92,7 @@ describe('a fresh installation, for an administrator', () => {
 
   it('sets up a fabric from Commissioning without leaving it, creating only on "Create fabric"', async () => {
     const user = userEvent.setup();
-    renderMatter('/devices/new/matter/device');
+    renderMatter('/devices/new/matter');
     const gate = await screen.findByTestId('matter-commissioning-no-fabric');
     expectNoCodeInput();
     expect(screen.getByTestId('matter-commissioning-steps')).toBeInTheDocument();
@@ -117,7 +117,7 @@ describe('a fresh installation, for an administrator', () => {
     expect(fabric.createFabric).toHaveBeenCalledTimes(1);
     await waitFor(() => expect(screen.queryByTestId('matter-fabric-setup-dialog')).not.toBeInTheDocument());
 
-    expect(screen.getByTestId('location')).toHaveTextContent('/devices/new/matter/device');
+    expect(screen.getByTestId('location')).toHaveTextContent('/devices/new/matter');
     expect(await screen.findByTestId('matter-code-step')).toBeInTheDocument();
     expect(screen.queryByTestId('matter-commissioning-no-fabric')).not.toBeInTheDocument();
     expect(screen.queryByTestId('matter-fabric-setup-banner')).not.toBeInTheDocument();
@@ -138,7 +138,7 @@ describe('a fresh installation, for an administrator', () => {
   it('shows a failed create in the dialog, with no fabric', async () => {
     const user = userEvent.setup();
     fabric.createFabric.mockRejectedValue(new Error('boom'));
-    renderMatter('/devices/new/matter/device');
+    renderMatter('/devices/new/matter');
     await user.click(await screen.findByTestId('matter-commissioning-setup-open'));
     await user.click(screen.getByRole('button', { name: 'Create fabric' }));
     expect(await screen.findByText('The fabric could not be created')).toBeInTheDocument();
@@ -151,7 +151,7 @@ describe('a fresh installation, for an administrator', () => {
 describe('users who may not set up Matter', () => {
   it('tells a reader with the commission key who has to set it up, with no setup button and no code input', async () => {
     signIn(READ, COMMISSION);
-    renderMatter('/devices/new/matter/device');
+    renderMatter('/devices/new/matter');
     expect(await screen.findByTestId('matter-commissioning-setup-ask-admin')).toHaveTextContent(
       'Manage Matter devices',
     );
@@ -167,7 +167,7 @@ describe('users who may not set up Matter', () => {
 
   it('gates a commission-only user through the readiness endpoint, never the fabric status', async () => {
     signIn(COMMISSION, 'thread.network.read');
-    renderMatter('/devices/new/matter/device');
+    renderMatter('/devices/new/matter');
     expect(await screen.findByTestId('matter-commissioning-setup-ask-admin')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Set up Matter' })).not.toBeInTheDocument();
     expectNoCodeInput();
@@ -190,7 +190,7 @@ describe('a sidecar that is not connected or not reachable', () => {
   ])('%s: no fabric prompt and no code input', async (state, text) => {
     api.getStatus.mockResolvedValue(status({ state: 'degraded', reason: 'unavailable', capabilities: null }));
     readiness.getCommissioningReadiness.mockResolvedValue({ state });
-    renderMatter('/devices/new/matter/device');
+    renderMatter('/devices/new/matter');
     expect(await screen.findByTestId('matter-commissioning-not-ready')).toHaveTextContent(text);
     expect(await screen.findByTestId('matter-degraded-banner')).toBeInTheDocument();
     expect(screen.queryByTestId('matter-fabric-setup-banner')).not.toBeInTheDocument();
@@ -200,7 +200,7 @@ describe('a sidecar that is not connected or not reachable', () => {
 
   it('unreachable on a connected sidecar: the notice, no prompt anywhere, no code input', async () => {
     readiness.getCommissioningReadiness.mockResolvedValue({ state: 'unreachable' });
-    renderMatter('/devices/new/matter/device');
+    renderMatter('/devices/new/matter');
     expect(await screen.findByTestId('matter-commissioning-not-ready')).toHaveTextContent(
       'cannot be checked right now',
     );
@@ -219,7 +219,7 @@ describe('a sidecar that is not connected or not reachable', () => {
     ['failed', 'Matter could not start from the storage'],
   ])('unreachable with the storage %s: says the storage state, not "try again"', async (storage, text) => {
     readiness.getCommissioningReadiness.mockResolvedValue({ state: 'unreachable', storage });
-    renderMatter('/devices/new/matter/device');
+    renderMatter('/devices/new/matter');
     const notice = await screen.findByTestId('matter-commissioning-not-ready');
     expect(notice).toHaveTextContent(text);
     expect(notice).not.toHaveTextContent('cannot be checked right now');
@@ -227,14 +227,14 @@ describe('a sidecar that is not connected or not reachable', () => {
 
   it('shows the not-ready notice when the first readiness check fails', async () => {
     readiness.getCommissioningReadiness.mockRejectedValue(new Error('offline'));
-    renderMatter('/devices/new/matter/device');
+    renderMatter('/devices/new/matter');
     expect(await screen.findByTestId('matter-commissioning-not-ready')).toBeInTheDocument();
     expectNoCodeInput();
   });
 
   it('shows only a spinner while the readiness is unknown', async () => {
     readiness.getCommissioningReadiness.mockReturnValue(new Promise(() => undefined));
-    renderMatter('/devices/new/matter/device');
+    renderMatter('/devices/new/matter');
     expect(await screen.findByTestId('matter-commissioning-readiness-loading')).toBeInTheDocument();
     expect(screen.queryByTestId('matter-fabric-setup-banner')).not.toBeInTheDocument();
     expectNoCodeInput();
@@ -244,7 +244,7 @@ describe('a sidecar that is not connected or not reachable', () => {
 describe('a ready fabric', () => {
   it('shows the commissioning flow and no fabric prompt', async () => {
     readiness.getCommissioningReadiness.mockResolvedValue({ state: 'ready' });
-    renderMatter('/devices/new/matter/device');
+    renderMatter('/devices/new/matter');
     expect(await screen.findByTestId('matter-code-step')).toBeInTheDocument();
     expect(screen.queryByTestId('matter-fabric-setup-banner')).not.toBeInTheDocument();
     expect(screen.queryByTestId('matter-commissioning-no-fabric')).not.toBeInTheDocument();
@@ -255,7 +255,7 @@ describe('a ready fabric', () => {
     ['a passing "unreachable"', () => readiness.getCommissioningReadiness.mockResolvedValue({ state: 'unreachable' })],
   ])('keeps a running flow mounted through %s', async (_name, next) => {
     readiness.getCommissioningReadiness.mockResolvedValue({ state: 'ready' });
-    renderMatter('/devices/new/matter/device');
+    renderMatter('/devices/new/matter');
     const prepare = await screen.findByTestId('matter-code-step');
     await waitFor(() => expect(api.getStatus).toHaveBeenCalled());
     await act(async () => undefined);
@@ -270,7 +270,7 @@ describe('a ready fabric', () => {
 
   it('brings the gate back on a definite "no fabric"', async () => {
     readiness.getCommissioningReadiness.mockResolvedValue({ state: 'ready' });
-    renderMatter('/devices/new/matter/device');
+    renderMatter('/devices/new/matter');
     await screen.findByTestId('matter-code-step');
     readiness.getCommissioningReadiness.mockResolvedValue({ state: 'no_fabric' });
     revisitBrowserTab();

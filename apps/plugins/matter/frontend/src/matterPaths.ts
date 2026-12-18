@@ -20,8 +20,8 @@ export const MATTER_DEVICES_PATH = '/devices?provider=matter';
 export const matterDevicePath = (nodeId: string): string => `/devices/matter/${encodeURIComponent(nodeId)}`;
 
 /**
- * The tabs the plugin adds to a device page; the old per-device pages lead to them. The node facts tab is `node`, not
- * `details`: the host redirects `/devices/:provider/:deviceId/details` to the Overview, so a `details` tab never opens.
+ * The tabs the plugin adds to a device page; the old per-device pages lead to them. An unknown tab shows the Overview;
+ * the node facts tab is `node`, so it never collides with an old `details` link.
  */
 const MATTER_DEVICE_TABS: Readonly<Record<string, string>> = {
   endpoints: 'endpoints',

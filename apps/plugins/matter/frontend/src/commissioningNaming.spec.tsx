@@ -88,7 +88,7 @@ describe('naming and finishing', () => {
 
   it('explains every field, the parts and attestation in plain words', async () => {
     commissioning.getCurrentSession.mockResolvedValue(done);
-    renderMatter('/devices/new/matter/device');
+    renderMatter('/devices/new/matter');
     await screen.findByTestId('matter-finish-step');
     // Each help text belongs to its own field.
     expect(screen.getByTestId('matter-finish-name')).toHaveAccessibleDescription(
@@ -104,7 +104,7 @@ describe('naming and finishing', () => {
 
   it('labels two parts of the same type by type and distinct numbers, and leaves out the root part', async () => {
     commissioning.getCurrentSession.mockResolvedValue(done);
-    renderMatter('/devices/new/matter/device');
+    renderMatter('/devices/new/matter');
     await screen.findByTestId('matter-finish-endpoints');
     expect(screen.getByLabelText('Socket (part 1)')).toBeInTheDocument();
     expect(screen.getByLabelText('Socket (part 2)')).toBeInTheDocument();
@@ -132,7 +132,7 @@ describe('naming and finishing', () => {
     ],
   ])('labels %s', async (_, endpoints, label) => {
     commissioning.getCurrentSession.mockResolvedValue(finished(endpoints));
-    renderMatter('/devices/new/matter/device');
+    renderMatter('/devices/new/matter');
     await screen.findByTestId('matter-finish-endpoints');
     expect(screen.getByLabelText(label)).toBeInTheDocument();
   });
@@ -150,7 +150,7 @@ describe('naming and finishing', () => {
     ['no parts at all', []],
   ])('shows no parts section for %s', async (_, endpoints) => {
     commissioning.getCurrentSession.mockResolvedValue(finished(endpoints));
-    renderMatter('/devices/new/matter/device');
+    renderMatter('/devices/new/matter');
     await screen.findByTestId('matter-finish-step');
     expect(screen.queryByTestId('matter-finish-endpoints')).not.toBeInTheDocument();
   });
@@ -159,7 +159,7 @@ describe('naming and finishing', () => {
     commissioning.getCurrentSession.mockResolvedValue(session({ state: 'succeeded', step: 'completed', nodeId: '9' }));
     commissioning.finishSession.mockResolvedValue(done);
     const user = userEvent.setup();
-    renderMatter('/devices/new/matter/device');
+    renderMatter('/devices/new/matter');
     expect(await screen.findByTestId('matter-finish-not-nameable')).toBeInTheDocument();
     expect(screen.queryByTestId('matter-finish-name')).not.toBeInTheDocument();
     expect(screen.queryByTestId('matter-finish-save')).not.toBeInTheDocument();
@@ -170,7 +170,7 @@ describe('naming and finishing', () => {
   it('opens the part help from the keyboard', async () => {
     commissioning.getCurrentSession.mockResolvedValue(done);
     const user = userEvent.setup();
-    renderMatter('/devices/new/matter/device');
+    renderMatter('/devices/new/matter');
     const help = await screen.findByRole('button', { name: 'What is a part?' });
     help.focus();
     await user.keyboard('{Enter}');
@@ -181,7 +181,7 @@ describe('naming and finishing', () => {
     commissioning.getCurrentSession.mockResolvedValue(done);
     commissioning.finishSession.mockResolvedValue(done);
     const user = userEvent.setup();
-    renderMatter('/devices/new/matter/device');
+    renderMatter('/devices/new/matter');
     expect(await screen.findByTestId('matter-finish-overridden')).toBeInTheDocument();
     await user.type(screen.getByTestId('matter-finish-name'), ' Lamp ');
     await user.type(screen.getByTestId('matter-finish-endpoint-2'), 'Right');
@@ -200,7 +200,7 @@ describe('naming and finishing', () => {
     commissioning.getCurrentSession.mockResolvedValue(done);
     commissioning.finishSession.mockResolvedValue(done);
     const user = userEvent.setup();
-    renderMatter('/devices/new/matter/device');
+    renderMatter('/devices/new/matter');
     await user.type(await screen.findByTestId('matter-finish-name'), ' Lamp ');
     await user.click(screen.getByTestId('matter-finish-open-device'));
     await waitFor(() => expect(commissioning.finishSession).toHaveBeenCalledWith(done.id, { label: 'Lamp' }));
@@ -220,7 +220,7 @@ describe('naming and finishing', () => {
     );
     commissioning.finishSession.mockResolvedValue(done);
     const user = userEvent.setup();
-    renderMatter('/devices/new/matter/device');
+    renderMatter('/devices/new/matter');
     expect(await screen.findByTestId('matter-finish-name')).toHaveValue('Old');
     expect(screen.getByTestId('matter-finish-endpoint-1')).toHaveValue('Left');
     await user.click(screen.getByTestId('matter-finish-save'));
@@ -230,7 +230,7 @@ describe('naming and finishing', () => {
   it('marks a name that is too long on its own field and does not save', async () => {
     commissioning.getCurrentSession.mockResolvedValue(done);
     const user = userEvent.setup();
-    renderMatter('/devices/new/matter/device');
+    renderMatter('/devices/new/matter');
     await user.type(await screen.findByTestId('matter-finish-endpoint-1'), 'x'.repeat(33));
     expect(await screen.findByTestId('matter-finish-endpoint-1-error')).toHaveTextContent('Too long: 33 of 32 bytes.');
     expect(screen.queryByTestId('matter-finish-name-error')).not.toBeInTheDocument();
@@ -241,7 +241,7 @@ describe('naming and finishing', () => {
   it('counts a name in bytes, as the device does: umlauts take two', async () => {
     commissioning.getCurrentSession.mockResolvedValue(done);
     const user = userEvent.setup();
-    renderMatter('/devices/new/matter/device');
+    renderMatter('/devices/new/matter');
     // 30 characters, 33 bytes: a device refuses it.
     await user.type(await screen.findByTestId('matter-finish-name'), 'Küchentür Werkstatt Erdgeschoß');
     expect(screen.getByTestId('matter-finish-name-error')).toHaveTextContent('Too long: 33 of 32 bytes.');
@@ -264,7 +264,7 @@ describe('naming and finishing', () => {
     );
     commissioning.finishSession.mockResolvedValue(done);
     const user = userEvent.setup();
-    renderMatter('/devices/new/matter/device');
+    renderMatter('/devices/new/matter');
     const field = await screen.findByTestId('matter-finish-endpoint-1');
     expect(field).toHaveValue('');
     expect(field).toHaveAttribute('placeholder', 'Relay 1');
@@ -276,7 +276,7 @@ describe('naming and finishing', () => {
     commissioning.getCurrentSession.mockResolvedValue(done);
     commissioning.finishSession.mockRejectedValue(new MatterApiError('Raw.', 409, 'already_finished'));
     const user = userEvent.setup();
-    renderMatter('/devices/new/matter/device');
+    renderMatter('/devices/new/matter');
     await user.click(await screen.findByTestId('matter-finish-save'));
     expect(await screen.findByTestId('matter-finish-error')).toHaveTextContent('was already named');
   });
@@ -285,7 +285,7 @@ describe('naming and finishing', () => {
     commissioning.getCurrentSession.mockResolvedValue(done);
     commissioning.finishSession.mockResolvedValue(done);
     const user = userEvent.setup();
-    renderMatter('/devices/new/matter/device');
+    renderMatter('/devices/new/matter');
     await user.click(await screen.findByTestId('matter-finish-skip'));
     await waitFor(() => expect(commissioning.finishSession).toHaveBeenCalledWith(done.id, {}));
     await user.click(await screen.findByTestId('matter-finish-another'));
@@ -339,7 +339,7 @@ describe('naming and finishing', () => {
 
     it('shows the capabilities in catalogue order, worded as on the device page, without the node-level ones', async () => {
       commissioning.getCurrentSession.mockResolvedValue(plug);
-      renderMatter('/devices/new/matter/device');
+      renderMatter('/devices/new/matter');
       await screen.findByTestId('matter-finish-endpoints');
       expect(capabilities(1)).toEqual(['Switch (On/Off) · Plug']);
       expect(capabilities(2)).toEqual(['Power', 'Energy']);
@@ -350,7 +350,7 @@ describe('naming and finishing', () => {
 
     it('shows the profile chip only where it adds to the type label, as the device page does', async () => {
       commissioning.getCurrentSession.mockResolvedValue(plug);
-      renderMatter('/devices/new/matter/device');
+      renderMatter('/devices/new/matter');
       await screen.findByTestId('matter-finish-endpoints');
       // "Socket" does not say it switches; "Energy meter" already says what the power profile would.
       expect(screen.getByTestId('matter-finish-endpoint-1-details-profile')).toHaveTextContent(/^Switch$/);
@@ -366,7 +366,7 @@ describe('naming and finishing', () => {
 
     it('reads what the part is as the field description, and keeps the type label as its name', async () => {
       commissioning.getCurrentSession.mockResolvedValue(plug);
-      renderMatter('/devices/new/matter/device');
+      renderMatter('/devices/new/matter');
       await screen.findByTestId('matter-finish-endpoints');
       const socket = screen.getByTestId('matter-finish-endpoint-1');
       expect(socket).toHaveAccessibleName('Socket (part 1)');
@@ -382,7 +382,7 @@ describe('naming and finishing', () => {
       'shows nothing extra for part %i, which has no profile chip and no part-level capabilities',
       async (endpointId) => {
         commissioning.getCurrentSession.mockResolvedValue(plug);
-        renderMatter('/devices/new/matter/device');
+        renderMatter('/devices/new/matter');
         await screen.findByTestId('matter-finish-endpoints');
         const field = screen.getByTestId(`matter-finish-endpoint-${endpointId}`);
         expect(field).toBeInTheDocument();
@@ -394,7 +394,7 @@ describe('naming and finishing', () => {
     it('says it in German with the catalogue labels', async () => {
       act(() => useTranslationState.setState({ language: 'de' }));
       commissioning.getCurrentSession.mockResolvedValue(plug);
-      renderMatter('/devices/new/matter/device');
+      renderMatter('/devices/new/matter');
       await screen.findByTestId('matter-finish-endpoints');
       expect(capabilities(1)).toEqual(['Schalter (Ein/Aus) · Steckdose']);
       expect(capabilities(2)).toEqual(['Leistung', 'Energie']);

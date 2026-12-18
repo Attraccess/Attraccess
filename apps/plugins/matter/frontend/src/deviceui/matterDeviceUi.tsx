@@ -24,7 +24,7 @@ export function matterDeviceUi(language: string): PluginDeviceUi {
         icon: <CableIcon className="mt:h-5 mt:w-5" />,
         keywords: ['matter', 'thread', 'qr', 'setup code', 'bluetooth', 'commissioning'],
         isVisible: (auth) => hasPluginAuthPermission(auth, MATTER_DEVICES_COMMISSION),
-        render: ({ onAdded }) => <AddMatterDevice onAdded={onAdded} />,
+        render: ({ onAdded, onCancel }) => <AddMatterDevice onAdded={onAdded} onCancel={onCancel} />,
       },
     ],
     sections: [
@@ -45,7 +45,7 @@ export function matterDeviceUi(language: string): PluginDeviceUi {
         render: ({ deviceId }) => <EndpointsTab key={deviceId} nodeId={deviceId} />,
       },
       {
-        // Not `details`: the host redirects `/devices/:provider/:deviceId/details` to the Overview.
+        // An unknown tab shows the Overview; the key is `node`, so it never collides with an old `details` link.
         key: 'node',
         title: text.tabs.details,
         isVisible: () => currentMatterPermissions().canRead,

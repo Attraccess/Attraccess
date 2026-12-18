@@ -145,7 +145,7 @@ const cancelled = () =>
 
 async function enterCode(code: string) {
   const user = userEvent.setup();
-  renderMatter('/devices/new/matter/device');
+  renderMatter('/devices/new/matter');
   await screen.findByTestId('matter-code-step');
   await waitFor(() => expect(bluetooth.listBleReaders).toHaveBeenCalled());
   await user.type(screen.getByTestId('matter-code-input'), code);
@@ -354,7 +354,7 @@ describe('the transport follows from the code', () => {
     commissioning.getCurrentSession.mockResolvedValue(searching());
     commissioning.getSession.mockResolvedValue(notFound());
     const user = userEvent.setup();
-    renderMatter('/devices/new/matter/device');
+    renderMatter('/devices/new/matter');
     await user.click(await screen.findByTestId('matter-failure-try-bluetooth', {}, SLOW));
     expect(await screen.findByTestId('matter-code-bluetooth-next')).toBeInTheDocument();
     expect(screen.getByTestId('matter-code-input')).toHaveValue('');
@@ -449,7 +449,7 @@ describe('the transport follows from the code', () => {
     let answer: (value: unknown) => void = () => undefined;
     bluetooth.listBleReaders.mockReturnValue(new Promise((resolve) => (answer = resolve)));
     const user = userEvent.setup();
-    renderMatter('/devices/new/matter/device');
+    renderMatter('/devices/new/matter');
     await screen.findByTestId('matter-code-step');
     await user.type(screen.getByTestId('matter-code-input'), QR_PAYLOAD);
     await user.click(screen.getByTestId('matter-code-start'));
@@ -818,7 +818,7 @@ describe('the browser path', () => {
 describe('progress and failures of a Bluetooth session', () => {
   it('shows the Bluetooth and Wi-Fi steps while it runs', async () => {
     commissioning.getCurrentSession.mockResolvedValue(session({ step: 'network_setup' }));
-    renderMatter('/devices/new/matter/device');
+    renderMatter('/devices/new/matter');
     expect(await screen.findByTestId('matter-progress-connecting_ble')).toHaveAttribute('data-state', 'done');
     expect(screen.getByTestId('matter-progress-network_setup')).toHaveAttribute('data-state', 'running');
     expect(screen.getByTestId('matter-progress-network_setup')).toHaveTextContent('Connecting it to Wi-Fi');
@@ -841,7 +841,7 @@ describe('progress and failures of a Bluetooth session', () => {
     commissioning.getCurrentSession.mockResolvedValue(
       session({ state: 'failed', failure: { code, ...(carrierReason ? { carrierReason } : {}) } as never }),
     );
-    renderMatter('/devices/new/matter/device');
+    renderMatter('/devices/new/matter');
     expect(await screen.findByTestId('matter-failure-screen')).toHaveTextContent(text);
   });
 });

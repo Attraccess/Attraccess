@@ -78,12 +78,15 @@ function DevicePage() {
 
 function AddPage() {
   const navigate = useNavigate();
-  return <AddMatterDevice onAdded={(nodeId) => navigate(matterDevicePath(nodeId))} />;
+  return (
+    <AddMatterDevice onAdded={(nodeId) => navigate(matterDevicePath(nodeId))} onCancel={() => navigate('/devices')} />
+  );
 }
 
 /**
  * Renders the plugin at `path`: the old `/matter/...` addresses redirect as in the host, `/settings`, `/devices/matter/:id`
- * and `/devices/new/matter/device` show the plugin's pieces, anything else only the location. With `before`, the history already holds that entry below `path`, so a test can tell a
+ * and `/devices/new/matter` show the plugin's pieces (the add page's Cancel leads to `/devices`), anything else only
+ * the location. With `before`, the history already holds that entry below `path`, so a test can tell a
  * replace (back leaves the page) from a push (back returns to `path`). `back()` and `forward()` are the browser's
  * buttons.
  */
@@ -101,7 +104,7 @@ export function renderMatter(path: string, options: { before?: string } = {}) {
           ))}
           <Route path="/settings" element={<MatterAdminSettings />} />
           <Route path="/devices/matter/:nodeId" element={<DevicePage />} />
-          <Route path="/devices/new/matter/device" element={<AddPage />} />
+          <Route path="/devices/new/matter" element={<AddPage />} />
           <Route path="*" element={null} />
         </Routes>
       </MemoryRouter>

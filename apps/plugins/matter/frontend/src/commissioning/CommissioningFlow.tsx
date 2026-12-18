@@ -36,7 +36,8 @@ import { useFocusOnChange } from './useFocusOnChange';
 export function CommissioningFlow({
   state,
   onAdded,
-}: Readonly<{ state: CommissioningState; onAdded: (nodeId: string) => void }>) {
+  onCancel,
+}: Readonly<{ state: CommissioningState; onAdded: (nodeId: string) => void; onCancel: () => void }>) {
   const errorText = useMatterErrorText();
   const navigate = useNavigate();
   const { canManage, canCommission } = useMatterPermissions();
@@ -215,6 +216,7 @@ export function CommissioningFlow({
         initialValue={returned ?? ''}
         bluetoothNext={bluetoothNext}
         onStart={(code) => (ble.loading ? setQueued(code) : codeEntered(code))}
+        onCancel={onCancel}
       />
     );
   } else if (isActive(session)) {

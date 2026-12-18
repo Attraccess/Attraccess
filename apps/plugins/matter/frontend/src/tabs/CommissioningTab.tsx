@@ -22,7 +22,10 @@ import { NotAvailableYet } from './NotAvailableYet';
  * slow `fabric.get` while the sidecar is busy commissioning) keeps the flow mounted, so a running session and the code
  * being typed are not lost; only a definite answer (no fabric, not connected) brings the gate back.
  */
-export function CommissioningTab({ onAdded }: Readonly<{ onAdded: (nodeId: string) => void }>) {
+export function CommissioningTab({
+  onAdded,
+  onCancel,
+}: Readonly<{ onAdded: (nodeId: string) => void; onCancel: () => void }>) {
   const { t } = useMatterTranslations();
   const { status } = useMatterConnection();
   const { readiness } = useFabricSetup();
@@ -36,7 +39,7 @@ export function CommissioningTab({ onAdded }: Readonly<{ onAdded: (nodeId: strin
   const family = familyAvailability(status, 'commissioning');
   // Not connected: the fabric gate says so (the capabilities are unknown then, and so is the fabric).
   const unavailable = family === 'unavailable' || (status !== null && family === 'unknown' && ready);
-  let content = <CommissioningFlow state={commissioning} onAdded={onAdded} />;
+  let content = <CommissioningFlow state={commissioning} onAdded={onAdded} onCancel={onCancel} />;
   if (unavailable) {
     content = (
       <>
