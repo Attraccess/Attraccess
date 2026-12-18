@@ -12,13 +12,12 @@ using i2c_master_dev_handle_t = void *;
 #endif
 
 /**
- * Shared I2C bus clock (Hz). GT911 touch, PN532 NFC and the PCA9555 IO expander
- * all support 400 kHz Fast Mode, but field testing on reader-21 showed the bus
- * wedging once NFC traffic starts (ATT-554 crash + follow-up reports), so the
- * 400 kHz change (item 3) is reverted to the proven 100 kHz while the I2C
- * problems are isolated. Must be re-applied after every Wire.begin(), because
- * library begin() calls (SensorLib, Adafruit BusIO) re-invoke Wire.begin() and
- * can reset the clock - same pitfall as the Wire.setTimeOut(50) restores.
+ * Shared I2C bus clock (Hz): 400 kHz Fast Mode, which GT911 touch, PN532 NFC and
+ * the PCA9555 IO expander all support. Readers have shipped with it since
+ * ATT-554 (#1333): the 100 kHz revert made there while isolating the reader-21
+ * bus wedge was undone in the same PR, and I2CBusGuard keeps transactions on
+ * the shared bus from interleaving. Every device on the bus gets this clock
+ * through addSharedI2CDevice().
  */
 static constexpr uint32_t ATTRACTAP_I2C_CLOCK_HZ = 400000;
 

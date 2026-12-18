@@ -47,7 +47,7 @@
  *24 ms ≈ 42 Hz matches the ST7701 panel cadence (12 MHz pclk / 480x480), so
  *simple-content frames aren't capped below the panel rate (less judder).
  *Complex screens still render as fast as they can (LVGL misses frames rather
- *than tearing) (PERFORMANCE_ANALYSIS.md Q5).*/
+ *than tearing) (docs/en/developer/attractap-firmware-performance.md Q5).*/
 #define LV_DEF_REFR_PERIOD 24
 
 /*=========================

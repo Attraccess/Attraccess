@@ -153,9 +153,10 @@ void Websocket::connectWebSocketLocked()
     websocket_cfg.ping_interval_sec = 5;
     websocket_cfg.pingpong_timeout_sec = PINGPONG_TIMEOUT_SEC;
     websocket_cfg.disable_pingpong_discon = false;
-    // Bound unreachable-host retries: without network_timeout_ms the client
-    // waits the full TCP connect timeout per attempt, which multiplies across
-    // the cert sweep (PERFORMANCE_ANALYSIS.md quick win Q2).
+    // Bounds each connect attempt to an unreachable host, which multiplies
+    // across the cert sweep. 10 s is also esp_websocket_client's own default
+    // (WEBSOCKET_NETWORK_TIMEOUT_MS), so this line only pins it against a
+    // component change (docs/en/developer/attractap-firmware-performance.md Q2).
     websocket_cfg.network_timeout_ms = 10000;
 
     websocket_cfg.disable_auto_reconnect = true;

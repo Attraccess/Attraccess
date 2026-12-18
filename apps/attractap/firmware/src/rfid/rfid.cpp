@@ -62,7 +62,7 @@ void NFC::enableCardDetection()
     this->checkHardware();
     // NOTE: IRQ-driven detection is impossible on this hardware - the PN532 IRQ
     // line is not physically wired (despite the PIN_PN532_IRQ define). Detection
-    // stays polled on the NFC task (ATT-554).
+    // stays polled from the main loop (ATT-554).
     this->cardDetectionEnabled = true;
 }
 
@@ -168,7 +168,7 @@ void NFC::handleCardDetection()
     {
         // Presence probe throttled to every 250 ms (see presenceCheckIntervalMs)
         // so a card parked on the reader doesn't hold the shared I2C bus on
-        // every loop pass (PERFORMANCE_ANALYSIS.md M2).
+        // every loop pass (docs/en/developer/attractap-firmware-performance.md M2).
         uint32_t now = millis();
         if (now - this->lastPresenceCheckMs < NFC::presenceCheckIntervalMs)
         {
