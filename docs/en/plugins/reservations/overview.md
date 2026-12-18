@@ -36,8 +36,7 @@ are not enabled, nothing changes.
 
 - A compact **This week** section on the resource detail page and a **My reservations** list for members.
 - A **Manage reservations** page in the sidebar for resource managers (approvals and all bookings).
-- A **Reservations** group in the resource settings and a **Reservations** section in the system settings (timezone)
-  for administrators.
+- A **Reservations** group in the resource settings.
 - Attractap readers with a display, which show booking notes and ask follow-up questions (see
   [Reader Display](attractap/reader-ui.md)). On an Attractap Touch with firmware 2.23.0 or newer, members also
   [book, change and cancel](attractap/using-the-reader.md#reserve-a-machine) there.
@@ -48,7 +47,7 @@ are not enabled, nothing changes.
 | Page                                                                 | For            | Covers                                                                    |
 | -------------------------------------------------------------------- | -------------- | ------------------------------------------------------------------------- |
 | [Using Reservations](plugins/reservations/using-reservations.md)     | Members        | Booking, changing, check-in, approval, start protection, readers, feeds   |
-| [Administering Reservations](plugins/reservations/administration.md) | Administrators | Installation, per-resource settings, timezone, email templates, audit log |
+| [Administering Reservations](plugins/reservations/administration.md) | Administrators | Installation, per-resource settings, time zone (`TZ`), email templates, audit log |
 | [Reservations API](plugins/reservations/api.md)                      | Integrators    | REST endpoints and error codes                                            |
 
 ## See also

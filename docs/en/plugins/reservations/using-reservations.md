@@ -30,7 +30,7 @@ If somebody else takes the time while you choose, nothing is booked: the dialog 
 time. On an Attractap Touch reader you get the same suggestions and the same rules, see
 [Booking at the reader](#booking-at-the-reader).
 
-All times are shown in the plugin's configured [timezone](plugins/reservations/administration.md#timezone).
+All times are shown in the server's [time zone](plugins/reservations/administration.md#timezone).
 
 Booking never grants permission to start the resource. You can only start a resource if you are allowed to use it
 anyway (for example because you have an introduction).
@@ -224,8 +224,8 @@ end is reported to you, so you notice if somebody else used your card.
 On an Attractap Touch reader with current firmware the plugin adds reservation information to the screen, asks
 before a start that would collide with a booking, and treats a start on the reader as the check-in. The plugin
 needs the permission to show widgets on Attractap reader screens, which an administrator approves when
-installing or updating it (see [Reader display](attractap/reader-ui.md)). All times are in the plugin's
-[timezone](plugins/reservations/administration.md#timezone), as `HH:MM`; a time on another day gets a short weekday ("Tue 09:00"). Only confirmed
+installing or updating it (see [Reader display](attractap/reader-ui.md)). All times are in the server's
+[time zone](plugins/reservations/administration.md#timezone), as `HH:MM`; a time on another day gets a short weekday ("Tue 09:00"). Only confirmed
 bookings are shown. The reader's own status ("In use", maintenance and so on) always wins over the plugin's note.
 
 **Before a card is tapped.** A reader nobody is signed in to shows times and states only, never names or other
@@ -246,10 +246,8 @@ public line as the list row, in place of "Available" (not while the resource is 
 **The current time.** Reader screens show the current time in the footer bar (the lock screen and the
 signed-out list have a big clock instead, and the session summary after a stop shows no footer except while the
 keep or free question is open), so "check in by 14:15" can be related to now. The plugin does not write
-the time into its texts. The reader uses the plugin's [timezone](plugins/reservations/administration.md#timezone) for this clock, so the clock and the
-reservation times always agree, even when the server runs in another zone; changing the timezone switches the
-readers at once. The plugin proposes its timezone only for resources that have reservations enabled; for other
-resources the server's timezone applies. See [Time and time zone](attractap/reader-ui.md#time-and-time-zone).
+the time into its texts. The reader shows the server's [time zone](plugins/reservations/administration.md#timezone), the same one the plugin writes its
+times in, so the clock and the reservation times always agree. See [Time and time zone](attractap/reader-ui.md#time-and-time-zone).
 
 The times are the booking's start and end without buffers. Texts follow the installation's default language.
 

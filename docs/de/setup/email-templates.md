@@ -47,6 +47,8 @@ Vorlagen unterstützen Platzhalter, die beim Versand automatisch ersetzt werden:
 | `{{link}}` | Aktionslink (Bestätigung, Zurücksetzung etc.) |
 | `{{appName}}` | Name der Anwendung |
 
+Platzhalter für Datum und Uhrzeit kommen bereits formatiert an, Vorlagen müssen also nichts selbst formatieren: `{{usage.startTime}}` und `{{usage.endTime}}` (Nutzungsquittung), `{{session.endedAt}}` (Sitzung beendet) und `{{session.endsAt}}` (Sitzung endet bald). Sie lesen sich wie `18.12.2026, 12:38 MEZ` (Deutsch) oder `18 Dec 2026, 12:38 CET` (Englisch), in der Zeitzone des Servers (`TZ`), oder im Format des Datums- und Zeit-Sprachcodes, den der Empfänger in seinem Konto gewählt hat.
+
 > [!NOTE]
 > Die Standardvorlagen begrüßen den Empfänger mit `user.displayName`. Vorlagen, die Sie vorher angepasst haben, begrüßen weiterhin mit `user.username`; sie werden nicht aktualisiert. Verwenden Sie für die neue Anrede **Auf Standard zurücksetzen** oder ersetzen Sie in Ihrer Vorlage `user.username` durch `user.displayName`.
 

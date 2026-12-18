@@ -1048,35 +1048,12 @@ Plugin für die Ressource oder den Reader abgeschaltet wird.
 
 ### Zeitzone auf Readern
 
-Reader zeigen eine Uhr, und Ihre Texte müssen dazu passen. Schreibt Ihr Plugin Zeiten auf Reader-Bildschirme (zum
-Beispiel „Frei bis 14:00“), implementieren Sie `getTimeZone` am Provider und geben Sie die IANA-Zone zurück, in der
-Ihre Texte stehen:
-
-```ts
-const readerUi: ReaderUiProvider = {
-  getSlotContributions(ctx) {
-    /* ... */
-  },
-  getTimeZone({ resourceId }) {
-    return resourceHasMyFeature(resourceId) ? 'Europe/Berlin' : undefined; // undefined = keine Meinung
-  },
-};
-```
-
-Der Host fragt die Plugins der Ressourcen eines Readers (mit demselben Timeout von 1,5 s wie bei Slots; ein Fehler zählt
-als keine Meinung) und nimmt die **erste gültige Zone in Host-Reihenfolge**: die Ressourcen des Readers nach ID und je
-Ressource die Plugins in Host-Reihenfolge (alphabetisch nach Plugin-Namen); ein langsameres Plugin, das innerhalb der
-Zeitgrenze antwortet, gewinnt trotzdem gegen ein schnelleres, das nach ihm kommt. Er sendet dem Reader den UTC-Offset
-der Zone, Sommerzeit eingeschlossen. Ein ungültiger Name wird ignoriert, Namen werden kanonisch verglichen
-(`europe/berlin` ist `Europe/Berlin`). Weichen die Antworten für einen Reader voneinander ab, gewinnt die erste, und
-Admins erhalten einen Alarm. Ohne Antwort folgt der Reader dem `TZ` des Servers. Läuft ein Plugin in den Timeout, das
-die Zone entscheiden könnte, behält der Host die aktuelle Zone des Readers; hat er noch keine, nutzt er vorerst die
-nächste gültige Antwort. In beiden Fällen fragt er bei einem späteren Heartbeat des Readers erneut, zuerst nach 5 s,
-dann seltener, höchstens alle 5 Minuten. Rufen Sie `context.readerUi.invalidate(...)` auf, wenn sich Ihre Zone ändert;
-der Host löst sie dann neu auf und schickt den neuen Offset und die Startzeiten der Sitzungen in der Ressourcenliste
-sofort an die betroffenen Reader. Schreiben Sie nicht die aktuelle Uhrzeit in Ihre Texte: Die Fußleiste des Readers
-zeigt sie auf jedem Bildschirm außer Sperrbildschirm, Liste ohne Anmeldung und Sitzungszusammenfassung (diese hat keine
-Fußleiste, solange keine Plugin-Frage darüber offen ist), so lässt sich „Check-in bis 14:15“ auf jetzt beziehen.
+Reader zeigen eine Uhr: die Zeitzone des Servers (`TZ`, UTC, wenn sie nicht gesetzt ist). Ein Plugin kann keine andere
+wählen; schreiben Sie die Zeiten auf Ihren Reader-Bildschirmen (zum Beispiel „Frei bis 14:00“) daher in der Zone des
+Servers. Der frühere Hook `readerUi.getTimeZone` entfällt; ein Plugin, das ihn noch deklariert, lädt wie bisher, und der
+Host ignoriert ihn. Schreiben Sie nicht die aktuelle Uhrzeit in Ihre Texte: Die Fußleiste des Readers zeigt sie auf jedem
+Bildschirm außer Sperrbildschirm, Liste ohne Anmeldung und Sitzungszusammenfassung (diese hat keine Fußleiste, solange
+keine Plugin-Frage darüber offen ist), so lässt sich „Check-in bis 14:15“ auf jetzt beziehen.
 
 ### Nur Latin-1
 

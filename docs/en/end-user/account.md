@@ -1,6 +1,6 @@
 # My Account
 
-<!-- llms-description: How to manage your own account: profile, security, RFID cards and account deletion. -->
+<!-- llms-description: How to manage your own account: profile, date and time format, security, RFID cards and account deletion. -->
 
 Manage your personal account settings in Attraccess. You can access your account settings by clicking on your profile icon in the top right corner.
 Use the search box to find a setting, then open its row to make changes. Settings are grouped by identity, sign-in and access, preferences, and advanced actions.
@@ -40,6 +40,12 @@ Attraccess then shows your name instead of your username (for example in lists, 
 
 > [!NOTE]
 > If you logged in via SSO, you may not be able to change your password in Attraccess. Change it through your SSO provider instead.
+
+### Date and Time
+
+Under **Date and time** you choose how dates and times are written for you, independently of the app language: either follow the app language or enter a formatting locale code such as `en-GB`, `en-US` or `de-DE`. The preview shows the result.
+
+Attraccess also uses this format in the emails it sends you, for example the usage receipt, the "session ended" and "session ending soon" emails and the notices about your two-factor sign-in. Without a formatting locale, emails use the format of your email language. The web pages show times in your browser's time zone; emails, readers and reservations use the time zone of the Attraccess instance, which is named after the time in emails (for example `CET`).
 
 ## Security
 
