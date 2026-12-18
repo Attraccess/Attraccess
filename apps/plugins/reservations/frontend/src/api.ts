@@ -226,13 +226,11 @@ export const updateResourceSettings = (
   });
 
 export interface GlobalSettings {
+  /** The server's time zone (`TZ`). */
   timezone: string;
-  defaultTimezone: string;
 }
 
 export const getGlobalSettings = () => request<GlobalSettings>('/settings/global');
-export const updateGlobalSettings = (timezone: string) =>
-  request<GlobalSettings>('/settings/global', { method: 'PUT', body: { timezone } });
 
 export const listFeeds = () => request<IcalFeed[]>('/ical/feeds');
 export const createFeed = (input: { name: string; selection: IcalSelection }) =>

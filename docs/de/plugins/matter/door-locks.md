@@ -53,7 +53,7 @@ entriegeln?“, „Diese Tür öffnen?“), auch wenn die Bedienung schon entspe
 - Lehnt das Schloss ab oder kann es sich nicht bewegen, lautet das Ergebnis **Blockiert**.
 - Solange das Schloss eine Störung meldet, etwa einen verklemmten Riegel, sind seine Befehle nicht verfügbar (Grund
   `faulted`). Die Seite zeigt **Nicht verfügbar, solange das Gerät eine Störung meldet, etwa ein verklemmtes Schloss.
-  Behebe sie zuerst am Gerät.** Ein trotzdem gesendeter Befehl, über die API oder einen Flow, wird abgewiesen, bevor
+  Beheben Sie sie zuerst am Gerät.** Ein trotzdem gesendeter Befehl, über die API oder einen Flow, wird abgewiesen, bevor
   etwas gesendet wird, mit dem eigenen Grund `device_faulted` (nicht `device_unreachable`).
 
 ## Schlösser mit PIN

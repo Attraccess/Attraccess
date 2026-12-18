@@ -188,7 +188,7 @@ export class AttractapMaintenanceHandler {
         page,
         total: reports.total,
         limit: READER_REPORTS_PER_PAGE,
-        reports: reports.data.map((report) => this.reportFor(request, report, MAX_REPORT_PREVIEW_CHARS)),
+        reports: reports.data.map((report) => this.reportFor(report, MAX_REPORT_PREVIEW_CHARS)),
       };
     });
   }
@@ -201,7 +201,7 @@ export class AttractapMaintenanceHandler {
       const report = await this.requests.getRequestById(reportId);
       if (report.resourceId !== request.resourceId) throw new NotFoundException();
       if (report.resolvedAt) throw new MaintenanceRequestAlreadyResolvedError();
-      return { report: this.reportFor(request, report, MAX_READER_TEXT_CHARS) };
+      return { report: this.reportFor(report, MAX_READER_TEXT_CHARS) };
     });
   }
 
@@ -356,13 +356,13 @@ export class AttractapMaintenanceHandler {
     return entries.filter((entry) => entry.status === ResourceHealthStatus.UNHEALTHY);
   }
 
-  private reportFor({ socket }: Request, report: ResourceMaintenanceRequestRecord, maxChars: number) {
+  private reportFor(report: ResourceMaintenanceRequestRecord, maxChars: number) {
     return {
       id: report.id,
       text: shorten(report.reason, maxChars),
       reporter: report.createdByUser ? formatUserDisplayName(report.createdByUser) : '',
       createdAt: report.createdAt.toISOString(),
-      createdAtUtcOffsetMinutes: this.readerTimeZone.readerUtcOffsetMinutes(socket.readerId, report.createdAt),
+      createdAtUtcOffsetMinutes: this.readerTimeZone.readerUtcOffsetMinutes(report.createdAt),
     };
   }
 
@@ -371,10 +371,10 @@ export class AttractapMaintenanceHandler {
     return this.settingsService.resolveLanguage(user?.locale);
   }
 
-  private async clockFor({ socket, userId }: Request): Promise<ReaderClock> {
+  private async clockFor({ userId }: Request): Promise<ReaderClock> {
     return {
       now: new Date(),
-      offsetMinutes: (at) => this.readerTimeZone.readerUtcOffsetMinutes(socket.readerId, at),
+      offsetMinutes: (at) => this.readerTimeZone.readerUtcOffsetMinutes(at),
       language: await this.languageOf(userId),
     };
   }

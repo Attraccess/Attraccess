@@ -5,6 +5,7 @@ import {
   localDateKey,
   localMinutesOfDay,
   offsetMs,
+  serverTimeZone,
   startOfLocalDay,
   wallClockToDate,
   weekdayOf,
@@ -20,6 +21,14 @@ describe('zone', () => {
     expect(isValidTimeZone('Mars/Olympus')).toBe(false);
     expect(isValidTimeZone('')).toBe(false);
     expect(isValidTimeZone(5)).toBe(false);
+    expect(isValidTimeZone('+05:00')).toBe(false);
+  });
+
+  it('takes the server zone, UTC when the runtime reports no zone name', () => {
+    expect(serverTimeZone('Europe/Berlin')).toBe('Europe/Berlin');
+    expect(serverTimeZone('Nowhere/City')).toBe('UTC');
+    expect(serverTimeZone('+05:00')).toBe('UTC');
+    expect(serverTimeZone()).toBe(serverTimeZone(Intl.DateTimeFormat().resolvedOptions().timeZone));
   });
 
   it('reads wall clock and offsets across DST', () => {

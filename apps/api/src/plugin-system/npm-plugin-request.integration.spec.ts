@@ -137,7 +137,7 @@ describe('npm plugin request DTOs (HTTP integration)', () => {
 
   describe('POST /plugins/update-policy', () => {
     const post = (body: object) => request(app.getHttpServer()).post('/api/plugins/update-policy').send(body);
-    const schedule = { weekdays: [1, 5], startMinute: 120, durationMinutes: 120, timeZone: 'Europe/Berlin' };
+    const schedule = { weekdays: [1, 5], startMinute: 120, durationMinutes: 120 };
 
     beforeEach(() => {
       // The real validation behind the real pipe.
@@ -153,14 +153,20 @@ describe('npm plugin request DTOs (HTTP integration)', () => {
         automaticUpdates: true,
         mode: 'patch',
         schedule,
+        serverTimeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       });
+    });
+
+    it('accepts a time zone of an older client and ignores it, whatever it is', async () => {
+      for (const timeZone of ['Europe/Berlin', 'Mars/Olympus', '+01:00', null]) {
+        const response = await post({ automaticUpdates: true, schedule: { ...schedule, timeZone } }).expect(201);
+        expect(response.body.schedule).toEqual(schedule);
+      }
     });
 
     it.each([
       ['switching on without a weekday', { automaticUpdates: true }],
       ['switching on with an empty list', { automaticUpdates: true, schedule: { ...schedule, weekdays: [] } }],
-      ['an unknown time zone', { schedule: { timeZone: 'Mars/Olympus' } }],
-      ['an offset as time zone', { schedule: { timeZone: '+01:00' } }],
       ['a weekday out of range', { schedule: { weekdays: [0] } }],
       ['a start past the day', { schedule: { startMinute: 1440 } }],
       ['a negative start', { schedule: { startMinute: -1 } }],

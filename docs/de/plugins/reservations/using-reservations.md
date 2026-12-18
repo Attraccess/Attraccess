@@ -35,7 +35,7 @@ Nimmt jemand anderes die Zeit, während Sie noch wählen, wird nichts gebucht: D
 nächstgelegene freie Zeit aus. An einem Attractap Touch gelten dieselben Vorschläge und Regeln, siehe
 [Am Reader buchen](#am-reader-buchen).
 
-Alle Zeiten werden in der konfigurierten [Zeitzone](plugins/reservations/administration.md#zeitzone) des Plugins angezeigt.
+Alle Zeiten werden in der [Zeitzone](plugins/reservations/administration.md#zeitzone) des Servers angezeigt.
 
 Eine Buchung gibt keine Berechtigung zum Starten. Sie können eine Ressource nur starten, wenn Sie sie ohnehin
 nutzen dürfen (zum Beispiel durch eine Einweisung).
@@ -249,7 +249,7 @@ Auf einem Attractap-Touch-Reader mit aktueller Firmware zeigt das Plugin Reservi
 Bildschirm an, fragt vor einem Start nach, der mit einer Buchung kollidiert, und wertet einen Start am Reader als
 Check-in. Für die Reader-Widgets braucht das Plugin die Berechtigung, Widgets auf Attractap-Reader-Bildschirmen anzuzeigen, die eine
 administrierende Person bei Installation oder Update freigibt (siehe [Reader-Anzeige](attractap/reader-ui.md)).
-Alle Zeiten stehen in der [Zeitzone](plugins/reservations/administration.md#zeitzone) des Plugins als `HH:MM`; eine Zeit an einem anderen Tag bekommt einen
+Alle Zeiten stehen in der [Zeitzone](plugins/reservations/administration.md#zeitzone) des Servers als `HH:MM`; eine Zeit an einem anderen Tag bekommt einen
 kurzen Wochentag („Di 09:00“). Gezeigt werden nur bestätigte Buchungen. Der Status des Readers selbst („In
 Benutzung“, Wartung und so weiter) hat immer Vorrang vor dem Hinweis des Plugins.
 
@@ -272,10 +272,8 @@ oder in Wartung ist).
 **Die aktuelle Uhrzeit.** Reader-Bildschirme zeigen die aktuelle Zeit in der Fußleiste (der Sperrbildschirm und
 die Liste ohne Anmeldung haben stattdessen eine große Uhr, und die Sitzungszusammenfassung nach einem Stopp zeigt
 keine Fußleiste, außer solange die Frage „behalten oder freigeben“ offen ist), so lässt sich „Check-in bis 14:15“ auf jetzt beziehen.
-Das Plugin schreibt die Uhrzeit nicht in seine Texte. Der Reader nutzt für diese Uhr die [Zeitzone](plugins/reservations/administration.md#zeitzone) des
-Plugins, daher stimmen Uhr und Reservierungszeiten immer überein, auch wenn der Server in einer anderen Zone läuft;
-ändert sich die Zeitzone, wechseln die Reader sofort. Das Plugin schlägt seine Zeitzone nur für Ressourcen vor, bei
-denen Reservierungen aktiviert sind; für andere Ressourcen gilt die Zeitzone des Servers. Siehe
+Das Plugin schreibt die Uhrzeit nicht in seine Texte. Der Reader zeigt die [Zeitzone](plugins/reservations/administration.md#zeitzone) des Servers, in der auch das
+Plugin seine Zeiten schreibt, daher stimmen Uhr und Reservierungszeiten immer überein. Siehe
 [Uhrzeit und Zeitzone](attractap/reader-ui.md#uhrzeit-und-zeitzone).
 
 Die Zeiten sind Beginn und Ende der Buchung ohne Puffer. Die Texte folgen der Standardsprache der Installation.

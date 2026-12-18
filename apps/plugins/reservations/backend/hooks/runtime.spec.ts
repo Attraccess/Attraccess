@@ -48,7 +48,7 @@ describe('hook runtime', () => {
         publishHookServices({
           preStart: { evaluate: async () => ({ decision: 'allow' }), evaluateStartBlocked: async () => null },
           sessionEnd: { evaluate: async () => ({ decision: 'none' }) },
-          readerUi: { getSlotContributions: async () => [], getTimeZone: async () => undefined },
+          readerUi: { getSlotContributions: async () => [] },
         }),
       10,
     );
@@ -64,7 +64,7 @@ describe('hook runtime', () => {
         publishHookServices({
           preStart: { evaluate: async () => ({ decision: 'allow' }), evaluateStartBlocked: async () => null },
           sessionEnd: { evaluate: async () => ({ decision: 'none' }) },
-          readerUi: { getSlotContributions, getTimeZone: async () => undefined },
+          readerUi: { getSlotContributions },
         }),
       10,
     );
@@ -78,7 +78,7 @@ describe('hook runtime', () => {
     const services = {
       preStart: { evaluate: async () => ({ decision: 'allow' as const }), evaluateStartBlocked: async () => null },
       sessionEnd: { evaluate: async () => ({ decision: 'none' as const }) },
-      readerUi: { getSlotContributions: async () => [texts], getTimeZone: async () => undefined },
+      readerUi: { getSlotContributions: async () => [texts] },
     };
     const getActions = jest.fn(async () => actions);
     const onAction = jest.fn(async () => ({ close: true as const, notice: { text: 'done' } }));
@@ -102,7 +102,7 @@ describe('hook runtime', () => {
       publishHookServices({
         preStart: { evaluate: async () => ({ decision: 'allow' }), evaluateStartBlocked: async () => null },
         sessionEnd: { evaluate: async () => ({ decision: 'none' }) },
-        readerUi: { getSlotContributions: async () => [texts], getTimeZone: async () => undefined },
+        readerUi: { getSlotContributions: async () => [texts] },
         readerScreens: { getActions, onAction: async () => ({ close: true }), refresh },
       });
     beforeEach(() => {
@@ -146,27 +146,11 @@ describe('hook runtime', () => {
     });
   });
 
-  it('hands the reader time zone over to the reader UI service with the shared deadline', async () => {
-    const getTimeZone = jest.fn(async () => 'Europe/Berlin');
-    const pending = readerUiProvider.getTimeZone?.({ readerId: 1, resourceId: 1 });
-    setTimeout(
-      () =>
-        publishHookServices({
-          preStart: { evaluate: async () => ({ decision: 'allow' }), evaluateStartBlocked: async () => null },
-          sessionEnd: { evaluate: async () => ({ decision: 'none' }) },
-          readerUi: { getSlotContributions: async () => [], getTimeZone },
-        }),
-      10,
-    );
-    await expect(pending).resolves.toBe('Europe/Berlin');
-    expect(getTimeZone).toHaveBeenCalledWith({ readerId: 1, resourceId: 1 }, expect.any(Number));
-  });
-
   it('withdraws the services on shutdown', async () => {
     publishHookServices({
       preStart: { evaluate: async () => ({ decision: 'allow' }), evaluateStartBlocked: async () => null },
       sessionEnd: { evaluate: async () => ({ decision: 'none' }) },
-      readerUi: { getSlotContributions: async () => [], getTimeZone: async () => undefined },
+      readerUi: { getSlotContributions: async () => [] },
     });
     publishHookServices(null);
     await expect(resolveHookServices(Date.now() + 10)).rejects.toThrow();

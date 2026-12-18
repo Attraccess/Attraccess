@@ -2,6 +2,10 @@ import { RecoveryNoticesService } from './recovery-notices.service';
 import * as de from './recovery-notices.de.json';
 import * as en from './recovery-notices.en.json';
 
+// The instance's time zone is a process setting; the specs choose it here.
+let mockZone = 'Europe/Berlin';
+jest.mock('../../../common/server-time-zone', () => ({ serverTimeZone: () => mockZone }));
+
 const CODE_SHAPED = /\b[A-Z2-9]{5}-?[A-Z2-9]{5}\b/;
 const placeholders = (text: string) => [...text.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort();
 
@@ -12,9 +16,10 @@ describe('RecoveryNoticesService', () => {
   };
   const securityEmail = { send: jest.fn().mockResolvedValue(undefined) };
   const settings = { resolveLanguage: jest.fn(async (locale?: string) => (locale?.startsWith('de') ? 'de' : 'en')) };
-  const people = new Map<number, { id: number; email: string; locale: string }>([
+  const people = new Map<number, { id: number; email: string; locale: string; dateTimeLocale?: string | null }>([
     [2, { id: 2, email: 'two@example.test', locale: 'en' }],
     [3, { id: 3, email: 'three@example.test', locale: 'de' }],
+    [4, { id: 4, email: 'four@example.test', locale: 'de', dateTimeLocale: 'en-GB' }],
   ]);
   const directory = { findById: jest.fn(async (id: number) => people.get(id) ?? null) };
   const service = new RecoveryNoticesService(
@@ -26,7 +31,10 @@ describe('RecoveryNoticesService', () => {
   const admin = { id: 1, displayName: 'Ada Admin' };
   const at = new Date('2026-12-01T10:00:00Z');
 
-  beforeEach(() => jest.clearAllMocks());
+  beforeEach(() => {
+    jest.clearAllMocks();
+    mockZone = 'Europe/Berlin';
+  });
 
   describe('catalogs', () => {
     it('have the same keys and the same placeholders in English and German', () => {
@@ -53,12 +61,18 @@ describe('RecoveryNoticesService', () => {
       const [english, german] = dispatch.sendSecurityNotice.mock.calls;
       expect(english[1]).toEqual({
         title: 'Your two-factor sign-in was reset',
-        body: expect.stringContaining('administrator Ada Admin on 1 Dec 2026 UTC'),
+        body: expect.stringContaining('administrator Ada Admin on 1 Dec 2026, 11:00 CET'),
         dedupeKey: 'two-factor-reset-2',
       });
       expect(german[1].title).toBe('Ihre Zwei-Faktor-Anmeldung wurde zurückgesetzt');
-      expect(german[1].body).toContain('01.12.2026 UTC');
+      expect(german[1].body).toContain('01.12.2026, 11:00 MEZ');
       expect(german[1].body).toContain('Ada Admin');
+    });
+
+    it('names the time of day too, in the format of the date/time locale the user chose', async () => {
+      await service.userWasReset(4, admin, at);
+
+      expect(dispatch.sendSecurityNotice.mock.calls[0][1].body).toContain('01/12/2026, 11:00 CET');
     });
 
     it('says the server did it when the server CLI issued the code', async () => {
@@ -67,6 +81,8 @@ describe('RecoveryNoticesService', () => {
       const { body } = dispatch.sendSecurityNotice.mock.calls[0][1];
       expect(body).toContain('access to the server');
       expect(body).not.toContain('administrator Ada');
+      expect(body).toContain('1 Dec 2026, 11:00 CET');
+      expect(body).not.toContain(' UTC');
     });
 
     it('tells nobody about a user that does not exist', async () => {
@@ -94,7 +110,7 @@ describe('RecoveryNoticesService', () => {
 
       expect(securityEmail.send).toHaveBeenCalledWith(people.get(3), {
         subject: 'Passwort-Zurücksetzen per E-Mail nicht verfügbar',
-        body: expect.stringContaining('08.12.2026 UTC'),
+        body: expect.stringContaining('08.12.2026, 11:00 MEZ'),
       });
       expect(dispatch.sendSecurityNotice).not.toHaveBeenCalled();
     });

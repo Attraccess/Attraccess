@@ -1,6 +1,6 @@
 # Administering Reservations
 
-<!-- llms-description: How administrators install, configure and operate the Reservations plugin: timezone, email templates, start checks and audit log. -->
+<!-- llms-description: How administrators install, configure and operate the Reservations plugin: time zone (`TZ`), email templates, start checks and audit log. -->
 
 > [!NOTE]
 > Only available when the **Reservations** plugin is installed. See [Installing Plugins](plugins/installing-plugins.md).
@@ -93,10 +93,11 @@ API), their open requests stay, too, and managers can still decide on them.
 
 ## Timezone
 
-The plugin's timezone is a global setting in the **Reservations** section of the system settings (visible to users
-with the system settings permission). It defaults to the server's timezone. It is used for bookable hours, the
-time-step grid, texts in emails and notifications and the calendar feeds. Times are stored in UTC and daylight
-saving time is handled.
+Reservations use the server's time zone: the `TZ` setting in the server's `.env` (without it, the server's system time zone; UTC in the Docker image). The plugin
+has no time zone setting of its own. The zone applies to bookable hours, the time-step grid, texts in emails and
+notifications, the Attractap readers and the calendar feeds. Times are stored in UTC and daylight saving time is
+handled. Earlier versions let administrators choose a zone in the system settings; that saved zone is now ignored, so
+set `TZ` to the zone you used before.
 
 ## Notification categories
 

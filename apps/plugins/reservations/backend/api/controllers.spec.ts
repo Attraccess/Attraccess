@@ -5,7 +5,7 @@ import { PendingDecisionService } from '../hooks/pending-decision.service';
 import { PendingDecisionStore } from '../hooks/pending-decisions';
 import { ReservationQueryService } from '../reservations/reservation-query.service';
 import { Harness, createHarness } from '../testing/harness.test-utils';
-import { CreateReservationBody, UpdateGlobalSettingsBody } from './dto.request';
+import { CreateReservationBody } from './dto.request';
 import { validated } from './pipes';
 import { IcalFeedsController } from '../ical/ical.controller';
 import { ReservationsController } from './reservations.controller';
@@ -57,8 +57,6 @@ describe('controllers', () => {
       const guards = Reflect.getMetadata('__guards__', controller) as unknown[];
       expect(guards).toEqual(expect.arrayContaining([DualAuthGuard, EffectivePermissionsGuard]));
     }
-    const putGlobal = ReservationSettingsController.prototype.updateGlobal;
-    expect(Reflect.getMetadata('__guards__', putGlobal)).toEqual(expect.arrayContaining([DualAuthGuard]));
   });
 
   it('creates from duration, and never leaks the holder to others', async () => {
@@ -135,23 +133,12 @@ describe('controllers', () => {
     expect(updated).toMatchObject({ cancelledBookings: 0, settings: { maxDurationMinutes: 120 } });
   });
 
-  it('exposes the global settings', async () => {
-    expect(await settings.getGlobal()).toMatchObject({ timezone: 'Europe/Berlin' });
-    expect(await settings.updateGlobal({ timezone: 'UTC' }, request(1))).toMatchObject({ timezone: 'UTC' });
-    await expect(settings.updateGlobal({ timezone: 'bad' }, request(1))).rejects.toMatchObject({ status: 400 });
+  it('exposes the server time zone, read-only', async () => {
+    expect(await settings.getGlobal()).toEqual({ timezone: 'Europe/Berlin' });
+    expect(ReservationSettingsController.prototype).not.toHaveProperty('updateGlobal');
   });
 
-  it('requires exactly system.settings.manage to change the global settings', () => {
-    const handler = ReservationSettingsController.prototype.updateGlobal;
-    expect(Reflect.getMetadata('__guards__', handler)).toEqual(
-      expect.arrayContaining([DualAuthGuard, EffectivePermissionsGuard]),
-    );
-    expect(permissionMetadata(handler)).toEqual([['system.settings.manage']]);
-    expect(passesGuard(ReservationSettingsController, handler, ['system.settings.manage'])).toBe(true);
-    expect(passesGuard(ReservationSettingsController, handler, ['resources.update', 'system.settings.read'])).toBe(
-      false,
-    );
-    // Reading stays open to every signed-in user.
+  it('lets every signed-in user read the global settings', () => {
     expect(passesGuard(ReservationSettingsController, ReservationSettingsController.prototype.getGlobal, [])).toBe(
       true,
     );
@@ -200,7 +187,6 @@ describe('controllers', () => {
       })) as Record<string, unknown>;
       expect(ok).toMatchObject({ resourceId: 1, durationMinutes: 30 });
       expect(ok).not.toHaveProperty('evil');
-      await expect(run(validated(UpdateGlobalSettingsBody), {})).rejects.toMatchObject({ status: 400 });
     });
   });
 });

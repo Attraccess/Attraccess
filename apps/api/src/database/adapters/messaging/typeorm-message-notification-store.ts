@@ -27,6 +27,7 @@ export class TypeOrmMessageNotificationStore implements MessageNotificationStore
             lastName: row.user.lastName,
             email: row.user.email,
             locale: row.user.locale,
+            dateTimeLocale: row.user.dateTimeLocale ?? null,
           }
         : null,
     }));

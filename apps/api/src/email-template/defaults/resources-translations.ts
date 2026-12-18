@@ -412,7 +412,8 @@ export const resourceTakeoverTranslations: ShippedTranslation[] = [
     templateType: EmailTemplateType.RESOURCE_TAKEOVER,
     locale: 'de',
     key: 'unexpected_note',
-    value: 'Wenn dies unerwartet war, prüfen Sie bitte die Ressourcennutzungsseite oder kontaktieren Sie einen Betreuer.',
+    value:
+      'Wenn dies unerwartet war, prüfen Sie bitte die Ressourcennutzungsseite oder kontaktieren Sie einen Betreuer.',
   },
   { templateType: EmailTemplateType.RESOURCE_TAKEOVER, locale: 'de', key: 'button', value: 'Ressource ansehen' },
   { templateType: EmailTemplateType.RESOURCE_TAKEOVER, locale: 'de', key: 'copy_link', value: COPY_LINK_DE },

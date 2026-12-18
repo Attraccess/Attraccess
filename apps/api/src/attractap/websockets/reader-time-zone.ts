@@ -1,6 +1,8 @@
+import { serverTimeZone } from '../../common/server-time-zone';
+
 /**
- * Reader clock zone maths. The only place in the reader code that may read the process zone: every reader
- * payload that carries a local time offset goes through `readerOffsetMinutes`.
+ * Reader clock zone maths. The only place in the reader code that works out a zone offset: every reader payload
+ * that carries a local time offset goes through `processOffsetMinutes`.
  */
 
 /** Readers accept offsets in [-840, 840] minutes east of UTC. */
@@ -26,32 +28,6 @@ function formatterFor(zone: string): Intl.DateTimeFormat {
   return formatter;
 }
 
-/** True for a name `Intl` knows as an IANA zone. Node also takes offsets such as `+23:59`; those are no zones. */
-export function isValidTimeZone(zone: unknown): zone is string {
-  if (typeof zone !== 'string' || zone.trim() === '' || zone.length > 64 || /^[+-]/.test(zone)) return false;
-  try {
-    formatterFor(zone);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-const canonicalZones = new Map<string, string>();
-
-/**
- * The canonical name of a valid zone, so spellings of one zone compare equal: `europe/berlin` is `Europe/Berlin`,
- * and links such as `Europe/Kyiv` and `Europe/Kiev` become the same name.
- */
-export function canonicalTimeZone(zone: string): string {
-  let canonical = canonicalZones.get(zone);
-  if (canonical === undefined) {
-    canonical = formatterFor(zone).resolvedOptions().timeZone;
-    canonicalZones.set(zone, canonical);
-  }
-  return canonical;
-}
-
 /** Minutes east of UTC that `zone` observes at `at`. DST-correct, because it is computed per instant. */
 export function zoneOffsetMinutes(zone: string, at: Date): number {
   const parts: Record<string, number> = {};
@@ -67,15 +43,14 @@ export function zoneOffsetMinutes(zone: string, at: Date): number {
     parts['second'],
   );
   const wholeSecond = Math.floor(at.getTime() / 1000) * 1000;
-  return Math.max(-MAX_OFFSET_MINUTES, Math.min(MAX_OFFSET_MINUTES, Math.round((localAsUtc - wholeSecond) / 60000)));
+  const offset = Math.round((localAsUtc - wholeSecond) / 60000);
+  return Math.max(-MAX_OFFSET_MINUTES, Math.min(MAX_OFFSET_MINUTES, offset)) || 0;
 }
 
-/** Offset of the API process zone (`TZ`). */
+/**
+ * Offset (minutes east of UTC) of the instance's time zone (`serverTimeZone()`) at `at`, the same zone e-mails,
+ * reservations and the plugin update window use. DST-correct per instant.
+ */
 export function processOffsetMinutes(at: Date): number {
-  return -at.getTimezoneOffset() || 0;
-}
-
-/** The reader's offset for `at`: the reader zone when there is one, otherwise the API process zone. */
-export function readerOffsetMinutes(zone: string | null | undefined, at: Date): number {
-  return zone ? zoneOffsetMinutes(zone, at) : processOffsetMinutes(at);
+  return zoneOffsetMinutes(serverTimeZone(), at);
 }

@@ -44,20 +44,20 @@
     "verified": "Key verified",
     "managed": "Automatic updates enabled",
     "recovery_required": "Recovery needed",
-    "retiring": "retiring",
-    "retired": "retired"
+    "retiring": "Retiring",
+    "retired": "Retired"
   },
   "phases": {
-    "blocked": "blocked",
-    "preparing": "preparing",
-    "staging": "loading runtime",
-    "activating": "starting runtime",
-    "verifying": "checking readiness",
-    "accepting": "confirming update",
-    "recovering": "restoring previous runtime",
-    "recovery_required": "recovery required",
-    "failed": "failed",
-    "current": "up to date"
+    "blocked": "Blocked",
+    "preparing": "Preparing",
+    "staging": "Loading runtime",
+    "activating": "Starting runtime",
+    "verifying": "Checking readiness",
+    "accepting": "Confirming update",
+    "recovering": "Restoring previous runtime",
+    "recovery_required": "Recovery required",
+    "failed": "Failed",
+    "current": "Up to date"
   },
   "failures": {
     "transfer_size": "The runtime transfer ended early or exceeded the expected size. The image was not loaded. Check the network connection and retry",

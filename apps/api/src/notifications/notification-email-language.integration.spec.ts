@@ -32,6 +32,10 @@ import { NotificationPreferenceService } from './notification-preference.service
 import { NotificationLiveService } from './notification-live.service';
 import { NotificationCategory } from './notification-types';
 
+// The instance's time zone is a process setting; the specs choose it here.
+let mockZone = 'Europe/Berlin';
+jest.mock('../common/server-time-zone', () => ({ serverTimeZone: () => mockZone }));
+
 jest.mock('nodemailer', () => ({ createTransport: jest.fn() }));
 
 describe('Notification email language fallback', () => {
@@ -194,6 +198,7 @@ describe('Notification email language fallback', () => {
 
   it('renders the session ending soon email in German', async () => {
     recipient.locale = 'de';
+    mockZone = 'Europe/Berlin';
     const endsAt = new Date('2026-06-04T12:15:00.000Z');
 
     await dispatch.sendEmailTemplate(recipient, NotificationCategory.RESOURCE_SESSION_ENDING_SOON, {
@@ -206,7 +211,8 @@ describe('Notification email language fallback', () => {
     const [mail] = sendMail.mock.calls[0];
     expect(mail.subject).toBe('Ihre Sitzung auf Laser endet bald');
     expect(mail.html).toContain('wird in etwa 5 Minuten automatisch beendet');
-    expect(mail.html).toContain(`Automatisches Ende: ${endsAt.toISOString()}`);
+    expect(mail.html).toContain('Automatisches Ende: 04.06.2026, 14:15 MESZ');
+    expect(mail.html).not.toContain(endsAt.toISOString());
     expect(mail.html).toContain('https://example.com/resources/4');
     expect(mail.html).toContain('Ressource ansehen');
   });

@@ -124,7 +124,7 @@ Dafür brauchen Sie die Berechtigung zum Verwalten von Plugins (`system.plugins.
    - **Nur Patches**
    - **Patches und Minor** (vorausgewählt; Minor-Releases von `0.x`-Versionen zählen als Minor)
    - **Paketregel folgen**: Updates innerhalb der gewünschten Version, des Bereichs oder des Kanals jedes Plugins
-4. Wählen Sie mindestens einen **Wochentag**, die **Startzeit**, die **Dauer** (1 Minute bis 24 Stunden) und die **Zeitzone**. Solange keine Zeitzone gespeichert wurde, ist die Ihres Browsers eingetragen.
+4. Wählen Sie mindestens einen **Wochentag**, die **Startzeit**, die **Dauer** (1 Minute bis 24 Stunden); das Fenster gilt in der Zeitzone des Servers, die das Panel nennt.
 5. Prüfen Sie das unter den Feldern angezeigte **nächste Update-Zeitfenster**, klicken Sie auf **Automatische Updates einschalten** und bestätigen Sie.
 
 Zum Ausschalten schalten Sie **Updates automatisch installieren** aus und speichern. Ist **Nach Plugin-Updates suchen** ausgeschaltet, wird nichts gesucht und nichts installiert.
@@ -133,7 +133,7 @@ Zum Ausschalten schalten Sie **Updates automatisch installieren** aus und speich
 
 - Attraccess **installiert Updates und startet nur innerhalb des Zeitfensters neu**, an den gewählten Wochentagen. Nach der Installation der fälligen Updates startet es einmal neu, ohne auf den Hinweis [Neustart erforderlich](#neustart-zum-Übernehmen-von-Änderungen) zu warten; dieser Neustart übernimmt auch von Hand vorgenommene Änderungen, die noch ausstehen. Der Neustart unterbricht die Nutzung kurz, wählen Sie also eine Zeit, in der das vertretbar ist.
 - Ein Zeitfenster gehört zu dem Wochentag, an dem es beginnt, und darf über Mitternacht reichen: Ein Montagsfenster ab 23:00 Uhr für zwei Stunden endet am Dienstag um 01:00 Uhr.
-- Der Start ist eine Uhrzeit in der gewählten Zeitzone, die Zeitumstellung verschiebt ihn also nicht. Eine Startzeit, die in dieser Nacht übersprungen wird, rückt um die übersprungene Stunde vor; eine, die zweimal vorkommt, öffnet das Fenster beim ersten Mal. Die Dauer ist tatsächlich verstrichene Zeit: Am Tag, an dem die Uhr zurückgestellt wird, lässt ein 24-Stunden-Fenster (1440 Minuten), das jeden Tag zur selben Uhrzeit beginnt, eine Stunde ungedeckt, und am Tag, an dem sie vorgestellt wird, überlappen aufeinanderfolgende Fenster um eine Stunde. Die Zeitzone des Servers (`TZ`) spielt keine Rolle.
+- Der Start ist eine Uhrzeit in der Zeitzone des Servers (`TZ`; ohne Angabe die Systemzeitzone, im Docker-Image UTC), die Zeitumstellung verschiebt ihn also nicht. Eine Startzeit, die in dieser Nacht übersprungen wird, rückt um die übersprungene Stunde vor; eine, die zweimal vorkommt, öffnet das Fenster beim ersten Mal. Die Dauer ist tatsächlich verstrichene Zeit: Am Tag, an dem die Uhr zurückgestellt wird, lässt ein 24-Stunden-Fenster (1440 Minuten), das jeden Tag zur selben Uhrzeit beginnt, eine Stunde ungedeckt, und am Tag, an dem sie vorgestellt wird, überlappen aufeinanderfolgende Fenster um eine Stunde.
 - In den letzten zwei Minuten eines Zeitfensters (bei Fenstern unter vier Minuten: in der zweiten Hälfte) beginnt Attraccess keine Installation. Läuft eine Installation noch, wenn das Fenster endet, oder werden die automatischen Updates währenddessen ausgeschaltet, startet Attraccess dann nicht neu. Der Hinweis **Neustart erforderlich** bleibt, bis Sie **Jetzt neu starten** wählen, Attraccess aus einem anderen Grund neu startet oder bei eingeschalteten automatischen Updates ein Update-Zeitfenster beginnt.
 
 ### Was installiert wird
@@ -152,7 +152,7 @@ Unter **⋯ → Version verwalten → Update-Einstellungen** ersetzt die **Autom
 
 ### Nach einem Upgrade von Attraccess
 
-Eine Update-Regel, die eine frühere Version über die API gespeichert hat, gilt nicht als eingeschaltet: Nach dem Upgrade sind die automatischen Updates **aus**. Ob der Host nach Updates sucht, bleibt erhalten; aus dem alten täglichen Zeitfenster wird ein Zeitplan für jeden Wochentag in UTC. Eine Update-Regel mit dem alten Modus `off` kommt als **Patches und Minor** mit ausgeschalteten automatischen Updates zurück, sodass **Einstellungen → Plugins** wieder Updates meldet; um das zu verhindern, schalten Sie **Nach Plugin-Updates suchen** aus. Update-Regeln einzelner Plugins außer **Globale Regel übernehmen** und **Aus** werden auf **Globale Regel übernehmen** zurückgesetzt. Das Server-Log meldet das einmal. Ein Plugin-Verwalter schaltet die automatischen Updates im Bereich **Automatische Updates** ein.
+Eine Update-Regel, die eine frühere Version über die API gespeichert hat, gilt nicht als eingeschaltet: Nach dem Upgrade sind die automatischen Updates **aus**. Ob der Host nach Updates sucht, bleibt erhalten; aus dem alten täglichen Zeitfenster wird ein Zeitplan für jeden Wochentag, in der Zeitzone des Servers (`TZ`). Eine Update-Regel mit dem alten Modus `off` kommt als **Patches und Minor** mit ausgeschalteten automatischen Updates zurück, sodass **Einstellungen → Plugins** wieder Updates meldet; um das zu verhindern, schalten Sie **Nach Plugin-Updates suchen** aus. Update-Regeln einzelner Plugins außer **Globale Regel übernehmen** und **Aus** werden auf **Globale Regel übernehmen** zurückgesetzt. Das Server-Log meldet das einmal. Ein Plugin-Verwalter schaltet die automatischen Updates im Bereich **Automatische Updates** ein.
 
 ### API
 
@@ -163,12 +163,12 @@ Der Bereich verwendet `GET` und `POST /api/plugins/update-policy` (Berechtigung 
   "checksEnabled": true,
   "automaticUpdates": true,
   "mode": "minor",
-  "schedule": { "weekdays": [1, 2, 3, 4, 5], "startMinute": 120, "durationMinutes": 120, "timeZone": "Europe/Berlin" },
+  "schedule": { "weekdays": [1, 2, 3, 4, 5], "startMinute": 120, "durationMinutes": 120 },
   "prerelease": false
 }
 ```
 
-Wochentage sind von 1 (Montag) bis 7 (Sonntag) nummeriert, `startMinute` ist die Minute des Tages (120 ist 02:00 Uhr). Ohne Zeitzone verwendet der Host UTC. Ungültige Werte, unbekannte Felder (auch das frühere `maintenanceWindow`) und das Einschalten ohne Wochentag werden mit `400` beantwortet.
+Wochentage sind von 1 (Montag) bis 7 (Sonntag) nummeriert, `startMinute` ist die Minute des Tages (120 ist 02:00 Uhr). Das Fenster gilt immer in der Zeitzone des Servers (`TZ`); ein in `schedule` gesendetes `timeZone` wird angenommen und ignoriert (eine früher gespeicherte Richtlinie funktioniert weiter). Die Antwort nennt diese Zone im schreibgeschützten Feld `serverTimeZone`. Ungültige Werte, unbekannte Felder (auch das frühere `maintenanceWindow`) und das Einschalten ohne Wochentag werden mit `400` beantwortet.
 
 ## Plugin hochladen
 

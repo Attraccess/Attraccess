@@ -55,7 +55,7 @@ describe('runtime update states', () => {
       patch: { desiredImageId: rebuilt },
       text: 'Up to date (same version; rebuild not installed)',
     },
-    { title: 'an unchanged runtime', connectivity: 'online' as const, patch: {}, text: 'up to date' },
+    { title: 'an unchanged runtime', connectivity: 'online' as const, patch: {}, text: 'Up to date' },
   ])('labels $title', ({ connectivity, patch, text }) => {
     render(
       <p>

@@ -72,12 +72,7 @@ export class ReaderIntroductionsService {
   private readerTimeZone: ReaderTimeZoneService;
 
   /** `visible` is the server's rule, not the person's own filters: a machine they hid themselves stays available. */
-  public async requestInfo(
-    readerId: number,
-    user: ReaderUser,
-    resourceId: number,
-    visible: boolean,
-  ): Promise<ReaderIntroductionRequest> {
+  public async requestInfo(user: ReaderUser, resourceId: number, visible: boolean): Promise<ReaderIntroductionRequest> {
     if (!visible || !user.effectivePermissions.has('resources.read')) return { state: 'denied' };
     const receivers = await this.messaging.introductionReceivers(resourceId, user.id);
     if (receivers.length === 0) return { state: 'nobody' };
@@ -90,15 +85,15 @@ export class ReaderIntroductionsService {
       state: 'allowed',
       receivers: receivers.slice(0, MAX_LISTED_RECEIVERS).map(({ displayName }) => displayName),
       receiverCount: receivers.length,
-      ...(requestedAt ? this.requestedAt(readerId, requestedAt) : {}),
+      ...(requestedAt ? this.requestedAt(requestedAt) : {}),
     };
   }
 
   /** The moment with the offset the reader needs to show it as local time. */
-  public requestedAt(readerId: number, at: Date) {
+  public requestedAt(at: Date) {
     return {
       requestedAt: at.toISOString(),
-      requestedAtUtcOffsetMinutes: this.readerTimeZone.readerUtcOffsetMinutes(readerId, at),
+      requestedAtUtcOffsetMinutes: this.readerTimeZone.readerUtcOffsetMinutes(at),
     };
   }
 

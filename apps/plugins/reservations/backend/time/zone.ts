@@ -39,7 +39,10 @@ function formatterFor(timeZone: string): Intl.DateTimeFormat {
 }
 
 export function isValidTimeZone(timeZone: unknown): timeZone is string {
-  if (typeof timeZone !== 'string' || timeZone.length === 0 || timeZone.length > 100) return false;
+  // Node also takes offsets such as `+05:00`; those are no zone names.
+  if (typeof timeZone !== 'string' || timeZone.length === 0 || timeZone.length > 100 || /^[+-]/.test(timeZone)) {
+    return false;
+  }
   try {
     new Intl.DateTimeFormat('en-US', { timeZone });
     return true;
@@ -48,9 +51,11 @@ export function isValidTimeZone(timeZone: unknown): timeZone is string {
   }
 }
 
-/** The server's configured timezone, falling back to UTC. */
-export function serverTimeZone(): string {
-  const resolved = Intl.DateTimeFormat().resolvedOptions().timeZone;
+/**
+ * The instance's single time zone: the API process zone (`TZ`), UTC when it names no zone. Same rule as the host's
+ * `serverTimeZone()` (`apps/api/src/common/server-time-zone.ts`), which a plugin cannot import.
+ */
+export function serverTimeZone(resolved: string = Intl.DateTimeFormat().resolvedOptions().timeZone): string {
   return isValidTimeZone(resolved) ? resolved : 'UTC';
 }
 

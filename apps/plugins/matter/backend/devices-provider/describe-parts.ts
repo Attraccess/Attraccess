@@ -38,15 +38,15 @@ const OFFERED_REASONS: ReadonlySet<CommandUnavailableReason | null> = new Set([
 const GUARD_TEXTS: Record<NonNullable<CommandDefinition['confirmation']>, DeviceText> = {
   unlock: {
     en: 'This unlocks the door. Make sure nobody gets in who should not.',
-    de: 'Das entriegelt die Tür. Stelle sicher, dass niemand hineinkommt, der es nicht soll.',
+    de: 'Das entriegelt die Tür. Stellen Sie sicher, dass niemand hineinkommt, der es nicht soll.',
   },
   unbolt: {
     en: 'This unbolts the door and lets it open. Make sure nobody gets in who should not.',
-    de: 'Das zieht den Riegel zurück, die Tür lässt sich öffnen. Stelle sicher, dass niemand hineinkommt, der es nicht soll.',
+    de: 'Das zieht den Riegel zurück, die Tür lässt sich öffnen. Stellen Sie sicher, dass niemand hineinkommt, der es nicht soll.',
   },
   'power-on': {
     en: 'This switches the device on. Make sure that is safe where it is.',
-    de: 'Das schaltet das Gerät ein. Stelle sicher, dass das dort ungefährlich ist.',
+    de: 'Das schaltet das Gerät ein. Stellen Sie sicher, dass das dort ungefährlich ist.',
   },
 };
 

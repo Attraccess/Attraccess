@@ -87,6 +87,7 @@ describe('introduction stores on real PostgreSQL', () => {
       lastName: null,
       email: 'alice@example.test',
       locale: 'en',
+      dateTimeLocale: null,
     });
   });
 

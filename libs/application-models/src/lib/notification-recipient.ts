@@ -6,4 +6,6 @@ export interface NotificationRecipient {
   lastName?: string | null;
   email: string;
   locale: string;
+  /** The date and time formatting locale the person chose; null follows the email language. */
+  dateTimeLocale?: string | null;
 }

@@ -24,7 +24,7 @@ describe('battery notice texts', () => {
   it('fills the device and the percent into the in-app texts', () => {
     expect(noticeText('critical', 'de', { device: 'Haustür', percent: '8 %' })).toEqual({
       title: 'Batterie kritisch: Haustür',
-      body: 'Die Batterie von Haustür meldet einen kritischen Stand (8 %). Sie muss jetzt getauscht oder geladen werden, sonst fällt das Gerät aus.',
+      body: 'Die Batterie von Haustür meldet einen kritischen Stand (8 %). Tauschen oder laden Sie sie jetzt, sonst fällt das Gerät aus.',
     });
   });
 

@@ -10,7 +10,7 @@ import { AutomaticUpdatesPanel } from './AutomaticUpdatesPanel';
 const ENABLED_POLICY = {
   ...DEFAULT_UPDATE_POLICY,
   automaticUpdates: true,
-  schedule: { weekdays: [1, 5], startMinute: 150, durationMinutes: 90, timeZone: 'Asia/Tokyo' },
+  schedule: { weekdays: [1, 5], startMinute: 150, durationMinutes: 90 },
 };
 
 const master = () => screen.getByRole('switch', { name: 'Install updates automatically' });
@@ -55,20 +55,29 @@ describe('AutomaticUpdatesPanel', () => {
     expect(weekday('Monday')).toBeChecked();
     expect(weekday('Friday')).toBeChecked();
     expect(weekday('Tuesday')).not.toBeChecked();
-    expect(screen.getByRole('combobox', { name: /Time zone/ })).toHaveValue('Asia/Tokyo');
+    // The zone is the server's: there is nothing to choose, only a hint.
+    expect(screen.queryByRole('combobox', { name: /Time zone/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/server's time zone \(Asia\/Tokyo\)/)).toBeInTheDocument();
     // 12:00 UTC is Monday 21:00 in Tokyo: that Monday's window is over, Friday 02:30 is next.
     expect(nextWindow()).toHaveTextContent(/Next update window: Fri, Dec 4, 2026.*02:30.*04:00.*\(Asia\/Tokyo\)/);
     expect(nextWindow()).toHaveTextContent('Attraccess restarts during this window if it installed an update.');
   });
 
-  it('needs a weekday, fills in the browser zone and asks before it switches automatic updates on', async () => {
+  it('names a server zone this browser does not know, without the next window and without failing', async () => {
+    hoisted.updatePolicy = { ...ENABLED_POLICY, serverTimeZone: 'Mars/Olympus' };
+    await renderPanel();
+    expect(weekday('Monday')).toBeChecked();
+    expect(screen.getByText(/server's time zone \(Mars\/Olympus\)/)).toBeInTheDocument();
+    expect(nextWindow()).toBeNull();
+  });
+
+  it('needs a weekday and asks before it switches automatic updates on', async () => {
     const user = await renderPanel();
     await user.click(master());
 
     expect(screen.getByText('Choose at least one weekday.')).toBeInTheDocument();
     const turnOn = screen.getByRole('button', { name: 'Turn on automatic updates' });
     expect(turnOn).toBeDisabled();
-    expect(screen.getByRole('combobox', { name: /Time zone/ })).toHaveValue('Europe/Berlin');
 
     await user.click(weekday('Wednesday'));
     await user.click(weekday('Monday'));
@@ -86,7 +95,7 @@ describe('AutomaticUpdatesPanel', () => {
         automaticUpdates: true,
         mode: 'minor',
         // `prerelease` has no control here, so it is left out and keeps what the host has stored.
-        schedule: { weekdays: [1, 3], startMinute: 180, durationMinutes: 120, timeZone: 'Europe/Berlin' },
+        schedule: { weekdays: [1, 3], startMinute: 180, durationMinutes: 120 },
       },
     });
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
@@ -197,19 +206,6 @@ describe('AutomaticUpdatesPanel', () => {
     });
   });
 
-  it('saves a time zone chosen from the list', async () => {
-    hoisted.updatePolicy = ENABLED_POLICY;
-    const user = await renderPanel();
-    const zone = screen.getByRole('combobox', { name: /Time zone/ });
-    await user.clear(zone);
-    await user.type(zone, 'Europe/Lis');
-    await user.click(await screen.findByRole('option', { name: 'Europe/Lisbon' }));
-    await user.click(screen.getByRole('button', { name: 'Save' }));
-    expect(hoisted.setUpdatePolicyMock).toHaveBeenCalledWith({
-      body: expect.objectContaining({ schedule: { ...ENABLED_POLICY.schedule, timeZone: 'Europe/Lisbon' } }),
-    });
-  });
-
   it('has nothing to save after a switch is turned back', async () => {
     hoisted.updatePolicy = ENABLED_POLICY;
     const user = await renderPanel();
@@ -219,10 +215,9 @@ describe('AutomaticUpdatesPanel', () => {
     expect(screen.queryByRole('button', { name: 'Discard changes' })).not.toBeInTheDocument();
   });
 
-  it('shows UTC, which the host uses, for automatic updates switched on without a zone', async () => {
-    hoisted.updatePolicy = { ...ENABLED_POLICY, schedule: { ...ENABLED_POLICY.schedule, timeZone: null } };
+  it('shows the zone the server reports, UTC when it runs without TZ', async () => {
+    hoisted.updatePolicy = { ...ENABLED_POLICY, serverTimeZone: 'UTC' };
     await renderPanel();
-    expect(screen.getByRole('combobox', { name: /Time zone/ })).toHaveValue('UTC');
     expect(nextWindow()).toHaveTextContent('(UTC)');
   });
 

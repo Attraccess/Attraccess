@@ -6,7 +6,7 @@ import { ReservationError } from '../reservations/errors';
 import { DirectoryService } from '../reservations/directory.service';
 import { SettingsAdminService } from '../settings/settings-admin.service';
 import type { ResourceSettings } from '../settings/settings.model';
-import { UpdateGlobalSettingsBody, UpdateResourceSettingsBody } from './dto.request';
+import { UpdateResourceSettingsBody } from './dto.request';
 import {
   FutureBookingsCountDto,
   GlobalSettingsDto,
@@ -95,22 +95,9 @@ export class ReservationSettingsController {
   }
 
   @Get('settings/global')
-  @ApiOperation({ summary: 'Plugin-wide settings (timezone); any signed-in user' })
+  @ApiOperation({ summary: 'Plugin-wide settings (the server time zone, read-only); any signed-in user' })
   @ApiOkResponse({ type: GlobalSettingsDto })
   getGlobal(): Promise<GlobalSettingsDto> {
     return this.admin.getGlobal();
-  }
-
-  @Put('settings/global')
-  @Auth('system.settings.manage')
-  @ApiOperation({ summary: 'Update plugin-wide settings (requires system.settings.manage)' })
-  @ApiBody({ type: UpdateGlobalSettingsBody })
-  @ApiOkResponse({ type: GlobalSettingsDto })
-  @ApiReservationErrors({ badRequest: true })
-  updateGlobal(
-    @Body(validated(UpdateGlobalSettingsBody)) body: UpdateGlobalSettingsBody,
-    @Req() request: AuthenticatedRequest,
-  ): Promise<GlobalSettingsDto> {
-    return this.admin.setTimezone(principalOf(request), body.timezone);
   }
 }

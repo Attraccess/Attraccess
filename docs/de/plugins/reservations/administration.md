@@ -1,6 +1,6 @@
 # Reservierungen administrieren
 
-<!-- llms-description: Wie Administratoren das Plugin Reservierungen installieren, konfigurieren und betreiben: Zeitzone, E-Mail-Vorlagen, Startprüfung und Audit-Log. -->
+<!-- llms-description: Wie Administratoren das Plugin Reservierungen installieren, konfigurieren und betreiben: Zeitzone (`TZ`), E-Mail-Vorlagen, Startprüfung und Audit-Log. -->
 
 > [!NOTE]
 > Nur verfügbar, wenn das Plugin **Reservierungen** installiert ist. Siehe [Plugins installieren](plugins/installing-plugins.md).
@@ -97,10 +97,10 @@ sie entscheiden.
 
 ## Zeitzone
 
-Die Zeitzone des Plugins ist eine globale Einstellung im Abschnitt **Reservierungen** der Systemeinstellungen
-(sichtbar für Nutzende mit der Berechtigung für Systemeinstellungen). Standard ist die Zeitzone des Servers. Sie
-gilt für buchbare Zeiten, das Zeitraster, Texte in E-Mails und Benachrichtigungen sowie die Kalender-Feeds. Zeiten
-werden in UTC gespeichert, die Sommerzeit wird berücksichtigt.
+Reservierungen verwenden die Zeitzone des Servers: die Einstellung `TZ` in der `.env` des Servers (ohne Angabe die Systemzeitzone des Servers, im Docker-Image UTC). Das Plugin hat keine eigene Zeitzoneneinstellung. Die Zone gilt für buchbare Zeiten, das Zeitraster, Texte
+in E-Mails und Benachrichtigungen, die Attractap-Reader und die Kalender-Feeds. Zeiten werden in UTC gespeichert, die
+Sommerzeit wird berücksichtigt. Frühere Versionen ließen Administratoren in den Systemeinstellungen eine Zone wählen;
+diese gespeicherte Zone wird jetzt ignoriert, setzen Sie daher `TZ` auf die bisher verwendete Zone.
 
 ## Benachrichtigungskategorien
 

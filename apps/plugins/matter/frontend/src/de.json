@@ -1,10 +1,10 @@
 {
   "page": {
     "insecure": "Unsichere Verbindung",
-    "insecureText": "Der Sidecar wird über unverschlüsseltes http an einer Nicht-Loopback-Adresse erreicht. Das Token wird unverschlüsselt übertragen. Verwende https oder betreibe den Sidecar auf demselben Host.",
-    "insecureTextReadOnly": "Der Sidecar wird über unverschlüsseltes http an einer Nicht-Loopback-Adresse erreicht. Das Token wird unverschlüsselt übertragen. Bitte einen Administrator, die Verbindungseinstellungen zu prüfen.",
+    "insecureText": "Der Sidecar wird über unverschlüsseltes http an einer Nicht-Loopback-Adresse erreicht. Das Token wird unverschlüsselt übertragen. Verwenden Sie https oder betreiben Sie den Sidecar auf demselben Host.",
+    "insecureTextReadOnly": "Der Sidecar wird über unverschlüsseltes http an einer Nicht-Loopback-Adresse erreicht. Das Token wird unverschlüsselt übertragen. Bitten Sie einen Administrator, die Verbindungseinstellungen zu prüfen.",
     "noDeviceAccess": "Matter-Geräte sind ausgeblendet",
-    "noDeviceAccessText": "Deine Berechtigungen umfassen nicht das Anzeigen von Matter-Geräten. Bitte einen Administrator um „Matter-Geräte anzeigen“, um den Verbindungs- und Fabric-Status zu sehen."
+    "noDeviceAccessText": "Ihre Berechtigungen umfassen nicht das Anzeigen von Matter-Geräten. Bitten Sie einen Administrator um „Matter-Geräte anzeigen“, um den Verbindungs- und Fabric-Status zu sehen."
   },
   "status": {
     "title": "Verbindungsstatus",
@@ -39,31 +39,31 @@
     "lastKnown": "{{label}} (zuletzt bekannt)"
   },
   "hint": {
-    "not_configured": "Gib unten die Sidecar-URL und das Token ein, um die Verbindung herzustellen.",
+    "not_configured": "Geben Sie unten die Sidecar-URL und das Token ein, um die Verbindung herzustellen.",
     "not_configuredReadOnly": "Der Matter-Sidecar ist noch nicht eingerichtet. Ein Administrator muss ihn verbinden.",
     "connecting": "Verbindung zum Matter-Sidecar wird aufgebaut…",
     "connected": "Das Plugin ist mit dem Matter-Sidecar verbunden.",
-    "unavailable": "Der Sidecar ist nicht erreichbar. Prüfe, ob er läuft und ob URL, Port und Firewall stimmen. Attraccess versucht es automatisch erneut.",
-    "unavailableReadOnly": "Der Sidecar ist nicht erreichbar. Attraccess versucht es automatisch erneut. Bleibt es dabei, bitte einen Administrator, den Sidecar und die Verbindungseinstellungen zu prüfen.",
-    "unauthorized": "Der Sidecar hat das Token abgelehnt. Prüfe das Token (auch nach einer Rotation) und gib es erneut ein.",
+    "unavailable": "Der Sidecar ist nicht erreichbar. Prüfen Sie, ob er läuft und ob URL, Port und Firewall stimmen. Attraccess versucht es automatisch erneut.",
+    "unavailableReadOnly": "Der Sidecar ist nicht erreichbar. Attraccess versucht es automatisch erneut. Bleibt es dabei, bitten Sie einen Administrator, den Sidecar und die Verbindungseinstellungen zu prüfen.",
+    "unauthorized": "Der Sidecar hat das Token abgelehnt. Prüfen Sie das Token (auch nach einer Rotation) und geben Sie es erneut ein.",
     "unauthorizedReadOnly": "Der Sidecar hat das Token abgelehnt. Ein Administrator muss ein gültiges Token eingeben.",
     "unauthorizedDeployment": "Der Sidecar hat das Token abgelehnt. Setzen Sie für Sidecar und Attraccess dasselbe MATTER_SIDECAR_AUTH_TOKEN und starten Sie beide neu.",
-    "incompatible": "Die Versionen passen nicht zusammen. Bringe Attraccess, das Matter-Plugin oder den Sidecar per Update oder Downgrade auf die unten gezeigte unterstützte Kombination.",
-    "incompatibleReadOnly": "Die Versionen passen nicht zur unten gezeigten unterstützten Kombination. Bitte einen Administrator, Attraccess, das Matter-Plugin oder den Sidecar per Update oder Downgrade anzupassen.",
-    "misconfigured": "URL, CA-Zertifikat oder TLS-Einrichtung sind ungültig. Prüfe URL und Pfadpräfix sowie, ob die CA zum Sidecar-Zertifikat passt.",
-    "misconfiguredReadOnly": "URL, CA-Zertifikat oder TLS-Einrichtung sind ungültig. Bitte einen Administrator, die Verbindungseinstellungen zu prüfen.",
+    "incompatible": "Die Versionen passen nicht zusammen. Bringen Sie Attraccess, das Matter-Plugin oder den Sidecar per Update oder Downgrade auf die unten gezeigte unterstützte Kombination.",
+    "incompatibleReadOnly": "Die Versionen passen nicht zur unten gezeigten unterstützten Kombination. Bitten Sie einen Administrator, Attraccess, das Matter-Plugin oder den Sidecar per Update oder Downgrade anzupassen.",
+    "misconfigured": "URL, CA-Zertifikat oder TLS-Einrichtung sind ungültig. Prüfen Sie URL und Pfadpräfix sowie, ob die CA zum Sidecar-Zertifikat passt.",
+    "misconfiguredReadOnly": "URL, CA-Zertifikat oder TLS-Einrichtung sind ungültig. Bitten Sie einen Administrator, die Verbindungseinstellungen zu prüfen.",
     "misconfiguredDeployment": "Die Sidecar-Einstellungen der Installation sind fehlerhaft oder passen nicht zum Sidecar. Prüfen Sie die unten genannten Variablen und ob MATTER_SIDECAR_URL und das Token zum Sidecar passen; starten Sie Attraccess danach neu.",
-    "hostVersion": "Diese Attraccess-Version meldet ihre Version nicht. Aktualisiere Attraccess auf {{attraccess}} oder neuer.",
-    "hostVersionReadOnly": "Diese Attraccess-Version meldet ihre Version nicht. Bitte einen Administrator, Attraccess auf {{attraccess}} oder neuer zu aktualisieren."
+    "hostVersion": "Diese Attraccess-Version meldet ihre Version nicht. Aktualisieren Sie Attraccess auf {{attraccess}} oder neuer.",
+    "hostVersionReadOnly": "Diese Attraccess-Version meldet ihre Version nicht. Bitten Sie einen Administrator, Attraccess auf {{attraccess}} oder neuer zu aktualisieren."
   },
   "form": {
     "title": "Verbindungseinstellungen",
     "url": "Sidecar-URL",
     "urlPlaceholder": "http://127.0.0.1:8581",
-    "urlDescription": "Verwende https, außer der Sidecar läuft auf demselben Host. Ein Pfadpräfix für einen Reverse-Proxy ist erlaubt.",
+    "urlDescription": "Verwenden Sie https, außer der Sidecar läuft auf demselben Host. Ein Pfadpräfix für einen Reverse-Proxy ist erlaubt.",
     "credential": "Token",
     "credentialDescription": "Das gemeinsame Service-Token, das am Sidecar konfiguriert ist. Nach dem Speichern wird es nie wieder angezeigt.",
-    "credentialReenter": "Du hast die URL oder das CA-Zertifikat geändert, gib das Token daher erneut ein. Ein gespeichertes Token wird nur an den Endpunkt gesendet, für den es eingegeben wurde.",
+    "credentialReenter": "Sie haben die URL oder das CA-Zertifikat geändert, geben Sie das Token daher erneut ein. Ein gespeichertes Token wird nur an den Endpunkt gesendet, für den es eingegeben wurde.",
     "credentialConfigured": "Konfiguriert (zuletzt geändert {{time}})",
     "replace": "Ersetzen",
     "cancelReplace": "Aktuelles Token behalten",
@@ -82,15 +82,15 @@
     "removeError": "Entfernen fehlgeschlagen",
     "loadError": "Die Verbindungseinstellungen konnten nicht geladen werden.",
     "changedElsewhere": "Diese Einstellungen wurden anderswo geändert",
-    "changedElsewhereText": "Ein anderer Administrator hat neue Verbindungseinstellungen gespeichert, während du bearbeitet hast. Speichern ist gesperrt, damit nichts überschrieben wird. Lade neu, um die aktuellen Einstellungen zu sehen; deine Änderungen gehen dabei verloren.",
+    "changedElsewhereText": "Ein anderer Administrator hat neue Verbindungseinstellungen gespeichert, während Sie bearbeitet haben. Speichern ist gesperrt, damit nichts überschrieben wird. Laden Sie neu, um die aktuellen Einstellungen zu sehen; Ihre Änderungen gehen dabei verloren.",
     "reload": "Einstellungen neu laden",
     "caUndo": "Entfernen des CA-Zertifikats rückgängig machen",
     "validation": {
       "urlScheme": "Die URL muss mit http:// oder https:// beginnen.",
-      "urlInvalid": "Gib eine gültige URL ohne Benutzernamen, Query oder Fragment ein.",
+      "urlInvalid": "Geben Sie eine gültige URL ohne Benutzernamen, Query oder Fragment ein.",
       "urlTooLong": "Die URL ist zu lang.",
       "credential": "Das Token muss aus 32 bis 512 druckbaren ASCII-Zeichen ohne Leerzeichen bestehen.",
-      "caShape": "Gib ein oder mehrere PEM-Zertifikate (-----BEGIN CERTIFICATE-----) ein und sonst nichts.",
+      "caShape": "Geben Sie ein oder mehrere PEM-Zertifikate (-----BEGIN CERTIFICATE-----) ein und sonst nichts.",
       "caTooLong": "Der Zertifikatstext ist größer als 64 KiB."
     },
     "deployment": {
@@ -110,21 +110,21 @@
     }
   },
   "error": {
-    "busy": "Der Matter-Sidecar ist mit einem anderen Vorgang beschäftigt (Fabric-Einrichtung, Inbetriebnahme, Entfernen oder Teilen). Versuche es gleich noch einmal.",
-    "sidecar_unavailable": "Der Sidecar ist nicht erreichbar. Versuche es erneut, sobald er verbunden ist.",
+    "busy": "Der Matter-Sidecar ist mit einem anderen Vorgang beschäftigt (Fabric-Einrichtung, Inbetriebnahme, Entfernen oder Teilen). Versuchen Sie es gleich noch einmal.",
+    "sidecar_unavailable": "Der Sidecar ist nicht erreichbar. Versuchen Sie es erneut, sobald er verbunden ist.",
     "sidecar_error": "Der Matter-Sidecar hat die Anfrage abgelehnt.",
     "http": "Die Anfrage ist fehlgeschlagen (HTTP {{status}}).",
-    "network": "Der Server war nicht erreichbar. Prüfe die Verbindung und versuche es erneut.",
-    "not_found": "Das gibt es nicht mehr. Lade die Seite neu.",
-    "invalid_code": "Der Einrichtungscode ist ungültig. Prüfe ihn und gib ihn erneut ein.",
-    "fabric_absent": "Der Matter-Sidecar hat noch keine Fabric. Richte zuerst Matter ein.",
+    "network": "Der Server war nicht erreichbar. Prüfen Sie die Verbindung und versuchen Sie es erneut.",
+    "not_found": "Das gibt es nicht mehr. Laden Sie die Seite neu.",
+    "invalid_code": "Der Einrichtungscode ist ungültig. Prüfen Sie ihn und geben Sie ihn erneut ein.",
+    "fabric_absent": "Der Matter-Sidecar hat noch keine Fabric. Richten Sie zuerst Matter ein.",
     "not_succeeded": "Nur ein hinzugefügtes Gerät kann benannt werden.",
-    "already_finished": "Dieses Gerät wurde schon benannt. Öffne es, um die Namen zu ändern.",
+    "already_finished": "Dieses Gerät wurde schon benannt. Öffnen Sie es, um die Namen zu ändern.",
     "insecure_transport": "Die Verbindung zum Matter-Sidecar ist unverschlüsseltes HTTP zu einem anderen Rechner. Einrichtungs- und Freigabecodes sind geheim und brauchen daher https oder einen Sidecar auf diesem Rechner.",
     "device_unreachable": "Das Gerät war nicht erreichbar. Es wurde nichts geändert.",
     "timeout": "Das Gerät hat nicht rechtzeitig geantwortet.",
     "attestation_override_disabled": "Der Matter-Sidecar erlaubt den Attestierungs-Override nicht. Ein Betreiber aktiviert ihn nur auf einer Entwicklungsinstallation.",
-    "unsupported_capability": "Diese Version des Matter-Sidecars kann das noch nicht. Aktualisiere den Sidecar.",
+    "unsupported_capability": "Diese Version des Matter-Sidecars kann das noch nicht. Aktualisieren Sie den Sidecar.",
     "fabric_exists": "Der Sidecar hat schon eine Fabric.",
     "storage_unavailable": "Matter pausiert: Der Sidecar hat keinen Speicher.",
     "label_not_writable": "Dieses Teil des Geräts hat keinen Namen, der geändert werden kann.",
@@ -170,7 +170,7 @@
     "emptyTitle": "Thread ist nicht eingerichtet",
     "emptyText": "Es werden noch kein Thread-Netzwerk, kein Border Router und kein Dataset angezeigt. Diese Seite zeigt sie, sobald Thread unterstützt wird.",
     "coexistenceTitle": "Zigbee und Thread auf 2,4 GHz",
-    "coexistenceText": "Thread und Zigbee teilen sich das 2,4-GHz-Band mit WLAN. Plane die Kanäle so, dass sie sich nicht überlappen: Halte Thread und Zigbee mindestens einige Kanäle auseinander und fern von den am stärksten genutzten WLAN-Kanälen. Ein späterer Kanalwechsel erfordert, Geräte neu einzubinden. Entscheide also, bevor du das Netzwerk aufbaust.",
+    "coexistenceText": "Thread und Zigbee teilen sich das 2,4-GHz-Band mit WLAN. Planen Sie die Kanäle so, dass sie sich nicht überlappen: Halten Sie Thread und Zigbee mindestens einige Kanäle auseinander und fern von den am stärksten genutzten WLAN-Kanälen. Ein späterer Kanalwechsel erfordert, Geräte neu einzubinden. Entscheiden Sie also, bevor Sie das Netzwerk aufbauen.",
     "docs": "Dokumentation lesen",
     "docsUrl": "https://docs.attraccess.com/#/de/plugins/matter/admin-ui",
     "dataset": {
@@ -179,7 +179,7 @@
     },
     "borderRouters": {
       "title": "Border Router",
-      "text": "Hier erscheinen die Border Router (OTBR) deines Thread-Netzwerks und ihr Zustand."
+      "text": "Hier erscheinen die Border Router (OTBR) Ihres Thread-Netzwerks und ihr Zustand."
     },
     "rcps": {
       "title": "RCPs",
@@ -192,17 +192,17 @@
   },
   "commissioning": {
     "emptyTitle": "Geräte hinzufügen ist noch nicht verfügbar",
-    "emptyText": "Der Matter-Dienst von Attraccess kann noch keine Geräte hinzufügen. Bitte einen Administrator, ihn zu aktualisieren.",
+    "emptyText": "Der Matter-Dienst von Attraccess kann noch keine Geräte hinzufügen. Bitten Sie einen Administrator, ihn zu aktualisieren.",
     "stepsTitle": "So funktioniert das Hinzufügen",
     "steps": {
       "code": {
-        "text": "Scanne oder tippe den Code vom Gerät oder seiner Verpackung."
+        "text": "Scannen Sie den Code vom Gerät oder seiner Verpackung, oder tippen Sie ihn ein."
       },
       "progress": {
-        "text": "Attraccess fügt das Gerät hinzu und sagt dir, was zu tun ist, wenn etwas schiefgeht."
+        "text": "Attraccess fügt das Gerät hinzu und sagt Ihnen, was zu tun ist, wenn etwas schiefgeht."
       },
       "finish": {
-        "text": "Gib dem Gerät einen Namen."
+        "text": "Geben Sie dem Gerät einen Namen."
       }
     },
     "flow": {
@@ -222,27 +222,27 @@
       "start": "Gerät hinzufügen",
       "cancel": "Abbrechen",
       "problem": {
-        "empty": "Gib den Einrichtungscode ein.",
-        "format": "Das ist kein Einrichtungscode. Prüfe ihn auf Tippfehler.",
-        "checksum": "Eine Ziffer stimmt nicht. Prüfe die Nummer auf einen Tippfehler.",
-        "qr": "Dieser QR-Code ist unvollständig. Scanne ihn erneut oder tippe die 11- oder 21-stellige Nummer ein."
+        "empty": "Geben Sie den Einrichtungscode ein.",
+        "format": "Das ist kein Einrichtungscode. Prüfen Sie ihn auf Tippfehler.",
+        "checksum": "Eine Ziffer stimmt nicht. Prüfen Sie die Nummer auf einen Tippfehler.",
+        "qr": "Dieser QR-Code ist unvollständig. Scannen Sie ihn erneut oder tippen Sie die 11- oder 21-stellige Nummer ein."
       },
       "title": "Gerät hinzufügen",
       "failed": "Konnte nicht starten",
-      "bluetoothNext": "Gib den Code erneut ein, um über Bluetooth weiterzumachen."
+      "bluetoothNext": "Geben Sie den Code erneut ein, um über Bluetooth weiterzumachen."
     },
     "camera": {
       "wrong": "Kein Matter-Einrichtungscode",
-      "fallback": "Lade stattdessen ein Foto des QR-Codes hoch oder tippe den Code ein."
+      "fallback": "Laden Sie stattdessen ein Foto des QR-Codes hoch oder tippen Sie den Code ein."
     },
     "image": {
       "label": "Foto des QR-Codes",
       "pick": "Foto auswählen",
       "hint": "Das Foto bleibt in diesem Browser.",
       "failed": "Kein QR-Code gefunden",
-      "failedText": "Versuch ein schärferes, näheres Foto oder tippe den Code ein.",
+      "failedText": "Versuchen Sie es mit einem schärferen, näheren Foto oder tippen Sie den Code ein.",
       "tooLarge": "Das Foto ist zu groß",
-      "tooLargeText": "Nimm ein kleineres oder zugeschnittenes Foto (bis 20 MB)."
+      "tooLargeText": "Nehmen Sie ein kleineres oder zugeschnittenes Foto (bis 20 MB)."
     },
     "progress": {
       "title": "Gerät wird hinzugefügt",
@@ -251,7 +251,7 @@
       "cancelConfirm": "Abbrechen",
       "cancelKeep": "Weitermachen",
       "cancelTitle": "Hinzufügen abbrechen?",
-      "cancelText": "Du kannst es mit dem Code erneut versuchen.",
+      "cancelText": "Sie können es mit dem Code erneut versuchen.",
       "pollError": "Der Fortschritt konnte nicht geladen werden",
       "step": {
         "discovering": "Gerät finden",
@@ -271,7 +271,7 @@
       },
       "cancelFailed": "Abbrechen fehlgeschlagen",
       "current": "Aktueller Schritt: {{step}}",
-      "bluetoothHint": "Das kann einige Minuten dauern. Lass diese Seite offen und das Gerät in der Nähe.",
+      "bluetoothHint": "Das kann einige Minuten dauern. Lassen Sie diese Seite offen und das Gerät in der Nähe.",
       "bluetoothFallback": "Wird das Gerät nicht innerhalb einer Minute gefunden, geht es über Bluetooth weiter.",
       "useBluetooth": "Jetzt Bluetooth nutzen"
     },
@@ -280,20 +280,20 @@
       "openDevices": "Geräte öffnen",
       "unknown": {
         "title": "Hinzufügen fehlgeschlagen",
-        "text": "Versuch es mit dem Code erneut."
+        "text": "Versuchen Sie es mit dem Code erneut."
       },
       "invalid_code": {
         "title": "Der Einrichtungscode ist ungültig",
-        "text": "Prüfe den Code und gib ihn erneut ein."
+        "text": "Prüfen Sie den Code und geben Sie ihn erneut ein."
       },
       "device_not_found": {
         "title": "Das Gerät wurde nicht gefunden",
-        "text": "Prüfe, ob es eingeschaltet, im Kopplungsmodus und im selben Netzwerk wie Attraccess ist, und versuch es erneut."
+        "text": "Prüfen Sie, ob es eingeschaltet, im Kopplungsmodus und im selben Netzwerk wie Attraccess ist, und versuchen Sie es erneut."
       },
       "pase_failed": {
         "title": "Der Code wurde nicht akzeptiert",
-        "text": "Prüfe den Code auf Tippfehler. Ein Freigabecode aus einer anderen App ist vielleicht abgelaufen: hol dir einen neuen.",
-        "bluetoothText": "Prüfe den Code und ob du das richtige Gerät gewählt hast."
+        "text": "Prüfen Sie den Code auf Tippfehler. Ein Freigabecode aus einer anderen App ist vielleicht abgelaufen: Holen Sie sich einen neuen.",
+        "bluetoothText": "Prüfen Sie den Code und ob Sie das richtige Gerät gewählt haben."
       },
       "attestation_failed": {
         "title": "Das Gerät konnte nicht verifiziert werden",
@@ -301,15 +301,15 @@
       },
       "fabric_full": {
         "title": "Das Gerät hat keinen Platz für eine weitere App",
-        "text": "Entferne es aus einer seiner anderen Apps oder setz es zurück und versuch es erneut."
+        "text": "Entfernen Sie es aus einer seiner anderen Apps oder setzen Sie es zurück und versuchen Sie es erneut."
       },
       "case_failed": {
         "title": "Das Gerät antwortet nicht mehr",
-        "text": "Prüfe, ob es im Netzwerk ist, und versuch es erneut."
+        "text": "Prüfen Sie, ob es im Netzwerk ist, und versuchen Sie es erneut."
       },
       "timeout": {
         "title": "Das hat zu lange gedauert",
-        "text": "Sieh unter „Geräte“ nach: Fehlt das Gerät dort, versuch es erneut."
+        "text": "Sehen Sie unter „Geräte“ nach: Fehlt das Gerät dort, versuchen Sie es erneut."
       },
       "cancelled": {
         "title": "Abgebrochen",
@@ -317,16 +317,16 @@
       },
       "interrupted": {
         "title": "Das Hinzufügen wurde unterbrochen",
-        "text": "Die Verbindung ist abgebrochen. Sieh unter „Geräte“ nach: Fehlt das Gerät dort, versuch es mit dem Code erneut."
+        "text": "Die Verbindung ist abgebrochen. Sehen Sie unter „Geräte“ nach: Fehlt das Gerät dort, versuchen Sie es mit dem Code erneut."
       },
       "internal": {
         "title": "Hinzufügen fehlgeschlagen",
-        "text": "Etwas Unerwartetes ist schiefgegangen. Versuch es erneut."
+        "text": "Etwas Unerwartetes ist schiefgegangen. Versuchen Sie es erneut."
       },
       "openDevice": "Gerät öffnen",
       "already_commissioned": {
         "title": "Dieses Gerät ist schon hinzugefügt",
-        "text": "Öffne es unter „Geräte“."
+        "text": "Öffnen Sie es unter „Geräte“."
       },
       "network_unsupported": {
         "title": "Dieses Gerät kann kein WLAN",
@@ -334,26 +334,26 @@
       },
       "wifi_failed": {
         "title": "Das Gerät konnte sich nicht mit dem WLAN verbinden",
-        "text": "Prüfe WLAN-Name und Passwort; die meisten Geräte brauchen ein 2,4-GHz-Netz. Versetze das Gerät wieder in den Kopplungsmodus und versuch es erneut."
+        "text": "Prüfen Sie WLAN-Name und Passwort; die meisten Geräte brauchen ein 2,4-GHz-Netz. Versetzen Sie das Gerät wieder in den Kopplungsmodus und versuchen Sie es erneut."
       },
       "ble_disconnected": {
         "title": "Die Bluetooth-Verbindung ist abgebrochen",
-        "text": "Halte das Gerät nah, versetze es wieder in den Kopplungsmodus und versuch es erneut."
+        "text": "Halten Sie das Gerät nah, versetzen Sie es wieder in den Kopplungsmodus und versuchen Sie es erneut."
       },
       "wrong_device": {
         "title": "Das war ein anderes Gerät",
-        "text": "Versuch es erneut und wähle das Gerät, zu dem der Code gehört."
+        "text": "Versuchen Sie es erneut und wählen Sie das Gerät, zu dem der Code gehört."
       },
       "carrier_unavailable": {
         "title": "Bluetooth-Verbindung nicht möglich",
-        "text": "Versetze das Gerät in den Kopplungsmodus, halte es nah und versuch es erneut."
+        "text": "Versetzen Sie das Gerät in den Kopplungsmodus, halten Sie es nah und versuchen Sie es erneut."
       },
       "tryBluetooth": "Bluetooth versuchen"
     },
     "override": {
       "start": "Trotzdem hinzufügen (nur Entwicklung)",
       "title": "Gerät ohne Verifizierung hinzufügen?",
-      "risk": "Dieses Gerät konnte nicht verifiziert werden. Es kann gefälscht oder unsicher sein. Füge es nur auf einem Testsystem hinzu, wenn du es selbst gebaut hast oder ihm vertraust. Das wird im Audit-Log festgehalten.",
+      "risk": "Dieses Gerät konnte nicht verifiziert werden. Es kann gefälscht oder unsicher sein. Fügen Sie es nur auf einem Testsystem hinzu, wenn Sie es selbst gebaut haben oder ihm vertrauen. Das wird im Audit-Log festgehalten.",
       "findings": "Befunde:",
       "acknowledge": "Ich verstehe das Risiko.",
       "confirm": "Ohne Verifizierung hinzufügen",
@@ -384,8 +384,8 @@
         "bestEffort": "Dieser Browser klappt vielleicht nicht. Am besten gehen Chrome oder Edge.",
         "problem": {
           "cancelled": "Es wurde kein Gerät gewählt.",
-          "denied": "Bluetooth ist für diese Seite blockiert. Erlaube es in den Browser-Einstellungen.",
-          "failed": "Die Geräteliste ließ sich nicht öffnen. Prüfe, ob Bluetooth an ist."
+          "denied": "Bluetooth ist für diese Seite blockiert. Erlauben Sie es in den Browser-Einstellungen.",
+          "failed": "Die Geräteliste ließ sich nicht öffnen. Prüfen Sie, ob Bluetooth an ist."
         }
       },
       "reader": {
@@ -394,7 +394,7 @@
         "unavailable": "Offline oder braucht ein Update",
         "table": "Geräte in der Nähe des Readers",
         "scanning": "Suche nach Geräten …",
-        "empty": "Kein Gerät im Kopplungsmodus gefunden. Bring den Reader näher und such erneut.",
+        "empty": "Kein Gerät im Kopplungsmodus gefunden. Bringen Sie den Reader näher und suchen Sie erneut.",
         "scanAgain": "Erneut suchen",
         "scanFailed": "Suche fehlgeschlagen",
         "noResults": "Keine Ergebnisse.",
@@ -406,7 +406,7 @@
           "signal": "Signal"
         },
         "listFailed": "Die Reader konnten nicht geladen werden",
-        "noneAvailable": "Gerade ist kein Reader erreichbar. Prüfe, ob er an und aktuell ist.",
+        "noneAvailable": "Gerade ist kein Reader erreichbar. Prüfen Sie, ob er an und aktuell ist.",
         "signal": {
           "strong": "Stark",
           "medium": "Mittel",
@@ -415,12 +415,12 @@
         }
       },
       "scanError": {
-        "reader_busy": "Der Reader ist beschäftigt. Such gleich noch einmal.",
-        "reader_offline": "Der Reader ist offline. Prüfe Strom und Netzwerk.",
-        "reader_firmware": "Die Software des Readers ist zu alt. Bitte einen Administrator, Attraccess zu aktualisieren; der Reader aktualisiert sich dann selbst.",
+        "reader_busy": "Der Reader ist beschäftigt. Suchen Sie gleich noch einmal.",
+        "reader_offline": "Der Reader ist offline. Prüfen Sie Strom und Netzwerk.",
+        "reader_firmware": "Die Software des Readers ist zu alt. Bitten Sie einen Administrator, Attraccess zu aktualisieren; der Reader aktualisiert sich dann selbst.",
         "reader_access_denied": "Dieser Reader erlaubt Plugins kein Bluetooth mehr. Ein Administrator kann es wieder einschalten.",
         "ble_unavailable": "Auf diesem Server ist Bluetooth nicht verfügbar.",
-        "carrier_error": "Der Reader hat nicht geantwortet. Such erneut."
+        "carrier_error": "Der Reader hat nicht geantwortet. Suchen Sie erneut."
       },
       "wifi": {
         "title": "WLAN für das Gerät",
@@ -428,15 +428,15 @@
         "passphrase": "WLAN-Passwort",
         "passphraseHint": "Für ein offenes Netz leer lassen.",
         "ssidTooLong": "Der Name ist zu lang.",
-        "passphraseInvalid": "Nutze 8 bis 63 Zeichen, oder lass es für ein offenes Netz leer."
+        "passphraseInvalid": "Nutzen Sie 8 bis 63 Zeichen, oder lassen Sie es für ein offenes Netz leer."
       },
       "noCarrier": {
         "title": "Bluetooth lässt sich hier nicht nutzen",
-        "body": "Öffne diese Seite in Chrome oder Edge, oder bitte einen Administrator, an einem Reader Bluetooth für Plugins zu erlauben.",
-        "insecure": "Bluetooth im Browser braucht die sichere Adresse von Attraccess. Frag einen Administrator."
+        "body": "Öffnen Sie diese Seite in Chrome oder Edge, oder bitten Sie einen Administrator, an einem Reader Bluetooth für Plugins zu erlauben.",
+        "insecure": "Bluetooth im Browser braucht die sichere Adresse von Attraccess. Fragen Sie einen Administrator."
       },
       "searchNetwork": "Es ist schon in meinem Netzwerk",
-      "mismatch": "Das sieht nicht nach dem Gerät aus, zu dem der Code gehört. Wähle ein anderes.",
+      "mismatch": "Das sieht nicht nach dem Gerät aus, zu dem der Code gehört. Wählen Sie ein anderes.",
       "notFound": "Das Gerät hat im Netzwerk nicht geantwortet, deshalb geht es über Bluetooth weiter.",
       "via": {
         "browser": "Verbindung über diesen Browser.",
@@ -450,16 +450,16 @@
       "chooseAndStart": "Gerät wählen und hinzufügen"
     },
     "carrier": {
-      "reader_busy": "Der Reader war beschäftigt. Versuch es gleich noch einmal.",
-      "reader_offline": "Der Reader ist offline gegangen. Prüfe Strom und Netzwerk und versuch es erneut.",
-      "reader_firmware": "Die Software des Readers ist zu alt. Bitte einen Administrator, Attraccess zu aktualisieren; der Reader aktualisiert sich dann selbst.",
+      "reader_busy": "Der Reader war beschäftigt. Versuchen Sie es gleich noch einmal.",
+      "reader_offline": "Der Reader ist offline gegangen. Prüfen Sie Strom und Netzwerk und versuchen Sie es erneut.",
+      "reader_firmware": "Die Software des Readers ist zu alt. Bitten Sie einen Administrator, Attraccess zu aktualisieren; der Reader aktualisiert sich dann selbst.",
       "reader_access_denied": "Dieser Reader erlaubt Plugins kein Bluetooth mehr. Ein Administrator kann es wieder einschalten.",
-      "out_of_range": "Das Gerät war außer Reichweite. Bring den Reader oder diesen Computer näher und versuch es erneut.",
-      "endpoint_conflict": "Ein anderes Plugin nutzt dieses Gerät an diesem Reader. Entferne es dort und versuch es erneut.",
-      "disconnected": "Das Gerät hat die Bluetooth-Verbindung beendet. Versetze es wieder in den Kopplungsmodus und versuch es erneut.",
-      "browser_gone": "Dieser Tab wurde geschlossen oder neu geladen. Versuch es erneut und lass ihn offen, bis das Gerät hinzugefügt ist.",
-      "browser_failed": "Der Browser konnte sich nicht verbinden. Prüfe, ob Bluetooth an und das Gerät im Kopplungsmodus ist.",
-      "carrier_error": "Versetze das Gerät wieder in den Kopplungsmodus, halte es nah und versuch es erneut."
+      "out_of_range": "Das Gerät war außer Reichweite. Bringen Sie den Reader oder diesen Computer näher und versuchen Sie es erneut.",
+      "endpoint_conflict": "Ein anderes Plugin nutzt dieses Gerät an diesem Reader. Entfernen Sie es dort und versuchen Sie es erneut.",
+      "disconnected": "Das Gerät hat die Bluetooth-Verbindung beendet. Versetzen Sie es wieder in den Kopplungsmodus und versuchen Sie es erneut.",
+      "browser_gone": "Dieser Tab wurde geschlossen oder neu geladen. Versuchen Sie es erneut und lassen Sie ihn offen, bis das Gerät hinzugefügt ist.",
+      "browser_failed": "Der Browser konnte sich nicht verbinden. Prüfen Sie, ob Bluetooth an und das Gerät im Kopplungsmodus ist.",
+      "carrier_error": "Versetzen Sie das Gerät wieder in den Kopplungsmodus, halten Sie es nah und versuchen Sie es erneut."
     }
   },
   "updates": {
@@ -490,7 +490,7 @@
     },
     "stale": {
       "title": "Live-Updates sind nicht verfügbar",
-      "text": "Was du siehst, kann veraltet sein. Die Seite aktualisiert sich regelmäßig selbst, bis die Live-Updates wieder funktionieren."
+      "text": "Was Sie sehen, kann veraltet sein. Die Seite aktualisiert sich regelmäßig selbst, bis die Live-Updates wieder funktionieren."
     },
     "endpoint": {
       "title": "Teile dieses Geräts"
@@ -593,7 +593,7 @@
     },
     "diagnostics": {
       "title": "Diagnose",
-      "text": "Rohe Gerätetypen, Cluster-, Attribut- und Befehls-IDs, Cluster ohne Standardprofil und woher jeder Fähigkeitswert stammt, für den Support. Für die Nutzung eines Geräts brauchst du sie nicht.",
+      "text": "Rohe Gerätetypen, Cluster-, Attribut- und Befehls-IDs, Cluster ohne Standardprofil und woher jeder Fähigkeitswert stammt, für den Support. Für die Nutzung eines Geräts brauchen Sie diese Angaben nicht.",
       "provenance": "Endpunkt {{number}}: Fähigkeitswerte und ihre Quelle"
     },
     "remove": {
@@ -602,12 +602,12 @@
       "confirmText": "Attraccess bittet das Gerät, die Attraccess-Fabric zu verlassen. Danach verschwindet es aus der Geräteliste. Andere Controller behalten das Gerät. Das ist kein Werksreset. Sein Verlauf bleibt im Audit-Log.",
       "force": "Entfernen aus der Fabric erzwingen",
       "forceTitle": "Entfernen von {{name}} aus der Fabric erzwingen?",
-      "forceText": "Attraccess vergisst das Gerät, ohne es zu kontaktieren. Das Gerät kann noch Attraccess-Zugangsdaten tragen. Setze es auf Werkseinstellungen zurück oder entferne es bei seinem anderen Controller, damit es nicht Mitglied der Attraccess-Fabric bleibt. Sein Verlauf bleibt im Audit-Log.",
+      "forceText": "Attraccess vergisst das Gerät, ohne es zu kontaktieren. Das Gerät kann noch Attraccess-Zugangsdaten tragen. Setzen Sie es auf Werkseinstellungen zurück oder entfernen Sie es bei seinem anderen Controller, damit es nicht Mitglied der Attraccess-Fabric bleibt. Sein Verlauf bleibt im Audit-Log.",
       "failed": "Das Gerät konnte nicht entfernt werden",
       "unreachableTitle": "Das Gerät war nicht erreichbar",
-      "unreachableText": "Es wurde nichts geändert. Ist das Gerät weg oder defekt, kannst du das Entfernen erzwingen.",
+      "unreachableText": "Es wurde nichts geändert. Ist das Gerät weg oder defekt, können Sie das Entfernen erzwingen.",
       "timeoutTitle": "Das Gerät hat das Entfernen nicht rechtzeitig bestätigt",
-      "timeoutText": "Der Ausgang ist ungewiss: Das Gerät kann die Fabric noch verlassen. Sieh noch einmal in der Geräteliste nach, bevor du das Entfernen erzwingst."
+      "timeoutText": "Der Ausgang ist ungewiss: Das Gerät kann die Fabric noch verlassen. Sehen Sie noch einmal in der Geräteliste nach, bevor Sie das Entfernen erzwingen."
     },
     "share": {
       "title": "Mit einem anderen Controller teilen",
@@ -622,7 +622,7 @@
       "close": "Fenster schließen",
       "failed": "Teilen fehlgeschlagen",
       "expired": "Das Fenster wurde geschlossen",
-      "expiredText": "Das Kopplungsfenster ist abgelaufen. Teile erneut, um einen neuen Code zu erhalten."
+      "expiredText": "Das Kopplungsfenster ist abgelaufen. Teilen Sie erneut, um einen neuen Code zu erhalten."
     },
     "administrators": {
       "title": "Außerhalb von Attraccess verwaltet",
@@ -829,14 +829,14 @@
       "dialog": {
         "title": "Testbedienung entsperren?",
         "switches": "Die Testbedienung schaltet das echte Gerät sofort, ohne noch einmal zu fragen.",
-        "notSafety": "Ein/Aus und Dimmen sind keine Maschinensicherheitssteuerung. Verlass dich nie darauf, um eine Maschine sicher zu machen.",
+        "notSafety": "Ein/Aus und Dimmen sind keine Maschinensicherheitssteuerung. Verlassen Sie sich nie darauf, um eine Maschine sicher zu machen.",
         "noRepeat": "Ein Befehl mit Zeitüberschreitung wird nie automatisch wiederholt. Das Gerät kann geschaltet haben oder nicht.",
         "understand": "Mir ist klar, dass diese Schaltflächen das echte Gerät schalten",
         "confirm": "Entsperren"
       },
       "read": "Jetzt auslesen",
       "last": "Letzter Befehl: {{command}}",
-      "unanswered": "Keine Antwort von Attraccess. Drücke dieselbe Schaltfläche noch einmal: Der Befehl wird höchstens einmal gesendet.",
+      "unanswered": "Keine Antwort von Attraccess. Drücken Sie dieselbe Schaltfläche noch einmal: Der Befehl wird höchstens einmal gesendet.",
       "pending": {
         "requested": "Befehl wird gesendet…",
         "accepted": "Vom Gerät angenommen, wartet auf Bestätigung",
@@ -863,11 +863,11 @@
       "unavailable": {
         "feature_missing": "Dieses Gerät unterstützt den Befehl nicht.",
         "not_accepted": "Das Gerät nimmt diesen Befehl nicht an.",
-        "faulted": "Nicht verfügbar, solange das Gerät eine Störung meldet, etwa ein verklemmtes Schloss. Behebe sie zuerst am Gerät.",
+        "faulted": "Nicht verfügbar, solange das Gerät eine Störung meldet, etwa ein verklemmtes Schloss. Beheben Sie sie zuerst am Gerät.",
         "unreachable": "Nicht verfügbar, solange das Gerät nicht erreichbar ist."
       },
       "refusal": {
-        "permission_denied": "Du darfst keine direkten Befehle senden.",
+        "permission_denied": "Sie dürfen keine direkten Befehle senden.",
         "command_id_conflict": "Diese Befehls-ID wurde schon für einen anderen Befehl verwendet.",
         "unknown_device": "Dieses Gerät gibt es nicht mehr.",
         "unknown_endpoint": "Dieses Teil gibt es nicht mehr.",
@@ -875,14 +875,14 @@
         "invalid_arguments": "Der Wert passt nicht zu diesem Befehl.",
         "unsupported_feature": "Dieses Gerät unterstützt den Befehl nicht.",
         "device_unreachable": "Nicht gesendet: Das Gerät ist nicht erreichbar.",
-        "device_faulted": "Das Gerät meldet eine Störung (zum Beispiel ein verklemmtes Schloss). Behebe sie zuerst am Gerät.",
+        "device_faulted": "Das Gerät meldet eine Störung (zum Beispiel ein verklemmtes Schloss). Beheben Sie sie zuerst am Gerät.",
         "device_stale": "Nicht gesendet: Das Gerät hat sich länger als erwartet nicht gemeldet.",
         "sidecar_unavailable": "Nicht gesendet: Der Matter-Sidecar ist nicht verbunden.",
         "sidecar_incompatible": "Nicht gesendet: Dieser Matter-Sidecar kann keine Befehle ausführen.",
         "confirmation_required": "Nicht gesendet: Dieser Befehl braucht eine Bestätigung.",
         "command_in_flight": "Nicht gesendet: Ein anderer Befehl für dieses Teil ist noch nicht abgeschlossen.",
-        "state_unknown": "Nicht gesendet: Der aktuelle Zustand ist unbekannt, daher ist Umschalten nicht möglich. Nutze zuerst „Jetzt auslesen“.",
-        "pin_required": "Nicht gesendet: Dieses Schloss verlangt für die Fernbedienung eine PIN. Attraccess sendet keine PINs; schalte die Anforderung in der App des Schlosses ab."
+        "state_unknown": "Nicht gesendet: Der aktuelle Zustand ist unbekannt, daher ist Umschalten nicht möglich. Nutzen Sie zuerst „Jetzt auslesen“.",
+        "pin_required": "Nicht gesendet: Dieses Schloss verlangt für die Fernbedienung eine PIN. Attraccess sendet keine PINs; schalten Sie die Anforderung in der App des Schlosses ab."
       },
       "readFailure": {
         "read_in_flight": "Dieses Gerät wird gerade schon ausgelesen.",
@@ -900,11 +900,11 @@
       "confirm": {
         "unlock": {
           "title": "Diese Tür entriegeln?",
-          "message": "Das Schloss entriegelt sofort. Stelle sicher, dass diese Tür jetzt geöffnet werden darf."
+          "message": "Das Schloss entriegelt sofort. Stellen Sie sicher, dass diese Tür jetzt geöffnet werden darf."
         },
         "unbolt": {
           "title": "Diese Tür öffnen?",
-          "message": "Das Schloss zieht sofort die Falle zurück, die Tür lässt sich aufdrücken. Stelle sicher, dass diese Tür jetzt geöffnet werden darf."
+          "message": "Das Schloss zieht sofort die Falle zurück, die Tür lässt sich aufdrücken. Stellen Sie sicher, dass diese Tür jetzt geöffnet werden darf."
         }
       }
     },
@@ -912,7 +912,7 @@
     "liveError": {
       "sidecar_unavailable": "Der Matter-Sidecar ist nicht erreichbar, daher können keine Geräte angezeigt werden.",
       "storage_unavailable": "Matter pausiert, weil der Sidecar keinen Speicher hat. Daher können keine Geräte angezeigt werden.",
-      "fabric_absent": "Es gibt noch keine Matter-Fabric. Richte zuerst Matter ein.",
+      "fabric_absent": "Es gibt noch keine Matter-Fabric. Richten Sie zuerst Matter ein.",
       "timeout": "Der Matter-Sidecar hat nicht rechtzeitig geantwortet.",
       "not_found": "Das ist nicht mehr in der Fabric."
     },
@@ -928,7 +928,7 @@
         "label_not_writable": "Dieses Teil des Geräts hat keinen Namen, der geändert werden kann.",
         "label_rejected": "Das Gerät hat diesen Namen abgelehnt. Vielleicht ist er zu lang oder enthält Zeichen, die das Gerät nicht annimmt.",
         "device_unreachable": "Das Gerät war nicht erreichbar, daher wurde der Name nicht geändert.",
-        "timeout": "Das Gerät hat nicht rechtzeitig geantwortet. Prüfe seinen Namen, bevor du es erneut versuchst."
+        "timeout": "Das Gerät hat nicht rechtzeitig geantwortet. Prüfen Sie seinen Namen, bevor Sie es erneut versuchen."
       }
     }
   },
@@ -991,7 +991,7 @@
       "title": "Kompatibilität",
       "ok": "Kompatibel",
       "incompatible": "Inkompatibel",
-      "noVersions": "Noch keine Version bekannt. Sie erscheint, sobald der Sidecar verbunden ist.",
+      "noVersions": "Noch keine Version bekannt. Die Version erscheint, sobald der Sidecar verbunden ist.",
       "versions": "Sidecar {{sidecar}}, matter.js {{matterJs}}, Wire-Version {{wire}}.",
       "versionsLastKnown": "Zuletzt bekannt: Sidecar {{sidecar}}, matter.js {{matterJs}}, Wire-Version {{wire}}."
     },
@@ -1024,7 +1024,7 @@
       "text": {
         "ok": "Der Sidecar hat eine Fabric.",
         "unreachable": "Die Fabric kann nicht geprüft werden, solange der Sidecar nicht erreichbar ist.",
-        "uninitialized": "Der Sidecar hat noch keine Fabric. Richte zuerst Matter ein.",
+        "uninitialized": "Der Sidecar hat noch keine Fabric. Richten Sie zuerst Matter ein.",
         "unknown": "Der Fabric-Status ist nicht bekannt."
       }
     },
@@ -1050,14 +1050,14 @@
     },
     "gate": {
       "loading": "Fabric wird geprüft…",
-      "noFabricText": "Geräte, die du hinzufügst, treten der Matter-Fabric von Attraccess bei. Es gibt noch keine Fabric, daher können erst Geräte hinzugefügt werden, wenn Matter eingerichtet ist.",
+      "noFabricText": "Geräte, die Sie hinzufügen, treten der Matter-Fabric von Attraccess bei. Es gibt noch keine Fabric, daher können erst Geräte hinzugefügt werden, wenn Matter eingerichtet ist.",
       "notReadyTitle": "Geräte können noch nicht hinzugefügt werden",
       "notConnectedText": "Ob Matter eingerichtet ist, lässt sich erst prüfen, wenn der Sidecar verbunden ist.",
-      "unreachableText": "Die Fabric lässt sich gerade nicht prüfen. Versuche es gleich noch einmal."
+      "unreachableText": "Die Fabric lässt sich gerade nicht prüfen. Versuchen Sie es gleich noch einmal."
     },
     "dialog": {
       "title": "Matter einrichten",
-      "explain": "Jedes Gerät, das du hinzufügst, tritt der Fabric bei. Sie wird einmal angelegt.",
+      "explain": "Jedes Gerät, das Sie hinzufügen, tritt der Fabric bei. Die Fabric wird einmal angelegt.",
       "create": "Fabric anlegen",
       "cancel": "Abbrechen"
     }
@@ -1107,13 +1107,13 @@
       "name": "Inbetriebnahme",
       "question": "Was ist die Inbetriebnahme?",
       "short": "Bei der Inbetriebnahme wird ein Matter-Gerät zu Attraccess hinzugefügt, damit Attraccess es steuern kann.",
-      "more": "Dabei prüft Attraccess, ob das Gerät echt ist, gibt ihm die Schlüssel deiner Fabric und liest aus, welche Teile es hat. Danach hört das Gerät auf Attraccess. Es kann trotzdem mit anderen Apps geteilt werden."
+      "more": "Dabei prüft Attraccess, ob das Gerät echt ist, gibt ihm die Schlüssel Ihrer Fabric und liest aus, welche Teile es hat. Danach hört das Gerät auf Attraccess. Es kann trotzdem mit anderen Apps geteilt werden."
     },
     "setupCode": {
       "name": "Einrichtungscode",
       "question": "Was ist ein Einrichtungscode?",
       "short": "Der Einrichtungscode ist der QR-Code oder die 11- oder 21-stellige Nummer, die einem neuen Gerät beiliegt.",
-      "more": "Er steht auf dem Gerät, der Verpackung oder in der Anleitung. Er zeigt, dass du das Gerät in der Hand hast. Attraccess nutzt ihn einmal zum Hinzufügen und speichert ihn nie."
+      "more": "Er steht auf dem Gerät, der Verpackung oder in der Anleitung. Er zeigt, dass Sie das Gerät in der Hand haben. Attraccess nutzt ihn einmal zum Hinzufügen und speichert ihn nie."
     },
     "sharingCode": {
       "name": "Freigabecode",
@@ -1130,8 +1130,8 @@
     "fabric": {
       "name": "Fabric",
       "question": "Was ist eine Fabric?",
-      "short": "Die Fabric ist das sichere Matter-Netz deiner Attraccess-Installation: die Geräte, die ihr vertrauen, und ihre Schlüssel.",
-      "more": "Jede Matter-App hat ihre eigene Fabric. Ein Gerät kann gleichzeitig zu mehreren Fabrics gehören, zum Beispiel zu deiner und zu der von Apple Home. Die Schlüssel der Fabric liegen in der Attraccess-Datenbank. Ohne sie muss jedes Gerät neu hinzugefügt werden."
+      "short": "Die Fabric ist das sichere Matter-Netz Ihrer Attraccess-Installation: die Geräte, die ihr vertrauen, und ihre Schlüssel.",
+      "more": "Jede Matter-App hat ihre eigene Fabric. Ein Gerät kann gleichzeitig zu mehreren Fabrics gehören, zum Beispiel zu Ihrer und zu der von Apple Home. Die Schlüssel der Fabric liegen in der Attraccess-Datenbank. Ohne sie muss jedes Gerät neu hinzugefügt werden."
     },
     "sidecar": {
       "name": "Sidecar",
@@ -1149,7 +1149,7 @@
       "name": "Teilen",
       "question": "Was bewirkt Teilen?",
       "short": "Öffnet ein Kopplungsfenster, damit Apple Home, Google Home, Home Assistant oder ein anderer Controller dieses Gerät ebenfalls hinzufügen kann. Attraccess behält seinen eigenen Zugriff.",
-      "more": "Teilen erzeugt einen Freigabecode (den manuellen Kopplungscode, der angezeigt wird, solange das Fenster offen ist), der ein paar Minuten gilt. Gib ihn in der anderen App ein. Das Gerät gehört dann zu beiden Fabrics, und jede App steuert es für sich."
+      "more": "Teilen erzeugt einen Freigabecode (den manuellen Kopplungscode, der angezeigt wird, solange das Fenster offen ist), der ein paar Minuten gilt. Geben Sie ihn in der anderen App ein. Das Gerät gehört dann zu beiden Fabrics, und jede App steuert es für sich."
     }
   },
   "fabric": {
@@ -1168,10 +1168,10 @@
     "fingerprint": "Fingerabdruck des Stammzertifikats",
     "fingerprintShowFull": "Ganzen Fingerabdruck anzeigen",
     "fingerprintShowShort": "Fingerabdruck kürzen",
-    "backupHint": "Die Fabric liegt in der Attraccess-Datenbank. Sichere die Attraccess-Datenbank, um sie zu behalten.",
+    "backupHint": "Die Fabric liegt in der Attraccess-Datenbank. Sichern Sie die Attraccess-Datenbank, um die Fabric zu behalten.",
     "uninstall": {
       "title": "Das Löschen der Daten des Matter-Plugins zerstört die Fabric",
-      "text": "Das Deinstallieren behält die Daten des Plugins und damit die Fabric, außer du entscheidest dich, die Daten ebenfalls zu löschen. Das Löschen zerstört die Fabric: Jedes Gerät muss dann auf Werkseinstellungen zurückgesetzt werden, bevor es neu hinzugefügt werden kann, und das lässt sich nicht rückgängig machen.",
+      "text": "Das Deinstallieren behält die Daten des Plugins und damit die Fabric, außer Sie entscheiden sich, die Daten ebenfalls zu löschen. Das Löschen zerstört die Fabric: Jedes Gerät muss dann auf Werkseinstellungen zurückgesetzt werden, bevor es neu hinzugefügt werden kann, und das lässt sich nicht rückgängig machen.",
       "keeps": "Deaktivieren oder Aktualisieren des Plugins behält die Fabric."
     },
     "storage": {
@@ -1189,7 +1189,7 @@
       },
       "owned_elsewhere": {
         "label": "Von anderer Instanz belegt",
-        "text": "Eine andere Attraccess-Instanz belegt den Speicher dieses Sidecars. Verwende je Attraccess-Installation einen eigenen Sidecar."
+        "text": "Eine andere Attraccess-Instanz belegt den Speicher dieses Sidecars. Verwenden Sie je Attraccess-Installation einen eigenen Sidecar."
       },
       "insecure_transport": {
         "label": "Unsichere Verbindung",
@@ -1197,7 +1197,7 @@
       },
       "failed": {
         "label": "Speicherfehler",
-        "text": "Matter konnte nicht aus dem Speicher starten. Prüfe die Protokolle des Sidecars und von Attraccess."
+        "text": "Matter konnte nicht aus dem Speicher starten. Prüfen Sie die Protokolle des Sidecars und von Attraccess."
       }
     }
   },
@@ -1228,8 +1228,8 @@
     "critical": "Kritisch bei (%) oder weniger",
     "criticalHint": "Standard 10. Muss unter der Schwelle für schwach liegen.",
     "invalid": {
-      "warning": "Gib eine ganze Zahl von 1 bis 100 ein.",
-      "critical": "Gib eine ganze Zahl von 1 bis 99 ein.",
+      "warning": "Geben Sie eine ganze Zahl von 1 bis 100 ein.",
+      "critical": "Geben Sie eine ganze Zahl von 1 bis 99 ein.",
       "order": "Die Schwelle für schwach muss über der kritischen liegen."
     },
     "save": "Schwellen speichern",

@@ -102,7 +102,7 @@ describe('diagnostics isolation', () => {
     render(<ControllerDiagnostics controllerId={1} onConfigure={() => undefined} />);
     expect(screen.getByText('Open configuration')).toBeTruthy();
     expect(screen.getByRole('alert').textContent).toContain('Diagnostics unavailable');
-    expect(screen.queryByText('Controller: online')).toBeNull();
+    expect(screen.queryByText('Controller: Online')).toBeNull();
   });
 
   it('lists every configuration problem, fault and missing piece of evidence of a struggling controller', () => {
@@ -138,7 +138,7 @@ describe('diagnostics isolation', () => {
     ] as WagoDiagnostics['faults'];
     render(<WagoStatus diagnostics={data} />);
     const page = document.body.textContent ?? '';
-    expect(page).toContain('Controller: offline');
+    expect(page).toContain('Controller: Offline');
     expect(page).toMatch(/Permanent heartbeat: Not seen yet/);
     expect(page).toContain('Draft: unpublished changes · Published: none (none) · Applied: none · Reported: unknown');
     expect(page).toContain(
@@ -303,9 +303,9 @@ describe('diagnostics isolation', () => {
         refetch: vi.fn(),
       });
       render(<ControllerDiagnostics controllerId={1} />);
-      expect(screen.getByText('Controller: online')).toBeTruthy();
+      expect(screen.getByText('Controller: Online')).toBeTruthy();
       act(() => vi.advanceTimersByTime(16_000));
-      expect(screen.queryByText('Controller: online')).toBeNull();
+      expect(screen.queryByText('Controller: Online')).toBeNull();
       expect(screen.getByRole('alert').textContent).toContain('refresh is overdue');
     } finally {
       vi.useRealTimers();
@@ -374,7 +374,7 @@ describe('diagnostics isolation', () => {
   );
   it('accepts polling failure from an embedding host and suppresses the cached status', () => {
     render(<WagoStatus diagnostics={fixture()} pollingFailed />);
-    expect(screen.queryByText('Controller: online')).toBeNull();
+    expect(screen.queryByText('Controller: Online')).toBeNull();
     expect(screen.getByRole('alert').textContent).toContain('status is unknown');
   });
   it('uses local receipt time rather than the server-generated timestamp for polling freshness', () => {
@@ -390,7 +390,7 @@ describe('diagnostics isolation', () => {
         refetch: vi.fn(),
       });
       render(<ControllerDiagnostics controllerId={1} />);
-      expect(screen.getByText('Controller: online')).toBeTruthy();
+      expect(screen.getByText('Controller: Online')).toBeTruthy();
     } finally {
       vi.useRealTimers();
     }

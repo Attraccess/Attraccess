@@ -44,20 +44,20 @@
     "verified": "Schlüssel geprüft",
     "managed": "Automatische Updates aktiv",
     "recovery_required": "Wiederherstellung erforderlich",
-    "retiring": "wird außer Betrieb genommen",
-    "retired": "außer Betrieb genommen"
+    "retiring": "Wird außer Betrieb genommen",
+    "retired": "Außer Betrieb genommen"
   },
   "phases": {
-    "blocked": "blockiert",
-    "preparing": "wird vorbereitet",
-    "staging": "wird geladen",
-    "activating": "wird gestartet",
-    "verifying": "wird geprüft",
-    "accepting": "wird bestätigt",
-    "recovering": "wird wiederhergestellt",
+    "blocked": "Blockiert",
+    "preparing": "Wird vorbereitet",
+    "staging": "Wird geladen",
+    "activating": "Wird gestartet",
+    "verifying": "Wird geprüft",
+    "accepting": "Wird bestätigt",
+    "recovering": "Wird wiederhergestellt",
     "recovery_required": "Wiederherstellung erforderlich",
-    "failed": "fehlgeschlagen",
-    "current": "aktuell"
+    "failed": "Fehlgeschlagen",
+    "current": "Aktuell"
   },
   "failures": {
     "transfer_size": "Die Übertragung wurde vorzeitig beendet oder überschritt die erwartete Größe. Das Image wurde nicht geladen. Prüfen Sie die Netzwerkverbindung und versuchen Sie es erneut",

@@ -29,7 +29,6 @@ export interface HookServices {
   sessionEnd: { evaluate(ctx: SessionEndContext, deadline?: number): Promise<SessionEndResult> };
   readerUi: {
     getSlotContributions(ctx: ReaderUiContext, deadline?: number): Promise<ReaderSlotContribution[]>;
-    getTimeZone(ctx: { readerId: number; resourceId: number }, deadline?: number): Promise<string | undefined>;
   };
   /** Screens and buttons on readers; optional like `startCapacity`. */
   readerScreens?: {
@@ -171,10 +170,6 @@ export const readerUiProvider: ReaderUiProvider = {
       readerScreens ? actionsInTime(ctx, readerScreens, deadline) : null,
     ]);
     return actions ? [...texts, actions] : texts;
-  },
-  async getTimeZone(ctx: { readerId: number; resourceId: number }): Promise<string | undefined> {
-    const deadline = hookDeadline();
-    return (await resolveHookServices(deadline)).readerUi.getTimeZone(ctx, deadline);
   },
   async onAction(ctx: ReaderUiActionContext): Promise<ReaderUiActionResult> {
     const { readerScreens } = await resolveHookServices();

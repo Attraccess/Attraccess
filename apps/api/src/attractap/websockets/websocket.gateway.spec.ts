@@ -1,4 +1,5 @@
 import { IncomingMessage } from 'http';
+import { processOffsetMinutes } from './reader-time-zone';
 import { WebSocket } from 'ws';
 import { LicenseModuleType } from '../../license/license.service';
 import { PAIRING_SUBPROTOCOL, SESSION_SUBPROTOCOL } from '../security/session-framing';
@@ -182,35 +183,6 @@ describe('AttractapGateway', () => {
       );
     });
 
-    it('forgets the reader time zone once its last socket, or one signing in as it, is gone', async () => {
-      const zones = new ReaderTimeZoneService(
-        { providers: () => [] } as never,
-        {} as never,
-        {} as never,
-        fixture.websocketService as never,
-        { emit: jest.fn() } as never,
-      );
-      (fixture.gateway as unknown as { readerTimeZone: unknown }).readerTimeZone = zones;
-      const forget = jest.spyOn(zones, 'forget');
-      const first = fixture.createMockSocket({ id: 'tz-1', readerId: 42 });
-      const second = fixture.createMockSocket({ id: 'tz-2', readerId: 42 });
-      // A reconnect: this socket is still resolving the zone before it becomes reader 42.
-      const signingIn = fixture.createMockSocket({ id: 'tz-3', readerId: null });
-      signingIn.state.signingIn = { readerId: 42, attempt: Symbol('sign-in') };
-      fixture.websocketService.sockets.set('tz-1', first);
-      fixture.websocketService.sockets.set('tz-2', second);
-      fixture.websocketService.sockets.set('tz-3', signingIn);
-
-      await fixture.gateway.handleDisconnect(first);
-      await fixture.gateway.handleDisconnect(second);
-      expect(forget).not.toHaveBeenCalled();
-      // The reconnect became reader 42; when it closes, nobody uses the reader any more.
-      delete signingIn.state.signingIn;
-      signingIn.readerId = 42;
-      await fixture.gateway.handleDisconnect(signingIn);
-      expect(forget).toHaveBeenCalledWith(42);
-    });
-
     it('closes OTA file descriptor on disconnect if present', async () => {
       const socket = fixture.createMockSocket({
         id: 'disc-ota',
@@ -266,43 +238,30 @@ describe('AttractapGateway', () => {
         expect(reply.serverTime).toEqual({
           epochMs: Date.parse('2026-10-10T12:32:00Z'),
           // JSON represents a UTC offset of -0 as 0.
-          utcOffsetMinutes: -new Date('2026-10-10T12:32:00Z').getTimezoneOffset() || 0,
+          utcOffsetMinutes: processOffsetMinutes(new Date('2026-10-10T12:32:00Z')),
         });
       } finally {
         jest.useRealTimers();
       }
     });
 
-    it('answers with the offset of the reader time zone', async () => {
-      jest.useFakeTimers({ now: new Date('2026-07-15T12:00:00Z'), doNotFake: ['nextTick', 'setImmediate'] });
+    it('answers with the offset of the server time zone', async () => {
+      const now = new Date('2026-07-15T12:00:00Z');
+      jest.useFakeTimers({ now, doNotFake: ['nextTick', 'setImmediate'] });
       try {
-        const zones = new ReaderTimeZoneService(
-          { providers: () => [{ plugin: 'p', provider: { getTimeZone: () => 'Asia/Tokyo' } }] } as never,
-          {} as never,
-          { findReaderById: async () => ({ id: 7, resources: [{ id: 1 }] }) } as never,
-          { sockets: new Map() } as never,
-          { emit: jest.fn() } as never,
-        );
-        await zones.resolve(7);
-        (fixture.gateway as unknown as { readerTimeZone: unknown }).readerTimeZone = zones;
+        (fixture.gateway as unknown as { readerTimeZone: unknown }).readerTimeZone = new ReaderTimeZoneService();
         const socket = fixture.createMockSocket({ id: 'hb-zone', readerId: 7 });
 
         await fixture.gateway.onHeartbeat(socket);
 
         const reply = JSON.parse((socket as unknown as { send: jest.Mock }).send.mock.calls[0][0]);
-        expect(reply).toMatchObject({ event: 'HEARTBEAT', serverTime: { utcOffsetMinutes: 540 } });
+        expect(reply).toMatchObject({
+          event: 'HEARTBEAT',
+          serverTime: { epochMs: now.getTime(), utcOffsetMinutes: processOffsetMinutes(now) },
+        });
       } finally {
         jest.useRealTimers();
       }
-    });
-
-    it('lets the reader time zone retry a resolve that timed out', async () => {
-      const onHeartbeat = jest.spyOn(fixture.gateway['readerTimeZone'], 'onHeartbeat');
-      const socket = fixture.createMockSocket({ id: 'hb-retry', readerId: 7 });
-
-      await fixture.gateway.onHeartbeat(socket);
-
-      expect(onHeartbeat).toHaveBeenCalledWith(7);
     });
 
     it('returns public clock metadata without authenticating the reader or granting resource access', async () => {

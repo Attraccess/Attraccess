@@ -137,7 +137,7 @@ export const MATTER_STORAGE = definePluginStorage({
         'These tables hold the Matter fabric. Deleting them destroys it: every Matter device must be factory reset ' +
         'and added again.',
       de:
-        'Diese Tabellen enthalten die Matter-Fabric. Wenn Sie sie löschen, geht sie verloren: Jedes Matter-Gerät muss ' +
+        'Diese Tabellen enthalten die Matter-Fabric. Wenn Sie sie löschen, geht die Fabric verloren: Jedes Matter-Gerät muss ' +
         'auf Werkseinstellungen zurückgesetzt und neu hinzugefügt werden.',
     },
   },

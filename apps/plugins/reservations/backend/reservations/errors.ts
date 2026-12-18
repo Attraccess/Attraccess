@@ -40,7 +40,6 @@ export type ReservationErrorCode =
   | StateConflictCode
   | 'INVALID_RANGE'
   | 'INVALID_SETTINGS'
-  | 'INVALID_TIMEZONE'
   | 'RANGE_TOO_LARGE'
   | 'FEED_NOT_FOUND'
   | 'INVALID_FEED'
@@ -52,7 +51,6 @@ export type ReservationErrorCode =
 const STATUS_BY_CODE: Partial<Record<ReservationErrorCode, HttpStatus>> = {
   INVALID_RANGE: HttpStatus.BAD_REQUEST,
   INVALID_SETTINGS: HttpStatus.BAD_REQUEST,
-  INVALID_TIMEZONE: HttpStatus.BAD_REQUEST,
   RANGE_TOO_LARGE: HttpStatus.BAD_REQUEST,
   INVALID_FEED: HttpStatus.BAD_REQUEST,
   FEED_NOT_FOUND: HttpStatus.NOT_FOUND,
