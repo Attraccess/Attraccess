@@ -17,6 +17,8 @@ import {
   recoverCommissioningSession,
   removeCommissioningSession,
   removeController,
+  getControllerRemoval,
+  confirmManualRevocation,
   restartCommissioningEnrollment,
   revokeCommissioningSession,
   rollbackConfiguration,
@@ -31,6 +33,7 @@ export const queryKeys = {
   draft: (controllerId: number) => ['wago', 'configuration-draft', controllerId] as const,
   revisions: (controllerId: number) => ['wago', 'configuration-revisions', controllerId] as const,
   commissioningSessions: ['wago', 'commissioning-sessions'] as const,
+  controllerRemoval: (controllerId: number) => ['wago', 'controller-removal', controllerId] as const,
 };
 
 export function useSettingsQuery() {
@@ -236,15 +239,35 @@ export function useRemoveCommissioningSessionMutation() {
   });
 }
 
-export function useRemoveControllerMutation() {
+/** What removing the controller needs done by hand on its broker; refetched every time a removal dialog opens. */
+export function useControllerRemovalQuery(controllerId: number | null) {
+  return useQuery({
+    queryKey: queryKeys.controllerRemoval(controllerId ?? 0),
+    queryFn: () => getControllerRemoval(controllerId ?? 0),
+    enabled: controllerId !== null,
+  });
+}
+
+function useRemovalMutation<Variables extends { id: number; force?: boolean }>(
+  mutationFn: (variables: Variables) => Promise<void>,
+) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, force }: { id: number; force?: boolean }) => removeController(id, force),
-    onSuccess: async () => {
+    mutationFn,
+    onSuccess: async (_result, { id }) => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.controllers });
       await queryClient.invalidateQueries({ queryKey: queryKeys.commissioningSessions });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.controllerRemoval(id) });
     },
   });
+}
+
+export function useRemoveControllerMutation() {
+  return useRemovalMutation(({ id, force }: { id: number; force?: boolean }) => removeController(id, force));
+}
+
+export function useConfirmManualRevocationMutation() {
+  return useRemovalMutation(({ id, force }: { id: number; force?: boolean }) => confirmManualRevocation(id, force));
 }
 
 export function useRevokeCommissioningSessionMutation() {

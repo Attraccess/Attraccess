@@ -704,3 +704,27 @@ available in the retained commissioning record. Controllers without managed SSH 
 such as manual installations, can only be force deleted. Force delete is audited
 separately from a normal removal. A registration that was never claimed is removed
 without any device access.
+
+### When the MQTT server cannot revoke credentials automatically
+
+Attraccess revokes the controller's broker credentials itself only when its MQTT server
+has automatic credential provisioning. Without it, removal cannot finish on its own. It
+stops with `409 Manual credential revocation is required` **before** it touches the
+CC100, so a controller is never reset and then kept. **Remove** and **Force delete**
+both then show which credentials to revoke, and a checkbox:
+
+- the MQTT user `wago-controller-<hardware ID>` in the vhost `/`, with its ACLs, on the
+  MQTT server shown in the dialog; an enrollment that was never used shows its own user
+  the same way;
+- revoke them on the broker first. Remove or disable the user and its ACLs there, and
+  do not grant wildcard access in its place;
+- then tick **I revoked the credentials** and confirm. Without the tick the dialog asks
+  for it and sends nothing.
+
+With the tick, **Remove** cleans up a managed CC100 exactly as above, and **Force
+delete** leaves the device alone. Credentials on servers that do have automatic
+provisioning are still revoked automatically. Attraccess cannot check what you did on
+the broker: the confirmation is your word, so the audit log records it as
+`manual_revocation_confirmed` with the user (or API token) who confirmed, in place of
+`unclaim` or `forced_unclaim`, and with `removal: cleanup` or `removal: force`. A direct
+`DELETE controllers/:id` still answers `409` without that confirmation.

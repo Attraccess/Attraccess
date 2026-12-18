@@ -17,7 +17,9 @@ import { RuntimeUpdateDetails } from '../runtime/RuntimeUpdateDetails';
 import { useRuntimeStatus } from '../runtime/useRuntimeStatus';
 import { CommissioningStatus } from './CommissioningStatus';
 import { RemovalDialogMessage, type RemovalDialogMessageHandle } from './RemovalDialogMessage';
+import { ManualRevocationConfirmation } from './ManualRevocationConfirmation';
 import { RemoveControllerMessage } from './RemoveControllerMessage';
+import { useManualRevocationRemoval } from './useManualRevocationRemoval';
 import type { TableRowData } from './controllersTableModel';
 import { SessionProgressAction } from './SessionProgressAction';
 
@@ -44,6 +46,7 @@ export function ControllerDetailsDrawer({
   const runtimeStatus = useRuntimeStatus(target).data;
   const unmanaged = claimed && runtimeStatus?.management === 'reenrol_required';
   const removeMutation = useRemoveControllerMutation();
+  const manual = useManualRevocationRemoval(controller?.id ?? null);
   const removeMessage = useRef<RemovalDialogMessageHandle>(null);
   const forceMessage = useRef<RemovalDialogMessageHandle>(null);
   // A failed removal also offers force delete, unless the server refused the user.
@@ -52,10 +55,16 @@ export function ControllerDetailsDrawer({
   const remove = async (id: number, force: boolean) => {
     const dialog = force ? forceMessage : removeMessage;
     dialog.current?.showError(null);
+    if (manual.required && !manual.isRevoked(force)) {
+      dialog.current?.showError(t('remove.manualRequired'));
+      throw new Error(t('remove.manualRequired'));
+    }
     try {
-      await removeMutation.mutateAsync({ id, force });
+      if (manual.required) await manual.confirmRemoval(id, force);
+      else await removeMutation.mutateAsync({ id, force });
       onClose();
     } catch (error) {
+      manual.refetchAfter(error);
       dialog.current?.showError(error instanceof Error ? error.message : t('remove.error'));
       const refused = error instanceof PluginApiError && [401, 403].includes(error.status);
       // Hiding force delete while its own dialog is open would unmount the dialog and its error.
@@ -153,6 +162,11 @@ export function ControllerDetailsDrawer({
                     claimed={claimed}
                     unmanaged={unmanaged}
                   />
+                  <ManualRevocationConfirmation
+                    controllerId={controller.id}
+                    checked={manual.isRevoked(false)}
+                    onCheckedChange={(value) => manual.setRevoked(false, value)}
+                  />
                 </RemovalDialogMessage>
               ),
               confirmLabel: t('remove.title'),
@@ -171,6 +185,11 @@ export function ControllerDetailsDrawer({
                 <RemovalDialogMessage ref={forceMessage}>
                   <p>{t('remove.forceDescription', { name })}</p>
                   <FlowsUsingDevice provider="wago" deviceId={String(controller.id)} />
+                  <ManualRevocationConfirmation
+                    controllerId={controller.id}
+                    checked={manual.isRevoked(true)}
+                    onCheckedChange={(value) => manual.setRevoked(true, value)}
+                  />
                 </RemovalDialogMessage>
               ),
               confirmLabel: t('remove.force'),
