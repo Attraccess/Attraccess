@@ -1,4 +1,5 @@
 import { IncomingMessage } from 'http';
+import { processOffsetMinutes } from './reader-time-zone';
 import { WebSocket } from 'ws';
 import { LicenseModuleType } from '../../license/license.service';
 import { PAIRING_SUBPROTOCOL, SESSION_SUBPROTOCOL } from '../security/session-framing';
@@ -237,7 +238,7 @@ describe('AttractapGateway', () => {
         expect(reply.serverTime).toEqual({
           epochMs: Date.parse('2026-10-10T12:32:00Z'),
           // JSON represents a UTC offset of -0 as 0.
-          utcOffsetMinutes: -new Date('2026-10-10T12:32:00Z').getTimezoneOffset() || 0,
+          utcOffsetMinutes: processOffsetMinutes(new Date('2026-10-10T12:32:00Z')),
         });
       } finally {
         jest.useRealTimers();
@@ -256,7 +257,7 @@ describe('AttractapGateway', () => {
         const reply = JSON.parse((socket as unknown as { send: jest.Mock }).send.mock.calls[0][0]);
         expect(reply).toMatchObject({
           event: 'HEARTBEAT',
-          serverTime: { epochMs: now.getTime(), utcOffsetMinutes: -now.getTimezoneOffset() || 0 },
+          serverTime: { epochMs: now.getTime(), utcOffsetMinutes: processOffsetMinutes(now) },
         });
       } finally {
         jest.useRealTimers();

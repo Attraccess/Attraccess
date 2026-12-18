@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { registerResourceListServiceFixture } from './service.test-fixture';
+import { processOffsetMinutes } from '../../reader-time-zone';
 import { ResourceFlowNodeType, ResourceIntroducerType, SupervisionMode } from '@attraccess/application-models';
 import { AttractapEvent, AttractapEventType } from '../../websocket.types';
 import { MAX_READER_RESOURCES } from './payload';
@@ -300,14 +301,14 @@ describe('ResourceListService', () => {
                     id: 99,
                     user: { username: 'active-user', displayName: 'Ada Active' },
                     startTime: startTime.toISOString(),
-                    startTimeUtcOffsetMinutes: -startTime.getTimezoneOffset() || 0,
+                    startTimeUtcOffsetMinutes: processOffsetMinutes(startTime),
                   },
                   activeUsageSessions: [
                     {
                       id: 99,
                       user: { username: 'active-user', displayName: 'Ada Active' },
                       startTime: startTime.toISOString(),
-                      startTimeUtcOffsetMinutes: -startTime.getTimezoneOffset() || 0,
+                      startTimeUtcOffsetMinutes: processOffsetMinutes(startTime),
                     },
                   ],
                   flowButtons: [{ id: 'node-1', label: 'Start' }],
@@ -426,8 +427,8 @@ describe('ResourceListService', () => {
 
       const sent = (socket.sendMessage as jest.Mock).mock.calls[0][0] as AttractapEvent;
       const session = (sent.data.payload as any).resources[0].activeUsageSession;
-      // Offset is the inverse of getTimezoneOffset() for that exact instant (DST-correct); `|| 0` drops -0 at UTC.
-      expect(session.startTimeUtcOffsetMinutes).toBe(-summer.getTimezoneOffset() || 0);
+      // The offset of the server zone at that exact instant (DST-correct).
+      expect(session.startTimeUtcOffsetMinutes).toBe(processOffsetMinutes(summer));
     });
 
     it('lists all sessions with count and limit for a reader without a card holder', async () => {

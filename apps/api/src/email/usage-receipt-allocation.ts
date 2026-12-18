@@ -20,8 +20,8 @@ function sumDecimals(values: string[]): string {
 }
 
 /**
- * Formats a segment's time range in the receipt's language: "20.09.26, 10:00 – 10:30" on one day, both dates
- * otherwise. Times are in the server zone, which is named on the end.
+ * Formats a segment's time range in the date and time locale of the email (`emailDateTimeLocale`): "20.09.26, 10:00 –
+ * 10:30 MESZ" on one day, both dates otherwise. Times are in the server zone, which is named on the end.
  */
 export function segmentRangeFormatter(locale: string, timeZone?: string) {
   const day = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeZone });
