@@ -82,7 +82,7 @@ API-Tokens und MCP-Freigaben werden **nicht** widerrufen.
 
 1. Mit Benutzername und Passwort anmelden.
 2. Im Zwei-Faktor-Schritt **Wiederherstellungscode verwenden** wählen und den Admin-Code eingeben. Er wird bei der Anmeldung verbraucht. Ein falscher oder abgelaufener Code schlägt fehl wie ein falscher Authenticator-Code und zählt auf die Brute-Force-Grenzen der Anmeldung.
-3. Damit beginnt eine **Wiederherstellungssitzung**, und die App zeigt die Einrichtungssperre: „Richte eine neue Authenticator-App ein. Deine alte App funktioniert nicht mehr, sobald du fertig bist." In dieser Sitzung funktionieren nur Status, Einrichtung und Bestätigung der Zwei-Faktor-Authentifizierung, die Sitzungs-Endpunkte und das Lesen des eigenen Profils (dazu das Ändern von Sprache und Datums-/Zeitformat). Alles andere, etwa API-Tokens, das Ändern von E-Mail-Adresse oder Name oder das Löschen des Kontos, antwortet mit `403 TwoFactorSetupRequired`.
+3. Damit beginnt eine **Wiederherstellungssitzung**, und die App zeigt die Einrichtungssperre: „Richten Sie eine neue Authenticator-App ein. Ihre alte App funktioniert nicht mehr, sobald Sie fertig sind." In dieser Sitzung funktionieren nur Status, Einrichtung und Bestätigung der Zwei-Faktor-Authentifizierung, die Sitzungs-Endpunkte und das Lesen des eigenen Profils (dazu das Ändern von Sprache und Datums-/Zeitformat). Alles andere, etwa API-Tokens, das Ändern von E-Mail-Adresse oder Name oder das Löschen des Kontos, antwortet mit `403 TwoFactorSetupRequired`.
 4. Der Benutzer klickt auf **Neue Authenticator-App einrichten**, scannt den QR-Code mit der neuen App, gibt einen Code daraus ein und klickt auf **Bestätigen & ersetzen**.
 
 Bestätigt der Benutzer einen Code aus der neuen App:

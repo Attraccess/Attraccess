@@ -1,20 +1,20 @@
 # MCP-Server (KI-Clients)
 
-<!-- llms-description: Erklärt, wie MCP-Clients per API-Token oder OAuth verbunden werden, wie Berechtigungen die Tools bestimmen und wie du eine App widerrufst. -->
+<!-- llms-description: Erklärt, wie MCP-Clients per API-Token oder OAuth verbunden werden, wie Berechtigungen die Tools bestimmen und wie Sie eine App widerrufen. -->
 
 Attraccess stellt seine REST-API als [Model-Context-Protocol](https://modelcontextprotocol.io/)-Server (MCP) bereit. KI-Clients wie Claude Code, MCP Inspector oder eigene Agenten können damit nach denselben Regeln wie jeder andere Zugriff Daten lesen und ändern.
 
-- **Endpunkt:** `https://<deine-attraccess-adresse>/api/mcp` (Streamable HTTP, nur Tools). Angemeldete Nutzer finden die genaue URL mit Kopier-Button und den dort möglichen Anmeldewegen unter Konto → Erweitert → KI-Clients (MCP).
+- **Endpunkt:** `https://<ihre-attraccess-adresse>/api/mcp` (Streamable HTTP, nur Tools). Angemeldete Nutzer finden die genaue URL mit Kopier-Button und den dort möglichen Anmeldewegen unter Konto → Erweitert → KI-Clients (MCP).
 - **Tools:** ein Tool pro REST-Operation. Der Tool-Name ist die Operation-ID aus dem OpenAPI-Dokument (zum Beispiel `getAllResources`). Die Tools werden aus der laufenden API erzeugt und passen deshalb immer zu ihr. Ein Client sieht nur die Tools, die seine Berechtigungen erlauben: Ein Tool, das er nicht nutzen könnte, erscheint nicht in der Liste, und sein Aufruf schlägt fehl wie der Aufruf eines unbekannten Tools.
 - **Jeder Aufruf ist ein REST-Aufruf.** Validierung, Berechtigungsprüfung, Audit-Log-Einträge und Fehlermeldungen entsprechen genau dem REST-Endpunkt. Ein REST-Fehler (400, 403, 404, ...) kommt als Tool-Fehler mit HTTP-Status und Meldung zurück.
 
 ## Mit einem API-Token verbinden
 
-1. Erstelle unter **Konto → Erweitert → API-Tokens** einen Token (dafür brauchst du die Berechtigung `users.api-tokens.manage`) und gib ihm nur die Berechtigungen, die der Client braucht ([API-Referenz](developer/api-reference.md)).
-2. Sende ihn als `Authorization: Bearer <token>`.
+1. Erstellen Sie unter **Konto → Erweitert → API-Tokens** einen Token (dafür brauchen Sie die Berechtigung `users.api-tokens.manage`) und geben Sie ihm nur die Berechtigungen, die der Client braucht ([API-Referenz](developer/api-reference.md)).
+2. Senden Sie ihn als `Authorization: Bearer <token>`.
 
 ```bash
-claude mcp add --transport http attraccess https://deine-attraccess-adresse/api/mcp \
+claude mcp add --transport http attraccess https://ihre-attraccess-adresse/api/mcp \
   --header "Authorization: Bearer <token>"
 ```
 
@@ -28,17 +28,17 @@ MCP-Clients, die den MCP-Autorisierungsablauf unterstützen, brauchen keinen Tok
 
 1. Der Client ruft `/api/mcp` ohne Zugangsdaten auf und erhält `401` mit einem `WWW-Authenticate`-Header, der auf die Metadaten der geschützten Ressource zeigt (`/.well-known/oauth-protected-resource/api/mcp`).
 2. Er liest `/.well-known/oauth-authorization-server` und registriert sich selbst (Dynamic Client Registration, RFC 7591). Unterstützt werden nur öffentliche Clients mit PKCE (`S256`). Weiterleitungs-URIs müssen `https` nutzen, oder `http` auf `localhost`, `127.0.0.1` oder `[::1]`, mit 1 bis 10 URIs und ohne Fragment. Der Client sendet bei der Autorisierungsanfrage und bei jeder Token-Anfrage, auch beim Erneuern, die URL des MCP-Endpunkts als `resource` (RFC 8707); alles andere wird mit `invalid_target` abgelehnt. `state` darf höchstens 1024 Zeichen lang sein.
-3. Der Browser öffnet die Attraccess-Zustimmungsseite. Bist du nicht angemeldet, meldest du dich zuerst an (auch mit Zwei-Faktor-Authentifizierung oder SSO) und kehrst zur Seite zurück. Die Seite zeigt den Namen der App, wohin sie zurückkehrt und welche Berechtigungen sie anfragt. Hat sich die App selbst registriert, warnt die Seite, weil Attraccess ihren Namen nicht bestätigen kann. Innerhalb eines Frames funktioniert die Seite nicht.
+3. Der Browser öffnet die Attraccess-Zustimmungsseite. Sind Sie nicht angemeldet, melden Sie sich zuerst an (auch mit Zwei-Faktor-Authentifizierung oder SSO) und kehren zur Seite zurück. Die Seite zeigt den Namen der App, wohin sie zurückkehrt und welche Berechtigungen sie anfragt. Hat sich die App selbst registriert, warnt die Seite, weil Attraccess ihren Namen nicht bestätigen kann. Innerhalb eines Frames funktioniert die Seite nicht.
 
-   Du wählst, was die App bekommt, wie bei einem API-Token: Die Berechtigungsauswahl startet mit dem, was die App angefragt hat (alles, was du darfst, wenn sie nichts genannt hat), und listet nur Berechtigungen, die du jetzt hast. Du kannst weniger oder mehr erlauben, als die App angefragt hat, aber nie mehr, als du selbst darfst. Ein Bereich „N Tools aktiviert“ listet die Tools, die die aktuelle Auswahl der App gibt, und aktualisiert sich bei jeder Änderung. **Erlauben** bleibt gesperrt, solange nichts ausgewählt ist. Manche Tools brauchen keine bestimmte Berechtigung, weil sie den Zugriff pro Eintrag prüfen (zum Beispiel deine eigenen Ressourcen oder Türen); sie sind bei jeder Auswahl aktiviert. Jeder Aufruf wird trotzdem gegen deine Berechtigungen geprüft.
+   Sie wählen, was die App bekommt, wie bei einem API-Token: Die Berechtigungsauswahl startet mit dem, was die App angefragt hat (alles, was Sie dürfen, wenn sie nichts genannt hat), und listet nur Berechtigungen, die Sie jetzt haben. Sie können weniger oder mehr erlauben, als die App angefragt hat, aber nie mehr, als Sie selbst dürfen. Ein Bereich „N Tools aktiviert“ listet die Tools, die die aktuelle Auswahl der App gibt, und aktualisiert sich bei jeder Änderung. **Erlauben** bleibt gesperrt, solange nichts ausgewählt ist. Manche Tools brauchen keine bestimmte Berechtigung, weil sie den Zugriff pro Eintrag prüfen (zum Beispiel Ihre eigenen Ressourcen oder Türen); sie sind bei jeder Auswahl aktiviert. Jeder Aufruf wird trotzdem gegen Ihre Berechtigungen geprüft.
 
 4. **Erlauben** sendet dem Client einen einmaligen Autorisierungscode (2 Minuten gültig), den er am Token-Endpunkt gegen Token eintauscht. **Ablehnen** sendet ihm `access_denied`. Eine unbeantwortete Zustimmungsanfrage läuft nach 10 Minuten ab.
 
 Ist die App unbekannt oder möchte sie zu einer Adresse zurückkehren, die sie nicht registriert hat, zeigt Attraccess eine Fehlerseite und leitet den Browser nie an diese Adresse weiter. Fehler in der Anfrage einer selbst registrierten App mit `https`-Weiterleitungs-URI erscheinen ebenfalls auf dieser Seite. Vom Betreiber registrierte Apps und Apps auf diesem Gerät (`localhost`) erhalten den Fehler als OAuth-Fehlerweiterleitung zurück.
 
-Zugriffstoken gelten 15 Minuten. Refresh-Token werden bei jeder Nutzung rotiert und enden nach insgesamt 7 Tagen. Wird ein bereits benutzter Refresh-Token erneut vorgelegt, wird die gesamte Verbindung widerrufen. Token werden nur als Hashes mit einem aus `AUTH_SESSION_SECRET` abgeleiteten Schlüssel gespeichert. Änderst du dieses Geheimnis, enden daher alle OAuth-Verbindungen, genau wie alle Anmeldesitzungen.
+Zugriffstoken gelten 15 Minuten. Refresh-Token werden bei jeder Nutzung rotiert und enden nach insgesamt 7 Tagen. Wird ein bereits benutzter Refresh-Token erneut vorgelegt, wird die gesamte Verbindung widerrufen. Token werden nur als Hashes mit einem aus `AUTH_SESSION_SECRET` abgeleiteten Schlüssel gespeichert. Ändern Sie dieses Geheimnis, enden daher alle OAuth-Verbindungen, genau wie alle Anmeldesitzungen.
 
-Ein Client kann die benötigten Berechtigungen als durch Leerzeichen getrennten `scope` nennen. Ohne Scope fragt er alle deine Berechtigungen an. Die Zustimmungsseite markiert Berechtigungen, die du nicht hast. Die ausgewählten Berechtigungen sind das, was die Verbindung bekommt; die Token-Antwort meldet sie als `scope`. Wird die Zustimmung ohne Auswahl gesendet (ein Aufruf ohne Body), gilt der angefragte Scope. Übersteigt er deine Berechtigungen oder hast du gar keine Berechtigungen, erhält der Client `invalid_scope` und keinen Zugriff. Bei jeder Anfrage hat der Client die Berechtigungen, die gewährt wurden **und** die du gerade hast. Entfernst du in Attraccess eine Rolle, entfällt der Zugriff beim nächsten Aufruf.
+Ein Client kann die benötigten Berechtigungen als durch Leerzeichen getrennten `scope` nennen. Ohne Scope fragt er alle Ihre Berechtigungen an. Die Zustimmungsseite markiert Berechtigungen, die Sie nicht haben. Die ausgewählten Berechtigungen sind das, was die Verbindung bekommt; die Token-Antwort meldet sie als `scope`. Wird die Zustimmung ohne Auswahl gesendet (ein Aufruf ohne Body), gilt der angefragte Scope. Übersteigt er Ihre Berechtigungen oder haben Sie gar keine Berechtigungen, erhält der Client `invalid_scope` und keinen Zugriff. Bei jeder Anfrage hat der Client die Berechtigungen, die gewährt wurden **und** die Sie gerade haben. Entfernen Sie in Attraccess eine Rolle, entfällt der Zugriff beim nächsten Aufruf.
 
 Ein OAuth-Zugriffstoken funktioniert nur unter `/api/mcp`. REST-Endpunkte lehnen ihn ab.
 
@@ -46,7 +46,7 @@ Pro IP-Adresse (bei IPv6 pro /64-Netz) erlauben die Endpunkte 600 Anfragen pro M
 
 ### Verbundene Apps
 
-Unter **Konto → Erweitert → KI-Clients (MCP)** zeigt die Liste **Verbundene KI-Apps** jede App, der du den Zugriff per OAuth erlaubt hast, mit ihren Berechtigungen, dem Zeitpunkt deiner Zustimmung, der letzten Nutzung und dem Ablauf des Zugriffs. Selbst registrierte Apps sind als nicht verifiziert markiert. **Widerrufen** im Zeilenmenü beendet (nach einer Bestätigung) die Verbindung sofort: Zugriffs- und Refresh-Token funktionieren nicht mehr, und die App muss neu anfragen. Du siehst und widerrufst nur deine eigenen Verbindungen, und nur in einer angemeldeten Browser-Sitzung; API-Token und MCP-Clients können das nicht.
+Unter **Konto → Erweitert → KI-Clients (MCP)** zeigt die Liste **Verbundene KI-Apps** jede App, der Sie den Zugriff per OAuth erlaubt haben, mit ihren Berechtigungen, dem Zeitpunkt Ihrer Zustimmung, der letzten Nutzung und dem Ablauf des Zugriffs. Selbst registrierte Apps sind als nicht verifiziert markiert. **Widerrufen** im Zeilenmenü beendet (nach einer Bestätigung) die Verbindung sofort: Zugriffs- und Refresh-Token funktionieren nicht mehr, und die App muss neu anfragen. Sie sehen und widerrufen nur Ihre eigenen Verbindungen, und nur in einer angemeldeten Browser-Sitzung; API-Token und MCP-Clients können das nicht.
 
 ### Statische Clients
 
@@ -76,4 +76,4 @@ Tools entstehen nach Regeln, nicht aus einer Prüfliste. Eine Operation ist ein 
 Plugin-Endpunkte folgen denselben Regeln, die Endpunkte installierter Plugins erscheinen also ebenfalls als Tools (ihre Namen lauten `ControllerName_method`, sofern das Plugin keine Operation-ID setzt). Die Erstanbieter-Plugins markieren ihre Zugangsdaten-, Schlüssel- und Firmware-Operationen als keine Tools. Die Liste wird einmal pro Serverprozess beim ersten Gebrauch aufgebaut, später installierte Plugins erscheinen daher nach einem Neustart.
 
 > [!WARNING]
-> **Für Plugin- und API-Entwickler:** Ein neuer JSON-Endpunkt mit einfachem `@Auth` wird ohne Prüfung zum Tool und ist nur durch seine Berechtigungsprüfung geschützt. Setze `@NotAnMcpTool('Grund')` aus `@attraccess/plugins-backend-sdk` auf jeden Endpunkt, den ein KI-Client nicht erreichen soll, und nutze `@SessionAuth` für Aktionen, die nur eine angemeldete Person im Browser ausführen darf. Details stehen in `apps/api/src/mcp/README.md`.
+> **Für Plugin- und API-Entwickler:** Ein neuer JSON-Endpunkt mit einfachem `@Auth` wird ohne Prüfung zum Tool und ist nur durch seine Berechtigungsprüfung geschützt. Setzen Sie `@NotAnMcpTool('Grund')` aus `@attraccess/plugins-backend-sdk` auf jeden Endpunkt, den ein KI-Client nicht erreichen soll, und nutzen Sie `@SessionAuth` für Aktionen, die nur eine angemeldete Person im Browser ausführen darf. Details stehen in `apps/api/src/mcp/README.md`.

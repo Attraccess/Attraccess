@@ -1,19 +1,19 @@
 # Reader-Sicherheit (Secure-Boot-Schlüssel)
 
-<!-- llms-description: Wie Attractap-Touch-V2-Reader über das Netzwerk gesichert werden, damit sie nur mit deinen Schlüsseln signierte Firmware akzeptieren, samt Schlüssel-Backup und Grenzen des Schutzes. -->
+<!-- llms-description: Wie Attractap-Touch-V2-Reader über das Netzwerk gesichert werden, damit sie nur mit Ihren Schlüsseln signierte Firmware akzeptieren, samt Schlüssel-Backup und Grenzen des Schutzes. -->
 
 Attractap-Touch-V2-Reader können **gesichert** werden: Danach akzeptieren sie nur noch Firmware, die
-von _deiner_ Installation signiert ist, und ihr Flash und ihr Einstellungsspeicher sind verschlüsselt.
-Diese Seite beschreibt die Schlüssel, die deine Installation dafür braucht, wie du einen Reader über das
+von _Ihrer_ Installation signiert ist, und ihr Flash und ihr Einstellungsspeicher sind verschlüsselt.
+Diese Seite beschreibt die Schlüssel, die Ihre Installation dafür braucht, wie Sie einen Reader über das
 Netzwerk sicherst und wogegen ein gesicherter Reader schützt und wogegen nicht.
 
 > **Verfügbarkeit:** Die Schaltfläche **Diesen Reader sichern** erscheint nur bei Reader-Varianten, deren
 > sichere Firmware auf echter Hardware geprüft ist. Bis dahin ist sie ausgeblendet und die Reader bleiben,
-> wie sie sind; die Schlüssel kannst du schon jetzt erstellen und sichern.
+> wie sie sind; die Schlüssel können Sie schon jetzt erstellen und sichern.
 
 ## Identität und Sicherheitsstatus des Readers
 
-Die Identität eines Readers ist der P-256-Schlüssel, den er selbst erzeugt und dem deine Installation
+Die Identität eines Readers ist der P-256-Schlüssel, den er selbst erzeugt und dem Ihre Installation
 vertraut, sobald ein Admin ihn [gekoppelt](attractap/pairing.md) hat. Auf einem Reader mit sicherer
 Firmware schützen Flash-Verschlüsselung und NVS-Verschlüsselung diesen Schlüssel.
 
@@ -32,24 +32,24 @@ Reader-Liste und Reader-Editor zeigen diese Chips:
 | **Laborschlüssel (nicht gesichert)**      | Der Reader läuft mit einem Gerätelabor-Build, signiert mit den öffentlichen Laborschlüsseln. Jeder kann Firmware dafür signieren; er wird nie gesichert. |
 | Sicherungsschritt (z. B. **Übertragung**) | Für diesen Reader läuft gerade **Diesen Reader sichern**.                                                                                                |
 
-Öffne **Einstellungen → Reader-Sicherheit** (Berechtigung `system.settings.manage`).
+Öffnen Sie **Einstellungen → Reader-Sicherheit** (Berechtigung `system.settings.manage`).
 
 ## Die zwei Schlüssel
 
-| Schlüssel                       | Zweck                                                                                                                                                                                                            |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Signaturschlüssel**           | Signiert die Firmware, die deine Reader akzeptieren. Der Server speichert ihn verschlüsselt mit einem aus `AUTH_SESSION_SECRET` abgeleiteten Schlüssel.                                                          |
-| **Wiederherstellungsschlüssel** | Ein Ersatz, dem jeder gesicherte Reader ebenfalls vertraut. Du lädst ihn einmal herunter, bewahrst ihn offline auf und weist nach, dass du ihn hast. Dann löscht der Server seine Kopie des privaten Schlüssels. |
+| Schlüssel                       | Zweck                                                                                                                                                                                                                |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Signaturschlüssel**           | Signiert die Firmware, die Ihre Reader akzeptieren. Der Server speichert ihn verschlüsselt mit einem aus `AUTH_SESSION_SECRET` abgeleiteten Schlüssel.                                                               |
+| **Wiederherstellungsschlüssel** | Ein Ersatz, dem jeder gesicherte Reader ebenfalls vertraut. Sie laden ihn einmal herunter, bewahren ihn offline auf und weisen nach, dass Sie ihn haben. Dann löscht der Server seine Kopie des privaten Schlüssels. |
 
 Beide sind RSA-3072-Schlüssel. Die Seite zeigt nur ihre Fingerabdrücke.
 
 ## Einrichten
 
-1. Klicke auf **Schlüssel erstellen**. Der Status lautet _Schlüssel erstellt, Prüfung des Wiederherstellungsschlüssels offen_.
-2. Klicke auf **Wiederherstellungsschlüssel herunterladen**, wähle eine Passphrase mit mindestens
-   12 Zeichen (zweimal eingeben) und bewahre Datei und Passphrase sicher auf. Der Download lässt sich
+1. Klicken Sie auf **Schlüssel erstellen**. Der Status lautet _Schlüssel erstellt, Prüfung des Wiederherstellungsschlüssels offen_.
+2. Klicken Sie auf **Wiederherstellungsschlüssel herunterladen**, wählen Sie eine Passphrase mit mindestens
+   12 Zeichen (zweimal eingeben) und bewahren Sie Datei und Passphrase sicher auf. Der Download lässt sich
    wiederholen, bis die Prüfung bestanden ist.
-3. Klicke auf **Wiederherstellungsschlüssel prüfen**, lade die Datei hoch und gib die Passphrase ein.
+3. Klicken Sie auf **Wiederherstellungsschlüssel prüfen**, laden Sie die Datei hoch und geben Sie die Passphrase ein.
    Passt sie, löscht der Server seine Kopie des privaten Wiederherstellungsschlüssels und der Status
    wird **Bereit**.
 
@@ -59,14 +59,14 @@ Vor Schritt 3 kann kein Reader gesichert werden. Das erzwingt der Server, nicht 
 
 - **Backup des Signaturschlüssels herunterladen** ist möglich, sobald Schlüssel existieren. Es verlangt
   eine Passphrase mit mindestens 12 Zeichen (zweimal eingeben), genau wie beim Wiederherstellungsschlüssel.
-  Bewahre Datei und Passphrase auf.
-- Sichere außerdem `AUTH_SESSION_SECRET` (ohne ihn lassen sich die gespeicherten Schlüssel nicht
+  Bewahren Sie Datei und Passphrase auf.
+- Sichern Sie außerdem `AUTH_SESSION_SECRET` (ohne ihn lassen sich die gespeicherten Schlüssel nicht
   entschlüsseln), die Datenbank und die Wiederherstellungsdatei samt Passphrase.
 - Datenbank-Backups von vor der Prüfung enthalten noch den privaten Wiederherstellungsschlüssel,
-  verschlüsselt mit `AUTH_SESSION_SECRET`. Schütze sie wie die Wiederherstellungsdatei.
+  verschlüsselt mit `AUTH_SESSION_SECRET`. Schützen Sie sie wie die Wiederherstellungsdatei.
 
 > **Warnung:** Der Signaturschlüssel des Servers geht verloren, wenn die Datenbank oder
-> `AUTH_SESSION_SECRET` verloren geht. Hast du dann weder ein Backup des Signaturschlüssels noch den
+> `AUTH_SESSION_SECRET` verloren geht. Haben Sie dann weder ein Backup des Signaturschlüssels noch den
 > Wiederherstellungsschlüssel, können gesicherte Reader nie wieder aktualisiert werden.
 
 Die heruntergeladenen Dateien sind verschlüsselte PKCS#8-PEM-Dateien. `openssl` liest sie mit der
@@ -75,7 +75,7 @@ temporäre Kopie, zum Beispiel um eine Notfall-Firmware mit dem Wiederherstellun
 (Syntax von esptool 5.x; ältere Versionen nutzen `espsecure.py sign_data`):
 
 ```bash
-umask 077                                    # nur du kannst die unverschlüsselte Kopie lesen
+umask 077                                    # nur Sie können die unverschlüsselte Kopie lesen
 openssl pkey -in attraccess-recovery-key.pem -out /dev/shm/recovery-key-plain.pem   # fragt nach der Passphrase
 espsecure sign-data --version 2 --keyfile /dev/shm/recovery-key-plain.pem --output app-signed.bin app.bin
 rm /dev/shm/recovery-key-plain.pem           # /dev/shm liegt im Arbeitsspeicher, nichts landet auf der Platte
@@ -114,40 +114,40 @@ Installation eingebrannt sind.
 Das Sichern macht aus einem gekoppelten Reader mit der normalen (einfachen) Firmware einen gesicherten
 Reader, über das Netzwerk und ohne ihn zu öffnen. Der Reader behält seine Kopplung und seine Einstellungen.
 
-### Bevor du anfängst
+### Bevor Sie anfangen
 
 Die Schaltfläche **Diesen Reader sichern** liegt im Tab **Kopplung** des Reader-Editors, im
 Sicherheitsbereich. Sie ist deaktiviert, und ein Tooltip nennt den Grund, solange nicht alles hiervon gilt:
 
-- Du hast die Berechtigung `system.settings.manage`.
+- Sie haben die Berechtigung `system.settings.manage`.
 - Die Schlüssel sind **Bereit**: Die Prüfung des Wiederherstellungsschlüssels ist bestanden (das erzwingt
   der Server).
 - Der Reader ist gekoppelt und online.
-- Die Firmware des Readers unterstützt das Sichern (aktualisiere sie zuerst, wenn der Tooltip das sagt).
+- Die Firmware des Readers unterstützt das Sichern (aktualisieren Sie sie zuerst, wenn der Tooltip das sagt).
 - Der Reader läuft mit einem Release-Build einer regulären Variante: kein Entwicklungs-, Demo-, Debug-
   oder Labor-Build.
 - Gerade wird kein anderer Reader gesichert. Eine Installation sichert immer nur einen Reader gleichzeitig.
 
-Stelle außerdem sicher, dass
+Stellen Sie außerdem sicher, dass
 
 - der Reader während des ganzen Ablaufs zuverlässig mit Strom versorgt ist und niemand ihn absteckt;
-- du ein **Backup des Signaturschlüssels** und den **Wiederherstellungsschlüssel** samt Passphrasen hast,
+- Sie ein **Backup des Signaturschlüssels** und den **Wiederherstellungsschlüssel** samt Passphrasen haben,
   dazu Backups der Datenbank und von `AUTH_SESSION_SECRET` (siehe [Backup](#backup)). Ohne sie lässt sich
   ein gesicherter Reader unter Umständen nie wieder aktualisieren.
 
 ### Ablauf
 
-1. Klicke auf **Diesen Reader sichern**. Eine Warnung erklärt die Risiken: die zwei kurzen Zeiträume, in
+1. Klicken Sie auf **Diesen Reader sichern**. Eine Warnung erklärt die Risiken: die zwei kurzen Zeiträume, in
    denen ein Stromausfall den Reader unbrauchbar machen kann, dass der Reader Strom behalten muss, dass er
    danach nicht mehr aus dem Browser oder per USB geflasht werden kann, dass er nur noch von dieser
    Installation signierte Updates annimmt und dass ein Umzug in eine andere Installation nicht unterstützt
-   wird. Sie erinnert dich auch an deine Schlüssel-Backups.
-2. Gib zur Bestätigung den Namen des Readers ein.
-3. Klicke auf **Vorabprüfung starten**. Der Server fordert vom Reader einen Vorabprüfungs-Bericht an und
+   wird. Sie erinnert Sie auch an Ihre Schlüssel-Backups.
+2. Geben Sie zur Bestätigung den Namen des Readers ein.
+3. Klicken Sie auf **Vorabprüfung starten**. Der Server fordert vom Reader einen Vorabprüfungs-Bericht an und
    zeigt das Ergebnis als Liste: Chip, Flash-Größe, Partitionstabelle, freie Schlüsselblöcke, Secure Boot
    und Flash-Verschlüsselung noch aus, freier Speicher, Variante und Firmware-Profil. Am Reader wird
    dabei noch nichts verändert. Schlägt eine Prüfung fehl, kann der Ablauf nicht starten.
-4. Klicke auf **Starten**. Die Fortschrittsansicht aktualisiert sich etwa alle 2 Sekunden und zeigt den
+4. Klicken Sie auf **Starten**. Die Fortschrittsansicht aktualisiert sich etwa alle 2 Sekunden und zeigt den
    aktuellen Schritt und den Übertragungsfortschritt in Prozent.
 
 Der Ablauf durchläuft diese Schritte:
@@ -205,9 +205,9 @@ der Reader wieder da ist.
 - Der Reader lässt sich nicht mehr aus dem Browser oder per USB flashen und hat keine USB-Konsole.
 - Hat der Server keinen Schlüssel mehr, dem der Reader vertraut (zum Beispiel nach dem Verlust der
   Datenbank ohne Backup), zeigt der Reader-Editor **Kein Signaturschlüssel für diesen Reader**, und der
-  Reader bekommt keine Updates mehr. Stelle das Backup des Signaturschlüssels oder die
+  Reader bekommt keine Updates mehr. Stellen Sie das Backup des Signaturschlüssels oder die
   Wiederherstellungsdatei wieder her (siehe [Wiederherstellen](#wiederherstellen)).
-- Du kannst das Registrieren und Zurücksetzen von Karten auf gesicherte Reader beschränken: Wähle unter
+- Sie können das Registrieren und Zurücksetzen von Karten auf gesicherte Reader beschränken: Wählen Sie unter
   **Einstellungen → RFID-Kartenregistrierung** die Option **Nur gesicherten Readern** (siehe
   [RFID-Karten](attractap/rfid-cards.md#welche-reader-karten-registrieren-und-zurücksetzen-dürfen)).
 - Ein gesicherter Reader gehört zu dieser Installation. Ihn oder die Schlüssel in eine andere Installation
