@@ -8,14 +8,14 @@
       "description": "URL, unter der Benutzer Attraccess erreichen (für Weiterleitungen, Links und API-Callbacks).",
       "errors": {
         "required": "Eine Anwendungs-URL ist erforderlich.",
-        "invalid": "Gib eine vollständige URL an, inklusive http:// oder https://."
+        "invalid": "Geben Sie eine vollständige URL an, inklusive http:// oder https://."
       }
     },
     "publicInternetUrl": {
       "label": "Öffentliche Internet-URL",
       "description": "Optionale URL für externe Callbacks (z. B. SumUp).",
       "errors": {
-        "invalid": "Gib eine vollständige URL an, inklusive http:// oder https://."
+        "invalid": "Geben Sie eine vollständige URL an, inklusive http:// oder https://."
       }
     },
     "defaultLanguage": {
@@ -26,8 +26,8 @@
       "description": "Legt fest, wer sieht, welche Maschinen es gibt. Wer Ressourcen verwaltet, sieht immer alle Maschinen. Alle anderen sehen bei einer verborgenen Maschine „nicht gefunden“.",
       "authenticated": "Alle mit „Ressourcen lesen“",
       "permitted-only": "Nur in eine Maschine eingewiesene Personen",
-      "permittedOnlyHint": "Personen sehen nur Maschinen, in die sie eingewiesen sind (direkt oder über eine Gruppe), die sie einweisen oder warten oder die sie gerade nutzen, sowie jede Maschine, die beaufsichtigte Nutzung erlaubt oder erfordert, damit sie um eine beaufsichtigte Sitzung bitten können. Niemand sonst erfährt, dass die anderen Maschinen existieren. So bleibt die Geräteliste deiner Werkstatt vor allen verborgen, die ein Konto anlegen. Wer „Ressourcen bearbeiten“ oder „Ressourcen-Zugriff verwalten“ hat, sieht immer alle Maschinen.",
-      "authenticatedHint": "Jedes angemeldete Konto mit „Ressourcen lesen“ sieht alle Maschinen. Bei offener Selbstregistrierung kann jede Person ein Konto anlegen und deine Geräteliste lesen. Wer „Ressourcen bearbeiten“ oder „Ressourcen-Zugriff verwalten“ hat, sieht immer alle Maschinen.",
+      "permittedOnlyHint": "Personen sehen nur Maschinen, in die sie eingewiesen sind (direkt oder über eine Gruppe), die sie einweisen oder warten oder die sie gerade nutzen, sowie jede Maschine, die beaufsichtigte Nutzung erlaubt oder erfordert, damit sie um eine beaufsichtigte Sitzung bitten können. Niemand sonst erfährt, dass die anderen Maschinen existieren. So bleibt die Geräteliste Ihrer Werkstatt vor allen verborgen, die ein Konto anlegen. Wer „Ressourcen bearbeiten“ oder „Ressourcen-Zugriff verwalten“ hat, sieht immer alle Maschinen.",
+      "authenticatedHint": "Jedes angemeldete Konto mit „Ressourcen lesen“ sieht alle Maschinen. Bei offener Selbstregistrierung kann jede Person ein Konto anlegen und Ihre Geräteliste lesen. Wer „Ressourcen bearbeiten“ oder „Ressourcen-Zugriff verwalten“ hat, sieht immer alle Maschinen.",
       "loadFailed": "Die Einstellung zur Maschinenliste konnte nicht geladen werden."
     },
     "activityVisibility": {
@@ -41,6 +41,6 @@
   },
   "success": {
     "title": "Einstellungen gespeichert",
-    "description": "Deine Änderungen wurden übernommen."
+    "description": "Ihre Änderungen wurden übernommen."
   }
 }

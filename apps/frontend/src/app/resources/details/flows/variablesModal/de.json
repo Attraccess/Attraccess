@@ -1,6 +1,6 @@
 {
   "title": "Flow-Variablen",
-  "subtitle": "Sieh dir Variablen an, die deine Flow-Nodes lesen und schreiben, oder bearbeite sie.",
+  "subtitle": "Sehen Sie sich Variablen an, die Ihre Flow-Nodes lesen und schreiben, oder bearbeiten Sie sie.",
   "tabs": {
     "flow": "Flow",
     "resource": "Ressource",
@@ -49,7 +49,7 @@
     "valuePlaceholderNumber": "42",
     "valuePlaceholderJson": "{\n  \"key\": \"value\"\n}",
     "errors": {
-      "keyTaken": "In diesem Geltungsbereich gibt es schon eine Variable mit diesem Schlüssel. Bearbeite stattdessen diese.",
+      "keyTaken": "In diesem Geltungsbereich gibt es schon eine Variable mit diesem Schlüssel. Bearbeiten Sie stattdessen diese.",
       "keyRequired": "Schlüssel ist erforderlich.",
       "numberInvalid": "Wert muss eine Zahl sein.",
       "jsonInvalid": "Wert muss gültiges JSON sein.",

@@ -2,7 +2,7 @@
   "title": "Überwachung",
   "sectionDescription": "Metrik-Endpunkt, Instrumentierung pro Subsystem und Prometheus-Einrichtung.",
   "loading": "Metriken-Einstellungen werden geladen...",
-  "description": "Erstelle einen API-Schlüssel, um authentifizierten Zugriff auf den Prometheus-Metriken-Endpunkt zu ermöglichen.",
+  "description": "Erstellen Sie einen API-Schlüssel, um authentifizierten Zugriff auf den Prometheus-Metriken-Endpunkt zu ermöglichen.",
   "endpointLabel": "Metriken-Endpunkt",
   "endpointCopied": {
     "title": "Kopiert",
@@ -13,7 +13,7 @@
   "removeButton": "API-Schlüssel entfernen",
   "keyGenerated": {
     "title": "API-Schlüssel generiert",
-    "description": "Kopiere diesen Schlüssel jetzt. Er wird nicht erneut angezeigt."
+    "description": "Kopieren Sie diesen Schlüssel jetzt. Er wird nicht erneut angezeigt."
   },
   "keyRemoved": {
     "title": "API-Schlüssel entfernt",
@@ -21,7 +21,7 @@
   },
   "keyGenerateFailed": "Der API-Schlüssel konnte nicht generiert werden",
   "keyRemoveFailed": "Der API-Schlüssel konnte nicht entfernt werden",
-  "warning": "Dieser Schlüssel wird nur einmal angezeigt. Wenn du ihn verlierst, musst du ihn neu generieren.",
+  "warning": "Dieser Schlüssel wird nur einmal angezeigt. Wenn Sie ihn verlieren, müssen Sie ihn neu generieren.",
   "apiKeyLabel": "API-Schlüssel",
   "copyButton": "Kopieren",
   "copied": {
@@ -46,10 +46,10 @@
   },
   "setupGuide": {
     "title": "Prometheus-Konfiguration",
-    "description": "Füge den folgenden Scrape-Job zu deiner prometheus.yml hinzu:",
-    "bearerNote": "Ersetze <YOUR_API_KEY> durch den oben generierten API-Schlüssel.",
+    "description": "Fügen Sie den folgenden Scrape-Job zu Ihrer prometheus.yml hinzu:",
+    "bearerNote": "Ersetzen Sie <YOUR_API_KEY> durch den oben generierten API-Schlüssel.",
     "grafanaTitle": "Grafana-Einrichtung",
-    "grafanaDescription": "Füge in Grafana eine Prometheus-Datenquelle hinzu, die auf deinen Prometheus-Server zeigt (z. B. http://prometheus:9090). Die Metriken sind automatisch verfügbar, sobald Prometheus den obigen Endpunkt abfragt."
+    "grafanaDescription": "Fügen Sie in Grafana eine Prometheus-Datenquelle hinzu, die auf Ihren Prometheus-Server zeigt (z. B. http://prometheus:9090). Die Metriken sind automatisch verfügbar, sobald Prometheus den obigen Endpunkt abfragt."
   },
   "slowQueryThreshold": {
     "title": "Schwellwert für langsame Queries",
@@ -58,17 +58,17 @@
     "savedTitle": "Schwellwert gespeichert",
     "savedDescription": "Schwellwert für langsame Queries aktualisiert. Änderungen werden innerhalb weniger Sekunden wirksam.",
     "errorTitle": "Speichern fehlgeschlagen",
-    "errorDescription": "Schwellwert konnte nicht aktualisiert werden. Bitte versuche es erneut.",
+    "errorDescription": "Schwellwert konnte nicht aktualisiert werden. Bitte versuchen Sie es erneut.",
     "saveButton": "Speichern"
   },
   "toggles": {
     "title": "Timing-Metriken pro Subsystem",
-    "description": "Aktiviere oder deaktiviere die Timing-Instrumentierung einzelner Subsysteme. Deaktivierte Subsysteme stellen das Schreiben ihrer Histogramm- und Counter-Serien ein.",
+    "description": "Aktivieren Sie oder deaktivieren Sie die Timing-Instrumentierung einzelner Subsysteme. Deaktivierte Subsysteme stellen das Schreiben ihrer Histogramm- und Counter-Serien ein.",
     "highCostBadge": "Hohe Last",
     "savedTitle": "Schalter gespeichert",
     "savedDescription": "Metrik-Schalter aktualisiert. Änderungen werden innerhalb weniger Sekunden wirksam.",
     "errorTitle": "Speichern fehlgeschlagen",
-    "errorDescription": "Der Metrik-Schalter konnte nicht aktualisiert werden. Bitte versuche es erneut.",
+    "errorDescription": "Der Metrik-Schalter konnte nicht aktualisiert werden. Bitte versuchen Sie es erneut.",
     "http": {
       "label": "HTTP-Anfrage-Timing",
       "description": "Erfasst Latenz und Anfragenzähler je Route."

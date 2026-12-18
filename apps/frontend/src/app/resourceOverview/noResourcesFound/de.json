@@ -1,16 +1,16 @@
 {
   "alert": {
     "title": "Keine Ressourcen gefunden",
-    "description": "Passe deine Suche oder die Filter-Optionen an, um Ressourcen zu finden",
+    "description": "Passen Sie Ihre Suche oder die Filter-Optionen an, um Ressourcen zu finden",
     "clear": "Filter und Suche zurücksetzen"
   },
   "restricted": {
     "title": "Noch nichts zu sehen",
-    "description": "Maschinen und Türen erscheinen hier, sobald du in sie eingewiesen bist. Bitte das Werkstatt-Team oder einen Einweiser, dich einzuweisen."
+    "description": "Maschinen und Türen erscheinen hier, sobald Sie in sie eingewiesen sind. Bitte das Werkstatt-Team oder einen Einweiser, Sie einzuweisen."
   },
   "firstResource": {
     "title": "Noch keine Ressourcen",
-    "description": "Füge deine erste Maschine oder Tür hinzu, um Zugang und Nutzung zu verwalten.",
-    "noPermission": "Bitte einen Administrator, eine Maschine oder Tür für deine Werkstatt hinzuzufügen."
+    "description": "Fügen Sie Ihre erste Maschine oder Tür hinzu, um Zugang und Nutzung zu verwalten.",
+    "noPermission": "Bitte einen Administrator, eine Maschine oder Tür für Ihre Werkstatt hinzuzufügen."
   }
 }

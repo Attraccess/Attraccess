@@ -1,7 +1,7 @@
 {
   "title": "Aufsicht erforderlich",
   "select": {
-    "description": "Diese Sitzung braucht Beaufsichtigung. Bitte einen Einweiser um Freigabe oder lasse ihn seine Karte an einem Leser authentifizieren.",
+    "description": "Diese Sitzung braucht Beaufsichtigung. Bitte einen Einweiser um Freigabe oder lassen Sie ihn seine Karte an einem Leser authentifizieren.",
     "empty": "Derzeit sind keine berechtigten Aufsichtspersonen verfügbar.",
     "people": "Einweiser fragen",
     "readers": "An einem Leser authentifizieren",
@@ -12,18 +12,18 @@
     }
   },
   "waiting": {
-    "description": "Warte auf die Freigabe durch die Aufsichtsperson…",
+    "description": "Warten auf die Freigabe durch die Aufsichtsperson…",
     "atReader": "Ein Einweiser muss seine Karte an {{reader}} auflegen.",
     "countdown": "{{seconds}}s"
   },
   "timeout": {
-    "description": "Die Aufsichtsperson hat nicht rechtzeitig reagiert. Bitte versuche es erneut oder wähle eine andere Aufsichtsperson."
+    "description": "Die Aufsichtsperson hat nicht rechtzeitig reagiert. Bitte versuchen Sie es erneut oder wählen Sie eine andere Aufsichtsperson."
   },
   "rejected": {
-    "description": "Deine Anfrage wurde abgelehnt. Bitte versuche es erneut oder wähle eine andere Aufsichtsperson."
+    "description": "Ihre Anfrage wurde abgelehnt. Bitte versuchen Sie es erneut oder wählen Sie eine andere Aufsichtsperson."
   },
   "error": {
-    "description": "Die Anfrage konnte nicht gesendet werden. Bitte versuche es erneut."
+    "description": "Die Anfrage konnte nicht gesendet werden. Bitte versuchen Sie es erneut."
   },
   "retry": "Erneut versuchen",
   "cancel": "Abbrechen"

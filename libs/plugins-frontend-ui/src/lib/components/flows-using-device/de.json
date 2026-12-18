@@ -6,7 +6,7 @@
   },
   "none": "Kein Flow verwendet es.",
   "failed": "Die Flows konnten nicht geprüft werden",
-  "failedText": "Attraccess konnte nicht feststellen, welche Flows davon abhängen. Du kannst trotzdem fortfahren.",
+  "failedText": "Attraccess konnte nicht feststellen, welche Flows davon abhängen. Sie können trotzdem fortfahren.",
   "inResource": "{{flow}} ({{resource}})",
   "switchedOff": "ausgeschaltet",
   "stopped": "gestoppt, bis er repariert ist"

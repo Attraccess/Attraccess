@@ -49,8 +49,8 @@
     "unavailable": "Nicht verfügbar",
     "meterUnavailable": "Endwert nicht verfügbar; keine Zählergebühr enthalten. Erfasster Preis: {{rate}} pro Messwert.",
     "pending": "Ausstehend",
-    "meterPending": "Ausstehend: Dein Anteil wird separat abgerechnet, sobald der Zähler wieder gelesen werden kann. Erfasster Preis: {{rate}} pro Messwert.",
-    "meterSharedDescription": "Dein Anteil, je Abschnitt gerundet, zu {{rate}} pro Messwert"
+    "meterPending": "Ausstehend: Ihr Anteil wird separat abgerechnet, sobald der Zähler wieder gelesen werden kann. Erfasster Preis: {{rate}} pro Messwert.",
+    "meterSharedDescription": "Ihr Anteil, je Abschnitt gerundet, zu {{rate}} pro Messwert"
   },
   "actions": {
     "refund": "Erstattung",

@@ -17,7 +17,7 @@
       },
       "isHidden": {
         "label": "Vor Benutzern verbergen, die nicht Teil dieser Gruppe sind",
-        "description": "Verwende dies für organisatorische Gruppen, die nicht für alle relevant sind."
+        "description": "Verwenden Sie dies für organisatorische Gruppen, die nicht für alle relevant sind."
       }
     },
     "buttons": {

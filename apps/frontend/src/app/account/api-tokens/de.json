@@ -1,9 +1,9 @@
 {
   "clearExpiry": "Ablaufdatum löschen",
-  "invalidDate": "Vervollständige das Ablaufdatum oder lösche es.",
+  "invalidDate": "Vervollständigen Sie das Ablaufdatum oder löschen Sie es.",
   "title": "API-Token",
-  "description": "Erstelle Tokens mit minimalen Berechtigungen für die REST API. Ein Token kann nur die ausgewählten Berechtigungen nutzen, die du aktuell besitzt.",
-  "empty": "Du hast noch keinen API-Token erstellt.",
+  "description": "Erstellen Sie Tokens mit minimalen Berechtigungen für die REST API. Ein Token kann nur die ausgewählten Berechtigungen nutzen, die Sie aktuell besitzen.",
+  "empty": "Sie haben noch keinen API-Token erstellt.",
   "searchPlaceholder": "Tokens suchen …",
   "neverUsed": "Nie",
   "neverExpires": "Nie",
@@ -16,7 +16,7 @@
   "permissionsEmpty": "Keine Berechtigungen gefunden",
   "picker": {
     "title": "API-Token-Berechtigungen auswählen",
-    "description": "Wähle die minimal erforderlichen Zugriffe. Das Token kann nur Berechtigungen nutzen, die du aktuell besitzt.",
+    "description": "Wählen Sie die minimal erforderlichen Zugriffe. Das Token kann nur Berechtigungen nutzen, die Sie aktuell besitzen.",
     "selectedCount": "{{selected}} von {{total}} Berechtigungen ausgewählt",
     "previewLabel": "Zugriffsbereich",
     "emptyPreview": "Keine Zugriffe ausgewählt",

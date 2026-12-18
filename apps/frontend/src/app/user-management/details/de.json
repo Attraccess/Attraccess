@@ -30,7 +30,7 @@
   "delete": {
     "title": "Benutzer löschen",
     "description": "Löscht den Benutzer und anonymisiert die persönlichen Daten. Dies kann nicht rückgängig gemacht werden.",
-    "selfDisabled": "Du kannst dein eigenes Konto hier nicht löschen.",
+    "selfDisabled": "Sie können Ihr eigenes Konto hier nicht löschen.",
     "actions": {
       "open": "Benutzer löschen",
       "confirm": "Benutzer löschen",
@@ -38,7 +38,7 @@
     },
     "modal": {
       "title": "Löschung bestätigen",
-      "description": "Möchtest du diesen Benutzer wirklich löschen? Die persönlichen Daten werden anonymisiert."
+      "description": "Möchten Sie diesen Benutzer wirklich löschen? Die persönlichen Daten werden anonymisiert."
     },
     "success": {
       "title": "Benutzer gelöscht",
@@ -48,7 +48,7 @@
   "disabledChip": "Deaktiviert",
   "disable": {
     "title": "Kontozugang",
-    "enabledDescription": "Beim Deaktivieren enden alle Sitzungen des Benutzers. Er kann sich nicht anmelden, und seine API-Tokens und RFID-Karten werden abgelehnt, bis du ihn wieder aktivierst.",
+    "enabledDescription": "Beim Deaktivieren enden alle Sitzungen des Benutzers. Er kann sich nicht anmelden, und seine API-Tokens und RFID-Karten werden abgelehnt, bis Sie ihn wieder aktivieren.",
     "disabledDescription": "Dieser Benutzer ist deaktiviert. Er kann sich nicht anmelden, und seine API-Tokens und RFID-Karten werden abgelehnt.",
     "actions": {
       "disable": "Benutzer deaktivieren",
@@ -57,7 +57,7 @@
     },
     "modal": {
       "title": "Benutzer deaktivieren?",
-      "description": "{{name}} wird überall abgemeldet und kann sich nicht anmelden oder RFID-Karten nutzen, bis du ihn wieder aktivierst."
+      "description": "{{name}} wird überall abgemeldet und kann sich nicht anmelden oder RFID-Karten nutzen, bis Sie ihn wieder aktivieren."
     },
     "success": {
       "disabled": "Benutzer deaktiviert",

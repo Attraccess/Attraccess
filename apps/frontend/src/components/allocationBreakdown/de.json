@@ -1,7 +1,7 @@
 {
   "shared": "Geteilt",
-  "shareLine": "{{share}} — dein Anteil an {{total}}",
-  "shareLineSoFar": "{{share}} — dein Anteil an {{total}} bisher",
+  "shareLine": "{{share}} — Ihr Anteil an {{total}}",
+  "shareLineSoFar": "{{share}} — Ihr Anteil an {{total}} bisher",
   "breakdown": "Aufschlüsselung: {{name}}",
   "now": "jetzt",
   "provisional": "vorläufig",
@@ -9,5 +9,5 @@
     "one": "{{count}} Person",
     "many": "{{count}} Personen"
   },
-  "segment": "{{people}} · gesamt {{total}} ({{totalCredits}}) · dein Anteil {{share}} ({{shareCredits}})"
+  "segment": "{{people}} · gesamt {{total}} ({{totalCredits}}) · Ihr Anteil {{share}} ({{shareCredits}})"
 }

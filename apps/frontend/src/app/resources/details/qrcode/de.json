@@ -4,7 +4,7 @@
   },
   "modal": {
     "title": "QR-Code",
-    "subtitle": "Konfiguriere deinen Resourcen QR-Code",
+    "subtitle": "Konfigurieren Sie Ihren Resourcen QR-Code",
     "action": {
       "label": "Aktion beim Scannen",
       "start": "Start",

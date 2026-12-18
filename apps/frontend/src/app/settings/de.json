@@ -7,11 +7,11 @@
   },
   "success": {
     "title": "Einstellungen gespeichert",
-    "description": "Deine Änderungen wurden übernommen."
+    "description": "Ihre Änderungen wurden übernommen."
   },
   "firstTimeSetup": {
     "title": "Ersteinrichtung",
-    "subtitle": "Konfiguriere deine Instanz, bevor du Benutzer erstellst",
+    "subtitle": "Konfigurieren Sie Ihre Instanz, bevor Sie Benutzer erstellen",
     "note": "Diese Einstellungen können später von einem Admin geändert werden.",
     "loading": "Einrichtungsstatus wird geprüft...",
     "actions": {
@@ -19,7 +19,7 @@
     },
     "success": {
       "title": "Einrichtung abgeschlossen",
-      "description": "Du kannst jetzt den ersten Benutzer erstellen."
+      "description": "Sie können jetzt den ersten Benutzer erstellen."
     }
   },
   "sections": {
@@ -41,7 +41,7 @@
         },
         "licenseKey": {
           "label": "Lizenzschlüssel",
-          "description": "Füge einen neuen Lizenzschlüssel zum Aktualisieren ein."
+          "description": "Fügen Sie einen neuen Lizenzschlüssel zum Aktualisieren ein."
         }
       }
     },

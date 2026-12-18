@@ -360,7 +360,7 @@ describe('RegistrationForm', () => {
       await user.click(screen.getByRole('button', { name: de.createAccountButton }));
       act(() => createAccountOptions.current?.onSuccess?.());
 
-      expect(screen.getByRole('heading', { name: 'Prüfe deine E-Mails' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Prüfen Sie Ihre E-Mails' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'E-Mail erneut senden' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'E-Mail-Adresse ändern' })).toBeInTheDocument();
       expect(screen.getByRole('button', { name: 'Zurück zur Anmeldung' })).toBeInTheDocument();

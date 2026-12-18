@@ -1,14 +1,14 @@
 {
   "title": "CSV-Export",
-  "subtitle": "Exportiere Nutzungs- und Zahlungsdaten als CSV-Datei.",
+  "subtitle": "Exportieren Sie Nutzungs- und Zahlungsdaten als CSV-Datei.",
   "steps": {
     "range": {
       "title": "Zeitraum wählen",
-      "description": "Wähle einen vordefinierten Zeitraum oder ein benutzerdefiniertes Datum."
+      "description": "Wählen Sie einen vordefinierten Zeitraum oder ein benutzerdefiniertes Datum."
     },
     "type": {
       "title": "Export wählen",
-      "description": "Wähle den gewünschten Export aus."
+      "description": "Wählen Sie den gewünschten Export aus."
     }
   },
   "presets": {
@@ -38,7 +38,7 @@
         "many": "Voraussichtlich {{count}} Zeilen"
       },
       "estimatedRowsLoading": "Lade …",
-      "requireRange": "Wähle zuerst Zeitraum",
+      "requireRange": "Wählen Sie zuerst Zeitraum",
       "cta": "Konfigurieren & Exportieren"
     },
     "resourceUsageHours": {

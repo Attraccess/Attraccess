@@ -11,7 +11,7 @@
       "one": "{{count}} Zeile insgesamt",
       "many": "{{count}} Zeilen insgesamt"
     },
-    "error": "Die Daten konnten nicht geladen werden. Möglicherweise fehlt dir die Berechtigung für diesen Export."
+    "error": "Die Daten konnten nicht geladen werden. Möglicherweise fehlt Ihnen die Berechtigung für diesen Export."
   },
   "actions": {
     "refetch": "Aktualisieren",
@@ -19,8 +19,8 @@
   },
   "columns": {
     "title": "Spalten",
-    "description": "Wähle die Spalten in der Reihenfolge, in der sie in der Datei erscheinen. Eine leere Überschrift verwendet die Standardbezeichnung des Felds.",
-    "empty": "Keine Spalten konfiguriert. Füge eine Feld- oder Konstantenspalte hinzu.",
+    "description": "Wählen Sie die Spalten in der Reihenfolge, in der sie in der Datei erscheinen. Eine leere Überschrift verwendet die Standardbezeichnung des Felds.",
+    "empty": "Keine Spalten konfiguriert. Fügen Sie eine Feld- oder Konstantenspalte hinzu.",
     "row": "Spalte {{n}}",
     "type": {
       "field": "Feld",
@@ -62,7 +62,7 @@
       "duplicate": "Für diesen Export-Typ existiert bereits eine Vorlage mit diesem Namen.",
       "saveFailed": "Die Vorlage konnte nicht gespeichert werden.",
       "deleteFailed": "Die Vorlage konnte nicht gelöscht werden.",
-      "loadFailed": "Die Vorlagen konnten nicht geladen werden. Du kannst den Export trotzdem konfigurieren und herunterladen."
+      "loadFailed": "Die Vorlagen konnten nicht geladen werden. Sie können den Export trotzdem konfigurieren und herunterladen."
     }
   }
 }

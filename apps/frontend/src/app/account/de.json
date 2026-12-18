@@ -1,6 +1,6 @@
 {
   "title": "Konto",
-  "subtitle": "Finde die gewünschte Einstellung und öffne sie zum Bearbeiten.",
+  "subtitle": "Finden Sie die gewünschte Einstellung und öffnen Sie sie zum Bearbeiten.",
   "search": "Einstellung suchen…",
   "noResults": "Keine passenden Einstellungen",
   "groups": {
@@ -18,7 +18,7 @@
       "title": "Datum und Uhrzeit",
       "description": "Sprachcode für Datum und Uhrzeit unabhängig von der App-Sprache wählen"
     },
-    "notifications": { "title": "Benachrichtigungen", "description": "Auswählen, was dich wo erreicht" },
+    "notifications": { "title": "Benachrichtigungen", "description": "Auswählen, was Sie wo erreicht" },
     "tokens": { "title": "API-Tokens", "description": "Zugriff für Integrationen verwalten" },
     "mcp": { "title": "KI-Clients (MCP)", "description": "Einen KI-Assistenten mit Attraccess verbinden" },
     "delete": { "title": "Konto löschen", "description": "Dauerhafte Kontolöschung anfordern" }
@@ -38,7 +38,7 @@
     "dangerZone": "Gefahrenzone"
   },
   "deleteAccount": {
-    "description": "Fordere einen Löschlink an, um dein Konto dauerhaft zu entfernen.",
+    "description": "Fordern Sie einen Löschlink an, um Ihr Konto dauerhaft zu entfernen.",
     "actions": {
       "request": "Konto löschen",
       "confirm": "Bestätigungs-E-Mail senden",
@@ -46,11 +46,11 @@
     },
     "modal": {
       "title": "Konto löschen",
-      "description": "Wir senden einen Bestätigungslink an deine E-Mail-Adresse. Nach der Bestätigung wird dein Konto dauerhaft entfernt."
+      "description": "Wir senden einen Bestätigungslink an Ihre E-Mail-Adresse. Nach der Bestätigung wird Ihr Konto dauerhaft entfernt."
     },
     "toast": {
       "title": "E-Mail prüfen",
-      "description": "Wir haben einen Bestätigungslink zum Löschen deines Kontos gesendet."
+      "description": "Wir haben einen Bestätigungslink zum Löschen Ihres Kontos gesendet."
     }
   }
 }

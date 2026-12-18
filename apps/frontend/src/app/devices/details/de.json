@@ -11,7 +11,7 @@
   "edit": "Bearbeiten",
   "delete": "Löschen",
   "setUp": "Zu {{provider}}",
-  "setUpHint": "Dieses Gerät wird in {{provider}} eingerichtet. Hier siehst du nur, was es Flows bietet.",
+  "setUpHint": "Dieses Gerät wird in {{provider}} eingerichtet. Hier sehen Sie nur, was es Flows bietet.",
   "attentionLink": "Ansehen",
   "states": "Zustände",
   "events": "Ereignisse",

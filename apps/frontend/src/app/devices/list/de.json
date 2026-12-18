@@ -4,7 +4,7 @@
   "create": "Neues Gerät",
   "find": "Geräte suchen",
   "search": "Geräte durchsuchen",
-  "empty": "Es gibt noch keine Geräte. Lege selbst eines an, suche Geräte auf einem MQTT-Server oder richte ein Plugin wie Shelly oder Matter ein.",
+  "empty": "Es gibt noch keine Geräte. Legen Sie selbst eines an, suchen Sie Geräte auf einem MQTT-Server oder richten Sie ein Plugin wie Shelly oder Matter ein.",
   "loadError": "Die Geräte konnten nicht geladen werden",
   "refreshError": "Die Geräte konnten nicht erneut gelesen werden. Die Werte sind nicht aktuell.",
   "columns": {

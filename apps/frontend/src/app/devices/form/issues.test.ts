@@ -16,7 +16,7 @@ describe('issuesOf', () => {
 
 describe('issueText', () => {
   it('says known messages in German and keeps unknown ones', () => {
-    expect(issueText({ message: 'Enter a value.' }, 'de')).toBe('Gib einen Wert ein.');
+    expect(issueText({ message: 'Enter a value.' }, 'de')).toBe('Geben Sie einen Wert ein.');
     expect(issueText({ message: 'Enter a value.' }, 'en')).toBe('Enter a value.');
     expect(issueText({ message: 'The action has no argument "level".' }, 'de')).toBe(
       'Die Aktion hat keine Eingabe „level“.',

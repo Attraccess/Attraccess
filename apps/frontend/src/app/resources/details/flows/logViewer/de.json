@@ -1,13 +1,13 @@
 {
   "title": "Flow Logs",
-  "subtitle": "Logs werden aufgezeichnet, solange jemand in diesem Flow-Editor arbeitet, und bleiben sichtbar, bis du diese Seite verlässt oder neu lädst.",
+  "subtitle": "Logs werden aufgezeichnet, solange jemand in diesem Flow-Editor arbeitet, und bleiben sichtbar, bis Sie diese Seite verlassen oder neu laden.",
   "confetti": "Konfetti für diesen Besuch aktivieren",
   "recording": {
     "on": "Aufzeichnung läuft",
     "off": "Keine Aufzeichnung",
-    "waiting": "Warte auf die nächste Flow-Ausführung…",
+    "waiting": "Warten auf die nächste Flow-Ausführung…",
     "starting": "Logging wird gestartet…",
-    "paused": "Das Logging ist pausiert, weil du inaktiv warst. Bewege die Maus oder drücke eine Taste, um fortzufahren."
+    "paused": "Das Logging ist pausiert, weil Sie inaktiv waren. Bewegen Sie die Maus oder drücken Sie eine Taste, um fortzufahren."
   },
   "download": {
     "label": "Herunterladen",

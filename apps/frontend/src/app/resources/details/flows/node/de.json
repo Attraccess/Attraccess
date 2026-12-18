@@ -23,9 +23,9 @@
     "unsupportedInGlobalFlow": "in globalen Flows nicht verfügbar",
     "genericConfig": {
       "overridableByInput": "Überschreibbar durch Eingabe: {{fieldName}}",
-      "selectAvailableOption": "Wähle eine verfügbare Option.",
+      "selectAvailableOption": "Wählen Sie eine verfügbare Option.",
       "refreshing": "Einstellungen werden aktualisiert…",
-      "refreshFailed": "Die Einstellungen konnten nicht aktualisiert werden. Bitte versuche es erneut.",
+      "refreshFailed": "Die Einstellungen konnten nicht aktualisiert werden. Bitte versuchen Sie es erneut.",
       "retry": "Erneut versuchen",
       "duration": {
         "unit": "Einheit",
@@ -181,7 +181,7 @@
               },
               "finalAttempts": {
                 "label": "Versuche für den Endwert",
-                "helpText": "Versuche, beim Sitzungsende einen frischen Endstand zu erhalten, bevor die Zählerabrechnung ausstehend bleibt."
+                "helpText": "Versucht, beim Sitzungsende einen frischen Endstand zu erhalten, bevor die Zählerabrechnung ausstehend bleibt."
               },
               "finalRetryDelaySeconds": {
                 "label": "Pause zwischen Endwert-Versuchen (Sekunden)"
@@ -343,7 +343,7 @@
           "receiverNotLoaded": "Empfänger nicht geladen",
           "loadFailed": "Die Empfänger konnten nicht geladen werden, daher kann dieser Knoten seine Ziele nicht prüfen.",
           "retry": "Erneut versuchen",
-          "noReceivers": "Es gibt noch keinen Empfänger. Füge dem Ziel-Flow zuerst einen „Von Flow empfangen“-Knoten hinzu und speichere diesen Flow.",
+          "noReceivers": "Es gibt noch keinen Empfänger. Fügen Sie dem Ziel-Flow zuerst einen „Von Flow empfangen“-Knoten hinzu und speichern Sie diesen Flow.",
           "goToFlow": "Flow „{{flow}}“ in neuem Tab öffnen",
           "groups": {
             "thisResource": "Diese Ressource",
