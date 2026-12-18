@@ -110,15 +110,15 @@
     "connection": "Eine frische CC100-Verbindung mit den permanenten MQTT-Zugangsdaten steht aus. Prüfen Sie Stromversorgung, Netzwerkzugriff und MQTT-Verbindung. Die Einrichtung wird bei bestehender Verbindung automatisch fortgesetzt.",
     "runtime_state": "Die CC100 ist verbunden, aber ein frischer Softwarestatus für diese Verbindung fehlt. Prüfen Sie Softwarediagnose und MQTT-Verbindung. Bei Empfang des Status wird die Einrichtung automatisch fortgesetzt.",
     "enrollment_credentials": "Die temporären MQTT-Registrierungsdaten müssen noch widerrufen werden. Der Server übernimmt dies automatisch. Öffnen Sie „Einrichtung ansehen“ für Inbetriebnahmedetails, falls dieser Zustand bestehen bleibt.",
-    "configuration": "Die CC100 hat noch keine angewendete Konfiguration bestätigt. Wählen Sie „Konfigurieren“, prüfen Sie und veröffentlichen Sie die Ein- und Ausgangskonfiguration und beheben Sie dort angezeigte Ablehnungen. Nach Bestätigung wird die SSH-Einrichtung automatisch fortgesetzt.",
+    "configuration": "Die CC100 hat noch keine angewendete Konfiguration bestätigt. Wählen Sie „Konfigurieren“, prüfen und veröffentlichen Sie die Ein- und Ausgangskonfiguration und beheben Sie dort angezeigte Ablehnungen. Nach Bestätigung wird die SSH-Einrichtung automatisch fortgesetzt.",
     "readiness": "Die CC100 hat ihre Prüfungen für die Betriebsbereitschaft noch nicht bestanden. Öffnen Sie „Konfigurieren“, prüfen Sie die Diagnose und beheben Sie die gemeldeten Konfigurations- oder E/A-Fehler. Nach erfolgreicher Prüfung wird die SSH-Einrichtung automatisch fortgesetzt.",
     "session": "Die gespeicherte Inbetriebnahmesitzung fehlt oder passt nicht zu dieser Steuerung. Ein Administrator muss die Registrierungsdaten prüfen; die SSH-Einrichtung kann in diesem Zustand nicht automatisch abgeschlossen werden.",
-    "server_setup": "Der SSH-Prüfdienst des Servers ist nicht verfügbar. Bitte einen Administrator, den Start des WAGO-Plugins und die Serverprotokolle zu prüfen. Der Dienst muss vor Abschluss der SSH-Einrichtung wiederhergestellt werden.",
+    "server_setup": "Der SSH-Prüfdienst des Servers ist nicht verfügbar. Bitten Sie einen Administrator, den Start des WAGO-Plugins und die Serverprotokolle zu prüfen. Der Dienst muss vor Abschluss der SSH-Einrichtung wiederhergestellt werden.",
     "scheduled": "Alle Voraussetzungen für die Software sind bestätigt. Der Server schließt die SSH-Einrichtung bei der nächsten Prüfung automatisch ab. Lassen Sie den CC100 verbunden.",
     "ssh_cutover": "SSH-Zugang für automatische Updates wird abgesichert…",
     "reboot": "CC100 wird neu gestartet und der sichere Update-Zugang geprüft…",
     "confirmation": "Sicherer Update-Zugang wird bestätigt…",
-    "unknown": "Die automatische SSH-Einrichtung wartet auf eine unbekannte Voraussetzung. Bitte einen Administrator, Inbetriebnahmedetails und Serverprotokolle zu prüfen.",
+    "unknown": "Die automatische SSH-Einrichtung wartet auf eine unbekannte Voraussetzung. Bitten Sie einen Administrator, Inbetriebnahmedetails und Serverprotokolle zu prüfen.",
     "preparation": "Installierte Software wird geprüft. Laufende Vorgänge auf der Steuerung werden vor der Einrichtung des sicheren Update-Zugangs abgewartet…"
   },
   "progressShort": {

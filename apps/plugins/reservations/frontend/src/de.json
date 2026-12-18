@@ -229,7 +229,7 @@
         "body": "Ihre Buchung bleibt {{current}}."
       }
     },
-    "holderRequested": "Die buchende Person hat eine neue Zeit angefragt: {{range}}. Speichern Sie hier eine andere Zeit, ersetzt diese diese Anfrage.",
+    "holderRequested": "Die buchende Person hat eine neue Zeit angefragt: {{range}}. Speichern Sie hier eine andere Zeit, ersetzt sie diese Anfrage.",
     "foreign": "Das ist die Buchung einer anderen Person."
   },
   "checkIn": {

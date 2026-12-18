@@ -177,7 +177,7 @@
   },
   "TwoFactorRecoverySelfNotAllowed": {
     "title": "Für Sie selbst nicht erlaubt",
-    "description": "Sie können Ihre eigene Zwei-Faktor-Anmeldung nicht wiederherstellen. Bitte eine andere Administratorin oder einen anderen Administrator."
+    "description": "Sie können Ihre eigene Zwei-Faktor-Anmeldung nicht wiederherstellen. Bitten Sie eine andere Administratorin oder einen anderen Administrator darum."
   },
   "TwoFactorRecoverySsoUser": {
     "title": "Single-Sign-On-Benutzer",
@@ -257,7 +257,7 @@
   },
   "This website is not approved to make changes": {
     "title": "Website nicht freigegeben",
-    "description": "Änderungen von dieser Website werden abgelehnt. Öffnen Sie Attraccess über die übliche Adresse. Falls Sie das schon tun, bitte eine Administratorin oder einen Administrator, die freigegebenen Websites in der Serverkonfiguration zu prüfen (siehe Sicherheitsdokumentation)."
+    "description": "Änderungen von dieser Website werden abgelehnt. Öffnen Sie Attraccess über die übliche Adresse. Falls Sie das schon tun, bitten Sie eine Administratorin oder einen Administrator, die freigegebenen Websites in der Serverkonfiguration zu prüfen (siehe Sicherheitsdokumentation)."
   },
   "READER_OFFLINE": {
     "title": "Reader nicht verbunden",

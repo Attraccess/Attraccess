@@ -74,7 +74,7 @@
   },
   "messagesEmailOnOffline": {
     "label": "Benachrichtige mich per E-Mail über Nachrichten, wenn ich offline bin",
-    "description": "Wenn Sie eine Direktnachricht erhalten, während Sie nicht online sind, senden wir Ihnen eine E-Mail, damit Sie sie nicht verpasst."
+    "description": "Wenn Sie eine Direktnachricht erhalten, während Sie nicht online sind, senden wir Ihnen eine E-Mail, damit Sie sie nicht verpassen."
   },
   "messagesPush": {
     "label": "Push-Benachrichtigungen für Nachrichten",

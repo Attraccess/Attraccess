@@ -12,7 +12,7 @@
   "notes": {
     "sso": "Dieser Benutzer meldet sich per Single Sign-On an. Hier gibt es keine Zwei-Faktor-Anmeldung wiederherzustellen.",
     "notEnabled": "Dieser Benutzer hat keine Authenticator-App eingerichtet, daher gibt es nichts wiederherzustellen.",
-    "self": "Sie können Ihre eigene Zwei-Faktor-Anmeldung nicht wiederherstellen. Bitte einen anderen Administrator.",
+    "self": "Sie können Ihre eigene Zwei-Faktor-Anmeldung nicht wiederherstellen. Bitten Sie einen anderen Administrator darum.",
     "blocked": "Die Wiederherstellung ist bis {{date}} pausiert, weil der Benutzer sein Passwort per E-Mail zurückgesetzt hat.",
     "inPersonOnly": "Bis {{date}} ist nur die Methode Persönlich erlaubt, weil ein Administrator das Passwort dieses Benutzers gesetzt hat."
   },
@@ -95,7 +95,7 @@
   },
   "reveal": {
     "title": "Wiederherstellungscode",
-    "text": "Übergib diesen Code persönlich. Er wird nirgendwohin gesendet.",
+    "text": "Übergeben Sie diesen Code persönlich. Er wird nirgendwohin gesendet.",
     "expires": "Gültig bis {{date}} (30 Minuten). Der Code wird nur jetzt angezeigt.",
     "copy": "Code kopieren",
     "copied": "Code kopiert",

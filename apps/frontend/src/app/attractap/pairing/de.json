@@ -119,7 +119,7 @@
   },
   "enrollLink": {
     "noPermissionTitle": "Sie können keine Reader freigeben",
-    "noPermission": "Ihr Konto hat keine Berechtigung, Reader freizugeben. Bitte eine Administratorin oder einen Administrator, diesen Reader freizugeben."
+    "noPermission": "Ihr Konto hat keine Berechtigung, Reader freizugeben. Bitten Sie eine Administratorin oder einen Administrator, diesen Reader freizugeben."
   },
   "secured": {
     "title": "Sicherer Reader",

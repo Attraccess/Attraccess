@@ -232,7 +232,7 @@
       "unreachable": "Das Gerät ist nicht erreichbar."
     },
     "event": "30 Sekunden lauschen",
-    "listening": "Attraccess lauscht… Löse das Ereignis jetzt aus, drücken Sie zum Beispiel die Taste.",
+    "listening": "Attraccess lauscht… Lösen Sie das Ereignis jetzt aus, drücken Sie zum Beispiel die Taste.",
     "eventCame": "Das Ereignis kam auf {{topic}} an:",
     "eventMissing": "Es kam kein Ereignis an: {{reason}}",
     "eventTimeout": "Innerhalb von {{seconds}} Sekunden kam kein Ereignis an.",

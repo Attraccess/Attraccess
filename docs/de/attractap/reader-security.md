@@ -141,7 +141,7 @@ Stellen Sie außerdem sicher, dass
    denen ein Stromausfall den Reader unbrauchbar machen kann, dass der Reader Strom behalten muss, dass er
    danach nicht mehr aus dem Browser oder per USB geflasht werden kann, dass er nur noch von dieser
    Installation signierte Updates annimmt und dass ein Umzug in eine andere Installation nicht unterstützt
-   wird. Sie erinnert Sie auch an Ihre Schlüssel-Backups.
+   wird. Die Warnung erinnert Sie auch an Ihre Schlüssel-Backups.
 2. Geben Sie zur Bestätigung den Namen des Readers ein.
 3. Klicken Sie auf **Vorabprüfung starten**. Der Server fordert vom Reader einen Vorabprüfungs-Bericht an und
    zeigt das Ergebnis als Liste: Chip, Flash-Größe, Partitionstabelle, freie Schlüsselblöcke, Secure Boot

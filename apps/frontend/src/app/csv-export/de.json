@@ -38,7 +38,7 @@
         "many": "Voraussichtlich {{count}} Zeilen"
       },
       "estimatedRowsLoading": "Lade …",
-      "requireRange": "Wählen Sie zuerst Zeitraum",
+      "requireRange": "Wählen Sie zuerst einen Zeitraum",
       "cta": "Konfigurieren & Exportieren"
     },
     "resourceUsageHours": {

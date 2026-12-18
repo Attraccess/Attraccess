@@ -274,7 +274,7 @@
   "Protocol version \"{{version}}\" is invalid; install a CC100 runtime using protocol {{major}}.x.": "Protokollversion „{{version}}“ ist ungültig; installieren Sie eine CC100-Laufzeitumgebung mit Protokoll {{major}}.x.",
   "Protocol {{version}} is incompatible; this plugin supports protocol {{major}}.x.": "Protokoll {{version}} ist inkompatibel; dieses Plugin unterstützt Protokoll {{major}}.x.",
   "Controller is missing required capabilities: {{capabilities}}. Update the CC100 runtime.": "Der Steuerung fehlen erforderliche Fähigkeiten: {{capabilities}}. Aktualisieren Sie die CC100-Laufzeitumgebung.",
-  "Build and install the bundled CC100 runtime before installation.": "Bauen Sie und installieren Sie vor der Installation die gebündelte CC100-Laufzeit.",
+  "Build and install the bundled CC100 runtime before installation.": "Bauen und installieren Sie vor der Installation die gebündelte CC100-Laufzeit.",
   "Bundled CC100 runtime is unavailable.": "Die gebündelte CC100-Laufzeit ist nicht verfügbar.",
   "Managed SSH provisioning failed. Use the audited recovery action for the generated root credential before retrying cleanup.": "Der SSH-Verwaltungszugriff konnte nicht eingerichtet werden. Der frühere Versuch hat die genaue Ursache nicht gespeichert.",
   "Required FW31 account tools are unavailable. Check that passwd, useradd, groupadd and sudo are installed.": "Benötigte FW31-Kontowerkzeuge fehlen. Prüfen Sie, ob passwd, useradd, groupadd und sudo installiert sind.",

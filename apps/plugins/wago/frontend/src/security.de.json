@@ -32,7 +32,7 @@
   "rollbackFailed": "Zurücksetzen konnte nicht verifiziert werden. Wiederherstellungsjournal und verschlüsselter Schlüssel bleiben erhalten.",
   "transitionFailed": "Der Übergang ist fehlgeschlagen. Prüfen Sie den gespeicherten Wiederherstellungsstatus.",
   "recoveryDescription": "Die Wiederherstellung stellt gespeicherten Verwaltungszugriff wieder her. Geben Sie neue Zugangsdaten für das ursprüngliche Konto ein. Nach einer Unterbrechung kann sie bis zum Ablauf der fünfminütigen Vorgangsfrist blockiert bleiben. Wenn SSH nicht verfügbar ist, verwenden Sie das lokal qualifizierte USB-C/WBM-Wiederherstellungsverfahren.",
-  "loadError": "Gespeicherter Verwaltungsstatus konnte nicht geladen werden. Schließen Sie und öffnen Sie dieses Panel erneut.",
+  "loadError": "Gespeicherter Verwaltungsstatus konnte nicht geladen werden. Schließen und öffnen Sie dieses Panel erneut.",
   "preflight": "Installationsvorprüfung der Steuerung",
   "check": "Steuerung prüfen",
   "description": "Optional: Firmware und Installationsvoraussetzungen prüfen. Dies verändert die Steuerung nicht.",

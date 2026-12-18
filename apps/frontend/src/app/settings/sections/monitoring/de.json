@@ -63,7 +63,7 @@
   },
   "toggles": {
     "title": "Timing-Metriken pro Subsystem",
-    "description": "Aktivieren Sie oder deaktivieren Sie die Timing-Instrumentierung einzelner Subsysteme. Deaktivierte Subsysteme stellen das Schreiben ihrer Histogramm- und Counter-Serien ein.",
+    "description": "Aktivieren oder deaktivieren Sie die Timing-Instrumentierung einzelner Subsysteme. Deaktivierte Subsysteme stellen das Schreiben ihrer Histogramm- und Counter-Serien ein.",
     "highCostBadge": "Hohe Last",
     "savedTitle": "Schalter gespeichert",
     "savedDescription": "Metrik-Schalter aktualisiert. Änderungen werden innerhalb weniger Sekunden wirksam.",

@@ -40,7 +40,7 @@ auf den Bildschirm, ob die Wand 4 oder 60 Maschinen zeigt, und behalten ihren Pl
    eine Wand eine Ressource oder eine Gruppe, die Sie nicht mehr sehen dürfen, können Sie sie erst
    speichern (auch nur zum Umbenennen), nachdem Sie den Eintrag entfernt haben. Der Dialog führt ihn nicht auf: Wählen Sie bei Ressourcen
    **Auswahl leeren** und wählen Sie sie neu aus, bei Gruppen **Aus der Auswahl entfernen**. Das ändert, was die Wand
-   zeigt. Soll sie so bleiben, bitte jemanden, der alles darauf sehen darf, sie zu bearbeiten. Gelöschte Ressourcen
+   zeigt. Soll sie so bleiben, bitten Sie jemanden, der alles darauf sehen darf, sie zu bearbeiten. Gelöschte Ressourcen
    und Gruppen verhindern das Speichern nicht. Solange **alle Ressourcen** eingeschaltet ist, wirken früher gewählte
    Gruppen und Ressourcen nicht und werden nicht geprüft.
 
