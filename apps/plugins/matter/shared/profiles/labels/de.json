@@ -564,7 +564,7 @@
     },
     "nonSafety": {
       "title": "Keine Sicherheitsfunktion",
-      "description": "Eine Komfortfunktion. Sie darf nie das sein, was Menschen oder Maschinen schützt."
+      "description": "Nur eine Komfortfunktion, die nie das sein darf, was Menschen oder Maschinen schützt."
     }
   }
 }
