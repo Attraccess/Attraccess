@@ -8,6 +8,10 @@ import { PluginAdministrationService } from './plugin-administration.service';
 import { PluginService } from './plugin.service';
 import { PluginUpdateScheduler } from './plugin-update-scheduler.service';
 
+// The instance's time zone is a process setting; the specs choose it here.
+let mockZone = 'Europe/Berlin';
+jest.mock('../common/server-time-zone', () => ({ serverTimeZone: () => mockZone }));
+
 jest.mock('dns/promises', () => ({ lookup: jest.fn() }));
 
 const NAME = '@attraccess/plugin-demo';
@@ -36,13 +40,14 @@ const REAL_TIMERS = [
 describe('automatic plugin updates (integration)', () => {
   const fixture = setupNpmPluginFixture();
   const previousChannel = process.env.ATTRACCESS_PLUGIN_CHANNEL;
-  // Monday 2026-11-30. The schedule is in Europe/Berlin (UTC+1), the instants in UTC: independent of the server zone.
+  // Monday 2026-11-30. The schedule runs in the zone of the server, Europe/Berlin (UTC+1) here, the instants are UTC.
   const outsideWindow = new Date('2026-11-30T12:00:00Z');
   const inWindow = new Date('2026-11-30T02:30:00Z');
-  const EVERY_MONDAY = { weekdays: [1], startMinute: 180, durationMinutes: 120, timeZone: 'Europe/Berlin' };
+  const EVERY_MONDAY = { weekdays: [1], startMinute: 180, durationMinutes: 120 };
 
   beforeEach(() => {
     process.env.ATTRACCESS_PLUGIN_CHANNEL = 'next';
+    mockZone = 'Europe/Berlin';
     jest.useFakeTimers({ now: outsideWindow, doNotFake: [...REAL_TIMERS] });
   });
 
@@ -313,10 +318,12 @@ describe('automatic plugin updates (integration)', () => {
     ['the step limit is patch', { mode: 'patch' }],
     ['another weekday is chosen', { schedule: { weekdays: [2] } }],
     ['the window is at another time', { schedule: { startMinute: 12 * 60, durationMinutes: 10 } }],
-    ['the same clock time is meant in another zone', { schedule: { timeZone: 'America/New_York' } }],
-  ])('installs nothing when %s', async (_label, patch) => {
+    ['the server is in another zone', { zone: 'America/New_York' }],
+    ['a time zone is sent: it is ignored', { schedule: { timeZone: 'Europe/Berlin' }, zone: 'America/New_York' }],
+  ])('installs nothing when %s', async (_label, { zone, ...patch }: { zone?: string; [key: string]: unknown }) => {
     const { service, restart, versions, runAt } = await host();
     await service.setUpdatePolicy(patch);
+    if (zone) mockZone = zone;
     await runAt(inWindow);
     expect(versions()).toEqual({ [NAME]: OLD, [OTHER]: OLD });
     expect(restart).not.toHaveBeenCalled();

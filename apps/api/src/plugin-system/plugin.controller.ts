@@ -27,6 +27,7 @@ import { NpmPluginService } from './npm-plugin.service';
 import { PluginAdministrationService } from './plugin-administration.service';
 
 import { PluginUpdatePolicyDto, UpdatePluginUpdatePolicyDto } from './dto/plugin-update-policy.dto';
+import { serverTimeZone } from '../common/server-time-zone';
 
 import { PluginService } from './plugin.service';
 import { isPluginRestartRequired } from './runtime/restart-required';
@@ -253,8 +254,8 @@ export class PluginController {
   @Get('update-policy')
   @ApiResponse({ status: 200, type: PluginUpdatePolicyDto })
   @Auth('system.plugins.manage')
-  updatePolicy() {
-    return this.npmPluginService.getUpdatePolicy();
+  async updatePolicy() {
+    return { ...(await this.npmPluginService.getUpdatePolicy()), serverTimeZone: serverTimeZone() };
   }
 
   @Post('update-policy')
@@ -262,8 +263,9 @@ export class PluginController {
   @ApiResponse({ status: 201, type: PluginUpdatePolicyDto })
   @Auth('system.plugins.manage')
   @NotAnMcpTool('Host lifecycle: changes automatic plugin updates, which install code')
-  setUpdatePolicy(@Body() body: Record<string, unknown>, @Req() req: AuthenticatedRequest) {
-    return this.pluginAdministration.setUpdatePolicy(body, auditActorOf(req.user));
+  async setUpdatePolicy(@Body() body: Record<string, unknown>, @Req() req: AuthenticatedRequest) {
+    const policy = await this.pluginAdministration.setUpdatePolicy(body, auditActorOf(req.user));
+    return { ...policy, serverTimeZone: serverTimeZone() };
   }
 
   @Post('installed/check')

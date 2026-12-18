@@ -218,7 +218,10 @@ export async function createHarness(options: { share?: { memory: InMemoryPluginS
   const occupancy = new OccupancyService(store, changeRequests);
   const slots = new SlotCheckService(occupancy, directory);
   const settings = new ResourceSettingsService(context);
-  const globalSettings = new GlobalSettingsService(context);
+  // The plugin has no time zone of its own: it follows the server's. Tests choose that zone here.
+  const zone = { current: 'Europe/Berlin' };
+  const globalSettings = new GlobalSettingsService();
+  globalSettings.zoneOfServer = () => zone.current;
   const access = new AccessService(context);
   const reservations = new ReservationService(
     context,
@@ -273,7 +276,6 @@ export async function createHarness(options: { share?: { memory: InMemoryPluginS
     clock,
   );
   const admin = new SettingsAdminService(settings, globalSettings, reservations, access, directory);
-  await globalSettings.setTimezone('Europe/Berlin');
 
   const tables = tablesOf({ storage: memory.storage } as PluginContext);
 
@@ -305,6 +307,8 @@ export async function createHarness(options: { share?: { memory: InMemoryPluginS
     store,
     settings,
     globalSettings,
+    /** The server's time zone as the plugin sees it; assign `zone.current` to change it. */
+    zone,
     access,
     reservations,
     changes,

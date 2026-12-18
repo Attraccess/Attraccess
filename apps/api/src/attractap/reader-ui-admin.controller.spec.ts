@@ -10,7 +10,10 @@ function setup() {
     setReader: jest.fn().mockResolvedValue(undefined),
   };
   const alerts = { listOpen: jest.fn().mockResolvedValue([{ id: 1 }]), clear: jest.fn(), findOpen: jest.fn() };
-  const slots = { syncReaderEverywhere: jest.fn(), contributionsAnywhere: jest.fn().mockResolvedValue([{ plugin: 'p' }]) };
+  const slots = {
+    syncReaderEverywhere: jest.fn(),
+    contributionsAnywhere: jest.fn().mockResolvedValue([{ plugin: 'p' }]),
+  };
   const resources = { getResourceById: jest.fn().mockResolvedValue({ id: 3 }) };
   const readers = {
     findReaderById: jest.fn().mockResolvedValue({ id: 8, pairingState: 'paired' }),
@@ -108,18 +111,6 @@ describe('ReaderUiAdminController', () => {
       const admin = { user: { ...req.user, effectivePermissions: new Set(['system.plugins.manage']) } } as any;
       alerts.clear.mockResolvedValueOnce({ id: 7 });
       await expect(controller.clearAlert(7, admin)).resolves.toEqual({ id: 7 });
-    },
-  );
-
-  it.each([['resources.update'], ['system.plugins.manage']])(
-    'clears a reader time zone conflict with %s: it shows in the reader editor and on the plugins page',
-    async (permission) => {
-      const { controller, alerts, req } = setup();
-      alerts.findOpen.mockResolvedValue({ id: 9, kind: 'time-zone-conflict', plugin: 'p', readerId: 8 });
-      alerts.clear.mockResolvedValueOnce({ id: 9 });
-      const user = { user: { ...req.user, effectivePermissions: new Set([permission]) } } as any;
-      await expect(controller.clearAlert(9, user)).resolves.toEqual({ id: 9 });
-      expect(alerts.clear).toHaveBeenCalledWith(9, user.user);
     },
   );
 

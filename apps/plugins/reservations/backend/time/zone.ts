@@ -49,8 +49,7 @@ export function isValidTimeZone(timeZone: unknown): timeZone is string {
 }
 
 /** The server's configured timezone, falling back to UTC. */
-export function serverTimeZone(): string {
-  const resolved = Intl.DateTimeFormat().resolvedOptions().timeZone;
+export function serverTimeZone(resolved: string = Intl.DateTimeFormat().resolvedOptions().timeZone): string {
   return isValidTimeZone(resolved) ? resolved : 'UTC';
 }
 

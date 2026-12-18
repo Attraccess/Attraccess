@@ -1,6 +1,6 @@
 import { CalendarDate, CalendarDateTime, fromAbsolute, toZoned } from '@internationalized/date';
 
-/** When plugins may update themselves: chosen weekdays and one window per such day, in one IANA time zone. */
+/** When plugins may update themselves: chosen weekdays and one window per such day, in the time zone of the server. */
 export interface PluginUpdateSchedule {
   /** ISO weekdays, 1 = Monday to 7 = Sunday, on which a window starts. A window may end on the following day. */
   weekdays: number[];
@@ -8,8 +8,6 @@ export interface PluginUpdateSchedule {
   startMinute: number;
   /** Elapsed time the window stays open (1 to 1440 minutes). */
   durationMinutes: number;
-  /** IANA time zone name; null when none was ever chosen, which the host reads as UTC. */
-  timeZone: string | null;
 }
 
 export interface PluginUpdateWindow {
@@ -26,7 +24,7 @@ const isoWeekday = (day: CalendarDate): number =>
  * daylight saving change does not move it. A start the zone skips that day moves forward by the skipped time, and one
  * that occurs twice means the first occurrence. The duration is elapsed time.
  */
-function windowOn(schedule: PluginUpdateSchedule, day: CalendarDate): PluginUpdateWindow | null {
+function windowOn(schedule: PluginUpdateSchedule, day: CalendarDate, timeZone: string): PluginUpdateWindow | null {
   if (!schedule.weekdays.includes(isoWeekday(day))) return null;
   const local = new CalendarDateTime(
     day.year,
@@ -35,7 +33,7 @@ function windowOn(schedule: PluginUpdateSchedule, day: CalendarDate): PluginUpda
     Math.floor(schedule.startMinute / 60),
     schedule.startMinute % 60,
   );
-  const start = toZoned(local, schedule.timeZone ?? 'UTC', 'compatible').toDate();
+  const start = toZoned(local, timeZone, 'compatible').toDate();
   return { start, end: new Date(start.getTime() + schedule.durationMinutes * 60_000) };
 }
 
@@ -43,28 +41,36 @@ function windowOn(schedule: PluginUpdateSchedule, day: CalendarDate): PluginUpda
  * The windows starting from two days before `now` to a week ahead, in order. Two days: a day-long window that starts
  * late in the evening before a 23-hour day is still open just after the next midnight but one.
  */
-function windowsAround(schedule: PluginUpdateSchedule, now: Date): PluginUpdateWindow[] {
-  const local = fromAbsolute(now.getTime(), schedule.timeZone ?? 'UTC');
+function windowsAround(schedule: PluginUpdateSchedule, now: Date, timeZone: string): PluginUpdateWindow[] {
+  const local = fromAbsolute(now.getTime(), timeZone);
   const today = new CalendarDate(local.year, local.month, local.day);
   const windows: PluginUpdateWindow[] = [];
   for (let offset = -2; offset <= 8; offset += 1) {
-    const window = windowOn(schedule, today.add({ days: offset }));
+    const window = windowOn(schedule, today.add({ days: offset }), timeZone);
     if (window) windows.push(window);
   }
   return windows;
 }
 
-/** The window open at `now`, or null. Where two overlap (day-long windows), the one that started last. */
-export function currentPluginUpdateWindow(schedule: PluginUpdateSchedule, now: Date): PluginUpdateWindow | null {
-  const open = windowsAround(schedule, now).filter((window) => window.start <= now && now < window.end);
+/** The window open at `now` in `timeZone` (the server's), or null. Where two overlap (day-long windows), the one that started last. */
+export function currentPluginUpdateWindow(
+  schedule: PluginUpdateSchedule,
+  now: Date,
+  timeZone: string,
+): PluginUpdateWindow | null {
+  const open = windowsAround(schedule, now, timeZone).filter((window) => window.start <= now && now < window.end);
   return open.at(-1) ?? null;
 }
 
 /** The window open at `now`, otherwise the next one to open; null without any weekday. */
-export function nextPluginUpdateWindow(schedule: PluginUpdateSchedule, now: Date): PluginUpdateWindow | null {
+export function nextPluginUpdateWindow(
+  schedule: PluginUpdateSchedule,
+  now: Date,
+  timeZone: string,
+): PluginUpdateWindow | null {
   return (
-    currentPluginUpdateWindow(schedule, now) ??
-    windowsAround(schedule, now).find((window) => window.start > now) ??
+    currentPluginUpdateWindow(schedule, now, timeZone) ??
+    windowsAround(schedule, now, timeZone).find((window) => window.start > now) ??
     null
   );
 }

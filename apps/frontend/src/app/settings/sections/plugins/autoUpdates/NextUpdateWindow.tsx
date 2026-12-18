@@ -2,17 +2,18 @@ import { nextPluginUpdateWindow, type PluginUpdateSchedule } from '@attraccess/s
 import { usePluginsTranslations } from '../usePluginsTranslations';
 
 interface Props {
-  /** A complete schedule: at least a weekday, a start, a duration and a zone. */
+  /** A complete schedule: at least a weekday, a start and a duration. */
   schedule: PluginUpdateSchedule;
+  /** The time zone of the server, in which the window runs. */
+  timeZone: string;
 }
 
-/** The open or next window, written in the schedule's own time zone, and what happens in it. */
-export function NextUpdateWindow({ schedule }: Props) {
+/** The open or next window, written in the time zone of the server, and what happens in it. */
+export function NextUpdateWindow({ schedule, timeZone }: Props) {
   const { t, language } = usePluginsTranslations();
   const now = new Date();
-  const updateWindow = nextPluginUpdateWindow(schedule, now);
+  const updateWindow = nextPluginUpdateWindow(schedule, now, timeZone);
   if (!updateWindow) return null;
-  const timeZone = schedule.timeZone ?? 'UTC';
   const time = { timeZone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23' } as const;
   const day = { timeZone, weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' } as const;
   const dateTime = new Intl.DateTimeFormat(language, { ...day, ...time });

@@ -6,7 +6,7 @@ import { auditActorFields, type AuditActor } from './audit-actor';
 import { MetricsService } from '../../metrics/metrics.service';
 import { READER_UI_TIMING } from '@attraccess/plugins-backend-sdk';
 
-const KINDS: ReaderUiAlertKind[] = ['breaker-open', 'load-failure', 'crash-loop', 'time-zone-conflict'];
+const KINDS: ReaderUiAlertKind[] = ['breaker-open', 'load-failure', 'crash-loop'];
 
 /** Host-owned admin alerts for the reader UI (ATT-1187 D9). */
 @Injectable()
@@ -27,6 +27,11 @@ export class ReaderUiAlertsService implements OnModuleInit {
     try {
       const open = await this.listOpen();
       for (const alert of open) {
+        // The retired time-zone-conflict alert: nothing raises or shows it any more, so open ones are closed quietly.
+        if ((alert.kind as string) === 'time-zone-conflict') {
+          await this.store.clear(alert.id, null);
+          continue;
+        }
         if (alert.kind !== 'crash-loop' || !alert.readerId) continue;
         // Keep the original deadline: a restart must not extend the suspension.
         if (Date.now() - alert.createdAt.getTime() >= READER_UI_TIMING.crashLoopSuspendMs) {

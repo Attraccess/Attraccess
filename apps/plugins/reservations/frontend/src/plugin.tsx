@@ -1,13 +1,12 @@
 // Reservations plugin — frontend half.
 //
-// Slots: resource.overview (bookings section, keep-or-free question), resource.settings, admin.settings, user.account.
+// Slots: resource.overview (bookings section, keep-or-free question), resource.settings, user.account.
 // Dashboard widget: reservations-upcoming (the user's next bookings).
 // Routes: /reservations (my bookings), /reservations/manage, /reservations/:id (mail deep link).
 import './styles.css';
 import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { CalendarCheckIcon, CalendarClockIcon, CalendarDaysIcon } from 'lucide-react';
 import {
-  ADMIN_SETTINGS_SLOT,
   RESOURCE_OVERVIEW_SLOT,
   RESOURCE_SETTINGS_SLOT,
   USER_ACCOUNT_SLOT,
@@ -33,7 +32,6 @@ import { useReservationsSection } from './overview/useReservationsSection';
 import { ManagePage } from './pages/ManagePage';
 import { MyReservationsPage } from './pages/MyReservationsPage';
 import { ReservationDeepLinkPage } from './pages/ReservationDeepLinkPage';
-import { AdminTimezoneSettings } from './settings/AdminTimezoneSettings';
 import { ResourceSettingsForm } from './settings/ResourceSettingsForm';
 import { settingsItems } from './settings/settingsItems';
 
@@ -178,18 +176,12 @@ export default class ReservationsPlugin implements AttraccessFrontendPlugin {
       groupLabel: labels().settingsItems.groupLabel,
       settingsItems: settingsItems(),
     };
-    const admin: PluginSlotContribution = {
-      slotId: ADMIN_SETTINGS_SLOT,
-      key: 'reservations-admin',
-      title: text.admin,
-      render: () => <AdminTimezoneSettings />,
-    };
     const account: PluginSlotContribution = {
       slotId: USER_ACCOUNT_SLOT,
       key: 'reservations-account',
       title: text.account,
       render: () => <IcalFeeds />,
     };
-    return [overview, keepFree, settings, admin, account];
+    return [overview, keepFree, settings, account];
   }
 }

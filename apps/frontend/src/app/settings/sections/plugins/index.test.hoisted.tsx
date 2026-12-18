@@ -237,8 +237,9 @@ export const DEFAULT_UPDATE_POLICY = {
   checksEnabled: true,
   automaticUpdates: false,
   mode: 'minor',
-  schedule: { weekdays: [] as number[], startMinute: 180, durationMinutes: 120, timeZone: null as string | null },
+  schedule: { weekdays: [] as number[], startMinute: 180, durationMinutes: 120 },
   prerelease: false,
+  serverTimeZone: 'Asia/Tokyo',
 };
 
 let queryClient = new QueryClient();

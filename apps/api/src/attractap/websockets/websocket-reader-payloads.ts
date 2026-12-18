@@ -1,4 +1,4 @@
-import { readerOffsetMinutes } from './reader-time-zone';
+import { processOffsetMinutes } from './reader-time-zone';
 
 /**
  * Server clock sample for the reader's wall clock. The reader keeps SNTP as its
@@ -12,9 +12,9 @@ export interface ReaderServerTimePayload {
   utcOffsetMinutes: number;
 }
 
-/** `zone` is the reader's resolved IANA zone; without one the API process zone applies. */
-export function readerServerTime(now = new Date(), zone?: string | null): ReaderServerTimePayload {
-  return { epochMs: now.getTime(), utcOffsetMinutes: readerOffsetMinutes(zone, now) };
+/** The clock of a reader: the time zone of the server (the API process zone, `TZ`). */
+export function readerServerTime(now = new Date()): ReaderServerTimePayload {
+  return { epochMs: now.getTime(), utcOffsetMinutes: processOffsetMinutes(now) };
 }
 
 export interface ReaderCrashReportPayload {
@@ -86,7 +86,7 @@ export interface FirmwareUpdateResponse {
   bytes_received_before_timeout?: number;
 }
 
-/** Build the heartbeat reply with the same clock sample as authentication, in the reader's time zone. */
+/** Build the heartbeat reply with the same clock sample as authentication, in the server's time zone. */
 export function readerHeartbeat(serverTime: ReaderServerTimePayload): string {
   return JSON.stringify({ event: 'HEARTBEAT', serverTime });
 }

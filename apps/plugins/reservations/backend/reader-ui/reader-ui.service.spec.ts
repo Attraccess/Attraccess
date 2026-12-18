@@ -765,24 +765,14 @@ describe('ReaderUiService', () => {
     expect(active).not.toHaveBeenCalled();
   });
 
-  it('writes times in the plugin timezone', async () => {
-    await h.globalSettings.setTimezone('America/New_York');
+  it('writes times in the server timezone', async () => {
+    h.zone.current = 'America/New_York';
     await book(HOLDER, '2026-06-01T12:00:00', '2026-06-01T14:00:00'); // 08:00-10:00 local
     expect(row(await slots())).toBe('Free until 08:00');
     expect(readerTime(new Date('2026-06-01T12:00:00Z'), { lang: 'en', timeZone: 'UTC', now: h.clock() })).toBe('12:00');
   });
 
-  describe('reader time zone', () => {
-    it('declares the plugin timezone for a resource with reservations', async () => {
-      expect(await p.readerUi.getTimeZone({ readerId: 1, resourceId: 1 })).toBe('Europe/Berlin');
-      await h.globalSettings.setTimezone('America/New_York');
-      expect(await p.readerUi.getTimeZone({ readerId: 1, resourceId: 1 })).toBe('America/New_York');
-    });
-
-    it('has no opinion for a resource without reservations', async () => {
-      expect(await p.readerUi.getTimeZone({ readerId: 1, resourceId: 2 })).toBeUndefined();
-    });
-
+  describe('reader texts', () => {
     it('never puts the current time into reader texts', async () => {
       await book(HOLDER, '2026-06-01T12:00:00', '2026-06-01T14:00:00');
       const texts = (await slots()).flatMap((c) => [...textOf(c.tree), c.fallback?.text ?? '']);

@@ -1,5 +1,6 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 
+import { serverTimeZone } from '../common/server-time-zone';
 import { randomUUID } from 'crypto';
 
 import {
@@ -79,7 +80,7 @@ export class PluginAdministrationService {
       maintenanceWeekdays: policy.schedule.weekdays.join(','),
       maintenanceStartMinute: policy.schedule.startMinute,
       maintenanceDurationMinutes: policy.schedule.durationMinutes,
-      maintenanceTimeZone: policy.schedule.timeZone ?? 'UTC',
+      maintenanceTimeZone: serverTimeZone(),
       prerelease: policy.prerelease ? 1 : 0,
     });
     return policy;

@@ -55,9 +55,7 @@ export function collectReaderUiContributions(
   if (out.readerUi && typeof out.readerUi.getSlotContributions !== 'function') {
     throw new Error(`Plugin ${pluginName}: readerUi.getSlotContributions must be a function`);
   }
-  if (out.readerUi && out.readerUi.getTimeZone !== undefined && typeof out.readerUi.getTimeZone !== 'function') {
-    throw new Error(`Plugin ${pluginName}: readerUi.getTimeZone must be a function`);
-  }
+  // An older plugin may still declare `getTimeZone`. Readers always show the time of the server, so it is ignored.
   return out.readerUi || out.preStartHook || out.sessionEndHook || out.startBlockedQuery || out.startCapacityHook
     ? out
     : null;

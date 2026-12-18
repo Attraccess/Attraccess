@@ -79,29 +79,10 @@ describe('AttractapAuthHandler', () => {
 
     describe('reader time zone', () => {
       const serverTime = { epochMs: Date.parse('2026-07-15T12:00:00Z'), utcOffsetMinutes: 540 };
-      let zones: {
-        resolve: jest.Mock;
-        serverTimeFor: jest.Mock;
-        resourceGeneration: jest.Mock;
-        forgetUnlessInUse: jest.Mock;
-      };
 
-      beforeEach(() => {
-        zones = {
-          resolve: jest.fn().mockResolvedValue('Asia/Tokyo'),
-          serverTimeFor: jest.fn(() => serverTime),
-          resourceGeneration: jest.fn(() => 3),
-          forgetUnlessInUse: jest.fn(),
-        };
-        (handler as any).readerTimeZone = { ...readerTimeZoneStub(), ...zones };
-      });
-
-      const authenticated = () =>
-        mockSocket.sendMessage.mock.calls
-          .map(([message]) => message.data)
-          .filter((event) => event.type === AttractapEventType.READER_AUTHENTICATED);
-
-      it('sends the offset of the reader zone, resolved with the reader resources', async () => {
+      it('sends the clock of the server with the sign-in, after one lookup of the reader', async () => {
+        const serverTimeFor = jest.fn(() => serverTime);
+        (handler as any).readerTimeZone = { ...readerTimeZoneStub(), serverTimeFor };
         mockAttractapService.findReaderById.mockResolvedValue({
           id: 42,
           name: 'Reader A',
@@ -111,83 +92,29 @@ describe('AttractapAuthHandler', () => {
 
         await expect(handler.authenticateSessionReader(mockSocket as any, 42)).resolves.toBe(true);
 
-        // The generation is read before the lookup, so a reader update after it wins over the lookup's ids.
-        expect(zones.resourceGeneration.mock.invocationCallOrder[0]).toBeLessThan(
-          mockAttractapService.findReaderById.mock.invocationCallOrder[0],
-        );
-        expect(zones.resolve).toHaveBeenCalledWith(42, [5], 3);
-        expect(zones.serverTimeFor).toHaveBeenCalledWith(42);
-        expect(authenticated()).toEqual([
+        expect(serverTimeFor).toHaveBeenCalledWith(42);
+        const authenticated = mockSocket.sendMessage.mock.calls
+          .map(([message]) => message.data)
+          .filter((event) => event.type === AttractapEventType.READER_AUTHENTICATED);
+        expect(authenticated).toEqual([
           expect.objectContaining({
             payload: expect.objectContaining({ serverTime, capabilities: { maintenance: true } }),
           }),
         ]);
-        // The sign-in lookup is the only one.
         expect(mockAttractapService.findReaderById).toHaveBeenCalledTimes(1);
-        expect(mockSocket.state.signingIn).toBeUndefined();
       });
 
-      it('counts as signing in as the reader while the zone resolves', async () => {
-        mockAttractapService.findReaderById.mockResolvedValue({
-          id: 42,
-          name: 'Reader A',
-          pairingState: 'paired',
-          resources: [],
-        });
-        let during: unknown;
-        zones.resolve.mockImplementationOnce(async () => {
-          during = mockSocket.state.signingIn;
-          return null;
-        });
-
-        await handler.authenticateSessionReader(mockSocket as any, 42);
-
-        expect(during).toEqual({ readerId: 42, attempt: expect.any(Symbol) });
-        expect(mockSocket.state.signingIn).toBeUndefined();
-        expect(mockSocket.readerId).toBe(42);
-      });
-
-      it('does not sign in when the socket closes while the zone resolves, and lets go of the reader', async () => {
-        mockAttractapService.findReaderById.mockResolvedValue({
-          id: 42,
-          name: 'Reader A',
-          pairingState: 'paired',
-          resources: [],
-        });
-        zones.resolve.mockImplementationOnce(async () => {
+      it('does not sign in when the socket closes during the lookup', async () => {
+        mockAttractapService.findReaderById.mockImplementation(async () => {
           mockSocket.readyState = WebSocket.CLOSED;
-          return 'Asia/Tokyo';
+          return { id: 42, name: 'Reader A', pairingState: 'paired', resources: [] };
         });
 
         await expect(handler.authenticateSessionReader(mockSocket as any, 42)).resolves.toBe(false);
 
         expect(mockSocket.readerId).toBeNull();
-        expect(mockSocket.state.signingIn).toBeUndefined();
-        expect(zones.forgetUnlessInUse).toHaveBeenCalledWith(42);
-        expect(zones.serverTimeFor).not.toHaveBeenCalled();
         expect(mockSocket.sendMessage).not.toHaveBeenCalled();
         expect(mockMetricsService.attractapReaderConnected.set).not.toHaveBeenCalled();
-        expect(mockResourceListService.sendResourceListToSocket).not.toHaveBeenCalled();
-      });
-
-      it('lets a newer attempt win over one still resolving the zone', async () => {
-        mockAttractapService.findReaderById.mockResolvedValue({
-          id: 42,
-          name: 'Reader A',
-          pairingState: 'paired',
-          resources: [],
-        });
-        let finishResolve: (value: string) => void = () => undefined;
-        zones.resolve.mockImplementationOnce(() => new Promise((resolve) => (finishResolve = resolve)));
-        const older = handler.authenticateSessionReader(mockSocket as any, 42);
-        await new Promise((resolve) => setImmediate(resolve));
-        mockAttractapService.findReaderById.mockResolvedValue(null);
-        await expect(handler.authenticateSessionReader(mockSocket as any, 42)).resolves.toBe(false);
-        finishResolve('Asia/Tokyo');
-
-        await expect(older).resolves.toBe(false);
-        expect(mockSocket.readerId).toBeNull();
-        expect(mockSocket.sendMessage).not.toHaveBeenCalled();
       });
     });
   });

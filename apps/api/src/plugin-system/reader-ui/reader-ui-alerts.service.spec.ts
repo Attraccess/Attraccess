@@ -26,8 +26,27 @@ describe('ReaderUiAlertsService', () => {
         details: { kind: 'breaker-open', state: 'created', plugin: 'p' },
       }),
     );
-    expect(gauge.set).toHaveBeenCalledWith({ kind: 'time-zone-conflict' }, 0);
+    expect(gauge.set).toHaveBeenCalledWith({ kind: 'crash-loop' }, 0);
+    expect(gauge.set).not.toHaveBeenCalledWith({ kind: 'time-zone-conflict' }, expect.anything());
     expect(gauge.set).toHaveBeenCalledWith({ kind: 'breaker-open' }, 1);
+  });
+
+  it('quietly closes an open time-zone-conflict alert of an older version at boot', async () => {
+    const { service, audit } = setup();
+    const retired = await service['store'].open({
+      kind: 'time-zone-conflict' as never,
+      message: 'a vs b',
+      plugin: 'p',
+      readerId: 5,
+    });
+    const current = await service.raise('breaker-open', 'down', { plugin: 'p' });
+    audit.record.mockClear();
+
+    await service.onModuleInit();
+
+    expect((await service.listOpen()).map((alert) => alert.id)).toEqual([current.id]);
+    expect(await service.findOpen(retired.id)).toBeNull();
+    expect(audit.record).not.toHaveBeenCalled();
   });
 
   it('suspends a crash-looping reader until cleared by an admin', async () => {

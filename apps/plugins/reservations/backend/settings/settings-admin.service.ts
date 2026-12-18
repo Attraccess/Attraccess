@@ -81,22 +81,7 @@ export class SettingsAdminService {
     return { settings: after, cancelledBookings };
   }
 
-  getGlobal(): Promise<{ timezone: string; defaultTimezone: string }> {
-    return this.globalSettings.getGlobal();
-  }
-
-  async setTimezone(actor: ReservationActor, timezone: string): Promise<{ timezone: string; defaultTimezone: string }> {
-    const { before } = await this.globalSettings.setTimezone(timezone);
-    if (before !== timezone) {
-      // Reader slots write times in this timezone.
-      for (const resourceId of this.settings.getEnabledResourceIds()) this.reservations.invalidateViews(resourceId);
-      await this.reservations.auditLog.record(
-        'settings_changed',
-        actor,
-        { type: 'global', id: 1 },
-        { changedFields: 'timezone' },
-      );
-    }
+  getGlobal(): Promise<{ timezone: string }> {
     return this.globalSettings.getGlobal();
   }
 }
