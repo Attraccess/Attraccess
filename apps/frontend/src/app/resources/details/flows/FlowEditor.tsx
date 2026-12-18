@@ -4,9 +4,14 @@ import { flowOwnerKey } from './flowOwner';
 import { FlowProvider } from './context/index';
 import { FlowEditorContent } from './FlowEditorContent';
 import type { StoppedFlowDto } from '@attraccess/react-query-client';
+import type { EditorBridge } from './editorBridge';
 
 /** The flow editor for any owner: a resource's own flow or a global flow. A stopped flow is repaired here first. */
-export function FlowEditor({ owner, stopped }: Readonly<{ owner: FlowOwner; stopped: StoppedFlowDto | null }>) {
+export function FlowEditor({
+  owner,
+  stopped,
+  bridge,
+}: Readonly<{ owner: FlowOwner; stopped: StoppedFlowDto | null; bridge?: EditorBridge }>) {
   const ownerIdentity = flowOwnerKey(owner);
   // Memoised on the identity: children key their queries and effects on the owner object.
   // eslint-disable-next-line react-hooks/exhaustive-deps -- the identity string covers every field of the owner.
@@ -14,7 +19,7 @@ export function FlowEditor({ owner, stopped }: Readonly<{ owner: FlowOwner; stop
 
   return (
     <FlowProvider key={ownerIdentity} owner={stableOwner}>
-      <FlowEditorContent stopped={stopped} />
+      <FlowEditorContent stopped={stopped} bridge={bridge} />
     </FlowProvider>
   );
 }

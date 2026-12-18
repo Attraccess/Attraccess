@@ -22,8 +22,12 @@ module.exports = {
   npmRebuild: false,
   // artifactName pattern matches what copy-companion-into-assets.js and the CI expect
   artifactName: 'companion_${os}_${arch}.${ext}',
+  // Built on Linux: electron-builder cannot create a DMG or sign there, so macOS ships as one ZIP per architecture.
+  // identity null keeps electron-builder from signing; afterPack ad-hoc signs the .app with rcodesign instead.
+  afterPack: path.join(__dirname, 'tools/after-pack-macos-sign.cjs'),
   mac: {
-    target: [{ target: 'dmg', arch: ['universal'] }],
+    identity: null,
+    target: [{ target: 'zip', arch: ['x64', 'arm64'] }],
   },
   win: {
     icon: path.join(__dirname, 'assets/icon.ico'),

@@ -4,28 +4,27 @@ The native SDL app runs the production LVGL screens inside the device's CAD
 render. It requires SDL **3.4 or newer** (for PNG loading), CMake 3.24+, and
 libcurl 8.7+ with WebSocket support. On macOS, the build prefers Homebrew curl.
 
-## Download for macOS
+## Package for macOS (local)
 
-The simulator is a development tool, so no automatic pipeline builds it.
-To get DMGs, start the **Build Attractap Desktop for macOS** workflow by hand
-(Actions → Run workflow). It produces separate Apple Silicon (`arm64`) and
-Intel (`x86_64`) DMGs as run artifacts. They target macOS 15 or newer and
-bundle their libraries, so Homebrew and a source checkout are not needed on
-the user's Mac.
+The simulator is a development tool. No pipeline builds it, so you package it
+yourself on a Mac. The DMG targets macOS 15 or newer and bundles its libraries,
+so Homebrew and a source checkout are not needed on the Mac that runs it.
 
-Open the DMG, drag **Attractap Simulator.app** to Applications, then open it.
-Enter the Attraccess server URL in the launch dialog. For the imec demo,
-use `https://detlef.apps.attraccess.org`. The dialog pre-fills that address on
-later launches. Since the current CI has no Apple Developer ID signing or
-notarization credentials, macOS may block the first launch. After trying to
-open it, go to **System Settings → Privacy & Security → Open Anyway** and
-confirm. The app includes the same steps in `START HERE.txt` on the DMG.
-
-To produce a DMG locally on macOS after building:
+To produce a DMG on macOS after building:
 
 ```sh
 apps/attractap/desktop/package-macos.sh
 ```
+
+Open the DMG, drag **Attractap Simulator.app** to Applications, then open it.
+Enter the Attraccess server URL in the launch dialog. For the imec demo,
+use `https://detlef.apps.attraccess.org`. The dialog pre-fills that address on
+later launches. A locally built DMG has no Apple Developer ID signing or
+notarization, so macOS may block the first launch on another Mac. After trying to
+open it, go to **System Settings → Privacy & Security → Open Anyway** and
+confirm. The DMG includes the same steps in `START HERE.txt`.
+
+## Build, run and test
 
 ```sh
 pnpm nx build attractap-desktop

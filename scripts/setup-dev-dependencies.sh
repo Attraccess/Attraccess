@@ -6,18 +6,18 @@ cd "$REPO_ROOT"
 
 if [[ "$#" -gt 1 ]]; then echo "Usage: $0 [--workspace-only]" >&2; exit 1; fi
 
-"$REPO_ROOT/scripts/check-database-type.sh" > /dev/null
+"$REPO_ROOT/scripts/dev/check-database-type.sh" > /dev/null
 
 case "${1:-}" in
     "")
-        . "$REPO_ROOT/scripts/setup-host-dependencies.sh"
+        . "$REPO_ROOT/scripts/dev/setup-host-dependencies.sh"
         setup_host_dependencies
         ;;
     --workspace-only) ;;
     *) echo "Usage: $0 [--workspace-only]" >&2; exit 1 ;;
 esac
 
-"$REPO_ROOT/scripts/setup-workspace.sh"
+"$REPO_ROOT/scripts/dev/setup-workspace.sh"
 if [[ "${INSTALL_ESP_IDF:-false}" == "true" ]]; then
     "$REPO_ROOT/apps/attractap/firmware/tools/setup-esp-idf.sh"
 fi

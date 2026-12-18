@@ -3,7 +3,7 @@ name: Merge Queue Cleanup
 # When an entry leaves the merge queue (removed, failed or unmergeable),
 # GitHub rebuilds every entry behind it on new gh-readonly-queue/* branches and
 # deletes the old ones. The old "Pull Requests" runs keep their place in the
-# runner queue though, and each one holds macOS runners that live entries are
+# runner queue though, and each one holds runners that live entries are
 # waiting for. A run whose queue branch is gone can never count toward a merge,
 # so this cancels it. Every rebuild fires merge_group, so this runs exactly when
 # there is something to clean up.

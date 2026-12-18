@@ -225,6 +225,74 @@ describe('CompanionAuthHandler', () => {
       expect(updateCall[1]).toMatchObject({ downloadUrl: '/api/companion/download/linux/arm64' });
     });
 
+    const darwinManifest = (platforms: Array<{ arch: string; filename: string }>) => ({
+      version: '2.0.0',
+      buildId: 'abc',
+      platforms: platforms.map((p) => ({ platform: 'darwin', ...p })),
+    });
+
+    it.each([
+      // Each arch is listed second once, so a match that ignored the arch would pick the wrong ZIP.
+      [
+        'arm64',
+        [
+          { arch: 'x64', filename: 'companion_mac_x64.zip' },
+          { arch: 'arm64', filename: 'companion_mac_arm64.zip' },
+        ],
+      ],
+      [
+        'x64',
+        [
+          { arch: 'arm64', filename: 'companion_mac_arm64.zip' },
+          { arch: 'x64', filename: 'companion_mac_x64.zip' },
+        ],
+      ],
+    ])('serves the darwin %s ZIP to a darwin client of that arch', async (arch, platforms) => {
+      mockService.findById.mockResolvedValue({ id: 5, name: 'Mac', tokenHash: 'h' });
+      mockService.verifyToken.mockResolvedValue(true);
+      mockService.touchLastConnection.mockResolvedValue(undefined);
+      mockGatewayService.getResourcesForDevice.mockResolvedValue([]);
+      mockService.getManifest.mockReturnValue(darwinManifest(platforms));
+
+      const socket = makeSocket();
+      await handler.handleAuthenticate(socket, {
+        id: 5,
+        token: 'tok',
+        platform: 'darwin',
+        arch,
+        appVersion: '1.0.0',
+        updateExtension: '.zip',
+      });
+
+      const calls = (socket.sendEvent as jest.Mock).mock.calls;
+      const updateCall = calls.find((c) => c[0] === CompanionEventType.COMPANION_UPDATE_AVAILABLE);
+      expect(updateCall[1]).toMatchObject({ downloadUrl: `/api/companion/download/darwin/${arch}` });
+    });
+
+    it.each([
+      ['a DMG-era client that sends no update extension', undefined],
+      ['a client that installs a different format', '.dmg'],
+    ])('does not offer the macOS ZIP to %s', async (_case, updateExtension) => {
+      mockService.findById.mockResolvedValue({ id: 5, name: 'Mac', tokenHash: 'h' });
+      mockService.verifyToken.mockResolvedValue(true);
+      mockService.touchLastConnection.mockResolvedValue(undefined);
+      mockGatewayService.getResourcesForDevice.mockResolvedValue([]);
+      mockService.getManifest.mockReturnValue(darwinManifest([{ arch: 'arm64', filename: 'companion_mac_arm64.zip' }]));
+
+      const socket = makeSocket();
+      await handler.handleAuthenticate(socket, {
+        id: 5,
+        token: 'tok',
+        platform: 'darwin',
+        arch: 'arm64',
+        appVersion: '1.0.0',
+        updateExtension,
+      });
+
+      const calls = (socket.sendEvent as jest.Mock).mock.calls;
+      expect(calls.every((c) => c[0] !== CompanionEventType.COMPANION_UPDATE_AVAILABLE)).toBe(true);
+    });
+
     it('does not send COMPANION_UPDATE_AVAILABLE when version is current', async () => {
       mockService.findById.mockResolvedValue({ id: 5, name: 'PC', tokenHash: 'h' });
       mockService.verifyToken.mockResolvedValue(true);

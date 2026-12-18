@@ -9,13 +9,15 @@ interface Props {
   isSaving: boolean;
   onEnabledChange: (enabled: boolean) => void;
   onEditDetails: () => void;
+  /** The way between the wizard and the canvas; only flows that have a simple mode offer it. */
+  modeSwitch?: { isAdvanced: boolean; isDisabled: boolean; onChange: (isAdvanced: boolean) => void };
   /** Prefix of the `data-cy` attributes, e.g. `global-flow`. */
   dataCy: string;
 }
 
 /** The header of a flow editor: the flow's name, its on/off switch and the way to edit its details. */
 export function FlowEditorHeader(props: Readonly<Props>) {
-  const { flow, backTo, isSaving, onEnabledChange, onEditDetails, dataCy } = props;
+  const { flow, backTo, isSaving, onEnabledChange, onEditDetails, modeSwitch, dataCy } = props;
   const { t } = useNamedFlowTranslations();
 
   return (
@@ -46,6 +48,24 @@ export function FlowEditorHeader(props: Readonly<Props>) {
             </LabeledSwitch>
           ),
         },
+        ...(modeSwitch
+          ? [
+              {
+                key: 'advanced',
+                label: t('advanced'),
+                renderTrigger: () => (
+                  <LabeledSwitch
+                    isSelected={modeSwitch.isAdvanced}
+                    isDisabled={modeSwitch.isDisabled}
+                    onChange={modeSwitch.onChange}
+                    data-cy={`${dataCy}-advanced-switch`}
+                  >
+                    {t('advanced')}
+                  </LabeledSwitch>
+                ),
+              },
+            ]
+          : []),
         {
           key: 'edit-details',
           label: t('editDetails'),

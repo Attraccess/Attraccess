@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { act, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useTranslations, useTranslationState, type TFunction } from '@attraccess/plugins-frontend-ui';
 import {
@@ -360,5 +361,26 @@ describe('validation errors', () => {
       />,
     );
     expect(screen.queryByText('Invalid node')).not.toBeInTheDocument();
+  });
+});
+
+describe('Failure edge that never runs', () => {
+  it('shows the warning with a fix that calls back', async () => {
+    const onUseFailureOutput = vi.fn();
+    render(<AttraccessNode schema={schema} tNodeTranslations={tStub} onUseFailureOutput={onUseFailureOutput} />);
+
+    const message = screen.getByText('nodes.failureEdgeNeverFires.message');
+    expect(message.closest('.w-64')).toHaveClass('text-warning');
+    await userEvent.click(screen.getByRole('button', { name: 'nodes.failureEdgeNeverFires.fix' }));
+    expect(onUseFailureOutput).toHaveBeenCalledOnce();
+  });
+
+  it('shows nothing without the callback or in previews', () => {
+    const { rerender } = render(<AttraccessNode schema={schema} tNodeTranslations={tStub} />);
+    expect(screen.queryByText('nodes.failureEdgeNeverFires.message')).not.toBeInTheDocument();
+
+    rerender(<AttraccessNode schema={schema} tNodeTranslations={tStub} previewMode onUseFailureOutput={vi.fn()} />);
+    expect(screen.queryByText('nodes.failureEdgeNeverFires.message')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'nodes.failureEdgeNeverFires.fix' })).not.toBeInTheDocument();
   });
 });

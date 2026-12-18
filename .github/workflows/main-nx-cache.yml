@@ -36,7 +36,7 @@ jobs:
           esp-idf: 'false'
       - name: Lint all projects
         run: |
-          exclude="$(node scripts/ci-nx-exclude.mjs lint)"
+          exclude="$(node scripts/ci/ci-nx-exclude.mjs lint)"
           echo "Excluding: $exclude"
           pnpm nx run-many --target=lint --parallel=5 --exclude="$exclude"
 
@@ -52,11 +52,11 @@ jobs:
           esp-idf: 'false'
       - name: Typecheck all projects
         run: |
-          exclude="$(node scripts/ci-nx-exclude.mjs typecheck)"
+          exclude="$(node scripts/ci/ci-nx-exclude.mjs typecheck)"
           echo "Excluding: $exclude"
           pnpm nx run-many --target=typecheck --parallel=5 --exclude="$exclude"
 
-  # The same shards as pull-requests.yml (scripts/ci-test-projects.mjs, SHARDS): a shard's nx command, --shard
+  # The same shards as pull-requests.yml (scripts/ci/ci-test-projects.mjs, SHARDS): a shard's nx command, --shard
   # argument included, is part of its cache key, so a pull request only restores what main ran the same way.
   test:
     name: test (${{ matrix.group }} ${{ matrix.shard }})
@@ -98,7 +98,7 @@ jobs:
       - uses: ./.github/actions/setup-browser-tests
         if: matrix.group == 'plugins'
       - name: Test ${{ matrix.group }} projects (${{ matrix.shard }})
-        run: node scripts/ci-test-projects.mjs --group=${{ matrix.group }} --shard=${{ matrix.shard }}
+        run: node scripts/ci/ci-test-projects.mjs --group=${{ matrix.group }} --shard=${{ matrix.shard }}
 
   build:
     runs-on: ubuntu-latest
@@ -112,6 +112,6 @@ jobs:
         env:
           NODE_ENV: production
         run: |
-          exclude="$(node scripts/ci-nx-exclude.mjs build)"
+          exclude="$(node scripts/ci/ci-nx-exclude.mjs build)"
           echo "Excluding: $exclude"
           pnpm nx run-many --target=build --parallel=5 --exclude="$exclude"
