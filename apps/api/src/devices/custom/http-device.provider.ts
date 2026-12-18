@@ -1,21 +1,23 @@
-import { HTTP_DEVICE_PROVIDER, type HttpDeviceRecord } from '@attraccess/application-models';
+import { HTTP_DEVICE_PROVIDER } from '@attraccess/application-models';
 import {
   MAIN_DEVICE_PART,
   unavailableReading,
   type DeviceActionRequest,
   type DeviceActionResult,
   type DeviceDescription,
-  type DeviceHealth,
+  type DeviceObservation,
   type DeviceObserver,
+  type DeviceProvider,
   type DeviceReading,
   type DeviceReadRequest,
 } from '@attraccess/plugins-backend-sdk';
-import { Injectable } from '@nestjs/common';
+import { Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { EncryptionService } from '../../encryption/encryption.service';
 import { GONE } from '../errors';
 import { DeviceProviderRegistry } from '../provider-registry.service';
 import { HttpDeviceActionsService } from './actions/http-device-actions.service';
-import { CustomDeviceProvider } from './custom-device.provider';
+import { CustomDeviceRegistration } from './custom-device-registration';
+import type { HttpDeviceRecord } from './http-device-store.port';
 import { HttpDeviceService } from './http-device.service';
 import { httpCall } from './http/http-call';
 import { fetchText } from './http/http-exchange';
@@ -27,9 +29,12 @@ import { CustomDeviceObservation } from './observation/custom-device-observation
 import { HttpSource } from './observation/http-source';
 
 /** The HTTP devices under the key `http`. */
-// inheritance: HTTP and MQTT devices share one lifecycle (provider contract); the generic base keeps their data models apart, as the kinds differ only in their definition type.
 @Injectable()
-export class HttpDeviceProvider extends CustomDeviceProvider<HttpDeviceRecord> {
+export class HttpDeviceProvider implements DeviceProvider, OnModuleInit, OnModuleDestroy {
+  /** What the Devices page shows as the name of the provider. */
+  readonly name = 'HTTP device';
+  private readonly registration: CustomDeviceRegistration<HttpDeviceRecord>;
+
   constructor(
     registry: DeviceProviderRegistry,
     private readonly httpDevices: HttpDeviceService,
@@ -37,7 +42,34 @@ export class HttpDeviceProvider extends CustomDeviceProvider<HttpDeviceRecord> {
     private readonly polls: HttpPollsService,
     private readonly encryption: EncryptionService,
   ) {
-    super('HTTP device', HTTP_DEVICE_PROVIDER, registry, httpDevices);
+    this.registration = new CustomDeviceRegistration<HttpDeviceRecord>({
+      key: HTTP_DEVICE_PROVIDER,
+      provider: this,
+      registry,
+      devices: httpDevices,
+      describe: httpDescriptionOf,
+      observationOf: (deviceId, observer) => this.observationOf(deviceId, observer),
+    });
+  }
+
+  onModuleInit(): void {
+    this.registration.start();
+  }
+
+  onModuleDestroy(): void {
+    this.registration.stop();
+  }
+
+  list(): Promise<readonly DeviceDescription[]> {
+    return this.registration.list();
+  }
+
+  describe(deviceId: string): Promise<DeviceDescription | null> {
+    return this.registration.describe(deviceId);
+  }
+
+  observe(deviceId: string, observer: DeviceObserver): DeviceObservation {
+    return this.registration.observe(deviceId, observer);
   }
 
   async read({ deviceId, part, state: key, timeoutMs }: DeviceReadRequest): Promise<DeviceReading> {
@@ -70,11 +102,7 @@ export class HttpDeviceProvider extends CustomDeviceProvider<HttpDeviceRecord> {
     return result.outcome === 'rejected' ? { outcome: result.outcome, reason: result.reason } : result;
   }
 
-  protected describeRecord(record: HttpDeviceRecord, health: DeviceHealth): DeviceDescription {
-    return httpDescriptionOf(record, health);
-  }
-
-  protected observationOf(deviceId: string, observer: DeviceObserver): CustomDeviceObservation<HttpDeviceRecord> {
+  private observationOf(deviceId: string, observer: DeviceObserver): CustomDeviceObservation<HttpDeviceRecord> {
     return new CustomDeviceObservation<HttpDeviceRecord>(deviceId, observer, {
       find: (id) => this.httpDevices.record(id),
       hear: ({ definition }, listener) =>

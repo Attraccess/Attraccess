@@ -2,16 +2,11 @@ import { z } from 'zod';
 import {
   checkUniqueKeys,
   CUSTOM_DEVICE_DEFAULT_ACTION_SECONDS,
-  CUSTOM_DEVICE_DEFAULT_POLL_SECONDS,
-  CUSTOM_DEVICE_MIN_POLL_SECONDS,
   CUSTOM_DEVICE_TYPES,
   CustomDeviceArgumentSchema,
-  CustomDeviceHeaderSchema,
   CustomDeviceKeySchema,
-  CustomDeviceLoginSchema,
   CustomDeviceNameSchema,
   customDeviceStateFields,
-  findDuplicate,
 } from './device-model-shared';
 
 /**
@@ -19,6 +14,40 @@ import {
  * it has no plugin for. Core stores only this definition, never values. An HTTP device has no events and cannot say
  * itself whether it is online.
  */
+
+export const CUSTOM_DEVICE_HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'] as const;
+export const CUSTOM_DEVICE_MIN_POLL_SECONDS = 5;
+export const CUSTOM_DEVICE_DEFAULT_POLL_SECONDS = 30;
+
+/**
+ * A header of a connection or of one request. The value of a secret one is stored encrypted and never leaves the API:
+ * answers carry `value: null`, and sending null back keeps what is stored.
+ */
+export const CustomDeviceHeaderSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(1)
+      .max(200)
+      .regex(/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/, 'Not a valid header name'),
+    value: z.string().max(10_000).nullable(),
+    secret: z.boolean().default(false),
+  })
+  .strict();
+
+/** `password` and `token` are always secret and follow the rule of secret headers. */
+export const CustomDeviceLoginSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('none') }).strict(),
+  z
+    .object({
+      type: z.literal('basic'),
+      username: z.string().max(1000),
+      password: z.string().max(10_000).nullable(),
+    })
+    .strict(),
+  z.object({ type: z.literal('bearer'), token: z.string().max(10_000).nullable() }).strict(),
+]);
 
 /** One address with its login and headers; the requests of the device go through it. */
 export const HttpDeviceConnectionSchema = z
@@ -89,9 +118,6 @@ export const HttpDeviceDefinitionSchema = z
   .superRefine((definition, context) => {
     checkUniqueKeys(definition, context);
     const issue = (path: (string | number)[], message: string) => context.addIssue({ code: 'custom', path, message });
-    const duplicate = findDuplicate(definition.connections.map(({ id }) => id));
-    if (duplicate >= 0) issue(['connections', duplicate, 'id'], 'This ID is used twice');
-
     const known = new Set(definition.connections.map(({ id }) => id));
     const uses = (path: (string | number)[], connectionId: string | null) => {
       if (connectionId !== null && !known.has(connectionId))
@@ -101,19 +127,11 @@ export const HttpDeviceDefinitionSchema = z
     definition.actions.forEach(({ request }, i) => uses(['actions', i, 'request'], request.connectionId));
   });
 
+export type CustomDeviceHeader = z.output<typeof CustomDeviceHeaderSchema>;
+export type CustomDeviceLogin = z.output<typeof CustomDeviceLoginSchema>;
 export type HttpDeviceDefinition = z.output<typeof HttpDeviceDefinitionSchema>;
 export type HttpDeviceDefinitionInput = z.input<typeof HttpDeviceDefinitionSchema>;
 export type HttpDeviceConnection = z.output<typeof HttpDeviceConnectionSchema>;
 export type HttpDeviceRequest = z.output<typeof HttpDeviceRequestSchema>;
 export type HttpDeviceState = z.output<typeof HttpDeviceStateSchema>;
 export type HttpDeviceAction = z.output<typeof HttpDeviceActionSchema>;
-
-/** A stored HTTP device. Secret values in the definition are encrypted. */
-export interface HttpDeviceRecord {
-  /** A UUID, so a flow file of another installation never points at the wrong device. */
-  id: string;
-  name: string;
-  definition: HttpDeviceDefinition;
-  createdAt: Date;
-  updatedAt: Date;
-}

@@ -15,14 +15,14 @@ export interface DeviceInput<Definition> {
 }
 
 /** The devices of one kind: HTTP devices and MQTT devices each have a store of their own. */
-export interface DeviceStore<Definition, Record extends StoredDevice<Definition> = StoredDevice<Definition>> {
+export interface DeviceStore<Definition> {
   /** Every device, by name. */
-  list(): Promise<Record[]>;
+  list(): Promise<StoredDevice<Definition>[]>;
   /** Null also for an ID that is no UUID: a flow may name anything. */
-  find(id: string): Promise<Record | null>;
-  create(id: string, input: DeviceInput<Definition>): Promise<Record>;
+  find(id: string): Promise<StoredDevice<Definition> | null>;
+  create(id: string, input: DeviceInput<Definition>): Promise<StoredDevice<Definition>>;
   /** Null when the device is gone. */
-  update(id: string, input: DeviceInput<Definition>): Promise<Record | null>;
+  update(id: string, input: DeviceInput<Definition>): Promise<StoredDevice<Definition> | null>;
   /** Whether there was one to delete. */
   delete(id: string): Promise<boolean>;
 }

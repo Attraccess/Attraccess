@@ -35,6 +35,7 @@ function checkAction(check: Check, { request, arguments: declared }: HttpDeviceA
   checkRequest(check, request, [...at, 'request']);
   for (const field of ['method', 'path', 'body'] as const) uses(request[field], [field]);
   request.headers.forEach(({ value, secret }, index) => uses(secret ? null : value, ['headers', index, 'value']));
+  check.argumentDefaults(declared, at);
 }
 
 export function checkHttpDefinition({ connections, states, actions }: HttpDeviceDefinition): DefinitionIssue[] {

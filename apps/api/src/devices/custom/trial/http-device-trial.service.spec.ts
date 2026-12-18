@@ -175,6 +175,40 @@ describe('HttpDeviceTrialService', () => {
       });
       expect(web.requests.map(({ url }) => url)).toEqual(['/go/3']);
     });
+
+    it('operates a saved lock only once the person confirmed it, whatever type the form says', async () => {
+      const deviceId = await rig.addHttp({ ...finished(), type: 'lock' }, 'Workshop door');
+      rig.recorded.length = 0;
+      const trial = { definition: { ...form(), type: 'plug' }, deviceId, actionKey: 'go', arguments: { level: 3 } };
+      await expect(rig.httpTrials.action(trial, ACTOR)).rejects.toMatchObject({
+        status: 400,
+        response: { code: 'DEVICE_ACTION_NEEDS_CONFIRMATION' },
+      });
+      expect(web.requests).toEqual([]);
+      expect(rig.recorded).toEqual([]);
+      await expect(rig.httpTrials.action({ ...trial, confirmed: true }, ACTOR)).resolves.toMatchObject({
+        outcome: 'confirmed',
+      });
+      const plug = await rig.addHttp({ ...finished(), type: 'plug' }, 'Plug');
+      await expect(rig.httpTrials.action({ ...trial, deviceId: plug }, ACTOR)).resolves.toMatchObject({
+        outcome: 'confirmed',
+      });
+    });
+
+    it('records no text typed into an argument, even in a full address', async () => {
+      const definition = form();
+      (definition.actions as Record<string, unknown>[])[0] = {
+        key: 'go',
+        name: 'Go',
+        arguments: [{ key: 'host', name: 'Host', type: 'text' }],
+        request: { connectionId: null, path: 'http://{{args.host}}/go' },
+      };
+      const host = new URL(web.url).host;
+      const trial = { definition, actionKey: 'go', arguments: { host } };
+      await expect(rig.httpTrials.action(trial, ACTOR)).resolves.toMatchObject({ outcome: 'confirmed' });
+      expect(web.requests.map(({ url }) => url)).toEqual(['/go']);
+      expect(JSON.stringify(rig.recorded)).not.toContain(host);
+    });
   });
 
   it('names the places of the whole form, and what is not there', async () => {
@@ -191,11 +225,19 @@ describe('HttpDeviceTrialService', () => {
     });
   });
 
-  it('rejects the fields of an MQTT device', async () => {
-    const definition = { ...form(), serverId: 1, events: [] };
+  it('rejects the fields of an MQTT device, each at its place in the whole form', async () => {
+    const definition: Record<string, unknown> = { ...form(), serverId: 1, events: [] };
+    (definition.states as Record<string, unknown>[])[1].source = { connectionId: 'web', topic: 'a/b' };
+    const message = 'An HTTP device has no such field.';
     await expect(rig.httpTrials.state({ definition, stateKey: 'power' })).rejects.toMatchObject({
       status: 400,
-      response: { issues: expect.arrayContaining([expect.objectContaining({ message: expect.any(String) })]) },
+      response: {
+        issues: [
+          { path: 'states.1.source.topic', message },
+          { path: 'serverId', message },
+          { path: 'events', message },
+        ],
+      },
     });
     expect(web.requests).toEqual([]);
   });

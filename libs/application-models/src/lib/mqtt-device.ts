@@ -2,12 +2,10 @@ import { z } from 'zod';
 import {
   checkUniqueKeys,
   CUSTOM_DEVICE_DEFAULT_ACTION_SECONDS,
-  CUSTOM_DEVICE_DEFAULT_REPLY_SECONDS,
   CUSTOM_DEVICE_TYPES,
   CustomDeviceArgumentSchema,
   CustomDeviceKeySchema,
   CustomDeviceNameSchema,
-  CustomDeviceQosSchema,
   CustomDeviceValuePathSchema,
   customDeviceStateFields,
 } from './device-model-shared';
@@ -17,6 +15,9 @@ import {
  * out of something it has no plugin for. Core stores only this definition, never values. An MQTT device uses exactly
  * one server and has no logins or headers of its own.
  */
+
+export const CUSTOM_DEVICE_DEFAULT_REPLY_SECONDS = 10;
+export const CustomDeviceQosSchema = z.number().int().min(0).max(2);
 
 const TopicSchema = z.string().min(1).max(10_000);
 
@@ -121,13 +122,3 @@ export type MqttDeviceState = z.output<typeof MqttDeviceStateSchema>;
 export type MqttDeviceEvent = z.output<typeof MqttDeviceEventSchema>;
 export type MqttDeviceAction = z.output<typeof MqttDeviceActionSchema>;
 export type MqttDeviceRequest = z.output<typeof MqttDeviceRequestSchema>;
-
-/** A stored MQTT device. It has no secret values. */
-export interface MqttDeviceRecord {
-  /** A UUID, so a flow file of another installation never points at the wrong device. */
-  id: string;
-  name: string;
-  definition: MqttDeviceDefinition;
-  createdAt: Date;
-  updatedAt: Date;
-}

@@ -3,32 +3,34 @@ import {
   MQTT_DEVICE_PROVIDER,
   type MqttDeviceAction,
   type MqttDeviceDefinition,
-  type MqttDeviceRecord,
   type MqttDeviceState,
 } from '@attraccess/application-models';
-import { unavailableReading, type DeviceAction } from '@attraccess/plugins-backend-sdk';
+import { unavailableReading } from '@attraccess/plugins-backend-sdk';
 import { Injectable } from '@nestjs/common';
+import type { AuditActor } from '../../../audit/recorder/audit-event';
 import { MqttClientService } from '../../../mqtt/mqtt-client.service';
 import { MqttDeviceActionsService } from '../actions/mqtt-device-actions.service';
 import { CustomDeviceAuditService } from '../custom-device-audit.service';
 import {
   DEFAULT_LISTEN_SECONDS,
+  type CustomDeviceActionTestDto,
   type CustomDeviceConnectionTestDto,
   type CustomDeviceEventTestDto,
   type CustomDeviceMessageDto,
   type CustomDeviceStateTestDto,
+  type TestCustomDeviceActionDto,
 } from '../dto/trial.dto';
 import type {
   TestMqttDeviceConnectionDto,
   TestMqttDeviceEventDto,
   TestMqttDeviceStateDto,
 } from '../dto/mqtt-trial.dto';
-import { withArguments, type ActionArguments } from '../model/action-arguments';
+import { withArguments } from '../model/action-arguments';
 import { mqttDescriptionOf } from '../model/mqtt-description';
 import { eventOf } from '../mqtt/device-event';
 import { MqttTopicsService, type TopicMessage } from '../mqtt/mqtt-topics.service';
 import { MqttDeviceService } from '../mqtt-device.service';
-import { CustomDeviceTrialBase, shortened } from './custom-device-trial.base';
+import { CustomDeviceActionTrial, readingIn, shortened } from './custom-device-action-trial';
 import { mqttTrialDefinition } from './trial-definition';
 
 const MAX_IGNORED = 10;
@@ -40,13 +42,10 @@ const messageOf = ({ topic, text, retained, observedAt }: TopicMessage): CustomD
   receivedAt: observedAt,
 });
 
-// inheritance: HTTP and MQTT devices share one lifecycle (trying an action); the generic base keeps their data models apart, as the kinds differ only in their definition type.
 @Injectable()
-export class MqttDeviceTrialService extends CustomDeviceTrialBase<
-  MqttDeviceDefinition,
-  MqttDeviceRecord,
-  MqttDeviceAction
-> {
+export class MqttDeviceTrialService {
+  private readonly trials: CustomDeviceActionTrial<MqttDeviceDefinition, MqttDeviceAction>;
+
   constructor(
     devices: MqttDeviceService,
     private readonly actions: MqttDeviceActionsService,
@@ -54,11 +53,27 @@ export class MqttDeviceTrialService extends CustomDeviceTrialBase<
     private readonly client: MqttClientService,
     audit: CustomDeviceAuditService,
   ) {
-    super(MQTT_DEVICE_PROVIDER, devices, audit);
+    this.trials = new CustomDeviceActionTrial(
+      {
+        key: MQTT_DEVICE_PROVIDER,
+        devices,
+        trialOfAction: (given, key) => mqttTrialDefinition(given, { list: 'actions', key }),
+        describedAction: (definition) => mqttDescriptionOf({ id: '', name: '', definition }).parts[0].actions[0],
+        runAction: (definition, action, given) => this.actions.run({ definition, action, given }),
+        // Never more than the topic, and of a text argument in it only that it was given.
+        targetOf: (_definition, { request }, given) => withArguments(request.topic, given),
+      },
+      audit,
+    );
+  }
+
+  /** Does the action of the definition once, as it stands in the form. */
+  action(trial: TestCustomDeviceActionDto, actor: AuditActor): Promise<CustomDeviceActionTestDto> {
+    return this.trials.action(trial, actor);
   }
 
   async connection(trial: TestMqttDeviceConnectionDto): Promise<CustomDeviceConnectionTestDto> {
-    const { definition } = await this.use(trial, mqttTrialDefinition(trial.definition, null), {
+    const { definition } = await this.trials.use(trial, mqttTrialDefinition(trial.definition, null), {
       list: 'serverId',
       key: '',
     });
@@ -72,14 +87,14 @@ export class MqttDeviceTrialService extends CustomDeviceTrialBase<
 
   async state(trial: TestMqttDeviceStateDto): Promise<CustomDeviceStateTestDto> {
     const tried = mqttTrialDefinition(trial.definition, { list: 'states', key: trial.stateKey });
-    const { definition } = await this.use(trial, tried, { list: 'states', key: trial.stateKey });
+    const { definition } = await this.trials.use(trial, tried, { list: 'states', key: trial.stateKey });
     const [state] = definition.states;
     return this.read(definition, state, trial.seconds ?? DEFAULT_LISTEN_SECONDS);
   }
 
   async event(trial: TestMqttDeviceEventDto): Promise<CustomDeviceEventTestDto> {
     const tried = mqttTrialDefinition(trial.definition, { list: 'events', key: trial.eventKey });
-    const { definition } = await this.use(trial, tried, { list: 'events', key: trial.eventKey });
+    const { definition } = await this.trials.use(trial, tried, { list: 'events', key: trial.eventKey });
     const [event] = definition.events;
     const { serverId } = definition;
     const ignored: CustomDeviceMessageDto[] = [];
@@ -105,25 +120,9 @@ export class MqttDeviceTrialService extends CustomDeviceTrialBase<
   ): Promise<CustomDeviceStateTestDto> {
     const { topic, qos } = state.source;
     const message = await this.listen(serverId, topic, qos, seconds, () => true);
-    if (message) return this.readingIn(state, message.text, message.retained ? null : message.observedAt);
+    if (message) return readingIn(state, message.text, message.retained ? null : message.observedAt);
     const reason = this.silence(serverId, 'not_reported');
     return { raw: null, truncated: false, reading: unavailableReading(reason, null, { unit: state.unit }) };
-  }
-
-  protected trialOfAction(given: Record<string, unknown>, key: string) {
-    return mqttTrialDefinition(given, { list: 'actions', key });
-  }
-
-  protected describedAction(definition: MqttDeviceDefinition): DeviceAction {
-    return mqttDescriptionOf({ id: '', name: '', definition }).parts[0].actions[0];
-  }
-
-  protected runAction(definition: MqttDeviceDefinition, action: MqttDeviceAction, given: ActionArguments) {
-    return this.actions.run({ definition, action, given });
-  }
-
-  protected targetOf(_definition: MqttDeviceDefinition, { request }: MqttDeviceAction, given: ActionArguments): string {
-    return withArguments(request.topic, given);
   }
 
   /** The first message that counts, among those known already and those that come in time. */

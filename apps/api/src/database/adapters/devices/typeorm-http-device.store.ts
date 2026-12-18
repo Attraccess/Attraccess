@@ -1,18 +1,37 @@
-import type { HttpDeviceDefinition, HttpDeviceRecord } from '@attraccess/application-models';
+import type { HttpDeviceDefinition } from '@attraccess/application-models';
 import { HttpDevice } from '@attraccess/database-entities';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import type { Repository } from 'typeorm';
-import type { HttpDeviceStore } from '../../../devices/custom/http-device-store.port';
-import { TypeOrmDeviceStoreBase } from './typeorm-device.store.base';
+import type { DeviceInput } from '../../../devices/custom/device-store.port';
+import type { HttpDeviceRecord, HttpDeviceStore } from '../../../devices/custom/http-device-store.port';
+import { TypeOrmDeviceRows } from './typeorm-device-rows';
 
-// inheritance: HTTP and MQTT devices share one lifecycle (storing); the generic base keeps their data models apart, as the kinds differ only in their definition type.
 @Injectable()
-export class TypeOrmHttpDeviceStore
-  extends TypeOrmDeviceStoreBase<HttpDeviceDefinition, HttpDeviceRecord>
-  implements HttpDeviceStore
-{
+export class TypeOrmHttpDeviceStore implements HttpDeviceStore {
+  private readonly rows: TypeOrmDeviceRows<HttpDeviceDefinition>;
+
   constructor(@InjectRepository(HttpDevice) devices: Repository<HttpDevice>) {
-    super(devices);
+    this.rows = new TypeOrmDeviceRows(devices);
+  }
+
+  list(): Promise<HttpDeviceRecord[]> {
+    return this.rows.list();
+  }
+
+  find(id: string): Promise<HttpDeviceRecord | null> {
+    return this.rows.find(id);
+  }
+
+  create(id: string, input: DeviceInput<HttpDeviceDefinition>): Promise<HttpDeviceRecord> {
+    return this.rows.create(id, input);
+  }
+
+  update(id: string, input: DeviceInput<HttpDeviceDefinition>): Promise<HttpDeviceRecord | null> {
+    return this.rows.update(id, input);
+  }
+
+  delete(id: string): Promise<boolean> {
+    return this.rows.delete(id);
   }
 }

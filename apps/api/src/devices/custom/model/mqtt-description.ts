@@ -1,4 +1,4 @@
-import type { MqttDeviceRecord } from '@attraccess/application-models';
+import type { MqttDeviceRecord } from '../mqtt-device-store.port';
 import type { DeviceDescription, DeviceHealth } from '@attraccess/plugins-backend-sdk';
 import { actionOf, deviceOf, eventOf, stateOf, UNKNOWN } from './description';
 

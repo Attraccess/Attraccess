@@ -101,6 +101,47 @@ describe('MqttDeviceTrialService', () => {
       expect(projectAdministrationAuditEvent(event as never)).not.toBeNull();
     });
 
+    it('records the topic without a text typed into it; numbers and choices stay', async () => {
+      const definition = form();
+      definition.actions = [
+        {
+          key: 'open',
+          name: 'Open',
+          arguments: [
+            { key: 'code', name: 'Code', type: 'text' },
+            { key: 'level', name: 'Level', type: 'number' },
+            { key: 'side', name: 'Side', type: 'choice', options: [{ value: 'left', name: 'Left' }] },
+          ],
+          request: { topic: 'door/{{args.code}}/{{args.level}}/{{args.side}}/open', payload: 'GO' },
+        },
+      ];
+      const trial = { definition, actionKey: 'open', arguments: { code: '4711', level: 2, side: 'left' } };
+      await expect(rig.mqttTrials.action(trial, ACTOR)).resolves.toMatchObject({ outcome: 'sent' });
+      expect(rig.broker.published).toMatchObject([{ topic: 'door/4711/2/left/open' }]);
+      expect(rig.recorded).toMatchObject([{ details: { target: 'door/…/2/left/open' } }]);
+      expect(JSON.stringify(rig.recorded)).not.toContain('4711');
+    });
+
+    it('operates a saved lock only once the person confirmed it, whatever type the form says', async () => {
+      const { states, actions } = form();
+      const deviceId = await rig.addMqtt({
+        type: 'lock',
+        serverId: BROKER,
+        states: [(states as never[])[1]],
+        actions,
+      } as never);
+      rig.recorded.length = 0;
+      const trial = { definition: { ...form(), type: 'plug' }, deviceId, actionKey: 'go', arguments: { level: 3 } };
+      await expect(rig.mqttTrials.action(trial, ACTOR)).rejects.toMatchObject({
+        status: 400,
+        response: { code: 'DEVICE_ACTION_NEEDS_CONFIRMATION' },
+      });
+      expect(rig.broker.published).toEqual([]);
+      await expect(rig.mqttTrials.action({ ...trial, confirmed: true }, ACTOR)).resolves.toMatchObject({
+        outcome: 'sent',
+      });
+    });
+
     it('sends nothing when an argument does not fit', async () => {
       const trial = { definition: form(), actionKey: 'go', arguments: { level: 11 } };
       await expect(rig.mqttTrials.action(trial, ACTOR)).rejects.toMatchObject({
@@ -123,9 +164,12 @@ describe('MqttDeviceTrialService', () => {
     });
   });
 
-  it('rejects the fields of an HTTP device', async () => {
+  it('rejects the fields of an HTTP device, each at its place', async () => {
     const definition = { ...form(), connections: [{ id: 'web', baseUrl: 'http://x' }] };
-    await expect(rig.mqttTrials.state({ definition, stateKey: 'on' })).rejects.toMatchObject({ status: 400 });
+    await expect(rig.mqttTrials.state({ definition, stateKey: 'on' })).rejects.toMatchObject({
+      status: 400,
+      response: { issues: [{ path: 'connections', message: 'An MQTT device has no such field.' }] },
+    });
     expect(rig.broker.filters(BROKER)).toEqual([]);
   });
 });

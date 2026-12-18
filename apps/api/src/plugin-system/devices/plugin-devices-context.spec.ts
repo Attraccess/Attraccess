@@ -20,7 +20,7 @@ describe('the devices of a plugin', () => {
     createPluginDevicesContext(pluginName, refs).register(new FakeDeviceProvider());
 
   // Nothing is registered under these keys yet: it must not depend on who comes first.
-  it.each(['http', 'mqtt', 'companion', '@attraccess/plugin-mqtt'])(
+  it.each(['http', 'mqtt', 'companion', 'custom', '@attraccess/plugin-mqtt', '@attraccess/plugin-custom'])(
     'are refused for a plugin called %s',
     (pluginName) => {
       expect(() => register(pluginName)).toThrow(`The plugin "${pluginName}" cannot offer devices`);

@@ -1,23 +1,42 @@
-import type { MqttDeviceDefinition, MqttDeviceRecord } from '@attraccess/application-models';
+import type { MqttDeviceDefinition } from '@attraccess/application-models';
 import { MqttDevice } from '@attraccess/database-entities';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import type { Repository } from 'typeorm';
-import type { MqttDeviceStore } from '../../../devices/custom/mqtt-device-store.port';
-import { TypeOrmDeviceStoreBase } from './typeorm-device.store.base';
+import type { DeviceInput } from '../../../devices/custom/device-store.port';
+import type { MqttDeviceRecord, MqttDeviceStore } from '../../../devices/custom/mqtt-device-store.port';
+import { TypeOrmDeviceRows } from './typeorm-device-rows';
 
-// inheritance: HTTP and MQTT devices share one lifecycle (storing); the generic base keeps their data models apart, as the kinds differ only in their definition type.
 @Injectable()
-export class TypeOrmMqttDeviceStore
-  extends TypeOrmDeviceStoreBase<MqttDeviceDefinition, MqttDeviceRecord>
-  implements MqttDeviceStore
-{
-  constructor(@InjectRepository(MqttDevice) private readonly mqttDevices: Repository<MqttDevice>) {
-    super(mqttDevices);
+export class TypeOrmMqttDeviceStore implements MqttDeviceStore {
+  private readonly rows: TypeOrmDeviceRows<MqttDeviceDefinition>;
+
+  constructor(@InjectRepository(MqttDevice) private readonly devices: Repository<MqttDevice>) {
+    this.rows = new TypeOrmDeviceRows(devices);
+  }
+
+  list(): Promise<MqttDeviceRecord[]> {
+    return this.rows.list();
+  }
+
+  find(id: string): Promise<MqttDeviceRecord | null> {
+    return this.rows.find(id);
+  }
+
+  create(id: string, input: DeviceInput<MqttDeviceDefinition>): Promise<MqttDeviceRecord> {
+    return this.rows.create(id, input);
+  }
+
+  update(id: string, input: DeviceInput<MqttDeviceDefinition>): Promise<MqttDeviceRecord | null> {
+    return this.rows.update(id, input);
+  }
+
+  delete(id: string): Promise<boolean> {
+    return this.rows.delete(id);
   }
 
   async findOnServer(serverId: number): Promise<Pick<MqttDeviceRecord, 'id' | 'name'>[]> {
-    const rows = await this.mqttDevices
+    const rows = await this.devices
       .createQueryBuilder('device')
       .select(['device.id', 'device.name'])
       .where("device.definition ->> 'serverId' = :serverId", { serverId: String(serverId) })

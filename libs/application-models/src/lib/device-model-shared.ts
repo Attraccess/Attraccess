@@ -2,8 +2,8 @@ import { z } from 'zod';
 
 /**
  * What HTTP devices and MQTT devices have in common: the building blocks of their definitions. An HTTP device
- * (`http-device.ts`) and an MQTT device (`mqtt-device.ts`) are two kinds with their own model; nothing here says which
- * one a definition is.
+ * (`http-device.ts`) and an MQTT device (`mqtt-device.ts`) are two kinds with their own model; what only one kind has
+ * is in its own file, and nothing here says which one a definition is.
  *
  * Keys are stable, because saved flow nodes refer to them. Names are the administrator's own, in one language.
  */
@@ -14,7 +14,7 @@ export const HTTP_DEVICE_PROVIDER = 'http';
 export const MQTT_DEVICE_PROVIDER = 'mqtt';
 
 /** The provider keys of the devices administrators define. */
-export const CUSTOM_DEVICE_PROVIDER_KEYS = [HTTP_DEVICE_PROVIDER, MQTT_DEVICE_PROVIDER] as const;
+const CUSTOM_DEVICE_PROVIDER_KEYS = [HTTP_DEVICE_PROVIDER, MQTT_DEVICE_PROVIDER] as const;
 export type CustomDeviceProviderKey = (typeof CUSTOM_DEVICE_PROVIDER_KEYS)[number];
 
 /** Whether the provider key is that of devices an administrator defined (HTTP or MQTT). */
@@ -37,10 +37,6 @@ export const CUSTOM_DEVICE_TYPES = [
   'other',
 ] as const;
 
-export const CUSTOM_DEVICE_HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'] as const;
-export const CUSTOM_DEVICE_MIN_POLL_SECONDS = 5;
-export const CUSTOM_DEVICE_DEFAULT_POLL_SECONDS = 30;
-export const CUSTOM_DEVICE_DEFAULT_REPLY_SECONDS = 10;
 export const CUSTOM_DEVICE_DEFAULT_ACTION_SECONDS = 30;
 
 export const CustomDeviceKeySchema = z
@@ -48,39 +44,8 @@ export const CustomDeviceKeySchema = z
   .max(80)
   .regex(/^[a-zA-Z][a-zA-Z0-9_-]*$/, 'Use letters, digits, - and _, starting with a letter');
 export const CustomDeviceNameSchema = z.string().trim().min(1).max(200);
-export const CustomDeviceQosSchema = z.number().int().min(0).max(2);
 /** A place in a JSON text, such as `ENERGY.Power` or `sensors[0].value`. Empty or null: the whole text. */
 export const CustomDeviceValuePathSchema = z.string().max(500).nullable().default(null);
-
-/**
- * A header of a connection or of one request. The value of a secret one is stored encrypted and never leaves the API:
- * answers carry `value: null`, and sending null back keeps what is stored.
- */
-export const CustomDeviceHeaderSchema = z
-  .object({
-    name: z
-      .string()
-      .trim()
-      .min(1)
-      .max(200)
-      .regex(/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/, 'Not a valid header name'),
-    value: z.string().max(10_000).nullable(),
-    secret: z.boolean().default(false),
-  })
-  .strict();
-
-/** `password` and `token` are always secret and follow the rule of secret headers. */
-export const CustomDeviceLoginSchema = z.discriminatedUnion('type', [
-  z.object({ type: z.literal('none') }).strict(),
-  z
-    .object({
-      type: z.literal('basic'),
-      username: z.string().max(1000),
-      password: z.string().max(10_000).nullable(),
-    })
-    .strict(),
-  z.object({ type: z.literal('bearer'), token: z.string().max(10_000).nullable() }).strict(),
-]);
 
 /** What a state is worth, whatever it is read from: the fields of both kinds' states except where it comes from. */
 export const customDeviceStateFields = {
@@ -162,13 +127,17 @@ export const CustomDeviceArgumentSchema = z.discriminatedUnion('type', [
 ]);
 
 /** The index of the first value that is already there before it, or -1. */
-export function findDuplicate(values: readonly string[]): number {
+function findDuplicate(values: readonly string[]): number {
   return values.findIndex((value, index) => values.indexOf(value) !== index);
 }
 
-/** Reports every key that is used twice among the states, events and actions and among the arguments of an action. */
+/**
+ * Reports every key that is used twice among the states, events and actions and among the arguments of an action, and
+ * every ID that is used twice among the connections.
+ */
 export function checkUniqueKeys(
   definition: {
+    connections?: readonly { id: string }[];
     states: readonly { key: string }[];
     events?: readonly { key: string }[];
     actions: readonly { key: string; arguments: readonly { key: string }[] }[];
@@ -185,10 +154,10 @@ export function checkUniqueKeys(
     const twice = findDuplicate(args.map(({ key }) => key));
     if (twice >= 0) issue(['actions', i, 'arguments', twice, 'key'], 'This key is used twice');
   });
+  const connection = findDuplicate((definition.connections ?? []).map(({ id }) => id));
+  if (connection >= 0) issue(['connections', connection, 'id'], 'This ID is used twice');
 }
 
 /** A state as far as both kinds are alike: what its value is, not where it comes from. */
 export type CustomDeviceStateValue = z.output<z.ZodObject<typeof customDeviceStateFields>>;
-export type CustomDeviceHeader = z.output<typeof CustomDeviceHeaderSchema>;
-export type CustomDeviceLogin = z.output<typeof CustomDeviceLoginSchema>;
 export type CustomDeviceArgument = z.output<typeof CustomDeviceArgumentSchema>;

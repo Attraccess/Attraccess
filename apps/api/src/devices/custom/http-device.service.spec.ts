@@ -156,28 +156,52 @@ describe('HttpDeviceService', () => {
     const state = { key: 'h', name: 'h', type: 'text', source: { connectionId: 'web', path: '/' } };
     const connections = [{ id: 'web', baseUrl: 'http://10.0.0.5' }];
 
+    const NO_SUCH_FIELD = 'An HTTP device has no such field.';
+
     it.each([
-      ['an availability', { availability: { topic: 'a/b', online: 'on', offline: 'off' } }],
-      ['events', { events: [{ key: 'e', name: 'e', topic: 'a/b' }] }],
-      ['a server', { serverId: 1 }],
-      ['a discovery ID', { discoveryId: 'abc' }],
-    ])('is not accepted: %s', async (_what, extra) => {
+      ['an availability', { availability: { topic: 'a/b', online: 'on', offline: 'off' } }, 'availability'],
+      ['events', { events: [{ key: 'e', name: 'e', topic: 'a/b' }] }, 'events'],
+      ['a server', { serverId: 1 }, 'serverId'],
+      ['a discovery ID', { discoveryId: 'abc' }, 'discoveryId'],
+    ])('is not accepted: %s, told at that field', async (_what, extra, place) => {
       const issues = await issuesOf(save({ connections, states: [state], ...extra }));
-      expect(Object.values(issues)).toEqual([expect.stringContaining('Unrecognized key')]);
+      expect(issues).toEqual({ [place]: NO_SUCH_FIELD });
       expect(await rig.httpDevices.list()).toEqual([]);
     });
 
+    it('tells each field of an MQTT device on its own, in German too', async () => {
+      const error = await save({ connections, states: [state], serverId: 1, events: [] }).catch((reason) => reason);
+      expect(error.getResponse().issues).toEqual([
+        { path: 'serverId', message: NO_SUCH_FIELD, messageDe: 'Ein HTTP-Gerät hat dieses Feld nicht.' },
+        { path: 'events', message: NO_SUCH_FIELD, messageDe: 'Ein HTTP-Gerät hat dieses Feld nicht.' },
+      ]);
+    });
+
     it.each([
-      ['a kind on the connection', { connections: [{ id: 'web', kind: 'http', baseUrl: 'http://10.0.0.5' }] }],
-      ['a kind on the source', { states: [{ ...state, source: { ...state.source, kind: 'http' } }] }],
-      ['a topic in the source', { states: [{ ...state, source: { ...state.source, topic: 'a/b' } }] }],
+      [
+        'a kind on the connection',
+        { connections: [{ id: 'web', kind: 'http', baseUrl: 'http://10.0.0.5' }] },
+        ['connections.0.kind'],
+      ],
+      [
+        'a kind on the source',
+        { states: [{ ...state, source: { ...state.source, kind: 'http' } }] },
+        ['states.0.source.kind'],
+      ],
+      [
+        'a topic in the source',
+        { states: [{ ...state, source: { ...state.source, topic: 'a/b' } }] },
+        ['states.0.source.topic'],
+      ],
       [
         'an MQTT request',
         { actions: [{ key: 'm', name: 'm', request: { connectionId: 'web', topic: 'a/b', payload: 'x' } }] },
+        ['actions.0.request.topic', 'actions.0.request.payload'],
       ],
-    ])('is not accepted in what is nested: %s', async (_what, patch) => {
+    ])('is not accepted in what is nested: %s, told at that field', async (_what, patch, places) => {
       const issues = await issuesOf(save({ connections, states: [state], ...patch }));
-      expect(Object.values(issues).join(' ')).toContain('Unrecognized key');
+      expect(issues).toMatchObject(Object.fromEntries(places.map((place) => [place, NO_SUCH_FIELD])));
+      expect(Object.values(issues).join(' ')).not.toContain('Unrecognized key');
     });
   });
 

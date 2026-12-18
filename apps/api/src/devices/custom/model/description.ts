@@ -49,7 +49,7 @@ function argumentOf(argument: CustomDeviceArgument): DeviceArgument {
   } as DeviceArgument;
 }
 
-const LOCK_GUARD: DeviceText = {
+export const LOCK_GUARD: DeviceText = {
   en: 'This really operates a lock. Make sure that is safe right now.',
   de: 'Das betätigt wirklich ein Schloss. Stell sicher, dass das jetzt unbedenklich ist.',
 };

@@ -1,4 +1,4 @@
-import type { HttpDeviceRecord } from '@attraccess/application-models';
+import type { HttpDeviceRecord } from '../http-device-store.port';
 import type { DeviceDescription, DeviceHealth } from '@attraccess/plugins-backend-sdk';
 import { actionOf, deviceOf, stateOf, UNKNOWN } from './description';
 

@@ -42,8 +42,9 @@ export function httpTrialDefinition(given: Item, { list, key }: HttpTried): Tria
   };
   return {
     definition,
-    placeOf: ([first, at, ...rest]) => {
-      if (at === undefined) return [first];
+    placeOf: (path) => {
+      const [first, , ...rest] = path;
+      if (path.length < 2) return path;
       return [first, first === 'connections' ? connection : index, ...rest];
     },
   };
@@ -63,6 +64,9 @@ export function mqttTrialDefinition(given: Item, tried: MqttTried | null): Trial
       serverId: given.serverId,
       ...(tried === null ? {} : { [tried.list]: [itemsOf(given[tried.list])[index]] }),
     },
-    placeOf: ([first, at, ...rest]) => (at === undefined ? [first] : [first, index, ...rest]),
+    placeOf: (path) => {
+      const [first, , ...rest] = path;
+      return path.length < 2 ? path : [first, index, ...rest];
+    },
   };
 }

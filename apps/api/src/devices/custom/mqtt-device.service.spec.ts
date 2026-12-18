@@ -105,21 +105,60 @@ describe('MqttDeviceService', () => {
 
   describe('what only an HTTP device has', () => {
     it.each([
-      ['connections', { connections: [{ id: 'web', baseUrl: 'http://10.0.0.5' }] }],
-      ['a kind', { kind: 'mqtt' }],
-      ['a connection ID in a source', { states: [state({ source: { topic: 'a', connectionId: 'broker' } }, 'a')] }],
-      ['a kind in a source', { states: [state({ source: { topic: 'a', kind: 'mqtt' } }, 'a')] }],
-      ['an HTTP request', { actions: [{ key: 'p', name: 'p', request: { topic: 'a/b', path: 'http://10.0.0.5/p' } }] }],
-      ['an HTTP source', { states: [state({ source: { path: '/status', pollSeconds: 30 } }, 'a')] }],
+      ['connections', { connections: [{ id: 'web', baseUrl: 'http://10.0.0.5' }] }, 'connections'],
+      ['a kind', { kind: 'mqtt' }, 'kind'],
+      [
+        'a connection ID in a source',
+        { states: [state({ source: { topic: 'a', connectionId: 'broker' } }, 'a')] },
+        'states.0.source.connectionId',
+      ],
+      [
+        'a kind in a source',
+        { states: [state({ source: { topic: 'a', kind: 'mqtt' } }, 'a')] },
+        'states.0.source.kind',
+      ],
+      [
+        'an HTTP request',
+        { actions: [{ key: 'p', name: 'p', request: { topic: 'a/b', path: 'http://10.0.0.5/p' } }] },
+        'actions.0.request.path',
+      ],
       [
         'a connection ID in the availability',
         { availability: { connectionId: 'b', topic: 'a', online: 'x', offline: 'y' } },
+        'availability.connectionId',
       ],
-      ['a connection ID in an event', { events: [{ key: 'e', name: 'e', topic: 'a', connectionId: 'broker' }] }],
-    ])('is not accepted: %s', async (_what, extra) => {
+      [
+        'a connection ID in an event',
+        { events: [{ key: 'e', name: 'e', topic: 'a', connectionId: 'broker' }] },
+        'events.0.connectionId',
+      ],
+    ])('is not accepted: %s, told at that field', async (_what, extra, place) => {
       const issues = await issuesOf(save({ serverId: BROKER, ...extra }));
-      expect(Object.values(issues).join(' ')).toMatch(/Unrecognized key|expected string/);
+      expect(issues).toMatchObject({ [place]: 'An MQTT device has no such field.' });
+      expect(Object.values(issues).join(' ')).not.toContain('Unrecognized key');
       expect(await rig.mqttDevices.list()).toEqual([]);
+    });
+
+    it('is not accepted: an HTTP source', async () => {
+      const issues = await issuesOf(
+        save({ serverId: BROKER, states: [state({ source: { path: '/status', pollSeconds: 30 } }, 'a')] }),
+      );
+      expect(issues).toMatchObject({
+        'states.0.source.path': 'An MQTT device has no such field.',
+        'states.0.source.pollSeconds': 'An MQTT device has no such field.',
+      });
+      expect(Object.values(issues).join(' ')).toMatch(/expected string/);
+    });
+
+    it('tells the connections of an HTTP device at that field, in German too', async () => {
+      const error = await save({ serverId: BROKER, connections: [] }).catch((reason) => reason);
+      expect(error.getResponse().issues).toEqual([
+        {
+          path: 'connections',
+          message: 'An MQTT device has no such field.',
+          messageDe: 'Ein MQTT-Gerät hat dieses Feld nicht.',
+        },
+      ]);
     });
   });
 

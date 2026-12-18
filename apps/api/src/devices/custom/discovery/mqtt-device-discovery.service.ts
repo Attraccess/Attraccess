@@ -1,11 +1,12 @@
 // Finds devices that announce themselves over MQTT for Home Assistant, on every MQTT server, and makes a definition of
 // each. Adds nothing.
-import type { MqttDeviceRecord, MqttServerRecord } from '@attraccess/application-models';
+import type { MqttServerRecord } from '@attraccess/application-models';
 import type { DeviceText } from '@attraccess/plugins-backend-sdk';
 import { Inject, Injectable } from '@nestjs/common';
 import { setTimeout as wait } from 'node:timers/promises';
 import { MqttClientService } from '../../../mqtt/mqtt-client.service';
 import { MQTT_SERVER_STORE, type MqttServerStore } from '../../../mqtt/mqtt-server-store.port';
+import type { MqttDeviceRecord } from '../mqtt-device-store.port';
 import { MqttDeviceService } from '../mqtt-device.service';
 import {
   DEFAULT_PREFIX,

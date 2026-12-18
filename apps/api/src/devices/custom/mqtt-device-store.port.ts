@@ -1,7 +1,10 @@
-import type { MqttDeviceDefinition, MqttDeviceRecord } from '@attraccess/application-models';
-import type { DeviceStore } from './device-store.port';
+import type { MqttDeviceDefinition } from '@attraccess/application-models';
+import type { DeviceStore, StoredDevice } from './device-store.port';
 
-export interface MqttDeviceStore extends DeviceStore<MqttDeviceDefinition, MqttDeviceRecord> {
+/** A stored MQTT device. */
+export type MqttDeviceRecord = StoredDevice<MqttDeviceDefinition>;
+
+export interface MqttDeviceStore extends DeviceStore<MqttDeviceDefinition> {
   /** The MQTT devices on one MQTT server, by name. */
   findOnServer(serverId: number): Promise<Pick<MqttDeviceRecord, 'id' | 'name'>[]>;
 }
