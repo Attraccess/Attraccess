@@ -6,6 +6,7 @@ import {
   DEFAULT_SHUTDOWN_GRACE_MS,
   MAX_MESSAGE_BYTES,
 } from '@attraccess/matter-contract';
+import { deriveSidecarTlsIdentity } from '@attraccess/matter-contract/tls-identity';
 import { readFileSync } from 'node:fs';
 import { isIPv6 } from 'node:net';
 import { z } from 'zod';
@@ -74,6 +75,7 @@ const configSchema = z.object({
   MATTER_SIDECAR_TLS_CERT_FILE: optionalString,
   MATTER_SIDECAR_TLS_KEY_FILE: optionalString,
   MATTER_SIDECAR_ALLOW_INSECURE_REMOTE: optionalBoolean,
+  MATTER_SIDECAR_IDLE_WITHOUT_TOKEN: optionalBoolean,
   MATTER_SIDECAR_ALLOW_ATTESTATION_OVERRIDE: optionalBoolean,
   MATTER_SIDECAR_DCL_REFRESH: optionalBoolean,
   MATTER_SIDECAR_MATTER_PORT: integer(0, 65_535, 0),
@@ -94,7 +96,12 @@ export type SidecarConfig = {
   authTokens: string[];
   /** Extra `Host` names accepted besides loopback, normalised by `normaliseAllowedHost`. */
   allowedHosts: string[];
-  tls: { cert: Buffer; key: Buffer } | null;
+  /**
+   * The HTTPS identity, or null for plain HTTP. `files` comes from `MATTER_SIDECAR_TLS_CERT_FILE`/`_KEY_FILE`;
+   * `derived` is derived from the service token for a non-loopback bind without them (see `tls-identity` in the
+   * contract), and then `ca` is the CA certificate a client trusts.
+   */
+  tls: TlsIdentity | null;
   /** True when the sidecar serves plain HTTP on a non-loopback address (explicitly allowed by the operator). */
   insecureRemote: boolean;
   /**
@@ -115,6 +122,9 @@ export type SidecarConfig = {
   maxClients: number;
   firstMessageTimeoutMs: number;
 };
+
+export type TlsIdentity =
+  { source: 'files'; cert: Buffer; key: Buffer } | { source: 'derived'; cert: Buffer; key: Buffer; ca: Buffer };
 
 export class ConfigError extends Error {
   constructor(readonly problems: string[]) {
@@ -153,7 +163,7 @@ function resolveToken(
   return token;
 }
 
-function readTls(env: z.infer<typeof configSchema>, readFile: FileReader, problems: string[]) {
+function readTls(env: z.infer<typeof configSchema>, readFile: FileReader, problems: string[]): TlsIdentity | null {
   const certPath = env.MATTER_SIDECAR_TLS_CERT_FILE;
   const keyPath = env.MATTER_SIDECAR_TLS_KEY_FILE;
   if (certPath === undefined && keyPath === undefined) return null;
@@ -165,7 +175,7 @@ function readTls(env: z.infer<typeof configSchema>, readFile: FileReader, proble
     return null;
   }
   try {
-    return { cert: Buffer.from(readFile(certPath)), key: Buffer.from(readFile(keyPath)) };
+    return { source: 'files', cert: Buffer.from(readFile(certPath)), key: Buffer.from(readFile(keyPath)) };
   } catch {
     problems.push(
       'MATTER_SIDECAR_TLS_CERT_FILE / MATTER_SIDECAR_TLS_KEY_FILE: cannot read the certificate or key file',
@@ -173,6 +183,26 @@ function readTls(env: z.infer<typeof configSchema>, readFile: FileReader, proble
     return null;
   }
 }
+
+const isSet = (value: string | undefined) => value !== undefined && value.trim() !== '';
+
+/**
+ * True when the sidecar should idle instead of failing: `MATTER_SIDECAR_IDLE_WITHOUT_TOKEN=true` (set by the container
+ * image) and no service token configured. A deployment that ships the sidecar by default then starts it before the
+ * operator has set a token, without a crash loop. A bare start without the flag still refuses to run without a token.
+ */
+export function idlesWithoutToken(env: Record<string, string | undefined> = process.env): boolean {
+  return (
+    env.MATTER_SIDECAR_IDLE_WITHOUT_TOKEN?.trim().toLowerCase() === 'true' &&
+    !isSet(env.MATTER_SIDECAR_AUTH_TOKEN) &&
+    !isSet(env.MATTER_SIDECAR_AUTH_TOKEN_FILE)
+  );
+}
+
+/** The one log line an idle sidecar writes. */
+export const IDLE_MESSAGE =
+  'Matter sidecar idle: set MATTER_SIDECAR_AUTH_TOKEN (or MATTER_SIDECAR_AUTH_TOKEN_FILE) for the sidecar and for ' +
+  `Attraccess (${TOKEN_HINT}), then restart both. Until then it serves nothing and Attraccess runs without Matter.`;
 
 export function loadConfig(
   env: Record<string, string | undefined> = process.env,
@@ -207,18 +237,23 @@ export function loadConfig(
   const host = values.MATTER_SIDECAR_BIND_HOST ?? LOOPBACK_HOST;
   const remote = !isLoopbackHost(host);
   const allowedHosts = readAllowedHosts(values.MATTER_SIDECAR_ALLOWED_HOSTS, problems);
-  const tls = readTls(values, readFile, problems);
   const allowInsecure = values.MATTER_SIDECAR_ALLOW_INSECURE_REMOTE === 'true';
+  let tls = readTls(values, readFile, problems);
+  // Without certificate files a non-loopback bind serves HTTPS with the identity derived from the token, unless the
+  // operator explicitly chose plain HTTP. Loopback stays plain HTTP.
+  if (remote && !tls && !allowInsecure && current !== undefined) {
+    const derived = deriveSidecarTlsIdentity(current, allowedHosts);
+    tls = {
+      source: 'derived',
+      cert: Buffer.from(derived.certificateChain),
+      key: Buffer.from(derived.privateKey),
+      ca: Buffer.from(derived.caCertificate),
+    };
+  }
   if (remote && allowedHosts.length === 0) {
     problems.push(
       'MATTER_SIDECAR_ALLOWED_HOSTS: required when MATTER_SIDECAR_BIND_HOST is not loopback; ' +
         'list the host names clients use, comma separated',
-    );
-  }
-  if (remote && !tls && !allowInsecure) {
-    problems.push(
-      'MATTER_SIDECAR_TLS_CERT_FILE / MATTER_SIDECAR_TLS_KEY_FILE: a non-loopback bind needs TLS. ' +
-        'Set both, or set MATTER_SIDECAR_ALLOW_INSECURE_REMOTE=true for a trusted container network or a TLS-terminating proxy',
     );
   }
   if (problems.length > 0) throw new ConfigError(problems);

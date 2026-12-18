@@ -1,4 +1,4 @@
-import { loadConfig } from './config';
+import { IDLE_MESSAGE, idlesWithoutToken, loadConfig } from './config';
 import { createLogger } from './logger';
 import { createSidecar } from './sidecar';
 import { isOperational, startupFailure } from './startup-failure';
@@ -13,7 +13,23 @@ function fatal(message: string, error?: unknown): never {
   process.exit(1);
 }
 
+/**
+ * No token in a container that ships the sidecar by default: say so once and wait for the stop signal, so the container
+ * neither crash-loops nor opens any port (see `idlesWithoutToken`).
+ */
+function idle(): void {
+  logger('warn', IDLE_MESSAGE);
+  const keepAlive = setInterval(() => undefined, 2 ** 31 - 1);
+  const onSignal = () => {
+    clearInterval(keepAlive);
+    process.exit(0);
+  };
+  process.on('SIGTERM', onSignal);
+  process.on('SIGINT', onSignal);
+}
+
 async function main(): Promise<void> {
+  if (idlesWithoutToken()) return idle();
   const config = loadConfig();
   // From here on the configured tokens are masked in every log line, as a safety net.
   logger = createLogger(undefined, config.authTokens);
