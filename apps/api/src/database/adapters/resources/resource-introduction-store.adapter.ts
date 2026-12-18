@@ -196,6 +196,7 @@ export class TypeOrmResourceIntroductionStore implements ResourceIntroductionSto
             lastName: row.receiverUser.lastName,
             email: row.receiverUser.email,
             locale: row.receiverUser.locale,
+            dateTimeLocale: row.receiverUser.dateTimeLocale ?? null,
           }
         : null,
     }));

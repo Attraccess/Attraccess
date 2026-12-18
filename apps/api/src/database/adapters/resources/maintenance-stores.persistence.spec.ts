@@ -516,6 +516,7 @@ describe('maintenance stores on real PostgreSQL', () => {
           lastName: null,
           email: 'intro@example.test',
           locale: 'en',
+          dateTimeLocale: null,
         },
       ]);
       expect(await notifications.findIntroducerUsers(resourceId, [])).toEqual([]);
