@@ -116,7 +116,7 @@ describe('readDeploymentConnection', () => {
     'still locks the settings but reports %s without a client or any value',
     (_name, env, message) => {
       const result = readDeploymentConnection(env, none);
-      expect(result).toMatchObject({ provided: true, client: null });
+      expect(result).toMatchObject({ provided: true, client: null, trust: null });
       expect((result as { problem: string }).problem).toContain(message);
       expect(JSON.stringify(result)).not.toContain('short-secret');
       expect(JSON.stringify(result)).not.toContain(TOKEN);
@@ -128,7 +128,7 @@ describe('readDeploymentConnection', () => {
       { MATTER_SIDECAR_URL: 'https://matter.lan', MATTER_SIDECAR_AUTH_TOKEN: TOKEN, MATTER_SIDECAR_CA_FILE: '/ca' },
       files({ '/ca': 'not a certificate' }),
     );
-    expect(result).toMatchObject({ provided: true, client: null, trust: 'derived', caCertificate: null });
+    expect(result).toMatchObject({ provided: true, client: null, trust: null, caCertificate: null });
     expect((result as { problem: string }).problem).toContain('MATTER_SIDECAR_CA_FILE: the file must hold');
   });
 });

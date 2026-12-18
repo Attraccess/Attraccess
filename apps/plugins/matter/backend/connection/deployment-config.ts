@@ -112,10 +112,12 @@ export function readDeploymentConnection(
   const ca = readCa(env, readFile);
   const problem = url.problem ?? token.problem ?? ca.problem ?? null;
   const secure = url.url?.startsWith('https:') ?? false;
-  const trust: DeploymentTrust | null = url.url === null ? null : ca.ca ? 'ca_file' : secure ? 'derived' : 'none';
+  // No trust while a variable is wrong: the connection is not used, and naming a trust (plain HTTP to the same host
+  // for a LAN address, the derived certificate for an unusable token) would mislead.
   if (problem !== null || url.url === null || token.token === undefined) {
-    return { provided: true, url: url.url, trust, caCertificate: ca.ca ?? null, client: null, problem };
+    return { provided: true, url: url.url, trust: null, caCertificate: ca.ca ?? null, client: null, problem };
   }
+  const trust: DeploymentTrust = ca.ca ? 'ca_file' : secure ? 'derived' : 'none';
   // An explicit CA file wins; otherwise https trusts the CA derived from the same token the sidecar derives it from.
   const trusted = ca.ca ?? (trust === 'derived' ? deriveSidecarCaCertificate(token.token) : null);
   return {

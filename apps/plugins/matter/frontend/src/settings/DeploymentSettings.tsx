@@ -1,5 +1,5 @@
 import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
-import { Description, Input, Label, TextField } from '@heroui/react';
+import { Description, Input, Label, TextArea, TextField } from '@heroui/react';
 import type { ConnectionSettings } from '../api';
 import { MatterTerm } from '../glossary/MatterTerm';
 import { useMatterTranslations } from '../i18n';
@@ -11,7 +11,8 @@ import { useMatterTranslations } from '../i18n';
  */
 export function DeploymentSettings({ settings }: Readonly<{ settings: ConnectionSettings }>) {
   const { t } = useMatterTranslations();
-  const trust = settings.deploymentTrust;
+  // Settings with a problem are not used, so no trust is claimed for them.
+  const trust = settings.deploymentProblem ? null : settings.deploymentTrust;
   return (
     <section className="mt:flex mt:flex-col mt:gap-4" data-cy="matter-settings-deployment">
       <div className="mt:flex mt:items-center mt:gap-1">
@@ -31,6 +32,13 @@ export function DeploymentSettings({ settings }: Readonly<{ settings: Connection
         <Input data-cy="matter-url-readonly" />
         <Description>{t('form.deployment.urlDescription')}</Description>
       </TextField>
+      {settings.caCertificate && (
+        <TextField value={settings.caCertificate} isReadOnly className="mt:w-full">
+          <Label>{t('form.deployment.ca')}</Label>
+          <TextArea rows={5} spellCheck={false} data-cy="matter-ca-readonly" />
+          <Description>{t('form.deployment.caDescription')}</Description>
+        </TextField>
+      )}
       <div className="mt:flex mt:flex-wrap mt:items-center mt:justify-between mt:gap-2">
         <span data-cy="matter-credential-deployment">
           {t('form.credential')}:{' '}

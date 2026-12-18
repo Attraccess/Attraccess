@@ -99,7 +99,9 @@
       "problem": "The deployment's settings are wrong",
       "urlDescription": "Set by MATTER_SIDECAR_URL.",
       "credential": "set by the deployment",
-      "credentialMissing": "not usable (see the problem above)",
+      "credentialMissing": "not in use (see the problem above)",
+      "ca": "CA certificate",
+      "caDescription": "Read from MATTER_SIDECAR_CA_FILE.",
       "trust": {
         "derived": "Certificate: trusted through the certificate the sidecar derives from the token. No CA certificate needs to be entered.",
         "ca_file": "Certificate: trusted through the CA certificate in MATTER_SIDECAR_CA_FILE.",

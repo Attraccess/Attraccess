@@ -329,6 +329,7 @@ describe('Infrastructure', () => {
     expect(screen.getByTestId('matter-url-readonly')).toHaveAttribute('readonly');
     expect(screen.getByTestId('matter-credential-deployment')).toHaveTextContent('Token: set by the deployment');
     expect(screen.getByTestId('matter-trust-deployment')).toHaveTextContent(/derives from the token/);
+    expect(screen.queryByTestId('matter-ca-readonly')).not.toBeInTheDocument();
     for (const id of ['matter-save', 'matter-remove', 'matter-replace-credential'])
       expect(screen.getByTestId(id)).toBeDisabled();
     expect(screen.queryByTestId('matter-settings-deployment-problem')).not.toBeInTheDocument();
@@ -353,8 +354,29 @@ describe('Infrastructure', () => {
     expect(await screen.findByTestId('matter-settings-deployment-problem')).toHaveTextContent(
       'MATTER_SIDECAR_URL: plain http is only allowed',
     );
-    expect(screen.getByTestId('matter-credential-deployment')).toHaveTextContent('not usable');
-    expect(screen.getByTestId('matter-trust-deployment')).toHaveTextContent('Plain HTTP to the same host');
+    expect(screen.getByTestId('matter-credential-deployment')).toHaveTextContent('not in use');
+    // A LAN address over plain HTTP is not "the same host": with a problem no trust is claimed.
+    expect(screen.queryByTestId('matter-trust-deployment')).not.toBeInTheDocument();
+  });
+
+  it('shows the CA certificate from MATTER_SIDECAR_CA_FILE read-only', async () => {
+    const ca = '-----BEGIN CERTIFICATE-----\nMIIBXzCCAQSgAwIBAgIU\n-----END CERTIFICATE-----';
+    api.getSettings.mockResolvedValue({
+      url: 'https://matter.lan:8581',
+      credentialConfigured: true,
+      credentialUpdatedAt: null,
+      caCertificate: ca,
+      updatedAt: null,
+      source: 'deployment',
+      deploymentTrust: 'ca_file',
+      deploymentProblem: null,
+    });
+    renderMatter('/matter/infrastructure');
+    const field = await screen.findByTestId('matter-ca-readonly');
+    expect(field).toHaveValue(ca);
+    expect(field).toHaveAttribute('readonly');
+    expect(screen.getByText('Read from MATTER_SIDECAR_CA_FILE.')).toBeInTheDocument();
+    expect(screen.getByTestId('matter-trust-deployment')).toHaveTextContent('MATTER_SIDECAR_CA_FILE');
   });
 
   it('labels the versions of an unavailable sidecar as last known', async () => {

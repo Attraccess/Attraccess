@@ -99,7 +99,9 @@
       "problem": "Die Einstellungen der Installation sind fehlerhaft",
       "urlDescription": "Festgelegt durch MATTER_SIDECAR_URL.",
       "credential": "von der Installation festgelegt",
-      "credentialMissing": "nicht verwendbar (siehe das Problem oben)",
+      "credentialMissing": "wird nicht verwendet (siehe das Problem oben)",
+      "ca": "CA-Zertifikat",
+      "caDescription": "Gelesen aus MATTER_SIDECAR_CA_FILE.",
       "trust": {
         "derived": "Zertifikat: vertraut über das Zertifikat, das der Sidecar aus dem Token ableitet. Ein CA-Zertifikat müssen Sie nicht eingeben.",
         "ca_file": "Zertifikat: vertraut über das CA-Zertifikat in MATTER_SIDECAR_CA_FILE.",

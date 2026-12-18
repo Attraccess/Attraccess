@@ -455,7 +455,7 @@ describe('connection provided by the deployment (ATT-1000)', () => {
     expect(harness.controller.status()).toMatchObject({ state: 'degraded', reason: 'misconfigured' });
     expect(JSON.stringify(harness.controller.status())).toContain('MATTER_SIDECAR_URL');
     const view = await harness.controller.get();
-    expect(view).toMatchObject({ source: 'deployment', credentialConfigured: false, deploymentTrust: 'none' });
+    expect(view).toMatchObject({ source: 'deployment', credentialConfigured: false, deploymentTrust: null });
     expect(view.deploymentProblem).toContain('MATTER_SIDECAR_URL: plain http is only allowed to a loopback address');
     expect(JSON.stringify([view, harness.controller.status()])).not.toContain(TOKEN);
   });

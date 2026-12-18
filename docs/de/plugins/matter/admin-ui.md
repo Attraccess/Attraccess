@@ -180,7 +180,7 @@ Verbindung steht in der [Betriebsanleitung](plugins/matter/operator.md).
 
 Gibt die Installation die Verbindung vor (die mitgelieferten Setups für Docker Compose, Coolify und balena), sind die
 Einstellungen nur lesbar und als **Von der Installation vorgegeben** markiert: Die Seite zeigt die URL, dass ein Token
-gesetzt ist (nie das Token) und ob das Zertifikat gegen die aus dem Token abgeleitete CA, eine CA-Datei oder gar nicht
+gesetzt ist (nie das Token), das CA-Zertifikat, wenn es aus einer CA-Datei stammt, und ob das Zertifikat gegen die aus dem Token abgeleitete CA, eine CA-Datei oder gar nicht
 geprüft wird (`http` zu diesem Rechner). **Speichern**, **Ersetzen** und **Konfiguration entfernen** sind gesperrt, mit
 Begründung. Ein falscher Wert der Installation erscheint hier mit der zu korrigierenden Variable. Ändern Sie die
 Verbindung in der Installation und starten Sie Attraccess neu; siehe
