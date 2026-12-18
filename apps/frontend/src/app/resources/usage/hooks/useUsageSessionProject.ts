@@ -7,6 +7,7 @@ import {
   UseResourceUsageGetHistoryKeyFn,
   UseResourceUsageGetSessionKeyFn,
   useGetProjectUsageHistoryKey,
+  useGetProjectUsageStatsKey,
 } from '@attraccess/react-query-client';
 import { useToastMessage } from '../../../../components/toastProvider';
 import en from '../components/HistoryTable/utils/translations/en.json';
@@ -50,6 +51,8 @@ export function useUsageSessionProject(resourceId: number) {
           queryKey: UseResourceUsageGetSessionKeyFn({ path: { resourceId, usageId: updatedUsage.id } }),
         }),
         queryClient.invalidateQueries({ queryKey: [useGetProjectUsageHistoryKey] }),
+        // The summary cards and charts of both the old and the new project read these stats.
+        queryClient.invalidateQueries({ queryKey: [useGetProjectUsageStatsKey] }),
       ]);
       setProjectOverrides((prev) => {
         const next = { ...prev };

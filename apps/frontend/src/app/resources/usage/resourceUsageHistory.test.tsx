@@ -150,7 +150,7 @@ it('accepts refreshed project assignments after a failed table edit', () => {
   const refreshedSession = { ...session, project: { id: 5, name: 'New project' } } as ResourceUsage;
   expect(result.current.resolveProjectId(refreshedSession)).toBe(5);
 });
-it('optimistically updates projects, rolls back failures and refreshes matching history queries', async () => {
+it('optimistically updates projects, rolls back failures and refreshes matching history and project queries', async () => {
   render(
     <MemoryRouter>
       <ResourceUsageHistory resourceId={7} />
@@ -182,6 +182,9 @@ it('optimistically updates projects, rolls back failures and refreshes matching 
   });
   expect(project).toHaveValue('');
   expect(state.success).toHaveBeenCalledWith({ title: 'Project updated' });
+  expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['project-history'] });
+  // The project page's summary cards and charts read the project usage stats.
+  expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['project-stats'] });
   const predicate = state.invalidate.mock.calls[0][0].predicate;
   expect(predicate({ queryKey: ['history', { path: { resourceId: 7 }, query: { page: 2 } }] })).toBe(true);
   expect(predicate({ queryKey: ['history', { path: { resourceId: 8 } }] })).toBe(false);
