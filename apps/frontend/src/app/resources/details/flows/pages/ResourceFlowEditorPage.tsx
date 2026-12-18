@@ -1,10 +1,22 @@
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Alert, AlertContent, AlertDescription, Spinner, useOverlayState } from '@heroui/react';
 import { AlertStatusIcon } from '@attraccess/plugins-frontend-ui';
-import { ApiError, useGetResourceFlow, useUpdateResourceFlow } from '@attraccess/react-query-client';
+import {
+  ApiError,
+  ResourceType,
+  useGetOneResourceById,
+  useGetResourceFlow,
+  useUpdateResourceFlow,
+} from '@attraccess/react-query-client';
 import { useToastMessage } from '../../../../../components/toastProvider';
 import { FlowEditorHeader } from '../../../../../components/namedFlows/FlowEditorHeader';
 import { FlowEditor } from '../FlowEditor';
+import type { EditorState } from '../editorBridge';
+import { EditorModeDialogs } from '../simpleMode/EditorModeDialogs';
+import { SimpleFlowWizard } from '../simpleMode/SimpleFlowWizard';
+import { useEditorModeSwitch } from '../simpleMode/useEditorModeSwitch';
+import { useSimpleModeTranslations } from '../simpleMode/useSimpleModeTranslations';
 import { ResourceFlowDetailsModal } from './ResourceFlowDetailsModal';
 import { useRefreshResourceFlows } from './useRefreshResourceFlows';
 import { useResourceFlowsTranslations } from './useResourceFlowsTranslations';
@@ -17,6 +29,7 @@ export function ResourceFlowEditorPage() {
   const resourceId = Number(params.id);
   const flowId = Number(params.flowId);
   const { t, tExists } = useResourceFlowsTranslations();
+  const { t: tSimple } = useSimpleModeTranslations();
   const toast = useToastMessage();
   const detailsModal = useOverlayState();
   const refresh = useRefreshResourceFlows(resourceId);
@@ -30,6 +43,32 @@ export function ResourceFlowEditorPage() {
     onSuccess: () => refresh(flowId),
     onError: (error) => toast.apiError({ error: error as ApiError, t, tExists, baseTranslationKey: 'api' }),
   });
+
+  // Only flows of machines have a simple mode. A stopped flow is repaired on the canvas first.
+  const { data: resource, isPending: isResourceLoading } = useGetOneResourceById(
+    { path: { id: resourceId } },
+    undefined,
+    {
+      enabled: isId(resourceId),
+    },
+  );
+  // A stored graph that the wizard cannot show opens the canvas at once, whether or not the server takes the switch.
+  const [notFittingFlowId, setNotFittingFlowId] = useState<number | null>(null);
+  const hasSimpleMode = resource?.type === ResourceType.MACHINE && flow?.stopped == null;
+  const isSimple = hasSimpleMode && flow?.editorMode === 'simple' && notFittingFlowId !== flowId;
+  const bridge = useRef<EditorState | null>(null);
+  const owner = useMemo(() => ({ kind: 'resource' as const, resourceId, flowId }), [resourceId, flowId]);
+  const onModeChanged = useCallback(() => {
+    setNotFittingFlowId(null);
+    refresh(flowId);
+  }, [refresh, flowId]);
+  const modeSwitch = useEditorModeSwitch({ owner, bridge, onChanged: onModeChanged });
+  const { mutate: setAdvanced } = update;
+  const onNotFitting = useCallback(() => {
+    setNotFittingFlowId(flowId);
+    toast.info({ title: tSimple('mode.notFitting.title'), description: tSimple('mode.notFitting.description') });
+    setAdvanced({ path: { resourceId, flowId }, body: { editorMode: 'advanced' } });
+  }, [setAdvanced, resourceId, flowId, toast, tSimple]);
 
   // A failed background refetch keeps the loaded flow, so the editor and its unsaved edits stay.
   if ((isError && !flow) || !isId(resourceId) || !isId(flowId)) {
@@ -48,7 +87,8 @@ export function ResourceFlowEditorPage() {
     );
   }
 
-  if (!flow) {
+  // The resource says whether there is a wizard: until it is known, neither the wizard nor the canvas is shown.
+  if (!flow || (isResourceLoading && isId(resourceId))) {
     return (
       <div className="flex items-center justify-center p-8">
         <Spinner color="accent" />
@@ -62,6 +102,15 @@ export function ResourceFlowEditorPage() {
         flow={flow}
         backTo={listPath}
         isSaving={update.isPending}
+        modeSwitch={
+          hasSimpleMode
+            ? {
+                isAdvanced: !isSimple,
+                isDisabled: modeSwitch.isBusy || update.isPending,
+                onChange: (isAdvanced) => modeSwitch.request(isAdvanced ? 'advanced' : 'simple'),
+              }
+            : undefined
+        }
         onEnabledChange={(enabled) => update.mutate({ path: { resourceId, flowId }, body: { enabled } })}
         onEditDetails={detailsModal.open}
         dataCy="resource-flow"
@@ -73,8 +122,18 @@ export function ResourceFlowEditorPage() {
         flow={flow}
       />
       <div className="min-h-0 flex-1">
-        <FlowEditor owner={{ kind: 'resource', resourceId, flowId }} stopped={flow.stopped} />
+        {isSimple ? (
+          <SimpleFlowWizard owner={owner} bridge={bridge} onNotFitting={onNotFitting} />
+        ) : (
+          <FlowEditor owner={owner} stopped={flow.stopped} bridge={bridge} />
+        )}
       </div>
+      <EditorModeDialogs
+        owner={owner}
+        dialog={modeSwitch.dialog}
+        onConfirm={modeSwitch.confirm}
+        onCancel={modeSwitch.cancel}
+      />
     </div>
   );
 }

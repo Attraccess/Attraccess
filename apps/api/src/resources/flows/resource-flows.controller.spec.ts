@@ -124,7 +124,7 @@ describe('resource flow routes', () => {
     permissions.add('resources.update');
     const { body } = await send('get', base).expect(200);
     expect(body.map((flow: object) => Object.keys(flow).sort())[0]).toEqual(
-      ['createdAt', 'description', 'enabled', 'id', 'name', 'nodeCount', 'stopped', 'updatedAt'].sort(),
+      ['createdAt', 'description', 'editorMode', 'enabled', 'id', 'name', 'nodeCount', 'stopped', 'updatedAt'].sort(),
     );
     expect(body.map((flow: { name: string; nodeCount: number }) => [flow.name, flow.nodeCount])).toEqual([
       ['Main flow', 1],

@@ -28,5 +28,6 @@
       "many": "{{count}} flows are stopped"
     },
     "description": "The update could not convert these flows with certainty. Nothing of them runs until they are repaired:"
-  }
+  },
+  "advanced": "Advanced"
 }

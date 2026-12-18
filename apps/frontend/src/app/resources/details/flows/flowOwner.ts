@@ -166,7 +166,15 @@ export function useSaveFlowCanvas(
     },
     [owner, resource, global],
   );
-  return { save, isError: active.isError, isPending: active.isPending };
+  /** Like `save`, for a caller that goes on once the canvas is saved. Rejects when saving fails. */
+  const saveAsync = useCallback(
+    (requestBody: ResourceFlowSaveDto) =>
+      owner.kind === 'resource'
+        ? resource.mutateAsync({ path: resourceFlowPathOf(owner), body: requestBody })
+        : global.mutateAsync({ path: { flowId: owner.flowId }, body: requestBody }),
+    [owner, resource, global],
+  );
+  return { save, saveAsync, isError: active.isError, isPending: active.isPending };
 }
 
 /** Resolves a dynamic (plugin) node schema for a node configuration. */

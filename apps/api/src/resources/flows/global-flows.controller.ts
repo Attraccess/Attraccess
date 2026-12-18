@@ -20,7 +20,7 @@ import type { FlowRecord } from '@attraccess/application-models';
 
 /** Global flow responses have no `resourceId`: it is always empty for them. */
 function toGlobalFlowDto<T extends FlowRecord>({ resourceId: _resourceId, ...flow }: T) {
-  return { ...flow, scope: 'global' as const };
+  return { ...flow, editorMode: 'advanced' as const, scope: 'global' as const };
 }
 
 @ApiTags('Global Flows')

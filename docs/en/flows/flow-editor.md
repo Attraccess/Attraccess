@@ -12,6 +12,9 @@ The Flow Editor is a visual drag-and-drop tool for building automation workflows
 
 The editor shows the flow's name, description and on/off switch above the canvas. **Edit details** changes name and description, and the back arrow returns to the list. Saving, import and export, the logs and the checks of the nodes apply to this flow only.
 
+> [!TIP]
+> Flows of a machine that only switch devices at usage start and end open in [simple mode](flows/simple-mode.md), a short form instead of the canvas. Use the **Advanced** switch in the header to get to the canvas.
+
 <!-- TODO: Screenshot of the Flow Editor -->
 
 ## Editor Overview

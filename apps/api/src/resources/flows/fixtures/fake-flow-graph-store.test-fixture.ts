@@ -18,6 +18,7 @@ import {
   type FlowOwnerRef,
   type FlowSummary,
   type FlowWithCanvas,
+  type ReplaceCanvasOptions,
 } from '../flow-graph.port';
 import type { FlowResourceDirectory } from '../flow-resource-directory.port';
 
@@ -92,6 +93,7 @@ export class FakeFlowGraphStore implements FlowGraphStore {
       id: this.nextFlowId++,
       description: null,
       enabled: true,
+      editorMode: 'advanced',
       scope: 'global',
       resourceId: null,
       stopped: null,
@@ -196,7 +198,12 @@ export class FakeFlowGraphStore implements FlowGraphStore {
     this.auditEvents.push(event);
   }
 
-  async replaceCanvas(flowId: number, input: FlowCanvasInput, audit: CanvasAuditFactory) {
+  async replaceCanvas(
+    flowId: number,
+    input: FlowCanvasInput,
+    audit: CanvasAuditFactory,
+    options: ReplaceCanvasOptions = {},
+  ) {
     this.calls.push('replaceCanvas');
     const flow = this.flows.find(({ id }) => id === flowId);
     if (!flow) return null;
@@ -234,7 +241,11 @@ export class FakeFlowGraphStore implements FlowGraphStore {
     this.edges = [...rest.edges, ...savedEdges];
     flow.stopped = null;
     this.stopped.delete(flowId);
-    return { previous, saved: { nodes: savedNodes, edges: savedEdges } };
+    const saved = { nodes: savedNodes, edges: savedEdges };
+    if (flow.editorMode === 'simple' && options.fitsSimpleMode && !options.fitsSimpleMode(saved)) {
+      flow.editorMode = 'advanced';
+    }
+    return { previous, saved };
   }
 
   async listFlows(owner: FlowOwnerRef): Promise<FlowSummary[]> {
@@ -263,10 +274,23 @@ export class FakeFlowGraphStore implements FlowGraphStore {
     });
   }
 
-  async updateFlow(flow: FlowDraft & { id: number }): Promise<FlowRecord> {
+  async updateFlow(flow: Omit<FlowDraft, 'editorMode'> & { id: number }): Promise<FlowRecord> {
     const index = this.flows.findIndex(({ id }) => id === flow.id);
-    this.flows[index] = { ...this.flows[index], ...flow };
+    const { name, description, enabled } = flow;
+    this.flows[index] = { ...this.flows[index], name, description, enabled };
     return this.flows[index];
+  }
+
+  async setAdvancedMode(flowId: number): Promise<void> {
+    const flow = this.flows.find(({ id }) => id === flowId);
+    if (flow) flow.editorMode = 'advanced';
+  }
+
+  async setSimpleModeIfFits(flowId: number, fits: (canvas: FlowCanvas) => boolean): Promise<boolean> {
+    const flow = this.flows.find(({ id }) => id === flowId);
+    if (!flow || !fits(this.canvasOf(flowId))) return false;
+    flow.editorMode = 'simple';
+    return true;
   }
 
   async deleteFlow(
