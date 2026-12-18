@@ -8,8 +8,11 @@ import { BookingOptionsController } from './booking-options.controller';
 import { ChangeReservationBody } from './dto.request';
 import { validated } from './pipes';
 import { ReservationChangesController } from './reservation-changes.controller';
+import { ReservationsController } from './reservations.controller';
 
 const request = (userId: number) => ({ user: { id: userId, authenticationMethod: 'session' } }) as never;
+/** Where `@ApiResponse` keeps its documentation (`DECORATORS.API_RESPONSE` of @nestjs/swagger). */
+const API_RESPONSE = 'swagger/apiResponse';
 const at = (hour: number) => `2026-06-02T${String(hour).padStart(2, '0')}:00:00.000Z`;
 
 describe('booking controllers', () => {
@@ -48,7 +51,7 @@ describe('booking controllers', () => {
   it('serves suggestions, a month and a day without naming anybody', async () => {
     const mine = await book(10, 8, 9);
     await book(11, 12, 13);
-    const found = await options.getOptions(1, undefined, request(10));
+    const found = await options.getOptions(1, undefined, undefined, request(10));
     expect(found).toMatchObject({
       enabled: true,
       timezone: 'Europe/Berlin',
@@ -76,12 +79,22 @@ describe('booking controllers', () => {
   it.each([
     ['month', () => options.getMonth(1, '2026-13', '60', undefined, request(10))],
     ['duration', () => options.getMonth(1, '2026-06', undefined, undefined, request(10))],
-    ['duration', () => options.getOptions(1, '99999999', request(10))],
+    ['duration', () => options.getOptions(1, '99999999', undefined, request(10))],
     ['date', () => options.getDay(1, '2026-02-30', '60', undefined, undefined, request(10))],
     ['near', () => options.getDay(1, '2026-06-02', '60', '25:00', undefined, request(10))],
     ['reservationId', () => options.getDay(1, '2026-06-02', '60', undefined, 'x', request(10))],
+    ['options date', () => options.getOptions(1, undefined, '2026-6-1', request(10))],
+    ['options date', () => options.getOptions(1, undefined, '2026-02-30', request(10))],
   ])('refuses a bad %s', async (_field, call) => {
-    await expect(call()).rejects.toMatchObject({ status: 400 });
+    await expect(call()).rejects.toMatchObject({ status: 400, code: 'INVALID_RANGE' });
+  });
+
+  it('no longer documents MAINTENANCE among the conflicts of booking and changing a time', () => {
+    for (const handler of [ReservationsController.prototype.create, ReservationChangesController.prototype.change]) {
+      const responses = Reflect.getMetadata(API_RESPONSE, handler) as Record<string, { description: string }>;
+      expect(responses['409'].description).toContain('OVERLAP');
+      expect(responses['409'].description).not.toContain('MAINTENANCE');
+    }
   });
 
   it('changes a booking and keeps its id', async () => {

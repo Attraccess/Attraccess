@@ -17,6 +17,7 @@ import {
   type PluginSidebarItem,
   type PluginSlotContribution,
   type ResourceOverviewContribution,
+  type ResourceSettingsContribution,
   type ResourceSlotContext,
   type RouteConfig,
 } from '@attraccess/plugins-frontend-sdk';
@@ -34,6 +35,7 @@ import { MyReservationsPage } from './pages/MyReservationsPage';
 import { ReservationDeepLinkPage } from './pages/ReservationDeepLinkPage';
 import { AdminTimezoneSettings } from './settings/AdminTimezoneSettings';
 import { ResourceSettingsForm } from './settings/ResourceSettingsForm';
+import { settingsItems } from './settings/settingsItems';
 
 // The UI language the app is showing right now (the account's locale once the user is signed in),
 // read each time the host asks for items, not the browser/stored guess `detectLanguage()` returns.
@@ -167,11 +169,14 @@ export default class ReservationsPlugin implements AttraccessFrontendPlugin {
       key: 'reservations-keep-free',
       render: ({ resourceId }) => <KeepFreeWatcher resourceId={resourceId} />,
     };
-    const settings: PluginSlotContribution<ResourceSlotContext> = {
+    const settings: ResourceSettingsContribution = {
       slotId: RESOURCE_SETTINGS_SLOT,
       key: 'reservations-settings',
       title: text.settings,
+      // Hosts that do not know settingsItems show this form as one entry.
       render: ({ resourceId }) => <ResourceSettingsForm resourceId={resourceId} />,
+      groupLabel: labels().settingsItems.groupLabel,
+      settingsItems: settingsItems(),
     };
     const admin: PluginSlotContribution = {
       slotId: ADMIN_SETTINGS_SLOT,

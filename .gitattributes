@@ -1,0 +1,3 @@
+# Raw pixel data the Touch reader embeds: never diff, merge or convert line endings as text.
+*.rgb565 binary
+*.rgb565a8 binary

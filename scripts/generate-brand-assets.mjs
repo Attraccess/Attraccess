@@ -4,8 +4,9 @@
 // Only static image assets are generated; the React wordmark remains hand-maintained.
 import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { dirname, resolve } from 'node:path';
+import { dirname, relative, resolve } from 'node:path';
 import sharp from 'sharp';
+import { outputs as defaultResourcePicture } from './generate-default-resource-picture.mjs';
 
 export async function imageMatches(actual, expected) {
   const [actualImage, expectedImage] = await Promise.all(
@@ -253,6 +254,8 @@ for (let pixel = 0; pixel < 480 * 480; pixel++) {
   wallpaper565.writeUInt16LE(value, pixel * 2);
 }
 assets.set('apps/attractap/firmware/src/display/images/lockscreen.rgb565', wallpaper565);
+// The default picture of a resource without one (web and reader, ATT-1600) shows this logo.
+for (const [path, data] of await defaultResourcePicture(logo)) assets.set(relative(root, path), data);
 
 for (const [input, output, width, height] of [
   [original, logo, 150, 300],

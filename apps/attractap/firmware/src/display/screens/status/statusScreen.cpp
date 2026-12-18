@@ -287,15 +287,14 @@ lv_obj_t *StatusScreen::getScreen()
 }
 
 // The picture in the badge may be replaced or dropped (a list with a new version) while the result is up: the frame
-// shows the new one, or stays empty, and never draws a picture that is freed.
+// shows the new one, or the default picture, and never draws a picture that is freed.
 void StatusScreen::refreshBadge()
 {
     shownPictures = ResourcePicture::generation();
-    const lv_image_dsc_t *picture = ResourcePicture::get(config.pictureResourceId, ResourcePicture::Variant::Badge);
+    const lv_image_dsc_t *picture = ResourcePicture::badgePicture(config.pictureResourceId);
     if (picture == shownBadge) return;
     shownBadge = picture;
-    if (picture) lv_image_set_src(badgeImage, picture);
-    lv_obj_set_flag(badgeImage, LV_OBJ_FLAG_HIDDEN, !picture);
+    lv_image_set_src(badgeImage, picture);
 }
 
 void StatusScreen::loop()

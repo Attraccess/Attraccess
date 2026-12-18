@@ -8,19 +8,27 @@
 ## Eine Ressource buchen
 
 1. Öffnen Sie die [Detailseite](resources/resource-details.md) der Ressource. Bei Ressourcen mit aktivierten
-   Reservierungen sehen Sie eine Karte **Diese Woche** mit Tages- und Wochenansicht (auf dem Smartphone tippen Sie dafür auf die kleine
-   Karte **Diese Woche**). Die nächste Buchung steht außerdem unter dem Namen der Ressource. Ihre eigenen Buchungen sind
-   hervorgehoben, Buchungen anderer erscheinen als **Reserviert**.
+   Reservierungen sehen Sie einen kompakten Bereich **Diese Woche**: eine Schaltfläche **Reservieren**, Ihre eigenen
+   Buchungen an dieser Ressource und die nächsten drei Einträge der Maschine in den kommenden sieben Tagen, heute
+   eingeschlossen (Buchungen und Wartung), unter **Als Nächstes an dieser Maschine** (oder **Diese Woche ist nichts
+   gebucht**). Mit **Woche
+   anzeigen** öffnen Sie die ganze Woche in einem Seitenbereich (auf dem Smartphone fährt er von unten hoch). Buchungen
+   anderer erscheinen als **Reserviert**, oder mit dem Namen der Buchenden, wo Sie ihn sehen dürfen.
 2. Klicken Sie auf **Reservieren**.
-3. Wählen Sie, wie lange Sie die Ressource brauchen, und eine der vorgeschlagenen Zeiten: den nächsten freien Termin,
-   später am selben Tag oder an einem der folgenden Tage. Die Schaltfläche nennt die Zeit, die sie bucht, zum Beispiel
-   **18:00 reservieren**.
-4. Für eine andere Zeit wählen Sie **Andere Zeit**. Wählen Sie Tag, Beginn und Dauer. Ein Balken zeigt die freien und
-   belegten Zeiten des Tages, und der Kalender markiert passend zu Ihrer Dauer, welche Tage meist frei sind und an welchen
-   nur noch wenig frei ist. Beginn und Dauer folgen dem Zeitraster der Ressource (zum Beispiel 15 Minuten); nur freie
-   Zeiten sind auswählbar. Sie können eine Notiz hinzufügen. Der Dialog zeigt außerdem die Check-in-Regeln und ob die
-   Buchung genehmigt werden muss.
-5. Bestätigen Sie. Die Buchung ist sofort **bestätigt**, oder **ausstehend**, wenn die Ressource eine Genehmigung
+3. Wählen Sie, wie lange Sie die Ressource brauchen, und dann den Tag. Der Kalender markiert passend zu Ihrer Dauer,
+   welche Tage meist frei sind und an welchen nur noch wenig frei ist. Ein Tag wird nicht für Sie vorausgewählt: Bis Sie
+   einen wählen, zeigt der Dialog **Wähle einen Tag** und **Reservieren** bleibt deaktiviert. Ändern Sie die Dauer,
+   bleibt Ihr Tag erhalten und die freien Zeiten werden neu gesucht.
+4. Wählen Sie eine der freien Zeiten an diesem Tag. Der Dialog schlägt bis zu vier vor: die früheste freie Zeit und die
+   erste freie Zeit ab 12:00, ab 15:00 und ab 18:00 Uhr. Die erste ist ausgewählt, und die Schaltfläche nennt die Zeit,
+   die sie bucht, zum Beispiel **10:00 reservieren**. Ist an dem Tag nichts frei, sagt der Dialog es; wählen Sie dann
+   einen anderen Tag oder eine kürzere Dauer.
+5. Für eine andere Zeit an diesem Tag wählen Sie **Andere Zeit an diesem Tag**. Wählen Sie Beginn und Dauer. Ein Balken
+   zeigt die freien und belegten Zeiten des Tages. Beginn und Dauer folgen dem Zeitraster der Ressource (zum Beispiel
+   15 Minuten); nur freie Zeiten sind auswählbar. **Zurück zu den Vorschlägen** führt zu den Vorschlägen des Tages.
+   Sie können eine Notiz hinzufügen. Der Dialog zeigt außerdem die Check-in-Regeln und ob die Buchung genehmigt werden
+   muss.
+6. Bestätigen Sie. Die Buchung ist sofort **bestätigt**, oder **ausstehend**, wenn die Ressource eine Genehmigung
    verlangt.
 
 Nimmt jemand anderes die Zeit, während Sie noch wählen, wird nichts gebucht: Der Dialog sagt es und wählt die
@@ -40,11 +48,22 @@ Wer buchen darf, hängt von der Ressource ab:
 | `managers-only` | Einweisende, Wartende und Nutzende mit **Ressourcen verwalten**.                                                                        |
 | `any-user`      | Jede angemeldete Person.                                                                                                                |
 
-Eine Buchung wird (mit Begründung) abgelehnt, wenn sie eine andere Buchung samt Puffern überschneidet, ein
-[Wartungsfenster](resources/maintenance.md) überschneidet, außerhalb der buchbaren Zeiten liegt, zu kurz, zu lang,
+Eine Buchung wird (mit Begründung) abgelehnt, wenn sie eine andere Buchung samt Puffern überschneidet, außerhalb der buchbaren Zeiten liegt, zu kurz, zu lang,
 zu weit in der Zukunft, zu spät oder in der Vergangenheit liegt oder wenn Sie bereits die Höchstzahl aktiver
 Buchungen für diese Ressource haben. In diesem letzten Fall zeigt der Dialog Ihre Buchungen, damit Sie eine ändern oder
 stornieren können.
+
+#### Wartung
+
+[Wartung](resources/maintenance.md) hindert Sie nie am Buchen. Überschneidet Ihre Zeit ein Wartungsfenster, zeigt der
+Dialog eine Warnung mit dem Wartungszeitraum (oder „ein Ende ist nicht bekannt“, wenn es keines gibt oder das erwartete
+Ende vorbei ist) und sagt, dass die Ressource dann möglicherweise nicht nutzbar ist. Die Warnung erscheint auch beim Ändern
+einer Buchung und auf dem Bestätigungsbildschirm des Readers. Die Wartung bleibt im Tagesbalken eingezeichnet, und die Wochenansicht zeigt sie weiter,
+aber Zeiten darin können gebucht werden. Eine Wartung ohne bekanntes Ende warnt für jede Zeit nach ihrem Beginn.
+
+Eine Sitzung während der Wartung zu starten ist für Personen, die die Wartung der Maschine nicht verwalten dürfen, weiterhin nicht möglich. Liegt Ihre Buchung in einem Wartungsfenster
+und dauert die Wartung an, können Sie nicht einchecken, und die Buchung kann als Nichterscheinen enden. Prüfen Sie die
+Wartung, bevor Sie sich auf eine solche Buchung verlassen.
 
 #### Maschinen mit mehreren parallelen Sitzungen
 
@@ -67,7 +86,7 @@ Maschinen mit Limit 1 und Türen funktionieren wie oben beschrieben.
   das Limit erhöht, wird nichts storniert.
 - Übergabe- und Überzugs-Hinweise werden auf solchen Maschinen nur versendet, wenn der buchenden Person ein Platz
   fehlen würde.
-- Die Karte **Diese Woche** zeigt zu jeder Buchung, wie viele Plätze im vollsten Moment ihres Zeitraums (samt
+- Die Wochenansicht zeigt zu jeder Buchung, wie viele Plätze im vollsten Moment ihres Zeitraums (samt
   Puffern) reserviert sind, zum Beispiel „2 von 3 Plätzen reserviert“. Sind alle Plätze belegt, wird die Zählung rot.
 - Ein Reader zeigt „Reserviert“ nur, wenn kein freier Platz mehr übrig ist; sonst zeigt er eine Zählung wie
   „2 von 3 Plätzen reserviert“ (in der kurzen Statuszeile „2/3 reserviert“).
@@ -202,7 +221,7 @@ Zeiten. Welche Regel gilt, legt die Einstellung
   Nutzung erlauben oder erfordern, bei der Einstellung „Nur eingewiesene Personen“), und Personen, die die Aktivität
   der Maschine gar nicht sehen dürfen.
 - **Wo das gilt:** der Hinweis auf der Ressourcenseite, die Ablehnung beim Drücken von Start (in der Web-Oberfläche,
-  über die API und am Reader), die Verfügbarkeitsansicht in der Buchungskarte, die Kalender-Feeds und Attractap-Reader nach dem Auflegen einer Karte (siehe [Attractap-Reader](#attractap-reader)). Notizen, Gründe und Entscheidungen einer Buchung
+  über die API und am Reader), die Verfügbarkeitsansicht in der Wochenansicht (**Woche anzeigen**), die Kalender-Feeds und Attractap-Reader nach dem Auflegen einer Karte (siehe [Attractap-Reader](#attractap-reader)). Notizen, Gründe und Entscheidungen einer Buchung
   sehen weiterhin nur die buchende Person und die Verwaltenden. Verwaltende erhalten immer die Override-Bestätigung,
   die die buchende Person nennt.
 - Ein Kalender-Feed wird beim Abruf geprüft, mit den Berechtigungen der Feed-Besitzerin oder des Feed-Besitzers zu
@@ -215,8 +234,10 @@ Zeiten. Welche Regel gilt, legt die Einstellung
 An einem Attractap Touch ab Firmware 2.23.0 können Sie ohne Smartphone oder Computer buchen, ändern und stornieren: Melden
 Sie sich mit Ihrer Karte an, öffnen Sie die Ressource und tippen Sie auf **Reservieren**. Haben Sie dort schon
 Buchungen, nennt die Kachel ihre Zahl und öffnet die Liste, mit **Neu reservieren** darunter (mit älterer Firmware stehen
-sie unter **Deine Buchungen**). Der Reader bietet dieselben Zeiten an, markiert im Kalender dieselben Tage und folgt denselben
-Regeln wie das Web. Eine Notiz lässt sich nur im Web hinzufügen, und der Reader zeigt auch Verwaltenden nur die eigenen
+sie unter **Deine Buchungen**). Der Reader fragt zuerst nach dem Tag, in einem Kalender mit denselben Markierungen wie im Web,
+schlägt dann die freien Zeiten an diesem Tag vor und folgt denselben Regeln wie das Web. Vor dem Buchen zeigt ein
+Bestätigungsbildschirm die Zeit und, wo zutreffend, dass eine verwaltende Person sie genehmigen muss, sowie eine Warnung,
+wenn die Zeit ein Wartungsfenster überschneidet; buchen können Sie trotzdem. Eine Notiz lässt sich nur im Web hinzufügen, und der Reader zeigt auch Verwaltenden nur die eigenen
 Buchungen. Die Bildschirme zeigt [Eine Maschine reservieren](attractap/using-the-reader.md#eine-maschine-reservieren).
 
 Dafür genügt jede Karte, mit der Sie sich anmelden können, wie beim Starten einer Maschine. Jede Änderung, jede

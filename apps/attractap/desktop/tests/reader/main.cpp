@@ -119,6 +119,18 @@ int main(int argc, char **argv)
         std::cout << "PASS ATT-1574 pictures of resources\n";
         return 0;
     }
+    if (argc > 1 && std::string(argv[1]) == "--thumbnail-taps") {
+        // ATT-1599: a tap on the picture of a row opens the resource; a swipe from it scrolls the list.
+        ReaderWorkflow workflow(argc > 2 ? argv[2] : "");
+        hostFreezeMillis();
+        workflow.boot();
+        TestClock::set(1797085800);
+        WallClock::onServerTime(1797085800000, 60);
+        workflow.testThumbnailTaps();
+        std::filesystem::remove_all(workflow.storage);
+        std::cout << "PASS ATT-1599 taps on the pictures of the list\n";
+        return 0;
+    }
     if (argc > 1 && std::string(argv[1]) == "--introductions") {
         // ATT-1568 on the test clock: no real waits for the sign-out, the minute for a card or the running countdown.
         ReaderWorkflow workflow(argc > 2 ? argv[2] : "");

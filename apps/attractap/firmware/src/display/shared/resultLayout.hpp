@@ -96,12 +96,11 @@ namespace ResultLayout
     }
 
     // The picture of the resource in a round frame with a green check badge at the bottom right: what takes the place
-    // of the check ring in "usage started". Returns the picture's image object (the screen swaps or hides it when the
-    // picture is replaced or dropped), or nullptr, and nothing made, while the picture is not downloaded.
+    // of the check ring in "usage started". Shows the default picture while the resource's own is not downloaded.
+    // Returns the picture's image object (the screen swaps it when the picture arrives, is replaced or dropped).
     inline lv_obj_t *createPictureBadge(lv_obj_t *column, uint32_t resourceId)
     {
-        const lv_image_dsc_t *picture = ResourcePicture::get(resourceId, ResourcePicture::Variant::Badge);
-        if (!picture) return nullptr;
+        const lv_image_dsc_t *picture = ResourcePicture::badgePicture(resourceId);
         // The badge stands out of the frame by BadgeOut, as in the UsageStarted design (right: -4px; bottom: -4px).
         constexpr int32_t Frame = ResourcePicture::BadgeSize, Border = 5, Check = 48, CheckBorder = 4, BadgeOut = 4;
         lv_obj_t *holder = lv_obj_create(column);

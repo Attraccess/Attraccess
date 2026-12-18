@@ -10,7 +10,7 @@ import {
 import { Inject, Injectable } from '@nestjs/common';
 import type { DayPlan, PlannedDayQuery } from '../booking-options/day-plan';
 import { BookingOptionsService } from '../booking-options/booking-options.service';
-import { durationBounds } from '../booking-options/durations';
+import { defaultDuration, durationBounds, nearestDuration } from '../booking-options/durations';
 import { lastBookableDay } from '../booking-options/planner';
 import { Clock, RESERVATION_CLOCK } from '../constants';
 import { VisibilityService } from '../ical/visibility.service';
@@ -27,6 +27,7 @@ import { isRunning } from '../reservations/running';
 import { GlobalSettingsService } from '../settings/global-settings.service';
 import { ResourceSettingsService } from '../settings/resource-settings.service';
 import type { ResourceSettings } from '../settings/settings.model';
+import type { ReservationRow } from '../storage/reservation-table';
 import { compareLocalDates, localDateOf, localMinutesOfDay } from '../time/zone';
 import { takesDetailsTexts } from '../reader-ui/details-texts';
 import { actionsSlot } from './actions-slot';
@@ -44,9 +45,10 @@ import { calendarScreen, monthsScreen } from './calendar-screens';
 import type { FlowContext } from './flow-context';
 import { dayText, durationText, minutesBetween, plusMinutes } from './format';
 import { type FlowState, dayNumber, dayOfNumber, fromMinutes, monthNumber, toMinutes } from './state';
-import { suggestionsScreen, withPick } from './suggestions-screen';
+import { offersOf, suggestionsScreen, withPick } from './suggestions-screen';
 import { screenTexts as t } from './texts';
-import { type ChangedBooking, timeScreen } from './time-screen';
+import { chosenOf, reviewScreen } from './review-screen';
+import { type ChangeBase, type ChangedBooking, approvalNeeded, timeScreen } from './time-screen';
 
 /** The time itself does not work (anymore); another one may. */
 const TIME_CODES: readonly ReservationErrorCode[] = [
@@ -67,6 +69,10 @@ const GONE_CODES: readonly ReservationErrorCode[] = [
   'CHANGED_MEANWHILE',
   'NO_OPEN_CHANGE',
 ];
+
+/** The month a screen with a chosen day belongs to. */
+const monthOf = (state: FlowState): number | undefined =>
+  state.day === undefined ? undefined : Math.floor(state.day / 100);
 
 const hasCode = (error: unknown, codes: readonly ReservationErrorCode[]): error is ReservationError =>
   error instanceof ReservationError && codes.includes(error.code);
@@ -148,6 +154,8 @@ export class BookingFlowService {
         return this.onSuggestions(tap);
       case 'time':
         return this.onTime(tap);
+      case 'review':
+        return this.onReview(tap);
       case 'calendar':
         return this.onCalendar(tap);
       case 'months':
@@ -170,25 +178,26 @@ export class BookingFlowService {
   // ------------------------------------------------------------- screens
 
   private onResourcePage({ ctx, actionId, value }: Tap): Promise<Answer> | Answer {
-    if (actionId === 'reserve') return this.openSuggestions(ctx);
+    if (actionId === 'reserve') return this.openDayStep(ctx);
     if (actionId === 'booking') return this.openBooking(ctx, { booking: value });
     if (actionId === 'bookings') return this.openList(ctx, 0);
     return CLOSE;
   }
 
   private async onSuggestions({ ctx, state, actionId, value }: Tap): Promise<Answer> {
-    if (actionId === 'duration') return this.openSuggestions(ctx, value);
-    if (actionId === 'offer') return withPick(ctx, state, value) ?? this.openSuggestions(ctx, state.minutes);
+    if (actionId === READER_UI_BACK_ACTION) return this.openCalendar(ctx, { ...state, month: monthOf(state) });
+    if (actionId === 'duration') return this.openSuggestions(ctx, state, value);
+    if (actionId === 'offer') return withPick(ctx, state, value) ?? this.openSuggestions(ctx, state);
     const chosen = state.offers?.[state.pick ?? 0];
-    if (!chosen) return this.openSuggestions(ctx, state.minutes);
-    const picked = this.withStart(ctx, { minutes: state.minutes }, chosen.start);
-    return actionId === 'reserve' ? this.reserve(ctx, picked) : this.openTime(ctx, picked);
+    if (!chosen) return this.openSuggestions(ctx, state);
+    if (actionId === 'reserve') return this.openReview(ctx, this.withStart(ctx, state, chosen.start), 'suggestions');
+    return this.openTime(ctx, this.withStart(ctx, { minutes: state.minutes }, chosen.start));
   }
 
   private onTime({ ctx, state, actionId, value }: Tap): Promise<Answer> | Answer {
     switch (actionId) {
       case READER_UI_BACK_ACTION:
-        return state.booking === undefined ? this.openSuggestions(ctx, state.minutes) : this.openBooking(ctx, state);
+        return state.booking === undefined ? this.openSuggestions(ctx, state) : this.openBooking(ctx, state);
       case 'day':
       case 'today':
         return this.openTime(ctx, { ...state, day: value, start: undefined });
@@ -199,27 +208,36 @@ export class BookingFlowService {
       case 'bar':
         return this.onBar(ctx, state, value);
       case 'calendar':
-        return this.openCalendar(ctx, { ...state, month: Math.floor((state.day ?? 0) / 100) });
+        return this.openCalendar(ctx, { ...state, pickDay: false, month: monthOf(state) });
       case 'reserve':
-        return this.reserve(ctx, state);
       case 'save':
-        return this.save(ctx, state);
+        return this.openReview(ctx, state, 'time');
       default:
         return CLOSE;
     }
   }
 
-  private onCalendar({ ctx, state, actionId, value }: Tap): Promise<Answer> {
+  private onReview({ ctx, state, actionId }: Tap): Promise<Answer> | Answer {
+    const chosen = chosenOf(state);
+    if (actionId === 'confirm') return state.booking === undefined ? this.reserve(ctx, chosen) : this.save(ctx, chosen);
+    if (state.from !== 'suggestions') return this.openTime(ctx, chosen);
+    return withPick(ctx, offersOf(state), state.pick ?? 0) ?? this.openSuggestions(ctx, chosen);
+  }
+
+  private onCalendar({ ctx, state, actionId, value }: Tap): Promise<Answer> | Answer {
     switch (actionId) {
       case 'month':
       case 'today':
         return this.openCalendar(ctx, { ...state, month: value });
       case 'months':
         return this.openMonths(ctx, state);
-      case 'day':
-        return this.openTime(ctx, { ...state, day: (state.month ?? 0) * 100 + value, start: undefined });
+      case 'day': {
+        const chosen = { ...state, day: (state.month ?? 0) * 100 + value, start: undefined };
+        return state.pickDay ? this.openSuggestions(ctx, chosen) : this.openTime(ctx, chosen);
+      }
       default:
-        return this.openTime(ctx, state);
+        // The day step is the first screen of a booking: back closes it.
+        return state.pickDay ? CLOSE : this.openTime(ctx, state);
     }
   }
 
@@ -233,7 +251,7 @@ export class BookingFlowService {
     const offset = state.list ?? 0;
     if (actionId === 'booking') return this.openBooking(ctx, { booking: value, list: offset });
     if (actionId === 'page') return this.openList(ctx, value);
-    if (actionId === 'reserve') return this.openSuggestions(ctx);
+    if (actionId === 'reserve') return this.openDayStep(ctx);
     return offset > 0 ? this.openList(ctx, offset - LIST_PAGE) : CLOSE;
   }
 
@@ -266,12 +284,26 @@ export class BookingFlowService {
 
   // ------------------------------------------------------------- opening
 
-  private async openSuggestions(ctx: FlowContext, minutes?: number): Promise<Answer> {
+  /** First step of a booking: the calendar, to choose the day. */
+  private async openDayStep(ctx: FlowContext, minutes?: number): Promise<Answer> {
     if (!(await this.visibility.canSee(ctx.actor, ctx.resourceId))) throw notAllowed();
-    const options = await this.options.options(ctx.actor, ctx.resourceId, minutes);
+    const { allowed, reason } = await this.canBook(ctx);
+    // Said before a day is chosen, together with the bookings that could make room.
+    if (!allowed && reason === 'USER_BOOKING_LIMIT') return this.openList(ctx, 0);
+    if (!allowed) throw new ReservationError(reason ?? 'NOT_ALLOWED_TO_BOOK', 'Booking is not possible');
+    const settings = await this.settings.get(ctx.resourceId);
+    const wanted = minutes === undefined ? defaultDuration(settings) : nearestDuration(settings, minutes);
+    return this.openCalendar(ctx, { minutes: wanted, pickDay: true });
+  }
+
+  /** Second step: the free times of the chosen day. */
+  private async openSuggestions(ctx: FlowContext, state: FlowState, minutes = state.minutes): Promise<Answer> {
+    if (state.day === undefined) return this.openDayStep(ctx, minutes);
+    if (!(await this.visibility.canSee(ctx.actor, ctx.resourceId))) throw notAllowed();
+    const day = dayOfNumber(state.day);
+    const options = await this.options.options(ctx.actor, ctx.resourceId, minutes, day);
     const { allowed, reason } = options.canBook;
-    if (allowed) return suggestionsScreen(ctx, options);
-    // Said before a time is chosen, together with the bookings that could make room.
+    if (allowed) return suggestionsScreen(ctx, options, day);
     if (reason === 'USER_BOOKING_LIMIT') return this.openList(ctx, 0);
     throw new ReservationError(reason ?? 'NOT_ALLOWED_TO_BOOK', 'Booking is not possible');
   }
@@ -283,6 +315,27 @@ export class BookingFlowService {
       this.settings.get(ctx.resourceId),
     ]);
     return timeScreen(ctx, state, plan, { old, notice, approvalRequired });
+  }
+
+  /** What the chosen time leads to, before it is booked or changed. */
+  private async openReview(ctx: FlowContext, state: FlowState, from: NonNullable<FlowState['from']>): Promise<Answer> {
+    const { start, minutes } = state;
+    if (start === undefined || !minutes) return this.openTime(ctx, state);
+    const startTime = fromMinutes(start);
+    const chosen = { start: startTime, end: plusMinutes(startTime, minutes) };
+    const [own, { approvalRequired }] = await Promise.all([
+      state.booking === undefined ? undefined : this.ownBooking(ctx, state.booking),
+      this.settings.get(ctx.resourceId),
+    ]);
+    const old = own && { ...changeBaseOf(own.booking, approvalRequired), pending: own.booking.status === 'pending' };
+    // What is over is no reason to warn: a running booking only adds time from now on.
+    const ahead = new Date(Math.max(startTime.getTime(), ctx.clock.now.getTime()));
+    return reviewScreen(ctx, state, from, {
+      ...chosen,
+      old,
+      needsApproval: approvalNeeded(old, approvalRequired, chosen),
+      maintenance: await this.options.maintenanceOver(ctx.resourceId, ahead, chosen.end),
+    });
   }
 
   /** The time screen for an existing booking, at its time or at the one that was asked for last. */
@@ -370,7 +423,7 @@ export class BookingFlowService {
 
   private async reserve(ctx: FlowContext, state: FlowState): Promise<Answer> {
     const { start, minutes } = state;
-    if (start === undefined || !minutes) return this.openSuggestions(ctx, minutes);
+    if (start === undefined || !minutes) return this.openSuggestions(ctx, state);
     const startTime = fromMinutes(start);
     try {
       const { resourceId } = ctx;
@@ -415,8 +468,7 @@ export class BookingFlowService {
       durationMinutes: state.minutes ?? 0,
       reservationId: state.booking,
     });
-    // Nobody booked the time when it is lost to maintenance.
-    const text = isTaken(error) && error.code !== 'MAINTENANCE' ? t.justTaken : t.notPossible;
+    const text = isTaken(error) ? t.justTaken : t.notPossible;
     const next = nearest && this.describeNext(ctx, wanted, nearest);
     const notice = text(formatTime(wanted, clock), next, clock);
     return this.openTime(ctx, nearest ? this.withStart(ctx, state, toMinutes(nearest)) : state, notice);
@@ -499,10 +551,8 @@ export class BookingFlowService {
       this.canBook(ctx),
     ]);
     return {
-      startTime: booking.startTime,
-      endTime: booking.endTime,
+      ...changeBaseOf(booking, settings.approvalRequired),
       running: isRunning(booking, ctx.clock.now),
-      needsApproval: settings.approvalRequired && booking.status === 'confirmed',
       requested: request,
       onlyShorter: !allowed && reason !== 'USER_BOOKING_LIMIT',
     };
@@ -517,6 +567,13 @@ const queryOf = ({ day, minutes = 0, start, near, booking }: FlowState): Planned
   nearMinutes: near,
   ...(start !== undefined && { nearStart: fromMinutes(start) }),
   ...(booking !== undefined && { reservationId: booking }),
+});
+
+/** The booking a change starts from, as far as it decides on the approval. */
+const changeBaseOf = (booking: ReservationRow, approvalRequired: boolean): ChangeBase => ({
+  startTime: booking.startTime,
+  endTime: booking.endTime,
+  needsApproval: approvalRequired && booking.status === 'confirmed',
 });
 
 const notAllowed = () => new ReservationError('NOT_ALLOWED_TO_BOOK', 'You are not allowed to book this resource');

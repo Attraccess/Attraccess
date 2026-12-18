@@ -186,12 +186,48 @@ ignoriert, und jeder Beitrag läuft in einer Error Boundary. Verfügbare Slots:
 | `user.account`            | Kontoseite der angemeldeten Person                                                                | `{ userId }`              |
 | `admin.settings`          | Übersicht der Systemeinstellungen, nur für Nutzende mit der Berechtigung `system.settings.manage` | `{}`                      |
 
-`resource.settings`, `user.account` und `admin.settings` werden als **Abschnitte mit Titel** dargestellt: Setzen Sie
-`title` am Beitrag (sonst gilt ein allgemeiner Plugin-Titel). Die Konstanten `RESOURCE_OVERVIEW_SLOT`,
+`user.account` und `admin.settings` werden als **Abschnitte mit Titel** dargestellt: Setzen Sie `title` am Beitrag
+(sonst gilt ein allgemeiner Plugin-Titel). Ein `resource.settings`-Beitrag wird zu einer Gruppe im Verzeichnis der
+Ressourceneinstellungen (siehe unten). Die Konstanten `RESOURCE_OVERVIEW_SLOT`,
 `RESOURCE_SETTINGS_SLOT`, `USER_ACCOUNT_SLOT`, `ADMIN_SETTINGS_SLOT` und die Kontexttypen (`ResourceSlotContext`,
 `UserSlotContext`, `AdminSettingsSlotContext`) exportiert `@attraccess/plugins-frontend-sdk`. Der Host entscheidet nur,
 **wo** ein Beitrag angezeigt wird; das Backend Ihres Plugins muss Berechtigungen an der eigenen API weiterhin selbst
 durchsetzen.
+
+#### Einträge im Verzeichnis der Ressourceneinstellungen
+
+Die Einstellungsseite der Ressource ist ein durchsuchbares Verzeichnis aus Gruppen. Ein
+`resource.settings`-Beitrag wird dort zu **einer Gruppe**. `settingsItems` ist optional: Damit teilen Sie seine
+Einstellungen in mehrere Einträge auf (Typ `ResourceSettingsContribution`):
+
+```tsx
+const settings: ResourceSettingsContribution = {
+  slotId: RESOURCE_SETTINGS_SLOT,
+  key: 'my-settings',
+  title: 'Mein Plugin',
+  groupLabel: 'Mein Plugin', // Überschrift der Gruppe, Standard: `title`
+  settingsItems: [
+    {
+      key: 'rules',
+      title: 'Regeln',
+      description: 'Eine Zeile, die im Verzeichnis steht',
+      icon: <GaugeIcon size={19} />,
+      searchTerms: ['Puffer', 'Limit'], // weitere Wörter für die Suche
+      render: ({ resourceId }) => <RulesEditor resourceId={resourceId} />,
+    },
+  ],
+  // Pflicht: Hosts, die `settingsItems` nicht kennen, zeigen dies als einen Eintrag.
+  render: ({ resourceId }) => <AllSettings resourceId={resourceId} />,
+};
+```
+
+Jeder Eintrag öffnet sich wie die eigenen Einträge des Hosts direkt an Ort und Stelle, wird über `title`,
+`description` und `searchTerms` gefunden und erst beim ersten Öffnen eingebunden. Geben Sie jedem Eintrag
+eine eigene Schaltfläche zum Speichern; die Einträge teilen sich kein Formular. Ein Beitrag **ohne**
+`settingsItems` erscheint als ein einzelner Eintrag mit dem Titel `title` und seinem `render()`. Einträge ohne `key`,
+`title` oder `render`-Funktion lässt der Host aus; bleibt kein brauchbarer Eintrag übrig, erscheint der Beitrag als
+dieser einzelne Eintrag. Nur Nutzende mit `resources.update` sehen die Plugin-Gruppen, und ein Eintrag, der einen
+Fehler wirft, reißt die Seite nicht mit.
 
 ### Abschnitte der Ressourcenseite
 

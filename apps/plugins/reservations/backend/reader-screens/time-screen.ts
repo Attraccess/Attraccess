@@ -8,6 +8,7 @@ import { dayOrToday, durationText, fullRange, plusMinutes } from './format';
 import { arrow, button, column, line, panel, primary, row, todayButton } from './nodes';
 import { type FlowState, dayNumber, toMinutes } from './state';
 import { reserveTitle } from './suggestions-screen';
+import { submitLabel } from './submit-label';
 import { screenTexts as t } from './texts';
 import { timelineNode } from './timeline';
 
@@ -26,6 +27,9 @@ export interface ChangedBooking {
   /** The person may not book here (any more): time can be given back, but not moved or added. */
   onlyShorter: boolean;
 }
+
+/** What decides whether a change has to be approved. */
+export type ChangeBase = Pick<ChangedBooking, 'startTime' | 'endTime' | 'needsApproval'>;
 
 type Chosen = { start: Date; end: Date } | null;
 
@@ -49,16 +53,21 @@ export function timeScreen(
   const unchanged = isAt(selected, old);
   const asked = isAt(selected, old?.requested);
   const shortening = !!old && !!selected && isShortening(old, selected.start, selected.end);
-  const needsApproval = old ? old.needsApproval && !unchanged && !shortening : approvalRequired;
+  const needsApproval = approvalNeeded(old, approvalRequired, selected);
   const refused = old?.onlyShorter === true && !!selected && !shortening;
-  const note = noteOf(clock, { refused, asked, needsApproval, changing: !!old });
+  const note = noteOf(clock, { refused, asked });
   const previous = old && !unchanged ? { start: old.startTime, end: old.endTime } : null;
   const body: ReaderUiNode[] = [
     old?.running ? line(dayOrToday(plan.day, clock), { align: 'center' }) : dayRow(ctx, plan),
     timelineNode(plan, { selected, previous, changing: !!old }, clock),
     row([line(t.start(clock), LABEL), line(t.duration(clock), LABEL)]),
     row([startSteps(ctx, plan, old?.running === true), durationSteps(ctx, plan)], 24),
-    footer(ctx, { selected, minutes: durationMinutes, notice, note }),
+    footer(ctx, {
+      selected,
+      minutes: durationMinutes,
+      notice,
+      note,
+    }),
   ];
   return {
     key: 'time',
@@ -111,15 +120,18 @@ const durationSteps = ({ clock }: FlowContext, plan: DayPlan): ReaderUiNode =>
     step('duration', '+', plan.longerMinutes),
   ]);
 
-/** What saving leads to, or why it is not possible. */
-function noteOf(
-  clock: FlowContext['clock'],
-  is: { refused: boolean; asked: boolean; needsApproval: boolean; changing: boolean },
-): string | null {
+/** Whether a manager has to decide on `chosen`: a new booking under approval, or a change that moves or extends one. */
+export function approvalNeeded(old: ChangeBase | undefined, approvalRequired: boolean, chosen: Chosen): boolean {
+  if (!old) return approvalRequired;
+  const shortening = !!chosen && isShortening(old, chosen.start, chosen.end);
+  return old.needsApproval && !isAt(chosen, old) && !shortening;
+}
+
+/** Why saving is not possible or not needed. What it leads to (approval, maintenance) is said before it, on the review. */
+function noteOf(clock: FlowContext['clock'], is: { refused: boolean; asked: boolean }): string | null {
   if (is.refused) return t.onlyShorter(clock);
   if (is.asked) return t.newTimeWaiting(clock);
-  if (!is.needsApproval) return null;
-  return is.changing ? t.needsApproval(clock) : t.bookingNeedsApproval(clock);
+  return null;
 }
 
 function footer(
@@ -130,7 +142,8 @@ function footer(
   if (notice) return panel('warning', [line(notice)]);
   if (!selected) return line(t.nothingFreeOnDay(durationText(minutes, clock), clock), { align: 'center' });
   const range = line(fullRange(selected.start, selected.end, clock), { align: 'center' });
-  return note ? column([range, line(note, { style: 'small', align: 'center' })], 2) : range;
+  if (!note) return range;
+  return column([range, line(note, { style: 'small', align: 'center' })], 2);
 }
 
 /** `start` is left out while there is nothing to save. */
@@ -139,13 +152,7 @@ function actionsOf(
   { changing, needsApproval, start }: { changing: boolean; needsApproval: boolean; start?: Date },
 ): ReaderUiButtonNode[] {
   const disabled = !start;
-  if (changing) return [primary('save', needsApproval ? t.requestNewTime(clock) : t.saveNewTime(clock), { disabled })];
-  const atStart = needsApproval ? t.requestAt : t.reserveAt;
-  return [
-    button('close', t.cancelEntry(clock), { grow: 1 }),
-    primary('reserve', start ? atStart(formatTime(start, clock), clock) : t.reserveButton(clock), {
-      grow: 2,
-      disabled,
-    }),
-  ];
+  const label = submitLabel(clock, { changing, needsApproval, start });
+  if (changing) return [primary('save', label, { disabled })];
+  return [button('close', t.cancelEntry(clock), { grow: 1 }), primary('reserve', label, { grow: 2, disabled })];
 }

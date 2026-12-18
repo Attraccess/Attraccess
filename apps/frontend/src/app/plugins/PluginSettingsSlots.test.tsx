@@ -3,13 +3,12 @@ import { cleanup, render, screen } from '@testing-library/react';
 import {
   ADMIN_SETTINGS_SLOT,
   AttraccessFrontendPlugin,
-  RESOURCE_SETTINGS_SLOT,
   USER_ACCOUNT_SLOT,
   type PluginSlotContribution,
 } from '@attraccess/plugins-frontend-sdk';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import usePluginState, { PluginManifestWithPlugin } from './plugin.state';
-import { AdminSettingsPluginSlot, ResourceSettingsPluginSlot, UserAccountPluginSlot } from './PluginSettingsSlots';
+import { AdminSettingsPluginSlot, UserAccountPluginSlot } from './PluginSettingsSlots';
 
 const auth = vi.hoisted(() => ({ permissions: new Set<string>() }));
 
@@ -48,14 +47,6 @@ describe('plugin settings slots', () => {
   });
 
   const cases = [
-    {
-      name: 'resource.settings',
-      slotId: RESOURCE_SETTINGS_SLOT,
-      context: { resourceId: 7 },
-      permission: 'resources.update',
-      title: 'resourceSettings',
-      element: <ResourceSettingsPluginSlot resourceId={7} />,
-    },
     {
       name: 'user.account',
       slotId: USER_ACCOUNT_SLOT,

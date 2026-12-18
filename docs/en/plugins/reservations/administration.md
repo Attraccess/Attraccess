@@ -35,8 +35,13 @@ still work.
 
 ## Enabling reservations for a resource
 
-Open the resource's settings page. The **Reservations** section is shown to users with the **Manage Resources**
+Open the resource's settings page. The **Reservations** group is shown to users with the **Manage Resources**
 permission (the API also allows the resource's maintainers). Reservations are **disabled** by default.
+
+The group has five entries, which you can also find through the search field of the settings page (for example
+"buffer" or "check-in"): **Booking**, **Booking rules**, **Limits and buffers**, **Check-in** and **Bookable hours**.
+Each entry has its own **Save** button, which is enabled when that entry has valid changes. Saving changes only that
+entry's settings, so edits you have not saved in another entry stay untouched.
 
 | Setting                         | Default      | Allowed values / meaning                                                                                                                                  |
 | ------------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -125,7 +130,7 @@ reservations":
 | Booking cancelled by the holder / Running booking ended by the holder                                                                  | The holder cancelled or ended the booking, on the web or at a reader.                                                                      |
 | Not checked in, booking released                                                                                                       | A booking was released as a no-show.                                                                                                       |
 | Reminder 48 h before: still needed? / Reminder 24 h before                                                                             | The reminders before a booking.                                                                                                            |
-| Maintenance affects a requested new time                                                                                               | Maintenance was planned for a new time that waits for approval.                                                                            |
+| Maintenance affects a requested new time                                                                                               | Maintenance overlaps a new time that waits for approval. The request can still be approved.                                                |
 | Maintenance affects a booking / Resource has a problem / Resource works again                                                          | Maintenance or the health of the resource affects a booking.                                                                               |
 | Reserved soon (to the current user) / Booking started, resource still in use / Booking started, please finish                          | Handover and overrun notices.                                                                                                              |
 | Started during a booking (to the holder / to the managers)                                                                             | A manager started during a booking.                                                                                                        |
@@ -159,12 +164,16 @@ normally ask for a confirmation is therefore refused on that path.
 
 ## Maintenance and health
 
-- A booking cannot be made across a maintenance window, including open-ended maintenance (it counts from its start
-  until it is finished).
+- Maintenance never blocks a booking, whether it has an expected end that is still ahead, an expected end that has
+  passed, no end at all, or lies in the future. Booking, changing and approving a requested new time work as usual; the
+  booking dialogs and the reader only warn that the resource may not be usable then. The day bar and the week view
+  keep showing the maintenance. Starting a session is still refused during maintenance (except for people who may manage the machine's maintenance), so a holder whose booking lies
+  inside a lasting maintenance cannot check in and the booking can end as a no-show.
 - When maintenance is created or changed and overlaps existing bookings, each holder gets **one** notice that lists
   all of their affected bookings. If a change later affects more of their bookings, they get one more notice that
   lists only the newly affected ones. Bookings are **not** cancelled automatically; managers decide.
-  A holder whose requested new time overlaps the maintenance is told that it cannot be approved.
+  A holder whose requested new time overlaps the maintenance is told that the machine may not be usable then; the
+  request can still be approved.
 - When a resource becomes unhealthy, holders of bookings running or starting within 24 hours are told, and again
   once it recovers.
 

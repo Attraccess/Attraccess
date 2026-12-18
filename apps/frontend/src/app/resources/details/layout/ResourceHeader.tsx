@@ -1,7 +1,6 @@
 import { PageAction, PageHeader } from '@attraccess/plugins-frontend-ui';
 import { Resource } from '@attraccess/react-query-client';
-import { ShapesIcon } from 'lucide-react';
-import { filenameToUrl } from '../../../../api';
+import { resourcePictureUrl } from '../../../../components/defaultResourcePicture';
 import { FactsLine } from '../overview/components/FactsLine';
 import { StatusChip } from '../overview/components/StatusChip';
 import { StatusDetail } from '../overview/components/StatusDetail';
@@ -47,9 +46,7 @@ export function ResourceHeader({ resource, actions, moreActionsLabel }: Readonly
     <div className="max-md:[&>div]:flex-nowrap">
       <PageHeader
         title={title}
-        // The placeholder icon only costs width on a phone, where price and next booking then share a line.
-        icon={!resource.imageFilename && !isPhone && <ShapesIcon className="w-6 h-6" />}
-        thumbnailSrc={resource.imageFilename ? filenameToUrl(resource.imageFilename) : undefined}
+        thumbnailSrc={resourcePictureUrl(resource.imageFilename)}
         thumbnailAlt={resource.name}
         thumbnailTransitionName={morph.thumbnail}
         titleTransitionName={morph.title}

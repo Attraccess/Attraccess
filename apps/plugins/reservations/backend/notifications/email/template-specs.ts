@@ -21,6 +21,11 @@ export interface TemplateSpec {
   subject: { en: string; de: string };
   paragraphs: readonly Paragraph[];
   buttons?: readonly Button[];
+  /**
+   * Paragraphs an earlier release shipped, by the key of the current paragraph that replaced them. Only used to
+   * recognise an installed body nobody edited (`previousBodies`), so it moves to the current one.
+   */
+  retired?: Readonly<Record<string, Paragraph>>;
 }
 
 const OPEN: Button = {

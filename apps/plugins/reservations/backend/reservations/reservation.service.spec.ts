@@ -191,7 +191,7 @@ describe('ReservationService', () => {
       ).toBe('OVERLAP'); // blocks from 10:15, collides with 09:30-10:30
     });
 
-    it('blocks maintenance windows, including open-ended ones', async () => {
+    it('does not refuse a time inside maintenance, whether the end is known, planned or open', async () => {
       await h.enable(1);
       h.state.maintenance.push({
         maintenanceId: 1,
@@ -200,7 +200,7 @@ describe('ReservationService', () => {
         endTime: at('2026-06-02T09:30:00'),
         reason: null,
       });
-      expect(await codeOf(book(alice, [8, 9]))).toBe('MAINTENANCE');
+      expect((await book(alice, [8, 9])).status).toBe('confirmed');
       expect((await book(alice, [10, 11])).status).toBe('confirmed');
       h.state.maintenance.push({
         maintenanceId: 2,
@@ -210,7 +210,7 @@ describe('ReservationService', () => {
         reason: null,
       });
       expect(await codeOf(h.reservations.create(alice, { resourceId: 1, ...slot(8, 9, '2026-06-10') }))).toBe(
-        'MAINTENANCE',
+        'NO_ERROR',
       );
     });
   });

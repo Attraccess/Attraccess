@@ -53,12 +53,7 @@ function KioskResourceContent({ resourceId }: { resourceId: number }) {
         {backButton}
         <div className="flex items-center gap-4 mb-8">
           {seed ? (
-            <ResourceImage
-              imageFilename={seed.imageFilename}
-              name={seed.name}
-              className="w-14 h-14 rounded-xl"
-              iconClassName="w-8 h-8"
-            />
+            <ResourceImage imageFilename={seed.imageFilename} name={seed.name} className="w-14 h-14 rounded-xl" />
           ) : (
             <Skeleton className="size-14 rounded-xl" />
           )}
@@ -84,12 +79,7 @@ function KioskResourceContent({ resourceId }: { resourceId: number }) {
     <div className={sawSkeleton ? 'w-full max-w-3xl mx-auto motion-fade-in' : 'w-full max-w-3xl mx-auto'}>
       {backButton}
       <div className="flex items-center gap-4 mb-8">
-        <ResourceImage
-          imageFilename={resource.imageFilename}
-          name={resource.name}
-          className="w-14 h-14 rounded-xl"
-          iconClassName="w-8 h-8"
-        />
+        <ResourceImage imageFilename={resource.imageFilename} name={resource.name} className="w-14 h-14 rounded-xl" />
         <div>
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-bold">{resource.name}</h1>

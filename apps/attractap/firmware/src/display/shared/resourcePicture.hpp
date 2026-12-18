@@ -1,18 +1,16 @@
 #pragma once
 
 #include <cstdint>
-#include <cstring>
-#include <string>
 #include <lvgl.h>
 
 #include "../../ble_proxy/ble_types.hpp"
-#include "../fonts/attractap_fonts.hpp"
-#include "../i18n.hpp"
+#include "../images/resource_default_image.hpp"
 #include "../theme.hpp"
 
 // What the screens know of the pictures of resources (ATT-1574): they ask for a downloaded picture and draw it, or
-// draw the initials of the resource where it is not there (yet). Downloading and decoding live in the application
-// (application/resource_pictures.*), which registers itself here; without one (the host tests, Lite) nothing is shown.
+// the default picture where it is not there (yet; ATT-1600). Downloading and decoding live in the application
+// (application/resource_pictures.*), which registers itself here; without one (the host tests) only the default
+// picture is shown.
 namespace ResourcePicture
 {
     // thumb 72 x 72 (list rows), badge 136 x 136 (usage started, shown round), banner 480 x 190 (details header),
@@ -86,58 +84,11 @@ namespace ResourcePicture
 
     inline uint32_t generation() { return source() ? source()->generation() : 0; }
 
-    // Up to two letters: the first of the first two words of the name ("Laser cutter" gives "LC", "CNC" gives "C").
-    // Only what the tile's font draws counts (ASCII and Latin-1): a word that starts with an emoji or another script,
-    // or with a cut-off UTF-8 sequence, gives no letter. Lower-case a-z and the Latin-1 letters (ä gives Ä) are capitals.
-    inline std::string initials(const char *name)
-    {
-        std::string result;
-        bool wordStart = true;
-        size_t letters = 0;
-        for (const unsigned char *c = reinterpret_cast<const unsigned char *>(name ? name : ""); *c; ++c)
-        {
-            if (*c == ' ' || *c == '-' || *c == '_' || *c == '.' || *c == '/')
-            {
-                wordStart = true;
-                continue;
-            }
-            if (!wordStart) continue; // inside a word, or a continuation byte of its first letter
-            wordStart = false;
-            std::string letter;
-            if (*c < 0x80)
-            {
-                letter.assign(1, static_cast<char>(*c >= 'a' && *c <= 'z' ? *c - 'a' + 'A' : *c));
-            }
-            else if (*c == 0xC2 || *c == 0xC3)
-            {
-                const unsigned char second = c[1];
-                if ((second & 0xC0) != 0x80) continue; // cut off
-                // U+00E0..U+00FE (without the division sign) are the lower-case twins of U+00C0..U+00DE.
-                const bool lower = *c == 0xC3 && second >= 0xA0 && second <= 0xBE && second != 0xB7;
-                letter.push_back(static_cast<char>(*c));
-                letter.push_back(static_cast<char>(lower ? second - 0x20 : second));
-                ++c;
-            }
-            else
-            {
-                continue; // beyond Latin-1: the font has no glyph for it
-            }
-            result += letter;
-            if (++letters == 2) break;
-        }
-        return result;
-    }
-
     // Greyed and darkened like a resource in maintenance on the signed-out list: the design's
     // `grayscale(1) brightness(.7)`, the luma (with the weights of CSS grayscale) at 70%.
     inline uint8_t greyLevel(uint8_t red, uint8_t green, uint8_t blue)
     {
         return static_cast<uint8_t>((54u * red + 183u * green + 19u * blue) / 256u * 7u / 10u);
-    }
-    inline lv_color_t greyed(lv_color_t color)
-    {
-        const uint8_t level = greyLevel(color.red, color.green, color.blue);
-        return lv_color_make(level, level, level);
     }
     inline uint16_t greyedPixel(uint16_t rgb565)
     {
@@ -176,44 +127,40 @@ namespace ResourcePicture
         const lv_image_dsc_t *image() const { return descriptor.data ? &descriptor : nullptr; }
     };
 
-    // The initials on the status colour, `size` square: what stands for a picture that is not there. Dimmed, both are
-    // greyed and darkened like a picture (opaque: the wallpaper does not show through).
-    inline lv_obj_t *createInitialsTile(lv_obj_t *parent, const char *name, int32_t size, lv_color_t color, bool dimmed)
+    // The default picture (ATT-1600) of the square variants. Only the list dims a picture (a resource in maintenance on
+    // the signed-out list): the greyed thumbnail is made once, the first time it is needed, and kept for good; the
+    // badge is never dimmed. nullptr for the variants that have none (banner, background: without a picture the
+    // details and the lock screen stay as they were).
+    inline const lv_image_dsc_t *defaultPicture(Variant variant, bool dimmed)
     {
-        lv_obj_t *tile = lv_obj_create(parent);
-        lv_obj_remove_style_all(tile);
-        lv_obj_set_size(tile, size, size);
-        lv_obj_remove_flag(tile, LV_OBJ_FLAG_SCROLLABLE);
-        lv_obj_remove_flag(tile, LV_OBJ_FLAG_CLICKABLE);
-        lv_obj_set_style_bg_color(tile, dimmed ? greyed(color) : color, 0);
-        lv_obj_set_style_bg_opa(tile, LV_OPA_COVER, 0);
-        lv_obj_t *label = lv_label_create(tile);
-        lv_obj_set_style_text_font(label, &attractap_font_montserrat_latin1_28, 0);
-        lv_obj_set_style_text_color(label, dimmed ? greyed(DisplayTheme::onPrimary()) : DisplayTheme::onPrimary(), 0);
-        FirmwareI18n::setDynamicLabel(label, initials(name).c_str()) /* i18n-data: First letters of a server-supplied resource name; preserve exact contents. */;
-        lv_obj_center(label);
-        return tile;
+        if (variant == Variant::Badge) return &resource_default_136_image;
+        if (variant != Variant::Thumb) return nullptr;
+        if (!dimmed) return &resource_default_72_image;
+        static const GreyCopy *greyedThumb = new GreyCopy(resource_default_72_image);
+        return greyedThumb->image();
     }
 
-    // The picture a square shows: the downloaded one, greyed when dimmed; nullptr for the initials.
+    // The picture a square shows: the downloaded one (greyed when dimmed), else the default picture.
     inline const lv_image_dsc_t *squarePicture(uint32_t resourceId, Variant variant, bool dimmed)
     {
-        return dimmed ? getGreyed(resourceId, variant) : get(resourceId, variant);
+        const lv_image_dsc_t *real = dimmed ? getGreyed(resourceId, variant) : get(resourceId, variant);
+        return real ? real : defaultPicture(variant, dimmed);
     }
 
-    // `picture` (from squarePicture) `size` square, or the initials where there is none.
-    inline lv_obj_t *createSquare(lv_obj_t *parent, const lv_image_dsc_t *picture, const char *name, int32_t size,
-                                  lv_color_t color, bool dimmed)
+    // The picture of the "usage started" badge: the downloaded one, else the default picture.
+    inline const lv_image_dsc_t *badgePicture(uint32_t resourceId)
     {
-        if (picture)
-        {
-            lv_obj_t *image = lv_image_create(parent);
-            lv_image_set_src(image, picture);
-            lv_obj_set_size(image, size, size);
-            lv_obj_remove_flag(image, LV_OBJ_FLAG_CLICKABLE);
-            return image;
-        }
-        return createInitialsTile(parent, name, size, color, dimmed);
+        return squarePicture(resourceId, Variant::Badge, false);
+    }
+
+    // `picture` (from squarePicture) `size` square.
+    inline lv_obj_t *createSquare(lv_obj_t *parent, const lv_image_dsc_t *picture, int32_t size)
+    {
+        lv_obj_t *image = lv_image_create(parent);
+        lv_image_set_src(image, picture);
+        lv_obj_set_size(image, size, size);
+        lv_obj_remove_flag(image, LV_OBJ_FLAG_CLICKABLE);
+        return image;
     }
 
     // A band of the dark screen colour whose opacity runs from `from` to `to` down its height: the shade that keeps

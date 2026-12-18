@@ -98,8 +98,9 @@ export const getAvailability = (resourceId: number, from: Date, to: Date, signal
     signal,
   });
 
-export const getBookingOptions = (resourceId: number, durationMinutes?: number, signal?: AbortSignal) =>
-  request<BookingOptions>(`/resources/${resourceId}/booking/options`, { query: { durationMinutes }, signal });
+/** With `date` (`YYYY-MM-DD`) the suggestions are for that day only. */
+export const getBookingOptions = (resourceId: number, durationMinutes?: number, signal?: AbortSignal, date?: string) =>
+  request<BookingOptions>(`/resources/${resourceId}/booking/options`, { query: { durationMinutes, date }, signal });
 
 /** `reservationId` is set to change that booking: its own time then counts as free. */
 export interface BookingMonthQuery {
