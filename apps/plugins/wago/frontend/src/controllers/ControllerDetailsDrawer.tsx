@@ -23,6 +23,8 @@ import { useManualRevocationRemoval } from './useManualRevocationRemoval';
 import type { TableRowData } from './controllersTableModel';
 import { SessionProgressAction } from './SessionProgressAction';
 
+const isRefusal = (error: unknown) => error instanceof PluginApiError && [401, 403].includes(error.status);
+
 export function ControllerDetailsDrawer({
   row,
   onClose,
@@ -60,15 +62,13 @@ export function ControllerDetailsDrawer({
       throw new Error(t('remove.manualRequired'));
     }
     try {
-      if (manual.required) await manual.confirmRemoval(id, force);
-      else await removeMutation.mutateAsync({ id, force });
+      await manual.submit(id, force, (target, forced) => removeMutation.mutateAsync({ id: target, force: forced }));
       onClose();
     } catch (error) {
       manual.refetchAfter(error);
       dialog.current?.showError(error instanceof Error ? error.message : t('remove.error'));
-      const refused = error instanceof PluginApiError && [401, 403].includes(error.status);
       // Hiding force delete while its own dialog is open would unmount the dialog and its error.
-      if (!force) setLastFailure(refused ? 'refused' : 'failed');
+      if (!force) setLastFailure(isRefusal(error) ? 'refused' : 'failed');
       throw error;
     }
   };

@@ -36,9 +36,14 @@ export function useManualRevocationRemoval(controllerId: number | null) {
       const next = value ? { key: listKey(current), credentials: current } : null;
       setTicks((ticked) => (ticked[slot]?.key === next?.key ? ticked : { ...ticked, [slot]: next }));
     },
-    /** Confirms exactly the credentials that were listed when the box was ticked. */
-    confirmRemoval: (id: number, force: boolean) =>
-      confirmMutation.mutateAsync({ id, force, credentials: tickFor(force)?.credentials ?? [] }),
+    /**
+     * Removes the controller: through the confirmation route (confirming exactly the credentials that were listed
+     * when the box was ticked) when manual revocation is required, otherwise through the plain removal.
+     */
+    submit: async (id: number, force: boolean, plainRemoval: (id: number, force: boolean) => Promise<unknown>) => {
+      if (removal.data?.manualRevocationRequired !== true) return plainRemoval(id, force);
+      return confirmMutation.mutateAsync({ id, force, credentials: tickFor(force)?.credentials ?? [] });
+    },
     /**
      * A 409 can mean the credentials needing manual revocation changed (a provider went away or came back): look
      * again so the dialog shows the current list, and ask for the confirmation again.
