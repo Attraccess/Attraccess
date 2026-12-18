@@ -59,7 +59,14 @@ export class FakeEmailTemplateStore implements EmailTemplateStore {
   }
 
   async registerPluginTemplate(
-    template: { type: string; subject: string; body: string; variables: string[]; previousBodies?: readonly string[] },
+    template: {
+      type: string;
+      subject: string;
+      body: string;
+      variables: string[];
+      previousBodies?: readonly string[];
+      previousTranslations?: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
+    },
     translations: EmailTemplateTranslationRecord[],
   ) {
     this.record('registerPluginTemplate', template, translations);
@@ -72,6 +79,14 @@ export class FakeEmailTemplateStore implements EmailTemplateStore {
     }
     const body = template.previousBodies?.includes(existing.body) ? template.body : existing.body;
     this.templates.set(template.type, { ...existing, body, variables: template.variables });
+    for (const declared of translations) {
+      const row = this.translations.find(
+        (t) => t.templateType === template.type && t.locale === declared.locale && t.key === declared.key,
+      );
+      if (row && template.previousTranslations?.[declared.locale]?.[declared.key]?.includes(row.value)) {
+        row.value = declared.value;
+      }
+    }
   }
 
   async findTranslations(type: string, locale?: string) {

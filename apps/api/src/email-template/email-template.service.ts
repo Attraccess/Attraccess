@@ -159,7 +159,8 @@ export class EmailTemplateService implements OnApplicationBootstrap {
    * inserted with its shipped texts and translations. From then on it belongs to the admins: subject, body and
    * translations stay as they are (also when a plugin update ships new defaults; "reset to default" restores them),
    * only its variable list, which the editor cannot change, follows the declaration, and a body still equal to one
-   * the plugin lists in `previousBodies` (never edited) moves to the declared body.
+   * the plugin lists in `previousBodies` (never edited) moves to the declared body. Likewise a translation still equal
+   * to one listed in `previousTranslations` moves to the declared text.
    */
   private async syncPluginTemplates(): Promise<void> {
     for (;;) {
@@ -206,6 +207,7 @@ export class EmailTemplateService implements OnApplicationBootstrap {
         body: declared.body,
         variables: declared.variables,
         previousBodies: declared.previousBodies,
+        previousTranslations: declared.previousTranslations,
       },
       shippedPluginTranslations(declared),
     );

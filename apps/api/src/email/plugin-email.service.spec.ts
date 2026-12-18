@@ -27,6 +27,8 @@ describe('PluginEmailService', () => {
     const sendMail = jest.fn().mockResolvedValue(undefined);
     (createTransport as jest.Mock).mockReturnValue({ sendMail, close: jest.fn() });
     const settingsService = {
+      resolveLanguage: jest.fn(async (locale?: string) => locale ?? 'en'),
+      getDefaultLanguage: jest.fn().mockResolvedValue('en'),
       getUrl: jest.fn().mockResolvedValue('https://frontend.example'),
       getSmtpConfiguration: jest.fn().mockResolvedValue({ from: 'no-reply@example.com' }),
       buildSmtpTransportOptions: jest.fn().mockReturnValue({}),

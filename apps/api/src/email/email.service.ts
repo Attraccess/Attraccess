@@ -11,6 +11,7 @@ import { EmailTemplateKey, EmailTemplateService } from '../email-template/email-
 import { ExternalCallTimer } from '../metrics/instrumentation/external/external.helper';
 import { MetricsService } from '../metrics/metrics.service';
 import { SettingsService } from '../settings/settings.service';
+import { notificationPreferencesLabel, projectRoleLabel } from './email-localized-labels';
 import { describeAllocation, receiptFormatters } from './usage-receipt-allocation';
 import { EMAIL_RECIPIENT_DIRECTORY, EmailRecipientDirectory } from './email-recipient-directory.port';
 import {
@@ -45,7 +46,6 @@ export class EmailService {
     protected readonly recipients: EmailRecipientDirectory,
   ) {
     this.logger.debug('Initializing EmailService');
-    this.logger.debug('EmailService initialized');
   }
 
   protected readonly logger = new Logger(EmailService.name);
@@ -75,7 +75,7 @@ export class EmailService {
       },
       invitation: {
         id: invitation.id,
-        role: invitation.requestedRole,
+        role: await projectRoleLabel(this.settingsService, invitedUser, invitation.requestedRole),
       },
       invitationUrl,
     };
@@ -576,6 +576,7 @@ export class EmailService {
         frontend: url,
         backend: url,
         notificationPreferencesUrl: `${url}/account`,
+        notificationPreferencesLabel: await notificationPreferencesLabel(this.settingsService, user),
         logoUrl: `cid:${EMAIL_LOGO_CID}`,
       },
       url,

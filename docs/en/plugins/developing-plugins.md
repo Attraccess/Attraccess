@@ -830,6 +830,9 @@ await context.notifications.dispatch({
   plugin upgrades, and new defaults a plugin update ships do not replace the stored ones. Only the variable list
   follows the declaration. One exception: list the bodies earlier plugin versions shipped in `previousBodies`, and the
   host replaces a stored body that still equals one of them exactly with the new `body`; a body an admin edited stays.
+  Translations work the same way with `previousTranslations`, a map of locale and key to the earlier shipped texts
+  (`{ de: { greeting: ['Hallo du'] } }`): a stored translation that still equals one of them exactly moves to the
+  declared text, an edited one stays.
   **Reset to default** in the editor restores the currently declared version with its shipped
   translations. Templates of a plugin that is disabled or uninstalled stay stored but are neither listed nor sendable.
 - **Admin UI.** Plugin templates appear in the same template list as core templates, after them, grouped by plugin

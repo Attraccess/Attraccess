@@ -146,6 +146,42 @@ describe('EmailTemplateService with plugin templates (real SQLite)', () => {
     });
   });
 
+  describe('previousTranslations', () => {
+    const OLD_DE = { subject: 'Bestätige dein Konto: {resource}', body: 'Du hast gebucht {when}' };
+    const upgrade = () =>
+      registerPluginEmailTemplates('demo', [
+        declared({
+          translations: { de: { subject: 'Bestätigt: {resource}', body: 'Gebucht {when}' } },
+          previousTranslations: { de: { subject: [OLD_DE.subject], body: [OLD_DE.body] } },
+        }),
+      ]);
+
+    it('moves a stored translation that still equals an earlier shipped one to the declared text', async () => {
+      await service.onApplicationBootstrap();
+      await service.setTranslations(KEY, 'de', OLD_DE, ACTOR);
+
+      upgrade();
+      await service.findOne(KEY);
+
+      expect(await translations()).toEqual({ 'de:subject': 'Bestätigt: {resource}', 'de:body': 'Gebucht {when}' });
+    });
+
+    it('keeps a translation an admin edited and one that is not listed', async () => {
+      await service.onApplicationBootstrap();
+      await service.setTranslations(KEY, 'de', { subject: 'Mein Betreff', body: OLD_DE.body }, ACTOR);
+
+      registerPluginEmailTemplates('demo', [
+        declared({
+          translations: { de: { subject: 'Bestätigt: {resource}', body: 'Gebucht {when}' } },
+          previousTranslations: { de: { body: [OLD_DE.body] } },
+        }),
+      ]);
+      await service.findOne(KEY);
+
+      expect(await translations()).toEqual({ 'de:subject': 'Mein Betreff', 'de:body': 'Gebucht {when}' });
+    });
+  });
+
   it('follows a changed variable list of the declaration', async () => {
     await service.onApplicationBootstrap();
     registerPluginEmailTemplates('demo', [declared({ variables: ['reservation.when', 'resource.name'] })]);

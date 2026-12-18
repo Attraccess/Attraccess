@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { EmailTemplate, EmailTemplateTranslation } from '@attraccess/database-entities';
 import { EmailTemplateRecord, EmailTemplateTranslationRecord, EmailTemplateType } from '@attraccess/application-models';
-import { EntityManager, Repository } from 'typeorm';
+import { EntityManager, In, Repository } from 'typeorm';
 import {
   EmailTemplateContent,
   EmailTemplateDefaults,
@@ -78,7 +78,11 @@ export class TypeOrmEmailTemplateStore implements EmailTemplateStore {
   }
 
   async registerPluginTemplate(
-    template: { type: string; previousBodies?: readonly string[] } & EmailTemplateDefaults,
+    template: {
+      type: string;
+      previousBodies?: readonly string[];
+      previousTranslations?: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
+    } & EmailTemplateDefaults,
     translations: EmailTemplateTranslationRecord[],
   ): Promise<void> {
     await this.templates.manager.transaction(async (manager) => {
@@ -93,6 +97,22 @@ export class TypeOrmEmailTemplateStore implements EmailTemplateStore {
         // body keeps an admin edit made in the meantime.
         if (existing.body !== template.body && template.previousBodies?.includes(existing.body)) {
           await templates.update({ type, body: existing.body }, { body: template.body });
+        }
+        // A translation the plugin shipped earlier and nobody edited moves to the declared one; the condition on
+        // the stored value keeps an admin edit made in the meantime.
+        const translationRepository = manager.getRepository(EmailTemplateTranslation);
+        for (const declared of translations) {
+          const earlier = template.previousTranslations?.[declared.locale]?.[declared.key];
+          if (!earlier?.length) continue;
+          await translationRepository.update(
+            {
+              templateType: asType(declared.templateType),
+              locale: declared.locale,
+              key: declared.key,
+              value: In([...earlier]),
+            },
+            { value: declared.value },
+          );
         }
         return;
       }
