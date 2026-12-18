@@ -101,6 +101,7 @@ export function toUsageReceipt(row: BillingTransaction): UsageReceiptSource {
           endTime: usage.endTime,
           billingFactor: usage.billingFactor,
           resource: { id: usage.resource.id, name: usage.resource.name },
+          project: usage.project ? { name: usage.project.name } : null,
         }
       : null,
   };

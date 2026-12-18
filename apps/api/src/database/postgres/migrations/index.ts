@@ -33,6 +33,7 @@ import { TwoFactorRecovery1797100000000 } from './1797100000000-two-factor-recov
 import { SecurityNoticeEmailTemplate1797100000001 } from './1797100000001-security-notice-email-template';
 import { DevicesInCore1797200000000 } from './1797200000000-devices-in-core';
 import { EmailLayoutWebsiteLink1797300000000 } from './1797300000000-email-layout-website-link';
+import { SplitReceiptEmail1797400000000 } from './1797400000000-split-receipt-email';
 
 /** The released PostgreSQL migration track, in order. Later schema changes are appended here as new migrations. */
 export const postgresMigrations = [
@@ -71,4 +72,5 @@ export const postgresMigrations = [
   SecurityNoticeEmailTemplate1797100000001,
   DevicesInCore1797200000000,
   EmailLayoutWebsiteLink1797300000000,
+  SplitReceiptEmail1797400000000,
 ];

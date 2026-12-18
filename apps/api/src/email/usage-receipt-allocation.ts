@@ -1,5 +1,5 @@
 import { formatCredits } from '@attraccess/shared';
-import type { ReceiptItem } from './email-receipt.types';
+import type { ReceiptItem, ReceiptUsage } from './email-receipt.types';
 
 /** Adds `value` decimal strings exactly; whole milliseconds and meter decimals alike. */
 function sumDecimals(values: string[]): string {
@@ -114,5 +114,18 @@ export function describeAllocation(
         shareCredits: credits(segment.shareCredits),
       };
     }),
+  };
+}
+
+/** The `usage` of the receipt template; `continues` is set when the part ended at a project switch. */
+export function receiptUsageContext(usage: ReceiptUsage, roundedMinutes: number | undefined, continues: boolean) {
+  return {
+    startTime: usage.startTime?.toISOString?.() ?? usage.startTime,
+    endTime: usage.endTime?.toISOString?.() ?? usage.endTime,
+    roundedMinutes,
+    billingFactor: usage.billingFactor == null ? undefined : `${usage.billingFactor}%`,
+    continues,
+    projectName: usage.project?.name,
+    hasProject: !!usage.project,
   };
 }

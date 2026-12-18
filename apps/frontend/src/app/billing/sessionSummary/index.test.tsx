@@ -115,16 +115,11 @@ describe('a session whose project was switched', () => {
     switchedSession: { continues, sessionAmount, resourceName: 'CNC mill' },
   });
 
-  it('calls the charge at a switch the charge of the ended part, not the total of the session', () => {
+  it('opens nothing for a part charged at a split: the session continues', () => {
     render(<SessionBillingSummary />);
     emit({ amount: -1100, ...switched(true, -1100) });
 
-    expect(screen.getByText('part.title')).toBeTruthy();
-    expect(screen.getByText('part.total')).toBeTruthy();
-    expect(screen.getByText('part.continues')).toBeTruthy();
-    expect(screen.getByText('11.00 EUR')).toBeTruthy();
-    expect(screen.queryByText('title')).toBeNull();
-    expect(screen.queryByText('total')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('opens nothing for an ended part without a charge', () => {
@@ -175,6 +170,5 @@ describe('a session whose project was switched', () => {
     expect(screen.getByText('title')).toBeTruthy();
     expect(screen.getByText('total')).toBeTruthy();
     expect(screen.queryByText('allParts')).toBeNull();
-    expect(screen.queryByText('part.continues')).toBeNull();
   });
 });

@@ -49,10 +49,10 @@ Prices and the billing factor stay those saved when the session started; the opt
 
 ### What the user sees
 
-- **At a split** the web app shows **Project changed** with the charge for the part that ended, and says that the session continued. A part without a charge shows nothing.
+- **At a split** the web app shows no charge popup: the session goes on, and the **Session billing summary** waits for its end. The charge of the part before the split is in the e-mail receipt and in the payment history.
 - **While the session runs**, the **Live session** billing view of a continuation covers only the part since the latest split: **Time since the last split** and **Estimated bill since the last split**. The estimate follows the option above, so it does not include a fee per usage or a started minute that an earlier part already paid. Apart from the owner, only billing and resource managers get this estimate.
 - **When the session ends**, the **Session billing summary** shows what all its parts cost together, also when the last part cost nothing.
-- **E-mail receipts** are sent for each charged part, like for a session of its own, with the times and the amount of that part.
+- **E-mail receipts** are sent for each charged part, with the times and the amount of that part. The receipt of a part before a split says that the part was charged to the project (or without a project) and that the session continues, and shows **Charged until** instead of the end. The receipt of the last part says that the session has ended. A receipt template that was edited keeps its own text; the new texts `body_part`, `body_part_no_project` and `part_end_label` can be used in it.
 
 ## Meter consumption
 
