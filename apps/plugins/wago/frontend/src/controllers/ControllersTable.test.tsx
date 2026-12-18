@@ -164,8 +164,8 @@ it('shows the actual configuration prerequisite and automatic SSH progress witho
   expect(screen.queryByRole('progressbar')).toBeNull();
   expect(screen.getByRole('button', { name: 'Configure' })).toBeTruthy();
   act(() => useTranslationState.getState().setLanguage('de'));
-  expect(screen.getByText(/prüfe und veröffentliche die Ein- und Ausgangskonfiguration/)).toBeTruthy();
-  expect(screen.queryByText(/Setze die Inbetriebnahme fort/)).toBeNull();
+  expect(screen.getByText(/prüfen Sie und veröffentlichen Sie die Ein- und Ausgangskonfiguration/)).toBeTruthy();
+  expect(screen.queryByText(/Setzen Sie die Inbetriebnahme fort/)).toBeNull();
   act(() => useTranslationState.getState().setLanguage('en'));
   getUpdateStatus.mockResolvedValue({ ...status, managementSetup: { state: 'running', reason: 'reboot' } });
   await client.invalidateQueries({ queryKey: ['wago', 'runtime-update', 1, null] });

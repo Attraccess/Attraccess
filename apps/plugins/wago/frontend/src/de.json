@@ -1,7 +1,7 @@
 {
   "controllers": {
     "title": "WAGO-Steuerungen",
-    "description": "Verwalte deine CC100-Steuerungen, ihre Konfiguration und Software-Updates.",
+    "description": "Verwalten Sie Ihre CC100-Steuerungen, ihre Konfiguration und Software-Updates.",
     "loadError": "WAGO-Steuerungen konnten nicht geladen werden",
     "commission": "Steuerung in Betrieb nehmen",
     "table": "WAGO-Steuerungen und Inbetriebnahmen",
@@ -64,7 +64,7 @@
   },
   "settings": {
     "title": "WAGO-Einstellungen",
-    "description": "Wähle den MQTT-Server für neue WAGO-Inbetriebnahmen. Ändere diese Einstellung vor der Inbetriebnahme einer Steuerung.",
+    "description": "Wählen Sie den MQTT-Server für neue WAGO-Inbetriebnahmen. Ändern Sie diese Einstellung vor der Inbetriebnahme einer Steuerung.",
     "select": "MQTT-Server auswählen",
     "server": "Standard-MQTT-Server",
     "empty": "Keine MQTT-Server konfiguriert.",
@@ -72,7 +72,7 @@
   },
   "claim": {
     "title": "Steuerung registrieren",
-    "description": "Bestätige den physischen Zugriff auf diese Steuerung, bevor sie Befehle empfangen kann.",
+    "description": "Bestätigen Sie den physischen Zugriff auf diese Steuerung, bevor sie Befehle empfangen kann.",
     "name": "Name der Steuerung",
     "verifier": "Physischer Kopplungscode oder Fingerabdruck",
     "submit": "Prüfen und registrieren"
@@ -80,8 +80,8 @@
   "remove": {
     "title": "Steuerung entfernen",
     "question": "{{name}} aus Attraccess entfernen?",
-    "description": "Attraccess räumt zuerst den CC100 auf. Alle Ausgänge werden ausgeschaltet. Laufzeitumgebung, Image, Zugangsdaten und verwalteter SSH-Zugang werden entfernt, und der SSH-Werkszustand mit dem Standard-Root-Passwort wird wiederhergestellt. IP-Adresse und Docker bleiben unverändert; CODESYS wird nicht wieder aktiviert. Dann werden Broker-Zugang, Registrierung und Konfigurationsrevisionen gelöscht. Danach kann sich jeder im Netz mit dem Werkspasswort anmelden; ändere es oder halte den CC100 in einem geschützten Netz. Notiere vorher die Konfiguration; sie kann nicht wiederhergestellt werden. Der CC100 muss erreichbar sein, und der Vorgang kann mehrere Minuten dauern. Schlägt ein Schritt fehl, bleibt die Registrierung erhalten und du kannst es erneut versuchen oder das Löschen erzwingen. Der CC100 kann dann bereits teilweise aufgeräumt sein und nicht mehr arbeiten.",
-    "unmanagedDescription": "Attraccess hat keinen verwalteten SSH-Zugang zu diesem CC100, kann ihn daher nicht aufräumen: Das Entfernen bricht mit einem Fehler ab, und die Registrierung bleibt erhalten. Verwende „Löschen erzwingen“, um die Registrierung zu löschen, ohne das Gerät anzufassen.",
+    "description": "Attraccess räumt zuerst den CC100 auf. Alle Ausgänge werden ausgeschaltet. Laufzeitumgebung, Image, Zugangsdaten und verwalteter SSH-Zugang werden entfernt, und der SSH-Werkszustand mit dem Standard-Root-Passwort wird wiederhergestellt. IP-Adresse und Docker bleiben unverändert; CODESYS wird nicht wieder aktiviert. Dann werden Broker-Zugang, Registrierung und Konfigurationsrevisionen gelöscht. Danach kann sich jeder im Netz mit dem Werkspasswort anmelden; ändern Sie es oder halten Sie den CC100 in einem geschützten Netz. Notieren Sie vorher die Konfiguration; sie kann nicht wiederhergestellt werden. Der CC100 muss erreichbar sein, und der Vorgang kann mehrere Minuten dauern. Schlägt ein Schritt fehl, bleibt die Registrierung erhalten und Sie können es erneut versuchen oder das Löschen erzwingen. Der CC100 kann dann bereits teilweise aufgeräumt sein und nicht mehr arbeiten.",
+    "unmanagedDescription": "Attraccess hat keinen verwalteten SSH-Zugang zu diesem CC100, kann ihn daher nicht aufräumen: Das Entfernen bricht mit einem Fehler ab, und die Registrierung bleibt erhalten. Verwenden Sie „Löschen erzwingen“, um die Registrierung zu löschen, ohne das Gerät anzufassen.",
     "error": "Steuerung konnte nicht entfernt werden.",
     "keep": "Steuerung behalten",
     "unclaimedDescription": "Dies entfernt die Registrierung einer Steuerung, die nie übernommen wurde. Am CC100 wird nichts geändert.",
@@ -103,7 +103,7 @@
     "refresh": "Aktualisieren",
     "cancel": "Abbrechen",
     "remove": "Entfernen",
-    "retry": "Bitte versuche es erneut.",
+    "retry": "Bitte versuchen Sie es erneut.",
     "close": "Schließen"
   }
 }

@@ -47,7 +47,7 @@ function attentionOf({ authState, adminPasswordState }: ShellyDevice): DeviceAtt
           severity: 'danger',
           text: {
             en: 'The device rejected the stored admin password. Store the current one on the Shelly page.',
-            de: 'Das Gerät hat das gespeicherte Admin-Passwort abgelehnt. Speichere das aktuelle auf der Shelly-Seite.',
+            de: 'Das Gerät hat das gespeicherte Admin-Passwort abgelehnt. Speichern Sie das aktuelle auf der Shelly-Seite.',
           },
           link: SHELLY_PAGE,
         },
@@ -58,7 +58,7 @@ function attentionOf({ authState, adminPasswordState }: ShellyDevice): DeviceAtt
           severity: 'warning',
           text: {
             en: 'The device is protected. Store its admin password on the Shelly page.',
-            de: 'Das Gerät ist geschützt. Speichere sein Admin-Passwort auf der Shelly-Seite.',
+            de: 'Das Gerät ist geschützt. Speichern Sie sein Admin-Passwort auf der Shelly-Seite.',
           },
           link: SHELLY_PAGE,
         },
