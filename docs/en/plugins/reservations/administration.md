@@ -93,7 +93,7 @@ API), their open requests stay, too, and managers can still decide on them.
 
 ## Timezone
 
-Reservations use the server's time zone: the `TZ` setting in the server's `.env` (UTC when it is not set). The plugin
+Reservations use the server's time zone: the `TZ` setting in the server's `.env` (without it, the server's system time zone; UTC in the Docker image). The plugin
 has no time zone setting of its own. The zone applies to bookable hours, the time-step grid, texts in emails and
 notifications, the Attractap readers and the calendar feeds. Times are stored in UTC and daylight saving time is
 handled. Earlier versions let administrators choose a zone in the system settings; that saved zone is now ignored, so

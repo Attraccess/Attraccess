@@ -1048,7 +1048,7 @@ Plugin für die Ressource oder den Reader abgeschaltet wird.
 
 ### Zeitzone auf Readern
 
-Reader zeigen eine Uhr: die Zeitzone des Servers (`TZ`, UTC, wenn sie nicht gesetzt ist). Ein Plugin kann keine andere
+Reader zeigen eine Uhr: die Zeitzone des Servers (`TZ`; ohne Angabe die Systemzeitzone, im Docker-Image UTC). Ein Plugin kann keine andere
 wählen; schreiben Sie die Zeiten auf Ihren Reader-Bildschirmen (zum Beispiel „Frei bis 14:00“) daher in der Zone des
 Servers. Der frühere Hook `readerUi.getTimeZone` entfällt; ein Plugin, das ihn noch deklariert, lädt wie bisher, und der
 Host ignoriert ihn. Schreiben Sie nicht die aktuelle Uhrzeit in Ihre Texte: Die Fußleiste des Readers zeigt sie auf jedem

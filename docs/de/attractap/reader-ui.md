@@ -58,7 +58,7 @@ können jeden Teil eines Hinweises in eine eigene Zeile setzen. Das Plugin Reser
 ## Uhrzeit und Zeitzone
 
 Reader zeigen die Ortszeit im 24-Stunden-Format. Alle Reader verwenden die **eine** Zeitzone der Instanz: die Zeitzone des
-Servers, festgelegt durch `TZ` in der `.env` des Servers (UTC, wenn sie nicht gesetzt ist). Es ist dieselbe Zone, die E-Mails,
+Servers, festgelegt durch `TZ` in der `.env` des Servers (ohne Angabe die Systemzeitzone des Servers, im Docker-Image UTC). Es ist dieselbe Zone, die E-Mails,
 Reservierungen und das Zeitfenster für automatische Plugin-Updates verwenden. Plugins können für Reader keine eigene Zone
 festlegen; ihre Texte (zum Beispiel „Check-in bis 14:15“) stehen in der Zone des Servers, so passen Uhr und Texte immer
 zusammen, ebenso die Startzeiten von Sitzungen. Die Sommerzeit wird automatisch berücksichtigt. Reader ohne Bildschirm

@@ -52,7 +52,7 @@ each part of a note on its own line. The Reservations plugin does this; see
 ## Time and time zone
 
 Readers show local time in 24-hour format. All readers use the **one** time zone of the instance: the time zone of the
-server, set by `TZ` in the server's `.env` (UTC when it is not set). It is the same zone that e-mails, reservations and the
+server, set by `TZ` in the server's `.env` (without it, the server's system time zone; UTC in the Docker image). It is the same zone that e-mails, reservations and the
 plugin auto-update window use. Plugins cannot set a zone for readers; their texts (for example "check in by 14:15") are
 written in the server's zone, so the clock and the texts always agree, and so do the start times of sessions. The offset
 follows daylight saving time by itself. Readers without a screen show no time.

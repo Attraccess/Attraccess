@@ -1287,7 +1287,7 @@ user signs out or the plugin is switched off for the resource or the reader.
 
 ### Time zone on readers
 
-Readers show one clock: the time zone of the server (`TZ`, UTC when it is not set). A plugin cannot choose another one, so
+Readers show one clock: the time zone of the server (`TZ`; without it the system time zone, UTC in the Docker image). A plugin cannot choose another one, so
 write the times on your reader screens (for example "Free until 14:00") in the server's zone. The former
 `readerUi.getTimeZone` hook is gone; a plugin that still declares it loads as before and the host ignores it. Do not write
 the current time into your texts: the reader's footer shows it on every screen except the lock screen, the signed-out list

@@ -97,8 +97,7 @@ sie entscheiden.
 
 ## Zeitzone
 
-Reservierungen verwenden die Zeitzone des Servers: die Einstellung `TZ` in der `.env` des Servers (UTC, wenn sie nicht
-gesetzt ist). Das Plugin hat keine eigene Zeitzoneneinstellung. Die Zone gilt für buchbare Zeiten, das Zeitraster, Texte
+Reservierungen verwenden die Zeitzone des Servers: die Einstellung `TZ` in der `.env` des Servers (ohne Angabe die Systemzeitzone des Servers, im Docker-Image UTC). Das Plugin hat keine eigene Zeitzoneneinstellung. Die Zone gilt für buchbare Zeiten, das Zeitraster, Texte
 in E-Mails und Benachrichtigungen, die Attractap-Reader und die Kalender-Feeds. Zeiten werden in UTC gespeichert, die
 Sommerzeit wird berücksichtigt. Frühere Versionen ließen Administratoren in den Systemeinstellungen eine Zone wählen;
 diese gespeicherte Zone wird jetzt ignoriert, setzen Sie daher `TZ` auf die bisher verwendete Zone.
