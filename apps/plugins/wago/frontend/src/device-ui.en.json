@@ -11,7 +11,7 @@
     "pendingHint": "Continue a setup or enroll a controller that reported itself over MQTT.",
     "pendingEmpty": "No setups in progress and no controllers waiting for enrollment.",
     "loadError": "Could not load the WAGO controllers",
-    "cancel": "Back"
+    "cancel": "Cancel"
   },
   "section": {
     "controller": "Controller",

@@ -1,44 +1,16 @@
-import { Button, Chip } from '@heroui/react';
+import { Button } from '@heroui/react';
 import { InfoIcon } from 'lucide-react';
 import type { CommissioningSession } from '../api/client';
-import { ControllerStatus } from '../controllers/ControllerStatus';
 import { isResumable, type PendingEntry } from '../controllers/pendingControllers';
 import { useWagoTranslations } from '../i18n';
-import { useRuntimeStatus } from '../runtime/useRuntimeStatus';
+import { PendingControllerStatus } from './PendingControllerStatus';
+import { PendingSessionStatus } from './PendingSessionStatus';
 
 interface PendingControllerRowProps {
   entry: PendingEntry;
   onClaim: (controllerId: number) => void;
   onResume: (session: CommissioningSession) => void;
   onDetails: () => void;
-}
-
-function SessionStatus({ session }: { session: CommissioningSession }) {
-  const { t } = useWagoTranslations();
-  return (
-    <Chip color={session.failureReason ? 'warning' : 'default'} size="sm" variant="soft">
-      {t(
-        session.state === 'revoked'
-          ? 'runtimeManagement.recoveryAvailable'
-          : session.failureReason
-            ? 'controllers.attention'
-            : 'controllers.enrolling',
-      )}
-    </Chip>
-  );
-}
-
-function ControllerEntryStatus({ entry }: { entry: Extract<PendingEntry, { kind: 'controller' }> }) {
-  const { controller, session } = entry;
-  const query = useRuntimeStatus(session?.managedAccessAvailable ? { session } : null);
-  return (
-    <ControllerStatus
-      controller={controller}
-      session={session}
-      status={query.isError ? undefined : query.data}
-      unavailable={query.isError}
-    />
-  );
 }
 
 /** One controller or setup that is not a device yet. */
@@ -55,7 +27,11 @@ export function PendingControllerRow({ entry, onClaim, onResume, onDetails }: Pe
         <div className="wg:truncate wg:text-xs wg:text-muted">{subtitle}</div>
       </div>
       <div className="wg:flex wg:flex-wrap wg:items-center wg:gap-2">
-        {entry.kind === 'controller' ? <ControllerEntryStatus entry={entry} /> : <SessionStatus session={entry.session} />}
+        {entry.kind === 'controller' ? (
+          <PendingControllerStatus controller={entry.controller} session={entry.session} />
+        ) : (
+          <PendingSessionStatus session={entry.session} />
+        )}
         {session && session.state !== 'revoked' && (
           <Button size="sm" variant="secondary" onPress={() => onResume(session)}>
             {t(isResumable(session.state) ? 'controllers.resume' : 'controllers.progress')}

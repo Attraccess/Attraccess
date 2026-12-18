@@ -86,7 +86,7 @@ export function WagoAddController({ onAdded, onCancel }: WagoAddControllerProps)
         )}
       </section>
 
-      <div>
+      <div className="wg:flex wg:justify-end">
         <Button variant="secondary" onPress={onCancel}>
           {t('deviceUi.add.cancel')}
         </Button>

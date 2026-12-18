@@ -1,5 +1,5 @@
-import { AlertStatusIcon, Button } from '@attraccess/plugins-frontend-ui';
-import { Alert, Form, Input, Label, TextField } from '@heroui/react';
+import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
+import { Form, Input, Label, TextField } from '@heroui/react';
 import { useState } from 'react';
 import { useClaimControllerMutation } from '../api/queries';
 import { useWagoTranslations } from '../i18n';
@@ -53,14 +53,9 @@ export function ClaimControllerForm({ controllerId, onClaimed, onCancel }: Claim
         <Input value={verifier} onChange={(event) => setVerifier(event.target.value)} />
       </TextField>
       {claimMutation.isError && (
-        <Alert status="danger">
-          <AlertStatusIcon status="danger" />
-          <Alert.Content>
-            <Alert.Description>
-              {claimMutation.error instanceof Error ? claimMutation.error.message : t('common.retry')}
-            </Alert.Description>
-          </Alert.Content>
-        </Alert>
+        <StatusAlert status="danger">
+          {claimMutation.error instanceof Error ? claimMutation.error.message : t('common.retry')}
+        </StatusAlert>
       )}
       <div className="wg:flex wg:gap-2">
         <Button variant="secondary" onPress={cancel}>
