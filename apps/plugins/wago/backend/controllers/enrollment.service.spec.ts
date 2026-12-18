@@ -280,7 +280,7 @@ describe('WagoService enrollment and claim lifecycle', () => {
         credentials: [],
       });
       const fresh = await createService([
-        { ...controller(), trustState: 'pending' as const, credentialMqttServerId: null },
+        { ...controller(), trustState: 'untrusted' as const, credentialMqttServerId: null },
       ]);
       provisioning(fresh.context, [], jest.fn());
       await expect(fresh.service.removalInfo(1)).resolves.toEqual({ manualRevocationRequired: false, credentials: [] });

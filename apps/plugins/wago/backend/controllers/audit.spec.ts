@@ -6,7 +6,7 @@ import type { WagoCommissioningService } from '../commissioning/service';
 import type { WagoCredentialRotationService } from '../credentials/service';
 
 describe('WAGO HTTP administration audit hooks', () => {
-  const record = jest.fn<Promise<PluginAuditReceipt>, []>();
+  const record = jest.fn<Promise<PluginAuditReceipt>, [{ action: string; outcome: string }]>();
   const warn = jest.fn();
   const service = {
     claim: jest.fn(),
@@ -143,7 +143,7 @@ describe('WAGO HTTP administration audit hooks', () => {
     it('does not pass the confirmation on a plain DELETE', async () => {
       service.remove.mockResolvedValue('hardware');
       await controller.removeController(12, request);
-      expect(commissioning.removeControllerSafely.mock.calls[0][3]).toEqual({});
+      expect((commissioning.removeControllerSafely.mock.calls[0] as unknown[])[3]).toEqual({});
       expect(service.remove).toHaveBeenCalledWith(12, expect.any(Function), {});
     });
   });

@@ -72,6 +72,10 @@ class CommissioningFixture(WagoFixture):
             self.network.append({"method": request.method, "url": request.url, "action": "fixture"})
             route.fulfill(status=503, json={"message": "Controller status transport outside commissioning acceptance"})
             return
+        if request.method == "GET" and path == "/api/wago/controllers/91058/removal":
+            self.network.append({"method": request.method, "url": request.url, "action": "fixture"})
+            route.fulfill(json={"manualRevocationRequired": False, "credentials": []})
+            return
         if path.startswith("/api/wago/controllers/91058/configuration/"):
             self.network.append({"method": request.method, "url": request.url, "action": "fixture"})
             return super().route(route)
