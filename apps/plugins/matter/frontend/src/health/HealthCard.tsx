@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useMatterTranslations } from '../i18n';
 import { HEALTH_LEVEL_COLOR, type HealthLevel } from '../healthLevel';
-import { matterTabPath, type MatterTabKey } from '../matterPaths';
+import { MATTER_DEVICES_PATH, matterSettingsPath, type MatterSettingsTabKey } from '../matterPaths';
 
 export type { HealthLevel } from '../healthLevel';
 
@@ -25,7 +25,7 @@ export function HealthCard({
   level: HealthLevel;
   levelLabel: string;
   /** Where to fix it; shown while the level is not `ok`. */
-  fix?: { tab: MatterTabKey; label: string };
+  fix?: { tab: MatterSettingsTabKey | 'devices'; label: string };
   loading?: boolean;
   children?: ReactNode;
   dataCy: string;
@@ -49,7 +49,7 @@ export function HealthCard({
             <Button
               size="sm"
               variant="secondary"
-              onPress={() => navigate(matterTabPath(fix.tab))}
+              onPress={() => navigate(fix.tab === 'devices' ? MATTER_DEVICES_PATH : matterSettingsPath(fix.tab))}
               data-cy={`${dataCy}-fix`}
             >
               {fix.label}

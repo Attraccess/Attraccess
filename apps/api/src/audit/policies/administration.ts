@@ -280,7 +280,7 @@ rules['mqtt_server.scada_updated'] = {
 };
 rules['mqtt_server.scada_secret_regenerated'] = { subject: 'mqtt-server', fields: { serverName: text } };
 // Never an address, header or message: they may hold a login.
-const customDevice = { deviceId: identifier, deviceName: text };
+const customDevice = { deviceId: identifier, deviceKind: enumeration('http', 'mqtt'), deviceName: text };
 for (const action of ['created', 'updated', 'deleted'])
   rules[`custom_device.${action}`] = {
     subject: 'custom-device',
@@ -296,6 +296,25 @@ rules['custom_device.action_tested'] = {
     actionOutcome: enumeration('confirmed', 'sent', 'rejected', 'unconfirmed', 'refused', 'unreachable'),
   },
 };
+// A device of any provider tried out, renamed or deleted on its device page.
+rules['device.action_tested'] = {
+  subject: 'device',
+  fields: {
+    provider: text,
+    deviceId: text,
+    deviceName: text,
+    partKey: text,
+    actionName: text,
+    // The arguments as given, as one line of JSON.
+    arguments: text,
+    actionOutcome: enumeration('confirmed', 'sent', 'rejected', 'unconfirmed', 'refused', 'unreachable'),
+  },
+};
+rules['device.renamed'] = {
+  subject: 'device',
+  fields: { provider: text, deviceId: text, deviceName: text, previousName: text },
+};
+rules['device.deleted'] = { subject: 'device', fields: { provider: text, deviceId: text, deviceName: text } };
 for (const action of ['added', 'removed', 'tested'])
   rules[`plugin.registry_${action}`] = { subject: 'plugin-registry', fields: registry };
 for (const action of [
@@ -366,6 +385,7 @@ export type AdministrationAuditAction =
   | `mqtt_server.${'created' | 'updated' | 'deleted' | 'message_subscribe' | 'message_publish'}`
   | `mqtt_server.scada_${'updated' | 'secret_regenerated'}`
   | `custom_device.${'created' | 'updated' | 'deleted' | 'action_tested'}`
+  | `device.${'action_tested' | 'renamed' | 'deleted'}`
   | `plugin.registry_${'added' | 'removed' | 'tested'}`
   | `plugin.${
       | 'installed'

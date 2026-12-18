@@ -61,7 +61,10 @@ export class DeviceModel {
     this.interruption = null;
     this.verified = verified;
     this.values.clear();
-    this.answers.clear();
+    // What the device answered when it was asked stays until something newer comes: the first snapshot of an
+    // observation often arrives just after a Read now. Answers of states the device no longer has go.
+    const described = new Set(device.parts.flatMap(({ key, states }) => states.map((state) => keyOf(key, state.key))));
+    for (const key of [...this.answers.keys()]) if (!described.has(key)) this.answers.delete(key);
     this.apply(readings);
   }
 

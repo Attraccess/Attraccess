@@ -3,7 +3,7 @@
 // reports them; the flows they start run on their own, so a long one holds up nothing. Only the instance that holds a
 // provider's lock judges, and a new holder starts from what it finds as the baseline.
 import type { DeviceReading } from '@attraccess/plugins-backend-sdk';
-import { CUSTOM_DEVICE_PROVIDER, ResourceFlowNodeType, type FlowNodeRecord } from '@attraccess/application-models';
+import { isCustomDeviceProvider, ResourceFlowNodeType, type FlowNodeRecord } from '@attraccess/application-models';
 import { Inject, Injectable, Logger, type OnApplicationBootstrap, type OnModuleDestroy } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { FlowDefinitionsChangedEvent } from '../../resources/flows/events/flow-definitions-changed.event';
@@ -137,7 +137,7 @@ function triggerOf({ id, type, data }: FlowNodeRecord, signature: string, startu
       rule,
       checkCurrent: config.checkCurrent === true,
       // Others may give the same reason, but have no such setting.
-      ignoreConnectionLoss: device.provider === CUSTOM_DEVICE_PROVIDER && config.ignoreConnectionLoss === true,
+      ignoreConnectionLoss: isCustomDeviceProvider(device.provider) && config.ignoreConnectionLoss === true,
       known: null,
     }
   );

@@ -3,12 +3,16 @@ import { type ExecutionContext, type INestApplication, RequestMethod, type Type 
 import { Test } from '@nestjs/testing';
 import supertest from 'supertest';
 import { ResourceListVisibilityService } from '../resources/visibility/resource-list-visibility.service';
-import { CustomDeviceController } from './custom/custom-device.controller';
-import { CustomDeviceService } from './custom/custom-device.service';
-import { CustomDeviceDiscoveryService } from './custom/discovery/custom-device-discovery.service';
-import { CustomDeviceTrialService } from './custom/trial/custom-device-trial.service';
+import { MqttDeviceDiscoveryService } from './custom/discovery/mqtt-device-discovery.service';
+import { HttpDeviceController } from './custom/http-device.controller';
+import { HttpDeviceService } from './custom/http-device.service';
+import { MqttDeviceController } from './custom/mqtt-device.controller';
+import { MqttDeviceService } from './custom/mqtt-device.service';
+import { HttpDeviceTrialService } from './custom/trial/http-device-trial.service';
+import { MqttDeviceTrialService } from './custom/trial/mqtt-device-trial.service';
 import { DeviceDirectoryController } from './directory/device-directory.controller';
 import { DeviceDirectoryService } from './directory/device-directory.service';
+import { DeviceManagementService } from './directory/device-management.service';
 import { ResourceDevicesController } from './directory/resource-devices.controller';
 import { ResourceDevicesService } from './directory/resource-devices.service';
 
@@ -35,17 +39,19 @@ function routesOf(controller: Type): { method: Method; path: string }[] {
   });
 }
 
-const controllers = [CustomDeviceController, DeviceDirectoryController, ResourceDevicesController];
+// In the order of the module: the ones with a path of their own come before `devices/:provider/:deviceId`.
+const controllers = [HttpDeviceController, MqttDeviceController, DeviceDirectoryController, ResourceDevicesController];
 const routes = controllers.flatMap(routesOf);
 
 describe('device routes', () => {
   const permissions = new Set<string>();
   const answer = () => jest.fn().mockResolvedValue({});
   const services = {
-    devices: { list: answer(), get: answer(), create: answer(), update: answer(), remove: answer() },
+    devices: { list: answer(), get: answer(), create: answer(), update: answer() },
     trials: { connection: answer(), state: answer(), action: answer(), event: answer() },
     discovery: { discover: answer() },
     directory: { list: answer(), details: answer(), flowsUsing: answer() },
+    management: { runAction: answer(), readState: answer(), rename: answer(), remove: answer() },
     resource: { list: answer() },
   };
   const calls = () =>
@@ -56,10 +62,13 @@ describe('device routes', () => {
     const moduleRef = await Test.createTestingModule({
       controllers,
       providers: [
-        { provide: CustomDeviceService, useValue: services.devices },
-        { provide: CustomDeviceTrialService, useValue: services.trials },
-        { provide: CustomDeviceDiscoveryService, useValue: services.discovery },
+        { provide: HttpDeviceService, useValue: services.devices },
+        { provide: MqttDeviceService, useValue: services.devices },
+        { provide: HttpDeviceTrialService, useValue: services.trials },
+        { provide: MqttDeviceTrialService, useValue: services.trials },
+        { provide: MqttDeviceDiscoveryService, useValue: services.discovery },
         { provide: DeviceDirectoryService, useValue: services.directory },
+        { provide: DeviceManagementService, useValue: services.management },
         { provide: ResourceDevicesService, useValue: services.resource },
         { provide: ResourceListVisibilityService, useValue: { canSee: async () => true } },
       ],
@@ -84,7 +93,45 @@ describe('device routes', () => {
   });
 
   it('are all known', () => {
-    expect(controllers.map((controller) => routesOf(controller).length)).toEqual([10, 3, 1]);
+    expect(controllers.map((controller) => routesOf(controller).length)).toEqual([7, 9, 7, 1]);
+  });
+
+  it('has the same routes for HTTP and MQTT devices, with events and discovery for MQTT only', () => {
+    const paths = (controller: Type) => routesOf(controller).map(({ method, path }) => `${method} ${path}`);
+    const http = paths(HttpDeviceController).map((route) => route.replace('/devices/http', ''));
+    const mqtt = paths(MqttDeviceController).map((route) => route.replace('/devices/mqtt', ''));
+    expect(mqtt.filter((route) => !http.includes(route)).sort()).toEqual(['post /discover', 'post /test/event']);
+    expect(http.filter((route) => !mqtt.includes(route))).toEqual([]);
+  });
+
+  it('deletes and renames HTTP and MQTT devices through the device pages, like those of every provider', async () => {
+    permissions.add('resources.update');
+    const server = () => supertest(app.getHttpServer());
+    await server().delete(`/devices/http/${PARAMETERS.id}`).expect(204);
+    await server().delete(`/devices/mqtt/${PARAMETERS.id}`).expect(204);
+    await server().patch(`/devices/http/${PARAMETERS.id}`).send({ name: 'Laser' }).expect(204);
+    expect(services.management.remove.mock.calls.map(([device]) => device)).toEqual([
+      { provider: 'http', deviceId: PARAMETERS.id },
+      { provider: 'mqtt', deviceId: PARAMETERS.id },
+    ]);
+    expect(services.management.rename).toHaveBeenCalledWith(
+      { provider: 'http', deviceId: PARAMETERS.id },
+      'Laser',
+      expect.anything(),
+      permissions,
+    );
+  });
+
+  it('has no split notice any more', async () => {
+    permissions.add('resources.update');
+    await supertest(app.getHttpServer()).get('/devices/split-notice').expect(404);
+    await supertest(app.getHttpServer()).delete('/devices/split-notice').expect(404);
+  });
+
+  it('has no route under /devices/custom any more', async () => {
+    permissions.add('resources.update');
+    await supertest(app.getHttpServer()).get('/devices/custom').expect(404);
+    await supertest(app.getHttpServer()).post('/devices/custom/discover').send({}).expect(404);
   });
 
   it.each(routes)('$method $path needs resources.update', async ({ method, path }) => {

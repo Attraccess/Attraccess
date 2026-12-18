@@ -1,10 +1,10 @@
 // Puts what belongs to one announced device together into one definition.
-import { CustomDeviceDefinitionSchema, type CustomDeviceDefinition } from '@attraccess/application-models';
+import { MqttDeviceDefinitionSchema, type MqttDeviceDefinition } from '@attraccess/application-models';
 import { cutText } from '../cut-text';
 import type { Config } from './abbreviations';
 import type { AnnouncedEntity } from './announcement';
 import { availabilityOf, type AvailabilityResult } from './availability';
-import { CONNECTION, converted } from './entities';
+import { converted } from './entities';
 import { UnsupportedError, type UnsupportedReason } from './unsupported';
 import type { Language } from './words';
 
@@ -20,7 +20,7 @@ export interface FoundDevice {
   name: string;
   model: string | null;
   /** Null when nothing of it is supported. */
-  definition: CustomDeviceDefinition | null;
+  definition: MqttDeviceDefinition | null;
   unsupported: UnsupportedEntity[];
   availability: AvailabilityResult['support'];
 }
@@ -71,7 +71,7 @@ function keyFor(entity: AnnouncedEntity, used: Set<string>): string {
   return key;
 }
 
-const TYPES: readonly (readonly [component: string, type: CustomDeviceDefinition['type']])[] = [
+const TYPES: readonly (readonly [component: string, type: MqttDeviceDefinition['type']])[] = [
   ['lock', 'lock'],
   ['cover', 'cover'],
   ['light', 'light'],
@@ -123,11 +123,11 @@ export function foundDevice({ ids, entities: announced }: Group, serverId: numbe
   const [discoveryId] = ids;
   const found = { ids: [...ids], name, model: modelOf(device), unsupported, availability: support };
   if (taken.length === 0) return { ...found, definition: null };
-  const definition = CustomDeviceDefinitionSchema.safeParse({
+  const definition = MqttDeviceDefinitionSchema.safeParse({
     type: typeOf(taken),
     model: found.model,
     discoveryId,
-    connections: [{ id: CONNECTION, kind: 'mqtt', serverId }],
+    serverId,
     availability,
     states,
     actions,

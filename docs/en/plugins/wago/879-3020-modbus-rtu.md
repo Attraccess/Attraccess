@@ -44,7 +44,7 @@ firmware's direction control; it does not toggle GPIOs or require privileged mod
 
 ## Configure measurements
 
-1. In **WAGO controllers**, select **Configure** for the controller. The **Inputs & outputs**
+1. Open the controller's device page (**Devices → All devices**, filter **Comes from** = **WAGO**) and select the **Configuration · WAGO** tab. The **Inputs & outputs**
    front panel opens.
 2. On the **CC100 onboard I/O** card, select the RS-485 port summary (for example
    `RS-485 port · 9600 E1`) to open **RS-485 port settings**. Set baud rate, parity and stop bits
@@ -81,7 +81,7 @@ valid Modbus exception are isolated so available measurements still publish.
 
 ## Default readings and enabling more
 
-A meter added on the **Inputs & outputs** page gets a point and a channel for all 131 values, but
+A meter added on the **Inputs & outputs** front panel gets a point and a channel for all 131 values, but
 only these 11 readings are enabled:
 
 | Reading                        | Measurement ID                           | Address            |

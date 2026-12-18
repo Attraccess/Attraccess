@@ -20,17 +20,20 @@ describe('the devices of a plugin', () => {
     createPluginDevicesContext(pluginName, refs).register(new FakeDeviceProvider());
 
   // Nothing is registered under these keys yet: it must not depend on who comes first.
-  it.each(['custom', 'companion', '@attraccess/plugin-custom'])('are refused for a plugin called %s', (pluginName) => {
-    expect(() => register(pluginName)).toThrow(`The plugin "${pluginName}" cannot offer devices`);
-    expect(registry.all()).toEqual([]);
-  });
+  it.each(['http', 'mqtt', 'companion', 'custom', '@attraccess/plugin-mqtt', '@attraccess/plugin-custom'])(
+    'are refused for a plugin called %s',
+    (pluginName) => {
+      expect(() => register(pluginName)).toThrow(`The plugin "${pluginName}" cannot offer devices`);
+      expect(registry.all()).toEqual([]);
+    },
+  );
 
   it('go away with the plugin that offers them only', () => {
-    registry.register('custom', new FakeDeviceProvider());
+    registry.register('http', new FakeDeviceProvider());
     register('@attraccess/plugin-shelly');
-    for (const stopped of ['custom', 'shelly']) removePluginDevices(refs, stopped);
-    expect(registry.all().map(({ key }) => key)).toEqual(['custom', 'shelly']);
+    for (const stopped of ['http', 'shelly']) removePluginDevices(refs, stopped);
+    expect(registry.all().map(({ key }) => key)).toEqual(['http', 'shelly']);
     removePluginDevices(refs, '@attraccess/plugin-shelly');
-    expect(registry.all().map(({ key }) => key)).toEqual(['custom']);
+    expect(registry.all().map(({ key }) => key)).toEqual(['http']);
   });
 });

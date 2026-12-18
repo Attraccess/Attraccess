@@ -1,6 +1,10 @@
 // Runs flows for real: the engine, the device services and the providers as the API wires them, against an MQTT broker,
 // an HTTP device and a PC that remember what reached them.
-import type { CustomDeviceRecord, FlowNodeRecord } from '@attraccess/application-models';
+import {
+  HttpDeviceDefinitionSchema,
+  MqttDeviceDefinitionSchema,
+  type FlowNodeRecord,
+} from '@attraccess/application-models';
 import { CompanionRig } from '../../../../companion/devices/companion-rig.test-fixture';
 import {
   BROKER,
@@ -16,6 +20,7 @@ import {
 } from '../../../../resources/flows/execution/fixtures/fake-flow-trigger-store.test-fixture';
 import { ResourceFlowsExecutorService } from '../../../../resources/flows/execution/resource-flows-executor.service';
 import { FlowLogRecorderService } from '../../../../resources/flows/logs/flow-log-recorder.service';
+import { reshape, type DeviceKind, type Json } from '../1797600000000-http-and-mqtt-device-tables/reshape';
 import { convertFlows } from './convert-flows';
 import type { Data, Flow } from './flows';
 
@@ -60,12 +65,36 @@ export class Workshop {
     const converted = conversion.flows.filter(({ old }) => !stops.includes(old.id));
     expect(converted.flatMap(({ problems }) => problems)).toEqual([]);
     expect(conversion.flows.filter(({ problems }) => problems.length > 0).map(({ old }) => old.id)).toEqual(stops);
-    for (const device of conversion.devices((text) => this.custom.encryption.encrypt(text)))
-      await this.custom.store.create(device.id, device as Pick<CustomDeviceRecord, 'name' | 'definition'>);
-    this.rig.offer('custom', this.custom.provider);
+    // As the update to HTTP and MQTT devices leaves them: the rows of this migration, each in the shape of its kind.
+    const kinds = new Map<string, DeviceKind>();
+    for (const device of conversion.devices((text) => this.custom.encryption.encrypt(text))) {
+      const { kind, definition } = reshape(device.definition as unknown as Json);
+      kinds.set(device.id, kind);
+      // Parsed with the schema of its kind, so a row the API could not read fails here.
+      if (kind === 'http') {
+        await this.custom.httpStore.create(device.id, {
+          name: device.name,
+          definition: HttpDeviceDefinitionSchema.parse(definition),
+        });
+      } else {
+        await this.custom.mqttStore.create(device.id, {
+          name: device.name,
+          definition: MqttDeviceDefinitionSchema.parse(definition),
+        });
+      }
+    }
+    this.rig.offer('http', this.custom.http);
+    this.rig.offer('mqtt', this.custom.mqtt);
     this.rig.offer('companion', this.companion.provider);
 
-    const used = converted.map(({ old, nodes }) => ({ ...old, nodes }));
+    const used = converted.map(({ old, nodes }) => ({
+      ...old,
+      nodes: nodes.map((node) =>
+        node.data.provider === 'custom'
+          ? { ...node, data: { ...node.data, provider: kinds.get(String(node.data.deviceId)) } }
+          : node,
+      ),
+    }));
     this.nodes = used.flatMap(({ id: flowId, resourceId, nodes }) =>
       nodes.map((node) => ({ ...node, flowId, resourceId, position: { x: 0, y: 0 } }) as unknown as FakeFlowNode),
     );

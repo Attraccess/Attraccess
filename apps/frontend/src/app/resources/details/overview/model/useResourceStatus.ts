@@ -1,7 +1,6 @@
 import {
   type ResourceUsageGetActiveSessionResponse,
   useFindMaintenances,
-  useGetLicenseInformation,
   useGetOneResourceById,
   useResourceUsageGetActiveSession,
   UseResourceUsageGetActiveSessionKeyFn,
@@ -9,6 +8,7 @@ import {
 } from '@attraccess/react-query-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useModuleLicense } from '../../../../../components/licenseRefusal/useModuleLicense';
 import { useAuth } from '../../../../../hooks/useAuth';
 import { useMaintenanceNow } from '../../../../../hooks/useMaintenanceNow';
 import { useLiveUpdates } from '../../../../../utils/live-updates';
@@ -34,9 +34,10 @@ export function useResourceStatus(resourceId: number): ResourceStatus | undefine
   const queryClient = useQueryClient();
   const { data: resource } = useGetOneResourceById({ path: { id: resourceId } });
   const { data: active } = useResourceUsageGetActiveSession({ path: { resourceId } });
-  const { data: license, isPending: isLicensePending } = useGetLicenseInformation();
+  const { status: licenseStatus } = useModuleLicense('maintenance');
+  const isLicensePending = licenseStatus === 'loading';
   // The maintenance API needs its license module; without it, there is no maintenance to show.
-  const hasMaintenanceModule = !!license?.modules.includes('maintenance');
+  const hasMaintenanceModule = licenseStatus === 'licensed';
   const { data: maintenances, isPending: isMaintenancePending } = useFindMaintenances(
     {
       path: { resourceId },

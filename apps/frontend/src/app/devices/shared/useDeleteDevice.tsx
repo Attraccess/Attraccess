@@ -1,17 +1,22 @@
-import { CUSTOM_DEVICE_PROVIDER } from '@attraccess/application-models';
-import { useCustomDevicesDeleteOne, type ApiError } from '@attraccess/react-query-client';
+import { useDevicesDeleteOne, type ApiError } from '@attraccess/react-query-client';
 import { FlowsUsingDevice, type ConfirmableConfirmOptions } from '@attraccess/plugins-frontend-ui';
 import { useToastMessage } from '../../../components/toastProvider';
 import { getApiErrorMessage } from '../../../utils/apiError';
 import { useRefreshDevices } from './useRefreshDevices';
 import { useSharedTranslations } from './useSharedTranslations';
 
-/** Deletes a self-defined device, and asks for it with the flows that use it. */
+interface DeviceToDelete {
+  provider: string;
+  id: string;
+  name: string;
+}
+
+/** Deletes a device of any provider that allows it, and asks for it with the flows that use it. */
 export function useDeleteDevice() {
   const { t } = useSharedTranslations();
   const toast = useToastMessage();
   const refresh = useRefreshDevices();
-  const { mutateAsync } = useCustomDevicesDeleteOne(undefined, {
+  const { mutateAsync } = useDevicesDeleteOne(undefined, {
     onSuccess: () => {
       toast.success({ title: t('delete.success') });
       void refresh();
@@ -20,12 +25,12 @@ export function useDeleteDevice() {
       toast.error({ title: t('delete.error'), description: getApiErrorMessage(error as ApiError | Error) }),
   });
 
-  const confirmFor = ({ id, name }: { id: string; name: string }): ConfirmableConfirmOptions => ({
+  const confirmFor = ({ provider, id, name }: DeviceToDelete): ConfirmableConfirmOptions => ({
     title: t('delete.title', { name }),
     message: (
       <div className="flex flex-col gap-3">
         <p>{t('delete.message')}</p>
-        <FlowsUsingDevice provider={CUSTOM_DEVICE_PROVIDER} deviceId={id} />
+        <FlowsUsingDevice provider={provider} deviceId={id} />
       </div>
     ),
     confirmLabel: t('delete.confirm'),
@@ -33,5 +38,8 @@ export function useDeleteDevice() {
     confirmDataCy: 'device-delete-confirm',
   });
 
-  return { remove: (id: string) => mutateAsync({ path: { id } }), confirmFor };
+  return {
+    remove: ({ provider, id }: DeviceToDelete) => mutateAsync({ path: { provider, deviceId: id } }),
+    confirmFor,
+  };
 }

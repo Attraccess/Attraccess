@@ -52,7 +52,12 @@ hinterlässt einen Wiederherstellungsdatensatz `provisioning`. Das Ergebnis am B
 erneute Rotation wird abgelehnt. Das ausdrückliche Entfernen des Controllers kann diesen Zustand beheben: Validieren Sie den ursprünglichen Broker, widerrufen Sie seine
 Zugangsdaten mit dem vorhandenen Entfernen-Ablauf und löschen Sie dann seine Registrierung.
 Die Wiederherstellungszeile wird durch die Foreign-Key-Kaskade des Controllers gelöscht. Manuelle Broker-Anweisungen
-allein zählen nie als abgeschlossener Widerruf oder abgeschlossene Rotation.
+allein zählen nie als abgeschlossener Widerruf oder abgeschlossene Rotation. Die einzige
+Ausnahme ist das Entfernen eines Controllers: Dort wird die ausdrückliche Bestätigung des
+Betreibers akzeptiert, die Zugangsdaten von Hand auf dem Broker widerrufen zu haben; das
+Audit-Protokoll hält sie als `manual_revocation_confirmed` fest (siehe
+[Einen Controller entfernen](plugins/wago/cc100-runtime.md#einen-controller-entfernen)).
+Rotation, Ablauf-Timer und Neustarts der Inbetriebnahme akzeptieren sie nie.
 
 Die Operationen verwenden die prozessinterne Controller-Warteschlange. Übergeben Sie deren Abbruchsignal und Frist an den Rotationsdienst.
 Rufen Sie `assertRemovalBroker` auf, bevor das Entfernen Zugangsdaten widerruft. Registrieren Sie `WagoCredentialRotationEntity`,

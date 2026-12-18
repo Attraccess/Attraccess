@@ -30,10 +30,12 @@ describe('what needs attention on a controller', () => {
       ['configuration-rejected', 'warning'],
       ['configuration-missing', 'info'],
     ]);
-    for (const { link, text } of found) {
-      expect(link).toBe('/wago/controllers/3/configuration');
-      expect(text.de).not.toBe(text.en);
-    }
+    expect(found.map(({ link }) => link)).toEqual([
+      '/devices/wago/3/settings',
+      '/devices/wago/3/configuration',
+      '/devices/wago/3/configuration',
+    ]);
+    for (const { text } of found) expect(text.de).not.toBe(text.en);
   });
 
   it('is a fault of a channel, in words where the code is known', () => {

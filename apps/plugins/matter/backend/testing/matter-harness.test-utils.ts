@@ -452,6 +452,8 @@ export function createMatterHarness(
     stateReads,
     control,
     bus,
+    removal,
+    labels,
   );
   commands.onModuleInit();
   commissioning.onModuleInit();

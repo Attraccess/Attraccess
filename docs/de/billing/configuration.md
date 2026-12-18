@@ -49,10 +49,10 @@ Preise und Abrechnungsfaktor bleiben die beim Sitzungsstart gespeicherten; die g
 
 ### Was die Benutzer sehen
 
-- **Bei einer Aufteilung** zeigt die Web-App **Projekt gewechselt** mit den Kosten des beendeten Abschnitts und sagt, dass die Sitzung weiterlief. Bei einem Abschnitt ohne Kosten erscheint nichts.
+- **Bei einer Aufteilung** zeigt die Web-App kein Abrechnungsfenster: Die Sitzung läuft weiter, und die **Abrechnung deiner Sitzung** erscheint erst an ihrem Ende. Die Kosten des Abschnitts vor der Aufteilung stehen im E-Mail-Beleg und im Zahlungsverlauf.
 - **Während die Sitzung läuft**, bezieht sich die Abrechnungsansicht **Laufende Sitzung** einer Fortsetzung nur auf den Abschnitt seit der letzten Aufteilung: **Zeit seit der letzten Aufteilung** und **Voraussichtliche Kosten seit der letzten Aufteilung**. Die Schätzung folgt der Option oben, enthält also keine Gebühr pro Nutzung und keine angefangene Minute, die ein früherer Abschnitt schon bezahlt hat. Außer der Person, der die Sitzung gehört, erhalten nur Abrechnungs- und Ressourcenverwaltende diese Schätzung.
 - **Wenn die Sitzung endet**, zeigt die **Abrechnung deiner Sitzung**, was alle Abschnitte zusammen gekostet haben, auch wenn der letzte Abschnitt nichts gekostet hat.
-- **Belege per E-Mail** werden für jeden kostenpflichtigen Abschnitt verschickt, wie für eine eigene Sitzung, mit den Zeiten und dem Betrag dieses Abschnitts.
+- **Belege per E-Mail** werden für jeden kostenpflichtigen Abschnitt verschickt, mit den Zeiten und dem Betrag dieses Abschnitts. Der Beleg eines Abschnitts vor einer Aufteilung nennt das Projekt, dem der Abschnitt berechnet wurde (oder dass er ohne Projekt berechnet wurde), sagt, dass die Sitzung weiterläuft, und zeigt **Abgerechnet bis** statt des Endes. Der Beleg des letzten Abschnitts sagt, dass die Sitzung beendet ist; ein letzter Abschnitt ohne Kosten verschickt keinen Beleg, die **Abrechnung deiner Sitzung** erscheint trotzdem. Eine bearbeitete Beleg-Vorlage behält ihren Text und meldet weiterhin, dass die Sitzung beendet ist. Für den neuen Wortlaut verwenden Sie **Standard wiederherstellen** bei der Vorlage unter [E-Mail-Vorlagen](setup/email-templates.md) oder ergänzen Ihre Vorlage mit `usage.continues`, `usage.hasProject`, `usage.projectName` und den Texten `body_part`, `body_part_no_project` und `part_end_label`.
 
 ## Zählerverbrauch
 

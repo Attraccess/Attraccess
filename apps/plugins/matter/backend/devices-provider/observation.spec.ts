@@ -269,7 +269,7 @@ describe('a device as Attraccess observes it', () => {
             key: '1.doorLock.condition',
             severity: 'danger',
             text: { en: expect.stringContaining('Door lock'), de: expect.stringContaining('Türschloss') },
-            link: '/matter/devices/30',
+            link: '/devices/matter/30',
           },
         ],
         [],

@@ -2,11 +2,11 @@ import {
   Resource,
   ResourceType,
   useCanManageMaintenance,
-  useGetLicenseInformation,
   useGetOneResourceById,
   useResourceIntroducersIsIntroducer,
   useResourceUsageCanControl,
 } from '@attraccess/react-query-client';
+import { useLicensedModules } from '../../../../../components/licenseRefusal/useLicensedModules';
 import { useAuth } from '../../../../../hooks/useAuth';
 
 export interface ResourceViewer {
@@ -34,7 +34,7 @@ export function useResourceViewer(resourceId: number): ResourceViewer {
   );
   const { data: maintenance } = useCanManageMaintenance({ path: { resourceId } });
   const { data: access } = useResourceUsageCanControl({ path: { resourceId } });
-  const { data: license } = useGetLicenseInformation();
+  const { isModuleLicensed } = useLicensedModules();
 
   const canUpdate = hasPermission('resources.update');
   const isIntroducer = !!introducer?.isIntroducer;
@@ -49,7 +49,7 @@ export function useResourceViewer(resourceId: number): ResourceViewer {
     isIntroducer,
     canManageMaintenance: !!maintenance?.canManage,
     mayUse: canUpdate || !!access?.canControl || isIntroducer,
-    hasBillingModule: !!license?.modules.includes('billing'),
-    hasMaintenanceModule: !!license?.modules.includes('maintenance'),
+    hasBillingModule: isModuleLicensed('billing'),
+    hasMaintenanceModule: isModuleLicensed('maintenance'),
   };
 }

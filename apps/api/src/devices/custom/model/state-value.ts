@@ -1,5 +1,5 @@
 // Turns what a device sent into the value of a state. What does not fit is unavailable with a reason, never 0 or off.
-import type { CustomDeviceStateDefinition } from '@attraccess/application-models';
+import type { CustomDeviceStateValue } from '@attraccess/application-models';
 import {
   deviceReading,
   unavailableReading,
@@ -24,7 +24,7 @@ function numberOf(value: unknown): number | null {
 const means = (text: string, wanted: string | null, usual: readonly string[]): boolean =>
   wanted === null ? usual.includes(text.toLowerCase()) : text === wanted.trim();
 
-function booleanOf({ onValue, offValue }: CustomDeviceStateDefinition, value: unknown): boolean | null {
+function booleanOf({ onValue, offValue }: CustomDeviceStateValue, value: unknown): boolean | null {
   const text = textOf(value)?.trim();
   if (text === undefined) return null;
   if (means(text, onValue, USUAL_ON)) return true;
@@ -43,7 +43,7 @@ function dateOf(value: unknown): string | null {
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
-function converted(state: CustomDeviceStateDefinition, value: unknown): DeviceValue | null {
+function converted(state: CustomDeviceStateValue, value: unknown): DeviceValue | null {
   switch (state.type) {
     case 'number': {
       const amount = numberOf(value);
@@ -65,7 +65,7 @@ function converted(state: CustomDeviceStateDefinition, value: unknown): DeviceVa
 
 /** The reading of a state in a text the device sent. `known`: the reading before, whose value stays the last known. */
 export function readingOf(
-  state: CustomDeviceStateDefinition,
+  state: CustomDeviceStateValue,
   text: string | DeviceText,
   details: Pick<DeviceReading, 'observedAt'> & Partial<Pick<DeviceReading, 'freshness'>>,
   known: DeviceReading | null = null,

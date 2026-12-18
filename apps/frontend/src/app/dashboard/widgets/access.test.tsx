@@ -3,13 +3,19 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useCanOpenPage } from './access';
 
 const state = vi.hoisted(() => ({
-  license: { modules: [] as string[] } as { modules: string[] } | undefined,
+  license: { valid: true, modules: [] as string[] } as { valid: boolean; modules: string[] } | undefined,
   denied: new Set<string>(),
+  failed: false,
 }));
 
 vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  useGetLicenseInformation: () => ({ data: state.license }),
+  useGetLicenseInformation: () =>
+    state.license
+      ? { data: state.license }
+      : state.failed
+        ? { data: undefined, isPending: false, failureCount: 3, isFetchedAfterMount: true, fetchStatus: 'idle' }
+        : { data: undefined, isPending: true, failureCount: 0, isFetchedAfterMount: false, fetchStatus: 'fetching' },
 }));
 vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ isAuthenticated: true }) }));
 vi.mock('../../layout/sidebar/useShowNavItem', () => ({
@@ -19,8 +25,9 @@ vi.mock('../../layout/sidebar/useShowNavItem', () => ({
 const canOpen = (path: string) => renderHook(() => useCanOpenPage()).result.current(path);
 
 beforeEach(() => {
-  state.license = { modules: [] };
+  state.license = { valid: true, modules: [] };
   state.denied = new Set();
+  state.failed = false;
 });
 
 describe('useCanOpenPage', () => {
@@ -29,7 +36,7 @@ describe('useCanOpenPage', () => {
     ['/attractap/readers', 'attractap'],
   ])('needs the license module of %s', (path, module) => {
     expect(canOpen(path)).toBe(false);
-    state.license = { modules: [module] };
+    state.license = { valid: true, modules: [module] };
     expect(canOpen(path)).toBe(true);
   });
 
@@ -43,5 +50,17 @@ describe('useCanOpenPage', () => {
     state.license = undefined;
     expect(canOpen('/billing')).toBe(false);
     expect(canOpen('/resources')).toBe(true);
+  });
+
+  it('refuses licensed pages when the license failed to load', () => {
+    state.license = undefined;
+    state.failed = true;
+    expect(canOpen('/billing')).toBe(false);
+    expect(canOpen('/resources')).toBe(true);
+  });
+
+  it('refuses licensed pages for an invalid key that lists the module', () => {
+    state.license = { valid: false, modules: ['billing'] };
+    expect(canOpen('/billing')).toBe(false);
   });
 });

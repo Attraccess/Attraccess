@@ -61,4 +61,4 @@
   "failedToUpdate": "Fehler beim Aktualisieren des MQTT-Servers.",
   "failedToCreate": "Fehler beim Erstellen des MQTT-Servers.",
   "failedToConnect": "Verbindung zum MQTT-Server fehlgeschlagen"
-} 
+}

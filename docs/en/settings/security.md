@@ -84,7 +84,7 @@ Changing the secret makes the stored card keys and reader pairing keys unreadabl
 5. Set `AUTH_SESSION_SECRET` to the new value (for example in your `.env` file), clear the shell variables with `unset OLD_AUTH_SESSION_SECRET NEW_AUTH_SESSION_SECRET`, and start the API (`docker compose up -d`). Paired readers reconnect without being paired again.
 
 > [!WARNING]
-> The command converts card keys and reader pairing keys only. `AUTH_SESSION_SECRET` protects everything Attraccess stores encrypted: also the license key, SSO provider secrets, two-factor secrets, MQTT and payment credentials, the login data of [self-defined devices](devices/self-defined-devices.md#what-is-kept-secret). After you change it these values cannot be read any more. The API may then refuse to start because the license key is unreadable, and they have to be entered again. Only rotate the secret when you must, for example after it leaked.
+> The command converts card keys and reader pairing keys only. `AUTH_SESSION_SECRET` protects everything Attraccess stores encrypted: also the license key, SSO provider secrets, two-factor secrets, MQTT and payment credentials, the login data of [HTTP devices](devices/http-devices.md#what-is-kept-secret). After you change it these values cannot be read any more. The API may then refuse to start because the license key is unreadable, and they have to be entered again. Only rotate the secret when you must, for example after it leaked.
 
 ## Best Practices
 

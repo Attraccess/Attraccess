@@ -163,6 +163,26 @@ export const resourceUsageBillingTransactionSummaryTranslations: ShippedTranslat
   {
     templateType: EmailTemplateType.RESOURCE_USAGE_BILLING_TRANSACTION_SUMMARY,
     locale: 'de',
+    key: 'body_part',
+    value:
+      'Ein Abschnitt Ihrer Sitzung auf <strong>{resource}</strong> wurde dem Projekt <strong>{project}</strong> berechnet. Ihre Sitzung läuft weiter. Hier ist Ihr Beleg für diesen Abschnitt:',
+  },
+  {
+    templateType: EmailTemplateType.RESOURCE_USAGE_BILLING_TRANSACTION_SUMMARY,
+    locale: 'de',
+    key: 'body_part_no_project',
+    value:
+      'Ein Abschnitt Ihrer Sitzung auf <strong>{resource}</strong> wurde ohne Projekt berechnet. Ihre Sitzung läuft weiter. Hier ist Ihr Beleg für diesen Abschnitt:',
+  },
+  {
+    templateType: EmailTemplateType.RESOURCE_USAGE_BILLING_TRANSACTION_SUMMARY,
+    locale: 'de',
+    key: 'part_end_label',
+    value: 'Abgerechnet bis: {time}',
+  },
+  {
+    templateType: EmailTemplateType.RESOURCE_USAGE_BILLING_TRANSACTION_SUMMARY,
+    locale: 'de',
     key: 'start_label',
     value: 'Start: {time}',
   },

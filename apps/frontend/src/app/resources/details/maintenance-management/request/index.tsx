@@ -14,8 +14,8 @@ import {
 } from '@heroui/react';
 import { MessageSquareWarningIcon } from 'lucide-react';
 import { useCallback, useState } from 'react';
+import { useModuleLicense } from '../../../../../components/licenseRefusal/useModuleLicense';
 import {
-  useGetLicenseInformation,
   useCanManageMaintenance,
   useCreateMaintenanceRequest,
   useListMaintenanceRequestsKey,
@@ -37,7 +37,7 @@ export function RequestMaintenanceButton(props: Props) {
   const [reason, setReason] = useState('');
   const [submitted, setSubmitted] = useState(false);
 
-  const { data: license } = useGetLicenseInformation();
+  const hasMaintenance = useModuleLicense('maintenance').status === 'licensed';
   const { data: permissions } = useCanManageMaintenance({ path: { resourceId } });
 
   const onSuccess = useCallback(() => {
@@ -64,7 +64,7 @@ export function RequestMaintenanceButton(props: Props) {
     [setOpen, reset],
   );
 
-  if (!license?.modules.includes('maintenance') || permissions?.canManage) {
+  if (!hasMaintenance || permissions?.canManage) {
     return null;
   }
 

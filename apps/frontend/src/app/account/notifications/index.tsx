@@ -2,7 +2,6 @@ import {
   ApiError,
   NotificationCategory,
   UseNotificationsGetPreferencesKeyFn,
-  useGetLicenseInformation,
   useNotificationsGetPreferences,
   useNotificationsUpdatePreferences,
 } from '@attraccess/react-query-client';
@@ -10,6 +9,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { Button, LabeledSwitch, useTranslations, useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { usePushNotifications } from '../../../hooks/usePushNotifications';
+import { useModuleLicense } from '../../../components/licenseRefusal/useModuleLicense';
 import { useToastMessage } from '../../../components/toastProvider';
 import en from './en.json';
 import de from './de.json';
@@ -37,8 +37,7 @@ export function NotificationPreferencesForm() {
   const queryClient = useQueryClient();
   const push = usePushNotifications();
   const { success: showSuccess, error: showError } = useToastMessage();
-  const { data: license } = useGetLicenseInformation();
-  const hasMaintenance = license?.modules.includes('maintenance') ?? true;
+  const hasMaintenance = useModuleLicense('maintenance').status === 'licensed';
   const isBulkUpdatingRef = useRef(false);
   const [isBulkUpdating, setIsBulkUpdating] = useState(false);
 

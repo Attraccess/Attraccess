@@ -100,7 +100,7 @@ vi.mock('@attraccess/react-query-client', () => ({
   useListResourceFlowsKey: 'flows',
   useDevicesGetFlowsKey: 'device-flows',
   UseGetResourceFlowKeyFn: ({ path }: { path: { flowId: number } }) => ['flow-details', path.flowId],
-  useCustomDevicesGetAll: () => ({ data: state.customDevices, isLoading: false }),
+  useMqttDevicesGetAll: () => ({ data: state.customDevices, isLoading: false }),
   ResourceFlowNodeType: { LINK_OUT: 'link.out' },
   FlowRepairProblemCode: { BROKEN_TEMPLATE: 'broken_template' },
   useSaveResourceFlowCanvas: (_mutationKey: unknown, options: typeof state.options) => {
@@ -560,10 +560,13 @@ it("hands the explorer only the topics of the nodes' devices, stable across canv
   const device = (id: string, topic: string) => ({
     id,
     definition: {
-      connections: [{ id: 'main', kind: 'mqtt', serverId: 1 }],
+      type: 'other',
+      model: null,
+      discoveryId: null,
+      serverId: 1,
       availability: null,
       states: [],
-      events: [{ connectionId: 'main', topic }],
+      events: [{ topic }],
       actions: [],
     },
   });
@@ -572,7 +575,7 @@ it("hands the explorer only the topics of the nodes' devices, stable across canv
     id: 'device',
     type: 'input.device.event',
     position: { x: 0, y: 400 },
-    data: { provider: 'custom', deviceId: 'lamp' },
+    data: { provider: 'mqtt', deviceId: 'lamp' },
   });
   show();
   fireEvent.click(explorerButton() as HTMLElement);

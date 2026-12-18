@@ -1,4 +1,4 @@
-import { CUSTOM_DEVICE_PROVIDER, ResourceFlowNodeType } from '@attraccess/application-models';
+import { HTTP_DEVICE_PROVIDER, MQTT_DEVICE_PROVIDER, ResourceFlowNodeType } from '@attraccess/application-models';
 import { unavailableReading } from '@attraccess/plugins-backend-sdk';
 import { DeviceFlowRig, eventually, InMemoryEvaluationLock, quiet } from '../testing/device-flow-rig.test-fixture';
 import { FakeDeviceProvider } from '../testing/fake-device-provider.test-fixture';
@@ -292,33 +292,36 @@ describe('device trigger nodes', () => {
       for (const id of [plain, other, any, late]) expect(rig.startsOf(id)).toEqual([]);
     });
 
-    it('takes a lost connection to the MQTT server for no change with the opt-in of a self-defined device', async () => {
-      const self = { ...device, provider: CUSTOM_DEVICE_PROVIDER };
-      const custom = new FakeDeviceProvider();
-      rig.offer(CUSTOM_DEVICE_PROVIDER, custom);
-      const [plain, optedIn, other] = [
-        rig.addNode(HEALTH, self),
-        rig.addNode(HEALTH, { ...self, ignoreConnectionLoss: true }),
-        // Has no such setting, though it can give the same reason.
-        rig.addNode(HEALTH, { ...device, ignoreConnectionLoss: true }),
-      ];
-      await rig.start();
-      fake.health('unreachable', 'broker_disconnected');
-      custom.health('unreachable', 'broker_disconnected');
-      custom.health('unknown');
-      custom.health('reachable');
-      await quiet();
-      expect(rig.startsOf(plain)).toHaveLength(2);
-      expect(rig.startsOf(other)).toHaveLength(1);
-      expect(rig.startsOf(optedIn)).toEqual([]);
-      custom.health('unreachable', 'broker_disconnected');
-      custom.health('unknown');
-      custom.health('unreachable', 'device_offline');
-      await quiet();
-      expect(rig.startsOf(optedIn)).toEqual([
-        expect.objectContaining({ health: 'unreachable', previousHealth: 'reachable' }),
-      ]);
-    });
+    it.each([HTTP_DEVICE_PROVIDER, MQTT_DEVICE_PROVIDER])(
+      'takes a lost connection to the MQTT server for no change with the opt-in of a device of the provider %s',
+      async (provider) => {
+        const self = { ...device, provider };
+        const custom = new FakeDeviceProvider();
+        rig.offer(provider, custom);
+        const [plain, optedIn, other] = [
+          rig.addNode(HEALTH, self),
+          rig.addNode(HEALTH, { ...self, ignoreConnectionLoss: true }),
+          // Has no such setting, though it can give the same reason.
+          rig.addNode(HEALTH, { ...device, ignoreConnectionLoss: true }),
+        ];
+        await rig.start();
+        fake.health('unreachable', 'broker_disconnected');
+        custom.health('unreachable', 'broker_disconnected');
+        custom.health('unknown');
+        custom.health('reachable');
+        await quiet();
+        expect(rig.startsOf(plain)).toHaveLength(2);
+        expect(rig.startsOf(other)).toHaveLength(1);
+        expect(rig.startsOf(optedIn)).toEqual([]);
+        custom.health('unreachable', 'broker_disconnected');
+        custom.health('unknown');
+        custom.health('unreachable', 'device_offline');
+        await quiet();
+        expect(rig.startsOf(optedIn)).toEqual([
+          expect.objectContaining({ health: 'unreachable', previousHealth: 'reachable' }),
+        ]);
+      },
+    );
 
     it('does not take the health from before the provider went away for the one found at its return', async () => {
       const back = { ...device, startWhen: 'becomes', states: ['reachable'], checkCurrent: true };

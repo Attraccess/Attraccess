@@ -14,7 +14,10 @@ export interface PinnablePages {
   pages: PinnablePage[];
   /** Title of any page the sidebar knows, accessible or not, so an inaccessible pin can still be named. */
   titleOf: (path: string) => string | undefined;
-  /** False until the license and the plugins have loaded, so a missing page cannot yet be called inaccessible. */
+  /**
+   * False until the license has loaded (or failed to load) and the plugins have loaded, so a missing page cannot yet
+   * be called inaccessible. After a failed license load, license-gated pages count as inaccessible.
+   */
   isReady: boolean;
 }
 

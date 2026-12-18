@@ -7,22 +7,24 @@ import { without } from '../model/replaced';
 import { withArgument } from '../model/withArgument';
 import { useFormTranslations } from '../useFormTranslations';
 import { ActionInputCard } from './ActionInputCard';
+import type { ActionParts } from './itemParts';
 
-interface ActionInputsProps {
+interface ActionInputsProps<Request> {
   path: string;
-  action: DraftAction;
-  onChange: (patch: Partial<DraftAction>) => void;
+  action: DraftAction<Request>;
+  parts: Pick<ActionParts<Request>, 'rewritten' | 'inputsIntro'>;
+  onChange: (patch: Partial<DraftAction<Request>>) => void;
 }
 
 /** The values a flow passes to an action. */
-export function ActionInputs({ path, action, onChange }: Readonly<ActionInputsProps>) {
+export function ActionInputs<Request>({ path, action, parts, onChange }: Readonly<ActionInputsProps<Request>>) {
   const { t } = useFormTranslations();
   const { clearIssues } = useDeviceForm();
   const inputs = action.arguments;
   return (
     <fieldset className="flex flex-col gap-3">
       <legend className="mb-1 text-sm font-medium">{t('actions.inputs')}</legend>
-      <p className="text-xs text-muted">{t('actions.inputsIntro')}</p>
+      <p className="text-xs text-muted">{t(parts.inputsIntro)}</p>
       {inputs.map((input, index) => (
         <ActionInputCard
           key={input.uid}
@@ -30,7 +32,7 @@ export function ActionInputs({ path, action, onChange }: Readonly<ActionInputsPr
           input={input}
           siblings={inputs}
           actionKey={action.key}
-          onChange={(next) => onChange(withArgument(action, next))}
+          onChange={(next) => onChange(withArgument(action, next, parts.rewritten))}
           onRemove={() => {
             clearIssues();
             onChange({ arguments: without(inputs, input.uid) });

@@ -1,4 +1,5 @@
-import type { DeviceText } from '@attraccess/plugins-backend-sdk';
+import type { DeviceAction, DeviceText } from '@attraccess/plugins-backend-sdk';
+import { BadRequestException } from '@nestjs/common';
 import type { FlowFailureKind } from '../resources/flows/node-executors/node-executor.interface';
 
 /** The device, part, state, event or action a node names no longer exists. */
@@ -54,3 +55,13 @@ export class DeviceNodeFailure extends Error {
     this.name = 'DeviceNodeFailure';
   }
 }
+
+/** The answer to a test of a guarded action that the person did not confirm. */
+export const actionNeedsConfirmation = ({ text }: NonNullable<DeviceAction['guard']>): BadRequestException =>
+  new BadRequestException({
+    statusCode: 400,
+    error: 'Bad Request',
+    code: 'DEVICE_ACTION_NEEDS_CONFIRMATION',
+    message: text.en,
+    text,
+  });

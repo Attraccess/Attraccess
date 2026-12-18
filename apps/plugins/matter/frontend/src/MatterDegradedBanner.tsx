@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { connectionKey, connectionSeverity, hintKey } from './connectionStatus';
 import { errorMessage } from './errorMessage';
 import { useMatterConnection } from './MatterConnectionContext';
-import { matterTabPath } from './matterPaths';
+import { matterSettingsPath } from './matterPaths';
 import { useMatterTranslations } from './i18n';
 import type { MatterPermissions } from './permissions';
 
@@ -68,7 +68,7 @@ export function MatterDegradedBanner({
               <Button
                 size="sm"
                 variant="secondary"
-                onPress={() => navigate(matterTabPath('infrastructure'))}
+                onPress={() => navigate(matterSettingsPath('infrastructure'))}
                 data-cy="matter-banner-infrastructure"
               >
                 {t('banner.openInfrastructure')}

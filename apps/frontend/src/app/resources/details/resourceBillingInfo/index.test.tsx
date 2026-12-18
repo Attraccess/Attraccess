@@ -51,10 +51,13 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   })()),
 }));
 vi.mock('../../../../hooks/useAuth', () => ({
-  useAuth: () => ({ user: { id: 1 }, hasPermission: () => auth.canManageBilling }),
+  useAuth: () => ({ user: { id: 1 }, isAuthenticated: true, hasPermission: () => auth.canManageBilling }),
 }));
-vi.mock('./metering/LiveSessionBilling', () => ({ LiveSessionBilling: () => null }));
-vi.mock('./metering/MeterNotices', () => ({ MeterSetupNotice: () => null, EnergySettlementNotices: () => null }));
+vi.mock('./metering/LiveSessionBilling', () => ({ LiveSessionBilling: () => <i data-testid="live-session" /> }));
+vi.mock('./metering/MeterNotices', () => ({
+  MeterSetupNotice: () => <i data-testid="meter-notice" />,
+  EnergySettlementNotices: () => <i data-testid="settlement-notice" />,
+}));
 vi.mock('./editor', () => ({
   ResourceBillingInfoEditor: ({ children }: { children: (onOpen: () => void) => ReactNode }) => (
     <>{children(vi.fn())}</>
@@ -78,7 +81,7 @@ function mockData() {
     data: { type: 'machine' },
   } as ReturnType<typeof useGetOneResourceById>);
   vi.mocked(useGetLicenseInformation).mockReturnValue({
-    data: { modules: ['billing'] },
+    data: { valid: true, modules: ['billing'] },
   } as ReturnType<typeof useGetLicenseInformation>);
   vi.mocked(useGetBillingBalance).mockReturnValue({
     data: { value: 10000 },
@@ -170,5 +173,46 @@ describe('ResourceBillingInfo operating-minute billing', () => {
     expect(screen.getByRole('button', { name: en.actions.edit })).toBeInTheDocument();
     expect(screen.getByText(en.perOperatingMinute.label)).toBeInTheDocument();
     expect(screen.queryByText(en.balance.label)).toBeNull();
+    expect(screen.getByTestId('meter-notice')).toBeInTheDocument();
+    expect(screen.getByTestId('settlement-notice')).toBeInTheDocument();
+  });
+
+  it('polls the balance every 5 s with a valid billing license', () => {
+    render(<ResourceBillingInfo resourceId={1} />);
+    expect(vi.mocked(useGetBillingBalance).mock.calls.at(-1)?.[2]).toMatchObject({
+      enabled: true,
+      refetchInterval: 5000,
+    });
+  });
+
+  it.each([
+    ['a license without billing', { data: { valid: true, modules: [] } }],
+    ['an invalid license that lists billing', { data: { valid: false, modules: ['billing'] } }],
+    [
+      'a license that failed to load',
+      { data: undefined, isPending: false, failureCount: 3, isFetchedAfterMount: true, fetchStatus: 'idle' },
+    ],
+  ])('requests no balance and shows no billing for %s', (_name, license) => {
+    vi.mocked(useGetLicenseInformation).mockReturnValue(license as never);
+    render(<ResourceBillingInfo resourceId={1} />);
+    expect(vi.mocked(useGetBillingBalance).mock.calls.at(-1)?.[2]).toMatchObject({ enabled: false });
+    expect(vi.mocked(useGetBillingConfiguration).mock.calls.at(-1)?.[2]).toMatchObject({ enabled: false });
+    expect(userView()).toBeNull();
+    expect(screen.queryByTestId('live-session')).toBeNull();
+  });
+
+  it.each([
+    ['a license without billing', { data: { valid: true, modules: [] } }],
+    ['an invalid license that lists billing', { data: { valid: false, modules: ['billing'] } }],
+    [
+      'a license that failed to load',
+      { data: undefined, isPending: false, failureCount: 3, isFetchedAfterMount: true, fetchStatus: 'idle' },
+    ],
+  ])('renders no prices and no meter notices in the prices view for %s', (_name, license) => {
+    vi.mocked(useGetLicenseInformation).mockReturnValue(license as never);
+    render(<ResourceBillingInfo resourceId={1} view="prices" />);
+    expect(screen.queryByText(en.perOperatingMinute.label)).toBeNull();
+    expect(screen.queryByTestId('meter-notice')).toBeNull();
+    expect(screen.queryByTestId('settlement-notice')).toBeNull();
   });
 });

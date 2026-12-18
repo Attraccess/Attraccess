@@ -38,8 +38,11 @@ example to bill a session from an energy counter. On/Off is not a machine-safety
 
 ## Where it appears
 
-An admin page under **Devices → Matter** in the sidebar, with tabs for devices, infrastructure (the sidecar connection
-settings and the fabric), Thread network, commissioning, health and software updates.
+Matter has no sidebar item. Its devices are in the list of all devices (**Devices → All devices**, filter **Comes from** =
+**Matter**), are added with **Add device** → **Matter device** and have the usual device page with the extra tabs
+**Parts**, **Details** and **History**. What concerns Matter as a whole is the **Matter** section under **Settings**, with
+tabs for the network (the fabric), Thread network, infrastructure (the sidecar connection settings), batteries, health
+and software updates.
 
 ## On the resource page
 
@@ -64,7 +67,7 @@ more detail; it works with a mouse, touch and the keyboard (Enter or Space).
 
 - [Architecture](plugins/matter/architecture.md): who owns what, the contract, errors and events
 - [Devices in Flows](plugins/matter/flow-node.md): parts, values, lock events and commands in flows
-- [Administration Page](plugins/matter/admin-ui.md): the tabs under Devices → Matter, permissions and degraded states
+- [Administration Page](plugins/matter/admin-ui.md): where Matter's pieces are (device pages and the Settings section), permissions and degraded states
 - [Operator Guide](plugins/matter/operator.md): build and start the sidecar, configuration, connecting Attraccess
 - [Data Model and History](plugins/matter/data-model.md): devices, names, state, commands and history
 - [Backup and Restore](plugins/matter/backup-restore.md): Matter is part of the Attraccess database backup

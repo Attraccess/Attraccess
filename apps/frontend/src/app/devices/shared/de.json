@@ -42,16 +42,20 @@
   "lastKnown": "zuletzt bekannt: {{value}}",
   "lastKnownAt": "zuletzt bekannt: {{value}} ({{time}})",
   "servers": {
-    "none": "Es gibt noch keinen MQTT-Server.",
+    "none": "Ein MQTT-Gerät spricht über einen deiner MQTT-Server, und es gibt noch keinen.",
     "add": "MQTT-Server hinzufügen",
     "failed": "Die MQTT-Server konnten nicht geladen werden",
     "retry": "Erneut versuchen"
   },
   "delete": {
     "title": "{{name}} löschen?",
-    "message": "Das Gerät und seine gespeicherten Zugangsdaten werden gelöscht. Das lässt sich nicht rückgängig machen.",
+    "message": "Das Gerät wird gelöscht. Das lässt sich nicht rückgängig machen.",
     "confirm": "Gerät löschen",
     "success": "Gerät gelöscht",
     "error": "Das Gerät konnte nicht gelöscht werden"
+  },
+  "providers": {
+    "http": "HTTP-Gerät",
+    "mqtt": "MQTT-Gerät"
   }
 }

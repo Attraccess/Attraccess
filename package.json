@@ -8,6 +8,8 @@
     "lint:strict": "nx affected -t lint -- --max-warnings=0",
     "lint:files": "nx run @attraccess/source:lint-files",
     "prepare": "husky",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "precommit": "sh scripts/checks/precommit.sh",
     "precommit:all": "pnpm lint:files && pnpm lint:files --staged && pnpm nx run-many -t lint,typecheck,build,test,e2e,crap-score",
     "services": "node --experimental-strip-types scripts/dev/services-compose.mts",

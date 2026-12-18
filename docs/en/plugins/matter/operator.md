@@ -84,7 +84,7 @@ The sidecar has **no storage of its own**. Its Matter data lives in the Attracce
 - **One owner.** With several Attraccess API instances, only one owns the storage. The others are refused the storage with `storage_owned` until it disconnects; they can still read and operate devices through the sidecar. All instances must use the same database.
 - **Pausing is normal.** `GET /health/ready` answers 503 while no storage is attached. Do not use it as a liveness probe, and do not make the Attraccess service wait for the sidecar to be ready: the sidecar only becomes ready after Attraccess has connected.
 
-The fabric is in one of two states, shown in the Matter page once the storage is attached:
+The fabric is in one of two states, shown in the **Matter** section under **Settings** once the storage is attached:
 
 | State           | Meaning                                       |
 | --------------- | --------------------------------------------- |
@@ -118,7 +118,7 @@ Setup and sharing codes are secrets: the sidecar redacts them from its logs and 
 ## Connect Attraccess to the sidecar
 
 1. Install the Matter plugin (it needs Attraccess 2.0 or newer). It asks for the `PLUGIN_STORAGE` and `MANAGE_SECRETS` permissions.
-2. Open **Devices → Matter → Infrastructure** (visible to users with `matter.devices.read`; changing the settings needs `matter.devices.manage`, see [Permissions](plugins/matter/permissions.md) and [Matter: Administration Page](plugins/matter/admin-ui.md)).
+2. Open **Settings → Matter → Infrastructure** (visible to users with `matter.devices.read`; changing the settings needs `matter.devices.manage`, see [Permissions](plugins/matter/permissions.md) and [Matter: Administration Page](plugins/matter/admin-ui.md)).
 3. Enter the **sidecar URL** (for example `http://127.0.0.1:8581`) and the **token**, then **Save**. Add the **CA certificate** only if the sidecar uses a private CA. It is added to Node.js's default trust store (the bundled root certificates plus any `NODE_EXTRA_CA_CERTS`), not used instead of it.
 
 Over `http://` the URL must point to this machine (loopback). The page shows the connection state and polls it every five seconds; while the sidecar is not connected, a banner on every tab shows the reason, and **Retry now** reconnects at once instead of waiting for the next attempt. After saving, it should reach **Connected** within seconds and show the sidecar, matter.js and wire versions (marked **last known** while it is not connected). The form checks the URL, the token and the CA certificate while you type. The token is stored encrypted and is never shown again; use **Replace** to enter a new one. Changing the URL or the CA certificate asks for the token again: a stored token is only sent to the endpoint it was entered for. **Remove configuration** deletes the settings and disconnects; Matter pauses.
@@ -150,7 +150,7 @@ Both the URL and a token must be set; otherwise the variables are ignored. A wro
 - **Same host, loopback (recommended).** Run the sidecar next to Attraccess with the defaults. URL `http://127.0.0.1:8581`. No TLS needed: traffic never leaves the machine. With containers this needs a shared network namespace.
 - **Container on the host network (shipped deployments).** See [Run it as a container](#run-it-as-a-container). URL `https://host.docker.internal:8581`, TLS derived from the token, configured through [the deployment](#provided-by-the-deployment).
 - **Container network or second host.** The sidecar listens on the network and serves TLS itself:
-  `MATTER_SIDECAR_BIND_HOST=0.0.0.0`, `MATTER_SIDECAR_ALLOWED_HOSTS=matter-sidecar` (the name Attraccess uses), `MATTER_SIDECAR_TLS_CERT_FILE` and `MATTER_SIDECAR_TLS_KEY_FILE`. Enter the CA in the Matter page. URL `https://matter-sidecar:8581`. Do not publish the port to the internet. Plain HTTP does not work here.
+  `MATTER_SIDECAR_BIND_HOST=0.0.0.0`, `MATTER_SIDECAR_ALLOWED_HOSTS=matter-sidecar` (the name Attraccess uses), `MATTER_SIDECAR_TLS_CERT_FILE` and `MATTER_SIDECAR_TLS_KEY_FILE`. Enter the CA in the Matter section under Settings. URL `https://matter-sidecar:8581`. Do not publish the port to the internet. Plain HTTP does not work here.
 - **Reverse proxy on the sidecar's host, with TLS and a path prefix.** The sidecar stays on loopback and the proxy terminates TLS and forwards `https://example.com/matter/…` to it. The proxy must strip the prefix, forward WebSocket upgrades (`/v1/events`, `/v1/storage` and `/v1/commissioning/ble`) and the `Authorization` header, and pass a `Host` name listed in `MATTER_SIDECAR_ALLOWED_HOSTS`. Allow WebSocket messages of up to 16 MiB. URL `https://example.com/matter` leads to `/matter/v1/...`. A proxy on another host needs TLS on the sidecar as well.
 
 ## Credential rotation
@@ -158,7 +158,7 @@ Both the URL and a token must be set; otherwise the variables are ignored. A wro
 Rotate the token without rebuilding anything and without a lasting interruption:
 
 1. Set the **new** token as `MATTER_SIDECAR_AUTH_TOKEN` and the **old** one as `MATTER_SIDECAR_AUTH_TOKEN_PREVIOUS` (deployment secrets or files), then restart the sidecar. The plugin may show _unavailable_ for a few seconds while the sidecar restarts, then reconnects by itself, because the old token is still accepted. Matter pauses for that time.
-2. Enter the **new** token in the Matter page (**Replace**, then **Save**). The plugin reconnects with it.
+2. Enter the **new** token in the Matter section under Settings (**Replace**, then **Save**). The plugin reconnects with it.
 3. Remove `MATTER_SIDECAR_AUTH_TOKEN_PREVIOUS` and restart the sidecar.
 
 Token files are read at start-up only, so each step needs a restart.
@@ -216,7 +216,7 @@ To fix it, compare `received` with `supported`, then **upgrade or downgrade** At
 
 ## Troubleshooting devices
 
-The **Health** tab of the Matter page shows device health counts and the storage state. A device's own page shows its health and its history. The states and entries are described in the [data model](plugins/matter/data-model.md#health-and-actuation-history).
+The **Health** tab of the **Matter** section under Settings shows device health counts and the storage state. A device's own page shows its health and its history. The states and entries are described in the [data model](plugins/matter/data-model.md#health-and-actuation-history).
 
 - **Matter is paused (`storage_unavailable`).** Check the storage state on the Health tab. _Held by another instance_: another Attraccess instance holds the storage. _Insecure connection_: use TLS or loopback. _Storage failed_: check the sidecar log, the database and that `AUTH_SESSION_SECRET` has not changed.
 - **Sleeping or offline.** `sleeping` is a battery or other intermittently connected device between check-ins; it is not offline. It counts as `unreachable` only once its silence window has passed, or when the sidecar sees a missed check-in or that the device left. For a long-idle lock that can take about 90 minutes.
@@ -234,7 +234,7 @@ The connection settings are kept. Then:
 1. Upgrade the sidecar, then the plugin.
 2. Remove `MATTER_SIDECAR_STORAGE_DIR` and its volume from your deployment. The old directory holds keys of the old fabric: delete it.
 3. Make sure the connection uses TLS or loopback (see [TLS or loopback is required](#tls-or-loopback-is-required)).
-4. Create the fabric under **Devices → Matter** and commission your devices.
+4. Create the fabric under **Settings → Matter → Network** and commission your devices.
 
 ## Shutdown
 
@@ -244,7 +244,7 @@ The connection settings are kept. Then:
 
 - Every request except `/health/live` and `/health/ready` needs `Authorization: Bearer <token>`. Keep the token secret, give it to the sidecar through a secret or file, and rotate it with the procedure above when it may have leaked. There is no lockout; the token's length and randomness protect it.
 - **Use a randomly generated token** (`openssl rand -base64 48`, or the one Coolify generates), never a passphrase you chose. The certificate derived from the token is sent to every client before authentication, so anyone on the network can use it to test guesses offline. The derivation runs a memory-hard scrypt step before HKDF, which slows guessing down but does not make a weak token safe.
-- Keep the default loopback bind unless the sidecar must be reached across a network. For a remote bind, use TLS (and enter the CA in the Matter page). `MATTER_SIDECAR_ALLOW_INSECURE_REMOTE=true` sends the token unencrypted and Matter does not run with it.
+- Keep the default loopback bind unless the sidecar must be reached across a network. For a remote bind, use TLS (and enter the CA in the Matter section under Settings). `MATTER_SIDECAR_ALLOW_INSECURE_REMOTE=true` sends the token unencrypted and Matter does not run with it.
 - **The derived certificate is only as secret as the token.** Anyone who has the token can derive the same key and **impersonate the sidecar** towards Attraccess, as well as call it. Give the token only to the sidecar and to Attraccess. Where that is not enough, use certificate files from your own CA (`MATTER_SIDECAR_TLS_CERT_FILE`, `…_KEY_FILE`, and `MATTER_SIDECAR_CA_FILE` or, when the connection is not provided by the deployment, the CA field for Attraccess); they always take precedence.
 - Requests with a browser `Origin` header are refused with HTTP 403, and a `Host` that is neither loopback nor in `MATTER_SIDECAR_ALLOWED_HOSTS` is refused too. The check runs before authentication.
 - Storage traffic carries the fabric secrets. The sidecar decides from its own configuration: bound to a non-loopback address without its own TLS, it refuses the storage channel with `insecure_transport` (HTTP 403). The plugin encrypts every value before it stores it.

@@ -11,7 +11,7 @@ import { EmailTemplateKey, EmailTemplateService } from '../email-template/email-
 import { ExternalCallTimer } from '../metrics/instrumentation/external/external.helper';
 import { MetricsService } from '../metrics/metrics.service';
 import { SettingsService } from '../settings/settings.service';
-import { describeAllocation, receiptFormatters } from './usage-receipt-allocation';
+import { describeAllocation, receiptFormatters, receiptUsageContext } from './usage-receipt-allocation';
 import { EMAIL_RECIPIENT_DIRECTORY, EmailRecipientDirectory } from './email-recipient-directory.port';
 import {
   EmailResourceRef,
@@ -88,6 +88,8 @@ export class EmailService {
     transaction: ReceiptTransaction,
     usage: ReceiptUsage,
     currencyMinorUnit: number,
+    /** The charged part ended at a project switch: the session continues with a later part. */
+    continues = false,
   ) {
     if (!user?.email) {
       return;
@@ -140,12 +142,7 @@ export class EmailService {
         id: usage.resource.id,
         name: usage.resource.name,
       },
-      usage: {
-        startTime: usage.startTime?.toISOString?.() ?? usage.startTime,
-        endTime: usage.endTime?.toISOString?.() ?? usage.endTime,
-        roundedMinutes,
-        billingFactor: usage.billingFactor == null ? undefined : `${usage.billingFactor}%`,
-      },
+      usage: receiptUsageContext(usage, roundedMinutes, continues),
       items,
       totalCredits,
       newBalance: formatCredits(user.creditBalance, currencyMinorUnit, { useGrouping: false }),

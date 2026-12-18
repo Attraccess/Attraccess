@@ -8,7 +8,8 @@ import { usePinnablePages } from './pinnablePagesContext';
 import usePluginState, { PluginManifestWithPlugin } from '../plugins/plugin.state';
 
 const state = vi.hoisted(() => ({
-  license: { modules: [] as string[] } as { modules: string[] } | undefined,
+  license: { valid: true, modules: [] as string[] } as { valid: boolean; modules: string[] } | undefined,
+  licenseFailed: false,
   pluginItems: [] as PluginSidebarItem[],
   denied: new Set<string>(),
 }));
@@ -25,7 +26,10 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
 }));
 vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  useGetLicenseInformation: () => ({ data: state.license }),
+  useGetLicenseInformation: () =>
+    state.licenseFailed
+      ? { data: undefined, isPending: false, failureCount: 3, isFetchedAfterMount: true, fetchStatus: 'idle' }
+      : { data: state.license, isPending: !state.license },
   useMessagingGetUnreadCount: () => ({ data: { total: 4 } }),
 }));
 vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ isAuthenticated: true }) }));
@@ -47,7 +51,8 @@ function installPlugin(dashboardPaths?: string[]) {
 }
 
 beforeEach(() => {
-  state.license = { modules: [] };
+  state.licenseFailed = false;
+  state.license = { valid: true, modules: [] };
   state.pluginItems = [];
   state.denied = new Set();
   usePluginState.setState({ plugins: [], isInitialized: true });
@@ -67,7 +72,7 @@ describe('PinnablePagesProvider', () => {
 
   it('leaves out pages of modules the license does not include', () => {
     expect(paths()).not.toContain('/billing');
-    state.license = { modules: ['billing'] };
+    state.license = { valid: true, modules: ['billing'] };
     expect(paths()).toContain('/billing');
   });
 
@@ -78,7 +83,7 @@ describe('PinnablePagesProvider', () => {
   });
 
   it('sorts pages into the gallery groups of their feature, else "Other pages", and plugin pages into their plugin', () => {
-    state.license = { modules: ['attractap', 'billing'] };
+    state.license = { valid: true, modules: ['attractap', 'billing'] };
     state.pluginItems = [{ path: '/plugin-report', label: 'Reports' }];
     installPlugin(['/plugin-report']);
     const groupOf = (path: string) => render().pages.find((page) => page.path === path)?.galleryGroup;
@@ -117,5 +122,12 @@ describe('PinnablePagesProvider', () => {
     usePluginState.setState({ isInitialized: true });
     state.license = undefined;
     expect(render().isReady).toBe(false);
+  });
+
+  it('is ready, without licensed pages, when the license failed to load', () => {
+    state.licenseFailed = true;
+    const pages = render();
+    expect(pages.isReady).toBe(true);
+    expect(pages.pages.map((page) => page.path)).not.toContain('/billing');
   });
 });

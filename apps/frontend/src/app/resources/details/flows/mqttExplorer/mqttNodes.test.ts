@@ -1,6 +1,6 @@
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import type { CustomDeviceDefinition } from '@attraccess/application-models';
+import type { MqttDeviceDefinition } from '@attraccess/application-models';
 import {
   editorHoldsFlowNodes,
   mqttUsesOf,
@@ -9,29 +9,24 @@ import {
   suggestTopics,
   useMqttNodeUses,
 } from './mqttNodes';
-import { EMPTY_DEFINITION } from './topicDefinition';
+import { emptyDefinition } from './topicDefinition';
 
-const definition = (changes: Partial<CustomDeviceDefinition>): CustomDeviceDefinition => ({
-  ...EMPTY_DEFINITION,
-  connections: [
-    { id: 'main', kind: 'mqtt', serverId: 1 },
-    { id: 'other', kind: 'mqtt', serverId: 2 },
-  ],
+const definition = (changes: Partial<MqttDeviceDefinition>): MqttDeviceDefinition => ({
+  ...emptyDefinition(1),
   ...changes,
 });
-const event = (topic: string, connectionId = 'main') => ({
+const event = (topic: string) => ({
   key: 'e',
   name: 'E',
-  connectionId,
   topic,
   qos: null,
   includeRetained: false,
   match: null,
 });
-const state = (topic: string): CustomDeviceDefinition['states'][number] => ({
+const state = (topic: string): MqttDeviceDefinition['states'][number] => ({
   key: 's',
   name: 'S',
-  source: { kind: 'mqtt', connectionId: 'main', topic, qos: null, staleAfterMinutes: null },
+  source: { topic, qos: null, staleAfterMinutes: null },
   path: null,
   type: 'number',
   unit: null,
@@ -41,7 +36,7 @@ const state = (topic: string): CustomDeviceDefinition['states'][number] => ({
   options: [],
   cumulative: false,
 });
-const node = (deviceId: unknown, provider = 'custom') => ({
+const node = (deviceId: unknown, provider = 'mqtt') => ({
   type: 'input.device.event',
   data: { provider, deviceId },
 });
@@ -52,7 +47,7 @@ const servers = [
 ];
 
 describe('readCustomDeviceIds', () => {
-  it('names the self-defined devices of device nodes and ignores everything else', () => {
+  it('names the MQTT devices of device nodes and ignores everything else', () => {
     expect(
       readCustomDeviceIds([
         node('a'),
@@ -60,7 +55,7 @@ describe('readCustomDeviceIds', () => {
         node(''),
         node(7),
         node('a'),
-        { type: 'processing.if', data: { provider: 'custom', deviceId: 'x' } },
+        { type: 'processing.if', data: { provider: 'mqtt', deviceId: 'x' } },
         { type: 'output.device.control' },
       ]),
     ).toEqual(['a', 'a']);
@@ -71,23 +66,9 @@ describe('mqttUsesOf', () => {
   it('lists the topics of states, events, actions, replies and the availability with their server', () => {
     const uses = mqttUsesOf(
       definition({
-        availability: { connectionId: 'other', topic: 'lamp/online', path: null, online: '1', offline: '0' },
-        states: [
-          state(' lamp/power '),
-          {
-            ...state('x'),
-            source: {
-              kind: 'http',
-              connectionId: null,
-              method: 'GET',
-              path: '',
-              headers: [],
-              body: '',
-              pollSeconds: 30,
-            },
-          },
-        ],
-        events: [event('lamp/+/pressed'), event('gone', 'no-such-connection')],
+        availability: { topic: 'lamp/online', path: null, online: '1', offline: '0' },
+        states: [state(' lamp/power ')],
+        events: [event('lamp/+/pressed')],
         actions: [
           {
             key: 'a',
@@ -96,8 +77,6 @@ describe('mqttUsesOf', () => {
             waitForAnswer: true,
             timeoutSeconds: 30,
             request: {
-              kind: 'mqtt',
-              connectionId: 'main',
               topic: 'lamp/set',
               payload: '',
               qos: null,
@@ -109,7 +88,7 @@ describe('mqttUsesOf', () => {
       }),
     );
     expect(uses).toEqual([
-      { serverId: 2, topic: 'lamp/online' },
+      { serverId: 1, topic: 'lamp/online' },
       { serverId: 1, topic: 'lamp/power' },
       { serverId: 1, topic: 'lamp/+/pressed' },
       { serverId: 1, topic: 'lamp/set' },

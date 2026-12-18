@@ -16,6 +16,7 @@ export type LiveTopicDefinition =
       scope: 'user';
     }
   | { topic: `plugin:${string}:${string}`; scope: 'plugin'; identifier: 'none' | 'required' | 'optional' }
+  | { topic: 'device'; scope: 'device' }
   | { topic: 'mqtt-messages'; scope: 'mqtt-explorer'; maxFilterBytes: number };
 
 /** Feature-owned adapter, registered during module initialization. */

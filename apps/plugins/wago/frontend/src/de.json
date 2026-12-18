@@ -1,19 +1,10 @@
 {
   "controllers": {
-    "title": "WAGO-Steuerungen",
-    "description": "Verwalte deine CC100-Steuerungen, ihre Konfiguration und Software-Updates.",
-    "loadError": "WAGO-Steuerungen konnten nicht geladen werden",
-    "commission": "Steuerung in Betrieb nehmen",
-    "table": "WAGO-Steuerungen und Inbetriebnahmen",
-    "controller": "Gerät",
     "runtime": "Software",
     "heartbeat": "Zuletzt gesehen",
-    "mainAction": "Hauptaktion",
     "claim": "Registrieren",
-    "configure": "Konfigurieren",
     "progress": "Einrichtung ansehen",
     "resume": "Einrichtung fortsetzen",
-    "empty": "Noch keine Steuerungen oder Inbetriebnahmen vorhanden.",
     "never": "Noch nicht verbunden",
     "enrollment": "CC100 einrichten",
     "enrolling": "Wird eingerichtet",
@@ -31,8 +22,7 @@
     "detailsFor": "Details zu {{name}}",
     "hardwareId": "Geräte-ID",
     "address": "IP-Adresse",
-    "systemFirmware": "WAGO-Firmware",
-    "search": "Nach Name, Geräte-ID oder IP-Adresse suchen"
+    "systemFirmware": "WAGO-Firmware"
   },
   "trust": {
     "claimed": "Registriert",
@@ -63,7 +53,6 @@
     "revoked": "Registrierung abgebrochen"
   },
   "settings": {
-    "title": "WAGO-Einstellungen",
     "description": "Wähle den MQTT-Server für neue WAGO-Inbetriebnahmen. Ändere diese Einstellung vor der Inbetriebnahme einer Steuerung.",
     "select": "MQTT-Server auswählen",
     "server": "Standard-MQTT-Server",
@@ -87,7 +76,12 @@
     "unclaimedDescription": "Dies entfernt die Registrierung einer Steuerung, die nie übernommen wurde. Am CC100 wird nichts geändert.",
     "force": "Löschen erzwingen",
     "forceTitle": "Löschen, ohne den CC100 aufzuräumen?",
-    "forceDescription": "Dies löscht {{name}} aus Attraccess, ohne den CC100 anzufassen. Auf dem Gerät können Laufzeitumgebung, verwalteter SSH-Zugang und das geänderte Root-Passwort noch vorhanden sein, sodass es vor einer erneuten Inbetriebnahme eventuell auf Werkseinstellungen zurückgesetzt werden muss. Die Konfigurationsrevisionen werden gelöscht. Ein gespeichertes Wiederherstellungspasswort bleibt im behaltenen Inbetriebnahme-Eintrag verfügbar."
+    "forceDescription": "Dies löscht {{name}} aus Attraccess, ohne den CC100 anzufassen. Auf dem Gerät können Laufzeitumgebung, verwalteter SSH-Zugang und das geänderte Root-Passwort noch vorhanden sein, sodass es vor einer erneuten Inbetriebnahme eventuell auf Werkseinstellungen zurückgesetzt werden muss. Die Konfigurationsrevisionen werden gelöscht. Ein gespeichertes Wiederherstellungspasswort bleibt im behaltenen Inbetriebnahme-Eintrag verfügbar.",
+    "manualTitle": "MQTT-Zugangsdaten von Hand widerrufen",
+    "manualWarning": "Attraccess kann die MQTT-Zugangsdaten dieser Steuerung nicht automatisch widerrufen. Entfernen oder deaktivieren Sie, bevor Sie fortfahren, jeden der folgenden MQTT-Benutzer und seine ACLs auf dem Broker:",
+    "manualCredential": "MQTT-Benutzer „{{username}}“ im Vhost „{{vhost}}“ auf {{server}}",
+    "manualConfirm": "Ich habe die Zugangsdaten widerrufen",
+    "manualRequired": "Bestätigen Sie zuerst, dass Sie die Zugangsdaten widerrufen haben."
   },
   "configuration": {
     "invalidController": "Ungültige Steuerung.",
@@ -99,8 +93,6 @@
     "presetApplication": "Anwendung einer Vorlage"
   },
   "common": {
-    "settings": "Einstellungen",
-    "refresh": "Aktualisieren",
     "cancel": "Abbrechen",
     "remove": "Entfernen",
     "retry": "Bitte versuche es erneut.",

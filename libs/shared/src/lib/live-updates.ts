@@ -16,6 +16,8 @@ export type LiveSubscription =
       identifier?: never;
     }
   | { topic: `plugin:${string}:${string}`; identifier?: string; resourceId?: never }
+  /** The values, health and events of one device, while its page is open. */
+  | { topic: 'device'; provider: string; deviceId: string; resourceId?: never; identifier?: never }
   | { topic: 'mqtt-messages'; mqttServerId: number; filter: string; resourceId?: never; identifier?: never };
 
 export type LiveTopic = LiveSubscription['topic'];
@@ -34,5 +36,7 @@ export function liveSubscriptionKey(subscription: LiveSubscription): string {
   if (subscription.topic === 'mqtt-messages') {
     return JSON.stringify([subscription.topic, subscription.mqttServerId, subscription.filter]);
   }
+  if (subscription.topic === 'device')
+    return JSON.stringify([subscription.topic, subscription.provider, subscription.deviceId]);
   return `${subscription.topic}:${subscription.resourceId ?? ''}`;
 }

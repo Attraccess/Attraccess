@@ -76,7 +76,8 @@ describe('CompanionDeviceProvider', () => {
 
   it('offers the PC with its states, events and filters', async () => {
     const [pc] = await rig.provider.list();
-    expect(pc).toMatchObject({ id: deviceId, name: 'Laser PC', type: 'computer', link: '/devices/companion' });
+    expect(pc).toMatchObject({ id: deviceId, name: 'Laser PC', type: 'computer' });
+    expect(pc).not.toHaveProperty('link');
     const [part] = pc.parts;
     expect(part.states.map(({ key, type }) => [key, type])).toEqual([
       ['locked', 'boolean'],

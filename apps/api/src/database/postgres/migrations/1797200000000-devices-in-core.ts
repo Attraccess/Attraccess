@@ -4,8 +4,14 @@ import { lazyEncrypt, readWorld, writeConversion } from './1797200000000-devices
 
 /**
  * Devices in core (ATT-1575). The MQTT, HTTP and Companion nodes of every flow become device nodes: each resource and
- * each global flow that sends or receives something itself gets a self-defined device for it. Templates and paths after
- * them read the same values from their new places. A flow whose meaning is not certain is not guessed at: it is stored
+ * each global flow that sends or receives something itself gets devices for it: one for its HTTP requests and one for
+ * each MQTT server it uses, never one that mixes them (named after the resource or flow; with several of them, with
+ * " (HTTP)", " (MQTT)" or " (MQTT, <server>)" added). Templates and paths after them read the same values from their
+ * new places.
+ *
+ * Variant: this migration still writes the combined shape of the table `custom_device` and the provider `custom` in
+ * the nodes, but every row it writes is HTTP only or MQTT only with one server. 1797600000000 turns those rows into the
+ * tables `http_device` and `mqtt_device` and the nodes into `http` or `mqtt`, so that logic exists once. A flow whose meaning is not certain is not guessed at: it is stored
  * as it was, encrypted, and stopped until somebody repairs it. Nodes of plugins are removed with their connections.
  */
 export class DevicesInCore1797200000000 implements MigrationInterface {

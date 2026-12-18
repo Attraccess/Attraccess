@@ -41,6 +41,16 @@ describe('DeviceViewService', () => {
     expect(views.open).toBe(0);
   });
 
+  it('keeps a device observed without waiting, on the same lease as a page that looks at it', async () => {
+    views.keep([view]);
+    expect(provider.observers.size).toBe(1);
+    await views.look([view]);
+    views.keep([view]);
+    expect(views.open).toBe(1);
+    jest.advanceTimersByTime(VIEW_LEASE_MS);
+    expect(provider.observers.size).toBe(0);
+  });
+
   it('ends with the module', async () => {
     provider.set('power', 5);
     await views.look([view]);

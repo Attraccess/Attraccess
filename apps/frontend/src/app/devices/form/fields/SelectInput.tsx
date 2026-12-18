@@ -16,6 +16,7 @@ export function SelectInput<Key extends string>(props: Readonly<SelectInputProps
   const issue = issueAt(path);
   return (
     <Select
+      variant="secondary"
       {...select}
       className="w-full min-w-0"
       isInvalid={issue !== undefined}

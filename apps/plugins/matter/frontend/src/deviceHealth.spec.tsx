@@ -56,18 +56,6 @@ afterEach(() => {
 });
 
 describe('device health', () => {
-  it('shows a sleeping device as sleeping, distinct from an unreachable one, in the list', async () => {
-    devices.listNodes.mockResolvedValue(
-      nodeList(
-        node('1', { health: health({ state: 'sleeping', intermittent: true }) }),
-        node('2', { health: health({ state: 'unreachable' }) }),
-      ),
-    );
-    renderMatter('/matter/devices');
-    expect(await screen.findByTestId('matter-health-sleeping')).toHaveTextContent('Sleeping');
-    expect(screen.getByTestId('matter-health-unreachable')).toHaveTextContent('Unreachable');
-  });
-
   it('explains the health on the device page, with its fault', async () => {
     devices.getNode.mockResolvedValue(
       detail('1', {

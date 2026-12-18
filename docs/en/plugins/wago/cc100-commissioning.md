@@ -29,7 +29,7 @@ The server verifies the pinned host key and checks the bundled runtime release c
 ## Preconditions
 
 - Confirm the controller order number is `751-9301` and it is on a private IPv4 network: `10.0.0.0/8`, `172.16.0.0/12`, or `192.168.0.0/16`.
-- Confirm the supported firmware baseline in **WAGO controllers**. The current default baseline is WAGO CC100 firmware `31`; BSP version `2024.12.0` alone does not identify that firmware. See [FW31 support boundaries](plugins/wago/fw31-support.md) for source compatibility and qualification limits.
+- Confirm the supported firmware baseline in the **Controller** card of an existing controller (**Devices → All devices →** the controller **→ Settings**), or in [production support](plugins/wago/production-support.md). The current default baseline is WAGO CC100 firmware `31`; BSP version `2024.12.0` alone does not identify that firmware. See [FW31 support boundaries](plugins/wago/fw31-support.md) for source compatibility and qualification limits.
 - Select the local MQTT server the controller should use. Commissioning follows that server's configured transport, including plain MQTT or TLS with its configured certificate options. For a private CA, import the issuing CA PEM bundle in MQTT settings.
 - The guided flow assumes the factory SSH login (`root` / `wago`). If that login has been changed, choose **Use a different SSH login** for installation, inspection or recovery. Non-root identities require `sudo` access. Custom passwords are not saved with the commissioning session.
 - The runtime is built from the same source and bundled automatically with every production server image. The dialog shows the bundled release; custom runtime uploads are not supported. For local development, first run `pnpm nx run plugin-wago:install-runtime-dev`, then restart a running API with `pnpm serve`. This explicit target builds the runtime and copies it into local server storage. Starting the dev server does not build it.
@@ -40,11 +40,11 @@ The release packager accepts an uncompressed Docker archive via `--image-archive
 
 ## Commission a controller
 
-1. Open **WAGO controllers**, select **Commission controller**, enter a **Controller name**, and select **Continue**.
+1. Open **Devices → All devices → Add device → WAGO CC100 controller** (the page `/devices/new/wago`), select **Commission a new controller**, enter a **Controller name**, and select **Continue**.
 2. Enter the **Controller IP address**. A single MQTT server is selected automatically; choose a server only when several are available. The bundled runtime is checked automatically. Select **Continue** when it is available.
 3. If the controller's key is not yet trusted, compare it with a trusted record under **Verify with a trusted SSH fingerprint**. Alternatively, connect only that controller to an isolated service network, verify its physical CC100 label, and select **Use this controller**. This pins the first key and must not be used on a shared LAN.
 4. Attraccess does not back up or restore existing applications. Save anything you need yourself, put connected equipment in a safe state, and select **Install runtime**. This action authorizes that installation attempt, including CODESYS disablement. No additional approval checkbox is required. Factory SSH access is used unless you select **Use a different SSH login**. Custom passwords are cleared after submission or closing.
-5. Follow installation progress or return later from the devices table. **Technical details and activity** contains optional inspection and saved diagnostics. Once claimed, select **Configure inputs and outputs** to open the controller's **Inputs & outputs** front panel. It shows the CC100 terminals and Modbus devices with their live states, and you name and configure them there before selecting **Apply to controller**.
+5. Follow installation progress or return later: a setup that is not finished is listed on the same add page under **Setups in progress and waiting controllers** (**Continue setup**, **Details**), and, once the controller is enrolled, in the **Controller** card on its **Settings** tab (**Setup progress**). **Technical details and activity** contains optional inspection and saved diagnostics. Once claimed, select **Configure inputs and outputs** to open the controller's device page on the **Configuration · WAGO** tab, the **Inputs & outputs** front panel. It shows the CC100 terminals and Modbus devices with their live states, and you name and configure them there before selecting **Apply to controller**.
 
 Before preparation changes the controller, Attraccess checks the managed SSH prerequisites. CC100 FW31 provides `passwd`, `useradd`, `groupadd`, and `sudo`; it does not require `chpasswd`, `getent`, or `visudo`. Provisioning uses local account files and verifies the scoped sudo policy before rotating root access. Failed setup records a fixed stage and a resolution without retaining raw SSH output or credentials.
 
@@ -125,7 +125,7 @@ installation with retained recovery ownership:
 2. If the session is unclaimed and offers **Retry installation**, enter fresh
    temporary SSH credentials, approve the destructive consequences and retry.
 3. If the controller was claimed, follow the progress instruction to **Remove
-   controller**, then select **Commission controller** and complete a new session.
+   controller**, then select **Commission a new controller** and complete a new session.
    Removal also deletes its configuration revisions, so note the
    configuration first; it cannot be restored. It [cleans up the CC100](plugins/wago/cc100-runtime.md#remove-a-controller);
    afterwards use the factory login. Configure and verify the new installation before use.

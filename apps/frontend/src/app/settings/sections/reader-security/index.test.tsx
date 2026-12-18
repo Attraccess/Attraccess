@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useGetSecureBootKeys } from '@attraccess/react-query-client';
 import { ReaderSecuritySection } from './index';
+vi.mock('../../../../hooks/useAuth', () => ({ useAuth: () => ({ isAuthenticated: true }) }));
 
 const mutations = vi.hoisted(() => {
   const make = () => ({

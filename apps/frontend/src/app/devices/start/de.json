@@ -1,35 +1,44 @@
 {
+  "back": "Zurück",
+  "cancel": "Abbrechen",
   "new": {
-    "title": "Neues Gerät",
-    "subtitle": "Wie möchtest du anfangen?",
-    "empty": "Leer anfangen",
-    "emptyText": "Alles selbst eintragen.",
-    "find": "Geräte suchen",
-    "findText": "Geräte auf einem MQTT-Server, die sich für Home Assistant ankündigen, zum Beispiel die von Zigbee2MQTT oder Tasmota.",
     "templates": "Mit einer Vorlage anfangen",
-    "templatesText": "Trägt ein, was ein verbreitetes Gerät braucht. Du kannst danach alles ändern."
+    "templatesText": "Trägt ein, was ein verbreitetes Gerät braucht. Du kannst danach alles ändern.",
+    "other": "Etwas anderes",
+    "empty": "Leer anfangen",
+    "emptyText": "Das Gerät selbst festlegen."
   },
   "template": {
-    "back": "Anders anfangen",
     "continue": "Weiter",
     "missing": "Bitte ausfüllen",
     "invalid": "Mit diesen Angaben funktioniert die Vorlage nicht"
   },
+  "server": {
+    "label": "MQTT-Server"
+  },
   "find": {
-    "title": "Geräte suchen",
-    "subtitle": "Sucht auf einem MQTT-Server nach Geräten, die sich so ankündigen, wie Home Assistant es erwartet.",
-    "server": "MQTT-Server",
+    "title": "Auf den MQTT-Servern gefunden",
+    "search": "Erneut suchen",
+    "advanced": "Erweitert",
     "prefix": "Topic-Präfix",
     "prefixHint": "Ändere es nur, wenn du es auch in den Geräten geändert hast.",
     "prefixInvalid": "Gib ein Topic ohne + und # ein, und ohne / am Anfang oder Ende.",
-    "search": "Suchen",
     "searching": "Suche läuft… Das dauert ein paar Sekunden.",
     "failed": "Die Suche konnte nicht ausgeführt werden",
     "impossible": "Es konnte nicht gesucht werden: {{reason}}",
+    "problems": {
+      "broker_disconnected": "{{name}}: nicht verbunden",
+      "search_failed": "{{name}}: Die Suche ist fehlgeschlagen",
+      "other": "{{name}}: {{reason}}"
+    },
     "nothing": "Es wurden keine Geräte gefunden",
-    "nothingText": "Prüfe, ob das Gerät mit diesem Server verbunden ist und die Ankündigung für Home Assistant darin eingeschaltet ist.",
-    "found": { "one": "{{count}} Gerät gefunden", "many": "{{count}} Geräte gefunden" },
-    "select": "{{name}} hinzufügen",
+    "nothingText": "Prüfe, ob das Gerät mit einem deiner MQTT-Server verbunden ist und die Ankündigung für Home Assistant darin eingeschaltet ist.",
+    "found": {
+      "one": "{{count}} Gerät gefunden",
+      "many": "{{count}} Geräte gefunden"
+    },
+    "onServer": "auf {{name}}",
+    "id": "ID {{id}}",
     "offers": "Zustände: {{states}}. Ereignisse: {{events}}. Aktionen: {{actions}}.",
     "unsupported": {
       "one": "{{count}} Teil wird nicht unterstützt",
@@ -38,10 +47,15 @@
     "unsupportedItem": "{{name}} ({{component}}): {{reason}}",
     "notSupported": "Von diesem Gerät wird nichts unterstützt.",
     "alreadyAdded": "Schon hinzugefügt als",
-    "add": { "one": "{{count}} Gerät hinzufügen", "many": "{{count}} Geräte hinzufügen" },
-    "addNone": "Geräte hinzufügen",
-    "added": { "one": "{{count}} Gerät hinzugefügt", "many": "{{count}} Geräte hinzugefügt" },
-    "addFailed": "Diese Geräte konnten nicht hinzugefügt werden",
-    "addFailedItem": "{{name}}: {{reason}}"
+    "add": "Hinzufügen",
+    "addNamed": "{{name}} hinzufügen",
+    "nameTitle": "Dieses Gerät hinzufügen",
+    "nameLabel": "Name",
+    "nameHint": "Der Name in Attraccess. Du kannst ihn später ändern.",
+    "nameMissing": "Gib einen Namen ein.",
+    "confirm": "Gerät hinzufügen",
+    "addFailed": "Dieses Gerät konnte nicht hinzugefügt werden",
+    "addFailedItem": "{{name}}: {{reason}}",
+    "notListed": "Mein Gerät ist nicht dabei"
   }
 }

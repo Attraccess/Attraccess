@@ -1,19 +1,29 @@
 // Matter plugin — frontend half.
 //
-// A module-federation remote that registers the Matter page and one sidebar entry in the host's "Devices" group.
+// A module-federation remote. Its devices are shown, tested and edited on the host's device pages (`getDeviceUi`); the
+// overviews about Matter as a whole (network, Thread, connection, batteries, health, software) are the plugin's section
+// under Settings (`admin.settings` slot). The old `/matter/...` addresses redirect there.
 import './styles.css';
-import { CableIcon } from 'lucide-react';
+import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import {
+  ADMIN_SETTINGS_SLOT,
   type AttraccessFrontendPlugin,
   type AttraccessFrontendPluginAuthData,
-  type PluginSidebarItem,
+  type PluginDeviceUi,
+  type PluginSlotContribution,
   type RouteConfig,
 } from '@attraccess/plugins-frontend-sdk';
 import type { PluginStore } from 'react-pluggable';
-import { MATTER_PAGE_PERMISSIONS } from '../../backend/permission-keys';
-import { MatterPage } from './MatterPage';
-import { MATTER_ROUTE_PATHS } from './matterPaths';
+import { MatterAdminSettings } from './admin/MatterAdminSettings';
+import de from './de.json';
+import { matterDeviceUi } from './deviceui/matterDeviceUi';
+import en from './en.json';
+import { MatterRedirect } from './MatterRedirect';
+import { MATTER_REDIRECTS } from './matterPaths';
 import { setMatterAuthData } from './permissions';
+
+// The UI language the app is showing right now, read each time the host asks (not the browser guess).
+const language = () => useTranslationState.getState().language;
 
 export default class MatterPlugin implements AttraccessFrontendPlugin {
   pluginStore!: PluginStore;
@@ -47,17 +57,27 @@ export default class MatterPlugin implements AttraccessFrontendPlugin {
   }
 
   getRoutes(): RouteConfig[] {
-    // Any Matter or Thread read key opens the page; each tab then checks its own permission inside MatterPage. The host
-    // router takes flat routes, so every subpage is one route that renders the same layout (`/matter` redirects to the
-    // first tab the user may see). The sidebar entry stays highlighted on all of them (`dashboardPaths: ["/matter"]`).
-    return MATTER_ROUTE_PATHS.map((path) => ({
+    // Bookmarks, links in mails and audit entries of the old pages keep working. No sidebar item: they only redirect.
+    return MATTER_REDIRECTS.map(({ path, to }) => ({
       path,
-      authRequired: [...MATTER_PAGE_PERMISSIONS],
-      element: <MatterPage />,
+      authRequired: true,
+      element: <MatterRedirect to={to} />,
     }));
   }
 
-  getSidebarItems(): PluginSidebarItem[] {
-    return [{ label: 'Matter', path: '/matter', group: 'devices', icon: <CableIcon className="mt:w-5 mt:h-5" /> }];
+  getDeviceUi(): PluginDeviceUi {
+    return matterDeviceUi(language());
+  }
+
+  getSlotContributions(): PluginSlotContribution[] {
+    const text = (language() === 'de' ? de : en).deviceUi;
+    return [
+      {
+        slotId: ADMIN_SETTINGS_SLOT,
+        key: 'matter-admin',
+        title: text.settingsTitle,
+        render: () => <MatterAdminSettings />,
+      },
+    ];
   }
 }

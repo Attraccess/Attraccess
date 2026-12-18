@@ -198,6 +198,11 @@ export class DeviceArgumentDto {
   options?: readonly DeviceOption[];
 }
 
+export class DeviceActionGuardDto {
+  @ApiProperty({ type: DeviceTextDto, description: 'What to ask before the action is tried' })
+  text!: DeviceText;
+}
+
 export class DeviceActionDto implements Omit<DeviceAction, 'arguments'> {
   @ApiProperty()
   key!: string;
@@ -213,6 +218,12 @@ export class DeviceActionDto implements Omit<DeviceAction, 'arguments'> {
 
   @ApiProperty({ description: 'The device can confirm this action' })
   confirms!: boolean;
+
+  @ApiPropertyOptional({
+    type: DeviceActionGuardDto,
+    description: 'A test run has to be confirmed first (`confirmed: true`): the action has a real-world effect',
+  })
+  guard?: DeviceActionGuardDto;
 }
 
 export class DevicePartDto {
@@ -285,12 +296,12 @@ export class DeviceSummaryDto {
   @ApiProperty({ type: DeviceHealthDto })
   health!: DeviceHealth;
 
-  @ApiProperty({ type: String, nullable: true, description: "The device's own page in the app" })
-  link!: string | null;
+  @ApiProperty({ description: 'The device can be deleted (`DELETE /devices/{provider}/{deviceId}`)' })
+  removable!: boolean;
+
+  @ApiProperty({ description: 'The device can be renamed (`PATCH /devices/{provider}/{deviceId}`)' })
+  renamable!: boolean;
 
   @ApiProperty({ type: DeviceAttentionDto, isArray: true })
   attention!: readonly DeviceAttention[];
-
-  @ApiProperty({ description: 'A device somebody defined on the Devices page' })
-  custom!: boolean;
 }

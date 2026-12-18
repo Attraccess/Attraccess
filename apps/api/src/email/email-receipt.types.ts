@@ -42,6 +42,8 @@ export interface ReceiptUsage {
   startTime: Date;
   endTime: Date | null;
   billingFactor: number | null;
+  /** The project the part was charged to; null or absent when it had none. */
+  project?: { name: string } | null;
 }
 
 export interface ReceiptRecipient extends NotificationRecipient {

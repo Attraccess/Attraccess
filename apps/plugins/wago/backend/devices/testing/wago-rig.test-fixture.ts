@@ -71,7 +71,10 @@ export async function createWagoRig({
     license: { hasModule: jest.fn(async () => licensed) },
     devices: { register },
     mqtt: broker.mqtt,
-    getMqttCredentialProvisioning: () => ({ revoke: jest.fn().mockResolvedValue(undefined) }),
+    getMqttCredentialProvisioning: () => ({
+      availableProviders: jest.fn().mockResolvedValue([{ providerId: 'rabbitmq' }]),
+      revoke: jest.fn().mockResolvedValue(undefined),
+    }),
   } as unknown as PluginContext;
   const wago = new WagoService(context);
   const live = new WagoLiveState(context, wago);

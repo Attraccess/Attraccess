@@ -222,7 +222,7 @@ The compose files above include the Matter sidecar, the Matter controller the [M
 
 1. Add `MATTER_SIDECAR_AUTH_TOKEN` to `.env` (`openssl rand -base64 48`). Attraccess and the sidecar share it. Until it is set, the sidecar logs `Matter sidecar idle: ...` and Attraccess runs without Matter.
 2. Run `docker compose up -d` again, then install the Matter plugin from the plugin marketplace.
-3. Under **Devices → Matter → Infrastructure** the connection shows **Connected** and the settings are marked **Provided by the deployment**. There is no URL, token or certificate to enter.
+3. Under **Settings → Matter → Infrastructure** the connection shows **Connected** and the settings are marked **Provided by the deployment**. There is no URL, token or certificate to enter.
 
 The sidecar runs on the host network, because Matter needs mDNS and IPv6 on the LAN; Docker Desktop on macOS and Windows has no real host networking, so use a Linux host. It listens on port 8581 (`MATTER_SIDECAR_PORT`) on all host interfaces with HTTPS and the token. In a host firewall, **allow TCP 8581 from the Docker bridge networks** (Attraccess reaches the sidecar from its Docker network through the host gateway; for example `ufw allow in from 172.16.0.0/12 to any port 8581 proto tcp`) and **block it from the internet** and other untrusted networks. A default-deny firewall (ufw, firewalld) without that rule blocks Attraccess too, and the Matter page shows **Degraded** – **Unavailable**. Its certificate is derived from the token, so nothing else needs configuring. With a nightly Attraccess image, set `MATTER_SIDECAR_IMAGE=ghcr.io/attraccess/matter-sidecar:next`. Details: [Matter operator guide](plugins/matter/operator.md).
 

@@ -1,5 +1,5 @@
 // What a part of a device offers: the values of its endpoint as states, its door lock events and its profile commands.
-import type { DeviceAction, DeviceEvent, DevicePart, DeviceState } from '@attraccess/plugins-backend-sdk';
+import type { DeviceAction, DeviceEvent, DevicePart, DeviceState, DeviceText } from '@attraccess/plugins-backend-sdk';
 import {
   featureNames,
   isProfileKey,
@@ -10,6 +10,7 @@ import {
   UNIT_SYMBOL,
   type CapabilityState,
   type CommandAvailability,
+  type CommandDefinition,
   type CommandUnavailableReason,
   type LockEventDefinition,
   type ProfileDefinition,
@@ -32,6 +33,22 @@ const OFFERED_REASONS: ReadonlySet<CommandUnavailableReason | null> = new Set([
   'unreachable',
   'faulted',
 ] as const);
+
+/** What a person is asked before such a command is tried on the device page. */
+const GUARD_TEXTS: Record<NonNullable<CommandDefinition['confirmation']>, DeviceText> = {
+  unlock: {
+    en: 'This unlocks the door. Make sure nobody gets in who should not.',
+    de: 'Das entriegelt die Tür. Stelle sicher, dass niemand hineinkommt, der es nicht soll.',
+  },
+  unbolt: {
+    en: 'This unbolts the door and lets it open. Make sure nobody gets in who should not.',
+    de: 'Das zieht den Riegel zurück, die Tür lässt sich öffnen. Stelle sicher, dass niemand hineinkommt, der es nicht soll.',
+  },
+  'power-on': {
+    en: 'This switches the device on. Make sure that is safe where it is.',
+    de: 'Das schaltet das Gerät ein. Stelle sicher, dass das dort ungefährlich ist.',
+  },
+};
 
 function stateOf({ ref, profile, value }: OfferedValue, capability: CapabilityState | undefined): DeviceState {
   const known = capability?.values.find(({ key }) => key === value.key);
@@ -90,6 +107,7 @@ function actionOf(
     arguments: describeArguments(command, availability.arguments),
     timeoutSeconds: seconds(profile.commandTimeoutMs),
     confirms: executable.stateKey !== null,
+    ...(command.confirmation ? { guard: { text: GUARD_TEXTS[command.confirmation] } } : {}),
   };
 }
 

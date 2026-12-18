@@ -26,6 +26,8 @@ import panelEn from './panel.en.json';
 import panelDe from './panel.de.json';
 import networkChangeEn from './network-change.en.json';
 import networkChangeDe from './network-change.de.json';
+import deviceUiEn from './device-ui.en.json';
+import deviceUiDe from './device-ui.de.json';
 
 // Legacy API message IDs are English strings. Translate known IDs without
 // changing persisted diagnostics or the wire contract. Unknown text stays literal.
@@ -76,6 +78,11 @@ const serverMessagePatterns: {
     pattern: /^Uploading runtime bundle: (\d+(?:\.\d+)?)%\.$/,
     key: 'Uploading runtime bundle: {{percent}}%.',
     parameters: ['percent'],
+  },
+  {
+    pattern: /^Manual credential revocation is required: (.+)$/,
+    key: 'Manual credential revocation is required: {{instructions}}',
+    parameters: ['instructions'],
   },
   { pattern: /^version must be (\d+)$/, key: 'version must be {{version}}', parameters: ['version'] },
   { pattern: /^duplicate id (.+)$/, key: 'duplicate id {{id}}', parameters: ['id'] },
@@ -142,6 +149,7 @@ export const wagoTranslations = {
     fields: fieldsEn,
     panel: panelEn,
     networkChange: networkChangeEn,
+    deviceUi: deviceUiEn,
   },
   de: {
     ...serverMessagesDe,
@@ -158,6 +166,7 @@ export const wagoTranslations = {
     fields: fieldsDe,
     panel: panelDe,
     networkChange: networkChangeDe,
+    deviceUi: deviceUiDe,
   },
 };
 

@@ -19,7 +19,15 @@ import { WagoAudit } from '../audit/index';
 
 import { type PluginAuditPrincipal, type PluginStoragePatch } from '@attraccess/plugins-backend-sdk';
 
-import { WagoCredentialOperationUncertainError } from './model';
+import { WagoCredentialOperationUncertainError, type WagoRemovalOptions, type WagoRemovalInfo } from './model';
+
+import {
+  controllerCredentialServerId,
+  controllerMqttIdentity,
+  manualRemovalCredentials,
+  manualRevocationConfirmed,
+  manualRevocationConflict,
+} from './removal';
 
 import { hash, isValidHardwareId } from './model';
 
@@ -394,17 +402,43 @@ export abstract class WagoControllerEnrollment extends WagoRevisions {
     });
   }
 
+  /** The broker credentials a removal would have to revoke by hand, so the dialog can ask first. No secrets. */
+  async removalInfo(id: number): Promise<WagoRemovalInfo> {
+    const controller = await this.controllers.get(id);
+    if (!controller) throw new NotFoundException(`WAGO controller ${id} not found`);
+    const credentials = await manualRemovalCredentials(
+      this.storage,
+      this.context.getMqttCredentialProvisioning(),
+      controller,
+    );
+    return { manualRevocationRequired: credentials.length > 0, credentials };
+  }
+
+  /** Fails with the manual-revocation conflict before anything is touched, unless each credential was confirmed. */
+  async assertRemovableWithoutManualRevocation(id: number, options: WagoRemovalOptions = {}): Promise<void> {
+    const unconfirmed = (await this.removalInfo(id)).credentials.filter(
+      (credential) => !manualRevocationConfirmed(options, credential),
+    );
+    if (unconfirmed.length) throw manualRevocationConflict(unconfirmed);
+  }
+
   /** Revokes the controller's access before removing all of its local state. */
-  async remove(id: number, assertOwned: () => Promise<void> = async () => undefined): Promise<string> {
+  async remove(
+    id: number,
+    assertOwned: () => Promise<void> = async () => undefined,
+    options: WagoRemovalOptions = {},
+  ): Promise<string> {
     return this.withClaimLock(id, () =>
       this.withClaimConfigurationLock(async () => {
         const controller = await this.controllers.get(id);
         if (!controller) throw new NotFoundException(`WAGO controller ${id} not found`);
+        // Again under the claim lock, before the first revoke: a provider that went away since the caller's check, or
+        // a new session enrollment, stops here with nothing revoked or deleted.
+        await this.assertRemovableWithoutManualRevocation(id, options);
 
-        const credentialServerId =
-          controller.credentialMqttServerId ?? (controller.trustState === 'claimed' ? controller.mqttServerId : null);
+        const credentialServerId = controllerCredentialServerId(controller);
         if (credentialServerId) {
-          const identity = `wago-controller-${controller.hardwareId}`;
+          const identity = controllerMqttIdentity(controller.hardwareId);
           await assertOwned();
           const manual = await this.context.getMqttCredentialProvisioning().revoke({
             mqttServerId: credentialServerId,
@@ -412,11 +446,12 @@ export abstract class WagoControllerEnrollment extends WagoRevisions {
             username: identity,
             vhost: '/',
           });
-          if (manual)
+          // Only the operator's explicit confirmation of this credential accepts manual instructions as done.
+          if (manual && !manualRevocationConfirmed(options, { mqttServerId: credentialServerId, username: identity }))
             throw new ConflictException(`Manual credential revocation is required: ${manual.instructions.join(' ')}`);
         }
 
-        if (controller.enrollmentId) await this.revokeEnrollmentById(controller.enrollmentId, assertOwned);
+        if (controller.enrollmentId) await this.revokeEnrollmentById(controller.enrollmentId, assertOwned, options);
         await assertOwned();
         // One atomic unit: no half-removed controller, and the declared cascades clear its other rows.
         await this.context.persistence.transaction(async (scope) => {
@@ -443,10 +478,14 @@ export abstract class WagoControllerEnrollment extends WagoRevisions {
   }
 
   /** Server-side commissioning revokes the enrollment it created without exposing credentials to a browser. */
-  async revokeEnrollmentById(id: number, assertOwned: () => Promise<void> = async () => undefined): Promise<void> {
+  async revokeEnrollmentById(
+    id: number,
+    assertOwned: () => Promise<void> = async () => undefined,
+    options: WagoRemovalOptions = {},
+  ): Promise<void> {
     const enrollment = await this.enrollments.get(id);
     // Expiry limits enrollment use but does not revoke the provisioned broker credential.
-    if (enrollment && !enrollment.consumedAt) await this.revokeEnrollment(enrollment, assertOwned);
+    if (enrollment && !enrollment.consumedAt) await this.revokeEnrollment(enrollment, assertOwned, options);
   }
 
   async createEnrollment(

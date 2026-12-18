@@ -27,7 +27,8 @@ const ON_OFF: readonly DeviceOption[] = [
   { value: 'false', name: text('Off', 'Aus') },
 ];
 
-export const controllerPath = (controllerId: number): string => `/wago/controllers/${controllerId}/configuration`;
+/** The device page of Attraccess; its Settings tab holds the controller's details and its Configuration tab the panel. */
+export const controllerPath = (controllerId: number): string => `/devices/wago/${controllerId}`;
 
 function statesOf(channel: Channel): DeviceState[] {
   const states: DeviceState[] = [];
@@ -124,7 +125,6 @@ export function describeController(
     model: 'WAGO CC100',
     parts: partsOf(revision),
     health,
-    link: controllerPath(controller.id),
     attention,
   };
 }
