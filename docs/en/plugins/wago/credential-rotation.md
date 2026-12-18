@@ -54,7 +54,11 @@ leaves a `provisioning` recovery record. The broker outcome is uncertain and aut
 re-rotation is refused. Explicit controller removal can recover this state: validate the original broker, revoke its
 credential with the existing removal workflow, and then delete its registration.
 The recovery row is deleted by the controller foreign-key cascade. Manual broker
-instructions alone never count as completed revocation or rotation.
+instructions alone never count as completed revocation or rotation. The one exception is
+removing a controller: there, the operator's explicit confirmation that they revoked the
+credentials on the broker by hand is accepted, and the audit log records it as
+`manual_revocation_confirmed` (see [Remove a controller](plugins/wago/cc100-runtime.md#remove-a-controller)).
+Rotation, expiry timers and commissioning restarts never accept it.
 
 Operations use the in-process controller queue. Pass its cancellation signal and deadline into the rotation service.
 Call `assertRemovalBroker` before removal revokes credentials. Register `WagoCredentialRotationEntity`,
