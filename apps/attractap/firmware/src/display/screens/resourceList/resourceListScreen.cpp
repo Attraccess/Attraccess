@@ -22,16 +22,11 @@ lv_obj_t *text(lv_obj_t *parent, const FirmwareI18n::Text &value, const lv_font_
     return label;
 }
 
-// The thumbnail of a row: the picture, or the initials on the status colour; greyed while the resource is in maintenance.
+// The thumbnail of a row: the picture, or the default picture; greyed while the resource is in maintenance.
 lv_obj_t *createThumb(lv_obj_t *row, const API::ResourceBrief &resource, const lv_image_dsc_t *&shown) {
-    using SessionOccupancy::Level;
-    const API::ResourceStatus status = API::statusOf(resource);
-    const bool inMaintenance = status == API::ResourceStatus::Maintenance;
-    const Level level = resource.isMultiSession() ? SessionOccupancy::level(resource) : resource.hasActiveUsage ? Level::Full : Level::Free;
-    const lv_color_t color = inMaintenance ? DisplayTheme::warning()
-        : status == API::ResourceStatus::OutOfOrder ? DisplayTheme::danger() : SessionOccupancy::color(level);
+    const bool inMaintenance = API::statusOf(resource) == API::ResourceStatus::Maintenance;
     shown = ResourcePicture::squarePicture(resource.id, ResourcePicture::Variant::Thumb, inMaintenance);
-    auto *thumb = ResourcePicture::createSquare(row, shown, resource.name, ResourcePicture::ThumbSize, color, inMaintenance);
+    auto *thumb = ResourcePicture::createSquare(row, shown, ResourcePicture::ThumbSize);
     lv_obj_set_flex_grow(thumb, 0);
     return thumb;
 }

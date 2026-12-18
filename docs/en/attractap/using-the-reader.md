@@ -34,10 +34,10 @@ The signed-out card prompt keeps showing the clock when the selected resource is
 
 If a resource has a [picture](resources/creating-resources.md#pictures-at-the-reader) in Attraccess, a Touch reader with firmware 2.26.0 or later shows it:
 
-- In the **list**, as a square at the left of each row. A resource without a picture shows its initials on its status colour instead. A resource under maintenance is greyed.
+- In the **list**, as a square at the left of each row. From firmware 2.29.0, a resource without a picture shows the default Attraccess picture (the logo) instead; older firmware shows its initials. A resource under maintenance is greyed.
 - Behind the **card prompt** of a resource, under the clock.
 - Behind the **header** of the details, under the name and the status line.
-- In a round frame with a green check in the result **Nutzung gestartet** (Usage started).
+- In a round frame with a green check in the result **Nutzung gestartet** (Usage started). From firmware 2.29.0, a resource without a picture shows the default Attraccess picture there as well.
 
 ![The resource list with a picture at the left of each row](../../_media/attractap/resource-pictures-list.png)
 
@@ -47,7 +47,7 @@ If a resource has a [picture](resources/creating-resources.md#pictures-at-the-re
 
 ![The result Nutzung gestartet (Usage started) with the picture of the resource in a round frame and a green check](../../_media/attractap/resource-pictures-usage-started.png)
 
-The pictures arrive a moment after the list, one at a time, so a picture can be missing for a few seconds after the reader connected or after you opened a resource. Until it is there, and for every picture the reader cannot load, the screen looks as it did without pictures. When an administrator changes or removes a picture, the reader follows by itself.
+The pictures arrive a moment after the list, one at a time, so a picture can be missing for a few seconds after the reader connected or after you opened a resource. Until it is there, and for every picture the reader cannot load, the list and the result **Nutzung gestartet** show the default picture and the other screens look as they did without pictures. When an administrator changes or removes a picture, the reader follows by itself.
 
 ## The page of a resource
 

@@ -30,7 +30,7 @@ lv_obj_t *detailsOf(const char *name) { return lv_obj_get_parent(requireLabel(lv
 }
 
 // A tap on the picture of a row opens the resource like a tap on its name (ATT-1599), through the touch driver: with a
-// picture, with the initials and greyed in maintenance, signed in and out, after the picture arrived, changed or went,
+// picture, with the default picture and greyed in maintenance, signed in and out, after the picture arrived, changed or went,
 // never while the list is busy, and never at the end of a swipe that scrolled the list.
 void ReaderWorkflow::testThumbnailTaps()
 {
@@ -77,7 +77,7 @@ void ReaderWorkflow::testThumbnailTaps()
 
     for (const bool signedIn : {false, true}) {
         if (signedIn) login(false);
-        // 1 with a picture, 2 with its initials, 3 in maintenance (greyed while signed out).
+        // 1 with a picture, 2 with the default picture, 3 in maintenance (greyed while signed out).
         machines(signedIn, 3, {3}, {1}, "v1");
         serveAll();
         for (const uint32_t id : {1u, 2u, 3u}) {
@@ -141,9 +141,9 @@ void ReaderWorkflow::testThumbnailTaps()
     const int32_t before = lv_obj_get_scroll_y(list);
     assert(before > 0);
     const size_t servedBefore = served;
-    lv_obj_t *const initials = lv_obj_get_child(holder, 0);
+    lv_obj_t *const defaultPicture = lv_obj_get_child(holder, 0);
     serveAll(); // the finger stays down while the pictures arrive and the thumbnails are swapped
-    assert(served >= servedBefore + 2 && lv_obj_get_child(holder, 0) != initials);
+    assert(served >= servedBefore + 2 && lv_obj_get_child(holder, 0) != defaultPicture);
     for (const int dy : {-80, -100, -120}) finger(dy);
     display.touch.pressed = false;
     pump();

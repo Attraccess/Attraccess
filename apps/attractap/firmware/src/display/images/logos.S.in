@@ -26,6 +26,20 @@ _binary_lockscreen_rgb565_start:
 .global _binary_lockscreen_rgb565_end
 _binary_lockscreen_rgb565_end:
 
+.balign 4
+.global _binary_resource_default_72_rgb565_start
+_binary_resource_default_72_rgb565_start:
+.incbin "@ATTRACTAP_IMAGE_DIR@/resource_default_72.rgb565"
+.global _binary_resource_default_72_rgb565_end
+_binary_resource_default_72_rgb565_end:
+
+.balign 4
+.global _binary_resource_default_136_rgb565_start
+_binary_resource_default_136_rgb565_start:
+.incbin "@ATTRACTAP_IMAGE_DIR@/resource_default_136.rgb565"
+.global _binary_resource_default_136_rgb565_end
+_binary_resource_default_136_rgb565_end:
+
 #if defined(__linux__)
 .section .note.GNU-stack,"",@progbits
 #endif

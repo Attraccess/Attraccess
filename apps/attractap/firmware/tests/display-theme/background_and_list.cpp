@@ -171,7 +171,7 @@ void testAuthenticatedList(Renderer &renderer)
     for (int i = 0; i < 4; ++i) {
         auto *left = lv_obj_get_parent(requireObject(guard.root, &lv_label_class, names[i]));
         auto *row = lv_obj_get_parent(left);
-        expect(lv_obj_get_child_count(row) == 3, "Every row has a picture (or its initials) and two halves");
+        expect(lv_obj_get_child_count(row) == 3, "Every row has a picture (the default picture where it has none) and two halves");
         auto *picture = lv_obj_get_child(row, 0);
         expect(left == lv_obj_get_child(row, 1), "The details half follows the picture");
         auto *right = lv_obj_get_child(row, 2);
