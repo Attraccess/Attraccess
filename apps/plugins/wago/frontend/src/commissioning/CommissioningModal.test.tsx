@@ -752,6 +752,25 @@ it('shows verified enrollment separately from unfinished configuration and manag
   expect(screen.getByText('Secure update access: unverified')).toBeTruthy();
 });
 
+it('names the detected controller model in the completed summary, in both languages', async () => {
+  activeSession.state = 'awaiting_verification';
+  activeSession.controllerModel = '751-9403';
+  verificationControllerId = 2;
+  verificationOverrides = {
+    permanentConnection: true,
+    enrollmentRevoked: true,
+    configurationApplied: true,
+    managementHardening: 'supported',
+    hardwareReadiness: 'ready',
+  };
+  mount();
+  expect(await screen.findByText('Controller model')).toBeTruthy();
+  expect(screen.getByText('WAGO CC100 751-9403')).toBeTruthy();
+  act(() => useTranslationState.getState().setLanguage('de'));
+  expect(screen.getByText('Steuerungsmodell')).toBeTruthy();
+  act(() => useTranslationState.getState().setLanguage('en'));
+});
+
 it.each([false, true])(
   'switches verification and completed-summary statuses with the host language (complete: %s)',
   async (complete) => {
