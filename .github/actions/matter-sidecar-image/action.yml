@@ -25,6 +25,12 @@ inputs:
     description: 'Load the image into the local Docker engine (single platform only)'
     required: false
     default: 'false'
+  setup-builder:
+    description: >
+      Set up a new Buildx builder ("false" reuses the one an earlier use of this action in the same job set up, so a
+      push after the tested build reuses its layers instead of building again)
+    required: false
+    default: 'true'
   ghcr-token:
     description: 'Token for the GHCR login (secrets.GITHUB_TOKEN); unused when push is "false"'
     required: false
@@ -72,6 +78,7 @@ runs:
       uses: docker/setup-qemu-action@v4
 
     - name: Set up Docker Buildx
+      if: inputs.setup-builder == 'true'
       uses: docker/setup-buildx-action@v4
 
     - name: Build

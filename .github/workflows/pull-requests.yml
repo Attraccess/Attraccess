@@ -502,11 +502,12 @@ jobs:
           if [[ ${#tags[@]} -eq 0 ]]; then echo "push=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           echo "push=true" >> "$GITHUB_OUTPUT"
           { echo "tags<<EOF"; printf '%s\n' "${tags[@]}"; echo "EOF"; } >> "$GITHUB_OUTPUT"
-      # Same builder, so this reuses the layers of the tested build.
+      # Same builder (no new one), so this reuses the layers of the tested build instead of building again.
       - name: Push the Matter sidecar image
         if: steps.tags.outputs.push == 'true'
         uses: ./.github/actions/matter-sidecar-image
         with:
+          setup-builder: 'false'
           tags: ${{ steps.tags.outputs.tags }}
           ghcr-token: ${{ secrets.GITHUB_TOKEN }}
           dockerhub-username: ${{ secrets.DOCKERHUB_USERNAME }}
