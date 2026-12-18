@@ -215,7 +215,7 @@ Attraccess prüft die Angaben gegen Ihre Beschreibung, bevor es `execute` aufruf
 
 ### Umbenennen und löschen
 
-`rename(deviceId, name)` wird nur für ein Gerät aufgerufen, das `renamable: true` sagt, und `remove(deviceId)` nur für eines mit `removable: true`. Werfen Sie einen Fehler, wenn es nicht geht: Die Person sieht ihn, und das Gerät bleibt. Ein Anbieter kann zusätzlich zu `resources.update` weitere Berechtigungen verlangen: `permissions = { rename: [...], remove: [...], execute: [...], read: [...] }` (`DeviceProvider.permissions`). `execute` gilt für das Ausprobieren einer Aktion auf der Geräteseite, `read` für **Jetzt lesen**. Attraccess antwortet mit 403, bevor es Ihre Methode aufruft, wenn der Person eine der genannten fehlt. Nennen Sie die Berechtigungen, die die eigenen Endpunkte Ihres Plugins für dasselbe verlangen, damit die Geräteseite kein Weg an ihnen vorbei ist. Flows sind davon nicht betroffen. Matter und CESentry nutzen das. Sagen Sie Attraccess nach `remove` mit `registration.changed()` (oder `observer.device(null)`) Bescheid, damit Flows und Seiten es bemerken. Attraccess fragt vor **Löschen** nach, nennt die Flows, die das Gerät verwenden, und schreibt beide Aktionen ins [Audit-Protokoll](settings/audit-log.md#geräte-aller-herkünfte).
+`rename(deviceId, name)` wird nur für ein Gerät aufgerufen, das `renamable: true` sagt, und `remove(deviceId)` nur für eines mit `removable: true`. Werfen Sie einen Fehler, wenn es nicht geht: Die Person sieht ihn, und das Gerät bleibt. Ein Anbieter kann zusätzlich zu `resources.update` weitere Berechtigungen verlangen: `permissions = { rename: [...], remove: [...], execute: [...], read: [...] }` (`DeviceProvider.permissions`). `execute` gilt für das Ausprobieren einer Aktion auf der Geräteseite, `read` für **Jetzt auslesen**. Attraccess antwortet mit 403, bevor es Ihre Methode aufruft, wenn der Person eine der genannten fehlt. Nennen Sie die Berechtigungen, die die eigenen Endpunkte Ihres Plugins für dasselbe verlangen, damit die Geräteseite kein Weg an ihnen vorbei ist. Flows sind davon nicht betroffen. Matter und CESentry nutzen das. Sagen Sie Attraccess nach `remove` mit `registration.changed()` (oder `observer.device(null)`) Bescheid, damit Flows und Seiten es bemerken. Attraccess fragt vor **Löschen** nach, nennt die Flows, die das Gerät verwenden, und schreibt beide Aktionen ins [Audit-Protokoll](settings/audit-log.md#geräte-aller-herkünfte).
 
 ### Testaktionen und `guard`
 
@@ -226,7 +226,7 @@ Die API der Seiten liegt unter `/api/devices` und braucht `resources.update`:
 | Anfrage                             | Was sie tut                                                                                            |
 | ----------------------------------- | ------------------------------------------------------------------------------------------------------ |
 | `POST /:provider/:deviceId/actions` | Führt eine Aktion aus (`part`, `action`, `arguments`, `confirmed`) und antwortet mit Ergebnis und Zeit |
-| `POST /:provider/:deviceId/read`    | Fragt das Gerät selbst nach einem Zustand (**Jetzt lesen**); ruft `read` des Anbieters auf             |
+| `POST /:provider/:deviceId/read`    | Fragt das Gerät selbst nach einem Zustand (**Jetzt auslesen**); ruft `read` des Anbieters auf          |
 | `PATCH /:provider/:deviceId`        | Benennt das Gerät um (`name`); ruft `rename` auf                                                       |
 | `DELETE /:provider/:deviceId`       | Löscht das Gerät; ruft `remove` auf                                                                    |
 
@@ -245,7 +245,7 @@ Attraccess hat **einen Satz Seiten** für die Geräte aller Anbieter:
 | Seite zum Hinzufügen         | `/devices/new/<Anbieter>`            | Die Schritte einer Geräteart, von Ihrem Plugin gezeichnet                   |
 | Geräteseite                  | `/devices/<Anbieter>/<ID>`           | Tabs **Übersicht**, **Einstellungen**, **Flows** und die Tabs Ihres Plugins |
 
-Die **Übersicht** (aktuelle Werte mit **Jetzt lesen**, Testaktionen, Ereignisse), das Namensfeld und **Löschen** kommen aus der Beschreibung Ihres Backends. Ihr **Frontend**-Plugin ergänzt, was nur es wissen kann, mit `getDeviceUi()` aus dem Frontend-SDK (`@attraccess/plugins-frontend-sdk`):
+Die **Übersicht** (aktuelle Werte mit **Jetzt auslesen**, Testaktionen, Ereignisse), das Namensfeld und **Löschen** kommen aus der Beschreibung Ihres Backends. Ihr **Frontend**-Plugin ergänzt, was nur es wissen kann, mit `getDeviceUi()` aus dem Frontend-SDK (`@attraccess/plugins-frontend-sdk`):
 
 ```tsx
 import type { PluginDeviceUi } from '@attraccess/plugins-frontend-sdk';

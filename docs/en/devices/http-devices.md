@@ -1,6 +1,6 @@
 # HTTP Devices
 
-<!-- llms-description: How to add and set up an HTTP device: address and login, states read over HTTP, actions as HTTP requests, with an example, limits and what happens after the update. -->
+<!-- llms-description: How to add and set up an HTTP device: address and login, states read over HTTP, actions as HTTP requests, with examples and limits. -->
 
 An **HTTP device** is any device or web service with an HTTP interface that becomes a [device](devices/overview.md) in Attraccess: you say once how it is reached, what can be read from it and what it can do. Every flow can then use it, without addresses or passwords in the flow. For devices that talk over an MQTT server, see [MQTT Devices](devices/mqtt-devices.md).
 
@@ -29,13 +29,15 @@ The form has four cards: **General**, **Connection**, **States** and **Actions**
 
 ### Connection
 
-The connection says how the device is reached. Click **Set up the address**:
+The connection says how the device is reached. Enter the **Address** of the device and, if it needs one, a **Login**:
 
 - **Address** of the device, for example `http://192.168.1.20`. States and actions add their own path.
 - **Login** is **None**, **Username and password** or **Access token** (sent as `Authorization: Bearer …`).
 - Under **More settings** you can add **headers**; tick **Secret** for a header that holds a key.
 
 **Test connection** checks the address. Any answer means that the connection works, except HTTP 401 and 403 (the login is wrong).
+
+A device with more than one address gets another one with **Add another address**. Each state and action then chooses its **Connection**.
 
 #### What is kept secret
 
@@ -106,7 +108,7 @@ Every state, action and input has a **Key** under **More settings**. Flows find 
 A relay box answers `GET /api/status` with `{"relay": {"on": true, "watts": 12.5}}` and switches with `POST /api/relay`. It wants an access token.
 
 1. **Add device** → **HTTP device** → **Something else** → **Start empty**, name it, type **Plug or switch**.
-2. **Set up the address**: `http://192.168.1.30`, login **Access token**, and the token. Click **Test connection**.
+2. In **Connection**, enter `http://192.168.1.30`, login **Access token**, and the token. Click **Test connection**.
 3. **Add state** "On": path `/api/status`, **Where the value is** `relay.on`, kind **On or off**. Click **Read now**.
 4. **Add state** "Power": the same path, `relay.watts`, kind **Number**, unit `W`. Both states use one request.
 5. **Add action** "Switch on": method `POST`, path `/api/relay`, **Content to send** `{"on": true}`, and under **More settings** the header `Content-Type` with `application/json`. Do the same for "Switch off" with `false`.

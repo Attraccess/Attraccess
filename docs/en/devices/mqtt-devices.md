@@ -10,7 +10,7 @@ You need the permission **Manage Resources** (`resources.update`). [Connect the 
 
 Open **Devices** → **All devices** and click **Add device**. Choose **MQTT device**; its page (`/devices/new/mqtt`) opens.
 
-1. **Found on your MQTT servers** comes first. Attraccess searches all your MQTT servers at once, and each found device says on which server it was found. Choose the ones you want: see [Find devices](#find-devices).
+1. **Found on your MQTT servers** comes first. Attraccess searches all your MQTT servers at once, and each found device says on which server it was found. Click **Add** at yours: see [Find devices](#find-devices).
 2. Click **My device is not listed** if yours is not among them. Then choose **[Start from a template](#templates)** or **Start empty**. Attraccess asks for the MQTT server only here, and not when you have just one.
 
 When the device is created, its [device page](devices/overview.md#the-device-page) opens.

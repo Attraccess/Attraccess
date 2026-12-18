@@ -100,7 +100,7 @@ Seite den Grund und bietet **Matter einrichten** an (oder nennt, wer das tun mus
 ### Ein Gerät
 
 Die Geräteseite ist `/devices/matter/<nodeId>`. Die **Übersicht** ist die von Attraccess: der Status, die aktuellen Werte
-mit **Jetzt lesen**, die **Aktionen testen** und die **Ereignisse**. Eine Testaktion, die entriegelt, die Tür öffnet oder
+mit **Jetzt auslesen**, die **Aktionen testen** und die **Ereignisse**. Eine Testaktion, die entriegelt, die Tür öffnet oder
 eine Maschine einschaltet, fragt vorher nach. Es folgen **Einstellungen** und **Flows**, dann die Matter-Tabs **Teile · Matter**, **Details · Matter** und **Verlauf · Matter**.
 
 **Teile** zeigt

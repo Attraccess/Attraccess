@@ -10,7 +10,7 @@ Sie brauchen die Berechtigung **Ressourcen verwalten** (`resources.update`). [Ve
 
 Öffnen Sie **Geräte** → **Alle Geräte** und klicken Sie auf **Gerät hinzufügen**. Wählen Sie **MQTT-Gerät**; seine Seite (`/devices/new/mqtt`) öffnet sich.
 
-1. **Auf Ihren MQTT-Servern gefunden** kommt zuerst. Attraccess durchsucht alle Ihre MQTT-Server auf einmal, und jedes gefundene Gerät nennt den Server, auf dem es gefunden wurde. Wählen Sie die gewünschten aus: siehe [Geräte suchen](#geräte-suchen).
+1. **Auf den MQTT-Servern gefunden** kommt zuerst. Attraccess durchsucht alle Ihre MQTT-Server auf einmal, und jedes gefundene Gerät nennt den Server, auf dem es gefunden wurde. Klicken Sie bei Ihrem auf **Hinzufügen**: siehe [Geräte suchen](#geräte-suchen).
 2. Klicken Sie auf **Mein Gerät ist nicht dabei**, wenn Ihres nicht darunter ist. Wählen Sie dann **[Mit einer Vorlage anfangen](#vorlagen)** oder **Leer anfangen**. Nach dem MQTT-Server fragt Attraccess nur hier, und nicht, wenn Sie nur einen haben.
 
 Ist das Gerät angelegt, öffnet sich seine [Seite](devices/overview.md#die-seite-eines-geräts).
@@ -133,7 +133,7 @@ Jede Vorlage fragt nach wenigen Dingen und öffnet dann das ausgefüllte Formula
 Viele Geräte kündigen sich für Home Assistant an („MQTT Discovery“), und Attraccess versteht das auch.
 
 1. Schalten Sie die Ankündigung im Gerät ein. In Zigbee2MQTT ist das die Home-Assistant-Integration. In ESPHome ist sie mit `mqtt:` standardmäßig an. In Tasmota ist es der Befehl `SetOption19 1`, falls Ihre Version ihn noch hat; sonst nehmen Sie die [Tasmota-Vorlage](#tasmota-steckdose).
-2. Öffnen Sie **Geräte** → **Alle Geräte** → **Gerät hinzufügen** → **MQTT-Gerät**. Attraccess durchsucht alle Ihre MQTT-Server auf einmal und zeigt **Auf Ihren MQTT-Servern gefunden** („Suche läuft… Das dauert ein paar Sekunden.“). Jedes Gerät nennt seinen Server (**auf** …). Server, die nicht durchsucht werden konnten, stehen mit dem Grund dabei.
+2. Öffnen Sie **Geräte** → **Alle Geräte** → **Gerät hinzufügen** → **MQTT-Gerät**. Attraccess durchsucht alle Ihre MQTT-Server auf einmal und zeigt **Auf den MQTT-Servern gefunden** („Suche läuft… Das dauert ein paar Sekunden.“). Jedes Gerät nennt seinen Server (**auf** …). Server, die nicht durchsucht werden konnten, stehen mit dem Grund dabei.
 3. Unter **Erweitert** können Sie das **Topic-Präfix** ändern. Lassen Sie `homeassistant`, wenn Sie es in den Geräten nicht geändert haben. **Erneut suchen** wiederholt die Suche.
 4. Klicken Sie beim gewünschten Gerät auf **Hinzufügen**, prüfen Sie den Namen und bestätigen Sie mit **Gerät hinzufügen**. Schon hinzugefügte Geräte sind mit **Schon hinzugefügt als** markiert.
 

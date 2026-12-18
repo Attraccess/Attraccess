@@ -1,6 +1,6 @@
 # HTTP-Geräte
 
-<!-- llms-description: So fügen Sie ein HTTP-Gerät hinzu und richten es ein: Adresse und Anmeldung, über HTTP gelesene Zustände, Aktionen als HTTP-Anfragen, mit Beispiel, Grenzen und dem, was nach dem Update passiert. -->
+<!-- llms-description: So fügen Sie ein HTTP-Gerät hinzu und richten es ein: Adresse und Anmeldung, über HTTP gelesene Zustände, Aktionen als HTTP-Anfragen, mit Beispielen und Grenzen. -->
 
 Ein **HTTP-Gerät** ist jedes Gerät oder jeder Webdienst mit HTTP-Schnittstelle, der in Attraccess ein [Gerät](devices/overview.md) wird: Sie sagen einmal, wie es erreicht wird, was sich daraus lesen lässt und was es tun kann. Danach kann jeder Flow es verwenden, ohne Adressen oder Passwörter im Flow. Für Geräte, die über einen MQTT-Server sprechen, siehe [MQTT-Geräte](devices/mqtt-devices.md).
 
@@ -29,13 +29,15 @@ Das Formular hat vier Karten: **Allgemein**, **Verbindung**, **Zustände** und *
 
 ### Verbindung
 
-Die Verbindung sagt, wie das Gerät erreicht wird. Klicken Sie auf **Adresse einrichten**:
+Die Verbindung sagt, wie das Gerät erreicht wird. Tragen Sie die **Adresse** des Geräts ein und, falls nötig, eine **Anmeldung**:
 
 - **Adresse** des Geräts, zum Beispiel `http://192.168.1.20`. Zustände und Aktionen ergänzen ihren eigenen Pfad.
 - **Anmeldung** ist **Keine**, **Benutzername und Passwort** oder **Zugriffstoken** (gesendet als `Authorization: Bearer …`).
 - Unter **Weitere Einstellungen** können Sie **Header** hinzufügen; setzen Sie **Geheim** bei einem Header, der einen Schlüssel enthält.
 
 **Verbindung testen** prüft die Adresse. Jede Antwort heißt, dass die Verbindung funktioniert, außer HTTP 401 und 403 (die Anmeldung ist falsch).
+
+Hat ein Gerät mehr als eine Adresse, fügen Sie mit **Weitere Adresse hinzufügen** eine weitere hinzu. Jeder Zustand und jede Aktion wählt dann ihre **Verbindung**.
 
 #### Was geheim bleibt
 
@@ -106,7 +108,7 @@ Jeder Zustand, jede Aktion und jede Eingabe hat unter **Weitere Einstellungen** 
 Ein Relaiskasten antwortet auf `GET /api/status` mit `{"relay": {"on": true, "watts": 12.5}}` und schaltet mit `POST /api/relay`. Er verlangt einen Zugriffstoken.
 
 1. **Gerät hinzufügen** → **HTTP-Gerät** → **Etwas anderes** → **Leer anfangen**, Namen vergeben, Art **Steckdose oder Schalter**.
-2. **Adresse einrichten**: `http://192.168.1.30`, Anmeldung **Zugriffstoken** und der Token. Klicken Sie auf **Verbindung testen**.
+2. Unter **Verbindung** `http://192.168.1.30` eintragen, Anmeldung **Zugriffstoken** und den Token. Klicken Sie auf **Verbindung testen**.
 3. **Zustand hinzufügen** „Eingeschaltet“: Pfad `/api/status`, **Wo der Wert steht** `relay.on`, Art **Ein oder aus**. Klicken Sie auf **Jetzt auslesen**.
 4. **Zustand hinzufügen** „Leistung“: derselbe Pfad, `relay.watts`, Art **Zahl**, Einheit `W`. Beide Zustände nutzen eine gemeinsame Anfrage.
 5. **Aktion hinzufügen** „Einschalten“: Methode `POST`, Pfad `/api/relay`, **Inhalt, der gesendet wird** `{"on": true}`, und unter **Weitere Einstellungen** der Header `Content-Type` mit `application/json`. Ebenso „Ausschalten“ mit `false`.

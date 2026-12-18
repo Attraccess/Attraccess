@@ -65,7 +65,7 @@ Was jemand auf der [Seite eines Geräts](devices/overview.md#die-seite-eines-ger
 | `device.deleted`       | Gerät gelöscht                  | Herkunft, Geräte-ID und Name                                                                                                                                                                                                                                                           |
 | `device.action_tested` | Aktion eines Geräts ausprobiert | Herkunft, Geräte-ID, Name, Teil, Aktion, die Argumente, die die Aktion kennt (Text nur als `…`, eingegebene Codes werden also nie erfasst), und das Ergebnis (vom Gerät bestätigt, gesendet, vom Gerät abgelehnt, nicht rechtzeitig bestätigt, nicht gesendet, Gerät nicht erreichbar) |
 
-Ein Testlauf gilt als erfolgreich, wenn das Gerät ihn bestätigt hat oder er gesendet wurde und sich nicht bestätigen lässt; jedes andere Ergebnis gilt als fehlgeschlagen. Eine abgesicherte Aktion, die nicht bestätigt wurde, wird abgelehnt, bevor etwas gesendet wird, und nicht als Lauf erfasst. **Jetzt lesen** und das Ansehen eines Geräts werden nicht erfasst. Bei einem HTTP- oder MQTT-Gerät werden zusätzlich die oben genannten `custom_device.*`-Ereignisse erfasst.
+Ein Testlauf gilt als erfolgreich, wenn das Gerät ihn bestätigt hat oder er gesendet wurde und sich nicht bestätigen lässt; jedes andere Ergebnis gilt als fehlgeschlagen. Eine abgesicherte Aktion, die nicht bestätigt wurde, wird abgelehnt, bevor etwas gesendet wird, und nicht als Lauf erfasst. **Jetzt auslesen** und das Ansehen eines Geräts werden nicht erfasst. Bei einem HTTP- oder MQTT-Gerät werden zusätzlich die oben genannten `custom_device.*`-Ereignisse erfasst.
 
 ## Exportieren
 
