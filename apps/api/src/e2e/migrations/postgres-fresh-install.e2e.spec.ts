@@ -71,6 +71,8 @@ describe('Fresh PostgreSQL install (e2e)', () => {
       'SecurityNoticeEmailTemplate1797100000001',
       'DevicesInCore1797200000000',
       'EmailLayoutWebsiteLink1797300000000',
+      'GermanFormalEmailTranslations1797500000000',
+      'EmailLayoutNotificationPreferences1797500000001',
     ]);
     expect(postgresBackend.migrationTrack.tableName).toBe('migrations');
     const [{ count }] = await source.query(

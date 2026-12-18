@@ -279,6 +279,12 @@ const FORMAL_TRANSLATIONS: Array<[string, string, string, string]> = [
     'Oder kopieren Sie diesen Link in Ihren Browser:<br /><a href="{url}">{url}</a>',
   ],
   [
+    'resource-takeover',
+    'unexpected_note',
+    'Wenn dies unerwartet war, prüfe bitte die Ressourcennutzungsseite oder kontaktiere einen Betreuer.',
+    'Wenn dies unerwartet war, prüfen Sie bitte die Ressourcennutzungsseite oder kontaktieren Sie einen Betreuer.',
+  ],
+  [
     'resource-health-changed',
     'copy_link',
     'Oder kopiere diesen Link in deinen Browser:<br /><a href="{url}">{url}</a>',

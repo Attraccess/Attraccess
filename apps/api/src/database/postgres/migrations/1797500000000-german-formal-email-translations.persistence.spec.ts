@@ -7,7 +7,8 @@ import { postgresMigrations } from './index';
 
 jest.setTimeout(120_000);
 
-const INFORMAL = /\b(du|dein\w*|dich|dir|Du|Dein\w*|Klicke|Bestätige|kopiere)\b/;
+const INFORMAL =
+  /\b(du|dein\w*|dich|dir|klicke|bestätige|kopiere|prüfe|kontaktiere|öffne|wähle|gib|scanne|stell|bring|starte|storniere|folge|melde|lade|nutze|verwende|achte|beachte|setze|versuche)\b/i;
 
 describe('GermanFormalEmailTranslations1797500000000 (persistence)', () => {
   let source: DataSource;
