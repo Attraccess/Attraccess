@@ -115,7 +115,7 @@ export function FrontPanel({ controllerId }: FrontPanelProps) {
           )}
         </>
       )}
-      <ApplyReviewDialog panel={panel} />
+      <ApplyReviewDialog panel={panel} model={model} />
     </section>
   );
 }

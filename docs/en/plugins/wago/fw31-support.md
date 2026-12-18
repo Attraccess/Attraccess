@@ -15,8 +15,10 @@ start a new commissioning session. The server setting `WAGO_CC100_FIRMWARE_BASEL
 stays `31`: it names the oldest accepted firmware generation, and firmware 32 is
 accepted under it.
 
-FW31 is hardware-qualified on the `751-9301` and the `751-9402` (input read and
-output write). Support for the `751-9401` and `751-9403` rests on WAGO's
+Hardware status per variant: the `751-9402` is hardware-tested on FW31 and FW32
+(input read and output write; RS-485/Modbus on X11 not tested on hardware). The
+`751-9301` is hardware-qualified on FW31; FW32 has not been tested on hardware on
+it. Support for the `751-9401` and `751-9403` rests on WAGO's
 documentation: the FW30 and FW31 release notes list every variant, and one firmware
 image serves all of them. Those two variants have not been tested on hardware. The
 `751-9402` runs its onboard I/O on a coprocessor; the runtime drives it through the

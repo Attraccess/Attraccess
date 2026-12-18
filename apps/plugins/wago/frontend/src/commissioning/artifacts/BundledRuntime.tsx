@@ -3,6 +3,7 @@ import { TableDataLoadingIndicator } from '@attraccess/plugins-frontend-ui';
 import { Button } from '@heroui/react';
 import { createPluginApiClient } from '@attraccess/plugins-frontend-sdk';
 import { useWagoTranslations } from '../../i18n';
+import { firmwareBaselineValue } from '../status/firmwareBaselineValue';
 
 export interface RuntimeArtifactInfo {
   digest: string;
@@ -84,7 +85,7 @@ export function BundledRuntime({
             {t('artifacts.selected', {
               version: current.manifest.runtimeVersion,
               model: current.manifest.hardware.models.join(', '),
-              firmware: current.manifest.hardware.firmwareBaseline,
+              firmware: firmwareBaselineValue(current.manifest.hardware.firmwareBaseline, t),
               size: Math.ceil(current.bytes / 1024 / 1024),
             })}
           </p>

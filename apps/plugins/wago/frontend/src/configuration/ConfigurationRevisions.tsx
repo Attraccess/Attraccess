@@ -2,6 +2,7 @@ import type { TranslationMessage } from '@attraccess/plugins-frontend-ui';
 import { useState } from 'react';
 import type { ConfigurationEditorMetadata } from '../api/client';
 import { useConfigurationActions, useConfigurationRevisionsQuery } from '../api/queries';
+import { useControllerModel } from '../front-panel/useControllerModel';
 import { useWagoTranslations } from '../i18n';
 import { ConfigurationRevisionHistory } from './ConfigurationRevisionHistory';
 import { readMetadata } from './model';
@@ -18,6 +19,7 @@ export function ConfigurationRevisions({
   const { t, tMessage, tBackendMessage } = useWagoTranslations();
   const [offset, setOffset] = useState(0);
   const history = useConfigurationRevisionsQuery(controllerId, offset);
+  const model = useControllerModel(controllerId, undefined);
   const actions = useConfigurationActions(controllerId);
   const [rollbackForce, setRollbackForce] = useState(false);
   const [error, setError] = useState<string | TranslationMessage | null>(null);
@@ -38,6 +40,7 @@ export function ConfigurationRevisions({
       <ConfigurationRevisionHistory
         history={history}
         controllerId={controllerId}
+        model={model}
         metadata={metadata}
         disabled={disabled}
         busy={busy}

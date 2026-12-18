@@ -37,14 +37,17 @@ export function ConfigurationChanges({
   before,
   after,
   names,
+  model,
 }: {
   changes: ConfigurationDiff[];
   before: WagoConfigurationSnapshot | null;
   after: WagoConfigurationSnapshot;
   names: Record<string, string>;
+  /** The controller's CC100 order number, for the terminal names printed on it. */
+  model?: string | null;
 }) {
   const { t, tBackendMessage } = useWagoTranslations();
-  const valueOptions = { translateName: tBackendMessage, metadataNames: names };
+  const valueOptions = { translateName: tBackendMessage, metadataNames: names, model };
   names = configurationNames(after, configurationNames(before, names, t, tBackendMessage), t, tBackendMessage);
   const displayed = readableStructuralChanges(changes, before, after);
   if (!displayed.length) return <EmptyState message={t('configuration.empty')} />;

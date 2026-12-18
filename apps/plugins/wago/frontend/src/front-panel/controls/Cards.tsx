@@ -1,4 +1,4 @@
-import { LabeledSwitch } from '@attraccess/plugins-frontend-ui';
+import { LabeledSwitch, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { Accordion, Button, Card } from '@heroui/react';
 import { Cable, Settings2, Zap } from 'lucide-react';
 import { digitalTerminalsFor } from '../../../../backend/configuration/digital';
@@ -262,7 +262,6 @@ export function OnboardCard({
           <Card.Description>
             {variant && `${t('panel.variant', { model: variant.model })} · `}
             {t('panel.terminalHint')}
-            {variant?.model === '751-9402' && ` ${t('panel.fieldSupplyHint')}`}
           </Card.Description>
         </div>
         <Button variant="ghost" size="sm" isDisabled={disabled} onPress={editBus}>
@@ -277,6 +276,11 @@ export function OnboardCard({
       <Card.Content className="wg:grid wg:grid-cols-1 wg:gap-6 wg:lg:grid-cols-2">
         <section aria-label={t('panel.outputs')}>
           <h2 className="wg:mb-3 wg:text-sm wg:font-medium wg:text-muted">{t('panel.outputs')}</h2>
+          {variant?.model === '751-9402' && (
+            <div className="wg:mb-3">
+              <StatusAlert status="warning">{t('panel.fieldSupplyHint')}</StatusAlert>
+            </div>
+          )}
           <div className="wg:grid wg:grid-cols-2 wg:gap-3">
             {terminals
               .filter((terminal) => terminal.direction === 'output')

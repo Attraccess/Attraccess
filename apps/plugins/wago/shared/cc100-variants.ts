@@ -4,7 +4,7 @@
  * Sources: WAGO/cc100-firmware-sdk (FW30-V04.08.09), the device trees of the FW28 and FW30 SD images and the product
  * manuals m0751{9301,9401,9402,9403}. The device tree tells the variants apart: the first `compatible` entry ends in
  * the DEVCONF code, and `model` names the order number (except on the 751-9402, whose firmware reports
- * `CC100-751-9401`, a WAGO bug on FW28 and FW30). The 751-9402/000-001 has the same device tree as the 751-9402.
+ * `CC100-751-9401`, a WAGO bug on FW28 to FW32). The 751-9402/000-001 has the same device tree as the 751-9402.
  *
  * The 751-9301 and 751-9402 are qualified on hardware. 9401 and 9403 share the 9301's documented onboard registers; the
  * 9402 runs its onboard I/O through a coprocessor that the runtime reaches through its shared memory (see HARDWARE.md).

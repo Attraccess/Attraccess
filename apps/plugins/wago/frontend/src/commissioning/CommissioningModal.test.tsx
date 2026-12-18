@@ -718,8 +718,8 @@ it('collects only name and IP when one broker is available, selects runtime auto
 it.each([
   [
     false,
-    'Nothing was changed on the controller. Resolve the issue above, then start a new commissioning session.',
-    'Nothing was changed on the controller. Read the issue below, then start a new commissioning session.',
+    'This setup cannot continue. Choose Cancel enrollment, then use Commission a new controller to start a new commissioning session.',
+    'Nothing was changed on the controller. Read the issue below.',
   ],
   [true, 'Correct the issue above, then retry installation.', 'Resolve the issue below, then continue setup.'],
 ])('offers a retry only when delivery can pass on retry (retryable: %s)', (deliveryRetryable, next, intro) => {
@@ -739,19 +739,17 @@ it.each([
   expect(screen.getByText(intro)).toBeTruthy();
   expect(Boolean(screen.queryByRole('button', { name: 'Retry installation' }))).toBe(deliveryRetryable);
   if (deliveryRetryable) return;
+  // The next-step text names this control.
+  expect(screen.getByRole('button', { name: 'Cancel enrollment' })).toBeTruthy();
   expect(screen.queryByText('Correct the issue above, then retry installation.')).toBeNull();
   expect(screen.queryByText('Resolve the issue below, then continue setup.')).toBeNull();
   act(() => useTranslationState.getState().setLanguage('de'));
   expect(
     screen.getByText(
-      'Auf der Steuerung wurde nichts geändert. Beheben Sie das oben beschriebene Problem und starten Sie dann eine neue Inbetriebnahme.',
+      'Diese Einrichtung kann nicht fortgesetzt werden. Wählen Sie „Registrierung abbrechen“ und starten Sie dann über „Neuen Controller in Betrieb nehmen“ eine neue Inbetriebnahme.',
     ),
   ).toBeTruthy();
-  expect(
-    screen.getByText(
-      'Auf der Steuerung wurde nichts geändert. Lesen Sie das folgende Problem und starten Sie dann eine neue Inbetriebnahme.',
-    ),
-  ).toBeTruthy();
+  expect(screen.getByText('Auf der Steuerung wurde nichts geändert. Lesen Sie das folgende Problem.')).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Installation erneut versuchen' })).toBeNull();
 });
 

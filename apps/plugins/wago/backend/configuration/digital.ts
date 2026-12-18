@@ -45,6 +45,7 @@ export function isEditableDigitalChannel(
   return point?.hardwareProfile === '751-9301' && !channel.capabilities.includes('measurement');
 }
 
-export function digitalTerminalLabel(channel: number) {
-  return DIGITAL_TERMINALS.find((terminal) => terminal.channel === channel)?.label ?? 'Unsupported terminal';
+/** The terminal name of a configuration-v1 channel as printed on the controller's variant (751-9301 when unknown). */
+export function digitalTerminalLabel(channel: number, model?: string | null) {
+  return digitalTerminalsFor(model).find((terminal) => terminal.channel === channel)?.label ?? 'Unsupported terminal';
 }

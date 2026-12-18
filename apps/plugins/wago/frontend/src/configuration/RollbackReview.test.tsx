@@ -33,11 +33,12 @@ const preview = (extra: Partial<RevisionPreview> = {}): RevisionPreview => ({
   ...extra,
 });
 
-function renderReview(value: RevisionPreview, onPublish = vi.fn(), force = false) {
+function renderReview(value: RevisionPreview, onPublish = vi.fn(), force = false, model?: string | null) {
   render(
     <RollbackReview
       preview={value}
       names={{ output: 'Laser power' }}
+      model={model}
       force={force}
       onForceChange={vi.fn()}
       disabled={false}
@@ -87,4 +88,18 @@ it.each([
   renderReview(preview({ impacts }), vi.fn(), force);
   const publish = screen.getByRole('button', { name: 'Publish rollback as new revision' });
   expect(publish.hasAttribute('disabled')).toBe(disabled);
+});
+
+it.each([
+  ['751-9402', 'DIO1'],
+  ['751-9301', 'DO1'],
+  [null, 'DO1'],
+])('names the onboard terminal of a %s as printed on it (%s)', (model, label) => {
+  renderReview(
+    preview({ diff: [{ path: '$.physicalPoints[0]', previous: null, current: snapshot.physicalPoints[0] }] }),
+    vi.fn(),
+    false,
+    model,
+  );
+  expect(screen.getByText(`After: CC100 ${label}`)).toBeTruthy();
 });

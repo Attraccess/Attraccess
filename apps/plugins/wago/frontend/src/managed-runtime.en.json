@@ -26,7 +26,7 @@
   "cleanup": "Runtime accepted; cleanup needs a retry after {{date}}.",
   "retryAccess": "Retry update access setup",
   "retryRuntime": "Retry runtime update",
-  "physical": "Physical FW31 qualification: unverified.",
+  "physical": "Physical qualification on firmware 31 and 32: unverified.",
   "administratorRecovery": "Recovery tools",
   "recoveryDescription": "Tools for failed updates or lost update access. Root SSH login is disabled after secure update access is set up. Showing the recovery password does not enable root SSH login.",
   "hidePassword": "Hide recovery password",

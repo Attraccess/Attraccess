@@ -1,6 +1,7 @@
 import { useDateTimeFormatter, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import type { CommissioningSession, WagoController } from '../api/client';
 import { ControllerDropCountsRow, ControllerDropCountsWarning } from '../diagnostics/DropCounts';
+import { firmwareBaselineValue } from '../commissioning/status/firmwareBaselineValue';
 import { useWagoTranslations } from '../i18n';
 import { NetworkChangeDetails } from '../runtime/NetworkChangeDetails';
 import { RuntimeUpdateDetails } from '../runtime/RuntimeUpdateDetails';
@@ -63,7 +64,7 @@ export function ControllerDetails({ controller, session }: ControllerDetailsProp
         {session?.firmwareBaseline && (
           <div>
             <dt className="wg:text-sm wg:text-muted">{t('controllers.systemFirmware')}</dt>
-            <dd>{session.firmwareBaseline}</dd>
+            <dd>{firmwareBaselineValue(session.firmwareBaseline, t)}</dd>
           </div>
         )}
         {claimed && <ControllerDropCountsRow controllerId={controller.id} />}

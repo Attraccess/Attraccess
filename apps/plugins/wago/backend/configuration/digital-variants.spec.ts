@@ -1,5 +1,5 @@
 import { SUPPORTED_CC100_MODELS } from '../../shared/cc100-variants';
-import { DIGITAL_TERMINALS, digitalTerminalsFor } from './digital';
+import { DIGITAL_TERMINALS, digitalTerminalLabel, digitalTerminalsFor } from './digital';
 
 describe('digital terminals per CC100 variant', () => {
   // The editor and backend validation use DIGITAL_TERMINALS for every controller. That is only right while every
@@ -19,5 +19,15 @@ describe('digital terminals per CC100 variant', () => {
       ...DIGITAL_TERMINALS.slice(4).map((terminal) => terminal.label),
     ]);
     expect(digitalTerminalsFor('751-9301')).toEqual(DIGITAL_TERMINALS);
+  });
+
+  it('labels a channel as printed on the variant, the 751-9301 names when the model is unknown', () => {
+    expect(digitalTerminalLabel(0, '751-9402')).toBe('DIO1');
+    expect(digitalTerminalLabel(3, '751-9402')).toBe('DIO4');
+    expect(digitalTerminalLabel(4, '751-9402')).toBe('DI1');
+    expect(digitalTerminalLabel(0, '751-9301')).toBe('DO1');
+    expect(digitalTerminalLabel(0)).toBe('DO1');
+    expect(digitalTerminalLabel(0, null)).toBe('DO1');
+    expect(digitalTerminalLabel(42, '751-9402')).toBe('Unsupported terminal');
   });
 });

@@ -134,7 +134,7 @@
   "readingNotConfigured": "Not configured",
   "controller": "Controller {{id}}",
   "variant": "WAGO CC100 {{model}}",
-  "fieldSupplyHint": "X5 outputs switch the 24 V field supply on X5 Uin+ (pin 1) and 0V (pin 2); connect it, or they stay off.",
+  "fieldSupplyHint": "X5 outputs switch the 24 V field supply on X5 Uin+ (pin 1) and 0 V (pin 2); connect it, or they stay off.",
   "unsupported": "Not supported yet",
   "unsupportedHint": "These terminals of this CC100 model are shown for reference. Attraccess cannot use them yet.",
   "unsupportedTerminal": "{{name}} ({{connector}}) · {{kind}}",
