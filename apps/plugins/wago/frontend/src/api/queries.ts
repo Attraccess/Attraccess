@@ -1,6 +1,6 @@
-import { FLOW_NODE_PREVIEW_QUERY_KEY } from '@attraccess/plugins-frontend-sdk';
+import { FLOW_NODE_PREVIEW_QUERY_KEY, PluginApiError } from '@attraccess/plugins-frontend-sdk';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { ClaimControllerInput, CreateCommissioningSessionInput } from './client';
+import type { ClaimControllerInput, ControllerRemovalInfo, CreateCommissioningSessionInput } from './client';
 import {
   acknowledgeConfigurationRejection,
   claimController,
@@ -239,25 +239,29 @@ export function useRemoveCommissioningSessionMutation() {
   });
 }
 
-/** What removing the controller needs done by hand on its broker; refetched every time a removal dialog opens. */
-export function useControllerRemovalQuery(controllerId: number | null) {
+/**
+ * What removing the controller needs done by hand on its broker. The removal dialogs fetch it when they open; the
+ * drawer only reads it (`enabled: false`), because the check may probe the broker. A 4xx is not retried.
+ */
+export function useControllerRemovalQuery(controllerId: number | null, { enabled = true }: { enabled?: boolean } = {}) {
   return useQuery({
     queryKey: queryKeys.controllerRemoval(controllerId ?? 0),
     queryFn: () => getControllerRemoval(controllerId ?? 0),
-    enabled: controllerId !== null,
+    enabled: enabled && controllerId !== null,
+    retry: (failureCount, error) =>
+      !(error instanceof PluginApiError && error.status >= 400 && error.status < 500) && failureCount < 3,
   });
 }
 
-function useRemovalMutation<Variables extends { id: number; force?: boolean }>(
-  mutationFn: (variables: Variables) => Promise<void>,
-) {
+function useRemovalMutation<Variables extends { id: number }>(mutationFn: (variables: Variables) => Promise<void>) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn,
     onSuccess: async (_result, { id }) => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.controllers });
       await queryClient.invalidateQueries({ queryKey: queryKeys.commissioningSessions });
-      await queryClient.invalidateQueries({ queryKey: queryKeys.controllerRemoval(id) });
+      // The controller is gone: drop its removal info instead of refetching a 404.
+      queryClient.removeQueries({ queryKey: queryKeys.controllerRemoval(id) });
     },
   });
 }
@@ -267,7 +271,10 @@ export function useRemoveControllerMutation() {
 }
 
 export function useConfirmManualRevocationMutation() {
-  return useRemovalMutation(({ id, force }: { id: number; force?: boolean }) => confirmManualRevocation(id, force));
+  return useRemovalMutation(
+    ({ id, force, credentials }: { id: number; force: boolean; credentials: ControllerRemovalInfo['credentials'] }) =>
+      confirmManualRevocation(id, force, credentials),
+  );
 }
 
 export function useRevokeCommissioningSessionMutation() {

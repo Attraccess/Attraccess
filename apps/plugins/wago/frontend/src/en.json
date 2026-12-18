@@ -88,7 +88,8 @@
     "force": "Force delete",
     "forceTitle": "Delete without cleaning up the CC100?",
     "forceDescription": "This deletes {{name}} from Attraccess without touching the CC100. The device may still have the runtime, its managed SSH access and the changed root password, so it may need a factory reset before it can be commissioned again. The configuration revisions are deleted. A stored recovery password stays available in the retained commissioning record.",
-    "manualWarning": "Attraccess cannot revoke this controller's MQTT access on its MQTT server automatically. Before you continue, remove or disable these MQTT users and their ACLs on the broker:",
+    "manualTitle": "Revoke the MQTT credentials by hand",
+    "manualWarning": "Attraccess cannot revoke this controller's MQTT credentials automatically. Before you continue, remove or disable each MQTT user below and its ACLs on the broker:",
     "manualCredential": "MQTT user \"{{username}}\" in vhost \"{{vhost}}\" on {{server}}",
     "manualConfirm": "I revoked the credentials",
     "manualRequired": "Confirm that you revoked the credentials first."

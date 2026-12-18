@@ -77,11 +77,19 @@ async function open(force: boolean) {
 const confirmButton = (dialog: HTMLElement, force: boolean) =>
   within(dialog).getByRole('button', { name: force ? 'Force delete' : 'Remove controller' });
 
+it('does not look up the removal info until a removal dialog opens', async () => {
+  mount();
+  const drawer = await screen.findByRole('dialog');
+  await within(drawer).findByRole('button', { name: 'Remove' });
+  expect(getControllerRemoval).not.toHaveBeenCalled();
+});
+
 it.each([false, true])('shows nothing extra when no manual revocation is needed (force %s)', async (force) => {
   getControllerRemoval.mockResolvedValue(noManual);
   mount();
   const dialog = await open(force);
-  await waitFor(() => expect(getControllerRemoval).toHaveBeenCalledWith(1));
+  // The answer has arrived, so the missing checkbox means "not needed", not "still loading".
+  await waitFor(() => expect(client.getQueryData(['wago', 'controller-removal', 1])).toEqual(noManual));
   expect(within(dialog).queryByRole('checkbox')).toBeNull();
   fireEvent.click(confirmButton(dialog, force));
   await waitFor(() => expect(removeController).toHaveBeenCalledWith(1, force));
@@ -115,9 +123,52 @@ it.each([false, true])('removes with the confirmation when the box is ticked (fo
   const dialog = await open(force);
   fireEvent.click(await within(dialog).findByRole('checkbox', { name: 'I revoked the credentials' }));
   fireEvent.click(confirmButton(dialog, force));
-  await waitFor(() => expect(confirmManualRevocation).toHaveBeenCalledWith(1, force));
+  await waitFor(() => expect(confirmManualRevocation).toHaveBeenCalledWith(1, force, manual.credentials));
   expect(removeController).not.toHaveBeenCalled();
   await waitFor(() => expect(onClose).toHaveBeenCalled());
+});
+
+it('clears the inline request for the confirmation once the box is ticked', async () => {
+  mount();
+  const dialog = await open(true);
+  const box = await within(dialog).findByRole('checkbox', { name: 'I revoked the credentials' });
+  fireEvent.click(confirmButton(dialog, true));
+  await within(dialog).findByRole('alert');
+  fireEvent.click(box);
+  await waitFor(() => expect(within(dialog).queryByRole('alert')).toBeNull());
+});
+
+it('keeps the dialog open and shows the error when the confirmed removal fails', async () => {
+  confirmManualRevocation.mockRejectedValue(new PluginApiError('Broker busy', 503));
+  mount();
+  const dialog = await open(true);
+  const box = await within(dialog).findByRole('checkbox', { name: 'I revoked the credentials' });
+  fireEvent.click(box);
+  fireEvent.click(confirmButton(dialog, true));
+  expect((await within(dialog).findByRole('alert')).textContent).toContain('Broker busy');
+  expect(onClose).not.toHaveBeenCalled();
+  expect((box as HTMLInputElement).checked).toBe(true);
+});
+
+it('asks again when the server needs other credentials revoked than the dialog listed', async () => {
+  confirmManualRevocation.mockRejectedValueOnce(
+    new PluginApiError('Manual credential revocation is required: Remove or disable MQTT user "other".', 409),
+  );
+  mount();
+  const dialog = await open(true);
+  fireEvent.click(await within(dialog).findByRole('checkbox', { name: 'I revoked the credentials' }));
+  const changed = {
+    ...manual,
+    credentials: [...manual.credentials, { mqttServerId: 2, username: 'other', vhost: '/' }],
+  };
+  getControllerRemoval.mockResolvedValue(changed);
+  fireEvent.click(confirmButton(dialog, true));
+  expect(await within(dialog).findByText('MQTT user "other" in vhost "/" on Workshop broker')).toBeTruthy();
+  const box = within(dialog).getByRole('checkbox', { name: 'I revoked the credentials' });
+  expect((box as HTMLInputElement).checked).toBe(false);
+  fireEvent.click(box);
+  fireEvent.click(confirmButton(dialog, true));
+  await waitFor(() => expect(confirmManualRevocation).toHaveBeenLastCalledWith(1, true, changed.credentials));
 });
 
 it('starts unticked again when the dialog is reopened', async () => {
@@ -140,7 +191,9 @@ it('shows the checkbox after a plain removal is refused because the provider wen
   getControllerRemoval.mockResolvedValue(manual);
   fireEvent.click(confirmButton(dialog, true));
   expect(await within(dialog).findByText(/Manual credential revocation is required/)).toBeTruthy();
-  expect(await within(dialog).findByRole('checkbox', { name: 'I revoked the credentials' })).toBeTruthy();
+  fireEvent.click(await within(dialog).findByRole('checkbox', { name: 'I revoked the credentials' }));
+  fireEvent.click(confirmButton(dialog, true));
+  await waitFor(() => expect(confirmManualRevocation).toHaveBeenCalledWith(1, true, manual.credentials));
 });
 
 it('shows the German texts with the formal address', async () => {
@@ -150,5 +203,5 @@ it('shows the German texts with the formal address', async () => {
   fireEvent.click(await within(drawer).findByRole('button', { name: 'Löschen erzwingen' }));
   const dialog = await screen.findByRole('alertdialog');
   expect(await within(dialog).findByRole('checkbox', { name: 'Ich habe die Zugangsdaten widerrufen' })).toBeTruthy();
-  expect(within(dialog).getByText(/Bevor Sie fortfahren/)).toBeTruthy();
+  expect(within(dialog).getByText(/bevor Sie fortfahren/)).toBeTruthy();
 });

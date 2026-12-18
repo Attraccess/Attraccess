@@ -165,7 +165,10 @@ export function ControllerDetailsDrawer({
                   <ManualRevocationConfirmation
                     controllerId={controller.id}
                     checked={manual.isRevoked(false)}
-                    onCheckedChange={(value) => manual.setRevoked(false, value)}
+                    onCheckedChange={(value) => {
+                      manual.setRevoked(false, value);
+                      if (value) removeMessage.current?.showError(null);
+                    }}
                   />
                 </RemovalDialogMessage>
               ),
@@ -188,7 +191,10 @@ export function ControllerDetailsDrawer({
                   <ManualRevocationConfirmation
                     controllerId={controller.id}
                     checked={manual.isRevoked(true)}
-                    onCheckedChange={(value) => manual.setRevoked(true, value)}
+                    onCheckedChange={(value) => {
+                      manual.setRevoked(true, value);
+                      if (value) forceMessage.current?.showError(null);
+                    }}
                   />
                 </RemovalDialogMessage>
               ),

@@ -18,6 +18,7 @@ export function ManualRevocationConfirmation({
   onCheckedChange: (checked: boolean) => void;
 }) {
   const { t } = useWagoTranslations();
+  // Fetched each time a dialog opens, so the list is current when the operator confirms.
   const removal = useControllerRemovalQuery(controllerId).data;
   const servers = useMqttServersQuery().data;
   useEffect(() => {
@@ -27,9 +28,9 @@ export function ManualRevocationConfirmation({
   if (!removal?.manualRevocationRequired) return null;
 
   return (
-    <div className="wg:space-y-3">
-      <StatusAlert status="warning">
-        <p>{t('remove.manualWarning')}</p>
+    <>
+      <StatusAlert status="warning" title={t('remove.manualTitle')}>
+        {t('remove.manualWarning')}
         <ul className="wg:list-disc wg:pl-5 wg:wrap-anywhere">
           {removal.credentials.map((credential) => (
             <li key={`${credential.mqttServerId}:${credential.username}`}>
@@ -52,6 +53,6 @@ export function ManualRevocationConfirmation({
           {t('remove.manualConfirm')}
         </Checkbox.Content>
       </Checkbox>
-    </div>
+    </>
   );
 }
