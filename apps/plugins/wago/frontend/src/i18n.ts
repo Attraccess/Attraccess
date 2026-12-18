@@ -77,6 +77,11 @@ const serverMessagePatterns: {
     key: 'Uploading runtime bundle: {{percent}}%.',
     parameters: ['percent'],
   },
+  {
+    pattern: /^Manual credential revocation is required: (.+)$/,
+    key: 'Manual credential revocation is required: {{instructions}}',
+    parameters: ['instructions'],
+  },
   { pattern: /^version must be (\d+)$/, key: 'version must be {{version}}', parameters: ['version'] },
   { pattern: /^duplicate id (.+)$/, key: 'duplicate id {{id}}', parameters: ['id'] },
   { pattern: /^must be one of: (.+)$/, key: 'must be one of: {{values}}', parameters: ['values'] },

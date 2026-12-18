@@ -1,25 +1,24 @@
 import { PluginApiError } from '@attraccess/plugins-frontend-sdk';
-import {
-  ConfirmableButton,
-  FlowsUsingDevice,
-  StandardDrawer,
-  StatusAlert,
-  useDateTimeFormatter,
-} from '@attraccess/plugins-frontend-ui';
+import { ConfirmableButton, FlowsUsingDevice, StandardDrawer, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { Button, Drawer } from '@heroui/react';
 import { useRef, useState } from 'react';
 import type { CommissioningSession } from '../api/client';
 import { useRemoveControllerMutation } from '../api/queries';
-import { ControllerDropCountsRow, ControllerDropCountsWarning } from '../diagnostics/DropCounts';
+import { ControllerDropCountsWarning } from '../diagnostics/DropCounts';
 import { useWagoTranslations } from '../i18n';
 import { NetworkChangeDetails } from '../runtime/NetworkChangeDetails';
 import { RuntimeUpdateDetails } from '../runtime/RuntimeUpdateDetails';
 import { useRuntimeStatus } from '../runtime/useRuntimeStatus';
 import { CommissioningStatus } from './CommissioningStatus';
+import { ControllerDetailsFields } from './ControllerDetailsFields';
 import { RemovalDialogMessage, type RemovalDialogMessageHandle } from './RemovalDialogMessage';
+import { ManualRevocationConfirmation } from './ManualRevocationConfirmation';
 import { RemoveControllerMessage } from './RemoveControllerMessage';
+import { useManualRevocationRemoval } from './useManualRevocationRemoval';
 import type { TableRowData } from './controllersTableModel';
 import { SessionProgressAction } from './SessionProgressAction';
+
+const isRefusal = (error: unknown) => error instanceof PluginApiError && [401, 403].includes(error.status);
 
 export function ControllerDetailsDrawer({
   row,
@@ -32,7 +31,6 @@ export function ControllerDetailsDrawer({
   onConfigure: (id: number) => void;
   onResume: (session: CommissioningSession) => void;
 }) {
-  const formatDateTime = useDateTimeFormatter({ showSeconds: true });
   const { t, tBackendMessage } = useWagoTranslations();
   const controller = row.kind === 'controller' ? row.controller : null;
   const session = row.session;
@@ -44,6 +42,7 @@ export function ControllerDetailsDrawer({
   const runtimeStatus = useRuntimeStatus(target).data;
   const unmanaged = claimed && runtimeStatus?.management === 'reenrol_required';
   const removeMutation = useRemoveControllerMutation();
+  const manual = useManualRevocationRemoval(controller?.id ?? null);
   const removeMessage = useRef<RemovalDialogMessageHandle>(null);
   const forceMessage = useRef<RemovalDialogMessageHandle>(null);
   // A failed removal also offers force delete, unless the server refused the user.
@@ -52,14 +51,18 @@ export function ControllerDetailsDrawer({
   const remove = async (id: number, force: boolean) => {
     const dialog = force ? forceMessage : removeMessage;
     dialog.current?.showError(null);
+    if (manual.required && !manual.isRevoked(force)) {
+      dialog.current?.showError(t('remove.manualRequired'));
+      throw new Error(t('remove.manualRequired'));
+    }
     try {
-      await removeMutation.mutateAsync({ id, force });
+      await manual.submit(id, force, (target, forced) => removeMutation.mutateAsync({ id: target, force: forced }));
       onClose();
     } catch (error) {
+      manual.refetchAfter(error);
       dialog.current?.showError(error instanceof Error ? error.message : t('remove.error'));
-      const refused = error instanceof PluginApiError && [401, 403].includes(error.status);
       // Hiding force delete while its own dialog is open would unmount the dialog and its error.
-      if (!force) setLastFailure(refused ? 'refused' : 'failed');
+      if (!force) setLastFailure(isRefusal(error) ? 'refused' : 'failed');
       throw error;
     }
   };
@@ -83,39 +86,7 @@ export function ControllerDetailsDrawer({
         <Drawer.CloseTrigger aria-label={t('common.close')} />
       </Drawer.Header>
       <Drawer.Body className="wg:space-y-4">
-        <dl className="wg:space-y-2">
-          <div>
-            <dt className="wg:text-sm wg:text-muted">{t('controllers.hardwareId')}</dt>
-            <dd className="wg:break-all">{controller?.hardwareId ?? session?.hardwareId}</dd>
-          </div>
-          {controller && (
-            <div>
-              <dt className="wg:text-sm wg:text-muted">{t('controllers.registration')}</dt>
-              <dd>{t(`trust.${controller.trustState}`)}</dd>
-            </div>
-          )}
-          {session?.targetHost && (
-            <div>
-              <dt className="wg:text-sm wg:text-muted">{t('controllers.address')}</dt>
-              <dd>{session.targetHost}</dd>
-            </div>
-          )}
-          {controller && (
-            <div>
-              <dt className="wg:text-sm wg:text-muted">{t('controllers.heartbeat')}</dt>
-              <dd>
-                {controller.lastHeartbeatAt ? formatDateTime(controller.lastHeartbeatAt) : t('controllers.never')}
-              </dd>
-            </div>
-          )}
-          {session?.firmwareBaseline && (
-            <div>
-              <dt className="wg:text-sm wg:text-muted">{t('controllers.systemFirmware')}</dt>
-              <dd>{session.firmwareBaseline}</dd>
-            </div>
-          )}
-          {controller?.trustState === 'claimed' && <ControllerDropCountsRow controllerId={controller.id} />}
-        </dl>
+        <ControllerDetailsFields controller={controller} session={session} />
         {session && (
           <CommissioningStatus session={session} runtimeUpdate={controller?.connectivity === 'runtime_update'} />
         )}
@@ -153,6 +124,14 @@ export function ControllerDetailsDrawer({
                     claimed={claimed}
                     unmanaged={unmanaged}
                   />
+                  <ManualRevocationConfirmation
+                    controllerId={controller.id}
+                    checked={manual.isRevoked(false)}
+                    onCheckedChange={(value) => {
+                      manual.setRevoked(false, value);
+                      if (value) removeMessage.current?.showError(null);
+                    }}
+                  />
                 </RemovalDialogMessage>
               ),
               confirmLabel: t('remove.title'),
@@ -171,6 +150,14 @@ export function ControllerDetailsDrawer({
                 <RemovalDialogMessage ref={forceMessage}>
                   <p>{t('remove.forceDescription', { name })}</p>
                   <FlowsUsingDevice provider="wago" deviceId={String(controller.id)} />
+                  <ManualRevocationConfirmation
+                    controllerId={controller.id}
+                    checked={manual.isRevoked(true)}
+                    onCheckedChange={(value) => {
+                      manual.setRevoked(true, value);
+                      if (value) forceMessage.current?.showError(null);
+                    }}
+                  />
                 </RemovalDialogMessage>
               ),
               confirmLabel: t('remove.force'),

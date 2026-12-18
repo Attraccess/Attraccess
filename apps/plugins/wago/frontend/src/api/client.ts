@@ -339,6 +339,32 @@ export const removeCommissioningSession = (id: number) =>
 export const removeController = (id: number, force = false) =>
   api.request<void>(`/controllers/${id}${force ? '?force=true' : ''}`, { method: 'DELETE' });
 
+export interface ControllerRemovalInfo {
+  manualRevocationRequired: boolean;
+  credentials: Array<{ mqttServerId: number; username: string; vhost: string }>;
+}
+
+/** The broker credentials removal needs revoked by hand. */
+export const getControllerRemoval = (id: number) => api.request<ControllerRemovalInfo>(`/controllers/${id}/removal`);
+
+/**
+ * Removes the controller after the operator confirmed revoking its MQTT credentials on the broker by hand. The
+ * confirmation covers exactly the credentials the dialog listed; the server refuses if it now needs others.
+ */
+export const confirmManualRevocation = (
+  id: number,
+  force: boolean,
+  credentials: ReadonlyArray<{ mqttServerId: number; username: string }>,
+) =>
+  api.request<void>(`/controllers/${id}/removal/manual-revocation`, {
+    method: 'POST',
+    body: {
+      credentialsRevoked: true,
+      credentials: credentials.map(({ mqttServerId, username }) => ({ mqttServerId, username })),
+      force,
+    },
+  });
+
 export const manualCommand = (id: number, command: ManualCommand) =>
   api.request<{ result: 'acknowledged' | 'rejected' | 'timeout' | 'transport_failure' }>(
     `/controllers/${id}/commands`,

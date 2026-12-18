@@ -25,6 +25,8 @@ vi.mock('../api/client', () => ({
   retryRuntimeUpdate,
   restoreManagedAccess: vi.fn(),
   removeController,
+  getControllerRemoval: vi.fn().mockResolvedValue({ manualRevocationRequired: false, credentials: [] }),
+  listMqttServers: vi.fn().mockResolvedValue([]),
 }));
 vi.mock('@attraccess/react-query-client', () => ({ useDevicesGetFlows }));
 let client: QueryClient;
