@@ -94,6 +94,24 @@ export class MqttSubscriptionError extends Error {
   }
 }
 
+/** Explicit, per-call opt-in; every other caller keeps the throwing behaviour for manual broker revocation. */
+export interface WagoRemovalOptions {
+  /** The operator revoked the broker credentials by hand and confirmed that. */
+  manualRevocationConfirmed?: boolean;
+}
+
+export interface WagoRemovalCredential {
+  mqttServerId: number;
+  username: string;
+  vhost: string;
+}
+
+/** What removing a controller would need done by hand on the broker. Never carries secrets. */
+export interface WagoRemovalInfo {
+  manualRevocationRequired: boolean;
+  credentials: WagoRemovalCredential[];
+}
+
 export class WagoCredentialOperationUncertainError extends ConflictException {}
 
 export type WagoControllerSummary = Omit<

@@ -1,3 +1,4 @@
+import { type WagoRemovalOptions } from '../controllers/model';
 import { Inject, Optional } from '@nestjs/common';
 
 import { AsyncLocalStorage } from 'node:async_hooks';
@@ -209,6 +210,7 @@ export abstract class WagoCommissioningServiceState {
     id: number,
     remove: (assertOwned: () => Promise<void>) => Promise<string>,
     force?: boolean,
+    options?: WagoRemovalOptions,
   ): Promise<void>;
 
   abstract claimDiscovered(controller: {
@@ -281,7 +283,10 @@ export abstract class WagoCommissioningServiceState {
 
   protected abstract decryptVerifier(session: WagoCommissioningSession): string;
 
-  protected abstract revokeSessionEnrollment(session: WagoCommissioningSession): Promise<void>;
+  protected abstract revokeSessionEnrollment(
+    session: WagoCommissioningSession,
+    options?: WagoRemovalOptions,
+  ): Promise<void>;
 
   protected abstract invalidateVerifier(session: WagoCommissioningSession): Promise<void>;
 

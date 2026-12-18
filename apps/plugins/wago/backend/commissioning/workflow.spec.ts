@@ -1,3 +1,4 @@
+import { ConflictException } from '@nestjs/common';
 import { controllerRow } from '../rows.test-utils';
 import { createWagoTestStorage, type WagoTestStorage } from '../storage/testing';
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
@@ -29,6 +30,7 @@ describe('commissioning workflows with in-memory storage and mocked device trans
   const wago = {
     registerCommissioningDiscoveryHandler: jest.fn(),
     revokeEnrollmentById: jest.fn().mockResolvedValue(undefined),
+    assertRemovableWithoutManualRevocation: jest.fn().mockResolvedValue(undefined),
     createEnrollment: jest.fn().mockResolvedValue({
       id: 7,
       password: 'bootstrap-fixture',
@@ -658,6 +660,30 @@ describe('commissioning workflows with in-memory storage and mocked device trans
         managementControllerId: 9,
         progressDetail: expect.stringContaining('SSH management key on its non-root account remains'),
       });
+    });
+
+    it('stops before the device is reset when manual broker revocation is required', async () => {
+      const conflict = new ConflictException('Manual credential revocation is required: Remove it.');
+      wago.assertRemovableWithoutManualRevocation.mockRejectedValueOnce(conflict).mockRejectedValueOnce(conflict);
+      await expect(service.removeControllerSafely(9, remove)).rejects.toBe(conflict);
+      await expect(service.removeControllerSafely(9, remove, true)).rejects.toBe(conflict);
+      expect(managed.decommission).not.toHaveBeenCalled();
+      expect(order).toEqual([]);
+      expect(await storage.tables.controllers.get(9)).not.toBeNull();
+      expect(await sessions().get(session.id)).not.toBeNull();
+    });
+
+    it('passes the operator confirmation to the credential cleanup and still resets the device', async () => {
+      const options = { manualRevocationConfirmed: true };
+      await service.removeControllerSafely(9, remove, false, options);
+      expect(wago.assertRemovableWithoutManualRevocation).toHaveBeenCalledWith(9, options);
+      expect(order).toEqual(['decommission', 'remove', 'retire', 'forget']);
+    });
+
+    it('passes the confirmation to the enrollment revocation of its sessions only when given', async () => {
+      await sessions().update({ id: session.id }, { enrollmentId: 7 });
+      await service.removeControllerSafely(9, remove, true, { manualRevocationConfirmed: true });
+      expect(wago.revokeEnrollmentById).toHaveBeenCalledWith(7, expect.any(Function), { manualRevocationConfirmed: true });
     });
 
     it('does not touch the device on force delete and keeps the recovery credentials', async () => {

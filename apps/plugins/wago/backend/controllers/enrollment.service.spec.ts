@@ -1,6 +1,7 @@
 import type { WagoEnrollment } from './enrollment.entity';
 import { controller, createWagoServiceFixture } from '../wago-service.test-fixture';
 import { WagoService } from './service';
+import { sessionRow } from '../rows.test-utils';
 
 describe('WagoService enrollment and claim lifecycle', () => {
   const services: WagoService[] = [];
@@ -236,6 +237,124 @@ describe('WagoService enrollment and claim lifecycle', () => {
 
     expect(enrollment.consumedAt).toBeNull();
     expect(test.rows('enrollments')[0]).toMatchObject({ revokedAt: null, consumedAt: null });
+  });
+
+  describe('manual broker revocation on removal', () => {
+    const manualResult = { instructions: ['Remove the user.'] };
+    const claimedController = () => ({ ...controller(), trustState: 'claimed' as const, enrollmentId: null });
+    const provisioning = (context: Fixture['context'], providers: unknown[], revoke: jest.Mock) =>
+      (context.getMqttCredentialProvisioning as jest.Mock).mockReturnValue({
+        availableProviders: jest.fn().mockResolvedValue(providers),
+        revoke,
+      });
+
+    it('lists the controller credential and unrevoked enrollments on servers without a provider', async () => {
+      const claimed = { ...claimedController(), enrollmentId: 3 };
+      const { service, context, tables } = await createService([claimed], [enrollmentRow({ mqttServerId: 2 })]);
+      await tables.commissioningSessions.insert(
+        sessionRow({ hardwareId: claimed.hardwareId, enrollmentId: 4, mqttServerId: 2 }),
+      );
+      await tables.enrollments.insert(enrollmentRow({ id: 4, identity: 'wago-enrollment-session', secretHash: 's4' }));
+      await tables.enrollments.insert(
+        enrollmentRow({ id: 5, revokedAt: '2026-01-01T00:00:00.000Z', secretHash: 's5' }),
+      );
+      provisioning(context, [], jest.fn());
+
+      const info = await service.removalInfo(claimed.id);
+
+      expect(info.manualRevocationRequired).toBe(true);
+      expect(info.credentials).toEqual([
+        { mqttServerId: claimed.mqttServerId, username: `wago-controller-${claimed.hardwareId}`, vhost: '/' },
+        { mqttServerId: 2, username: 'wago-enrollment-test', vhost: '/' },
+        { mqttServerId: 2, username: 'wago-enrollment-session', vhost: '/' },
+      ]);
+      expect(JSON.stringify(info)).not.toMatch(/secret|password/i);
+    });
+
+    it('requires nothing when the server provisions automatically, or for a controller that was never claimed', async () => {
+      const claimed = claimedController();
+      const { service, context } = await createService([claimed]);
+      provisioning(context, [{ providerId: 'rabbit' }], jest.fn());
+      await expect(service.removalInfo(claimed.id)).resolves.toEqual({
+        manualRevocationRequired: false,
+        credentials: [],
+      });
+      const fresh = await createService([
+        { ...controller(), trustState: 'pending' as const, credentialMqttServerId: null },
+      ]);
+      provisioning(fresh.context, [], jest.fn());
+      await expect(fresh.service.removalInfo(1)).resolves.toEqual({ manualRevocationRequired: false, credentials: [] });
+    });
+
+    it('reports an unknown controller as not found', async () => {
+      const { service } = await createService([]);
+      await expect(service.removalInfo(99)).rejects.toThrow('not found');
+    });
+
+    it('answers the up-front check with the manual conflict unless the operator confirmed', async () => {
+      const claimed = claimedController();
+      const { service, context } = await createService([claimed]);
+      provisioning(context, [], jest.fn());
+      await expect(service.assertRemovableWithoutManualRevocation(claimed.id)).rejects.toThrow(
+        `Manual credential revocation is required: Remove or disable MQTT user "wago-controller-${claimed.hardwareId}" and its ACLs in vhost "/".`,
+      );
+      await expect(
+        service.assertRemovableWithoutManualRevocation(claimed.id, { manualRevocationConfirmed: true }),
+      ).resolves.toBeUndefined();
+    });
+
+    it('still refuses a removal without the confirmation and deletes nothing', async () => {
+      const claimed = claimedController();
+      const { service, context, test } = await createService([claimed]);
+      provisioning(context, [], jest.fn().mockResolvedValue(manualResult));
+      await expect(service.remove(claimed.id)).rejects.toThrow('Manual credential revocation is required');
+      expect(test.rows('controllers')).toHaveLength(1);
+    });
+
+    it('removes with the confirmation, and still calls the provider for its own revocation', async () => {
+      const claimed = { ...claimedController(), enrollmentId: 3 };
+      const { service, context, test } = await createService([claimed], [enrollmentRow()]);
+      const revoke = jest.fn().mockResolvedValue(manualResult);
+      provisioning(context, [], revoke);
+
+      await expect(service.remove(claimed.id, undefined, { manualRevocationConfirmed: true })).resolves.toBe(
+        claimed.hardwareId,
+      );
+
+      expect(revoke).toHaveBeenCalledTimes(2);
+      expect(test.rows('controllers')).toHaveLength(0);
+      expect(test.rows('enrollments')[0]).toMatchObject({
+        revokedAt: expect.any(String),
+        consumedAt: expect.any(String),
+      });
+    });
+
+    it('keeps revoking automatically when a provider exists, confirmation or not', async () => {
+      const claimed = claimedController();
+      const { service, context } = await createService([claimed]);
+      const revoke = jest.fn().mockResolvedValue(undefined);
+      provisioning(context, [{ providerId: 'rabbit' }], revoke);
+      await service.remove(claimed.id, undefined, { manualRevocationConfirmed: true });
+      expect(revoke).toHaveBeenCalledWith(
+        expect.objectContaining({
+          mqttServerId: claimed.mqttServerId,
+          username: `wago-controller-${claimed.hardwareId}`,
+        }),
+      );
+    });
+
+    it('does not let other callers accept manual instructions', async () => {
+      const enrollment = enrollmentRow();
+      const { service, context, test } = await createService([], [enrollment]);
+      provisioning(context, [], jest.fn().mockResolvedValue(manualResult));
+      await expect(service.revokeEnrollmentById(enrollment.id)).rejects.toThrow('Manual credential revocation');
+      await expect(service.revokeEnrollmentById(enrollment.id, undefined, {})).rejects.toThrow(
+        'Manual credential revocation',
+      );
+      expect(test.rows('enrollments')[0]).toMatchObject({ revokedAt: null, consumedAt: null });
+      await service.revokeEnrollmentById(enrollment.id, undefined, { manualRevocationConfirmed: true });
+      expect(test.rows('enrollments')[0]).toMatchObject({ revokedAt: expect.any(String) });
+    });
   });
 
   it('revokes an expired enrollment credential before commissioning deletes its record', async () => {

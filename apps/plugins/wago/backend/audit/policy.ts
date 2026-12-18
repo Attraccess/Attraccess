@@ -70,6 +70,11 @@ const controllerActions: PluginAuditActionPolicy[] = [
   { action: 'wago.claim', subjectTypes: ['wago.controller'] },
   { action: 'wago.unclaim', subjectTypes: ['wago.controller'] },
   { action: 'wago.forced_unclaim', subjectTypes: ['wago.controller'] },
+  {
+    action: 'wago.manual_revocation_confirmed',
+    subjectTypes: ['wago.controller'],
+    details: { removal: { type: 'string', oneOf: ['cleanup', 'force'] } },
+  },
   { action: 'wago.credential_rotation', subjectTypes: ['wago.controller'] },
   { action: 'wago.network_change', subjectTypes: ['wago.controller'] },
   { action: 'wago.network_credential_retirement', subjectTypes: ['wago.controller'] },

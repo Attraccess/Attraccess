@@ -36,6 +36,7 @@ export async function securityHarness(
   const wago = {
     registerCommissioningDiscoveryHandler: jest.fn(),
     revokeEnrollmentById: jest.fn().mockResolvedValue(undefined),
+    assertRemovableWithoutManualRevocation: jest.fn().mockResolvedValue(undefined),
     createEnrollment: jest.fn(),
     claim: jest.fn(),
   };
