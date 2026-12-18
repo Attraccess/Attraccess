@@ -5,7 +5,15 @@ const QUICK_ANSWERS = 4;
 
 /**
  * How long until a page with device values asks again. Nobody watched the devices before the page opened, so slow ones
- * answer shortly after the first request: the first refreshes come quickly.
+ * answer shortly after the first request: the first refreshes come quickly. Nothing is asked again after a first load
+ * that failed: a new request would show the loading state again every few seconds and hide the error; the retry
+ * button of the page asks instead.
  */
-export const refreshInterval = ({ state }: { state: { dataUpdateCount: number } }): number =>
-  state.dataUpdateCount < QUICK_ANSWERS ? FIRST_REFRESH_MS : REFRESH_MS;
+export const refreshInterval = ({
+  state,
+}: {
+  state: { dataUpdateCount: number; status?: string; data?: unknown };
+}): number | false => {
+  if (state.status === 'error' && state.data === undefined) return false;
+  return state.dataUpdateCount < QUICK_ANSWERS ? FIRST_REFRESH_MS : REFRESH_MS;
+};
