@@ -88,7 +88,8 @@ export function ActionCard() {
             resourceId={resourceId}
             resource={resource}
             data-cy="resource-usage-session"
-            insufficientBalanceDesiredAmount={Math.ceil(exampleCost(billing, 10, 10)) || 10}
+            // The suggested top-up stays at the plain prices (factor 100), as before ATT-1525.
+            insufficientBalanceDesiredAmount={Math.ceil(exampleCost(billing, 10, 10, 100) ?? 0) || 10}
           />
           {/* Also while maintenance runs: the viewer's own session and its bill go on. Never someone else's. */}
           {status?.hasOwnSession && <SessionCostSummary resourceId={resourceId} />}

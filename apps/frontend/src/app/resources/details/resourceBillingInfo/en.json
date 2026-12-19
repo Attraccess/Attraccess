@@ -25,6 +25,7 @@
     "sessionDuration": {
       "label": "Session duration (min)"
     },
+    "billingFactorNote": "incl. your billing factor of {{factor}}%",
     "operatingDuration": {
       "label": "Attributed operating duration (min)"
     }
