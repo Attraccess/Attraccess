@@ -162,6 +162,17 @@ describe('Attraccess brand theme', () => {
     expect(html).not.toMatch(/<script(?![^>]*\bsrc=)[^>]*>/);
   });
 
+  it('runs the classic start scripts, in order, before the app module', () => {
+    const html = read('apps/frontend/index.html');
+    const scripts = [...html.matchAll(/<script\b([^>]*)>/g)].map((match) => match[1].trim());
+    expect(scripts).toEqual([
+      'src="/theme-init.js"',
+      'src="/pwa-install-init.js"',
+      'src="/zod-jitless.js"',
+      'type="module" src="/src/main.tsx"',
+    ]);
+  });
+
   it('paints the hidden Windows 98 design in the light theme before React loads', () => {
     const script = themeInitScript('apps/frontend/index.html');
     const classes = new Set<string>();
