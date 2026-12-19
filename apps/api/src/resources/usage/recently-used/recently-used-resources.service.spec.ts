@@ -115,13 +115,24 @@ describe('RecentlyUsedResourcesService', () => {
     expect((await service.list(manager, 2)).map((entry) => entry.resource.id)).toEqual([5, 4]);
   });
 
-  it('loads the resources as the list does, without sessions or introductions, and only the ones it returns', async () => {
+  it('loads the resources as the list does, without sessions or introductions', async () => {
     for (let id = 1; id <= 4; id++) used(id, id);
 
     await service.list(manager, 2);
 
     // No `returnUsingUser` and no other join: the records carry their groups only.
-    expect(resourceQueries).toEqual([{ ids: [4, 3], page: 1, limit: 2 }]);
+    expect(resourceQueries).toEqual([{ ids: [4, 3, 2, 1], page: 1, limit: 4 }]);
+  });
+
+  it('fills the place of a deleted resource from older history, also below the first page', async () => {
+    for (let id = 1; id <= 12; id++) used(id, id);
+    records.delete(12);
+
+    expect((await service.list(manager, 2)).map((entry) => entry.resource.id)).toEqual([11, 10]);
+    records.delete(11);
+    expect((await service.list(manager, 3)).map((entry) => entry.resource.id)).toEqual([10, 9, 8]);
+    for (let id = 3; id <= 10; id++) records.delete(id);
+    expect((await service.list(manager, 2)).map((entry) => entry.resource.id)).toEqual([2, 1]);
   });
 
   it('lists a resource once when a use moves it up between two reads of the history', async () => {

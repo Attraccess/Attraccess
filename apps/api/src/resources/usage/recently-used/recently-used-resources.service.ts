@@ -50,12 +50,12 @@ export class RecentlyUsedResourcesService {
           fresh.map((entry) => entry.resourceId),
         ),
       );
-      const kept = fresh.filter((entry) => visible.has(entry.resourceId)).slice(0, limit - found.length);
+      const kept = fresh.filter((entry) => visible.has(entry.resourceId));
       const records = new Map((await this.load(kept.map((entry) => entry.resourceId))).map((r) => [r.id, r]));
-      // A deleted resource has no record any more.
+      // A deleted resource has no record any more: the next one takes its place.
       for (const entry of kept) {
         const resource = records.get(entry.resourceId);
-        if (resource) found.push({ resource, lastUsedAt: entry.lastUsedAt });
+        if (resource && found.length < limit) found.push({ resource, lastUsedAt: entry.lastUsedAt });
       }
       if (page.length < pageSize) break;
     }
