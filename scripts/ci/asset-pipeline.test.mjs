@@ -132,7 +132,12 @@ test('every main pipeline tests all deliverables and bundles artifacts built in 
 test('nightly publishes plugins and the image from one gate and never moves nightly-latest backwards', () => {
   const nightly = workflow('docker-nightly-latest');
   const { jobs } = nightly;
-  assert.equal(nightly.concurrency, undefined, 'a concurrency group would cancel queued runs');
+  // A second nightly waits for the first one's lab readers instead of failing after the reader wait. A newer run may
+  // replace a waiting one; it publishes the same or a later main.
+  assert.deepEqual(nightly.concurrency, {
+    group: 'docker-nightly-latest-${{ github.ref }}',
+    'cancel-in-progress': false,
+  });
   for (const [name, job] of Object.entries(jobs)) assert.equal(job.concurrency, undefined, name);
   assert.ok(!jobs.plugins.steps.some((step) => /publish/.test(step.run ?? '')), 'pack/test job must not publish');
 
