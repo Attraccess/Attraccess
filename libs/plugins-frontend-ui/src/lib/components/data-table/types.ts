@@ -44,6 +44,14 @@ export interface DataTableColumn<T> {
   isActions?: boolean;
 }
 
+/**
+ * A column of a server-sorted table. A `sortable` column's id is one of the API's sort fields (`TSortField`, e.g.
+ * `` `${UserSortField}` ``), so a typo or a field the API does not sort by fails to compile. Assignable to
+ * `DataTableColumn<T>`.
+ */
+export type ServerDataTableColumn<T, TSortField extends string = string> =
+  (DataTableColumn<T> & { sortable: true; id: TSortField }) | (DataTableColumn<T> & { sortable?: false });
+
 /** One choice of a dropdown filter. */
 export interface DataTableFilterOption {
   value: string;

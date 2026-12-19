@@ -7,8 +7,6 @@ import {
   ApiError,
   FindManyProjectsResponseDto,
   Project,
-  ProjectSortField,
-  SortDirection,
   AcceptProjectInvitationMutationResult,
   DeclineProjectInvitationMutationResult,
   UseListMyProjectInvitationsKeyFn,
@@ -23,9 +21,8 @@ import {
   DataTable,
   type DataTableFilter,
   PageHeader,
-  toApiSort,
   useDateTimeFormatter,
-  useTableUrlState,
+  useServerTableQuery,
   useTranslations,
 } from '@attraccess/plugins-frontend-ui';
 import en from './en.json';
@@ -33,10 +30,10 @@ import de from './de.json';
 import API_ERROR_TRANSLATIONS_EN from '../../global-translations/api-errors.en.json';
 import API_ERROR_TRANSLATIONS_DE from '../../global-translations/api-errors.de.json';
 import { useToastMessage } from '../../components/toastProvider';
-import { keepPreviousData, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useMemo, useState } from 'react';
 import { useInvitationHighlight } from './useInvitationHighlight';
-import { PROJECTS_TABLE_SORT_COLUMNS, useProjectsListColumns } from './useProjectsListColumns';
+import { useProjectsListColumns } from './useProjectsListColumns';
 
 const PAGE_SIZE = 25;
 const ARCHIVED_FILTER = 'archived';
@@ -62,33 +59,18 @@ export function ProjectsListPage() {
       'data-cy': 'projects-archived-filter',
     },
   ];
-  const table = useTableUrlState({
-    defaultSort: { column: 'name', direction: 'ascending' },
-    sortableColumns: PROJECTS_TABLE_SORT_COLUMNS,
-    filters,
-  });
-  const includeArchived = table.filters[ARCHIVED_FILTER] === 'show';
   const columns = useProjectsListColumns();
-  const search = table.debouncedQuery.trim();
-  const {
-    data: projects,
-    isLoading,
-    isError,
-    isPlaceholderData,
-  } = useFindManyProjects<FindManyProjectsResponseDto>(
-    {
-      query: {
-        page: table.page,
-        limit: PAGE_SIZE,
-        includeArchived,
-        ...(search ? { search } : {}),
-        ...toApiSort<ProjectSortField, SortDirection>(table.sort),
-      },
-    },
-    undefined,
-    // Keeps the rows, and the focus in the search field, while another page, search or sort loads.
-    { placeholderData: keepPreviousData },
-  );
+  // Keeps the rows, and the focus in the search field, while another page, search or sort loads.
+  const { state, tableProps } = useServerTableQuery(useFindManyProjects<FindManyProjectsResponseDto>, {
+    columns,
+    defaultSort: { column: 'name', direction: 'ascending' },
+    filters,
+    pageSize: PAGE_SIZE,
+    search: true,
+    query: (table) => ({ includeArchived: table.filters[ARCHIVED_FILTER] === 'show' }),
+    errorMessage: { title: t('table.loadError') },
+  });
+  const includeArchived = state.filters[ARCHIVED_FILTER] === 'show';
   const { data: invitations, isLoading: isLoadingInvitations } = useListMyProjectInvitations();
   const toast = useToastMessage();
   const queryClient = useQueryClient();
@@ -253,14 +235,10 @@ export function ProjectsListPage() {
       )}
 
       <DataTable<Project>
+        {...tableProps}
         aria-label={t('table.label')}
         data-cy="projects-table"
         columns={columns}
-        rows={projects?.data ?? []}
-        mode="server"
-        state={table}
-        totalItems={projects?.total ?? 0}
-        pageSize={PAGE_SIZE}
         search={{ placeholder: t('table.searchPlaceholder') }}
         filters={filters}
         rowProps={(project) => ({
@@ -268,9 +246,6 @@ export function ProjectsListPage() {
           onAction: () => navigate(`/projects/${project.id}`),
           'data-cy': `projects-table-row-${project.id}`,
         })}
-        isLoading={isLoading}
-        isPlaceholderData={isPlaceholderData}
-        error={isError ? { title: t('table.loadError') } : null}
         emptyMessage={includeArchived ? t('table.empty') : t('table.emptyActive')}
       />
     </div>

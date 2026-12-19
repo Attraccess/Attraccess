@@ -2,7 +2,7 @@
 // FEATURE: a user's API tokens sort and search across all pages
 import {
   DateTimeDisplay,
-  type DataTableColumn,
+  type ServerDataTableColumn,
   TableRowActions,
   useTranslations,
 } from '@attraccess/plugins-frontend-ui';
@@ -12,15 +12,16 @@ import type { ApiToken } from './index';
 import en from './en.json';
 import de from './de.json';
 
-/** Column ids the API token list sorts by (`ApiTokenSortField`). */
-export const API_TOKEN_TABLE_SORT_COLUMNS: readonly `${ApiTokenSortField}`[] = ['name', 'lastUsedAt', 'expiresAt'];
-
 interface ApiTokenColumnsOptions {
   isRevoking: boolean;
   onRevoke: (token: ApiToken) => Promise<void>;
 }
 
-export function useApiTokenColumns({ isRevoking, onRevoke }: ApiTokenColumnsOptions): DataTableColumn<ApiToken>[] {
+/** The sortable columns' ids are the token list API's sort fields (`ApiTokenSortField`). */
+export function useApiTokenColumns({
+  isRevoking,
+  onRevoke,
+}: ApiTokenColumnsOptions): ServerDataTableColumn<ApiToken, `${ApiTokenSortField}`>[] {
   const { t } = useTranslations({ en, de });
   return [
     { id: 'name', header: t('columns.name'), isRowHeader: true, sortable: true, cell: (token) => token.name },

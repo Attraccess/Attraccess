@@ -4,27 +4,26 @@ import {
   MaintenanceReasonDisplay,
   useFormattedMaintenanceReason,
 } from '../../../../components/MaintenanceReasonDisplay/index';
-import { HTMLAttributes, useMemo } from 'react';
+import { HTMLAttributes, useCallback } from 'react';
 import {
   DataTable,
-  DataTableColumn,
   type DataTableFilter,
   DateTimeDisplay,
   EmptyState,
   LabeledSwitch,
   PageAction,
   PageHeader,
+  type ServerDataTableColumn,
   TableRowActions,
-  toApiSort,
-  useTableUrlState,
+  useServerTableQuery,
   useTranslations,
 } from '@attraccess/plugins-frontend-ui';
 import { MarkDoneModal } from './mark-done/index';
 import { CheckCircleIcon, ConstructionIcon, ExternalLinkIcon, PlusIcon } from 'lucide-react';
 import { FlatSection } from '../../../../components/flatSection';
 import {
+  FindMaintenancesResponse,
   MaintenanceSortField,
-  SortDirection,
   ResourceMaintenance,
   useFindMaintenances,
 } from '@attraccess/react-query-client';
@@ -38,9 +37,6 @@ import { MaintenanceEndDisplay } from '../../../../components/MaintenanceEndDisp
 
 const PAGE_SIZE = 10;
 const PAST_FILTER = 'past';
-
-/** The API's sort fields; the column ids match them. */
-const SORTABLE_COLUMNS: readonly `${MaintenanceSortField}`[] = ['startTime', 'endTime', 'completedAt'];
 
 type MaintenanceRow = ResourceMaintenance & { isActive: boolean; isPast: boolean };
 
@@ -73,100 +69,10 @@ export function MaintenanceManagement(props: Props) {
       'data-cy': 'maintenance-past-filter',
     },
   ];
-  const table = useTableUrlState({
-    prefix: 'maintenance',
-    defaultSort: { column: 'startTime', direction: 'ascending' },
-    sortableColumns: SORTABLE_COLUMNS,
-    filters,
-  });
-  const includePast = table.filters[PAST_FILTER] === 'show';
-
-  const { data: maintenances, isLoading } = useFindMaintenances(
-    {
-      path: { resourceId },
-      query: {
-        includePast,
-        includeActive: true,
-        includeUpcoming: true,
-        page: table.page,
-        limit: PAGE_SIZE,
-        ...toApiSort<MaintenanceSortField, SortDirection>(table.sort),
-      },
-    },
-    undefined,
-    {
-      refetchInterval: 10000,
-    },
-  );
-
   const now = useNow();
 
-  const maintenanceWithStatus = useMemo(
-    () =>
-      (maintenances?.data ?? []).map((maintenance: ResourceMaintenance): MaintenanceRow => {
-        // The expected end never ends a maintenance: it is active until finished, also once overdue.
-        const isActive = isMaintenanceActive(maintenance, now);
-        const isPast = isMaintenancePast(maintenance);
-
-        return {
-          ...maintenance,
-          isActive,
-          isPast,
-        };
-      }),
-    [maintenances?.data, now],
-  );
-
-  const cardActions: PageAction[] = [
-    {
-      key: 'manage-hub',
-      label: t('actions.manageHub.label'),
-      onPress: () => navigate(`/resources/${resourceId}/maintenance`),
-      dataCy: 'manage-maintenance-button',
-    },
-    {
-      key: 'create',
-      label: t('actions.create.label'),
-      icon: <PlusIcon className="w-4 h-4" />,
-      variant: 'primary',
-      renderTrigger: (triggerProps) => (
-        <ResourceMaintenanceUpsertModal resourceId={resourceId}>
-          {(open) => <Button {...triggerProps} onPress={open} />}
-        </ResourceMaintenanceUpsertModal>
-      ),
-    },
-  ];
-
-  const flatActions = (
-    <>
-      <Button
-        variant="ghost"
-        size="sm"
-        isIconOnly
-        onPress={() => navigate(`/resources/${resourceId}/maintenance`)}
-        data-cy="manage-maintenance-button"
-        aria-label={t('actions.manageHub.label')}
-      >
-        <ExternalLinkIcon className="w-4 h-4" />
-      </Button>
-      {/* The compact list is not a table; its switch sets the same filter the table's dropdown does. */}
-      <LabeledSwitch
-        isSelected={includePast}
-        onChange={(value) => table.setFilter(PAST_FILTER, value ? 'show' : 'hide')}
-      >
-        {t('filters.includePast')}
-      </LabeledSwitch>
-      <ResourceMaintenanceUpsertModal resourceId={resourceId}>
-        {(open) => (
-          <Button variant="primary" size="sm" isIconOnly onPress={open} aria-label={t('actions.create.label')}>
-            <PlusIcon className="w-4 h-4" />
-          </Button>
-        )}
-      </ResourceMaintenanceUpsertModal>
-    </>
-  );
-
-  const columns: DataTableColumn<MaintenanceRow>[] = [
+  // The sortable columns' ids are the maintenance API's sort fields.
+  const columns: ServerDataTableColumn<MaintenanceRow, `${MaintenanceSortField}`>[] = [
     {
       id: 'startTime',
       header: t('table.columns.start'),
@@ -227,20 +133,92 @@ export function MaintenanceManagement(props: Props) {
     },
   ];
 
+  const { state: table, tableProps } = useServerTableQuery(useFindMaintenances<FindMaintenancesResponse>, {
+    columns,
+    prefix: 'maintenance',
+    defaultSort: { column: 'startTime', direction: 'ascending' },
+    filters,
+    pageSize: PAGE_SIZE,
+    path: { resourceId },
+    query: (state) => ({
+      includePast: state.filters[PAST_FILTER] === 'show',
+      includeActive: true,
+      includeUpcoming: true,
+    }),
+    queryOptions: { refetchInterval: 10000 },
+    errorMessage: { title: t('table.loadError') },
+    // The expected end never ends a maintenance: it is active until finished, also once overdue.
+    selectRows: useCallback(
+      (data: FindMaintenancesResponse) =>
+        data.data.map((maintenance): MaintenanceRow => ({
+          ...maintenance,
+          isActive: isMaintenanceActive(maintenance, now),
+          isPast: isMaintenancePast(maintenance),
+        })),
+      [now],
+    ),
+  });
+  const includePast = table.filters[PAST_FILTER] === 'show';
+  const maintenanceWithStatus = tableProps.rows ?? [];
+
+  const cardActions: PageAction[] = [
+    {
+      key: 'manage-hub',
+      label: t('actions.manageHub.label'),
+      onPress: () => navigate(`/resources/${resourceId}/maintenance`),
+      dataCy: 'manage-maintenance-button',
+    },
+    {
+      key: 'create',
+      label: t('actions.create.label'),
+      icon: <PlusIcon className="w-4 h-4" />,
+      variant: 'primary',
+      renderTrigger: (triggerProps) => (
+        <ResourceMaintenanceUpsertModal resourceId={resourceId}>
+          {(open) => <Button {...triggerProps} onPress={open} />}
+        </ResourceMaintenanceUpsertModal>
+      ),
+    },
+  ];
+
+  const flatActions = (
+    <>
+      <Button
+        variant="ghost"
+        size="sm"
+        isIconOnly
+        onPress={() => navigate(`/resources/${resourceId}/maintenance`)}
+        data-cy="manage-maintenance-button"
+        aria-label={t('actions.manageHub.label')}
+      >
+        <ExternalLinkIcon className="w-4 h-4" />
+      </Button>
+      {/* The compact list is not a table; its switch sets the same filter the table's dropdown does. */}
+      <LabeledSwitch
+        isSelected={includePast}
+        onChange={(value) => table.setFilter(PAST_FILTER, value ? 'show' : 'hide')}
+      >
+        {t('filters.includePast')}
+      </LabeledSwitch>
+      <ResourceMaintenanceUpsertModal resourceId={resourceId}>
+        {(open) => (
+          <Button variant="primary" size="sm" isIconOnly onPress={open} aria-label={t('actions.create.label')}>
+            <PlusIcon className="w-4 h-4" />
+          </Button>
+        )}
+      </ResourceMaintenanceUpsertModal>
+    </>
+  );
+
   const tableContent = (
     <DataTable<MaintenanceRow>
+      {...tableProps}
       aria-label={t('table.ariaLabel')}
       columns={columns}
-      rows={maintenances ? maintenanceWithStatus : undefined}
       rowProps={(maintenance) => ({
         className: cn(maintenance.isActive && 'border-l-8 border-l-warning', maintenance.isPast && 'line-through'),
       })}
-      mode="server"
-      state={table}
       filters={filters}
-      pageSize={PAGE_SIZE}
-      totalItems={maintenances?.total ?? 0}
-      isLoading={isLoading}
     />
   );
 

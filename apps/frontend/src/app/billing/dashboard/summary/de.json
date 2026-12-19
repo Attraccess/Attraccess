@@ -31,6 +31,7 @@
           "failed": "Fehlgeschlagen"
         }
       }
-    }
+    },
+    "loadError": "Die Transaktionen konnten nicht geladen werden."
   }
 }

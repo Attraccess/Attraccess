@@ -196,6 +196,8 @@ export async function exportAuditEntries(
   loadPage: (request: AuditListQuery) => Promise<AuditPageDto>,
 ): Promise<AuditEntryDto[]> {
   const entries: AuditEntryDto[] = [];
+  // Oldest first, the cursor is the last id seen and the API returns ids above it, so it grows instead.
+  const ascending = request.sortDirection === 'asc';
   let beforeId: number | undefined;
   do {
     const page = await loadPage({ ...request, beforeId, limit: 100 });
@@ -204,7 +206,7 @@ export async function exportAuditEntries(
     if (
       !Number.isSafeInteger(page.nextCursor) ||
       page.nextCursor < 1 ||
-      (beforeId !== undefined && page.nextCursor >= beforeId)
+      (beforeId !== undefined && (ascending ? page.nextCursor <= beforeId : page.nextCursor >= beforeId))
     )
       throw new Error('Invalid audit cursor');
     beforeId = page.nextCursor;

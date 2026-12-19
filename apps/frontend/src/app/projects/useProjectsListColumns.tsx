@@ -1,6 +1,6 @@
 // Columns of the projects list; name and creation date sort on the server
 // FEATURE: the projects page searches, sorts and pages through every accessible project
-import { type DataTableColumn, useDateTimeFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { type ServerDataTableColumn, useDateTimeFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
 import type { Project, ProjectSortField } from '@attraccess/react-query-client';
 import { formatUserDisplayName } from '@attraccess/shared';
 import { Avatar, AvatarFallback, AvatarImage, Chip } from '@heroui/react';
@@ -9,10 +9,8 @@ import { filenameToUrl } from '../../api';
 import en from './en.json';
 import de from './de.json';
 
-/** Column ids the project list API sorts by (`ProjectSortField`). */
-export const PROJECTS_TABLE_SORT_COLUMNS: readonly `${ProjectSortField}`[] = ['name', 'createdAt'];
-
-export function useProjectsListColumns(): DataTableColumn<Project>[] {
+/** The sortable columns' ids are the project list API's sort fields (`ProjectSortField`). */
+export function useProjectsListColumns(): ServerDataTableColumn<Project, `${ProjectSortField}`>[] {
   const { t } = useTranslations({ en, de });
   const formatDate = useDateTimeFormatter({ showTime: false });
   return [

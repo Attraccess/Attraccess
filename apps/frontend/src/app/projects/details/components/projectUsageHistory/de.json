@@ -11,6 +11,7 @@
     },
     "inProgress": "Läuft",
     "minutes": "{{count}} Min",
-    "pagination": "Seite {{current}} von {{total}}"
+    "pagination": "Seite {{current}} von {{total}}",
+    "loadError": "Der Nutzungsverlauf konnte nicht geladen werden."
   }
 }

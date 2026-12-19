@@ -1,8 +1,9 @@
 // Component tests for the operating-timeline diagnostics tab (ATT-1024)
 import '@testing-library/jest-dom/vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
+import { withoutPlaceholderData } from '../../../../test-utils/withoutPlaceholderData';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ResourceDiagnosticsTab } from './ResourceDiagnosticsTab';
 
@@ -20,7 +21,8 @@ vi.mock('react-router-dom', async (importOriginal) => ({
 }));
 vi.mock('@attraccess/react-query-client', () => ({
   useResourceOperatingDiagnosticsGetState: (...args: unknown[]) => getState(...args),
-  useResourceOperatingDiagnosticsGetTransitions: (...args: unknown[]) => getTransitions(...args),
+  useResourceOperatingDiagnosticsGetTransitions: (...args: unknown[]) =>
+    getTransitions(...withoutPlaceholderData(args)),
   useResourceOperatingDiagnosticsGetDataQuality: (...args: unknown[]) => getDataQuality(...args),
   useResourceOperatingDiagnosticsVerifyTimeline: (...args: unknown[]) => verifyTimeline(...args),
 }));
@@ -247,6 +249,24 @@ describe('ResourceDiagnosticsTab', () => {
     );
     expect(screen.getByTestId('diagnostics-verification')).toHaveTextContent('Duration mismatch');
     expect(screen.queryByTestId('diagnostics-transitions')).toBeNull();
+  });
+  it('shows a failed first page of transitions as an error with a retry, not as an empty history', async () => {
+    const user = userEvent.setup();
+    const refetch = vi.fn();
+    getTransitions.mockReturnValue({
+      data: undefined,
+      isLoading: false,
+      isError: true,
+      isFetching: false,
+      refetch,
+    });
+    renderTab();
+    const section = screen.getByTestId('diagnostics-transitions');
+    expect(section).not.toHaveTextContent('No transitions recorded yet.');
+    // No count to page through without a response.
+    expect(within(section).queryByRole('button', { name: 'Next' })).toBeNull();
+    await user.click(within(section).getByRole('button', { name: 'Retry' }));
+    expect(refetch).toHaveBeenCalled();
   });
   it('sorts the transitions by timestamp on the server, oldest first on the first press', async () => {
     const user = userEvent.setup();
