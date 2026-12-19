@@ -1,4 +1,5 @@
 # Monitoring Setup
+
 <!-- llms-description: How to enable the metrics endpoint and generate the API key Prometheus uses to scrape Attraccess. -->
 
 This guide explains how to enable the metrics endpoint in Attraccess and generate the API key that Prometheus uses to scrape metrics.
@@ -29,10 +30,10 @@ GET /api/metrics
 
 The endpoint accepts the API key in two ways:
 
-| Method | Example |
-|--------|---------|
+| Method                         | Example                                |
+| ------------------------------ | -------------------------------------- |
 | **Bearer token** (recommended) | `Authorization: Bearer <your-api-key>` |
-| **Query parameter** | `/api/metrics?api_key=<your-api-key>` |
+| **Query parameter**            | `/api/metrics?api_key=<your-api-key>`  |
 
 ### Testing the Endpoint
 
@@ -53,11 +54,11 @@ http_requests_total{method="GET",route="/api/resources",status_code="200"} 42
 
 ## Managing the API Key
 
-| Action | How |
-|--------|-----|
-| **Generate** | Settings > Monitoring > Generate API Key |
+| Action         | How                                                                  |
+| -------------- | -------------------------------------------------------------------- |
+| **Generate**   | Settings > Monitoring > Generate API Key                             |
 | **Regenerate** | Settings > Monitoring > Regenerate API Key (invalidates the old key) |
-| **Remove** | Settings > Monitoring > Remove API Key (disables the endpoint) |
+| **Remove**     | Settings > Monitoring > Remove API Key (disables the endpoint)       |
 
 > [!NOTE]
 > Removing the API key disables the metrics endpoint entirely. Prometheus will no longer be able to scrape metrics until a new key is generated.

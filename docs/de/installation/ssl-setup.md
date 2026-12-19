@@ -1,4 +1,5 @@
 # SSL einrichten
+
 <!-- llms-description: Wie Attraccess per HTTPS bereitgestellt wird: Reverse Proxy, selbst-signierte oder eigene Zertifikate und Anforderungen für SSO. -->
 
 HTTPS ist für den produktiven Betrieb von Attraccess dringend empfohlen, insbesondere wenn Sie SSO (Single Sign-On) nutzen möchten.
@@ -18,7 +19,7 @@ services:
   attraccess:
     image: ghcr.io/attraccess/attraccess:latest
     expose:
-      - "3000"
+      - '3000'
     volumes:
       - attraccess-storage:/app/storage
     env_file:
@@ -39,7 +40,7 @@ services:
     volumes:
       - postgres-data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U attraccess -d attraccess"]
+      test: ['CMD-SHELL', 'pg_isready -U attraccess -d attraccess']
       interval: 10s
       timeout: 5s
       retries: 5
@@ -48,9 +49,9 @@ services:
   proxy:
     image: jc21/nginx-proxy-manager:latest
     ports:
-      - "80:80"
-      - "443:443"
-      - "81:81"
+      - '80:80'
+      - '443:443'
+      - '81:81'
     volumes:
       - proxy-data:/data
       - proxy-letsencrypt:/etc/letsencrypt
@@ -85,12 +86,12 @@ services:
   attraccess:
     image: ghcr.io/attraccess/attraccess:latest
     labels:
-      - "traefik.enable=true"
-      - "traefik.http.routers.attraccess.rule=Host(`attraccess.ihre-domain.de`)"
-      - "traefik.http.routers.attraccess.tls.certresolver=letsencrypt"
-      - "traefik.http.services.attraccess.loadbalancer.server.port=3000"
+      - 'traefik.enable=true'
+      - 'traefik.http.routers.attraccess.rule=Host(`attraccess.ihre-domain.de`)'
+      - 'traefik.http.routers.attraccess.tls.certresolver=letsencrypt'
+      - 'traefik.http.services.attraccess.loadbalancer.server.port=3000'
     expose:
-      - "3000"
+      - '3000'
     volumes:
       - attraccess-storage:/app/storage
     env_file:

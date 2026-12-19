@@ -15,9 +15,7 @@ describe('getRetryAfterSeconds', () => {
   });
 
   it('is shown in the shared rate-limit copy without naming sign-in', () => {
-    expect(API_ERROR_TRANSLATIONS_EN.TooManyAuthAttempts.description).toContain(
-      '{{retryAfterSeconds}}',
-    );
+    expect(API_ERROR_TRANSLATIONS_EN.TooManyAuthAttempts.description).toContain('{{retryAfterSeconds}}');
     expect(JSON.stringify(API_ERROR_TRANSLATIONS_EN.TooManyAuthAttempts)).not.toMatch(/sign[- ]in/i);
   });
 });

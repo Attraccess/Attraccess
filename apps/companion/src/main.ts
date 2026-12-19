@@ -1,7 +1,7 @@
 import {
-    CompanionAuthenticatedDto,
-    CompanionRegisterResponseDto,
-    CompanionWsClient,
+  CompanionAuthenticatedDto,
+  CompanionRegisterResponseDto,
+  CompanionWsClient,
 } from '@attraccess/companion-ws-client';
 import { createHash, randomBytes } from 'crypto';
 import { app, ipcMain } from 'electron';
@@ -10,10 +10,10 @@ import * as http from 'http';
 import * as https from 'https';
 import * as path from 'path';
 import {
-    disableAdminOverride as _disableAdminOverride,
-    enableAdminOverride as _enableAdminOverride,
-    handleLockPc,
-    handleUnlockPc,
+  disableAdminOverride as _disableAdminOverride,
+  enableAdminOverride as _enableAdminOverride,
+  handleLockPc,
+  handleUnlockPc,
 } from './admin-override';
 import { startForegroundAppMonitoring, stopForegroundAppMonitoring } from './foreground-app';
 import { startIdleDetection, stopIdleDetection } from './idle-detection';
@@ -446,4 +446,4 @@ app.on('before-quit', (event) => {
   state.wsClient?.stop();
 });
 
-export { };
+export {};

@@ -2,7 +2,12 @@ import { execFileSync } from 'node:child_process';
 import { appendFileSync } from 'node:fs';
 
 // The ancestry helpers live with the plugin publish plan; npm channels and nightly-latest follow the same rule.
-import { asCommit, isNewerPublished, localGit, refreshHistory } from '../../apps/plugins/scripts/plugin-publish-plan.mjs';
+import {
+  asCommit,
+  isNewerPublished,
+  localGit,
+  refreshHistory,
+} from '../../apps/plugins/scripts/plugin-publish-plan.mjs';
 
 /** Reads `org.opencontainers.image.revision` from `docker buildx imagetools inspect --format '{{json .Image}}'`. */
 export function revisionFromImageConfig(inspectJson) {

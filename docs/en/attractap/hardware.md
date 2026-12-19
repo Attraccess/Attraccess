@@ -1,15 +1,16 @@
 # Attractap Hardware
+
 <!-- llms-description: Describes the Attractap hardware variants, core components, connectivity, firmware updates and mounting. -->
 
 Attractap readers are available in several hardware variants. This page describes the different configurations, their components, and connectivity options.
 
 ## Hardware Variants
 
-| Variant | Display | Connectivity | Best For |
-|---------|---------|-------------|----------|
-| **Attractap Lite Ethernet** | Basic LCD | Wired Ethernet | Stationary setups with existing network cabling |
-| **Attractap Touch WiFi** | Touch LCD | WiFi | Flexible placement without network cables |
-| **Attractap Touch Ethernet** | Touch LCD | Wired Ethernet | Reliable connection with touch interface |
+| Variant                      | Display   | Connectivity   | Best For                                        |
+| ---------------------------- | --------- | -------------- | ----------------------------------------------- |
+| **Attractap Lite Ethernet**  | Basic LCD | Wired Ethernet | Stationary setups with existing network cabling |
+| **Attractap Touch WiFi**     | Touch LCD | WiFi           | Flexible placement without network cables       |
+| **Attractap Touch Ethernet** | Touch LCD | Wired Ethernet | Reliable connection with touch interface        |
 
 > [!TIP]
 > Choose an Ethernet variant when you need maximum reliability. Choose WiFi when running a network cable to the mounting location is impractical.
@@ -22,12 +23,12 @@ The **Attractap BLE Bridge** is firmware for the GL.iNet GL-S10 BLE gateway (cla
 
 Every Attractap reader contains the following components:
 
-| Component | Description |
-|-----------|-------------|
-| **ESP32 MCU** | Microcontroller that runs the Attractap firmware and manages all peripherals |
-| **PN532 RFID Reader** | Reads RFID cards (MIFARE Classic, MIFARE Ultralight, NTAG series) |
-| **Display** | Shows status information, user feedback, and access decisions. LCD or touch LCD depending on variant |
-| **Buzzer** | Provides audio feedback -- short beep for access granted, error tone for denied |
+| Component             | Description                                                                                          |
+| --------------------- | ---------------------------------------------------------------------------------------------------- |
+| **ESP32 MCU**         | Microcontroller that runs the Attractap firmware and manages all peripherals                         |
+| **PN532 RFID Reader** | Reads RFID cards (MIFARE Classic, MIFARE Ultralight, NTAG series)                                    |
+| **Display**           | Shows status information, user feedback, and access decisions. LCD or touch LCD depending on variant |
+| **Buzzer**            | Provides audio feedback -- short beep for access granted, error tone for denied                      |
 
 <!-- TODO: Screenshot of Attractap hardware with labeled components -->
 
@@ -37,22 +38,22 @@ Every Attractap reader contains the following components:
 
 WiFi variants connect to your local wireless network. You enter the network over USB, on the reader's screen or over Bluetooth; see [Attractap Setup](attractap/setup.md). The reader does not open an access point of its own.
 
-| Setting | Description |
-|---------|-------------|
-| **SSID** | Your WiFi network name |
-| **Password** | Your WiFi password |
-| **Channel** | Auto-detected |
-| **Security** | WPA2 recommended |
+| Setting      | Description            |
+| ------------ | ---------------------- |
+| **SSID**     | Your WiFi network name |
+| **Password** | Your WiFi password     |
+| **Channel**  | Auto-detected          |
+| **Security** | WPA2 recommended       |
 
 ### Ethernet
 
 Ethernet variants connect via a standard RJ45 cable. DHCP is used by default for automatic network configuration.
 
-| Setting | Description |
-|---------|-------------|
+| Setting        | Description                           |
+| -------------- | ------------------------------------- |
 | **IP Address** | Assigned via DHCP (default) or static |
-| **Gateway** | Auto-detected via DHCP |
-| **DNS** | Auto-detected via DHCP |
+| **Gateway**    | Auto-detected via DHCP                |
+| **DNS**        | Auto-detected via DHCP                |
 
 > [!NOTE]
 > Ethernet variants require Power over Ethernet (PoE) or a separate USB power supply, depending on your hardware revision.

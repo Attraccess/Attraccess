@@ -319,7 +319,9 @@ describe('ResourceActionGuard', () => {
       ['an object for a resource id', { id: 77 }, 6],
       ['a session id no row can have', 77, 1e300],
     ])('refuses %s without asking the database', async (_name, resourceId, usageId) => {
-      expect(await guard.validateResourceAction(mockSocket as any, resourceId as number, STOP, 3, { usageId })).toBe(false);
+      expect(await guard.validateResourceAction(mockSocket as any, resourceId as number, STOP, 3, { usageId })).toBe(
+        false,
+      );
       expectRefused();
       expect(usage.getActiveSessionsForResource).not.toHaveBeenCalled();
       expect(usage.findLatestPartId).not.toHaveBeenCalled();

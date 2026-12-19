@@ -7,8 +7,8 @@ import { openWizardWindow } from './wizard-window';
 export type TrayState = 'locked' | 'unlocked' | 'disconnected';
 
 const TRAY_COLORS: Record<TrayState, [number, number, number]> = {
-  unlocked: [34, 197, 94],       // green
-  locked: [239, 68, 68],         // red
+  unlocked: [34, 197, 94], // green
+  locked: [239, 68, 68], // red
   disconnected: [148, 163, 184], // gray
 };
 
@@ -18,25 +18,38 @@ function dotIcon(color: [number, number, number]): Electron.NativeImage {
 
 function buildTrayMenu(trayState: TrayState): Menu {
   return Menu.buildFromTemplate([
-    ...(state.adminOverride ? [
-      { label: 'Admin Override active', enabled: false },
-      { label: 'Disable Admin Override', click: () => state.onAdminOverrideDisable?.() },
-      { type: 'separator' as const },
-    ] : []),
+    ...(state.adminOverride
+      ? [
+          { label: 'Admin Override active', enabled: false },
+          { label: 'Disable Admin Override', click: () => state.onAdminOverrideDisable?.() },
+          { type: 'separator' as const },
+        ]
+      : []),
     ...(trayState !== 'unlocked'
       ? [
           { label: trayState === 'disconnected' ? 'Connecting…' : 'No active session', enabled: false },
           { type: 'separator' as const },
         ]
-      : state.adminOverride ? [] : [{ type: 'separator' as const }]),
+      : state.adminOverride
+        ? []
+        : [{ type: 'separator' as const }]),
     { label: 'Open resource panel', enabled: !!state.authenticatedPayload, click: () => reopenKiosk() },
-    { label: 'Settings', click: () => {
-      if (state.pinHash) openWizardWindow({ requirePin: 'settings' });
-      else openWizardWindow();
-    }},
-    { label: 'About', click: () => {
-      void dialog.showMessageBox({ title: 'Attraccess Companion', message: `Attraccess Companion\nVersion ${app.getVersion()}` });
-    }},
+    {
+      label: 'Settings',
+      click: () => {
+        if (state.pinHash) openWizardWindow({ requirePin: 'settings' });
+        else openWizardWindow();
+      },
+    },
+    {
+      label: 'About',
+      click: () => {
+        void dialog.showMessageBox({
+          title: 'Attraccess Companion',
+          message: `Attraccess Companion\nVersion ${app.getVersion()}`,
+        });
+      },
+    },
     { label: 'Quit', click: () => app.quit() },
   ]);
 }

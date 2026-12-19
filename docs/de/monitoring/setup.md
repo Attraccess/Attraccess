@@ -1,4 +1,5 @@
 # Monitoring einrichten
+
 <!-- llms-description: So aktivieren Sie den Metriken-Endpunkt und erzeugen den API-Schlüssel, mit dem Prometheus Attraccess abruft. -->
 
 Diese Anleitung erklärt, wie Sie den Metriken-Endpunkt in Attraccess aktivieren und den API-Schlüssel generieren, den Prometheus zum Abrufen der Metriken verwendet.
@@ -29,10 +30,10 @@ GET /api/metrics
 
 Der Endpunkt akzeptiert den API-Schlüssel auf zwei Arten:
 
-| Methode | Beispiel |
-|---------|----------|
+| Methode                      | Beispiel                                    |
+| ---------------------------- | ------------------------------------------- |
 | **Bearer-Token** (empfohlen) | `Authorization: Bearer <Ihr-API-Schlüssel>` |
-| **Query-Parameter** | `/api/metrics?api_key=<Ihr-API-Schlüssel>` |
+| **Query-Parameter**          | `/api/metrics?api_key=<Ihr-API-Schlüssel>`  |
 
 ### Endpunkt testen
 
@@ -53,11 +54,11 @@ http_requests_total{method="GET",route="/api/resources",status_code="200"} 42
 
 ## API-Schlüssel verwalten
 
-| Aktion | Vorgehensweise |
-|--------|----------------|
-| **Generieren** | Einstellungen > Überwachung > API-Schlüssel generieren |
+| Aktion             | Vorgehensweise                                                                                  |
+| ------------------ | ----------------------------------------------------------------------------------------------- |
+| **Generieren**     | Einstellungen > Überwachung > API-Schlüssel generieren                                          |
 | **Neu generieren** | Einstellungen > Überwachung > API-Schlüssel neu generieren (macht den alten Schlüssel ungültig) |
-| **Entfernen** | Einstellungen > Überwachung > API-Schlüssel entfernen (deaktiviert den Endpunkt) |
+| **Entfernen**      | Einstellungen > Überwachung > API-Schlüssel entfernen (deaktiviert den Endpunkt)                |
 
 > [!NOTE]
 > Das Entfernen des API-Schlüssels deaktiviert den Metriken-Endpunkt vollständig. Prometheus kann keine Metriken mehr abrufen, bis ein neuer Schlüssel generiert wird.

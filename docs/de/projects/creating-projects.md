@@ -1,4 +1,5 @@
 # Projekte erstellen
+
 <!-- llms-description: So kann jeder angemeldete Benutzer ein Projekt erstellen, bearbeiten und löschen. -->
 
 Jeder angemeldete Benutzer kann Projekte erstellen.
@@ -9,10 +10,10 @@ Jeder angemeldete Benutzer kann Projekte erstellen.
 2. Klicken Sie auf den **+** Button oder **Projekt erstellen**
 3. Füllen Sie die Projektdetails aus:
 
-| Feld | Pflicht | Beschreibung |
-|------|---------|-------------|
-| **Name** | Ja | Ein aussagekräftiger Projektname (z.B. "Entwicklung einer CNC-Spannvorrichtung") |
-| **Beschreibung** | Nein | Eine ausführlichere Beschreibung des Projektzwecks und der Ziele |
+| Feld             | Pflicht | Beschreibung                                                                     |
+| ---------------- | ------- | -------------------------------------------------------------------------------- |
+| **Name**         | Ja      | Ein aussagekräftiger Projektname (z.B. "Entwicklung einer CNC-Spannvorrichtung") |
+| **Beschreibung** | Nein    | Eine ausführlichere Beschreibung des Projektzwecks und der Ziele                 |
 
 4. Klicken Sie auf **Speichern**
 

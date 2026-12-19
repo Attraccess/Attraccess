@@ -24,6 +24,9 @@ export function startIdleDetection(): void {
 }
 
 export function stopIdleDetection(): void {
-  if (timer) { clearInterval(timer); timer = null; }
+  if (timer) {
+    clearInterval(timer);
+    timer = null;
+  }
   idleState = 'active';
 }

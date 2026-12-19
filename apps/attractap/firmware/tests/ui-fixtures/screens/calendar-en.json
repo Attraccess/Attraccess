@@ -55,15 +55,7 @@
           "lead": 4,
           "days": "-m-mmsmms-msmmmm-smsmms-msmmsm-",
           "selected": 15,
-          "weekdays": [
-            "Mo",
-            "Tu",
-            "We",
-            "Th",
-            "Fr",
-            "Sa",
-            "Su"
-          ],
+          "weekdays": ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"],
           "legend": {
             "mostly": "Mostly free",
             "some": "Some left",

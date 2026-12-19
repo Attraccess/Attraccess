@@ -23,7 +23,9 @@ const withDatabase = (url, name) => {
 
 const adminUrl = (process.env.HIL_DATABASE_ADMIN_URL || process.env.DATABASE_URL || '').trim();
 if (!adminUrl) {
-  console.error('Set HIL_DATABASE_ADMIN_URL (or DATABASE_URL): a PostgreSQL server the lab run may create a database on');
+  console.error(
+    'Set HIL_DATABASE_ADMIN_URL (or DATABASE_URL): a PostgreSQL server the lab run may create a database on',
+  );
   process.exit(2);
 }
 const [command, target] = process.argv.slice(2);
@@ -36,7 +38,8 @@ try {
     process.stdout.write(withDatabase(adminUrl, name));
   } else if (command === 'drop' && target) {
     const { database } = describeLocation(target);
-    if (!database.startsWith('attraccess_hil_')) throw new Error('refusing to drop a database that is not a lab run database');
+    if (!database.startsWith('attraccess_hil_'))
+      throw new Error('refusing to drop a database that is not a lab run database');
     await admin.query(`DROP DATABASE IF EXISTS ${quote(database)} WITH (FORCE)`);
   } else {
     console.error('usage: throwaway-db.mjs create | drop URL');

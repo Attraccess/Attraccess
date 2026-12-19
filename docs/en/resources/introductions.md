@@ -1,4 +1,5 @@
 # Introductions
+
 <!-- llms-description: Explains introductions (safety briefings that grant access to a resource), their roles, and how to grant, revoke and manage them. -->
 
 An introduction is a safety briefing that grants a user access to a resource. Before a user can start a usage session, they must be introduced to the resource (or to a group that contains the resource).
@@ -16,12 +17,12 @@ Some resources can also allow or require **supervised usage**. In a supervised s
 
 ## Roles
 
-| Role | Can Do |
-|------|--------|
-| **User** | Use the resource after receiving an introduction |
-| **Maintainer** | Use and control the resource, and manage its maintenance — but cannot grant introductions |
-| **Introducer** | Everything a maintainer can do, plus grant and revoke introductions for other users |
-| **Resource Manager** | All of the above, plus manage introducers/maintainers and resource settings |
+| Role                 | Can Do                                                                                    |
+| -------------------- | ----------------------------------------------------------------------------------------- |
+| **User**             | Use the resource after receiving an introduction                                          |
+| **Maintainer**       | Use and control the resource, and manage its maintenance — but cannot grant introductions |
+| **Introducer**       | Everything a maintainer can do, plus grant and revoke introductions for other users       |
+| **Resource Manager** | All of the above, plus manage introducers/maintainers and resource settings               |
 
 For supervised sessions, the supervisor is an introducer who confirms the session and remains responsible for supervising it. A maintainer or resource manager can supervise only when they are also an introducer.
 
@@ -90,11 +91,11 @@ This is useful when you have multiple similar resources, for example all 3D prin
 
 Resource managers can choose how introductions and supervision interact for each resource:
 
-| Mode | Meaning |
-|------|---------|
-| **Introduction required** | Only introduced users may start a session. This is the default behavior. |
-| **Supervision allowed** | Introduced users may start alone. Users without an introduction may start a supervised session while a supervisor is present. |
-| **Supervision required** | Every session requires a present supervisor, even for introduced users. |
+| Mode                      | Meaning                                                                                                                       |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| **Introduction required** | Only introduced users may start a session. This is the default behavior.                                                      |
+| **Supervision allowed**   | Introduced users may start alone. Users without an introduction may start a supervised session while a supervisor is present. |
+| **Supervision required**  | Every session requires a present supervisor, even for introduced users.                                                       |
 
 On a machine with [parallel sessions](resources/creating-resources.md#max-parallel-sessions), a supervised session is one session (the supervisee's) with a linked supervisor. The supervisor does not count towards the limit, can supervise any number of sessions on the same machine, and can run their own session alongside. The supervisee must not already have a session on that machine, and a reader can be prepared for a supervised session while there is room for one more session.
 
@@ -115,12 +116,12 @@ Auto-promotion can be disabled by leaving the threshold empty.
 
 Every introduction change is logged with:
 
-| Field | Description |
-|-------|-------------|
+| Field         | Description              |
+| ------------- | ------------------------ |
 | **Timestamp** | When the action occurred |
-| **User** | Who performed the action |
-| **Action** | Grant or revoke |
-| **Comment** | Optional reason or note |
+| **User**      | Who performed the action |
+| **Action**    | Grant or revoke          |
+| **Comment**   | Optional reason or note  |
 
 This audit trail is visible on the resource detail page and helps track who granted or revoked access and when.
 

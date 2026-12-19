@@ -14,17 +14,18 @@ export class AddCookieSameSiteSetting1772617000000 implements MigrationInterface
       [APP_PARENT, COOKIE_SAME_SITE_KEY],
     );
     if (Number(existing[0].count) === 0) {
-      await queryRunner.query(
-        `INSERT INTO "setting" ("parent", "key", "value") VALUES (?, ?, ?)`,
-        [APP_PARENT, COOKIE_SAME_SITE_KEY, DEFAULT_VALUE],
-      );
+      await queryRunner.query(`INSERT INTO "setting" ("parent", "key", "value") VALUES (?, ?, ?)`, [
+        APP_PARENT,
+        COOKIE_SAME_SITE_KEY,
+        DEFAULT_VALUE,
+      ]);
     }
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(
-      `DELETE FROM "setting" WHERE "parent" = ? AND "key" = ?`,
-      [APP_PARENT, COOKIE_SAME_SITE_KEY],
-    );
+    await queryRunner.query(`DELETE FROM "setting" WHERE "parent" = ? AND "key" = ?`, [
+      APP_PARENT,
+      COOKIE_SAME_SITE_KEY,
+    ]);
   }
 }

@@ -55,18 +55,9 @@ export function UsernameInput(props: UsernameInputProps) {
   };
 
   return (
-    <TextField
-      value={value}
-      onChange={handleChange}
-      isInvalid={!!error}
-      {...rest}
-    >
+    <TextField value={value} onChange={handleChange} isInvalid={!!error} {...rest}>
       {label && <Label>{label}</Label>}
-      <Input
-        type="text"
-        minLength={USERNAME_RULES.minLength}
-        maxLength={USERNAME_RULES.maxLength}
-      />
+      <Input type="text" minLength={USERNAME_RULES.minLength} maxLength={USERNAME_RULES.maxLength} />
       {error && <FieldError>{error}</FieldError>}
       {description && <Description>{description}</Description>}
     </TextField>

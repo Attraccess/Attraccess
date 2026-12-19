@@ -11,14 +11,8 @@ declare global {
   interface Serial extends EventTarget {
     getPorts(): Promise<SerialPort[]>;
     requestPort(options?: SerialPortRequestOptions): Promise<SerialPort>;
-    addEventListener(
-      type: 'connect' | 'disconnect',
-      listener: (event: SerialConnectionEvent) => void
-    ): void;
-    removeEventListener(
-      type: 'connect' | 'disconnect',
-      listener: (event: SerialConnectionEvent) => void
-    ): void;
+    addEventListener(type: 'connect' | 'disconnect', listener: (event: SerialConnectionEvent) => void): void;
+    removeEventListener(type: 'connect' | 'disconnect', listener: (event: SerialConnectionEvent) => void): void;
   }
 
   interface SerialPortRequestOptions {
@@ -37,22 +31,16 @@ declare global {
   interface SerialPort extends EventTarget {
     readonly readable: ReadableStream<Uint8Array> | null;
     readonly writable: WritableStream<Uint8Array> | null;
-    
+
     open(options: SerialOptions): Promise<void>;
     close(): Promise<void>;
     forget(): Promise<void>;
     getInfo(): SerialPortInfo;
     getSignals(): Promise<SerialOutputSignals>;
     setSignals(signals: SerialInputSignals): Promise<void>;
-    
-    addEventListener(
-      type: 'connect' | 'disconnect',
-      listener: (event: Event) => void
-    ): void;
-    removeEventListener(
-      type: 'connect' | 'disconnect',
-      listener: (event: Event) => void
-    ): void;
+
+    addEventListener(type: 'connect' | 'disconnect', listener: (event: Event) => void): void;
+    removeEventListener(type: 'connect' | 'disconnect', listener: (event: Event) => void): void;
   }
 
   interface SerialOptions {

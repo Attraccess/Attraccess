@@ -33,21 +33,21 @@ behavior. These details supplement the existing checks, not a new evidence schem
 
 Retain one JSON evidence record outside the source tree with these fields:
 
-| Field | Required content |
-| --- | --- |
-| `schemaVersion` | `1` |
-| `environment` | `physical`; simulator-only evidence is rejected |
-| `controller` | `model: "751-9301"`, `firmware: "31"`, `hardwareId`, `startingState`, `wiringEvidence` |
-| `build` | Full 40-character `pluginCommit` and `runtimeCommit`; `frontendDigest`, `backendDigest`, `runtimeDigest` in `sha256:<64 hex>` form; `protocolVersion`, `bundleChecksumEvidence`, `visualArtifactProvisioningEvidence` |
-| `modbus` | Actual `model`, `transport`, `profileVersion`, `qualificationEvidence`; do not substitute an unqualified reference assembly |
-| `participant` | Non-secret participant `id` and `experience` (`nontechnical` or `lightly-technical`) |
-| `implementerId` | Distinct from participant |
-| `noCodeJourney` | `true` only if the entire required journey needed no terminal/code/JSON/API/manual secrets |
-| `developerIntervention` | `false` for acceptance |
-| `safeFixtureConfirmed` | `true` after the fixture and safety boundary are verified |
-| `obstacles` | Array of observed participant obstacles, including an explicit empty array if none |
-| `blockers` | Array; must be explicitly empty before completeness passes |
-| `checks` | One entry per exported check ID with `id`, `result`, `observed`, `evidenceRef`, `recordedAt` |
+| Field                   | Required content                                                                                                                                                                                                      |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `schemaVersion`         | `1`                                                                                                                                                                                                                   |
+| `environment`           | `physical`; simulator-only evidence is rejected                                                                                                                                                                       |
+| `controller`            | `model: "751-9301"`, `firmware: "31"`, `hardwareId`, `startingState`, `wiringEvidence`                                                                                                                                |
+| `build`                 | Full 40-character `pluginCommit` and `runtimeCommit`; `frontendDigest`, `backendDigest`, `runtimeDigest` in `sha256:<64 hex>` form; `protocolVersion`, `bundleChecksumEvidence`, `visualArtifactProvisioningEvidence` |
+| `modbus`                | Actual `model`, `transport`, `profileVersion`, `qualificationEvidence`; do not substitute an unqualified reference assembly                                                                                           |
+| `participant`           | Non-secret participant `id` and `experience` (`nontechnical` or `lightly-technical`)                                                                                                                                  |
+| `implementerId`         | Distinct from participant                                                                                                                                                                                             |
+| `noCodeJourney`         | `true` only if the entire required journey needed no terminal/code/JSON/API/manual secrets                                                                                                                            |
+| `developerIntervention` | `false` for acceptance                                                                                                                                                                                                |
+| `safeFixtureConfirmed`  | `true` after the fixture and safety boundary are verified                                                                                                                                                             |
+| `obstacles`             | Array of observed participant obstacles, including an explicit empty array if none                                                                                                                                    |
+| `blockers`              | Array; must be explicitly empty before completeness passes                                                                                                                                                            |
+| `checks`                | One entry per exported check ID with `id`, `result`, `observed`, `evidenceRef`, `recordedAt`                                                                                                                          |
 
 `result` must be `pass` for every required check. Use `fail` or `not-run` honestly for unfinished work; the checker exits unsuccessfully. `evidenceRef` is a reference to reviewable evidence, not a credential or raw payload. References are not fetched or authenticated by the checker. The file should remain small and contain summaries, not recordings or telemetry.
 

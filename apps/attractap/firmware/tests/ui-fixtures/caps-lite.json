@@ -7,9 +7,7 @@
     "schemaVersion": 1,
     "components": [],
     "slots": [],
-    "steps": [
-      "card-confirm"
-    ],
+    "steps": ["card-confirm"],
     "maxPayloadBytes": 0,
     "maxNodes": 0,
     "maxDepth": 0,

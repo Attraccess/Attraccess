@@ -1,4 +1,5 @@
 # Ressourcen
+
 <!-- llms-description: Stellt Ressourcen als Kern von Attraccess vor: Maschinen, Geräte und Werkzeuge, deren Zugang und Nutzung Sie verwalten, und ihre Typen. -->
 
 Ressourcen sind das Herzstück von Attraccess. Eine Ressource ist alles, dessen Zugang und Nutzung Sie an Ihrem Standort verwalten – Produktionsmaschinen, Laborgeräte, Werkzeuge, gemeinsam genutzte Arbeitsplätze oder Türen.
@@ -15,10 +16,10 @@ Jede Ressource in Attraccess hat:
 
 ## Ressourcentypen
 
-| Typ | Beschreibung |
-|-----|-------------|
-| **Maschine** | Standard-Ressource (3D-Drucker, Lasercutter, CNC-Fräse etc.) |
-| **Tür** | Zugangspunkt mit Auf- und Abschließen. Optional getrenntes Aufsperren und Falle öffnen oder [Nur Zutritt](resources/creating-resources.md#tür-optionen) mit der einzigen Aktion Öffnen. |
+| Typ          | Beschreibung                                                                                                                                                                            |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Maschine** | Standard-Ressource (3D-Drucker, Lasercutter, CNC-Fräse etc.)                                                                                                                            |
+| **Tür**      | Zugangspunkt mit Auf- und Abschließen. Optional getrenntes Aufsperren und Falle öffnen oder [Nur Zutritt](resources/creating-resources.md#tür-optionen) mit der einzigen Aktion Öffnen. |
 
 ## Ressourcen in der Übersicht
 

@@ -128,7 +128,8 @@ export abstract class WagoManagedRuntimeEnrollment extends WagoManagedRuntimeSer
     await this.assertNetworkSettled(controllerId);
     const row = await this.updates.get(controllerId);
     const update = row?.metadata ? (JSON.parse(row.metadata) as RuntimeUpdateRecord) : null;
-    if (update?.token) throw new ConflictException('Finish runtime update recovery before restoring the previous SSH access');
+    if (update?.token)
+      throw new ConflictException('Finish runtime update recovery before restoring the previous SSH access');
   }
 
   /** Removal would orphan broker credentials or an address that a network change has not finished with yet. */

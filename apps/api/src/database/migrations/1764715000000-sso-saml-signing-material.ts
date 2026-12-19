@@ -24,5 +24,3 @@ export class SsoSamlSigningMaterial1764715000000 implements MigrationInterface {
     await queryRunner.query(`DROP TABLE "temporary_sso_provider_saml_configuration"`);
   }
 }
-
-

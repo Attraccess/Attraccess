@@ -130,7 +130,9 @@ export function wrapInLayoutChrome(layoutDoc: string, fragment: string): string 
 
   const serialized = new XMLSerializer().serializeToString(doc.documentElement);
   // XMLSerializer may add xmlns attributes to the marker element; [^>]* tolerates them.
-  const markerPattern = new RegExp(`<${CONTENT_MARKER_TAG}[^>]*/>|<${CONTENT_MARKER_TAG}[^>]*>\\s*</${CONTENT_MARKER_TAG}>`);
+  const markerPattern = new RegExp(
+    `<${CONTENT_MARKER_TAG}[^>]*/>|<${CONTENT_MARKER_TAG}[^>]*>\\s*</${CONTENT_MARKER_TAG}>`,
+  );
   const result = serialized.replace(markerPattern, () => fragment);
 
   // If the fragment itself isn't XML-clean the editor would import this via the
@@ -153,7 +155,10 @@ export function extractTemplateFragment(editedDoc: string): string | null {
   const serializer = new XMLSerializer();
   const parts: string[] = [];
   Array.from(body.childNodes).forEach((node) => {
-    if (node.nodeType === Node.ELEMENT_NODE && ((node as Element).getAttribute('css-class') ?? '').includes(CHROME_CLASS)) {
+    if (
+      node.nodeType === Node.ELEMENT_NODE &&
+      ((node as Element).getAttribute('css-class') ?? '').includes(CHROME_CLASS)
+    ) {
       return;
     }
     const serialized = serializer.serializeToString(node).trim();

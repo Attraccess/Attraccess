@@ -32,32 +32,32 @@ export async function tryLockSession(): Promise<boolean> {
 // The process holds the lock until its stdin is closed (normal release) or it
 // receives SIGTERM (crash/kill path) — both paths run atexit → VT_UNLOCKSWITCH.
 const VT_LOCK_SCRIPT = [
-  "import fcntl,os,sys,subprocess,re,signal,atexit",
-  "VT_LOCKSWITCH=0x5600",
-  "VT_UNLOCKSWITCH=0x5601",
-  "_fd=None",
-  "def _unlock():",
-  "    global _fd",
-  "    if _fd is not None:",
-  "        try: fcntl.ioctl(_fd,VT_UNLOCKSWITCH)",
-  "        except: pass",
-  "        try: os.close(_fd)",
-  "        except: pass",
-  "        _fd=None",
-  "atexit.register(_unlock)",
-  "signal.signal(signal.SIGTERM,lambda *a:sys.exit(0))",
-  "signal.signal(signal.SIGHUP,lambda *a:sys.exit(0))",
-  "try:",
+  'import fcntl,os,sys,subprocess,re,signal,atexit',
+  'VT_LOCKSWITCH=0x5600',
+  'VT_UNLOCKSWITCH=0x5601',
+  '_fd=None',
+  'def _unlock():',
+  '    global _fd',
+  '    if _fd is not None:',
+  '        try: fcntl.ioctl(_fd,VT_UNLOCKSWITCH)',
+  '        except: pass',
+  '        try: os.close(_fd)',
+  '        except: pass',
+  '        _fd=None',
+  'atexit.register(_unlock)',
+  'signal.signal(signal.SIGTERM,lambda *a:sys.exit(0))',
+  'signal.signal(signal.SIGHUP,lambda *a:sys.exit(0))',
+  'try:',
   "    sid=os.environ.get('XDG_SESSION_ID','')",
   "    cmd=['loginctl','show-session']+([sid] if sid else [])+['-p','VTNr']",
-  "    r=subprocess.run(cmd,capture_output=True,text=True,timeout=3)",
+  '    r=subprocess.run(cmd,capture_output=True,text=True,timeout=3)',
   "    m=re.search(r'VTNr=(\\d+)',r.stdout)",
   "    if not m: sys.stdout.write('err:no-vtnr\\n'); sys.stdout.flush(); sys.exit(1)",
   "    _fd=os.open('/dev/tty'+m.group(1),os.O_RDWR)",
-  "    fcntl.ioctl(_fd,VT_LOCKSWITCH)",
+  '    fcntl.ioctl(_fd,VT_LOCKSWITCH)',
   "    sys.stdout.write('locked\\n')",
-  "    sys.stdout.flush()",
-  "    sys.stdin.read()",
+  '    sys.stdout.flush()',
+  '    sys.stdin.read()',
   "except PermissionError: sys.stdout.write('err:perm\\n'); sys.stdout.flush(); sys.exit(1)",
   "except Exception as e: sys.stdout.write('err:'+str(e)+'\\n'); sys.stdout.flush(); sys.exit(1)",
 ].join('\n');
@@ -93,8 +93,10 @@ export async function tryVtLock(): Promise<boolean> {
 
     proc.stdout?.on('data', (chunk: Buffer) => {
       buf += chunk.toString();
-      if (!resolved && buf.includes('locked')) { _vtProc = proc; settle(true); }
-      else if (!resolved && buf.includes('err:')) settle(false);
+      if (!resolved && buf.includes('locked')) {
+        _vtProc = proc;
+        settle(true);
+      } else if (!resolved && buf.includes('err:')) settle(false);
     });
 
     proc.on('exit', () => {
@@ -159,12 +161,12 @@ export async function installDesktopAutostart(execPath: string): Promise<void> {
   if (process.platform !== 'linux') return;
 
   await Promise.all([
-    fsp.mkdir(AUTOSTART_DIR, { recursive: true }).then(() =>
-      fsp.writeFile(AUTOSTART_DESKTOP, buildDesktopEntry(execPath), 'utf-8'),
-    ),
-    fsp.mkdir(SYSTEMD_USER_DIR, { recursive: true }).then(() =>
-      fsp.writeFile(SYSTEMD_SERVICE, buildSystemdService(execPath), 'utf-8'),
-    ),
+    fsp
+      .mkdir(AUTOSTART_DIR, { recursive: true })
+      .then(() => fsp.writeFile(AUTOSTART_DESKTOP, buildDesktopEntry(execPath), 'utf-8')),
+    fsp
+      .mkdir(SYSTEMD_USER_DIR, { recursive: true })
+      .then(() => fsp.writeFile(SYSTEMD_SERVICE, buildSystemdService(execPath), 'utf-8')),
   ]);
 }
 

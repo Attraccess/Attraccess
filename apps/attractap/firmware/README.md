@@ -457,12 +457,12 @@ and the BLE bridge announce neither.
 Since 2.28.0 (ATT-1581) the buttons are tiles of the resource page, and a plugin can write into its status line and its
 card: `capabilities.ui.details: {"version": 1}` and the slots `resource.details.status` and `resource.details.card`.
 
-| Message               | Direction        | Payload                                                                                                                                                                                  |
-| --------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `UI_SCREEN_OPEN`      | server to reader | `screenId`, `revision`, `resourceId`, `owner`, `cardSessionId`, `serverNowMs`, `title`, `back` (`action` or `close`), `body`, optional `actions` (at most 2 buttons)                         |
-| `UI_SCREEN_CLOSE`     | server to reader | `screenId` (`null`: the answer to a button on the resource page), `reason`, optional `notice` (`text`, `tone`)                                                                           |
-| `UI_ACTION`           | reader to server | `cardSessionId`, `seq`, `actionId`, optional `value`, and `screenId` with `revision` or `slot` (`resourceId`, `slot`, `owner`, `key`, `revision`)                                             |
-| `UI_SCREEN_DISMISSED` | reader to server | `screenId`, `reason`: `back`, `replaced`, `timeout`, `signed-out`, `unrenderable` or `no-answer`                                                                                         |
+| Message               | Direction        | Payload                                                                                                                                                              |
+| --------------------- | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `UI_SCREEN_OPEN`      | server to reader | `screenId`, `revision`, `resourceId`, `owner`, `cardSessionId`, `serverNowMs`, `title`, `back` (`action` or `close`), `body`, optional `actions` (at most 2 buttons) |
+| `UI_SCREEN_CLOSE`     | server to reader | `screenId` (`null`: the answer to a button on the resource page), `reason`, optional `notice` (`text`, `tone`)                                                       |
+| `UI_ACTION`           | reader to server | `cardSessionId`, `seq`, `actionId`, optional `value`, and `screenId` with `revision` or `slot` (`resourceId`, `slot`, `owner`, `key`, `revision`)                    |
+| `UI_SCREEN_DISMISSED` | reader to server | `screenId`, `reason`: `back`, `replaced`, `timeout`, `signed-out`, `unrenderable` or `no-answer`                                                                     |
 
 The reader acknowledges the messages of the server with `ACK_<TYPE>` and the same `messageId`, also when it ignores them.
 

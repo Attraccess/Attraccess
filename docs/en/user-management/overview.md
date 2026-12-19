@@ -1,4 +1,5 @@
 # User Management
+
 <!-- llms-description: Overview of user management: creating accounts, assigning permissions and configuring login methods as an administrator. -->
 
 User management allows administrators to create user accounts, assign permissions and configure login methods.
@@ -49,12 +50,12 @@ Each change is recorded in the audit log as **User disabled** or **User enabled*
 
 Each user can have multiple login methods:
 
-| Method | Description |
-|--------|-------------|
-| **Local Password** | Username/email and password |
-| **SSO (OIDC)** | Login via an OIDC provider |
-| **SSO (SAML)** | Login via a SAML provider |
-| **TOTP** | Two-factor authentication as add-on |
+| Method             | Description                         |
+| ------------------ | ----------------------------------- |
+| **Local Password** | Username/email and password         |
+| **SSO (OIDC)**     | Login via an OIDC provider          |
+| **SSO (SAML)**     | Login via a SAML provider           |
+| **TOTP**           | Two-factor authentication as add-on |
 
 ## Next Steps
 

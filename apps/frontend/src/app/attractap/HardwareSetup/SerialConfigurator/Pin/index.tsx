@@ -52,7 +52,11 @@ export function AttractapSerialConfiguratorPin({ className, mode = 'change' }: A
       try {
         if (mode === 'set') {
           const payload = JSON.stringify({ newCode: newPin });
-          const response = await getActiveConfiguratorTransport().sendCommand({ topic: 'auth.code.set', payload }, true, 5000);
+          const response = await getActiveConfiguratorTransport().sendCommand(
+            { topic: 'auth.code.set', payload },
+            true,
+            5000,
+          );
 
           if (!response) {
             throw new Error('NO_RESPONSE');

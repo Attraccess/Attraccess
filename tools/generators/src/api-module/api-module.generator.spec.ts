@@ -24,7 +24,7 @@ jest.mock('@nx/nest', () => {
         `import { Module } from '@nestjs/common';
 
 @Module({})
-export class ${className}Module {}`
+export class ${className}Module {}`,
       );
 
       return Promise.resolve();
@@ -42,7 +42,7 @@ export class ${className}Module {}`
         `import { Injectable } from '@nestjs/common';
 
 @Injectable()
-export class ${className}Service {}`
+export class ${className}Service {}`,
       );
 
       return Promise.resolve();
@@ -60,7 +60,7 @@ export class ${className}Service {}`
         `import { Controller } from '@nestjs/common';
 
 @Controller('${name}')
-export class ${className}Controller {}`
+export class ${className}Controller {}`,
       );
 
       return Promise.resolve();
@@ -69,9 +69,7 @@ export class ${className}Controller {}`
 });
 
 // Helper function to generate all possible combinations of boolean options
-function generateOptionPermutations(
-  optionNames: string[]
-): Array<Record<string, boolean>> {
+function generateOptionPermutations(optionNames: string[]): Array<Record<string, boolean>> {
   const permutations: Array<Record<string, boolean>> = [];
   const totalCombinations = Math.pow(2, optionNames.length);
 
@@ -121,12 +119,8 @@ describe('nest-module-generator generator', () => {
       });
 
       expect(tree.exists(`apps/api/src/test/test.module.ts`)).toBe(true);
-      expect(tree.exists(`apps/api/src/test/test.service.ts`)).toBe(
-        createService
-      );
-      expect(tree.exists(`apps/api/src/test/test.controller.ts`)).toBe(
-        createController
-      );
-    }
+      expect(tree.exists(`apps/api/src/test/test.service.ts`)).toBe(createService);
+      expect(tree.exists(`apps/api/src/test/test.controller.ts`)).toBe(createController);
+    },
   );
 });

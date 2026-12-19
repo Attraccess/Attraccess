@@ -20,14 +20,7 @@
           "id": "day",
           "lead": 1,
           "days": "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
-          "weekdays": [
-            "Mo",
-            "Mo",
-            "Mo",
-            "Mo",
-            "Mo",
-            "Mo"
-          ],
+          "weekdays": ["Mo", "Mo", "Mo", "Mo", "Mo", "Mo"],
           "legend": {
             "mostly": "Mostly free",
             "some": "Some left",

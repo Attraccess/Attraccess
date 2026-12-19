@@ -62,8 +62,19 @@ try {
   console.log(`Fetching ${WASM_REPO} release ${WASM_RELEASE}...`);
   execFileSync(
     'gh',
-    ['release', 'download', WASM_RELEASE, '--repo', WASM_REPO, '--dir', tmp,
-     '--pattern', 'openscad.wasm', '--pattern', 'openscad.wasm.js'],
+    [
+      'release',
+      'download',
+      WASM_RELEASE,
+      '--repo',
+      WASM_REPO,
+      '--dir',
+      tmp,
+      '--pattern',
+      'openscad.wasm',
+      '--pattern',
+      'openscad.wasm.js',
+    ],
     { stdio: 'inherit' },
   );
 

@@ -22,13 +22,21 @@ const vectors = (
 const bytes = (value: string) => Buffer.from(value, 'base64');
 
 describe('pairing protocol shared vectors', () => {
-  it.each(vectors.map((v, i) => [i, v] as const))('vector %i derives the same code, pattern and commitment', (_i, v) => {
-    const derived = deriveCode(bytes(v.readerPublicKey), bytes(v.serverPublicKey), bytes(v.readerNonce), bytes(v.serverNonce));
-    expect(derived.code).toBe(v.code);
-    expect(derived.pattern).toEqual(v.pattern);
-    const cs = commitment(bytes(v.serverPublicKey), bytes(v.readerPublicKey), bytes(v.serverNonce));
-    expect(cs.toString('base64')).toBe(v.commitment);
-  });
+  it.each(vectors.map((v, i) => [i, v] as const))(
+    'vector %i derives the same code, pattern and commitment',
+    (_i, v) => {
+      const derived = deriveCode(
+        bytes(v.readerPublicKey),
+        bytes(v.serverPublicKey),
+        bytes(v.readerNonce),
+        bytes(v.serverNonce),
+      );
+      expect(derived.code).toBe(v.code);
+      expect(derived.pattern).toEqual(v.pattern);
+      const cs = commitment(bytes(v.serverPublicKey), bytes(v.readerPublicKey), bytes(v.serverNonce));
+      expect(cs.toString('base64')).toBe(v.commitment);
+    },
+  );
 
   it('fails the commitment check when anything was tampered with', () => {
     const v = vectors[0];
@@ -44,7 +52,12 @@ describe('pairing protocol shared vectors', () => {
 
   it('derives a different code for a different reader key', () => {
     const v = vectors[0];
-    const other = deriveCode(bytes(vectors[1].readerPublicKey), bytes(v.serverPublicKey), bytes(v.readerNonce), bytes(v.serverNonce));
+    const other = deriveCode(
+      bytes(vectors[1].readerPublicKey),
+      bytes(v.serverPublicKey),
+      bytes(v.readerNonce),
+      bytes(v.serverNonce),
+    );
     expect(other.code).not.toBe(v.code);
   });
 });

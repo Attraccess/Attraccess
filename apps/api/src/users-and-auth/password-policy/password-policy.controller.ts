@@ -14,7 +14,11 @@ export class PasswordPolicyController {
 
   @Get('public')
   @ApiOperation({ summary: 'Get the public password policy', operationId: 'getPublicPasswordPolicy' })
-  @ApiResponse({ status: 200, description: 'The currently active public password policy', type: PublicPasswordPolicyDto })
+  @ApiResponse({
+    status: 200,
+    description: 'The currently active public password policy',
+    type: PublicPasswordPolicyDto,
+  })
   async getPublic(): Promise<PublicPasswordPolicy> {
     return this.service.getPublicPolicy();
   }

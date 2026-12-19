@@ -20,7 +20,7 @@ export class MaintenanceSchedules1770485229439 implements MigrationInterface {
         "triggerType" varchar CHECK("triggerType" IN ('USAGE_HOURS', 'USAGE_COUNT', 'TIME_INTERVAL')) NOT NULL,
         "enabled" boolean NOT NULL DEFAULT (1),
         CONSTRAINT "FK_resource_maintenance_schedule_resource" FOREIGN KEY ("resourceId") REFERENCES "resource" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION
-      )`
+      )`,
     );
 
     // 2. Create config tables (1:1 per trigger type)
@@ -32,7 +32,7 @@ export class MaintenanceSchedules1770485229439 implements MigrationInterface {
         "unit" varchar CHECK("unit" IN ('MINUTES', 'HOURS', 'DAYS')) NOT NULL,
         CONSTRAINT "UQ_usage_hours_scheduleId" UNIQUE ("scheduleId"),
         CONSTRAINT "FK_usage_hours_schedule" FOREIGN KEY ("scheduleId") REFERENCES "resource_maintenance_schedule" ("id") ON DELETE CASCADE ON UPDATE NO ACTION
-      )`
+      )`,
     );
     await queryRunner.query(
       `CREATE TABLE "resource_maintenance_schedule_usage_count_config" (
@@ -41,7 +41,7 @@ export class MaintenanceSchedules1770485229439 implements MigrationInterface {
         "thresholdSessions" integer NOT NULL,
         CONSTRAINT "UQ_usage_count_scheduleId" UNIQUE ("scheduleId"),
         CONSTRAINT "FK_usage_count_schedule" FOREIGN KEY ("scheduleId") REFERENCES "resource_maintenance_schedule" ("id") ON DELETE CASCADE ON UPDATE NO ACTION
-      )`
+      )`,
     );
     await queryRunner.query(
       `CREATE TABLE "resource_maintenance_schedule_time_interval_config" (
@@ -51,7 +51,7 @@ export class MaintenanceSchedules1770485229439 implements MigrationInterface {
         "unit" varchar CHECK("unit" IN ('MINUTES', 'HOURS', 'DAYS')) NOT NULL,
         CONSTRAINT "UQ_time_interval_scheduleId" UNIQUE ("scheduleId"),
         CONSTRAINT "FK_time_interval_schedule" FOREIGN KEY ("scheduleId") REFERENCES "resource_maintenance_schedule" ("id") ON DELETE CASCADE ON UPDATE NO ACTION
-      )`
+      )`,
     );
 
     // 3. Extend resource_maintenance: add createdByUserId, completedByUserId, completedAt, maintenanceScheduleId (SQLite: recreate table)
@@ -72,23 +72,19 @@ export class MaintenanceSchedules1770485229439 implements MigrationInterface {
         CONSTRAINT "FK_resource_maintenance_createdByUser" FOREIGN KEY ("createdByUserId") REFERENCES "user" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION,
         CONSTRAINT "FK_resource_maintenance_completedByUser" FOREIGN KEY ("completedByUserId") REFERENCES "user" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION,
         CONSTRAINT "FK_resource_maintenance_schedule" FOREIGN KEY ("maintenanceScheduleId") REFERENCES "resource_maintenance_schedule" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION
-      )`
+      )`,
     );
     await queryRunner.query(
       `INSERT INTO "temporary_resource_maintenance"("id", "createdAt", "updatedAt", "startTime", "endTime", "reason", "resourceId")
-       SELECT "id", "createdAt", "updatedAt", "startTime", "endTime", "reason", "resourceId" FROM "resource_maintenance"`
+       SELECT "id", "createdAt", "updatedAt", "startTime", "endTime", "reason", "resourceId" FROM "resource_maintenance"`,
     );
     await queryRunner.query(`DROP TABLE "resource_maintenance"`);
-    await queryRunner.query(
-      `ALTER TABLE "temporary_resource_maintenance" RENAME TO "resource_maintenance"`
-    );
+    await queryRunner.query(`ALTER TABLE "temporary_resource_maintenance" RENAME TO "resource_maintenance"`);
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
     // 1. Revert resource_maintenance (drop new columns)
-    await queryRunner.query(
-      `ALTER TABLE "resource_maintenance" RENAME TO "temporary_resource_maintenance"`
-    );
+    await queryRunner.query(`ALTER TABLE "resource_maintenance" RENAME TO "temporary_resource_maintenance"`);
     await queryRunner.query(
       `CREATE TABLE "resource_maintenance" (
         "id" integer PRIMARY KEY AUTOINCREMENT NOT NULL,
@@ -99,11 +95,11 @@ export class MaintenanceSchedules1770485229439 implements MigrationInterface {
         "reason" text,
         "resourceId" integer NOT NULL,
         CONSTRAINT "FK_8e0dbf3c8c298697c53d1600bb5" FOREIGN KEY ("resourceId") REFERENCES "resource" ("id") ON DELETE NO ACTION ON UPDATE NO ACTION
-      )`
+      )`,
     );
     await queryRunner.query(
       `INSERT INTO "resource_maintenance"("id", "createdAt", "updatedAt", "startTime", "endTime", "reason", "resourceId")
-       SELECT "id", "createdAt", "updatedAt", "startTime", "endTime", "reason", "resourceId" FROM "temporary_resource_maintenance"`
+       SELECT "id", "createdAt", "updatedAt", "startTime", "endTime", "reason", "resourceId" FROM "temporary_resource_maintenance"`,
     );
     await queryRunner.query(`DROP TABLE "temporary_resource_maintenance"`);
 

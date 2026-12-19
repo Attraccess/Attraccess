@@ -16,29 +16,29 @@ On boot it logs `ready address=AA:BB:CC:DD:EE:FF type=public name=...`.
 
 All UUIDs share the pattern `a7c0b1e0-XXXX-4f6e-9b3a-5c1d2e3f4a50`.
 
-| Key | UUID | Properties | Behaviour |
-| --- | --- | --- | --- |
-| service | `a7c0b1e0-0001-4f6e-9b3a-5c1d2e3f4a50` | primary | |
-| `read` | `a7c0b1e0-0002-4f6e-9b3a-5c1d2e3f4a50` | read | Returns bytes `0, 1, 2, ...` (`i & 0xff`), 64 bytes by default, 1..512 via control `0x05`. |
-| `write` | `a7c0b1e0-0003-4f6e-9b3a-5c1d2e3f4a50` | read, write | Stores the last value (up to 512 bytes, long writes included); reading returns it. Counts as a received chunk. |
-| `wwr` | `a7c0b1e0-0004-4f6e-9b3a-5c1d2e3f4a50` | write without response | Counts as a received chunk. |
-| `notify` | `a7c0b1e0-0005-4f6e-9b3a-5c1d2e3f4a50` | notify | Acks (echo mode) and bursts. |
-| `indicate` | `a7c0b1e0-0006-4f6e-9b3a-5c1d2e3f4a50` | indicate | Indication series. |
-| `control` | `a7c0b1e0-0007-4f6e-9b3a-5c1d2e3f4a50` | write | Commands below. |
+| Key        | UUID                                   | Properties             | Behaviour                                                                                                      |
+| ---------- | -------------------------------------- | ---------------------- | -------------------------------------------------------------------------------------------------------------- |
+| service    | `a7c0b1e0-0001-4f6e-9b3a-5c1d2e3f4a50` | primary                |                                                                                                                |
+| `read`     | `a7c0b1e0-0002-4f6e-9b3a-5c1d2e3f4a50` | read                   | Returns bytes `0, 1, 2, ...` (`i & 0xff`), 64 bytes by default, 1..512 via control `0x05`.                     |
+| `write`    | `a7c0b1e0-0003-4f6e-9b3a-5c1d2e3f4a50` | read, write            | Stores the last value (up to 512 bytes, long writes included); reading returns it. Counts as a received chunk. |
+| `wwr`      | `a7c0b1e0-0004-4f6e-9b3a-5c1d2e3f4a50` | write without response | Counts as a received chunk.                                                                                    |
+| `notify`   | `a7c0b1e0-0005-4f6e-9b3a-5c1d2e3f4a50` | notify                 | Acks (echo mode) and bursts.                                                                                   |
+| `indicate` | `a7c0b1e0-0006-4f6e-9b3a-5c1d2e3f4a50` | indicate               | Indication series.                                                                                             |
+| `control`  | `a7c0b1e0-0007-4f6e-9b3a-5c1d2e3f4a50` | write                  | Commands below.                                                                                                |
 
 ## Control commands
 
 Write one command to `control`. Integers are little-endian. A malformed command fails with ATT error `0x0d`
 (invalid attribute value length); an unknown opcode with `0x06` (request not supported).
 
-| Command | Bytes | Effect |
-| --- | --- | --- |
-| Echo/ack mode | `01 <on:u8>` | When on, every chunk received on `write` or `wwr` is acknowledged with a notification on `notify`: 8 bytes, `u32` running byte count of this connection + `u32` chunk sequence (1-based). Needs `notify` subscribed. Off after each connect. |
-| Burst | `02 <count:u16> <size:u16>` | Sends `count` notifications of `size` bytes on `notify` as fast as possible (retrying while NimBLE is out of buffers). Each starts with `u32` sequence (1-based) + `u32` count; the rest is filler. `size` is clamped to 8..min(MTU − 3, 512). |
-| Indicate | `03 <count:u16> <size:u16>` | Like burst on `indicate`; each indication waits for the confirmation (5 s). |
-| Reset counters | `04` | Resets the byte and chunk counters and the duration clock. |
-| Read length | `05 <len:u16>` | Sets the `read` length, 1..512. |
-| Disconnect | `06` | The peripheral drops the connection (peripheral-loss test). |
+| Command        | Bytes                       | Effect                                                                                                                                                                                                                                         |
+| -------------- | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Echo/ack mode  | `01 <on:u8>`                | When on, every chunk received on `write` or `wwr` is acknowledged with a notification on `notify`: 8 bytes, `u32` running byte count of this connection + `u32` chunk sequence (1-based). Needs `notify` subscribed. Off after each connect.   |
+| Burst          | `02 <count:u16> <size:u16>` | Sends `count` notifications of `size` bytes on `notify` as fast as possible (retrying while NimBLE is out of buffers). Each starts with `u32` sequence (1-based) + `u32` count; the rest is filler. `size` is clamped to 8..min(MTU − 3, 512). |
+| Indicate       | `03 <count:u16> <size:u16>` | Like burst on `indicate`; each indication waits for the confirmation (5 s).                                                                                                                                                                    |
+| Reset counters | `04`                        | Resets the byte and chunk counters and the duration clock.                                                                                                                                                                                     |
+| Read length    | `05 <len:u16>`              | Sets the `read` length, 1..512.                                                                                                                                                                                                                |
+| Disconnect     | `06`                        | The peripheral drops the connection (peripheral-loss test).                                                                                                                                                                                    |
 
 Bursts and acks run on a worker task, never in the GATT callback. Up to 64 acks or series can be queued; an ack
 that does not fit is counted as dropped and logged at disconnect.

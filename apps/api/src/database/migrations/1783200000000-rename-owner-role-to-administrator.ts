@@ -12,9 +12,8 @@ export class RenameOwnerRoleToAdministrator1783200000000 implements MigrationInt
         `SELECT "id", "permissionMappings" FROM "${table}" WHERE "permissionMappings" IS NOT NULL`,
       );
       for (const row of rows) {
-        const parsed = typeof row.permissionMappings === 'string'
-          ? JSON.parse(row.permissionMappings)
-          : row.permissionMappings;
+        const parsed =
+          typeof row.permissionMappings === 'string' ? JSON.parse(row.permissionMappings) : row.permissionMappings;
         if (!parsed || typeof parsed !== 'object') continue;
         const migrated: Record<string, string[]> = {};
         for (const [key, value] of Object.entries(parsed)) {
@@ -36,9 +35,7 @@ export class RenameOwnerRoleToAdministrator1783200000000 implements MigrationInt
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(
-      `UPDATE "role" SET "key" = 'owner', "name" = 'Owner' WHERE "key" = 'administrator'`,
-    );
+    await queryRunner.query(`UPDATE "role" SET "key" = 'owner', "name" = 'Owner' WHERE "key" = 'administrator'`);
     await this.migrateSsoPermissionMappings(queryRunner, 'administrator', 'owner');
   }
 }

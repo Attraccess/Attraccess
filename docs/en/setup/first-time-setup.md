@@ -1,4 +1,5 @@
 # Setup Wizard
+
 <!-- llms-description: Walks through the first-run setup wizard: application settings, email settings, administrator account, email verification and the default registration and machine visibility policy. -->
 
 When you start Attraccess for the first time and no user account exists yet, you are automatically redirected to the setup wizard. It guides you through the basic configuration in four steps.
@@ -7,11 +8,11 @@ When you start Attraccess for the first time and no user account exists yet, you
 
 <!-- TODO: Add screenshot of step 1 -->
 
-| Field | Description |
-|-------|-------------|
-| **URL** | The address where users access Attraccess (e.g. `https://attraccess.your-domain.com`). Automatically pre-filled with the current browser address. |
-| **Public Internet URL** | Optional. Only needed if external services (e.g. payment providers) reach Attraccess via a different URL than your users. |
-| **License Key** | Your Attraccess license key, including the special key for qualifying non-commercial use. See [Activation](getting-started/overview.md#activation). The wizard takes one key; add further keys later under **Settings → General**. |
+| Field                   | Description                                                                                                                                                                                                                        |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **URL**                 | The address where users access Attraccess (e.g. `https://attraccess.your-domain.com`). Automatically pre-filled with the current browser address.                                                                                  |
+| **Public Internet URL** | Optional. Only needed if external services (e.g. payment providers) reach Attraccess via a different URL than your users.                                                                                                          |
+| **License Key**         | Your Attraccess license key, including the special key for qualifying non-commercial use. See [Activation](getting-started/overview.md#activation). The wizard takes one key; add further keys later under **Settings → General**. |
 
 > [!NOTE]
 > The URL is important for redirects after SSO login and for links in emails. Make sure it is correct.
@@ -22,15 +23,15 @@ When you start Attraccess for the first time and no user account exists yet, you
 
 Attraccess needs an email server to send registration emails, password resets and invitations.
 
-| Field | Description |
-|-------|-------------|
-| **Service** | `SMTP` (any email server) or `Outlook365` |
-| **Host** | Hostname of your SMTP server (e.g. `smtp.gmail.com`) |
-| **Port** | SMTP port (typical: `587` for STARTTLS, `465` for SSL) |
-| **Secure** | Enable TLS encryption |
-| **User** | SMTP login name |
-| **Password** | SMTP password |
-| **From Address** | The email address that appears as sender |
+| Field            | Description                                            |
+| ---------------- | ------------------------------------------------------ |
+| **Service**      | `SMTP` (any email server) or `Outlook365`              |
+| **Host**         | Hostname of your SMTP server (e.g. `smtp.gmail.com`)   |
+| **Port**         | SMTP port (typical: `587` for STARTTLS, `465` for SSL) |
+| **Secure**       | Enable TLS encryption                                  |
+| **User**         | SMTP login name                                        |
+| **Password**     | SMTP password                                          |
+| **From Address** | The email address that appears as sender               |
 
 > [!TIP]
 > When selecting `Outlook365`, host, port and secure are set automatically. You only need to provide user, password and sender address.
@@ -41,12 +42,12 @@ Attraccess needs an email server to send registration emails, password resets an
 
 Create your first user account. This will be your administrator account.
 
-| Field | Requirement |
-|-------|-------------|
-| **Username** | 3–32 characters, letters, numbers, underscores, hyphens and dots |
-| **Email** | Valid email address |
-| **Password** | At least 8 characters |
-| **Confirm Password** | Must match the password |
+| Field                | Requirement                                                      |
+| -------------------- | ---------------------------------------------------------------- |
+| **Username**         | 3–32 characters, letters, numbers, underscores, hyphens and dots |
+| **Email**            | Valid email address                                              |
+| **Password**         | At least 8 characters                                            |
+| **Confirm Password** | Must match the password                                          |
 
 ## Step 4: Email Verification
 

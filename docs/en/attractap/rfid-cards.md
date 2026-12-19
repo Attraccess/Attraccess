@@ -1,4 +1,5 @@
 # RFID Cards
+
 <!-- llms-description: How RFID cards link to user accounts, how to manage cards, supported card types, insecure UID-only cards and which readers may enroll or reset cards. -->
 
 RFID cards are the physical keys that let users access machines and doors via Attractap readers. Each card is linked to a user account in Attraccess.
@@ -57,13 +58,13 @@ Each user can have multiple RFID cards linked to their account. This is useful w
 
 Attractap readers use AES-encrypted authentication, which requires cards with hardware crypto support, unless an administrator allows UID-only cards:
 
-| Card Type | Supported |
-|-----------|-----------|
-| NTAG424 DNA | Yes |
-| MIFARE DESFire EV2/EV3 | Yes |
-| MIFARE DESFire EV1 | Only as a [UID-only card](#uid-only-cards-insecure) |
-| MIFARE Classic / Ultralight / NTAG213-216 | Only as a [UID-only card](#uid-only-cards-insecure) |
-| UID-only (insecure, needs setting) | Only while an administrator allows it, [see below](#uid-only-cards-insecure) |
+| Card Type                                 | Supported                                                                    |
+| ----------------------------------------- | ---------------------------------------------------------------------------- |
+| NTAG424 DNA                               | Yes                                                                          |
+| MIFARE DESFire EV2/EV3                    | Yes                                                                          |
+| MIFARE DESFire EV1                        | Only as a [UID-only card](#uid-only-cards-insecure)                          |
+| MIFARE Classic / Ultralight / NTAG213-216 | Only as a [UID-only card](#uid-only-cards-insecure)                          |
+| UID-only (insecure, needs setting)        | Only while an administrator allows it, [see below](#uid-only-cards-insecure) |
 
 > [!NOTE]
 > On MIFARE DESFire cards, Attractap stores its keys in a dedicated DESFire application (AID `0xACCE55`), which is created automatically during enrollment. Other applications on the card (e.g. existing access systems) are not touched.

@@ -17,19 +17,18 @@ export class DropBooleanPermissions1782700000000 implements MigrationInterface {
       `SELECT "id", "permissionMappings" FROM "sso_provider_oidc_configuration" WHERE "permissionMappings" IS NOT NULL`,
     );
     for (const row of oidcProviders) {
-      const parsed = typeof row.permissionMappings === 'string'
-        ? JSON.parse(row.permissionMappings)
-        : row.permissionMappings;
+      const parsed =
+        typeof row.permissionMappings === 'string' ? JSON.parse(row.permissionMappings) : row.permissionMappings;
       if (!parsed || typeof parsed !== 'object') continue;
       const migrated: Record<string, string[]> = {};
       for (const [key, value] of Object.entries(parsed)) {
         const newKey = LEGACY_KEY_TO_RBAC_ROLE[key] ?? key;
         migrated[newKey] = value as string[];
       }
-      await queryRunner.query(
-        `UPDATE "sso_provider_oidc_configuration" SET "permissionMappings" = ? WHERE "id" = ?`,
-        [JSON.stringify(migrated), row.id],
-      );
+      await queryRunner.query(`UPDATE "sso_provider_oidc_configuration" SET "permissionMappings" = ? WHERE "id" = ?`, [
+        JSON.stringify(migrated),
+        row.id,
+      ]);
     }
 
     // Migrate SSO provider SAML permissionMappings JSON keys
@@ -37,19 +36,18 @@ export class DropBooleanPermissions1782700000000 implements MigrationInterface {
       `SELECT "id", "permissionMappings" FROM "sso_provider_saml_configuration" WHERE "permissionMappings" IS NOT NULL`,
     );
     for (const row of samlProviders) {
-      const parsed = typeof row.permissionMappings === 'string'
-        ? JSON.parse(row.permissionMappings)
-        : row.permissionMappings;
+      const parsed =
+        typeof row.permissionMappings === 'string' ? JSON.parse(row.permissionMappings) : row.permissionMappings;
       if (!parsed || typeof parsed !== 'object') continue;
       const migrated: Record<string, string[]> = {};
       for (const [key, value] of Object.entries(parsed)) {
         const newKey = LEGACY_KEY_TO_RBAC_ROLE[key] ?? key;
         migrated[newKey] = value as string[];
       }
-      await queryRunner.query(
-        `UPDATE "sso_provider_saml_configuration" SET "permissionMappings" = ? WHERE "id" = ?`,
-        [JSON.stringify(migrated), row.id],
-      );
+      await queryRunner.query(`UPDATE "sso_provider_saml_configuration" SET "permissionMappings" = ? WHERE "id" = ?`, [
+        JSON.stringify(migrated),
+        row.id,
+      ]);
     }
 
     // Drop boolean permission columns — SQLite 3.35+ supports ALTER TABLE DROP COLUMN directly.
@@ -69,7 +67,9 @@ export class DropBooleanPermissions1782700000000 implements MigrationInterface {
       );
       if (existingOwners[0]?.cnt === 0 || existingOwners[0]?.cnt === '0') {
         // Assign owner to the oldest non-deleted user who holds the system-admin role, or else the oldest user
-        const systemAdminRoleRows = await queryRunner.query(`SELECT "id" FROM "role" WHERE "key" = ?`, ['system-admin']);
+        const systemAdminRoleRows = await queryRunner.query(`SELECT "id" FROM "role" WHERE "key" = ?`, [
+          'system-admin',
+        ]);
         let candidateUserId: number | null = null;
         if (systemAdminRoleRows.length > 0) {
           const rows = await queryRunner.query(
@@ -98,7 +98,9 @@ export class DropBooleanPermissions1782700000000 implements MigrationInterface {
   public async down(queryRunner: QueryRunner): Promise<void> {
     // Restore boolean columns and recover data from user_role (which still exists at this point)
     await queryRunner.query(`ALTER TABLE "user" ADD COLUMN "canManageResources" boolean NOT NULL DEFAULT (0)`);
-    await queryRunner.query(`ALTER TABLE "user" ADD COLUMN "canManageSystemConfiguration" boolean NOT NULL DEFAULT (0)`);
+    await queryRunner.query(
+      `ALTER TABLE "user" ADD COLUMN "canManageSystemConfiguration" boolean NOT NULL DEFAULT (0)`,
+    );
     await queryRunner.query(`ALTER TABLE "user" ADD COLUMN "canManageUsers" boolean NOT NULL DEFAULT (0)`);
     await queryRunner.query(`ALTER TABLE "user" ADD COLUMN "canManageBilling" boolean NOT NULL DEFAULT (0)`);
 
@@ -119,45 +121,41 @@ export class DropBooleanPermissions1782700000000 implements MigrationInterface {
     }
 
     // Revert SSO provider OIDC permissionMappings JSON keys (RBAC role keys → legacy boolean names)
-    const rbacToLegacy = Object.fromEntries(
-      Object.entries(LEGACY_KEY_TO_RBAC_ROLE).map(([k, v]) => [v, k]),
-    );
+    const rbacToLegacy = Object.fromEntries(Object.entries(LEGACY_KEY_TO_RBAC_ROLE).map(([k, v]) => [v, k]));
     const oidcProviders = await queryRunner.query(
       `SELECT "id", "permissionMappings" FROM "sso_provider_oidc_configuration" WHERE "permissionMappings" IS NOT NULL`,
     );
     for (const row of oidcProviders) {
-      const parsed = typeof row.permissionMappings === 'string'
-        ? JSON.parse(row.permissionMappings)
-        : row.permissionMappings;
+      const parsed =
+        typeof row.permissionMappings === 'string' ? JSON.parse(row.permissionMappings) : row.permissionMappings;
       if (!parsed || typeof parsed !== 'object') continue;
       const reverted: Record<string, string[]> = {};
       for (const [key, value] of Object.entries(parsed)) {
         const oldKey = rbacToLegacy[key] ?? key;
         reverted[oldKey] = value as string[];
       }
-      await queryRunner.query(
-        `UPDATE "sso_provider_oidc_configuration" SET "permissionMappings" = ? WHERE "id" = ?`,
-        [JSON.stringify(reverted), row.id],
-      );
+      await queryRunner.query(`UPDATE "sso_provider_oidc_configuration" SET "permissionMappings" = ? WHERE "id" = ?`, [
+        JSON.stringify(reverted),
+        row.id,
+      ]);
     }
 
     const samlProviders = await queryRunner.query(
       `SELECT "id", "permissionMappings" FROM "sso_provider_saml_configuration" WHERE "permissionMappings" IS NOT NULL`,
     );
     for (const row of samlProviders) {
-      const parsed = typeof row.permissionMappings === 'string'
-        ? JSON.parse(row.permissionMappings)
-        : row.permissionMappings;
+      const parsed =
+        typeof row.permissionMappings === 'string' ? JSON.parse(row.permissionMappings) : row.permissionMappings;
       if (!parsed || typeof parsed !== 'object') continue;
       const reverted: Record<string, string[]> = {};
       for (const [key, value] of Object.entries(parsed)) {
         const oldKey = rbacToLegacy[key] ?? key;
         reverted[oldKey] = value as string[];
       }
-      await queryRunner.query(
-        `UPDATE "sso_provider_saml_configuration" SET "permissionMappings" = ? WHERE "id" = ?`,
-        [JSON.stringify(reverted), row.id],
-      );
+      await queryRunner.query(`UPDATE "sso_provider_saml_configuration" SET "permissionMappings" = ? WHERE "id" = ?`, [
+        JSON.stringify(reverted),
+        row.id,
+      ]);
     }
   }
 }
