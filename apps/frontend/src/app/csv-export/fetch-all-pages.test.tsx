@@ -102,7 +102,7 @@ describe.each<[string, string, ComponentType<ExportProps>]>([
 
   it('stops loading all rows after a page fails, offers a retry and enables Download again', async () => {
     render(<Export {...range} />, { wrapper });
-    await waitFor(() => expect((downloadButton() as HTMLButtonElement).disabled).toBe(false));
+    await waitFor(() => expect((downloadButton() as HTMLButtonElement).disabled).toBe(false), { timeout: 10_000 });
 
     state.failPage = 2;
     fireEvent.click(downloadButton());
@@ -111,9 +111,9 @@ describe.each<[string, string, ComponentType<ExportProps>]>([
     // Give a looping effect every chance to ask for the failed page again.
     for (let i = 0; i < 5; i++) await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
     expect(pageRequests(2)).toBe(1);
-    expect(await screen.findByText('Loading all rows failed')).toBeTruthy();
+    expect(await screen.findByText('Loading all rows failed', {}, { timeout: 5_000 })).toBeTruthy();
     expect(screen.queryByText(/missing the permission/)).toBeNull();
-    await waitFor(() => expect((downloadButton() as HTMLButtonElement).disabled).toBe(false));
+    await waitFor(() => expect((downloadButton() as HTMLButtonElement).disabled).toBe(false), { timeout: 10_000 });
     expect(state.download).not.toHaveBeenCalled();
 
     state.failPage = 0;

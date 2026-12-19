@@ -2,9 +2,9 @@
 // FEATURE: CSV export — rendered as normal page content for every export type
 import { QueryStatus } from '@tanstack/react-query';
 import { CsvExportType } from '@attraccess/react-query-client';
-import { DownloadIcon } from 'lucide-react';
+import { DownloadIcon, RotateCwIcon } from 'lucide-react';
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
-import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { Button, StatusAlert, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { triggerDownload } from '../../../utils/download';
 import { ColumnConfigList, FieldOption, OptionLite } from './column-config-list';
 import { buildCsv, ConfiguredColumn, defaultColumns, FieldDefinition, resolveColumns } from './csv';
@@ -32,8 +32,17 @@ interface Props<TData extends Row> {
   queryStatus: QueryStatus;
   /** False while more pages exist: resource metadata fields are only known for the loaded rows. */
   allPagesLoaded?: boolean;
-  onFetchAllPages?: () => void;
-  isFetchingAllPages?: boolean;
+  /** Loads every page before the download (multi-page exports); see `useFetchAllPages`. */
+  fetchAll?: FetchAllPages;
+}
+
+/** What `useFetchAllPages` returns. */
+interface FetchAllPages {
+  fetchAllPages: () => void;
+  isFetchingAllPages: boolean;
+  error: unknown;
+  retry: () => void;
+  isRetrying: boolean;
 }
 
 /**
@@ -63,9 +72,10 @@ export function CsvExportConfigContent<TData extends Row>(props: Props<TData>) {
     filename,
     queryStatus,
     allPagesLoaded = true,
-    onFetchAllPages,
-    isFetchingAllPages,
+    fetchAll,
   } = props;
+  const isFetchingAllPages = fetchAll?.isFetchingAllPages;
+  const fetchAllFailed = !!fetchAll?.error;
 
   const { t } = useTranslations({ de, en });
 
@@ -111,22 +121,23 @@ export function CsvExportConfigContent<TData extends Row>(props: Props<TData>) {
 
   // When all pages finish loading after user triggered export, auto-download
   useEffect(() => {
-    if (pendingDownload && queryStatus === 'error') {
+    // A failed page cancels the download: the file would miss rows.
+    if (pendingDownload && (queryStatus === 'error' || fetchAllFailed)) {
       setPendingDownload(false);
     } else if (pendingDownload && !isFetchingAllPages && queryStatus === 'success') {
       setPendingDownload(false);
       downloadCsv();
     }
-  }, [pendingDownload, isFetchingAllPages, queryStatus, downloadCsv]);
+  }, [pendingDownload, isFetchingAllPages, fetchAllFailed, queryStatus, downloadCsv]);
 
   const handleExport = useCallback(() => {
-    if (onFetchAllPages) {
+    if (fetchAll) {
       setPendingDownload(true);
-      onFetchAllPages();
+      fetchAll.fetchAllPages();
     } else {
       downloadCsv();
     }
-  }, [onFetchAllPages, downloadCsv]);
+  }, [fetchAll, downloadCsv]);
 
   const isExporting = pendingDownload || !!isFetchingAllPages;
   const cannotExport = queryStatus !== 'success';
@@ -159,6 +170,18 @@ export function CsvExportConfigContent<TData extends Row>(props: Props<TData>) {
         refetch={refetch}
         queryStatus={queryStatus}
       />
+
+      {fetchAllFailed && (
+        <div className="flex flex-col items-start gap-2">
+          <StatusAlert status="danger" title={t('fetchAll.error.title')} data-cy="csv-export-fetch-all-error">
+            {t('fetchAll.error.description')}
+          </StatusAlert>
+          <Button size="sm" variant="outline" onPress={fetchAll?.retry} isPending={fetchAll?.isRetrying}>
+            <RotateCwIcon className="size-4" aria-hidden />
+            {t('fetchAll.retry')}
+          </Button>
+        </div>
+      )}
 
       <div className="flex w-full flex-col items-stretch gap-2 sm:flex-row sm:items-center sm:justify-end">
         <Button

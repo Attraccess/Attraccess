@@ -11,8 +11,9 @@ import {
 } from '@attraccess/react-query-client';
 import { CsvExportConfigContent } from '../export-config';
 import { EXPORT_QUERY_OPTIONS } from '../export-config/query-options';
+import { useFetchAllPages } from '../export-config/useFetchAllPages';
 import { FieldDefinition, metadataFields } from '../export-config/csv';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { dbCurrencyToUserCurrency } from '@attraccess/shared';
 
 export function BillingTransactionsExport(props: ExporterProps) {
@@ -23,30 +24,18 @@ export function BillingTransactionsExport(props: ExporterProps) {
     en,
   });
 
-  const [fetchAll, setFetchAll] = useState(false);
-
-  const {
-    data,
-    status: fetchStatus,
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-  } = useGetBillingTransactionsInDateRangeInfinite(
+  const query = useGetBillingTransactionsInDateRangeInfinite(
     { query: { start: start.toISOString(), end: end.toISOString() } },
     undefined,
     EXPORT_QUERY_OPTIONS,
   );
-
-  // ponytail: only fetch remaining pages after user clicks export
-  useEffect(() => {
-    if (fetchAll && hasNextPage && !isFetchingNextPage) {
-      fetchNextPage();
-    }
-  }, [fetchAll, hasNextPage, isFetchingNextPage, fetchNextPage]);
+  const { data, hasNextPage } = query;
+  // Only fetch the remaining pages after the user clicked export.
+  const fetchAll = useFetchAllPages(query);
+  // A failed later page is shown as such next to the download, not as a load failure of the preview.
+  const fetchStatus = query.isFetchNextPageError ? 'success' : query.status;
 
   const billingTransactions = useMemo(() => data?.pages.flatMap((page) => page.data) ?? [], [data]);
-
-  const isFetchingAllPages = fetchAll && (hasNextPage || isFetchingNextPage);
 
   const { data: billingConfiguration, status: billingConfigurationFetchStatus } = useGetBillingConfiguration();
 
@@ -138,8 +127,7 @@ export function BillingTransactionsExport(props: ExporterProps) {
       fields={columns}
       filename="billing-transactions.csv"
       allPagesLoaded={!hasNextPage}
-      onFetchAllPages={() => setFetchAll(true)}
-      isFetchingAllPages={isFetchingAllPages}
+      fetchAll={fetchAll}
     />
   );
 }
