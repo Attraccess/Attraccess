@@ -7,7 +7,7 @@ import { DocumentationType, ResourceType } from '@attraccess/application-models'
 import { createMockResource } from '../test-utils/resource.fixtures';
 import { CreateResourceDto } from './dtos/createResource.dto';
 import { UpdateResourceDto } from './dtos/updateResource.dto';
-import { NotFoundException, ValidationPipe, type ExecutionContext } from '@nestjs/common';
+import { NotFoundException, UnauthorizedException, ValidationPipe, type ExecutionContext } from '@nestjs/common';
 import { RecentlyUsedResourcesService } from './usage/recently-used/recently-used-resources.service';
 import { PaginatedResponse } from '../types/response';
 import { ResourceImageService } from './resourceImage.service';
@@ -260,8 +260,10 @@ describe('ResourcesController', () => {
   describe('getRecentlyUsed', () => {
     const recentlyUsed = { list: jest.fn() };
     let app: Awaited<ReturnType<TestingModule['createNestApplication']>>;
+    let signedIn: boolean;
 
     beforeEach(async () => {
+      signedIn = true;
       recentlyUsed.list.mockReset();
       const entry = {
         resource: createMockResource({ id: 4, name: 'Saw', imageFilename: null }),
@@ -285,6 +287,7 @@ describe('ResourcesController', () => {
         .overrideGuard(DualAuthGuard)
         .useValue({
           canActivate: (context: ExecutionContext) => {
+            if (!signedIn) throw new UnauthorizedException();
             context.switchToHttp().getRequest().user = { id: 9, effectivePermissions: new Set() };
             return true;
           },
@@ -313,9 +316,18 @@ describe('ResourcesController', () => {
       ]);
     });
 
+    it('needs a signed-in user', async () => {
+      signedIn = false;
+
+      await supertest(app.getHttpServer()).get('/resources/recently-used').expect(401);
+      expect(recentlyUsed.list).not.toHaveBeenCalled();
+    });
+
     it('passes the limit on and refuses one outside 1 to 20', async () => {
       await supertest(app.getHttpServer()).get('/resources/recently-used?limit=20').expect(200);
       expect(recentlyUsed.list).toHaveBeenLastCalledWith(expect.anything(), 20);
+      await supertest(app.getHttpServer()).get('/resources/recently-used?limit=1').expect(200);
+      expect(recentlyUsed.list).toHaveBeenLastCalledWith(expect.anything(), 1);
 
       for (const limit of ['0', '21', 'x', '1.5']) {
         await supertest(app.getHttpServer()).get(`/resources/recently-used?limit=${limit}`).expect(400);

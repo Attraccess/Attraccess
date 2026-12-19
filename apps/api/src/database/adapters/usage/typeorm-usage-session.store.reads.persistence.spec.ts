@@ -66,6 +66,20 @@ describe('TypeOrmUsageSessionStore reads and ends', () => {
       expect(await a.store.findRecentlyUsedResourceIds(1, 1, 1)).toEqual([{ resourceId: 1, lastUsedAt: at(3) }]);
       expect(await a.store.findRecentlyUsedResourceIds(3, 10, 0)).toEqual([]);
     });
+
+    it('breaks a tie on the newest start by the highest row id of each resource, the same on every page', async () => {
+      await stored(1, { userId: 1, resourceId: 1, startTime: at(5), endTime: at(20) });
+      await stored(2, { userId: 1, resourceId: 2, startTime: at(5), endTime: at(20) });
+      // An older use of resource 1 stored later (an import): its id still counts for the tie.
+      await stored(3, { userId: 1, resourceId: 1, startTime: at(1), endTime: at(2) });
+
+      expect(await a.store.findRecentlyUsedResourceIds(1, 10, 0)).toEqual([
+        { resourceId: 1, lastUsedAt: at(5) },
+        { resourceId: 2, lastUsedAt: at(5) },
+      ]);
+      expect(await a.store.findRecentlyUsedResourceIds(1, 1, 0)).toEqual([{ resourceId: 1, lastUsedAt: at(5) }]);
+      expect(await a.store.findRecentlyUsedResourceIds(1, 1, 1)).toEqual([{ resourceId: 2, lastUsedAt: at(5) }]);
+    });
   });
 
   describe('running sessions', () => {

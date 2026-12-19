@@ -6,7 +6,7 @@ import {
 } from '@attraccess/application-models';
 import type { AuthenticatedUser } from '@attraccess/plugins-backend-sdk';
 import { ResourceListVisibilityService } from '../../visibility/resource-list-visibility.service';
-import type { ResourceStore } from '../../resource-store.port';
+import type { ListResourcesQuery, ResourceStore } from '../../resource-store.port';
 import type { ResourceMaintenanceService } from '../../maintenances/maintenance.service';
 import type { UsageAccessCache } from '../authorization/usage-access-cache';
 import { InMemoryUsageSessionStore } from '../sessions/fixtures/in-memory-store.test-fixture';
@@ -21,8 +21,6 @@ const record = (id: number, fields: Partial<ResourceRecord> = {}) =>
     type: ResourceType.Machine,
     supervisionMode: SupervisionMode.INTRODUCTION_REQUIRED,
     maxParallelSessions: 1,
-    usages: [{ id: 99, userId: 2 }],
-    introductions: [{ id: 98 }],
     ...fields,
   }) as unknown as ResourceRecord;
 
@@ -34,6 +32,7 @@ describe('RecentlyUsedResourcesService', () => {
   let maintained: Set<number>;
   let listVisibility: 'authenticated' | 'permitted-only';
   let service: RecentlyUsedResourcesService;
+  let resourceQueries: ListResourcesQuery[];
   let nextId = 1;
 
   const manager = { id: 1, effectivePermissions: new Set(['resources.update']) } as unknown as AuthenticatedUser;
@@ -58,10 +57,14 @@ describe('RecentlyUsedResourcesService', () => {
     controllable = new Set();
     maintained = new Set();
     listVisibility = 'authenticated';
+    resourceQueries = [];
     for (let id = 1; id <= 12; id++) records.set(id, record(id));
 
     const resourceStore = {
-      findDetailed: async (ids: number[]) => ids.flatMap((id) => records.get(id) ?? []),
+      list: async (query: ListResourcesQuery) => {
+        resourceQueries.push(query);
+        return { data: (query.ids ?? []).flatMap((id) => records.get(id) ?? []), total: 0 };
+      },
       permittedIds: async (_userId: number, ids: number[]) => ids.filter((id) => permitted.has(id)),
     } as unknown as ResourceStore;
     const visibility = new ResourceListVisibilityService(
@@ -112,19 +115,35 @@ describe('RecentlyUsedResourcesService', () => {
     expect((await service.list(manager, 2)).map((entry) => entry.resource.id)).toEqual([5, 4]);
   });
 
-  it('carries no sessions or introductions of the resource', async () => {
-    used(1, 1);
+  it('loads the resources as the list does, without sessions or introductions, and only the ones it returns', async () => {
+    for (let id = 1; id <= 4; id++) used(id, id);
 
-    const [entry] = await service.list(manager, 7);
+    await service.list(manager, 2);
 
-    expect(entry.resource.usages).toBeUndefined();
-    expect(entry.resource.introductions).toBeUndefined();
+    // No `returnUsingUser` and no other join: the records carry their groups only.
+    expect(resourceQueries).toEqual([{ ids: [4, 3], page: 1, limit: 2 }]);
+  });
+
+  it('lists a resource once when a use moves it up between two reads of the history', async () => {
+    for (let id = 1; id <= 12; id++) used(id, id);
+    listVisibility = 'permitted-only';
+    permitted = new Set([12, 3, 2]);
+    const read = sessions.findRecentlyUsedResourceIds.bind(sessions);
+    let reads = 0;
+    sessions.findRecentlyUsedResourceIds = async (...args) => {
+      const page = await read(...args);
+      // Resource 1 is used again after the first read: 3 slides from the first page onto the second.
+      if (reads++ === 0) used(1, 40);
+      return page;
+    };
+
+    expect((await service.list(narrowed, 3)).map((entry) => entry.resource.id)).toEqual([12, 3, 2]);
   });
 
   it('leaves out resources a narrowed user may not see and refills the list from older history', async () => {
     for (let id = 1; id <= 12; id++) used(id, id);
     listVisibility = 'permitted-only';
-    // The user lost the introduction to the 5 newest machines; 4 and 2 are left to see.
+    // The user lost the introduction to the 8 newest machines; 4 to 1 are left to see.
     permitted = new Set([1, 2, 3, 4]);
 
     const list = await service.list(reader, 3);

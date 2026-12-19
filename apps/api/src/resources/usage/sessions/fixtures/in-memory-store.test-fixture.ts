@@ -19,7 +19,7 @@ import {
   DoorActionDraft,
   MachineCapacity,
   PendingSessionDraft,
-  RecentlyUsedResourceId,
+  RecentResourceUse,
   SessionPage,
   UsageSessionStore,
 } from '../../usage-session-store.port';
@@ -218,19 +218,19 @@ export class InMemoryUsageSessionStore implements UsageSessionStore {
       .map((stored) => this.withRelations(stored));
   }
 
-  async findRecentlyUsedResourceIds(userId: number, limit: number, offset: number): Promise<RecentlyUsedResourceId[]> {
-    const newest = new Map<number, { startTime: Date; id: number }>();
+  async findRecentlyUsedResourceIds(userId: number, limit: number, offset: number): Promise<RecentResourceUse[]> {
+    // Same order as the SQL: the newest start, then the highest row id of the resource.
+    const newest = new Map<number, { startTime: Date; maxId: number }>();
     for (const stored of this.sessions) {
       if (stored.userId !== userId || stored.lifecyclePending) continue;
       const current = newest.get(stored.resourceId);
-      const isNewer =
-        !current ||
-        stored.startTime.getTime() > current.startTime.getTime() ||
-        (stored.startTime.getTime() === current.startTime.getTime() && stored.id > current.id);
-      if (isNewer) newest.set(stored.resourceId, { startTime: stored.startTime, id: stored.id });
+      newest.set(stored.resourceId, {
+        startTime: current && current.startTime > stored.startTime ? current.startTime : stored.startTime,
+        maxId: Math.max(current?.maxId ?? 0, stored.id),
+      });
     }
     return [...newest]
-      .sort(([, a], [, b]) => b.startTime.getTime() - a.startTime.getTime() || b.id - a.id)
+      .sort(([, a], [, b]) => b.startTime.getTime() - a.startTime.getTime() || b.maxId - a.maxId)
       .slice(offset, offset + limit)
       .map(([resourceId, { startTime }]) => ({ resourceId, lastUsedAt: startTime }));
   }

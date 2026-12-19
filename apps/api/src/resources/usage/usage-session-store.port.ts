@@ -72,7 +72,7 @@ export interface SessionPage {
 }
 
 /** A resource the user used, with the start of their newest use of it. */
-export interface RecentlyUsedResourceId {
+export interface RecentResourceUse {
   resourceId: number;
   lastUsedAt: Date;
 }
@@ -108,10 +108,10 @@ export interface UsageSessionStore {
   findActiveSessionsOfUser(userId: number): Promise<UsageSession[]>;
   /**
    * The resources the user used, one entry each, ordered by the start of their newest own session or door action
-   * (the newest row breaks ties). Rows still being reserved and sessions the user only supervised do not count.
-   * Deleted resources are not filtered out here.
+   * (the highest row id of the resource breaks ties). Rows still being reserved and sessions the user only supervised
+   * do not count. Deleted resources are not filtered out here.
    */
-  findRecentlyUsedResourceIds(userId: number, limit: number, offset: number): Promise<RecentlyUsedResourceId[]>;
+  findRecentlyUsedResourceIds(userId: number, limit: number, offset: number): Promise<RecentResourceUse[]>;
   countActiveSessions(resourceId: number, context?: TransactionScope): Promise<number>;
   /** The user's own usage session that has no end yet, published or still pending. */
   findOwnOpenSession(resourceId: number, userId: number, context?: TransactionScope): Promise<UsageSession | null>;

@@ -36,28 +36,39 @@ export class RecentlyUsedResourcesService {
 
   async list(user: AuthenticatedUser, limit: number): Promise<RecentlyUsedResource[]> {
     const found: { resource: ResourceRecord; lastUsedAt: Date }[] = [];
-    const pageSize = Math.max(limit, MIN_PAGE_SIZE);
-    for (let offset = 0; found.length < limit; offset += pageSize) {
+    const seen = new Set<number>();
+    // Each round reads twice as much history: a viewer who lost sight of many resources needs few rounds.
+    for (let offset = 0, pageSize = Math.max(limit, MIN_PAGE_SIZE); found.length < limit; pageSize *= 2) {
       const page = await this.sessions.findRecentlyUsedResourceIds(user.id, pageSize, offset);
+      offset += page.length;
+      // A use in between can move a resource up from a later page: it is listed once.
+      const fresh = page.filter((entry) => !seen.has(entry.resourceId));
+      fresh.forEach((entry) => seen.add(entry.resourceId));
       const visible = new Set(
         await this.listVisibility.filterVisible(
           user,
-          page.map((entry) => entry.resourceId),
+          fresh.map((entry) => entry.resourceId),
         ),
       );
-      const kept = page.filter((entry) => visible.has(entry.resourceId));
-      const records = new Map(
-        (await this.resources.findDetailed(kept.map((entry) => entry.resourceId))).map((record) => [record.id, record]),
-      );
+      const kept = fresh.filter((entry) => visible.has(entry.resourceId)).slice(0, limit - found.length);
+      const records = new Map((await this.load(kept.map((entry) => entry.resourceId))).map((r) => [r.id, r]));
+      // A deleted resource has no record any more.
       for (const entry of kept) {
-        const record = records.get(entry.resourceId);
-        // A deleted resource has no record any more.
-        // Only the resource itself is shared: other users' sessions and the access list follow other rules.
-        if (record) found.push({ resource: { ...record, usages: undefined, introductions: undefined }, ...entry });
+        const resource = records.get(entry.resourceId);
+        if (resource) found.push({ resource, lastUsedAt: entry.lastUsedAt });
       }
       if (page.length < pageSize) break;
     }
-    return this.withStartHints(user, found.slice(0, limit));
+    return this.withStartHints(user, found);
+  }
+
+  /**
+   * The resources with their groups, as the resource list returns them: no sessions and no introductions, which
+   * follow other rules and would mean reading every session the resource ever had.
+   */
+  private async load(ids: number[]): Promise<ResourceRecord[]> {
+    if (ids.length === 0) return [];
+    return (await this.resources.list({ ids, page: 1, limit: ids.length })).data;
   }
 
   /**

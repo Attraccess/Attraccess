@@ -1,6 +1,6 @@
 import { ResourceUsage } from '@attraccess/database-entities';
 import type { EntityManager } from 'typeorm';
-import type { RecentlyUsedResourceId } from '../../../resources/usage/usage-session-store.port';
+import type { RecentResourceUse } from '../../../resources/usage/usage-session-store.port';
 
 /** The user's resources by their newest own row (a session or a door action): one grouped read on the userId index. */
 export async function findRecentlyUsedResourceIds(
@@ -8,7 +8,7 @@ export async function findRecentlyUsedResourceIds(
   userId: number,
   limit: number,
   offset: number,
-): Promise<RecentlyUsedResourceId[]> {
+): Promise<RecentResourceUse[]> {
   const rows = await manager
     .getRepository(ResourceUsage)
     .createQueryBuilder('usage')
