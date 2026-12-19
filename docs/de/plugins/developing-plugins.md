@@ -1830,7 +1830,7 @@ Plugins wie der Kern aussehen und sich verhalten, statt eigene Kopien mitzubring
 | `StatusDialog`                                          | Hinweise (`info`, `success`, `warning`, `error`)                                  |
 | `ConfirmableButton`                                     | Button, der vor seiner Aktion in einem `StatusDialog` um Bestätigung bittet       |
 | `TableRowActions`, `TableActionsColumnHeader`           | Aktionen einer Tabellenzeile: ⋮-Menü in der letzten Spalte „Aktionen“             |
-| `DataTable`, `useTableUrlState`                         | Jede Tabelle: sortierbare Spalten, Suche, Filter, Seiten, Leer- und Fehlerzustand |
+| `DataTable`, `useTableUrlState`, `useServerTableQuery`  | Jede Tabelle: sortierbare Spalten, Suche, Filter, Seiten, Leer- und Fehlerzustand |
 | `DeleteConfirmationModal`                               | **Veraltet**: nutzen Sie `ConfirmableButton`                                      |
 | `StandardModal`, `StandardDrawer`                       | Umfangreichere Modals und Drawer (Formulare, Listen)                              |
 | `Button`                                                | Buttons mit Ladeanzeige                                                           |
@@ -2017,14 +2017,42 @@ const filters: DataTableFilter<Server>[] = [
 <DataTable aria-label={t('servers')} columns={columns} rows={servers} search filters={filters} />;
 ```
 
-Für eine Liste, die die API seitenweise liefert, rufen Sie `useTableUrlState()` selbst
-auf, geben Sie Sortierung, Suchtext (`debouncedQuery`, etwa 300 ms verzögert) und Seite
-an Ihre Abfrage weiter und rendern Sie die Tabelle mit `mode="server"`, `state` und
-`totalItems`; `toApiSort(state.sort)` macht aus der Sortierung die
-Query-Parameter `sortBy` und `sortDirection`. Geben Sie dieselben `filters` an
-`useTableUrlState({ filters })` und an die Tabelle weiter und schicken Sie
-`state.filters[id]` an Ihre Abfrage. Eine geänderte Sortierung, Suche oder ein
-geänderter Filter springt zurück auf Seite 1.
+Für eine Liste, die die API seitenweise liefert, verbindet `useServerTableQuery`
+die Tabelle mit einem generierten Abfrage-Hook. Er hält Sortierung, Suche, Filter
+und Seite in der URL, schickt sie als `page`, `limit`, `search` (ohne Leerzeichen
+am Rand, etwa 300 ms nach der letzten Eingabe) und `sortBy`/`sortDirection` und
+liefert die Props der Tabelle: Zeilen, Gesamtzahl, Ladezustand, die bisherigen
+Zeilen, solange die nächste Seite lädt, einen Fehler mit Wiederholen-Button und
+den Sprung zurück von einer Seite hinter dem Ende. Typisieren Sie die Spalten als
+`ServerDataTableColumn<Row, SortField>`: Die ID einer `sortable`-Spalte muss eines
+der Sortierfelder der API sein, ein Tippfehler lässt sich also nicht kompilieren.
+Übergeben Sie den Hook mit seinem Antworttyp, denn TypeScript kann ihn bei einem
+generischen Hook, der als Wert übergeben wird, nicht ableiten. Eigene Parameter
+gehören in `query`, als Funktion des Tabellenzustands, wenn sie aus einem Filter
+kommen; `path` und `queryOptions` (etwa `enabled`) werden durchgereicht. Eine
+geänderte Sortierung, Suche oder ein geänderter Filter springt zurück auf Seite 1.
+
+```tsx
+const columns: ServerDataTableColumn<Server, `${ServerSortField}`>[] = [
+  { id: 'name', header: t('name'), isRowHeader: true, sortable: true, cell: (server) => server.name },
+  { id: 'status', header: t('status'), cell: (server) => server.status },
+];
+const filters: DataTableFilter<Server>[] = [/* der Status-Filter von oben, ohne `matches` */];
+const { tableProps } = useServerTableQuery(useListServers<ListServersResponse>, {
+  columns,
+  defaultSort: { column: 'name', direction: 'ascending' },
+  filters,
+  pageSize: 25,
+  search: true,
+  query: (state) => (state.filters.status === 'all' ? {} : { status: state.filters.status }),
+});
+
+<DataTable {...tableProps} aria-label={t('servers')} columns={columns} search filters={filters} />;
+```
+
+Die Zeilen kommen standardmäßig aus `data` der Antwort, die Gesamtzahl aus
+`total`; `selectRows` und `selectTotal` lesen andere Felder. Jede Prop der
+Tabelle lässt sich nach dem Spread überschreiben, etwa mit `error={null}`.
 
 Die Exporte `StandardModal` und `StandardDrawer` aus
 `@attraccess/plugins-frontend-sdk` sind **veraltet** (Re-Exports der obigen

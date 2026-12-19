@@ -2080,7 +2080,7 @@ plugins look and behave like core instead of carrying their own copies:
 | `StatusDialog`                                          | Notices (`info`, `success`, `warning`, `error`)                                    |
 | `ConfirmableButton`                                     | A button that asks for confirmation in a `StatusDialog` before it runs its action  |
 | `TableRowActions`, `TableActionsColumnHeader`           | A table row's actions: ⋮ menu in the last column, headed "Actions"                 |
-| `DataTable`, `useTableUrlState`                         | Every table: sortable headers, search, filters, paging, empty and error states     |
+| `DataTable`, `useTableUrlState`, `useServerTableQuery`  | Every table: sortable headers, search, filters, paging, empty and error states     |
 | `DeleteConfirmationModal`                               | **Deprecated**: use `ConfirmableButton`                                            |
 | `StandardModal`, `StandardDrawer`                       | Richer modals and drawers (forms, lists)                                           |
 | `Button`                                                | Buttons with a pending spinner                                                     |
@@ -2259,13 +2259,40 @@ const filters: DataTableFilter<Server>[] = [
 <DataTable aria-label={t('servers')} columns={columns} rows={servers} search filters={filters} />;
 ```
 
-For a list the API pages, call `useTableUrlState()` yourself, pass its sort,
-search text (`debouncedQuery`, debounced by about 300 ms) and page to your
-query, and render the table with `mode="server"`, `state` and `totalItems`;
-`toApiSort(state.sort)` turns the sort into `sortBy` and `sortDirection` query
-params. Pass the same `filters` to `useTableUrlState({ filters })` and to the
-table, and send `state.filters[id]` to your query. A change of sort, search or
-filter goes back to page 1.
+For a list the API pages, `useServerTableQuery` connects the table to a
+generated list query hook. It keeps sort, search, filters and page in the URL,
+sends them as `page`, `limit`, `search` (trimmed, about 300 ms after typing
+stopped) and `sortBy`/`sortDirection`, and returns the table's props: the rows,
+the total, the loading state, the previous rows while the next page loads, an
+error with a retry button, and the move back from a page past the end. Type the
+columns as `ServerDataTableColumn<Row, SortField>`: a `sortable` column's id
+must be one of the API's sort fields, so a typo fails to compile. Pass the
+hook with its response type, because TypeScript cannot infer it from a generic
+hook passed as a value. Your own params go in `query`, as a function of the
+table state when they come from a filter; `path` and `queryOptions` (such as
+`enabled`) pass through. A change of sort, search or filter goes back to page 1.
+
+```tsx
+const columns: ServerDataTableColumn<Server, `${ServerSortField}`>[] = [
+  { id: 'name', header: t('name'), isRowHeader: true, sortable: true, cell: (server) => server.name },
+  { id: 'status', header: t('status'), cell: (server) => server.status },
+];
+const filters: DataTableFilter<Server>[] = [/* the status dropdown above, without `matches` */];
+const { tableProps } = useServerTableQuery(useListServers<ListServersResponse>, {
+  columns,
+  defaultSort: { column: 'name', direction: 'ascending' },
+  filters,
+  pageSize: 25,
+  search: true,
+  query: (state) => (state.filters.status === 'all' ? {} : { status: state.filters.status }),
+});
+
+<DataTable {...tableProps} aria-label={t('servers')} columns={columns} search filters={filters} />;
+```
+
+The rows default to the response's `data` and the total to its `total`;
+`selectRows` and `selectTotal` read other fields. Any table prop can be
+overridden after the spread, such as `error={null}`.
 
 The `StandardModal` and `StandardDrawer` exports of
 `@attraccess/plugins-frontend-sdk` are **deprecated** re-exports of the
