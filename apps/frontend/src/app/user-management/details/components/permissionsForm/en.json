@@ -20,7 +20,7 @@
   },
   "lockedReason": {
     "administrator": "The Administrator role cannot be changed here.",
-    "user": "Every account gets this role automatically. It cannot be changed here."
+    "user": "New accounts get this role automatically. It cannot be changed here."
   },
   "source": {
     "system": "System",

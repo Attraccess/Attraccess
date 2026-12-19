@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { LabeledSwitch } from '@attraccess/plugins-frontend-ui';
 import { RoleWithUsageDto, SsoProvider, UserRole } from '@attraccess/react-query-client';
 import { useRbacCatalogTranslations } from '../../../../../hooks/useRbacCatalogTranslations';
@@ -12,7 +13,8 @@ interface RoleRowProps {
   lockedReason?: string;
   ssoAssignments: UserRole[];
   providersById?: Map<number, SsoProvider>;
-  onChange: (checked: boolean) => void;
+  /** Omitted for read-only rows. */
+  onChange?: (checked: boolean) => void;
 }
 
 export function RoleRow({
@@ -25,6 +27,7 @@ export function RoleRow({
   onChange,
 }: RoleRowProps) {
   const { roleName } = useRbacCatalogTranslations();
+  const reasonId = useId();
   return (
     <div className="flex flex-col">
       <div className="flex flex-wrap items-center gap-2">
@@ -32,6 +35,7 @@ export function RoleRow({
           isSelected={isSelected}
           onChange={onChange}
           isDisabled={isDisabled}
+          aria-describedby={lockedReason ? reasonId : undefined}
           data-cy={`user-permission-form-${role.key}-checkbox`}
         >
           {roleName(role)}
@@ -39,7 +43,7 @@ export function RoleRow({
         <RoleSourceChip roleKey={role.key} isSystemManaged={role.isSystemManaged} />
       </div>
       {lockedReason ? (
-        <p className="text-xs text-muted mt-1 ml-1" data-cy={`user-permission-form-${role.key}-reason`}>
+        <p id={reasonId} className="text-xs text-muted mt-1 ml-1" data-cy={`user-permission-form-${role.key}-reason`}>
           {lockedReason}
         </p>
       ) : null}

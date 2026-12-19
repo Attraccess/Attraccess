@@ -20,7 +20,7 @@
   },
   "lockedReason": {
     "administrator": "Die Rolle Administrator kann hier nicht geändert werden.",
-    "user": "Jedes Konto erhält diese Rolle automatisch. Sie kann hier nicht geändert werden."
+    "user": "Neue Konten erhalten diese Rolle automatisch. Sie kann hier nicht geändert werden."
   },
   "source": {
     "system": "System",
