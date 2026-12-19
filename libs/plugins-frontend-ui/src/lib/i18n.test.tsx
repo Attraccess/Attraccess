@@ -205,7 +205,27 @@ const ESCAPED_TEXTS: Array<[string, Record<string, unknown> | undefined]> = [
     'Only for "The session of a user". A user id, or a template that resolves to one, such as \\{{user.id}}.',
     undefined,
   ],
+  [
+    'Keine \\{{t}}-Helfer-Aufrufe in dieser Vorlage gefunden. Verwenden Sie \\{{t "key" "Standardtext"}} im Vorlageninhalt oder Betreff, um übersetzbare Zeichenfolgen hinzuzufügen.',
+    undefined,
+  ],
+  [
+    'Handlebars-Vorlage. Nutzlast referenzieren mit \\{{path.to.field}}, vorhandene Variablen mit \\{{variables.flow.KEY}}, \\{{variables.resource.KEY}} oder \\{{variables.global.KEY}}. Mit \\{{json payload}} werden Objekte oder Arrays als JSON serialisiert. Reiner Text ohne \\{{ }} wird unverändert übernommen.',
+    undefined,
+  ],
+  [
+    'Flow: nur dieser Flow sieht den Wert (lesbar mit \\{{variables.flow.KEY}}). Ressource: nur diese Ressource sieht den Wert. Global: über alle Ressourcen geteilt.',
+    undefined,
+  ],
+  [
+    'Nur für „Die Sitzung eines Benutzers“. Eine Benutzer-ID oder ein Template, das eine ergibt, zum Beispiel \\{{user.id}}.',
+    undefined,
+  ],
   ['\\{{a}}', { a: 'A' }],
+  // The literal text starts two characters after the backslash: these end it right after the escaped braces.
+  ['\\{{{a}}', { a: 'A' }],
+  ['\\{{{{a}}', { a: '<A>' }],
+  ['\\{{\\{{a}}', { a: 'A' }],
   ['\\{{a}} {{b}}', { a: 'A', b: '<B>' }],
   ['x \\{{ }} y', undefined],
   ['\\{{a}} and }} and } stay text & <tags>', { a: 'A' }],

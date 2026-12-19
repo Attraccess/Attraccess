@@ -107,17 +107,17 @@ function parseSimpleTemplate(translation: string): Array<string | Placeholder> |
   const parts: Array<string | Placeholder> = [];
   let position = 0;
   while (position < translation.length) {
-    const escape = translation.indexOf('\\{{', position);
-    const plain = parsePlaceholders(translation.slice(position, escape === -1 ? undefined : escape));
+    const escapeIndex = translation.indexOf('\\{{', position);
+    const plain = parsePlaceholders(translation.slice(position, escapeIndex === -1 ? undefined : escapeIndex));
     if (!plain) {
       return undefined;
     }
     parts.push(...plain);
-    if (escape === -1) {
+    if (escapeIndex === -1) {
       return parts;
     }
-    const end = escapedTextEnd(translation, escape + 1);
-    parts.push(translation.slice(escape + 1, end));
+    const end = escapedTextEnd(translation, escapeIndex + 1);
+    parts.push(translation.slice(escapeIndex + 1, end));
     position = end;
   }
   return parts;
