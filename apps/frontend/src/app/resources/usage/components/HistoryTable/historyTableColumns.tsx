@@ -1,10 +1,10 @@
 // The columns of a resource's usage history table, by resource type and what the viewer may see
 // FEATURE: the usage history sorts by its time and duration columns across all pages
 import { type ReactElement } from 'react';
-import { Resource, ResourceUsage } from '@attraccess/react-query-client';
+import { Resource, ResourceUsage, UsageHistorySortField } from '@attraccess/react-query-client';
 import {
   AttraccessUser,
-  DataTableColumn,
+  type ServerDataTableColumn,
   DateTimeDisplay,
   DurationDisplay,
   TFunction,
@@ -20,11 +20,10 @@ export interface HistoryTableColumnOptions {
   operatingDuration?: { canView: boolean; durationMs: (session: ResourceUsage) => number | undefined };
 }
 
-function machineColumns(
-  t: TFunction,
-  showUser: boolean,
-  options: HistoryTableColumnOptions,
-): DataTableColumn<ResourceUsage>[] {
+/** A column of the history; the sortable ones' ids are the history API's sort fields. */
+type HistoryColumn = ServerDataTableColumn<ResourceUsage, `${UsageHistorySortField}`>;
+
+function machineColumns(t: TFunction, showUser: boolean, options: HistoryTableColumnOptions): HistoryColumn[] {
   const { operatingDuration, renderProjectCell } = options;
   return [
     {
@@ -95,9 +94,9 @@ export function historyTableColumns(
   t: TFunction,
   resource: Resource,
   options: HistoryTableColumnOptions,
-): DataTableColumn<ResourceUsage>[] {
+): HistoryColumn[] {
   const { showUser } = options;
-  const userColumn: DataTableColumn<ResourceUsage>[] = showUser
+  const userColumn: HistoryColumn[] = showUser
     ? [
         {
           id: 'user',

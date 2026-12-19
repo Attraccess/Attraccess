@@ -1,20 +1,17 @@
 import { useState } from 'react';
-import { keepPreviousData } from '@tanstack/react-query';
 import {
   DataTable,
   type DataTableFilter,
-  toApiSort,
-  useTableUrlState,
+  type DataTableState,
+  useServerTableQuery,
   useTranslations,
 } from '@attraccess/plugins-frontend-ui';
 import {
   FormSubmissionListItemDto,
-  FormSubmissionSortField,
   PaginatedFormSubmissionsResponseDto,
-  SortDirection,
   useFormsListSubmissions,
 } from '@attraccess/react-query-client';
-import { FORM_SUBMISSIONS_TABLE_SORT_COLUMNS, useFormSubmissionColumns } from './useFormSubmissionColumns';
+import { useFormSubmissionColumns } from './useFormSubmissionColumns';
 import en from '../en.json';
 import de from '../de.json';
 
@@ -30,18 +27,15 @@ interface FormSubmissionsPanelProps {
   resources: { id: number; name: string }[];
 }
 
+/** The resource the table is filtered by, or none. */
+function resourceIdOf(state: DataTableState): number | null {
+  return Number(state.filters.resource) || null;
+}
+
 /** Submissions of a form across resources, newest first unless sorted, optionally of one resource. */
 export function FormSubmissionsPanel({ formId, resources }: Readonly<FormSubmissionsPanelProps>) {
   const { t } = useTranslations({ en, de });
   const resourceFilter = { id: 'resource', urlKey: RESOURCE_PARAM, defaultValue: ALL };
-  // Prefixed: the editor keeps its own params (tab) in the address too.
-  const table = useTableUrlState({
-    prefix: URL_PREFIX,
-    defaultSort: { column: 'createdAt', direction: 'descending' },
-    sortableColumns: FORM_SUBMISSIONS_TABLE_SORT_COLUMNS,
-    filters: [resourceFilter],
-  });
-  const resourceId = Number(table.filters.resource) || null;
   const [expanded, setExpanded] = useState<ReadonlySet<number>>(new Set());
   const toggle = (id: number) =>
     setExpanded((current) => {
@@ -51,19 +45,21 @@ export function FormSubmissionsPanel({ formId, resources }: Readonly<FormSubmiss
       return next;
     });
   const columns = useFormSubmissionColumns({ expanded, onToggle: toggle });
-  const { data, isLoading, isError, isPlaceholderData } = useFormsListSubmissions<PaginatedFormSubmissionsResponseDto>(
-    {
-      path: { formId },
-      query: {
-        page: table.page,
-        limit: PAGE_SIZE,
-        ...(resourceId === null ? {} : { resourceId }),
-        ...toApiSort<FormSubmissionSortField, SortDirection>(table.sort),
-      },
+  // Prefixed: the editor keeps its own params (tab) in the address too.
+  const { state, tableProps } = useServerTableQuery(useFormsListSubmissions<PaginatedFormSubmissionsResponseDto>, {
+    columns,
+    prefix: URL_PREFIX,
+    defaultSort: { column: 'createdAt', direction: 'descending' },
+    filters: [resourceFilter],
+    pageSize: PAGE_SIZE,
+    path: { formId },
+    query: (table) => {
+      const filteredId = resourceIdOf(table);
+      return filteredId === null ? {} : { resourceId: filteredId };
     },
-    undefined,
-    { placeholderData: keepPreviousData },
-  );
+    errorMessage: { title: t('submissions.loadError') },
+  });
+  const resourceId = resourceIdOf(state);
 
   const filters: DataTableFilter<FormSubmissionListItemDto>[] = [
     {
@@ -84,18 +80,11 @@ export function FormSubmissionsPanel({ formId, resources }: Readonly<FormSubmiss
   return (
     <div className="flex flex-col gap-4" data-cy="form-submissions-panel">
       <DataTable<FormSubmissionListItemDto>
+        {...tableProps}
         aria-label={t('submissions.tableLabel')}
         columns={columns}
-        rows={data?.data ?? []}
-        mode="server"
-        state={table}
-        totalItems={data?.total ?? 0}
-        pageSize={PAGE_SIZE}
         dependencies={[expanded]}
         filters={filters}
-        isLoading={isLoading}
-        isPlaceholderData={isPlaceholderData}
-        error={isError ? { title: t('submissions.loadError') } : null}
         emptyMessage={t('submissions.empty')}
       />
     </div>

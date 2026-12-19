@@ -1,12 +1,12 @@
-import { PageAction, PageHeader, toApiSort, useTableUrlState, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { PageAction, PageHeader, useServerTableQuery, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { Button } from '@heroui/react';
-import { PaginatedUsersResponseDto, useFindMany, UserSortField, SortDirection } from '@attraccess/react-query-client';
+import { PaginatedUsersResponseDto, useFindMany, User } from '@attraccess/react-query-client';
 import { UserPlusIcon, Users } from 'lucide-react';
 import { InviteUserModal } from './invite-user-modal/index';
 import { UserManagementPageFiltersLabel } from './filters/UserManagementPageFiltersLabel';
 import { useUserManagementFilters } from './filters/useUserManagementFilters';
 import { UserTable } from './components/UserTable';
-import { USER_TABLE_SORT_COLUMNS } from './components/useUserTableColumns';
+import { useUserTableColumns } from './components/useUserTableColumns';
 import { useLastQueryError } from '../../api/useLastQueryError';
 import en from './en.json';
 import de from './de.json';
@@ -16,10 +16,6 @@ const PAGE_SIZE = 10;
 export function UserManagementPage() {
   const { t } = useTranslations({ en, de });
   const filters = useUserManagementFilters();
-  const table = useTableUrlState({
-    defaultSort: { column: 'name', direction: 'ascending' },
-    sortableColumns: USER_TABLE_SORT_COLUMNS,
-  });
   const {
     roleIds,
     excludeRoleIds,
@@ -33,11 +29,7 @@ export function UserManagementPage() {
     assignRoleId,
     startRoleAssignment,
   } = filters;
-  const usersQuery = {
-    limit: PAGE_SIZE,
-    page: table.page,
-    search: table.debouncedQuery.trim(),
-    ...toApiSort<UserSortField, SortDirection>(table.sort),
+  const filterQuery = {
     roleIds,
     excludeRoleIds,
     roleMatch,
@@ -49,19 +41,27 @@ export function UserManagementPage() {
     ssoProviderMatch,
     includeRoles: true,
   };
-
+  const columns = useUserTableColumns();
   const {
-    data: searchResult,
-    isFetched: isFetchedSearchResult,
-    isPending,
-    isFetching,
-    error,
-    refetch,
-  } = useFindMany<PaginatedUsersResponseDto>({
-    query: usersQuery,
+    state: table,
+    result: { data: searchResult, isFetched: isFetchedSearchResult, isPending, isFetching, error, refetch },
+    tableProps,
+  } = useServerTableQuery(useFindMany<PaginatedUsersResponseDto>, {
+    columns,
+    defaultSort: { column: 'name', direction: 'ascending' },
+    pageSize: PAGE_SIZE,
+    // A blank search is sent as such, as the users API always got it.
+    search: { sendEmpty: true },
+    query: filterQuery,
+    // This view only receives the detailed response because it requires users.read.
+    selectRows: (data) => data.data as User[],
   });
   // Kept through a retry, which clears `error` while it runs; a new page, search or filter drops it.
-  const loadError = useLastQueryError(error, searchResult !== undefined, JSON.stringify(usersQuery));
+  const loadError = useLastQueryError(
+    error,
+    searchResult !== undefined,
+    JSON.stringify([table.page, table.sort, table.debouncedQuery.trim(), filterQuery]),
+  );
 
   return (
     <div data-cy="user-management-page">
@@ -88,17 +88,13 @@ export function UserManagementPage() {
 
       <div className="mt-6">
         <UserTable
-          searchResult={searchResult}
-          state={table}
-          pageSize={PAGE_SIZE}
+          columns={columns}
+          tableProps={{ ...tableProps, isLoading: isPending && !loadError }}
           filterBar={<UserManagementPageFiltersLabel filters={filters} />}
           hasActiveFilters={filters.activeFilters.length > 0}
           assignRoleId={assignRoleId}
-          isLoading={isPending && !loadError}
           // A loaded page whose background refetch failed keeps its rows or its empty message.
-          hasLoadError={!!loadError && !searchResult}
-          isRetrying={!!loadError && isFetching}
-          onRetry={() => void refetch()}
+          loadError={loadError && !searchResult ? { onRetry: () => void refetch(), isRetrying: isFetching } : null}
         />
 
         {roleIds.length === 1 && isFetchedSearchResult && searchResult?.total === 0 ? (

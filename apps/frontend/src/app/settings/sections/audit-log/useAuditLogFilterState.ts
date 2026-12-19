@@ -1,7 +1,9 @@
 import { Dispatch, SetStateAction, useState } from 'react';
-import { type DataTableState, useTableUrlState } from '@attraccess/plugins-frontend-ui';
-import { AuditFilters, emptyFilters } from './audit-log-model';
-import { AUDIT_TABLE_SORT_COLUMNS } from './components/useAuditEntryColumns';
+import type { DataTableSort, DataTableState, ServerDataTableColumn } from '@attraccess/plugins-frontend-ui';
+import type { AuditControllerListResponse, AuditEntryDto, AuditSortField } from '@attraccess/react-query-client';
+import type { UseQueryResult } from '@tanstack/react-query';
+import { AuditFilters, AuditListQuery, emptyFilters } from './audit-log-model';
+import { useAuditLogActivity } from './useAuditLogActivity';
 
 export interface AuditLogFilterState {
   filters: AuditFilters;
@@ -10,6 +12,12 @@ export interface AuditLogFilterState {
   setCursors: Dispatch<SetStateAction<Array<number | undefined>>>;
   /** The table's sort (newest or oldest first), kept in the address; another sort starts on the first page. */
   table: DataTableState;
+  /** The page of entries the applied filters, sort and cursor ask for. */
+  activity: UseQueryResult<AuditControllerListResponse, unknown>;
+  /** Why the applied filters cannot be listed, as a translation key; retrying does not help. */
+  appliedFilterError: string | undefined;
+  /** The applied filters as list query parameters; undefined while they are invalid. */
+  filterQuery: AuditListQuery | undefined;
   dateFieldResetCount: number;
   filterError: string | undefined;
   setFilterError: (error: string | undefined) => void;
@@ -29,16 +37,30 @@ export interface AuditLogFilterState {
 
 const FIRST_PAGE: Array<number | undefined> = [undefined];
 
+type Paging = { sortKey: string; cursors: Array<number | undefined> };
+
+function sortKeyOf(sort: DataTableSort | undefined): string {
+  return sort ? `${sort.column}:${sort.direction}` : '';
+}
+
+/** The cursors belong to one order: another sort, also one restored by Back or Forward, starts on its first page. */
+function cursorsIn(paging: Paging, sortKey: string): Array<number | undefined> {
+  return paging.sortKey === sortKey ? paging.cursors : FIRST_PAGE;
+}
+
 /**
  * Shared by the audit filter form (edits the draft), the activity list/pager (reads the applied filters) and the export
  * button. Owned by the section, above the tabs: the form's disclosure and date-validity state lives here too, because
  * the Activity panel unmounts on a tab switch and would otherwise collapse the filters after Settings -> Activity.
  * The sort lives here too, so the list and the export button ask for the same activity query.
  */
-export function useAuditLogFilterState(): AuditLogFilterState {
+export function useAuditLogFilterState(
+  /** The entry table's columns; the time column sorts. */
+  columns: readonly ServerDataTableColumn<AuditEntryDto, `${AuditSortField}`>[],
+): AuditLogFilterState {
   const [filters, setFilters] = useState<AuditFilters>(emptyFilters);
   const [applied, setApplied] = useState<AuditFilters>(emptyFilters);
-  const [paging, setPaging] = useState<{ sortKey: string; cursors: Array<number | undefined> }>({
+  const [paging, setPaging] = useState<Paging>({
     sortKey: '',
     cursors: [undefined],
   });
@@ -48,16 +70,16 @@ export function useAuditLogFilterState(): AuditLogFilterState {
   const [advanced, setAdvanced] = useState(false);
   const [fromDateValid, setFromDateValid] = useState(true);
   const [toDateValid, setToDateValid] = useState(true);
-  const table = useTableUrlState({
-    defaultSort: { column: 'at', direction: 'descending' },
-    sortableColumns: AUDIT_TABLE_SORT_COLUMNS,
+  const { table, activity, appliedFilterError, filterQuery } = useAuditLogActivity({
+    applied,
+    columns,
+    beforeId: (sort) => cursorsIn(paging, sortKeyOf(sort)).at(-1),
   });
-  // The cursors belong to one order: another sort, also one restored by Back or Forward, starts on its first page.
-  const sortKey = table.sort ? `${table.sort.column}:${table.sort.direction}` : '';
-  const cursors = paging.sortKey === sortKey ? paging.cursors : FIRST_PAGE;
+  const sortKey = sortKeyOf(table.sort);
+  const cursors = cursorsIn(paging, sortKey);
   const setCursors: Dispatch<SetStateAction<Array<number | undefined>>> = (next) =>
     setPaging((current) => {
-      const currentCursors = current.sortKey === sortKey ? current.cursors : FIRST_PAGE;
+      const currentCursors = cursorsIn(current, sortKey);
       return { sortKey, cursors: typeof next === 'function' ? next(currentCursors) : next };
     });
   const updateFilter = (key: keyof AuditFilters, value: string) =>
@@ -81,6 +103,9 @@ export function useAuditLogFilterState(): AuditLogFilterState {
     cursors,
     setCursors,
     table,
+    activity,
+    appliedFilterError,
+    filterQuery,
     dateFieldResetCount,
     filterError,
     setFilterError,

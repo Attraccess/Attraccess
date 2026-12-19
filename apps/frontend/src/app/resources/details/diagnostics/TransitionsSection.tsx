@@ -3,16 +3,15 @@ import { ActivityIcon, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
 import {
   Button,
   DataTable,
-  DataTableColumn,
   DateTimeDisplay,
-  toApiSort,
-  useTableUrlState,
+  type ServerDataTableColumn,
+  useServerTableQuery,
   useTranslations,
 } from '@attraccess/plugins-frontend-ui';
 import {
   OperatingTransitionDto,
   OperatingTransitionSortField,
-  SortDirection,
+  ResourceOperatingDiagnosticsGetTransitionsResponse,
   useResourceOperatingDiagnosticsGetTransitions,
 } from '@attraccess/react-query-client';
 import { FlatSection } from '../../../../components/flatSection';
@@ -21,26 +20,11 @@ import de from './de.json';
 
 const PAGE_LIMIT = 10;
 
-/** The API's sort fields; the column ids match them. */
-const SORTABLE_COLUMNS: readonly `${OperatingTransitionSortField}`[] = ['timestamp'];
-
 /** The paged history of operating/idle transitions, newest first unless sorted by timestamp. */
 export function TransitionsSection({ resourceId }: Readonly<{ resourceId: number }>) {
   const { t } = useTranslations({ en, de });
-  const table = useTableUrlState({
-    prefix: 'transitions',
-    defaultSort: { column: 'timestamp', direction: 'descending' },
-    sortableColumns: SORTABLE_COLUMNS,
-  });
-  const { page } = table;
-  const { data: transitions, isLoading: isLoadingTransitions } = useResourceOperatingDiagnosticsGetTransitions({
-    path: { resourceId },
-    query: { page, limit: PAGE_LIMIT, ...toApiSort<OperatingTransitionSortField, SortDirection>(table.sort) },
-  });
-  // A page holds PAGE_LIMIT intervals, each with up to two transitions, so the footer counts intervals.
-  const totalPages = Math.max(1, Math.ceil((transitions?.totalIntervals ?? 0) / PAGE_LIMIT));
-
-  const columns: DataTableColumn<OperatingTransitionDto>[] = [
+  // The sortable columns' ids are the transitions API's sort fields.
+  const columns: ServerDataTableColumn<OperatingTransitionDto, `${OperatingTransitionSortField}`>[] = [
     {
       id: 'timestamp',
       header: t('transitions.columns.timestamp'),
@@ -71,6 +55,28 @@ export function TransitionsSection({ resourceId }: Readonly<{ resourceId: number
     },
   ];
 
+  // The section pages with its own footer (it counts intervals, not rows), so the table shows no pager.
+  const {
+    state: table,
+    result: { data: transitions, isLoading: isLoadingTransitions },
+    tableProps,
+  } = useServerTableQuery(
+    useResourceOperatingDiagnosticsGetTransitions<ResourceOperatingDiagnosticsGetTransitionsResponse>,
+    {
+      columns,
+      prefix: 'transitions',
+      defaultSort: { column: 'timestamp', direction: 'descending' },
+      pageSize: PAGE_LIMIT,
+      pagination: false,
+      path: { resourceId },
+      selectRows: (data) => data.items,
+      selectTotal: (data) => data.totalIntervals,
+    },
+  );
+  const { page } = table;
+  // A page holds PAGE_LIMIT intervals, each with up to two transitions, so the footer counts intervals.
+  const totalPages = Math.max(1, Math.ceil((transitions?.totalIntervals ?? 0) / PAGE_LIMIT));
+
   return (
     <FlatSection icon={<ActivityIcon className="w-4 h-4" />} title={t('transitions.title')}>
       {isLoadingTransitions ? (
@@ -80,13 +86,11 @@ export function TransitionsSection({ resourceId }: Readonly<{ resourceId: number
       ) : (
         <div className="flex flex-col gap-3" data-testid="diagnostics-transitions">
           <DataTable<OperatingTransitionDto>
+            {...tableProps}
             aria-label={t('transitions.title')}
             columns={columns}
-            rows={transitions?.items}
             getRowId={(transition) => `${transition.intervalId}-${transition.state}`}
             rowProps={(transition) => ({ textValue: transition.state })}
-            mode="server"
-            state={table}
             emptyMessage={t('transitions.empty')}
           />
           <div className="flex items-center justify-between gap-3">

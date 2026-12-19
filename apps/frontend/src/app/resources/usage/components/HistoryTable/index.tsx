@@ -1,20 +1,14 @@
 import { useMemo } from 'react';
-import {
-  DataTable,
-  type DataTableFilter,
-  toApiSort,
-  useTableUrlState,
-  useTranslations,
-} from '@attraccess/plugins-frontend-ui';
+import { DataTable, type DataTableFilter, useServerTableQuery, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { historyTableColumns } from './historyTableColumns';
 import {
   useResourceUsageGetHistory,
   ResourceUsage,
+  ResourceUsageGetHistoryResponse,
   useGetOneResourceById,
+  Resource,
   ResourceType,
   ResourceUsageAction,
-  UsageHistorySortField,
-  SortDirection,
   UseResourceUsageGetHistoryKeyFn,
   useResourceUsageGetSessionKey,
 } from '@attraccess/react-query-client';
@@ -81,8 +75,29 @@ export const ProjectAssignmentCell = ({
 const ROWS_PER_PAGE = 5;
 const USERS_FILTER = 'users';
 
-/** The API's sort fields; the column ids match them. */
-const SORTABLE_COLUMNS: readonly `${UsageHistorySortField}`[] = ['startTime', 'endTime', 'usageInMinutes'];
+/** The sessions of the page that belong to the resource's type: usages of a machine, lock actions of a door. */
+function sessionsOfType(sessions: readonly ResourceUsage[], resource: Resource | undefined): ResourceUsage[] {
+  return sessions.filter((session) => {
+    if (!resource) {
+      return false;
+    }
+
+    switch (resource.type) {
+      case ResourceType.MACHINE:
+        return session.usageAction === ResourceUsageAction.USAGE;
+      case ResourceType.DOOR:
+        return (
+          session.usageAction === ResourceUsageAction.DOOR_LOCK ||
+          session.usageAction === ResourceUsageAction.DOOR_UNLOCK ||
+          session.usageAction === ResourceUsageAction.DOOR_UNLATCH
+        );
+      default: {
+        const exhaustiveCheck: never = resource?.type;
+        throw new Error(`Unknown resource type: ${exhaustiveCheck}`);
+      }
+    }
+  });
+}
 
 export const HistoryTable = ({
   resourceId,
@@ -111,13 +126,6 @@ export const HistoryTable = ({
         },
       ]
     : [];
-  const table = useTableUrlState({
-    prefix: 'history',
-    defaultSort: { column: 'startTime', direction: 'descending' },
-    sortableColumns: SORTABLE_COLUMNS,
-    filters,
-  });
-  const showAllUsers = canUpdateResources && table.filters[USERS_FILTER] === 'all';
   const queryClient = useQueryClient();
 
   // The history tab shows no session panel that would refresh it after a session started, ended, was taken over or
@@ -138,50 +146,50 @@ export const HistoryTable = ({
     },
   });
 
-  const {
-    data: usageHistory,
-    error,
-    isLoading,
-  } = useResourceUsageGetHistory(
-    {
-      path: { resourceId },
-      query: {
-        page: table.page,
-        limit: ROWS_PER_PAGE,
-        userId: showAllUsers ? undefined : user?.id,
-        ...toApiSort<UsageHistorySortField, SortDirection>(table.sort),
-      },
-    },
-    undefined,
-    {
-      enabled: !!user,
-    },
-  );
-
   const { data: resource } = useGetOneResourceById({ path: { id: resourceId } });
-
-  const filteredHistory = useMemo(() => {
-    return (usageHistory?.data ?? []).filter((session) => {
-      if (!resource) {
-        return false;
-      }
-
-      switch (resource.type) {
-        case ResourceType.MACHINE:
-          return session.usageAction === ResourceUsageAction.USAGE;
-        case ResourceType.DOOR:
-          return (
-            session.usageAction === ResourceUsageAction.DOOR_LOCK ||
-            session.usageAction === ResourceUsageAction.DOOR_UNLOCK ||
-            session.usageAction === ResourceUsageAction.DOOR_UNLATCH
-          );
-        default: {
-          const exhaustiveCheck: never = resource?.type;
-          throw new Error(`Unknown resource type: ${exhaustiveCheck}`);
-        }
-      }
-    });
-  }, [usageHistory?.data, resource]);
+  // Cells read the running times of the page's sessions, loaded below once the rows are known.
+  const columnsFor = (showUser: boolean) =>
+    resource
+      ? historyTableColumns(t, resource, {
+          showUser,
+          renderProjectCell: (session) => (
+            <ProjectAssignmentCell
+              session={session}
+              canEdit={Boolean(session.endTime) && session.userId === user?.id}
+              projectId={resolveProjectId(session)}
+              isUpdating={Boolean(updatingSessionIds[session.id])}
+              placeholder={projectPlaceholder}
+              unassignedLabel={projectPlaceholder}
+              onChange={(projectId) => onProjectChange(session, projectId)}
+            />
+          ),
+          operatingDuration: {
+            canView: canViewOperatingDuration,
+            durationMs: (session) => attributedOperatingDurationForUsage(operatingDurationForPage, session.id),
+          },
+        })
+      : [];
+  const {
+    state: table,
+    result: { error },
+    tableProps,
+  } = useServerTableQuery(useResourceUsageGetHistory<ResourceUsageGetHistoryResponse>, {
+    // The users filter only adds the user column, which does not sort. The sortable columns depend on the resource's
+    // type, so the history loads once the resource did; before, the URL's sort would fall back to the default.
+    columns: columnsFor(false),
+    prefix: 'history',
+    defaultSort: { column: 'startTime', direction: 'descending' },
+    filters,
+    pageSize: ROWS_PER_PAGE,
+    path: { resourceId },
+    query: (state) => ({
+      userId: canUpdateResources && state.filters[USERS_FILTER] === 'all' ? undefined : user?.id,
+    }),
+    queryOptions: { enabled: !!user && !!resource },
+    selectRows: (data) => sessionsOfType(data.data, resource),
+  });
+  const showAllUsers = canUpdateResources && table.filters[USERS_FILTER] === 'all';
+  const filteredHistory = useMemo(() => tableProps.rows ?? [], [tableProps.rows]);
 
   const operatingDurationRange = useMemo(() => {
     if (resource?.type !== ResourceType.MACHINE || filteredHistory.length === 0) {
@@ -203,43 +211,20 @@ export const HistoryTable = ({
     return <div className="text-center py-4 text-red-500">{t('errorLoadingHistory')}</div>;
   }
 
-  const columns = resource
-    ? historyTableColumns(t, resource, {
-        showUser: showAllUsers,
-        renderProjectCell: (session) => (
-          <ProjectAssignmentCell
-            session={session}
-            canEdit={Boolean(session.endTime) && session.userId === user?.id}
-            projectId={resolveProjectId(session)}
-            isUpdating={Boolean(updatingSessionIds[session.id])}
-            placeholder={projectPlaceholder}
-            unassignedLabel={projectPlaceholder}
-            onChange={(projectId) => onProjectChange(session, projectId)}
-          />
-        ),
-        operatingDuration: {
-          canView: canViewOperatingDuration,
-          durationMs: (session) => attributedOperatingDurationForUsage(operatingDurationForPage, session.id),
-        },
-      })
-    : [];
+  const columns = columnsFor(showAllUsers);
 
   return (
     <DataTable<ResourceUsage>
       aria-label={t('table.ariaLabel')}
       data-cy="resource-usage-history-table"
+      {...tableProps}
       columns={columns}
-      rows={usageHistory ? filteredHistory : undefined}
       rowProps={(session) => ({
         className: 'cursor-pointer',
         onAction: () => onSessionClick(session),
       })}
-      mode="server"
-      state={table}
       filters={filters}
-      pageSize={ROWS_PER_PAGE}
-      totalItems={usageHistory?.total ?? 0}
-      isLoading={isLoading || !resource}
+      isLoading={tableProps.isLoading || !resource}
       dependencies={[operatingDurationForPage, updatingSessionIds, resolveProjectId]}
     />
   );

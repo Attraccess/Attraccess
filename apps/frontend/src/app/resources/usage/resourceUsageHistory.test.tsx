@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
+import { withoutPlaceholderData } from '../../../test-utils/withoutPlaceholderData';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ResourceUsageHistory } from './resourceUsageHistory';
 import type { ResourceUsage } from '@attraccess/react-query-client';
@@ -38,7 +39,7 @@ vi.mock('@attraccess/react-query-client', () => ({
     DOOR_UNLATCH: 'door.unlatch',
   },
   useResourceUsageGetHistory: (...args: unknown[]) => {
-    state.query(...args);
+    state.query(...withoutPlaceholderData(args));
     return { data: { total: 12, data: state.rows }, error: state.error };
   },
   useGetOneResourceById: () => ({ data: { id: 7, type: state.type } }),
@@ -64,7 +65,10 @@ vi.mock('../../../hooks/useAuth', () => ({
 vi.mock('../../../components/toastProvider', () => ({
   useToastMessage: () => ({ success: state.success, error: state.toastError }),
 }));
-vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: state.invalidate }) }));
+vi.mock('@tanstack/react-query', () => ({
+  keepPreviousData: 'keep-previous-data',
+  useQueryClient: () => ({ invalidateQueries: state.invalidate }),
+}));
 vi.mock('../operatingDuration', () => ({
   useCanViewOperatingDuration: () => true,
   useOperatingDuration: () => ({ data: undefined }),

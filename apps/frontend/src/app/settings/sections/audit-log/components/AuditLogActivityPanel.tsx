@@ -1,9 +1,8 @@
 import { Button, Tabs } from '@heroui/react';
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react';
-import { StatusAlert, useTranslations } from '@attraccess/plugins-frontend-ui';
-import { AuditEntryDto } from '@attraccess/react-query-client';
+import { type ServerDataTableColumn, StatusAlert, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { AuditEntryDto, AuditSortField } from '@attraccess/react-query-client';
 import { AuditLogFilterState } from '../useAuditLogFilterState';
-import { useAuditLogActivity } from '../useAuditLogActivity';
 import { AuditEntriesTable } from './AuditEntriesTable';
 import { AuditLogFilters } from './AuditLogFilters';
 import en from '../en.json';
@@ -11,14 +10,15 @@ import de from '../de.json';
 
 interface AuditLogActivityPanelProps {
   filterState: AuditLogFilterState;
+  /** The entry table's columns, from the section, whose sort they define. */
+  columns: readonly ServerDataTableColumn<AuditEntryDto, `${AuditSortField}`>[];
   exportError: boolean;
   onInspect: (entry: AuditEntryDto) => void;
 }
 
-export function AuditLogActivityPanel({ filterState, exportError, onInspect }: AuditLogActivityPanelProps) {
+export function AuditLogActivityPanel({ filterState, columns, exportError, onInspect }: AuditLogActivityPanelProps) {
   const { t } = useTranslations({ en, de });
-  const { cursors, setCursors, table, activeFilterCount, clearFilters } = filterState;
-  const { activity, appliedFilterError } = useAuditLogActivity(filterState);
+  const { cursors, setCursors, table, activeFilterCount, clearFilters, activity, appliedFilterError } = filterState;
   const items = activity.data?.items ?? [];
   // The cursor pages in the table's order: oldest first, the next page holds newer events.
   const isOldestFirst = table.sort?.direction === 'ascending';
@@ -35,6 +35,7 @@ export function AuditLogActivityPanel({ filterState, exportError, onInspect }: A
       )}
       <AuditEntriesTable
         items={items}
+        columns={columns}
         state={table}
         onInspect={onInspect}
         filterForm={

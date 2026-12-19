@@ -6,7 +6,6 @@ import { auditControllerList } from '@attraccess/react-query-client';
 import { useAuth } from '../../../../../hooks/useAuth';
 import { auditCsv, exportAuditEntries } from '../audit-log-model';
 import { AuditLogFilterState } from '../useAuditLogFilterState';
-import { useAuditLogActivity } from '../useAuditLogActivity';
 import en from '../en.json';
 import de from '../de.json';
 
@@ -18,7 +17,7 @@ interface AuditLogExportButtonProps {
 export function AuditLogExportButton({ filterState, onExportError }: AuditLogExportButtonProps) {
   const { t } = useTranslations({ en, de });
   const { hasPermission } = useAuth();
-  const { activity, appliedFilterError, filterQuery } = useAuditLogActivity(filterState);
+  const { activity, appliedFilterError, filterQuery } = filterState;
   const [exporting, setExporting] = useState(false);
   const exportFiltered = async () => {
     // Exporting without the invalid filter would silently export more than the user asked for.

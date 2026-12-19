@@ -5,7 +5,7 @@ import {
   AttraccessUser,
   Button,
   DateTimeDisplay,
-  type DataTableColumn,
+  type ServerDataTableColumn,
   type TFunction,
   useTranslations,
 } from '@attraccess/plugins-frontend-ui';
@@ -13,9 +13,6 @@ import { FormFieldType, FormSubmissionListItemDto, FormSubmissionSortField } fro
 import { FormImageAnswer } from '../images/FormImageAnswer';
 import en from '../en.json';
 import de from '../de.json';
-
-/** Column ids the submissions API sorts by (`FormSubmissionSortField`). */
-export const FORM_SUBMISSIONS_TABLE_SORT_COLUMNS: readonly `${FormSubmissionSortField}`[] = ['createdAt', 'action'];
 
 type Answer = { value?: unknown; fieldDefinition?: { name?: string; position?: number; type?: FormFieldType } };
 
@@ -50,7 +47,7 @@ interface FormSubmissionColumnsOptions {
 export function useFormSubmissionColumns({
   expanded,
   onToggle,
-}: FormSubmissionColumnsOptions): DataTableColumn<FormSubmissionListItemDto>[] {
+}: FormSubmissionColumnsOptions): ServerDataTableColumn<FormSubmissionListItemDto, `${FormSubmissionSortField}`>[] {
   const { t } = useTranslations({ en, de });
   return [
     {

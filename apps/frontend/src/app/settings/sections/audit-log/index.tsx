@@ -8,6 +8,7 @@ import { AuditLogActivityPanel } from './components/AuditLogActivityPanel';
 import { AuditLogExportButton } from './components/AuditLogExportButton';
 import { AuditSettingsPanel } from './components/AuditSettingsPanel';
 import { AuditSettingsSummary } from './components/AuditSettingsSummary';
+import { useAuditEntryColumns } from './components/useAuditEntryColumns';
 import { useAuditLogFilterState } from './useAuditLogFilterState';
 import en from './en.json';
 import de from './de.json';
@@ -16,8 +17,9 @@ export function AuditLogSection() {
   const { t } = useTranslations({ en, de });
   const { hasPermission } = useAuth();
   const canManage = hasPermission('system.settings.manage');
-  const filterState = useAuditLogFilterState();
   const [selected, setSelected] = useState<AuditEntryDto | null>(null);
+  const columns = useAuditEntryColumns(setSelected);
+  const filterState = useAuditLogFilterState(columns);
   const [exportError, setExportError] = useState(false);
 
   return (
@@ -45,7 +47,12 @@ export function AuditLogSection() {
             )}
           </Tabs.List>
         </TabsListContainer>
-        <AuditLogActivityPanel filterState={filterState} exportError={exportError} onInspect={setSelected} />
+        <AuditLogActivityPanel
+          filterState={filterState}
+          columns={columns}
+          exportError={exportError}
+          onInspect={setSelected}
+        />
         {canManage && <AuditSettingsPanel />}
       </Tabs>
       <AuditEntryDrawer selected={selected} onClose={() => setSelected(null)} />

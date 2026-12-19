@@ -3,6 +3,7 @@ import '@testing-library/jest-dom/vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
+import { withoutPlaceholderData } from '../../../../test-utils/withoutPlaceholderData';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ResourceDiagnosticsTab } from './ResourceDiagnosticsTab';
 
@@ -20,7 +21,8 @@ vi.mock('react-router-dom', async (importOriginal) => ({
 }));
 vi.mock('@attraccess/react-query-client', () => ({
   useResourceOperatingDiagnosticsGetState: (...args: unknown[]) => getState(...args),
-  useResourceOperatingDiagnosticsGetTransitions: (...args: unknown[]) => getTransitions(...args),
+  useResourceOperatingDiagnosticsGetTransitions: (...args: unknown[]) =>
+    getTransitions(...withoutPlaceholderData(args)),
   useResourceOperatingDiagnosticsGetDataQuality: (...args: unknown[]) => getDataQuality(...args),
   useResourceOperatingDiagnosticsVerifyTimeline: (...args: unknown[]) => verifyTimeline(...args),
 }));

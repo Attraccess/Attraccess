@@ -1,7 +1,7 @@
 // Columns of the audit log table; only the time sorts, as the log is paged by a cursor that follows time
 // FEATURE: the audit log lists newest or oldest first
 import {
-  type DataTableColumn,
+  type ServerDataTableColumn,
   TableRowActions,
   useDateTimeFormatter,
   useTranslations,
@@ -15,10 +15,10 @@ import { target } from './target';
 import en from '../en.json';
 import de from '../de.json';
 
-/** Column ids the audit log API sorts by (`AuditSortField`). */
-export const AUDIT_TABLE_SORT_COLUMNS: readonly `${AuditSortField}`[] = ['at'];
-
-export function useAuditEntryColumns(onInspect: (entry: AuditEntryDto) => void): DataTableColumn<AuditEntryDto>[] {
+/** The sortable column's id is the audit log API's sort field (`AuditSortField`). */
+export function useAuditEntryColumns(
+  onInspect: (entry: AuditEntryDto) => void,
+): ServerDataTableColumn<AuditEntryDto, `${AuditSortField}`>[] {
   const { t } = useTranslations({ en, de });
   const domainLabel = useAuditDomainLabel();
   const formatDate = useDateTimeFormatter({ showTime: false });

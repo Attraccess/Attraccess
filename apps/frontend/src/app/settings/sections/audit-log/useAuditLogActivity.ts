@@ -1,8 +1,18 @@
-import { type DataTableState, toApiSort } from '@attraccess/plugins-frontend-ui';
-import { AuditSortField, SortDirection, useAuditControllerList } from '@attraccess/react-query-client';
+import {
+  type DataTableSort,
+  type DataTableState,
+  type ServerDataTableColumn,
+  useServerTableQuery,
+} from '@attraccess/plugins-frontend-ui';
+import {
+  AuditControllerListResponse,
+  AuditEntryDto,
+  AuditSortField,
+  useAuditControllerList,
+} from '@attraccess/react-query-client';
 import { type DefaultOptions, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../../../hooks/useAuth';
-import { AuditFilters, filterRequest, filterVocabulary, rejectsEventPrefix } from './audit-log-model';
+import { AuditFilters, AuditListQuery, filterRequest, filterVocabulary, rejectsEventPrefix } from './audit-log-model';
 import { useAuditLogMeta } from './useAuditLogMeta';
 
 /** Applies the client's default retry option, which may be a boolean, a count or a function. */
@@ -18,36 +28,47 @@ function defaultRetries(
   return retry ?? failureCount < 3;
 }
 
+/**
+ * One page of the audit log, newest or oldest first by the table's sort (kept in the address), paged by a cursor.
+ * Called once, by `useAuditLogFilterState`, so the list and the export button share the query and its sort.
+ */
 export function useAuditLogActivity({
   applied,
-  cursors,
-  table,
+  columns,
+  beforeId,
 }: {
   applied: AuditFilters;
-  cursors: Array<number | undefined>;
-  /** Its sort is newest or oldest first; the cursors page in that order. */
-  table: Pick<DataTableState, 'sort'>;
+  columns: readonly ServerDataTableColumn<AuditEntryDto, `${AuditSortField}`>[];
+  /** The cursor of the page to show in the given order; the cursors page in the table's order. */
+  beforeId: (sort: DataTableSort | undefined) => number | undefined;
 }) {
   const { hasPermission } = useAuth();
   const meta = useAuditLogMeta();
   const defaultRetry = useQueryClient().getDefaultOptions().queries?.retry;
   // Applied filters can turn invalid once meta loads; never fall back to an unfiltered list then.
   const parsed = filterRequest(applied, filterVocabulary(meta.data));
-  const request = {
-    ...parsed.request,
-    ...toApiSort<AuditSortField, SortDirection>(table.sort),
-    beforeId: cursors.at(-1),
-    limit: 50,
-  };
-  const activity = useAuditControllerList({ query: request }, undefined, {
-    enabled: hasPermission('system.audit.read') && !parsed.error,
-    // A rejected prefix stays rejected: retrying only delays the validation message by the retry backoff.
-    retry: (failureCount, error) => !rejectsEventPrefix(error) && defaultRetries(defaultRetry, failureCount, error),
-    // Nor does asking again on window focus or reconnect; clearing or changing the filter starts a new query.
-    refetchOnWindowFocus: (query) => !rejectsEventPrefix(query.state.error),
-    refetchOnReconnect: (query) => !rejectsEventPrefix(query.state.error),
+  // Paged by a cursor: the table state gives only the sort; this adds the cursor and the page's length.
+  const { state: table, result: activity } = useServerTableQuery(useAuditControllerList<AuditControllerListResponse>, {
+    columns,
+    defaultSort: { column: 'at', direction: 'descending' },
+    query: (state: DataTableState): AuditListQuery => ({
+      ...parsed.request,
+      beforeId: beforeId(state.sort),
+      limit: 50,
+    }),
+    queryOptions: {
+      enabled: hasPermission('system.audit.read') && !parsed.error,
+      // Each cursor page shows its own loading state rather than the previous page's entries.
+      placeholderData: undefined,
+      // A rejected prefix stays rejected: retrying only delays the validation message by the retry backoff.
+      retry: (failureCount, error) => !rejectsEventPrefix(error) && defaultRetries(defaultRetry, failureCount, error),
+      // Nor does asking again on window focus or reconnect; clearing or changing the filter starts a new query.
+      refetchOnWindowFocus: (query) => !rejectsEventPrefix(query.state.error),
+      refetchOnReconnect: (query) => !rejectsEventPrefix(query.state.error),
+    },
+    selectRows: (data) => data.items,
   });
   const appliedFilterError = parsed.error ?? (rejectsEventPrefix(activity.error) ? 'invalidEventPrefix' : undefined);
   /** `filterQuery` is the applied filters as list query parameters; undefined while they are invalid. */
-  return { activity, appliedFilterError, filterQuery: parsed.request };
+  return { table, activity, appliedFilterError, filterQuery: parsed.request };
 }

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ReactNode } from 'react';
+import { withoutPlaceholderData } from '../../../../test-utils/withoutPlaceholderData';
 import { SummaryCard } from './index';
 const state = vi.hoisted(() => ({
   configuration: { currency: 'EUR', minorUnit: 2 } as { currency: string; minorUnit: number } | undefined,
@@ -65,7 +66,7 @@ vi.mock('@attraccess/react-query-client', () => ({
     return { data: { value: state.balance }, isLoading: state.loading };
   },
   useGetBillingTransactions: (...args: unknown[]) => {
-    state.transactionsQuery(...args);
+    state.transactionsQuery(...withoutPlaceholderData(args));
     return state.transactionsLoading ? { data: undefined, isLoading: true } : { data: { data: state.transactions } };
   },
 }));

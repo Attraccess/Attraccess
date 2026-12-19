@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
+import { withoutPlaceholderData } from '../../../../test-utils/withoutPlaceholderData';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { MaintenanceManagement } from './index';
 import { ResourceMaintenanceUpsertModal } from './upsert';
@@ -23,10 +24,13 @@ const state = vi.hoisted(() => ({
   callbacks: {} as Record<string, { onSuccess: () => void }>,
 }));
 vi.mock('../../../../hooks/useNow', () => ({ useNow: () => state.now }));
-vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: state.invalidate }) }));
+vi.mock('@tanstack/react-query', () => ({
+  keepPreviousData: 'keep-previous-data',
+  useQueryClient: () => ({ invalidateQueries: state.invalidate }),
+}));
 vi.mock('@attraccess/react-query-client', () => ({
   useFindMaintenances: (...args: unknown[]) => {
-    state.query(...args);
+    state.query(...withoutPlaceholderData(args));
     return { data: { data: state.rows } };
   },
   useFindMaintenancesKey: 'maintenances',

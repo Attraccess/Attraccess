@@ -1,24 +1,15 @@
 import { Navigate, useNavigate } from 'react-router-dom';
-import { keepPreviousData } from '@tanstack/react-query';
 import { PlusIcon } from 'lucide-react';
 import {
   DataTable,
   type DataTableFilter,
   PageHeader,
-  toApiSort,
-  useTableUrlState,
+  useServerTableQuery,
   useTranslations,
 } from '@attraccess/plugins-frontend-ui';
-import {
-  FormListItemDto,
-  FormScope,
-  PaginatedFormsResponseDto,
-  FormSortField,
-  SortDirection,
-  useFormsList,
-} from '@attraccess/react-query-client';
+import { FormListItemDto, FormScope, PaginatedFormsResponseDto, useFormsList } from '@attraccess/react-query-client';
 import { useAuth } from '../../hooks/useAuth';
-import { FORMS_TABLE_SORT_COLUMNS, useFormsListColumns } from './useFormsListColumns';
+import { useFormsListColumns } from './useFormsListColumns';
 import en from './en.json';
 import de from './de.json';
 
@@ -46,30 +37,21 @@ export function FormsListPage() {
       'data-cy': 'forms-scope-filter',
     },
   ];
-  const table = useTableUrlState({
-    defaultSort: { column: 'name', direction: 'ascending' },
-    sortableColumns: FORMS_TABLE_SORT_COLUMNS,
-    filters,
-  });
-  // Only a known scope reaches the API; anything else from a hand-edited address lists every form.
-  const scope = SCOPES.find((value) => value === table.filters.scope) ?? null;
   const columns = useFormsListColumns();
-  const search = table.debouncedQuery.trim();
-
-  const { data, isLoading, isError, isPlaceholderData } = useFormsList<PaginatedFormsResponseDto>(
-    {
-      query: {
-        page: table.page,
-        limit: PAGE_SIZE,
-        ...(scope ? { scope } : {}),
-        ...(search ? { search } : {}),
-        ...toApiSort<FormSortField, SortDirection>(table.sort),
-      },
+  // Keeps the rows, and the focus in the search field, while another page, search or sort loads.
+  const { tableProps } = useServerTableQuery(useFormsList<PaginatedFormsResponseDto>, {
+    columns,
+    defaultSort: { column: 'name', direction: 'ascending' },
+    filters,
+    pageSize: PAGE_SIZE,
+    search: true,
+    // Only a known scope reaches the API; anything else from a hand-edited address lists every form.
+    query: (state) => {
+      const scope = SCOPES.find((value) => value === state.filters.scope);
+      return scope ? { scope } : {};
     },
-    undefined,
-    // Keeps the rows, and the focus in the search field, while another page, search or sort loads.
-    { placeholderData: keepPreviousData },
-  );
+    errorMessage: { title: t('globalList.loadError') },
+  });
 
   if (!hasPermission('resources.update')) {
     return <Navigate to="/" />;
@@ -93,19 +75,12 @@ export function FormsListPage() {
       />
 
       <DataTable<FormListItemDto>
+        {...tableProps}
         aria-label={t('globalList.tableLabel')}
         data-cy="forms-table"
         columns={columns}
-        rows={data?.data ?? []}
-        mode="server"
-        state={table}
-        totalItems={data?.total ?? 0}
-        pageSize={PAGE_SIZE}
         search={{ placeholder: t('globalList.searchPlaceholder') }}
         filters={filters}
-        isLoading={isLoading}
-        isPlaceholderData={isPlaceholderData}
-        error={isError ? { title: t('globalList.loadError') } : null}
         emptyMessage={t('globalList.empty')}
       />
     </div>
