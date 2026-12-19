@@ -36,11 +36,20 @@ def sign_in(reader, emulator, hooks):
 
 def test_balance_prices_cost_and_top_up(api, admin, reader, laser, emulator, hooks, artifacts):
     console = reader["console"]
-    carol = api.create_user("carol")
+    carol = api.create_user("carol")  # a retry of this test gets the carol of the first try, with her credit
+
+    def balance():
+        status, body = api.call("GET", f"/users/{carol}/billing/balance", token=admin)
+        assert status == 200, body
+        return body["value"]
+
     status, body = api.call("POST", "/billing/sumup/configuration/api-key", {"apiKey": "lab"}, token=admin)
     assert status in (200, 201), body
+    before = balance()
     status, body = api.call("POST", f"/users/{carol}/billing/transactions", {"amount": 2450}, token=admin)
     assert status in (200, 201), body
+    start = balance()
+    assert start == before + 2450
     status, body = api.call("POST", f"/resources/{laser['id']}/introductions/{carol}/grant", {}, token=admin)
     assert status in (200, 201), body
 
@@ -57,10 +66,14 @@ def test_balance_prices_cost_and_top_up(api, admin, reader, laser, emulator, hoo
             time.sleep(1.5)
             shot(name)
 
-    def balance():
-        status, body = api.call("GET", f"/users/{carol}/billing/balance", token=admin)
-        assert status == 200, body
-        return body["value"]
+    def back_from_top_up():
+        """Wait until the reader has left the top-up for the resource page or the list; return that screen."""
+        deadline = time.monotonic() + 15
+        while (screen := hooks.screen()) not in ("ResourceDetailsScreen", "ResourceListScreen"):
+            if time.monotonic() > deadline:
+                raise TimeoutError(f"Waited 15s to leave the top-up; still on {screen!r}")
+            time.sleep(0.3)
+        return screen
 
     make_factory(api, emulator, "carol")
     enroll(api, admin, reader, emulator, carol, "carol")
@@ -86,9 +99,14 @@ def test_balance_prices_cost_and_top_up(api, admin, reader, laser, emulator, hoo
                 hooks.wait_for("OK", timeout=30)
                 if first:
                     shot("topped-up")
-                assert balance() == 2450 + 2000 * round_number
+                assert balance() == start + 2000 * round_number
                 workload.sample()
                 hooks.tap_text("OK")
+                # OK returns to the resource page if a resource is still selected, else to the list. Only the
+                # list has the € (ATT-1595), so leave the resource page by its back button.
+                if back_from_top_up() == "ResourceDetailsScreen":
+                    hooks.tap_text("\uf053", timeout=10)  # the chevron-left back button has no caption
+                    opens("ResourceListScreen")
                 hooks.tap_text("\u20ac", timeout=10)
                 opens("BalanceScreen")
             shot("balance-after")
