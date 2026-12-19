@@ -59,6 +59,7 @@ export function ParallelSessionsDisplay({
   const { canEndSession } = useCanEndOtherSessions(resourceId);
   const {
     requestMaintenanceCheck,
+    isWaitingForMaintenanceCheck,
     showMaintenanceRequestResult,
     modal: maintenanceCheckModal,
   } = useMaintenanceCheck(resourceId);
@@ -192,7 +193,7 @@ export function ParallelSessionsDisplay({
         onClose={() => setUsageToEnd(null)}
         onConfirm={(notes) => void confirmEnd(notes)}
         mode={SessionModalMode.END}
-        isSubmitting={endSession.isPending}
+        isSubmitting={endSession.isPending || isWaitingForMaintenanceCheck}
         description={
           usageToEnd
             ? t('endSession.confirm', {

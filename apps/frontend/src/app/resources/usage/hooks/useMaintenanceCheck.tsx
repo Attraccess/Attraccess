@@ -43,6 +43,8 @@ export function useMaintenanceCheck(resourceId: number) {
   const permissions = permissionsQuery.data;
   const resource = resourceQuery.data;
   const [pending, setPending] = useState<{ answer: (value: MaintenanceCheckAnswer | null) => void } | null>(null);
+  // An end is waiting for the data: its button shows as busy, so it cannot be pressed a second time meanwhile.
+  const [isWaiting, setIsWaiting] = useState(false);
 
   // The same people who see "Report a problem", on resources that ask.
   const isAsked =
@@ -74,11 +76,13 @@ export function useMaintenanceCheck(resourceId: number) {
         const settle: Waiter = (stillMounted) => {
           clearTimeout(timer);
           waiters.current.delete(settle);
+          if (stillMounted) setIsWaiting(waiters.current.size > 0);
           if (stillMounted && latest.current.isAsked) void ask().then(resolve);
           else resolve({});
         };
         const timer = setTimeout(() => settle(true), MAINTENANCE_CHECK_WAIT_MS);
         waiters.current.add(settle);
+        setIsWaiting(true);
       });
     },
     [ask, isAsked, isDecided, user],
@@ -115,5 +119,5 @@ export function useMaintenanceCheck(resourceId: number) {
     />
   );
 
-  return { requestMaintenanceCheck, showMaintenanceRequestResult, modal };
+  return { requestMaintenanceCheck, isWaitingForMaintenanceCheck: isWaiting, showMaintenanceRequestResult, modal };
 }

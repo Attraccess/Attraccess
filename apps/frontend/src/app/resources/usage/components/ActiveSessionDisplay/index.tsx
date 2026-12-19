@@ -60,6 +60,7 @@ export function ActiveSessionDisplay({ resourceId, usageId, startTime }: ActiveS
   const { requestForms, modal: formsModal, clearFormsDraft } = useResourceFormsSubmission(resourceId);
   const {
     requestMaintenanceCheck,
+    isWaitingForMaintenanceCheck,
     showMaintenanceRequestResult,
     modal: maintenanceCheckModal,
   } = useMaintenanceCheck(resourceId);
@@ -184,7 +185,7 @@ export function ActiveSessionDisplay({ resourceId, usageId, startTime }: ActiveS
         <ButtonGroup className="w-full">
           <Button
             variant="danger"
-            isPending={endSession.isPending}
+            isPending={endSession.isPending || isWaitingForMaintenanceCheck}
             isDisabled={endRestricted}
             onPress={immediatelyEndSession}
           >
@@ -218,7 +219,7 @@ export function ActiveSessionDisplay({ resourceId, usageId, startTime }: ActiveS
         onClose={() => setIsNotesModalOpen(false)}
         onConfirm={(notes) => void handleEndSession(notes)}
         mode={SessionModalMode.END}
-        isSubmitting={endSession.isPending}
+        isSubmitting={endSession.isPending || isWaitingForMaintenanceCheck}
       />
       {maintenanceCheckModal}
       {formsModal}
