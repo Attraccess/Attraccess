@@ -2,22 +2,22 @@ import { dbCurrencyToUserCurrency, exampleSessionCharge } from '@attraccess/shar
 import { ResourceBilling } from './useResourceBilling';
 
 /**
- * What a session of the given length would cost the user with the given billing factor (100 when unknown), in the
- * user currency and without meter charges.
+ * What a session of the given length would cost the user with the given billing factor, in the user currency and
+ * without meter charges. Null when it is past the billing range.
  */
 export function exampleCost(
   billing: ResourceBilling,
   sessionMinutes: number,
   operatingMinutes: number,
-  billingFactor = 100,
-): number {
+  billingFactor: number,
+): number | null {
   if (billing.currency === undefined) return 0;
-  const { amount } = exampleSessionCharge({
+  const charge = exampleSessionCharge({
     ...billing.rawPrices,
     items: billing.additionalItems,
     sessionMinutes,
     operatingMinutes,
     billingFactor,
   });
-  return dbCurrencyToUserCurrency(amount, billing.minorUnit);
+  return charge && dbCurrencyToUserCurrency(charge.amount, billing.minorUnit);
 }

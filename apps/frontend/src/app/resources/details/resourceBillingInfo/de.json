@@ -25,7 +25,7 @@
     "sessionDuration": {
       "label": "Sitzungsdauer (Min)"
     },
-    "billingFactorNote": "inkl. Ihres Zahlungsfaktors von {{factor}} %",
+    "billingFactorNote": "inkl. Ihres Zahlungsfaktors von {{factor}}\u00a0%",
     "operatingDuration": {
       "label": "Zugeordnete Betriebsdauer (Min)"
     }

@@ -31,7 +31,7 @@ describe('exampleSessionCharge', () => {
   });
 
   it('charges nothing at 0', () => {
-    expect(exampleSessionCharge({ ...base, billingFactor: 0 }).amount).toBe(0);
+    expect(exampleSessionCharge({ ...base, billingFactor: 0 })?.amount).toBe(0);
   });
 
   it('charges more above 100', () => {
@@ -40,8 +40,11 @@ describe('exampleSessionCharge', () => {
 
   it('handles a decimal factor', () => {
     const result = exampleSessionCharge({ ...base, billingFactor: 33.5 });
-    expect(result.amount).toBe(applyBillingFactor(BigInt(gross), 33.5).amount);
-    expect(result.amount).toBe(117);
+    expect(result?.amount).toBe(applyBillingFactor(BigInt(gross), 33.5).amount);
+    expect(result?.amount).toBe(117);
+    // A discount of 66.5 rounds up to 67, so 33 is charged (rounding the amount instead would charge 34).
+    const onePrice = { ...base, perUse: 100, perMinute: 0, perOperatingMinute: 0, billingFactor: 33.5 };
+    expect(exampleSessionCharge(onePrice)).toEqual({ gross: 100, discount: 67, amount: 33 });
   });
 
   it('adds items, including a negative one', () => {
@@ -52,13 +55,40 @@ describe('exampleSessionCharge', () => {
         { unitPrice: -30, quantity: 1 },
       ],
     });
-    expect(result.gross).toBe(gross + 70);
+    expect(result?.gross).toBe(gross + 70);
+    const factored = exampleSessionCharge({
+      ...base,
+      perUse: 0,
+      perMinute: 0,
+      perOperatingMinute: 0,
+      billingFactor: 50,
+      items: [{ unitPrice: -31, quantity: 1 }],
+    });
+    expect(factored).toEqual({ gross: -31, ...applyBillingFactor(BigInt(-31), 50) });
   });
 
   it('rounds started minutes up and never below 0', () => {
     const one = exampleSessionCharge({ ...base, perUse: 0, sessionMinutes: 0.1, operatingMinutes: 0 });
-    expect(one.gross).toBe(20);
-    expect(exampleSessionCharge({ ...base, perUse: 0, sessionMinutes: 0, operatingMinutes: 0 }).gross).toBe(0);
-    expect(exampleSessionCharge({ ...base, perUse: 0, sessionMinutes: -3, operatingMinutes: -1 }).gross).toBe(0);
+    expect(one?.gross).toBe(20);
+    expect(exampleSessionCharge({ ...base, perUse: 0, sessionMinutes: 0, operatingMinutes: 0 })?.gross).toBe(0);
+    expect(exampleSessionCharge({ ...base, perUse: 0, sessionMinutes: -3, operatingMinutes: -1 })?.gross).toBe(0);
+    expect(exampleSessionCharge({ ...base, perUse: 0, sessionMinutes: NaN, operatingMinutes: Infinity })?.gross).toBe(
+      0,
+    );
+  });
+
+  it('leaves out items the flow would refuse to bill', () => {
+    const items = [
+      { unitPrice: 50, quantity: 1.5 },
+      { unitPrice: 0.5, quantity: 1 },
+      { unitPrice: 50, quantity: 0 },
+      { unitPrice: 50, quantity: -1 },
+      { unitPrice: 7, quantity: 2 },
+    ];
+    expect(exampleSessionCharge({ ...base, items })?.gross).toBe(gross + 14);
+  });
+
+  it('is null instead of throwing when the charge is past the billing range', () => {
+    expect(exampleSessionCharge({ ...base, sessionMinutes: 1e15 })).toBeNull();
   });
 });
