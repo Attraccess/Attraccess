@@ -440,6 +440,9 @@ importers:
       fflate:
         specifier: ^0.8.3
         version: 0.8.3
+      font-awesome:
+        specifier: 4.7.0
+        version: 4.7.0
       grapesjs:
         specifier: ^0.23.9
         version: 0.23.9
@@ -488,6 +491,9 @@ importers:
       mkcert:
         specifier: ^3.2.0
         version: 3.2.0
+      monaco-editor:
+        specifier: 0.57.0
+        version: 0.57.0
       mqtt:
         specifier: ^5.16.1
         version: 5.16.1(supports-color@8.1.1)
@@ -9637,6 +9643,10 @@ packages:
     peerDependenciesMeta:
       debug:
         optional: true
+
+  font-awesome@4.7.0:
+    resolution: {integrity: sha512-U6kGnykA/6bFmg1M/oT9EkFeIYv7JlX3bozwQJWiiLz6L0w3F5vBVPxHlwyX/vtNq1ckcpRKOB9f2Qal/VtFpg==}
+    engines: {node: '>=0.10.3'}
 
   for-each@0.3.5:
     resolution: {integrity: sha512-dKx12eRCVIzqCxFGplyFKJMPvLEWgmNtUrpTiJIR5u97zEhRG8ySrtboPHZXx7daLxQVrl643cTzbab2tkQjxg==}
@@ -25739,6 +25749,8 @@ snapshots:
   follow-redirects@1.16.3(debug@4.4.3(supports-color@8.1.1)):
     optionalDependencies:
       debug: 4.4.3(supports-color@8.1.1)
+
+  font-awesome@4.7.0: {}
 
   for-each@0.3.5:
     dependencies:

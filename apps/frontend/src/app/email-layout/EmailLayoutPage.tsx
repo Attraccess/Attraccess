@@ -1,6 +1,7 @@
 import { DrawerBody, DrawerFooter, DrawerHeader, DrawerHeading, Spinner } from '@heroui/react';
 import { ArrowLeft, Palette, RotateCcw } from 'lucide-react';
 import Editor from '@monaco-editor/react';
+import './monacoSetup';
 import { MjmlVisualEditor } from '../email-templates/edit/MjmlVisualEditor';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
