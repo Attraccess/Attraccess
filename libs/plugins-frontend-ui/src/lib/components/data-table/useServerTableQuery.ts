@@ -1,6 +1,12 @@
 // Turns a server-paged table's URL state into the params of a generated list query and its result into table props
 // FEATURE: server tables sort, search and page across all rows without hand-built queries
-import { keepPreviousData, type UseQueryOptions, type UseQueryResult } from '@tanstack/react-query';
+import {
+  hashKey,
+  keepPreviousData,
+  type QueryKey,
+  type UseQueryOptions,
+  type UseQueryResult,
+} from '@tanstack/react-query';
 import { sortableColumnIds } from './sortableColumnIds';
 import { toApiSort } from './toApiSort';
 import type {
@@ -72,7 +78,10 @@ export interface UseServerTableQueryOptions<TClientOptions, TData, TError, TRow 
   path?: PathOf<TClientOptions>;
   /** The page's own query params, e.g. a filter's value from `state.filters`; page, limit, search and sort win. */
   query?: ExtraQuery<TClientOptions> | ((state: DataTableState) => ExtraQuery<TClientOptions>);
-  /** Passed to the query hook, e.g. `enabled` or `refetchInterval`. `placeholderData` is `keepPreviousData` unless set. */
+  /**
+   * Passed to the query hook, e.g. `enabled` or `refetchInterval`. Unless `placeholderData` is set, the shown rows stay
+   * while the next page loads, as with `keepPreviousData`, but not when the `path` changed.
+   */
   queryOptions?: ServerTableQueryOptions<TData, TError>;
   /** The rows of the response; `data.data` by default. */
   selectRows?: (data: TData) => readonly TRow[];
@@ -95,12 +104,33 @@ export interface ServerTableProps<TRow extends object> {
   error: DataTableErrorState | null;
 }
 
-export interface ServerTableQuery<TData, TError, TRow extends object> {
+export interface ServerTableQuery<TData, TError, TRow extends object, TParams = unknown> {
   /** Sort, search, filters and page of the table, kept in the URL. */
   state: DataTableState;
+  /** The query params sent: the page's own with page, limit, search and sort, e.g. to export the same rows. */
+  params: TParams;
   /** The query hook's result, e.g. for `refetch` or fields besides the rows. */
   result: UseQueryResult<TData, TError>;
   tableProps: ServerTableProps<TRow>;
+}
+
+/** The path params in a generated hook's query key, `[name, clientOptions]`; undefined for a key without them. */
+function pathInKey(queryKey: QueryKey): unknown {
+  const clientOptions = queryKey.find(
+    (part): part is ServerTableClientOptions => typeof part === 'object' && part !== null && 'query' in part,
+  );
+  return clientOptions?.path;
+}
+
+/**
+ * Keeps the shown rows while the next page, sort, search or filter loads, but not when the path changed: those rows
+ * belong to another entity (another user's transactions, another project's history) and must not stand in for its rows.
+ */
+function keepRowsOfSamePath(path: unknown) {
+  return <T>(previousData: T | undefined, previousQuery: { queryKey: QueryKey } | undefined): T | undefined =>
+    previousQuery && hashKey([pathInKey(previousQuery.queryKey) ?? null]) === hashKey([path ?? null])
+      ? previousData
+      : undefined;
 }
 
 function defaultRows<TRow>(data: unknown): readonly TRow[] {
@@ -151,7 +181,7 @@ export function useServerTableQuery<
 >(
   useQuery: ServerTableQueryHook<TClientOptions, TData, TError>,
   options: UseServerTableQueryOptions<TClientOptions, TData, TError, TRow>,
-): ServerTableQuery<TData, TError, TRow> {
+): ServerTableQuery<TData, TError, TRow, ServerTableQueryParams<TClientOptions>> {
   const state = useTableUrlState({
     prefix: options.prefix,
     defaultSort: options.defaultSort,
@@ -159,12 +189,14 @@ export function useServerTableQuery<
     sortableColumns: sortableColumnIds(options.columns),
   });
   const extraQuery = typeof options.query === 'function' ? options.query(state) : options.query;
+  const params = { ...extraQuery, ...managedParams(state, options) } as ServerTableQueryParams<TClientOptions>;
   const clientOptions = {
     ...(options.path === undefined ? {} : { path: options.path }),
-    query: { ...extraQuery, ...managedParams(state, options) },
+    query: params,
   } as TClientOptions;
   const queryOptions: ServerTableQueryOptions<TData, TError> = {
-    placeholderData: keepPreviousData,
+    // Without path params every response is of the same list.
+    placeholderData: options.path === undefined ? keepPreviousData : keepRowsOfSamePath(options.path),
     ...options.queryOptions,
   };
   const result = useQuery(clientOptions, undefined, queryOptions);
@@ -174,6 +206,7 @@ export function useServerTableQuery<
 
   return {
     state,
+    params,
     result,
     tableProps: {
       mode: 'server',

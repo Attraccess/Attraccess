@@ -2,7 +2,7 @@
 import '@testing-library/jest-dom/vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { keepPreviousData, type UseQueryResult } from '@tanstack/react-query';
+import { keepPreviousData, type Query, type QueryKey, type UseQueryResult } from '@tanstack/react-query';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DataTable } from './DataTable';
@@ -162,11 +162,38 @@ describe('useServerTableQuery', () => {
 
   it('keeps the previous rows while the next query loads unless the page opts out, and passes its options', () => {
     open('/', { queryOptions: { enabled: false, refetchInterval: 1000 } });
-    expect(lastOptions()).toEqual({ placeholderData: keepPreviousData, enabled: false, refetchInterval: 1000 });
+    expect(lastOptions()).toEqual({ placeholderData: expect.any(Function), enabled: false, refetchInterval: 1000 });
     cleanup();
 
     open('/', { queryOptions: { placeholderData: undefined } });
     expect(lastOptions()?.placeholderData).toBeUndefined();
+  });
+
+  it('keeps the previous rows for the same path only, not for another entity’s list', () => {
+    open('/');
+    const placeholder = lastOptions()?.placeholderData as (
+      previousData: MachinePage | undefined,
+      previousQuery: Query<MachinePage, unknown, MachinePage, QueryKey> | undefined,
+    ) => MachinePage | undefined;
+    const previous = { data: machines(2), total: 2 };
+    const queryOf = (path: ListMachinesOptions['path']) =>
+      ({ queryKey: ['ListMachines', { path, query: { page: 1 } }] }) as unknown as Query<
+        MachinePage,
+        unknown,
+        MachinePage,
+        QueryKey
+      >;
+
+    // Another page, sort or search of the same site keeps the shown rows.
+    expect(placeholder(previous, queryOf({ siteId: 4 }))).toBe(previous);
+    // Another site's rows must not stand in for this site's.
+    expect(placeholder(previous, queryOf({ siteId: 5 }))).toBeUndefined();
+    expect(placeholder(undefined, undefined)).toBeUndefined();
+    cleanup();
+
+    // A list without path params is always the same list.
+    open('/', { path: undefined });
+    expect(lastOptions()?.placeholderData).toBe(keepPreviousData);
   });
 
   it('keeps the page while earlier rows stand in for it', async () => {
@@ -216,5 +243,24 @@ describe('useServerTableQuery', () => {
     open('/?page=3&q=x&sort=name:asc', { pageSize: undefined, search: false, query: { beforeId: 7, limit: 50 } });
     expect(lastRequest()?.query).toEqual({ beforeId: 7, limit: 50, sortBy: 'name', sortDirection: 'asc' });
     expect(screen.queryByRole('navigation')).toBeNull();
+  });
+
+  it('returns the params it sent, e.g. for an export of the same rows', () => {
+    let sent: unknown;
+    function Params() {
+      sent = useServerTableQuery(useListMachines, {
+        columns,
+        path: { siteId: 4 },
+        query: { archived: true },
+      }).params;
+      return null;
+    }
+    render(
+      <MemoryRouter initialEntries={['/?sort=name:desc']}>
+        <Params />
+      </MemoryRouter>,
+    );
+    expect(sent).toEqual({ archived: true, sortBy: 'name', sortDirection: 'desc' });
+    expect(sent).toEqual(lastRequest()?.query);
   });
 });
