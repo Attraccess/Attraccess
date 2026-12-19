@@ -176,7 +176,8 @@ export function CsvExportConfigContent<TData extends Row>(props: Props<TData>) {
           <StatusAlert status="danger" title={t('fetchAll.error.title')} data-cy="csv-export-fetch-all-error">
             {t('fetchAll.error.description')}
           </StatusAlert>
-          <Button size="sm" variant="outline" onPress={fetchAll?.retry} isPending={fetchAll?.isRetrying}>
+          {/* The alert says the file was not downloaded, so trying again also downloads it once every row is there. */}
+          <Button size="sm" variant="outline" onPress={handleExport} isPending={fetchAll?.isRetrying}>
             <RotateCwIcon className="size-4" aria-hidden />
             {t('fetchAll.retry')}
           </Button>
