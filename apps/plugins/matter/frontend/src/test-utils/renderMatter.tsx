@@ -2,7 +2,7 @@
 // a device page that stacks the device UI (sections, then every tab), under a router, with a live client.
 import { PluginLiveUpdatesProvider } from '@attraccess/plugins-frontend-sdk';
 import { act, render } from '@testing-library/react';
-import { QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { useEffect, type RefObject } from 'react';
 import {
   MemoryRouter,
@@ -90,11 +90,11 @@ function AddPage() {
  * and `/devices/new/matter` show the plugin's pieces (the add page's Cancel leads to `/devices`), anything else only
  * the location. With `before`, the history already holds that entry below `path`, so a test can tell a
  * replace (back leaves the page) from a push (back returns to `path`). `back()` and `forward()` are the browser's
- * buttons.
+ * buttons. With `queryClient`, the page starts with that cache (e.g. from an earlier render: a visit again).
  */
-export function renderMatter(path: string, options: { before?: string } = {}) {
+export function renderMatter(path: string, options: { before?: string; queryClient?: QueryClient } = {}) {
   const live = createFakeLiveClient();
-  const queryClient = createTestQueryClient();
+  const queryClient = options.queryClient ?? createTestQueryClient();
   const navigateRef: RefObject<NavigateFunction | null> = { current: null };
   const entries = options.before ? [options.before, path] : [path];
   const view = render(

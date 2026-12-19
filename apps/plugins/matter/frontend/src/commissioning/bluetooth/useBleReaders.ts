@@ -14,15 +14,17 @@ export function useBleReaders(enabled: boolean): {
   readersError: string | null;
   loading: boolean;
 } {
-  const { data, loading } = useMatterQuery({
+  const answer = useMatterQuery({
     queryKey: queryKeys.bleReaders(),
     queryFn: () => listBleReaders(),
     enabled,
   });
+  // The last read failed: an earlier answer (still cached) does not count.
+  const data = answer.error === null ? answer.data : null;
   return {
     available: data?.available ?? false,
     readers: data?.readers ?? [],
     readersError: data?.readersError ?? null,
-    loading,
+    loading: answer.loading,
   };
 }

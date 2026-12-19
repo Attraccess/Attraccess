@@ -1,8 +1,9 @@
 import { useQuery, type Query, type QueryKey } from '@tanstack/react-query';
-import { useCallback, useRef } from 'react';
+import { useCallback } from 'react';
 import { errorMessage } from './errorMessage';
 import { statusOf } from './matterApi';
 import type { MatterResource } from './matterResource';
+import { useLastFailure } from './useLastFailure';
 import { withTimeout } from './withTimeout';
 
 /** A failed live read is tried again this long after its failure: no signal may announce that it can be read again. */
@@ -13,7 +14,11 @@ type PollMs<T> = number | false | ((data: T | undefined) => number | false);
 
 export interface MatterQueryOptions<T> {
   queryKey: QueryKey;
-  /** Gets a signal when `timeoutMs` is set: it aborts the request at the timeout. */
+  /**
+   * Gets a signal when `timeoutMs` is set: it aborts the request at the timeout. React-query's own signal is not used:
+   * reading it makes react-query cancel the read whenever its last component unmounts (also React's StrictMode double
+   * mount), which sends the request again.
+   */
   queryFn: (signal?: AbortSignal) => Promise<T>;
   /** Permissions known and granted: a request the API would answer with 403 is never sent. */
   enabled: boolean;
@@ -31,18 +36,14 @@ export interface MatterQueryOptions<T> {
 const pollOf = <T>(pollMs: PollMs<T> | undefined, data: T | undefined): number | false =>
   (typeof pollMs === 'function' ? pollMs(data) : pollMs) ?? false;
 
+/** The poll interval for the data the hook shows: none for a failed live read, whose cached data is not shown. */
+const shownPollOf = <T>(query: Query<T, Error>, live: boolean, pollMs: PollMs<T> | undefined): number | false =>
+  pollOf(pollMs, live && query.state.status === 'error' ? undefined : query.state.data);
+
 function intervalOf<T>(query: Query<T, Error>, live: boolean, pollMs: PollMs<T> | undefined): number | false {
-  const poll = pollOf(pollMs, query.state.data);
+  const poll = shownPollOf(query, live, pollMs);
   if (!live || query.state.status !== 'error') return poll;
   return FINAL_STATUSES.includes(statusOf(query.state.error)) ? poll : LIVE_RETRY_MS;
-}
-
-/** What the last failed load threw, kept while the next load runs (react-query clears it for a query without data). */
-function useLastFailure(status: string, fetching: boolean, error: unknown, key: string): { error: unknown } | null {
-  const last = useRef<{ key: string; error: unknown } | null>(null);
-  if (status === 'error') last.current = { key, error };
-  else if (status === 'success' || !fetching || last.current?.key !== key) last.current = null;
-  return last.current;
 }
 
 /**
@@ -65,11 +66,13 @@ export function useMatterQuery<T>({
     queryFn: () => (timeoutMs === undefined ? queryFn() : withTimeout(queryFn, timeoutMs)),
     enabled,
     retry: false,
+    // A read that cannot reach the API fails (and shows that) instead of pausing until the browser is online again.
+    networkMode: 'always',
     // Every mount reads again (components that mount together share that one request), as does a visible tab.
     staleTime: 0,
     refetchInterval: (query) => intervalOf(query, live, pollMs),
     refetchIntervalInBackground: false,
-    refetchOnWindowFocus: (query) => pollOf(pollMs, query.state.data) !== false,
+    refetchOnWindowFocus: (query) => shownPollOf(query, live, pollMs) !== false,
     refetchOnReconnect: false,
   });
   const { refetch: refetchQuery } = result;
@@ -86,7 +89,7 @@ export function useMatterQuery<T>({
     data: live && failed ? null : (result.data ?? null),
     // Never empty, or a failure would read as success: an error response may carry no message.
     error: failed ? errorMessage(failure) || `HTTP ${statusOf(failure) ?? ''}`.trim() : null,
-    failure: failed ? failure : null,
+    failure,
     loading: result.isLoading && !failed,
     updatedAt: result.dataUpdatedAt,
     refetch,

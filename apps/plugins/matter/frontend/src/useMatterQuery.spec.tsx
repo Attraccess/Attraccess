@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { QueryClient, QueryClientProvider, focusManager } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, focusManager, onlineManager } from '@tanstack/react-query';
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -26,6 +26,7 @@ afterEach(() => {
   client.clear();
   vi.useRealTimers();
   focusManager.setFocused(undefined);
+  onlineManager.setOnline(true);
 });
 
 describe('useMatterQuery', () => {
@@ -76,6 +77,30 @@ describe('useMatterQuery', () => {
     const second = render({ queryFn: load });
     await waitFor(() => expect(second.result.current.data).toBe('data'));
     expect(first.result.current.data).toBe('data');
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the answer of the newest read when an older one answers later', async () => {
+    const answers: ((value: string) => void)[] = [];
+    const load = vi.fn(() => new Promise<string>((resolve) => answers.push(resolve)));
+    const { result } = render({ queryFn: load });
+    act(() => answers[0]('first'));
+    await waitFor(() => expect(result.current.data).toBe('first'));
+    act(() => void result.current.refetch());
+    act(() => void result.current.refetch());
+    expect(load).toHaveBeenCalledTimes(3);
+    act(() => answers[2]('new'));
+    act(() => answers[1]('old'));
+    await waitFor(() => expect(result.current.data).toBe('new'));
+    await act(async () => undefined);
+    expect(result.current.data).toBe('new');
+  });
+
+  it('fails, and shows that, while the browser is offline instead of waiting for the network', async () => {
+    onlineManager.setOnline(false);
+    const load = vi.fn<() => Promise<string>>().mockRejectedValue(new TypeError('Failed to fetch'));
+    const { result } = render({ queryFn: load, live: true });
+    await waitFor(() => expect(result.current.error).toBe('Failed to fetch'));
     expect(load).toHaveBeenCalledTimes(1);
   });
 
@@ -130,6 +155,19 @@ describe('useMatterQuery', () => {
       await waitFor(() => expect(result.current.error).not.toBeNull());
       await act(async () => vi.advanceTimersByTimeAsync(LIVE_RETRY_MS * 3));
       expect(load).toHaveBeenCalledTimes(1);
+    });
+
+    it('stops the poll that its dropped data asked for after a final answer', async () => {
+      const load = vi
+        .fn<() => Promise<string>>()
+        .mockResolvedValueOnce('fresh')
+        .mockRejectedValue(new MatterApiError('Gone.', 404, 'node_not_found'));
+      const { result } = render({ queryFn: load, live: true, pollMs: (data) => (data === 'fresh' ? 60_000 : false) });
+      await waitFor(() => expect(result.current.data).toBe('fresh'));
+      await act(async () => vi.advanceTimersByTimeAsync(60_000));
+      await waitFor(() => expect(result.current.error).toBe('Gone.'));
+      await act(async () => vi.advanceTimersByTimeAsync(60_000 * 3));
+      expect(load).toHaveBeenCalledTimes(2);
     });
 
     it('is not tried again while the browser tab is hidden', async () => {

@@ -69,7 +69,7 @@ function svgToPixels(svg: Element, scale = 4) {
 }
 
 describe('remove from fabric', () => {
-  it('asks first, says it is not a factory reset, and refetches after removal', async () => {
+  it('asks first, says it is not a factory reset, and reads the device again once on the signal after removal', async () => {
     actions.removeFromFabric.mockResolvedValue({});
     const user = userEvent.setup();
     const page = renderMatter('/matter/devices/1');

@@ -1,7 +1,7 @@
 import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { Description, FieldError, Form, Input, Label, Spinner, TextField } from '@heroui/react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { getBatteryLevels, saveBatteryLevels, type BatteryLevels } from '../api';
 import { errorMessage } from '../errorMessage';
 import { useMatterTranslations } from '../i18n';
@@ -28,12 +28,19 @@ export function BatteryLevelsForm() {
   // null: nothing saved yet; '' saved; otherwise why saving failed.
   const [result, setResult] = useState<string | null>(null);
 
+  // An edit not saved yet: a later read (e.g. the host refreshing every query) does not overwrite it.
+  const edited = useRef(false);
   const adopt = (levels: BatteryLevels) => {
+    edited.current = false;
     setWarning(String(levels.warningPercent));
     setCritical(String(levels.criticalPercent));
   };
+  const edit = (set: (value: string) => void) => (value: string) => {
+    edited.current = true;
+    set(value);
+  };
   useEffect(() => {
-    if (stored.data) adopt(stored.data);
+    if (stored.data && !edited.current) adopt(stored.data);
   }, [stored.data]);
 
   const problem = levelsProblem(warning, critical);
@@ -71,7 +78,7 @@ export function BatteryLevelsForm() {
               <TextField
                 type="number"
                 value={warning}
-                onChange={setWarning}
+                onChange={edit(setWarning)}
                 isInvalid={problem === 'warning' || problem === 'order'}
               >
                 <Label>{t('batteryLevels.warning')}</Label>
@@ -80,7 +87,7 @@ export function BatteryLevelsForm() {
                 {problem === 'warning' && <FieldError>{t('batteryLevels.invalid.warning')}</FieldError>}
                 {problem === 'order' && <FieldError>{t('batteryLevels.invalid.order')}</FieldError>}
               </TextField>
-              <TextField type="number" value={critical} onChange={setCritical} isInvalid={problem === 'critical'}>
+              <TextField type="number" value={critical} onChange={edit(setCritical)} isInvalid={problem === 'critical'}>
                 <Label>{t('batteryLevels.critical')}</Label>
                 <Input min={1} max={99} step={1} inputMode="numeric" data-cy="matter-battery-critical" />
                 <Description>{t('batteryLevels.criticalHint')}</Description>

@@ -1,8 +1,8 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type { ConnectionStatus } from '../api';
-import { getFabricStatus, type FabricStatus, type StorageState } from '../fabric/api';
-import { FABRIC_POLL_MS, STALE_REQUEST_MS } from '../fabric/useFabricStatus';
+import type { FabricStatus, StorageState } from '../fabric/api';
+import { FABRIC_POLL_MS, STALE_REQUEST_MS, fabricStatusQuery } from '../fabric/fabricStatusQuery';
 import type { MatterPermissions } from '../permissions';
 import { queryKeys } from '../queryKeys';
 import { useMatterQuery } from '../useMatterQuery';
@@ -39,9 +39,9 @@ function sourceOf({ known, canCommission, canRead }: MatterPermissions): Source 
  * The one fabric readiness of the Matter page (ATT-1464), read by FabricSetupProvider for the banner, the
  * Commissioning gate and the Infrastructure fabric card. It loads on mount, again when the sidecar connection state
  * changes or polling resumes, and polls every FABRIC_POLL_MS while the browser tab is visible and `polling` is on (off
- * on Infrastructure, whose fabric section polls the same fabric status query and passes it to `adopt`). Readers without
- * commission permission read the fabric status query itself, so the fabric section, the Health tab and this hook share
- * one request. A read that runs for STALE_REQUEST_MS counts as failed. Nothing is requested that the permissions would
+ * on Infrastructure, whose fabric section polls the fabric status query and passes each status to `adopt`). Readers
+ * without commission permission read the fabric status query itself, so the fabric section, the Health tab and this
+ * hook share one request. A read that runs for STALE_REQUEST_MS counts as failed. Nothing is requested that the permissions would
  * get a 403 for.
  *
  * Before the first answer the readiness is `unknown`, so no setup prompt flashes. A failed request keeps the last
@@ -64,22 +64,21 @@ export function useFabricReadiness(
     timeoutMs: STALE_REQUEST_MS,
   });
   const fabric = useMatterQuery({
-    queryKey: queryKeys.fabric(),
-    queryFn: (signal) => getFabricStatus(signal),
+    ...fabricStatusQuery,
     enabled: source === 'fabric' && polling,
     pollMs,
-    timeoutMs: STALE_REQUEST_MS,
   });
 
-  // The sidecar connection changed: what the fabric is may have changed with it. The first answer of the connection
-  // status is no change (the readiness is read on mount), so it does not send a second request.
+  // The sidecar connection changed: what the fabric is may have changed with it, so a read still running from before is
+  // replaced. The first answer of the connection status is no change (the readiness is read on mount), so it does not
+  // send a second request.
   const seenState = useRef(connectionState);
   useEffect(() => {
     const previous = seenState.current;
     seenState.current = connectionState;
     if (previous === null || previous === connectionState || source === null) return;
     const queryKey = source === 'readiness' ? queryKeys.readiness() : queryKeys.fabric();
-    void queryClient.invalidateQueries({ queryKey, exact: true }, { cancelRefetch: false });
+    void queryClient.invalidateQueries({ queryKey, exact: true }, { cancelRefetch: true });
   }, [connectionState, source, queryClient]);
 
   const { refetch: refetchAnswer } = answer;
@@ -91,10 +90,13 @@ export function useFabricReadiness(
 
   const adopt = useCallback(
     (status: FabricStatus) => {
-      // A read that started before must not bring the old state back.
-      void queryClient.cancelQueries({ queryKey: queryKeys.fabric(), exact: true });
+      // A read that started before must not bring the old state back. The fabric section passes what the fabric query
+      // already holds (also its cached status on mount, while its fresh read runs): that read is kept.
+      if (status !== queryClient.getQueryData(queryKeys.fabric())) {
+        void queryClient.cancelQueries({ queryKey: queryKeys.fabric(), exact: true });
+        queryClient.setQueryData(queryKeys.fabric(), status);
+      }
       void queryClient.cancelQueries({ queryKey: queryKeys.readiness(), exact: true });
-      queryClient.setQueryData(queryKeys.fabric(), status);
       queryClient.setQueryData(queryKeys.readiness(), { state: readinessOfFabric(status), storage: status.storage });
     },
     [queryClient],

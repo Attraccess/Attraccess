@@ -26,16 +26,19 @@ function setup(keys: readonly (readonly string[])[]) {
 }
 
 describe('useMatterLive', () => {
-  it('invalidates its queries on a signal and on a reconnect, without cancelling a read that runs', () => {
+  it('refetches its queries on a signal, replacing a read that runs, and joins a running read on a reconnect', () => {
     const { live, invalidate } = setup([['a'], ['b']]);
     act(() => live.push('devices'));
+    expect(invalidate.mock.calls).toEqual([
+      [{ queryKey: ['a'], exact: true }, { cancelRefetch: true }],
+      [{ queryKey: ['b'], exact: true }, { cancelRefetch: true }],
+    ]);
+    invalidate.mockClear();
+    act(() => live.reconnect('devices'));
     expect(invalidate.mock.calls).toEqual([
       [{ queryKey: ['a'], exact: true }, { cancelRefetch: false }],
       [{ queryKey: ['b'], exact: true }, { cancelRefetch: false }],
     ]);
-    invalidate.mockClear();
-    act(() => live.reconnect('devices'));
-    expect(invalidate).toHaveBeenCalledTimes(2);
   });
 
   it('flags the data as possibly stale while the topic is unavailable, and clears the flag with the next signal', () => {

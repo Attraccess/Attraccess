@@ -7,7 +7,7 @@ import { act, cleanup, configure, render, screen, waitFor } from '@testing-libra
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BatteryLevelsForm } from './settings/BatteryLevelsForm';
-import { TestQueryProvider } from './test-utils/queryClient';
+import { TestQueryProvider, createTestQueryClient } from './test-utils/queryClient';
 import { levelsProblem } from './settings/levelsProblem';
 
 const api = vi.hoisted(() => ({ getBatteryLevels: vi.fn(), saveBatteryLevels: vi.fn() }));
@@ -23,6 +23,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  focusManager.setFocused(undefined);
 });
 
 describe('battery levels', () => {
@@ -84,6 +85,33 @@ describe('battery levels', () => {
     api.saveBatteryLevels.mockResolvedValue({ warningPercent: 35, criticalPercent: 10 });
     await user.click(screen.getByTestId('matter-battery-levels-save'));
     await waitFor(() => expect(warning).toHaveValue(35));
-    focusManager.setFocused(undefined);
+  });
+
+  it('keeps an edit not saved yet when the levels are read again, and shows a newer read while nothing is edited', async () => {
+    const user = userEvent.setup();
+    const client = createTestQueryClient();
+    render(
+      <TestQueryProvider client={client}>
+        <BatteryLevelsForm />
+      </TestQueryProvider>,
+    );
+    const warning = await screen.findByTestId('matter-battery-warning');
+    const critical = screen.getByTestId('matter-battery-critical');
+    await user.clear(warning);
+    await user.type(warning, '40');
+
+    // The host refreshes every query (e.g. after its live connection came back); another admin changed the levels.
+    api.getBatteryLevels.mockResolvedValue({ warningPercent: 30, criticalPercent: 15 });
+    await act(async () => client.invalidateQueries());
+    expect(api.getBatteryLevels).toHaveBeenCalledTimes(2);
+    expect(warning).toHaveValue(40);
+    expect(critical).toHaveValue(10);
+
+    await user.click(screen.getByTestId('matter-battery-levels-save'));
+    await waitFor(() => expect(screen.getByTestId('matter-battery-levels-result')).toHaveTextContent('Levels saved'));
+    api.getBatteryLevels.mockResolvedValue({ warningPercent: 50, criticalPercent: 25 });
+    await act(async () => client.invalidateQueries());
+    await waitFor(() => expect(warning).toHaveValue(50));
+    expect(critical).toHaveValue(25);
   });
 });
