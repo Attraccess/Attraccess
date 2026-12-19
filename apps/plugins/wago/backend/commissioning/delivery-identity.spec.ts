@@ -12,6 +12,7 @@ import { CONTROLLER_IDENTITY_UNREADABLE } from './controller-support';
 import type { DeliveryAttempt } from './delivery/delivery-attempt';
 import {
   hardwareIdFor,
+  HOST_KEY_REPLACED_STEP,
   HOST_KEY_REPLACEMENT_FAILED,
   HOST_KEY_REPLACEMENT_MISMATCH,
   replacePlaceholderHostKeys,
@@ -261,6 +262,8 @@ describe('factory host-key replacement during delivery', () => {
         'host_key_replaced',
       ]),
     );
+    // A later failure names the checkpoint after the replacement, not the replacement itself.
+    expect(events[events.indexOf('host_key_replaced') + 1]).toBe(`progress: ${HOST_KEY_REPLACED_STEP}`);
     expect(result.prepareController).toHaveBeenCalledTimes(1);
     // A later failure is not reported as a failed key replacement.
     expect(result.subject.failureReason).not.toBe(HOST_KEY_REPLACEMENT_FAILED);

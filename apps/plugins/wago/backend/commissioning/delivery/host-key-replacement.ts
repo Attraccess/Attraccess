@@ -30,12 +30,15 @@ export type DropbearHostKeyType = (typeof DROPBEAR_HOST_KEY_TYPES)[number];
 export const HOST_KEY_REPLACEMENT_STEP = "Replacing the controller's factory SSH key";
 export const HOST_KEY_REPLACEMENT_DETAIL =
   "The controller still uses WAGO's public factory SSH key. Attraccess creates a new key on the controller and pins it.";
+/** Checkpoint after a replacement, so a later failure is not reported as stopping during the key replacement. */
+export const HOST_KEY_REPLACED_STEP = "Controller's factory SSH key replaced";
+export const HOST_KEY_REPLACED_DETAIL = 'The controller now uses its own SSH key, which Attraccess pinned.';
 
 /** The operator-facing failure; never contains controller output. */
 export const HOST_KEY_REPLACEMENT_FAILED =
   "The controller's factory SSH key could not be replaced. Check that the controller is on and reachable, then retry installation. If it keeps failing, restart the controller and retry.";
 export const HOST_KEY_REPLACEMENT_MISMATCH =
-  'After the SSH key was replaced, the controller served a different key than the one it created. Another device may be using its address. Check the network and the IP address, then start a new commissioning session.';
+  'After the SSH key was replaced, the controller served a different key than the one it created. Another device may be using its address. Check the network and the IP address, then retry installation.';
 
 const KEY_LINE = /^(ed25519|ecdsa|rsa) ((?:ssh-ed25519|ecdsa-sha2-nistp(?:256|384|521)|ssh-rsa) [A-Za-z0-9+/=]+)$/;
 
@@ -72,12 +75,13 @@ ${types
   .map(
     (type) => `file="$dir/dropbear_${type}_host_key"
 test ! -L "$file"
-rm -f "$file.new"
+rm -f "$file.new" "$file.new.pub"
 dropbearkey -t ${type} ${options[type]} -f "$file.new" >/dev/null 2>&1
 test -s "$file.new"
 chmod 0400 "$file.new"
 sync
-mv "$file.new" "$file"`,
+mv "$file.new" "$file"
+rm -f "$file.new.pub"`,
   )
   .join('\n')}
 sync

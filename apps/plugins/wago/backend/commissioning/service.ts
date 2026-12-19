@@ -47,6 +47,8 @@ import { fingerprintLines, isPlaceholderHostKey, scanKeysOrNone, type ScannedHos
 
 import {
   hardwareIdFor,
+  HOST_KEY_REPLACED_DETAIL,
+  HOST_KEY_REPLACED_STEP,
   HOST_KEY_REPLACEMENT_DETAIL,
   HOST_KEY_REPLACEMENT_FAILED,
   HOST_KEY_REPLACEMENT_MISMATCH,
@@ -270,7 +272,10 @@ export class WagoCommissioningService extends WagoCommissioningEnrollment implem
         attempt.safeFailure = error.message;
       throw error;
     });
-    if (replaced) await pin(replaced, 'host_key_replaced');
+    if (replaced) {
+      await pin(replaced, 'host_key_replaced');
+      await this.updateProgress(session, 15, HOST_KEY_REPLACED_STEP, HOST_KEY_REPLACED_DETAIL);
+    }
     attempt.safeFailure = previousFailure;
   }
 

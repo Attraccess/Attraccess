@@ -6,6 +6,7 @@ import {
   firmwareMismatchMessage,
 } from './controller-support';
 import type { DeliveryAttempt } from './delivery/delivery-attempt';
+import { HOST_KEY_REPLACEMENT_MISMATCH } from './delivery/host-key-replacement';
 import { IDENTITY_REFUSAL_NEXT_STEP, isIdentityRefusal } from './identity-refusal';
 
 const refusals = [
@@ -51,6 +52,15 @@ describe('delivery retry after an identity refusal', () => {
     const result = await fail(message);
     expect(result.deliveryRetryable).toBe(true);
     expect(result.progressDetail).toContain('Clean up any interrupted preparation');
+  });
+
+  it('keeps the retry for a foreign key after the factory-key replacement, and its text asks for one', async () => {
+    // The session stays pinned to the key Attraccess created: a retry reaches the controller once the address
+    // conflict is fixed, and fails as a changed host key while the other device still answers.
+    expect(isIdentityRefusal(HOST_KEY_REPLACEMENT_MISMATCH)).toBe(false);
+    expect(HOST_KEY_REPLACEMENT_MISMATCH).toMatch(/then retry installation\.$/);
+    const result = await fail(HOST_KEY_REPLACEMENT_MISMATCH);
+    expect(result.deliveryRetryable).toBe(true);
   });
 
   it('keeps the retry for other delivery failures', async () => {

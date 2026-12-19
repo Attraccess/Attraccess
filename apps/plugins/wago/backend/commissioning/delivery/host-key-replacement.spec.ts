@@ -1,5 +1,14 @@
 import { spawnSync } from 'node:child_process';
-import { lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import {
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { KeyLine } from './host-identity';
@@ -28,7 +37,8 @@ type Type = keyof typeof ALGORITHM;
 
 /**
  * Runs a generated script against a fixture root. `dropbearkey` is a shell function (it wins over the script's fixed
- * PATH): `-y` prints the file's content as the public key, `-t` writes `new<type>` into the file.
+ * PATH): `-y` prints the file's content as the public key, `-t` writes `new<type>` into the file and, like current
+ * Dropbear releases, its public key into `<file>.pub`.
  */
 function runScript(script: string, root: string) {
   // Shell functions share the script's variables, so the fake's own are prefixed.
@@ -37,6 +47,7 @@ function runScript(script: string, root: string) {
   while test $# -gt 0; do case "$1" in -y) _mode=y ;; -t) _type=$2; shift ;; -f) _file=$2; shift ;; esac; shift; done
   if test "$_mode" = y; then printf 'Public key portion is:\\n%s %s root@cc100\\nFingerprint: x\\n' "$(head -n1 "$_file" | cut -d' ' -f1)" "$(head -n1 "$_file" | cut -d' ' -f2)"; return; fi
   printf '%s new%s\\n' "$(alg "$_type")" "$_type" > "$_file"
+  printf '%s new%s root@cc100\\n' "$(alg "$_type")" "$_type" > "$_file.pub"
 }
 alg() { case "$1" in ed25519) echo ssh-ed25519 ;; ecdsa) echo ecdsa-sha2-nistp256 ;; rsa) echo ssh-rsa ;; esac; }
 `;
@@ -70,6 +81,11 @@ describe('host-key scripts on a CC100 file layout', () => {
     expect(readFileSync(keyFile('rsa'), 'utf8')).toBe('ssh-rsa newrsa\n');
     expect(readFileSync(keyFile('ed25519'), 'utf8')).toBe('ssh-ed25519 AAAAgenuine\n');
     expect(lstatSync(keyFile('rsa')).mode & 0o777).toBe(0o400);
+    // Only the key files stay: no `.new` key or `.pub` file that dropbearkey wrote next to it.
+    expect(readdirSync(join(root, 'etc/dropbear')).sort()).toEqual([
+      'dropbear_ed25519_host_key',
+      'dropbear_rsa_host_key',
+    ]);
     expect(parseHostKeyList(result.stdout)).toEqual([
       { type: 'ed25519', line: 'ssh-ed25519 AAAAgenuine' },
       { type: 'rsa', line: 'ssh-rsa newrsa' },

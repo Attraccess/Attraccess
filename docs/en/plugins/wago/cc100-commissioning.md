@@ -166,10 +166,10 @@ Every message in this table except the unreadable model and firmware stops deliv
 
 **Replacing the factory host key (delivery)**
 
-| Message                                                                                                                                                                                                               | What to do                                                                                  |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
-| The controller's factory SSH key could not be replaced. Check that the controller is on and reachable, then retry installation. If it keeps failing, restart the controller and retry.                                | Check power and network, then retry. If it keeps failing, restart the controller and retry. |
-| After the SSH key was replaced, the controller served a different key than the one it created. Another device may be using its address. Check the network and the IP address, then start a new commissioning session. | Stop. Find out which device answers on the address before you start a new session.          |
+| Message                                                                                                                                                                                                | What to do                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| The controller's factory SSH key could not be replaced. Check that the controller is on and reachable, then retry installation. If it keeps failing, restart the controller and retry.                 | Check power and network, then retry. If it keeps failing, restart the controller and retry. |
+| After the SSH key was replaced, the controller served a different key than the one it created. Another device may be using its address. Check the network and the IP address, then retry installation. | Stop. Find out which device answers on the address and fix the conflict before you retry.   |
 
 **Any SSH step**
 

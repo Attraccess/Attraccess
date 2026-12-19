@@ -262,7 +262,8 @@ export async function scanHostKey(host: string, probe = probeSshServer): Promise
     keys = [];
   }
   // A genuine key wins. Firmware 32 replaces the RSA key one restart after the others, so a genuine Ed25519 or ECDSA
-  // key is pinned while the RSA key is still a placeholder; delivery then replaces the RSA key too.
+  // key is pinned while the RSA key is still a placeholder. Delivery leaves that RSA key alone: it is never trusted,
+  // and the firmware replaces it on its next start.
   const genuine = preferredKey(keys.filter((key) => !isPlaceholderHostKey(key.fingerprint)));
   if (genuine) return genuine;
   // Only WAGO's placeholders: the session starts on one, and delivery replaces it before anything else.

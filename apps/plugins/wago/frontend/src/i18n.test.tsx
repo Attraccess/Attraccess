@@ -744,6 +744,8 @@ it('has an English and German catalog entry for every literal WAGO translation k
       IDENTITY_REFUSAL_NEXT_STEP,
       replacement.HOST_KEY_REPLACEMENT_STEP,
       replacement.HOST_KEY_REPLACEMENT_DETAIL,
+      replacement.HOST_KEY_REPLACED_STEP,
+      replacement.HOST_KEY_REPLACED_DETAIL,
       replacement.HOST_KEY_REPLACEMENT_FAILED,
       replacement.HOST_KEY_REPLACEMENT_MISMATCH,
       replacement.PLACEHOLDER_IDENTITY_DETAIL,
