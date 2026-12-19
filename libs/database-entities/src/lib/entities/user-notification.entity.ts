@@ -10,6 +10,7 @@ import { User } from './user.entity';
 @Index(['userId', 'createdAt'])
 @Index(['userId', 'alertKey'], { unique: true, where: '"alertKey" IS NOT NULL AND "resolvedAt" IS NULL' })
 @Index(['createdAt'])
+@Index('IDX_user_notification_unread', ['userId'], { where: '"readAt" IS NULL' })
 export class UserNotification {
   @PrimaryGeneratedColumn()
   id!: number;

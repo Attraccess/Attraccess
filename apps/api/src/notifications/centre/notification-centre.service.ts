@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { Interval } from '@nestjs/schedule';
+import type { NotificationSeverity } from '../notification-types';
 import { NotificationCentreLiveTopicsProvider } from './notification-centre-live-topics.provider';
 import {
   USER_NOTIFICATION_STORE,
@@ -11,6 +12,26 @@ import {
 /** Entries older than this are deleted; those of open system alerts stay. */
 export const NOTIFICATION_RETENTION_DAYS = 90;
 const RETENTION_BATCH = 1000;
+const MAX_TITLE_LENGTH = 500;
+const MAX_CATEGORY_LENGTH = 150;
+const MAX_URL_LENGTH = 500;
+const SEVERITIES: ReadonlySet<string> = new Set<NotificationSeverity>(['info', 'warning', 'critical']);
+
+/**
+ * An entry as it fits the table: an over-long title or category is cut, a link is kept only when it is a path of this
+ * app (an absolute or protocol-relative URL from a plugin is dropped), an unknown severity becomes `info`. One bad
+ * notification must not lose the entries of every recipient of its dispatch.
+ */
+export function storableEntry(entry: NewUserNotification): NewUserNotification {
+  const url = entry.url && /^\/(?![/\\])/.test(entry.url) && entry.url.length <= MAX_URL_LENGTH ? entry.url : null;
+  return {
+    ...entry,
+    category: entry.category.slice(0, MAX_CATEGORY_LENGTH),
+    title: entry.title.length > MAX_TITLE_LENGTH ? `${entry.title.slice(0, MAX_TITLE_LENGTH - 1)}…` : entry.title,
+    url,
+    severity: SEVERITIES.has(entry.severity) ? entry.severity : 'info',
+  };
+}
 
 /**
  * The notification centre (ATT-1164): a stored record of every notification a user received, whatever their channel
@@ -32,7 +53,7 @@ export class NotificationCentreService {
   async record(entries: NewUserNotification[]): Promise<void> {
     if (entries.length === 0) return;
     try {
-      await this.store.insertMany(entries);
+      await this.store.insertMany(entries.map(storableEntry));
       this.live.emit(
         entries.map((entry) => entry.userId),
         { eventType: 'changed', reason: 'entries' },
@@ -46,7 +67,7 @@ export class NotificationCentreService {
   async recordAlert(alertKey: string, entries: NewUserNotification[]): Promise<void> {
     if (entries.length === 0) return;
     try {
-      await this.store.upsertAlertEntries(alertKey, entries, this.clock());
+      await this.store.upsertAlertEntries(alertKey, entries.map(storableEntry), this.clock());
       this.live.emit(
         entries.map((entry) => entry.userId),
         { eventType: 'changed', reason: 'alerts' },
@@ -69,11 +90,6 @@ export class NotificationCentreService {
       );
     }
     this.live.emit([...userIds, ...alsoNotify], { eventType: 'changed', reason: 'alerts' });
-  }
-
-  /** Tells the users' tabs that the system alerts they see changed. */
-  alertsChanged(userIds: number[]): void {
-    this.live.emit(userIds, { eventType: 'changed', reason: 'alerts' });
   }
 
   list(userId: number, page: number, limit: number): Promise<{ items: UserNotificationRecord[]; total: number }> {

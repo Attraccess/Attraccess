@@ -19,6 +19,9 @@ export class OperationalAlerts1797800000000 implements MigrationInterface {
       `CREATE INDEX "IDX_587d60caa1b912387d28bdb1de" ON "user_notification"  ("userId", "createdAt") `,
     );
     await queryRunner.query(
+      `CREATE INDEX "IDX_user_notification_unread" ON "user_notification"  ("userId") WHERE "readAt" IS NULL`,
+    );
+    await queryRunner.query(
       `CREATE TABLE "operational_alert" ("id" SERIAL NOT NULL, "key" character varying(200) NOT NULL, "type" character varying(100) NOT NULL, "severity" character varying(16) NOT NULL, "status" character varying(16) NOT NULL, "scope" character varying(16) NOT NULL DEFAULT 'global', "requiredPermission" character varying(100) NOT NULL, "titleKey" character varying(100) NOT NULL, "titleParams" jsonb NOT NULL DEFAULT '{}', "bodyKey" character varying(100) NOT NULL, "bodyParams" jsonb NOT NULL DEFAULT '{}', "link" character varying(300), "detail" character varying(300), "minOccurrences" integer NOT NULL, "openAfterMs" integer NOT NULL, "withoutEmail" boolean NOT NULL DEFAULT false, "firstSeenAt" TIMESTAMP WITH TIME ZONE NOT NULL, "lastSeenAt" TIMESTAMP WITH TIME ZONE NOT NULL, "occurrenceCount" integer NOT NULL DEFAULT '1', "openedAt" TIMESTAMP WITH TIME ZONE, "lastNotifiedAt" TIMESTAMP WITH TIME ZONE, "notificationCount" integer NOT NULL DEFAULT '0', "failingInstances" jsonb NOT NULL DEFAULT '{}', CONSTRAINT "PK_e8983db7aef27a5611ef8554765" PRIMARY KEY ("id"))`,
     );
     await queryRunner.query(`CREATE UNIQUE INDEX "IDX_4fd6c287ecda7995a3fd177ad1" ON "operational_alert"  ("key") `);
@@ -35,6 +38,7 @@ export class OperationalAlerts1797800000000 implements MigrationInterface {
     await queryRunner.query(`DROP INDEX "public"."IDX_365600e087c690e3e4bb8853c3"`);
     await queryRunner.query(`DROP INDEX "public"."IDX_4fd6c287ecda7995a3fd177ad1"`);
     await queryRunner.query(`DROP TABLE "operational_alert"`);
+    await queryRunner.query(`DROP INDEX "public"."IDX_user_notification_unread"`);
     await queryRunner.query(`DROP INDEX "public"."IDX_587d60caa1b912387d28bdb1de"`);
     await queryRunner.query(`DROP INDEX "public"."IDX_4e1e5b3845ad2953823d9f883e"`);
     await queryRunner.query(`DROP INDEX "public"."IDX_9eaa8c44a1741b5d69af5b3f2c"`);

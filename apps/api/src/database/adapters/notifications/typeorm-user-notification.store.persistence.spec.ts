@@ -92,15 +92,40 @@ describe('TypeOrmUserNotificationStore on real PostgreSQL (ATT-1164)', () => {
   });
 
   it('deletes entries older than the cutoff in batches, but keeps those of open alerts', async () => {
+    await source.query(
+      `INSERT INTO "operational_alert" ("key", "type", "severity", "status", "requiredPermission", "titleKey", "bodyKey", ` +
+        `"minOccurrences", "openAfterMs", "firstSeenAt", "lastSeenAt", "occurrenceCount", "openedAt") ` +
+        `VALUES ('k:2', 'k', 'critical', 'open', 'x', 't', 'b', 1, 0, '2026-01-01', '2026-01-01', 1, '2026-01-01')`,
+    );
     await store.insertMany([entry(1, 'old'), entry(1, 'old too'), entry(2, 'old b')]);
     await store.upsertAlertEntries('k:2', [{ ...entry(1, 'open alert'), category: 'system_alerts' }], new Date());
-    await source.query(`UPDATE "user_notification" SET "createdAt" = '2026-01-01'`);
+    // An entry a race left unresolved although its alert is gone is not kept for ever.
+    await source.query(
+      `INSERT INTO "user_notification" ("userId", "category", "title", "body", "severity", "alertKey") ` +
+        `VALUES (1, 'system_alerts', 'orphan', 'b', 'critical', 'k:gone')`,
+    );
+    await source.query(`UPDATE "user_notification" SET "createdAt" = '2026-01-01', "updatedAt" = '2026-01-01'`);
     await store.insertMany([entry(1, 'fresh')]);
 
     expect(await store.deleteCreatedBefore(at('2026-06-01T00:00:00Z'), 2)).toBe(2);
-    expect(await store.deleteCreatedBefore(at('2026-06-01T00:00:00Z'), 2)).toBe(1);
+    expect(await store.deleteCreatedBefore(at('2026-06-01T00:00:00Z'), 2)).toBe(2);
     expect(await store.deleteCreatedBefore(at('2026-06-01T00:00:00Z'), 2)).toBe(0);
     expect((await store.list(1, 1, 10)).items.map((item) => item.title).sort()).toEqual(['fresh', 'open alert']);
+  });
+
+  it('keeps an old entry that changed recently, such as the entry of a long alert that was just resolved', async () => {
+    await store.insertMany([entry(1, 'resolved long alert')]);
+    await source.query(`UPDATE "user_notification" SET "createdAt" = '2026-01-01', "updatedAt" = '2026-07-01'`);
+
+    expect(await store.deleteCreatedBefore(at('2026-06-01T00:00:00Z'), 10)).toBe(0);
+  });
+
+  it('writes no alert entry while the alert is not open, and stores dispatches larger than one statement', async () => {
+    await store.upsertAlertEntries('k:none', [{ ...entry(1, 'late'), category: 'system_alerts' }], new Date());
+    expect((await store.list(1, 1, 10)).total).toBe(0);
+
+    await store.insertMany(Array.from({ length: 2500 }, (_, index) => entry(1 + (index % 2), `n${index}`)));
+    expect(await store.unreadCount(1)).toBe(1250);
   });
 
   it('deletes a user entries with the user', async () => {

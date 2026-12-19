@@ -28,15 +28,31 @@ interface Row {
 
 const COLUMNS = ['userId', 'category', 'title', 'body', 'url', 'severity'] as const;
 
-/** Columns of one insert, as `($1, $2, …), (…)` with their parameters. */
-function valuesOf(entries: NewUserNotification[], extra: unknown[] = []) {
+/** SQL types of COLUMNS, so a `VALUES` list used in a `SELECT` has the table's types. */
+const COLUMN_TYPES = ['int', 'varchar', 'varchar', 'text', 'varchar', 'varchar'];
+/** Rows per statement: well below PostgreSQL's 65 535 bind parameters. */
+const INSERT_CHUNK = 1000;
+
+/** Columns of one insert, as `($1, $2, …), (…)` with their parameters; `types` adds casts. */
+function valuesOf(entries: NewUserNotification[], extra: unknown[] = [], types?: string[]) {
   const parameters: unknown[] = [];
   const width = COLUMNS.length + extra.length;
   const rows = entries.map((entry, index) => {
     parameters.push(...COLUMNS.map((column) => entry[column]), ...extra);
-    return `(${Array.from({ length: width }, (_, column) => `$${index * width + column + 1}`).join(', ')})`;
+    const placeholders = Array.from({ length: width }, (_, column) => {
+      const placeholder = `$${index * width + column + 1}`;
+      return types ? `${placeholder}::${types[column]}` : placeholder;
+    });
+    return `(${placeholders.join(', ')})`;
   });
   return { rows: rows.join(', '), parameters };
+}
+
+function chunksOf<T>(items: T[]): T[][] {
+  const chunks: T[][] = [];
+  for (let start = 0; start < items.length; start += INSERT_CHUNK)
+    chunks.push(items.slice(start, start + INSERT_CHUNK));
+  return chunks;
 }
 
 const toRecord = (row: Row): UserNotificationRecord => ({
@@ -63,33 +79,42 @@ const toRecord = (row: Row): UserNotificationRecord => ({
       : null,
 });
 
-/** Entries of open alerts: their alert key is set and they are not resolved. */
-const OPEN_ALERT = `(n."alertKey" IS NOT NULL AND n."resolvedAt" IS NULL)`;
+/**
+ * Entries of alerts open now, decided by the alert itself: an entry a race left unresolved is neither pinned nor kept
+ * for ever once its alert is gone.
+ */
+const OPEN_ALERT =
+  `(n."alertKey" IS NOT NULL AND n."resolvedAt" IS NULL AND EXISTS (` +
+  `SELECT 1 FROM "operational_alert" oa WHERE oa."key" = n."alertKey" AND oa."status" = 'open'))`;
 
 @Injectable()
 export class TypeOrmUserNotificationStore implements UserNotificationStore {
   constructor(@InjectDataSource() private readonly source: DataSource) {}
 
   async insertMany(entries: NewUserNotification[]): Promise<void> {
-    if (entries.length === 0) return;
-    const { rows, parameters } = valuesOf(entries);
-    await this.source.query(
-      `INSERT INTO "user_notification" ("userId", "category", "title", "body", "url", "severity") VALUES ${rows}`,
-      parameters,
-    );
+    for (const chunk of chunksOf(entries)) {
+      const { rows, parameters } = valuesOf(chunk);
+      await this.source.query(
+        `INSERT INTO "user_notification" ("userId", "category", "title", "body", "url", "severity") VALUES ${rows}`,
+        parameters,
+      );
+    }
   }
 
   async upsertAlertEntries(alertKey: string, entries: NewUserNotification[], now: Date): Promise<void> {
-    if (entries.length === 0) return;
-    const { rows, parameters } = valuesOf(entries, [alertKey, now]);
-    await this.source.query(
-      `INSERT INTO "user_notification" ("userId", "category", "title", "body", "url", "severity", "alertKey", "createdAt") ` +
-        `VALUES ${rows} ` +
-        `ON CONFLICT ("userId", "alertKey") WHERE "alertKey" IS NOT NULL AND "resolvedAt" IS NULL DO UPDATE SET ` +
-        `"title" = EXCLUDED."title", "body" = EXCLUDED."body", "url" = EXCLUDED."url", "severity" = EXCLUDED."severity", ` +
-        `"updatedAt" = EXCLUDED."createdAt", "readAt" = NULL`,
-      parameters,
-    );
+    for (const chunk of chunksOf(entries)) {
+      const { rows, parameters } = valuesOf(chunk, [alertKey, now], [...COLUMN_TYPES, 'varchar', 'timestamptz']);
+      // Only while the alert is open: a resolve that won the race against this notification leaves no entry behind.
+      await this.source.query(
+        `INSERT INTO "user_notification" ("userId", "category", "title", "body", "url", "severity", "alertKey", "createdAt") ` +
+          `SELECT * FROM (VALUES ${rows}) AS v ` +
+          `WHERE EXISTS (SELECT 1 FROM "operational_alert" oa WHERE oa."key" = v.column7 AND oa."status" = 'open') ` +
+          `ON CONFLICT ("userId", "alertKey") WHERE "alertKey" IS NOT NULL AND "resolvedAt" IS NULL DO UPDATE SET ` +
+          `"title" = EXCLUDED."title", "body" = EXCLUDED."body", "url" = EXCLUDED."url", "severity" = EXCLUDED."severity", ` +
+          `"updatedAt" = EXCLUDED."createdAt", "readAt" = NULL`,
+        parameters,
+      );
+    }
   }
 
   async resolveAlertEntries(alertKey: string, now: Date): Promise<number[]> {
@@ -108,7 +133,7 @@ export class TypeOrmUserNotificationStore implements UserNotificationStore {
         `FROM "user_notification" n ` +
         `LEFT JOIN "operational_alert" a ON a."key" = n."alertKey" AND n."resolvedAt" IS NULL AND a."status" = 'open' ` +
         `WHERE n."userId" = $1 ` +
-        `ORDER BY CASE WHEN ${OPEN_ALERT} THEN 0 ELSE 1 END, n."updatedAt" DESC, n."id" DESC ` +
+        `ORDER BY CASE WHEN a."key" IS NOT NULL THEN 0 ELSE 1 END, n."updatedAt" DESC, n."id" DESC ` +
         `LIMIT $2 OFFSET $3`,
       [userId, limit, (page - 1) * limit],
     )) as Row[];
@@ -146,7 +171,7 @@ export class TypeOrmUserNotificationStore implements UserNotificationStore {
   async deleteCreatedBefore(cutoff: Date, batch: number): Promise<number> {
     const [, count] = (await this.source.query(
       `DELETE FROM "user_notification" WHERE "id" IN (` +
-        `SELECT n."id" FROM "user_notification" n WHERE n."createdAt" < $1 AND NOT ${OPEN_ALERT} LIMIT $2)`,
+        `SELECT n."id" FROM "user_notification" n WHERE n."createdAt" < $1 AND n."updatedAt" < $1 AND NOT ${OPEN_ALERT} LIMIT $2)`,
       [cutoff, batch],
     )) as [unknown, number];
     return count;

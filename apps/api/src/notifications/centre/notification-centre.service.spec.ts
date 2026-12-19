@@ -1,5 +1,5 @@
 import type { NotificationCentreLiveTopicsProvider } from './notification-centre-live-topics.provider';
-import { NOTIFICATION_RETENTION_DAYS, NotificationCentreService } from './notification-centre.service';
+import { NOTIFICATION_RETENTION_DAYS, NotificationCentreService, storableEntry } from './notification-centre.service';
 import type { UserNotificationStore } from './user-notification-store.port';
 
 describe('NotificationCentreService', () => {
@@ -21,6 +21,22 @@ describe('NotificationCentreService', () => {
   const entry = { userId: 4, category: 'messages', title: 't', body: 'b', url: null, severity: 'info' as const };
 
   beforeEach(() => jest.clearAllMocks());
+
+  it('makes an entry fit the table, so one bad notification cannot lose the entries of a whole dispatch', () => {
+    const stored = storableEntry({
+      ...entry,
+      category: 'plugin.x.' + 'c'.repeat(200),
+      title: 'T'.repeat(600),
+      url: 'https://evil.example/x',
+      severity: 'loud' as never,
+    });
+    expect(stored.category).toHaveLength(150);
+    expect(stored.title).toHaveLength(500);
+    expect(stored.url).toBeNull();
+    expect(stored.severity).toBe('info');
+    expect(storableEntry({ ...entry, url: '//evil.example' }).url).toBeNull();
+    expect(storableEntry({ ...entry, url: '/resources/3' }).url).toBe('/resources/3');
+  });
 
   it('stores entries and tells the users tabs', async () => {
     await service.record([entry, { ...entry, userId: 5 }]);
