@@ -87,12 +87,14 @@ jobs:
           echo "Excluding: $exclude"
           pnpm nx run-many --target=build --parallel=5 --exclude="$exclude"
 
+  # Checks the publish plan, then packs, tests and loads the plugins, without waiting for anything: it runs next to
+  # the lab tests, so a plugin version npm already has or a plugin npm has never seen fails the release within
+  # minutes instead of after the lab tests. It publishes nothing, so it gets no publishing identity; it keeps the
+  # Nx cache writes, which give publish-plugins the production builds made here.
   plugins:
-    needs: [lint, typecheck, test, build, attractap-lab-hil]
-    if: always() && !failure() && !cancelled() && needs.attractap-lab-hil.result != 'cancelled'
     runs-on: ubuntu-latest
-    outputs:
-      replaced: ${{ steps.publish.outputs.replaced }}
+    permissions:
+      contents: read
     env:
       DATABASE_TYPE: postgres
       DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/attraccess
@@ -107,6 +109,11 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           esp-idf: 'false'
+      # The plan publish-plugins will run, read-only: fails when a plugin it would publish has that version on npm
+      # already or was never published to npm (CI cannot publish a new package through npm trusted publishing). It
+      # needs no build, so it runs first and such a release fails within minutes, before the plugin tests.
+      - name: Check the plugin publish plan
+        run: node apps/plugins/scripts/plugin-publish-plan.mjs --channel=latest --dry-run --check
       - uses: ./.github/actions/setup-browser-tests
       - name: Pack official plugin apps
         env:
@@ -122,6 +129,37 @@ jobs:
         run: pnpm nx run api:verify-packed-plugins
       - name: Test packed Hello World fixture
         run: pnpm --dir examples/plugin-hello-world run pack-test
+
+  # Publishes only after the lab tests and the plugin checks. A failed or cancelled job blocks it, a skipped one
+  # (HIL variable off) does not. It does not test the plugins again: they passed in `plugins` for this commit.
+  publish-plugins:
+    needs: [lint, typecheck, test, build, plugins, attractap-lab-hil]
+    if: always() && !failure() && !cancelled() && needs.attractap-lab-hil.result != 'cancelled' && needs.plugins.result == 'success'
+    runs-on: ubuntu-latest
+    # Like the nightly's publish-plugins: the Matter sidecar's arm64 image builds under QEMU, which can take several
+    # times as long as the amd64 build.
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      # npm trusted publishing (OIDC) and the Matter sidecar image on GHCR.
+      id-token: write
+      packages: write
+    outputs:
+      replaced: ${{ steps.publish.outputs.replaced }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: ./.github/actions/setup
+        with:
+          esp-idf: 'false'
+      # Mostly from the Nx cache `plugins` filled. Built in the production env, so a cache miss rebuilds the same
+      # thing; the publish step packs and pack-tests each plugin it publishes from these builds.
+      - name: Build official plugin packages
+        env:
+          NODE_ENV: production
+        run: pnpm nx run-many --target=build --parallel=3 --projects=tag:type:plugin,plugins-backend-sdk
 
       # The Matter sidecar image ships with @attraccess/plugin-matter (ATT-1000): pushed only when this plan publishes
       # the plugin, and before the npm publish, so a published plugin never waits for its sidecar. A dry run decides;
@@ -154,12 +192,12 @@ jobs:
 
   # Loads what npm now has on `latest` into this release's host, including plugins the plan skipped as unchanged. The
   # image builds need this job, so a release that cannot load its marketplace plugins ships no image. It runs code
-  # downloaded from npm, so it gets its own job without the publishing identity or cache writes of `plugins`.
+  # downloaded from npm, so it gets its own job without the publishing identity or cache writes of `publish-plugins`.
   check-npm-plugins:
     name: Check published plugin packages
-    needs: [plugins]
+    needs: [publish-plugins]
     # Without an explicit condition a skipped job further up (HIL variable off) would skip this job too.
-    if: ${{ !cancelled() && needs.plugins.result == 'success' }}
+    if: ${{ !cancelled() && needs.publish-plugins.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -182,7 +220,7 @@ jobs:
           pnpm-cache: 'false'
       - name: Load the latest plugin packages from npm in a real host
         env:
-          REPLACED: ${{ needs.plugins.outputs.replaced }}
+          REPLACED: ${{ needs.publish-plugins.outputs.replaced }}
         run: pnpm nx run api:verify-published-plugins --dist-tag=latest ${REPLACED:+"--replaced=$REPLACED"}
 
   build-companion:
@@ -193,15 +231,20 @@ jobs:
     # Real reader firmware against the NFC card emulator in the Attractap lab;
     # skipped unless vars.ATTRACTAP_LAB_HIL_ENABLED is 'true'. Publishing jobs
     # need it: a failed or cancelled run blocks them, a skipped one does not.
+    # A nightly or pull request HIL run may hold the readers: the release waits
+    # its turn for longer instead of failing after the usual wait.
     uses: ./.github/workflows/attractap-lab-hil.yml
     secrets: inherit
+    with:
+      wait-minutes: 120
 
   build-attractap-firmware:
     uses: ./.github/workflows/attractap-firmware.yml
     secrets: inherit
 
   containerize:
-    needs: [build, plugins, check-npm-plugins, build-companion, build-attractap-firmware, attractap-lab-hil]
+    needs:
+      [build, plugins, publish-plugins, check-npm-plugins, build-companion, build-attractap-firmware, attractap-lab-hil]
     # The npm check must have passed, also when GitHub reports a timed-out check as cancelled rather than failed.
     if: always() && !failure() && !cancelled() && needs.attractap-lab-hil.result != 'cancelled' && needs.check-npm-plugins.result == 'success'
     runs-on: ubuntu-latest
@@ -270,7 +313,8 @@ jobs:
           append_body: true
 
   balena:
-    needs: [build, plugins, check-npm-plugins, build-companion, build-attractap-firmware, attractap-lab-hil]
+    needs:
+      [build, plugins, publish-plugins, check-npm-plugins, build-companion, build-attractap-firmware, attractap-lab-hil]
     # The npm check must have passed, also when GitHub reports a timed-out check as cancelled rather than failed.
     if: always() && !failure() && !cancelled() && needs.attractap-lab-hil.result != 'cancelled' && needs.check-npm-plugins.result == 'success'
     runs-on: ubuntu-latest

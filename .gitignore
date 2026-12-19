@@ -79,3 +79,6 @@ reliability-summary*.json
 # Nx generatePackageJson writes a pruned lockfile into dist/; a copy in the source tree is a mistake (ATT-1367)
 /apps/*/pnpm-lock.yaml
 /libs/*/pnpm-lock.yaml
+
+# Local QA screenshots and captures from agent pipelines
+.t3/tmp/

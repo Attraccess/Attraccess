@@ -40,6 +40,15 @@ export function versionExistsMessage(name, version) {
   );
 }
 
+export function neverPublishedMessage(name) {
+  return (
+    `${name} has never been published to npm, and CI cannot publish a package npm does not know yet ` +
+    '(npm trusted publishing is set up per existing package). Publish it to npm once by hand, with a version ' +
+    'other than the one this release publishes (a prerelease will do), and set up npm trusted publishing for ' +
+    'release.yml on npmjs.com, then rerun the release (re-running its failed jobs keeps the lab test results).'
+  );
+}
+
 /**
  * Whether the commit recorded for a channel is strictly newer than `head`. Used right before a publish or retag
  * so an older, slow run never moves the channel backwards. When fetching history failed and the recorded commit
@@ -238,13 +247,15 @@ export function affectedSince(base, head, exec = run, { pluginPackageFiles = new
 }
 
 const USAGE =
-  'usage: plugin-publish-plan.mjs [--channel=next|latest] [--dry-run] [--out=<file>] [--head=<sha> (dry run only)]';
+  'usage: plugin-publish-plan.mjs [--channel=next|latest] [--dry-run] [--check (dry run only)] [--out=<file>] ' +
+  '[--head=<sha> (dry run only)]';
 
 export function parseArgs(argv) {
-  const options = { channel: 'next', dryRun: false, out: null, head: null };
+  const options = { channel: 'next', dryRun: false, check: false, out: null, head: null };
   for (const a of argv) {
     const [flag, value] = a.split(/=(.*)/s);
     if (flag === '--dry-run' && value === undefined) options.dryRun = true;
+    else if (flag === '--check' && value === undefined) options.check = true;
     else if (flag === '--channel' && value) options.channel = value;
     else if (flag === '--out' && value) options.out = value;
     else if (flag === '--head' && value) options.head = value;
@@ -253,6 +264,8 @@ export function parseArgs(argv) {
   assertChannel(options.channel);
   // Children build and record the checked-out commit, so a different HEAD only makes sense for a preview.
   if (options.head && !options.dryRun) throw new Error('--head is only allowed with --dry-run.');
+  // A check that publishes would be the publish itself: the real run re-checks taken versions before every package.
+  if (options.check && !options.dryRun) throw new Error('--check is only allowed with --dry-run.');
   return options;
 }
 
@@ -279,22 +292,30 @@ function buildPlan(channel, head) {
   return plan;
 }
 
-// A release must not publish some plugins and then fail on the next: find every taken version up front.
-function takenVersions(plan, channel) {
-  if (CHANNELS[channel].nightly) return [];
-  return plan.filter((p) => p.publish && npmView(`${p.name}@${p.version}`, 'version'));
+/**
+ * Why the plan cannot publish, one message per package; empty when it can. A release must not publish some plugins
+ * and then fail on the next, so every taken version is found up front (nightly versions carry their run number and
+ * are never taken). `check` (the release's early `--dry-run --check`, which runs before the lab tests finish) also
+ * refuses a package npm has never seen: CI publishes through npm trusted publishing, which npm sets up per existing
+ * package, so such a publish fails with E404 after everything else has passed.
+ */
+export function publishProblems(plan, channel, { check = false, view = npmView } = {}) {
+  const problems = [];
+  for (const p of plan.filter((entry) => entry.publish)) {
+    // A version on the dist-tag proves the package exists; only a missing one needs the extra lookup.
+    if (check && !p.publishedVersion && !view(p.name, 'name')) problems.push(neverPublishedMessage(p.name));
+    else if (!CHANNELS[channel].nightly && view(`${p.name}@${p.version}`, 'version'))
+      problems.push(versionExistsMessage(p.name, p.version));
+  }
+  return problems;
 }
 
-export function summarizePlan({ plan, channel, taken, dryRun }) {
+export function summarizePlan({ plan, channel, problems, dryRun }) {
   const toPublish = plan.filter((p) => p.publish).map((p) => p.project);
   const closing = dryRun
     ? `Dry run: ${toPublish.length} to publish, ${plan.length - toPublish.length} skipped; nothing published.`
     : `Publishing: ${toPublish.join(', ') || 'nothing'}. Each publish re-checks the dist-tag first.`;
-  return [
-    formatPlan(plan, channel),
-    ...taken.map((p) => `ERROR: ${versionExistsMessage(p.name, p.version)}`),
-    closing,
-  ].join('\n');
+  return [formatPlan(plan, channel), ...problems.map((message) => `ERROR: ${message}`), closing].join('\n');
 }
 
 export function writeOutputs({ summary, out, channel, head, plan }) {
@@ -318,19 +339,30 @@ function publishPlanned(toPublish, channel, head) {
   return result.status ?? 1;
 }
 
-function main(argv) {
-  const { channel, dryRun, out, head: headArg } = parseArgs(argv);
-  refreshHistory();
-  const head = headArg ?? run('git', ['rev-parse', 'HEAD']).trim();
+/** Returns the exit code. The collaborators are parameters so tests can run it without git, nx or npm. */
+export function main(
+  argv,
+  {
+    refresh = refreshHistory,
+    currentHead = () => run('git', ['rev-parse', 'HEAD']).trim(),
+    plan: makePlan = buildPlan,
+    view = npmView,
+    write = writeOutputs,
+    publish = publishPlanned,
+  } = {},
+) {
+  const { channel, dryRun, check, out, head: headArg } = parseArgs(argv);
+  refresh();
+  const head = headArg ?? currentHead();
 
-  const plan = buildPlan(channel, head);
-  const taken = takenVersions(plan, channel);
-  writeOutputs({ summary: summarizePlan({ plan, channel, taken, dryRun }), out, channel, head, plan });
+  const plan = makePlan(channel, head);
+  const problems = publishProblems(plan, channel, { check, view });
+  write({ summary: summarizePlan({ plan, channel, problems, dryRun }), out, channel, head, plan });
 
   const toPublish = plan.filter((p) => p.publish).map((p) => p.project);
-  if (taken.length > 0) return 1;
+  if (problems.length > 0) return 1;
   if (dryRun || toPublish.length === 0) return 0;
-  return publishPlanned(toPublish, channel, head);
+  return publish(toPublish, channel, head);
 }
 
 if (import.meta.main) {

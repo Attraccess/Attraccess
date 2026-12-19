@@ -2489,7 +2489,13 @@ so they share the workspace toolchain, caching and CI.
     `0.2.0`) under `latest`. The release checks every planned version before publishing any; if one already
     exists, raise that plugin's major, minor or patch number (changing only the prerelease suffix is not
     enough). After a release, bump the plugin to the next prerelease (e.g. `0.2.1-alpha.0`) so nightlies sort
-    above the released version.
+    above the released version. The release's `plugins` job checks, packs and tests the plugins while the lab
+    hardware tests run, and starts with the plan's `--dry-run --check`: it fails within minutes when a planned
+    version already exists or a planned plugin was never published to npm. CI publishes through npm trusted
+    publishing, which npm sets up only for a package it already has, so publish a new plugin to npm once by hand
+    (with a version other than the one the release will publish, a prerelease will do) and set up trusted
+    publishing for `release.yml` before its first release. Only the `publish-plugins` job publishes, after the lab
+    tests and the `plugins` job have passed.
   - Nothing publishes to `alpha` any more; existing `alpha` tags are frozen. See
     [Release channels](plugins/installing-plugins.md#release-channels).
   - **Plugin load guard:** the `plugins` job of pull requests, nightlies and releases also runs
@@ -2498,7 +2504,7 @@ so they share the workspace toolchain, caching and CI.
     (core and plugin migrations, plugin discovery, `AppModule`) and fails if any plugin does not reach the loaded
     state. License-gated plugins load because the guard grants the license modules they declare, so their storage
     compilation and migrations still run. `pack-test` only inspects the tarball, so it cannot see what a host refuses
-    at install or load time. The nightly `publish-plugins` job and the release's publish step run only after it passed.
+    at install or load time. The nightly and release `publish-plugins` jobs run only after it passed.
     Run it locally after `pnpm nx run-many --target=pack --projects=tag:type:plugin`; it needs PostgreSQL and an
     administrative `TEST_DATABASE_URL`.
   - **Published-package guard:** `pnpm nx run api:verify-published-plugins --dist-tag=<tag>` runs the same install
@@ -2508,12 +2514,13 @@ so they share the workspace toolchain, caching and CI.
     plugin packages (next)" and "(latest)"; they block no publishing but turn the run red. When the builds on npm are
     ones main's host refuses (for example after a storage rule change), that dist-tag's check fails in every nightly
     that publishes until a release publishes builds it loads; a scheduled run on an already published commit skips
-    the check. The release checks `latest` in its own job, "Check published plugin packages", after the `plugins`
-    job, with read-only permissions; the image builds wait for it. After a publish, the check waits (up to 10 minutes)
+    the check. The release checks `latest` in its own job, "Check published plugin packages", after the
+    `publish-plugins` job, with read-only permissions; the image builds wait for it. After a publish, the check waits (up to 10 minutes)
     until npm no longer serves the version the publish replaced, because npm's cache can lag a few minutes.
   - Preview the plan locally against the real registry with
     `node apps/plugins/scripts/plugin-publish-plan.mjs --channel=next --dry-run` (or `--channel=latest`); add
-    `--out=plan.json` for the machine-readable plan.
+    `--out=plan.json` for the machine-readable plan, and `--check` to also fail on a plugin npm has never seen, as
+    the release does.
 
 ## See Also
 
