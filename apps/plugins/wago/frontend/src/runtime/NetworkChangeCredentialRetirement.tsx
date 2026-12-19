@@ -1,4 +1,6 @@
 import { ConfirmableButton } from '@attraccess/plugins-frontend-ui';
+import { useRef } from 'react';
+import { RemovalDialogMessage, type RemovalDialogMessageHandle } from '../controllers/RemovalDialogMessage';
 import { useWagoTranslations } from '../i18n';
 
 interface NetworkChangeCredentialRetirementProps {
@@ -15,6 +17,17 @@ export function NetworkChangeCredentialRetirement({
   showActionError,
 }: NetworkChangeCredentialRetirementProps) {
   const { t } = useWagoTranslations();
+  const message = useRef<RemovalDialogMessageHandle>(null);
+  // The open confirmation covers the page, so a failure is shown inside it as well as below the button.
+  const retire = async () => {
+    message.current?.showError(null);
+    try {
+      await onRetire();
+    } catch (error) {
+      message.current?.showError(t('networkChange.actionFailed'));
+      throw error;
+    }
+  };
   return (
     <>
       <p>{t('networkChange.retirementDescription')}</p>
@@ -22,8 +35,11 @@ export function NetworkChangeCredentialRetirement({
         status="warning"
         label={t('networkChange.retire')}
         isDisabled={isDisabled}
-        onConfirm={onRetire}
-        confirm={{ title: t('networkChange.retireConfirmTitle'), message: t('networkChange.retireConfirmMessage') }}
+        onConfirm={retire}
+        confirm={{
+          title: t('networkChange.retireConfirmTitle'),
+          message: <RemovalDialogMessage ref={message}>{t('networkChange.retireConfirmMessage')}</RemovalDialogMessage>,
+        }}
       />
       {showActionError && <p role="alert">{t('networkChange.actionFailed')}</p>}
     </>

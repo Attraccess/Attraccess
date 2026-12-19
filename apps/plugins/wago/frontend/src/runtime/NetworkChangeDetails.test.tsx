@@ -241,6 +241,7 @@ it('keeps the retirement confirmation open and reports a failure', async () => {
   fireEvent.click(await screen.findByRole('button', { name: en.retire }));
   const dialog = await screen.findByRole('alertdialog', { name: en.retireConfirmTitle });
   fireEvent.click(within(dialog).getByRole('button', { name: en.retire }));
-  expect(await screen.findByText(en.actionFailed)).toBeTruthy();
+  // The page behind the modal is covered, so the failure must show inside the confirmation too.
+  expect(await within(dialog).findByText(en.actionFailed)).toBeTruthy();
   expect(screen.getByRole('alertdialog', { name: en.retireConfirmTitle })).toBeTruthy();
 });
