@@ -4,7 +4,7 @@ import {
   MaintenanceReasonDisplay,
   useFormattedMaintenanceReason,
 } from '../../../../components/MaintenanceReasonDisplay/index';
-import { HTMLAttributes } from 'react';
+import { HTMLAttributes, useCallback } from 'react';
 import {
   DataTable,
   type DataTableFilter,
@@ -148,12 +148,15 @@ export function MaintenanceManagement(props: Props) {
     queryOptions: { refetchInterval: 10000 },
     errorMessage: { title: t('table.loadError') },
     // The expected end never ends a maintenance: it is active until finished, also once overdue.
-    selectRows: (data) =>
-      data.data.map((maintenance): MaintenanceRow => ({
-        ...maintenance,
-        isActive: isMaintenanceActive(maintenance, now),
-        isPast: isMaintenancePast(maintenance),
-      })),
+    selectRows: useCallback(
+      (data: FindMaintenancesResponse) =>
+        data.data.map((maintenance): MaintenanceRow => ({
+          ...maintenance,
+          isActive: isMaintenanceActive(maintenance, now),
+          isPast: isMaintenancePast(maintenance),
+        })),
+      [now],
+    ),
   });
   const includePast = table.filters[PAST_FILTER] === 'show';
   const maintenanceWithStatus = tableProps.rows ?? [];

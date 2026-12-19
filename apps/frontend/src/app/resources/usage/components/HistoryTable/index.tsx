@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
 import { DataTable, type DataTableFilter, useServerTableQuery, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { historyTableColumns } from './historyTableColumns';
 import {
@@ -174,6 +174,7 @@ export const HistoryTable = ({
     result: { error },
     tableProps,
   } = useServerTableQuery(useResourceUsageGetHistory<ResourceUsageGetHistoryResponse>, {
+    // Stable, so the rows (and the operating-duration range read from them) change only with the response.
     // The users filter only adds the user column, which does not sort. The sortable columns depend on the resource's
     // type, so the history loads once the resource did; before, the URL's sort would fall back to the default.
     columns: columnsFor(false),
@@ -186,7 +187,7 @@ export const HistoryTable = ({
       userId: canUpdateResources && state.filters[USERS_FILTER] === 'all' ? undefined : user?.id,
     }),
     queryOptions: { enabled: !!user && !!resource },
-    selectRows: (data) => sessionsOfType(data.data, resource),
+    selectRows: useCallback((data: ResourceUsageGetHistoryResponse) => sessionsOfType(data.data, resource), [resource]),
   });
   const showAllUsers = canUpdateResources && table.filters[USERS_FILTER] === 'all';
   const filteredHistory = useMemo(() => tableProps.rows ?? [], [tableProps.rows]);

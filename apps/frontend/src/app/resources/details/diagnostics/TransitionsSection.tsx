@@ -58,7 +58,7 @@ export function TransitionsSection({ resourceId }: Readonly<{ resourceId: number
   // The section pages with its own footer (it counts intervals, not rows), so the table shows no pager.
   const {
     state: table,
-    result: { data: transitions, isLoading: isLoadingTransitions },
+    result: { data },
     tableProps,
   } = useServerTableQuery(
     useResourceOperatingDiagnosticsGetTransitions<ResourceOperatingDiagnosticsGetTransitionsResponse>,
@@ -75,12 +75,14 @@ export function TransitionsSection({ resourceId }: Readonly<{ resourceId: number
     },
   );
   const { page } = table;
+  // No response while the table shows an error, also while its retry runs.
+  const transitions = tableProps.rows === undefined ? undefined : data;
   // A page holds PAGE_LIMIT intervals, each with up to two transitions, so the footer counts intervals.
   const totalPages = Math.max(1, Math.ceil((transitions?.totalIntervals ?? 0) / PAGE_LIMIT));
 
   return (
     <FlatSection icon={<ActivityIcon className="w-4 h-4" />} title={t('transitions.title')}>
-      {isLoadingTransitions ? (
+      {tableProps.isLoading ? (
         <Spinner size="sm" />
       ) : !tableProps.error && (transitions?.items ?? []).length === 0 && page === 1 ? (
         <p className="text-sm text-muted">{t('transitions.empty')}</p>
@@ -94,13 +96,16 @@ export function TransitionsSection({ resourceId }: Readonly<{ resourceId: number
             rowProps={(transition) => ({ textValue: transition.state })}
             emptyMessage={t('transitions.empty')}
           />
-          {/* Without a response there is no count to page through; the table shows the error and its retry. */}
-          {transitions && (
+          {/* Without a response there is no count, and the table shows the error and its retry; past page 1 the
+              footer stays so the previous pages remain reachable. */}
+          {(transitions || page > 1) && (
             <div className="flex items-center justify-between gap-3">
               <span className="text-xs text-muted">
-                {t('transitions.page')
-                  .replace('{page}', `${page}/${totalPages}`)
-                  .replace('{total}', String(transitions?.totalIntervals ?? 0))}
+                {transitions
+                  ? t('transitions.page')
+                      .replace('{page}', `${page}/${totalPages}`)
+                      .replace('{total}', String(transitions.totalIntervals))
+                  : null}
               </span>
               <div className="flex gap-2">
                 <Button
@@ -115,7 +120,7 @@ export function TransitionsSection({ resourceId }: Readonly<{ resourceId: number
                 <Button
                   variant="ghost"
                   size="sm"
-                  isDisabled={page >= totalPages}
+                  isDisabled={!transitions || page >= totalPages}
                   onPress={() => table.setPage(page + 1)}
                   aria-label={t('transitions.next')}
                 >

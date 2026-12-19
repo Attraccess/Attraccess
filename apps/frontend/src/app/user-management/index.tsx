@@ -44,7 +44,15 @@ export function UserManagementPage() {
   const columns = useUserTableColumns();
   const {
     state: table,
-    result: { data: searchResult, isFetched: isFetchedSearchResult, isPending, isFetching, error, refetch },
+    result: {
+      data: searchResult,
+      isFetched: isFetchedSearchResult,
+      isPending,
+      isFetching,
+      isPlaceholderData,
+      error,
+      refetch,
+    },
     tableProps,
   } = useServerTableQuery(useFindMany<PaginatedUsersResponseDto>, {
     columns,
@@ -56,10 +64,12 @@ export function UserManagementPage() {
     // This view only receives the detailed response because it requires users.read.
     selectRows: (data) => data.data as User[],
   });
-  // Kept through a retry, which clears `error` while it runs; a new page, search or filter drops it.
+  // Kept through a retry, which clears `error` while it runs; a new page, search or filter drops it. Rows of the
+  // previous page shown as placeholder during that retry are not this query's data.
+  const hasOwnResult = searchResult !== undefined && !isPlaceholderData;
   const loadError = useLastQueryError(
     error,
-    searchResult !== undefined,
+    hasOwnResult,
     JSON.stringify([table.page, table.sort, table.debouncedQuery.trim(), filterQuery]),
   );
 
@@ -94,7 +104,7 @@ export function UserManagementPage() {
           hasActiveFilters={filters.activeFilters.length > 0}
           assignRoleId={assignRoleId}
           // A loaded page whose background refetch failed keeps its rows or its empty message.
-          loadError={loadError && !searchResult ? { onRetry: () => void refetch(), isRetrying: isFetching } : null}
+          loadError={loadError && !hasOwnResult ? { onRetry: () => void refetch(), isRetrying: isFetching } : null}
         />
 
         {roleIds.length === 1 && isFetchedSearchResult && searchResult?.total === 0 ? (
