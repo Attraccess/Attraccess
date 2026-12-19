@@ -489,7 +489,9 @@ describe('front panel', () => {
     });
     const { result } = renderHook(() => useFrontPanel(1), { wrapper: wrapper });
     await waitFor(() => expect(result.current.dirty).toBe(true));
-    act(() => result.current.discard());
+    await act(async () => {
+      await result.current.discard();
+    });
     await waitFor(() => expect(result.current.dirty).toBe(false));
     expect(api.save).toHaveBeenCalledWith(
       1,
@@ -516,6 +518,9 @@ describe('front panel page actions', () => {
     render(<FrontPanel controllerId={1} />, { wrapper });
     await screen.findByText('Unapplied changes');
     fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+    const dialog = await screen.findByRole('alertdialog', { name: 'Discard unapplied changes?' });
+    expect(api.save).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Discard' }));
     await waitFor(() => expect(screen.queryByText('Unapplied changes')).toBeNull());
     expect(api.save).toHaveBeenCalledWith(1, snapshot, expect.anything(), expect.anything());
     expect(api.publish).not.toHaveBeenCalled();
@@ -528,8 +533,11 @@ describe('front panel page actions', () => {
     render(<FrontPanel controllerId={1} />, { wrapper });
     await screen.findByText('Unapplied changes');
     fireEvent.click(screen.getByRole('button', { name: 'Discard' }));
+    const dialog = await screen.findByRole('alertdialog', { name: 'Discard unapplied changes?' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Discard' }));
     await waitFor(() => expect(api.save).toHaveBeenCalledTimes(1));
-    const apply = screen.getByRole('button', { name: 'Apply to controller' });
+    // The discard confirmation stays open while discarding, so the page behind it is hidden from queries.
+    const apply = screen.getByRole('button', { name: 'Apply to controller', hidden: true });
     expect(apply.hasAttribute('disabled')).toBe(true);
     expect(apply.hasAttribute('data-pending')).toBe(false);
     await act(async () => finishSave({ ...draft, revision: 7 }));
