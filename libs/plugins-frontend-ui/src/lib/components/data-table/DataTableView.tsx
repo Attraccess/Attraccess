@@ -14,6 +14,7 @@ import {
 } from '@heroui/react';
 import { PINNED_ACTIONS_CELL_CLASS, PINNED_ACTIONS_COLUMN_CLASS } from '../table-row-actions/pinnedActionsColumn';
 import { DataTableColumnHeader } from './DataTableColumnHeader';
+import { dataTableCellProps } from './dataTableCellProps';
 import { dataTableRowProps } from './dataTableRowProps';
 import { DataTableEmptyContent } from './DataTableEmptyContent';
 import { DataTablePagination } from './DataTablePagination';
@@ -80,6 +81,7 @@ export function DataTableView<T extends object>(props: Readonly<DataTableProps<T
         {columns.map((column) => (
           <TableCell
             key={column.id}
+            {...dataTableCellProps}
             className={cn(column.className, column.cellClassName, column.isActions && PINNED_ACTIONS_CELL_CLASS)}
           >
             {column.cell?.(row)}
