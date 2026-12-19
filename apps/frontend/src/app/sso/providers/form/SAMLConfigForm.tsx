@@ -154,6 +154,9 @@ export function SAMLConfigForm({ form }: SAMLConfigFormProps) {
               <Button
                 variant="ghost"
                 isIconOnly
+                aria-label={
+                  showSamlProvisioningSecret ? t('hideSamlProvisioningSecret') : t('showSamlProvisioningSecret')
+                }
                 onPress={() => setShowSamlProvisioningSecret(!showSamlProvisioningSecret)}
                 data-cy="sso-provider-form-saml-provisioning-secret-toggle-button"
               >

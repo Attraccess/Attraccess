@@ -1,3 +1,4 @@
+import { Button } from '@heroui/react';
 import { ImageIcon, X } from 'lucide-react';
 import React, { useCallback, useEffect, useState, useMemo, HTMLAttributes } from 'react';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
@@ -206,14 +207,17 @@ export function ImageUpload({
 
         {imageUrlToDisplay && (
           <div className="relative">
-            <button
-              onClick={handleRemoveFile}
-              className="absolute z-10 -top-2 -right-2 p-1 bg-red-100 dark:bg-red-900 rounded-full text-red-600 dark:text-red-400 hover:bg-red-200 dark:hover:bg-red-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
-
+            <Button
+              isIconOnly
+              variant="danger-soft"
+              size="sm"
+              aria-label={t('removeImage')}
+              onPress={handleRemoveFile}
+              className="absolute z-10 -top-2 -right-2 rounded-full"
               data-cy="image-upload-remove-button"
             >
               <X className="h-4 w-4" />
-            </button>
+            </Button>
             <div className="relative w-full aspect-video">
               <img src={imageUrlToDisplay} alt="Preview" className="w-full h-full object-contain rounded-lg" />
             </div>

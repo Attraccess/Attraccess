@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ImageUpload } from './index';
 const mocks = vi.hoisted(() => ({ error: vi.fn(), process: vi.fn() }));
@@ -25,7 +26,7 @@ it('previews selected files, releases the object URL and removes existing images
   fireEvent.change(screen.getByLabelText('Photo'), { target: { files: [file] } });
   await waitFor(() => expect(change).toHaveBeenCalledWith(file));
   expect(screen.getByAltText('Preview')).toHaveAttribute('src', 'blob:preview');
-  fireEvent.click(screen.getByRole('button'));
+  fireEvent.click(screen.getByRole('button', { name: 'removeImage' }));
   expect(change).toHaveBeenLastCalledWith(null);
   expect(screen.queryByAltText('Preview')).toBeNull();
   expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:preview');
@@ -83,4 +84,17 @@ it.each(['select', 'drop'])('clears the preview when %s processing fails or retu
     expect(screen.queryByAltText('Preview')).toBeNull();
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:preview');
   }
+});
+it('removes the image inside a form without submitting the form', async () => {
+  const change = vi.fn();
+  const submit = vi.fn((event: React.FormEvent) => event.preventDefault());
+  render(
+    <form onSubmit={submit}>
+      <ImageUpload id="photo" label="Photo" onChange={change} currentImageUrl="/old.png" />
+    </form>,
+  );
+  await userEvent.click(screen.getByRole('button', { name: 'removeImage' }));
+  expect(submit).not.toHaveBeenCalled();
+  expect(change).toHaveBeenLastCalledWith(null);
+  expect(screen.queryByAltText('Preview')).toBeNull();
 });

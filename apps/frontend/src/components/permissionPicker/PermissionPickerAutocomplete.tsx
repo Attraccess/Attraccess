@@ -13,6 +13,9 @@ import {
 import { LockIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import type { Key } from '@heroui/react';
+import { useTranslations } from '@attraccess/plugins-frontend-ui';
+import de from './de.json';
+import en from './en.json';
 import { groupPermissionsByCategory } from './groupPermissionsByCategory';
 import type { PermissionPickerProps } from './permissionPickerTypes';
 
@@ -36,6 +39,7 @@ export function PermissionPickerAutocomplete({
   itemDataCy,
   isDisabled,
 }: Readonly<PermissionPickerProps>) {
+  const { t } = useTranslations({ en, de });
   const { contains } = useFilter({ sensitivity: 'base' });
   const [isAutocompleteOpen, setIsAutocompleteOpen] = useState(false);
   const permissionByKey = useMemo(
@@ -89,7 +93,9 @@ export function PermissionPickerAutocomplete({
                         <>
                           {isLocked ? <LockIcon className="w-3 h-3" aria-hidden="true" /> : null}
                           {permissionName}
-                          {renderProps.allowsRemoving && !isLocked ? <Tag.RemoveButton /> : null}
+                          {renderProps.allowsRemoving && !isLocked ? (
+                            <Tag.RemoveButton aria-label={t('removePermission', { name: permissionName })} />
+                          ) : null}
                         </>
                       )}
                     </Tag>
