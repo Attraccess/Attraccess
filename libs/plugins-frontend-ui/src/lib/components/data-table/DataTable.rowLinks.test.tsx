@@ -28,6 +28,7 @@ const onDelete = vi.fn();
 const onButton = vi.fn();
 const onSwitch = vi.fn();
 const onRowAction = vi.fn();
+const onNativeButton = vi.fn();
 
 const columns: DataTableColumn<Machine>[] = [
   { id: 'name', header: 'Name', isRowHeader: true, cell: (row) => row.name },
@@ -42,6 +43,7 @@ const columns: DataTableColumn<Machine>[] = [
         <LabeledSwitch aria-label={`Enable ${row.name}`} onChange={(value) => onSwitch(row.id, value)} />
         <Link href={`/docs/${row.id}`}>{`Docs ${row.name}`}</Link>
         <RouterLink to={`/guides/${row.id}`}>{`Guide ${row.name}`}</RouterLink>
+        <button type="button" onClick={() => onNativeButton(row.id)}>{`Native ${row.name}`}</button>
       </div>
     ),
   },
@@ -196,6 +198,13 @@ describe('DataTable row links', () => {
       await userEvent.click(screen.getByRole('link', { name: 'Docs Laser' }));
       expect(location()).toBe('/docs/1');
       expect(onRowAction).not.toHaveBeenCalled();
+    });
+
+    it('runs a native button in a cell without opening the row', async () => {
+      renderTable(props);
+      await userEvent.click(screen.getByRole('button', { name: 'Native Laser' }));
+      expect(onNativeButton).toHaveBeenCalledWith(1);
+      expect(rowWasOpened()).toBe(false);
     });
 
     it('follows a plain link in a cell without opening the row', async () => {
