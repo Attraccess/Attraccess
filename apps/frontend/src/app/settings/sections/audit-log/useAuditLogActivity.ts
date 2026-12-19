@@ -48,7 +48,11 @@ export function useAuditLogActivity({
   // Applied filters can turn invalid once meta loads; never fall back to an unfiltered list then.
   const parsed = filterRequest(applied, filterVocabulary(meta.data));
   // Paged by a cursor: the table state gives only the sort; this adds the cursor and the page's length.
-  const { state: table, result: activity } = useServerTableQuery(useAuditControllerList<AuditControllerListResponse>, {
+  const {
+    state: table,
+    params,
+    result: activity,
+  } = useServerTableQuery(useAuditControllerList<AuditControllerListResponse>, {
     columns,
     defaultSort: { column: 'at', direction: 'descending' },
     query: (state: DataTableState): AuditListQuery => ({
@@ -69,6 +73,10 @@ export function useAuditLogActivity({
     selectRows: (data) => data.items,
   });
   const appliedFilterError = parsed.error ?? (rejectsEventPrefix(activity.error) ? 'invalidEventPrefix' : undefined);
-  /** `filterQuery` is the applied filters as list query parameters; undefined while they are invalid. */
-  return { table, activity, appliedFilterError, filterQuery: parsed.request };
+  /**
+   * `filterQuery` is the list's query parameters: the applied filters and the table's sort, so an export has the list's
+   * rows in the list's order (it sets its own cursor and length); undefined while the filters are invalid.
+   */
+  const filterQuery = parsed.request && params;
+  return { table, activity, appliedFilterError, filterQuery };
 }
