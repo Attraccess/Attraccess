@@ -231,6 +231,32 @@ describe('PluginsSection marketplace', () => {
     expect(screen.getByText(/Private · .* · No token/)).toBeInTheDocument();
   });
 
+  it('drops a removed registry from the list and reports only the failed reload when reloading fails', async () => {
+    let loads = 0;
+    hoisted.removeRegistryMock.mockResolvedValue(undefined);
+    hoisted.apiMock.mockImplementation((url: string) => {
+      if (url.endsWith('/api/plugins/registries')) {
+        loads += 1;
+        return loads === 1 ? respond([privateRegistry]) : Promise.resolve({ ok: false });
+      }
+      return respond(url.includes('/marketplace/search') ? { results: [], errors: [] } : []);
+    });
+    const user = userEvent.setup();
+    renderWithQuery(<PluginsSection />);
+    await openMarketplace(user);
+
+    await user.click(screen.getByText('Manage registries'));
+    await user.click(await screen.findByRole('button', { name: 'Remove' }));
+    const dialog = await screen.findByRole('alertdialog', { name: 'Remove registry Private?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Remove' }));
+
+    // The registry is gone on the server, so the list and the confirmation reflect that.
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(screen.queryByText(/Private · .* · No token/)).not.toBeInTheDocument();
+    await waitFor(() => expect(titled(REGISTRY_LOAD_ERROR)).toHaveLength(1));
+    expect(titled('Could not remove the registry.')).toHaveLength(0);
+  });
+
   it('keeps the registry when the removal is cancelled, and warns that a stored token is deleted', async () => {
     hoisted.apiMock.mockImplementation((url: string) => {
       if (url.endsWith('/api/plugins/registries')) return respond([{ ...privateRegistry, tokenConfigured: true }]);

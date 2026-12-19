@@ -61,7 +61,9 @@ export function RegistryManagement({ form, onFormChange, onRegistryRemoved }: Pr
     }
   };
 
-  // Rethrows a failed removal so the confirmation stays open; a failed reload afterwards only reports it.
+  // Rethrows a failed removal so the confirmation stays open. Once the server removed it, the registry leaves the
+  // cached list at once; a failed reload afterwards is reported by MarketplaceBrowser as a load error, not as a
+  // failed removal.
   const removeRegistry = async (registryId: string) => {
     try {
       await removePluginRegistry({ path: { registryId } });
@@ -69,12 +71,11 @@ export function RegistryManagement({ form, onFormChange, onRegistryRemoved }: Pr
       toast.error({ title: t('marketplace.registryRemoveError') });
       throw error;
     }
+    queryClient.setQueryData<typeof registries>(UsePluginControllerListRegistriesKeyFn(), (current) =>
+      current?.filter((registry) => registry.id !== registryId),
+    );
     onRegistryRemoved(registryId);
-    try {
-      await reloadRegistries();
-    } catch {
-      toast.error({ title: t('marketplace.registryRemoveError') });
-    }
+    await reloadRegistries().catch(() => undefined);
   };
 
   return (
