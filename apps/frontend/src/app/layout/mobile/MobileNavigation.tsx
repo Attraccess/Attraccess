@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
+import { ConfirmableHost } from '@attraccess/plugins-frontend-ui';
 import { MobileTabBar } from './MobileTabBar';
 import { MoreSheet } from './MoreSheet';
 import { useCloseOnOtherDialog } from './useCloseOnOtherDialog';
@@ -25,11 +26,12 @@ export function MobileNavigation() {
   }, [pathname, key, navigationType]);
 
   return (
-    <>
+    // Hosts the confirmations of the sheet's menus. The sheet closes when such a dialog opens, so they must outlive it.
+    <ConfirmableHost>
       {!isKeyboardOpen && (
         <MobileTabBar isMoreOpen={isMoreOpen} onMoreOpenChange={setIsMoreOpen} moreSheetId={moreSheetId} />
       )}
       <MoreSheet id={moreSheetId} isOpen={isMoreOpen} onOpenChange={setIsMoreOpen} />
-    </>
+    </ConfirmableHost>
   );
 }

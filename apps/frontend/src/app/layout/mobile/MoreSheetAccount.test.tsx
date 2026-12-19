@@ -3,7 +3,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useTranslationState } from '@attraccess/plugins-frontend-ui';
+import { ConfirmableHost, useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { Providers } from '@attraccess/ui';
 import { useInstallPromptStore, type BeforeInstallPromptEvent } from '../../../pwa-install/installPrompt';
 import { MoreSheetAccount } from './MoreSheetAccount';
@@ -41,7 +41,10 @@ function renderAccountRow() {
   render(
     <MemoryRouter initialEntries={['/resources']}>
       <Providers>
-        <MoreSheetAccount onClose={onClose} />
+        {/* MobileNavigation hosts the menu's confirmations in the app. */}
+        <ConfirmableHost>
+          <MoreSheetAccount onClose={onClose} />
+        </ConfirmableHost>
         <CurrentPath />
       </Providers>
     </MemoryRouter>,
