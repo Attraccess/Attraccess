@@ -135,6 +135,22 @@ describe('GlobalFlowsListPage', () => {
     expect(screen.getByRole('switch', { name: 'Notify enabled' })).toBeEnabled();
   });
 
+  it('opens the editor from a click anywhere in a row, but not from its switch', async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await user.click(within(screen.getByRole('row', { name: /Notify/ })).getByRole('switch'));
+    expect(state.update).toHaveBeenCalledWith({ path: { flowId: 2 }, body: { enabled: true } });
+    await chooseAction(user, 'Notify', 'Edit details');
+    expect(await screen.findByRole('dialog', { name: 'Edit flow details' })).toBeInTheDocument();
+    expect(state.navigate).not.toHaveBeenCalled();
+    await user.keyboard('{Escape}');
+
+    // The row is a link: react-aria navigates through HeroUI's RouterProvider, with no router options.
+    await user.click(within(screen.getByRole('row', { name: /Power off all/ })).getByText('Cuts the power'));
+    expect(state.navigate).toHaveBeenLastCalledWith('/devices/flows/1', undefined);
+  });
+
   it('opens the editor from the edit action', async () => {
     const user = userEvent.setup();
     renderPage();

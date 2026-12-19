@@ -136,6 +136,7 @@ export function ResourceGroupsTable(props: Readonly<ResourceGroupsTableProps>) {
       urlPrefix="groups"
       defaultSort={{ column: 'assigned', direction: 'descending' }}
       dependencies={[assignedIds, pendingGroupIds]}
+      getRowHref={(group) => `/resource-groups/${group.id}`}
       rowProps={(group) =>
         ({
           'data-cy': `resource-group-row-${group.id}`,

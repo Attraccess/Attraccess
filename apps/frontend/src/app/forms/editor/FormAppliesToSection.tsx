@@ -1,4 +1,4 @@
-import { Chip, Link } from '@heroui/react';
+import { Chip } from '@heroui/react';
 import { DataTable, DataTableColumn, useTranslations } from '@attraccess/plugins-frontend-ui';
 import type { FormAppliedResourceDto } from '@attraccess/react-query-client';
 import en from '../en.json';
@@ -31,7 +31,7 @@ export function FormAppliesToSection({ resources }: Readonly<FormAppliesToSectio
       id: 'resource',
       header: t('appliesTo.resource'),
       isRowHeader: true,
-      cell: (resource) => <Link href={`/resources/${resource.resourceId}/forms`}>{resource.resourceName}</Link>,
+      cell: (resource) => resource.resourceName,
     },
     {
       id: 'state',
@@ -73,6 +73,7 @@ export function FormAppliesToSection({ resources }: Readonly<FormAppliesToSectio
         columns={columns}
         rows={resources}
         getRowId={(resource) => resource.resourceId}
+        getRowHref={(resource) => `/resources/${resource.resourceId}/forms`}
         emptyMessage={t('appliesTo.empty')}
       />
     </section>

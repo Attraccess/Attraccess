@@ -3,6 +3,7 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ToastProvider } from '../components/toastProvider';
 import { Providers } from '@attraccess/ui';
+import { HeroUIRouter } from './HeroUIRouter';
 
 // Create a new QueryClient for each test
 const createTestQueryClient = () =>
@@ -27,7 +28,7 @@ interface TestWrapperProps extends PropsWithChildren {
 
 /**
  * A wrapper component that provides common test context providers
- * - Router with optional routes and initial route
+ * - Router with optional routes and initial route, also behind react-aria links (HeroUI's `RouterProvider`)
  * - Query client for data fetching
  * - Toast provider for notifications
  */
@@ -37,17 +38,19 @@ export function TestWrapper({ children, initialRoute = '/', routes }: TestWrappe
   return (
     <QueryClientProvider client={queryClient}>
       <MemoryRouter initialEntries={[initialRoute]}>
-        <Providers>
-          <ToastProvider>
-            {routes ? (
-              <Routes>{routes}</Routes>
-            ) : (
-              <Routes>
-                <Route path={initialRoute} element={children} />
-              </Routes>
-            )}
-          </ToastProvider>
-        </Providers>
+        <HeroUIRouter>
+          <Providers>
+            <ToastProvider>
+              {routes ? (
+                <Routes>{routes}</Routes>
+              ) : (
+                <Routes>
+                  <Route path={initialRoute} element={children} />
+                </Routes>
+              )}
+            </ToastProvider>
+          </Providers>
+        </HeroUIRouter>
       </MemoryRouter>
     </QueryClientProvider>
   );
@@ -68,7 +71,11 @@ export function QueryWrapper({ children }: PropsWithChildren) {
  * Useful for testing components that use routing functionality
  */
 export function RouterWrapper({ children, initialRoute = '/', routes }: TestWrapperProps) {
-  return <MemoryRouter initialEntries={[initialRoute]}>{routes ? <Routes>{routes}</Routes> : children}</MemoryRouter>;
+  return (
+    <MemoryRouter initialEntries={[initialRoute]}>
+      <HeroUIRouter>{routes ? <Routes>{routes}</Routes> : children}</HeroUIRouter>
+    </MemoryRouter>
+  );
 }
 
 /**

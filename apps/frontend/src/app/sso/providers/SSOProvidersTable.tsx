@@ -3,6 +3,7 @@ import { SsoProvider } from '@attraccess/react-query-client';
 import { DataTable, DataTableColumn, TableRowActions, useTranslations } from '@attraccess/plugins-frontend-ui';
 import en from './en.json';
 import de from './de.json';
+import { ssoProviderPath } from './ssoProviderPath';
 
 interface SSOProvidersTableProps {
   providers: SsoProvider[];
@@ -92,6 +93,7 @@ export const SSOProvidersTable = ({ providers, onEdit, onDelete }: SSOProvidersT
       aria-label={t('table.ariaLabel')}
       columns={columns}
       rows={providers}
+      getRowHref={(provider) => ssoProviderPath(provider.id)}
       search
       urlPrefix="sso"
       data-cy="sso-providers-table"

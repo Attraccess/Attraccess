@@ -153,6 +153,7 @@ export function MqttServerList() {
         aria-label={t('tableLabel')}
         columns={columns}
         rows={servers}
+        getRowHref={(server) => `/devices/mqtt/servers/${server.id}`}
         search
         urlPrefix="servers"
         emptyMessage={t('noServersConfigured')}

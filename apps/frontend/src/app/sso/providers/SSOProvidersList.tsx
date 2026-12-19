@@ -12,6 +12,7 @@ import { SSOProvidersTable } from './SSOProvidersTable';
 import { useToastMessage } from '../../../components/toastProvider';
 import en from './en.json';
 import de from './de.json';
+import { ssoProviderPath } from './ssoProviderPath';
 
 export const SSOProvidersList = () => {
   const { t } = useTranslations({ en, de });
@@ -30,7 +31,7 @@ export const SSOProvidersList = () => {
 
   const handleEdit = useCallback(
     (provider: SsoProvider) => {
-      navigate(`/settings/sso/providers/${provider.id}`);
+      navigate(ssoProviderPath(provider.id));
     },
     [navigate],
   );

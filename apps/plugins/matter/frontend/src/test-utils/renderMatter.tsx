@@ -2,8 +2,9 @@
 // a device page that stacks the device UI (sections, then every tab), under a router, with a live client.
 import { PluginLiveUpdatesProvider } from '@attraccess/plugins-frontend-sdk';
 import { act, render } from '@testing-library/react';
+import { RouterProvider } from '@heroui/react';
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
-import { useEffect, type RefObject } from 'react';
+import { useEffect, type ReactNode, type RefObject } from 'react';
 import {
   MemoryRouter,
   Route,
@@ -78,6 +79,12 @@ function DevicePage() {
   );
 }
 
+/** The host's HeroUI `RouterProvider`: react-aria links, such as a table row's, navigate the router through it. */
+function HostRouterProvider({ children }: Readonly<{ children: ReactNode }>) {
+  const navigate = useNavigate();
+  return <RouterProvider navigate={navigate}>{children}</RouterProvider>;
+}
+
 function AddPage() {
   const navigate = useNavigate();
   return (
@@ -102,15 +109,17 @@ export function renderMatter(path: string, options: { before?: string; queryClie
       <PluginLiveUpdatesProvider client={live.client}>
         <MemoryRouter initialEntries={entries} initialIndex={entries.length - 1}>
           <Where navigateRef={navigateRef} />
-          <Routes>
-            {MATTER_REDIRECTS.map(({ path: route, to }) => (
-              <Route key={route} path={route} element={<MatterRedirect to={to} />} />
-            ))}
-            <Route path="/settings" element={<MatterAdminSettings />} />
-            <Route path="/devices/matter/:nodeId" element={<DevicePage />} />
-            <Route path="/devices/new/matter" element={<AddPage />} />
-            <Route path="*" element={null} />
-          </Routes>
+          <HostRouterProvider>
+            <Routes>
+              {MATTER_REDIRECTS.map(({ path: route, to }) => (
+                <Route key={route} path={route} element={<MatterRedirect to={to} />} />
+              ))}
+              <Route path="/settings" element={<MatterAdminSettings />} />
+              <Route path="/devices/matter/:nodeId" element={<DevicePage />} />
+              <Route path="/devices/new/matter" element={<AddPage />} />
+              <Route path="*" element={null} />
+            </Routes>
+          </HostRouterProvider>
         </MemoryRouter>
       </PluginLiveUpdatesProvider>
     </QueryClientProvider>,

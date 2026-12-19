@@ -101,6 +101,7 @@ export function ResourceFormsTab() {
           columns={columns}
           rows={forms}
           getRowId={(item) => item.form.id}
+          getRowHref={(item) => `/forms/${item.form.id}`}
           dependencies={[savingFormIds]}
           emptyMessage={t('resourceTab.empty')}
         />
