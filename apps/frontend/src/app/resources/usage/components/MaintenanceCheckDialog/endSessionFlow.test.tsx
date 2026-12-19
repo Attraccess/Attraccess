@@ -251,6 +251,21 @@ describe('"Is the machine OK?" before ending your own session', () => {
     expect(endBody()).toEqual({ usageId: 22, formSubmissions: [] });
   });
 
+  it('shows End as busy while it waits, so pressing it again does not end the session twice', async () => {
+    vi.useFakeTimers();
+    state.permissionsPending = true;
+    renderActive();
+    press('endSession');
+
+    await act(() => vi.advanceTimersByTimeAsync(500));
+    expect(screen.getByRole('button', { name: 'endSession' })).toHaveAttribute('data-pending', 'true');
+    press('endSession');
+    await act(() => vi.advanceTimersByTimeAsync(3_000));
+
+    expect(state.end).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'endSession' })).not.toHaveAttribute('data-pending');
+  });
+
   it('ends at once without asking when the permissions could not be loaded', async () => {
     state.permissionsFailed = true;
     renderActive();
