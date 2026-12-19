@@ -8,7 +8,7 @@ export interface BeforeInstallPromptEvent extends Event {
 
 declare global {
   interface Window {
-    /** Set by the inline script in index.html when the event fires before registerInstallPrompt() runs. */
+    /** Set by public/pwa-install-init.js (loaded from index.html) when the event fires before registerInstallPrompt() runs. */
     __attraccessInstallPrompt?: BeforeInstallPromptEvent | null;
   }
 }
