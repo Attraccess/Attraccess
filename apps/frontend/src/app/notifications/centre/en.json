@@ -1,0 +1,21 @@
+{
+  "bellLabel": "Notifications",
+  "bellLabelUnread": "Notifications, {{count}} unread",
+  "title": "Notifications",
+  "markAllRead": "Mark all as read",
+  "loadMore": "Load more",
+  "empty": "No notifications yet.",
+  "emptyDescription": "Notifications about your account, your resources and the system appear here.",
+  "loadError": "The notifications could not be loaded.",
+  "unread": "Unread",
+  "resolved": "Resolved",
+  "fixIt": "Fix it",
+  "severity": {
+    "warning": "Warning",
+    "critical": "Critical"
+  },
+  "alertSince": "First seen {{firstSeen}}, last seen {{lastSeen}}",
+  "alertOccurrences": "Reported {{count}} times",
+  "close": "Close",
+  "otherCategory": "Notification"
+}

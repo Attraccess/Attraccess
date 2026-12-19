@@ -26,6 +26,10 @@ const state = vi.hoisted(() => ({
   canLogoutEverywhere: false,
 }));
 
+// The bell reads the unread count itself; it is tested in notifications/centre.
+vi.mock('../../notifications/centre/NotificationBell', () => ({
+  NotificationBell: () => <button type="button">Notifications</button>,
+}));
 vi.mock('../../../hooks/useAuth', () => ({
   useAuth: () => ({
     user: { id: 1, username: 'operator' },

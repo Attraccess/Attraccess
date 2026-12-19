@@ -19,7 +19,14 @@ export function GlobalSystemNotificationsLive({ enabled = true }: Props) {
 
   const handleNotification = useCallback(
     (notification: SystemNotificationLiveEvent) => {
-      toast.info({
+      // A system alert is shown as what it is; every other notification stays an info toast.
+      const show =
+        notification.severity === 'critical'
+          ? toast.error
+          : notification.severity === 'warning'
+            ? toast.warning
+            : toast.info;
+      show({
         title: notification.title,
         description: notification.body,
         duration: 5000,

@@ -1,0 +1,6 @@
+{
+  "fixIt": "Fix it",
+  "more": { "one": "and 1 more system alert", "many": "and {{count}} more system alerts" },
+  "showAll": "Show all",
+  "detail": "Error: {{detail}}"
+}

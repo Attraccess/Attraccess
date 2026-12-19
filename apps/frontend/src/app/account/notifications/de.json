@@ -67,6 +67,10 @@
     "access_changes": {
       "label": "Zugriffsänderungen",
       "description": "Änderungen an Ihren Berechtigungen, Einweisungen, Einweiser- oder Wartendenstatus."
+    },
+    "system_alerts": {
+      "label": "Systemwarnungen",
+      "description": "Wenn die Anmeldung, der E-Mail-Versand oder ein MQTT-Server dauerhaft ausfällt und Sie es beheben können, bis es wieder funktioniert."
     }
   },
   "description": {

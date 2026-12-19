@@ -1,0 +1,77 @@
+import { Button, Chip } from '@heroui/react';
+import { useTranslations } from '@attraccess/plugins-frontend-ui';
+import type { UserNotificationDto } from '@attraccess/react-query-client';
+import { useRelativeTime } from './useRelativeTime';
+import preferencesEn from '../../account/notifications/en.json';
+import preferencesDe from '../../account/notifications/de.json';
+import en from './en.json';
+import de from './de.json';
+
+interface NotificationCentreEntryProps {
+  entry: UserNotificationDto;
+  /** Marks the entry read and follows its link. */
+  onOpen: (entry: UserNotificationDto) => void;
+}
+
+/** One entry of the notification centre; an open system alert also shows how long and how often it failed. */
+export function NotificationCentreEntry({ entry, onOpen }: NotificationCentreEntryProps) {
+  const { t } = useTranslations({ en, de });
+  const { t: tCategory, tExists } = useTranslations({ en: preferencesEn, de: preferencesDe });
+  const relative = useRelativeTime();
+  const isUnread = !entry.readAt;
+  const categoryKey = `categories.${entry.category}.label`;
+  const category = tExists(categoryKey) ? tCategory(categoryKey) : t('otherCategory');
+  const isAlert = entry.severity === 'warning' || entry.severity === 'critical';
+
+  return (
+    <li
+      className={`flex flex-col gap-1 border-b border-separator py-3 ${isUnread ? '' : 'opacity-75'}`}
+      data-cy="notification-centre-entry"
+      data-unread={isUnread || undefined}
+    >
+      <button
+        type="button"
+        className="flex flex-col gap-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-focus rounded-md"
+        onClick={() => onOpen(entry)}
+      >
+        <span className="flex flex-wrap items-center gap-2 text-xs text-muted">
+          {isUnread && <span className="size-2 rounded-full bg-accent" role="img" aria-label={t('unread')} />}
+          <span>{category}</span>
+          <span aria-hidden>·</span>
+          <time dateTime={entry.updatedAt}>{relative(entry.updatedAt)}</time>
+          {isAlert && (
+            <Chip size="sm" color={entry.severity === 'critical' ? 'danger' : 'warning'} variant="soft">
+              {t(`severity.${entry.severity}`)}
+            </Chip>
+          )}
+          {entry.resolvedAt && (
+            <Chip size="sm" color="success" variant="soft">
+              {t('resolved')}
+            </Chip>
+          )}
+        </span>
+        <span className={isUnread ? 'font-semibold' : 'font-medium'}>{entry.title}</span>
+        <span className="text-sm text-muted">{entry.body}</span>
+      </button>
+      {entry.alert && (
+        <div
+          className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted"
+          data-cy="notification-centre-alert"
+        >
+          <span>
+            {t('alertSince', {
+              firstSeen: relative(entry.alert.firstSeenAt),
+              lastSeen: relative(entry.alert.lastSeenAt),
+            })}
+          </span>
+          <span>{t('alertOccurrences', { count: entry.alert.occurrenceCount })}</span>
+          {entry.url && (
+            <Button size="sm" variant="secondary" onPress={() => onOpen(entry)} data-cy="notification-centre-fix-it">
+              {t('fixIt')}
+            </Button>
+          )}
+        </div>
+      )}
+    </li>
+  );
+}

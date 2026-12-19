@@ -1,0 +1,6 @@
+{
+  "fixIt": "Jetzt beheben",
+  "more": { "one": "und 1 weitere Systemwarnung", "many": "und {{count}} weitere Systemwarnungen" },
+  "showAll": "Alle anzeigen",
+  "detail": "Fehler: {{detail}}"
+}

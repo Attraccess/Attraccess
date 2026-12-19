@@ -53,6 +53,11 @@ vi.mock('../notifications/GlobalSystemNotificationsLive', () => ({
 vi.mock('../notifications/GlobalPushNotifications', () => ({
   GlobalPushNotifications: ({ enabled }: { enabled: boolean }) => <div>Push {String(enabled)}</div>,
 }));
+vi.mock('../../components/SystemAlertBanner', () => ({ SystemAlertBanner: () => <div>System alert banner</div> }));
+vi.mock('../notifications/centre/NotificationCentreLive', () => ({
+  NotificationCentreLive: ({ enabled }: { enabled: boolean }) => <div>Notification centre {String(enabled)}</div>,
+}));
+vi.mock('../notifications/centre/NotificationCentreDrawer', () => ({ NotificationCentreDrawer: () => null }));
 function Page() {
   const navigate = useNavigate();
   return (
