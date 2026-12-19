@@ -56,6 +56,10 @@
         "title": "Nicht gespeichert",
         "offline": "Der Server ist nicht erreichbar. Bitte Verbindung prüfen und erneut versuchen.",
         "failed": "Die Meldung konnte nicht bearbeitet werden. Bitte erneut versuchen."
+      },
+      "confirmDismiss": {
+        "title": "Anfrage ablehnen?",
+        "message": "Die Meldung „{{reason}}“ von {{name}} wird geschlossen, ohne eine Wartung zu starten."
       }
     },
     "live": {
