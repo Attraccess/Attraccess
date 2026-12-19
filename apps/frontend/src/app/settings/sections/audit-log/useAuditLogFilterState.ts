@@ -16,7 +16,10 @@ export interface AuditLogFilterState {
   activity: UseQueryResult<AuditControllerListResponse, unknown>;
   /** Why the applied filters cannot be listed, as a translation key; retrying does not help. */
   appliedFilterError: string | undefined;
-  /** The applied filters as list query parameters; undefined while they are invalid. */
+  /**
+   * The list's query parameters: the applied filters with the list's sort (and its current cursor, which an export
+   * replaces); undefined while the filters are invalid.
+   */
   filterQuery: AuditListQuery | undefined;
   dateFieldResetCount: number;
   filterError: string | undefined;

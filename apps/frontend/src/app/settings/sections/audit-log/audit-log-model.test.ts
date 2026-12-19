@@ -51,13 +51,15 @@ describe('audit export and filtering', () => {
     const load = vi
       .fn()
       .mockResolvedValueOnce({ items: [{ ...entry, id: 1 }], nextCursor: 1 })
-      .mockResolvedValueOnce({ items: [{ ...entry, id: 2 }], nextCursor: null });
+      .mockResolvedValueOnce({ items: [{ ...entry, id: 2 }], nextCursor: 2 })
+      .mockResolvedValueOnce({ items: [{ ...entry, id: 3 }], nextCursor: null });
     const request = { domain: 'identity', sortBy: AuditSortField.AT, sortDirection: SortDirection.ASC };
     const result = await exportAuditEntries(request, load);
-    expect(result.map((row) => row.id)).toEqual([1, 2]);
+    expect(result.map((row) => row.id)).toEqual([1, 2, 3]);
     expect(load.mock.calls.map(([query]) => query)).toEqual([
       { ...request, beforeId: undefined, limit: 100 },
       { ...request, beforeId: 1, limit: 100 },
+      { ...request, beforeId: 2, limit: 100 },
     ]);
   });
   it('fails an ascending export cursor that does not grow', async () => {
