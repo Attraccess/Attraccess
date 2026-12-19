@@ -97,6 +97,7 @@ export function RecentlyUsedWidget(props: Readonly<DashboardWidgetRenderProps>) 
             entering={entering}
             {...props}
             onStarted={() => onStarted(item.resource.id)}
+            onStartFailed={refresh}
           />
         ))}
       </WidgetList>

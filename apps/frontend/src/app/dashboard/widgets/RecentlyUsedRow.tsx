@@ -20,18 +20,30 @@ export function RecentlyUsedRow({
   leaving,
   entering,
   onStarted,
+  onStartFailed,
 }: Readonly<
   {
     entry: RecentlyUsedResourceDto;
     leaving: boolean;
     entering: boolean;
     onStarted: () => void;
+    onStartFailed: () => void;
   } & DashboardWidgetRenderProps
 >) {
   const { t } = useTranslations({ en, de });
   const language = useTranslationState((state) => state.language);
   const { resource } = entry;
   const showLastUsed = size !== 'small';
+  // A small tile has no room beside the name: the hint takes the line that medium and large use for the time.
+  const hintBelowName = size === 'small';
+  const inUseHint = entry.inUseByMe && (
+    <span
+      className={hintBelowName ? 'truncate text-xs text-muted' : 'shrink-0 text-xs text-muted'}
+      data-cy="dashboard-recently-used-in-use"
+    >
+      {t('recently-used.inUseByYou')}
+    </span>
+  );
 
   return (
     <GrowRow leaving={leaving} entering={entering} className="@container py-0.5" data-cy="dashboard-recently-used-row">
@@ -50,18 +62,16 @@ export function RecentlyUsedRow({
               })}
             </span>
           )}
+          {hintBelowName && inUseHint}
         </div>
-        {entry.inUseByMe && (
-          <span className="shrink-0 text-xs text-muted" data-cy="dashboard-recently-used-in-use">
-            {t('recently-used.inUseByYou')}
-          </span>
-        )}
+        {!hintBelowName && inUseHint}
         {entry.canStart && !entry.inUseByMe && (
           <RecentlyUsedStartButton
             resource={resource}
             isIconOnly={size === 'small'}
             isPreview={isPreview}
             onStarted={onStarted}
+            onStartFailed={onStartFailed}
           />
         )}
       </div>

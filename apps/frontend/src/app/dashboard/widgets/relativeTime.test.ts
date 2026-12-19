@@ -13,6 +13,11 @@ describe('formatRelativeTime', () => {
     expect(formatRelativeTime(ago(400 * 24 * 3600), 'en', now)).toBe('last year');
   });
 
+  it('reads a time ahead of the clock as now', () => {
+    expect(formatRelativeTime(ago(-10 * 60), 'en', now)).toBe('now');
+    expect(formatRelativeTime(ago(-3 * 24 * 3600), 'de', now)).toBe('jetzt');
+  });
+
   it('reads a moment ago as now, in the language given', () => {
     expect(formatRelativeTime(ago(10), 'en', now)).toBe('now');
     expect(formatRelativeTime(ago(2 * 24 * 3600), 'de', now)).toBe('vorgestern');

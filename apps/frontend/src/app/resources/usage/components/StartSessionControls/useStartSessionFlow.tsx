@@ -43,6 +43,8 @@ export interface StartSessionFlowOptions {
   requiresSupervision?: boolean;
   /** Runs after a start (or door action) succeeded, besides the cache refresh and the success toast. */
   onStarted?: () => void;
+  /** Runs when the server refused a start or door action (not a plugin confirmation), so a list can show what changed. */
+  onStartFailed?: () => void;
   /** Ask the start readiness every 15 s. A list of rows turns it off: it refetches when it is stale. Default: on. */
   pollReadiness?: boolean;
 }
@@ -53,7 +55,7 @@ export interface StartSessionFlowOptions {
  * The caller shows the controls and renders `dialogs` once next to them.
  */
 export function useStartSessionFlow(resourceId: number, options: Readonly<StartSessionFlowOptions> = {}) {
-  const { insufficientBalanceDesiredAmount, requiresSupervision, onStarted, pollReadiness } = options;
+  const { insufficientBalanceDesiredAmount, requiresSupervision, onStarted, onStartFailed, pollReadiness } = options;
 
   const { data: resource } = useGetOneResourceById({ path: { id: resourceId } });
 
@@ -132,6 +134,7 @@ export function useStartSessionFlow(resourceId: number, options: Readonly<StartS
   const onStartError = useCallback(
     (error: ApiError) => {
       refreshNetworkRestriction(error);
+      onStartFailed?.();
       if (!resource) {
         return;
       }
@@ -154,7 +157,7 @@ export function useStartSessionFlow(resourceId: number, options: Readonly<StartS
         baseTranslationKey: 'api',
       });
     },
-    [t, toast, resource, tExists, refreshNetworkRestriction],
+    [t, toast, resource, tExists, refreshNetworkRestriction, onStartFailed],
   );
 
   const { requestForms, modal: formsModal, clearFormsDraft } = useResourceFormsSubmission(resourceId);

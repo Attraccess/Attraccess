@@ -149,6 +149,14 @@ describe('RecentlyUsedWidget', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
+  it('puts the in-use hint below the name on a small tile, so the name keeps its room', async () => {
+    listRecentlyUsed([machine(1, { inUseByMe: true, canStart: false })]);
+    renderWidget(<RecentlyUsedWidget {...at('small')} />);
+
+    const link = await screen.findByRole('link', { name: 'Machine 1' });
+    expect(link.parentElement).toContainElement(screen.getByText('In use by you'));
+  });
+
   it('runs the start flow, with its dialogs, when Start is pressed', async () => {
     listRecentlyUsed([machine(1)]);
     renderWidget(<RecentlyUsedWidget {...at('medium')} />);
@@ -171,6 +179,19 @@ describe('RecentlyUsedWidget', () => {
     expect(keys.some((key) => key?.includes('GetRecentlyUsedResources'))).toBe(true);
     expect(keys.some((key) => key?.includes('ResourceUsageGetActiveSession'))).toBe(true);
     expect(keys).toHaveLength(3);
+  });
+
+  it('refreshes the list after the server refused a start, since what the row offered is out of date', async () => {
+    listRecentlyUsed([machine(1)]);
+    renderWidget(<RecentlyUsedWidget {...at('medium')} />);
+    await screen.findByRole('button', { name: 'Start Machine 1' });
+    const invalidate = vi.spyOn(client, 'invalidateQueries');
+
+    state.flowOptions?.onStartFailed?.();
+
+    const keys = invalidate.mock.calls.map(([filters]) => JSON.stringify(filters?.queryKey));
+    expect(keys).toHaveLength(1);
+    expect(keys[0]).toContain('GetRecentlyUsedResources');
   });
 
   it('disables Start under a network restriction and says why', async () => {

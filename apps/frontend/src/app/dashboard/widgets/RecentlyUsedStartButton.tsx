@@ -18,15 +18,17 @@ export function RecentlyUsedStartButton({
   isIconOnly,
   isPreview,
   onStarted,
+  onStartFailed,
 }: Readonly<{
   resource: { id: number; name: string };
   isIconOnly: boolean;
   isPreview: boolean;
   onStarted: () => void;
+  onStartFailed: () => void;
 }>) {
   const { t } = useTranslations({ en, de });
   const { isRestricted } = useNetworkRestriction();
-  const flow = useStartSessionFlow(resource.id, { onStarted, pollReadiness: false });
+  const flow = useStartSessionFlow(resource.id, { onStarted, onStartFailed, pollReadiness: false });
   // The server checks every start anyway; this only spares the user a click that cannot work.
   const { data: blocked } = useResourceUsageStartBlocked({ path: { resourceId: resource.id } }, undefined, {
     retry: false,
