@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { HeroUIRouter } from '../../../test-utils/HeroUIRouter';
 import { DevicesPage } from './DevicesPage';
 
 const state = vi.hoisted(() => ({
@@ -76,13 +77,15 @@ function show(path = '/devices') {
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MemoryRouter initialEntries={[path]}>
-        <Routes>
-          <Route path="/devices" element={<DevicesPage />} />
-          <Route path="/devices/:provider/:deviceId/*" element={null} />
-          <Route path="/devices/new" element={<DevicesPage isPickerOpen />} />
-          <Route path="*" element={null} />
-        </Routes>
-        <Location />
+        <HeroUIRouter>
+          <Routes>
+            <Route path="/devices" element={<DevicesPage />} />
+            <Route path="/devices/:provider/:deviceId/*" element={null} />
+            <Route path="/devices/new" element={<DevicesPage isPickerOpen />} />
+            <Route path="*" element={null} />
+          </Routes>
+          <Location />
+        </HeroUIRouter>
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -138,10 +141,12 @@ it('offers Open, Edit and, when the provider allows it, Delete', async () => {
   expect(await menuOf('Lamp')).toEqual(['Open']);
 });
 
-it('opens the device when its row is pressed', async () => {
+it('opens the device from a click anywhere in its row', async () => {
   show();
-  await userEvent.click(screen.getByRole('row', { name: /Plug/ }));
-  expect(screen.getByRole('status')).toHaveTextContent('/devices/mqtt/d-1');
+  const row = screen.getByRole('row', { name: /Plug/ });
+  expect(row).toHaveClass('cursor-pointer');
+  await userEvent.click(within(row).getAllByRole('gridcell')[1]);
+  expect(screen.getByRole('status')).toHaveTextContent(/^\/devices\/mqtt\/d-1$/);
 });
 
 it('has one Add device button, which opens the picker with the options of the plugins', async () => {

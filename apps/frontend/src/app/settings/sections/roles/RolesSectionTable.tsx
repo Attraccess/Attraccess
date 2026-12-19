@@ -23,7 +23,6 @@ export function RolesSectionTable({ roles, permissions, onEdit, onDelete }: Role
       search
       dependencies={[t, permissions]}
       rowProps={(role) => ({
-        className: 'cursor-pointer',
         onAction: () => onEdit(role),
         'data-cy': `roles-table-row-${role.key}`,
       })}

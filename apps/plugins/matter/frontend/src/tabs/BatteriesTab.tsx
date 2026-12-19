@@ -1,6 +1,7 @@
 import { DataTable, StatusAlert, type DataTableRowProps } from '@attraccess/plugins-frontend-ui';
 import { useMatterTranslations } from '../i18n';
 import { useMatterPermissions } from '../permissions';
+import { matterDevicePath } from '../matterPaths';
 import { useMatterErrorText } from '../useMatterErrorText';
 import type { BatteryOverviewRow } from '../devices/api';
 import { useBatteryColumns } from '../devices/useBatteryColumns';
@@ -31,6 +32,7 @@ export function BatteriesTab() {
           rows={overview.data?.batteries}
           isLoading={overview.loading}
           getRowId={(row) => `${row.nodeId}:${row.endpointId}`}
+          getRowHref={(row) => matterDevicePath(row.nodeId)}
           rowProps={(row): DataTableRowProps => ({ 'data-cy': `matter-battery-row-${row.nodeId}-${row.endpointId}` })}
           urlPrefix="batteries"
           search

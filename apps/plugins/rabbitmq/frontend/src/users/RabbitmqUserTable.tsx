@@ -137,6 +137,7 @@ export function RabbitmqUserTable({ users, canManage, onEdit, onPermissions, onD
       columns={columns}
       rows={users}
       getRowId={(user) => user.name}
+      rowProps={(user) => ({ onAction: canManage ? () => onEdit(user) : undefined })}
       urlPrefix="rmqUsers"
       defaultSort={{ column: 'name', direction: 'ascending' }}
       search

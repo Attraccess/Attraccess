@@ -151,6 +151,7 @@ export function VariablesModal(props: Props) {
                 columns={columns}
                 rows={rows}
                 getRowId={rowKey}
+                rowProps={(row) => ({ onAction: () => handleEdit(row) })}
                 state={tableState}
                 search
                 filters={filters}

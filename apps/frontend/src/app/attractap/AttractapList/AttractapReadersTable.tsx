@@ -40,7 +40,10 @@ export function AttractapReadersTable(props: Readonly<AttractapReadersTableProps
               ? { column: 'name', direction: 'ascending' }
               : { column: 'lastConnection', direction: 'descending' }
           }
-          rowProps={() => ({ className: kind === 'stale' ? 'border-l-8 border-l-warning' : '' })}
+          rowProps={(reader) => ({
+            className: kind === 'stale' ? 'border-l-8 border-l-warning' : '',
+            onAction: () => onEdit(reader.id),
+          })}
           emptyContent={
             <>
               <EmptyState message={t('table.noData')} />

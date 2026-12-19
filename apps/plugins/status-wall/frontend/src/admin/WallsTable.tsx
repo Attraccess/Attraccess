@@ -66,7 +66,10 @@ export function WallsTable({ walls, busyId, onShowLink, onEdit, onRegenerate, on
       data-cy="status-wall-table"
       columns={columns}
       rows={walls}
-      rowProps={(wall): DataTableRowProps => ({ 'data-cy': `status-wall-row-${wall.id}` })}
+      rowProps={(wall): DataTableRowProps => ({
+        'data-cy': `status-wall-row-${wall.id}`,
+        onAction: () => onEdit(wall),
+      })}
       urlPrefix="walls"
       defaultSort={{ column: 'name', direction: 'ascending' }}
       search

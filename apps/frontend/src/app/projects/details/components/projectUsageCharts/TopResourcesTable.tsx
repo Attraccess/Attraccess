@@ -65,6 +65,7 @@ export function TopResourcesTable({ resources, currency }: Readonly<TopResources
       columns={columns}
       rows={resources}
       getRowId={(resource) => resource.resourceId}
+      getRowHref={(resource) => `/resources/${resource.resourceId}`}
     />
   );
 }

@@ -4,6 +4,7 @@ import { ReactNode } from 'react';
 import { lt, valid } from 'semver';
 import { useQueryClient } from '@tanstack/react-query';
 import {
+  dataTableRowProps,
   FlowsUsingDevice,
   I18nTransComponent,
   PINNED_ACTIONS_CELL_CLASS,
@@ -19,6 +20,7 @@ import {
 } from '@attraccess/react-query-client';
 import { useToastMessage } from '../../../components/toastProvider';
 import { COMPANION_DEVICE_PROVIDER } from '../../devices/shared/companionDeviceProvider';
+import { devicePath } from '../../devices/shared/devicePaths';
 import en from './en.json';
 import de from './de.json';
 
@@ -58,7 +60,11 @@ export function DeviceRow({ device, latestVersion, onRenameStart }: DeviceRowPro
   const showUpdateBadge = appVersion !== null && latestVersion !== null && isOutdated(appVersion, latestVersion);
 
   return (
-    <TableRow key={device.id} id={device.id}>
+    <TableRow
+      key={device.id}
+      id={device.id}
+      {...dataTableRowProps(undefined, devicePath({ provider: COMPANION_DEVICE_PROVIDER, id: String(device.id) }))}
+    >
       <TableCell>{device.name}</TableCell>
       <TableCell>
         <Chip color={isOnline ? 'success' : 'default'} size="sm">

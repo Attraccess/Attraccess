@@ -80,7 +80,10 @@ export function PasswordPolicyOverrides({ policy, overrides }: PasswordPolicyOve
             columns={columns}
             rows={rows}
             getRowId={(row) => row.role}
-            rowProps={(row) => ({ 'data-testid': `policy-override-row-${row.role}` })}
+            rowProps={(row) => ({
+              'data-testid': `policy-override-row-${row.role}`,
+              onAction: () => setEditingRole(row.role),
+            })}
           />
         </div>
       </SettingsRow>

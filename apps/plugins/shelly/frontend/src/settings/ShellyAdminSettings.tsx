@@ -14,6 +14,9 @@ import { FirmwareCell } from '../devices/firmware/FirmwareCell';
 import { useShellyTranslations } from '../i18n';
 import { useFirmwareOverview } from './useFirmwareOverview';
 
+/** The firmware page of a Shelly device, by its hardware id. */
+const firmwarePath = (hardwareId: string) => `/devices/shelly/${hardwareId}/firmware`;
+
 export function ShellyAdminSettings() {
   const { t, language } = useShellyTranslations();
   const navigate = useNavigate();
@@ -38,13 +41,13 @@ export function ShellyAdminSettings() {
       id: 'actions',
       header: null,
       isActions: true,
-      cell: (device) =>
-        device.hardwareId ? (
+      cell: ({ id, hardwareId }) =>
+        hardwareId ? (
           <Button
             size="sm"
             variant="secondary"
-            onPress={() => navigate(`/devices/shelly/${device.hardwareId}/firmware`)}
-            data-cy={`shelly-admin-open-${device.id}`}
+            onPress={() => navigate(firmwarePath(hardwareId))}
+            data-cy={`shelly-admin-open-${id}`}
           >
             {t('settings.openFirmware')}
           </Button>
@@ -68,6 +71,7 @@ export function ShellyAdminSettings() {
         data-cy="shelly-device-table"
         columns={columns}
         rows={devices}
+        getRowHref={(device) => (device.hardwareId ? firmwarePath(device.hardwareId) : undefined)}
         urlPrefix="shelly"
         search
         emptyContent={<EmptyState message={t('devices.empty')} />}

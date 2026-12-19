@@ -252,8 +252,7 @@ export function SummaryCard(props: Props) {
         {...tableProps}
         aria-label={t('transactions.table.ariaLabel')}
         columns={columns}
-        rowProps={() => ({ className: 'cursor-pointer' })}
-        contentProps={{ onRowAction: (key) => openDetails(Number(key)) }}
+        rowProps={(transaction) => ({ onAction: () => openDetails(transaction.id) })}
         loadingLabel={t('transactions.table.loading') as string}
         emptyMessage={t('transactions.table.empty') as string}
       />

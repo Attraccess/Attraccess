@@ -3,6 +3,7 @@ import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { HeroUIRouter } from '../../test-utils/HeroUIRouter';
 import { FormsListPage } from './FormsListPage';
 
 const state = vi.hoisted(() => ({
@@ -58,7 +59,9 @@ afterEach(cleanup);
 const mount = (path = '/forms') =>
   render(
     <MemoryRouter initialEntries={[path]}>
-      <FormsListPage />
+      <HeroUIRouter>
+        <FormsListPage />
+      </HeroUIRouter>
     </MemoryRouter>,
   );
 
@@ -92,6 +95,14 @@ it('filters by scope and opens the editor for new and existing forms', async () 
   expect(state.navigate).toHaveBeenCalledWith('/forms/2');
   await userEvent.click(screen.getByRole('button', { name: 'New form' }));
   expect(state.navigate).toHaveBeenCalledWith('/forms/new');
+});
+
+it('opens a form from a click anywhere in its row', async () => {
+  mount();
+  const row = screen.getByRole('row', { name: /Laser safety/ });
+  await userEvent.click(within(row).getByText('3 resources'));
+  // The row is a link: react-aria navigates through HeroUI's RouterProvider, with no router options.
+  expect(state.navigate).toHaveBeenLastCalledWith('/forms/2', undefined);
 });
 
 it('restores a scope from the address and lists every form for an unknown one', () => {

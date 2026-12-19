@@ -1,4 +1,4 @@
-import { PINNED_ACTIONS_CELL_CLASS, TableRowActions } from '@attraccess/plugins-frontend-ui';
+import { dataTableRowProps, PINNED_ACTIONS_CELL_CLASS, TableRowActions } from '@attraccess/plugins-frontend-ui';
 import type { InstalledNpmPluginDto, LoadedPluginManifest } from '@attraccess/react-query-client';
 import { Chip, TableCell, TableRow, Tooltip, TooltipContent, TooltipTrigger } from '@heroui/react';
 import { AlertTriangle, CheckCircle2, History, Info, KeyRound, Trash2 } from 'lucide-react';
@@ -18,10 +18,14 @@ interface Props {
 
 export function PluginRow({ plugin, installed, onShowError, onShowDetails, onManageVersion, onDelete }: Props) {
   const { t } = usePluginsTranslations();
+  // Only a plugin installed from a registry has marketplace details; the row opens them like the ⋮ Details item.
+  const showDetails = installed
+    ? () => onShowDetails({ name: plugin.name, registryId: installed.registryId ?? 'npm' })
+    : undefined;
   return (
     // The id is per plugin directory: a refused 1.x copy and a valid 2.0 copy of the same name are both listed, and
     // the table drops rows with a duplicate key.
-    <TableRow key={plugin.id} id={plugin.id}>
+    <TableRow key={plugin.id} id={plugin.id} {...dataTableRowProps({ onAction: showDetails }, undefined)}>
       <TableCell>
         <div className="flex flex-wrap items-center gap-2">
           <span>{plugin.name}</span>
@@ -132,7 +136,7 @@ export function PluginRow({ plugin, installed, onShowError, onShowDetails, onMan
               label: t('marketplace.details'),
               icon: Info,
               isHidden: !installed,
-              onPress: () => onShowDetails({ name: plugin.name, registryId: installed?.registryId ?? 'npm' }),
+              onPress: () => showDetails?.(),
               'data-cy': `plugins-list-details-button-${plugin.id}`,
             },
             {

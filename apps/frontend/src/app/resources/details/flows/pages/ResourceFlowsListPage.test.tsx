@@ -125,8 +125,9 @@ describe('ResourceFlowsListPage', () => {
     await chooseAction(user, 'Notify', 'Open in editor');
     expect(state.navigate).toHaveBeenLastCalledWith('/resources/5/flows/2');
 
+    // The row is a link: react-aria navigates through HeroUI's RouterProvider, with no router options.
     await user.click(within(screen.getByRole('row', { name: /Main flow/ })).getByText('3'));
-    expect(state.navigate).toHaveBeenLastCalledWith('/resources/5/flows/1');
+    expect(state.navigate).toHaveBeenLastCalledWith('/resources/5/flows/1', undefined);
   });
 
   it('deletes a flow only after the confirmation', async () => {
