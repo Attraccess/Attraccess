@@ -1,6 +1,6 @@
 /**
  * Shared utility to detect if an SSO provider has configured permission mappings.
- * Used by both API and frontend to avoid drift in "SSO-managed" determination.
+ * Used by the API to decide whether a provider's login syncs roles.
  */
 export const hasConfiguredPermissionMapping = (mapping?: Record<string, unknown> | null): boolean => {
   if (!mapping) {

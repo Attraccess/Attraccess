@@ -1,6 +1,6 @@
 import { useListPermissions, useListRoles, useGetUserRoleAssignments } from '@attraccess/react-query-client';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { PermissionChipGroups } from '../../../../components/permissionList';
 import en from '../en.json';
 import de from '../de.json';
@@ -33,18 +33,25 @@ export function EffectivePermissionsSection({ userId }: EffectivePermissionsSect
     [allPermissions, effectivePermKeys],
   );
 
-  if (isLoadingRoles || isLoadingPerms || isLoadingUserRoles) {
-    return <p className="text-sm text-default-400">{t('effectivePermissions.loading')}</p>;
-  }
-
-  if (effectivePermKeys.size === 0) {
-    return <p className="text-sm text-default-400">{t('effectivePermissions.empty')}</p>;
+  const isLoading = isLoadingRoles || isLoadingPerms || isLoadingUserRoles;
+  let body: ReactNode;
+  if (isLoading) {
+    body = <p className="text-sm text-default-400">{t('effectivePermissions.loading')}</p>;
+  } else if (effectivePermKeys.size === 0) {
+    body = <p className="text-sm text-default-400">{t('effectivePermissions.empty')}</p>;
+  } else {
+    body = (
+      <PermissionChipGroups
+        permissions={effectivePermissions}
+        uncategorizedLabel={t('effectivePermissions.uncategorized')}
+      />
+    );
   }
 
   return (
-    <PermissionChipGroups
-      permissions={effectivePermissions}
-      uncategorizedLabel={t('effectivePermissions.uncategorized')}
-    />
+    <>
+      <p className="text-sm text-muted mb-2">{t('effectivePermissions.caption')}</p>
+      {body}
+    </>
   );
 }

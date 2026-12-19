@@ -22,6 +22,7 @@
     "userId": "SSO-Benutzer-ID"
   },
   "effectivePermissions": {
+    "caption": "Ergeben sich aus den Rollen dieses Benutzers. Um sie zu ändern, passen Sie die Rollen an.",
     "title": "Effektive Berechtigungen",
     "empty": "Keine Berechtigungen zugewiesen.",
     "loading": "Berechtigungen werden geladen…",
