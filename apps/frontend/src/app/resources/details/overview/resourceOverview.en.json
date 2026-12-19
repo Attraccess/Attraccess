@@ -138,5 +138,6 @@
   },
   "action": {
     "costSoFar": "Cost so far"
-  }
+  },
+  "close": "Close"
 }

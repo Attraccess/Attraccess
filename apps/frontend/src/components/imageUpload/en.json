@@ -6,5 +6,6 @@
   "invalidFileType": "Invalid file type",
   "invalidFileTypeDescription": "Please upload a valid image file ({{allowedTypes}})",
   "fileTooLarge": "File too large",
-  "fileTooLargeDescription": "File size must be less than {{maxSize}}MB"
+  "fileTooLargeDescription": "File size must be less than {{maxSize}}MB",
+  "removeImage": "Remove image"
 }

@@ -318,6 +318,7 @@ export function OtherUserSessionDisplay({ resourceId }: OtherUserSessionDisplayP
               <Dropdown>
                 <DropdownTrigger
                   isDisabled={takeoverRestricted}
+                  aria-label={t('takeover.optionsMenu.label')}
                   className={`${buttonVariants({ isIconOnly: true, variant: 'danger-soft' })} inline-flex items-center justify-center`}
                 >
                   <ChevronDownIcon />
@@ -366,6 +367,7 @@ export function OtherUserSessionDisplay({ resourceId }: OtherUserSessionDisplayP
               <Dropdown>
                 <DropdownTrigger
                   isDisabled={endRestricted}
+                  aria-label={t('stopOtherUserSession.optionsMenu.label')}
                   className={`${buttonVariants({ isIconOnly: true, variant: 'danger' })} inline-flex items-center justify-center`}
                 >
                   <ChevronDownIcon />

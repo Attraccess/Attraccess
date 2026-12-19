@@ -90,7 +90,8 @@ function renderPreviewSelect(options: SelectFieldOptions, t: (key: string) => st
     <Select
       placeholder={t('preview.selectPlaceholder')}
       aria-label={fieldName}
-      items={items.map((option) => ({ key: option, label: option }))}
+      // Keyed by position: options may be empty or repeated while they are being edited.
+      items={items.map((option, index) => ({ key: String(index), label: option }))}
     />
   );
 }

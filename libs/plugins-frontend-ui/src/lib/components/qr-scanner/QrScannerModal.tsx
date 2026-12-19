@@ -1,6 +1,9 @@
 import { ModalBody, ModalCloseTrigger, ModalHeader, ModalHeading } from '@heroui/react';
+import { useTranslations } from '../../i18n';
 import { StandardModal } from '../StandardModal';
 import { QrScanner, type QrScannerProps } from './QrScanner';
+import de from './de.json';
+import en from './en.json';
 
 interface Props extends QrScannerProps {
   isOpen: boolean;
@@ -10,9 +13,10 @@ interface Props extends QrScannerProps {
 
 /** The `QrScanner` in a dialog, which closes itself after a usable code. The camera runs only while it is open. */
 export function QrScannerModal({ isOpen, onOpenChange, title, onScan, ...scanner }: Readonly<Props>) {
+  const { t } = useTranslations({ en, de });
   return (
     <StandardModal isOpen={isOpen} onOpenChange={onOpenChange} size="lg" data-cy="qr-scanner-modal">
-      <ModalCloseTrigger />
+      <ModalCloseTrigger aria-label={t('close')} />
       <ModalHeader>
         <ModalHeading>{title}</ModalHeading>
       </ModalHeader>

@@ -72,6 +72,7 @@ export function ObjectPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
               <Button
                 variant="danger-soft"
                 isIconOnly
+                aria-label={t('nodes.genericConfig.object.remove')}
                 onPress={() =>
                   onChange(
                     Object.fromEntries(
@@ -194,6 +195,7 @@ export function ArrayPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
               <Button
                 variant="danger-soft"
                 isIconOnly
+                aria-label={t('nodes.genericConfig.array.remove', { index: index + 1 })}
                 onPress={() => {
                   const copy = (arrayValue as Array<unknown>).filter((_, i) => i !== index);
                   onChange(copy as TValue);

@@ -1,5 +1,6 @@
 module.exports = {
   rules: {
+    'icon-button-has-label': require('./icon-button-has-label.cjs'),
     'multiline-import-specifiers': require('./multiline-import-specifiers.cjs'),
     'no-export-comment': require('./no-export-comment.cjs'),
     'no-hook-return-type': require('./no-hook-return-type.cjs'),

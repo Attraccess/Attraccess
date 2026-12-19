@@ -1,5 +1,6 @@
+import { Button } from '@heroui/react';
 import { ImageIcon, X } from 'lucide-react';
-import React, { useCallback, useEffect, useState, useMemo, HTMLAttributes } from 'react';
+import React, { useCallback, useEffect, useRef, useState, useMemo, HTMLAttributes } from 'react';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import en from './en.json';
 import de from './de.json';
@@ -36,6 +37,7 @@ export function ImageUpload({
     de,
   });
   const [isDragActive, setIsDragActive] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const { error } = useToastMessage();
@@ -58,17 +60,27 @@ export function ImageUpload({
     };
   }, [previewUrl]);
 
+  /** Whether the file type is accepted; `anyImage` accepts every image type (auto-scaling re-encodes them). */
+  const hasAllowedType = useCallback(
+    (file: File, anyImage = false): boolean => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      if (ALLOWED_MIME_TYPES.includes(file.type as any) || (anyImage && file.type.startsWith('image/'))) {
+        return true;
+      }
+      error({
+        title: t('invalidFileType'),
+        description: t('invalidFileTypeDescription', {
+          allowedTypes: ALLOWED_MIME_TYPES.join(', '),
+        }),
+      });
+      return false;
+    },
+    [error, t],
+  );
+
   const validateFile = useCallback(
     (file: File): boolean => {
-      // Check file type
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      if (!ALLOWED_MIME_TYPES.includes(file.type as any)) {
-        error({
-          title: t('invalidFileType'),
-          description: t('invalidFileTypeDescription', {
-            allowedTypes: ALLOWED_MIME_TYPES.join(', '),
-          }),
-        });
+      if (!hasAllowedType(file)) {
         return false;
       }
 
@@ -86,7 +98,22 @@ export function ImageUpload({
 
       return true;
     },
-    [error, t, autoScale?.maxBytes],
+    [error, t, autoScale?.maxBytes, hasAllowedType],
+  );
+
+  /**
+   * Rejects non-images before auto-scaling (which cannot decode them), then scales and validates the result.
+   * Auto-scaling re-encodes to JPEG or WebP, so any image type the browser decodes (GIF, AVIF, …) is accepted.
+   */
+  const acceptFile = useCallback(
+    async (originalFile: File): Promise<File | null> => {
+      if (!hasAllowedType(originalFile, Boolean(autoScale))) {
+        return null;
+      }
+      const processed = autoScale ? await processImageWithAutoScale(originalFile, autoScale) : originalFile;
+      return validateFile(processed) ? processed : null;
+    },
+    [autoScale, hasAllowedType, validateFile],
   );
 
   const handleFileChange = useCallback(
@@ -100,8 +127,8 @@ export function ImageUpload({
       }
 
       try {
-        const processed = autoScale ? await processImageWithAutoScale(originalFile, autoScale) : originalFile;
-        if (!validateFile(processed)) {
+        const processed = await acceptFile(originalFile);
+        if (!processed) {
           e.target.value = '';
           setSelectedFile(null);
           setPreviewUrl(null);
@@ -115,12 +142,13 @@ export function ImageUpload({
         onChange(processed);
       } catch (err) {
         console.error('Image processing failed', err);
+        e.target.value = '';
         setSelectedFile(null);
         setPreviewUrl(null);
         onChange(null);
       }
     },
-    [onChange, autoScale, validateFile],
+    [onChange, acceptFile],
   );
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
@@ -142,8 +170,8 @@ export function ImageUpload({
       if (!originalFile) return;
 
       try {
-        const processed = autoScale ? await processImageWithAutoScale(originalFile, autoScale) : originalFile;
-        if (!validateFile(processed)) {
+        const processed = await acceptFile(originalFile);
+        if (!processed) {
           setSelectedFile(null);
           setPreviewUrl(null);
           onChange(null);
@@ -161,10 +189,16 @@ export function ImageUpload({
         onChange(null);
       }
     },
-    [onChange, autoScale, validateFile],
+    [onChange, acceptFile],
   );
 
   const handleRemoveFile = useCallback(() => {
+    // Clear the input too, or choosing the same file again fires no change event.
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+      // The remove button unmounts with the image: keep keyboard focus in the upload field.
+      fileInputRef.current.focus();
+    }
     setSelectedFile(null);
     setPreviewUrl(null);
     onChange(null);
@@ -185,6 +219,7 @@ export function ImageUpload({
         onDrop={handleDrop}
       >
         <input
+          ref={fileInputRef}
           data-cy="image-upload-file-input"
           type="file"
           id={id}
@@ -206,14 +241,18 @@ export function ImageUpload({
 
         {imageUrlToDisplay && (
           <div className="relative">
-            <button
-              onClick={handleRemoveFile}
-              className="absolute z-10 -top-2 -right-2 p-1 bg-red-100 dark:bg-red-900 rounded-full text-red-600 dark:text-red-400 hover:bg-red-200 dark:hover:bg-red-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500"
-
+            <Button
+              isIconOnly
+              variant="danger-soft"
+              size="sm"
+              aria-label={t('removeImage')}
+              isDisabled={disabled}
+              onPress={handleRemoveFile}
+              className="absolute z-10 -top-2 -right-2 rounded-full"
               data-cy="image-upload-remove-button"
             >
               <X className="h-4 w-4" />
-            </button>
+            </Button>
             <div className="relative w-full aspect-video">
               <img src={imageUrlToDisplay} alt="Preview" className="w-full h-full object-contain rounded-lg" />
             </div>

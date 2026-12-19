@@ -26,3 +26,15 @@ it('previews an image field whose limit is being edited as one photo', () => {
   );
   expect(screen.getByText('0 of 1 photo')).toBeTruthy();
 });
+
+it('previews a choice field whose options are empty or repeated while being edited', () => {
+  // Keying preview items by their text made React Aria throw on duplicates, which blanked the whole app.
+  render(
+    <FormPreview
+      fields={[
+        { name: 'Material', type: FormFieldType.SELECT, isRequired: false, options: { options: ['', '', 'A', 'A'] } },
+      ]}
+    />,
+  );
+  expect(screen.getByText('Material')).toBeTruthy();
+});

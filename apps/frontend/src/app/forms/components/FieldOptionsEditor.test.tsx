@@ -54,7 +54,8 @@ it('adds, focuses, edits and removes select choices', () => {
   expect(inputs[1]).toHaveFocus();
   fireEvent.change(inputs[1], { target: { value: 'Second' } });
   expect(JSON.parse(screen.getByTestId('field').textContent!).options).toEqual({ options: ['First', 'Second'] });
-  fireEvent.click(screen.getAllByRole('button').find((button) => !button.textContent)!);
+  expect(screen.getByRole('button', { name: 'fields.options.select.removeOption {"index":2}' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'fields.options.select.removeOption {"index":1}' }));
   expect(JSON.parse(screen.getByTestId('field').textContent!).options).toEqual({ options: ['Second'] });
 });
 it('enforces the twelve-choice limit and explains boolean options', () => {

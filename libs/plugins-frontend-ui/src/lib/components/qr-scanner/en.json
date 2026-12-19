@@ -27,5 +27,6 @@
       "title": "The scanner could not be loaded",
       "text": "Check the connection to Attraccess."
     }
-  }
+  },
+  "close": "Close"
 }

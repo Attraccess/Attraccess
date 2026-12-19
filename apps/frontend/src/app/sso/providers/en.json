@@ -149,5 +149,6 @@
   "scopesEmptyHint": "Defaults used: openid · email · profile",
   "signingAlgorithmsEmptyHint": "An empty list is saved as RS256",
   "emailAttributeKeysEmptyHint": "Built-in names used: {{{defaults}}}",
-  "deleteConfirmTitle": "Delete {{name}}?"
+  "deleteConfirmTitle": "Delete {{name}}?",
+  "copyValue": "Copy {{name}}"
 }

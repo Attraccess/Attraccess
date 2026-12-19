@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ImageUpload } from './index';
 const mocks = vi.hoisted(() => ({ error: vi.fn(), process: vi.fn() }));
@@ -25,7 +26,7 @@ it('previews selected files, releases the object URL and removes existing images
   fireEvent.change(screen.getByLabelText('Photo'), { target: { files: [file] } });
   await waitFor(() => expect(change).toHaveBeenCalledWith(file));
   expect(screen.getByAltText('Preview')).toHaveAttribute('src', 'blob:preview');
-  fireEvent.click(screen.getByRole('button'));
+  fireEvent.click(screen.getByRole('button', { name: 'removeImage' }));
   expect(change).toHaveBeenLastCalledWith(null);
   expect(screen.queryByAltText('Preview')).toBeNull();
   expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:preview');
@@ -83,4 +84,59 @@ it.each(['select', 'drop'])('clears the preview when %s processing fails or retu
     expect(screen.queryByAltText('Preview')).toBeNull();
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:preview');
   }
+});
+it('removes the image inside a form without submitting the form', async () => {
+  const change = vi.fn();
+  const submit = vi.fn((event: React.FormEvent) => event.preventDefault());
+  render(
+    <form onSubmit={submit}>
+      <ImageUpload id="photo" label="Photo" onChange={change} currentImageUrl="/old.png" />
+    </form>,
+  );
+  await userEvent.click(screen.getByRole('button', { name: 'removeImage' }));
+  expect(submit).not.toHaveBeenCalled();
+  expect(change).toHaveBeenLastCalledWith(null);
+  expect(screen.queryByAltText('Preview')).toBeNull();
+});
+it.each(['select', 'drop'])('rejects a non-image on %s before auto-scaling it', async (mode) => {
+  const change = vi.fn();
+  render(<ImageUpload id="photo" label="Photo" onChange={change} autoScale={{ maxBytes: 1000 }} />);
+  const input = screen.getByLabelText('Photo');
+  const text = new File(['text'], 'notes.txt', { type: 'text/plain' });
+  if (mode === 'select') fireEvent.change(input, { target: { files: [text] } });
+  else fireEvent.drop(input.parentElement as HTMLElement, { dataTransfer: { files: [text] } });
+  await waitFor(() => expect(mocks.error).toHaveBeenCalledWith(expect.objectContaining({ title: 'invalidFileType' })));
+  expect(mocks.process).not.toHaveBeenCalled();
+  expect(change).toHaveBeenLastCalledWith(null);
+});
+it('clears the file input on remove so the same file can be chosen again', async () => {
+  const change = vi.fn();
+  const file = new File(['image'], 'photo.png', { type: 'image/png' });
+  render(<ImageUpload id="photo" label="Photo" onChange={change} />);
+  const input = screen.getByLabelText('Photo') as HTMLInputElement;
+  await userEvent.upload(input, file);
+  await waitFor(() => expect(change).toHaveBeenCalledWith(file));
+  expect(input.files).toHaveLength(1);
+  await userEvent.click(screen.getByRole('button', { name: 'removeImage' }));
+  expect(input.value).toBe('');
+  expect(input.files).toHaveLength(0);
+  expect(input).toHaveFocus();
+});
+it('converts other image types when auto-scaling and rejects them without it', async () => {
+  const change = vi.fn();
+  const gif = new File(['gif'], 'anim.gif', { type: 'image/gif' });
+  const converted = new File(['scaled'], 'anim.jpg', { type: 'image/jpeg' });
+  mocks.process.mockResolvedValue(converted);
+  const view = render(<ImageUpload id="photo" label="Photo" onChange={change} autoScale={{ maxBytes: 1000 }} />);
+  fireEvent.change(screen.getByLabelText('Photo'), { target: { files: [gif] } });
+  await waitFor(() => expect(change).toHaveBeenCalledWith(converted));
+  expect(mocks.error).not.toHaveBeenCalled();
+  view.unmount();
+  render(<ImageUpload id="photo" label="Photo" onChange={change} />);
+  fireEvent.change(screen.getByLabelText('Photo'), { target: { files: [gif] } });
+  await waitFor(() => expect(mocks.error).toHaveBeenCalledWith(expect.objectContaining({ title: 'invalidFileType' })));
+});
+it('disables removing the image when the upload is disabled', () => {
+  render(<ImageUpload id="photo" label="Photo" onChange={vi.fn()} currentImageUrl="/old.png" disabled />);
+  expect(screen.getByRole('button', { name: 'removeImage' })).toBeDisabled();
 });

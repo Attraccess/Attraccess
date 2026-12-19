@@ -47,7 +47,8 @@
       },
       "array": {
         "add": "Hinzufügen",
-        "empty": "Noch nichts hinzugefügt."
+        "empty": "Noch nichts hinzugefügt.",
+        "remove": "Eintrag {{index}} entfernen"
       },
       "device": {
         "placeholder": "Gerät auswählen",
@@ -60,6 +61,9 @@
         "use": "Wert aus dem Flow nutzen",
         "useFixed": "Festen Wert wählen",
         "hint": "Ein Ausdruck, zum Beispiel {{example}}. Er wird beim Ausführen des Flows ausgefüllt."
+      },
+      "object": {
+        "remove": "Eintrag entfernen"
       }
     },
     "input": {

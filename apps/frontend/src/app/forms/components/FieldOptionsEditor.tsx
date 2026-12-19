@@ -129,7 +129,12 @@ function renderOptionsByType(
                   }
                 />
               </TextField>
-              <Button variant="danger-soft" isIconOnly onPress={() => handleRemoveOption(index)}>
+              <Button
+                variant="danger-soft"
+                isIconOnly
+                aria-label={t('fields.options.select.removeOption', { index: index + 1 })}
+                onPress={() => handleRemoveOption(index)}
+              >
                 <X className="w-4 h-4" />
               </Button>
             </div>

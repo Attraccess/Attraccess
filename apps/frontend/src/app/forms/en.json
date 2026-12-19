@@ -68,7 +68,8 @@
         "description": "Define the options that users can choose from.",
         "optionPlaceholder": "Option value",
         "addOption": "Add option",
-        "maxOptions": "Maximum number of options reached"
+        "maxOptions": "Maximum number of options reached",
+        "removeOption": "Remove option {{index}}"
       },
       "boolean": {
         "description": "Boolean fields use a yes/no switch and do not have additional options."

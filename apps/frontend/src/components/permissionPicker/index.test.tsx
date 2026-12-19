@@ -86,3 +86,14 @@ it('filters autocomplete options and retains locked selections', async () => {
   fireEvent.click(option);
   expect(changed).toHaveBeenLastCalledWith(['resources.read', 'resources.update']);
 });
+it('names each removable permission tag once and removes only that tag', async () => {
+  const changed = vi.fn();
+  render(<Picker changed={changed} presentation="autocomplete" />);
+  fireEvent.click(screen.getByRole('button', { name: /Permissions/ }));
+  fireEvent.click(await screen.findByRole('option', { name: /Edit resources/ }));
+  // React Aria would add the tag's own name a second time ("Remove Edit resources Edit resources").
+  const remove = await screen.findByRole('button', { name: 'Remove Edit resources' });
+  expect(screen.queryByRole('button', { name: /Remove Read resources/ })).toBeNull();
+  fireEvent.click(remove);
+  expect(changed).toHaveBeenLastCalledWith(['resources.read']);
+});
