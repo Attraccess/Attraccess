@@ -1,6 +1,6 @@
 import { Button } from '@heroui/react';
 import { ImageIcon, X } from 'lucide-react';
-import React, { useCallback, useEffect, useState, useMemo, HTMLAttributes } from 'react';
+import React, { useCallback, useEffect, useRef, useState, useMemo, HTMLAttributes } from 'react';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import en from './en.json';
 import de from './de.json';
@@ -37,6 +37,7 @@ export function ImageUpload({
     de,
   });
   const [isDragActive, setIsDragActive] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const { error } = useToastMessage();
@@ -59,17 +60,26 @@ export function ImageUpload({
     };
   }, [previewUrl]);
 
+  const hasAllowedType = useCallback(
+    (file: File): boolean => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      if (ALLOWED_MIME_TYPES.includes(file.type as any)) {
+        return true;
+      }
+      error({
+        title: t('invalidFileType'),
+        description: t('invalidFileTypeDescription', {
+          allowedTypes: ALLOWED_MIME_TYPES.join(', '),
+        }),
+      });
+      return false;
+    },
+    [error, t],
+  );
+
   const validateFile = useCallback(
     (file: File): boolean => {
-      // Check file type
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      if (!ALLOWED_MIME_TYPES.includes(file.type as any)) {
-        error({
-          title: t('invalidFileType'),
-          description: t('invalidFileTypeDescription', {
-            allowedTypes: ALLOWED_MIME_TYPES.join(', '),
-          }),
-        });
+      if (!hasAllowedType(file)) {
         return false;
       }
 
@@ -87,7 +97,19 @@ export function ImageUpload({
 
       return true;
     },
-    [error, t, autoScale?.maxBytes],
+    [error, t, autoScale?.maxBytes, hasAllowedType],
+  );
+
+  /** Checks the type before auto-scaling (which cannot decode a non-image), then scales and validates the result. */
+  const acceptFile = useCallback(
+    async (originalFile: File): Promise<File | null> => {
+      if (!hasAllowedType(originalFile)) {
+        return null;
+      }
+      const processed = autoScale ? await processImageWithAutoScale(originalFile, autoScale) : originalFile;
+      return validateFile(processed) ? processed : null;
+    },
+    [autoScale, hasAllowedType, validateFile],
   );
 
   const handleFileChange = useCallback(
@@ -101,8 +123,8 @@ export function ImageUpload({
       }
 
       try {
-        const processed = autoScale ? await processImageWithAutoScale(originalFile, autoScale) : originalFile;
-        if (!validateFile(processed)) {
+        const processed = await acceptFile(originalFile);
+        if (!processed) {
           e.target.value = '';
           setSelectedFile(null);
           setPreviewUrl(null);
@@ -121,7 +143,7 @@ export function ImageUpload({
         onChange(null);
       }
     },
-    [onChange, autoScale, validateFile],
+    [onChange, acceptFile],
   );
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
@@ -143,8 +165,8 @@ export function ImageUpload({
       if (!originalFile) return;
 
       try {
-        const processed = autoScale ? await processImageWithAutoScale(originalFile, autoScale) : originalFile;
-        if (!validateFile(processed)) {
+        const processed = await acceptFile(originalFile);
+        if (!processed) {
           setSelectedFile(null);
           setPreviewUrl(null);
           onChange(null);
@@ -162,10 +184,14 @@ export function ImageUpload({
         onChange(null);
       }
     },
-    [onChange, autoScale, validateFile],
+    [onChange, acceptFile],
   );
 
   const handleRemoveFile = useCallback(() => {
+    // Clear the input too, or choosing the same file again fires no change event.
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
     setSelectedFile(null);
     setPreviewUrl(null);
     onChange(null);
@@ -186,6 +212,7 @@ export function ImageUpload({
         onDrop={handleDrop}
       >
         <input
+          ref={fileInputRef}
           data-cy="image-upload-file-input"
           type="file"
           id={id}

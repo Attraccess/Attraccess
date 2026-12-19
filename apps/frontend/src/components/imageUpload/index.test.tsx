@@ -98,3 +98,26 @@ it('removes the image inside a form without submitting the form', async () => {
   expect(change).toHaveBeenLastCalledWith(null);
   expect(screen.queryByAltText('Preview')).toBeNull();
 });
+it.each(['select', 'drop'])('rejects a non-image on %s before auto-scaling it', async (mode) => {
+  const change = vi.fn();
+  render(<ImageUpload id="photo" label="Photo" onChange={change} autoScale={{ maxBytes: 1000 }} />);
+  const input = screen.getByLabelText('Photo');
+  const text = new File(['text'], 'notes.txt', { type: 'text/plain' });
+  if (mode === 'select') fireEvent.change(input, { target: { files: [text] } });
+  else fireEvent.drop(input.parentElement as HTMLElement, { dataTransfer: { files: [text] } });
+  await waitFor(() => expect(mocks.error).toHaveBeenCalledWith(expect.objectContaining({ title: 'invalidFileType' })));
+  expect(mocks.process).not.toHaveBeenCalled();
+  expect(change).toHaveBeenLastCalledWith(null);
+});
+it('clears the file input on remove so the same file can be chosen again', async () => {
+  const change = vi.fn();
+  const file = new File(['image'], 'photo.png', { type: 'image/png' });
+  render(<ImageUpload id="photo" label="Photo" onChange={change} />);
+  const input = screen.getByLabelText('Photo') as HTMLInputElement;
+  await userEvent.upload(input, file);
+  await waitFor(() => expect(change).toHaveBeenCalledWith(file));
+  expect(input.files).toHaveLength(1);
+  await userEvent.click(screen.getByRole('button', { name: 'removeImage' }));
+  expect(input.value).toBe('');
+  expect(input.files).toHaveLength(0);
+});
