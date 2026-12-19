@@ -26,7 +26,12 @@
     "previousUsageId": "Continued from Session ID (split)",
     "userEmail": "User Email",
     "userExternalIdentifier": "User External ID",
-    "supervisorEmail": "Supervisor Email"
+    "supervisorEmail": "Supervisor Email",
+    "sessionCount": "Sessions",
+    "firstStartTimeISO": "First Start Time (ISO)",
+    "lastEndTimeISO": "Last End Time (ISO)",
+    "totalSessionDurationMs": "Total Session Duration (ms)",
+    "totalOperatingDurationMs": "Total Operating Duration (ms)"
   },
   "status": {
     "provisional": "Provisional",

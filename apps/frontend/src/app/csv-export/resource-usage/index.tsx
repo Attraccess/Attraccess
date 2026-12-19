@@ -11,6 +11,8 @@ import { useDateTimeFormatter, useNumberFormatter, useTranslations } from '@attr
 import de from './de.json';
 import en from './en.json';
 import { buildResourceUsageColumns } from './resourceUsageColumns';
+import { groupResourceUsage } from './groupResourceUsage';
+import { buildGroupedResourceUsageColumns } from './groupedResourceUsageColumns';
 import { useResourceOperatingDurations } from './useResourceOperatingDurations';
 
 export function ResourceUsageExport(props: Readonly<ExportProps>) {
@@ -97,23 +99,40 @@ export function ResourceUsageExport(props: Readonly<ExportProps>) {
     ],
   );
 
-  // TODO: handle grouping by user and resource
+  const isGrouped = activeOptions.includes('groupByUserAndResource');
+  const groupedItems = useMemo(
+    () =>
+      isGrouped
+        ? groupResourceUsage(resourceUsageExport, { end: props.end, operatingDurations, attributedDurations })
+        : [],
+    [isGrouped, resourceUsageExport, props.end, operatingDurations, attributedDurations],
+  );
+  const groupedColumns = useMemo(
+    () => buildGroupedResourceUsageColumns({ t, formatUsageDuration, operatingDurations, items: groupedItems }),
+    [t, formatUsageDuration, operatingDurations, groupedItems],
+  );
 
-  return (
+  const sharedProps = {
+    exportType: CsvExportType.RESOURCE_USAGE_HOURS,
+    refetch,
+    options,
+    setOption,
+    filename: 'resource-usage.csv',
+    queryStatus:
+      fetchStatus !== 'success' ? fetchStatus : resourceIds.length > 0 ? operatingDurationsStatus : fetchStatus,
+    allPagesLoaded: !hasNextPage,
+    onFetchAllPages: () => setFetchAll(true),
+    isFetchingAllPages,
+  };
+
+  // the same element in both branches, so the column editor keeps its state when the option is toggled
+  return isGrouped ? (
+    <CsvExportConfigContent {...sharedProps} fields={groupedColumns} items={groupedItems} />
+  ) : (
     <CsvExportConfigContent
-      exportType={CsvExportType.RESOURCE_USAGE_HOURS}
+      {...sharedProps}
       fields={columns}
       items={resourceUsageExport as ResourceUsageExportRowDto[]}
-      refetch={refetch}
-      options={options}
-      setOption={setOption}
-      filename="resource-usage.csv"
-      queryStatus={
-        fetchStatus !== 'success' ? fetchStatus : resourceIds.length > 0 ? operatingDurationsStatus : fetchStatus
-      }
-      allPagesLoaded={!hasNextPage}
-      onFetchAllPages={() => setFetchAll(true)}
-      isFetchingAllPages={isFetchingAllPages}
     />
   );
 }
