@@ -1,0 +1,127 @@
+// "Download CSV" loads every page first; a failed page must stop that loading instead of asking again forever.
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { ComponentType, ReactNode } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ExportProps } from './export-props';
+import { BillingTransactionsExport } from './billing-transactions';
+import { ResourceHoursSummaryExport } from './resource-hours-summary';
+import { ResourceUsageExport } from './resource-usage';
+
+const state = vi.hoisted(() => ({
+  /** Every page request, as `[hook, page]`. */
+  requests: [] as Array<[string, number]>,
+  failPage: 0,
+  download: vi.fn(),
+}));
+
+const ROWS: Record<string, (id: number) => unknown> = {
+  usage: (id) => ({
+    id,
+    resourceId: 7,
+    resource: { id: 7, name: 'Lathe', metadata: null },
+    user: { id: 3, username: 'Alice' },
+    startTime: '2026-09-01T10:00:00Z',
+    endTime: '2026-09-01T11:00:00Z',
+    usageInMinutes: 60,
+  }),
+  hours: (id) => ({ resourceId: id, resourceName: `Resource ${id}`, metadata: null }),
+  billing: (id) => ({
+    id,
+    userId: 3,
+    user: { id: 3, username: 'Alice' },
+    createdAt: '2026-09-01T10:00:00Z',
+    amount: 100,
+    status: 'completed',
+    items: [],
+  }),
+};
+
+vi.mock('@attraccess/react-query-client', async () => {
+  const { useInfiniteQuery } = await import('@tanstack/react-query');
+  /** A server answering two pages; `state.failPage` fails one of them. */
+  const infinite = (name: string) => (clientOptions: unknown, _key: unknown, options: object) =>
+    useInfiniteQuery({
+      queryKey: [name, clientOptions],
+      queryFn: async ({ pageParam }: { pageParam: number }) => {
+        state.requests.push([name, pageParam]);
+        // Like a real request, the answer comes a moment later (the page renders as loading meanwhile).
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        if (pageParam === state.failPage) throw new Error('offline');
+        return { data: [ROWS[name](pageParam)], nextPage: pageParam < 2 ? pageParam + 1 : null };
+      },
+      initialPageParam: 1,
+      getNextPageParam: (page: { nextPage: number | null }) => page.nextPage ?? undefined,
+      ...options,
+    });
+  return {
+    ApiError: class ApiError extends Error {
+      status = 0;
+    },
+    CsvExportType: {
+      RESOURCE_USAGE_HOURS: 'resourceUsageHours',
+      RESOURCE_HOURS_SUMMARY: 'resourceHoursSummary',
+      BILLING_TRANSACTIONS: 'billingTransactions',
+    },
+    useGetCsvExportTemplatesKey: 'templates',
+    useGetCsvExportTemplates: () => ({ data: [] }),
+    useCreateCsvExportTemplate: () => ({ mutate: vi.fn(), isPending: false }),
+    useUpdateCsvExportTemplate: () => ({ mutate: vi.fn(), isPending: false }),
+    useDeleteCsvExportTemplate: () => ({ mutate: vi.fn(), isPending: false }),
+    useGetBillingConfiguration: () => ({ data: { minorUnit: 2 }, status: 'success' }),
+    getResourceOperatingDurations: async () => ({ data: {} }),
+    useGetResourceUsageHoursInDateRangeInfinite: infinite('usage'),
+    useGetResourceHoursSummaryInDateRangeInfinite: infinite('hours'),
+    useGetBillingTransactionsInDateRangeInfinite: infinite('billing'),
+  };
+});
+
+vi.mock('../../utils/download', () => ({ triggerDownload: state.download }));
+
+let client: QueryClient;
+const wrapper = ({ children }: { children: ReactNode }) => (
+  <QueryClientProvider client={client}>{children}</QueryClientProvider>
+);
+const range = { start: new Date('2026-09-01T00:00:00Z'), end: new Date('2026-09-02T00:00:00Z') };
+
+beforeEach(() => {
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  state.requests = [];
+  state.failPage = 0;
+  state.download.mockReset();
+});
+afterEach(() => cleanup());
+
+describe.each<[string, string, ComponentType<ExportProps>]>([
+  ['resource usage', 'usage', ResourceUsageExport],
+  ['resource hours summary', 'hours', ResourceHoursSummaryExport],
+  ['billing transactions', 'billing', BillingTransactionsExport],
+])('%s export', (_label, name, Export) => {
+  const pageRequests = (page: number) => state.requests.filter(([hook, p]) => hook === name && p === page).length;
+  const downloadButton = () => screen.getByRole('button', { name: 'Download CSV' });
+
+  it('stops loading all rows after a page fails, offers a retry and enables Download again', async () => {
+    render(<Export {...range} />, { wrapper });
+    await waitFor(() => expect((downloadButton() as HTMLButtonElement).disabled).toBe(false));
+
+    state.failPage = 2;
+    fireEvent.click(downloadButton());
+
+    await waitFor(() => expect(pageRequests(2)).toBeGreaterThan(0));
+    // Give a looping effect every chance to ask for the failed page again.
+    for (let i = 0; i < 5; i++) await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+    expect(pageRequests(2)).toBe(1);
+    expect(await screen.findByText('Loading all rows failed')).toBeTruthy();
+    expect(screen.queryByText(/missing the permission/)).toBeNull();
+    await waitFor(() => expect((downloadButton() as HTMLButtonElement).disabled).toBe(false));
+    expect(state.download).not.toHaveBeenCalled();
+
+    state.failPage = 0;
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+
+    await waitFor(() => expect(screen.queryByText('Loading all rows failed')).toBeNull());
+    for (let i = 0; i < 3; i++) await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+    expect(pageRequests(2)).toBe(2);
+    expect(pageRequests(1)).toBe(1);
+  });
+});
