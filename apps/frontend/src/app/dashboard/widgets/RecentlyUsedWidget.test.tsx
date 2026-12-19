@@ -202,6 +202,20 @@ describe('RecentlyUsedWidget', () => {
     expect(screen.getByText('Start dialogs')).toBeInTheDocument();
   });
 
+  it('keeps an open dialog when a refresh moves its machine off a small tile', async () => {
+    listRecentlyUsed([machine(1), machine(2)]);
+    renderWidget(<RecentlyUsedWidget {...at('small')} />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Start Machine 1' }));
+    await screen.findByText('Start dialogs');
+
+    listRecentlyUsed([machine(2), machine(1)]);
+    await client.invalidateQueries();
+
+    await screen.findByRole('link', { name: 'Machine 2' });
+    await waitFor(() => expect(screen.queryByRole('link', { name: 'Machine 1' })).toBeNull());
+    expect(screen.getByText('Start dialogs')).toBeInTheDocument();
+  });
+
   it('refreshes the list and the running sessions after a start', async () => {
     listRecentlyUsed([machine(1)]);
     renderWidget(<RecentlyUsedWidget {...at('medium')} />);

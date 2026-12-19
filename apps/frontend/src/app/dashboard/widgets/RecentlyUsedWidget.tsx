@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from '@heroui/react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { DashboardWidgetRenderProps } from '@attraccess/plugins-frontend-sdk';
@@ -10,6 +10,7 @@ import { useResourcesStatusLive } from '../../../utils/live-updates/useResources
 import { mySessionsQueryKey } from '../../resourceOverview/activeUsageSessionsBanner/mySessionsQuery';
 import { SESSION_EVENTS } from '../../resources/usage/sessionEvents';
 import { RecentlyUsedRow } from './RecentlyUsedRow';
+import { RecentlyUsedStartFlow } from './RecentlyUsedStartFlow';
 import { itemsPerSize, WidgetEmpty, WidgetError, WidgetList, WidgetLoading } from './widgetParts';
 import de from './de.json';
 import en from './en.json';
@@ -77,36 +78,73 @@ export function RecentlyUsedWidget(props: Readonly<DashboardWidgetRenderProps>) 
     void queryClient.invalidateQueries({ queryKey: mySessionsQueryKey(), exact: true });
   }, [queryClient, refresh]);
 
-  if (isPending) return <WidgetLoading />;
-  if (isError || !data) return <WidgetError title={t('loadError')} />;
-  if (data.length === 0 && rows.length === 0) {
+  // Start presses per machine. A machine's start flow, with its requests, mounts on its first press only.
+  const [presses, setPresses] = useState<ReadonlyMap<number, number>>(new Map());
+  const [starting, setStarting] = useState<ReadonlySet<number>>(new Set());
+  const press = useCallback(
+    (resourceId: number) =>
+      setPresses((current) => new Map(current).set(resourceId, (current.get(resourceId) ?? 0) + 1)),
+    [],
+  );
+  const onStartingChange = useCallback((resourceId: number, isStarting: boolean) => {
+    setStarting((current) => {
+      if (current.has(resourceId) === isStarting) return current;
+      const next = new Set(current);
+      if (isStarting) next.add(resourceId);
+      else next.delete(resourceId);
+      return next;
+    });
+  }, []);
+
+  // Beside the content in every state, so an open dialog survives a refresh that changes what the tile shows.
+  const flows = [...presses].map(([resourceId, count]) => (
+    <RecentlyUsedStartFlow
+      key={resourceId}
+      resourceId={resourceId}
+      presses={count}
+      onStartingChange={onStartingChange}
+      onStarted={onStarted}
+      onStartFailed={refresh}
+    />
+  ));
+  return (
+    <>
+      {content()}
+      {flows}
+    </>
+  );
+
+  function content() {
+    if (isPending) return <WidgetLoading />;
+    if (isError || !data) return <WidgetError title={t('loadError')} />;
+    if (data.length === 0 && rows.length === 0) {
+      return (
+        <div className="flex flex-col items-start gap-2">
+          <WidgetEmpty>{t('recently-used.empty')}</WidgetEmpty>
+          <Link href="/resources" className="text-sm" data-cy="dashboard-recently-used-browse">
+            {t('recently-used.browse')}
+          </Link>
+        </div>
+      );
+    }
     return (
-      <div className="flex flex-col items-start gap-2">
-        <WidgetEmpty>{t('recently-used.empty')}</WidgetEmpty>
-        <Link href="/resources" className="text-sm" data-cy="dashboard-recently-used-browse">
-          {t('recently-used.browse')}
-        </Link>
+      <div className="flex min-w-0 flex-col gap-1">
+        <WidgetList tight>
+          {rows.map(({ key, item, leaving, entering }) => (
+            <RecentlyUsedRow
+              key={key}
+              entry={item}
+              size={size}
+              leaving={leaving}
+              entering={entering}
+              now={now}
+              isStarting={starting.has(item.resource.id)}
+              onStart={isPreview ? undefined : () => press(item.resource.id)}
+            />
+          ))}
+        </WidgetList>
+        {offersStart && <NetworkRestrictedHint actions={NetworkRestrictedAction.UsageStart} />}
       </div>
     );
   }
-
-  return (
-    <div className="flex min-w-0 flex-col gap-1">
-      <WidgetList tight>
-        {rows.map(({ key, item, leaving, entering }) => (
-          <RecentlyUsedRow
-            key={key}
-            entry={item}
-            leaving={leaving}
-            entering={entering}
-            {...props}
-            now={now}
-            onStarted={onStarted}
-            onStartFailed={refresh}
-          />
-        ))}
-      </WidgetList>
-      {offersStart && <NetworkRestrictedHint actions={NetworkRestrictedAction.UsageStart} />}
-    </div>
-  );
 }

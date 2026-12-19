@@ -2,7 +2,7 @@ import { Link } from '@heroui/react';
 import { GrowRow, useTranslations, useTranslationState } from '@attraccess/plugins-frontend-ui';
 import type { DashboardWidgetRenderProps } from '@attraccess/plugins-frontend-sdk';
 import type { RecentlyUsedResourceDto } from '@attraccess/react-query-client';
-import { RecentlyUsedStart } from './RecentlyUsedStart';
+import { RecentlyUsedStartButton } from './RecentlyUsedStartButton';
 import { formatRelativeTime } from './relativeTime';
 import de from './de.json';
 import en from './en.json';
@@ -16,23 +16,22 @@ import en from './en.json';
 export function RecentlyUsedRow({
   entry,
   size,
-  isPreview,
   leaving,
   entering,
   now,
-  onStarted,
-  onStartFailed,
-}: Readonly<
-  {
-    entry: RecentlyUsedResourceDto;
-    leaving: boolean;
-    entering: boolean;
-    /** The widget's clock, so "5 minutes ago" moves on while the dashboard stays open. */
-    now: Date;
-    onStarted: () => void;
-    onStartFailed: () => void;
-  } & DashboardWidgetRenderProps
->) {
+  isStarting,
+  onStart,
+}: Readonly<{
+  entry: RecentlyUsedResourceDto;
+  size: DashboardWidgetRenderProps['size'];
+  leaving: boolean;
+  entering: boolean;
+  /** The widget's clock, so "5 minutes ago" moves on while the dashboard stays open. */
+  now: Date;
+  isStarting: boolean;
+  /** Runs the start flow; left out in the gallery preview, where Start does nothing. */
+  onStart?: () => void;
+}>) {
   const { t } = useTranslations({ en, de });
   const language = useTranslationState((state) => state.language);
   const { resource } = entry;
@@ -67,14 +66,14 @@ export function RecentlyUsedRow({
           {hintBelowName && inUseHint}
         </div>
         {!hintBelowName && inUseHint}
-        <RecentlyUsedStart
-          resource={resource}
-          isIconOnly={size === 'small'}
-          isPreview={isPreview}
-          showButton={entry.canStart && !entry.inUseByMe}
-          onStarted={onStarted}
-          onStartFailed={onStartFailed}
-        />
+        {entry.canStart && !entry.inUseByMe && (
+          <RecentlyUsedStartButton
+            name={resource.name}
+            isIconOnly={size === 'small'}
+            isPending={isStarting}
+            onPress={onStart}
+          />
+        )}
       </div>
     </GrowRow>
   );
