@@ -90,6 +90,7 @@ vi.mock('@attraccess/react-query-client', () => ({
   useGetUserRoleAssignments: () => ({
     data: currentUserRoles,
     isLoading: false,
+    refetch: () => Promise.resolve({ data: currentUserRoles }),
   }),
   useAssignRoleToUser: () => ({ mutateAsync: assignRoleMock, isPending: false }),
   useRevokeRoleFromUser: () => ({ mutateAsync: revokeRoleMock, isPending: false }),
@@ -237,6 +238,19 @@ describe('UserPermissionForm', () => {
     await waitFor(() => expect(assignRoleMock).toHaveBeenCalledTimes(1));
     expect(assignRoleMock).toHaveBeenCalledWith({ path: { id: 5 }, body: { roleId: 4 } });
     expect(revokeRoleMock).not.toHaveBeenCalled();
+  });
+
+  it('resets the switches to the server state when every change fails', async () => {
+    assignRoleMock.mockRejectedValueOnce(new Error('You cannot grant a role whose permissions exceed your own'));
+    render(<UserPermissionForm user={{ id: 7 } as User} />, { wrapper: TestWrapper });
+
+    const billing = await screen.findByLabelText('Billing Manager');
+    await userEvent.click(billing);
+    expect(billing).toBeChecked();
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(assignRoleMock).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByLabelText('Billing Manager')).not.toBeChecked());
   });
 
   it('shows a custom role using role.name as label when no translation key exists', async () => {

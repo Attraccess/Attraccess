@@ -37,7 +37,11 @@ export function UserPermissionForm({ user, providersById, roleIdToAssign }: User
   const queryClient = useQueryClient();
 
   const { data: allRoles, isLoading: isLoadingRoles } = useListRoles();
-  const { data: userRoles, isLoading: isLoadingUserRoles } = useGetUserRoleAssignments({ path: { id: user.id } });
+  const {
+    data: userRoles,
+    isLoading: isLoadingUserRoles,
+    refetch: refetchUserRoles,
+  } = useGetUserRoleAssignments({ path: { id: user.id } });
 
   const { mutateAsync: assignRole, isPending: isAssigning } = useAssignRoleToUser();
   const { mutateAsync: revokeRole, isPending: isRevoking } = useRevokeRoleFromUser();
@@ -119,6 +123,10 @@ export function UserPermissionForm({ user, providersById, roleIdToAssign }: User
 
     const failures = results.filter((r) => r.status === 'rejected');
     if (failures.length > 0) {
+      // When every change failed the refetched list is unchanged, so the selection effect does not run:
+      // reset the switches to the server state by hand.
+      const { data: serverRoles } = await refetchUserRoles();
+      if (serverRoles) setSelectedRoleIds(new Set(serverRoles.map((ur) => ur.roleId)));
       toast.apiError({
         error: (failures[0] as PromiseRejectedResult).reason as ApiError,
         t,
