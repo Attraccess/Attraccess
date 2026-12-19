@@ -17,7 +17,8 @@
       "createdBy": "Created by",
       "completedBy": "Completed by",
       "completedAt": "Completed at"
-    }
+    },
+    "loadError": "The maintenance periods could not be loaded."
   },
   "actions": {
     "manageHub": {

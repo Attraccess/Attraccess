@@ -151,6 +151,7 @@ export function SummaryCard(props: Props) {
     pageSize: transactionsPerPage,
     path: { userId: userId ?? 0 },
     queryOptions: { enabled: !!userId && !isDisabled },
+    errorMessage: { title: t('transactions.loadError') },
   });
 
   const getDetailsCellContent = useCallback(

@@ -48,7 +48,8 @@
     "sourceFlowSignal": "Flow-Signal",
     "page": "Seite {page} · {total} Intervalle",
     "previous": "Zurück",
-    "next": "Weiter"
+    "next": "Weiter",
+    "loadError": "Die Übergänge konnten nicht geladen werden."
   },
   "verification": {
     "title": "Verifizierung der Zeitleiste",

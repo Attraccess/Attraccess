@@ -71,6 +71,7 @@ export function TransitionsSection({ resourceId }: Readonly<{ resourceId: number
       path: { resourceId },
       selectRows: (data) => data.items,
       selectTotal: (data) => data.totalIntervals,
+      errorMessage: { title: t('transitions.loadError') },
     },
   );
   const { page } = table;

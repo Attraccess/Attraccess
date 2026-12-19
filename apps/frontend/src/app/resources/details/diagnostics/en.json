@@ -48,7 +48,8 @@
     "sourceFlowSignal": "Flow signal",
     "page": "Page {page} · {total} intervals",
     "previous": "Previous",
-    "next": "Next"
+    "next": "Next",
+    "loadError": "The transitions could not be loaded."
   },
   "verification": {
     "title": "Timeline verification",

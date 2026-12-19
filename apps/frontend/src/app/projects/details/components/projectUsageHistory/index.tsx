@@ -74,6 +74,7 @@ export function ProjectUsageHistory({ projectId }: ProjectUsageHistoryProps) {
     defaultSort: { column: 'startTime', direction: 'descending' },
     pageSize: ROWS_PER_PAGE,
     path: { id: projectId },
+    errorMessage: { title: t('history.loadError') },
   });
 
   const handleRowAction = useCallback(

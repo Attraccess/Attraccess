@@ -146,6 +146,7 @@ export function MaintenanceManagement(props: Props) {
       includeUpcoming: true,
     }),
     queryOptions: { refetchInterval: 10000 },
+    errorMessage: { title: t('table.loadError') },
     // The expected end never ends a maintenance: it is active until finished, also once overdue.
     selectRows: (data) =>
       data.data.map((maintenance): MaintenanceRow => ({

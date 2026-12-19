@@ -17,7 +17,8 @@
       "createdBy": "Angelegt von",
       "completedBy": "Abgeschlossen von",
       "completedAt": "Abgeschlossen am"
-    }
+    },
+    "loadError": "Die Wartungszeiträume konnten nicht geladen werden."
   },
   "actions": {
     "manageHub": {
