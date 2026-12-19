@@ -29,12 +29,8 @@ export function EmailTemplatesPage() {
 
   const { data: emailTemplates, isLoading } = useEmailTemplateControllerFindAll();
 
-  const openEditor = useCallback(
-    (type: string) => {
-      navigate(`${basePath}/templates/${type}`);
-    },
-    [navigate, basePath],
-  );
+  const editorPath = useCallback((type: string) => `${basePath}/templates/${type}`, [basePath]);
+  const openEditor = useCallback((type: string) => navigate(editorPath(type)), [navigate, editorPath]);
 
   const tableItems = useMemo(() => {
     const items: TemplateItem[] = (emailTemplates ?? []).map((item) => ({
@@ -104,10 +100,7 @@ export function EmailTemplatesPage() {
         isLoading={isLoading}
         getRowId={(item) => item.key}
         search
-        rowProps={(item) => ({
-          className: 'cursor-pointer',
-          onAction: () => openEditor(item.key),
-        })}
+        getRowHref={(item) => editorPath(item.key)}
       />
     </>
   );

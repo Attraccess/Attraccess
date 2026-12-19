@@ -106,7 +106,7 @@ export function ResourceFlowsListPage() {
             columns={columns}
             rows={flows}
             dependencies={[savingFlowIds]}
-            rowProps={(flow) => ({ onAction: () => navigate(flowEditorPath({ resourceId, flowId: flow.id })) })}
+            getRowHref={(flow) => flowEditorPath({ resourceId, flowId: flow.id })}
             emptyContent={
               <div className="flex flex-col items-center gap-2 pb-4">
                 <EmptyState message={t('list.empty')} />

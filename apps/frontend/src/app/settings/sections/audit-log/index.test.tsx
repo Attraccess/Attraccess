@@ -271,6 +271,17 @@ describe('audit admin workflows', () => {
     expect(within(dialog).getByText('audit.enabled')).toBeInTheDocument();
   });
 
+  it('opens an event from a click anywhere in its table row', async () => {
+    list.mockResolvedValue({ items: [entry], nextCursor: null });
+    mount();
+    const grid = await screen.findByRole('grid');
+    const actor = await within(grid).findByText('Workshop admin');
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await userEvent.click(actor);
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByText('maintenance_schedule.updated')).toBeInTheDocument();
+  });
+
   it('explains missing snapshots and preserves changed-field metadata', async () => {
     list.mockResolvedValue({
       items: [{ ...entry, details: { changedFields: '["password"]' } }],

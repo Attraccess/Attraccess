@@ -3,6 +3,7 @@ import { cleanup, render, screen, waitFor, within } from '@testing-library/react
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { HeroUIRouter } from '../../../../test-utils/HeroUIRouter';
 import { ResourceFormsTab } from './ResourceFormsTab';
 
 const state = vi.hoisted(() => ({
@@ -80,9 +81,11 @@ afterEach(cleanup);
 const mount = () =>
   render(
     <MemoryRouter initialEntries={['/resources/7/forms']}>
-      <Routes>
-        <Route path="/resources/:id/forms" element={<ResourceFormsTab />} />
-      </Routes>
+      <HeroUIRouter>
+        <Routes>
+          <Route path="/resources/:id/forms" element={<ResourceFormsTab />} />
+        </Routes>
+      </HeroUIRouter>
     </MemoryRouter>,
   );
 
@@ -112,6 +115,8 @@ it('switches an inherited form off and on, keeping other overrides', async () =>
       isRequiredOnResourceUsageProjectReassign: null,
     },
   });
+  // The switch sits in a row that links to the form; toggling it does not open the form.
+  expect(state.navigate).not.toHaveBeenCalled();
   // Switching the disabled one back on keeps its flag overrides.
   await userEvent.click(screen.getByRole('switch', { name: 'Use Laser safety on this resource' }));
   expect(state.setOverride).toHaveBeenLastCalledWith({
@@ -146,6 +151,16 @@ it('overrides a flag, and removes an override that only inherits', async () => {
   await userEvent.click(screen.getByRole('button', { name: /Start for Own checklist$/ }));
   await userEvent.click(await screen.findByRole('option', { name: 'Inherit (not required)' }));
   await waitFor(() => expect(state.deleteOverride).toHaveBeenCalledWith({ path: { resourceId: 7, formId: 3 } }));
+  // Opening and choosing in a select does not open the form its row links to.
+  expect(state.navigate).not.toHaveBeenCalled();
+});
+
+it('opens a form from a click anywhere in its row', async () => {
+  mount();
+  const row = screen.getByRole('row', { name: /Laser safety/ });
+  await userEvent.click(within(row).getByText('Group: Lasers'));
+  // The row is a link: react-aria navigates through HeroUI's RouterProvider, with no router options.
+  expect(state.navigate).toHaveBeenLastCalledWith('/forms/2', undefined);
 });
 
 it('links to the editor, the filtered submissions and a new resource form', async () => {

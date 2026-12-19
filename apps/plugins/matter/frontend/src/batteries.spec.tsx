@@ -66,7 +66,7 @@ afterEach(() => {
 
 const rowNames = () =>
   within(screen.getByTestId('matter-batteries-table'))
-    .getAllByTestId('matter-battery-device')
+    .getAllByRole('rowheader')
     .map((cell) => cell.textContent);
 
 const row = (nodeId: string) => screen.getByTestId(`matter-battery-row-${nodeId}-1`);
@@ -136,11 +136,11 @@ describe('the Batteries tab', () => {
     await waitFor(() => expect(rowNames()).toEqual(['Kitchen']));
   });
 
-  it('opens a device from its row', async () => {
+  it('opens a device from a click anywhere in its row', async () => {
     const user = userEvent.setup();
     renderMatter('/matter/batteries');
     await waitFor(() => expect(rowNames()).toHaveLength(3));
-    await user.click(screen.getAllByTestId('matter-battery-device')[2]);
-    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/devices/matter/2'));
+    await user.click(within(row('2')).getByTestId('matter-battery-chip'));
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/^\/devices\/matter\/2$/));
   });
 });

@@ -114,6 +114,7 @@ export function GlobalFlowsListPage() {
             aria-label={t('list.tableLabel')}
             columns={columns}
             rows={flows}
+            getRowHref={(flow) => flowEditorPath({ resourceId: null, flowId: flow.id })}
             search
             dependencies={[savingFlowIds]}
             emptyMessage={t('list.empty')}

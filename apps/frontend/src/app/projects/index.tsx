@@ -1,5 +1,4 @@
 import { Card, Skeleton, Chip } from '@heroui/react';
-import { useNavigate } from 'react-router-dom';
 import { formatUserDisplayName } from '@attraccess/shared';
 import { FolderIcon, PlusIcon } from 'lucide-react';
 import { UpsertProjectModal } from './upsertModal/index';
@@ -44,7 +43,6 @@ const ARCHIVED_FILTER = 'archived';
 /** The projects the user owns or belongs to, searched, sorted and paged by the server, and their invitations. */
 export function ProjectsListPage() {
   const formatDateTime = useDateTimeFormatter({ showSeconds: true });
-  const navigate = useNavigate();
   const { t, tExists } = useTranslations({
     en: { ...en, api: API_ERROR_TRANSLATIONS_EN },
     de: { ...de, api: API_ERROR_TRANSLATIONS_DE },
@@ -263,11 +261,8 @@ export function ProjectsListPage() {
         pageSize={PAGE_SIZE}
         search={{ placeholder: t('table.searchPlaceholder') }}
         filters={filters}
-        rowProps={(project) => ({
-          className: 'cursor-pointer',
-          onAction: () => navigate(`/projects/${project.id}`),
-          'data-cy': `projects-table-row-${project.id}`,
-        })}
+        getRowHref={(project) => `/projects/${project.id}`}
+        rowProps={(project) => ({ 'data-cy': `projects-table-row-${project.id}` })}
         isLoading={isLoading}
         isPlaceholderData={isPlaceholderData}
         error={isError ? { title: t('table.loadError') } : null}

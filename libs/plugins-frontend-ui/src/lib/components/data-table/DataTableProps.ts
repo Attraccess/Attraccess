@@ -26,9 +26,27 @@ export interface DataTableProps<T extends object> {
   rows: readonly T[] | undefined;
   /** Defaults to the row's `id`. */
   getRowId?: (row: T) => string | number;
-  /** Props of the default row, e.g. `onAction`, `className`, `data-cy`. */
+  /**
+   * Props of the default row, e.g. `className`, `data-cy`, or `onAction` for a row that opens its item in a drawer or
+   * modal: a click anywhere in the row, or Enter on it, runs it. A row that opens a page uses `getRowHref` instead; when
+   * that returns a link, the row's `onAction` is dropped (react-aria would run both) and a warning is logged in
+   * development. Rows with a link or an `onAction` get the pointer cursor; do not add `cursor-pointer` yourself.
+   */
   rowProps?: (row: T) => DataTableRowProps;
-  /** Renders a whole `TableRow` instead of the default row built from the columns' `cell`s. */
+  /**
+   * The page a row opens, making the whole row a link: a click anywhere in it, or Enter on it, navigates there in the
+   * same tab (through HeroUI's `RouterProvider`), and a middle or Cmd/Ctrl click opens it in a new tab. `undefined`
+   * leaves that row without a link (unless `rowProps` gives it an `href`). Controls inside a cell, such as
+   * `TableRowActions`, buttons, switches and links, keep their own action. Takes precedence over `rowProps.onAction`,
+   * which is for rows that open a drawer or modal. Like `rowProps`, it runs again only when the rows, the columns or
+   * `dependencies` change: put any other value it reads, such as a query parameter, in `dependencies`.
+   */
+  getRowHref?: (row: T) => string | undefined;
+  /**
+   * Renders a whole `TableRow` instead of the default row built from the columns' `cell`s. `getRowHref` and `rowProps`
+   * do not apply to it: spread `dataTableRowProps(props, href)` on its `TableRow` for a link or an `onAction`, and
+   * `DataTableCell` for a cell that holds a plain link or button so that control does not also open the row.
+   */
   renderRow?: (row: T) => ReactElement;
   /**
    * `client` (default) sorts, filters and pages `rows` in memory. `server` only reports sort, search and page through

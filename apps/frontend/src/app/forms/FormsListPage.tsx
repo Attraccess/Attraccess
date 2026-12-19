@@ -97,6 +97,7 @@ export function FormsListPage() {
         data-cy="forms-table"
         columns={columns}
         rows={data?.data ?? []}
+        getRowHref={(form) => `/forms/${form.id}`}
         mode="server"
         state={table}
         totalItems={data?.total ?? 0}

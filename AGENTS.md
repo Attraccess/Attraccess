@@ -118,7 +118,8 @@ Every table is a `DataTable` (with `useTableUrlState` for server-paged lists): s
 empty values last), a search field on entity lists that can grow past about ten rows, sort, search and page in URL
 params (`urlPrefix` when a page has several tables), and no sorting where row order carries meaning or rows are being
 edited. Server-paged lists sort through whitelisted `sortBy`/`sortDirection` params (`SortOptionsDto`,
-`applyListSort`).
+`applyListSort`). A row that can be opened opens from a click anywhere in it: `getRowHref` for a page,
+`rowProps.onAction` for a drawer or modal.
 
 Filters belong to the `DataTable` too: declare them in its `filters` prop (and in `useTableUrlState({ filters })` for a
 server-paged table), never as controls of your own around the table or in its `toolbar`. A filter is a labelled

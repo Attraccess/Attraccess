@@ -116,10 +116,7 @@ export function ProjectUsageHistory({ projectId }: ProjectUsageHistoryProps) {
             data-cy="project-usage-history-table"
             columns={columns}
             rows={data?.data}
-            rowProps={(session) => ({
-              className: 'cursor-pointer',
-              onAction: () => handleRowAction(session),
-            })}
+            rowProps={(session) => ({ onAction: () => handleRowAction(session) })}
             mode="server"
             state={table}
             pageSize={ROWS_PER_PAGE}

@@ -1,7 +1,6 @@
 import { DataTable, type DataTableState, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { clearUserFilterParams } from '../filters/filterParams';
 import type { ReactNode } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { PaginatedUsersResponseDto, User } from '@attraccess/react-query-client';
 import { useUserTableColumns } from './useUserTableColumns';
 import en from '../en.json';
@@ -29,7 +28,6 @@ interface UserTableProps {
 export function UserTable(props: Readonly<UserTableProps>) {
   const { searchResult, assignRoleId } = props;
   const { t } = useTranslations({ en, de });
-  const navigate = useNavigate();
   const columns = useUserTableColumns();
 
   return (
@@ -65,10 +63,7 @@ export function UserTable(props: Readonly<UserTableProps>) {
             }
           : null
       }
-      rowProps={(user) => ({
-        className: 'cursor-pointer',
-        onAction: () => navigate(assignRoleId ? `/users/${user.id}?assignRoleId=${assignRoleId}` : `/users/${user.id}`),
-      })}
+      getRowHref={(user) => (assignRoleId ? `/users/${user.id}?assignRoleId=${assignRoleId}` : `/users/${user.id}`)}
     />
   );
 }
