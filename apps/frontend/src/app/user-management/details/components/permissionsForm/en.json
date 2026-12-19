@@ -15,11 +15,15 @@
     "provider": "Provider: {{name}}",
     "externalValue": "Group: {{value}}"
   },
-  "ssoOnlyRoles": {
-    "title": "SSO-managed roles",
-    "subtitle": "These roles are controlled entirely by SSO and cannot be changed here."
-  },
   "errors": {
     "updateFailed": "Unable to update roles"
+  },
+  "lockedReason": {
+    "administrator": "The Administrator role cannot be changed here.",
+    "user": "Every account gets this role automatically. It cannot be changed here."
+  },
+  "source": {
+    "system": "System",
+    "custom": "Custom"
   }
 }

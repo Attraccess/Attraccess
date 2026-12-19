@@ -19,13 +19,7 @@ import {
   CreditCardIcon,
 } from 'lucide-react';
 import { FlatSection } from '../../../components/flatSection';
-import {
-  ApiError,
-  SsoProvider,
-  SsoProviderType,
-  useDeleteUser,
-  useGetOneUserById,
-} from '@attraccess/react-query-client';
+import { ApiError, SsoProvider, useDeleteUser, useGetOneUserById } from '@attraccess/react-query-client';
 import { ConfirmableButton, PageHeader, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useMemo } from 'react';
 import en from './en.json';
@@ -35,7 +29,6 @@ import API_ERROR_TRANSLATIONS_EN from '../../../global-translations/api-errors.e
 import API_ERROR_TRANSLATIONS_DE from '../../../global-translations/api-errors.de.json';
 import { useAuth } from '../../../hooks/useAuth';
 import { useModuleLicense } from '../../../components/licenseRefusal/useModuleLicense';
-import { getSsoManagedPermissionKeys, hasConfiguredPermissionMapping } from '@attraccess/shared';
 import { isNotFoundError } from '../../../api/isNotFoundError';
 import { useLastQueryError } from '../../../api/useLastQueryError';
 import { UserNotFound } from './UserNotFound';
@@ -70,64 +63,6 @@ export function UserDetails({ id, roleIdToAssign }: { id: number; roleIdToAssign
     [ssoProviders],
   );
   const ssoDetails = useMemo(() => getSsoAuthenticationDetails(user), [user]);
-
-  const ssoManagedProviders = useMemo(() => {
-    if (ssoDetails.length === 0) {
-      return [];
-    }
-
-    const labels = new Set<string>();
-
-    ssoDetails.forEach((detail) => {
-      if (!detail.providerId || !detail.providerType) {
-        return;
-      }
-
-      const provider = providersById.get(detail.providerId);
-      if (!provider) {
-        return;
-      }
-
-      const roleMappings =
-        detail.providerType === SsoProviderType.OIDC
-          ? provider.oidcConfiguration?.roleMappings
-          : detail.providerType === SsoProviderType.SAML
-            ? provider.samlConfiguration?.roleMappings
-            : undefined;
-
-      if (hasConfiguredPermissionMapping(roleMappings)) {
-        labels.add(provider.name ?? `${detail.providerType} #${detail.providerId}`);
-      }
-    });
-
-    return Array.from(labels);
-  }, [providersById, ssoDetails]);
-
-  const ssoManagedPermissionKeys = useMemo(() => {
-    const keys = new Set<string>();
-
-    ssoDetails.forEach((detail) => {
-      if (!detail.providerId || !detail.providerType) {
-        return;
-      }
-
-      const provider = providersById.get(detail.providerId);
-      if (!provider) {
-        return;
-      }
-
-      const roleMappings =
-        detail.providerType === SsoProviderType.OIDC
-          ? provider.oidcConfiguration?.roleMappings
-          : detail.providerType === SsoProviderType.SAML
-            ? provider.samlConfiguration?.roleMappings
-            : undefined;
-
-      getSsoManagedPermissionKeys(roleMappings).forEach((key) => keys.add(key));
-    });
-
-    return keys;
-  }, [providersById, ssoDetails]);
 
   const isSelf = !!me && !!user && me.id === user.id;
   const { mutateAsync: deleteUser, isPending: isDeleting } = useDeleteUser(undefined, {
@@ -224,13 +159,7 @@ export function UserDetails({ id, roleIdToAssign }: { id: number; roleIdToAssign
           title={t('permissions.title')}
           data-cy="user-details-permissions-section"
         >
-          <UserPermissionForm
-            user={user}
-            ssoManagedProviders={ssoManagedProviders}
-            ssoManagedPermissionKeys={ssoManagedPermissionKeys}
-            providersById={providersById}
-            roleIdToAssign={roleIdToAssign}
-          />
+          <UserPermissionForm user={user} providersById={providersById} roleIdToAssign={roleIdToAssign} />
         </FlatSection>
 
         <FlatSection

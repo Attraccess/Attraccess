@@ -84,8 +84,10 @@ key to a Resource Manager) requires that user to set up two-factor authenticatio
 
 1. Navigate to **Users** in the sidebar
 2. Select a user
-3. Use the **Roles** section to assign or revoke roles
+3. Use the **Roles & Permissions** section to assign or revoke roles, then press **Save**
 4. Changes take effect immediately
+
+Administrator and User appear as locked rows when the user holds them. They are shown for information and cannot be changed on this page. Every role shows a **System** or **Custom** badge. The **Effective Permissions** section below is computed from the user's roles and is read-only: change the roles to change the permissions.
 
 > Users with the `users.roles.manage` permission can only assign roles whose permissions are a subset of their own effective permissions ("cannot grant what you don't have").
 
@@ -93,7 +95,7 @@ key to a Resource Manager) requires that user to set up two-factor authenticatio
 
 If a user is logged in via [SSO](user-management/sso-overview.md) and the SSO provider has [permission mappings](user-management/sso-oidc.md) configured, roles are automatically synchronised from the SSO provider on each login.
 
-SSO-assigned roles are shown with a provider badge in the user's role list. They cannot be manually revoked while SSO is active — changes must be made through the SSO provider.
+Only roles the user actually received from SSO are locked. They are shown with a provider badge and a "Managed by SSO" banner appears. To remove such a role, change it at the SSO provider. All other roles stay editable, even for SSO users: an administrator can still grant a mapped role manually, and that grant is kept across SSO logins.
 
 ## What All Users Can Do
 

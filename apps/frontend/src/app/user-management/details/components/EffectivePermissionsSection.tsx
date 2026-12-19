@@ -33,18 +33,33 @@ export function EffectivePermissionsSection({ userId }: EffectivePermissionsSect
     [allPermissions, effectivePermKeys],
   );
 
+  const caption = <p className="text-sm text-muted mb-2">{t('effectivePermissions.caption')}</p>;
+
   if (isLoadingRoles || isLoadingPerms || isLoadingUserRoles) {
-    return <p className="text-sm text-default-400">{t('effectivePermissions.loading')}</p>;
+    return (
+      <>
+        {caption}
+        <p className="text-sm text-default-400">{t('effectivePermissions.loading')}</p>
+      </>
+    );
   }
 
   if (effectivePermKeys.size === 0) {
-    return <p className="text-sm text-default-400">{t('effectivePermissions.empty')}</p>;
+    return (
+      <>
+        {caption}
+        <p className="text-sm text-default-400">{t('effectivePermissions.empty')}</p>
+      </>
+    );
   }
 
   return (
-    <PermissionChipGroups
-      permissions={effectivePermissions}
-      uncategorizedLabel={t('effectivePermissions.uncategorized')}
-    />
+    <>
+      {caption}
+      <PermissionChipGroups
+        permissions={effectivePermissions}
+        uncategorizedLabel={t('effectivePermissions.uncategorized')}
+      />
+    </>
   );
 }
