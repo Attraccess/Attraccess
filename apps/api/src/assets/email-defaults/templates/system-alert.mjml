@@ -14,7 +14,7 @@
     <mj-button href="{{alert.url}}" align="center">{{t 'button' 'Fix it'}}</mj-button>
     <mj-raw>{{/if}}</mj-raw>
     <mj-text font-size="12px" color="#9CA3AF" padding="16px 0 0 0">
-      {{t 'footer' 'You received this system alert because you can fix this problem. It reminds you once a day while the problem lasts.'}}
+      {{t 'footer' 'You received this system alert because you can fix this problem. You get a reminder once a day while the problem lasts. You can turn these emails off under Account → Notifications.'}}
     </mj-text>
   </mj-column>
 </mj-section>

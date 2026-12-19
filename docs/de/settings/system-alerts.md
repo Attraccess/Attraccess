@@ -30,7 +30,7 @@ Wenn eine Warnung entsteht, erhält jeder Empfänger eine Benachrichtigung der K
 
 Solange die Warnung offen ist, wird höchstens alle 24 Stunden eine Erinnerung gesendet. Sie aktualisiert den vorhandenen Eintrag in der Benachrichtigungszentrale und markiert ihn wieder als ungelesen, statt einen neuen anzulegen. Schließt sich die Warnung, werden ihre Einträge als **Behoben** markiert; es wird keine weitere E-Mail oder Push-Benachrichtigung gesendet.
 
-Warnungen und ihre E-Mails enthalten nie Passwörter, Token, URLs oder rohe Serverantworten. Das Fehlerdetail ist auf einen kurzen Code wie `HTTP 401` oder `ECONNREFUSED` beschränkt.
+Warnungen und ihre E-Mails enthalten nie Passwörter, Token, URLs aus Fehlermeldungen oder rohe Serverantworten. Das Fehlerdetail ist auf einen kurzen Code wie `HTTP 401` oder `ECONNREFUSED` beschränkt.
 
 ## Warnbanner
 
@@ -38,7 +38,7 @@ Solange eine Warnung offen ist, zeigt ein Banner sie auf jeder Seite den Persone
 
 ## Benachrichtigungszentrale
 
-Die Glocke in der Seitenleiste (auf Smartphones in der oberen Leiste) öffnet die Benachrichtigungszentrale. Sie bewahrt jede Benachrichtigung, die Attraccess Ihnen gesendet hat, 90 Tage lang auf, unabhängig davon, welche Kanäle Sie eingeschaltet haben. Offene Systemwarnungen stehen oben und zeigen, seit wann und wie oft der Fehler aufgetreten ist. Ein Klick auf einen Eintrag markiert ihn als gelesen und öffnet seine Seite; **Alle als gelesen markieren** leert das Abzeichen.
+Die Glocke in der Seitenleiste (auf Smartphones in der oberen Leiste) öffnet die Benachrichtigungszentrale. Sie bewahrt jede Benachrichtigung, die Attraccess Ihnen gesendet hat, 90 Tage lang auf, unabhängig davon, welche Kanäle Sie eingeschaltet haben. Offene Systemwarnungen stehen oben und zeigen, seit wann und wie oft der Fehler aufgetreten ist. Ein Klick auf einen Eintrag markiert ihn als gelesen und öffnet seine Seite, sofern er eine hat; **Alle als gelesen markieren** leert den Zähler.
 
 ## Überwachung
 
@@ -52,4 +52,4 @@ Zwei Metriken verfolgen die Warnungen (siehe [Metriken-Referenz](monitoring/metr
 - [Mein Konto](end-user/account.md)
 - [OIDC einrichten](user-management/sso-oidc.md)
 - [E-Mail / SMTP konfigurieren](setup/smtp-email.md)
-- [MQTT](mqtt/overview.md)
+- [MQTT-Server einrichten](mqtt/server-setup.md)

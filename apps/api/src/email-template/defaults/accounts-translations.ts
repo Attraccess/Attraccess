@@ -207,6 +207,6 @@ export const systemAlertTranslations: ShippedTranslation[] = [
     locale: 'de',
     key: 'footer',
     value:
-      'Sie erhalten diesen Systemhinweis, weil Sie dieses Problem beheben können. Solange es besteht, werden Sie einmal täglich erinnert.',
+      'Sie erhalten diese Systemwarnung, weil Sie dieses Problem beheben können. Sie erhalten einmal täglich eine Erinnerung, solange das Problem besteht. Sie können diese E-Mails unter Konto → Benachrichtigungen abschalten.',
   },
 ];

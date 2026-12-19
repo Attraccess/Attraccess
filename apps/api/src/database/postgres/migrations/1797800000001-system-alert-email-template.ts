@@ -20,7 +20,7 @@ const BODY = `<mj-section background-color="#FFFFFF" padding="32px 20px 24px 20p
     <mj-button href="{{alert.url}}" align="center">{{t 'button' 'Fix it'}}</mj-button>
     <mj-raw>{{/if}}</mj-raw>
     <mj-text font-size="12px" color="#9CA3AF" padding="16px 0 0 0">
-      {{t 'footer' 'You received this system alert because you can fix this problem. It reminds you once a day while the problem lasts.'}}
+      {{t 'footer' 'You received this system alert because you can fix this problem. You get a reminder once a day while the problem lasts. You can turn these emails off under Account → Notifications.'}}
     </mj-text>
   </mj-column>
 </mj-section>`;
@@ -50,7 +50,7 @@ const GERMAN: Array<[string, string]> = [
   ['button', 'Jetzt beheben'],
   [
     'footer',
-    'Sie erhalten diesen Systemhinweis, weil Sie dieses Problem beheben können. Solange es besteht, werden Sie einmal täglich erinnert.',
+    'Sie erhalten diese Systemwarnung, weil Sie dieses Problem beheben können. Sie erhalten einmal täglich eine Erinnerung, solange das Problem besteht. Sie können diese E-Mails unter Konto → Benachrichtigungen abschalten.',
   ],
 ];
 

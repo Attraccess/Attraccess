@@ -30,7 +30,7 @@ When an alert opens, each recipient gets a notification of the **System alerts**
 
 While the alert stays open, a reminder goes out at most once every 24 hours. It updates the existing entry in the notification centre and marks it unread again instead of adding a new one. When the alert closes, its entries are marked **Resolved**; no further email or push notification is sent.
 
-Alerts and their emails never contain passwords, tokens, URLs or raw server responses. The error detail is limited to a short code such as `HTTP 401` or `ECONNREFUSED`.
+Alerts and their emails never contain passwords, tokens, URLs from error messages or raw server responses. The error detail is limited to a short code such as `HTTP 401` or `ECONNREFUSED`.
 
 ## Alert banner
 
@@ -38,7 +38,7 @@ As long as an alert is open, a banner on every page shows it to the people who c
 
 ## Notification centre
 
-The bell in the sidebar (or in the top bar on phones) opens the notification centre. It keeps every notification Attraccess sent you, whichever channels you turned on, for 90 days. Open system alerts are pinned to the top and show how long and how often the failure occurred. Selecting an entry marks it read and opens its page; **Mark all as read** clears the badge.
+The bell in the sidebar (or in the top bar on phones) opens the notification centre. It keeps every notification Attraccess sent you, whichever channels you turned on, for 90 days. Open system alerts are pinned to the top and show how long and how often the failure occurred. Selecting an entry marks it read and opens its page, if it has one; **Mark all as read** clears the badge.
 
 ## Monitoring
 

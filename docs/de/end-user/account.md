@@ -108,7 +108,7 @@ Wenn Sie Ihr Konto dauerhaft löschen möchten:
 
 ## Benachrichtigungen
 
-Die Glocke in der Seitenleiste (auf Smartphones in der oberen Leiste) öffnet Ihre Benachrichtigungszentrale. Sie bewahrt jede Benachrichtigung, die Attraccess Ihnen gesendet hat, 90 Tage lang auf, unabhängig von den eingeschalteten Kanälen; das Abzeichen zeigt, wie viele ungelesen sind. Unter **Mein Konto → Benachrichtigungen** wählen Sie, welche Benachrichtigungen Sie per E-Mail, Push oder in der App erhalten. Wenn Sie SSO-, E-Mail- oder MQTT-Probleme beheben können, erhalten Sie außerdem [Systemwarnungen](settings/system-alerts.md).
+Die Glocke in der Seitenleiste (auf Smartphones in der oberen Leiste) öffnet Ihre Benachrichtigungszentrale. Sie bewahrt jede Benachrichtigung, die Attraccess Ihnen gesendet hat, 90 Tage lang auf, unabhängig von den eingeschalteten Kanälen; der Zähler zeigt, wie viele ungelesen sind. Unter **Mein Konto → Benachrichtigungen** wählen Sie, welche Benachrichtigungen Sie per E-Mail, Push oder in der App erhalten. Wenn Sie SSO-, E-Mail- oder MQTT-Probleme beheben können, erhalten Sie außerdem [Systemwarnungen](settings/system-alerts.md).
 
 ## Siehe auch
 
