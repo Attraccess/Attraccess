@@ -43,13 +43,16 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-async function openDialog() {
+const queryClient = new QueryClient();
+const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+
+async function openDialog(activatorName = 'Remove') {
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={queryClient}>
       <TeamMembersCard projectId={3} isOwner />
     </QueryClientProvider>,
   );
-  await userEvent.click(screen.getByRole('button', { name: 'Remove' }));
+  await userEvent.click(screen.getByRole('button', { name: activatorName }));
   return within(await screen.findByRole('alertdialog'));
 }
 
@@ -75,12 +78,25 @@ it('removes the member once after the confirmation and closes the dialog', async
   expect(remove).toHaveBeenCalledTimes(1);
   expect(remove).toHaveBeenCalledWith({ path: { id: 3, memberId: 9 } });
   expect(toast.success).toHaveBeenCalledWith({ title: 'Member removed' });
+  expect(invalidate).toHaveBeenCalledWith({ queryKey: ['members'] });
 });
 
 it('keeps the dialog open and reports the error when removing fails', async () => {
   state.failure = new Error('boom');
   const dialog = await openDialog();
   await userEvent.click(dialog.getByRole('button', { name: 'Remove' }));
-  await waitFor(() => expect(toast.apiError).toHaveBeenCalled());
+  await waitFor(() => expect(toast.apiError).toHaveBeenCalledTimes(1));
+  // Cancel is disabled while the removal runs, so it is enabled again once the rejection has settled.
+  await waitFor(() => expect(dialog.getByRole('button', { name: 'Cancel' })).toBeEnabled());
   expect(screen.getByRole('alertdialog')).toBeTruthy();
+  expect(toast.success).not.toHaveBeenCalled();
+});
+
+it('asks in German', async () => {
+  useTranslationState.setState({ language: 'de' });
+  const dialog = await openDialog('Entfernen');
+  expect(dialog.getByText('Mitglied entfernen?')).toBeTruthy();
+  expect(screen.getByRole('alertdialog')).toHaveTextContent('Max Muster verliert den Zugriff auf dieses Projekt.');
+  expect(dialog.getByRole('button', { name: 'Entfernen' })).toBeTruthy();
+  expect(remove).not.toHaveBeenCalled();
 });

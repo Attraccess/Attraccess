@@ -25,6 +25,7 @@ interface Props {
   resourceId: number;
 }
 
+/** Somebody else converted or dismissed (400) or deleted (404) the request since the list was loaded. */
 function isAlreadyHandled(error: unknown) {
   return error instanceof ApiError && (error.status === 400 || error.status === 404);
 }
@@ -55,7 +56,6 @@ export function RequestsSection(props: Props) {
     onSuccess: refresh,
     onError: (error) => {
       if (toast.licenseRefusal(error)) return;
-      // Somebody else converted or dismissed (400) or deleted (404) it since the list was loaded.
       if (isAlreadyHandled(error)) {
         refresh();
         toast.info({
@@ -73,8 +73,8 @@ export function RequestsSection(props: Props) {
     },
   });
 
-  // The hook's onError reports failures. Only an already handled request resolves, so its dialog goes away;
-  // any other failure rejects and keeps the dialog open for a retry.
+  // The hook's onError shows the toast for every failure. Of the failures, only "already handled" resolves, so
+  // the dialog closes with its row; any other failure rejects and keeps the dialog open for a retry.
   const dismiss = async (requestId: number) => {
     try {
       await resolveRequestAsync({ path: { resourceId, requestId }, body: { action: 'dismiss' } });

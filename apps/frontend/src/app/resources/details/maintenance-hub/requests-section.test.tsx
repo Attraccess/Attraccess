@@ -20,11 +20,14 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   useListMaintenanceRequests: () => ({
     data: { data: [{ id: 4, reason: 'Blade is dull', createdAt: '2026-12-12T11:40:00Z', createdByUser: null }] },
   }),
-  useResolveMaintenanceRequest: (_: unknown, options: { onError: (error: Error) => void }) => ({
+  useResolveMaintenanceRequest: (_: unknown, options: { onSuccess: () => void; onError: (error: Error) => void }) => ({
     mutate: resolve,
     mutateAsync: async (variables: unknown) => {
       resolve(variables);
-      if (!state.failure) return;
+      if (!state.failure) {
+        options.onSuccess();
+        return;
+      }
       options.onError(state.failure);
       throw state.failure;
     },
@@ -35,7 +38,10 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
 const queryClient = new QueryClient();
 const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
 
-beforeEach(() => useTranslationState.setState({ language: 'en' }));
+beforeEach(() => {
+  state.failure = null;
+  useTranslationState.setState({ language: 'en' });
+});
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
@@ -56,13 +62,21 @@ async function dismiss(failure: Error | null) {
   await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Dismiss' }));
 }
 
-it('says that somebody else handled the report and refreshes the list', async () => {
-  const response = { url: '/resolve', ok: false, status: 400, statusText: '', body: {} };
-  await dismiss(new ApiError({ method: 'POST', url: '/resolve' }, response, 'Bad Request'));
-  expect(toast.info).toHaveBeenCalledWith(expect.objectContaining({ title: 'Already handled' }));
-  expect(invalidate).toHaveBeenCalledWith({ queryKey: ['requests'] });
-  expect(invalidate).toHaveBeenCalledWith({ queryKey: ['maintenances'] });
-});
+it.each([
+  [400, 'Bad Request'],
+  [404, 'Not Found'],
+])(
+  'says that somebody else handled the report (%i), refreshes the list and closes the dialog',
+  async (status, text) => {
+    const response = { url: '/resolve', ok: false, status, statusText: '', body: {} };
+    await dismiss(new ApiError({ method: 'POST', url: '/resolve' }, response, text));
+    expect(toast.info).toHaveBeenCalledTimes(1);
+    expect(toast.info).toHaveBeenCalledWith(expect.objectContaining({ title: 'Already handled' }));
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['requests'] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ['maintenances'] });
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  },
+);
 
 it('says when the server cannot be reached', async () => {
   await dismiss(new TypeError('Failed to fetch'));
@@ -75,12 +89,13 @@ it('says when the server cannot be reached', async () => {
 it('leaves the explanation of a missing license module to its own message', async () => {
   toast.licenseRefusal.mockReturnValueOnce(true);
   await dismiss(new TypeError('License module missing'));
+  expect(toast.licenseRefusal).toHaveBeenCalledTimes(1);
   expect(toast.error).not.toHaveBeenCalled();
   expect(toast.info).not.toHaveBeenCalled();
+  expect(screen.getByRole('alertdialog')).toBeTruthy();
 });
 
 it('asks first, naming the report and its reporter, and calls nothing before the confirmation', async () => {
-  state.failure = null;
   renderSection();
   await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
   const dialog = await screen.findByRole('alertdialog');
@@ -90,7 +105,6 @@ it('asks first, naming the report and its reporter, and calls nothing before the
 });
 
 it('does nothing when the confirmation is cancelled', async () => {
-  state.failure = null;
   renderSection();
   await userEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
   await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel' }));
@@ -103,15 +117,29 @@ it('dismisses exactly once after the confirmation', async () => {
   expect(resolve).toHaveBeenCalledTimes(1);
   expect(resolve).toHaveBeenCalledWith({ path: { resourceId: 7, requestId: 4 }, body: { action: 'dismiss' } });
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  expect(invalidate).toHaveBeenCalledWith({ queryKey: ['requests'] });
 });
 
 it('keeps the dialog open after a failed dismissal so it can be retried', async () => {
   await dismiss(new TypeError('Failed to fetch'));
+  expect(toast.error).toHaveBeenCalledTimes(1);
   expect(screen.getByRole('alertdialog')).toBeTruthy();
 });
 
+it('asks in German', async () => {
+  useTranslationState.setState({ language: 'de' });
+  renderSection();
+  await userEvent.click(screen.getByRole('button', { name: 'Ablehnen' }));
+  const dialog = await screen.findByRole('alertdialog');
+  expect(dialog).toHaveTextContent('Anfrage ablehnen?');
+  expect(dialog).toHaveTextContent(
+    'Die Meldung „Blade is dull“ von einem Nutzer wird geschlossen, ohne eine Wartung zu starten.',
+  );
+  expect(within(dialog).getByRole('button', { name: 'Ablehnen' })).toBeTruthy();
+  expect(resolve).not.toHaveBeenCalled();
+});
+
 it('starts maintenance on the first click', async () => {
-  state.failure = null;
   renderSection();
   await userEvent.click(screen.getByRole('button', { name: 'Start maintenance' }));
   expect(resolve).toHaveBeenCalledWith({ path: { resourceId: 7, requestId: 4 }, body: { action: 'convert' } });
