@@ -21,7 +21,8 @@ export function NotificationCentreEntry({ entry, onOpen }: NotificationCentreEnt
   const isUnread = !entry.readAt;
   const categoryKey = `categories.${entry.category}.label`;
   const category = tExists(categoryKey) ? tCategory(categoryKey) : t('otherCategory');
-  const isAlert = entry.severity === 'warning' || entry.severity === 'critical';
+  // Only system alerts show their severity: other notifications (a security notice is a warning) do not.
+  const isAlert = !!entry.alertKey && (entry.severity === 'warning' || entry.severity === 'critical');
 
   return (
     <li

@@ -132,6 +132,38 @@ describe('NotificationCentreDrawer', () => {
     expect(hoisted.navigate).toHaveBeenCalledWith('/settings/email');
   });
 
+  it('says "once" for an alert reported a single time', async () => {
+    hoisted.entries = [
+      entry({
+        category: 'system_alerts',
+        severity: 'critical' as UserNotificationSeverity,
+        title: 'MQTT broker unreachable',
+        alertKey: 'mqtt.server.unreachable:server:1',
+        alert: {
+          key: 'mqtt.server.unreachable:server:1',
+          firstSeenAt: new Date().toISOString(),
+          lastSeenAt: new Date().toISOString(),
+          occurrenceCount: 1,
+        },
+      }),
+    ];
+    render(<NotificationCentreDrawer />);
+    const dialog = await openCentre();
+
+    expect(within(dialog).getByText('Reported once')).toBeInTheDocument();
+  });
+
+  it('shows no severity for a notification that is not a system alert', async () => {
+    hoisted.entries = [
+      entry({ category: 'account_security', severity: 'warning' as UserNotificationSeverity, title: 'Code used' }),
+    ];
+    render(<NotificationCentreDrawer />);
+    const dialog = await openCentre();
+
+    expect(within(dialog).getByText('Code used')).toBeInTheDocument();
+    expect(within(dialog).queryByText('Warning')).not.toBeInTheDocument();
+  });
+
   it('marks everything read', async () => {
     hoisted.entries = [entry({})];
     render(<NotificationCentreDrawer />);

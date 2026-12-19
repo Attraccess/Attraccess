@@ -15,7 +15,7 @@
     "critical": "Kritisch"
   },
   "alertSince": "Zuerst {{firstSeen}}, zuletzt {{lastSeen}}",
-  "alertOccurrences": "{{count}}-mal gemeldet",
+  "alertOccurrences": { "one": "Einmal gemeldet", "many": "{{count}}-mal gemeldet" },
   "close": "Schließen",
   "otherCategory": "Benachrichtigung"
 }
