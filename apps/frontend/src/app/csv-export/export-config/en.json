@@ -68,7 +68,7 @@
   "fetchAll": {
     "error": {
       "title": "Loading all rows failed",
-      "description": "The file was not downloaded because some rows are missing. Please try again."
+      "description": "The file was not downloaded because not all rows could be loaded. Please try again."
     },
     "retry": "Try again"
   }

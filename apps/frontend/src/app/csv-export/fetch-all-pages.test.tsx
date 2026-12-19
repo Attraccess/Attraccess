@@ -121,13 +121,16 @@ describe.each<[string, string, ComponentType<ExportProps>]>([
 
     state.failPage = 0;
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    // The alert and its button stay while trying again, so the button keeps focus and shows that it is busy.
+    expect(screen.getByRole('button', { name: /Try again/ }).getAttribute('data-pending')).toBe('true');
 
+    // The alert says the file was not downloaded: trying again finishes that download, and the alert goes.
+    await waitFor(() => expect(state.download).toHaveBeenCalledOnce());
     await waitFor(() => expect(screen.queryByText('Loading all rows failed')).toBeNull());
     for (let i = 0; i < 3; i++) await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
     expect(pageRequests(2)).toBe(2);
     expect(pageRequests(1)).toBe(1);
-    // The alert says the file was not downloaded: trying again finishes that download.
-    await waitFor(() => expect(state.download).toHaveBeenCalledOnce());
+    expect(state.download).toHaveBeenCalledOnce();
   });
 
   it('ends loading all rows with the download, so another range loads only its first page', async () => {

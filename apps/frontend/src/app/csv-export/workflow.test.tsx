@@ -286,8 +286,8 @@ it.each(['success', 'error'] as const)('waits for all pages and handles a final 
             },
             isFetchingAllPages: fetching,
             error: null,
-            retry: vi.fn(),
             isRetrying: false,
+            rowsStatus: status,
           }}
         />
       </>

@@ -68,7 +68,7 @@
   "fetchAll": {
     "error": {
       "title": "Laden aller Zeilen fehlgeschlagen",
-      "description": "Die Datei wurde nicht heruntergeladen, weil Zeilen fehlen. Bitte versuchen Sie es erneut."
+      "description": "Die Datei wurde nicht heruntergeladen, weil nicht alle Zeilen geladen werden konnten. Bitte versuchen Sie es erneut."
     },
     "retry": "Erneut versuchen"
   }

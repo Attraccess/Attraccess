@@ -51,7 +51,7 @@ export function useMaintenanceCheck(resourceId: number) {
     maintenanceLicense.status === 'licensed' &&
     permissions?.canManage === false &&
     !!resource?.askMaintenanceCheckOnSessionEnd;
-  // A failed query has settled too (then nothing is asked); an unknown license is the API's to decide.
+  // A failed query has settled too, and so has an unknown license: then nothing is asked.
   const isDecided = maintenanceLicense.status !== 'loading' && !permissionsQuery.isPending && !resourceQuery.isPending;
 
   const latest = useRef({ isAsked, isDecided });

@@ -32,8 +32,7 @@ export function BillingTransactionsExport(props: ExporterProps) {
   const { data, hasNextPage } = query;
   // Only fetch the remaining pages after the user clicked export.
   const fetchAll = useFetchAllPages(query);
-  // A failed later page is shown as such next to the download, not as a load failure of the preview.
-  const fetchStatus = query.isFetchNextPageError ? 'success' : query.status;
+  const fetchStatus = fetchAll.rowsStatus;
 
   const billingTransactions = useMemo(() => data?.pages.flatMap((page) => page.data) ?? [], [data]);
 

@@ -1,12 +1,13 @@
 import '@testing-library/jest-dom/vitest';
 import userEvent from '@testing-library/user-event';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ResourceUsage } from '@attraccess/react-query-client';
 import { ActiveSessionDisplay } from '../ActiveSessionDisplay';
 import { ParallelSessionsDisplay } from '../ParallelSessionsDisplay';
+import { useMaintenanceCheck } from '../../hooks/useMaintenanceCheck';
 
 // The "Is the machine OK?" check in the end flows of the resource page, with the real hook and dialog.
 const state = vi.hoisted(() => ({
@@ -264,6 +265,19 @@ describe('"Is the machine OK?" before ending your own session', () => {
 
     expect(state.end).toHaveBeenCalledTimes(1);
     expect(screen.getByRole('button', { name: 'endSession' })).not.toHaveAttribute('data-pending');
+  });
+
+  it('stops waiting when the page goes away, so ending never hangs', async () => {
+    vi.useFakeTimers();
+    state.permissionsPending = true;
+    const { result, unmount } = renderHook(() => useMaintenanceCheck(5));
+    const answer = result.current.requestMaintenanceCheck(1);
+    expect(vi.getTimerCount()).toBe(1);
+
+    unmount();
+
+    await expect(answer).resolves.toEqual({});
+    expect(vi.getTimerCount()).toBe(0);
   });
 
   it('ends at once without asking when the permissions could not be loaded', async () => {

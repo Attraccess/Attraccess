@@ -82,9 +82,7 @@ export function ResourceHoursSummaryExport({ start, end }: ExportProps) {
   const { data, hasNextPage, refetch } = query;
   // Only fetch the remaining pages after the user clicked export.
   const fetchAll = useFetchAllPages(query);
-  const { isFetchingAllPages } = fetchAll;
-  // A failed later page is shown as such next to the download, not as a load failure of the preview.
-  const status = query.isFetchNextPageError ? 'success' : query.status;
+  const { isFetchingAllPages, rowsStatus: status } = fetchAll;
 
   const rows = useMemo(
     () => data?.pages.flatMap((page) => page.data).map((row) => ({ ...row, id: row.resourceId })) ?? [],
