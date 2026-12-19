@@ -33,7 +33,7 @@ describe('companion download (HTTP)', () => {
     await app.init();
     service = module.get(CompanionService);
   });
-  afterEach(async () => app.close());
+  afterEach(async () => app?.close());
 
   const setManifest = (manifest: CompanionManifestDto | null) => {
     (service as unknown as { manifest: CompanionManifestDto | null }).manifest = manifest;

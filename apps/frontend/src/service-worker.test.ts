@@ -83,6 +83,34 @@ it('skips waiting on its own only when it replaces a worker from before the upda
   await install();
   expect(state.skipWaiting).toHaveBeenCalledOnce();
 });
+it('drops the legacy /cdn cache on install and on activate', async () => {
+  const deleted: string[] = [];
+  vi.stubGlobal('caches', {
+    has: async () => true,
+    open: async () => ({ keys: async () => [] }),
+    delete: async (name: string) => {
+      deleted.push(name);
+      return true;
+    },
+  });
+  for (const type of ['install', 'activate']) {
+    const waitUntil = vi.fn();
+    fire(type, { waitUntil });
+    await Promise.all(waitUntil.mock.calls.map(([promise]) => promise));
+  }
+  expect(deleted.filter((name) => name === 'cdn-assets')).toHaveLength(2);
+});
+it('caches /cdn requests only when they load an image', () => {
+  const [cdnMatch] = state.registerRoute.mock.calls.find(([match]) => typeof match === 'function') ?? [];
+  const request = (pathname: string, destination: string) => ({
+    url: new URL(`https://example.test${pathname}`),
+    request: { destination },
+  });
+  expect(cdnMatch(request('/cdn/projects/1/logo.png', 'image'))).toBe(true);
+  expect(cdnMatch(request('/cdn/projects/1/logo.png', 'document'))).toBe(false);
+  expect(cdnMatch(request('/cdn/projects/1/x.html', ''))).toBe(false);
+  expect(cdnMatch(request('/api/projects', 'image'))).toBe(false);
+});
 it('does not report cache writes outside its own install', async () => {
   const postMessage = vi.fn();
   state.matchAll.mockResolvedValue([{ postMessage }]);
