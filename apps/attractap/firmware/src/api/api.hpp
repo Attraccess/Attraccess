@@ -367,7 +367,7 @@ private:
 
     // Every ACK echoes the messageId of the message it acknowledges (2.29.4); UI_* acks are paced (ApiUiState).
     void sendAck(const char *type, uint32_t messageId, bool paced = true);
-    uint32_t inboundMessageId() { return inboundDoc["data"]["messageId"] | 0u; }
+    uint32_t inboundMessageId();
     void sendUiRenderReport(const UiRenderReport &report);
     void sendMessage(const char *type);
     bool sendMessage(const char *type, JsonObject payload, uint32_t messageId = 0);

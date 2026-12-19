@@ -143,6 +143,11 @@ void API::sendAck(const char *type, uint32_t messageId, bool paced)
     this->sendMessage(("ACK_" + std::string(type)).c_str(), payload, messageId);
 }
 
+uint32_t API::inboundMessageId()
+{
+    return inboundDoc["data"]["messageId"] | 0u;
+}
+
 void API::sendMessage(const char *type)
 {
     JsonDocument doc;
