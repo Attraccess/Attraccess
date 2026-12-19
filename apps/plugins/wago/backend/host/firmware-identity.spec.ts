@@ -2,17 +2,32 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { fw31IdentityOutput, fw31Model, fw31OsRelease, fw31Revisions } from '../fixtures/fw31-identity';
+import {
+  cc100DeviceTrees,
+  cc100IdentityOutput,
+  fw28Revisions,
+  fw31Compatible,
+  fw31IdentityOutput,
+  fw31Model,
+  fw31OsRelease,
+  fw31Revisions,
+  fw32Revisions,
+} from '../fixtures/fw31-identity';
 import { fw31MinimalOd } from '../fixtures/fw31-minimal-od';
-import { wagoFw31IdentityCheck, wagoFw31IdentityRead, isCc100Fw31Identity } from './firmware-identity';
+import {
+  wagoCc100IdentityCheck,
+  wagoCc100IdentityRead,
+  isSupportedCc100Identity,
+  readCc100Identity,
+} from './firmware-identity';
 
 const shellIdentity = (input: string) =>
-  spawnSync('/bin/sh', ['-c', wagoFw31IdentityCheck().replace(wagoFw31IdentityRead(), 'cat')], {
+  spawnSync('/bin/sh', ['-c', wagoCc100IdentityCheck().replace(wagoCc100IdentityRead(), 'cat')], {
     input,
     encoding: 'utf8',
   });
 const agree = (input: string, supported: boolean) => {
-  expect(isCc100Fw31Identity(input)).toBe(supported);
+  expect(isSupportedCc100Identity(input)).toBe(supported);
   const result = shellIdentity(input);
   expect(result.error).toBeUndefined();
   expect(result.stderr).toBe('');
@@ -71,7 +86,8 @@ describe('source-backed CC100 FW31 identity, not live qualification', () => {
   });
   it.each([8192, 8193, 17000])('bounds total source bytes at %s', (bytes) => {
     const prefix = fw31OsRelease + '#';
-    const osRelease = prefix + 'x'.repeat(bytes - Buffer.byteLength(prefix + fw31Revisions + fw31Model));
+    const osRelease =
+      prefix + 'x'.repeat(bytes - Buffer.byteLength(prefix + fw31Revisions + fw31Model + fw31Compatible));
     agree(fw31IdentityOutput(osRelease), bytes <= 8192);
   });
   it.each([
@@ -79,6 +95,8 @@ describe('source-backed CC100 FW31 identity, not live qualification', () => {
     (s: string) => s + 'complete\n',
     (s: string) => s.replace('source1', 'source0'),
     (s: string) => s.replace('source1', 'source3'),
+    (s: string) => s.replace(/source3\n[^\n]*\n/, ''),
+    (s: string) => s.replace('complete\n', 'source4\n1\ncomplete\n'),
     (s: string) => s.replace('source0\n', 'source0\n' + ' '.repeat(50001) + '\n'),
   ])('rejects incomplete or corrupt framing', (change) => agree(change(fw31IdentityOutput()), false));
   it('executes bounded reads against isolated files and fails on a missing source', () => {
@@ -91,16 +109,17 @@ describe('source-backed CC100 FW31 identity, not live qualification', () => {
       writeFileSync(join(root, 'etc/os-release'), fw31OsRelease);
       writeFileSync(join(root, 'etc/REVISIONS'), fw31Revisions);
       writeFileSync(join(root, 'sys/firmware/devicetree/base/model'), fw31Model);
+      writeFileSync(join(root, 'sys/firmware/devicetree/base/compatible'), fw31Compatible);
       const run = (script: string) =>
         spawnSync('/bin/sh', ['-c', script], {
           env: { ...process.env, root, PATH: `${root}/bin:/usr/bin:/bin` },
           encoding: 'utf8',
           timeout: 5000,
         });
-      const read = run(wagoFw31IdentityRead(true));
+      const read = run(wagoCc100IdentityRead(true));
       expect(read.status).toBe(0);
       agree(read.stdout, true);
-      expect(run(wagoFw31IdentityCheck(true)).status).toBe(0);
+      expect(run(wagoCc100IdentityCheck(true)).status).toBe(0);
       for (const fault of [
         'truncated',
         'bad-offset',
@@ -112,30 +131,156 @@ describe('source-backed CC100 FW31 identity, not live qualification', () => {
         'repeat-marker',
         'failed',
       ]) {
-        const failed = run(`export OD_FAULT=${fault}; ${wagoFw31IdentityRead(true)}`);
+        const failed = run(`export OD_FAULT=${fault}; ${wagoCc100IdentityRead(true)}`);
         expect(failed.status).not.toBe(0);
         agree(failed.stdout, false);
-        expect(run(`export OD_FAULT=${fault}; ${wagoFw31IdentityCheck(true)}`).status).toBe(1);
+        expect(run(`export OD_FAULT=${fault}; ${wagoCc100IdentityCheck(true)}`).status).toBe(1);
       }
       writeFileSync(join(root, 'bin/dd'), '#!/bin/sh\n/bin/dd "$@"\nexit 1\n', { mode: 0o700 });
-      const failedProducer = run(wagoFw31IdentityRead(true));
+      const failedProducer = run(wagoCc100IdentityRead(true));
       expect(failedProducer.status).not.toBe(0);
       agree(failedProducer.stdout, false);
-      expect(run(wagoFw31IdentityCheck(true)).status).toBe(1);
+      expect(run(wagoCc100IdentityCheck(true)).status).toBe(1);
       rmSync(join(root, 'bin/dd'));
-      const padding = 8192 - Buffer.byteLength(fw31OsRelease + '#' + fw31Revisions + fw31Model);
+      const padding = 8192 - Buffer.byteLength(fw31OsRelease + '#' + fw31Revisions + fw31Model + fw31Compatible);
       writeFileSync(join(root, 'etc/os-release'), fw31OsRelease + '#' + 'x'.repeat(padding));
-      const boundary = run(wagoFw31IdentityRead(true));
+      const boundary = run(wagoCc100IdentityRead(true));
       expect(Buffer.byteLength(boundary.stdout)).toBeLessThan(50000);
       agree(boundary.stdout, true);
-      expect(run(wagoFw31IdentityCheck(true)).status).toBe(0);
+      expect(run(wagoCc100IdentityCheck(true)).status).toBe(0);
       writeFileSync(join(root, 'etc/os-release'), fw31OsRelease + '#' + 'x'.repeat(20000));
-      expect(run(wagoFw31IdentityCheck(true)).status).toBe(1);
+      expect(run(wagoCc100IdentityCheck(true)).status).toBe(1);
+      writeFileSync(join(root, 'etc/os-release'), fw31OsRelease);
+      rmSync(join(root, 'sys/firmware/devicetree/base/compatible'));
+      expect(readCc100Identity(run(wagoCc100IdentityRead(true)).stdout)).toEqual({ status: 'unreadable' });
+      expect(run(wagoCc100IdentityCheck(true)).status).toBe(1);
+      writeFileSync(join(root, 'sys/firmware/devicetree/base/compatible'), fw31Compatible);
       rmSync(join(root, 'etc/REVISIONS'));
-      expect(isCc100Fw31Identity(run(wagoFw31IdentityRead(true)).stdout)).toBe(false);
-      expect(run(wagoFw31IdentityCheck(true)).status).toBe(1);
+      expect(isSupportedCc100Identity(run(wagoCc100IdentityRead(true)).stdout)).toBe(false);
+      expect(run(wagoCc100IdentityCheck(true)).status).toBe(1);
     } finally {
       rmSync(root, { recursive: true, force: true });
     }
+  });
+});
+
+describe('CC100 variant identity (TypeScript and on-device awk agree)', () => {
+  it.each(
+    (['751-9301', '751-9401', '751-9402', '751-9403'] as const).flatMap((model) => [
+      [model, 'FW31', fw31Revisions, '04.09.01(31)'] as const,
+      [model, 'FW32', fw32Revisions, '04.10.06(32)'] as const,
+    ]),
+  )('accepts %s on %s as that variant', (model, _name, revisions, firmware) => {
+    expect(readCc100Identity(cc100IdentityOutput(model, revisions))).toEqual({ status: 'supported', model, firmware });
+    agree(cc100IdentityOutput(model, revisions), true);
+  });
+
+  it('keeps accepting the exact 751-9301 FW31 capture (regression for installed controllers)', () => {
+    expect(readCc100Identity(fw31IdentityOutput())).toMatchObject({ status: 'supported', model: '751-9301' });
+    agree(fw31IdentityOutput(), true);
+  });
+
+  it.each(['751-9301', '751-9401', '751-9402', '751-9403'] as const)(
+    'reports the found firmware of a %s on FW28',
+    (model) => {
+      expect(readCc100Identity(cc100IdentityOutput(model, fw28Revisions))).toEqual({
+        status: 'unsupported-firmware',
+        model,
+        firmware: '04.06.03(28)',
+      });
+      agree(cc100IdentityOutput(model, fw28Revisions), false);
+    },
+  );
+
+  it('also accepts a 751-9402 whose firmware reports its own order number', () => {
+    const output = fw31IdentityOutput(
+      fw31OsRelease,
+      fw31Revisions,
+      'CC100-751-9402\0',
+      cc100DeviceTrees['751-9402'].compatible,
+    );
+    expect(readCc100Identity(output)).toMatchObject({ status: 'supported', model: '751-9402' });
+    agree(output, true);
+  });
+
+  it('accepts a 751-9301 whose compatible entry names another SoC prefix with the same DEVCONF', () => {
+    // FW31's device tree is not public: only vendor, "cc100" and the DEVCONF suffix decide.
+    const output = fw31IdentityOutput(
+      fw31OsRelease,
+      fw31Revisions,
+      fw31Model,
+      'wago,stm32mp153-cc100-1011\0st,stm32mp153\0',
+    );
+    expect(readCc100Identity(output)).toMatchObject({ status: 'supported', model: '751-9301' });
+    agree(output, true);
+  });
+
+  it.each([
+    ['FW30', 'FIRMWARE=04.08.09(30)\n', '04.08.09(30)'],
+    ['missing firmware', '', null],
+    ['unreadable firmware', 'FIRMWARE=$(reboot)\n', null],
+  ])('reports %s on a supported variant', (_case, revisions, firmware) => {
+    expect(readCc100Identity(cc100IdentityOutput('751-9403', revisions))).toEqual({
+      status: 'unsupported-firmware',
+      model: '751-9403',
+      firmware,
+    });
+    agree(cc100IdentityOutput('751-9403', revisions), false);
+  });
+
+  it.each([
+    ['an unknown model', 'CC100-751-9999\0', fw31Compatible, 'CC100-751-9999', 'wago,stm32mp151-cc100-751_9301-1011'],
+    [
+      'a model/compatible mismatch',
+      fw31Model,
+      cc100DeviceTrees['751-9401'].compatible,
+      'CC100-751-9301',
+      'wago,stm32mp151-cc100-751_9301-1013',
+    ],
+    [
+      'a compatible entry from another vendor',
+      fw31Model,
+      'acme,stm32mp151-cc100-751_9301-1011\0',
+      'CC100-751-9301',
+      'acme,stm32mp151-cc100-751_9301-1011',
+    ],
+    [
+      'a compatible entry with a longer DEVCONF',
+      fw31Model,
+      'wago,stm32mp151-cc100-751_9301-10111\0',
+      'CC100-751-9301',
+      'wago,stm32mp151-cc100-751_9301-10111',
+    ],
+    [
+      'a Secure CC100',
+      'CC100-751-9412\0',
+      'wago,stm32mp151-cc100-751_9412-1020\0',
+      'CC100-751-9412',
+      'wago,stm32mp151-cc100-751_9412-1020',
+    ],
+    [
+      'an unterminated compatible',
+      fw31Model,
+      'wago,stm32mp151-cc100-751_9301-1011',
+      'CC100-751-9301',
+      'wago,stm32mp151-cc100-751_9301-1011',
+    ],
+    ['an empty compatible', fw31Model, '', 'CC100-751-9301', null],
+    ['an empty first compatible entry', fw31Model, '\0' + fw31Compatible, 'CC100-751-9301', null],
+    [
+      'a control byte in compatible',
+      fw31Model,
+      fw31Compatible.replace('st,', 'st\n'),
+      'CC100-751-9301',
+      'wago,stm32mp151-cc100-751_9301-1011',
+    ],
+  ])('refuses %s as an unrecognised model', (_case, model, compatible, deviceTreeModel, entry) => {
+    const output = fw31IdentityOutput(fw31OsRelease, fw31Revisions, model, compatible);
+    expect(readCc100Identity(output)).toEqual({
+      status: 'unrecognised-model',
+      deviceTreeModel,
+      compatible: entry,
+    });
+    agree(output, false);
   });
 });

@@ -8,10 +8,17 @@ describe('version of the same pinned SSH peer', () => {
     expect(parser.result()).toBe('2025.88');
     expect(JSON.stringify(parser)).not.toContain('diagnostic');
   });
+  it('accepts the FW32 Dropbear 2025.89 peer', () => {
+    const parser = new ManagementPeerVersion();
+    parser.write(Buffer.from(known.replace('2025.88', '2025.89')));
+    expect(parser.result()).toBe('2025.89');
+  });
   it.each([
     '',
     known + known,
     known.replace('2025.88', '2026.1'),
+    known.replace('2025.88', '2025.90'),
+    known + known.replace('2025.88', '2025.89'),
     known + known.replace('2025.88', 'unknown'),
     known.replace('2025.88', '2025.88-custom'),
     known.trimEnd(),

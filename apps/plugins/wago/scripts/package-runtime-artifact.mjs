@@ -3,10 +3,11 @@
 // node scripts/package-runtime-artifact.mjs --image-archive image.tar --image ghcr.io/attraccess/wago-cc100-runtime@sha256:… --version 0.1.0 --out ./release
 import { header } from './runtime-tar-header.mjs';
 import { constants, createReadStream, createWriteStream } from 'node:fs';
-import { open, mkdir, mkdtemp, rename, rm, writeFile, stat } from 'node:fs/promises';
+import { open, mkdir, mkdtemp, readFile, rename, rm, writeFile, stat } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { pipeline } from 'node:stream/promises';
 import { Transform } from 'node:stream';
@@ -36,6 +37,12 @@ if (
 ) {
   throw new Error('Supply --image-archive, digest-pinned --image, --version, and --out');
 }
+// The runtime's own manifest names the variants its onboard IO adapters drive.
+const runtimeManifest = JSON.parse(
+  await readFile(join(dirname(fileURLToPath(import.meta.url)), '../cc100-runtime/manifest.json'), 'utf8'),
+);
+const models = runtimeManifest.hardware?.models;
+if (!Array.isArray(models) || !models.length) throw new Error('cc100-runtime/manifest.json names no hardware models');
 const manifest = {
   schemaVersion: 1,
   runtime: 'attraccess-wago-cc100',
@@ -43,7 +50,7 @@ const manifest = {
   protocolVersion: '1.0.0',
   image: values.image,
   hardware: {
-    model: '751-9301',
+    models,
     platform: 'linux/arm/v7',
     firmwareBaseline: '31',
     profile: hardwareProfile,

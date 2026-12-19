@@ -28,7 +28,9 @@ Use the meter's actual settings if they have been changed.
 ## Runtime release
 
 Install a release declaring hardware profile
-`cc100-751-9301-fw31-digital-rtu-v1`. Legacy `digital-v1` releases retain their
+`cc100-751-9301-fw31-digital-rtu-v1`. Despite its name, this profile drives the
+`751-9301`, `751-9401` and `751-9403`, which share the RS-485 port on X11
+(`/dev/ttySTM1`). Legacy `digital-v1` releases retain their
 digital-only deployment and do not provide serial access.
 
 The installer checks the root-owned `/dev/serial` alias to `/dev/ttySTM1`, the

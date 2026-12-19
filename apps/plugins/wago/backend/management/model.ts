@@ -37,12 +37,24 @@ export interface SessionCredential {
   password: string;
 }
 
+/**
+ * Dropbear releases whose authorized_keys restrictions managed access relies on: 2025.88 in FW31 and 2025.89 in FW32.
+ * 2025.89 is a security release; its key options parse unchanged, and a forced command now also blocks unix-socket
+ * forwarding (https://github.com/mkj/dropbear/compare/DROPBEAR_2025.88...DROPBEAR_2025.89).
+ */
+export const MANAGED_DROPBEAR_VERSIONS = ['2025.88', '2025.89'] as const;
+export type ManagedDropbearVersion = (typeof MANAGED_DROPBEAR_VERSIONS)[number];
+
+export function isManagedDropbearVersion(value: string | undefined): value is ManagedDropbearVersion {
+  return (MANAGED_DROPBEAR_VERSIONS as readonly string[]).includes(value ?? '');
+}
+
 export interface ManagementInspection {
   model: 'cc100' | 'unknown';
   firmware: '31' | 'unsupported' | 'unknown';
   ssh: 'openssh' | 'dropbear' | 'mixed' | 'unknown';
   /** Version of this authenticated, pinned SSH peer, never inferred from installed binaries. */
-  dropbearVersion?: '2025.88' | 'unknown';
+  dropbearVersion?: ManagedDropbearVersion | 'unknown';
   serviceControl: 'systemd' | 'sysv' | 'unknown';
   uid: number | null;
   wbm: Exposure;
@@ -59,6 +71,7 @@ export interface ManagementQualification {
   evidence:
     | 'openssh-authorized-keys'
     | 'dropbear-2025.88-authorized-keys'
+    | 'dropbear-2025.89-authorized-keys'
     | 'fw31-qualified-baseline'
     | 'missing-fw31-command-evidence'
     | 'fw31-baseline-not-implemented'
@@ -238,7 +251,7 @@ export function cleanInspection(value: ManagementInspection): ManagementInspecti
     model: pick(value.model, ['cc100', 'unknown']),
     firmware: pick(value.firmware, ['31', 'unsupported', 'unknown']),
     ssh: pick(value.ssh, ['openssh', 'dropbear', 'mixed', 'unknown']),
-    dropbearVersion: pick(value.dropbearVersion ?? 'unknown', ['2025.88', 'unknown']),
+    dropbearVersion: pick(value.dropbearVersion ?? 'unknown', [...MANAGED_DROPBEAR_VERSIONS, 'unknown']),
     serviceControl: pick(value.serviceControl, ['systemd', 'sysv', 'unknown']),
     uid: value.uid,
     wbm: pick(value.wbm, ['listening', 'not_observed', 'unknown']),

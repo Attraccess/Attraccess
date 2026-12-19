@@ -10,6 +10,8 @@ export interface FixtureContainer {
   name: string;
   running: boolean;
   mounts?: string[];
+  /** `HostConfig.Devices[].PathOnHost`, relative to the fixture root like `mounts`. */
+  devices?: string[];
   restart?: string;
   privileged?: boolean;
   pid?: number;

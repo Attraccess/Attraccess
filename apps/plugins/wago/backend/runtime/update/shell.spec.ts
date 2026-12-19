@@ -84,7 +84,7 @@ describe('state-preserving update shell (isolated FW31 interfaces)', () => {
         runtimeVersion: '0.1.0',
         protocolVersion: '1.0.0',
         image,
-        hardware: { model: '751-9301', platform: 'linux/arm/v7', firmwareBaseline: '31', profile },
+        hardware: { models: ['751-9301'], platform: 'linux/arm/v7', firmwareBaseline: '31', profile },
       },
     };
   });

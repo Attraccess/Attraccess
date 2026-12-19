@@ -8,6 +8,7 @@ import { ImpactWarning } from './ImpactWarning';
 export function RollbackReview({
   preview,
   names,
+  model,
   force,
   onForceChange,
   disabled,
@@ -17,6 +18,8 @@ export function RollbackReview({
 }: {
   preview: RevisionPreview;
   names: Record<string, string>;
+  /** The controller's CC100 order number, for the terminal names printed on it. */
+  model?: string | null;
   force: boolean;
   onForceChange: (force: boolean) => void;
   disabled: boolean;
@@ -36,6 +39,7 @@ export function RollbackReview({
         before={preview.current ? JSON.parse(preview.current.snapshot) : null}
         after={snapshot}
         names={names}
+        model={model}
       />
       <ConfigurationMetadataChanges changes={preview.metadataDiff ?? []} names={names} />
       {errors.length > 0 && (

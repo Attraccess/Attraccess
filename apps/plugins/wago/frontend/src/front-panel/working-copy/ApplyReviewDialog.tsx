@@ -1,5 +1,5 @@
 import { StatusDialog } from '@attraccess/plugins-frontend-ui';
-import { DIGITAL_TERMINALS } from '../../../../backend/configuration/digital';
+import { digitalTerminalsFor } from '../../../../backend/configuration/digital';
 import type { ConfigurationImpact } from '../../api/client';
 import { useWagoTranslations } from '../../i18n';
 import type { FrontPanelWorkingCopy } from './useFrontPanel';
@@ -9,11 +9,14 @@ interface ApplyReviewDialogProps {
     FrontPanelWorkingCopy,
     'review' | 'applied' | 'configuration' | 'live' | 'diagnostics' | 'busy' | 'cancelReview' | 'confirmApply'
   >;
+  /** The controller's CC100 order number, for the terminal names printed on it (751-9301 when unknown). */
+  model: string | null | undefined;
 }
 
 /** Confirmation before the reviewed working copy is published: current output states and affected flows. */
-export function ApplyReviewDialog({ panel }: ApplyReviewDialogProps) {
+export function ApplyReviewDialog({ panel, model }: ApplyReviewDialogProps) {
   const { t, tBackendMessage } = useWagoTranslations();
+  const terminals = digitalTerminalsFor(model);
   /** Each flow once, whatever number of its nodes use the channel. */
   const flowsOf = ({ references }: ConfigurationImpact) => {
     const names = references.map(({ flowId, flowName, resourceId }) => {
@@ -45,7 +48,7 @@ export function ApplyReviewDialog({ panel }: ApplyReviewDialogProps) {
             const point = panel.applied?.snapshot.physicalPoints.find((item) => item.id === channel.physicalPointId);
             const terminal =
               point?.hardwareProfile === '751-9301'
-                ? DIGITAL_TERMINALS.find((item) => item.direction === 'output' && item.channel === point.channel)
+                ? terminals.find((item) => item.direction === 'output' && item.channel === point.channel)
                 : undefined;
             const sample = panel.live.enabled
               ? panel.diagnostics.data?.channels

@@ -29,13 +29,13 @@ const artifact = {
     runtimeVersion: '0.1.0',
     protocolVersion: '1.0.0',
     hardware: {
-      model: '751-9301',
+      models: ['751-9301'],
       platform: 'linux/arm/v7',
       firmwareBaseline: '31',
       profile: 'cc100-751-9301-fw31-digital-v1',
     },
   },
-} as BuildRuntimeArtifact;
+} as unknown as BuildRuntimeArtifact;
 const principal = { userId: 7, authenticationMethod: 'session' as const };
 const oldHost = '10.77.0.7',
   newHost = '192.168.2.50',

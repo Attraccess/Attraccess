@@ -128,7 +128,7 @@ describe('composed WAGO hooks through the host audit bridge and the plugin recor
       protocolVersion: '1.0.0',
       image,
       hardware: {
-        model: '751-9301',
+        models: ['751-9301'],
         platform: 'linux/arm/v7',
         firmwareBaseline: '31',
         profile: WAGO_HARDWARE_PROFILE,

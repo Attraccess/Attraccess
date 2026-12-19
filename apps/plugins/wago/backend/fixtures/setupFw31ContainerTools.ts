@@ -117,7 +117,7 @@ if(args[0]==='container'&&args[1]==='ls'){
   if(args[2]==='{{.Image}}'){console.log(c.imageId);process.exit(0);}
   if(args[2]==='{{.Image}} {{.State.Running}}'){console.log(c.imageId+' '+String(c.running));process.exit(0);}
   if(args[2].includes('update-token')){console.log(c.updateToken||'');process.exit(0);}
- console.log(args[2].includes('.State.Pid')?fullId(c)+' '+(c.running?(c.pid||42):0)+' '+String(c.running)+' ':args[2]==='{{.Name}}'?'/'+c.name:args[2].includes('.Mounts')?(c.mounts||[]).join('\\n'):args[2].includes('.Privileged')?String(c.privileged===true):args[2].includes('.State.Running')&&args[2].includes('.RestartPolicy')?String(c.running)+' '+(c.restart||'no'):args[2].includes('.RestartPolicy')?(c.restart||'no'):String(c.running));
+ console.log(args[2].includes('.State.Pid')?fullId(c)+' '+(c.running?(c.pid||42):0)+' '+String(c.running)+' ':args[2]==='{{.Name}}'?'/'+c.name:args[2].includes('.Mounts')?(c.mounts||[]).join('\\n'):args[2].includes('.Devices')?(c.devices||[]).join('\\n'):args[2].includes('.Privileged')?String(c.privileged===true):args[2].includes('.State.Running')&&args[2].includes('.RestartPolicy')?String(c.running)+' '+(c.restart||'no'):args[2].includes('.RestartPolicy')?(c.restart||'no'):String(c.running));
 }else if(args[0]==='update'){
   const c=find(args.at(-1));if(!c||fault==='update-failed')process.exit(1);if(fault!=='update-stuck')c.restart='no';save();
 }else if(args[0]==='rename'){

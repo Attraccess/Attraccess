@@ -519,3 +519,17 @@ describe('recovery secrets', () => {
     expect(api.getRootRecoveryPassword).toHaveBeenCalledTimes(1);
   });
 });
+
+it.each([
+  ['751-9403', 'en', 'Controller model', 'WAGO CC100 751-9403'],
+  [null, 'en', 'Controller model', 'WAGO CC100 751-9301'],
+  ['751-9402', 'de', 'Steuerungsmodell', 'WAGO CC100 751-9402'],
+] as const)(
+  'shows the detected model %s in the controller details (%s)',
+  async (controllerModel, language, label, value) => {
+    await mount({ ...controller, controllerModel });
+    act(() => useTranslationState.getState().setLanguage(language));
+    const term = await screen.findByText(label);
+    expect(term.nextElementSibling?.textContent).toBe(value);
+  },
+);

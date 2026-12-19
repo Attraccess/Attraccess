@@ -60,7 +60,7 @@ export abstract class WagoRevisions extends WagoDrafts {
     this.requireConfigurationCompatibility(controller);
     const draft = preparedDraft ?? (await this.drafts.findOne({ where: { controllerId } }));
     if (!draft) throw new NotFoundException(`WAGO controller ${controllerId} has no configuration draft`);
-    const validation = validateEditorSnapshot(JSON.parse(draft.snapshot));
+    const validation = validateEditorSnapshot(JSON.parse(draft.snapshot), controller.controllerModel);
     if (validation.length)
       throw new ConflictException({ message: 'configuration draft is invalid', errors: validation });
     requireRuntimeSupport(JSON.parse(draft.snapshot), controller.capabilities);
@@ -299,7 +299,10 @@ export abstract class WagoRevisions extends WagoDrafts {
           this.metadataFromProvenance(selected.presetProvenance),
         ),
         // The same checks `rollback` runs, so the editor can refuse the rollback before publishing.
-        errors: [...validateEditorSnapshot(snapshot), ...runtimeSupportErrors(snapshot, controller.capabilities)],
+        errors: [
+          ...validateEditorSnapshot(snapshot, controller.controllerModel),
+          ...runtimeSupportErrors(snapshot, controller.capabilities),
+        ],
       };
     });
   }
@@ -366,7 +369,7 @@ export abstract class WagoRevisions extends WagoDrafts {
       const current = await this.latestRevision(controllerId);
       const draft = await this.drafts.findOne({ where: { controllerId } });
       const snapshot = JSON.parse(source.snapshot);
-      const errors = validateEditorSnapshot(snapshot);
+      const errors = validateEditorSnapshot(snapshot, controller.controllerModel);
       if (errors.length) throw new ConflictException({ message: 'rollback configuration is invalid', errors });
       requireRuntimeSupport(snapshot, controller.capabilities);
       const approvedImpacts = await configurationFlowImpacts(

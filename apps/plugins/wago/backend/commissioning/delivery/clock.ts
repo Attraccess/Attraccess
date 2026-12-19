@@ -105,7 +105,7 @@ export async function commissionClock(
     };
     await report(value);
     if (!confirmInstall || value.result === 'within-tolerance') return finish();
-    if (!before.observed.supported) throw new Error('Unsupported FW31 clock tool; clock was not changed.');
+    if (!before.observed.supported) throw new Error('Unsupported controller clock tool; clock was not changed.');
     const epoch = Math.floor(before.host / 1000);
     if (
       !validEpoch(epoch) ||

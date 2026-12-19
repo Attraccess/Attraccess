@@ -1,5 +1,5 @@
 import { type Cc100HardwareProfile } from '../../shared/hardware-profile';
-import { wagoFw31IdentityCheck } from '../host/firmware-identity';
+import { wagoCc100IdentityCheck } from '../host/firmware-identity';
 import { checks } from '../host/hardware-deployment';
 import { hardwareOwnership } from '../host/hardware-deployment';
 import { rootValue } from '../host/hardware-deployment';
@@ -144,7 +144,7 @@ fi
 may_stop=1
 command -v nohup >/dev/null || fail 'Runtime supervisor launcher unavailable'
 test -f "$config/runtime-enabled" && test ! -L "$config/runtime-enabled" && test "$(stat -c '%u:%g:%a:%h' "$config/runtime-enabled")" = 0:0:600:1 || fail 'Invalid runtime enablement'
-${wagoFw31IdentityCheck(true)} || fail 'unsupported-firmware'
+${wagoCc100IdentityCheck(true)} || fail 'unsupported-firmware'
 # Wait for the vendor daemon; no network downloads, host restarts or infinite retry.
 attempt=0
 until docker info >/dev/null 2>&1; do

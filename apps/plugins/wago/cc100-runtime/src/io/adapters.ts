@@ -1,7 +1,8 @@
 import { constants } from 'node:fs';
 import { access, readFile, writeFile } from 'node:fs/promises';
 import { connect as connectSocket } from 'node:net';
-import { CC100_DIGITAL_PROFILE } from './onboard-profile';
+import { CC100_DIGITAL_PROFILE, CC100_SHARED_MEMORY_CHANNELS } from './onboard-profile';
+import { SHARED_MEMORY_DIGITAL_INPUT, SHARED_MEMORY_DIGITAL_OUTPUT, type SharedMemoryOnboardIo } from './shared-memory';
 import type { DeviceAdapter, Snapshot } from '../runtime';
 import type { ValidationError } from '../runtime/types';
 
@@ -11,6 +12,11 @@ export function key(point: Point): string {
   return `${point.hardwareProfile}:${point.channel}`;
 }
 
+/**
+ * The onboard DO1..DO4 and DI1..DI8 of every supported CC100. The 751-9301, 751-9401 and 751-9403 expose them as packed
+ * DIN/DOUT registers; the 751-9402 through its I/O coprocessor's shared memory (`sharedMemory`), where configuration-v1
+ * DO1..DO4 drive X5 DIO1..DIO4 and DI1..DI8 read X12 DI1..DI8.
+ */
 export class Cc100OnboardIoAdapter implements DeviceAdapter {
   private writes: Promise<void> = Promise.resolve();
 
@@ -19,6 +25,7 @@ export class Cc100OnboardIoAdapter implements DeviceAdapter {
       input: CC100_DIGITAL_PROFILE.registers.input.path as string,
       output: CC100_DIGITAL_PROFILE.registers.output.path as string,
     },
+    private readonly sharedMemory?: SharedMemoryOnboardIo,
   ) {}
 
   validate(snapshot: Snapshot): ValidationError[] {
@@ -75,6 +82,7 @@ export class Cc100OnboardIoAdapter implements DeviceAdapter {
   }
 
   async checkAvailability(): Promise<void> {
+    if (this.sharedMemory) return this.sharedMemory.checkAvailability();
     await access(this.registers.input, constants.R_OK);
     await access(this.registers.output, constants.R_OK | constants.W_OK);
   }
@@ -86,6 +94,10 @@ export class Cc100OnboardIoAdapter implements DeviceAdapter {
     // All output channels share DOUT_DATA. Keep the read and write in one queue,
     // including after failures; per-logical-channel queues cannot protect this register.
     const write = this.writes.then(async () => {
+      if (this.sharedMemory) {
+        admit?.();
+        return this.sharedMemory.write(CC100_SHARED_MEMORY_CHANNELS[point.channel].id, value);
+      }
       const register = await this.readRegister(this.registers.output);
       admit?.();
       const mask = 1 << channel.bit;
@@ -98,6 +110,11 @@ export class Cc100OnboardIoAdapter implements DeviceAdapter {
   async read(point: Point): Promise<boolean> {
     const channel = this.channel(point);
     if (channel.direction === 'output') await this.writes;
+    if (this.sharedMemory) {
+      const { id } = CC100_SHARED_MEMORY_CHANNELS[point.channel];
+      const kind = channel.direction === 'output' ? SHARED_MEMORY_DIGITAL_OUTPUT : SHARED_MEMORY_DIGITAL_INPUT;
+      return Boolean(await this.sharedMemory.read(kind, id));
+    }
     return Boolean((await this.readRegister(this.registers[channel.direction])) & (1 << channel.bit));
   }
 

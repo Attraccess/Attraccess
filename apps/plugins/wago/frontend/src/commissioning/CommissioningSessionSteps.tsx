@@ -33,10 +33,11 @@ export function CommissioningSessionSteps({
   const awaitingIdentity = session.state === 'awaiting_identity_confirmation';
   return (
     <>
-      {awaitingIdentity && (
+      {awaitingIdentity && !session.hostKeyPlaceholder && (
         <HostKeyConfirmationStep
           key={session.id}
           expectedFingerprint={session.hostKeyFingerprint}
+          keyType={session.hostKeyType}
           onConfirm={onConfirmHostKey}
         />
       )}

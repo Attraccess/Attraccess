@@ -104,10 +104,16 @@ describe('destructive runtime shell transaction and offline stream fixtures', ()
     ]);
   });
 
-  it('installs the RTU release with only the CC100 serial device and its existing group', () => {
+  it.each([
+    ['751-9301, 751-9401 and 751-9403', { 'dev/serial': 'dev/ttySTM1' }],
+    // Two RS-485 ports: WAGO links /dev/serial to the second one and names ttySTM1 the CC100 RS-485 port.
+    ['751-9402', { 'dev/serial': 'dev/ttySTM2', 'dev/ttyRUNTIME0': 'dev/ttySTM1' }],
+  ])('installs the RTU release with only the CC100 serial device and its existing group (%s)', (_models, links) => {
     fixture.file('dev/ttySTM1', 'isolated character-device stand-in', 0o660);
     chmodSync(join(fixture.root, 'dev/ttySTM1'), 0o660);
-    symlinkSync(join(fixture.root, 'dev/ttySTM1'), join(fixture.root, 'dev/serial'));
+    fixture.file('dev/ttySTM2', 'second RS-485 port stand-in', 0o660);
+    for (const [link, target] of Object.entries(links))
+      symlinkSync(join(fixture.root, target), join(fixture.root, link));
     fixture.file('sys/class/tty/ttySTM1/device/of_node/linux,rs485-enabled-at-boot-time', '');
     fixture.file('etc/group', fixture.read('etc/group') + 'dialout:x:106:\n');
     fixture.file(

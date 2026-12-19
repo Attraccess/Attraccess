@@ -633,7 +633,7 @@ it('has an English and German catalog entry for every literal WAGO translation k
     'Controller preparation cleanup remains unverified. Clean up any runtime transaction first, then retry preparation cleanup. The recovery token is retained; previous workloads are not restored.',
     'Delivery failed. Controller recovery may be required; check access and runtime prerequisites.',
     'Automatic MQTT credential provisioning is unavailable for this server. Check its MQTT settings.',
-    'Unsupported CC100 model or firmware baseline.',
+    'Commissioning SSH host-key scan failed.',
     'Delivery failed; bootstrap credential revocation requires attention.',
     'Installation cleanup or credential revocation failed; finish the retained recovery before retrying delivery.',
     'Automatic claim failed.',
@@ -642,7 +642,7 @@ it('has an English and German catalog entry for every literal WAGO translation k
     'Commissioning was interrupted.',
     'Controller preparation failed. Check staging storage and required tools. CODESYS must be stopped and permanently disabled before IO or runtime startup. Clean up any retained preparation attempt before retrying.',
     'Runtime prerequisites failed. Check vendor Docker, exclusive onboard IO, available storage and required firmware tools.',
-    'Controller UTC inspection or synchronization failed. Enrollment is blocked; retry with fresh install consent and SSH credentials. Check the application UTC clock and supported FW31 clock tool. Clock changes are not rolled back by cleanup.',
+    'Controller UTC inspection or synchronization failed. Enrollment is blocked; retry with fresh install consent and SSH credentials. Check the application UTC clock and the clock tool on the controller. Clock changes are not rolled back by cleanup.',
     'Enrollment or runtime delivery failed. Clean up the retained installation before retrying; previous workloads will not be restored.',
     'Application UTC changed or controller clock verification expired before enrollment. No new enrollment credential was issued; retry with fresh install consent.',
   ])('switches the persisted commissioning failure: %s', (failure) => {
@@ -685,6 +685,19 @@ it('has an English and German catalog entry for every literal WAGO translation k
 }
 
 {
+  it.each([
+    ['select DO1–DO4 or DI1–DI8', 'Wählen Sie DO1–DO4 oder DI1–DI8'],
+    ['select DIO1–DIO4 or DI1–DI8', 'Wählen Sie DIO1–DIO4 oder DI1–DI8'],
+    ['DIO2 requires an output channel', 'DIO2 benötigt einen Kanal für Ausgang'],
+  ])('translates the variant terminal validation message %s', (message, german) => {
+    const { result } = renderHook(() => useWagoTranslations());
+    expect(result.current.tBackendMessage(message)).toBe(message);
+    act(() => useTranslationState.getState().setLanguage('de'));
+    expect(result.current.tBackendMessage(message)).toBe(german);
+  });
+}
+
+{
   it('translates runtime failures and protocol compatibility while preserving their identifiers and measurements', () => {
     const { result } = renderHook(() => useWagoTranslations());
     const runtime =
@@ -713,3 +726,68 @@ it('has an English and German catalog entry for every literal WAGO translation k
     );
   });
 }
+
+{
+  it('translates every commissioning scan, identity and SSH failure, keeping addresses, models and versions', async () => {
+    const { WAGO_SSH_FAILURE_MESSAGES } = await import('../../backend/commissioning/delivery/ssh-errors');
+    const replacement = await import('../../backend/commissioning/delivery/host-key-replacement');
+    const { CONTROLLER_IDENTITY_UNREADABLE, FIRMWARE_BASELINE_UNSUPPORTED, firmwareMismatchMessage } =
+      await import('../../backend/commissioning/controller-support');
+    const { IDENTITY_REFUSAL_NEXT_STEP } = await import('../../backend/commissioning/identity-refusal');
+    const unrecognisedModel =
+      "Controller model could not be recognised (model 'CC100-751-9412', compatible 'wago,x'). Attraccess commissions WAGO CC100 751-9301, 751-9401, 751-9402, 751-9403 and 751-9404 only.";
+    const { result } = renderHook(() => useWagoTranslations());
+    const messages = [
+      ...Object.values(WAGO_SSH_FAILURE_MESSAGES),
+      CONTROLLER_IDENTITY_UNREADABLE,
+      FIRMWARE_BASELINE_UNSUPPORTED,
+      IDENTITY_REFUSAL_NEXT_STEP,
+      replacement.HOST_KEY_REPLACEMENT_STEP,
+      replacement.HOST_KEY_REPLACEMENT_DETAIL,
+      replacement.HOST_KEY_REPLACED_STEP,
+      replacement.HOST_KEY_REPLACED_DETAIL,
+      replacement.HOST_KEY_REPLACEMENT_FAILED,
+      replacement.HOST_KEY_REPLACEMENT_MISMATCH,
+      replacement.PLACEHOLDER_IDENTITY_DETAIL,
+      replacement.PLACEHOLDER_TRUSTED_INVENTORY_REFUSAL,
+      replacement.PLATFORM_ON_FACTORY_KEY_REFUSAL,
+      unrecognisedModel,
+      'The controller at 192.168.8.190 did not answer on SSH port 22 (no route or timed out). Check its power, cable and IP address.',
+      'The controller at 192.168.8.190 refused the connection on port 22: SSH is disabled or not running. Enable SSH on the controller (WBM › Ports and Services › SSH) and try again.',
+      "Something answered on port 22 at 192.168.8.190, but it is not an SSH server. Check the controller's IP address.",
+      'The controller offers no SSH host key Attraccess accepts (offered: DSS, RSA-1024). Supported: Ed25519, ECDSA, RSA ≥ 2048 bits.',
+      firmwareMismatchMessage('751-9403', '04.06.03(28)'),
+      firmwareMismatchMessage('751-9401', '04.09.01(31)'),
+      firmwareMismatchMessage('751-9402', '04.10.06(32)'),
+      "Controller model could not be recognised (model 'CC100-751-9999', compatible 'wago,unknown'). Attraccess commissions WAGO CC100 751-9301, 751-9401, 751-9402 and 751-9403 only.",
+      'The bundled CC100 runtime does not support the 751-9403. Update Attraccess to a release whose runtime supports this model.',
+      'WAGO CC100 751-9401 on firmware 04.09.01(31).',
+    ];
+    for (const message of messages) expect(result.current.tBackendMessage(message)).toBe(message);
+    act(() => useTranslationState.getState().setLanguage('de'));
+    const german = messages.map((message) => result.current.tBackendMessage(message));
+    german.forEach((text, index) => expect(text, messages[index]).not.toBe(messages[index]));
+    // The supported list is a parameter: a new variant keeps the German text, with its own conjunction.
+    expect(result.current.tBackendMessage(unrecognisedModel)).toBe(
+      "Das Steuerungsmodell wurde nicht erkannt (Modell 'CC100-751-9412', compatible 'wago,x'). Attraccess nimmt nur WAGO CC100 751-9301, 751-9401, 751-9402, 751-9403 und 751-9404 in Betrieb.",
+    );
+    expect(german.slice(-10)).toEqual([
+      expect.stringContaining('192.168.8.190'),
+      expect.stringContaining('192.168.8.190'),
+      expect.stringContaining('192.168.8.190'),
+      expect.stringContaining('DSS, RSA-1024'),
+      expect.stringMatching(/751-9403.*04\.06\.03\(28\).*04\.09\.01\(31\) oder 04\.10\.06\(32\)/),
+      expect.stringContaining('751-9401'),
+      expect.stringMatching(/751-9402.*04\.10\.06\(32\).*04\.10\.06\(32\)/),
+      expect.stringMatching(/CC100-751-9999.*wago,unknown/),
+      expect.stringContaining('751-9403'),
+      expect.stringMatching(/751-9401.*04\.09\.01\(31\)/),
+    ]);
+  });
+}
+
+it('tells German users of a 751-9402 to connect the X5 field supply', () => {
+  const hint = (wagoTranslations.de as { panel: { fieldSupplyHint: string } }).panel.fieldSupplyHint;
+  expect(hint).toContain('Schließen Sie diese Versorgung an');
+  expect(hint).toContain('sonst bleiben die Ausgänge aus');
+});

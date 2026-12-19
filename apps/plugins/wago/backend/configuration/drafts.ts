@@ -63,10 +63,10 @@ export abstract class WagoDrafts extends WagoRegistry {
     principal?: PluginAuditPrincipal,
   ): Promise<Pick<WagoConfigurationDraft, 'snapshot'>> {
     if (snapshotOrPrincipal && 'version' in snapshotOrPrincipal) {
-      await this.claimedController(controllerId);
+      const { controllerModel } = await this.claimedController(controllerId);
       return {
         snapshot: canonicalSnapshot(
-          selectPresetChanges(snapshotOrPrincipal, application, selectedPaths, previewedDraftHash),
+          selectPresetChanges(snapshotOrPrincipal, application, selectedPaths, previewedDraftHash, controllerModel),
         ),
       };
     }
@@ -154,19 +154,24 @@ export abstract class WagoDrafts extends WagoRegistry {
     controllerId: number,
     snapshot?: unknown,
   ): Promise<{ valid: boolean; errors: ConfigurationValidationError[] }> {
-    const draft = await this.getDraft(controllerId);
+    const { controllerModel } = await this.claimedController(controllerId);
+    const draft = await this.drafts.findOne({ where: { controllerId } });
     if (!draft && snapshot === undefined)
       throw new NotFoundException(`WAGO controller ${controllerId} has no configuration draft`);
-    const errors = validateEditorSnapshot(snapshot === undefined && draft ? JSON.parse(draft.snapshot) : snapshot);
+    const errors = validateEditorSnapshot(
+      snapshot === undefined && draft ? JSON.parse(draft.snapshot) : snapshot,
+      controllerModel,
+    );
     return { valid: errors.length === 0, errors };
   }
 
   async previewPreset(controllerId: number, application: WagoPresetApplication, snapshot?: WagoConfigurationSnapshot) {
-    const draft = await this.getDraft(controllerId);
+    const { controllerModel } = await this.claimedController(controllerId);
+    const draft = await this.drafts.findOne({ where: { controllerId } });
     const source =
       snapshot ?? (draft ? JSON.parse(draft.snapshot) : { version: 1, physicalPoints: [], logicalChannels: [] });
     try {
-      return previewConfigurationPreset(source, application);
+      return previewConfigurationPreset(source, application, controllerModel);
     } catch (error) {
       throw new BadRequestException(error instanceof Error ? error.message : 'invalid preset');
     }

@@ -117,14 +117,72 @@ const serverMessagePatterns: {
     referenceParameter: 'id',
   },
   {
-    pattern: /^(D[IO]\d+) requires an (input|output) channel$/,
+    pattern: /^(DIO\d+|D[IO]\d+) requires an (input|output) channel$/,
     key: '{{terminal}} requires an {{direction}} channel',
     parameters: ['terminal', 'direction'],
+  },
+  {
+    pattern: /^select ((?:DIO|DO)\d+–(?:DIO|DO)\d+) or (DI\d+–DI\d+)$/,
+    key: 'select {{outputs}} or {{inputs}}',
+    parameters: ['outputs', 'inputs'],
   },
   {
     pattern: /^configure (pulse|guard|feedback|measurement) settings for this capability$/,
     key: 'configure {{capability}} settings for this capability',
     parameters: ['capability'],
+  },
+  {
+    pattern:
+      /^The controller at (\d{1,3}(?:\.\d{1,3}){3}) did not answer on SSH port 22 \(no route or timed out\)\. Check its power, cable and IP address\.$/,
+    key: 'The controller at {{host}} did not answer on SSH port 22 (no route or timed out). Check its power, cable and IP address.',
+    parameters: ['host'],
+  },
+  {
+    pattern:
+      /^The controller at (\d{1,3}(?:\.\d{1,3}){3}) refused the connection on port 22: SSH is disabled or not running\. Enable SSH on the controller \(WBM › Ports and Services › SSH\) and try again\.$/,
+    key: 'The controller at {{host}} refused the connection on port 22: SSH is disabled or not running. Enable SSH on the controller (WBM › Ports and Services › SSH) and try again.',
+    parameters: ['host'],
+  },
+  {
+    pattern:
+      /^Something answered on port 22 at (\d{1,3}(?:\.\d{1,3}){3}), but it is not an SSH server\. Check the controller's IP address\.$/,
+    key: "Something answered on port 22 at {{host}}, but it is not an SSH server. Check the controller's IP address.",
+    parameters: ['host'],
+  },
+  {
+    pattern:
+      /^The controller offers no SSH host key Attraccess accepts \(offered: (.+)\)\. Supported: Ed25519, ECDSA, RSA ≥ 2048 bits\.$/,
+    key: 'The controller offers no SSH host key Attraccess accepts (offered: {{offered}}). Supported: Ed25519, ECDSA, RSA ≥ 2048 bits.',
+    parameters: ['offered'],
+  },
+  {
+    pattern:
+      /^Firmware (.+) found on this (751-\d{4}); 04\.09\.01\(31\) or 04\.10\.06\(32\) is required\. Update the controller firmware, restart it, and start a new commissioning session\.$/,
+    key: 'Firmware {{firmware}} found on this {{model}}; 04.09.01(31) or 04.10.06(32) is required. Update the controller firmware, restart it, and start a new commissioning session.',
+    parameters: ['firmware', 'model'],
+  },
+  {
+    pattern:
+      /^This (751-\d{4}) reports firmware (04\.09\.01\(31\)|04\.10\.06\(32\)), but its system release does not match WAGO's firmware \2 image\. Reinstall the controller firmware, restart it, and start a new commissioning session\.$/,
+    key: "This {{model}} reports firmware {{firmware}}, but its system release does not match WAGO's firmware {{firmware}} image. Reinstall the controller firmware, restart it, and start a new commissioning session.",
+    parameters: ['model', 'firmware'],
+  },
+  {
+    pattern:
+      /^Controller model could not be recognised \(model '(.*)', compatible '(.*)'\)\. Attraccess commissions WAGO CC100 (.+) and (751-\d{4}) only\.$/,
+    key: "Controller model could not be recognised (model '{{model}}', compatible '{{compatible}}'). Attraccess commissions WAGO CC100 {{models}} and {{lastModel}} only.",
+    parameters: ['model', 'compatible', 'models', 'lastModel'],
+  },
+  {
+    pattern:
+      /^The bundled CC100 runtime does not support the (751-\d{4})\. Update Attraccess to a release whose runtime supports this model\.$/,
+    key: 'The bundled CC100 runtime does not support the {{model}}. Update Attraccess to a release whose runtime supports this model.',
+    parameters: ['model'],
+  },
+  {
+    pattern: /^WAGO CC100 (751-\d{4}) on firmware (.+)\.$/,
+    key: 'WAGO CC100 {{model}} on firmware {{firmware}}.',
+    parameters: ['model', 'firmware'],
   },
   {
     pattern: /^(.+); controller (.+); application (.+); skew (.+)s; action (.+)\.$/,

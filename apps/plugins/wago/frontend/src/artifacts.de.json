@@ -2,7 +2,7 @@
   "title": "CC100-Laufzeitversion",
   "description": "Die CC100-Laufzeit wird mit dem Server gebaut und gebündelt. Inbetriebnahme und Laufzeitupdates verwenden diese Version automatisch.",
   "loading": "Gebündelte Laufzeit wird geladen…",
-  "selected": "Ausgewählt: {{version}} · WAGO {{model}} · Firmware {{firmware}} · {{size}} MiB",
+  "selected": "Ausgewählt: {{version}} · WAGO {{model}} · Firmware-Basisversion {{firmware}} · {{size}} MiB",
   "required": "Die CC100-Laufzeit wurde für diesen lokalen Server noch nicht gebaut. Führen Sie pnpm nx run plugin-wago:install-runtime-dev aus, um sie zu bauen und zu installieren, und versuchen Sie es erneut. Produktionsimages bündeln sie automatisch.",
   "details": "Versionsdetails",
   "retry": "Laufzeit erneut prüfen",

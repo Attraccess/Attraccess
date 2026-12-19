@@ -10,7 +10,7 @@ import { securityHarness } from './harness.test-utils';
 import { spyOnWagoStorage } from '../storage-spy.test-utils';
 import { createWagoTestStorage } from '../storage/testing';
 import {
-  isSupportedController,
+  controllerSupport,
   runtimeBundleInstallScript,
   WagoCommissioningService,
   WagoControllerLockError,
@@ -18,11 +18,17 @@ import {
   WagoStorageCapacityError,
 } from './service';
 import { WagoDeviceOperations } from '../runtime/device-operations';
-import { wagoFw31IdentityRead } from '../host/firmware-identity';
+import { wagoCc100IdentityRead } from '../host/firmware-identity';
 import { WagoManagedProvisioningError } from '../runtime/managed/provisioning/provisioning-error';
 import { WagoService } from '../controllers/service';
+import { hardwareIdFor, PLACEHOLDER_IDENTITY_DETAIL } from './delivery/host-key-replacement';
 
 jest.mock('node:child_process', () => ({ spawn: jest.fn() }));
+// The scan's own port-22 probe opens a socket; these tests exercise the mocked ssh-keyscan/ssh-keygen subprocesses.
+jest.mock('./delivery/host-identity', () => {
+  const actual = jest.requireActual('./delivery/host-identity');
+  return { ...actual, scanHostKey: (host: string) => actual.scanHostKey(host, async () => ({ offered: null })) };
+});
 
 const verifier = 'v'.repeat(43);
 
@@ -449,9 +455,17 @@ describe('WagoCommissioningService transport and diagnostics', () => {
   });
 
   it('requires framed FW31 identity including REVISIONS and the supported baseline', () => {
-    expect(isSupportedController(fw31IdentityOutput(fw31OsRelease, ''), '31')).toBe(false);
-    expect(isSupportedController(fw31IdentityOutput(), '31')).toBe(true);
-    expect(isSupportedController(fw31IdentityOutput(), '32')).toBe(false);
+    expect(controllerSupport(fw31IdentityOutput(fw31OsRelease, ''), '31')).toMatchObject({
+      supported: false,
+      reason: 'unsupported-firmware',
+    });
+    expect(controllerSupport(fw31IdentityOutput(), '31')).toEqual({
+      supported: true,
+      reason: 'supported',
+      variant: '751-9301',
+      firmware: '04.09.01(31)',
+    });
+    expect(controllerSupport(fw31IdentityOutput(), '32')).toMatchObject({ supported: false, reason: 'baseline' });
   });
 
   {
@@ -459,7 +473,7 @@ describe('WagoCommissioningService transport and diagnostics', () => {
       const service = new WagoCommissioningService({} as PluginContext, {} as WagoService);
       const credential = { username, password: 'fixture-only' };
       const firmware = fw31IdentityOutput();
-      const script = `${wagoFw31IdentityRead()}; root=''; ${wagoCodesysClassificationShell()}\nprintf '\\nCODESYS='; wago_codesys_classify`;
+      const script = `${wagoCc100IdentityRead()}; root=''; ${wagoCodesysClassificationShell()}\nprintf '\\nCODESYS='; wago_codesys_classify`;
       const ssh = jest.fn();
       let output = '';
       jest.mocked(spawn).mockImplementation(((command: string, args: string[]) => {
@@ -611,6 +625,57 @@ describe('WagoCommissioningService transport and diagnostics', () => {
     expect(session).not.toHaveProperty('pairingCode');
     expect(await storage.tables.commissioningSessions.find()).toMatchObject([
       { id: session.id, pairingCode: 'encrypted:v1:opaque-ciphertext' },
+    ]);
+  });
+
+  it("gives each controller on WAGO's public factory key a hardware id of its own and asks for the isolated connection", async () => {
+    const placeholder = 'SHA256:K1WQBPX6U6ANQnylvrza5bAXetM7KtYn6qj/x0PvZhM';
+    jest.mocked(spawn).mockImplementation(((command: string, args: string[]) => {
+      const child = Object.assign(new EventEmitter(), {
+        stdout: new EventEmitter(),
+        stderr: new EventEmitter(),
+        stdin: Object.assign(new EventEmitter(), { end: jest.fn() }),
+        kill: jest.fn(),
+      });
+      setTimeout(() => {
+        child.stdout.emit(
+          'data',
+          command === 'ssh-keyscan'
+            ? `${args.at(-1)} ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAITestKey\n`
+            : `256 ${placeholder} generated-key (ED25519)\n`,
+        );
+        child.emit('close', 0);
+      }, 5);
+      return child;
+    }) as never);
+    const storage = createWagoTestStorage();
+    const spy = spyOnWagoStorage(storage);
+    const context = {
+      ...spy.context,
+      getMqttServerConfig: jest.fn().mockResolvedValue({}),
+      secrets: secrets,
+    } as unknown as PluginContext;
+    const service = new WagoCommissioningService(context, {
+      registerCommissioningDiscoveryHandler: jest.fn(),
+    } as unknown as WagoService);
+    await service.onApplicationBootstrap();
+
+    const first = await service.create({ mqttServerId: 1, targetHost: '192.168.1.10', name: 'Boiler room' });
+    const second = await service.create({ mqttServerId: 1, targetHost: '192.168.1.11', name: 'Workshop' });
+    expect(first).toMatchObject({
+      hostKeyFingerprint: placeholder,
+      hostKeyPlaceholder: true,
+      progressDetail: PLACEHOLDER_IDENTITY_DETAIL,
+      state: 'awaiting_identity_confirmation',
+    });
+    // Every factory-key controller shares the fingerprint, so the id is not derived from it.
+    expect(first.hardwareId).toMatch(/^cc100-[0-9a-f]{16}$/);
+    expect(first.hardwareId).not.toBe(hardwareIdFor(placeholder));
+    expect(second.hardwareId).not.toBe(first.hardwareId);
+    const rows = await storage.tables.commissioningSessions.find();
+    const row = rows.find((candidate) => candidate.id === first.id);
+    expect(JSON.parse(String(row?.auditLog))).toEqual([
+      expect.objectContaining({ event: 'placeholder_host_key_scanned' }),
     ]);
   });
 });

@@ -1,12 +1,18 @@
 import { definePluginStorage, step } from '@attraccess/plugins-backend-sdk';
 import { WAGO_LEGACY_MIGRATIONS } from './legacy-migrations';
 import type { WagoStorage, WagoStorageHost } from './rows';
-import { wagoBaselineTables, wagoControllerSequenceField, wagoLeaseDeadlineField, wagoTables } from './tables';
+import {
+  wagoBaselineTables,
+  wagoControllerSequenceField,
+  wagoLeaseDeadlineField,
+  wagoTables,
+  wagoVariantFields,
+} from './tables';
 
 /**
  * The WAGO plugin's storage: baseline version 1 is the table layout the nineteen 1.x TypeORM migrations produced, so
  * installed databases are adopted in place (see `adoption.legacyMigrations`). Version 2 turns the lease deadlines into
- * timestamps, version 3 widens the controller sequence.
+ * timestamps, version 3 widens the controller sequence, version 4 records each controller's CC100 variant.
  */
 export const wagoStorage = definePluginStorage({
   tables: wagoTables,
@@ -34,6 +40,17 @@ export const wagoStorage = definePluginStorage({
       steps: [
         step.dropColumn('controllers', 'lastSequence'),
         step.addColumn('controllers', 'lastSequence', wagoControllerSequenceField),
+      ],
+    },
+    {
+      // Before version 4 only the 751-9301 could be commissioned: the column default fills every existing controller
+      // and session with it. New sessions store null until delivery reads the model from the controller.
+      version: 4,
+      name: 'cc100-variants',
+      steps: [
+        step.addColumn('controllers', 'controllerModel', wagoVariantFields.controllerModel),
+        step.addColumn('commissioningSessions', 'controllerModel', wagoVariantFields.sessionModel),
+        step.addColumn('commissioningSessions', 'hostKeyType', wagoVariantFields.sessionHostKeyType),
       ],
     },
   ],

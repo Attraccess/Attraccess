@@ -7,6 +7,7 @@ import type { ManagementRecord } from '../../backend/management/model';
 import { EventEmitter } from 'node:events';
 import { Readable } from 'node:stream';
 import * as processes from 'node:child_process';
+import * as net from 'node:net';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -45,6 +46,7 @@ export async function commissioningFixture() {
   const storage = createWagoTestStorage();
   let app: INestApplication | undefined;
   let spawn: jest.SpyInstance | undefined;
+  let sshProbe: jest.SpyInstance | undefined;
   async function close() {
     try {
       await app?.close();
@@ -53,6 +55,7 @@ export async function commissioningFixture() {
         await catalog.onModuleDestroy();
       } finally {
         spawn?.mockRestore();
+        sshProbe?.mockRestore();
         await rm(directory, { recursive: true, force: true });
       }
     }
@@ -82,6 +85,21 @@ export async function commissioningFixture() {
       });
       return child;
     }) as unknown as typeof processes.spawn);
+    // The create step's port-22 probe: an SSH server that sends its banner and closes, so no socket leaves the test.
+    const actualNet = jest.requireActual<typeof net>('node:net');
+    const actualConnect = actualNet.connect.bind(actualNet);
+    sshProbe = jest.spyOn(actualNet, 'connect').mockImplementation(((...args: Parameters<typeof net.connect>) => {
+      const options: unknown = args[0];
+      if (typeof options !== 'object' || options === null || (options as { port?: unknown }).port !== 22)
+        return actualConnect(...args);
+      const socket = Object.assign(new EventEmitter(), { write: jest.fn(), destroy: jest.fn() });
+      queueMicrotask(() => {
+        socket.emit('connect');
+        socket.emit('data', Buffer.from('SSH-2.0-fixture\r\n'));
+        socket.emit('close');
+      });
+      return socket;
+    }) as unknown as typeof net.connect);
     let discovery: ((controller: WagoController) => Promise<void>) | undefined;
     const wago = {
       registerCommissioningDiscoveryHandler: (handler: typeof discovery) => {

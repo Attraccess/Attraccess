@@ -8,6 +8,8 @@ import { RollbackReview } from './RollbackReview';
 interface ConfigurationRevisionHistoryProps {
   history: UseQueryResult<ConfigurationRevisionPage>;
   controllerId: number;
+  /** The controller's CC100 order number, for the terminal names printed on it. */
+  model?: string | null;
   metadata: ConfigurationEditorMetadata;
   disabled: boolean;
   busy: boolean;
@@ -27,6 +29,7 @@ interface ConfigurationRevisionHistoryProps {
 export function ConfigurationRevisionHistory({
   history,
   controllerId,
+  model,
   metadata,
   disabled,
   busy,
@@ -115,6 +118,7 @@ export function ConfigurationRevisionHistory({
         <RollbackReview
           preview={preview}
           names={rollbackNames}
+          model={model}
           force={rollbackForce}
           onForceChange={onRollbackForceChange}
           disabled={disabled || busy}

@@ -15,10 +15,20 @@ const reference = (flowId: number, flowName: string | null, resourceId: number |
 });
 const usedBy = [reference(1, 'Power'), reference(1, 'Power'), reference(2, 'Night shift', null), reference(3, null)];
 
-function renderDialog(names: Record<string, string> = {}, references: object[] = usedBy) {
+const relay = {
+  logicalChannels: [{ id: 'relay', physicalPointId: 'do1', capabilities: ['output'] }],
+  physicalPoints: [{ id: 'do1', hardwareProfile: '751-9301', channel: 0 }],
+};
+
+function renderDialog(
+  names: Record<string, string> = {},
+  references: object[] = usedBy,
+  model: string | null = null,
+  snapshot: object = { logicalChannels: [], physicalPoints: [] },
+) {
   const panel = {
     review: { impacts: [{ channelId: 'channel-1', message, references }] },
-    applied: { snapshot: { logicalChannels: [], physicalPoints: [] }, metadata: { names: { 'channel-1': 'LED' } } },
+    applied: { snapshot, metadata: { names: { 'channel-1': 'LED', relay: 'Laser' } } },
     configuration: { metadata: { names } },
     live: { enabled: false },
     diagnostics: {},
@@ -26,7 +36,7 @@ function renderDialog(names: Record<string, string> = {}, references: object[] =
     cancelReview: vi.fn(),
     confirmApply: vi.fn(),
   } as unknown as Parameters<typeof ApplyReviewDialog>[0]['panel'];
-  return render(<ApplyReviewDialog panel={panel} />);
+  return render(<ApplyReviewDialog panel={panel} model={model} />);
 }
 
 beforeEach(() => useTranslationState.setState({ language: 'en' }));
@@ -53,4 +63,13 @@ it('explains the impact in German', () => {
   useTranslationState.setState({ language: 'de' });
   renderDialog();
   expect(screen.getByText(/Die Befehlsknoten dieses Kanals schlagen fehl/)).toBeTruthy();
+});
+
+it.each([
+  ['751-9402', 'DIO1'],
+  ['751-9301', 'DO1'],
+  [null, 'DO1'],
+])('names the output terminal of a %s as printed on it (%s)', (model, label) => {
+  renderDialog({}, usedBy, model, relay);
+  expect(screen.getByText(new RegExp(`^${label} · Laser:`))).toBeTruthy();
 });

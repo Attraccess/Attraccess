@@ -1,4 +1,4 @@
-import { wagoFw31IdentityCheck } from './firmware-identity';
+import { wagoCc100IdentityCheck } from './firmware-identity';
 import { wagoShellStat } from './shell/stat';
 
 /** Runtime classification only: this never grants permission to own DOUT. Requires root (or an isolated fixture root). */
@@ -93,7 +93,12 @@ EOF_CANDIDATES
     inode=$(codesys_exe "$process/exe") || exit 1
     credentials=$(codesys_credentials "$process/status") || exit 1
     digest=$(sha256sum < "$process/exe") || exit 1
-    test "$digest" = 'f37752c01173911379286db7f4ae0f9ab5d6327c63d49c7a07b2ba37de9bd6bf  -' || exit 1
+    # WAGO's pp_codesys3 from the root.ext4 of 04.09.01(31) and 04.10.06(32).
+    case "$digest" in
+      'f37752c01173911379286db7f4ae0f9ab5d6327c63d49c7a07b2ba37de9bd6bf  -' | \
+        '263e8b42dd916663168762b92304524301c5abaff601535f6120f31387792525  -') ;;
+      *) exit 1 ;;
+    esac
     ending_inode=$(codesys_exe "$process/exe") || exit 1
     test "$ending_inode" = "$inode" || exit 1
     test "$(codesys_comm "$process/comm")" = pp_codesys3 || exit 1
@@ -108,7 +113,7 @@ EOF_CANDIDATES
       if test "$comm" != pp_codesys3; then
         printf 'active\n'
       else
-        ${wagoFw31IdentityCheck(true)} || exit 1
+        ${wagoCc100IdentityCheck(true)} || exit 1
         provider=$(codesys_provider "$pid") || exit 1
         test "$provider" = "$exe" || exit 1
         printf 'provider %s %s\n' "$pid" "$provider"

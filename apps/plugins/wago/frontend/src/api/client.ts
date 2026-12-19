@@ -37,6 +37,8 @@ export interface WagoController {
   lastHeartbeatAt: string | null;
   lastSeenAt: string;
   compatibilityError: string | null;
+  /** CC100 order number detected at commissioning; null when unknown (shown as the legacy 751-9301). */
+  controllerModel?: string | null;
   connectivity: 'online' | 'stale' | 'untrusted' | 'runtime_check' | 'runtime_update';
 }
 
@@ -54,6 +56,8 @@ export interface CommissioningSession {
   operationDeadlineAt?: string | null;
   runtimeRecoveryAvailable?: boolean;
   managedAccessAvailable?: boolean;
+  /** False when delivery failed on an identity refusal (model, firmware, server baseline) that a retry cannot pass. */
+  deliveryRetryable?: boolean;
   managementControllerId?: number | null;
   dockerProvisionState?: string | null;
   platformReport?: string | null;
@@ -64,6 +68,12 @@ export interface CommissioningSession {
   targetHost: string;
   controllerName: string | null;
   hostKeyFingerprint: string;
+  /** Ed25519, ECDSA or RSA; null for sessions scanned before key types were recorded. */
+  hostKeyType?: string | null;
+  /** The controller still serves WAGO's public placeholder key; installation replaces it first. */
+  hostKeyPlaceholder?: boolean;
+  /** CC100 order number read from the controller during delivery; null until then. */
+  controllerModel?: string | null;
   firmwareBaseline: string;
   state: WagoCommissioningState;
   enrollmentExpiresAt: string | null;

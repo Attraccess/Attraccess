@@ -22,7 +22,9 @@
     "detailsFor": "Details zu {{name}}",
     "hardwareId": "Geräte-ID",
     "address": "IP-Adresse",
-    "systemFirmware": "WAGO-Firmware"
+    "systemFirmware": "WAGO-Firmware-Basisversion",
+    "controllerModel": "Steuerungsmodell",
+    "controllerModelValue": "WAGO CC100 {{model}}"
   },
   "trust": {
     "claimed": "Registriert",

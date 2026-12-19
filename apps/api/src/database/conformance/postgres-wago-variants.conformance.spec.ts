@@ -1,0 +1,71 @@
+import type { CompiledPluginStorage } from '../../plugin-system/plugin-storage/storage-model';
+import { compilePluginStorage } from '../../plugin-system/plugin-storage/storage-schema';
+import { type BundledPluginStorage, loadBundledPlugins } from './plugin-storage/bundled-plugins.test-fixture';
+import { tablesInOrder, writeRow } from './plugin-storage/legacy-adoption.test-fixture';
+import { postgresStorageFixture, removePostgresTemplate } from './plugin-storage/postgres-plugin-storage.test-fixture';
+import type { StorageDatabase } from './plugin-storage/storage-fixture';
+
+jest.setTimeout(120_000);
+
+type Row = Record<string, unknown>;
+type Tables = Record<string, { find(query?: object): Promise<Row[]>; insert(row: object): Promise<Row> }>;
+
+/**
+ * WAGO storage version 4 on real PostgreSQL: it adds the CC100 variant columns. Every controller and commissioning
+ * session from before it was a 751-9301, so the column default fills them; nothing else changes.
+ */
+describe('WAGO storage version 4: CC100 variants (postgres)', () => {
+  let plugin: BundledPluginStorage;
+  let head: CompiledPluginStorage;
+  let version3: CompiledPluginStorage;
+  let db: StorageDatabase;
+
+  beforeAll(async () => {
+    plugin = (await loadBundledPlugins()).find((candidate) => candidate.name === 'wago') as BundledPluginStorage;
+    db = await postgresStorageFixture.create();
+    head = compilePluginStorage('wago', plugin.storage, { reservedTables: db.coreTables() });
+    const index = head.migrations.findIndex((migration) => migration.version === 3);
+    version3 = { ...head, migrations: head.migrations.slice(0, index + 1), tables: head.migrations[index].schemaAfter };
+  });
+
+  afterAll(async () => {
+    await db?.close();
+    await removePostgresTemplate();
+  });
+
+  const tablesOf = async (storage: CompiledPluginStorage): Promise<Tables> =>
+    (await db.connect()).contexts('wago', storage).storage.open(plugin.storage as never) as never as Tables;
+
+  it('backfills existing controllers and sessions with 751-9301 and leaves new rows unknown', async () => {
+    expect(head.migrations.at(-1)?.version).toBe(4);
+    await db.engine.migrate(version3);
+    const before = await tablesOf(version3);
+    const written = new Map<string, Row>();
+    for (const table of tablesInOrder(version3, version3.tables)) {
+      if (!['controllers', 'commissioningSessions'].includes(table.logical)) continue;
+      written.set(table.logical, await before[table.logical].insert(writeRow(table, written)));
+    }
+    const controller = written.get('controllers') as Row;
+    const session = written.get('commissioningSessions') as Row;
+    expect(controller).not.toHaveProperty('controllerModel');
+
+    expect(await db.engine.migrate(head)).toEqual({ pending: [4], adopt: false });
+
+    const after = await tablesOf(head);
+    expect(await after.controllers.find()).toEqual([{ ...controller, controllerModel: '751-9301' }]);
+    expect(await after.commissioningSessions.find()).toEqual([
+      { ...session, controllerModel: '751-9301', hostKeyType: null },
+    ]);
+
+    const fresh = await after.commissioningSessions.insert({
+      ...session,
+      id: undefined,
+      hardwareId: 'cc100-new',
+      controllerModel: null,
+      hostKeyType: 'ECDSA',
+    });
+    expect(fresh).toMatchObject({ controllerModel: null, hostKeyType: 'ECDSA' });
+    const columns = await db.columns('plugin_wago_controllers');
+    expect(columns.map((column) => column.name)).toContain('controller_model');
+  });
+});

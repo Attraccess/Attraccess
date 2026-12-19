@@ -3,6 +3,28 @@
 > [!NOTE]
 > Only available when the **WAGO** plugin is installed. See [Installing Plugins](plugins/installing-plugins.md).
 
+## Firmware policy for all variants
+
+Every CC100 variant Attraccess commissions (`751-9301`, `751-9401`, `751-9402`, `751-9403`; see
+[supported controller variants](plugins/wago/cc100-commissioning.md#supported-controller-variants))
+must run firmware **04.09.01(31)** or **04.10.06(32)**. The same rule applies to all
+variants, not one per variant. Both firmwares ship the same `/etc/os-release`; only
+`/etc/REVISIONS` tells them apart. Delivery refuses any other firmware and names the
+version it found and the ones it accepts; update the controller, restart it and
+start a new commissioning session. The server setting `WAGO_CC100_FIRMWARE_BASELINE`
+stays `31`: it names the oldest accepted firmware generation, and firmware 32 is
+accepted under it.
+
+Hardware status per variant: the `751-9402` is hardware-tested on FW31 and FW32
+(input read and output write; RS-485/Modbus on X11 not tested on hardware). The
+`751-9301` is hardware-qualified on FW31; FW32 has not been tested on hardware on
+it. Support for the `751-9401` and `751-9403` rests on WAGO's
+documentation: the FW30 and FW31 release notes list every variant, and one firmware
+image serves all of them. Those two variants have not been tested on hardware. The
+`751-9402` runs its onboard I/O on a coprocessor; the runtime drives it through the
+shared-memory device `/dev/ONBOARD_IO` (see
+[supported controller variants](plugins/wago/cc100-commissioning.md#supported-controller-variants)).
+
 ## 2026-09-06 supersession: destructive commissioning
 
 The product decision on **2026-09-06** supersedes the prior-workload preservation
@@ -139,7 +161,7 @@ Both a running CODESYS process and its saved `S98_runtime` boot link block
 installation without changing PLC data.
 
 The management UI supports additive keys for an existing non-root OpenSSH account
-or a **Dropbear 2025.88** peer identified on the same successfully authenticated,
+or a **Dropbear 2025.88** (firmware 31) or **2025.89** (firmware 32) peer identified on the same successfully authenticated,
 pinned SSH connection. OpenSSH's identification record is parsed in memory and
 discarded; absent, duplicate or conflicting records remain unknown. Root process
 executable access is not needed. Unknown versions, mixed daemons and root accounts

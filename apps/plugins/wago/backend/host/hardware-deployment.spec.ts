@@ -1,6 +1,6 @@
 import { chmodSync, existsSync, lstatSync, mkdirSync, renameSync, rmSync, statSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
-import { fw31Model, fw31Revisions } from '../fixtures/fw31-identity';
+import { cc100DeviceTrees, fw31Model, fw31Revisions } from '../fixtures/fw31-identity';
 import { fw31ShellFixture } from '../fixtures/fw31-shell-fixture';
 import { wagoCodesysClassificationShell } from './codesys-classification';
 import { CommissioningProgressReader, commissioningCheckpoints } from '../commissioning/delivery/progress';
@@ -110,6 +110,13 @@ fi
     ['wrong REVISIONS', 'etc/REVISIONS', fw31Revisions.replace('(31)', '(32)')],
     ['duplicate REVISIONS firmware', 'etc/REVISIONS', fw31Revisions.repeat(2)],
     ['model mismatch', 'sys/firmware/devicetree/base/model', fw31Model.replace('751-9301', '751-9302')],
+    ['missing compatible', 'sys/firmware/devicetree/base/compatible', null],
+    [
+      'compatible of another variant',
+      'sys/firmware/devicetree/base/compatible',
+      cc100DeviceTrees['751-9401'].compatible,
+    ],
+    ['751-9402 device tree', 'sys/firmware/devicetree/base/compatible', cc100DeviceTrees['751-9402'].compatible],
   ] as const)('rejects invalid identity before changing the controller: %s', (_scenario, path, content) => {
     if (content === null) rmSync(join(fixture.root, path));
     else fixture.file(path, content);
@@ -147,6 +154,23 @@ fi
     expect(fixture.read('plc')).toBe('stopped');
   });
 
+  it('removes the default runtime boot link a firmware update restores next to selection zero', () => {
+    // FW 04.10.06(32) after an update: settings keep selection 0, the new image brings S98_runtime back.
+    fixture.file('etc/specific/rtsversion', '0');
+    symlinkSync('../init.d/runtime', join(fixture.root, 'etc/rc.d/S98_runtime'));
+    expect(prepare().status).toBe(0);
+    expect(existsSync(join(fixture.root, 'etc/rc.d/S98_runtime'))).toBe(false);
+    expect(existsSync(join(fixture.root, journal, 'started'))).toBe(true);
+  });
+
+  it('keeps a runtime boot link that points elsewhere and fails closed', () => {
+    fixture.file('etc/specific/rtsversion', '0');
+    symlinkSync(join(fixture.root, 'etc/init.d/dockerd'), join(fixture.root, 'etc/rc.d/S98_runtime'));
+    expect(prepare().stderr).toContain('codesys-boot-enabled');
+    expect(existsSync(join(fixture.root, 'etc/rc.d/S98_runtime'))).toBe(true);
+    expect(existsSync(join(fixture.root, journal, 'started'))).toBe(false);
+  });
+
   it.each(['absent', 'broken'])('rejects vendor success with nonzero selection and an %s enabled link', (kind) => {
     fixture.file('etc/specific/rtsversion', '1');
     if (kind === 'broken')
@@ -158,7 +182,14 @@ fi
     expect(existsSync(join(fixture.root, journal, 'started'))).toBe(false);
   });
 
-  it.each(['codesys-stop-failed', 'codesys-stop-stuck', 'codesys-disable-failed', 'codesys-boot-stuck'])(
+  it('finishes the disable when the vendor tool clears the selection but leaves the boot link', () => {
+    activePlc();
+    expect(prepare('codesys-boot-stuck').status).toBe(0);
+    expect(fixture.read('etc/specific/rtsversion')).toBe('0');
+    expect(existsSync(join(fixture.root, 'etc/rc.d/S98_runtime'))).toBe(false);
+  });
+
+  it.each(['codesys-stop-failed', 'codesys-stop-stuck', 'codesys-disable-failed'])(
     'fails closed without IO ownership or runtime start when %s',
     (fault) => {
       activePlc();
@@ -226,6 +257,18 @@ fi
       { id: 'other', name: 'other', running: false, mounts: [source === '/' ? '/' : join(fixture.root, source)] },
     ]);
     expect(prepare().stderr).toContain('output-container-conflict');
+  });
+
+  it('rejects another container that has the output passed through as a device', () => {
+    fixture.setContainers([{ id: 'other', name: 'other', running: false, devices: [join(fixture.root, WAGO_DOUT)] }]);
+    expect(prepare().stderr).toContain('output-container-conflict');
+  });
+
+  it('accepts other containers whose devices are not the onboard output', () => {
+    fixture.setContainers([
+      { id: 'other', name: 'other', running: false, devices: [join(fixture.root, 'etc/os-release')] },
+    ]);
+    expect(prepare().stderr).not.toContain('output-container-conflict');
   });
 
   it('rejects privileged competitors even when Docker lists no explicit output bind', () => {
@@ -672,7 +715,12 @@ fs.rmSync(root+'/proc/42',{recursive:true,force:true});
       expect(args).toContain('--user 10001:10001 --cap-drop ALL --security-opt no-new-privileges --network host');
       expect(args).toContain('dst=/run/attraccess-wago/io/din,readonly');
       expect(args).toContain('dst=/run/attraccess-wago/io/dout');
-      expect(args).not.toMatch(/--privileged|--device|docker.sock|--user 0/);
+      expect(args).not.toMatch(/--privileged|docker.sock|--user 0/);
+      // The only device is the 751-9402's coprocessor shared memory, passed only when preflight selected it.
+      expect(args.match(/--device/g)).toHaveLength(1);
+      expect(args).toContain(
+        '${wago_onboard_shm:+--env WAGO_ONBOARD_IO=shared-memory --device "$root/dev/ONBOARD_IO:/run/attraccess-wago/io/onboard:rw"}',
+      );
       // Optional status LED mounts only expand when preflight found the files.
       expect(args).toContain(
         '${wago_led_green:+--mount "type=bind,src=$wago_led_green,dst=/run/attraccess-wago/io/led-run-green"}',

@@ -8,6 +8,11 @@ import { Readable } from 'node:stream';
 import type { WagoManagedAccess } from '../access.entity';
 import { MANAGEMENT_USERNAME } from '../provisioning/provision';
 import { restoreManagementKey } from '../../../management/key';
+import {
+  isPinnableHostKeyType,
+  PINNABLE_HOST_KEY_SCAN_TYPES,
+  PINNABLE_HOST_KEY_TYPES,
+} from '../../../host/ssh-host-keys';
 import type { RuntimeStorageDiagnostic, RuntimeUpdateFailure } from '../../update/coordinator';
 import { RuntimeUpdateError } from '../../update/coordinator';
 
@@ -162,16 +167,29 @@ export async function managedSsh(
   const directory = await mkdtemp(join(tmpdir(), 'attraccess-managed-ssh-'));
   let agent: ReturnType<typeof spawn> | undefined;
   try {
-    const scanned = await processOutput('ssh-keyscan', ['-T', '15', '-t', 'ed25519', access.host], '', signal);
-    const line = scanned.split('\n').find((entry) => {
-      const fields = entry.trim().split(/\s+/);
-      return (
-        fields.length === 3 &&
-        fields[1] === 'ssh-ed25519' &&
-        `SHA256:${createHash('sha256').update(Buffer.from(fields[2], 'base64')).digest('base64').replace(/=+$/, '')}` ===
-          access.fingerprint
+    // The pinned fingerprint selects the one key commissioning confirmed; only its algorithm is offered to SSH. Ed25519
+    // is scanned alone first: nearly every pin uses it, so the usual operation costs one extra key exchange, not three.
+    let line: string | undefined;
+    for (const types of ['ed25519', PINNABLE_HOST_KEY_SCAN_TYPES]) {
+      const full = types === PINNABLE_HOST_KEY_SCAN_TYPES;
+      // ssh-keyscan fails when it gets no key; only the full scan's failure is reported as before.
+      const scanned = await processOutput('ssh-keyscan', ['-T', '15', '-t', types, access.host], '', signal).catch(
+        (error: unknown) => {
+          if (full || signal.aborted) throw error;
+          return '';
+        },
       );
-    });
+      line = scanned.split('\n').find((entry) => {
+        const fields = entry.trim().split(/\s+/);
+        return (
+          fields.length === 3 &&
+          isPinnableHostKeyType(fields[1]) &&
+          `SHA256:${createHash('sha256').update(Buffer.from(fields[2], 'base64')).digest('base64').replace(/=+$/, '')}` ===
+            access.fingerprint
+        );
+      });
+      if (line) break;
+    }
     if (!line) throw new RuntimeUpdateError('host_identity');
     const knownHosts = join(directory, 'known_hosts'),
       publicKey = join(directory, 'identity.pub'),
@@ -240,7 +258,7 @@ export async function managedSsh(
         '-o',
         'StrictHostKeyChecking=yes',
         '-o',
-        'HostKeyAlgorithms=ssh-ed25519',
+        `HostKeyAlgorithms=${PINNABLE_HOST_KEY_TYPES[line.trim().split(/\s+/)[1]].algorithms}`,
         '-o',
         'ConnectTimeout=15',
         '-o',
