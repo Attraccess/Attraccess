@@ -17,6 +17,7 @@ import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import de from './de.json';
 import en from './en.json';
 import { groupPermissionsByCategory } from './groupPermissionsByCategory';
+import { PermissionTagRemoveButton } from './PermissionTagRemoveButton';
 import type { PermissionPickerProps } from './permissionPickerTypes';
 
 /** The permission picker as a searchable multi-select with removable tags. */
@@ -94,7 +95,7 @@ export function PermissionPickerAutocomplete({
                           {isLocked ? <LockIcon className="w-3 h-3" aria-hidden="true" /> : null}
                           {permissionName}
                           {renderProps.allowsRemoving && !isLocked ? (
-                            <Tag.RemoveButton aria-label={t('removePermission', { name: permissionName })} />
+                            <PermissionTagRemoveButton label={t('removePermission', { name: permissionName })} />
                           ) : null}
                         </>
                       )}
