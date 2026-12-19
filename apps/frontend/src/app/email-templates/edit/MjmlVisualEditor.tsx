@@ -158,7 +158,8 @@ export function MjmlVisualEditor(props: MjmlVisualEditorProps) {
               useXmlParser,
               // With no or an empty map, mjml-browser falls back to its own Google Fonts map and imports those fonts
               // into the canvas for a template that names one. A map whose only name no template uses means no web
-              // fonts are imported; the canvas uses the local fallback fonts. Sent emails are rendered by the API.
+              // fonts are imported; the canvas uses the local fallback fonts. Sent emails are rendered by the API,
+              // which keeps mjml's web fonts.
               fonts: { 'attraccess-no-web-fonts': '' },
               ...(grapesjsMjmlDe ? { i18n: { de: grapesjsMjmlDe } } : {}),
             }),
