@@ -120,4 +120,23 @@ it('clears the file input on remove so the same file can be chosen again', async
   await userEvent.click(screen.getByRole('button', { name: 'removeImage' }));
   expect(input.value).toBe('');
   expect(input.files).toHaveLength(0);
+  expect(input).toHaveFocus();
+});
+it('converts other image types when auto-scaling and rejects them without it', async () => {
+  const change = vi.fn();
+  const gif = new File(['gif'], 'anim.gif', { type: 'image/gif' });
+  const converted = new File(['scaled'], 'anim.jpg', { type: 'image/jpeg' });
+  mocks.process.mockResolvedValue(converted);
+  const view = render(<ImageUpload id="photo" label="Photo" onChange={change} autoScale={{ maxBytes: 1000 }} />);
+  fireEvent.change(screen.getByLabelText('Photo'), { target: { files: [gif] } });
+  await waitFor(() => expect(change).toHaveBeenCalledWith(converted));
+  expect(mocks.error).not.toHaveBeenCalled();
+  view.unmount();
+  render(<ImageUpload id="photo" label="Photo" onChange={change} />);
+  fireEvent.change(screen.getByLabelText('Photo'), { target: { files: [gif] } });
+  await waitFor(() => expect(mocks.error).toHaveBeenCalledWith(expect.objectContaining({ title: 'invalidFileType' })));
+});
+it('disables removing the image when the upload is disabled', () => {
+  render(<ImageUpload id="photo" label="Photo" onChange={vi.fn()} currentImageUrl="/old.png" disabled />);
+  expect(screen.getByRole('button', { name: 'removeImage' })).toBeDisabled();
 });

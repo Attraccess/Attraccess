@@ -60,10 +60,11 @@ export function ImageUpload({
     };
   }, [previewUrl]);
 
+  /** Whether the file type is accepted; `anyImage` accepts every image type (auto-scaling re-encodes them). */
   const hasAllowedType = useCallback(
-    (file: File): boolean => {
+    (file: File, anyImage = false): boolean => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      if (ALLOWED_MIME_TYPES.includes(file.type as any)) {
+      if (ALLOWED_MIME_TYPES.includes(file.type as any) || (anyImage && file.type.startsWith('image/'))) {
         return true;
       }
       error({
@@ -100,10 +101,13 @@ export function ImageUpload({
     [error, t, autoScale?.maxBytes, hasAllowedType],
   );
 
-  /** Checks the type before auto-scaling (which cannot decode a non-image), then scales and validates the result. */
+  /**
+   * Rejects non-images before auto-scaling (which cannot decode them), then scales and validates the result.
+   * Auto-scaling re-encodes to JPEG or WebP, so any image type the browser decodes (GIF, AVIF, …) is accepted.
+   */
   const acceptFile = useCallback(
     async (originalFile: File): Promise<File | null> => {
-      if (!hasAllowedType(originalFile)) {
+      if (!hasAllowedType(originalFile, Boolean(autoScale))) {
         return null;
       }
       const processed = autoScale ? await processImageWithAutoScale(originalFile, autoScale) : originalFile;
@@ -138,6 +142,7 @@ export function ImageUpload({
         onChange(processed);
       } catch (err) {
         console.error('Image processing failed', err);
+        e.target.value = '';
         setSelectedFile(null);
         setPreviewUrl(null);
         onChange(null);
@@ -191,6 +196,8 @@ export function ImageUpload({
     // Clear the input too, or choosing the same file again fires no change event.
     if (fileInputRef.current) {
       fileInputRef.current.value = '';
+      // The remove button unmounts with the image: keep keyboard focus in the upload field.
+      fileInputRef.current.focus();
     }
     setSelectedFile(null);
     setPreviewUrl(null);
@@ -239,6 +246,7 @@ export function ImageUpload({
               variant="danger-soft"
               size="sm"
               aria-label={t('removeImage')}
+              isDisabled={disabled}
               onPress={handleRemoveFile}
               className="absolute z-10 -top-2 -right-2 rounded-full"
               data-cy="image-upload-remove-button"
