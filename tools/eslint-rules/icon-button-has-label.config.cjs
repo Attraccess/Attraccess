@@ -1,5 +1,5 @@
 /**
- * Config block that enables `@nx/workspace-icon-button-has-label` (Repo care 2026-12-19, Area 12) for the given file
+ * Config block that enables `@nx/workspace-icon-button-has-label` for the given file
  * globs.
  *
  * Icon-only controls need a translated accessible name. Tests and stories are excluded. Projects whose lint target

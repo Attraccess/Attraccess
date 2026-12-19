@@ -135,7 +135,7 @@ module.exports = [
     'libs/plugins-frontend-*/**/*.{ts,tsx}',
     'apps/companion/renderer/**/*.{ts,tsx}',
   ]),
-  // Repo care 2026-12-19, Area 12: icon-only controls need a translated accessible name. Plugin frontends lint from the
+  // Icon-only controls need a translated accessible name. Plugin frontends lint from the
   // workspace root; frontend, the plugin UI libs and companion lint from their own folder and add the block themselves.
   iconButtonHasLabelConfig(['apps/plugins/*/frontend/**/*.tsx']),
   // Plugin code, plugin tests and the examples (the SDK lints from its own folder and adds the block itself).

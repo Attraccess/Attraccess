@@ -52,6 +52,11 @@ tester.run('icon-button-has-label', rule, {
     // Not a checked element
     '<IconButtonWrapper><XIcon /></IconButtonWrapper>;',
     '<Tooltip><Tooltip.Trigger><span><XIcon /></span></Tooltip.Trigger></Tooltip>;',
+    '<Button hidden={true}><XIcon /></Button>;',
+    "<Button isIconOnly aria-label={t('remove')} {...props}><XIcon /></Button>;",
+    "<Button isIconOnly><><XIcon /> {t('remove')}</></Button>;",
+    // Documented limit: any non-icon element counts as a name
+    '<Button isIconOnly><Spinner /></Button>;',
   ],
   invalid: [
     // FieldOptionsEditor: isIconOnly with an icon
@@ -81,7 +86,7 @@ tester.run('icon-button-has-label', rule, {
              <button className="absolute top-2 right-2" onClick={remove}><X size={16} /></button>;`,
       errors: missingName,
     },
-    // Session menus: DropdownTrigger styled as an icon button
+    // Session menus: DropdownTrigger styled as an icon button (the icon-only child decides, not the class)
     {
       code: `import { ChevronDownIcon } from 'lucide-react';
              <DropdownTrigger className={\`\${buttonVariants({ isIconOnly: true, variant: 'secondary' })} rounded-l-none\`}>
@@ -101,6 +106,28 @@ tester.run('icon-button-has-label', rule, {
     // An empty name is no name
     { code: '<Button isIconOnly aria-label=""><XIcon /></Button>;', errors: missingName },
     { code: '<Button isIconOnly aria-label={``}><XIcon /></Button>;', errors: missingName },
+    { code: '<Button isIconOnly aria-label={undefined}><XIcon /></Button>;', errors: missingName },
+    { code: '<Button isIconOnly aria-label={null}><XIcon /></Button>;', errors: missingName },
+    { code: '<Button isIconOnly aria-label=" "><XIcon /></Button>;', errors: missingName },
+    // Blank children, fragments and spacers give no name
+    { code: '<Button isIconOnly> </Button>;', errors: missingName },
+    { code: "<Button isIconOnly><XIcon />{' '}</Button>;", errors: missingName },
+    { code: '<Button isIconOnly><XIcon />{``}</Button>;', errors: missingName },
+    { code: '<Button isIconOnly><><XIcon /></></Button>;', errors: missingName },
+    { code: '<Button isIconOnly={false} />;', errors: missingName },
+    { code: '<ToggleButton isSelected={on}><StarIcon /></ToggleButton>;', errors: missingName },
+    // A namespace lucide import is an icon too
+    {
+      code: `import * as Lucide from 'lucide-react';
+             <Button isIconOnly><Lucide.X /></Button>;`,
+      errors: missingName,
+    },
+    // hidden / aria-hidden set to false do not hide the element
+    { code: '<Button hidden={false}><XIcon /></Button>;', errors: missingName },
+    { code: '<Button aria-hidden="false"><XIcon /></Button>;', errors: missingName },
+    { code: '<Button aria-hidden={false}><XIcon /></Button>;', errors: missingName },
+    // Close triggers need a name even with children
+    { code: '<Drawer.CloseTrigger><XIcon /></Drawer.CloseTrigger>;', errors: missingDefaultName },
     // A spread does not count when allowSpread is false
     {
       code: '<Button isIconOnly {...props}><XIcon /></Button>;',

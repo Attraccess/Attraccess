@@ -1,15 +1,18 @@
 /**
- * Icon-only controls need a translated accessible name (Repo care 2026-12-19, Area 12).
+ * Icon-only controls need a translated accessible name.
  *
  * A screen reader announces an icon-only button as just "button". A HeroUI Tooltip does not help: it only adds
  * aria-describedby, never a name. This rule reports:
- * - `Button`, `ToggleButton`, `DropdownTrigger` and `button` that are icon-only (isIconOnly, a
- *   `buttonVariants({ isIconOnly: true })` class, or no children except icons) and have no aria-label,
- *   aria-labelledby, text child or non-icon element child;
+ * - `Button`, `ToggleButton`, `DropdownTrigger` and `button` without aria-label, aria-labelledby, a text child or a
+ *   non-icon element child. The children alone decide: `isIconOnly` or a `buttonVariants({ isIconOnly: true })` class
+ *   with a text child is named by that child, and without one it is reported like any other icon-only button;
  * - `CloseButton`, `*CloseTrigger` and `RemoveButton` without aria-label or aria-labelledby, whatever their
  *   children: HeroUI gives them an English-only default name.
  * Element names match on their last segment (`Drawer.CloseTrigger` → `CloseTrigger`). Elements with `hidden` or
- * `aria-hidden` are skipped. A JSX spread counts as a name unless `allowSpread` is false.
+ * `aria-hidden` (unless set to false) are skipped. A JSX spread counts as a name unless `allowSpread` is false.
+ *
+ * Icons are elements whose name ends in `Icon` or that come from `lucide-react` (named or namespace imports).
+ * Other elements, such as a Spinner, count as a name: the rule is a guard, not a full accessibility check.
  */
 
 const CHECKED_WHEN_ICON_ONLY = new Set(['Button', 'ToggleButton', 'DropdownTrigger', 'button']);
@@ -31,12 +34,24 @@ function attributeName(attribute) {
   return attribute.name.name;
 }
 
-function isEmptyStringValue(value) {
+/** Whether an expression is a blank string, `null` or `undefined`. */
+function isBlankExpression(node) {
+  if (node.type === 'Literal') return node.value === null || (typeof node.value === 'string' && !node.value.trim());
+  if (node.type === 'TemplateLiteral') return node.expressions.length === 0 && !node.quasis[0].value.cooked.trim();
+  return node.type === 'Identifier' && node.name === 'undefined';
+}
+
+/** Whether an attribute value gives no name: a blank string, `null` or `undefined`. */
+function isEmptyNameValue(value) {
   if (!value) return false;
+  return isBlankExpression(value.type === 'JSXExpressionContainer' ? value.expression : value);
+}
+
+/** Whether a `hidden` / `aria-hidden` attribute hides the element: bare, or any value except a literal false. */
+function hidesElement(value) {
+  if (!value) return true;
   const node = value.type === 'JSXExpressionContainer' ? value.expression : value;
-  if (node.type === 'Literal') return node.value === '';
-  if (node.type === 'TemplateLiteral') return node.expressions.length === 0 && node.quasis[0].value.cooked === '';
-  return false;
+  return !(node.type === 'Literal' && (node.value === false || node.value === 'false'));
 }
 
 module.exports = {
@@ -56,18 +71,26 @@ module.exports = {
       missingName:
         'Icon-only control needs a translated accessible name: add aria-label={t(...)}. A Tooltip is not a name. ' +
         'For a genuine false positive: // eslint-disable-next-line @nx/workspace-icon-button-has-label -- <reason>',
-      missingDefaultName: '<{{name}}> has an English-only default accessible name: pass aria-label={t(...)}.',
+      missingDefaultName:
+        '<{{name}}> has an English-only default accessible name: pass aria-label={t(...)}. A Tooltip is not a name. ' +
+        'For a genuine false positive: // eslint-disable-next-line @nx/workspace-icon-button-has-label -- <reason>',
     },
   },
   create(context) {
     const allowSpread = context.options[0]?.allowSpread ?? true;
     const lucideIcons = new Set();
+    const lucideNamespaces = new Set();
 
     function isIconElement(node) {
       if (node.type !== 'JSXElement') return false;
       const name = node.openingElement.name;
       if (lastNameSegment(name).endsWith('Icon')) return true;
-      return name.type === 'JSXIdentifier' && lucideIcons.has(name.name);
+      if (name.type === 'JSXIdentifier') return lucideIcons.has(name.name);
+      return (
+        name.type === 'JSXMemberExpression' &&
+        name.object.type === 'JSXIdentifier' &&
+        lucideNamespaces.has(name.object.name)
+      );
     }
 
     /** Whether an expression renders only icons or nothing. */
@@ -82,9 +105,10 @@ module.exports = {
         case 'LogicalExpression':
           return node.operator === '&&' && isIconOnlyExpression(node.right);
         case 'Literal':
-          return node.value === null || node.value === false || node.value === '';
+          return node.value === false || isBlankExpression(node);
+        case 'TemplateLiteral':
         case 'Identifier':
-          return node.name === 'undefined';
+          return isBlankExpression(node);
         default:
           return false;
       }
@@ -111,7 +135,10 @@ module.exports = {
     return {
       ImportDeclaration(node) {
         if (node.source.value !== 'lucide-react' && !String(node.source.value).startsWith('lucide-react/')) return;
-        for (const specifier of node.specifiers) lucideIcons.add(specifier.local.name);
+        for (const specifier of node.specifiers) {
+          if (specifier.type === 'ImportNamespaceSpecifier') lucideNamespaces.add(specifier.local.name);
+          else lucideIcons.add(specifier.local.name);
+        }
       },
       JSXElement(node) {
         const opening = node.openingElement;
@@ -126,8 +153,8 @@ module.exports = {
             continue;
           }
           const attrName = attributeName(attribute);
-          if (HIDDEN_ATTRIBUTES.has(attrName)) return;
-          if (NAME_ATTRIBUTES.has(attrName) && !isEmptyStringValue(attribute.value)) hasName = true;
+          if (HIDDEN_ATTRIBUTES.has(attrName) && hidesElement(attribute.value)) return;
+          if (NAME_ATTRIBUTES.has(attrName) && !isEmptyNameValue(attribute.value)) hasName = true;
         }
         if (hasName) return;
 
