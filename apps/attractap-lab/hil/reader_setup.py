@@ -21,7 +21,9 @@ def release_serial(target, driver, console):
     """Stop the console capture and close the reader's serial port.
 
     Runs on every profile and also when no console was opened yet. Never raises: it runs in a
-    ``finally``, where an error would hide the one that ended the setup.
+    ``finally``, where an error would hide the one that ended the setup. Unlike
+    ``attractap_lab.serial_recovery.close_console`` it accepts a missing console and a console whose
+    ``stop`` fails.
     """
     if console is not None:
         with contextlib.suppress(Exception):
@@ -30,11 +32,19 @@ def release_serial(target, driver, console):
         target.deactivate(driver)
 
 
+def cleanup(target, driver, console, wipe=None):
+    """The reader fixture's ``finally``: close the serial port, then run ``wipe`` (the secure profile's
+    erase), which needs the port closed. Runs after a failed setup as well as after the session."""
+    release_serial(target, driver, console)
+    if wipe is not None:
+        wipe(target)
+
+
 def connect_wifi(console, send_credentials, reset, log=print):
     """Send the lab Wi-Fi credentials and return the address the reader got.
 
     If the reader shows no ``Got IP`` in time, ``reset`` hardware-resets it (and reopens the
-    console) and the credentials are sent once more. An error reply or a failed
+    console) and the credentials are sent once more. An error reply, no reply at all or a failed
     ``send_credentials`` is a real fault and is not retried.
     """
     mark = console.mark()
@@ -42,7 +52,8 @@ def connect_wifi(console, send_credentials, reset, log=print):
     try:
         return _got_ip(console, mark)
     except AssertionError as timeout:
-        log(f"Wi-Fi retry: {timeout}; resetting the reader and sending the credentials again")
+        log(f"Wi-Fi retry: the reader got no IP address within {GOT_IP_SECONDS} s; "
+            "resetting it and sending the credentials again")
         # Marked before the reset: a reader that rejoins with the stored credentials while it
         # boots logs its address before the credentials arrive again.
         mark = console.mark()
@@ -62,7 +73,7 @@ def _got_ip(console, mark):
     try:
         response = console.expect(CREDENTIALS_RESPONSE, mark, RESPONSE_SECONDS).group(1)
     except AssertionError as error:
-        raise WifiCredentialsFailed(str(error)) from error
+        raise WifiCredentialsFailed(f"reader did not answer the Wi-Fi credentials within {RESPONSE_SECONDS} s") from error
     if b"error" in response.lower():
         raise WifiCredentialsFailed(f"reader refused the Wi-Fi credentials: {response.decode(errors='replace')}")
     return console.expect(GOT_IP, mark, GOT_IP_SECONDS).group(1).decode()
@@ -86,15 +97,14 @@ class SetupAttempts:
     def check(self):
         """Raise without touching the reader once the setup has failed ``limit`` times."""
         if len(self.failures) >= self.limit:
-            first = self.failures[0]
             raise AssertionError(
                 f"reader setup already failed {len(self.failures)} times in this run, not trying again: "
-                f"{type(first).__name__}: {first}"
+                f"{self.failures[0]}"
             )
 
     def failed(self, error):
-        """Record a failed setup."""
-        self.failures.append(error)
+        """Record a failed setup (as text: the exception would keep the failed setup's frames alive)."""
+        self.failures.append(f"{type(error).__name__}: {error}")
 
     @contextlib.contextmanager
     def counted(self):

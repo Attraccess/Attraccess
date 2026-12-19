@@ -58,15 +58,19 @@ class ReaderConsole:
             except Exception as error:  # The connection does not come back by itself: reopen the port.
                 if self.running and not self.lost:
                     self.lost = f"{type(error).__name__}: {error}"
-                    stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
-                    self.log.write(f"\n===== HIL harness {stamp}: serial connection lost: {self.lost}\n".encode())
-                    self.log.flush()
+                    self.note(f"serial connection lost: {self.lost}")
                 time.sleep(0.2)
                 continue
             self.log.write(chunk)
             self.log.flush()
             with self.lock:
                 self.data += chunk
+
+    def note(self, text):
+        """Write a harness line into the reader log file (not the buffer ``expect`` searches)."""
+        stamp = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
+        self.log.write(f"\n===== HIL harness {stamp}: {text}\n".encode())
+        self.log.flush()
 
     def mark(self):
         with self.lock:

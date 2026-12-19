@@ -37,7 +37,7 @@ from attractap_lab.serial_recovery import (
 from attractap_lab.workflow import claim, flash_reader, power_cycle, reader_power, send_reader_wifi
 
 from reader_reset import ReaderNotIdle, settle
-from reader_setup import SetupAttempts, connect_wifi, release_serial
+from reader_setup import SetupAttempts, cleanup, connect_wifi
 from support import Api, ReaderConsole, bluetooth_setup_closed
 import wire as wiretap
 
@@ -48,7 +48,8 @@ if PROFILE not in efuse.PROFILES:
 PIN = os.environ.get("READER_PIN", "4711")
 WSS = os.environ.get("HIL_WSS") == "1"
 CARD_UIDS = ("08a11ce1", "08b0b001", "08ca0101")
-# Failed setups of the session-scoped reader fixture in this run (see reader_setup.SetupAttempts).
+# Failed setups of the session-scoped reader fixture, for the whole run (never cleared, unlike
+# UNUSABLE; see reader_setup.SetupAttempts).
 SETUP = SetupAttempts()
 
 
@@ -333,11 +334,18 @@ def reader(target, emulator, api, admin, artifacts, api_tls):
         assert "error" not in console.command("auth.code.set", {"newCode": PIN}).lower()
 
         def reset_for_wifi():
-            # The PIN set above survives a reset; the setup's own reboot below relies on that too.
             reboot_reader(target, {"console": console})
             time.sleep(3)
+            # Waits until the reader answers commands again (the credentials are sent only once) and
+            # checks that the PIN set above survived the reset, as the setup's own reboot below expects.
+            status = console.command("auth.status.get", {})
+            assert json.loads(status).get("pinIsSet") is True, f"reader lost its PIN in the Wi-Fi retry's reset: {status}"
 
-        reader_ip = connect_wifi(console, lambda: send_reader_wifi(target, PIN), reset_for_wifi, log=warn)
+        def note(message):
+            console.note(message)
+            warnings.warn(message, stacklevel=2)
+
+        reader_ip = connect_wifi(console, lambda: send_reader_wifi(target, PIN), reset_for_wifi, log=note)
         hostname = api_host(reader_ip)
         port = os.environ["API_PORT"]
         if api_tls is not None:
@@ -370,18 +378,10 @@ def reader(target, emulator, api, admin, artifacts, api_tls):
         raise
     finally:
         # Every profile, also when setup failed: a port left open makes the next setup's
-        # esptool fail with "Device or resource busy" (ATT-1610).
-        release_serial(target, driver, console)
-        if secure:
-            # Also when setup failed: no Wi-Fi, PIN or pairing may stay on the
-            # reader, even on a place without a janitor to park it.
-            write_secure_image(target)
-
-
-def warn(message):
-    """Show a harness note in the pytest output and its warnings summary."""
-    print(message)
-    warnings.warn(message, stacklevel=2)
+        # esptool fail with "Device or resource busy" (ATT-1610). The secure wipe, also when
+        # setup failed: no Wi-Fi, PIN or pairing may stay on the reader, even on a place
+        # without a janitor to park it.
+        cleanup(target, driver, console, write_secure_image if secure else None)
 
 
 @pytest.fixture

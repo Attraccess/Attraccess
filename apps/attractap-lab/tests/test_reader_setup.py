@@ -39,6 +39,7 @@ class Console:
         self.data = b""
         self.replies = list(replies)
         self.stopped = 0
+        self.timeouts = 0
 
     def stop(self):
         self.stopped += 1
@@ -53,7 +54,8 @@ class Console:
         match = re.compile(pattern.encode()).search(self.data, since)
         if match:
             return match
-        raise AssertionError(f"reader log did not show /{pattern}/ within {timeout}s")
+        self.timeouts += 1
+        raise AssertionError(f"reader log did not show /{pattern}/ within {timeout}s (timeout {self.timeouts})")
 
 
 ACCEPTED = b"RESP network.wifi.credentials.set {\"ok\":true}\n"
@@ -84,7 +86,7 @@ class Wifi:
 
 
 def run_setup(reader_setup, target, console, secure, wipes, fail_before_console=False):
-    """The shape of the reader fixture's cleanup: a setup error, then release and the secure wipe."""
+    """A failing reader setup with the fixture's cleanup; ``wipes`` records the driver calls each wipe saw."""
     opened = None
     try:
         if fail_before_console:
@@ -92,9 +94,8 @@ def run_setup(reader_setup, target, console, secure, wipes, fail_before_console=
         opened = console
         raise AssertionError("reader log did not show /Got IP/ within 60s")
     finally:
-        reader_setup.release_serial(target, "serial", opened)
-        if secure:
-            wipes.append(list(target.calls))
+        wipe = (lambda target: wipes.append(list(target.calls))) if secure else None
+        reader_setup.cleanup(target, "serial", opened, wipe)
 
 
 @pytest.mark.parametrize("secure", [False, True])
@@ -111,21 +112,23 @@ def test_failed_setup_closes_the_serial_port_on_every_profile(reader_setup, secu
 
 
 def test_setup_that_failed_before_the_console_still_closes_the_port(reader_setup):
-    target = Target()
+    target, wipes = Target(), []
 
     with pytest.raises(ConnectionError):
-        run_setup(reader_setup, target, Console(), False, [], fail_before_console=True)
+        run_setup(reader_setup, target, Console(), True, wipes, fail_before_console=True)
 
     assert target.calls == [("deactivate", "serial")]
+    assert wipes == [[("deactivate", "serial")]]
 
 
 def test_a_failing_deactivate_does_not_hide_the_setup_error(reader_setup):
-    target = Target(deactivate_error=RuntimeError("driver not active"))
+    target, wipes = Target(deactivate_error=RuntimeError("driver not active")), []
 
     with pytest.raises(AssertionError, match="Got IP"):
-        run_setup(reader_setup, target, Console(), True, [])
+        run_setup(reader_setup, target, Console(), True, wipes)
 
     assert target.calls == [("deactivate", "serial")]
+    assert wipes == [[("deactivate", "serial")]]
 
 
 def test_a_failing_console_stop_does_not_stop_the_release(reader_setup):
@@ -151,15 +154,22 @@ def test_a_missed_wifi_join_resets_the_reader_and_sends_again_once(reader_setup)
 
     assert wifi.connect(reader_setup) == "10.0.0.42"
     assert (wifi.sent, wifi.resets) == (2, 1)
-    assert len(wifi.notes) == 1 and wifi.notes[0].startswith("Wi-Fi retry")
+    assert len(wifi.notes) == 1 and wifi.notes[0].startswith("Wi-Fi retry: the reader got no IP address")
 
 
 def test_a_reader_that_rejoins_while_it_boots_counts(reader_setup):
     console = Console(ACCEPTED, ACCEPTED)
     wifi = Wifi(console)
-    wifi.reset = lambda: setattr(console, "data", console.data + b"Got IP 10.0.0.43\n")
+    rejoin = wifi.reset
+
+    def reset():
+        rejoin()
+        console.data += b"Got IP 10.0.0.43\n"
+
+    wifi.reset = reset
 
     assert wifi.connect(reader_setup) == "10.0.0.43"
+    assert (wifi.sent, wifi.resets) == (2, 1)
 
 
 def test_two_missed_wifi_joins_fail_clearly(reader_setup):
@@ -169,7 +179,18 @@ def test_two_missed_wifi_joins_fail_clearly(reader_setup):
         wifi.connect(reader_setup)
 
     assert (wifi.sent, wifi.resets) == (2, 1)
-    assert "Got IP" in str(failure.value.__cause__)
+    assert len(wifi.notes) == 1
+    # The cause is the first attempt's timeout, not the second's.
+    assert str(failure.value.__cause__).endswith("(timeout 1)")
+
+
+def test_a_refused_second_send_is_not_hidden_by_the_first_reply(reader_setup):
+    wifi = Wifi(Console(ACCEPTED, b'RESP network.wifi.credentials.set {"error":"BUSY"}\n'))
+
+    with pytest.raises(reader_setup.WifiCredentialsFailed, match="BUSY"):
+        wifi.connect(reader_setup)
+
+    assert (wifi.sent, wifi.resets) == (2, 1)
 
 
 def test_a_refused_credential_is_not_retried(reader_setup):
@@ -184,7 +205,7 @@ def test_a_refused_credential_is_not_retried(reader_setup):
 def test_no_credentials_reply_is_not_retried(reader_setup):
     wifi = Wifi(Console(b""))
 
-    with pytest.raises(reader_setup.WifiCredentialsFailed, match="credentials"):
+    with pytest.raises(reader_setup.WifiCredentialsFailed, match="did not answer the Wi-Fi credentials within 30 s"):
         wifi.connect(reader_setup)
 
     assert (wifi.sent, wifi.resets) == (1, 0)
