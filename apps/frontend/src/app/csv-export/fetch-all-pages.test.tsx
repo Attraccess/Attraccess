@@ -1,5 +1,5 @@
 // "Download CSV" loads every page first; a failed page must stop that loading instead of asking again forever.
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ComponentType, ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -111,7 +111,10 @@ describe.each<[string, string, ComponentType<ExportProps>]>([
     // Give a looping effect every chance to ask for the failed page again.
     for (let i = 0; i < 5; i++) await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
     expect(pageRequests(2)).toBe(1);
-    expect(await screen.findByText('Loading all rows failed', {}, { timeout: 5_000 })).toBeTruthy();
+    // Announced to screen readers: the alert appears only after the failure.
+    const alert = await screen.findByRole('alert', {}, { timeout: 5_000 });
+    expect(within(alert).getByText('Loading all rows failed')).toBeTruthy();
+    expect(within(alert).getByRole('button', { name: 'Try again' })).toBeTruthy();
     expect(screen.queryByText(/missing the permission/)).toBeNull();
     await waitFor(() => expect((downloadButton() as HTMLButtonElement).disabled).toBe(false), { timeout: 10_000 });
     expect(state.download).not.toHaveBeenCalled();
