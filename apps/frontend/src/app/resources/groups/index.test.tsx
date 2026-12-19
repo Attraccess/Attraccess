@@ -96,6 +96,11 @@ it('opens a group from a click anywhere in its row, but not from its add or remo
   expect(state.add).toHaveBeenCalledWith({ path: { groupId: 2, resourceId: 7 } });
   expect(screen.getByTestId('location')).toHaveTextContent(/^\/resources\/7$/);
 
+  await userEvent.click(screen.getByRole('button', { name: 'Remove Printer from Workshop' }));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Add Printer to Workshop' })).not.toBeDisabled());
+  expect(state.remove).toHaveBeenCalledWith({ path: { groupId: 2, resourceId: 7 } });
+  expect(screen.getByTestId('location')).toHaveTextContent(/^\/resources\/7$/);
+
   await userEvent.click(within(screen.getByRole('row', { name: /Printers/ })).getByText('Additive manufacturing'));
   expect(screen.getByTestId('location')).toHaveTextContent(/^\/resource-groups\/1$/);
 });
