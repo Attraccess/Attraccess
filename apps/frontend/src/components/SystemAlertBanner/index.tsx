@@ -38,7 +38,8 @@ export function SystemAlertBanner() {
       <AlertContent>
         <AlertTitle>{first.title}</AlertTitle>
         <AlertDescription>
-          {first.body}
+          {/* On a phone the banner sits above every page: two lines of the body are enough there. */}
+          <span className="line-clamp-2 sm:line-clamp-none">{first.body}</span>
           {first.detail && <span className="block text-xs">{t('detail', { detail: first.detail })}</span>}
           {others.length > 0 && <span className="block">{t('more', { count: others.length })}</span>}
         </AlertDescription>

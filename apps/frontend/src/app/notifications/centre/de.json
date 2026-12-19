@@ -2,11 +2,13 @@
   "bellLabel": "Benachrichtigungen",
   "bellLabelUnread": "Benachrichtigungen, {{count}} ungelesen",
   "title": "Benachrichtigungen",
+  "loading": "Benachrichtigungen werden geladen",
   "markAllRead": "Alle als gelesen markieren",
   "loadMore": "Mehr laden",
   "empty": "Noch keine Benachrichtigungen.",
   "emptyDescription": "Hier erscheinen Benachrichtigungen zu Ihrem Konto, Ihren Ressourcen und dem System.",
   "loadError": "Die Benachrichtigungen konnten nicht geladen werden.",
+  "retry": "Erneut versuchen",
   "unread": "Ungelesen",
   "resolved": "Behoben",
   "fixIt": "Jetzt beheben",
@@ -14,8 +16,12 @@
     "warning": "Warnung",
     "critical": "Kritisch"
   },
-  "alertSince": "Zuerst {{firstSeen}}, zuletzt {{lastSeen}}",
-  "alertOccurrences": { "one": "Einmal gemeldet", "many": "{{count}}-mal gemeldet" },
+  "alertSince": "Zuerst aufgetreten {{firstSeen}}, zuletzt {{lastSeen}}",
+  "alertOccurrences": {
+    "one": "Einmal gemeldet",
+    "many": "{{count}}-mal gemeldet"
+  },
   "close": "Schließen",
-  "otherCategory": "Benachrichtigung"
+  "otherCategory": "Benachrichtigung",
+  "justNow": "gerade eben"
 }

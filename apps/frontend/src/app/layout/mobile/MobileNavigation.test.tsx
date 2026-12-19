@@ -461,6 +461,12 @@ describe('"More" sheet', () => {
 });
 
 describe('mobile app bar', () => {
+  it('carries the notification bell', () => {
+    renderMobile();
+
+    expect(within(byCy('mobile-app-bar')).getByRole('button', { name: 'Notifications' })).toBeInTheDocument();
+  });
+
   it("shows the page header's title, hidden from screen readers", () => {
     renderMobile('/resources/7', <PageHeader title="Laser cutter" />);
 

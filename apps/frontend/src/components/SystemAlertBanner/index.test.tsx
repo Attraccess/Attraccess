@@ -53,6 +53,17 @@ describe('SystemAlertBanner', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it('disappears without a reload once the alert is resolved', () => {
+    hoisted.alerts = [alert({})];
+    const { container, rerender } = render(<SystemAlertBanner />);
+    expect(screen.getByRole('status')).toBeInTheDocument();
+
+    hoisted.alerts = [];
+    rerender(<SystemAlertBanner />);
+
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it('keeps the open alerts fresh at most every minute and when the tab gets focus', () => {
     render(<SystemAlertBanner />);
     expect(hoisted.options).toMatchObject({ refetchInterval: NOTIFICATION_CENTRE_POLL_MS, refetchOnWindowFocus: true });

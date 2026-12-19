@@ -158,6 +158,17 @@ it('refreshes billing data on live updates and gates subscriptions during two-fa
   expect(screen.getByText('Notifications false')).toBeTruthy();
   expect(screen.getByText('Push false')).toBeTruthy();
 });
+it('shows the system alert banner and keeps the notification centre live once signed in', () => {
+  const view = open();
+  expect(screen.getByText('System alert banner')).toBeTruthy();
+  expect(screen.getByText('Notification centre true')).toBeTruthy();
+  view.unmount();
+  // During two-factor setup the user cannot act on an alert yet.
+  state.needsTwoFactorSetup = true;
+  open();
+  expect(screen.queryByText('System alert banner')).toBeNull();
+  expect(screen.getByText('Notification centre false')).toBeTruthy();
+});
 
 it('keeps public navigation usable when the storage getter is unavailable', () => {
   state.authenticated = false;

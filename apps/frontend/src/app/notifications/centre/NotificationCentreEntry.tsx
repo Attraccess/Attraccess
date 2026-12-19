@@ -1,11 +1,14 @@
 import { Button, Chip } from '@heroui/react';
-import { useTranslations } from '@attraccess/plugins-frontend-ui';
-import type { UserNotificationDto } from '@attraccess/react-query-client';
+import { useTranslations, useTranslationState } from '@attraccess/plugins-frontend-ui';
+import { useNotificationsGetPreferences, type UserNotificationDto } from '@attraccess/react-query-client';
 import { useRelativeTime } from './useRelativeTime';
 import preferencesEn from '../../account/notifications/en.json';
 import preferencesDe from '../../account/notifications/de.json';
 import en from './en.json';
 import de from './de.json';
+
+/** Plugin category labels change only when a plugin is installed or updated. */
+const PLUGIN_LABELS_STALE_MS = 5 * 60_000;
 
 interface NotificationCentreEntryProps {
   entry: UserNotificationDto;
@@ -19,8 +22,18 @@ export function NotificationCentreEntry({ entry, onOpen }: NotificationCentreEnt
   const { t: tCategory, tExists } = useTranslations({ en: preferencesEn, de: preferencesDe });
   const relative = useRelativeTime();
   const isUnread = !entry.readAt;
+  const language = useTranslationState((state) => state.language);
+  // A plugin category (`plugin.<name>.<id>`) is labelled by its plugin: the preferences page reads the same query.
+  const isPluginCategory = entry.category.startsWith('plugin.');
+  const { data: preferences } = useNotificationsGetPreferences({}, undefined, {
+    enabled: isPluginCategory,
+    staleTime: PLUGIN_LABELS_STALE_MS,
+  });
+  const pluginLabel = preferences?.pluginCategories.find((category) => category.category === entry.category)?.label;
   const categoryKey = `categories.${entry.category}.label`;
-  const category = tExists(categoryKey) ? tCategory(categoryKey) : t('otherCategory');
+  const category = tExists(categoryKey)
+    ? tCategory(categoryKey)
+    : (pluginLabel?.[language] ?? pluginLabel?.en ?? t('otherCategory'));
   // Only system alerts show their severity: other notifications (a security notice is a warning) do not.
   const isAlert = !!entry.alertKey && (entry.severity === 'warning' || entry.severity === 'critical');
 

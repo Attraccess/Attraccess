@@ -499,6 +499,30 @@ describe('account logout actions', () => {
   });
 });
 
+describe('notification bell', () => {
+  it('sits beside the collapse toggle in the expanded sidebar', () => {
+    renderSidebar();
+
+    const buttons = screen
+      .getAllByRole('button')
+      .map((button) => button.getAttribute('aria-label') ?? button.textContent);
+    const bell = buttons.indexOf('Notifications');
+    expect(bell).toBeGreaterThanOrEqual(0);
+    expect(buttons[bell + 1]).toBe('Collapse sidebar');
+  });
+
+  it('comes after the expand toggle in the collapsed rail, in the order they are shown', () => {
+    renderSidebar(true);
+
+    const buttons = screen
+      .getAllByRole('button')
+      .map((button) => button.getAttribute('aria-label') ?? button.textContent);
+    const toggle = buttons.indexOf('Expand sidebar');
+    expect(toggle).toBeGreaterThanOrEqual(0);
+    expect(buttons[toggle + 1]).toBe('Notifications');
+  });
+});
+
 describe('sidebar width marker', () => {
   // The install card reads it to sit right of the sidebar instead of behind it (ATT-1150).
   it.each([

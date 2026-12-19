@@ -1,31 +1,20 @@
-import { useCallback, useMemo } from 'react';
-import { useDateTimeLocale, useNow } from '@attraccess/plugins-frontend-ui';
+import { useCallback } from 'react';
+import { useNow, useTranslations, useTranslationState } from '@attraccess/plugins-frontend-ui';
+import { formatRelativeTime } from '../../dashboard/widgets/relativeTime';
+import en from './en.json';
+import de from './de.json';
 
-const STEPS: Array<[Intl.RelativeTimeFormatUnit, number]> = [
-  ['second', 60],
-  ['minute', 60],
-  ['hour', 24],
-  ['day', 7],
-  ['week', 4.35],
-  ['month', 12],
-  ['year', Number.POSITIVE_INFINITY],
-];
-
-/** Formats a past moment as "5 minutes ago" in the user's locale; refreshed every minute. */
+/**
+ * Formats a past moment as "5 minutes ago" in the user's language, like the dashboard does, and "just now" under a
+ * minute; refreshed every minute.
+ */
 export function useRelativeTime() {
-  const locale = useDateTimeLocale();
+  const { t } = useTranslations({ en, de });
+  const language = useTranslationState((state) => state.language);
   const now = useNow(60_000);
-  const formatter = useMemo(() => new Intl.RelativeTimeFormat(locale, { numeric: 'auto' }), [locale]);
 
   return useCallback(
-    (value: string | Date) => {
-      let amount = (new Date(value).getTime() - now.getTime()) / 1000;
-      for (const [unit, size] of STEPS) {
-        if (Math.abs(amount) < size) return formatter.format(Math.round(amount), unit);
-        amount /= size;
-      }
-      return formatter.format(Math.round(amount), 'year');
-    },
-    [formatter, now],
+    (value: string | Date) => formatRelativeTime(new Date(value), language, now) ?? t('justNow'),
+    [language, now, t],
   );
 }

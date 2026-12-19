@@ -30,8 +30,9 @@ export function Sidebar({ isCollapsed, toggleCollapsed }: SidebarProps) {
       >
         {!isCollapsed && <Logo data-cy="sidebar-home-link" />}
 
-        <div className={`flex items-center gap-1 ${isCollapsed ? 'flex-col-reverse' : ''}`}>
-          <NotificationBell />
+        {/* DOM order follows the visual order, so Tab reaches the buttons in the order they are shown. */}
+        <div className={`flex items-center gap-1 ${isCollapsed ? 'flex-col' : ''}`}>
+          {!isCollapsed && <NotificationBell />}
           <Button
             variant="ghost"
             aria-label={isCollapsed ? t('expandSidebar') : t('collapseSidebar')}
@@ -41,6 +42,7 @@ export function Sidebar({ isCollapsed, toggleCollapsed }: SidebarProps) {
           >
             {isCollapsed ? <PanelLeftOpen className="h-5 w-5" /> : <PanelLeftClose className="h-5 w-5" />}
           </Button>
+          {isCollapsed && <NotificationBell />}
         </div>
       </div>
 

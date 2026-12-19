@@ -1,8 +1,17 @@
-import { Button, Drawer, Spinner } from '@heroui/react';
-import { useTranslations } from '@attraccess/plugins-frontend-ui';
+import {
+  Button,
+  DrawerBody,
+  DrawerCloseTrigger,
+  DrawerFooter,
+  DrawerHeader,
+  DrawerHeading,
+  Spinner,
+} from '@heroui/react';
+import { StandardDrawer, StatusAlert, useTranslations } from '@attraccess/plugins-frontend-ui';
 import {
   useNotificationsCentreMarkAllRead,
   useNotificationsCentreMarkRead,
+  useNotificationsCentreUnreadCount,
   useNotificationsCentreUnreadCountKey,
   useNotificationsListCentreInfinite,
   useNotificationsListCentreKey,
@@ -24,6 +33,8 @@ export function NotificationCentreDrawer() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const list = useNotificationsListCentreInfinite({ query: { limit: PAGE_SIZE } }, undefined, { enabled: isOpen });
+  // The bell's query: it counts every unread entry, not only those of the pages loaded so far.
+  const { data: unread } = useNotificationsCentreUnreadCount();
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: [useNotificationsListCentreKey] });
     queryClient.invalidateQueries({ queryKey: [useNotificationsCentreUnreadCountKey] });
@@ -31,7 +42,7 @@ export function NotificationCentreDrawer() {
   const markRead = useNotificationsCentreMarkRead(undefined, { onSettled: refresh });
   const markAllRead = useNotificationsCentreMarkAllRead(undefined, { onSettled: refresh });
   const entries = list.data?.pages.flatMap((page) => page.data) ?? [];
-  const hasUnread = entries.some((entry) => !entry.readAt);
+  const hasUnread = (unread?.count ?? 0) > 0;
 
   const open = (entry: UserNotificationDto) => {
     if (!entry.readAt) markRead.mutate({ path: { id: entry.id } });
@@ -42,61 +53,68 @@ export function NotificationCentreDrawer() {
   };
 
   return (
-    <Drawer isOpen={isOpen} onOpenChange={setOpen}>
-      <Drawer.Backdrop>
-        <Drawer.Content placement="right">
-          <Drawer.Dialog className="w-full max-w-md" data-cy="notification-centre">
-            <Drawer.CloseTrigger />
-            <Drawer.Header>
-              <Drawer.Heading>{t('title')}</Drawer.Heading>
-            </Drawer.Header>
-            <Drawer.Body>
-              {list.isLoading ? (
-                <div className="flex justify-center py-8">
-                  <Spinner aria-label={t('title')} />
-                </div>
-              ) : list.isError ? (
-                <p className="py-8 text-center text-sm text-danger">{t('loadError')}</p>
-              ) : entries.length === 0 ? (
-                <div className="py-8 text-center" data-cy="notification-centre-empty">
-                  <p className="font-medium">{t('empty')}</p>
-                  <p className="text-sm text-muted">{t('emptyDescription')}</p>
-                </div>
-              ) : (
-                <ul aria-label={t('title')}>
-                  {entries.map((entry) => (
-                    <NotificationCentreEntry key={entry.id} entry={entry} onOpen={open} />
-                  ))}
-                </ul>
-              )}
-              {list.hasNextPage && (
-                <Button
-                  variant="ghost"
-                  className="mt-2 self-center"
-                  isPending={list.isFetchingNextPage}
-                  onPress={() => list.fetchNextPage()}
-                >
-                  {t('loadMore')}
-                </Button>
-              )}
-            </Drawer.Body>
-            <Drawer.Footer>
-              <Button
-                variant="secondary"
-                isDisabled={!hasUnread}
-                isPending={markAllRead.isPending}
-                onPress={() => markAllRead.mutate({})}
-                data-cy="notification-centre-mark-all-read"
-              >
-                {t('markAllRead')}
-              </Button>
-              <Button variant="ghost" slot="close">
-                {t('close')}
-              </Button>
-            </Drawer.Footer>
-          </Drawer.Dialog>
-        </Drawer.Content>
-      </Drawer.Backdrop>
-    </Drawer>
+    <StandardDrawer
+      isOpen={isOpen}
+      onOpenChange={setOpen}
+      contentProps={{ placement: 'right' }}
+      dialogProps={{
+        className: 'w-[28rem] max-w-full',
+        // Spread: object literals do not accept data attributes as plain keys.
+        ...{ 'data-cy': 'notification-centre' },
+      }}
+    >
+      <DrawerCloseTrigger />
+      <DrawerHeader>
+        <DrawerHeading>{t('title')}</DrawerHeading>
+      </DrawerHeader>
+      <DrawerBody>
+        {list.isLoading ? (
+          <div className="flex justify-center py-8">
+            <Spinner aria-label={t('loading')} />
+          </div>
+        ) : list.isError ? (
+          <StatusAlert status="danger" title={t('loadError')} data-cy="notification-centre-load-error">
+            <Button size="sm" variant="secondary" isPending={list.isFetching} onPress={() => void list.refetch()}>
+              {t('retry')}
+            </Button>
+          </StatusAlert>
+        ) : entries.length === 0 ? (
+          <div className="py-8 text-center" data-cy="notification-centre-empty">
+            <p className="font-medium">{t('empty')}</p>
+            <p className="text-sm text-muted">{t('emptyDescription')}</p>
+          </div>
+        ) : (
+          <ul aria-label={t('title')}>
+            {entries.map((entry) => (
+              <NotificationCentreEntry key={entry.id} entry={entry} onOpen={open} />
+            ))}
+          </ul>
+        )}
+        {list.hasNextPage && (
+          <Button
+            variant="ghost"
+            className="mt-2 self-center"
+            isPending={list.isFetchingNextPage}
+            onPress={() => list.fetchNextPage()}
+          >
+            {t('loadMore')}
+          </Button>
+        )}
+      </DrawerBody>
+      <DrawerFooter>
+        <Button
+          variant="secondary"
+          isDisabled={!hasUnread}
+          isPending={markAllRead.isPending}
+          onPress={() => markAllRead.mutate({})}
+          data-cy="notification-centre-mark-all-read"
+        >
+          {t('markAllRead')}
+        </Button>
+        <Button variant="ghost" slot="close">
+          {t('close')}
+        </Button>
+      </DrawerFooter>
+    </StandardDrawer>
   );
 }

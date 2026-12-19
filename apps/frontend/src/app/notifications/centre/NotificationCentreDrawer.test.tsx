@@ -9,6 +9,10 @@ import { setNotificationCentreOpen } from './useNotificationCentreOpenState';
 const hoisted = vi.hoisted(() => ({
   entries: [] as UserNotificationDto[],
   isLoading: false,
+  isError: false,
+  unreadCount: 0,
+  pluginCategories: [] as { category: string; pluginName: string; label: { en: string; de: string } }[],
+  refetch: vi.fn(),
   listOptions: undefined as Record<string, unknown> | undefined,
   markRead: vi.fn(),
   markAllRead: vi.fn(),
@@ -23,12 +27,18 @@ vi.mock('@attraccess/react-query-client', () => ({
     hoisted.listOptions = options;
     return {
       isLoading: hoisted.isLoading,
-      isError: false,
-      data: { pages: [{ data: hoisted.entries }] },
+      isError: hoisted.isError,
+      isFetching: false,
+      refetch: hoisted.refetch,
+      data: hoisted.isLoading || hoisted.isError ? undefined : { pages: [{ data: hoisted.entries }] },
       hasNextPage: false,
       fetchNextPage: vi.fn(),
     };
   },
+  useNotificationsCentreUnreadCount: () => ({ data: { count: hoisted.unreadCount } }),
+  useNotificationsGetPreferences: (_clientOptions: unknown, _key: unknown, options: { enabled?: boolean }) => ({
+    data: options.enabled ? { categories: [], pluginCategories: hoisted.pluginCategories } : undefined,
+  }),
   useNotificationsCentreMarkRead: () => ({ mutate: hoisted.markRead }),
   useNotificationsCentreMarkAllRead: () => ({ mutate: hoisted.markAllRead, isPending: false }),
 }));
@@ -60,6 +70,9 @@ describe('NotificationCentreDrawer', () => {
   beforeEach(() => {
     hoisted.entries = [];
     hoisted.isLoading = false;
+    hoisted.isError = false;
+    hoisted.unreadCount = 0;
+    hoisted.pluginCategories = [];
   });
   afterEach(() => {
     act(() => setNotificationCentreOpen(false));
@@ -166,11 +179,61 @@ describe('NotificationCentreDrawer', () => {
 
   it('marks everything read', async () => {
     hoisted.entries = [entry({})];
+    hoisted.unreadCount = 1;
     render(<NotificationCentreDrawer />);
     const dialog = await openCentre();
 
     await userEvent.setup().click(within(dialog).getByRole('button', { name: 'Mark all as read' }));
 
     expect(hoisted.markAllRead).toHaveBeenCalledWith({});
+  });
+
+  it('offers "Mark all as read" while unread entries exist beyond the loaded pages', async () => {
+    hoisted.entries = [entry({ readAt: new Date().toISOString() })];
+    hoisted.unreadCount = 3;
+    render(<NotificationCentreDrawer />);
+    const dialog = await openCentre();
+
+    expect(within(dialog).getByRole('button', { name: 'Mark all as read' })).toBeEnabled();
+  });
+
+  it('names a plugin category by the label its plugin declared', async () => {
+    hoisted.pluginCategories = [
+      {
+        category: 'plugin.fabreader.card_low',
+        pluginName: 'fabreader',
+        label: { en: 'Card balance low', de: 'Guthaben niedrig' },
+      },
+    ];
+    hoisted.entries = [
+      entry({ id: 2, category: 'plugin.fabreader.card_low', title: 'Top up soon' }),
+      entry({ id: 3, category: 'plugin.unknown.thing', title: 'Something else' }),
+    ];
+    render(<NotificationCentreDrawer />);
+    const dialog = await openCentre();
+
+    const plugin = within(dialog).getByText('Top up soon').closest('li') as HTMLElement;
+    expect(within(plugin).getByText('Card balance low')).toBeInTheDocument();
+    const unknown = within(dialog).getByText('Something else').closest('li') as HTMLElement;
+    expect(within(unknown).getByText('Notification')).toBeInTheDocument();
+  });
+
+  it('shows a labelled spinner while the notifications load', async () => {
+    hoisted.isLoading = true;
+    render(<NotificationCentreDrawer />);
+    const dialog = await openCentre();
+
+    expect(within(dialog).getByLabelText('Loading notifications')).toBeInTheDocument();
+    expect(within(dialog).queryByText('No notifications yet.')).not.toBeInTheDocument();
+  });
+
+  it('says when the notifications could not be loaded and lets the user try again', async () => {
+    hoisted.isError = true;
+    render(<NotificationCentreDrawer />);
+    const dialog = await openCentre();
+
+    expect(within(dialog).getByText('The notifications could not be loaded.')).toBeInTheDocument();
+    await userEvent.setup().click(within(dialog).getByRole('button', { name: 'Try again' }));
+    expect(hoisted.refetch).toHaveBeenCalled();
   });
 });
