@@ -106,8 +106,13 @@ If you want to permanently delete your account:
 > [!WARNING]
 > Deleting your account is permanent and cannot be undone. Your personal data is anonymized, you are signed out and you can no longer sign in.
 
+## Notifications
+
+The bell in the sidebar (or in the top bar on phones) opens your notification centre. It keeps every notification Attraccess sent you for 90 days, whichever channels you turned on, and the badge shows how many are unread. Choose which notifications reach you by email, push or in the app under **My account → Notifications**. If you can fix SSO, email or MQTT problems, you also receive [system alerts](settings/system-alerts.md).
+
 ## See Also
 
 - [Logging In](end-user/login.md) – How to sign in
 - [Using Resources](end-user/using-resources.md) – How to use machines and tools
 - [Two-Factor Authentication](user-management/two-factor-auth.md) – More about 2FA
+- [System alerts and notification centre](settings/system-alerts.md) – How alerts and the notification centre work

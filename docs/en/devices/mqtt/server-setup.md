@@ -113,6 +113,8 @@ The Servers page shows the current connection status for each broker:
 | **Connecting**   | Attraccess is attempting to connect                                |
 | **Error**        | Connection failed -- see error details for more information        |
 
+If a broker stays disconnected for 5 minutes, the users who hold `resources.update` receive a [system alert](settings/system-alerts.md) that links to the server. It closes when Attraccess reconnects. Deleting a server or disconnecting it on purpose raises no alert.
+
 ## Managing RabbitMQ from Attraccess
 
 With the **RabbitMQ plugin** installed, an MQTT server that Attraccess detects as a RabbitMQ broker shows extra panels on its detail page. See [RabbitMQ](plugins/rabbitmq/overview.md) for the panels, required RabbitMQ user tags and Attraccess permissions.

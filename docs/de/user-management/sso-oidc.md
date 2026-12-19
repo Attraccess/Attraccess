@@ -145,6 +145,7 @@ Die Provider-ID wird nach dem Erstellen des Anbieters angezeigt.
 - [SSO Überblick](user-management/sso-overview.md)
 - [SAML einrichten](user-management/sso-saml.md)
 - [Berechtigungen](user-management/permissions.md)
+- [Systemwarnungen](settings/system-alerts.md) – Hinweis an die Verantwortlichen, wenn der Berechtigungsabgleich dauerhaft fehlschlägt
 
 ## Zentrale OIDC-Abmeldung
 

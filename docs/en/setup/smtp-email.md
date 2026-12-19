@@ -63,6 +63,10 @@ Then use these SMTP settings:
 
 The web interface at `http://your-server:8025` shows all sent emails.
 
+## When Sending Fails
+
+If Attraccess repeatedly cannot reach or log in to the SMTP server, the users who hold `system.settings.manage` receive a [system alert](settings/system-alerts.md) as a push and in-app notification (not by email). It closes after the next successful send or when you save the SMTP settings.
+
 ## See Also
 
 - [First-Time Setup](setup/first-time-setup.md)
