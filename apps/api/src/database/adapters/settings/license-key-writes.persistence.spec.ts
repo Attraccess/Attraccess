@@ -17,7 +17,8 @@ const encryption = new EncryptionService(new ConfigService({ app: { AUTH_SESSION
 
 /** One API node: its own connection pool, settings cache and in-process write chain. */
 const nodeOn = (source: DataSource) => {
-  const rows = new TypeOrmSettingsRows(source.getRepository(Setting), new TransactionHandles(unitOfWorkFor(source)));
+  const unitOfWork = unitOfWorkFor(source);
+  const rows = new TypeOrmSettingsRows(source.getRepository(Setting), new TransactionHandles(unitOfWork), unitOfWork);
   const store = new SettingsStoreService(rows, encryption);
   return new SettingsService({} as never, store, {} as never);
 };

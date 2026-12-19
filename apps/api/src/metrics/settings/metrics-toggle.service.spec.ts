@@ -193,29 +193,32 @@ describe('MetricsToggleService', () => {
       jest.useFakeTimers();
       const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation();
       const log = jest.spyOn(Logger.prototype, 'log').mockImplementation();
-      store.getPlainSetting.mockImplementation(async (_parent: string, key: string) =>
-        key === METRICS_TOGGLE_KEYS.http ? 'false' : null,
-      );
-      await svc.onModuleInit();
-      expect(svc.isEnabledCached('http')).toBe(false);
+      try {
+        store.getPlainSetting.mockImplementation(async (_parent: string, key: string) =>
+          key === METRICS_TOGGLE_KEYS.http ? 'false' : null,
+        );
+        await svc.onModuleInit();
+        expect(svc.isEnabledCached('http')).toBe(false);
 
-      store.getPlainSetting.mockRejectedValue(new Error('database unreachable'));
-      await jest.advanceTimersByTimeAsync(5000);
-      await jest.advanceTimersByTimeAsync(5000);
-      await jest.advanceTimersByTimeAsync(5000);
+        store.getPlainSetting.mockRejectedValue(new Error('database unreachable'));
+        await jest.advanceTimersByTimeAsync(5000);
+        await jest.advanceTimersByTimeAsync(5000);
+        await jest.advanceTimersByTimeAsync(5000);
 
-      expect(warn).toHaveBeenCalledTimes(1);
-      expect(String(warn.mock.calls[0][0])).toContain('database unreachable');
-      expect(svc.isEnabledCached('http')).toBe(false);
+        expect(warn).toHaveBeenCalledTimes(1);
+        expect(String(warn.mock.calls[0][0])).toContain('database unreachable');
+        expect(svc.isEnabledCached('http')).toBe(false);
 
-      store.getPlainSetting.mockResolvedValue(null);
-      await jest.advanceTimersByTimeAsync(5000);
-      await jest.advanceTimersByTimeAsync(5000);
+        store.getPlainSetting.mockResolvedValue(null);
+        await jest.advanceTimersByTimeAsync(5000);
+        await jest.advanceTimersByTimeAsync(5000);
 
-      expect(log.mock.calls.filter(([line]) => String(line).includes('works again'))).toHaveLength(1);
-      expect(warn).toHaveBeenCalledTimes(1);
-      warn.mockRestore();
-      log.mockRestore();
+        expect(log.mock.calls.filter(([line]) => String(line).includes('works again'))).toHaveLength(1);
+        expect(warn).toHaveBeenCalledTimes(1);
+      } finally {
+        warn.mockRestore();
+        log.mockRestore();
+      }
     });
 
     it('fails startup when the first refresh fails', async () => {

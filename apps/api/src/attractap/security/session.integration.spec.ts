@@ -493,7 +493,9 @@ describe('reader session through the real gateway', () => {
       version: '2.29.4',
       filename: 'new.bin',
     }));
-    jest.spyOn(app.get(ResourceListService), 'sendResourceListToSocket').mockResolvedValue(undefined);
+    const resourceList = jest
+      .spyOn(app.get(ResourceListService), 'sendResourceListToSocket')
+      .mockResolvedValue(undefined);
     const ofType = (type: string) => (f: { type: FrameType; payload: Buffer }) =>
       f.type === FrameType.JSON && json(f).data?.type === type;
     const idLessAck = (type: string) =>
@@ -528,9 +530,9 @@ describe('reader session through the real gateway', () => {
           }),
         );
         received.push((await reader.nextFrame((f) => f.type === FrameType.BINARY)).payload);
-        // A slow transfer: each chunk takes longer than the server waits for an ACK.
-        await new Promise((resolve) => setTimeout(resolve, 1_500));
       }
+      // Longer than the server waits for an ACK (4 s): an unmatched id-less ACK would have been resent by now.
+      await new Promise((resolve) => setTimeout(resolve, 4_500));
 
       expect(Buffer.concat(received).equals(image)).toBe(true);
       expect(socket?.state.ota).toBe(ota);
@@ -538,6 +540,7 @@ describe('reader session through the real gateway', () => {
       expect(reader.frames.filter(ofType('READER_AUTHENTICATED'))).toHaveLength(0);
       expect(reader.frames.filter(ofType('READER_FIRMWARE_UPDATE_REQUIRED'))).toHaveLength(0);
     } finally {
+      resourceList.mockRestore();
       delete firmwareService.getFirmwareDefinition;
       if (previousAssets === undefined) delete process.env.ATTRACTAP_FIRMWARE_ASSETS_DIR;
       else process.env.ATTRACTAP_FIRMWARE_ASSETS_DIR = previousAssets;

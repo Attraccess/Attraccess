@@ -153,7 +153,19 @@ describe('SettingsService', () => {
 
     it('writes nothing when the transaction fails', async () => {
       secrets.set(APP_KEYS.licenseKey, 'old-key');
-      store.withLockedSecrets.mockRejectedValueOnce(new Error('connection lost'));
+      // The change runs and writes, then the commit fails: none of its writes may stay.
+      store.withLockedSecrets.mockImplementationOnce(async (_lock, work) => {
+        const copy = new Map(secrets);
+        await work({
+          read: async (_parent: string, key: string) => copy.get(key) ?? null,
+          write: async (_parent: string, key: string, value: string | null) => {
+            if (value === null) copy.delete(key);
+            else copy.set(key, value);
+          },
+        });
+        expect(copy.get(APP_KEYS.licenseKeys)).toBe(JSON.stringify(['old-key', 'new-key']));
+        throw new Error('connection lost');
+      });
       await expect(service.updateLicenseKeys((keys) => [...keys, 'new-key'])).rejects.toThrow('connection lost');
       expect(await service.getLicenseKeys()).toEqual(['old-key']);
     });

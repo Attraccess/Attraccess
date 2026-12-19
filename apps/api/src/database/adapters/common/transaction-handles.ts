@@ -9,7 +9,7 @@ export type TransactionContext = TransactionScope;
 /** Resolves the engine transaction behind a unit-of-work scope for the adapters. */
 @Injectable()
 export class TransactionHandles {
-  constructor(@Inject(UNIT_OF_WORK) readonly unitOfWork: ScopedUnitOfWork<EntityManager>) {}
+  constructor(@Inject(UNIT_OF_WORK) private readonly unitOfWork: ScopedUnitOfWork<EntityManager>) {}
 
   managerOf(context: TransactionContext | undefined): EntityManager | undefined {
     if (!context) return undefined;

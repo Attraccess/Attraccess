@@ -1,5 +1,5 @@
 import { APP_KEYS, APP_PARENT } from './constants';
-import type { LockedSecrets, SettingsStoreService } from './settings-store.service';
+import type { SettingsStoreService } from './settings-store.service';
 
 /**
  * The stored license keys, in the order they were added. Shared by {@link SettingsService} and the plugin license
@@ -9,10 +9,7 @@ import type { LockedSecrets, SettingsStoreService } from './settings-store.servi
  * environment seed writes). It reads as a list of one until the list is written for the first time.
  */
 export async function readStoredLicenseKeys(store: SettingsStoreService): Promise<string[]> {
-  const { value: list } = await store.getSecretSetting(APP_PARENT, APP_KEYS.licenseKeys);
-  if (list) return parseKeyList(list);
-  const { value: single } = await store.getSecretSetting(APP_PARENT, APP_KEYS.licenseKey);
-  return single ? [single] : [];
+  return readLicenseKeysWith(async (parent, key) => (await store.getSecretSetting(parent, key)).value);
 }
 
 /**
@@ -25,17 +22,18 @@ export async function changeStoredLicenseKeys(
   change: (keys: string[]) => string[],
 ): Promise<void> {
   await store.withLockedSecrets('licenseKeys', async (secrets) => {
-    const keys = change(await readLockedLicenseKeys(secrets));
+    const keys = change(await readLicenseKeysWith((parent, key) => secrets.read(parent, key)));
     // The list takes precedence once written; the old single key setting goes in the same transaction.
     await secrets.write(APP_PARENT, APP_KEYS.licenseKey, null);
     await secrets.write(APP_PARENT, APP_KEYS.licenseKeys, keys.length > 0 ? JSON.stringify(keys) : null);
   });
 }
 
-async function readLockedLicenseKeys(secrets: LockedSecrets): Promise<string[]> {
-  const list = await secrets.read(APP_PARENT, APP_KEYS.licenseKeys);
+/** The key list when written, otherwise the old single key as a list of one; `read` returns decrypted values. */
+async function readLicenseKeysWith(read: (parent: string, key: string) => Promise<string | null>): Promise<string[]> {
+  const list = await read(APP_PARENT, APP_KEYS.licenseKeys);
   if (list) return parseKeyList(list);
-  const single = await secrets.read(APP_PARENT, APP_KEYS.licenseKey);
+  const single = await read(APP_PARENT, APP_KEYS.licenseKey);
   return single ? [single] : [];
 }
 

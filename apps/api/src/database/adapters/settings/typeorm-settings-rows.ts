@@ -1,7 +1,7 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Setting, User } from '@attraccess/database-entities';
-import { Repository } from 'typeorm';
+import { EntityManager, Repository } from 'typeorm';
 import {
   LockedSettingsRows,
   SettingsLock,
@@ -9,6 +9,7 @@ import {
   SettingsRows,
   SetupAccountStats,
 } from '../../../settings/settings-rows.port';
+import { ScopedUnitOfWork, UNIT_OF_WORK } from '../../unit-of-work';
 import { TransactionHandles } from '../common/transaction-handles';
 import { SETTINGS_LOCK } from '../resources/resource-locks';
 
@@ -17,15 +18,19 @@ export class TypeOrmSettingsRows implements SettingsRows {
   constructor(
     @InjectRepository(Setting) private readonly settings: Repository<Setting>,
     private readonly handles: TransactionHandles,
+    @Optional() @Inject(UNIT_OF_WORK) private readonly unitOfWork?: ScopedUnitOfWork<EntityManager>,
   ) {}
 
-  /** For tests that bring their own database: no unit of work, so only reads without a transaction scope work. */
+  /**
+   * For tests and the startup reads that bring their own database: no unit of work, so only reads without a
+   * transaction scope work, and `withLock` throws.
+   */
   static forRepository(settings: Repository<Setting>): TypeOrmSettingsRows {
     return new TypeOrmSettingsRows(settings, new TransactionHandles(undefined as never));
   }
 
   async withLock<T>(lock: SettingsLock, work: (rows: LockedSettingsRows) => Promise<T>): Promise<T> {
-    const unitOfWork = this.handles.unitOfWork;
+    const unitOfWork = this.unitOfWork;
     if (!unitOfWork) throw new Error('Locked settings writes need a unit of work');
     return unitOfWork.run(async (scope) => {
       // Every statement below runs on the transaction's own connection, the one that holds the lock.
