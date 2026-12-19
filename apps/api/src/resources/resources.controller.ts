@@ -13,6 +13,7 @@ import {
   Req,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { singleFileUploadLimits } from '../config/storage.config';
 import { ApiTags, ApiOperation, ApiResponse, ApiConsumes } from '@nestjs/swagger';
 import { ResourcesService } from './resources.service';
 import { UpdateResourceDto } from './dtos/updateResource.dto';
@@ -74,7 +75,7 @@ export class ResourcesController {
   })
   @Auth('resources.create')
   @ApiConsumes('multipart/form-data')
-  @UseInterceptors(FileInterceptor('image'))
+  @UseInterceptors(FileInterceptor('image', { limits: singleFileUploadLimits() }))
   async createOne(
     @Body() createDto: CreateResourceDto,
     @Req() req: AuthenticatedRequest,
@@ -228,7 +229,7 @@ export class ResourcesController {
   })
   @Auth('resources.update')
   @ApiConsumes('multipart/form-data')
-  @UseInterceptors(FileInterceptor('image'))
+  @UseInterceptors(FileInterceptor('image', { limits: singleFileUploadLimits() }))
   async updateOne(
     @Param('id', ParseIntPipe) id: number,
     @Body() updateDto: UpdateResourceDto,

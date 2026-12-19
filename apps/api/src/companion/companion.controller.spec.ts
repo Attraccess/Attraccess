@@ -15,7 +15,8 @@ function makeRes(): jest.Mocked<Partial<Response>> & { headersSent: boolean } {
   const stream = { on: jest.fn().mockReturnThis(), pipe };
   return {
     headersSent: false,
-    set: jest.fn(),
+    set: jest.fn().mockReturnThis(),
+    type: jest.fn().mockReturnThis(),
     status: jest.fn().mockReturnThis(),
     send: jest.fn(),
     _stream: stream,
@@ -93,12 +94,10 @@ describe('CompanionDownloadController', () => {
       await ctrl.downloadBinary('win32', 'x64', res as unknown as Response);
 
       expect(res.status).toHaveBeenCalledWith(404);
-      expect(res.send).toHaveBeenCalledWith('not found');
-      expect(metrics.companionDownloadsTotal.inc).toHaveBeenCalledWith({
-        platform: 'win32',
-        arch: 'x64',
-        status: 'not_found',
-      });
+      expect(res.type).toHaveBeenCalledWith('text/plain');
+      expect(res.set).toHaveBeenCalledWith('X-Content-Type-Options', 'nosniff');
+      expect(res.send).toHaveBeenCalledWith('Companion binary not found');
+      expect(metrics.companionDownloadsTotal.inc).toHaveBeenCalledWith({ platform: 'win32', arch: 'x64', status: 'not_found' });
     });
 
     it('returns 500 and records error metric on unexpected error', async () => {
@@ -113,11 +112,9 @@ describe('CompanionDownloadController', () => {
       await ctrl.downloadBinary('linux', 'x64', res as unknown as Response);
 
       expect(res.status).toHaveBeenCalledWith(500);
-      expect(metrics.companionDownloadsTotal.inc).toHaveBeenCalledWith({
-        platform: 'linux',
-        arch: 'x64',
-        status: 'error',
-      });
+      expect(res.type).toHaveBeenCalledWith('text/plain');
+      expect(res.send).toHaveBeenCalledWith('Internal server error');
+      expect(metrics.companionDownloadsTotal.inc).toHaveBeenCalledWith({ platform: 'linux', arch: 'x64', status: 'error' });
     });
   });
 });
