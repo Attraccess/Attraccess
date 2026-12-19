@@ -14,10 +14,12 @@ import {
 } from '@heroui/react';
 import { PINNED_ACTIONS_CELL_CLASS, PINNED_ACTIONS_COLUMN_CLASS } from '../table-row-actions/pinnedActionsColumn';
 import { DataTableColumnHeader } from './DataTableColumnHeader';
+import { dataTableRowProps } from './dataTableRowProps';
 import { DataTableEmptyContent } from './DataTableEmptyContent';
 import { DataTablePagination } from './DataTablePagination';
 import type { DataTableProps } from './DataTableProps';
 import { DataTableToolbar } from './DataTableToolbar';
+import { rowLinkMiddleClickProps } from './rowLinkMiddleClickProps';
 import type { DataTableColumn, DataTableCustomFilter, DataTableSelectFilter, DataTableState } from './types';
 import { useDataTableRows } from './useDataTableRows';
 import { useServerPageClamp } from './useServerPageClamp';
@@ -50,7 +52,7 @@ function headerColumn<T extends object>(column: DataTableColumn<T>) {
 }
 
 export function DataTableView<T extends object>(props: Readonly<DataTableProps<T> & { state: DataTableState }>) {
-  const { columns, state, rowProps, renderRow, pageSize } = props;
+  const { columns, state, rowProps, getRowHref, renderRow, pageSize } = props;
   const getRowId = props.getRowId ?? defaultRowId;
   const rows = useDataTableRows(props, state);
   useServerPageClamp(props, state);
@@ -74,7 +76,7 @@ export function DataTableView<T extends object>(props: Readonly<DataTableProps<T
   const renderDefaultRow = (row: T) => {
     const id = getRowId(row);
     return (
-      <TableRow key={id} id={id} {...rowProps?.(row)}>
+      <TableRow key={id} id={id} {...dataTableRowProps(rowProps?.(row), getRowHref?.(row))}>
         {columns.map((column) => (
           <TableCell
             key={column.id}
@@ -88,7 +90,7 @@ export function DataTableView<T extends object>(props: Readonly<DataTableProps<T
   };
 
   return (
-    <div className={cn('flex flex-col gap-3 min-w-0', props.className)}>
+    <div className={cn('flex flex-col gap-3 min-w-0', props.className)} {...rowLinkMiddleClickProps}>
       <DataTableToolbar
         hasSearch={!!props.search}
         state={state}
