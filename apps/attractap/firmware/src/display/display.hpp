@@ -195,7 +195,7 @@ private:
     // (70-90ms each at 480x480), so even a 50ms fade stalls the UI for
     // ~3 frames. Direct load removes the animation entirely — the screen
     // swap itself is free; only the single first frame renders
-    // (PERFORMANCE_ANALYSIS.md A-3, measured on hardware).
+    // (docs/en/developer/attractap-firmware-performance.md A-3, measured on hardware).
     static const int TRANSITION_DURATION = 0;
     static const lv_scr_load_anim_t TRANSITION_ANIMATION = LV_SCR_LOAD_ANIM_NONE;
 

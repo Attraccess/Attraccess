@@ -111,7 +111,7 @@ void Wifi::setup()
     // Disable modem sleep: the default WIFI_PS_MIN_MODEM adds ~tens of ms of
     // latency to every TLS handshake, websocket heartbeat and reconnect.
     // This device is mains-powered; the RF power saving is not worth the
-    // network latency (PERFORMANCE_ANALYSIS.md quick win Q1).
+    // network latency (docs/en/developer/attractap-firmware-performance.md quick win Q1).
     esp_err_t wifi_ps_result = esp_wifi_set_ps(WIFI_PS_NONE);
     if (wifi_ps_result != ESP_OK)
     {

@@ -59,7 +59,7 @@ bool RgbGt911Driver::readTouch(TouchPoint &point)
     bool stale = false;
     {
         // One GT911 point read = one atomic conversation on the shared bus, so
-        // it can never interleave with a PN532 exchange on the NFC task
+        // it can never interleave with a PN532 exchange on the main loop
         // (ATT-554 crash: interleaved transactions wedged the I2C driver).
         // NOTE: we already hold lv_lock here (LVGL indev read) — I2CBusGuard is
         // a leaf lock, NFC code never takes lv_lock while holding it.
@@ -69,8 +69,8 @@ bool RgbGt911Driver::readTouch(TouchPoint &point)
 
     if (touched <= 0)
     {
-        // The GT911 scans every 5-15 ms while LVGL polls every 15 ms
-        // (LV_DEF_REFR_PERIOD); a poll can land before the controller has a
+        // The GT911 scans every 5-15 ms while LVGL polls touch every 10 ms
+        // (indev read timer, Display::setup()); a poll can land before the controller has a
         // fresh sample. Treating that as "finger lifted" splits one press into
         // several press/release pairs — each pair is a CLICKED event, so
         // switches toggled right back and taps got swallowed (ATT-541). Hold
