@@ -28,6 +28,7 @@ import {
   ResourceUsageSessionTakenOverEvent,
 } from '../resources/usage/events/resource-usage.events';
 import { NotificationDispatchService } from './notification-dispatch.service';
+import { NotificationCentreService } from './centre/notification-centre.service';
 import { NotificationPreferenceService } from './notification-preference.service';
 import { NotificationLiveService } from './notification-live.service';
 import { NotificationCategory } from './notification-types';
@@ -105,6 +106,13 @@ describe('Notification email language fallback', () => {
         { provide: NotificationLiveService, useValue: createMock<NotificationLiveService>() },
         { provide: PushService, useValue: push },
         { provide: EMAIL_RECIPIENT_DIRECTORY, useValue: { findById: jest.fn() } },
+        {
+          provide: NotificationCentreService,
+          useValue: {
+            record: jest.fn().mockResolvedValue(undefined),
+            recordAlert: jest.fn().mockResolvedValue(undefined),
+          },
+        },
         { provide: RESOURCE_RECIPIENT_STORE, useValue: recipients },
         { provide: RbacService, useValue: rbac },
       ],

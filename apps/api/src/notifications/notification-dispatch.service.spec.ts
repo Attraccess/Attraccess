@@ -12,10 +12,12 @@ import { EmailService } from '../email/email.service';
 import { SecurityNoticeEmailService } from '../email/security-notice-email.service';
 import { SessionEndingSoonEmailService } from '../email/session-ending-soon-email.service';
 import { EMAIL_RECIPIENT_DIRECTORY } from '../email/email-recipient-directory.port';
+import { NotificationCentreService } from './centre/notification-centre.service';
 
 describe('NotificationDispatchService', () => {
   let service: NotificationDispatchService;
   let securityEmail: { send: jest.Mock };
+  let centre: { record: jest.Mock; recordAlert: jest.Mock };
   const settings = { resolveLanguage: jest.fn(async (locale: string | undefined) => locale?.trim() || 'en') };
   let preferences: { isChannelEnabled: jest.Mock };
   let directory: { findById: jest.Mock };
@@ -44,6 +46,7 @@ describe('NotificationDispatchService', () => {
     };
 
     securityEmail = { send: jest.fn().mockResolvedValue(undefined) };
+    centre = { record: jest.fn().mockResolvedValue(undefined), recordAlert: jest.fn().mockResolvedValue(undefined) };
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         NotificationDispatchService,
@@ -55,6 +58,7 @@ describe('NotificationDispatchService', () => {
         { provide: SessionEndingSoonEmailService, useValue: { send: jest.fn() } },
         { provide: SecurityNoticeEmailService, useValue: securityEmail },
         { provide: EMAIL_RECIPIENT_DIRECTORY, useValue: directory },
+        { provide: NotificationCentreService, useValue: centre },
       ],
     }).compile();
 
@@ -379,6 +383,64 @@ describe('NotificationDispatchService', () => {
       await expect(service.sendSecurityNotice(recipient, { title: 'Notice', body: 'Body' })).resolves.toBeUndefined();
 
       expect(securityEmail.send).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('notification centre (ATT-1164)', () => {
+    it('stores one entry per recipient but the actor, in their language, even with every channel switched off', async () => {
+      preferences.isChannelEnabled.mockResolvedValue(false);
+      const other = { locale: 'de', id: 3, email: 'other@example.com' } as NotificationRecipient;
+
+      await service.dispatch({
+        category: NotificationCategory.MESSAGES,
+        recipients: [recipient, other, { id: 9, locale: 'en' } as NotificationRecipient],
+        actorId: 9,
+        title: (r) => (r.locale === 'de' ? 'Neue Nachricht' : 'New message'),
+        body: 'Hi',
+        url: '/messages/1',
+      });
+
+      expect(centre.record).toHaveBeenCalledWith([
+        { userId: 2, category: 'messages', title: 'New message', body: 'Hi', url: '/messages/1', severity: 'info' },
+        { userId: 3, category: 'messages', title: 'Neue Nachricht', body: 'Hi', url: '/messages/1', severity: 'info' },
+      ]);
+      expect(push.sendToUser).not.toHaveBeenCalled();
+      expect(live.emitToUser).not.toHaveBeenCalled();
+    });
+
+    it('keeps one entry per recipient for a system alert instead of adding one per dispatch', async () => {
+      await service.dispatch({
+        category: NotificationCategory.SYSTEM_ALERTS,
+        recipients: [recipient],
+        title: 'SSO failing',
+        body: 'Check it',
+        severity: 'critical',
+        alertKey: 'sso.oidc.resync_failed:provider:1',
+        dedupeKey: 'sso.oidc.resync_failed:provider:1',
+      });
+
+      expect(centre.record).not.toHaveBeenCalled();
+      expect(centre.recordAlert).toHaveBeenCalledWith('sso.oidc.resync_failed:provider:1', [
+        expect.objectContaining({ userId: 2, category: 'system_alerts', severity: 'critical' }),
+      ]);
+      expect(live.emitToUser).toHaveBeenCalledWith(2, expect.objectContaining({ severity: 'critical' }));
+      expect(push.sendToUser).toHaveBeenCalledWith(
+        2,
+        expect.objectContaining({ tag: 'sso.oidc.resync_failed:provider:1' }),
+      );
+    });
+
+    it('stores a security notice in the centre too', async () => {
+      await service.sendSecurityNotice(recipient, { title: 'Sign-in reset', body: 'Your 2FA was reset' });
+
+      expect(centre.record).toHaveBeenCalledWith([
+        expect.objectContaining({
+          userId: 2,
+          category: 'account_security',
+          title: 'Sign-in reset',
+          severity: 'warning',
+        }),
+      ]);
     });
   });
 });

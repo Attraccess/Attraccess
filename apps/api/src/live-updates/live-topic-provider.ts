@@ -9,6 +9,7 @@ export type LiveTopicDefinition =
         | 'billing'
         | 'messaging'
         | 'notifications'
+        | 'notification-centre'
         | 'supervision'
         | 'mass-introduction'
         | 'resources-status'
