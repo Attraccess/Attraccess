@@ -329,8 +329,11 @@ describe('OperationalAlertService on real PostgreSQL (ATT-1164)', () => {
   });
 
   it('opens a pending alert that met its thresholds on the sweep, without another report', async () => {
-    for (let i = 0; i < 3; i += 1) await a.service.report(ssoReport());
-    advance(11 * MINUTE);
+    await a.service.report(ssoReport());
+    advance(6 * MINUTE);
+    await b.service.report(ssoReport());
+    await a.service.report(ssoReport());
+    advance(5 * MINUTE);
 
     await Promise.all([a.service.sweep(), b.service.sweep()]);
 
@@ -344,6 +347,16 @@ describe('OperationalAlertService on real PostgreSQL (ATT-1164)', () => {
         [{ type: 'sso.oidc.resync_failed', event: 'notified' }],
       ]),
     );
+  });
+
+  it('does not open on the sweep for a short burst of reports, however long ago', async () => {
+    for (let i = 0; i < 3; i += 1) await a.service.report(ssoReport());
+    advance(11 * MINUTE);
+
+    await a.service.sweep();
+
+    expect((await alertRow()).status).toBe('pending');
+    expect(sent(a, b)).toEqual({ emails: 0, pushes: 0, toasts: 0 });
   });
 
   it('forgets a pending alert nobody reported for a day', async () => {

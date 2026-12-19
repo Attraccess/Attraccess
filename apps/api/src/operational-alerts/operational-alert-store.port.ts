@@ -50,7 +50,10 @@ export interface OperationalAlertStore {
   recordOccurrence(occurrence: OperationalAlertOccurrence, now: Date): Promise<OperationalAlertRecord>;
   /** Opens a pending alert once it reached its thresholds. The row only to the caller that opened it. */
   openIfDue(key: string, now: Date): Promise<OperationalAlertRecord | null>;
-  /** Opens every pending alert that reached its thresholds; returns those this caller opened. */
+  /**
+   * Opens every pending alert that reached its thresholds and was reported failing over at least half its window;
+   * returns those this caller opened.
+   */
   openDuePending(now: Date): Promise<OperationalAlertRecord[]>;
   /**
    * Claims the notification of an open alert that was never notified or last notified at least `windowMs` ago.

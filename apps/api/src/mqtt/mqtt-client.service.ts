@@ -47,13 +47,6 @@ export class MqttClientService implements OnModuleDestroy {
   /** Servers somebody needs for longer: a first attempt that takes too long goes on. */
   protected readonly lastingConnections = new Set<number>();
 
-  /**
-   * Servers somebody asked to keep connected (a subscription, an explicit connect), until the connection is dropped.
-   * Unlike `lastingConnections` this outlives the first attempt; a connection made only for a publish, a discovery
-   * scan or a trial is not in it (ATT-1164 alerts on these servers only).
-   */
-  protected readonly keptConnections = new Set<number>();
-
   protected readonly connectionVersions = new Map<number, number>();
 
   protected readonly connectionCancellations = new Map<number, Set<() => void>>();
@@ -114,27 +107,23 @@ export class MqttClientService implements OnModuleDestroy {
     if (!this.clients.has(serverId) && !this.connectionPromises.has(serverId) && !this.subscriptions.has(serverId)) {
       return;
     }
-    // A connection only a publish or a scan made stays one: editing the server does not make it held.
-    const kept = this.keptConnections.has(serverId) || this.subscriptions.has(serverId);
     this.dropConnection(serverId);
     try {
       if (await this.mqttServers.findServer(serverId)) await this.getOrCreateClient(serverId, true);
     } catch (error) {
       // The client keeps trying on its own.
       this.logger.warn(`MQTT server ${serverId} is not connected yet after its settings changed: ${error?.message}`);
-    } finally {
-      if (!kept && !this.subscriptions.has(serverId)) this.keptConnections.delete(serverId);
     }
   }
 
   /**
-   * The shared connections this instance must keep up, whether each is up: those somebody asked to keep connected.
-   * A held connection that is down keeps trying to reconnect. One made only for a publish, a discovery scan or a
-   * trial is not held, nor one dropped on purpose (ATT-1164 alerts on held connections only).
+   * The shared connections this instance must keep up, whether each is up: those something listens on (a wanted
+   * subscription). A held connection that is down keeps trying to reconnect. One used only for a publish, a
+   * discovery scan or a finished trial is not held, nor one dropped on purpose (ATT-1164 alerts on held ones only).
    */
   heldConnections(): Array<{ serverId: number; connected: boolean }> {
     return [...this.clients.entries()]
-      .filter(([serverId]) => this.keptConnections.has(serverId))
+      .filter(([serverId]) => (this.subscriptions.get(serverId)?.size ?? 0) > 0)
       .map(([serverId, client]) => ({ serverId, connected: client.connected === true }));
   }
 
@@ -170,7 +159,6 @@ export class MqttClientService implements OnModuleDestroy {
     this.updateHealthyServerCount();
     this.connectionPromises.delete(serverId);
     this.lastingConnections.delete(serverId);
-    this.keptConnections.delete(serverId);
     this.brokerSubscriptions.disconnected(serverId);
     this.announceConnection(serverId, false);
   }
@@ -185,10 +173,7 @@ export class MqttClientService implements OnModuleDestroy {
   protected async getOrCreateClient(serverId: number, keepTryingToConnect = false): Promise<MqttClient> {
     if (this.destroyed) throw new Error('MQTT connections have stopped');
     // Counts for a connection somebody else is opening too.
-    if (keepTryingToConnect) {
-      this.lastingConnections.add(serverId);
-      this.keptConnections.add(serverId);
-    }
+    if (keepTryingToConnect) this.lastingConnections.add(serverId);
     // If there's an existing connection being established, wait for it
     if (this.connectionPromises.has(serverId)) {
       const connectionPromise = this.connectionPromises.get(serverId);

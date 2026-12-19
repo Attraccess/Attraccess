@@ -35,7 +35,7 @@ describe('redactDetail', () => {
     ['a long opaque key', 'key AKIAIOSFODNN7EXAMPLEAKIAIOSFODNN7EXAMPLE used', 'AKIAIOSFODNN7EXAMPLE'],
     ['credentials without a scheme', 'broker user:hunter2@broker.local:1883 refused', 'hunter2'],
     ['a short secret key', 'pass=abc1 pw: abc2 auth=abc3 sig=abc4 otp=abc5 pin=abc6 Passwort=abc7', 'abc'],
-    ['an authorization code', 'callback code=c0de-1234 rejected', 'c0de-1234'],
+    ['an authorization code in a query', 'callback /cb?code=c0de-1234 rejected', 'c0de-1234'],
     ['a secret named in prose', 'the password is hunter2', 'hunter2'],
     ['a query string without a scheme', 'www.idp.example/cb?state=xyz', 'xyz'],
     ['a cloud access key id', 'AKIAIOSFODNN7EXAMPLE', 'AKIAIOSFODNN7EXAMPLE'],
@@ -44,6 +44,24 @@ describe('redactDetail', () => {
   ])('removes %s', (_name, input, secret) => {
     const result = redactDetail(input) ?? '';
     expect(result).not.toContain(secret);
+  });
+
+  it('keeps ordinary error texts readable', () => {
+    for (const text of [
+      'getaddrinfo ENOTFOUND keycloak:8080',
+      'error code: ECONNREFUSED',
+      'connect to mqtt-broker-production-01.internal failed',
+      '535 Username and Password not accepted',
+      'ERR_JWT_EXPIRED',
+    ]) {
+      expect(redactDetail(text)).toBe(text);
+    }
+  });
+
+  it('looks at a bounded input only, so a huge detail stays fast', () => {
+    const started = Date.now();
+    for (const unit of ['a:', 'a', 'a/', 'a?']) redactDetail(unit.repeat(100_000));
+    expect(Date.now() - started).toBeLessThan(2_000);
   });
 
   it('caps the length', () => {

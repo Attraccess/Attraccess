@@ -135,7 +135,9 @@ export class TypeOrmOperationalAlertStore implements OperationalAlertStore {
       await this.source.query(
         `UPDATE "operational_alert" SET "status" = 'open', "openedAt" = $1 ` +
           `WHERE "status" = 'pending' AND "occurrenceCount" >= "minOccurrences" ` +
-          `AND "firstSeenAt" <= $1::timestamptz - ("openAfterMs" * interval '1 millisecond') RETURNING *`,
+          `AND "firstSeenAt" <= $1::timestamptz - ("openAfterMs" * interval '1 millisecond') ` +
+          // Seen failing over at least half the window, so a short burst of reports alone does not open it.
+          `AND "lastSeenAt" >= "firstSeenAt" + ("openAfterMs" / 2 * interval '1 millisecond') RETURNING *`,
         [now],
       ),
     );
