@@ -2,13 +2,18 @@ import { INestApplication } from '@nestjs/common';
 import { EventEmitter2, EventEmitterModule } from '@nestjs/event-emitter';
 import { createWsAdapter } from '../../common/text-frame-ws-adapter';
 import { Test } from '@nestjs/testing';
+import { mkdtempSync, rmSync, writeFileSync } from 'fs';
 import { AddressInfo } from 'net';
+import { tmpdir } from 'os';
+import { join } from 'path';
+import { randomBytes } from 'crypto';
 import { WebSocket } from 'ws';
 import { LicenseService } from '../../license/license.service';
 import { AttractapService } from '../attractap.service';
 import { AttractapAuthHandler } from '../websockets/handlers/auth/auth.handler';
 import { CARD_CONVERSATION_LIMITS } from '../websockets/card-conversation.service';
 import { ResourceListService } from '../websockets/handlers/resource-list/resource-list.service';
+import { AttractapFirmwareService } from '../firmware.service';
 import { AttractapGateway } from '../websockets/websocket.gateway';
 import { gatewayProviders } from '../websockets/websocket.gateway.attractap-gateway.test-fixture';
 import { WebsocketService } from '../websockets/websocket.service';
@@ -60,6 +65,8 @@ describe('reader session through the real gateway', () => {
     installation = await createTestInstallation('inst-gw');
     const attractapService = {
       updateLastReaderConnection: jest.fn().mockResolvedValue(undefined),
+      recordReaderBuild: jest.fn().mockResolvedValue(undefined),
+      updateReaderFirmware: jest.fn().mockResolvedValue(undefined),
       findReaderById: jest.fn(async (id: number) => ({
         id,
         name: `reader-${id}`,
@@ -249,13 +256,17 @@ describe('reader session through the real gateway', () => {
       socket.state.cardRelay = true;
       const armed = cards.armEnrollmentLocally(enrollment);
       armed.catch(() => undefined);
-      await Promise.race([
-        armed,
+      const request = await Promise.race([
+        armed.then(() => null),
         reader.nextFrame(
           (f) => f.type === FrameType.JSON && json(f).data?.type === 'ENROLL_NEW_CARD_GET_AVAILABLE_KEY_NO',
         ),
       ]);
-      const ack = { type: 'ACK_ENROLL_NEW_CARD_GET_AVAILABLE_KEY_NO' };
+      // Like the firmware: an ACK echoes the messageId of the message it acknowledges.
+      const ack = {
+        type: 'ACK_ENROLL_NEW_CARD_GET_AVAILABLE_KEY_NO',
+        messageId: request && json(request).data.messageId,
+      };
       reader.send(FrameType.JSON, JSON.stringify({ event: 'EVENT', data: ack }));
       return armed;
     };
@@ -465,6 +476,73 @@ describe('reader session through the real gateway', () => {
     const closed = new Promise((resolve) => socket.on('close', resolve));
     socket.close();
     await closed;
+  });
+
+  // Readers before 2.29.3 acknowledge READER_AUTHENTICATED and READER_FIRMWARE_UPDATE_REQUIRED without a messageId.
+  // Their update to new firmware must keep working: neither message may be resent while the image is transferred.
+  it('updates a reader whose firmware acknowledges without messageIds, offering the update once', async () => {
+    const assets = mkdtempSync(join(tmpdir(), 'attractap-ota-'));
+    const image = randomBytes(4096 * 3 + 123);
+    writeFileSync(join(assets, 'new.bin'), image);
+    const previousAssets = process.env.ATTRACTAP_FIRMWARE_ASSETS_DIR;
+    process.env.ATTRACTAP_FIRMWARE_ASSETS_DIR = assets;
+    const firmwareService = app.get(AttractapFirmwareService) as unknown as Record<string, unknown>;
+    firmwareService.getFirmwareDefinition = jest.fn(async () => ({
+      name: 'attractap-touch',
+      variant: 'v2',
+      version: '2.29.3',
+      filename: 'new.bin',
+    }));
+    jest.spyOn(app.get(ResourceListService), 'sendResourceListToSocket').mockResolvedValue(undefined);
+    const ofType = (type: string) => (f: { type: FrameType; payload: Buffer }) =>
+      f.type === FrameType.JSON && json(f).data?.type === type;
+    const idLessAck = (type: string) =>
+      reader.send(FrameType.JSON, JSON.stringify({ event: 'EVENT', data: { type: `ACK_${type}` } }));
+    const { reader } = await connectPaired(31);
+    try {
+      await reader.nextFrame(ofType('READER_AUTHENTICATED'));
+      idLessAck('READER_AUTHENTICATED');
+      const socket = [...app.get(WebsocketService).sockets.values()].find((s) => s.readerId === 31);
+      reader.send(
+        FrameType.JSON,
+        JSON.stringify({
+          event: 'EVENT',
+          data: {
+            type: 'READER_FIRMWARE_INFO',
+            payload: { name: 'attractap-touch', variant: 'v2', version: '2.29.2', capabilities: {} },
+          },
+        }),
+      );
+      await reader.nextFrame(ofType('READER_FIRMWARE_UPDATE_REQUIRED'));
+      idLessAck('READER_FIRMWARE_UPDATE_REQUIRED');
+      const ota = socket?.state.ota;
+      expect(ota).toBeTruthy();
+
+      const received: Buffer[] = [];
+      for (let offset = 0; offset < image.length; offset += 4096) {
+        reader.send(
+          FrameType.JSON,
+          JSON.stringify({
+            event: 'EVENT',
+            data: { type: 'FIRMWARE_REQUEST_CHUNK', payload: { offset, length: 4096 } },
+          }),
+        );
+        received.push((await reader.nextFrame((f) => f.type === FrameType.BINARY)).payload);
+        // A slow transfer: each chunk takes longer than the server waits for an ACK.
+        await new Promise((resolve) => setTimeout(resolve, 1_500));
+      }
+
+      expect(Buffer.concat(received).equals(image)).toBe(true);
+      expect(socket?.state.ota).toBe(ota);
+      // Nothing was resent: not the sign-in (which would make the reader report its firmware again), not the offer.
+      expect(reader.frames.filter(ofType('READER_AUTHENTICATED'))).toHaveLength(0);
+      expect(reader.frames.filter(ofType('READER_FIRMWARE_UPDATE_REQUIRED'))).toHaveLength(0);
+    } finally {
+      delete firmwareService.getFirmwareDefinition;
+      if (previousAssets === undefined) delete process.env.ATTRACTAP_FIRMWARE_ASSETS_DIR;
+      else process.env.ATTRACTAP_FIRMWARE_ASSETS_DIR = previousAssets;
+      rmSync(assets, { recursive: true, force: true });
+    }
   });
 
   describe('the reader control channel', () => {
