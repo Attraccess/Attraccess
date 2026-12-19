@@ -15,7 +15,7 @@ import { useShellyTranslations } from '../i18n';
 import { useFirmwareOverview } from './useFirmwareOverview';
 
 /** The firmware page of a Shelly device, by its hardware id. */
-const firmwarePath = (hardwareId: string) => `/devices/shelly/${hardwareId}/firmware`;
+const firmwarePath = (hardwareId: string) => `/devices/shelly/${encodeURIComponent(hardwareId)}/firmware`;
 
 export function ShellyAdminSettings() {
   const { t, language } = useShellyTranslations();
