@@ -15,6 +15,9 @@ import {
 import { isFullMjmlDocument } from '@attraccess/shared';
 import grapesJSMJMLModule from 'grapesjs-mjml';
 import 'grapesjs/dist/css/grapes.min.css';
+// The icon font GrapesJS and grapesjs-mjml draw their panels with (`fa fa-*`), bundled instead of GrapesJS' default
+// CDN stylesheet (see cssIcons below).
+import 'font-awesome/css/font-awesome.min.css';
 import './MjmlVisualEditor.css';
 
 function removeScripts(root: Document | DocumentFragment): boolean {
@@ -136,6 +139,8 @@ export function MjmlVisualEditor(props: MjmlVisualEditorProps) {
         fromElement: false,
         height: '100%',
         storageManager: false,
+        // Font Awesome comes from the bundle (imported above), not from GrapesJS' default CDN stylesheet.
+        cssIcons: '',
         // Text edits are re-parsed on commit, and the browser re-encodes nbsp & co.
         // as HTML-only entities the XML parser rejects — without this, an edit next
         // to an &nbsp; injects a literal <parsererror> element into the component
@@ -149,6 +154,10 @@ export function MjmlVisualEditor(props: MjmlVisualEditorProps) {
           (instance) =>
             grapesJSMJML(instance, {
               useXmlParser,
+              // With no or an empty map, mjml-browser falls back to its own Google Fonts map and imports those fonts
+              // into the canvas for a template that names one. A map whose only name no template uses means no web
+              // fonts are imported; the canvas uses the local fallback fonts. Sent emails are rendered by the API.
+              fonts: { 'attraccess-no-web-fonts': '' },
               ...(grapesjsMjmlDe ? { i18n: { de: grapesjsMjmlDe } } : {}),
             }),
         ],

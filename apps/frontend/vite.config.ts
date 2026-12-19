@@ -21,6 +21,28 @@ export function normalizeFederationFsUrlsPlugin(): Plugin {
   };
 }
 
+const GRAPESJS_MJML_GLOBAL_SHIM = 'new Function("return this")()';
+
+/**
+ * grapesjs-mjml's bundle finds the global object with `new Function("return this")()`, which runs once Vite bundles it
+ * as strict ESM; a script policy without 'unsafe-eval' reports that. Use `globalThis` instead. Fails the build when an
+ * upgrade drops the shim, so this plugin is reviewed (and removed) then.
+ */
+export function grapesjsMjmlGlobalThisPlugin(): Plugin {
+  return {
+    name: 'attraccess:grapesjs-mjml-global-this',
+    transform(code, id) {
+      if (!/[\\/]grapesjs-mjml[\\/]dist[\\/]index\.js$/.test(id.split('?')[0])) return;
+      if (!code.includes(GRAPESJS_MJML_GLOBAL_SHIM)) {
+        throw new Error(
+          `grapesjs-mjml no longer contains ${GRAPESJS_MJML_GLOBAL_SHIM}: review grapesjsMjmlGlobalThisPlugin`,
+        );
+      }
+      return { code: code.replaceAll(GRAPESJS_MJML_GLOBAL_SHIM, 'globalThis'), map: null };
+    },
+  };
+}
+
 function configuredPort(name: string, fallback: number): number {
   return Number(process.env[name]) || fallback;
 }
@@ -91,6 +113,7 @@ export default defineConfig(({ command }) => {
         },
       }),
       normalizeFederationFsUrlsPlugin(),
+      grapesjsMjmlGlobalThisPlugin(),
       VitePWA({
         workbox: {
           // Inert under `injectManifest`; kept in sync with `injectManifest` below.
