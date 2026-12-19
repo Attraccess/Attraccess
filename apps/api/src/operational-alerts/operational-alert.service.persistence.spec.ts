@@ -152,7 +152,7 @@ describe('OperationalAlertService on real PostgreSQL (ATT-1164)', () => {
     await a.service.report(ssoReport());
 
     expect((await alertRow()).status).toBe('pending');
-    expect(await a.service.listOpenForUser(FIXERS[0], 'en')).toEqual([]);
+    expect(await a.service.listOpenForUser({ id: FIXERS[0], locale: 'en' })).toEqual([]);
     expect(sent(a, b)).toEqual({ emails: 0, pushes: 0, toasts: 0 });
 
     advance(8 * MINUTE);
@@ -200,14 +200,14 @@ describe('OperationalAlertService on real PostgreSQL (ATT-1164)', () => {
     });
 
     expect(new Date((await alertRow()).firstSeenAt as string).getTime()).toBe(clock.now - 5 * MINUTE);
-    const [visible] = await a.service.listOpenForUser(FIXERS[0], 'en');
+    const [visible] = await a.service.listOpenForUser({ id: FIXERS[0], locale: 'en' });
     expect(visible.body).toContain('5 minutes');
   });
 
   it('shows an open alert only to the people who can fix it, in their language', async () => {
     await a.service.report({ ...ssoReport(), minOccurrences: 1, openAfterMs: 0 });
 
-    const [visible] = await a.service.listOpenForUser(102, 'de');
+    const [visible] = await a.service.listOpenForUser({ id: 102, locale: 'de' });
     expect(visible).toMatchObject({
       key: SSO_KEY,
       type: 'sso.oidc.resync_failed',
@@ -216,7 +216,7 @@ describe('OperationalAlertService on real PostgreSQL (ATT-1164)', () => {
       link: '/settings/sso/providers/12',
       occurrenceCount: 1,
     });
-    expect(await a.service.listOpenForUser(OUTSIDER, 'en')).toEqual([]);
+    expect(await a.service.listOpenForUser({ id: OUTSIDER, locale: 'en' })).toEqual([]);
   });
 
   it('resolving closes the alert without email or push, marks the entries resolved and re-arms the key', async () => {
@@ -226,7 +226,7 @@ describe('OperationalAlertService on real PostgreSQL (ATT-1164)', () => {
     await b.service.resolve(SSO_KEY);
 
     expect(await alertRow()).toBeUndefined();
-    expect(await a.service.listOpenForUser(FIXERS[0], 'en')).toEqual([]);
+    expect(await a.service.listOpenForUser({ id: FIXERS[0], locale: 'en' })).toEqual([]);
     expect((await centreRows()).every((entry) => entry.resolvedAt !== null)).toBe(true);
     expect(sent(a, b)).toEqual(before);
     expect(b.centreLive.emit).toHaveBeenCalledWith(expect.arrayContaining(FIXERS), {
@@ -257,7 +257,7 @@ describe('OperationalAlertService on real PostgreSQL (ATT-1164)', () => {
       openAfterMs: 0,
       scope: 'instance',
     };
-    const open = async () => (await a.service.listOpenForUser(FIXERS[0], 'en')).length;
+    const open = async () => (await a.service.listOpenForUser({ id: FIXERS[0], locale: 'en' })).length;
 
     await a.service.report(mqtt);
     await b.service.report(mqtt);
@@ -298,7 +298,7 @@ describe('OperationalAlertService on real PostgreSQL (ATT-1164)', () => {
     const payloads = JSON.stringify([
       await query(`SELECT * FROM "operational_alert"`),
       await query(`SELECT * FROM "user_notification"`),
-      await a.service.listOpenForUser(FIXERS[0], 'en'),
+      await a.service.listOpenForUser({ id: FIXERS[0], locale: 'en' }),
       a.email.send.mock.calls,
       a.push.sendToUser.mock.calls,
       a.toast.emitToUser.mock.calls,
@@ -312,6 +312,108 @@ describe('OperationalAlertService on real PostgreSQL (ATT-1164)', () => {
         link: '/settings/sso/providers/12',
       }),
     );
+  });
+
+  it('does not open with too few reports, and a resolve in between starts the count over', async () => {
+    await a.service.report(ssoReport());
+    advance(11 * MINUTE);
+    await b.service.report(ssoReport());
+    expect(await alertRow()).toMatchObject({ status: 'pending', occurrenceCount: 2 });
+
+    await a.service.resolve(SSO_KEY);
+    await a.service.report(ssoReport());
+    advance(11 * MINUTE);
+    await a.service.sweep();
+    expect(await alertRow()).toMatchObject({ status: 'pending', occurrenceCount: 1 });
+    expect(sent(a, b)).toEqual({ emails: 0, pushes: 0, toasts: 0 });
+  });
+
+  it('opens a pending alert that met its thresholds on the sweep, without another report', async () => {
+    for (let i = 0; i < 3; i += 1) await a.service.report(ssoReport());
+    advance(11 * MINUTE);
+
+    await Promise.all([a.service.sweep(), b.service.sweep()]);
+
+    expect((await alertRow()).status).toBe('open');
+    expect(sent(a, b)).toEqual({ emails: 2, pushes: 2, toasts: 2 });
+    expect(
+      a.metrics.operationalAlertsTotal.inc.mock.calls.concat(b.metrics.operationalAlertsTotal.inc.mock.calls),
+    ).toEqual(
+      expect.arrayContaining([
+        [{ type: 'sso.oidc.resync_failed', event: 'opened' }],
+        [{ type: 'sso.oidc.resync_failed', event: 'notified' }],
+      ]),
+    );
+  });
+
+  it('forgets a pending alert nobody reported for a day', async () => {
+    await a.service.report(ssoReport());
+    advance(REMINDER_INTERVAL_MS + MINUTE);
+    await a.service.sweep();
+    expect(await alertRow()).toBeUndefined();
+  });
+
+  it('closes an alert everywhere when what it is about is gone, whatever instance still fails', async () => {
+    const mqtt: OperationalAlertReport = {
+      key: 'mqtt.server.unreachable:server:4',
+      severity: 'critical',
+      title: { key: 'mqtt.server.unreachable.title', params: { server: 'Broker' } },
+      body: { key: 'mqtt.server.unreachable.body', params: { server: 'Broker' } },
+      requiredPermission: 'resources.update',
+      minOccurrences: 1,
+      openAfterMs: 0,
+      scope: 'instance',
+    };
+    await a.service.report(mqtt);
+    await b.service.report(mqtt);
+
+    await a.service.resolveEverywhere(mqtt.key);
+
+    expect(await query(`SELECT * FROM "operational_alert" WHERE "key" = $1`, [mqtt.key])).toEqual([]);
+    const entries = await query<{ resolvedAt: Date | null }>(
+      `SELECT * FROM "user_notification" WHERE "alertKey" = $1`,
+      [mqtt.key],
+    );
+    expect(entries.length).toBeGreaterThan(0);
+    expect(entries.every((entry) => entry.resolvedAt !== null)).toBe(true);
+  });
+
+  it('stores no centre entry for an alert resolved before its notification is written', async () => {
+    const centre = new NotificationCentreService(new TypeOrmUserNotificationStore(sources[0]), {
+      emit: jest.fn(),
+    } as unknown as NotificationCentreLiveTopicsProvider);
+    await centre.recordAlert(SSO_KEY, [
+      { userId: 101, category: 'system_alerts', title: 'T', body: 'B', url: '/settings/sso', severity: 'warning' },
+    ]);
+    expect(await centreRows()).toEqual([]);
+  });
+
+  it('shows a token or MCP grant only the alerts of permissions in its own scope', async () => {
+    await a.service.report({ ...ssoReport(), minOccurrences: 1, openAfterMs: 0 });
+
+    expect(
+      await a.service.listOpenForUser({
+        id: FIXERS[0],
+        locale: 'en',
+        effectivePermissions: new Set(['resources.read']),
+        permissionScope: ['resources.read'],
+      }),
+    ).toEqual([]);
+    expect(
+      await a.service.listOpenForUser({
+        id: OUTSIDER,
+        locale: 'en',
+        effectivePermissions: new Set(['system.sso.manage']),
+        permissionScope: ['system.sso.manage'],
+      }),
+    ).toHaveLength(1);
+  });
+
+  it('refuses a link that is not a path of the app', async () => {
+    for (const link of ['https://evil.example/fix', '//evil.example/fix', 'settings/sso']) {
+      await a.service.report({ ...ssoReport(), link, minOccurrences: 1, openAfterMs: 0 });
+    }
+    expect(await alertRow()).toBeUndefined();
   });
 
   it('never throws into the caller when the database fails', async () => {

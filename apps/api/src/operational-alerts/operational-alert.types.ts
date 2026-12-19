@@ -1,6 +1,3 @@
-/** Who may report: core modules, through the `OPERATIONAL_ALERTS` token. Plugins have no access (ATT-1164 v1). */
-export const OPERATIONAL_ALERTS = Symbol.for('attraccess.operational-alerts');
-
 export type OperationalAlertSeverity = 'warning' | 'critical';
 export type OperationalAlertScope = 'global' | 'instance';
 export type OperationalAlertParams = Record<string, string | number>;
@@ -58,8 +55,9 @@ export interface OpenOperationalAlert {
 }
 
 /**
- * Reports persistent operational errors and their recovery (ATT-1164). Every method is safe to call from a
- * request path: it never throws, failures are logged.
+ * Reports persistent operational errors and their recovery (ATT-1164). Core only: the module is not global and
+ * exports nothing, so plugins cannot reach it. Every method is safe to call from a request path: it never throws,
+ * failures are logged.
  */
 export interface OperationalAlerts {
   report(input: OperationalAlertReport): Promise<void>;
@@ -67,5 +65,4 @@ export interface OperationalAlerts {
   resolve(key: string): Promise<void>;
   /** Closes the alert whatever its scope, because what it is about is gone (a deleted server or provider). */
   resolveEverywhere(key: string): Promise<void>;
-  listOpenForUser(userId: number, language: string | null | undefined): Promise<OpenOperationalAlert[]>;
 }

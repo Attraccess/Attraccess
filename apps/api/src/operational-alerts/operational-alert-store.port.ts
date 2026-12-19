@@ -42,14 +42,16 @@ export interface OperationalAlertRecord extends Omit<OperationalAlertOccurrence,
 }
 
 /**
- * The shared alert state, one row per key. Every method is one atomic statement, so concurrent callers on any
- * number of instances agree: exactly one of them gets a transition.
+ * The shared alert state, one row per key. Every transition is decided by one conditional statement, so concurrent
+ * callers on any number of instances agree: exactly one of them gets it.
  */
 export interface OperationalAlertStore {
   /** Creates the row (pending, first seen now) or counts one more occurrence, and returns the row. */
   recordOccurrence(occurrence: OperationalAlertOccurrence, now: Date): Promise<OperationalAlertRecord>;
   /** Opens a pending alert once it reached its thresholds. The row only to the caller that opened it. */
   openIfDue(key: string, now: Date): Promise<OperationalAlertRecord | null>;
+  /** Opens every pending alert that reached its thresholds; returns those this caller opened. */
+  openDuePending(now: Date): Promise<OperationalAlertRecord[]>;
   /**
    * Claims the notification of an open alert that was never notified or last notified at least `windowMs` ago.
    * The row only to the caller that claimed it.

@@ -20,6 +20,6 @@ export class SystemAlertsController {
   })
   @ApiResponse({ status: 200, type: SystemAlertDto, isArray: true })
   async listOpen(@Req() req: AuthenticatedRequest): Promise<SystemAlertDto[]> {
-    return this.alerts.listOpenForUser(req.user.id, req.user.locale);
+    return this.alerts.listOpenForUser(req.user);
   }
 }

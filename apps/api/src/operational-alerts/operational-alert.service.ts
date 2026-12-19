@@ -27,6 +27,26 @@ export const REMINDER_INTERVAL_MS = 24 * 60 * 60_000;
 export const STALE_PENDING_MS = 24 * 60 * 60_000;
 const KEY_PATTERN = /^[a-z0-9_.-]+(:[A-Za-z0-9_.:-]+)?$/;
 const MAX_KEY_LENGTH = 200;
+/** A link is a path of this app, never an absolute or protocol-relative URL. */
+const LINK_PATTERN = /^\/(?![/\\])\S{0,299}$/;
+/** How long the banner reuses who can fix a permission's alerts, for users who do not hold the permission. */
+const FIXERS_CACHE_MS = 30_000;
+
+/** Who asks for the open alerts: the authenticated user, with what their session or token lets them do. */
+export interface AlertViewer {
+  id: number;
+  locale?: string | null;
+  effectivePermissions?: ReadonlySet<string>;
+  /** Set for an API token or MCP grant: such a caller sees only alerts of permissions it holds itself. */
+  permissionScope?: readonly string[];
+}
+
+/** Whether a pending alert has met its threshold: enough reports, and long enough since the first one. */
+function isDue(alert: OperationalAlertRecord, now: Date): boolean {
+  return (
+    alert.occurrenceCount >= alert.minOccurrences && now.getTime() - alert.firstSeenAt.getTime() >= alert.openAfterMs
+  );
+}
 
 /** The alert type: the part of the key before the first `:`. Metrics are labelled with it, never the key. */
 export function alertTypeOf(key: string): string {
@@ -43,6 +63,7 @@ export function alertTypeOf(key: string): string {
 export class OperationalAlertService implements OperationalAlerts {
   private readonly logger = new Logger(OperationalAlertService.name);
   private sweeping = false;
+  private readonly fixersCache = new Map<string, { until: number; ids: Promise<number[]> }>();
   /** Overridable in tests. */
   clock: () => Date = () => new Date();
 
@@ -89,18 +110,14 @@ export class OperationalAlertService implements OperationalAlerts {
    * The open alerts the user can fix, decided now: a user who got the permission since the alert opened sees it,
    * one who lost it no longer does.
    */
-  async listOpenForUser(userId: number, language: string | null | undefined): Promise<OpenOperationalAlert[]> {
+  async listOpenForUser(viewer: AlertViewer): Promise<OpenOperationalAlert[]> {
     const open = await this.store.listOpen();
     if (open.length === 0) return [];
-    const resolvedLanguage = await this.settings.resolveLanguage(language);
-    const fixers = new Map<string, Promise<number[]>>();
+    const resolvedLanguage = await this.settings.resolveLanguage(viewer.locale);
     const visible: OpenOperationalAlert[] = [];
     const now = this.clock();
     for (const alert of open) {
-      if (!fixers.has(alert.requiredPermission)) {
-        fixers.set(alert.requiredPermission, this.rbac.getActiveFixerIds(alert.requiredPermission));
-      }
-      if (!(await fixers.get(alert.requiredPermission))?.includes(userId)) continue;
+      if (!(await this.canSee(viewer, alert.requiredPermission))) continue;
       visible.push({
         key: alert.key,
         type: alert.type,
@@ -119,6 +136,28 @@ export class OperationalAlertService implements OperationalAlerts {
   }
 
   /**
+   * A holder of the permission sees the alert. Without it, a session sees it only as a fallback recipient (an
+   * administrator while nobody holds the permission); a token or MCP grant never does, it is limited to its scope.
+   */
+  private async canSee(viewer: AlertViewer, permission: string): Promise<boolean> {
+    if (viewer.effectivePermissions?.has(permission)) return true;
+    if (viewer.permissionScope !== undefined) return false;
+    return (await this.cachedFixerIds(permission)).includes(viewer.id);
+  }
+
+  private cachedFixerIds(permission: string): Promise<number[]> {
+    const now = Date.now();
+    const cached = this.fixersCache.get(permission);
+    if (cached && cached.until > now) return cached.ids;
+    const ids = this.rbac.getActiveFixerIds(permission).catch((error) => {
+      this.fixersCache.delete(permission);
+      throw error;
+    });
+    this.fixersCache.set(permission, { until: now + FIXERS_CACHE_MS, ids });
+    return ids;
+  }
+
+  /**
    * Once a minute on every instance: drops instances whose heartbeat lapsed from instance-scoped alerts (closing
    * those none keeps open), sends due reminders, forgets stale pending alerts and refreshes the gauge. Every step is
    * a conditional statement, so instances running it at once do each transition once.
@@ -131,6 +170,8 @@ export class OperationalAlertService implements OperationalAlerts {
       const live = await this.cluster.instances.live();
       for (const closed of await this.store.pruneInstances(live)) await this.closed(closed);
       const now = this.clock();
+      // A pending alert that met its threshold opens even when no report follows (sessions in backoff, idle users).
+      for (const opened of await this.store.openDuePending(now)) await this.opened(opened);
       for (const alert of await this.store.listOpen()) {
         if (alert.lastNotifiedAt && now.getTime() - alert.lastNotifiedAt.getTime() < REMINDER_INTERVAL_MS) continue;
         const claimed = await this.store.claimNotification(alert.key, now, REMINDER_INTERVAL_MS);
@@ -148,6 +189,9 @@ export class OperationalAlertService implements OperationalAlerts {
   private async reportOrThrow(input: OperationalAlertReport): Promise<void> {
     if (input.key.length > MAX_KEY_LENGTH || !KEY_PATTERN.test(input.key)) {
       throw new Error('invalid alert key');
+    }
+    if (input.link !== undefined && !LINK_PATTERN.test(input.link)) {
+      throw new Error('invalid alert link: it must be a path of this app');
     }
     const scope = input.scope ?? 'global';
     const now = this.clock();
@@ -172,15 +216,23 @@ export class OperationalAlertService implements OperationalAlerts {
       },
       now,
     );
+    // The row this report returned tells whether a transition can be due; only then is it attempted (atomically).
     if (row.status === 'pending') {
+      if (!isDue(row, now)) return;
       const opened = await this.store.openIfDue(input.key, now);
       if (!opened) return;
-      this.metrics.operationalAlertsTotal.inc({ type: opened.type, event: 'opened' });
-      this.logger.warn(`System alert ${opened.key} opened after ${opened.occurrenceCount} reports`);
-      await this.refreshGauge();
+      await this.opened(opened);
+    } else if (row.lastNotifiedAt && now.getTime() - row.lastNotifiedAt.getTime() < REMINDER_INTERVAL_MS) {
+      return;
     }
     const claimed = await this.store.claimNotification(input.key, now, REMINDER_INTERVAL_MS);
     if (claimed) await this.notify(claimed);
+  }
+
+  private async opened(alert: OperationalAlertRecord): Promise<void> {
+    this.metrics.operationalAlertsTotal.inc({ type: alert.type, event: 'opened' });
+    this.logger.warn(`System alert ${alert.key} opened after ${alert.occurrenceCount} reports`);
+    await this.refreshGauge();
   }
 
   /** Sends the alert (first time or reminder) to everyone who can fix it now. Failures are logged. */

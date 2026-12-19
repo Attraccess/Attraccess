@@ -130,6 +130,18 @@ export class TypeOrmOperationalAlertStore implements OperationalAlertStore {
     return rows[0] ? toRecord(rows[0]) : null;
   }
 
+  async openDuePending(now: Date): Promise<OperationalAlertRecord[]> {
+    const rows = changed(
+      await this.source.query(
+        `UPDATE "operational_alert" SET "status" = 'open', "openedAt" = $1 ` +
+          `WHERE "status" = 'pending' AND "occurrenceCount" >= "minOccurrences" ` +
+          `AND "firstSeenAt" <= $1::timestamptz - ("openAfterMs" * interval '1 millisecond') RETURNING *`,
+        [now],
+      ),
+    );
+    return rows.map(toRecord);
+  }
+
   async claimNotification(key: string, now: Date, windowMs: number): Promise<OperationalAlertRecord | null> {
     const rows = changed(
       await this.source.query(
