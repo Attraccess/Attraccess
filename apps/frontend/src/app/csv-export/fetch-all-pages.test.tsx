@@ -142,7 +142,7 @@ describe.each<[string, string, ComponentType<ExportProps>]>([
 
     // Once that range loads, its other pages wait for the next Download.
     state.failPage = 0;
-    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    await act(() => client.refetchQueries({ type: 'active' }));
     await waitFor(() => expect(pageRequests(1)).toBe(2));
     for (let i = 0; i < 5; i++) await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
     expect(pageRequests(2)).toBe(0);

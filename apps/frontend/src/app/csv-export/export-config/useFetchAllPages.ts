@@ -50,6 +50,12 @@ export function useFetchAllPages(query: FetchAllPagesQuery) {
     }
   }, [fetchAll, hasNextPage, isFetchingNextPage, isFetchNextPageError, status, fetchNextPage]);
 
+  // Every page is there: this fetch-all is done. Another range on the same page (browser back/forward) loads only its
+  // first page until the next download, and its failures are not shown as a failed fetch-all.
+  useEffect(() => {
+    if (fetchAll && status === 'success' && !hasNextPage && !isFetching) setFetchAll(false);
+  }, [fetchAll, status, hasNextPage, isFetching]);
+
   const retry = useCallback(() => {
     setError(null);
     setFetchAll(true);
