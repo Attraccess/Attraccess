@@ -59,6 +59,7 @@ export function buildGroupedResourceUsageColumns({
       getter: (item) => formatUsageDuration(item.usageInMinutes / 60),
       selectedByDefault: true,
     },
+    // summed per group, hence the "Total …" labels; the keys stay the per-session ones templates use
     {
       label: t('columns.totalSessionDurationMs'),
       key: 'sessionDurationMs',
@@ -85,8 +86,8 @@ export function buildGroupedResourceUsageColumns({
     },
     ...metadataFields(
       items,
-      (item: GroupedResourceUsageRow) => item.resource?.metadata,
+      (item) => item.resource?.metadata,
       (key) => t('metadataField', { key }),
     ),
-  ] as FieldDefinition<GroupedResourceUsageRow>[];
+  ];
 }

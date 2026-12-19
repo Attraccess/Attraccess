@@ -162,12 +162,13 @@ it('groups the rows by user and resource while the option is ticked', async () =
     row(1, mill, bob, 30),
     row(2, lathe, alice, 10),
     row(3, lathe, alice, 20, 2),
-    row(4, lathe, bob, 5),
+    { ...row(4, lathe, bob, 5), endTime: null },
     row(5, mill, alice, 15),
     row(6, lathe, alice, 25),
   ];
   await renderExport();
   expect(state.items).toHaveLength(6);
+  const perSessionKeys = state.fields.map((c) => c.key);
 
   setGrouped(true);
 
@@ -180,13 +181,48 @@ it('groups the rows by user and resource while the option is ticked', async () =
   expect(value('username')).toEqual(['alice', 'bob', 'alice', 'bob']);
   expect(value('sessionCount')).toEqual([2, 1, 1, 1]);
   expect(value('usageInMinutes')).toEqual(['55', '5', '15', '30']);
-  expect(value('sessionDurationMs')).toEqual([55 * 60_000, 5 * 60_000, 15 * 60_000, 30 * 60_000]);
+  // bob's lathe session is still open, so it runs to the range end (20 h) and has no last end
+  expect(value('sessionDurationMs')).toEqual([55 * 60_000, 20 * 60 * 60_000, 15 * 60_000, 30 * 60_000]);
   expect(value('firstStartTimeISO')[0]).toBe('2026-09-01T02:00:00Z');
-  expect(value('lastEndTimeISO')[0]).toBe('2026-09-01T06:25:00Z');
-  const keys = state.fields.map((c) => c.key);
-  for (const perSession of ['startTimeISO', 'endTime', 'startNotes', 'supervisorId', 'sessionId', 'previousUsageId']) {
-    expect(keys).not.toContain(perSession);
-  }
+  expect(value('lastEndTimeISO')).toEqual(['2026-09-01T06:25:00Z', '', '2026-09-01T05:15:00Z', '2026-09-01T01:30:00Z']);
+  const perSessionOnly = [
+    'startTimeISO',
+    'startTime',
+    'endTimeISO',
+    'endTime',
+    'startNotes',
+    'endNotes',
+    'supervisorId',
+    'supervisorUsername',
+    'supervisorDisplayName',
+    'sessionId',
+    'previousUsageId',
+    'supervisorEmail',
+  ];
+  // every per-session field that is not session-specific must also exist when grouped, with the same key
+  expect(state.fields.map((c) => c.key)).toEqual([
+    'resourceId',
+    'resourceName',
+    'userId',
+    'username',
+    'userDisplayName',
+    'sessionCount',
+    'firstStartTimeISO',
+    'lastEndTimeISO',
+    'usageInMinutes',
+    'usageInHours',
+    'sessionDurationMs',
+    'operatingDurationMs',
+    'durationStatus',
+    'userEmail',
+    'userExternalIdentifier',
+  ]);
+  expect(perSessionKeys.filter((key) => !perSessionOnly.includes(key)).sort()).toEqual(
+    state.fields
+      .map((c) => c.key)
+      .filter((key) => !['sessionCount', 'firstStartTimeISO', 'lastEndTimeISO'].includes(key))
+      .sort(),
+  );
   expect(state.fields.filter((c) => c.selectedByDefault).map((c) => c.key)).toEqual([
     'resourceId',
     'resourceName',

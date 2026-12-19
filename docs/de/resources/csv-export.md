@@ -86,6 +86,8 @@ Nach dem Laden einer Vorlage können Sie weiter bearbeiten, ohne zu speichern. D
 | Fortsetzung von Sitzungs-ID (Aufteilung) | Die ID des vorherigen Abschnitts bei einem Eintrag, der durch eine [Aufteilung auf Projekte](resources/usage-tracking.md#ab-jetzt-aufteilen) entstanden ist; sonst leer |
 | **Ressourcen-Metadaten: \<Schlüssel\>**  | Ein Feld für jeden Metadatenschlüssel, der bei den Ressourcen der geladenen Zeilen vorkommt                                                                             |
 
+Ist **Nutzung nach Benutzer und Ressource gruppieren** aktiviert, bietet der Export zusätzlich **Sitzungen**, **Erste Startzeit (ISO)** und **Letzte Endzeit (ISO)** und lässt die Felder pro Sitzung weg (siehe Nach Benutzer und Ressource gruppieren oben).
+
 ### Ressourcen-Stundenübersicht
 
 Eine Zeile pro Ressource: jede Ressource mit mindestens einer Nutzungssitzung oder einem aufgezeichneten Betriebsintervall, das den gewählten Zeitraum überlappt, auch inzwischen gelöschte Ressourcen. Damit vergleichen Sie **Personenstunden** mit **Maschinenstunden** (siehe [Maschinenstunden und Personenstunden](resources/usage-tracking.md#maschinenstunden-und-personenstunden)).
@@ -109,7 +111,7 @@ Die Stunden sind Dezimalzahlen, passend zu Ihrer Sprache formatiert. Der Export 
 > - **Ressourcen-Nutzung** enthält die Sitzungen, die im Zeitraum **beginnen**, jeweils mit ihrer **vollen** Dauer, auch wenn sie nach dem Zeitraum enden.
 > - **Ressourcen-Stundenübersicht** **beschneidet** jede Sitzung und jedes Betriebsintervall auf den Zeitraum (und bei Zeiträumen, die in der Zukunft enden, auf die aktuelle Zeit). Eine Sitzung, die vor dem Zeitraum begann, zählt erst ab dem Beginn des Zeitraums.
 >
-> Eine Sitzung, die über das Ende des Zeitraums hinausgeht, wird im Nutzungs-Export daher vollständig, in der Übersicht aber nur teilweise gezählt. Der Nutzungs-Export enthält immer Personenzeit; eine Zeile pro Sitzung, parallele Sitzungen werden nicht zusammengefasst.
+> Eine Sitzung, die über das Ende des Zeitraums hinausgeht, wird im Nutzungs-Export daher vollständig, in der Übersicht aber nur teilweise gezählt. Der Nutzungs-Export enthält immer Personenzeit; eine Zeile pro Sitzung (oder pro Benutzer und Ressource, wenn gruppiert), parallele Sitzungen werden nicht zusammengefasst.
 
 ### Abrechnungstransaktionen
 

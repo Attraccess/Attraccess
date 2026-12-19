@@ -100,10 +100,18 @@ describe('groupResourceUsage', () => {
     const grouped = groupResourceUsage([latheA, latheB, mill], {
       end: END,
       operatingDurations: { 7: summary(true), 8: summary(false) },
-      attributedDurations: new Map([[7, new Map([[latheA.id, 1_000]])]]),
+      attributedDurations: new Map([
+        [
+          7,
+          new Map([
+            [latheA.id, 1_000],
+            [latheB.id, 2_000],
+          ]),
+        ],
+      ]),
     });
 
-    expect(grouped.map((row) => row.operatingDurationMs)).toEqual([1_000, '']);
+    expect(grouped.map((row) => row.operatingDurationMs)).toEqual([3_000, '']);
   });
 
   it('keeps deleted users in one group per resource, after named users and nameless resources last', () => {

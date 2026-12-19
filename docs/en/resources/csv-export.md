@@ -86,6 +86,8 @@ You can keep editing after loading a template without saving. The download alway
 | Continued from Session ID (split) | The ID of the previous part, on a record created by a [project split](resources/usage-tracking.md#split-from-now); otherwise empty |
 | **Resource metadata: \<key\>**    | One field for every metadata key found on the resources in the loaded rows                                                         |
 
+With **Group by User and Resource** ticked, the export also offers **Sessions**, **First Start Time (ISO)** and **Last End Time (ISO)**, and leaves out the per-session fields (see Group by User and Resource above).
+
 ### Resource hours summary
 
 One row per resource: every resource with at least one usage session or one recorded operating interval that overlaps the selected range, including resources deleted since. Use it to compare **person hours** with **machine hours** (see [Machine hours and person hours](resources/usage-tracking.md#machine-hours-and-person-hours)).
@@ -109,7 +111,7 @@ The hours are decimal numbers formatted for your locale. The export is limited t
 > - **Resource usage** contains the sessions that **start** within the range, each with its **full** duration, even if it ends after the range.
 > - **Resource hours summary** **clips** every session and operating interval to the range (and to the current time for ranges that end in the future). A session that started before the range counts only from the start of the range.
 >
-> A session that spans the end of the range is therefore counted completely in the usage export, but only partly in the summary. The usage export always contains person time; one row per session, parallel sessions are not merged.
+> A session that spans the end of the range is therefore counted completely in the usage export, but only partly in the summary. The usage export always contains person time; one row per session (or per user and resource when grouped), parallel sessions are not merged.
 
 ### Billing transactions
 
