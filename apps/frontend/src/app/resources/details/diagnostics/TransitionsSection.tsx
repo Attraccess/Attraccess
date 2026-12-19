@@ -81,7 +81,7 @@ export function TransitionsSection({ resourceId }: Readonly<{ resourceId: number
     <FlatSection icon={<ActivityIcon className="w-4 h-4" />} title={t('transitions.title')}>
       {isLoadingTransitions ? (
         <Spinner size="sm" />
-      ) : (transitions?.items ?? []).length === 0 && page === 1 ? (
+      ) : !tableProps.error && (transitions?.items ?? []).length === 0 && page === 1 ? (
         <p className="text-sm text-muted">{t('transitions.empty')}</p>
       ) : (
         <div className="flex flex-col gap-3" data-testid="diagnostics-transitions">
@@ -93,33 +93,36 @@ export function TransitionsSection({ resourceId }: Readonly<{ resourceId: number
             rowProps={(transition) => ({ textValue: transition.state })}
             emptyMessage={t('transitions.empty')}
           />
-          <div className="flex items-center justify-between gap-3">
-            <span className="text-xs text-muted">
-              {t('transitions.page')
-                .replace('{page}', `${page}/${totalPages}`)
-                .replace('{total}', String(transitions?.totalIntervals ?? 0))}
-            </span>
-            <div className="flex gap-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                isDisabled={page <= 1}
-                onPress={() => table.setPage(Math.max(1, page - 1))}
-                aria-label={t('transitions.previous')}
-              >
-                <ChevronLeftIcon size={16} />
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                isDisabled={page >= totalPages}
-                onPress={() => table.setPage(page + 1)}
-                aria-label={t('transitions.next')}
-              >
-                <ChevronRightIcon size={16} />
-              </Button>
+          {/* Without a response there is no count to page through; the table shows the error and its retry. */}
+          {transitions && (
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-xs text-muted">
+                {t('transitions.page')
+                  .replace('{page}', `${page}/${totalPages}`)
+                  .replace('{total}', String(transitions?.totalIntervals ?? 0))}
+              </span>
+              <div className="flex gap-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  isDisabled={page <= 1}
+                  onPress={() => table.setPage(Math.max(1, page - 1))}
+                  aria-label={t('transitions.previous')}
+                >
+                  <ChevronLeftIcon size={16} />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  isDisabled={page >= totalPages}
+                  onPress={() => table.setPage(page + 1)}
+                  aria-label={t('transitions.next')}
+                >
+                  <ChevronRightIcon size={16} />
+                </Button>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       )}
     </FlatSection>
