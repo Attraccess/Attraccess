@@ -1982,9 +1982,11 @@ der Tabelle, setzen Sie `cursor-pointer` also nicht selbst. Bedienelemente in
 einer Zelle, etwa das Menü `TableRowActions`, Schaltflächen, Schalter,
 Auswahlfelder und Links, behalten ihre eigene Aktion und öffnen die Zeile nicht.
 Eine Tabelle mit `renderRow` setzt `dataTableRowProps(props, href)` auf ihre
-eigene `TableRow`, um dasselbe Verhalten zu bekommen. Attraccess 2.1.0 hat
-`getRowHref` und `dataTableRowProps` eingeführt; auf einem älteren Host sind die
-Zeilen keine Links.
+eigene `TableRow`, um dasselbe Verhalten zu bekommen, und `dataTableCellProps`
+auf jede Zelle mit einem einfachen `<a>` oder `<button>`, damit dieses
+Bedienelement die Zeile nicht zusätzlich öffnet. Attraccess 2.1.0 hat
+`getRowHref`, `dataTableRowProps` und `dataTableCellProps` eingeführt; auf einem
+älteren Host sind die Zeilen keine Links.
 
 Standardmäßig sortiert, filtert und blättert die Tabelle die übergebenen Zeilen
 im Speicher. Texte sortieren nach Sprache und numerisch („Laser 2“ vor

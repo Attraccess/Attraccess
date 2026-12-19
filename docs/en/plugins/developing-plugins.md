@@ -2225,9 +2225,11 @@ development. Rows with a link or an action get the pointer cursor from the
 table, so do not add `cursor-pointer` yourself. Controls inside a cell, such as
 the `TableRowActions` menu, buttons, switches, selects and links, keep their
 own action and do not open the row. A table built with `renderRow` spreads
-`dataTableRowProps(props, href)` on its own `TableRow` for the same behaviour.
-Attraccess 2.1.0 introduced `getRowHref` and `dataTableRowProps`; on an older
-host the rows are not links.
+`dataTableRowProps(props, href)` on its own `TableRow` for the same behaviour,
+and `dataTableCellProps` on each cell that holds a plain `<a>` or `<button>`, so
+that control does not open the row as well. Attraccess 2.1.0 introduced
+`getRowHref`, `dataTableRowProps` and `dataTableCellProps`; on an older host the
+rows are not links.
 
 By default the table sorts, filters and pages the rows it is given in memory.
 Strings sort by locale and numerically ("Laser 2" before "Laser 10"), numbers
