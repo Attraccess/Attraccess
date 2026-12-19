@@ -280,6 +280,8 @@ export function useAuth() {
     canLogoutEverywhere: logoutCapability?.available ?? false,
     logoutUnavailableReason,
     logoutEverywhereLabel: logoutText('logoutEverywhere'),
+    logoutEverywhereConfirmTitle: logoutText('logoutEverywhereConfirmTitle'),
+    logoutEverywhereConfirmMessage: logoutText('logoutEverywhereConfirmMessage'),
     logoutPendingLabel: logoutText('pending'),
     logoutProviderNotice: logoutText('providerNotice'),
     twoFactorStatus,

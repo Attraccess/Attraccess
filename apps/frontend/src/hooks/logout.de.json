@@ -1,5 +1,7 @@
 {
   "logoutEverywhere": "Überall abmelden",
+  "logoutEverywhereConfirmTitle": "Überall abmelden?",
+  "logoutEverywhereConfirmMessage": "Sie werden hier von Attraccess abgemeldet, und Ihr Anmeldedienst (SSO) wird gebeten, Sie auch bei den anderen Anwendungen abzumelden, die ihn nutzen.",
   "pending": "Abmeldung läuft…",
   "providerNotice": "Fordert beim SSO-Anbieter auch die Abmeldung von anderen Anwendungen an.",
   "checking": "Verfügbarkeit der zentralen Abmeldung wird geprüft…",

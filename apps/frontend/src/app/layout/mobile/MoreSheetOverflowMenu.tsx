@@ -9,7 +9,7 @@ import {
 } from '@heroui/react';
 import { buttonVariants } from '@heroui/styles';
 import { DownloadIcon, EllipsisIcon, LogOutIcon } from 'lucide-react';
-import { useTranslations } from '@attraccess/plugins-frontend-ui';
+import { ConfirmableButton, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useAuth } from '../../../hooks/useAuth';
 import { useInstallApp } from '../../../pwa-install';
 import de from '../sidebar.de.json';
@@ -17,7 +17,9 @@ import en from '../sidebar.en.json';
 
 /**
  * The rarer account actions: "Log out everywhere" and, where the browser offers it, "Install app". Installing closes
- * the sheet first (`onClose`), as it may open its own dialog.
+ * the sheet first (`onClose`), as it may open its own dialog. The "log out everywhere" confirmation opens in the
+ * `ConfirmableHost` of `MobileNavigation`: the sheet closes when another dialog opens, so a host inside it would
+ * close the confirmation with it.
  */
 export function MoreSheetOverflowMenu({ onClose }: { onClose: () => void }) {
   const { t } = useTranslations({ en, de });
@@ -27,6 +29,8 @@ export function MoreSheetOverflowMenu({ onClose }: { onClose: () => void }) {
     canLogoutEverywhere,
     logoutUnavailableReason,
     logoutEverywhereLabel,
+    logoutEverywhereConfirmTitle,
+    logoutEverywhereConfirmMessage,
     logoutProviderNotice,
   } = useAuth();
   const installApp = useInstallApp();
@@ -44,25 +48,34 @@ export function MoreSheetOverflowMenu({ onClose }: { onClose: () => void }) {
         <DropdownMenu
           aria-label={t('moreOptions')}
           onAction={(key) => {
-            if (key === 'logout-everywhere') logoutEverywhere();
             if (key === 'install-app') {
               onClose();
               installApp.install();
             }
           }}
         >
-          <DropdownItem
-            id="logout-everywhere"
-            textValue={logoutEverywhereLabel}
-            isDisabled={logoutPending || !canLogoutEverywhere}
-            data-cy="mobile-logout-everywhere-button"
-          >
-            <LogOutIcon className="size-4 shrink-0" />
-            <div className="flex min-w-0 flex-col gap-1">
-              <Label>{logoutEverywhereLabel}</Label>
-              <Description>{canLogoutEverywhere ? logoutProviderNotice : logoutUnavailableReason}</Description>
-            </div>
-          </DropdownItem>
+          <ConfirmableButton
+            key="logout-everywhere"
+            status="warning"
+            label={logoutEverywhereLabel}
+            onConfirm={logoutEverywhere}
+            confirm={{ title: logoutEverywhereConfirmTitle, message: logoutEverywhereConfirmMessage }}
+            renderActivator={(open) => (
+              <DropdownItem
+                id="logout-everywhere"
+                textValue={logoutEverywhereLabel}
+                isDisabled={logoutPending || !canLogoutEverywhere}
+                onAction={open}
+                data-cy="mobile-logout-everywhere-button"
+              >
+                <LogOutIcon className="size-4 shrink-0" />
+                <div className="flex min-w-0 flex-col gap-1">
+                  <Label>{logoutEverywhereLabel}</Label>
+                  <Description>{canLogoutEverywhere ? logoutProviderNotice : logoutUnavailableReason}</Description>
+                </div>
+              </DropdownItem>
+            )}
+          />
           {installApp.mode && (
             <DropdownItem id="install-app" textValue={t('installApp')} data-cy="mobile-install-app">
               <DownloadIcon className="size-4 shrink-0" />

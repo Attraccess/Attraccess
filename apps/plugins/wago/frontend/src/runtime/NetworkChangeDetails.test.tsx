@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -53,6 +53,7 @@ afterEach(() => {
   cleanup();
   client.clear();
   vi.clearAllMocks();
+  api.retirePreviousMqttCredentials.mockReset();
   vi.unstubAllGlobals();
   useTranslationState.setState({ language: 'en' });
 });
@@ -206,6 +207,41 @@ it('allows pending broker cleanup after automatic SSH management has been retire
     </QueryClientProvider>,
   );
   fireEvent.click(await screen.findByRole('button', { name: en.retire }));
+  const dialog = await screen.findByRole('alertdialog', { name: en.retireConfirmTitle });
+  expect(within(dialog).getByText(en.retireConfirmMessage)).toBeTruthy();
+  expect(api.retirePreviousMqttCredentials).not.toHaveBeenCalled();
+  fireEvent.click(within(dialog).getByRole('button', { name: en.retire }));
   await waitFor(() => expect(api.retirePreviousMqttCredentials).toHaveBeenCalledWith(7));
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   expect(screen.queryByRole('button', { name: en.apply })).toBeNull();
+});
+
+it('keeps previous broker credentials when the retirement is cancelled', async () => {
+  api.getNetworkChangeStatus.mockResolvedValue({ ...initial, available: false, pendingCredentialRetirements: 1 });
+  render(
+    <QueryClientProvider client={client}>
+      <NetworkChangeForm controllerId={7} />
+    </QueryClientProvider>,
+  );
+  fireEvent.click(await screen.findByRole('button', { name: en.retire }));
+  const dialog = await screen.findByRole('alertdialog', { name: en.retireConfirmTitle });
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  expect(api.retirePreviousMqttCredentials).not.toHaveBeenCalled();
+});
+
+it('keeps the retirement confirmation open and reports a failure', async () => {
+  api.getNetworkChangeStatus.mockResolvedValue({ ...initial, available: false, pendingCredentialRetirements: 1 });
+  api.retirePreviousMqttCredentials.mockRejectedValue(new Error('broker unreachable'));
+  render(
+    <QueryClientProvider client={client}>
+      <NetworkChangeForm controllerId={7} />
+    </QueryClientProvider>,
+  );
+  fireEvent.click(await screen.findByRole('button', { name: en.retire }));
+  const dialog = await screen.findByRole('alertdialog', { name: en.retireConfirmTitle });
+  fireEvent.click(within(dialog).getByRole('button', { name: en.retire }));
+  // The page behind the modal is covered, so the failure must show inside the confirmation too.
+  expect(await within(dialog).findByText(en.actionFailed)).toBeTruthy();
+  expect(screen.getByRole('alertdialog', { name: en.retireConfirmTitle })).toBeTruthy();
 });

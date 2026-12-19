@@ -24,6 +24,11 @@
       "accept": "Annehmen",
       "decline": "Ablehnen"
     },
+    "declineConfirm": {
+      "title": "Einladung zu {{project}} ablehnen?",
+      "message": "Sie treten {{project}} nicht bei. Nur der Projektbesitzer kann Sie erneut einladen.",
+      "keep": "Einladung behalten"
+    },
     "success": {
       "accept": "Einladung angenommen",
       "decline": "Einladung abgelehnt"

@@ -275,11 +275,16 @@ it('highlights a linked invitation, accepts it and refreshes both lists', async 
   expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['invitations'] });
   expect(state.success).toHaveBeenCalledWith({ title: 'invitations.success.accept' });
 });
-it('declines invitations and reports API failures without dropping the invitation', () => {
-  state.invitations = [{ id: 9, requestedRole: 'member', createdAt: '2026-01-01' }];
+it('declines an invitation only after confirming, and reports API failures without dropping it', async () => {
+  state.invitations = [{ id: 9, project: { name: 'Shared bench' }, requestedRole: 'member', createdAt: '2026-01-01' }];
   show('/projects?invitationId=invalid');
-  fireEvent.click(screen.getByRole('button', { name: 'invitations.actions.decline' }));
+  await userEvent.click(screen.getByRole('button', { name: 'invitations.actions.decline' }));
+  const dialog = await screen.findByRole('alertdialog', { name: 'invitations.declineConfirm.title' });
+  expect(dialog).toHaveTextContent('invitations.declineConfirm.message');
+  expect(state.decline).not.toHaveBeenCalled();
+  await userEvent.click(within(dialog).getByRole('button', { name: 'invitations.actions.decline' }));
   expect(state.decline).toHaveBeenCalledWith({ path: { invitationId: 9 } });
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   const error = new Error('Denied');
   act(() => {
     state.options.decline.onError(error);
@@ -288,6 +293,15 @@ it('declines invitations and reports API failures without dropping the invitatio
   expect(state.error).toHaveBeenCalledWith(expect.objectContaining({ error, baseTranslationKey: 'api' }));
   act(() => state.options.decline.onSuccess({}));
   expect(state.success).toHaveBeenCalledWith({ title: 'invitations.success.decline' });
+});
+it('keeps an invitation when the decline confirmation is dismissed', async () => {
+  state.invitations = [{ id: 9, project: { name: 'Shared bench' }, requestedRole: 'member', createdAt: '2026-01-01' }];
+  show();
+  await userEvent.click(screen.getByRole('button', { name: 'invitations.actions.decline' }));
+  const dialog = await screen.findByRole('alertdialog', { name: 'invitations.declineConfirm.title' });
+  await userEvent.click(within(dialog).getByRole('button', { name: 'invitations.declineConfirm.keep' }));
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  expect(state.decline).not.toHaveBeenCalled();
 });
 it('opens project creation and submits the form before refreshing cached details', async () => {
   show();

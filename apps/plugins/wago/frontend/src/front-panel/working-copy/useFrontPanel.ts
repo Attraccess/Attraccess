@@ -40,7 +40,8 @@ export interface FrontPanelWorkingCopy {
   loadError: boolean;
   live: LiveControls;
   edit: (next: PanelConfiguration) => void;
-  discard: () => void;
+  /** Reloads the controller's configuration into the editor; rejects (and sets `panel.discardError`) on failure. */
+  discard: () => Promise<void>;
   apply: () => void;
   confirmApply: () => void;
   cancelReview: () => void;
@@ -278,7 +279,7 @@ export function useFrontPanel(controllerId: number): FrontPanelWorkingCopy {
       setBackendError(null);
       setValidationErrors([]);
     },
-    discard: () => discard.mutate(),
+    discard: () => discard.mutateAsync(),
     apply: () => apply.mutate(false),
     confirmApply: () => apply.mutate(true),
     cancelReview: () => setReview(null),

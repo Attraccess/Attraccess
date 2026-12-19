@@ -12,7 +12,13 @@ import {
 import { buttonVariants } from '@heroui/styles';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { nextMotionSetting, useMotionLevel, useTranslations } from '@attraccess/plugins-frontend-ui';
+import {
+  ConfirmableButton,
+  ConfirmableHost,
+  nextMotionSetting,
+  useMotionLevel,
+  useTranslations,
+} from '@attraccess/plugins-frontend-ui';
 import { useAppTheme } from '@attraccess/ui';
 import { useAuth } from '../../../hooks/useAuth';
 import { useInstallApp } from '../../../pwa-install';
@@ -34,6 +40,8 @@ export function SettingsMenu({ isCollapsed }: SettingsMenuProps) {
     canLogoutEverywhere,
     logoutUnavailableReason,
     logoutEverywhereLabel,
+    logoutEverywhereConfirmTitle,
+    logoutEverywhereConfirmMessage,
     logoutPendingLabel,
     logoutProviderNotice,
     user,
@@ -79,99 +87,113 @@ export function SettingsMenu({ isCollapsed }: SettingsMenuProps) {
               <span>{formatUserDisplayName(user)}</span>
             </div>
           )}
-          <Dropdown
-            data-cy="sidebar-settings-dropdown"
-            isOpen={isSettingsMenuOpen}
-            onOpenChange={handleSettingsMenuOpenChange}
-          >
-            <DropdownTrigger
-              // Not "Settings": that name now belongs to the nav entry two rows up. This menu
-              // is language, account and logout.
-              aria-label={t('userMenu')}
-              data-cy="sidebar-settings-button"
-              className={`${buttonVariants({ variant: 'ghost', isIconOnly: true })} !inline-flex items-center justify-center`}
+          {/* The host keeps the "log out everywhere" confirmation open after the menu closes. */}
+          <ConfirmableHost>
+            <Dropdown
+              data-cy="sidebar-settings-dropdown"
+              isOpen={isSettingsMenuOpen}
+              onOpenChange={handleSettingsMenuOpenChange}
             >
-              <Settings className="h-5 w-5" />
-            </DropdownTrigger>
-            <DropdownPopover className="max-w-xs">
-              <DropdownMenu data-cy="sidebar-settings-dropdown-menu">
-                <DropdownItem key="language-label" id="language-label" isDisabled>
-                  <Languages className="h-4 w-4" />
-                  {t('language')}
-                </DropdownItem>
-                <DropdownItem
-                  key="language-en"
-                  id="language-en"
-                  onAction={() => setLanguage('en')}
-                  data-cy="sidebar-language-en"
-                >
-                  {t('languages.en')}
-                  {language === 'en' ? <Check className="h-4 w-4" /> : null}
-                </DropdownItem>
-                <DropdownItem
-                  key="language-de"
-                  id="language-de"
-                  onAction={() => setLanguage('de')}
-                  data-cy="sidebar-language-de"
-                >
-                  {t('languages.de')}
-                  {language === 'de' ? <Check className="h-4 w-4" /> : null}
-                </DropdownItem>
-                <DropdownItem
-                  key="account"
-                  id="account"
-                  onAction={() => navigate('/account')}
-                  data-cy="sidebar-account-button"
-                >
-                  <User className="h-4 w-4" />
-                  {t('account')}
-                </DropdownItem>
-                <DropdownItem key="theme" id="theme" onAction={cycleTheme} data-cy="sidebar-theme-toggle">
-                  <ThemeIcon className="h-4 w-4" />
-                  {t('design', { variant: t(`designVariants.${theme}`) })}
-                </DropdownItem>
-                <DropdownItem key="motion" id="motion" onAction={cycleMotion} data-cy="sidebar-motion-toggle">
-                  <MotionIcon className="h-4 w-4" />
-                  {t('motion', { variant: t(`motionVariants.${motion}`) })}
-                </DropdownItem>
-                {installApp.mode && (
-                  <DropdownItem
-                    key="install-app"
-                    id="install-app"
-                    onAction={installApp.install}
-                    data-cy="sidebar-install-app"
-                  >
-                    <Download className="h-4 w-4" />
-                    {t('installApp')}
+              <DropdownTrigger
+                // Not "Settings": that name now belongs to the nav entry two rows up. This menu
+                // is language, account and logout.
+                aria-label={t('userMenu')}
+                data-cy="sidebar-settings-button"
+                className={`${buttonVariants({ variant: 'ghost', isIconOnly: true })} !inline-flex items-center justify-center`}
+              >
+                <Settings className="h-5 w-5" />
+              </DropdownTrigger>
+              <DropdownPopover className="max-w-xs">
+                <DropdownMenu data-cy="sidebar-settings-dropdown-menu">
+                  <DropdownItem key="language-label" id="language-label" isDisabled>
+                    <Languages className="h-4 w-4" />
+                    {t('language')}
                   </DropdownItem>
-                )}
-                <DropdownItem
-                  key="logout"
-                  id="logout"
-                  isDisabled={logoutPending}
-                  onAction={() => logout()}
-                  data-cy="sidebar-logout-button"
-                >
-                  <LogOut />
-                  {logoutPending ? logoutPendingLabel : t('logout')}
-                </DropdownItem>
-                <DropdownItem
-                  key="logout-everywhere"
-                  id="logout-everywhere"
-                  textValue={logoutEverywhereLabel}
-                  isDisabled={logoutPending || !canLogoutEverywhere}
-                  onAction={logoutEverywhere}
-                  data-cy="sidebar-logout-everywhere-button"
-                >
-                  <LogOut />
-                  <div className="flex min-w-0 flex-col gap-1">
-                    <Label>{logoutEverywhereLabel}</Label>
-                    <Description>{canLogoutEverywhere ? logoutProviderNotice : logoutUnavailableReason}</Description>
-                  </div>
-                </DropdownItem>
-              </DropdownMenu>
-            </DropdownPopover>
-          </Dropdown>
+                  <DropdownItem
+                    key="language-en"
+                    id="language-en"
+                    onAction={() => setLanguage('en')}
+                    data-cy="sidebar-language-en"
+                  >
+                    {t('languages.en')}
+                    {language === 'en' ? <Check className="h-4 w-4" /> : null}
+                  </DropdownItem>
+                  <DropdownItem
+                    key="language-de"
+                    id="language-de"
+                    onAction={() => setLanguage('de')}
+                    data-cy="sidebar-language-de"
+                  >
+                    {t('languages.de')}
+                    {language === 'de' ? <Check className="h-4 w-4" /> : null}
+                  </DropdownItem>
+                  <DropdownItem
+                    key="account"
+                    id="account"
+                    onAction={() => navigate('/account')}
+                    data-cy="sidebar-account-button"
+                  >
+                    <User className="h-4 w-4" />
+                    {t('account')}
+                  </DropdownItem>
+                  <DropdownItem key="theme" id="theme" onAction={cycleTheme} data-cy="sidebar-theme-toggle">
+                    <ThemeIcon className="h-4 w-4" />
+                    {t('design', { variant: t(`designVariants.${theme}`) })}
+                  </DropdownItem>
+                  <DropdownItem key="motion" id="motion" onAction={cycleMotion} data-cy="sidebar-motion-toggle">
+                    <MotionIcon className="h-4 w-4" />
+                    {t('motion', { variant: t(`motionVariants.${motion}`) })}
+                  </DropdownItem>
+                  {installApp.mode && (
+                    <DropdownItem
+                      key="install-app"
+                      id="install-app"
+                      onAction={installApp.install}
+                      data-cy="sidebar-install-app"
+                    >
+                      <Download className="h-4 w-4" />
+                      {t('installApp')}
+                    </DropdownItem>
+                  )}
+                  <DropdownItem
+                    key="logout"
+                    id="logout"
+                    isDisabled={logoutPending}
+                    onAction={() => logout()}
+                    data-cy="sidebar-logout-button"
+                  >
+                    <LogOut />
+                    {logoutPending ? logoutPendingLabel : t('logout')}
+                  </DropdownItem>
+                  <ConfirmableButton
+                    key="logout-everywhere"
+                    status="warning"
+                    label={logoutEverywhereLabel}
+                    onConfirm={logoutEverywhere}
+                    confirm={{ title: logoutEverywhereConfirmTitle, message: logoutEverywhereConfirmMessage }}
+                    renderActivator={(open) => (
+                      <DropdownItem
+                        key="logout-everywhere"
+                        id="logout-everywhere"
+                        textValue={logoutEverywhereLabel}
+                        isDisabled={logoutPending || !canLogoutEverywhere}
+                        onAction={open}
+                        data-cy="sidebar-logout-everywhere-button"
+                      >
+                        <LogOut />
+                        <div className="flex min-w-0 flex-col gap-1">
+                          <Label>{logoutEverywhereLabel}</Label>
+                          <Description>
+                            {canLogoutEverywhere ? logoutProviderNotice : logoutUnavailableReason}
+                          </Description>
+                        </div>
+                      </DropdownItem>
+                    )}
+                  />
+                </DropdownMenu>
+              </DropdownPopover>
+            </Dropdown>
+          </ConfirmableHost>
         </div>
       )}
     </div>

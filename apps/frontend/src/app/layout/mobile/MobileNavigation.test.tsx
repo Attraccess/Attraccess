@@ -31,6 +31,8 @@ vi.mock('../../../hooks/useAuth', () => ({
     logout: state.logout,
     logoutEverywhere: state.logoutEverywhere,
     logoutEverywhereLabel: 'Log out everywhere',
+    logoutEverywhereConfirmTitle: 'Log out everywhere?',
+    logoutEverywhereConfirmMessage: 'You will be signed out of Attraccess here.',
     logoutUnavailableReason: 'Requires an SSO session',
     logoutPending: state.logoutPending,
     canLogoutEverywhere: state.canLogoutEverywhere,
@@ -341,6 +343,21 @@ describe('"More" sheet', () => {
 
     await waitForClosed();
     other.remove();
+  });
+
+  it('keeps the "log out everywhere" confirmation open after the sheet closes for it', async () => {
+    renderMobile();
+    const user = await openSheet();
+    await user.click(byCy('mobile-overflow-button'));
+    await user.click(screen.getByRole('menuitem', { name: /Log out everywhere/ }));
+
+    // The confirmation is another dialog, so the sheet makes way for it; the confirmation itself stays.
+    await waitForClosed();
+    const dialog = await screen.findByRole('alertdialog', { name: 'Log out everywhere?' });
+    expect(state.logoutEverywhere).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole('button', { name: 'Log out everywhere' }));
+
+    expect(state.logoutEverywhere).toHaveBeenCalledOnce();
   });
 
   it('closes on Escape from a focused tab and focuses More', async () => {
