@@ -2,7 +2,7 @@ import { existsSync } from 'fs';
 import { join } from 'path';
 import { BeforeApplicationShutdown, Injectable, Logger } from '@nestjs/common';
 import sharp from 'sharp';
-import { limitConcurrency } from '../../resources/forms/images/form-image-processor';
+import { limitConcurrency } from '../../common/images/uploaded-image';
 import type { FocusBox } from './crop';
 import { FOCUS_MODEL_SIZE, focusBoxFromMap, modelInput } from './focus-box';
 import { FocusWorker, type FocusWorkerData } from './focus-worker';

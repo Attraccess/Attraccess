@@ -1,7 +1,7 @@
 import { createHash } from 'crypto';
 import { readFile } from 'fs/promises';
 import { Injectable, Logger } from '@nestjs/common';
-import { limitConcurrency } from '../../resources/forms/images/form-image-processor';
+import { limitConcurrency } from '../../common/images/uploaded-image';
 import { ResourceImageService } from '../../resources/resourceImage.service';
 import { cropAround, type FocusBox } from './crop';
 import { ReaderImageCache, type CacheEntryControl } from './reader-image-cache';
