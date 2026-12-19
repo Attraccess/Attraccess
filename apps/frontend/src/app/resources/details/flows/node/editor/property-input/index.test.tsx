@@ -55,7 +55,7 @@ it('adds, edits, and removes dictionary entries', async () => {
   await user.type(screen.getByPlaceholderText('Header name'), 'X-Device');
   await user.type(screen.getByPlaceholderText('Header value'), 'cc100');
   expect(screen.getByLabelText('Saved value')).toHaveTextContent('{"X-Device":"cc100"}');
-  await user.click(screen.getByRole('button', { name: '' }));
+  await user.click(screen.getByRole('button', { name: 'nodes.genericConfig.object.remove' }));
   expect(screen.getByLabelText('Saved value')).toHaveTextContent('{}');
 });
 
@@ -120,7 +120,7 @@ it('edits primitive array items and removes rows', async () => {
   await user.clear(field);
   await user.type(field, 'second');
   expect(screen.getByLabelText('Saved value')).toHaveTextContent('["second"]');
-  await user.click(screen.getByRole('button', { name: '' }));
+  await user.click(screen.getByRole('button', { name: 'nodes.genericConfig.array.remove' }));
   expect(screen.getByLabelText('Saved value')).toHaveTextContent('[]');
 });
 
