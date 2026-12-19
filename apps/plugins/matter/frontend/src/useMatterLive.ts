@@ -9,9 +9,9 @@ export const LIVE_FALLBACK_POLL_MS = 15_000;
 /**
  * Follows a live topic of this plugin and keeps the queries of `queryKeys` in step. A signal ("something changed")
  * refetches them through REST, so the read is authorized again; a read still running from before the signal is
- * replaced. Several components on one topic may all get the signal: only the first refetches, so one signal sends one
- * request per key. A reconnect refetches because signals may have been missed; it joins a read that is already running
- * (the host refetches every query on a reconnect, just before). When the topic is unavailable (rejected, or the
+ * followed by one more (see refetchOncePerSignal). Several components on one topic may all get the signal: only the
+ * first refetches, so one signal sends one request per key. A reconnect refetches because signals may have been
+ * missed; it joins a read that is already running (the host refetches every query on a reconnect, just before). When the topic is unavailable (rejected, or the
  * transport is down) the data is flagged as possibly stale (returned) and the caller polls its query every
  * LIVE_FALLBACK_POLL_MS until the topic works again (see useMatterLiveQuery). Returns that flag.
  *

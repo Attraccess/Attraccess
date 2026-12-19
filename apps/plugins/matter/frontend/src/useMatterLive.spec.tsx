@@ -26,12 +26,12 @@ function setup(keys: readonly (readonly string[])[]) {
 }
 
 describe('useMatterLive', () => {
-  it('refetches its queries on a signal, replacing a read that runs, and joins a running read on a reconnect', () => {
+  it('refetches its queries on a signal and on a reconnect', () => {
     const { live, invalidate } = setup([['a'], ['b']]);
     act(() => live.push('devices'));
     expect(invalidate.mock.calls).toEqual([
-      [{ queryKey: ['a'], exact: true }, { cancelRefetch: true }],
-      [{ queryKey: ['b'], exact: true }, { cancelRefetch: true }],
+      [{ queryKey: ['a'], exact: true }, { cancelRefetch: false }],
+      [{ queryKey: ['b'], exact: true }, { cancelRefetch: false }],
     ]);
     invalidate.mockClear();
     act(() => live.reconnect('devices'));

@@ -72,7 +72,7 @@ describe('useMatterLiveQuery', () => {
     expect(load).toHaveBeenCalledTimes(5);
   });
 
-  it('reads again after a signal that arrives while a read runs, and shows that newer answer', async () => {
+  it('reads once more after a read that runs when signals arrive, and shows that newer answer', async () => {
     const answers: ((value: string) => void)[] = [];
     const load = vi.fn(() => new Promise<string>((resolve) => answers.push(resolve)));
     const { result } = mount(load);
@@ -80,17 +80,48 @@ describe('useMatterLiveQuery', () => {
     act(() => answers[0]('first'));
     await waitFor(() => expect(result.current.data).toBe('first'));
 
-    // A read runs (an earlier signal) when the next change is signalled: it may have been answered before that change.
     await act(async () => live.push('devices'));
     expect(load).toHaveBeenCalledTimes(2);
+    // More changes while that read runs (it may have been answered before them): one more read follows it.
     await act(async () => live.push('devices'));
-    expect(load).toHaveBeenCalledTimes(3);
-    act(() => answers[2]('after both changes'));
-    act(() => answers[1]('before the second change'));
-    await waitFor(() => expect(result.current.data).toBe('after both changes'));
+    await act(async () => live.push('devices'));
+    expect(load).toHaveBeenCalledTimes(2);
+    await act(async () => answers[1]('before the later changes'));
+    await waitFor(() => expect(load).toHaveBeenCalledTimes(3));
+    await act(async () => answers[2]('after every change'));
+    await waitFor(() => expect(result.current.data).toBe('after every change'));
     await act(async () => vi.advanceTimersByTimeAsync(50));
-    expect(result.current.data).toBe('after both changes');
     expect(load).toHaveBeenCalledTimes(3);
+  });
+
+  it('reads again after its first load when a signal arrives during it', async () => {
+    const answers: ((value: string) => void)[] = [];
+    const load = vi.fn(() => new Promise<string>((resolve) => answers.push(resolve)));
+    const { result } = mount(load);
+    await act(async () => live.push('devices'));
+    expect(load).toHaveBeenCalledTimes(1);
+    await act(async () => answers[0]('before the change'));
+    await waitFor(() => expect(load).toHaveBeenCalledTimes(2));
+    await act(async () => answers[1]('after the change'));
+    await waitFor(() => expect(result.current.data).toBe('after the change'));
+  });
+
+  it('keeps the data current under a steady stream of signals slower to answer than they arrive', async () => {
+    const load = vi.fn(
+      () => new Promise<number>((resolve) => setTimeout(() => resolve(load.mock.calls.length), 1_500)),
+    );
+    const { result } = renderHook(
+      () => useMatterLiveQuery({ queryKey: ['stream'], queryFn: load, enabled: true, topic: 'devices' }),
+      { wrapper },
+    );
+    for (let second = 0; second < 10; second += 1) {
+      await act(async () => live.push('devices'));
+      await act(async () => vi.advanceTimersByTimeAsync(1_000));
+    }
+    await act(async () => vi.advanceTimersByTimeAsync(3_000));
+    // About one read per answer time (not one per signal), and the last one started after the last signal.
+    expect(load.mock.calls.length).toBeLessThanOrEqual(9);
+    expect(result.current.data).toBe(load.mock.calls.length);
   });
 
   it('reads again after the connection to the topic came back, once with the host refreshing every query', async () => {

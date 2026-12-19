@@ -83,6 +83,8 @@ describe('remove from fabric', () => {
     const reads = devices.getNode.mock.calls.length;
     act(() => page.live.push('devices'));
     await waitFor(() => expect(devices.getNode.mock.calls.length).toBe(reads + 1));
+    await act(async () => undefined);
+    expect(devices.getNode.mock.calls.length).toBe(reads + 1);
     expect(screen.queryByTestId('matter-remove-force')).not.toBeInTheDocument();
   });
 
