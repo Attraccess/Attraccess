@@ -120,7 +120,7 @@
   "newSessionIntro": "Auf der Steuerung wurde nichts geändert. Lesen Sie das folgende Problem.",
   "verifyController": "Steuerung identifizieren",
   "isolatedConnectionHint": "Verbinden Sie nur diese Steuerung mit einem isolierten Servicenetz und prüfen Sie das CC100-Typenschild. Wählen Sie dann Diese Steuerung verwenden. Prüfen Sie in einem gemeinsam genutzten Netz unten einen vertrauenswürdigen SSH-Fingerabdruck.",
-  "factoryKeyHint": "Diese Steuerung verwendet noch den öffentlichen SSH-Werksschlüssel von WAGO; sein Fingerabdruck lässt sich deshalb mit keiner Aufzeichnung abgleichen. Verbinden Sie nur diese Steuerung mit einem isolierten Servicenetz und prüfen Sie das CC100-Typenschild. Wählen Sie dann Diese Steuerung verwenden: Die Installation ersetzt den Schlüssel zuerst durch einen neuen.",
+  "factoryKeyHint": "Diese Steuerung verwendet noch den öffentlichen SSH-Werksschlüssel von WAGO; sein Fingerabdruck lässt sich deshalb mit keiner Aufzeichnung abgleichen. Verbinden Sie nur diese Steuerung mit einem isolierten Servicenetz und prüfen Sie das CC100-Typenschild. Wählen Sie dann Diese Steuerung verwenden und lassen Sie die Steuerung isoliert, bis die Installation abgeschlossen ist: Die Installation meldet sich über den Werksschlüssel an und ersetzt ihn vor allem anderen durch einen neuen.",
   "useController": "Diese Steuerung verwenden",
   "trustedFingerprint": "Mit vertrauenswürdigem SSH-Fingerabdruck prüfen",
   "diagnostics": "Technische Details und Aktivität",

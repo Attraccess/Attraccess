@@ -750,6 +750,7 @@ it('has an English and German catalog entry for every literal WAGO translation k
       replacement.HOST_KEY_REPLACEMENT_MISMATCH,
       replacement.PLACEHOLDER_IDENTITY_DETAIL,
       replacement.PLACEHOLDER_TRUSTED_INVENTORY_REFUSAL,
+      replacement.PLATFORM_ON_FACTORY_KEY_REFUSAL,
       unrecognisedModel,
       'The controller at 192.168.8.190 did not answer on SSH port 22 (no route or timed out). Check its power, cable and IP address.',
       'The controller at 192.168.8.190 refused the connection on port 22: SSH is disabled or not running. Enable SSH on the controller (WBM › Ports and Services › SSH) and try again.',

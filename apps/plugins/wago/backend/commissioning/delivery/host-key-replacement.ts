@@ -20,6 +20,8 @@ export function hardwareIdFor(fingerprint: string): string {
 
 export const PLACEHOLDER_IDENTITY_DETAIL =
   "The controller still uses WAGO's public factory SSH key. Connect only this controller to an isolated service network and check its CC100 label; installation then replaces the key automatically.";
+export const PLATFORM_ON_FACTORY_KEY_REFUSAL =
+  "The controller still uses WAGO's public factory SSH key. Select Install runtime first: installation replaces the key before it changes anything else on the controller.";
 export const PLACEHOLDER_TRUSTED_INVENTORY_REFUSAL =
   "The controller still uses WAGO's public factory SSH key, which no record can confirm. Connect only this controller to an isolated service network and select Use this controller; installation replaces the key automatically.";
 
@@ -188,7 +190,9 @@ export async function replacePlaceholderHostKeys(
   if (!target) throw new Error(HOST_KEY_REPLACEMENT_FAILED);
   await ports.created(target);
 
-  await ports.runRoot(hostKeyReloadScript(), { timeoutMs: 60_000, maxOutputBytes: 1024 });
+  // The new key is pinned already, so a failed request must not end here: the controller would keep serving the
+  // placeholder and every retry would fail on the pin. Waiting, then restarting the controller, settles it either way.
+  await ports.runRoot(hostKeyReloadScript(), { timeoutMs: 60_000, maxOutputBytes: 1024 }).catch(() => undefined);
   if (await servesOnly(target.fingerprint, keys, ports, RELOAD_WAIT_MS)) return target;
   // Dropbear did not pick up the new keys. The old daemon still serves the pinned key, so ask for a restart over it.
   await ports.runRoot(hostKeyRebootScript(), { timeoutMs: 30_000, maxOutputBytes: 1024 }).catch(() => undefined);

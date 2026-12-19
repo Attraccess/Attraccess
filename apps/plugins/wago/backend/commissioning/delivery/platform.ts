@@ -12,7 +12,9 @@ import { commissioningCommandTimeout } from './progress';
 
 import { shellQuote } from '../model';
 
-import { pinnedHostKey } from './host-identity';
+import { isPlaceholderHostKey, pinnedHostKey } from './host-identity';
+
+import { PLATFORM_ON_FACTORY_KEY_REFUSAL } from './host-key-replacement';
 
 import { runProcess } from './process';
 
@@ -360,6 +362,9 @@ export abstract class WagoCommissioningPlatform extends WagoCommissioningSession
               (session.state === 'revoked' && action !== 'recover')
             )
               throw new ConflictException('Finish identity confirmation and any active delivery first.');
+            // The factory key is public: only delivery may log in over it, and it replaces the key first.
+            if (isPlaceholderHostKey(session.hostKeyFingerprint))
+              throw new ConflictException(PLATFORM_ON_FACTORY_KEY_REFUSAL);
             try {
               if (action === 'inspect') {
                 session.platformReport = null;

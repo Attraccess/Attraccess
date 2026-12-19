@@ -190,11 +190,11 @@ You do not need to do anything about it. When the controller still serves a fact
 
 1. creates new Ed25519, ECDSA and RSA host keys on the controller with `dropbearkey`, replacing only keys that are factory keys,
 2. restarts the SSH server, or the controller if the SSH server does not come back,
-3. checks that the controller serves the new key, pins it, and continues the installation over connections that trust only that key.
+3. pins the new key as soon as it is written, waits until the controller serves it and no factory key, and continues the installation over connections that trust only that key.
 
 A controller on firmware 32 that already serves a genuine key next to a leftover factory key, as between its two restarts after a firmware update, keeps the genuine key pinned. The leftover factory key is never trusted, and the firmware replaces it on its next start.
 
-**Remaining risk:** the factory key is public, so the first connection, which logs in to replace it, cannot prove that it reaches your controller. Someone who can pose as the controller on your network during that connection would receive the login. Keep the controller alone on an isolated service network until installation has finished, as the identity step asks. Attraccess replaces the key before it transfers the runtime, enrollment credentials or managed access, and refuses any key the controller did not create itself.
+**Remaining risk:** the factory key is public, so the first connection, which logs in to replace it, cannot prove that it reaches your controller. Someone who can pose as the controller on your network during that connection would receive the login. Keep the controller alone on an isolated service network until installation has finished, as the identity step asks. Attraccess replaces the key before it prepares the controller or transfers the runtime, enrollment credentials or managed access, and the other controller actions are refused until then. The new key is read over that same first connection, so it carries the same first-use trust: the check afterwards only stops delivery when a different device answers at the controller's address.
 
 ### Recover after latched containment
 

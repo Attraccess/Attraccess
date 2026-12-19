@@ -126,11 +126,11 @@ and every other model are not supported.
 images ship the same `/etc/os-release` (PTXdist 2024.12.0, CTL); only `/etc/REVISIONS`
 differs. `manifest.json` keeps `firmwareBaseline: "31"`, the oldest firmware the runtime
 supports. Both images also ship WAGO's placeholder Dropbear host keys (ECDSA
-`SHA256:JCfoAJTi…`, RSA 1039 `SHA256:Tq3usuUI…`, Ed25519 `SHA256:K1WQBPX6…`), which
-commissioning refuses. FW32's `/usr/sbin/setup_ssh_keys` replaces them on a regular boot,
-but not on the first one after a firmware update. FW31 has no such script and never replaces
-them (a 751-9402 on FW31 kept all three over several reboots); the operator creates new keys
-with `dropbearkey`, as the commissioning guide describes.
+`SHA256:JCfoAJTi…`, RSA 1039 `SHA256:Tq3usuUI…`, Ed25519 `SHA256:K1WQBPX6…`). FW32's
+`/usr/sbin/setup_ssh_keys` replaces them on a regular boot, but not on the first one after a
+firmware update. FW31 has no such script and never replaces them (a 751-9402 on FW31 kept all
+three over several reboots). Commissioning replaces them itself with `dropbearkey` before it
+changes anything else (`backend/commissioning/delivery/host-key-replacement.ts`).
 
 The two images differ in parts commissioning checks. FW31 ships Dropbear 2025.88 and FW32
 Dropbear 2025.89; managed access accepts both. WAGO's parameter provider `/usr/sbin/pp_codesys3`

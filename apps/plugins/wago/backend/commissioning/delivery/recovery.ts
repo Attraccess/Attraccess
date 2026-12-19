@@ -35,11 +35,15 @@ import { RuntimeDeliveryBundle } from '../model';
 
 import { WagoCommissioningPlatform } from './platform';
 
+import { isPlaceholderHostKey } from './host-identity';
+
 export abstract class WagoCommissioningRecovery extends WagoCommissioningPlatform {
   protected async withControllerLock<T>(id: number, operation: () => Promise<T>): Promise<T> {
     const session = await this.sessions.get(id);
     if (!session) throw new NotFoundException('commissioning session not found');
-    const key = session.hostKeyFingerprint || session.targetHost || session.hardwareId;
+    // Every controller still on WAGO's public factory key shares its fingerprint: lock those by address instead.
+    const pinned = isPlaceholderHostKey(session.hostKeyFingerprint) ? null : session.hostKeyFingerprint;
+    const key = pinned || session.targetHost || session.hardwareId;
     const previous = this.controllerLocks.get(key) ?? Promise.resolve();
     let release!: () => void;
     const current = new Promise<void>((resolve) => (release = resolve));

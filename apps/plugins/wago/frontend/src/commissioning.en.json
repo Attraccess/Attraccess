@@ -122,7 +122,7 @@
   "newSessionIntro": "Nothing was changed on the controller. Read the issue below.",
   "verifyController": "Identify the controller",
   "isolatedConnectionHint": "Connect only this controller to an isolated service network and check its CC100 label. Then select Use this controller. On a shared network, verify a trusted SSH fingerprint below.",
-  "factoryKeyHint": "This controller still uses WAGO's public factory SSH key, so its fingerprint cannot be checked against a record. Connect only this controller to an isolated service network and check its CC100 label. Then select Use this controller: installation replaces the key with a new one first.",
+  "factoryKeyHint": "This controller still uses WAGO's public factory SSH key, so its fingerprint cannot be checked against a record. Connect only this controller to an isolated service network and check its CC100 label. Then select Use this controller, and keep the controller isolated until installation has finished: installation logs in over the factory key and replaces it with a new one before anything else.",
   "useController": "Use this controller",
   "trustedFingerprint": "Verify with a trusted SSH fingerprint",
   "diagnostics": "Technical details and activity",

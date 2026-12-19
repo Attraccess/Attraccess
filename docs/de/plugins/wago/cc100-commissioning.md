@@ -191,11 +191,11 @@ Sie müssen dafür nichts tun. Bietet der Controller noch einen Werksschlüssel 
 
 1. erzeugt mit `dropbearkey` neue Ed25519-, ECDSA- und RSA-Hostschlüssel auf dem Controller und ersetzt dabei nur Werksschlüssel,
 2. startet den SSH-Server neu, oder den Controller, wenn der SSH-Server nicht zurückkommt,
-3. prüft, dass der Controller den neuen Schlüssel anbietet, pinnt ihn und setzt die Installation über Verbindungen fort, die nur diesem Schlüssel vertrauen.
+3. pinnt den neuen Schlüssel, sobald er geschrieben ist, wartet, bis der Controller ihn und keinen Werksschlüssel mehr anbietet, und setzt die Installation über Verbindungen fort, die nur diesem Schlüssel vertrauen.
 
 Bietet ein Controller mit Firmware 32 bereits einen echten Schlüssel neben einem übrig gebliebenen Werksschlüssel an, wie zwischen seinen beiden Neustarts nach einem Firmware-Update, bleibt der echte Schlüssel gepinnt. Dem übrig gebliebenen Werksschlüssel wird nie vertraut, und die Firmware ersetzt ihn beim nächsten Start.
 
-**Verbleibendes Risiko:** Der Werksschlüssel ist öffentlich. Die erste Verbindung, die sich anmeldet, um ihn zu ersetzen, kann daher nicht beweisen, dass sie Ihren Controller erreicht. Wer sich während dieser Verbindung in Ihrem Netz als Controller ausgeben kann, erhielte die Anmeldedaten. Lassen Sie den Controller deshalb allein in einem isolierten Servicenetz, bis die Installation abgeschlossen ist, wie es der Identitätsschritt verlangt. Attraccess ersetzt den Schlüssel, bevor es die Laufzeit, Registrierungs-Zugangsdaten oder den verwalteten Zugang überträgt, und lehnt jeden Schlüssel ab, den der Controller nicht selbst erzeugt hat.
+**Verbleibendes Risiko:** Der Werksschlüssel ist öffentlich. Die erste Verbindung, die sich anmeldet, um ihn zu ersetzen, kann daher nicht beweisen, dass sie Ihren Controller erreicht. Wer sich während dieser Verbindung in Ihrem Netz als Controller ausgeben kann, erhielte die Anmeldedaten. Lassen Sie den Controller deshalb allein in einem isolierten Servicenetz, bis die Installation abgeschlossen ist, wie es der Identitätsschritt verlangt. Attraccess ersetzt den Schlüssel, bevor es den Controller vorbereitet oder die Laufzeit, Registrierungs-Zugangsdaten oder den verwalteten Zugang überträgt; die übrigen Controller-Aktionen werden bis dahin abgelehnt. Der neue Schlüssel wird über dieselbe erste Verbindung gelesen und trägt daher dasselbe Vertrauen beim ersten Kontakt: Die anschließende Prüfung beendet die Übertragung nur, wenn unter der Adresse des Controllers ein anderes Gerät antwortet.
 
 ### Wiederherstellung nach dauerhaft gesperrter Eindämmung
 

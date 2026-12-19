@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import {
+  existsSync,
   lstatSync,
   mkdirSync,
   mkdtempSync,
@@ -114,6 +115,61 @@ describe('host-key scripts on a CC100 file layout', () => {
   });
 });
 
+describe('the detached Dropbear reload on a CC100 file layout', () => {
+  let root: string;
+  let bin: string;
+  beforeEach(() => {
+    root = mkdtempSync(join(tmpdir(), 'wago-reload-'));
+    bin = mkdtempSync(join(tmpdir(), 'wago-reload-bin-'));
+    for (const dir of ['etc/init.d', 'proc/net', 'sbin', 'var/run']) mkdirSync(join(root, dir), { recursive: true });
+    // No real waiting: the worker's sleeps return at once.
+    writeFileSync(join(bin, 'sleep'), '#!/bin/sh\nexit 0\n', { mode: 0o755 });
+    writeFileSync(join(root, 'sbin/reboot'), `#!/bin/sh\necho reboot >> '${root}/calls'\n`, { mode: 0o755 });
+  });
+  afterEach(() => {
+    rmSync(root, { recursive: true, force: true });
+    rmSync(bin, { recursive: true, force: true });
+  });
+
+  /** Dropbear's init script: it records the call and writes the `/proc/net/tcp` table it leaves behind. */
+  const dropbear = (table: string) => {
+    writeFileSync(join(root, 'tcp'), `  sl  local_address rem_address   st\n${table}`);
+    writeFileSync(
+      join(root, 'etc/init.d/dropbear'),
+      `#!/bin/sh\necho "$1" >> '${root}/calls'\ncp '${root}/tcp' '${root}/proc/net/tcp'\n`,
+      { mode: 0o755 },
+    );
+  };
+  async function calls(expected: number) {
+    const read = () =>
+      existsSync(join(root, 'calls')) ? readFileSync(join(root, 'calls'), 'utf8').trim().split('\n') : [];
+    for (let i = 0; i < 200 && read().length < expected; i++) await new Promise((resolve) => setTimeout(resolve, 25));
+    // Give a worker that would go on to the next step the time to do so.
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    return read();
+  }
+  const run = () =>
+    spawnSync('sh', ['-c', hostKeyReloadScript(root)], {
+      encoding: 'utf8',
+      env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+    });
+
+  it('restarts Dropbear and stops once it listens on port 22', async () => {
+    dropbear('   0: 00000000:0016 00000000:0000 0A 00000000:00000000\n');
+    expect(run().stdout).toBe('OK\n');
+    expect(await calls(1)).toEqual(['restart']);
+  });
+
+  it('starts Dropbear again and then restarts the controller when nothing listens on port 22', async () => {
+    // A listener on port 80 and an established connection to port 22 do not count.
+    dropbear(
+      '   0: 00000000:0050 00000000:0000 0A 00000000:00000000\n   1: 0100007F:0016 0200007F:9C40 01 00000000:00000000\n',
+    );
+    expect(run().stdout).toBe('OK\n');
+    expect(await calls(3)).toEqual(['restart', 'start', 'reboot']);
+  });
+});
+
 describe('parsing the key list', () => {
   it.each([
     ['no end marker', 'ed25519 ssh-ed25519 AAAA\n'],
@@ -149,6 +205,8 @@ describe('replacing the placeholder keys', () => {
     regenerated?: Partial<Record<Type, string>>;
     servedAfterReload?: Partial<Record<Type, string>>[];
     servedAfterReboot?: Partial<Record<Type, string>>;
+    /** The reload request fails although Dropbear restarts (e.g. the restart ends the SSH session early). */
+    reloadRequestFails?: boolean;
   }) {
     let clock = 0;
     let phase: 'before' | 'reload' | 'reboot' = 'before';
@@ -160,7 +218,10 @@ describe('replacing the placeholder keys', () => {
         if (script === hostKeyListScript()) return listing(options.files);
         if (script.startsWith('set -eu\nPATH=/usr/sbin:/usr/bin:/sbin:/bin\numask 077'))
           return listing({ ...options.files, ...options.regenerated });
-        if (script === hostKeyReloadScript()) phase = 'reload';
+        if (script === hostKeyReloadScript()) {
+          phase = 'reload';
+          if (options.reloadRequestFails) throw new Error('connection lost');
+        }
         if (script === hostKeyRebootScript()) phase = 'reboot';
         return 'OK\n';
       }),
@@ -249,6 +310,33 @@ describe('replacing the placeholder keys', () => {
     await expect(replacePlaceholderHostKeys(PLACEHOLDER.ed25519, ports)).resolves.toMatchObject({
       fingerprint: 'SHA256:newEd',
     });
+  });
+
+  it('keeps waiting when the reload request fails after the new key was pinned', async () => {
+    const { ports, scripts } = controller({
+      files: { ed25519: PLACEHOLDER.ed25519 },
+      regenerated: { ed25519: 'SHA256:newEd' },
+      reloadRequestFails: true,
+    });
+    await expect(replacePlaceholderHostKeys(PLACEHOLDER.ed25519, ports)).resolves.toMatchObject({
+      fingerprint: 'SHA256:newEd',
+    });
+    expect(ports.created).toHaveBeenCalledTimes(1);
+    expect(scripts).not.toContain(hostKeyRebootScript());
+  });
+
+  it('restarts the controller when the reload request fails and Dropbear keeps serving the placeholder', async () => {
+    const { ports, scripts } = controller({
+      files: { ed25519: PLACEHOLDER.ed25519 },
+      regenerated: { ed25519: 'SHA256:newEd' },
+      reloadRequestFails: true,
+      servedAfterReload: [{ ed25519: PLACEHOLDER.ed25519 }],
+      servedAfterReboot: { ed25519: 'SHA256:newEd' },
+    });
+    await expect(replacePlaceholderHostKeys(PLACEHOLDER.ed25519, ports)).resolves.toMatchObject({
+      fingerprint: 'SHA256:newEd',
+    });
+    expect(scripts).toContain(hostKeyRebootScript());
   });
 
   it('restarts the controller when Dropbear keeps serving the placeholder', async () => {

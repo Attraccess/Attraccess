@@ -904,7 +904,9 @@ it.each([false, true])(
     activeSession = { ...session, state: 'awaiting_identity_confirmation', hostKeyPlaceholder };
     mount();
     expect(Boolean(screen.queryByText('Verify with a trusted SSH fingerprint'))).toBe(!hostKeyPlaceholder);
-    expect(Boolean(screen.queryByText(/installation replaces the key with a new one first/))).toBe(hostKeyPlaceholder);
+    expect(Boolean(screen.queryByText(/keep the controller isolated until installation has finished/))).toBe(
+      hostKeyPlaceholder,
+    );
     expect(screen.getByRole('button', { name: 'Use this controller' })).toBeTruthy();
     expect(screen.queryByText(/restart|dropbearkey/i)).toBeNull();
   },
