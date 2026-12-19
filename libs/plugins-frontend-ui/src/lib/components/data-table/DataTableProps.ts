@@ -36,14 +36,16 @@ export interface DataTableProps<T extends object> {
   /**
    * The page a row opens, making the whole row a link: a click anywhere in it, or Enter on it, navigates there in the
    * same tab (through HeroUI's `RouterProvider`), and a middle or Cmd/Ctrl click opens it in a new tab. `undefined`
-   * leaves that row without a link. Controls inside a cell, such as `TableRowActions`, buttons, switches and links, keep
-   * their own action. Takes precedence over `rowProps.onAction`, which is for rows that open a drawer or modal.
+   * leaves that row without a link (unless `rowProps` gives it an `href`). Controls inside a cell, such as
+   * `TableRowActions`, buttons, switches and links, keep their own action. Takes precedence over `rowProps.onAction`,
+   * which is for rows that open a drawer or modal. Like `rowProps`, it runs again only when the rows, the columns or
+   * `dependencies` change: put any other value it reads, such as a query parameter, in `dependencies`.
    */
   getRowHref?: (row: T) => string | undefined;
   /**
    * Renders a whole `TableRow` instead of the default row built from the columns' `cell`s. `getRowHref` and `rowProps`
    * do not apply to it: spread `dataTableRowProps(props, href)` on its `TableRow` for a link or an `onAction`, and
-   * `dataTableCellProps` on a cell that holds a plain link or button so that control does not also open the row.
+   * `DataTableCell` for a cell that holds a plain link or button so that control does not also open the row.
    */
   renderRow?: (row: T) => ReactElement;
   /**

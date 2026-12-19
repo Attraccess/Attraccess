@@ -1974,19 +1974,21 @@ Eine Zeile für etwas, das sich öffnen lässt, öffnet es bei einem Klick irgen
 in der Zeile oder mit Enter. `getRowHref` macht die Zeile zu einem Link auf die
 Seite des Eintrags: Er öffnet sie im selben Tab, ein Klick mit der mittleren
 Maustaste oder mit Cmd/Strg öffnet sie in einem neuen Tab. Geben Sie für eine
-Zeile ohne Seite `undefined` zurück. Eine Zeile, die stattdessen eine Seitenleiste
-oder einen Dialog öffnet, bekommt `onAction` in `rowProps`. Geben Sie einer
+Zeile ohne Seite `undefined` zurück. Eine Zeile, die stattdessen einen Drawer
+oder ein Modal öffnet, bekommt `onAction` in `rowProps`. Geben Sie einer
 Zeile nicht beides: Der Link gewinnt, und `onAction` fällt mit einer Warnung in
 der Entwicklung weg. Zeilen mit Link oder Aktion bekommen den Zeiger-Cursor von
 der Tabelle, setzen Sie `cursor-pointer` also nicht selbst. Bedienelemente in
 einer Zelle, etwa das Menü `TableRowActions`, Schaltflächen, Schalter,
 Auswahlfelder und Links, behalten ihre eigene Aktion und öffnen die Zeile nicht.
 Eine Tabelle mit `renderRow` setzt `dataTableRowProps(props, href)` auf ihre
-eigene `TableRow`, um dasselbe Verhalten zu bekommen, und `dataTableCellProps`
-auf jede Zelle mit einem einfachen `<a>` oder `<button>`, damit dieses
+eigene `TableRow`, um dasselbe Verhalten zu bekommen, und `DataTableCell` für
+jede Zelle mit einem einfachen `<a>` oder `<button>`, damit dieses
 Bedienelement die Zeile nicht zusätzlich öffnet. Attraccess 2.1.0 hat
-`getRowHref`, `dataTableRowProps` und `dataTableCellProps` eingeführt; auf einem
-älteren Host sind die Zeilen keine Links.
+`getRowHref`, `dataTableRowProps` und `DataTableCell` eingeführt. Ein
+älterer Host ignoriert `getRowHref`, seine Zeilen sind also keine Links, aber
+`dataTableRowProps` und `DataTableCell` fehlen ihm: Ein Plugin, das sie verwendet, gibt 2.1.0
+als Minimum an (`attraccess.host` und `attraccessVersion.min`).
 
 Standardmäßig sortiert, filtert und blättert die Tabelle die übergebenen Zeilen
 im Speicher. Texte sortieren nach Sprache und numerisch („Laser 2“ vor
