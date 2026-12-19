@@ -19,14 +19,15 @@ vi.mock('../../../../components/toastProvider', () => ({
 const failWith = (status: number, body: unknown = { statusCode: status, message: 'nope' }) =>
   vi
     .mocked(sdk.getCardWriterSettings)
-    .mockImplementation(() =>
-      Promise.reject(
-        new ApiError(
-          { method: 'GET', url: '/api/attractap/card-writer-settings' },
-          { body, ok: false, status, statusText: '', url: '/api/attractap/card-writer-settings' },
-          'failed',
-        ),
-      ) as never,
+    .mockImplementation(
+      () =>
+        Promise.reject(
+          new ApiError(
+            { method: 'GET', url: '/api/attractap/card-writer-settings' },
+            { body, ok: false, status, statusText: '', url: '/api/attractap/card-writer-settings' },
+            'failed',
+          ),
+        ) as never,
     );
 
 function show() {

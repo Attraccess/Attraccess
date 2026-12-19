@@ -43,6 +43,9 @@ const preload = await esbuild.context({
 await Promise.all([main.watch(), preload.watch()]);
 console.log(`[companion] watching src/ — Electron relaunches on change. Wizard HMR: ${rendererUrl}`);
 
-const stop = () => { app?.kill(); process.exit(0); };
+const stop = () => {
+  app?.kill();
+  process.exit(0);
+};
 process.on('SIGINT', stop);
 process.on('SIGTERM', stop);

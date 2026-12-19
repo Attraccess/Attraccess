@@ -32,11 +32,11 @@ bash apps/companion/tools/verify-macos-zips.sh apps/companion/dist   # the check
 
 ## Platform lock mechanisms
 
-| Platform | OS lock | Overlay |
-|----------|---------|---------|
-| Windows | `LockWorkStation()` via rundll32 | Electron kiosk fullscreen |
-| macOS | `CGSession -suspend` | Electron kiosk fullscreen |
-| Linux | `loginctl lock-session` → `xdg-screensaver lock` (fallback) | Electron kiosk fullscreen |
+| Platform | OS lock                                                     | Overlay                   |
+| -------- | ----------------------------------------------------------- | ------------------------- |
+| Windows  | `LockWorkStation()` via rundll32                            | Electron kiosk fullscreen |
+| macOS    | `CGSession -suspend`                                        | Electron kiosk fullscreen |
+| Linux    | `loginctl lock-session` → `xdg-screensaver lock` (fallback) | Electron kiosk fullscreen |
 
 ### Linux — known limitations
 
@@ -62,5 +62,6 @@ on Wayland compositors that surface them to the application layer.
 
 **Autostart:**
 Two entries are installed on first registration:
+
 - `~/.config/autostart/attraccess-companion.desktop` (XDG autostart — GNOME, KDE, XFCE, …)
 - `~/.config/systemd/user/attraccess-companion.service` (systemd user session — requires `loginctl --user enable` or `systemctl --user enable attraccess-companion` on the first run)

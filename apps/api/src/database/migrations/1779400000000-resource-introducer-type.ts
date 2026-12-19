@@ -5,7 +5,7 @@ export class ResourceIntroducerType1779400000000 implements MigrationInterface {
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(
-      `ALTER TABLE "resource_introducer" ADD COLUMN "type" varchar CHECK( "type" IN ('introducer','maintainer') ) NOT NULL DEFAULT ('introducer')`
+      `ALTER TABLE "resource_introducer" ADD COLUMN "type" varchar CHECK( "type" IN ('introducer','maintainer') ) NOT NULL DEFAULT ('introducer')`,
     );
   }
 

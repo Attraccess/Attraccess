@@ -181,9 +181,7 @@ it('waits for the device, validates a PIN, reports authentication failure and un
   expect(screen.queryByText('Device configuration')).toBeNull();
   state.send.mockResolvedValueOnce('{"error":"TOO_MANY_PIN_ATTEMPTS"}');
   fireEvent.submit(pin.closest('form') as HTMLFormElement);
-  await waitFor(() =>
-    expect(screen.getByText(/Too many wrong PINs over Bluetooth/)).toBeTruthy(),
-  );
+  await waitFor(() => expect(screen.getByText(/Too many wrong PINs over Bluetooth/)).toBeTruthy());
   state.send.mockResolvedValueOnce('{}');
   fireEvent.submit(pin.closest('form')!);
   expect(await screen.findByText('Device configuration')).toBeTruthy();

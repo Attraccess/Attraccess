@@ -1,4 +1,5 @@
 # WAGO safety boundary and wording checklist
+
 <!-- llms-description: States that the WAGO integration is for operational control, not a safety function, with a wording checklist for reviewers. -->
 
 > [!NOTE]

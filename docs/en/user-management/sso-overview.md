@@ -1,4 +1,5 @@
 # Single Sign-On (SSO)
+
 <!-- llms-description: Overview of Single Sign-On with OIDC and SAML: prerequisites, providers, auto-discovery, permission mapping and account linking. -->
 
 Attraccess supports Single Sign-On (SSO) via two protocols: **OpenID Connect (OIDC)** and **SAML**. This allows your users to log in with their existing organizational account.
@@ -11,10 +12,10 @@ Attraccess supports Single Sign-On (SSO) via two protocols: **OpenID Connect (OI
 
 ## Supported Protocols
 
-| Protocol | Use Case | Example Providers |
-|----------|----------|-------------------|
-| **OIDC** | Modern web applications | Authentik, Keycloak, Azure AD, Google Workspace |
-| **SAML** | Enterprise and educational institutions | Authentik, Keycloak, Azure AD, Shibboleth |
+| Protocol | Use Case                                | Example Providers                               |
+| -------- | --------------------------------------- | ----------------------------------------------- |
+| **OIDC** | Modern web applications                 | Authentik, Keycloak, Azure AD, Google Workspace |
+| **SAML** | Enterprise and educational institutions | Authentik, Keycloak, Azure AD, Shibboleth       |
 
 ## Configuring Providers
 
@@ -24,6 +25,7 @@ Attraccess supports Single Sign-On (SSO) via two protocols: **OpenID Connect (OI
 4. Fill in the configuration
 
 Detailed guides:
+
 - [OIDC Setup](user-management/sso-oidc.md)
 - [SAML Setup](user-management/sso-saml.md)
 

@@ -34,14 +34,18 @@ export interface MqttCredentialProvisioningProvider {
   revoke(request: Pick<MqttCredentialRequest, 'mqttServerId' | 'identity' | 'username' | 'vhost'>): Promise<void>;
 }
 
-export const MQTT_CREDENTIAL_PROVISIONING_HOST_PROVIDER = Symbol.for('attraccess.plugin.mqttCredentialProvisioningHostProvider');
+export const MQTT_CREDENTIAL_PROVISIONING_HOST_PROVIDER = Symbol.for(
+  'attraccess.plugin.mqttCredentialProvisioningHostProvider',
+);
 
 /** Host seam through which integrations discover and use broker providers. */
 export interface MqttCredentialProvisioningHostProvider {
   availableProviders(mqttServerId: number): Promise<readonly { providerId: string; displayName: string }[]>;
   provision(request: MqttCredentialRequest): Promise<ProvisionedMqttCredential | ManualMqttCredentialInstructions>;
   rotate(request: MqttCredentialRequest): Promise<ProvisionedMqttCredential | ManualMqttCredentialInstructions>;
-  revoke(request: Pick<MqttCredentialRequest, 'mqttServerId' | 'identity' | 'username' | 'vhost'>): Promise<void | ManualMqttCredentialInstructions>;
+  revoke(
+    request: Pick<MqttCredentialRequest, 'mqttServerId' | 'identity' | 'username' | 'vhost'>,
+  ): Promise<void | ManualMqttCredentialInstructions>;
 }
 
 export interface ManualMqttCredentialInstructions {
@@ -54,6 +58,4 @@ export interface ManualMqttCredentialInstructions {
 }
 
 /** Factory keeps provider dependencies private to the plugin that owns them. */
-export type MqttCredentialProvisioningProviderFactory = (
-  context: PluginContext
-) => MqttCredentialProvisioningProvider;
+export type MqttCredentialProvisioningProviderFactory = (context: PluginContext) => MqttCredentialProvisioningProvider;

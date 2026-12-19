@@ -224,10 +224,7 @@ export async function applyRoles(db, entries) {
         permissionKey,
       ]);
       if (!grant)
-        await run(db, 'INSERT INTO role_permission ("roleId", "permissionKey") VALUES (?, ?)', [
-          roleId,
-          permissionKey,
-        ]);
+        await run(db, 'INSERT INTO role_permission ("roleId", "permissionKey") VALUES (?, ?)', [roleId, permissionKey]);
     }
   }
 }

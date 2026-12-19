@@ -35,18 +35,19 @@ export function useFormattedMaintenanceReason(options: UseFormattedMaintenanceRe
   const { t } = useTranslations({ en, de });
 
   return useMemo(
-    () => (reason: string | null | undefined): string => {
-      if (reason == null || reason === '') return fallback ?? t('reason.noReason');
-      try {
-        const parsed = JSON.parse(reason) as { i18nKey?: string; details?: Record<string, number | string> };
-        if (parsed?.i18nKey && typeof parsed.details === 'object') {
-          return t(parsed.i18nKey, parsed.details as Record<string, string | number>);
+    () =>
+      (reason: string | null | undefined): string => {
+        if (reason == null || reason === '') return fallback ?? t('reason.noReason');
+        try {
+          const parsed = JSON.parse(reason) as { i18nKey?: string; details?: Record<string, number | string> };
+          if (parsed?.i18nKey && typeof parsed.details === 'object') {
+            return t(parsed.i18nKey, parsed.details as Record<string, string | number>);
+          }
+        } catch {
+          // not JSON or legacy reason
         }
-      } catch {
-        // not JSON or legacy reason
-      }
-      return reason;
-    },
-    [t, fallback]
+        return reason;
+      },
+    [t, fallback],
   );
 }

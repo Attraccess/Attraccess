@@ -1,4 +1,5 @@
 # Attraccess Documentation
+
 <!-- llms-description: Landing page of the Attraccess documentation: what Attraccess is, who the docs are for, a quick start and a feature overview. -->
 
 Welcome to the official documentation for **Attraccess** – machine access control and resource management for industry, R&D and universities.
@@ -13,14 +14,14 @@ Attraccess is **source-available** under the [modified Prosperity Public License
 
 ## Who is this documentation for?
 
-| Audience | Recommended Sections |
-|----------|---------------------|
-| **Operators, Researchers & Students** | [End User Guide](end-user/overview.md), [Using the Reader](attractap/using-the-reader.md) |
-| **Production & Lab Leads, Safety Officers** | [Resources](resources/overview.md), [Safety Briefings](resources/introductions.md), [Usage Exports](resources/csv-export.md) |
-| **Maintenance & Automation Teams** | [Maintenance](resources/maintenance.md), [Flows](flows/overview.md), [Forms](forms/overview.md) |
-| **Administrators** | [First-Time Setup](setup/first-time-setup.md), [User Management](user-management/overview.md), [Settings](settings/overview.md) |
-| **IT Administrators** | [Installation](installation/docker-compose.md), [SSO](user-management/sso-overview.md), [Monitoring](monitoring/overview.md), [Audit Log](settings/audit-log.md) |
-| **Developers** | [Developer Guide](developer/overview.md), [API Reference](developer/api-reference.md) |
+| Audience                                    | Recommended Sections                                                                                                                                             |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Operators, Researchers & Students**       | [End User Guide](end-user/overview.md), [Using the Reader](attractap/using-the-reader.md)                                                                        |
+| **Production & Lab Leads, Safety Officers** | [Resources](resources/overview.md), [Safety Briefings](resources/introductions.md), [Usage Exports](resources/csv-export.md)                                     |
+| **Maintenance & Automation Teams**          | [Maintenance](resources/maintenance.md), [Flows](flows/overview.md), [Forms](forms/overview.md)                                                                  |
+| **Administrators**                          | [First-Time Setup](setup/first-time-setup.md), [User Management](user-management/overview.md), [Settings](settings/overview.md)                                  |
+| **IT Administrators**                       | [Installation](installation/docker-compose.md), [SSO](user-management/sso-overview.md), [Monitoring](monitoring/overview.md), [Audit Log](settings/audit-log.md) |
+| **Developers**                              | [Developer Guide](developer/overview.md), [API Reference](developer/api-reference.md)                                                                            |
 
 ## Quick Start
 

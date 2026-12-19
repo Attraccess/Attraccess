@@ -15,7 +15,10 @@ const FOCUS_SIDECAR_SUFFIX = '.focus.json';
 export class ResourceImageService {
   private readonly logger = new Logger(ResourceImageService.name);
 
-  constructor(private readonly fileStorageService: FileStorageService, private readonly configService: ConfigService) {
+  constructor(
+    private readonly fileStorageService: FileStorageService,
+    private readonly configService: ConfigService,
+  ) {
     const storageConfig = this.configService.get<StorageConfigType>('storage');
     if (!storageConfig) {
       throw new Error('Storage configuration not found');

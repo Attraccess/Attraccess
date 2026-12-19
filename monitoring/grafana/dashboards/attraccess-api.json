@@ -10,9 +10,7 @@
     {
       "asDropdown": true,
       "type": "dashboards",
-      "tags": [
-        "attraccess"
-      ],
+      "tags": ["attraccess"],
       "title": "Attraccess Dashboards",
       "icon": "external link",
       "includeVars": false,
@@ -53,10 +51,7 @@
         "legend": {
           "displayMode": "table",
           "placement": "bottom",
-          "calcs": [
-            "mean",
-            "lastNotNull"
-          ]
+          "calcs": ["mean", "lastNotNull"]
         },
         "tooltip": {
           "mode": "multi",
@@ -290,10 +285,7 @@
         "legend": {
           "displayMode": "table",
           "placement": "bottom",
-          "calcs": [
-            "mean",
-            "lastNotNull"
-          ]
+          "calcs": ["mean", "lastNotNull"]
         },
         "tooltip": {
           "mode": "multi",
@@ -399,9 +391,7 @@
         "orientation": "horizontal",
         "showUnfilled": true,
         "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
+          "calcs": ["lastNotNull"],
           "fields": "",
           "values": false
         }
@@ -451,9 +441,7 @@
         "orientation": "horizontal",
         "showUnfilled": true,
         "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
+          "calcs": ["lastNotNull"],
           "fields": "",
           "values": false
         }
@@ -469,10 +457,7 @@
     }
   ],
   "schemaVersion": 39,
-  "tags": [
-    "attraccess",
-    "http"
-  ],
+  "tags": ["attraccess", "http"],
   "templating": {
     "list": []
   },

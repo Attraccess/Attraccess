@@ -32,17 +32,11 @@ describe('lockWorkStation', () => {
   it('calls rundll32 user32.dll,LockWorkStation and returns true on success', async () => {
     mockExecFile.mockImplementation((_bin: string, _args: string[], cb: (err: null) => void) => cb(null));
     expect(await lockWorkStation()).toBe(true);
-    expect(mockExecFile).toHaveBeenCalledWith(
-      'rundll32.exe',
-      ['user32.dll,LockWorkStation'],
-      expect.any(Function),
-    );
+    expect(mockExecFile).toHaveBeenCalledWith('rundll32.exe', ['user32.dll,LockWorkStation'], expect.any(Function));
   });
 
   it('returns false when rundll32 exits with an error', async () => {
-    mockExecFile.mockImplementation((_bin: string, _args: string[], cb: (err: Error) => void) =>
-      cb(new Error('fail')),
-    );
+    mockExecFile.mockImplementation((_bin: string, _args: string[], cb: (err: Error) => void) => cb(new Error('fail')));
     expect(await lockWorkStation()).toBe(false);
   });
 });

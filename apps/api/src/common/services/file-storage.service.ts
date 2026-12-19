@@ -52,7 +52,7 @@ export class FileStorageService implements OnModuleInit {
 
   protected async validateFile(
     file: FileUpload,
-    options?: { maxSize?: number; allowedTypes?: AllowedMimeType[] }
+    options?: { maxSize?: number; allowedTypes?: AllowedMimeType[] },
   ): Promise<void> {
     const maxSize = options?.maxSize ?? this.storageConfig.maxFileSize;
     const allowedTypes = options?.allowedTypes ?? this.storageConfig.allowedMimeTypes;
@@ -65,7 +65,7 @@ export class FileStorageService implements OnModuleInit {
     // Check MIME type
     if (!allowedTypes.includes(file.mimetype as AllowedMimeType)) {
       throw new FileUploadValidationError(
-        `File type ${file.mimetype} is not allowed. Allowed types: ${allowedTypes.join(', ')}`
+        `File type ${file.mimetype} is not allowed. Allowed types: ${allowedTypes.join(', ')}`,
       );
     }
   }

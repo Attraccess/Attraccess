@@ -52,7 +52,9 @@ describe('EncryptionService', () => {
 
   it('should encrypt for generated base64url plugin IDs', () => {
     const pluginId = 'WILE7_rolkeNfuvPHfPs0';
-    expect(service.decryptForPlugin(pluginId, service.encryptForPlugin(pluginId, 'plugin secret'))).toBe('plugin secret');
+    expect(service.decryptForPlugin(pluginId, service.encryptForPlugin(pluginId, 'plugin secret'))).toBe(
+      'plugin secret',
+    );
   });
 
   it('decrypts a plugin value encrypted under one of its legacy ids, and only those', () => {
@@ -66,7 +68,9 @@ describe('EncryptionService', () => {
   it('asks for the legacy ids only when the current key fails', () => {
     const legacyIds = jest.fn(() => ['npm-folder-id']);
 
-    expect(service.decryptForPlugin('name-id', service.encryptForPlugin('name-id', 'current'), legacyIds)).toBe('current');
+    expect(service.decryptForPlugin('name-id', service.encryptForPlugin('name-id', 'current'), legacyIds)).toBe(
+      'current',
+    );
     expect(legacyIds).not.toHaveBeenCalled();
 
     expect(service.decryptForPlugin('name-id', service.encryptForPlugin('npm-folder-id', 'legacy'), legacyIds)).toBe(

@@ -10,13 +10,7 @@ jest.mock('fs/promises', () => ({
 
 import { execFile, spawn } from 'child_process';
 import * as fsp from 'fs/promises';
-import {
-  tryLockSession,
-  installDesktopAutostart,
-  isAutostartInstalled,
-  tryVtLock,
-  releaseVtLock,
-} from './linux-lock';
+import { tryLockSession, installDesktopAutostart, isAutostartInstalled, tryVtLock, releaseVtLock } from './linux-lock';
 /* eslint-enable import/first */
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -197,9 +191,7 @@ describe('installDesktopAutostart', () => {
 
   it('writes a .desktop entry containing the exec path and GNOME autostart key', async () => {
     await installDesktopAutostart('/opt/attraccess/companion');
-    const desktopCall = mockWriteFile.mock.calls.find((c: string[]) =>
-      (c[0] as string).endsWith('.desktop'),
-    );
+    const desktopCall = mockWriteFile.mock.calls.find((c: string[]) => (c[0] as string).endsWith('.desktop'));
     expect(desktopCall).toBeDefined();
     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
     const content = desktopCall![1] as string;
@@ -210,9 +202,7 @@ describe('installDesktopAutostart', () => {
 
   it('writes a systemd user service containing the exec path', async () => {
     await installDesktopAutostart('/opt/attraccess/companion');
-    const serviceCall = mockWriteFile.mock.calls.find((c: string[]) =>
-      (c[0] as string).endsWith('.service'),
-    );
+    const serviceCall = mockWriteFile.mock.calls.find((c: string[]) => (c[0] as string).endsWith('.service'));
     expect(serviceCall).toBeDefined();
     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
     const content = serviceCall![1] as string;

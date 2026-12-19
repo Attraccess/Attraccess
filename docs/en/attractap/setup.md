@@ -1,4 +1,5 @@
 # Attractap Setup
+
 <!-- llms-description: Guide to connect a new Attractap reader to your network, pair it with Attraccess and assign resources to it. -->
 
 This guide walks you through pairing a new Attractap reader in Attraccess and assigning it to a resource.
@@ -25,11 +26,11 @@ Ethernet variants (Attractap Lite) take their address from DHCP as soon as the c
 
 A reader that is **not paired yet** opens its Bluetooth setup by itself:
 
-| Reader | How the setup opens | What it shows |
-|--------|---------------------|---------------|
+| Reader                             | How the setup opens                                                                                                                                                                                                                                                                  | What it shows                                                                                                                                                                                                  |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Attractap Touch** (and Touch V2) | For 10 minutes after every start. Later, press **Bluetooth setup** under **Settings** on the connecting screen for another 10 minutes. The settings screen of a reader without a server and the pairing-code screen have no such button: restart the reader to open the setup again. | On the settings, connecting or pairing-code screen: "Bluetooth setup open · 09:41" and its name, for example "Attractap Touch 71C8"; and "Bluetooth setup: browser connected" while your browser is connected. |
-| **Attractap Lite** | For 10 minutes after every power-up. Unplug and plug in again for another 10 minutes. | The LED ring pulses blue twice every 1.5 seconds; it stays blue while your browser is connected. The pairing colours take priority. See the [LED Guide](attractap/led-guide.md). |
-| **BLE Bridge** | Hold its button for 3 seconds. | See [BLE Bridge](attractap/ble-bridge.md). |
+| **Attractap Lite**                 | For 10 minutes after every power-up. Unplug and plug in again for another 10 minutes.                                                                                                                                                                                                | The LED ring pulses blue twice every 1.5 seconds; it stays blue while your browser is connected. The pairing colours take priority. See the [LED Guide](attractap/led-guide.md).                               |
+| **BLE Bridge**                     | Hold its button for 3 seconds.                                                                                                                                                                                                                                                       | See [BLE Bridge](attractap/ble-bridge.md).                                                                                                                                                                     |
 
 1. In Attraccess, open **Devices** > **Attractap Readers**, choose **Set up Attractap** and click **Set up over Bluetooth**.
 2. Pick the reader in the browser's list. Its name is "Attractap Touch", "Attractap Lite" or "Attractap Bridge" followed by four characters; a Touch shows its name on the screen. If your computer or phone asks to pair over Bluetooth, accept within about 30 seconds.
@@ -38,11 +39,11 @@ A reader that is **not paired yet** opens its Bluetooth setup by itself:
 
 The setup closes after 10 minutes, about 10 seconds after the reader is paired (your browser then shows **Setup complete**), or when the reader restarts. A paired reader never opens it and shows no **Bluetooth setup** button. The connection is encrypted (Bluetooth LE Secure Connections), so the Wi-Fi password is never sent in clear text, and the same PIN rules apply as over USB. See [Reader Security](attractap/reader-security.md#setup-over-bluetooth).
 
-| Browser | Bluetooth setup |
-|---------|-----------------|
-| Chrome or Edge on Windows, macOS, Linux | Supported |
-| Chrome on Android | Supported |
-| Firefox, Safari, any browser on iOS | Not supported: use USB with Chrome or Edge on a computer |
+| Browser                                 | Bluetooth setup                                          |
+| --------------------------------------- | -------------------------------------------------------- |
+| Chrome or Edge on Windows, macOS, Linux | Supported                                                |
+| Chrome on Android                       | Supported                                                |
+| Firefox, Safari, any browser on iOS     | Not supported: use USB with Chrome or Edge on a computer |
 
 > [!NOTE]
 > The page must be opened over HTTPS (or `localhost`); browsers only offer Bluetooth to secure pages. While the setup is open, plugins cannot use the reader's Bluetooth yet; they get it once the setup has closed.
@@ -97,10 +98,10 @@ Plugin Bluetooth needs a paired reader (step 2) running firmware **2.5.0 or late
 
 The reader communicates with the Attraccess backend via WebSocket. The connection is established automatically when the reader starts up.
 
-| Detail | Description |
-|--------|-------------|
-| **Protocol** | WebSocket (WS/WSS) |
-| **Connection** | Persistent, auto-reconnect on disconnection |
+| Detail             | Description                                                                                                          |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| **Protocol**       | WebSocket (WS/WSS)                                                                                                   |
+| **Connection**     | Persistent, auto-reconnect on disconnection                                                                          |
 | **Authentication** | Mutually authenticated TLS 1.3 inside the WebSocket, using the key and certificate issued when the reader was paired |
 
 > [!NOTE]
@@ -108,13 +109,13 @@ The reader communicates with the Attraccess backend via WebSocket. The connectio
 
 ## Troubleshooting
 
-| Problem | Solution |
-|---------|----------|
-| Reader display shows "No connection" | Check network connectivity and verify the Attraccess server URL |
-| Reader not appearing in Attraccess | Ensure the reader is on the same network and can reach the backend. A reverse proxy must pass the `Sec-WebSocket-Protocol` header |
-| Code is rejected | The code changes every 30 seconds; enter the one currently shown. If a correctly read code keeps failing, check your network |
+| Problem                                    | Solution                                                                                                                                                                                                        |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Reader display shows "No connection"       | Check network connectivity and verify the Attraccess server URL                                                                                                                                                 |
+| Reader not appearing in Attraccess         | Ensure the reader is on the same network and can reach the backend. A reverse proxy must pass the `Sec-WebSocket-Protocol` header                                                                               |
+| Code is rejected                           | The code changes every 30 seconds; enter the one currently shown. If a correctly read code keeps failing, check your network                                                                                    |
 | Reader list is empty after a server update | The release that removes token sign-in (Attractap firmware 2.6.0) deletes every reader record. Pair each reader again, see [After the upgrade](attractap/pairing.md#after-the-upgrade-every-reader-pairs-again) |
-| Card scan has no response | Verify the RFID card is registered and the reader has an assigned resource |
+| Card scan has no response                  | Verify the RFID card is registered and the reader has an assigned resource                                                                                                                                      |
 
 ## See Also
 

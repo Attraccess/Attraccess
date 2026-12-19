@@ -1,22 +1,23 @@
 # Metriken-Referenz
+
 <!-- llms-description: Referenz aller Metriken am Endpunkt /api/metrics: HTTP, Authentifizierung, Benutzer, Ressourcen und Attractap-Geräte. -->
 
 Diese Seite listet alle Metriken auf, die Attraccess am `/api/metrics`-Endpunkt bereitstellt. Die Metriken verwenden das [Prometheus-Exposition-Format](https://prometheus.io/docs/instrumenting/exposition_formats/).
 
 ## Metriktypen
 
-| Typ | Beschreibung |
-|-----|--------------|
-| **Counter** | Ein Wert, der nur steigt (z.B. Gesamtanfragen). Wird beim Neustart auf Null zurückgesetzt |
-| **Gauge** | Ein Wert, der steigen und fallen kann (z.B. aktive Sitzungen). Wird beim Start aus der Datenbank wiederhergestellt |
-| **Histogram** | Stichproben von Beobachtungen in konfigurierbare Buckets (z.B. Anfragedauer) |
+| Typ           | Beschreibung                                                                                                       |
+| ------------- | ------------------------------------------------------------------------------------------------------------------ |
+| **Counter**   | Ein Wert, der nur steigt (z.B. Gesamtanfragen). Wird beim Neustart auf Null zurückgesetzt                          |
+| **Gauge**     | Ein Wert, der steigen und fallen kann (z.B. aktive Sitzungen). Wird beim Start aus der Datenbank wiederhergestellt |
+| **Histogram** | Stichproben von Beobachtungen in konfigurierbare Buckets (z.B. Anfragedauer)                                       |
 
 ## HTTP-Metriken
 
-| Metrik | Typ | Labels | Beschreibung |
-|--------|-----|--------|--------------|
+| Metrik                                     | Typ       | Labels                           | Beschreibung                        |
+| ------------------------------------------ | --------- | -------------------------------- | ----------------------------------- |
 | `attraccess_http_request_duration_seconds` | Histogram | `method`, `route`, `status_code` | Dauer von HTTP-Anfragen in Sekunden |
-| `attraccess_http_requests_total` | Counter | `method`, `route`, `status_code` | Gesamtanzahl der HTTP-Anfragen |
+| `attraccess_http_requests_total`           | Counter   | `method`, `route`, `status_code` | Gesamtanzahl der HTTP-Anfragen      |
 
 **Histogram-Buckets:** 5ms, 10ms, 25ms, 50ms, 100ms, 250ms, 500ms, 1s, 2.5s, 5s, 10s
 
@@ -35,15 +36,15 @@ rate(attraccess_http_requests_total{status_code=~"5.."}[5m])
 
 ## Authentifizierungs-Metriken
 
-| Metrik | Typ | Labels | Beschreibung |
-|--------|-----|--------|--------------|
-| `attraccess_auth_login_total` | Counter | `method`, `status` | Anmeldeversuche (inkl. Versuche mit unbekanntem Benutzernamen). `method`: `local` oder `sso`. `status`: `success` oder `fail` |
-| `attraccess_auth_active_sessions` | Gauge | -- | Anzahl aktiver authentifizierter Sitzungen |
-| `attraccess_auth_sso_login_total` | Counter | `provider_type` | Erfolgreiche SSO-Anmeldeversuche. `provider_type`: `oidc` oder `saml` |
-| `attraccess_auth_sso_login_failures_total` | Counter | `provider_type`, `reason` | Fehlgeschlagene SSO-Anmeldeversuche. `provider_type`: `oidc` oder `saml`; `reason`: `guard_rejected`, `invalid_assertion`, `linking_failed`, `provider_error` oder `user_disabled` (deaktiviertes Konto) |
-| `attraccess_auth_sso_permission_resync_total` | Counter | `provider_type`, `outcome` | Versuche des SSO-Berechtigungsabgleichs während der Sitzung. `provider_type`: `oidc`; `outcome`: `unchanged`, `updated`, `failed`, `revoked` oder `claim_lost` (kein Versuch: eine parallele Anfrage hat ihn zuerst übernommen) |
-| `attraccess_auth_sso_refresh_token_missing_total` | Counter | `provider_type` | Erfolgreiche SSO-Anmeldungen mit aktiviertem Berechtigungsabgleich, bei denen der Anbieter kein Refresh-Token ausgestellt hat; diese Sitzung kann nie abgeglichen werden |
-| `attraccess_auth_2fa_usage_total` | Counter | `action` | Zwei-Faktor-Authentifizierungsaktionen |
+| Metrik                                            | Typ     | Labels                     | Beschreibung                                                                                                                                                                                                                    |
+| ------------------------------------------------- | ------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `attraccess_auth_login_total`                     | Counter | `method`, `status`         | Anmeldeversuche (inkl. Versuche mit unbekanntem Benutzernamen). `method`: `local` oder `sso`. `status`: `success` oder `fail`                                                                                                   |
+| `attraccess_auth_active_sessions`                 | Gauge   | --                         | Anzahl aktiver authentifizierter Sitzungen                                                                                                                                                                                      |
+| `attraccess_auth_sso_login_total`                 | Counter | `provider_type`            | Erfolgreiche SSO-Anmeldeversuche. `provider_type`: `oidc` oder `saml`                                                                                                                                                           |
+| `attraccess_auth_sso_login_failures_total`        | Counter | `provider_type`, `reason`  | Fehlgeschlagene SSO-Anmeldeversuche. `provider_type`: `oidc` oder `saml`; `reason`: `guard_rejected`, `invalid_assertion`, `linking_failed`, `provider_error` oder `user_disabled` (deaktiviertes Konto)                        |
+| `attraccess_auth_sso_permission_resync_total`     | Counter | `provider_type`, `outcome` | Versuche des SSO-Berechtigungsabgleichs während der Sitzung. `provider_type`: `oidc`; `outcome`: `unchanged`, `updated`, `failed`, `revoked` oder `claim_lost` (kein Versuch: eine parallele Anfrage hat ihn zuerst übernommen) |
+| `attraccess_auth_sso_refresh_token_missing_total` | Counter | `provider_type`            | Erfolgreiche SSO-Anmeldungen mit aktiviertem Berechtigungsabgleich, bei denen der Anbieter kein Refresh-Token ausgestellt hat; diese Sitzung kann nie abgeglichen werden                                                        |
+| `attraccess_auth_2fa_usage_total`                 | Counter | `action`                   | Zwei-Faktor-Authentifizierungsaktionen                                                                                                                                                                                          |
 
 ### Beispiel-PromQL-Abfragen
 
@@ -60,23 +61,23 @@ sum by (provider_type, reason) (increase(attraccess_auth_sso_login_failures_tota
 
 ## Benutzer-Metriken
 
-| Metrik | Typ | Labels | Beschreibung |
-|--------|-----|--------|--------------|
-| `attraccess_users_total` | Gauge | -- | Gesamtanzahl registrierter Benutzer |
-| `attraccess_users_registered_total` | Counter | -- | Kumulative Anzahl von Benutzerregistrierungen |
+| Metrik                              | Typ     | Labels | Beschreibung                                  |
+| ----------------------------------- | ------- | ------ | --------------------------------------------- |
+| `attraccess_users_total`            | Gauge   | --     | Gesamtanzahl registrierter Benutzer           |
+| `attraccess_users_registered_total` | Counter | --     | Kumulative Anzahl von Benutzerregistrierungen |
 
 ## Ressourcen-Metriken
 
-| Metrik | Typ | Labels | Beschreibung |
-|--------|-----|--------|--------------|
-| `attraccess_resources_total` | Gauge | -- | Gesamtanzahl der Ressourcen |
-| `attraccess_resource_usage_sessions_active` | Gauge | -- | Aktuell aktive Nutzungssitzungen |
-| `attraccess_resource_usage_sessions_total` | Counter | `action` | Gestartete oder beendete Nutzungssitzungen. `action`: `start` oder `end` |
-| `attraccess_resource_usage_duration_seconds` | Histogram | -- | Dauer abgeschlossener Nutzungssitzungen |
-| `attraccess_resource_groups_total` | Gauge | -- | Gesamtanzahl der Ressourcengruppen |
-| `attraccess_resource_introductions_total` | Counter | -- | Abgeschlossene Ressourceneinweisungen |
-| `attraccess_resource_maintenance_total` | Counter | `type` | Wartungsereignisse nach Typ |
-| `attraccess_resource_maintenance_overdue` | Gauge | -- | Anzahl der Ressourcen mit überfälliger Wartung |
+| Metrik                                       | Typ       | Labels   | Beschreibung                                                             |
+| -------------------------------------------- | --------- | -------- | ------------------------------------------------------------------------ |
+| `attraccess_resources_total`                 | Gauge     | --       | Gesamtanzahl der Ressourcen                                              |
+| `attraccess_resource_usage_sessions_active`  | Gauge     | --       | Aktuell aktive Nutzungssitzungen                                         |
+| `attraccess_resource_usage_sessions_total`   | Counter   | `action` | Gestartete oder beendete Nutzungssitzungen. `action`: `start` oder `end` |
+| `attraccess_resource_usage_duration_seconds` | Histogram | --       | Dauer abgeschlossener Nutzungssitzungen                                  |
+| `attraccess_resource_groups_total`           | Gauge     | --       | Gesamtanzahl der Ressourcengruppen                                       |
+| `attraccess_resource_introductions_total`    | Counter   | --       | Abgeschlossene Ressourceneinweisungen                                    |
+| `attraccess_resource_maintenance_total`      | Counter   | `type`   | Wartungsereignisse nach Typ                                              |
+| `attraccess_resource_maintenance_overdue`    | Gauge     | --       | Anzahl der Ressourcen mit überfälliger Wartung                           |
 
 **Nutzungsdauer-Histogram-Buckets:** 1min, 5min, 10min, 30min, 1h, 2h, 4h, 8h
 
@@ -95,17 +96,17 @@ attraccess_resource_maintenance_overdue > 0
 
 ## Attractap-Geräte-Metriken
 
-| Metrik | Typ | Labels | Beschreibung |
-|--------|-----|--------|--------------|
-| `attraccess_attractap_devices_connected` | Gauge | -- | Anzahl verbundener Attractap-RFID-Leser |
-| `attraccess_attractap_nfc_taps_total` | Counter | -- | Gesamtanzahl der RFID-Tap-Ereignisse |
-| `attraccess_attractap_firmware_updates_total` | Counter | -- | Gesamtanzahl der Firmware-Update-Ereignisse |
-| `attraccess_attractap_crash_reports_total` | Counter | `reader_id`, `reset_reason` | Von Lesegeräten empfangene Reset-Berichte für jede Reset-Ursache (auch `POWERON` und `SW`), also keine reine Crash-Zählung. `reset_reason` ist eine normalisierte Reset-Ursache (z. B. `PANIC`, `INT_WDT`, `BROWNOUT`, `UNKNOWN`). Ein wiederhergestellter Coredump (ein Coredump, den das Lesegerät ohne seinen Boot-Eintrag im Flash gefunden hat) wird mit `UNKNOWN` gemeldet. Unverändert; wird von den Dashboards genutzt |
-| `attraccess_attractap_reset_reports_last_hour` | Gauge | `category` | Exakte Anzahl gespeicherter Reset-Berichte der letzten Stunde. `category` ist `crash_watchdog` (`PANIC`, `INT_WDT`, `TASK_WDT`, `WDT`) oder `power_on` (`POWERON`). Andere Ursachen (`SW`, `BROWNOUT`, `UNKNOWN`, ...) werden nicht gezählt |
-| `attraccess_attractap_reset_report_readers_last_hour` | Gauge | `category`, `readers` | Dieselbe Anzahl, mit den beteiligten Lesegeräten und Reset-Ursachen als Text im Label `readers` (z. B. `Door (#1): PANIC x2; Laser (#2): WDT x2`). Wird nur für den Text der Warnung verwendet. Namen von Lesegeräten werden auf 40 Zeichen gekürzt und `<` sowie `>` entfernt; die Liste ist auf etwa 200 Zeichen begrenzt (`; +N more`) |
-| `attraccess_attractap_sessions_active` | Gauge | -- | Offene verschlüsselte Sitzungen von Lesegeräten (TLS 1.3 im WebSocket) |
-| `attraccess_attractap_handshake_queue_depth` | Gauge | -- | TLS-Handshakes von Lesegeräten, die auf einen freien Platz warten (32 gleichzeitig, bis zu 256 wartend). Bleibt die Warteschlange hoch, verbinden sich viele Lesegeräte gleichzeitig neu |
-| `attraccess_attractap_handshake_failures_total` | Counter | `reason` | Sitzungs-Handshakes von Lesegeräten, die nicht zu einer Sitzung geführt haben. `reason` ist `handshake-refused` (Warteschlange voll), `handshake-timeout`, `handshake-failed` (TLS-Fehler), `closed` (Lesegerät hat die Verbindung beendet) oder der Grund, aus dem der Server das Lesegerät abgewiesen hat: `unknown-credential`, `inactive-credential` (Kopplung entfernt oder ersetzt), `invalid-certificate` (abgelaufen oder noch nicht gültig, z. B. bei falscher Uhrzeit), `no-reader-id`, `no-client-certificate` |
+| Metrik                                                | Typ     | Labels                      | Beschreibung                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ----------------------------------------------------- | ------- | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `attraccess_attractap_devices_connected`              | Gauge   | --                          | Anzahl verbundener Attractap-RFID-Leser                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `attraccess_attractap_nfc_taps_total`                 | Counter | --                          | Gesamtanzahl der RFID-Tap-Ereignisse                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| `attraccess_attractap_firmware_updates_total`         | Counter | --                          | Gesamtanzahl der Firmware-Update-Ereignisse                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `attraccess_attractap_crash_reports_total`            | Counter | `reader_id`, `reset_reason` | Von Lesegeräten empfangene Reset-Berichte für jede Reset-Ursache (auch `POWERON` und `SW`), also keine reine Crash-Zählung. `reset_reason` ist eine normalisierte Reset-Ursache (z. B. `PANIC`, `INT_WDT`, `BROWNOUT`, `UNKNOWN`). Ein wiederhergestellter Coredump (ein Coredump, den das Lesegerät ohne seinen Boot-Eintrag im Flash gefunden hat) wird mit `UNKNOWN` gemeldet. Unverändert; wird von den Dashboards genutzt                                                                                            |
+| `attraccess_attractap_reset_reports_last_hour`        | Gauge   | `category`                  | Exakte Anzahl gespeicherter Reset-Berichte der letzten Stunde. `category` ist `crash_watchdog` (`PANIC`, `INT_WDT`, `TASK_WDT`, `WDT`) oder `power_on` (`POWERON`). Andere Ursachen (`SW`, `BROWNOUT`, `UNKNOWN`, ...) werden nicht gezählt                                                                                                                                                                                                                                                                               |
+| `attraccess_attractap_reset_report_readers_last_hour` | Gauge   | `category`, `readers`       | Dieselbe Anzahl, mit den beteiligten Lesegeräten und Reset-Ursachen als Text im Label `readers` (z. B. `Door (#1): PANIC x2; Laser (#2): WDT x2`). Wird nur für den Text der Warnung verwendet. Namen von Lesegeräten werden auf 40 Zeichen gekürzt und `<` sowie `>` entfernt; die Liste ist auf etwa 200 Zeichen begrenzt (`; +N more`)                                                                                                                                                                                 |
+| `attraccess_attractap_sessions_active`                | Gauge   | --                          | Offene verschlüsselte Sitzungen von Lesegeräten (TLS 1.3 im WebSocket)                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `attraccess_attractap_handshake_queue_depth`          | Gauge   | --                          | TLS-Handshakes von Lesegeräten, die auf einen freien Platz warten (32 gleichzeitig, bis zu 256 wartend). Bleibt die Warteschlange hoch, verbinden sich viele Lesegeräte gleichzeitig neu                                                                                                                                                                                                                                                                                                                                  |
+| `attraccess_attractap_handshake_failures_total`       | Counter | `reason`                    | Sitzungs-Handshakes von Lesegeräten, die nicht zu einer Sitzung geführt haben. `reason` ist `handshake-refused` (Warteschlange voll), `handshake-timeout`, `handshake-failed` (TLS-Fehler), `closed` (Lesegerät hat die Verbindung beendet) oder der Grund, aus dem der Server das Lesegerät abgewiesen hat: `unknown-credential`, `inactive-credential` (Kopplung entfernt oder ersetzt), `invalid-certificate` (abgelaufen oder noch nicht gültig, z. B. bei falscher Uhrzeit), `no-reader-id`, `no-client-certificate` |
 
 ### Stündliche Reset-Bericht-Zähler
 
@@ -135,32 +136,32 @@ sum(
 
 ## Abrechnungs-Metriken
 
-| Metrik | Typ | Labels | Beschreibung |
-|--------|-----|--------|--------------|
-| `attraccess_billing_transactions_total` | Counter | `status` | Abrechnungstransaktionen nach Status |
-| `attraccess_billing_transaction_amount` | Histogram | -- | Transaktionsbeträge |
+| Metrik                                  | Typ       | Labels   | Beschreibung                         |
+| --------------------------------------- | --------- | -------- | ------------------------------------ |
+| `attraccess_billing_transactions_total` | Counter   | `status` | Abrechnungstransaktionen nach Status |
+| `attraccess_billing_transaction_amount` | Histogram | --       | Transaktionsbeträge                  |
 
 **Transaktionsbetrag-Histogram-Buckets:** 1, 5, 10, 25, 50, 100, 250, 500, 1000
 
 ## Infrastruktur-Metriken
 
-| Metrik | Typ | Labels | Beschreibung |
-|--------|-----|--------|--------------|
-| `attraccess_projects_total` | Gauge | -- | Gesamtanzahl der Projekte |
-| `attraccess_mqtt_servers_total` | Gauge | -- | Gesamtanzahl konfigurierter MQTT-Server |
-| `attraccess_mqtt_servers_healthy` | Gauge | -- | Anzahl gesunder MQTT-Server |
-| `attraccess_plugins_loaded` | Gauge | -- | Anzahl geladener Plugins |
-| `attraccess_email_sent_total` | Counter | `status` | Gesendete E-Mails nach Zustellstatus |
-| `attraccess_audit_records_dropped_total` | Counter | `domain`, `reason` | Audit-Einträge, die nicht gespeichert wurden. `domain` ist der Aktivitätsbereich (Audit-Domäne), aus dem Kern oder von einem Plugin registriert (`unknown` nur, wenn ein Plugin-Ereignis nicht in einen Audit-Eintrag umgewandelt werden konnte). `reason` ist `storage_error` (Einfügen fehlgeschlagen, z. B. Lock-Timeout oder Constraint), `queue_full` (mehr als 1.000 wartende Schreibvorgänge), `storage_unavailable` (Audit-Speicher nicht verfügbar: Start fehlgeschlagen), `shutting_down` (Eintrag kam während des Herunterfahrens an), `settings_unavailable` (Audit-Einstellungen nicht lesbar) oder `invalid_event` (Ereignis abgelehnt; deutet auf einen Programmfehler hin). Die Zeitreihen beginnen für jeden Bereich aus dem Kern und jeden registrierten Plugin-Bereich bei 0. Deaktiviertes Audit oder ein deaktivierter Bereich ist kein Verlust. Alarm: [`AuditRecordsDropped`](monitoring/prometheus-grafana.md#audit-alarm) |
-| `attraccess_websocket_connections_active` | Gauge | -- | Aktive WebSocket-Verbindungen |
+| Metrik                                    | Typ     | Labels             | Beschreibung                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ----------------------------------------- | ------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `attraccess_projects_total`               | Gauge   | --                 | Gesamtanzahl der Projekte                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `attraccess_mqtt_servers_total`           | Gauge   | --                 | Gesamtanzahl konfigurierter MQTT-Server                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `attraccess_mqtt_servers_healthy`         | Gauge   | --                 | Anzahl gesunder MQTT-Server                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| `attraccess_plugins_loaded`               | Gauge   | --                 | Anzahl geladener Plugins                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `attraccess_email_sent_total`             | Counter | `status`           | Gesendete E-Mails nach Zustellstatus                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `attraccess_audit_records_dropped_total`  | Counter | `domain`, `reason` | Audit-Einträge, die nicht gespeichert wurden. `domain` ist der Aktivitätsbereich (Audit-Domäne), aus dem Kern oder von einem Plugin registriert (`unknown` nur, wenn ein Plugin-Ereignis nicht in einen Audit-Eintrag umgewandelt werden konnte). `reason` ist `storage_error` (Einfügen fehlgeschlagen, z. B. Lock-Timeout oder Constraint), `queue_full` (mehr als 1.000 wartende Schreibvorgänge), `storage_unavailable` (Audit-Speicher nicht verfügbar: Start fehlgeschlagen), `shutting_down` (Eintrag kam während des Herunterfahrens an), `settings_unavailable` (Audit-Einstellungen nicht lesbar) oder `invalid_event` (Ereignis abgelehnt; deutet auf einen Programmfehler hin). Die Zeitreihen beginnen für jeden Bereich aus dem Kern und jeden registrierten Plugin-Bereich bei 0. Deaktiviertes Audit oder ein deaktivierter Bereich ist kein Verlust. Alarm: [`AuditRecordsDropped`](monitoring/prometheus-grafana.md#audit-alarm) |
+| `attraccess_websocket_connections_active` | Gauge   | --                 | Aktive WebSocket-Verbindungen                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 
 ## WebSocket-Timing
 
-| Metrik | Typ | Labels | Beschreibung |
-|--------|-----|--------|--------------|
-| `attraccess_ws_message_duration_seconds` | Histogram | `gateway`, `event`, `status` | Dauer der WebSocket-Nachrichten-Handler |
-| `attraccess_ws_messages_total` | Counter | `gateway`, `event`, `status` | Gesamtanzahl der verarbeiteten WebSocket-Nachrichten |
-| `attraccess_ws_connection_duration_seconds` | Histogram | `gateway` | Dauer der WebSocket-Verbindungen |
+| Metrik                                      | Typ       | Labels                       | Beschreibung                                         |
+| ------------------------------------------- | --------- | ---------------------------- | ---------------------------------------------------- |
+| `attraccess_ws_message_duration_seconds`    | Histogram | `gateway`, `event`, `status` | Dauer der WebSocket-Nachrichten-Handler              |
+| `attraccess_ws_messages_total`              | Counter   | `gateway`, `event`, `status` | Gesamtanzahl der verarbeiteten WebSocket-Nachrichten |
+| `attraccess_ws_connection_duration_seconds` | Histogram | `gateway`                    | Dauer der WebSocket-Verbindungen                     |
 
 **Nachrichtendauer-Buckets:** 1ms, 5ms, 10ms, 25ms, 50ms, 100ms, 250ms, 500ms, 1s, 2.5s
 **Verbindungsdauer-Buckets:** 10s, 30s, 1min, 5min, 15min, 1h, 6h, 24h
@@ -179,18 +180,18 @@ sum by (event) (rate(attraccess_ws_messages_total{status="error"}[5m]))
 
 Plugins mit der Berechtigung `BLE_TRANSPORT` sprechen über Attractap-Reader mit Bluetooth-Geräten. Die Labels haben wenige Ausprägungen: Reader-, Endpunkt- und Sitzungs-IDs stehen nur in den API-Logs, in Zeilen der Form `ble op=<Operation> ... outcome=<ok oder Code> detail=<sicheres Detail> <Dauer>ms`. Erfolgreiche Operationen werden auf Debug-Ebene protokolliert, fehlgeschlagene auf Info-Ebene (`log`); um jede Operation zu sehen, aktivieren Sie das Debug-Logging. Die Zeilen enthalten nie Nutzdaten-Bytes.
 
-| Metrik | Typ | Labels | Beschreibung |
-|--------|-----|--------|--------------|
-| `attraccess_plugin_ble_operations_total` | Counter | `operation`, `outcome` | Plugin-BLE-Operationen (`scan`, `connect`, `read`, `write`, `subscribe`, `unsubscribe`, ...); `outcome` ist `ok` oder der Fehlercode |
-| `attraccess_plugin_ble_operation_duration_seconds` | Histogram | `operation` | Dauer nur erfolgreicher Operationen, einschließlich des Roundtrips zum Reader; fehlgeschlagene Operationen zählen nur in `attraccess_plugin_ble_operations_total` |
-| `attraccess_plugin_ble_sessions_active` | Gauge | -- | Offene Plugin-BLE-Sitzungen |
-| `attraccess_plugin_ble_session_closes_total` | Counter | `reason` | Geschlossene Sitzungen nach Grund (`closed`, `lease-expired`, `disconnected`, `cancelled`, ...) |
-| `attraccess_plugin_ble_rejections_total` | Counter | `code` | Aufrufe, die Profil, Reader-Allowlist oder ein Größenlimit abgelehnt haben (`OPERATION_NOT_ALLOWED`, `UNKNOWN_CHARACTERISTIC`, `PAYLOAD_TOO_LARGE`) |
-| `attraccess_plugin_ble_notifications_total` | Counter | `outcome` | Benachrichtigungen nach Ergebnis: `delivered` (an den Stream des Plugins übergeben), `overflow` (der Puffer des Readers oder die Warteschlange der API pro Abonnement ist übergelaufen; der Stream scheitert mit `NOTIFICATION_OVERFLOW`), `oversized` (über `maxNotificationBytes` des Profils; `PAYLOAD_TOO_LARGE`), `malformed` (fehlerhafte Kodierung oder eine Lücke oder ein Duplikat in der Sequenz des Readers; `INTERNAL`). Jedes Ergebnis außer `delivered` lässt diesen Stream scheitern |
-| `attraccess_plugin_ble_watches_active` | Gauge | -- | Offene Advertisement-Beobachtungen (`context.ble.watch`) |
-| `attraccess_plugin_ble_watch_events_received_total` | Counter | -- | Ereignisse der Advertisement-Beobachtung, die die API von Readern angenommen hat |
-| `attraccess_plugin_ble_watch_events_routed_total` | Counter | -- | An Beobachtungen von Plugins übergebene Ereignisse; ein Ereignis kann mehrere Beobachtungen erreichen |
-| `attraccess_plugin_ble_watch_events_dropped_total` | Counter | `reason` | Ereignisse, die kein Plugin erreicht haben: `malformed`, `batch-too-large` (mehr als 8 pro Nachricht), `rate-limit` (weit über der Rate, die der Reader meldet), `stale-connection` (von einer Verbindung, an die der Filtersatz nicht ging), `access-denied` (Reader nicht für Plugins freigegeben), `no-watch` (keine Beobachtung für den genannten Filter), `filter-mismatch` (der Profilfilter passt nicht), `queue-full` (das älteste wartende Ereignis einer beschäftigten Beobachtung) |
+| Metrik                                              | Typ       | Labels                 | Beschreibung                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| --------------------------------------------------- | --------- | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `attraccess_plugin_ble_operations_total`            | Counter   | `operation`, `outcome` | Plugin-BLE-Operationen (`scan`, `connect`, `read`, `write`, `subscribe`, `unsubscribe`, ...); `outcome` ist `ok` oder der Fehlercode                                                                                                                                                                                                                                                                                                                                                                |
+| `attraccess_plugin_ble_operation_duration_seconds`  | Histogram | `operation`            | Dauer nur erfolgreicher Operationen, einschließlich des Roundtrips zum Reader; fehlgeschlagene Operationen zählen nur in `attraccess_plugin_ble_operations_total`                                                                                                                                                                                                                                                                                                                                   |
+| `attraccess_plugin_ble_sessions_active`             | Gauge     | --                     | Offene Plugin-BLE-Sitzungen                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `attraccess_plugin_ble_session_closes_total`        | Counter   | `reason`               | Geschlossene Sitzungen nach Grund (`closed`, `lease-expired`, `disconnected`, `cancelled`, ...)                                                                                                                                                                                                                                                                                                                                                                                                     |
+| `attraccess_plugin_ble_rejections_total`            | Counter   | `code`                 | Aufrufe, die Profil, Reader-Allowlist oder ein Größenlimit abgelehnt haben (`OPERATION_NOT_ALLOWED`, `UNKNOWN_CHARACTERISTIC`, `PAYLOAD_TOO_LARGE`)                                                                                                                                                                                                                                                                                                                                                 |
+| `attraccess_plugin_ble_notifications_total`         | Counter   | `outcome`              | Benachrichtigungen nach Ergebnis: `delivered` (an den Stream des Plugins übergeben), `overflow` (der Puffer des Readers oder die Warteschlange der API pro Abonnement ist übergelaufen; der Stream scheitert mit `NOTIFICATION_OVERFLOW`), `oversized` (über `maxNotificationBytes` des Profils; `PAYLOAD_TOO_LARGE`), `malformed` (fehlerhafte Kodierung oder eine Lücke oder ein Duplikat in der Sequenz des Readers; `INTERNAL`). Jedes Ergebnis außer `delivered` lässt diesen Stream scheitern |
+| `attraccess_plugin_ble_watches_active`              | Gauge     | --                     | Offene Advertisement-Beobachtungen (`context.ble.watch`)                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| `attraccess_plugin_ble_watch_events_received_total` | Counter   | --                     | Ereignisse der Advertisement-Beobachtung, die die API von Readern angenommen hat                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `attraccess_plugin_ble_watch_events_routed_total`   | Counter   | --                     | An Beobachtungen von Plugins übergebene Ereignisse; ein Ereignis kann mehrere Beobachtungen erreichen                                                                                                                                                                                                                                                                                                                                                                                               |
+| `attraccess_plugin_ble_watch_events_dropped_total`  | Counter   | `reason`               | Ereignisse, die kein Plugin erreicht haben: `malformed`, `batch-too-large` (mehr als 8 pro Nachricht), `rate-limit` (weit über der Rate, die der Reader meldet), `stale-connection` (von einer Verbindung, an die der Filtersatz nicht ging), `access-denied` (Reader nicht für Plugins freigegeben), `no-watch` (keine Beobachtung für den genannten Filter), `filter-mismatch` (der Profilfilter passt nicht), `queue-full` (das älteste wartende Ereignis einer beschäftigten Beobachtung)       |
 
 **Buckets der Operationsdauer:** 10ms, 50ms, 100ms, 250ms, 500ms, 1s, 2.5s, 5s, 10s, 30s, 60s
 
@@ -206,12 +207,12 @@ sum by (outcome) (increase(attraccess_plugin_ble_notifications_total{outcome!="d
 
 ## Cron-Jobs
 
-| Metrik | Typ | Labels | Beschreibung |
-|--------|-----|--------|--------------|
-| `attraccess_cron_job_duration_seconds` | Histogram | `job_name` | Dauer geplanter Job-Ausführungen |
-| `attraccess_cron_job_runs_total` | Counter | `job_name`, `status` | Cron-Job-Ausführungen nach Ergebnis. `status`: `success` oder `failure` |
-| `attraccess_cron_job_last_run_timestamp_seconds` | Gauge | `job_name` | Unix-Zeitstempel der letzten Ausführung |
-| `attraccess_cron_job_last_success_timestamp_seconds` | Gauge | `job_name` | Unix-Zeitstempel der letzten erfolgreichen Ausführung |
+| Metrik                                               | Typ       | Labels               | Beschreibung                                                            |
+| ---------------------------------------------------- | --------- | -------------------- | ----------------------------------------------------------------------- |
+| `attraccess_cron_job_duration_seconds`               | Histogram | `job_name`           | Dauer geplanter Job-Ausführungen                                        |
+| `attraccess_cron_job_runs_total`                     | Counter   | `job_name`, `status` | Cron-Job-Ausführungen nach Ergebnis. `status`: `success` oder `failure` |
+| `attraccess_cron_job_last_run_timestamp_seconds`     | Gauge     | `job_name`           | Unix-Zeitstempel der letzten Ausführung                                 |
+| `attraccess_cron_job_last_success_timestamp_seconds` | Gauge     | `job_name`           | Unix-Zeitstempel der letzten erfolgreichen Ausführung                   |
 
 **Dauer-Buckets:** 100ms, 500ms, 1s, 5s, 10s, 30s, 1min, 5min, 15min, 30min
 
@@ -229,12 +230,12 @@ sum by (job_name) (rate(attraccess_cron_job_runs_total{status="failure"}[15m]))
 
 ## Datenbank
 
-| Metrik | Typ | Labels | Beschreibung |
-|--------|-----|--------|--------------|
-| `attraccess_db_query_duration_seconds` | Histogram | `entity`, `method` | Dauer von Datenbank-Abfragen (`select`, `insert`, `update`, `delete`, `other`) |
-| `attraccess_db_query_errors_total` | Counter | `entity`, `method`, `error_type` | Datenbank-Abfragefehler |
-| `attraccess_db_slow_queries_total` | Counter | `entity`, `method` | Abfragen, die den Slow-Query-Schwellwert überschreiten |
-| `attraccess_db_pool_size` | Gauge | -- | Konfigurierte Größe des Verbindungspools |
+| Metrik                                 | Typ       | Labels                           | Beschreibung                                                                   |
+| -------------------------------------- | --------- | -------------------------------- | ------------------------------------------------------------------------------ |
+| `attraccess_db_query_duration_seconds` | Histogram | `entity`, `method`               | Dauer von Datenbank-Abfragen (`select`, `insert`, `update`, `delete`, `other`) |
+| `attraccess_db_query_errors_total`     | Counter   | `entity`, `method`, `error_type` | Datenbank-Abfragefehler                                                        |
+| `attraccess_db_slow_queries_total`     | Counter   | `entity`, `method`               | Abfragen, die den Slow-Query-Schwellwert überschreiten                         |
+| `attraccess_db_pool_size`              | Gauge     | --                               | Konfigurierte Größe des Verbindungspools                                       |
 
 **Dauer-Buckets:** 1ms, 5ms, 10ms, 25ms, 50ms, 100ms, 250ms, 500ms, 1s, 2.5s, 5s
 
@@ -256,10 +257,10 @@ sum by (entity, method) (rate(attraccess_db_slow_queries_total[5m]))
 
 ## Externe Aufrufe
 
-| Metrik | Typ | Labels | Beschreibung |
-|--------|-----|--------|--------------|
-| `attraccess_external_call_duration_seconds` | Histogram | `target`, `operation`, `status` | Dauer ausgehender Aufrufe an externe Dienste |
-| `attraccess_external_call_errors_total` | Counter | `target`, `operation`, `error_type` | Fehler bei externen Aufrufen |
+| Metrik                                      | Typ       | Labels                              | Beschreibung                                 |
+| ------------------------------------------- | --------- | ----------------------------------- | -------------------------------------------- |
+| `attraccess_external_call_duration_seconds` | Histogram | `target`, `operation`, `status`     | Dauer ausgehender Aufrufe an externe Dienste |
+| `attraccess_external_call_errors_total`     | Counter   | `target`, `operation`, `error_type` | Fehler bei externen Aufrufen                 |
 
 **Dauer-Buckets:** 10ms, 50ms, 100ms, 250ms, 500ms, 1s, 2.5s, 5s, 10s, 30s
 
@@ -277,11 +278,11 @@ histogram_quantile(0.95, sum by (target, operation, le) (rate(attraccess_externa
 
 ## Server-Sent Events
 
-| Metrik | Typ | Labels | Beschreibung |
-|--------|-----|--------|--------------|
-| `attraccess_sse_active_connections` | Gauge | `stream` | Aktive SSE-Abonnenten pro Stream |
-| `attraccess_sse_connection_duration_seconds` | Histogram | `stream` | Dauer von SSE-Verbindungen |
-| `attraccess_sse_messages_sent_total` | Counter | `stream` | Gesamtanzahl gesendeter SSE-Nachrichten |
+| Metrik                                       | Typ       | Labels   | Beschreibung                            |
+| -------------------------------------------- | --------- | -------- | --------------------------------------- |
+| `attraccess_sse_active_connections`          | Gauge     | `stream` | Aktive SSE-Abonnenten pro Stream        |
+| `attraccess_sse_connection_duration_seconds` | Histogram | `stream` | Dauer von SSE-Verbindungen              |
+| `attraccess_sse_messages_sent_total`         | Counter   | `stream` | Gesamtanzahl gesendeter SSE-Nachrichten |
 
 **Verbindungsdauer-Buckets:** 10s, 30s, 1min, 5min, 15min, 1h, 6h, 24h
 
@@ -289,11 +290,11 @@ histogram_quantile(0.95, sum by (target, operation, le) (rate(attraccess_externa
 
 ## Resource Flows
 
-| Metrik | Typ | Labels | Beschreibung |
-|--------|-----|--------|--------------|
-| `attraccess_flow_execution_duration_seconds` | Histogram | `trigger_type`, `status` | Dauer von Flow-Ausführungen |
-| `attraccess_flow_node_duration_seconds` | Histogram | `node_type`, `status` | Dauer pro Flow-Knoten |
-| `attraccess_flow_executions_total` | Counter | `trigger_type`, `status` | Gesamtanzahl der Flow-Ausführungen |
+| Metrik                                       | Typ       | Labels                   | Beschreibung                       |
+| -------------------------------------------- | --------- | ------------------------ | ---------------------------------- |
+| `attraccess_flow_execution_duration_seconds` | Histogram | `trigger_type`, `status` | Dauer von Flow-Ausführungen        |
+| `attraccess_flow_node_duration_seconds`      | Histogram | `node_type`, `status`    | Dauer pro Flow-Knoten              |
+| `attraccess_flow_executions_total`           | Counter   | `trigger_type`, `status` | Gesamtanzahl der Flow-Ausführungen |
 
 **Dauer-Buckets:** 10ms, 50ms, 100ms, 250ms, 500ms, 1s, 2.5s, 5s, 10s, 30s, 1min
 
@@ -313,17 +314,17 @@ histogram_quantile(0.95, sum by (trigger_type, le) (rate(attraccess_flow_executi
 
 Dies sind Standardmetriken, die automatisch von der [prom-client](https://github.com/siimon/prom-client)-Bibliothek erfasst werden:
 
-| Metrik | Typ | Beschreibung |
-|--------|-----|--------------|
-| `process_cpu_user_seconds_total` | Counter | CPU-Zeit im Benutzermodus |
-| `process_cpu_system_seconds_total` | Counter | CPU-Zeit im Systemmodus |
-| `process_resident_memory_bytes` | Gauge | Resident Set Size (RSS) |
-| `nodejs_heap_size_total_bytes` | Gauge | Gesamte V8-Heap-Größe |
-| `nodejs_heap_size_used_bytes` | Gauge | Verwendete V8-Heap-Größe |
-| `nodejs_external_memory_bytes` | Gauge | Externer V8-Speicher |
-| `nodejs_eventloop_lag_seconds` | Gauge | Event-Loop-Verzögerung in Sekunden |
-| `nodejs_active_handles_total` | Gauge | Anzahl aktiver libuv-Handles |
-| `nodejs_active_requests_total` | Gauge | Anzahl aktiver libuv-Anfragen |
+| Metrik                             | Typ     | Beschreibung                       |
+| ---------------------------------- | ------- | ---------------------------------- |
+| `process_cpu_user_seconds_total`   | Counter | CPU-Zeit im Benutzermodus          |
+| `process_cpu_system_seconds_total` | Counter | CPU-Zeit im Systemmodus            |
+| `process_resident_memory_bytes`    | Gauge   | Resident Set Size (RSS)            |
+| `nodejs_heap_size_total_bytes`     | Gauge   | Gesamte V8-Heap-Größe              |
+| `nodejs_heap_size_used_bytes`      | Gauge   | Verwendete V8-Heap-Größe           |
+| `nodejs_external_memory_bytes`     | Gauge   | Externer V8-Speicher               |
+| `nodejs_eventloop_lag_seconds`     | Gauge   | Event-Loop-Verzögerung in Sekunden |
+| `nodejs_active_handles_total`      | Gauge   | Anzahl aktiver libuv-Handles       |
+| `nodejs_active_requests_total`     | Gauge   | Anzahl aktiver libuv-Anfragen      |
 
 ### Beispiel-PromQL-Abfragen
 

@@ -2,9 +2,7 @@
   "mcpServers": {
     "contextplus": {
       "command": "bunx",
-      "args": [
-        "contextplus"
-      ],
+      "args": ["contextplus"],
       "env": {
         "OLLAMA_EMBED_MODEL": "nomic-embed-text",
         "OLLAMA_CHAT_MODEL": "gemma2:27b",

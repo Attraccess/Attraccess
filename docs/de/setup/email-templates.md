@@ -1,4 +1,5 @@
 # E-Mail-Vorlagen
+
 <!-- llms-description: E-Mail-Vorlagen von Attraccess verwalten und anpassen, inklusive verfügbarer Vorlagen, Plugin-Vorlagen und Platzhalter. -->
 
 Attraccess verwendet E-Mail-Vorlagen für automatisierte Nachrichten wie Registrierungsbestätigungen und Passwort-Zurücksetzungen. Sie können diese Vorlagen an Ihre Organisation anpassen.
@@ -37,15 +38,15 @@ nicht. Mit **Standard wiederherstellen** übernehmen Sie die aktuellen Standardt
 
 Vorlagen unterstützen Platzhalter, die beim Versand automatisch ersetzt werden:
 
-| Platzhalter | Beschreibung |
-|-------------|-------------|
-| `{{user.displayName}}` | Name des Empfängers: „Vorname Nachname“, ersatzweise der Benutzername |
-| `{{user.firstName}}`, `{{user.lastName}}` | Vor- und Nachname des Empfängers (kann leer sein) |
-| `{{user.username}}` | Benutzername des Empfängers |
-| `{{inviter.displayName}}` | Anzeigename des Einladenden (Projekteinladung) |
-| `{{email}}` | E-Mail-Adresse des Empfängers |
-| `{{link}}` | Aktionslink (Bestätigung, Zurücksetzung etc.) |
-| `{{appName}}` | Name der Anwendung |
+| Platzhalter                               | Beschreibung                                                          |
+| ----------------------------------------- | --------------------------------------------------------------------- |
+| `{{user.displayName}}`                    | Name des Empfängers: „Vorname Nachname“, ersatzweise der Benutzername |
+| `{{user.firstName}}`, `{{user.lastName}}` | Vor- und Nachname des Empfängers (kann leer sein)                     |
+| `{{user.username}}`                       | Benutzername des Empfängers                                           |
+| `{{inviter.displayName}}`                 | Anzeigename des Einladenden (Projekteinladung)                        |
+| `{{email}}`                               | E-Mail-Adresse des Empfängers                                         |
+| `{{link}}`                                | Aktionslink (Bestätigung, Zurücksetzung etc.)                         |
+| `{{appName}}`                             | Name der Anwendung                                                    |
 
 Platzhalter für Datum und Uhrzeit kommen bereits formatiert an, Vorlagen müssen also nichts selbst formatieren: `{{usage.startTime}}` und `{{usage.endTime}}` (Nutzungsquittung), `{{session.endedAt}}` (Sitzung beendet) und `{{session.endsAt}}` (Sitzung endet bald). Sie lesen sich wie `18.12.2026, 12:38 MEZ` (Deutsch) oder `18 Dec 2026, 12:38 CET` (Englisch), in der Zeitzone des Servers (`TZ`), oder im Format des Datums- und Zeit-Sprachcodes, den der Empfänger in seinem Konto gewählt hat.
 

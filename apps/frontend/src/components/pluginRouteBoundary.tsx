@@ -23,7 +23,7 @@ export class PluginRouteBoundary extends Component<PluginRouteBoundaryProps, Plu
     console.error(
       `Attraccess Plugin System: route from plugin "${this.props.pluginName ?? 'unknown'}" crashed`,
       error,
-      info
+      info,
     );
   }
 

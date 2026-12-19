@@ -1,4 +1,5 @@
 # RFID-Karten
+
 <!-- llms-description: Wie RFID-Karten mit Benutzerkonten verknüpft sind, Kartenverwaltung, Kartentypen, unsichere UID-only-Karten und welche Leser Karten registrieren oder zurücksetzen dürfen. -->
 
 RFID-Karten sind die physischen Schluessel, mit denen Benutzer ueber Attractap-Leser auf Maschinen und Tueren zugreifen koennen. Jede Karte ist mit einem Benutzerkonto in Attraccess verknuepft.
@@ -57,12 +58,12 @@ Jeder Benutzer kann mehrere RFID-Karten mit seinem Konto verknuepfen. Dies ist n
 
 Attractap-Leser verwenden AES-verschluesselte Authentifizierung, die Karten mit Hardware-Krypto-Unterstuetzung erfordert, es sei denn, ein Administrator erlaubt UID-only-Karten:
 
-| Kartentyp | Unterstuetzt |
-|-----------|-------------|
-| NTAG424 DNA | Ja |
-| MIFARE DESFire EV2/EV3 | Ja |
-| MIFARE DESFire EV1 | Nur als [UID-only-Karte](#uid-only-karten-unsicher) |
-| MIFARE Classic / Ultralight / NTAG213-216 | Nur als [UID-only-Karte](#uid-only-karten-unsicher) |
+| Kartentyp                                 | Unterstuetzt                                                                    |
+| ----------------------------------------- | ------------------------------------------------------------------------------- |
+| NTAG424 DNA                               | Ja                                                                              |
+| MIFARE DESFire EV2/EV3                    | Ja                                                                              |
+| MIFARE DESFire EV1                        | Nur als [UID-only-Karte](#uid-only-karten-unsicher)                             |
+| MIFARE Classic / Ultralight / NTAG213-216 | Nur als [UID-only-Karte](#uid-only-karten-unsicher)                             |
 | UID-only (unsicher, benötigt Einstellung) | Nur wenn ein Administrator es erlaubt, [siehe unten](#uid-only-karten-unsicher) |
 
 > [!NOTE]

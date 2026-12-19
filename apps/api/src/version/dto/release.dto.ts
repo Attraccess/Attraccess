@@ -13,7 +13,10 @@ export class ReleaseDto {
   @ApiProperty({ description: 'Release notes body as Markdown', example: '## Changes\n- Fixed X' })
   body!: string;
 
-  @ApiProperty({ description: 'URL of the GitHub release page', example: 'https://github.com/Attraccess/Attraccess/releases/tag/v0.1.2' })
+  @ApiProperty({
+    description: 'URL of the GitHub release page',
+    example: 'https://github.com/Attraccess/Attraccess/releases/tag/v0.1.2',
+  })
   htmlUrl!: string;
 
   @ApiProperty({ description: 'ISO-8601 timestamp when the release was published', example: '2026-04-20T12:34:56Z' })

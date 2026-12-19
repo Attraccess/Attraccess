@@ -1,4 +1,5 @@
 # Plugins
+
 <!-- llms-description: Stellt das Plugin-System vor, das Attraccess um Frontend-Seiten und Backend-Endpunkte erweitert, mit Verwaltung und SDKs. -->
 
 Das Plugin-System ermoeglicht es Ihnen, Attraccess um zusaetzliche Funktionen zu erweitern. Plugins koennen neue Seiten im Frontend, neue API-Endpunkte im Backend oder beides hinzufuegen.
@@ -31,10 +32,10 @@ Plugins werden im Bereich **Plugins** der **Einstellungen** verwaltet. Von dort 
 
 Attraccess stellt SDKs fuer die Plugin-Entwicklung bereit:
 
-| SDK | Verwendung |
-|-----|-----------|
+| SDK                                | Verwendung                                             |
+| ---------------------------------- | ------------------------------------------------------ |
 | `@attraccess/plugins-frontend-sdk` | Frontend-Erweiterungen erstellen (Seiten, Komponenten) |
-| `@attraccess/plugins-backend-sdk` | Backend-Erweiterungen erstellen (API-Endpunkte) |
+| `@attraccess/plugins-backend-sdk`  | Backend-Erweiterungen erstellen (API-Endpunkte)        |
 
 Weitere Informationen zur Plugin-Entwicklung finden Sie unter [Plugins entwickeln](plugins/developing-plugins.md).
 
@@ -42,10 +43,10 @@ Weitere Informationen zur Plugin-Entwicklung finden Sie unter [Plugins entwickel
 
 Das Plugin-Verhalten kann ueber Umgebungsvariablen konfiguriert werden:
 
-| Variable | Standard | Beschreibung |
-|----------|----------|-------------|
-| `PLUGIN_DIR` | `/app/storage/plugins` | Verzeichnis, in dem Plugins gespeichert werden |
-| `DISABLE_PLUGINS` | `false` | Das gesamte Plugin-System deaktivieren |
+| Variable          | Standard               | Beschreibung                                   |
+| ----------------- | ---------------------- | ---------------------------------------------- |
+| `PLUGIN_DIR`      | `/app/storage/plugins` | Verzeichnis, in dem Plugins gespeichert werden |
+| `DISABLE_PLUGINS` | `false`                | Das gesamte Plugin-System deaktivieren         |
 
 Siehe [Umgebungsvariablen](installation/environment-variables.md) fuer die vollstaendige Liste.
 

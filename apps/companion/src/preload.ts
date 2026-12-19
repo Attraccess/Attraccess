@@ -15,12 +15,9 @@ contextBridge.exposeInMainWorld('companion', {
   saveSettings: (s: unknown) => ipcRenderer.invoke('save-settings', s),
   enableAdminOverride: (pin: string) => ipcRenderer.invoke('enable-admin-override', pin),
 
-  onInit: (cb: (data: { serverUrl?: string }) => void) =>
-    ipcRenderer.on('init', (_e, data) => cb(data)),
+  onInit: (cb: (data: { serverUrl?: string }) => void) => ipcRenderer.on('init', (_e, data) => cb(data)),
   onWsStatus: (cb: (status: 'connected' | 'disconnected') => void) =>
     ipcRenderer.on('ws-status', (_e, status) => cb(status)),
-  onRegistered: (cb: (data: { id: number }) => void) =>
-    ipcRenderer.on('registered', (_e, data) => cb(data)),
-  onAuthenticated: (cb: (data: unknown) => void) =>
-    ipcRenderer.on('authenticated', (_e, data) => cb(data)),
+  onRegistered: (cb: (data: { id: number }) => void) => ipcRenderer.on('registered', (_e, data) => cb(data)),
+  onAuthenticated: (cb: (data: unknown) => void) => ipcRenderer.on('authenticated', (_e, data) => cb(data)),
 });

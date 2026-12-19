@@ -21,10 +21,8 @@ const RUN_VALUE = 'AttraccessCompanion';
 export async function installAutostart(execPath: string): Promise<void> {
   if (process.platform !== 'win32') return;
   await new Promise<void>((resolve, reject) => {
-    execFile(
-      'reg',
-      ['add', RUN_KEY, '/v', RUN_VALUE, '/t', 'REG_SZ', '/d', execPath, '/f'],
-      (err) => (err ? reject(err) : resolve()),
+    execFile('reg', ['add', RUN_KEY, '/v', RUN_VALUE, '/t', 'REG_SZ', '/d', execPath, '/f'], (err) =>
+      err ? reject(err) : resolve(),
     );
   });
 }

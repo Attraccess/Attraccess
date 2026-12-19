@@ -1,4 +1,5 @@
 # Email Templates
+
 <!-- llms-description: Manage and customize the email templates Attraccess sends, including available templates, plugin templates and placeholders. -->
 
 Attraccess uses email templates for automated messages such as registration confirmations and password resets. You can customize these templates for your organization.
@@ -37,15 +38,15 @@ the plugin's current default texts and translations.
 
 Templates support placeholders that are automatically replaced when sending:
 
-| Placeholder | Description |
-|-------------|-------------|
-| `{{user.displayName}}` | Recipient's name: "First Last", or the username when no name is set |
-| `{{user.firstName}}`, `{{user.lastName}}` | Recipient's first and last name (may be empty) |
-| `{{user.username}}` | Recipient's username |
-| `{{inviter.displayName}}` | Display name of the inviter (project invitation) |
-| `{{email}}` | Recipient's email address |
-| `{{link}}` | Action link (confirmation, reset, etc.) |
-| `{{appName}}` | Application name |
+| Placeholder                               | Description                                                         |
+| ----------------------------------------- | ------------------------------------------------------------------- |
+| `{{user.displayName}}`                    | Recipient's name: "First Last", or the username when no name is set |
+| `{{user.firstName}}`, `{{user.lastName}}` | Recipient's first and last name (may be empty)                      |
+| `{{user.username}}`                       | Recipient's username                                                |
+| `{{inviter.displayName}}`                 | Display name of the inviter (project invitation)                    |
+| `{{email}}`                               | Recipient's email address                                           |
+| `{{link}}`                                | Action link (confirmation, reset, etc.)                             |
+| `{{appName}}`                             | Application name                                                    |
 
 Date and time placeholders arrive already formatted, so templates need no formatting of their own: `{{usage.startTime}}` and `{{usage.endTime}}` (usage receipt), `{{session.endedAt}}` (session ended) and `{{session.endsAt}}` (session ending soon). They read like `18 Dec 2026, 12:38 CET` (English) or `18.12.2026, 12:38 MEZ` (German), in the time zone of the server (`TZ`), or in the format of the date and time locale the recipient chose in their account.
 

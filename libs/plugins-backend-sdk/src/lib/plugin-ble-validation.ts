@@ -170,7 +170,8 @@ function filterUuids(raw: unknown, field: string, max = Infinity): string[] {
   if (!Array.isArray(uuids)) return invalid('INVALID_PROFILE', field, 'must be an array');
   if (uuids.length > max) return invalid('INVALID_PROFILE', field, `must list at most ${max} UUIDs`);
   const normalized = uuids.map((uuid, index) => normalizeBleUuid(uuid, `${field}[${index}]`)).sort();
-  if (new Set(normalized).size !== normalized.length) return invalid('INVALID_PROFILE', field, 'contains a duplicate UUID');
+  if (new Set(normalized).size !== normalized.length)
+    return invalid('INVALID_PROFILE', field, 'contains a duplicate UUID');
   return normalized;
 }
 

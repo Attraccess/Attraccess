@@ -50,7 +50,10 @@ const sdkEngineSubpath = /^@attraccess\/plugins-backend-sdk\/sqlite(?:\/.*)?$/;
 // Plugin zone: no exemptions; a stricter package list and no SDK subpath (the package root is the public surface).
 const pluginZone = /^(?:apps\/plugins\/|examples\/|libs\/plugins-backend-sdk\/src\/)/;
 const forbiddenPluginModules = JSON.parse(
-  readFileSync(new URL('../../apps/api/src/plugin-system/runtime/forbidden-plugin-modules.json', import.meta.url), 'utf8'),
+  readFileSync(
+    new URL('../../apps/api/src/plugin-system/runtime/forbidden-plugin-modules.json', import.meta.url),
+    'utf8',
+  ),
 );
 /** Whether `specifier` is the list `entry` or one of its subpaths (or, for a `@scope/*` entry, in the scope). */
 const matchesModule = (specifier, entry) =>

@@ -209,7 +209,10 @@ test('reports a missing or stale llms.txt', () => {
   const root = makeFixtureWithLlms();
   fs.writeFileSync(path.join(root, 'docs/en/home.md'), page('Home', 'A changed description for the home page.'));
   assert.deepEqual(check(root), [STALE_PROBLEM]);
-  assert.match(STALE_PROBLEM, /docs\/llms\.txt is missing or out of date\. Run `node scripts\/docs\/generate-llms-txt\.mjs`/);
+  assert.match(
+    STALE_PROBLEM,
+    /docs\/llms\.txt is missing or out of date\. Run `node scripts\/docs\/generate-llms-txt\.mjs`/,
+  );
   fs.rmSync(path.join(root, 'docs/llms.txt'));
   assert.deepEqual(check(root), [STALE_PROBLEM]);
 });

@@ -150,7 +150,9 @@ describe('validatePassword', () => {
         {},
       );
       const codes = result.errors.map((e) => e.code);
-      expect(codes).toEqual(expect.arrayContaining(['MIN_LENGTH', 'MISSING_UPPER', 'MISSING_DIGIT', 'MISSING_SPECIAL']));
+      expect(codes).toEqual(
+        expect.arrayContaining(['MIN_LENGTH', 'MISSING_UPPER', 'MISSING_DIGIT', 'MISSING_SPECIAL']),
+      );
     });
   });
 });

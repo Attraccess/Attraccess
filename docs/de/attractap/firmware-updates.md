@@ -1,4 +1,5 @@
 # Firmware-Updates
+
 <!-- llms-description: Wie Attractap-Leser Over-the-Air-Firmware-Updates vom Attraccess-Backend erhalten, inklusive Firmware-Varianten und Fehlerbehebung. -->
 
 Attractap-Leser unterstuetzen OTA-Firmware-Updates (Over-The-Air). Das bedeutet, dass die Leser-Firmware ueber das Attraccess-Backend aus der Ferne aktualisiert wird, ohne physisch auf das Geraet zugreifen zu muessen.
@@ -33,9 +34,9 @@ Sie aktualisieren Ihre Leser also, indem Sie Attraccess aktualisieren. Sobald da
 
 Dieser Chip ist die gesamte Firmware-Anzeige:
 
-| Chip | Bedeutung |
-|------|-----------|
-| `v1.2.0` | Der Leser laeuft mit der Firmware dieses Attraccess-Releases |
+| Chip                              | Bedeutung                                                                                      |
+| --------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `v1.2.0`                          | Der Leser laeuft mit der Firmware dieses Attraccess-Releases                                   |
 | `v1.1.0 -> v1.2.0`, hervorgehoben | Es ist eine andere Version enthalten; der Leser uebernimmt sie bei seiner naechsten Verbindung |
 
 <!-- TODO: Screenshot der Leserliste mit einem verfuegbaren Firmware-Update -->
@@ -47,10 +48,10 @@ Dieser Chip ist die gesamte Firmware-Anzeige:
 
 Jede Hardware-Variante erfordert ihren eigenen Firmware-Build:
 
-| Hardware-Variante | Firmware-Variante |
-|-------------------|------------------|
-| Attractap Lite Ethernet | `lite-ethernet` |
-| Attractap Touch WiFi | `touch-wifi` |
+| Hardware-Variante       | Firmware-Variante |
+| ----------------------- | ----------------- |
+| Attractap Lite Ethernet | `lite-ethernet`   |
+| Attractap Touch WiFi    | `touch-wifi`      |
 
 Einem Leser wird immer nur der Build zu der Variante angeboten, die er meldet -- ein Leser kann also nicht mit dem falschen Image aktualisiert werden.
 
@@ -59,11 +60,11 @@ Einem Leser wird immer nur der Build zu der Variante angeboten, die er meldet --
 
 ## Fehlerbehebung
 
-| Problem | Loesung |
-|---------|---------|
-| Ein Leser zeigt dauerhaft ein verfuegbares Update | Ueberpruefen Sie, ob er mit dem Netzwerk verbunden ist und das Backend erreichen kann -- das Update wird nur waehrend einer Verbindung angeboten |
-| Das Update wird nie fertig | Stellen Sie sicher, dass die Verbindung des Lesers waehrend der gesamten Uebertragung steht; der Leser versucht es bei der naechsten Verbindung erneut |
-| Leser reagiert nach dem Update nicht | Warten Sie einige Minuten, bis der Leser neu startet. Falls er sich nicht erholt, kann ein manuelles Flashen erforderlich sein |
+| Problem                                           | Loesung                                                                                                                                                |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Ein Leser zeigt dauerhaft ein verfuegbares Update | Ueberpruefen Sie, ob er mit dem Netzwerk verbunden ist und das Backend erreichen kann -- das Update wird nur waehrend einer Verbindung angeboten       |
+| Das Update wird nie fertig                        | Stellen Sie sicher, dass die Verbindung des Lesers waehrend der gesamten Uebertragung steht; der Leser versucht es bei der naechsten Verbindung erneut |
+| Leser reagiert nach dem Update nicht              | Warten Sie einige Minuten, bis der Leser neu startet. Falls er sich nicht erholt, kann ein manuelles Flashen erforderlich sein                         |
 
 ## Siehe auch
 

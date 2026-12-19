@@ -22,22 +22,32 @@ async function runCompilerFixture({ stdout = sample, stderr = '', status = 1 } =
     await copyFile(new URL('./typecheck-frontend-tests.mjs', import.meta.url), script);
     const compilerDirectory = join(directory, 'node_modules/typescript/bin');
     await mkdir(compilerDirectory, { recursive: true });
-    await writeFile(join(compilerDirectory, '../package.json'), JSON.stringify({
-      bin: { tsc: './bin/tsc' },
-      exports: { './package.json': './package.json' },
-    }));
-    await writeFile(join(compilerDirectory, 'tsc'), `
+    await writeFile(
+      join(compilerDirectory, '../package.json'),
+      JSON.stringify({
+        bin: { tsc: './bin/tsc' },
+        exports: { './package.json': './package.json' },
+      }),
+    );
+    await writeFile(
+      join(compilerDirectory, 'tsc'),
+      `
       require('node:assert/strict').deepEqual(process.argv.slice(2), [
         '--noEmit', '--pretty', 'false', '-p', 'apps/plugins/wago/frontend/tsconfig.tests.json',
       ]);
       process.stdout.write(process.env.FIXTURE_STDOUT);
       process.stderr.write(process.env.FIXTURE_STDERR);
       process.exitCode = Number(process.env.FIXTURE_STATUS);
-    `);
+    `,
+    );
     // A package-manager invocation would contaminate otherwise valid output.
-    await writeFile(join(directory, 'pnpm'), `#!${process.execPath}\n` +
-      `process.stdout.write(process.env.FIXTURE_STDOUT);\n` +
-      `process.stderr.write(${JSON.stringify(warning)});\nprocess.exitCode = 1;\n`, { mode: 0o700 });
+    await writeFile(
+      join(directory, 'pnpm'),
+      `#!${process.execPath}\n` +
+        `process.stdout.write(process.env.FIXTURE_STDOUT);\n` +
+        `process.stderr.write(${JSON.stringify(warning)});\nprocess.exitCode = 1;\n`,
+      { mode: 0o700 },
+    );
     const config = join(directory, '.npmrc');
     await writeFile(config, '//fixture.invalid/:_authToken=${NODE_AUTH_TOKEN}\n');
     return spawnSync(process.execPath, [script], {
@@ -46,10 +56,12 @@ async function runCompilerFixture({ stdout = sample, stderr = '', status = 1 } =
       // CRAP coverage loads an instrumenting hook into every child, so allow it time.
       timeout: 30_000,
       env: {
-        ...(process.env.CRAP_NODE_MANIFEST ? {
-          CRAP_NODE_MANIFEST: process.env.CRAP_NODE_MANIFEST,
-          NODE_OPTIONS: process.env.NODE_OPTIONS,
-        } : {}),
+        ...(process.env.CRAP_NODE_MANIFEST
+          ? {
+              CRAP_NODE_MANIFEST: process.env.CRAP_NODE_MANIFEST,
+              NODE_OPTIONS: process.env.NODE_OPTIONS,
+            }
+          : {}),
         PATH: directory,
         NPM_CONFIG_USERCONFIG: config,
         FIXTURE_STDOUT: stdout,

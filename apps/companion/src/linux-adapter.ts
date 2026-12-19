@@ -7,10 +7,7 @@ import { tryLockSession, installDesktopAutostart, tryVtLock, releaseVtLock } fro
 export class LinuxAdapter implements OsAdapter {
   readonly updateExtension = '';
   async tryOsLock(): Promise<boolean> {
-    const [sessionLocked] = await Promise.all([
-      tryLockSession(),
-      tryVtLock().catch(() => false),
-    ]);
+    const [sessionLocked] = await Promise.all([tryLockSession(), tryVtLock().catch(() => false)]);
     return sessionLocked;
   }
 
@@ -36,19 +33,27 @@ export class LinuxAdapter implements OsAdapter {
       'CommandOrControl+W',
       'Alt+F4',
       'Super',
-      'Super+D',              // Show desktop (GNOME/KDE)
-      'Super+E',              // File manager (KDE)
-      'Control+Alt+T',        // Terminal
-      'Control+Alt+D',        // Show desktop (GNOME alt path)
-      'Alt+F2',               // Run dialog (KDE / older GNOME)
-      'Control+Escape',       // App menu / task manager
+      'Super+D', // Show desktop (GNOME/KDE)
+      'Super+E', // File manager (KDE)
+      'Control+Alt+T', // Terminal
+      'Control+Alt+D', // Show desktop (GNOME alt path)
+      'Alt+F2', // Run dialog (KDE / older GNOME)
+      'Control+Escape', // App menu / task manager
       // Alt+Tab is OS-reserved — registration will fail silently
       // VT switch keys — blocked at kernel level via VT_LOCKSWITCH;
       // also registered here for Wayland compositors that surface them to the app
-      'Control+Alt+F1', 'Control+Alt+F2', 'Control+Alt+F3',
-      'Control+Alt+F4', 'Control+Alt+F5', 'Control+Alt+F6',
-      'Control+Alt+F7', 'Control+Alt+F8', 'Control+Alt+F9',
-      'Control+Alt+F10', 'Control+Alt+F11', 'Control+Alt+F12',
+      'Control+Alt+F1',
+      'Control+Alt+F2',
+      'Control+Alt+F3',
+      'Control+Alt+F4',
+      'Control+Alt+F5',
+      'Control+Alt+F6',
+      'Control+Alt+F7',
+      'Control+Alt+F8',
+      'Control+Alt+F9',
+      'Control+Alt+F10',
+      'Control+Alt+F11',
+      'Control+Alt+F12',
     ];
   }
 
@@ -65,11 +70,19 @@ export class LinuxAdapter implements OsAdapter {
       fs.copyFileSync(dest, tmpDest);
       fs.chmodSync(tmpDest, 0o755);
       fs.renameSync(tmpDest, exePath);
-      try { fs.unlinkSync(dest); } catch { /* best-effort cleanup */ }
+      try {
+        fs.unlinkSync(dest);
+      } catch {
+        /* best-effort cleanup */
+      }
       app.relaunch({ execPath: exePath });
     } catch (err) {
       console.error('[companion] failed to replace AppImage in-place, running from temp path:', err);
-      try { fs.chmodSync(dest, 0o755); } catch { /* ignore */ }
+      try {
+        fs.chmodSync(dest, 0o755);
+      } catch {
+        /* ignore */
+      }
       app.relaunch({ execPath: dest });
     }
     allowQuit();

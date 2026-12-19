@@ -54,9 +54,7 @@ describe('WindowsAdapter.applyUpdate', () => {
   it('does NOT quit when the installer fails to spawn', async () => {
     (spawn as jest.Mock).mockReturnValue(makeChild('error'));
 
-    await expect(
-      new WindowsAdapter().applyUpdate('/tmp/update.exe', '2.0.0', jest.fn()),
-    ).rejects.toThrow('ENOENT');
+    await expect(new WindowsAdapter().applyUpdate('/tmp/update.exe', '2.0.0', jest.fn())).rejects.toThrow('ENOENT');
 
     expect(app.quit).not.toHaveBeenCalled();
   });

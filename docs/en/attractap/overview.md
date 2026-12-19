@@ -1,4 +1,5 @@
 # Attractap RFID Reader
+
 <!-- llms-description: Introduces Attractap, the ESP32-based RFID reader for machine and door access, with features, workflow and hardware variants. -->
 
 Attractap is an ESP32-based RFID badge reader for machine and door access in production facilities, research labs and universities. It reads a user's card and checks permissions with the Attraccess backend. Machine access can be connected to PLCs or other equipment controls through Attraccess integrations and flows.
@@ -17,14 +18,14 @@ Attractap is a compact hardware device that you mount next to a machine or door.
 
 ## Key Features
 
-| Feature | Description |
-|---------|-------------|
-| **RFID Card Reading** | Reads standard RFID cards (MIFARE, NTAG, etc.) via PN532 reader |
+| Feature                     | Description                                                               |
+| --------------------------- | ------------------------------------------------------------------------- |
+| **RFID Card Reading**       | Reads standard RFID cards (MIFARE, NTAG, etc.) via PN532 reader           |
 | **Real-Time Communication** | Connects to Attraccess backend via WebSocket for instant access decisions |
-| **Display** | Shows status messages on built-in e-ink or LCD display |
-| **Audio Feedback** | Buzzer provides audible confirmation of access granted or denied |
-| **OTA Updates** | Firmware can be updated over the network without physical access |
-| **Multiple Variants** | Available with touch display or basic display, WiFi or Ethernet |
+| **Display**                 | Shows status messages on built-in e-ink or LCD display                    |
+| **Audio Feedback**          | Buzzer provides audible confirmation of access granted or denied          |
+| **OTA Updates**             | Firmware can be updated over the network without physical access          |
+| **Multiple Variants**       | Available with touch display or basic display, WiFi or Ethernet           |
 
 ## How It Works
 

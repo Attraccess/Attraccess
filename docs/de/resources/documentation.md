@@ -1,4 +1,5 @@
 # Dokumentation
+
 <!-- llms-description: Wie Sie einer Ressource Dokumentation für die sichere Bedienung hinzufügen, inklusive Dokumentationstypen und Anzeige. -->
 
 Jede Ressource in Attraccess kann mit einer Dokumentation versehen werden, um Benutzern die sichere und korrekte Bedienung zu erleichtern.
@@ -7,10 +8,10 @@ Jede Ressource in Attraccess kann mit einer Dokumentation versehen werden, um Be
 
 Es gibt zwei Möglichkeiten, eine Dokumentation zu einer Ressource hinzuzufügen:
 
-| Typ | Beschreibung |
-|-----|-------------|
+| Typ          | Beschreibung                                                                                                                                        |
+| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Markdown** | Dokumentation direkt in Attraccess mit dem integrierten Markdown-Editor schreiben. Unterstützt Überschriften, Listen, Bilder und formatierten Text. |
-| **URL** | Link zu einer externen Dokumentationsquelle (z.B. Herstellerhandbuch, Wiki-Seite oder geteiltes Dokument). |
+| **URL**      | Link zu einer externen Dokumentationsquelle (z.B. Herstellerhandbuch, Wiki-Seite oder geteiltes Dokument).                                          |
 
 ## Dokumentation hinzufuegen
 

@@ -12,9 +12,8 @@ export const normalizePermissionToken = (token: string): string => {
   return token.toLowerCase().replace(/[^a-z0-9]/g, '');
 };
 
-export const hasConfiguredPermissionMapping = (
-  mapping?: SsoRoleMapping | null,
-): boolean => hasConfiguredPermissionMappingShared(mapping as Record<string, unknown> | null | undefined);
+export const hasConfiguredPermissionMapping = (mapping?: SsoRoleMapping | null): boolean =>
+  hasConfiguredPermissionMappingShared(mapping as Record<string, unknown> | null | undefined);
 
 export const resolveSsoRoleAssignments = (
   roleNames: string[],
@@ -47,9 +46,6 @@ export const resolveSsoRoleAssignments = (
   return result;
 };
 
-export const resolveRoleKeysFromSsoRoles = (
-  roleNames: string[],
-  mapping?: SsoRoleMapping | null,
-): Set<string> => {
+export const resolveRoleKeysFromSsoRoles = (roleNames: string[], mapping?: SsoRoleMapping | null): Set<string> => {
   return new Set(resolveSsoRoleAssignments(roleNames, mapping).map((assignment) => assignment.roleKey));
 };

@@ -43,7 +43,10 @@ export interface OsAdapter {
 }
 
 export const osAdapter: OsAdapter =
-  process.platform === 'win32' ? new WindowsAdapter() :
-  process.platform === 'darwin' ? new MacosAdapter() :
-  process.platform === 'linux' ? new LinuxAdapter() :
-  new NullAdapter();
+  process.platform === 'win32'
+    ? new WindowsAdapter()
+    : process.platform === 'darwin'
+      ? new MacosAdapter()
+      : process.platform === 'linux'
+        ? new LinuxAdapter()
+        : new NullAdapter();

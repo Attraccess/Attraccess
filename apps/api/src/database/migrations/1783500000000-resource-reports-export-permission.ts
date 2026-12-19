@@ -23,7 +23,9 @@ export class ResourceReportsExportPermission1783500000000 implements MigrationIn
   }
 
   async down(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(`DELETE FROM "role_permission" WHERE "permissionKey" = ?`, [RESOURCE_REPORTS_EXPORT_PERMISSION]);
+    await queryRunner.query(`DELETE FROM "role_permission" WHERE "permissionKey" = ?`, [
+      RESOURCE_REPORTS_EXPORT_PERMISSION,
+    ]);
     await queryRunner.query(`DELETE FROM "permission" WHERE "key" = ?`, [RESOURCE_REPORTS_EXPORT_PERMISSION]);
   }
 }

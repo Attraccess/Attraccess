@@ -107,5 +107,4 @@ describe('UidOnlyCardsSetting (dangerous, off by default)', () => {
     render(<UidOnlyCardsSetting settings={settings(false)} />);
     expect(screen.getByRole('switch')).toBeDisabled();
   });
-
 });

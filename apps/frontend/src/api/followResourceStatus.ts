@@ -16,8 +16,7 @@ const STATUS_SOURCE_KEYS = new Set<unknown>([
 
 function resourceIdOf(queryKey: readonly unknown[]): number | undefined {
   const options = queryKey.find((part) => typeof part === 'object' && part !== null && 'path' in part) as
-    | { path?: { resourceId?: unknown } }
-    | undefined;
+    { path?: { resourceId?: unknown } } | undefined;
   const resourceId = options?.path?.resourceId;
   return typeof resourceId === 'number' ? resourceId : undefined;
 }
