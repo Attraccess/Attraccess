@@ -2023,9 +2023,10 @@ und Seite in der URL, schickt sie als `page`, `limit`, `search` (ohne Leerzeiche
 am Rand, etwa 300 ms nach der letzten Eingabe) und `sortBy`/`sortDirection` und
 liefert die Props der Tabelle: Zeilen, Gesamtzahl, Ladezustand, die bisherigen
 Zeilen, solange die nächste Seite lädt, einen Fehler mit Wiederholen-Button und
-den Sprung zurück von einer Seite hinter dem Ende. Typisieren Sie die Spalten als
-`ServerDataTableColumn<Row, SortField>`: Die ID einer `sortable`-Spalte muss eines
-der Sortierfelder der API sein, ein Tippfehler lässt sich also nicht kompilieren.
+die Rückkehr zur letzten Seite, wenn die angeforderte hinter dem Ende liegt.
+Typisieren Sie die Spalten als `ServerDataTableColumn<Row, SortField>`: Die ID
+einer `sortable`-Spalte muss eines der Sortierfelder der API sein, ebenso die
+Spalte von `defaultSort`; ein Tippfehler führt also zu einem Kompilierfehler.
 Übergeben Sie den Hook mit seinem Antworttyp, denn TypeScript kann ihn bei einem
 generischen Hook, der als Wert übergeben wird, nicht ableiten. Eigene Parameter
 gehören in `query`, als Funktion des Tabellenzustands, wenn sie aus einem Filter
@@ -2044,6 +2045,7 @@ const { tableProps } = useServerTableQuery(useListServers<ListServersResponse>, 
   filters,
   pageSize: 25,
   search: true,
+  // `status` ist hier ein einfacher Text-Parameter der API; einen Enum-Parameter grenzen Sie vorher ein.
   query: (state) => (state.filters.status === 'all' ? {} : { status: state.filters.status }),
 });
 
@@ -2051,8 +2053,10 @@ const { tableProps } = useServerTableQuery(useListServers<ListServersResponse>, 
 ```
 
 Die Zeilen kommen standardmäßig aus `data` der Antwort, die Gesamtzahl aus
-`total`; `selectRows` und `selectTotal` lesen andere Felder. Jede Prop der
-Tabelle lässt sich nach dem Spread überschreiben, etwa mit `error={null}`.
+`total`; `selectRows` und `selectTotal` lesen andere Felder. Halten Sie einen
+Selektor, der weitere Werte liest, mit `useCallback` stabil, sonst ändern sich
+die Zeilen bei jedem Rendern. Jede Prop der Tabelle lässt sich nach dem Spread
+überschreiben, etwa `emptyMessage`.
 
 Die Exporte `StandardModal` und `StandardDrawer` aus
 `@attraccess/plugins-frontend-sdk` sind **veraltet** (Re-Exports der obigen

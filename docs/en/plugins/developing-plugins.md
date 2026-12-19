@@ -2266,7 +2266,8 @@ stopped) and `sortBy`/`sortDirection`, and returns the table's props: the rows,
 the total, the loading state, the previous rows while the next page loads, an
 error with a retry button, and the move back from a page past the end. Type the
 columns as `ServerDataTableColumn<Row, SortField>`: a `sortable` column's id
-must be one of the API's sort fields, so a typo fails to compile. Pass the
+must be one of the API's sort fields, as must `defaultSort`'s column, so a typo
+fails to compile. Pass the
 hook with its response type, because TypeScript cannot infer it from a generic
 hook passed as a value. Your own params go in `query`, as a function of the
 table state when they come from a filter; `path` and `queryOptions` (such as
@@ -2284,6 +2285,7 @@ const { tableProps } = useServerTableQuery(useListServers<ListServersResponse>, 
   filters,
   pageSize: 25,
   search: true,
+  // `status` is a plain string query param of this API; narrow the value first for an enum param.
   query: (state) => (state.filters.status === 'all' ? {} : { status: state.filters.status }),
 });
 
@@ -2291,8 +2293,9 @@ const { tableProps } = useServerTableQuery(useListServers<ListServersResponse>, 
 ```
 
 The rows default to the response's `data` and the total to its `total`;
-`selectRows` and `selectTotal` read other fields. Any table prop can be
-overridden after the spread, such as `error={null}`.
+`selectRows` and `selectTotal` read other fields. Keep a selector that reads
+other values stable with `useCallback`, or the rows change on every render. Any
+table prop can be overridden after the spread, such as `emptyMessage`.
 
 The `StandardModal` and `StandardDrawer` exports of
 `@attraccess/plugins-frontend-sdk` are **deprecated** re-exports of the
