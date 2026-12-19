@@ -46,7 +46,15 @@ export class MqttBrokerAlertConsumer {
 
   @OnEvent(MqttServerChangedEvent.EVENT_NAME, { async: true, suppressErrors: true })
   async onServerChanged(event: MqttServerChangedEvent): Promise<void> {
-    if (await this.servers.findServer(event.serverId).catch(() => undefined)) return;
+    let server: unknown;
+    try {
+      server = await this.servers.findServer(event.serverId);
+    } catch (error) {
+      // Not known to be deleted: the alert stays as it is, the next check decides.
+      this.logger.warn(`MQTT server ${event.serverId} could not be looked up: ${(error as Error).message}`);
+      return;
+    }
+    if (server) return;
     this.downSince.delete(event.serverId);
     this.reported.delete(event.serverId);
     await this.alerts.resolveEverywhere(mqttAlertKey(event.serverId));

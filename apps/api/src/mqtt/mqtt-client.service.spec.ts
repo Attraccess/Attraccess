@@ -280,6 +280,23 @@ describe('MqttClientService', () => {
       await expect(retry).resolves.toBe(client);
     });
 
+    it('holds only connections somebody asked to keep, also while they are down, until they are dropped (ATT-1164)', async () => {
+      const internal = connectionOwnershipScope.service as unknown as MqttClientServicePrivate;
+      const publishOnly = await internal.getOrCreateClient(1);
+      publishOnly.connected = false;
+      expect(connectionOwnershipScope.service.heldConnections()).toEqual([]);
+
+      const unreachable = Object.assign(new EventEmitter(), { connected: false, end: jest.fn() });
+      (mqtt.connect as jest.Mock).mockImplementationOnce(() => unreachable);
+      const refresh = expect(connectionOwnershipScope.service.refreshConnection(1)).rejects.toThrow('Timeout');
+      await jest.advanceTimersByTimeAsync(10_000);
+      await refresh;
+      expect(connectionOwnershipScope.service.heldConnections()).toEqual([{ serverId: 1, connected: false }]);
+
+      (internal as unknown as { dropConnection: (id: number) => void }).dropConnection(1);
+      expect(connectionOwnershipScope.service.heldConnections()).toEqual([]);
+    });
+
     it('retains a failed refresh connection for later callers while it continues reconnecting', async () => {
       const unreachable = Object.assign(new EventEmitter(), { connected: false, end: jest.fn() });
       (mqtt.connect as jest.Mock).mockImplementationOnce(() => unreachable);

@@ -7,6 +7,7 @@ describe('redactDetail', () => {
     );
     expect(redactDetail('ECONNREFUSED')).toBe('ECONNREFUSED');
     expect(redactDetail(' EAUTH \n ')).toBe('EAUTH');
+    expect(redactDetail('ERR_JWS_SIGNATURE_VERIFICATION_FAILED')).toBe('ERR_JWS_SIGNATURE_VERIFICATION_FAILED');
   });
 
   it('returns null for nothing', () => {
@@ -32,6 +33,14 @@ describe('redactDetail', () => {
     ['a raw response body', 'HTTP 400 {"error":"invalid_client","client_secret":"leak"}', 'leak'],
     ['an HTML body', 'HTTP 502 <html><body>proxy secret-page</body></html>', 'secret-page'],
     ['a long opaque key', 'key AKIAIOSFODNN7EXAMPLEAKIAIOSFODNN7EXAMPLE used', 'AKIAIOSFODNN7EXAMPLE'],
+    ['credentials without a scheme', 'broker user:hunter2@broker.local:1883 refused', 'hunter2'],
+    ['a short secret key', 'pass=abc1 pw: abc2 auth=abc3 sig=abc4 otp=abc5 pin=abc6 Passwort=abc7', 'abc'],
+    ['an authorization code', 'callback code=c0de-1234 rejected', 'c0de-1234'],
+    ['a secret named in prose', 'the password is hunter2', 'hunter2'],
+    ['a query string without a scheme', 'www.idp.example/cb?state=xyz', 'xyz'],
+    ['a cloud access key id', 'AKIAIOSFODNN7EXAMPLE', 'AKIAIOSFODNN7EXAMPLE'],
+    ['base64 credentials', 'Authorization dXNlcjpwYXNzd29yZA== rejected', 'dXNlcjpwYXNzd29yZA'],
+    ['a 24-character hex key', 'key 0123456789abcdef01234567 rejected', '0123456789abcdef01234567'],
   ])('removes %s', (_name, input, secret) => {
     const result = redactDetail(input) ?? '';
     expect(result).not.toContain(secret);

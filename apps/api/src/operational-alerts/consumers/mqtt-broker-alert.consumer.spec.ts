@@ -96,4 +96,12 @@ describe('MqttBrokerAlertConsumer', () => {
     await consumer.onServerChanged(new MqttServerChangedEvent(8));
     expect(alerts.resolveEverywhere).toHaveBeenCalledWith(mqttAlertKey(8));
   });
+
+  it('keeps the alert when the server cannot be looked up after a change', async () => {
+    servers.findServer.mockRejectedValueOnce(new Error('connection terminated'));
+
+    await consumer.onServerChanged(new MqttServerChangedEvent(7));
+
+    expect(alerts.resolveEverywhere).not.toHaveBeenCalled();
+  });
 });

@@ -3,6 +3,11 @@ export const MAX_DETAIL_LENGTH = 300;
 
 const REDACTED = '[redacted]';
 
+/** Names of keys whose value is a secret, as in `password=…` or `"token": "…"`. */
+const SECRET_KEYS =
+  'secret|password|passwd|passwort|kennwort|pwd|pw|pass|token|api[_-]?key|apikey|key|auth|authorization|credential|' +
+  'cookie|session|private[_-]?key|sig|signature|otp|pin|code';
+
 /**
  * Patterns of values that must never reach an alert: credentials, tokens and URLs (which may carry credentials or
  * tokens in their user info or query). Applied in order; each match is replaced.
@@ -10,14 +15,23 @@ const REDACTED = '[redacted]';
 const SECRET_PATTERNS: RegExp[] = [
   // Any URL: user info and query strings can hold secrets, and the host is configuration the fixer already knows.
   /\b[a-z][a-z0-9+.-]*:\/\/[^\s"'<>]+/gi,
+  // User info without a scheme (`user:pass@broker:1883`) and anything with a query string (`host/?code=…`).
+  /[^\s:@/"'<>]+:[^\s@/"'<>]+@[^\s"'<>]+/g,
+  /[^\s"'<>]*\?[^\s"'<>]+/g,
   // Authorization header values.
   /\b(bearer|basic|digest)\s+[A-Za-z0-9._~+/=-]+/gi,
   // JSON Web Tokens and similar dotted base64url blobs.
   /\beyJ[A-Za-z0-9_-]*\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*/g,
   // key=value, key: value and "key":"value" pairs of secret-looking keys.
-  /["']?\b[\w-]*(secret|password|passwd|pwd|token|api[_-]?key|apikey|authorization|credential|cookie|session|private[_-]?key)[\w-]*["']?\s*[:=]\s*("[^"]*"|'[^']*'|[^\s,;&}]+)/gi,
-  // Long opaque strings (hex or base64 of 24+ characters) are probably keys or tokens.
-  /\b[A-Za-z0-9+/_-]{32,}={0,2}/g,
+  new RegExp(`["']?\\b[\\w-]*(?:${SECRET_KEYS})[\\w-]*["']?\\s*[:=]\\s*("[^"]*"|'[^']*'|[^\\s,;&}]+)`, 'gi'),
+  // A secret named in prose: `password is hunter2`, `secret hunter2`, `token is abc`.
+  /\b(?:password|passwort|kennwort|secret)\s+(?:is\s+|ist\s+)?\S+/gi,
+  /\btoken\s+(?:is|ist)\s+\S+/gi,
+  // Cloud access key ids.
+  /\b(?:AKIA|ASIA)[0-9A-Z]{16}\b/g,
+  // Padded base64 (encoded credentials) and long opaque strings (24+ characters with a digit): keys or tokens.
+  /\b[A-Za-z0-9+/]{12,}={1,2}/g,
+  /\b(?=[A-Za-z0-9+/_-]*\d)[A-Za-z0-9+/_-]{24,}={0,2}/g,
 ];
 
 /** Anything that looks like a structured response body: the first `{`, `[` or `<` and everything after it. */

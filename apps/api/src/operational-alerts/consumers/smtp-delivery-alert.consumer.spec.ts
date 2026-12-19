@@ -5,13 +5,10 @@ import { SMTP_ALERT_KEY, SmtpDeliveryAlertConsumer } from './smtp-delivery-alert
 describe('SmtpDeliveryAlertConsumer', () => {
   const alerts = { report: jest.fn(), resolve: jest.fn() };
   let consumer: SmtpDeliveryAlertConsumer;
-  let now: number;
 
   beforeEach(() => {
     jest.clearAllMocks();
     consumer = new SmtpDeliveryAlertConsumer(alerts as unknown as OperationalAlertService);
-    now = 1_000_000;
-    consumer.now = () => now;
   });
 
   it('reports a transport failure to system.settings.manage holders, without email, after two failures', async () => {
@@ -30,18 +27,12 @@ describe('SmtpDeliveryAlertConsumer', () => {
     );
   });
 
-  it('resolves on a successful send, then skips the database for a minute unless it failed again', async () => {
+  it('resolves on every successful send, so an alert another instance opened closes on the next send anywhere', async () => {
     await consumer.onDelivery(new SmtpDeliveryOutcomeEvent(true));
     await consumer.onDelivery(new SmtpDeliveryOutcomeEvent(true));
-    expect(alerts.resolve).toHaveBeenCalledTimes(1);
 
-    await consumer.onDelivery(new SmtpDeliveryOutcomeEvent(false, 'ECONNREFUSED'));
-    await consumer.onDelivery(new SmtpDeliveryOutcomeEvent(true));
     expect(alerts.resolve).toHaveBeenCalledTimes(2);
-
-    now += 61_000;
-    await consumer.onDelivery(new SmtpDeliveryOutcomeEvent(true));
-    expect(alerts.resolve).toHaveBeenCalledTimes(3);
+    expect(alerts.resolve).toHaveBeenCalledWith(SMTP_ALERT_KEY);
   });
 
   it('resolves when the SMTP settings change', async () => {
