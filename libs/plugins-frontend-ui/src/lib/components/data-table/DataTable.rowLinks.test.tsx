@@ -96,6 +96,20 @@ const location = () => screen.getByTestId('location').textContent;
 const row = (name: string) => screen.getByText(name).closest('tr') as HTMLElement;
 const machineHref = (machine: Machine) => `/machines/${machine.id}`;
 
+/**
+ * Activates a control in a cell from the keyboard, as a browser does: Enter or Space, then the click the browser sends
+ * for it (`detail` 0, which react-aria takes for a screen reader's or keyboard's click). react-aria moves a programmatic
+ * focus inside a row to the row, so the events are sent to the control directly.
+ */
+function activateFromKeyboard(element: HTMLElement, key: string) {
+  const events = [
+    new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }),
+    new KeyboardEvent('keyup', { key, bubbles: true, cancelable: true }),
+    new MouseEvent('click', { bubbles: true, cancelable: true, detail: 0 }),
+  ];
+  act(() => events.forEach((event) => element.dispatchEvent(event)));
+}
+
 beforeEach(() => vi.clearAllMocks());
 afterEach(() => {
   cleanup();
@@ -212,6 +226,30 @@ describe('DataTable row links', () => {
       await userEvent.click(screen.getByRole('link', { name: 'Guide Laser' }));
       expect(location()).toBe('/guides/1');
       expect(onRowAction).not.toHaveBeenCalled();
+    });
+
+    it('follows a plain link activated from the keyboard without opening the row', () => {
+      renderTable(props);
+      activateFromKeyboard(screen.getByRole('link', { name: 'Guide Laser' }), 'Enter');
+      expect(location()).toBe('/guides/1');
+      expect(onRowAction).not.toHaveBeenCalled();
+    });
+
+    it('runs a native button activated from the keyboard without opening the row', () => {
+      renderTable(props);
+      for (const key of ['Enter', ' ']) {
+        activateFromKeyboard(screen.getByRole('button', { name: 'Native Laser' }), key);
+      }
+      expect(onNativeButton).toHaveBeenCalledTimes(2);
+      expect(rowWasOpened()).toBe(false);
+    });
+
+    it('lets the browser open a plain link in a cell in a new tab on a modified click', () => {
+      renderTable(props);
+      const click = new MouseEvent('click', { bubbles: true, cancelable: true, button: 0, metaKey: true });
+      screen.getByRole('link', { name: 'Guide Laser' }).dispatchEvent(click);
+      expect(click.defaultPrevented).toBe(false);
+      expect(rowWasOpened()).toBe(false);
     });
   });
 

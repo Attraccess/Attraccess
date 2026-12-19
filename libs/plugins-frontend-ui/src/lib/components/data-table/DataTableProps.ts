@@ -42,7 +42,8 @@ export interface DataTableProps<T extends object> {
   getRowHref?: (row: T) => string | undefined;
   /**
    * Renders a whole `TableRow` instead of the default row built from the columns' `cell`s. `getRowHref` and `rowProps`
-   * do not apply to it: spread `dataTableRowProps(props, href)` on its `TableRow` for a link or an `onAction`.
+   * do not apply to it: spread `dataTableRowProps(props, href)` on its `TableRow` for a link or an `onAction`, and
+   * `dataTableCellProps` on a cell that holds a plain link or button so that control does not also open the row.
    */
   renderRow?: (row: T) => ReactElement;
   /**
