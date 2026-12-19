@@ -1,0 +1,191 @@
+// Turns a server-paged table's URL state into the params of a generated list query and its result into table props
+// FEATURE: server tables sort, search and page across all rows without hand-built queries
+import { keepPreviousData, type UseQueryOptions, type UseQueryResult } from '@tanstack/react-query';
+import { sortableColumnIds } from './sortableColumnIds';
+import { toApiSort } from './toApiSort';
+import type {
+  DataTableErrorState,
+  DataTableFilterSpec,
+  DataTableSort,
+  DataTableState,
+  ServerDataTableColumn,
+} from './types';
+import { useTableUrlState } from './useTableUrlState';
+
+/** The client options of a generated query hook: `path` and `query` params among others. */
+export interface ServerTableClientOptions {
+  path?: unknown;
+  query?: unknown;
+}
+
+/** The options of a generated query hook besides its key and function, such as `enabled` or `refetchInterval`. */
+export type ServerTableQueryOptions<TData, TError> = Omit<UseQueryOptions<TData, TError>, 'queryKey' | 'queryFn'>;
+
+/** A generated list query hook: `useX(clientOptions, queryKey?, queryOptions?)`. */
+export type ServerTableQueryHook<TClientOptions, TData, TError> = (
+  clientOptions: TClientOptions,
+  queryKey?: undefined,
+  options?: ServerTableQueryOptions<TData, TError>,
+) => UseQueryResult<TData, TError>;
+
+/** The query params of the client options. */
+export type ServerTableQueryParams<TClientOptions> = TClientOptions extends { query?: infer Q }
+  ? NonNullable<Q>
+  : never;
+
+/** The API's sort fields (`sortBy`) as strings; the ids a sortable column may have. */
+export type ServerTableSortField<TClientOptions> =
+  ServerTableQueryParams<TClientOptions> extends { sortBy?: infer F } ? `${Extract<NonNullable<F>, string>}` : never;
+
+type PathOf<TClientOptions> = TClientOptions extends { path?: infer P } ? P : never;
+
+type DefaultRow<TData> = TData extends { data?: readonly (infer R)[] | null } ? (R extends object ? R : never) : never;
+
+/** The page's own query params; the hook adds page, limit, search and sort. */
+type ExtraQuery<TClientOptions> = Partial<ServerTableQueryParams<TClientOptions>>;
+
+export interface UseServerTableQueryOptions<TClientOptions, TData, TError, TRow extends object> {
+  /**
+   * The table's columns; the URL's sort may name only those marked `sortable`, and their ids must be the API's sort
+   * fields. Needed on the first render, before any data loaded, or the URL's sort falls back to `defaultSort`.
+   */
+  columns: readonly ServerDataTableColumn<TRow, ServerTableSortField<TClientOptions>>[];
+  /** Prefixes the URL params when a page has several tables. */
+  prefix?: string;
+  /** The sort shown when the URL has none; the API's natural order. */
+  defaultSort?: DataTableSort;
+  /** The table's filters; pass the same list to `DataTable`. Read their values from the `state` of `query`. */
+  filters?: readonly DataTableFilterSpec[];
+  /**
+   * Rows per page, sent as `limit` with `page`. Leave it out for a list without pages, e.g. one paged by a cursor:
+   * then only the sort (and the search) is sent, and the caller adds its own paging params to `query`.
+   */
+  pageSize?: number;
+  /** `false`: the page shows its own pager. The params still carry page and limit, but the table shows no pager. */
+  pagination?: boolean;
+  /**
+   * Sends the debounced search text as `search`, trimmed and left out when blank (`sendEmpty`: sent as `''`).
+   * Off by default, for endpoints that take no search; show the field with `DataTable`'s `search` prop.
+   */
+  search?: boolean | { sendEmpty?: boolean };
+  /** The request's path params. */
+  path?: PathOf<TClientOptions>;
+  /** The page's own query params, e.g. a filter's value from `state.filters`; page, limit, search and sort win. */
+  query?: ExtraQuery<TClientOptions> | ((state: DataTableState) => ExtraQuery<TClientOptions>);
+  /** Passed to the query hook, e.g. `enabled` or `refetchInterval`. `placeholderData` is `keepPreviousData` unless set. */
+  queryOptions?: ServerTableQueryOptions<TData, TError>;
+  /** The rows of the response; `data.data` by default. */
+  selectRows?: (data: TData) => readonly TRow[];
+  /** The number of rows across all pages; `data.total` by default. */
+  selectTotal?: (data: TData) => number | undefined;
+  /** Title and description of the table's error state; the retry comes from the query. */
+  errorMessage?: Pick<DataTableErrorState, 'title' | 'description'>;
+}
+
+/** The `DataTable` props of a server-paged table, ready to spread: `<DataTable {...tableProps} columns={…} />`. */
+export interface ServerTableProps<TRow extends object> {
+  mode: 'server';
+  state: DataTableState;
+  /** Undefined until a response arrived, so a failed request keeps the page instead of treating it as empty. */
+  rows: readonly TRow[] | undefined;
+  totalItems: number;
+  pageSize?: number;
+  isLoading: boolean;
+  isPlaceholderData: boolean;
+  error: DataTableErrorState | null;
+}
+
+export interface ServerTableQuery<TData, TError, TRow extends object> {
+  /** Sort, search, filters and page of the table, kept in the URL. */
+  state: DataTableState;
+  /** The query hook's result, e.g. for `refetch` or fields besides the rows. */
+  result: UseQueryResult<TData, TError>;
+  tableProps: ServerTableProps<TRow>;
+}
+
+function defaultRows<TRow>(data: unknown): readonly TRow[] {
+  return (data as { data?: readonly TRow[] | null }).data ?? [];
+}
+
+function defaultTotal(data: unknown): number | undefined {
+  return (data as { total?: number }).total;
+}
+
+/** Page, limit, search and sort of the table's state as API query params. */
+function managedParams(
+  state: DataTableState,
+  options: Pick<UseServerTableQueryOptions<unknown, unknown, unknown, object>, 'pageSize' | 'search'>,
+): Record<string, unknown> {
+  const params: Record<string, unknown> = {};
+  if (options.pageSize !== undefined) {
+    params.page = state.page;
+    params.limit = options.pageSize;
+  }
+  if (options.search) {
+    const search = state.debouncedQuery.trim();
+    const sendEmpty = typeof options.search === 'object' && options.search.sendEmpty;
+    if (search || sendEmpty) params.search = search;
+  }
+  return { ...params, ...toApiSort(state.sort) };
+}
+
+/**
+ * One server-paged table: keeps sort, search, filters and page in the URL (`useTableUrlState`), sends them with the
+ * page's own params to a generated list query, keeps the shown rows while the next page loads, and returns the
+ * `DataTable` props: rows, total, loading, placeholder data, and an error with a retry. A page past the end moves to
+ * the last page (the table does this in server mode with a `pageSize`). Any table prop can still be overridden.
+ *
+ * Pass the generated hook with its response type, e.g. `useFindMany<FindManyResponse>`: TypeScript cannot infer the
+ * type arguments of a generic hook passed as a value, and the API's sort fields come from its query type.
+ *
+ * @example
+ * const columns = useUserColumns(); // ServerDataTableColumn<User, `${UserSortField}`>[]
+ * const { tableProps } = useServerTableQuery(useFindMany<FindManyResponse>, { columns, pageSize: 10, search: true });
+ * return <DataTable {...tableProps} aria-label={t('users')} columns={columns} search />;
+ */
+export function useServerTableQuery<
+  TClientOptions extends ServerTableClientOptions,
+  TData,
+  TError,
+  TRow extends object = DefaultRow<TData>,
+>(
+  useQuery: ServerTableQueryHook<TClientOptions, TData, TError>,
+  options: UseServerTableQueryOptions<TClientOptions, TData, TError, TRow>,
+): ServerTableQuery<TData, TError, TRow> {
+  const state = useTableUrlState({
+    prefix: options.prefix,
+    defaultSort: options.defaultSort,
+    filters: options.filters,
+    sortableColumns: sortableColumnIds(options.columns),
+  });
+  const extraQuery = typeof options.query === 'function' ? options.query(state) : options.query;
+  const clientOptions = {
+    ...(options.path === undefined ? {} : { path: options.path }),
+    query: { ...extraQuery, ...managedParams(state, options) },
+  } as TClientOptions;
+  const queryOptions: ServerTableQueryOptions<TData, TError> = {
+    placeholderData: keepPreviousData,
+    ...options.queryOptions,
+  };
+  const result = useQuery(clientOptions, undefined, queryOptions);
+  const { data } = result;
+  const selectRows = options.selectRows ?? defaultRows<TRow>;
+  const selectTotal = options.selectTotal ?? defaultTotal;
+
+  return {
+    state,
+    result,
+    tableProps: {
+      mode: 'server',
+      state,
+      rows: data === undefined ? undefined : selectRows(data),
+      totalItems: (data === undefined ? undefined : selectTotal(data)) ?? 0,
+      ...(options.pageSize !== undefined && options.pagination !== false ? { pageSize: options.pageSize } : {}),
+      isLoading: result.isLoading,
+      isPlaceholderData: result.isPlaceholderData,
+      error: result.isError
+        ? { ...options.errorMessage, onRetry: () => void result.refetch(), isRetrying: result.isFetching }
+        : null,
+    },
+  };
+}
