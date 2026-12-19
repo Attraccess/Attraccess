@@ -26,13 +26,14 @@ describe('MqttBrokerAlertConsumer', () => {
   });
 
   it('reports a held connection down for five minutes on this instance, once per five minutes', async () => {
+    now = 1_000;
     await consumer.onConnection(new MqttConnectionEvent(7, false));
     held = [{ serverId: 7, connected: false }];
-    now = MQTT_DOWN_ALERT_AFTER_MS - 1;
+    now = 1_000 + MQTT_DOWN_ALERT_AFTER_MS - 1;
     await consumer.check();
     expect(alerts.report).not.toHaveBeenCalled();
 
-    now = MQTT_DOWN_ALERT_AFTER_MS;
+    now = 1_000 + MQTT_DOWN_ALERT_AFTER_MS;
     await consumer.check();
     await consumer.check();
     expect(alerts.report).toHaveBeenCalledTimes(1);
@@ -45,6 +46,8 @@ describe('MqttBrokerAlertConsumer', () => {
         minOccurrences: 1,
         openAfterMs: 0,
         title: { key: 'mqtt.server.unreachable.title', params: { server: 'Hall broker' } },
+        // Since when it is down, so the alert says 5 minutes and not "less than a minute".
+        failingSince: new Date(1_000),
       }),
     );
   });

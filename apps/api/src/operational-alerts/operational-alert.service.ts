@@ -168,6 +168,7 @@ export class OperationalAlertService implements OperationalAlerts {
         openAfterMs: Math.max(0, input.openAfterMs ?? DEFAULT_OPEN_AFTER_MS),
         withoutEmail: input.withoutEmail === true,
         instanceId: scope === 'instance' ? this.cluster.instanceId : null,
+        failingSince: input.failingSince && input.failingSince < now ? input.failingSince : now,
       },
       now,
     );

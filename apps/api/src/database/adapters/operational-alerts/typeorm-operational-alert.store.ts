@@ -84,7 +84,7 @@ export class TypeOrmOperationalAlertStore implements OperationalAlertStore {
         `"key", "type", "severity", "status", "scope", "requiredPermission", "titleKey", "titleParams", "bodyKey", ` +
         `"bodyParams", "link", "detail", "minOccurrences", "openAfterMs", "withoutEmail", "firstSeenAt", "lastSeenAt", ` +
         `"occurrenceCount", "failingInstances") ` +
-        `VALUES ($1, $2, $3, 'pending', $4, $5, $6, $7::jsonb, $8, $9::jsonb, $10, $11, $12, $13, $14, $15, $15, 1, $16::jsonb) ` +
+        `VALUES ($1, $2, $3, 'pending', $4, $5, $6, $7::jsonb, $8, $9::jsonb, $10, $11, $12, $13, $14, $17, $15, 1, $16::jsonb) ` +
         `ON CONFLICT ("key") DO UPDATE SET ` +
         `"severity" = EXCLUDED."severity", "requiredPermission" = EXCLUDED."requiredPermission", ` +
         `"titleKey" = EXCLUDED."titleKey", "titleParams" = EXCLUDED."titleParams", ` +
@@ -112,6 +112,7 @@ export class TypeOrmOperationalAlertStore implements OperationalAlertStore {
         occurrence.withoutEmail,
         now,
         JSON.stringify(instances),
+        occurrence.failingSince,
       ],
     )) as Row[];
     return toRecord(rows[0]);

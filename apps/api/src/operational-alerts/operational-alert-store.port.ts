@@ -25,9 +25,11 @@ export interface OperationalAlertOccurrence {
   withoutEmail: boolean;
   /** For `instance` scope: the reporting instance. */
   instanceId: string | null;
+  /** The first-seen time if this occurrence creates the alert (never later than now). */
+  failingSince: Date;
 }
 
-export interface OperationalAlertRecord extends Omit<OperationalAlertOccurrence, 'instanceId'> {
+export interface OperationalAlertRecord extends Omit<OperationalAlertOccurrence, 'instanceId' | 'failingSince'> {
   status: OperationalAlertStatus;
   firstSeenAt: Date;
   lastSeenAt: Date;

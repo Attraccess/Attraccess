@@ -35,6 +35,11 @@ export interface OperationalAlertReport {
   scope?: OperationalAlertScope;
   /** Leaves out the email channel, for failures of email itself (SMTP). */
   withoutEmail?: boolean;
+  /**
+   * When the failure began, for a consumer that waits before it reports (MQTT reports a broker after 5 minutes
+   * down). Used as the first-seen time of a new alert, so its texts tell how long it really lasted. Default: now.
+   */
+  failingSince?: Date;
 }
 
 /** An open alert as a user who can fix it sees it. */

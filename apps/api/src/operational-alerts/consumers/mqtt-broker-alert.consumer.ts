@@ -71,14 +71,14 @@ export class MqttBrokerAlertConsumer {
         if (now - since < MQTT_DOWN_ALERT_AFTER_MS) continue;
         const lastReport = this.reported.get(serverId);
         if (lastReport !== undefined && now - lastReport < REPORT_AGAIN_AFTER_MS) continue;
-        await this.report(serverId);
+        await this.report(serverId, since);
       }
     } catch (error) {
       this.logger.warn(`MQTT broker alert check failed: ${(error as Error).message}`);
     }
   }
 
-  private async report(serverId: number): Promise<void> {
+  private async report(serverId: number, downSince: number): Promise<void> {
     const server = await this.servers.findServer(serverId);
     if (!server) return;
     this.reported.set(serverId, this.now());
@@ -92,6 +92,8 @@ export class MqttBrokerAlertConsumer {
       minOccurrences: 1,
       openAfterMs: 0,
       scope: 'instance',
+      // The alert says how long the broker has been down, not how long since the 5 minutes ran out.
+      failingSince: new Date(downSince),
     });
   }
 

@@ -191,6 +191,19 @@ describe('OperationalAlertService on real PostgreSQL (ATT-1164)', () => {
     expect(entries.find((entry) => entry.userId === 101)?.body).toContain('for 1 day');
   });
 
+  it('counts the duration from when the failure began for a consumer that reports late', async () => {
+    await a.service.report({
+      ...ssoReport(),
+      minOccurrences: 1,
+      openAfterMs: 0,
+      failingSince: new Date(clock.now - 5 * MINUTE),
+    });
+
+    expect(new Date((await alertRow()).firstSeenAt as string).getTime()).toBe(clock.now - 5 * MINUTE);
+    const [visible] = await a.service.listOpenForUser(FIXERS[0], 'en');
+    expect(visible.body).toContain('5 minutes');
+  });
+
   it('shows an open alert only to the people who can fix it, in their language', async () => {
     await a.service.report({ ...ssoReport(), minOccurrences: 1, openAfterMs: 0 });
 
