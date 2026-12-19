@@ -12,10 +12,11 @@ import {
 } from '@attraccess/react-query-client';
 import { ResourceBillingInfo } from './index';
 import en from './en.json';
+import de from './de.json';
 
 const userView = () => document.querySelector('[data-cy="resource-billing-user"]');
 
-const auth = vi.hoisted(() => ({ canManageBilling: true }));
+const auth = vi.hoisted(() => ({ canManageBilling: true, billingFactor: undefined as number | undefined }));
 
 vi.mock('@attraccess/react-query-client', () => ({
   useListResourceMeters: vi.fn(),
@@ -51,7 +52,11 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   })()),
 }));
 vi.mock('../../../../hooks/useAuth', () => ({
-  useAuth: () => ({ user: { id: 1 }, isAuthenticated: true, hasPermission: () => auth.canManageBilling }),
+  useAuth: () => ({
+    user: { id: 1, billingFactor: auth.billingFactor },
+    isAuthenticated: true,
+    hasPermission: () => auth.canManageBilling,
+  }),
 }));
 vi.mock('./metering/LiveSessionBilling', () => ({ LiveSessionBilling: () => <i data-testid="live-session" /> }));
 vi.mock('./metering/MeterNotices', () => ({
@@ -92,6 +97,7 @@ describe('ResourceBillingInfo operating-minute billing', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     auth.canManageBilling = true;
+    auth.billingFactor = undefined;
     mockData();
   });
 
@@ -165,6 +171,31 @@ describe('ResourceBillingInfo operating-minute billing', () => {
     expect(await screen.findByText('51 credits')).toBeInTheDocument();
     expect(screen.getByText('Session duration (min)')).toBeInTheDocument();
     expect(screen.getByText('Attributed operating duration (min)')).toBeInTheDocument();
+  });
+
+  it('applies the billing factor to the example cost and the resulting balance', async () => {
+    auth.billingFactor = 50;
+    render(<ResourceBillingInfo resourceId={205} />);
+
+    // 51 * 50 % = 25.5; the balance is 100
+    expect(await screen.findByText(/^25\.5 credits/)).toBeInTheDocument();
+    expect(screen.getByText('74.5 credits')).toBeInTheDocument();
+    expect(screen.getByText('incl. your billing factor of 50%')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['100', 100],
+    ['absent', undefined],
+  ])('shows the plain example cost and no note for a billing factor that is %s', async (_name, factor) => {
+    auth.billingFactor = factor;
+    render(<ResourceBillingInfo resourceId={205} />);
+
+    expect(await screen.findByText('51 credits')).toBeInTheDocument();
+    expect(screen.queryByText(/billing factor/)).toBeNull();
+  });
+
+  it('has the note in German', () => {
+    expect(de.example.billingFactorNote).toBe('inkl. Ihres Zahlungsfaktors von {{factor}} %');
   });
 
   it('shows only the price rows, with their editor, in the prices view', () => {

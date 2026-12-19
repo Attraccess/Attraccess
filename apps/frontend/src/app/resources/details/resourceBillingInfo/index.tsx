@@ -45,7 +45,8 @@ export function ResourceBillingInfo(props: Readonly<ResourceBillingInfoProps>) {
   const [exampleSessionMinutes, setExampleSessionMinutes] = useState(10);
   const [exampleOperatingMinutes, setExampleOperatingMinutes] = useState(10);
 
-  const cost = exampleCost(billing, exampleSessionMinutes, exampleOperatingMinutes);
+  const billingFactor = currentUser?.billingFactor ?? 100;
+  const cost = exampleCost(billing, exampleSessionMinutes, exampleOperatingMinutes, billingFactor);
   const exampleResultingBalance = adjustedBalance - cost;
 
   if (!billing.applies) return null;
@@ -153,6 +154,12 @@ export function ResourceBillingInfo(props: Readonly<ResourceBillingInfoProps>) {
               credits: formatNumber(cost),
               currency: currency,
             })}
+            {billingFactor !== 100 && (
+              <>
+                <br />
+                <small>{t('example.billingFactorNote', { factor: formatNumber(billingFactor) })}</small>
+              </>
+            )}
           </dd>
           <dt className="font-medium">{t('exampleResultingBalance.label')}</dt>
           <dd
