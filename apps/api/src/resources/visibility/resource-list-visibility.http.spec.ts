@@ -1,4 +1,5 @@
 import { CanActivate, ExecutionContext, INestApplication, Injectable, UnauthorizedException } from '@nestjs/common';
+import { RecentlyUsedResourcesService } from '../usage/recently-used/recently-used-resources.service';
 import { Test } from '@nestjs/testing';
 import { of } from 'rxjs';
 import supertest from 'supertest';
@@ -115,6 +116,7 @@ describe('machine list visibility over HTTP (ATT-843)', () => {
         ResourceListVisibilityService,
         { provide: ResourcesService, useValue: resourcesService },
         { provide: ResourceImageService, useValue: { getPublicPath: jest.fn() } },
+        { provide: RecentlyUsedResourcesService, useValue: { list: jest.fn(async () => []) } },
         { provide: ResourceUsageService, useValue: usageService },
         { provide: ResourceIntroducersService, useValue: { canViewAccessLists: jest.fn(async () => false) } },
         { provide: ResourceEventsService, useValue: eventsService },

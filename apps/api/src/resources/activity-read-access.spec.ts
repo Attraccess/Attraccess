@@ -1,4 +1,5 @@
 import { NetworkRestrictionService } from '../network-restriction/network-restriction.service';
+import { RecentlyUsedResourcesService } from './usage/recently-used/recently-used-resources.service';
 import {
   CanActivate,
   ExecutionContext,
@@ -197,6 +198,7 @@ describe('reads of equipment activity and access lists (ATT-1149)', () => {
         ResourceLiveTopicsProvider,
         { provide: ResourcesService, useValue: resourcesService },
         { provide: ResourceImageService, useValue: { getPublicPath: jest.fn() } },
+        { provide: RecentlyUsedResourcesService, useValue: { list: jest.fn(async () => []) } },
         { provide: ResourceUsageService, useValue: usageService },
         { provide: ResourceIntroducersService, useValue: introducersService },
         {
