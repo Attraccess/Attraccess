@@ -43,7 +43,7 @@ export function CancelSessionAction({ session, isDisabled, onRemove }: CancelSes
           </RemovalDialogMessage>
         ),
         confirmLabel: t(revoked ? 'commissioningUI.deleteRecord' : 'commissioningUI.confirmCancel'),
-        cancelLabel: t('commissioningUI.keep'),
+        cancelLabel: t(revoked ? 'commissioningUI.keepRecord' : 'commissioningUI.keep'),
         'data-cy': 'wago-commissioning-cancel-dialog',
       }}
     />

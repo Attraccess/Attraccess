@@ -21,6 +21,7 @@
   "enrollmentExpiredDescription": "The enrollment credential expired before the controller connected. Start enrollment again to send the installed runtime a new one. Attraccess first checks the controller clock and synchronizes it if needed. Nothing is transferred again.",
   "restartEnrollment": "Start enrollment again",
   "keep": "Keep enrollment",
+  "keepRecord": "Keep record",
   "confirmingIdentity": "Confirming identity",
   "confirmKey": "Confirm host key",
   "starting": "Starting installation",

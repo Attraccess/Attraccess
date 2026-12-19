@@ -19,6 +19,7 @@
   "enrollmentExpiredDescription": "Die Zugangsdaten für die Registrierung sind abgelaufen, bevor sich die Steuerung verbunden hat. Starten Sie die Registrierung erneut, um der installierten Laufzeitumgebung neue zu senden. Vorher prüft Attraccess die Uhr der Steuerung und synchronisiert sie bei Bedarf. Es wird nichts erneut übertragen.",
   "restartEnrollment": "Registrierung erneut starten",
   "keep": "Registrierung behalten",
+  "keepRecord": "Eintrag behalten",
   "confirmingIdentity": "Identität wird bestätigt",
   "confirmKey": "Hostschlüssel bestätigen",
   "starting": "Installation wird gestartet",

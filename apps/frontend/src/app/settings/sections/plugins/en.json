@@ -59,8 +59,8 @@
     "removeRegistry": "Remove",
     "removeRegistryConfirm": {
       "title": "Remove registry {{name}}?",
-      "message": "Plugins from this registry can no longer be found in the marketplace.",
-      "messageWithToken": "Plugins from this registry can no longer be found in the marketplace. The stored access token is deleted: to add the registry back, you have to enter the token again."
+      "message": "Plugins from this registry can no longer be found in the marketplace, and plugins already installed from it can no longer be updated, even if you add the registry again.",
+      "messageWithToken": "Plugins from this registry can no longer be found in the marketplace, and plugins already installed from it can no longer be updated, even if you add the registry again. The stored access token is deleted: to add the registry back, you have to enter the token again."
     },
     "tokenConfigured": "Token configured",
     "noToken": "No token",

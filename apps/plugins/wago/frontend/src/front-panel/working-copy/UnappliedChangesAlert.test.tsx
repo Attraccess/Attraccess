@@ -53,10 +53,14 @@ it('keeps the confirmation open when discarding fails', async () => {
   fireEvent.click(within(dialog).getByRole('button', { name: 'Discard' }));
 
   await waitFor(() => expect(discard).toHaveBeenCalledOnce());
+  expect(await within(dialog).findByRole('alert')).toHaveProperty(
+    'textContent',
+    expect.stringContaining('Could not discard changes.'),
+  );
   expect(screen.getByRole('alertdialog', { name: 'Discard unapplied changes?' })).toBeTruthy();
 });
 
-it('cannot be started while another change is running', () => {
-  render(<UnappliedChangesAlert panel={{ ...panel(), busy: true }} />);
+it.each([{ busy: true }, { pending: true }])('cannot be started while another change is running (%o)', (state) => {
+  render(<UnappliedChangesAlert panel={{ ...panel(), ...state }} />);
   expect((screen.getByRole('button', { name: 'Discard' }) as HTMLButtonElement).disabled).toBe(true);
 });

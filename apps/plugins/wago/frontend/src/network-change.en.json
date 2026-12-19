@@ -22,7 +22,7 @@
   "retirementDescription": "Previous broker credentials are retained for cleanup. Migration does not require the previous broker to be reachable. Retire them when that broker is available.",
   "retire": "Retire previous broker credentials",
   "retireConfirmTitle": "Retire previous broker credentials?",
-  "retireConfirmMessage": "The controller's login on the previous MQTT broker is revoked. It can no longer connect to that broker unless you move it back with a new network change.",
+  "retireConfirmMessage": "The controller's login on each previous MQTT broker is revoked. It can no longer connect to those brokers unless you move it back with a new network change.",
   "phases": {
     "connecting": "Verifying SSH at the new address",
     "provisioning": "Provisioning device MQTT credentials",

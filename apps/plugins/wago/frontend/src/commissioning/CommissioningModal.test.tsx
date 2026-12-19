@@ -403,6 +403,8 @@ describe('explicit recovery action', () => {
     expect(
       within(dialog).getByText('Deletes this commissioning record. Its enrollment credential is already revoked.'),
     ).toBeTruthy();
+    // The enrollment is already revoked, so the dismiss keeps the record, not the enrollment.
+    expect(within(dialog).getByRole('button', { name: 'Keep record' })).toBeTruthy();
     expect(deleteRequested()).toBe(false);
     fireEvent.click(within(dialog).getByRole('button', { name: 'Delete commissioning record' }));
     await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));

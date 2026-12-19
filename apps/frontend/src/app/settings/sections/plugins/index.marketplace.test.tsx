@@ -193,7 +193,8 @@ describe('PluginsSection marketplace', () => {
     const callsBeforeRemoval = hoisted.apiMock.mock.calls.length;
     await user.click(await screen.findByRole('button', { name: 'Remove' }));
     const dialog = await screen.findByRole('alertdialog', { name: 'Remove registry Private?' });
-    expect(dialog).toHaveTextContent('can no longer be found in the marketplace.');
+    expect(dialog).toHaveTextContent('can no longer be found in the marketplace');
+    expect(dialog).toHaveTextContent('already installed from it can no longer be updated');
     expect(dialog).not.toHaveTextContent('access token');
     expect(hoisted.removeRegistryMock).not.toHaveBeenCalled();
     await user.click(within(dialog).getByRole('button', { name: 'Remove' }));

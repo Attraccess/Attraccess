@@ -59,8 +59,8 @@
     "removeRegistry": "Entfernen",
     "removeRegistryConfirm": {
       "title": "Registry {{name}} entfernen?",
-      "message": "Plugins aus dieser Registry sind im Marktplatz dann nicht mehr zu finden.",
-      "messageWithToken": "Plugins aus dieser Registry sind im Marktplatz dann nicht mehr zu finden. Das gespeicherte Zugriffstoken wird gelöscht: Um die Registry wieder hinzuzufügen, müssen Sie das Token erneut eingeben."
+      "message": "Plugins aus dieser Registry sind im Marktplatz dann nicht mehr zu finden, und bereits daraus installierte Plugins können nicht mehr aktualisiert werden, auch wenn Sie die Registry erneut hinzufügen.",
+      "messageWithToken": "Plugins aus dieser Registry sind im Marktplatz dann nicht mehr zu finden, und bereits daraus installierte Plugins können nicht mehr aktualisiert werden, auch wenn Sie die Registry erneut hinzufügen. Das gespeicherte Zugriffstoken wird gelöscht: Um die Registry wieder hinzuzufügen, müssen Sie das Token erneut eingeben."
     },
     "tokenConfigured": "Token konfiguriert",
     "noToken": "Kein Token",
