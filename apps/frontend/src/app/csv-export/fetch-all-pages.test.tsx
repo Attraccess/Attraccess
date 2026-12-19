@@ -126,4 +126,25 @@ describe.each<[string, string, ComponentType<ExportProps>]>([
     // The alert says the file was not downloaded: trying again finishes that download.
     await waitFor(() => expect(state.download).toHaveBeenCalledOnce());
   });
+
+  it('ends loading all rows with the download, so another range loads only its first page', async () => {
+    const { rerender } = render(<Export {...range} />, { wrapper });
+    await waitFor(() => expect((downloadButton() as HTMLButtonElement).disabled).toBe(false), { timeout: 10_000 });
+    fireEvent.click(downloadButton());
+    await waitFor(() => expect(state.download).toHaveBeenCalledOnce(), { timeout: 10_000 });
+
+    // The same page with another range (browser back/forward between two export links): its first page fails.
+    state.requests = [];
+    state.failPage = 1;
+    rerender(<Export start={new Date('2026-10-01T00:00:00Z')} end={new Date('2026-10-02T00:00:00Z')} />);
+    expect(await screen.findByText(/missing the permission/, {}, { timeout: 5_000 })).toBeTruthy();
+    expect(screen.queryByText('Loading all rows failed')).toBeNull();
+
+    // Once that range loads, its other pages wait for the next Download.
+    state.failPage = 0;
+    fireEvent.click(screen.getByRole('button', { name: 'Refresh' }));
+    await waitFor(() => expect(pageRequests(1)).toBe(2));
+    for (let i = 0; i < 5; i++) await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
+    expect(pageRequests(2)).toBe(0);
+  });
 });
