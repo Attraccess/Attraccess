@@ -22,7 +22,8 @@ name: Attractap lab hardware tests
 #                                   (default 20480); each job adds its matrix offset
 #   ATTRACTAP_LAB_LABGRID           pip requirement for the labgrid client with `session`
 #                                   (default git+https://github.com/JappyJan/labgrid@stable-26)
-#   ATTRACTAP_LAB_WAIT_MINUTES      How long to wait for a busy reader (default 30)
+#   ATTRACTAP_LAB_WAIT_MINUTES      How long to wait for a busy reader (default 30; the
+#                                   wait-minutes input overrides it, the release waits longer)
 # Secrets: TS_OAUTH_CLIENT_ID, TS_AUDIENCE, LAB_SSH_PRIVATE_KEY, LAB_SSH_KNOWN_HOSTS.
 
 on:
@@ -33,6 +34,11 @@ on:
         type: string
         required: false
         default: ''
+      wait-minutes:
+        description: How long to wait for a busy reader; 0 uses ATTRACTAP_LAB_WAIT_MINUTES. At most 160.
+        type: number
+        required: false
+        default: 0
   workflow_dispatch:
     inputs:
       pytest-args:
@@ -60,8 +66,9 @@ jobs:
       # The Touch V1 is off while idle; its NFC emulator presses the power button.
     runs-on: ubuntu-latest
     environment: attractap-lab
-    # Build (about 15 min), up to ATTRACTAP_LAB_WAIT_MINUTES for the reader, and the tests (about 65 min).
-    timeout-minutes: 150
+    # Build (about 15 min), up to ATTRACTAP_LAB_WAIT_MINUTES (or wait-minutes) for the reader, and the tests (about
+    # 65 min). A caller that waits longer gets 240.
+    timeout-minutes: ${{ inputs.wait-minutes && 240 || 150 }}
     # The API the readers talk to needs its PostgreSQL (the test database is dropped with the runner).
     env:
       DATABASE_TYPE: postgres
@@ -75,7 +82,7 @@ jobs:
       API_RELAY_HOST: ${{ vars.ATTRACTAP_LAB_API_RELAY_HOST }}
       API_RELAY_FIRST_PORT: ${{ vars.ATTRACTAP_LAB_API_RELAY_PORT || '20480' }}
       API_RELAY_OFFSET: ${{ matrix.relay-offset }}
-      HIL_WAIT_MINUTES: ${{ vars.ATTRACTAP_LAB_WAIT_MINUTES || '30' }}
+      HIL_WAIT_MINUTES: ${{ inputs.wait-minutes || vars.ATTRACTAP_LAB_WAIT_MINUTES || '30' }}
       HIL_PURPOSE: CI ${{ github.workflow }} ${{ github.ref_name }} run ${{ github.run_id }} ${{ matrix.place }}
     steps:
       - name: Check configuration

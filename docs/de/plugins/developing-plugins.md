@@ -1727,8 +1727,8 @@ npm-Paketnamen (`@attraccess/plugin-<name>`) über den npm-Installationsweg des 
 API-Host auf PostgreSQL (Core- und Plugin-Migrationen, Plugin-Erkennung, `AppModule`) und schlägt fehl, wenn ein
 Plugin nicht den Zustand „geladen“ erreicht. Lizenzpflichtige Plugins laden, weil die Prüfung die von ihnen
 deklarierten Lizenzmodule gewährt; ihre Storage-Kompilierung und Migrationen laufen also trotzdem. `pack-test`
-prüft nur den Tarball und sieht daher nicht, was ein Host bei Installation oder Laden ablehnt. Der nächtliche
-`publish-plugins`-Job und der Veröffentlichungsschritt des Releases laufen erst, wenn sie bestanden wurde. Lokal führen Sie sie nach
+prüft nur den Tarball und sieht daher nicht, was ein Host bei Installation oder Laden ablehnt. Die
+`publish-plugins`-Jobs von Nightly und Release laufen erst, wenn sie bestanden wurde. Lokal führen Sie sie nach
 `pnpm nx run-many --target=pack --projects=tag:type:plugin` aus; sie braucht PostgreSQL und eine administrative
 `TEST_DATABASE_URL`.
 
@@ -1741,7 +1741,7 @@ Jobs blockieren keine Veröffentlichung, färben den Lauf aber rot. Sind die Bui
 ablehnt (zum Beispiel nach einer geänderten Speicherregel), schlägt die Prüfung dieses Dist-Tags in jedem nächtlichen
 Lauf fehl, der veröffentlicht, bis ein Release Builds veröffentlicht, die er lädt; ein geplanter Lauf auf einem bereits
 veröffentlichten Commit überspringt die Prüfung. Das Release prüft `latest` in einem eigenen Job, „Check published
-plugin packages“, nach dem Job `plugins` und mit reinen Leserechten; die Image-Builds warten auf ihn. Nach einer
+plugin packages“, nach dem Job `publish-plugins` und mit reinen Leserechten; die Image-Builds warten auf ihn. Nach einer
 Veröffentlichung wartet die Prüfung (bis zu 10 Minuten), bis npm die ersetzte Version nicht mehr ausliefert, denn der
 Cache von npm kann einige Minuten nachhängen.
 
