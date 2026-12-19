@@ -5,7 +5,6 @@ import { EventEmitter } from 'node:events';
 import { readFile } from 'node:fs/promises';
 import { connect } from 'node:net';
 import { WagoService } from '../../controllers/service';
-import { PLACEHOLDER_HOST_KEY_MESSAGE } from '../delivery/host-identity';
 import { WAGO_SSH_FAILURE_MESSAGES } from '../delivery/ssh-errors';
 import { WagoCommissioningService } from '../service';
 
@@ -160,13 +159,6 @@ describe('commissioning create() reports each host-key scan failure with its own
       servedOnly({ rsa: rsaLine }),
       { [rsaLine]: { bits: 1024, fingerprint: 'SHA256:shortRsaKey' } },
       'The controller offers no SSH host key Attraccess accepts (offered: other, RSA-1024). Supported: Ed25519, ECDSA, RSA ≥ 2048 bits.',
-    ],
-    [
-      "a controller still on WAGO's placeholder key",
-      { kind: 'ssh', hostKeys: 'ssh-ed25519' },
-      servedOnly({ ed25519: ed25519Line }),
-      { [ed25519Line]: { bits: 256, fingerprint: 'SHA256:K1WQBPX6U6ANQnylvrza5bAXetM7KtYn6qj/x0PvZhM' } },
-      PLACEHOLDER_HOST_KEY_MESSAGE,
     ],
     [
       'a server without the OpenSSH client tools',

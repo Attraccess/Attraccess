@@ -69,6 +69,7 @@ export function CommissioningModal(props: CommissioningModalProps) {
                 <StepHeading
                   step={activeStep}
                   identity={session?.state === 'awaiting_identity_confirmation'}
+                  factoryKey={session?.hostKeyPlaceholder === true}
                   failed={session?.failureReason ? failureNextStep(session) : null}
                 />
                 {session && (

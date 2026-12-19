@@ -10,12 +10,24 @@ import {
 import { WagoService } from '../controllers/service';
 import { CONTROLLER_IDENTITY_UNREADABLE } from './controller-support';
 import type { DeliveryAttempt } from './delivery/delivery-attempt';
+import {
+  hardwareIdFor,
+  HOST_KEY_REPLACEMENT_FAILED,
+  HOST_KEY_REPLACEMENT_MISMATCH,
+  replacePlaceholderHostKeys,
+} from './delivery/host-key-replacement';
 import { WAGO_SSH_FAILURE_MESSAGES, WagoSshError } from './delivery/ssh-errors';
 import type { RuntimeDeliveryBundle } from './model';
 import { WagoCommissioningService } from './service';
 import type { WagoCommissioningSession } from './sessions/session.entity';
 
+jest.mock('./delivery/host-key-replacement', () => ({
+  ...jest.requireActual('./delivery/host-key-replacement'),
+  replacePlaceholderHostKeys: jest.fn(),
+}));
+
 const MARKER = 'INJECTED-STDERR-MARKER';
+const PLACEHOLDER = 'SHA256:K1WQBPX6U6ANQnylvrza5bAXetM7KtYn6qj/x0PvZhM';
 const supportedList = '751-9301, 751-9401, 751-9402 and 751-9403';
 
 function session(): WagoCommissioningSession {
@@ -62,9 +74,18 @@ const bundle = (models?: readonly string[]): RuntimeDeliveryBundle => ({
  * Runs the delivery identity step as `deliverWhileLocked` does: `prepareDelivery`, then `failDelivery` with what it
  * threw. The inspection is the first SSH command; every later one, and the preparation and upload, is a write.
  */
-async function deliver(inspection: () => Promise<string>, models?: readonly string[]) {
+async function deliver(inspection: () => Promise<string>, models?: readonly string[], pinned?: string) {
   const service = new WagoCommissioningService({} as PluginContext, {} as WagoService);
   const subject = session();
+  if (pinned) subject.hostKeyFingerprint = pinned;
+  // Records the factory-key replacement's own script; the identity inspection passes through to `sudoRun` below.
+  const throughSudoRun = (
+    service as unknown as { sudoRunScript: (...args: unknown[]) => Promise<string> }
+  ).sudoRunScript.bind(service);
+  const sudoRunScript = jest
+    .spyOn(service as never, 'sudoRunScript')
+    .mockImplementation(((...args: unknown[]) =>
+      args[3] === 'reload' ? Promise.resolve('') : throughSudoRun(...args)) as never);
   const sudoRun = jest
     .spyOn(service as never, 'sudoRun')
     .mockImplementationOnce((() => inspection()) as never)
@@ -89,7 +110,7 @@ async function deliver(inspection: () => Promise<string>, models?: readonly stri
     (caught: unknown) => caught,
   );
   const response = error === null ? null : await service['failDelivery'](subject, error, attempt);
-  return { subject, response, error, sudoRun, prepareController, copyTo };
+  return { subject, response, error, sudoRun, sudoRunScript, prepareController, copyTo };
 }
 
 const identity = (output: string) => () => Promise.resolve(`${output}\nCODESYS=inactive\n`);
@@ -199,5 +220,68 @@ describe('delivery identity step', () => {
     expect(result.subject.failureReason).toBe(CONTROLLER_IDENTITY_UNREADABLE);
     expect(result.subject.controllerModel).toBeNull();
     expect(result.prepareController).not.toHaveBeenCalled();
+  });
+});
+
+describe('factory host-key replacement during delivery', () => {
+  const replace = jest.mocked(replacePlaceholderHostKeys);
+  const fresh = { fingerprint: 'SHA256:freshEd25519', family: 'ed25519' as const, label: 'Ed25519' };
+  afterEach(() => {
+    jest.restoreAllMocks();
+    replace.mockReset();
+  });
+
+  it('does not log in for it when the pinned key is genuine', async () => {
+    const result = await deliver(identity(cc100IdentityOutput('751-9402')));
+    expect(replace).not.toHaveBeenCalled();
+    expect(result.prepareController).toHaveBeenCalledTimes(1);
+  });
+
+  it('pins the created key and its hardware id before preparation, still reaching the old key until the restart', async () => {
+    replace.mockImplementation(async (_pinned, ports) => {
+      await ports.starting();
+      await ports.created(fresh);
+      await ports.runRoot('reload', { timeoutMs: 1, maxOutputBytes: 1 });
+      return fresh;
+    });
+    const result = await deliver(identity(cc100IdentityOutput('751-9402')), undefined, PLACEHOLDER);
+    expect(replace).toHaveBeenCalledWith(PLACEHOLDER, expect.anything());
+    expect(result.sudoRunScript).toHaveBeenCalledWith('192.168.1.30', PLACEHOLDER, expect.anything(), 'reload', {
+      timeoutMs: 1,
+      maxOutputBytes: 1,
+    });
+    expect(result.subject.hostKeyFingerprint).toBe(fresh.fingerprint);
+    expect(result.subject.hostKeyType).toBe('Ed25519');
+    expect(result.subject.hardwareId).toBe(hardwareIdFor(fresh.fingerprint));
+    const events = JSON.parse(result.subject.auditLog).map((entry: { event: string }) => entry.event);
+    expect(events).toEqual(
+      expect.arrayContaining([
+        "progress: Replacing the controller's factory SSH key",
+        'host_key_created',
+        'host_key_replaced',
+      ]),
+    );
+    expect(result.prepareController).toHaveBeenCalledTimes(1);
+    // A later failure is not reported as a failed key replacement.
+    expect(result.subject.failureReason).not.toBe(HOST_KEY_REPLACEMENT_FAILED);
+  });
+
+  it.each([
+    ['a failed replacement', HOST_KEY_REPLACEMENT_FAILED],
+    ['an impostor key', HOST_KEY_REPLACEMENT_MISMATCH],
+  ])('stops before preparation on %s with its fixed message', async (_scenario, message) => {
+    replace.mockRejectedValue(new Error(message));
+    const result = await deliver(identity(cc100IdentityOutput('751-9402')), undefined, PLACEHOLDER);
+    expect(result.subject.failureReason).toBe(message);
+    expect(result.subject.state).toBe('delivery_failed');
+    expect(result.prepareController).not.toHaveBeenCalled();
+    expect(result.copyTo).not.toHaveBeenCalled();
+  });
+
+  it('never shows controller output from a failed replacement', async () => {
+    replace.mockRejectedValue(new Error(`dropbearkey: ${MARKER}`));
+    const result = await deliver(identity(cc100IdentityOutput('751-9402')), undefined, PLACEHOLDER);
+    expect(result.subject.failureReason).toBe(HOST_KEY_REPLACEMENT_FAILED);
+    expect(JSON.stringify(result.response)).not.toContain(MARKER);
   });
 });

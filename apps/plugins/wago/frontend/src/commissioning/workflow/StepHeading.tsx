@@ -4,10 +4,13 @@ import { useWagoTranslations } from '../../i18n';
 export function StepHeading({
   step,
   identity,
+  factoryKey = false,
   failed,
 }: {
   step: number;
   identity: boolean;
+  /** The controller serves WAGO's public placeholder key, which no record can confirm. */
+  factoryKey?: boolean;
   failed: 'cleanup' | 'newSession' | 'retry' | null;
 }) {
   const { t } = useWagoTranslations();
@@ -30,7 +33,9 @@ export function StepHeading({
             : failed
               ? 'commissioningUI.failureIntro'
               : identity
-                ? 'commissioningUI.isolatedConnectionHint'
+                ? factoryKey
+                  ? 'commissioningUI.factoryKeyHint'
+                  : 'commissioningUI.isolatedConnectionHint'
                 : `commissioningUI.steps.${step}.description`,
         )}
       </p>

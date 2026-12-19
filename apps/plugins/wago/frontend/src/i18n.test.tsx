@@ -730,7 +730,7 @@ it('has an English and German catalog entry for every literal WAGO translation k
 {
   it('translates every commissioning scan, identity and SSH failure, keeping addresses, models and versions', async () => {
     const { WAGO_SSH_FAILURE_MESSAGES } = await import('../../backend/commissioning/delivery/ssh-errors');
-    const { PLACEHOLDER_HOST_KEY_MESSAGE } = await import('../../backend/commissioning/delivery/host-identity');
+    const replacement = await import('../../backend/commissioning/delivery/host-key-replacement');
     const { CONTROLLER_IDENTITY_UNREADABLE, FIRMWARE_BASELINE_UNSUPPORTED, firmwareMismatchMessage } =
       await import('../../backend/commissioning/controller-support');
     const { IDENTITY_REFUSAL_NEXT_STEP } = await import('../../backend/commissioning/identity-refusal');
@@ -742,7 +742,12 @@ it('has an English and German catalog entry for every literal WAGO translation k
       CONTROLLER_IDENTITY_UNREADABLE,
       FIRMWARE_BASELINE_UNSUPPORTED,
       IDENTITY_REFUSAL_NEXT_STEP,
-      PLACEHOLDER_HOST_KEY_MESSAGE,
+      replacement.HOST_KEY_REPLACEMENT_STEP,
+      replacement.HOST_KEY_REPLACEMENT_DETAIL,
+      replacement.HOST_KEY_REPLACEMENT_FAILED,
+      replacement.HOST_KEY_REPLACEMENT_MISMATCH,
+      replacement.PLACEHOLDER_IDENTITY_DETAIL,
+      replacement.PLACEHOLDER_TRUSTED_INVENTORY_REFUSAL,
       unrecognisedModel,
       'The controller at 192.168.8.190 did not answer on SSH port 22 (no route or timed out). Check its power, cable and IP address.',
       'The controller at 192.168.8.190 refused the connection on port 22: SSH is disabled or not running. Enable SSH on the controller (WBM › Ports and Services › SSH) and try again.',

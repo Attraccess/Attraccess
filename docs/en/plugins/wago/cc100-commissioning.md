@@ -73,7 +73,7 @@ The release packager accepts an uncompressed Docker archive via `--image-archive
 
 1. Open **Devices → All devices → Add device → WAGO CC100 controller** (the page `/devices/new/wago`), select **Commission a new controller**, enter a **Controller name**, and select **Continue**.
 2. Enter the **Controller IP address**. A single MQTT server is selected automatically; choose a server only when several are available. The bundled runtime is checked automatically. Select **Continue** when it is available.
-3. If the controller's key is not yet trusted, compare it with a trusted record under **Verify with a trusted SSH fingerprint**. Alternatively, connect only that controller to an isolated service network, verify its physical CC100 label, and select **Use this controller**. This pins the first key and must not be used on a shared LAN. The fingerprint names its key type, for example `ECDSA SHA256:…`; compare type and value. Attraccess pins one Ed25519, ECDSA or RSA (at least 2048 bits) key; see the [threat model](plugins/wago/threat-model.md#_7-commissioning-over-ssh). The controller may still serve WAGO's public placeholder host keys. Attraccess refuses them; see [Replace the placeholder host keys](#replace-the-placeholder-host-keys).
+3. If the controller's key is not yet trusted, compare it with a trusted record under **Verify with a trusted SSH fingerprint**. Alternatively, connect only that controller to an isolated service network, verify its physical CC100 label, and select **Use this controller**. This pins the first key and must not be used on a shared LAN. The fingerprint names its key type, for example `ECDSA SHA256:…`; compare type and value. Attraccess pins one Ed25519, ECDSA or RSA (at least 2048 bits) key; see the [threat model](plugins/wago/threat-model.md#_7-commissioning-over-ssh). If the controller still serves WAGO's public factory host key, the wizard says so and offers only **Use this controller**; installation then replaces the key itself (see [Factory host keys](#factory-host-keys)).
 4. Attraccess does not back up or restore existing applications. Save anything you need yourself, put connected equipment in a safe state, and select **Install runtime**. This action authorizes that installation attempt, including CODESYS disablement. No additional approval checkbox is required. Factory SSH access is used unless you select **Use a different SSH login**. Custom passwords are cleared after submission or closing.
 5. Follow installation progress or return later: a setup that is not finished is listed on the same add page under **Setups in progress and waiting controllers** (**Continue setup**, **Details**), and, once the controller is enrolled, in the **Controller** card on its **Settings** tab (**Setup progress**). **Technical details and activity** contains optional inspection and saved diagnostics. Once claimed, select **Configure inputs and outputs** to open the controller's device page on the **Configuration · WAGO** tab, the **Inputs & outputs** front panel. It shows the CC100 terminals and Modbus devices with their live states, and you name and configure them there before selecting **Apply to controller**.
 
@@ -143,14 +143,13 @@ Attraccess never shows, logs or returns raw `ssh` or `ssh-keyscan` output. A fai
 
 **Scanning the controller (create step)**
 
-| Message                                                                                                                                                                                                                                                                                                                                                                    | What to do                                                                                                                                                                                                                                  |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The controller at `<ip>` did not answer on SSH port 22 (no route or timed out). Check its power, cable and IP address.                                                                                                                                                                                                                                                     | Check power, cabling and the address, then scan again.                                                                                                                                                                                      |
-| The controller at `<ip>` refused the connection on port 22: SSH is disabled or not running. Enable SSH on the controller (WBM › Ports and Services › SSH) and try again.                                                                                                                                                                                                   | Enable SSH in WBM (**Ports and Services › SSH**), then scan again.                                                                                                                                                                          |
-| Something answered on port 22 at `<ip>`, but it is not an SSH server. Check the controller's IP address.                                                                                                                                                                                                                                                                   | The address belongs to another device. Correct it.                                                                                                                                                                                          |
-| The controller offers no SSH host key Attraccess accepts (offered: `<types>`). Supported: Ed25519, ECDSA, RSA ≥ 2048 bits.                                                                                                                                                                                                                                                 | Install firmware `04.09.01(31)` or `04.10.06(32)`, which offer Ed25519, ECDSA and RSA keys.                                                                                                                                                 |
-| The controller still uses WAGO's factory placeholder SSH host keys. Firmware 04.10.06(32) replaces them when it restarts, but not on the first start after a firmware update: restart it again. Firmware 04.09.01(31) never replaces them: create new host keys on the controller as the Attraccess documentation describes, or update it to 04.10.06(32). Then try again. | Firmware 32: restart the controller and scan again. After a firmware update it takes two restarts to replace all three keys. Firmware 31: [replace the placeholder host keys](#replace-the-placeholder-host-keys) or update to firmware 32. |
-| The Attraccess server is missing the OpenSSH client tools (ssh-keyscan / ssh-keygen). Install OpenSSH on the server.                                                                                                                                                                                                                                                       | Install the OpenSSH client on the Attraccess server, then scan again.                                                                                                                                                                       |
+| Message                                                                                                                                                                  | What to do                                                                                  |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------- |
+| The controller at `<ip>` did not answer on SSH port 22 (no route or timed out). Check its power, cable and IP address.                                                   | Check power, cabling and the address, then scan again.                                      |
+| The controller at `<ip>` refused the connection on port 22: SSH is disabled or not running. Enable SSH on the controller (WBM › Ports and Services › SSH) and try again. | Enable SSH in WBM (**Ports and Services › SSH**), then scan again.                          |
+| Something answered on port 22 at `<ip>`, but it is not an SSH server. Check the controller's IP address.                                                                 | The address belongs to another device. Correct it.                                          |
+| The controller offers no SSH host key Attraccess accepts (offered: `<types>`). Supported: Ed25519, ECDSA, RSA ≥ 2048 bits.                                               | Install firmware `04.09.01(31)` or `04.10.06(32)`, which offer Ed25519, ECDSA and RSA keys. |
+| The Attraccess server is missing the OpenSSH client tools (ssh-keyscan / ssh-keygen). Install OpenSSH on the server.                                                     | Install the OpenSSH client on the Attraccess server, then scan again.                       |
 
 **Checking the controller's identity (delivery)**
 
@@ -165,6 +164,13 @@ Attraccess never shows, logs or returns raw `ssh` or `ssh-keyscan` output. A fai
 
 Every message in this table except the unreadable model and firmware stops delivery before anything on the controller changes. The wizard then offers no retry: resolve the cause and start a new commissioning session.
 
+**Replacing the factory host key (delivery)**
+
+| Message                                                                                                                                                                                                               | What to do                                                                                  |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| The controller's factory SSH key could not be replaced. Check that the controller is on and reachable, then retry installation. If it keeps failing, restart the controller and retry.                                | Check power and network, then retry. If it keeps failing, restart the controller and retry. |
+| After the SSH key was replaced, the controller served a different key than the one it created. Another device may be using its address. Check the network and the IP address, then start a new commissioning session. | Stop. Find out which device answers on the address before you start a new session.          |
+
 **Any SSH step**
 
 | Message                                                                                                                                                                          | What to do                                                                           |
@@ -176,28 +182,19 @@ Every message in this table except the unreadable model and firmware stops deliv
 | The controller refused the SSH connection on port 22: SSH is disabled or not running. Enable SSH on the controller (WBM › Ports and Services › SSH) and try again.               | Enable SSH in WBM (**Ports and Services › SSH**), then retry.                        |
 | The SSH connection to the controller was lost during the operation. Check its power and network, then retry.                                                                     | Restore power and network, then retry.                                               |
 
-### Replace the placeholder host keys
+### Factory host keys
 
-WAGO's firmware ships the same public placeholder SSH host keys on every controller. Attraccess refuses them, because anyone can impersonate a controller that uses them.
+WAGO's firmware ships the same public placeholder SSH host keys on every controller. Firmware `04.09.01(31)` never replaces them. Firmware `04.10.06(32)` replaces them when it starts, except on the first start after a firmware update. Attraccess never pins one of these keys, because anyone can pose as a controller that uses them.
 
-- Firmware `04.10.06(32)` replaces them itself. It skips the first start after a firmware update. The next restart replaces the Ed25519 and ECDSA keys, the one after that the RSA key.
-- Firmware `04.09.01(31)` never replaces them, however often it restarts. Create new keys as described below, or update the controller to `04.10.06(32)`.
+You do not need to do anything about it. When the controller still serves a factory key, the wizard says so in the identity step and offers only **Use this controller**. Right after the controller is identified, installation shows **Replacing the controller's factory SSH key** and:
 
-WBM has no page for this. Log in to the controller as `root` over SSH yourself. Connect only that controller to an isolated service network first: the placeholder key is public, so on a shared network someone else could pose as the controller. Then run:
+1. creates new Ed25519, ECDSA and RSA host keys on the controller with `dropbearkey`, replacing only keys that are factory keys,
+2. restarts the SSH server, or the controller if the SSH server does not come back,
+3. checks that the controller serves the new key, pins it, and continues the installation over connections that trust only that key.
 
-```sh
-cd /etc/dropbear
-for type in ed25519 ecdsa rsa; do
-  dropbearkey -t "$type" $([ "$type" = rsa ] && echo -s 3072) -f "dropbear_${type}_host_key.new" &&
-    mv "dropbear_${type}_host_key.new" "dropbear_${type}_host_key"
-done
-rm -f /etc/dropbear/*.new.pub
-reboot
-```
+A controller on firmware 32 that already serves a genuine key next to a leftover factory key, as between its two restarts after a firmware update, keeps the genuine key pinned. The leftover factory key is never trusted, and the firmware replaces it on its next start.
 
-Never delete a key file without a replacement: Dropbear might not start, and you lose SSH access. The script only replaces a key after its new file was written.
-
-After the restart, show the new fingerprint, for example with `dropbearkey -y -f /etc/dropbear/dropbear_ed25519_host_key`. Record it and use it as the trusted fingerprint under **Verify with a trusted SSH fingerprint** when you commission the controller.
+**Remaining risk:** the factory key is public, so the first connection, which logs in to replace it, cannot prove that it reaches your controller. Someone who can pose as the controller on your network during that connection would receive the login. Keep the controller alone on an isolated service network until installation has finished, as the identity step asks. Attraccess replaces the key before it transfers the runtime, enrollment credentials or managed access, and refuses any key the controller did not create itself.
 
 ### Recover after latched containment
 

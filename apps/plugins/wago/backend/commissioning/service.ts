@@ -43,6 +43,17 @@ import { WagoManagedProvisioningError } from '../runtime/managed/provisioning/pr
 
 import { randomBytes } from 'node:crypto';
 
+import { fingerprintLines, isPlaceholderHostKey, scanKeysOrNone, type ScannedHostKey } from './delivery/host-identity';
+
+import {
+  hardwareIdFor,
+  HOST_KEY_REPLACEMENT_DETAIL,
+  HOST_KEY_REPLACEMENT_FAILED,
+  HOST_KEY_REPLACEMENT_MISMATCH,
+  HOST_KEY_REPLACEMENT_STEP,
+  replacePlaceholderHostKeys,
+} from './delivery/host-key-replacement';
+
 import { commissionClock } from './delivery/clock';
 
 import { RuntimeDeliveryBundle } from './model';
@@ -224,6 +235,45 @@ export class WagoCommissioningService extends WagoCommissioningEnrollment implem
     return this.toResponse(await this.save(session, 'delivery_failed'));
   }
 
+  /**
+   * Replaces WAGO's public placeholder host keys before anything else changes the controller, and pins the key the
+   * controller created. Nothing to do for a controller that serves only keys of its own.
+   */
+  protected async replaceFactoryHostKey(
+    session: WagoCommissioningSession,
+    credential: TemporarySshCredential,
+    attempt: DeliveryAttempt,
+  ) {
+    // A genuine pin needs nothing: a leftover placeholder next to it (FW32 between its post-update restarts) is never
+    // trusted, and the firmware replaces it on its next start.
+    if (!isPlaceholderHostKey(session.hostKeyFingerprint)) return;
+    const previousFailure = attempt.safeFailure;
+    attempt.safeFailure = HOST_KEY_REPLACEMENT_FAILED;
+    // Until Dropbear restarts, the controller still serves the key the session was pinned to.
+    const served = session.hostKeyFingerprint;
+    const pin = async (key: ScannedHostKey, event: string) => {
+      if (isPlaceholderHostKey(session.hostKeyFingerprint)) session.hardwareId = hardwareIdFor(key.fingerprint);
+      session.hostKeyFingerprint = key.fingerprint;
+      session.hostKeyType = key.label;
+      await this.save(session, event);
+    };
+    const replaced = await replacePlaceholderHostKeys(served, {
+      runRoot: (script, limits) => this.sudoRunScript(session.targetHost, served, credential, script, limits),
+      fingerprint: (lines) => fingerprintLines(lines.map((line) => `${session.targetHost} ${line}`)),
+      scan: () => scanKeysOrNone(session.targetHost),
+      sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+      now: () => Date.now(),
+      starting: () => this.updateProgress(session, 15, HOST_KEY_REPLACEMENT_STEP, HOST_KEY_REPLACEMENT_DETAIL),
+      created: (key) => pin(key, 'host_key_created'),
+    }).catch((error: unknown) => {
+      if (error instanceof Error && error.message === HOST_KEY_REPLACEMENT_MISMATCH)
+        attempt.safeFailure = error.message;
+      throw error;
+    });
+    if (replaced) await pin(replaced, 'host_key_replaced');
+    attempt.safeFailure = previousFailure;
+  }
+
   protected async transferDelivery(
     session: WagoCommissioningSession,
     credential: TemporarySshCredential,
@@ -334,6 +384,7 @@ export class WagoCommissioningService extends WagoCommissioningEnrollment implem
       'Controller identified',
       `WAGO CC100 ${support.variant} on firmware ${support.firmware}.`,
     );
+    await this.replaceFactoryHostKey(session, credential, attempt);
     if (this.managedRuntime) {
       await this.sudoRunScript(
         session.targetHost,

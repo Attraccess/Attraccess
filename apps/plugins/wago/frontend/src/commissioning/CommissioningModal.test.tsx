@@ -897,3 +897,15 @@ it.each(['delivery_failed', 'claim_interrupted'] as const)(
     expect(requests).toHaveLength(count);
   },
 );
+
+it.each([false, true])(
+  'offers the fingerprint check only for a genuine host key, and explains the automatic factory-key replacement (placeholder: %s)',
+  (hostKeyPlaceholder) => {
+    activeSession = { ...session, state: 'awaiting_identity_confirmation', hostKeyPlaceholder };
+    mount();
+    expect(Boolean(screen.queryByText('Verify with a trusted SSH fingerprint'))).toBe(!hostKeyPlaceholder);
+    expect(Boolean(screen.queryByText(/installation replaces the key with a new one first/))).toBe(hostKeyPlaceholder);
+    expect(screen.getByRole('button', { name: 'Use this controller' })).toBeTruthy();
+    expect(screen.queryByText(/restart|dropbearkey/i)).toBeNull();
+  },
+);

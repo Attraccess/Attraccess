@@ -4,7 +4,7 @@ import { commissioningVerification } from './verification';
 
 import { CommissioningSessionResponse } from '../model';
 
-import { createHash, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 
 import { CommissioningPrincipal } from '../audit';
 
@@ -12,7 +12,18 @@ import { configuredFirmwareBaseline } from '../model';
 
 import { isPrivateAddress } from '../model';
 
-import { scanHostKey, WagoHostKeyScanError, type ScannedHostKey } from '../delivery/host-identity';
+import {
+  isPlaceholderHostKey,
+  scanHostKey,
+  WagoHostKeyScanError,
+  type ScannedHostKey,
+} from '../delivery/host-identity';
+
+import {
+  hardwareIdFor,
+  PLACEHOLDER_IDENTITY_DETAIL,
+  PLACEHOLDER_TRUSTED_INVENTORY_REFUSAL,
+} from '../delivery/host-key-replacement';
 
 import { WagoSshError } from '../delivery/ssh-errors';
 
@@ -79,6 +90,9 @@ export abstract class WagoCommissioningSessions extends WagoCommissioningService
         throw new ConflictException(
           'the supplied SSH host-key fingerprint does not match the scanned controller identity',
         );
+      // WAGO's placeholder key is public: no record can vouch for it, only the isolated connection can.
+      if (trustMethod === 'trusted_inventory' && isPlaceholderHostKey(session.hostKeyFingerprint))
+        throw new ConflictException(PLACEHOLDER_TRUSTED_INVENTORY_REFUSAL);
 
       session.state = 'awaiting_delivery';
       session.progressPercent = 0;
@@ -124,7 +138,11 @@ export abstract class WagoCommissioningSessions extends WagoCommissioningService
       throw new ConflictException('Commissioning SSH host-key scan failed.');
     }
     const hostKeyFingerprint = hostKey.fingerprint;
-    const hardwareId = `cc100-${createHash('sha256').update(hostKeyFingerprint).digest('hex').slice(0, 16)}`;
+    // Every controller with WAGO's placeholder key shares its fingerprint: until delivery replaces the key, the session
+    // gets an identifier of its own (see `hardwareIdFor`).
+    const hardwareId = hostKey.placeholder
+      ? `cc100-${randomBytes(8).toString('hex')}`
+      : hardwareIdFor(hostKeyFingerprint);
     const now = new Date().toISOString();
     const session = await this.sessions.insert({
       hardwareId,
@@ -146,8 +164,12 @@ export abstract class WagoCommissioningSessions extends WagoCommissioningService
       codesysState: null,
       progressPercent: 0,
       progressStep: 'Confirm controller identity',
-      progressDetail: 'Verify the scanned SSH host-key fingerprint on the controller before delivery.',
-      auditLog: JSON.stringify([{ at: now, event: 'host_key_scanned' }]),
+      progressDetail: hostKey.placeholder
+        ? PLACEHOLDER_IDENTITY_DETAIL
+        : 'Verify the scanned SSH host-key fingerprint on the controller before delivery.',
+      auditLog: JSON.stringify([
+        { at: now, event: hostKey.placeholder ? 'placeholder_host_key_scanned' : 'host_key_scanned' },
+      ]),
       failureReason: null,
       createdAt: now,
       updatedAt: now,

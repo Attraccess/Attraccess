@@ -5,7 +5,6 @@ import { runProcess } from './process';
 import {
   kexinitHostKeyAlgorithms,
   pinnedHostKey,
-  PLACEHOLDER_HOST_KEY_MESSAGE,
   probeSshServer,
   scanHostKey,
   WagoHostKeyScanError,
@@ -149,9 +148,14 @@ describe('controller host-key scan', () => {
     );
   });
 
-  it('refuses a controller that serves only WAGO placeholder keys with the restart instruction', async () => {
+  it('marks a controller that serves only WAGO placeholder keys, so commissioning replaces them', async () => {
     keyscan = `${placeholder.ed25519}\n${placeholder.ecdsa}\n`;
-    await expect(scanHostKey(host, offering(null))).rejects.toThrow(PLACEHOLDER_HOST_KEY_MESSAGE);
+    await expect(scanHostKey(host, offering(null))).resolves.toEqual({
+      fingerprint: 'SHA256:K1WQBPX6U6ANQnylvrza5bAXetM7KtYn6qj/x0PvZhM',
+      family: 'ed25519',
+      label: 'Ed25519',
+      placeholder: true,
+    });
   });
 
   it.each(Object.entries(placeholder))(

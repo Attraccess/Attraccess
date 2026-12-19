@@ -24,6 +24,8 @@ export type CommissioningSessionResponse = Omit<
   operationDeadlineAt?: string | null;
   /** False when delivery failed on an identity refusal that a retry of this session cannot overcome. */
   deliveryRetryable?: boolean;
+  /** The pinned key is one of WAGO's public placeholders; delivery replaces it first. */
+  hostKeyPlaceholder?: boolean;
 };
 
 export type TemporarySshCredential = { username: string; password: string };

@@ -70,6 +70,8 @@ export interface CommissioningSession {
   hostKeyFingerprint: string;
   /** Ed25519, ECDSA or RSA; null for sessions scanned before key types were recorded. */
   hostKeyType?: string | null;
+  /** The controller still serves WAGO's public placeholder key; installation replaces it first. */
+  hostKeyPlaceholder?: boolean;
   /** CC100 order number read from the controller during delivery; null until then. */
   controllerModel?: string | null;
   firmwareBaseline: string;

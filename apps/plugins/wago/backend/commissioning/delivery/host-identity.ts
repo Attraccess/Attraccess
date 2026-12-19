@@ -26,12 +26,16 @@ export type PinnedHostKey = {
   algorithms: string;
 };
 
-export type ScannedHostKey = { fingerprint: string; family: HostKeyFamily; label: string };
+/**
+ * The key a commissioning session starts with. `placeholder` marks one of WAGO's public placeholder keys: it identifies
+ * the connection only, and delivery replaces it with a key generated on the controller before anything else.
+ */
+export type ScannedHostKey = { fingerprint: string; family: HostKeyFamily; label: string; placeholder?: true };
 
 /**
  * WAGO's public placeholder host keys from WAGO/cc100-firmware-sdk `ptxproj/projectroot/etc/dropbear/`. FW32 replaces
  * them at boot (`/usr/sbin/setup_ssh_keys`), but not on the first boot after a firmware update; FW31 has no such script
- * and keeps them until the operator creates new keys.
+ * and keeps them. Commissioning replaces them itself (`host-key-replacement.ts`).
  */
 export const WAGO_PLACEHOLDER_HOST_KEYS: ReadonlySet<string> = new Set([
   'SHA256:K1WQBPX6U6ANQnylvrza5bAXetM7KtYn6qj/x0PvZhM', // ed25519
@@ -40,8 +44,9 @@ export const WAGO_PLACEHOLDER_HOST_KEYS: ReadonlySet<string> = new Set([
   'SHA256:cO4Dul2b/QBV4TVuzO5V4p4mhz+dIEL3zrsZUxSm5sQ', // ssh-dss
 ]);
 
-export const PLACEHOLDER_HOST_KEY_MESSAGE =
-  "The controller still uses WAGO's factory placeholder SSH host keys. Firmware 04.10.06(32) replaces them when it restarts, but not on the first start after a firmware update: restart it again. Firmware 04.09.01(31) never replaces them: create new host keys on the controller as the Attraccess documentation describes, or update it to 04.10.06(32). Then try again.";
+export function isPlaceholderHostKey(fingerprint: string | null | undefined): boolean {
+  return !!fingerprint && WAGO_PLACEHOLDER_HOST_KEYS.has(fingerprint);
+}
 
 /** A scan failure with a fixed text; `failure` names the connection failure behind it, when there is one. */
 export class WagoHostKeyScanError extends ConflictException {
@@ -68,10 +73,10 @@ function offeredLabel(algorithm: string): string {
   return 'other';
 }
 
-type KeyLine = { line: string; type: string; bits: number; fingerprint: string };
+export type KeyLine = { line: string; type: string; bits: number; fingerprint: string };
 
 /** One `ssh-keygen -lf` line per known_hosts line, in order: `<bits> SHA256:<hash> <comment> (<TYPE>)`. */
-async function fingerprintLines(lines: string[]): Promise<KeyLine[]> {
+export async function fingerprintLines(lines: string[]): Promise<KeyLine[]> {
   if (!lines.length) return [];
   const dir = await mkdtemp(join(tmpdir(), 'attraccess-cc100-'));
   const knownHosts = join(dir, 'known_hosts');
@@ -113,7 +118,7 @@ async function scanKeys(host: string, types = PINNABLE_HOST_KEY_SCAN_TYPES): Pro
 }
 
 /** ssh-keyscan exits non-zero when it got no key; only a missing OpenSSH client is a failure of its own. */
-async function scanKeysOrNone(host: string, types?: string): Promise<KeyLine[]> {
+export async function scanKeysOrNone(host: string, types?: string): Promise<KeyLine[]> {
   try {
     return await scanKeys(host, types);
   } catch (error) {
@@ -127,7 +132,7 @@ function isPinnableAlgorithm(algorithm: string): boolean {
   return algorithm === 'ssh-ed25519' || algorithm.startsWith('ecdsa-sha2-nistp') || algorithm.startsWith('rsa-sha2-');
 }
 
-function isAcceptable(key: KeyLine): boolean {
+export function isAcceptable(key: KeyLine): boolean {
   const family = families[key.type]?.family;
   return !!family && (family !== 'rsa' || key.bits >= MIN_RSA_BITS);
 }
@@ -256,16 +261,13 @@ export async function scanHostKey(host: string, probe = probeSshServer): Promise
     if (offered.some(isPinnableAlgorithm)) throw new WagoSshError('connection-lost');
     keys = [];
   }
-  // A placeholder key is never pinned. Firmware 32 replaces the RSA key one restart after the others, so a genuine
-  // Ed25519 or ECDSA key is pinned while the RSA key is still a placeholder: later connections trust only the pin.
-  const accepted = keys.filter(isAcceptable);
-  const genuine = accepted.filter((key) => !WAGO_PLACEHOLDER_HOST_KEYS.has(key.fingerprint));
-  for (const family of preference) {
-    const key = genuine.find((candidate) => families[candidate.type].family === family);
-    if (key) return { fingerprint: key.fingerprint, family, label: families[key.type].label };
-  }
-  if (keys.some((key) => WAGO_PLACEHOLDER_HOST_KEYS.has(key.fingerprint)))
-    throw new WagoHostKeyScanError(PLACEHOLDER_HOST_KEY_MESSAGE);
+  // A genuine key wins. Firmware 32 replaces the RSA key one restart after the others, so a genuine Ed25519 or ECDSA
+  // key is pinned while the RSA key is still a placeholder; delivery then replaces the RSA key too.
+  const genuine = preferredKey(keys.filter((key) => !isPlaceholderHostKey(key.fingerprint)));
+  if (genuine) return genuine;
+  // Only WAGO's placeholders: the session starts on one, and delivery replaces it before anything else.
+  const placeholder = preferredKey(keys.filter((key) => isPlaceholderHostKey(key.fingerprint)));
+  if (placeholder) return { ...placeholder, placeholder: true };
   const offers = [
     ...new Set([
       ...(offered ?? []).map(offeredLabel),
@@ -277,6 +279,16 @@ export async function scanHostKey(host: string, probe = probeSshServer): Promise
   throw new WagoHostKeyScanError(
     `The controller offers no SSH host key Attraccess accepts (offered: ${labels.join(', ') || 'none'}). Supported: Ed25519, ECDSA, RSA ≥ 2048 bits.`,
   );
+}
+
+/** The acceptable key of the preferred family: Ed25519, then ECDSA, then RSA of at least 2048 bits. */
+export function preferredKey(keys: KeyLine[]): ScannedHostKey | null {
+  const accepted = keys.filter(isAcceptable);
+  for (const family of preference) {
+    const key = accepted.find((candidate) => families[candidate.type].family === family);
+    if (key) return { fingerprint: key.fingerprint, family, label: families[key.type].label };
+  }
+  return null;
 }
 
 /**
