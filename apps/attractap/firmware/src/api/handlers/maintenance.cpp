@@ -136,7 +136,7 @@ uint32_t API::clearResourceFault(uint32_t resourceId, uint32_t faultId)
 bool API::handleMaintenanceEvent(const char *type)
 {
     if (!isMaintenanceEvent(type)) return false;
-    this->sendAck(type);
+    this->sendAck(type, this->inboundMessageId());
     if (!this->maintenanceAnswerCallback) return true;
 
     JsonObjectConst payload = inboundDoc["data"]["payload"].as<JsonObjectConst>();
