@@ -12,13 +12,7 @@ const INFO = Buffer.from('attraccess|aes-256-gcm|content-encryption', 'utf8');
 
 function getKey(secret: string): Buffer {
   const raw = typeof secret === 'string' ? secret.trim() : String(secret).trim();
-  const derived = hkdfSync(
-    'sha256',
-    Buffer.from(raw, 'utf8'),
-    SALT,
-    INFO,
-    KEY_LENGTH_BYTES
-  );
+  const derived = hkdfSync('sha256', Buffer.from(raw, 'utf8'), SALT, INFO, KEY_LENGTH_BYTES);
   return Buffer.isBuffer(derived) ? derived : Buffer.from(derived);
 }
 
@@ -70,20 +64,16 @@ export class EncryptSensitiveData1770236486648 implements MigrationInterface {
       return;
     }
 
-    const encryptColumn = async (
-      table: string,
-      idColumn: string,
-      valueColumn: string
-    ): Promise<void> => {
+    const encryptColumn = async (table: string, idColumn: string, valueColumn: string): Promise<void> => {
       const rows = await queryRunner.query(
-        `SELECT "${idColumn}" as id, "${valueColumn}" as val FROM "${table}" WHERE "${valueColumn}" IS NOT NULL AND "${valueColumn}" != '' AND "${valueColumn}" NOT LIKE 'v1.%'`
+        `SELECT "${idColumn}" as id, "${valueColumn}" as val FROM "${table}" WHERE "${valueColumn}" IS NOT NULL AND "${valueColumn}" != '' AND "${valueColumn}" NOT LIKE 'v1.%'`,
       );
       for (const row of rows) {
         const encrypted = encryptPlaintext(secret, row.val);
-        await queryRunner.query(
-          `UPDATE "${table}" SET "${valueColumn}" = ? WHERE "${idColumn}" = ?`,
-          [encrypted, row.id]
-        );
+        await queryRunner.query(`UPDATE "${table}" SET "${valueColumn}" = ? WHERE "${idColumn}" = ?`, [
+          encrypted,
+          row.id,
+        ]);
       }
     };
 
@@ -104,13 +94,9 @@ export class EncryptSensitiveData1770236486648 implements MigrationInterface {
 
     const skipped: string[] = [];
 
-    const decryptColumn = async (
-      table: string,
-      idColumn: string,
-      valueColumn: string
-    ): Promise<void> => {
+    const decryptColumn = async (table: string, idColumn: string, valueColumn: string): Promise<void> => {
       const rows = await queryRunner.query(
-        `SELECT "${idColumn}" as id, "${valueColumn}" as val FROM "${table}" WHERE "${valueColumn}" IS NOT NULL AND "${valueColumn}" LIKE 'v1.%'`
+        `SELECT "${idColumn}" as id, "${valueColumn}" as val FROM "${table}" WHERE "${valueColumn}" IS NOT NULL AND "${valueColumn}" LIKE 'v1.%'`,
       );
       for (const row of rows) {
         const val = row.val != null ? String(row.val).trim() : '';
@@ -122,18 +108,16 @@ export class EncryptSensitiveData1770236486648 implements MigrationInterface {
           const msg = err instanceof Error ? err.message : String(err);
           // GCM auth-tag failure → key mismatch (e.g. value was encrypted by app with different env).
           // Skip this row so revert can complete; value stays encrypted and the app will still decrypt it at runtime.
-          if (
-            /unable to authenticate|Unsupported state|auth tag|EAUTH/.test(msg)
-          ) {
+          if (/unable to authenticate|Unsupported state|auth tag|EAUTH/.test(msg)) {
             skipped.push(`${table}.${valueColumn}(id=${row.id})`);
             continue;
           }
           throw err;
         }
-        await queryRunner.query(
-          `UPDATE "${table}" SET "${valueColumn}" = ? WHERE "${idColumn}" = ?`,
-          [decrypted, row.id]
-        );
+        await queryRunner.query(`UPDATE "${table}" SET "${valueColumn}" = ? WHERE "${idColumn}" = ?`, [
+          decrypted,
+          row.id,
+        ]);
       }
     };
 
@@ -149,7 +133,7 @@ export class EncryptSensitiveData1770236486648 implements MigrationInterface {
       console.warn(
         'EncryptSensitiveData down: skipped %d row(s) that could not be decrypted (key mismatch; likely encrypted by app with different AUTH_SESSION_SECRET): %s. They remain encrypted;',
         skipped.length,
-        skipped.join(', ')
+        skipped.join(', '),
       );
     }
   }

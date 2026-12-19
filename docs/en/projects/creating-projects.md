@@ -1,4 +1,5 @@
 # Creating Projects
+
 <!-- llms-description: How any logged-in user can create, edit and delete a project. -->
 
 Any logged-in user can create projects.
@@ -9,10 +10,10 @@ Any logged-in user can create projects.
 2. Click the **+** button or **Create Project**
 3. Fill in the project details:
 
-| Field | Required | Description |
-|-------|----------|-------------|
-| **Name** | Yes | A descriptive project name (e.g. "CNC Fixture Development") |
-| **Description** | No | A longer description of the project's purpose and goals |
+| Field           | Required | Description                                                 |
+| --------------- | -------- | ----------------------------------------------------------- |
+| **Name**        | Yes      | A descriptive project name (e.g. "CNC Fixture Development") |
+| **Description** | No       | A longer description of the project's purpose and goals     |
 
 4. Click **Save**
 

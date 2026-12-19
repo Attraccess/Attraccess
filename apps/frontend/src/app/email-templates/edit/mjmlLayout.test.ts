@@ -56,8 +56,12 @@ describe('wrapFragment / unwrapFragment', () => {
     const doc = '<mjml><mj-body></mj-body></mjml>';
     expect(wrapFragment(doc)).toBe(doc);
     // case-insensitive with attribute/boundary handling, like the backend regex
-    expect(wrapFragment('<MJML lang="de"><mj-body></mj-body></MJML>')).toBe('<MJML lang="de"><mj-body></mj-body></MJML>');
-    expect(wrapFragment('<mjmlx>not a document</mjmlx>')).toBe('<mjml><mj-body><mjmlx>not a document</mjmlx></mj-body></mjml>');
+    expect(wrapFragment('<MJML lang="de"><mj-body></mj-body></MJML>')).toBe(
+      '<MJML lang="de"><mj-body></mj-body></MJML>',
+    );
+    expect(wrapFragment('<mjmlx>not a document</mjmlx>')).toBe(
+      '<mjml><mj-body><mjmlx>not a document</mjmlx></mj-body></mjml>',
+    );
   });
 
   it('round-trips raw table markup with Handlebars each-blocks losslessly', () => {

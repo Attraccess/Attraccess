@@ -4,6 +4,7 @@ import {
   ActivityIcon,
   CreditCardIcon,
   DatabaseIcon,
+  HistoryIcon,
   LucideProps,
   MessageSquareIcon,
   ScanLineIcon,
@@ -17,6 +18,7 @@ import { BuiltInWidgetId } from './ids';
 import { MessagesUnreadChip, MessagesWidget } from './MessagesWidget';
 import { MySessionsWidget } from './MySessionsWidget';
 import { ReadersWidget } from './ReadersWidget';
+import { RecentlyUsedWidget } from './RecentlyUsedWidget';
 import { ResourcesInUseWidget } from './ResourcesInUseWidget';
 import { ResourcesWidget } from './ResourcesWidget';
 import { UnverifiedUsersChip, UsersWidget } from './UsersWidget';
@@ -60,6 +62,15 @@ export const BUILT_IN_WIDGETS: readonly BuiltInWidget[] = [
     sizes: ALL_SIZES,
     defaultSize: 'medium',
     Body: MySessionsWidget,
+  },
+  {
+    id: 'recently-used',
+    icon: HistoryIcon,
+    page: '/resources',
+    group: 'resources',
+    sizes: ALL_SIZES,
+    defaultSize: 'medium',
+    Body: RecentlyUsedWidget,
   },
   {
     id: 'resources-in-use',

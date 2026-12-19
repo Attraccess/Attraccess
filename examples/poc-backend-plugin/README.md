@@ -1,9 +1,9 @@
 # PoC backend plugin (ATT-454)
 
 A **standalone** example backend plugin. It exists to answer the review feedback
-on the original spike: the first PoC lived *inside* `apps/api`, so it was
+on the original spike: the first PoC lived _inside_ `apps/api`, so it was
 co-compiled with the host (same bundler, same `tsconfig`, same `node_modules`).
-That made DI token identity true *by construction* and proved nothing about a
+That made DI token identity true _by construction_ and proved nothing about a
 real plugin shipped from a separate repo with a separate build.
 
 This package reproduces the real-world scenario:
@@ -23,15 +23,15 @@ This package reproduces the real-world scenario:
 Anything the host hands you or expects to share **by class identity** must be a
 `peerDependency` and externalized — never bundled:
 
-| Package | Rule | Why |
-| --- | --- | --- |
-| `@nestjs/common`, `@nestjs/core` | external (peer) | DI metadata + decorators must come from the host copy |
-| `@nestjs/event-emitter`, `eventemitter2` | external (peer) | `EventEmitter2` must be the *same class* as the host bus |
-| `reflect-metadata` | external (peer) | one metadata registry per process |
-| `@attraccess/plugins-backend-sdk` | external (served by the host) | the host hands its own instance to the plugin loader |
+| Package                                  | Rule                          | Why                                                      |
+| ---------------------------------------- | ----------------------------- | -------------------------------------------------------- |
+| `@nestjs/common`, `@nestjs/core`         | external (peer)               | DI metadata + decorators must come from the host copy    |
+| `@nestjs/event-emitter`, `eventemitter2` | external (peer)               | `EventEmitter2` must be the _same class_ as the host bus |
+| `reflect-metadata`                       | external (peer)               | one metadata registry per process                        |
+| `@attraccess/plugins-backend-sdk`        | external (served by the host) | the host hands its own instance to the plugin loader     |
 
 Bundling any of the externalized packages breaks token identity even though the
-code still *looks* correct — see the negative case in
+code still _looks_ correct — see the negative case in
 `apps/api/src/plugin-system/poc/external-plugin.integration.spec.ts`.
 
 ## Typed system events

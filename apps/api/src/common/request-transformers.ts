@@ -7,7 +7,7 @@ export const ToBoolean = () => {
     },
     {
       toPlainOnly: true,
-    }
+    },
   );
 
   const toClass = (target: unknown, key: string) => {
@@ -17,7 +17,7 @@ export const ToBoolean = () => {
       },
       {
         toClassOnly: true,
-      }
+      },
     )(target, key);
   };
 

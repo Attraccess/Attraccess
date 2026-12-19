@@ -1,4 +1,5 @@
 # OIDC einrichten
+
 <!-- llms-description: So legen Sie einen OpenID-Connect-SSO-Anbieter an und konfigurieren ihn, inklusive Callback-URL und Test der Anmeldung. -->
 
 OpenID Connect (OIDC) ist das empfohlene SSO-Protokoll für die meisten Anwendungsfälle.
@@ -37,14 +38,14 @@ Hinter einem Reverse Proxy (nginx, Traefik, Cloudflare, …) kann der Proxy die 
 
 ### Manuelle Konfiguration
 
-| Feld | Beschreibung | Beispiel |
-|------|-------------|---------|
-| **Issuer** | Aussteller-URL des Anbieters | `https://auth.example.com/application/o/attraccess/` |
-| **Authorization URL** | Autorisierungsendpunkt | `https://auth.example.com/application/o/authorize/` |
-| **Token URL** | Token-Endpunkt | `https://auth.example.com/application/o/token/` |
-| **UserInfo URL** | Benutzerinfo-Endpunkt | `https://auth.example.com/application/o/userinfo/` |
-| **Client ID** | Client-Kennung | `attraccess` |
-| **Client Secret** | Client-Geheimnis | (wird verschlüsselt gespeichert) |
+| Feld                  | Beschreibung                 | Beispiel                                             |
+| --------------------- | ---------------------------- | ---------------------------------------------------- |
+| **Issuer**            | Aussteller-URL des Anbieters | `https://auth.example.com/application/o/attraccess/` |
+| **Authorization URL** | Autorisierungsendpunkt       | `https://auth.example.com/application/o/authorize/`  |
+| **Token URL**         | Token-Endpunkt               | `https://auth.example.com/application/o/token/`      |
+| **UserInfo URL**      | Benutzerinfo-Endpunkt        | `https://auth.example.com/application/o/userinfo/`   |
+| **Client ID**         | Client-Kennung               | `attraccess`                                         |
+| **Client Secret**     | Client-Geheimnis             | (wird verschlüsselt gespeichert)                     |
 
 ### E-Mail-Verifizierung
 
@@ -58,12 +59,12 @@ Optional können Sie die anzufordernden OIDC-Scopes angeben, jeweils einzeln. Is
 
 Attraccess muss wissen, welche Felder im OIDC-Token den Benutzernamen und die E-Mail-Adresse enthalten.
 
-| Feld | Standard | Beschreibung |
-|------|----------|-------------|
-| **Benutzername-Claim-Pfade** | `preferred_username, email, sub` | Geordnete Liste von Token-Feldern für den Benutzernamen |
-| **E-Mail-Claim-Pfade** | `email, emails[0].value, upn` | Geordnete Liste von Token-Feldern für die E-Mail |
-| **Vorname-Claim-Pfad** (optional) | `given_name` | Token-Feld für den Vornamen |
-| **Nachname-Claim-Pfad** (optional) | `family_name` | Token-Feld für den Nachnamen |
+| Feld                               | Standard                         | Beschreibung                                            |
+| ---------------------------------- | -------------------------------- | ------------------------------------------------------- |
+| **Benutzername-Claim-Pfade**       | `preferred_username, email, sub` | Geordnete Liste von Token-Feldern für den Benutzernamen |
+| **E-Mail-Claim-Pfade**             | `email, emails[0].value, upn`    | Geordnete Liste von Token-Feldern für die E-Mail        |
+| **Vorname-Claim-Pfad** (optional)  | `given_name`                     | Token-Feld für den Vornamen                             |
+| **Nachname-Claim-Pfad** (optional) | `family_name`                    | Token-Feld für den Nachnamen                            |
 
 Attraccess prüft die Pfade in der angegebenen Reihenfolge und verwendet den ersten Treffer.
 
@@ -83,12 +84,12 @@ Standardmäßig liest Attraccess Rollen aus `permissions`, `roles`, `groups`, `r
 
 Ordnen Sie OIDC-Rollen den Attraccess-Berechtigungen zu. Für jede Berechtigung geben Sie eine kommagetrennte Liste von Rollennamen ein.
 
-| Berechtigung | Beispiel-Rollen |
-|-------------|----------------|
-| **Ressourcen verwalten** | `attraccess_resources, admin` |
-| **Systemkonfiguration verwalten** | `attraccess_admin` |
-| **Benutzer verwalten** | `attraccess_admin, user_manager` |
-| **Abrechnung verwalten** | `attraccess_billing` |
+| Berechtigung                      | Beispiel-Rollen                  |
+| --------------------------------- | -------------------------------- |
+| **Ressourcen verwalten**          | `attraccess_resources, admin`    |
+| **Systemkonfiguration verwalten** | `attraccess_admin`               |
+| **Benutzer verwalten**            | `attraccess_admin, user_manager` |
+| **Abrechnung verwalten**          | `attraccess_billing`             |
 
 > [!NOTE]
 > Die Rollennamen werden beim Vergleich normalisiert (Kleinbuchstaben, nur alphanumerisch). `CanManageUsers` und `canmanageusers` sind identisch.
@@ -151,11 +152,11 @@ Hinterlegen Sie optional eine **End-Session-URL** und **JWKS-URL**, oder lassen 
 
 Registrieren Sie folgende URLs beim Anbieter. Ersetzen Sie `API_ORIGIN` und `PROVIDER_ID` durch die öffentliche API-Adresse und Anbieter-ID. Das Formular zeigt die exakten URLs aus den Anwendungseinstellungen:
 
-| Anbietereinstellung | URL |
-| --- | --- |
-| Weiterleitungs-URI nach Abmeldung | `API_ORIGIN/api/auth/sso/OIDC/PROVIDER_ID/post-logout` |
-| Back-Channel-Abmelde-URI | `API_ORIGIN/api/auth/sso/OIDC/PROVIDER_ID/backchannel-logout` |
-| Front-Channel-Abmelde-URI | `API_ORIGIN/api/auth/sso/OIDC/PROVIDER_ID/frontchannel-logout` |
+| Anbietereinstellung               | URL                                                            |
+| --------------------------------- | -------------------------------------------------------------- |
+| Weiterleitungs-URI nach Abmeldung | `API_ORIGIN/api/auth/sso/OIDC/PROVIDER_ID/post-logout`         |
+| Back-Channel-Abmelde-URI          | `API_ORIGIN/api/auth/sso/OIDC/PROVIDER_ID/backchannel-logout`  |
+| Front-Channel-Abmelde-URI         | `API_ORIGIN/api/auth/sso/OIDC/PROVIDER_ID/frontchannel-logout` |
 
 **Überall abmelden** verwendet, soweit vorhanden, einen verifizierten ID-Token-Hinweis und einen einmaligen serverseitigen Statuswert. Registrieren Sie die Rücksprung-URI exakt. Abmelde-Tokens werden per formularcodiertem POST gesendet. Sie müssen signiert sein und passenden Issuer und Empfänger, `iat`, `exp`, `jti`, das Back-Channel-Abmeldeereignis sowie `sub` oder `sid` enthalten. Eine Nonce ist unzulässig. Nachrichten dürfen höchstens fünf Minuten alt sein (`iat`) und noch nicht abgelaufen sein (`exp`), wobei eine Uhrabweichung von 30 Sekunden toleriert wird. Der Zeitraum zwischen Ausstellung und Ablauf darf länger als fünf Minuten sein; ein frisch ausgestelltes Token mit einer Stunde Gültigkeit wird akzeptiert. Enthält eine Nachricht sowohl Benutzer- als auch Sitzungs-ID, müssen beide passen. Gültige Wiederholungen sind erfolgreich, ohne neuere Sitzungen zu beenden.
 

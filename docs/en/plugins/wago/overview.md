@@ -30,7 +30,9 @@ an output, react to an input or an event).
 - Upgrading a 1.x (SQLite) installation does not move the plugin's data: the plugin starts empty on PostgreSQL and
   has to be set up again (see [Moving from SQLite to PostgreSQL](installation/updating.md#moving-from-sqlite-to-postgresql)).
 - An [MQTT server](devices/mqtt/server-setup.md) configured in Attraccess, reachable by the controller.
-- WAGO CC100 hardware (`751-9301`, firmware 31) on the same private network as Attraccess. See
+- WAGO CC100 hardware (`751-9301`, `751-9401`, `751-9402` or `751-9403`, firmware 31 or 32) on the same private
+  network as Attraccess. Only the `751-9301` and the `751-9402` are tested on hardware. See
+  [supported controller variants](plugins/wago/cc100-commissioning.md#supported-controller-variants) and
   [production support](plugins/wago/production-support.md) for the tested compatibility.
 - Optional: Modbus devices on the controller's RS-485 interface, for example a WAGO 879-3020 meter.
 

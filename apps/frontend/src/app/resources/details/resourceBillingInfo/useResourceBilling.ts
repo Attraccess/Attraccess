@@ -30,6 +30,9 @@ export interface ResourceBilling {
   perUse: number;
   perMinute: number;
   perOperatingMinute: number;
+  /** Raw minor units, for exact calculations. */
+  rawPrices: { perUse: number; perMinute: number; perOperatingMinute: number };
+  /** Raw minor units. */
   additionalItems: BillingItem[];
   /** Raw minor units, like the meter list. */
   meters: BillingMeter[];
@@ -54,10 +57,15 @@ export function useResourceBilling(resourceId: number): ResourceBilling {
   return useMemo(() => {
     const prices = resourceConfiguration?.configuration as
       { creditsPerUsage?: number; creditsPerMinute?: number; creditsPerOperatingMinute?: number } | undefined;
-    const money = (value = 0) => (configuration ? dbCurrencyToUserCurrency(value, configuration.minorUnit) : 0);
-    const perUse = money(prices?.creditsPerUsage);
-    const perMinute = money(prices?.creditsPerMinute);
-    const perOperatingMinute = money(prices?.creditsPerOperatingMinute);
+    const rawPrices = {
+      perUse: prices?.creditsPerUsage ?? 0,
+      perMinute: prices?.creditsPerMinute ?? 0,
+      perOperatingMinute: prices?.creditsPerOperatingMinute ?? 0,
+    };
+    const money = (value: number) => (configuration ? dbCurrencyToUserCurrency(value, configuration.minorUnit) : 0);
+    const perUse = money(rawPrices.perUse);
+    const perMinute = money(rawPrices.perMinute);
+    const perOperatingMinute = money(rawPrices.perOperatingMinute);
     const additionalItems = resourceConfiguration?.additionalItems ?? [];
     const hasMeterRates = meters.some((meter) => meter.creditsPerUnit > 0);
 
@@ -68,6 +76,7 @@ export function useResourceBilling(resourceId: number): ResourceBilling {
       perUse,
       perMinute,
       perOperatingMinute,
+      rawPrices,
       additionalItems,
       meters,
       isFree: !perUse && !perMinute && !perOperatingMinute && !hasMeterRates && additionalItems.length === 0,

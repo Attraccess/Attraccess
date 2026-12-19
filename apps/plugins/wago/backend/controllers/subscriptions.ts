@@ -237,6 +237,8 @@ export abstract class WagoSubscriptions extends WagoControllerEnrollment {
         hardwareId: announcement.hardwareId,
         trustState: 'untrusted',
         name: null,
+        // Unknown until a commissioning claim copies the model its delivery read from the controller.
+        controllerModel: null,
         lastSequence: String(announcement.sequence ?? 0),
         lastHeartbeatAt: null,
         createdAt: now,

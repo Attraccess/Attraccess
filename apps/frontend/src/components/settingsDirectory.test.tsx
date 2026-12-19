@@ -11,8 +11,30 @@ it('filters translated groups and opens only the selected inline editor', () => 
         searchLabel="Find a setting"
         emptyMessage="No matching settings"
         groups={[
-          { key: 'identity', label: 'Identity', items: [{ key: 'profile', title: 'Profile', description: 'Email and name', content: <label>Profile editor<input aria-label="Draft name" /></label> }] },
-          { key: 'access', label: 'Access', items: [{ key: 'password', title: 'Password', description: 'Sign-in secret', content: <p>Password editor</p> }] },
+          {
+            key: 'identity',
+            label: 'Identity',
+            items: [
+              {
+                key: 'profile',
+                title: 'Profile',
+                description: 'Email and name',
+                content: (
+                  <label>
+                    Profile editor
+                    <input aria-label="Draft name" />
+                  </label>
+                ),
+              },
+            ],
+          },
+          {
+            key: 'access',
+            label: 'Access',
+            items: [
+              { key: 'password', title: 'Password', description: 'Sign-in secret', content: <p>Password editor</p> },
+            ],
+          },
         ]}
       />
     </MemoryRouter>,

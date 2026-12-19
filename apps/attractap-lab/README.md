@@ -466,8 +466,8 @@ READER_PROFILE=secure-lab pnpm nx run attractap-lab:hil
   encrypted (`ESPToolDriver.erase_and_flash_encrypted`), the same write the
   janitor uses to park this reader.
 - `hil/test_efuse_report.py` checks the eFuse report the reader sends after its
-  session is up: the server must keep this development-mode reader *not
-  secured* and list `profile-not-secure` and `flash-encryption-not-release`.
+  session is up: the server must keep this development-mode reader _not
+  secured_ and list `profile-not-secure` and `flash-encryption-not-release`.
   That is the expected result. Nothing in the lab burns eFuses or puts a
   release secure image on the reader; the reader identity is the P-256 key it
   pairs with.
@@ -738,11 +738,14 @@ relay address/port, labgrid package) and the secrets it reuses
 from the hardware smoke workflow (`TS_OAUTH_CLIENT_ID`, `TS_AUDIENCE`,
 `LAB_SSH_PRIVATE_KEY`, `LAB_SSH_KNOWN_HOSTS`).
 
-When enabled, the tests gate publishing: in both workflows the `plugins`,
-`containerize` (and on release `balena` and `publish-attractap-desktop`) jobs
-need them and stop if they fail or are cancelled. Runs wait for the place in
-`labgrid-client session` (`ATTRACTAP_LAB_WAIT_MINUTES`) rather than in a
-GitHub concurrency group, which would cancel queued runs.
+When enabled, the tests gate publishing: the nightly's `publish-gate` and the
+release's `publish-plugins`, `containerize` and `balena` jobs need them and
+stop if they fail or are cancelled. The release's plugin tests and publish-plan
+check run next to them, so a plugin problem fails a release early. Runs wait
+for the place in `labgrid-client session` (`ATTRACTAP_LAB_WAIT_MINUTES`)
+rather than in a GitHub concurrency group, which would cancel queued runs. The
+release passes the workflow's `wait-minutes` input (120) so it waits out a
+nightly or pull request run that holds the readers.
 
 A runner joins the tailnet, but readers only reach the lab's LAN. The runner
 therefore relays its API through the lab host: enable

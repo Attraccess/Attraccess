@@ -9,7 +9,10 @@ import { UseGetCurrentKeyFn, type GetCurrentResponse } from '@attraccess/react-q
  */
 export function useCanManageSettings(): boolean {
   const queryClient = useQueryClient();
-  const subscribe = useCallback((onChange: () => void) => queryClient.getQueryCache().subscribe(onChange), [queryClient]);
+  const subscribe = useCallback(
+    (onChange: () => void) => queryClient.getQueryCache().subscribe(onChange),
+    [queryClient],
+  );
   const canManage = () =>
     queryClient
       .getQueryData<GetCurrentResponse | null>(UseGetCurrentKeyFn())

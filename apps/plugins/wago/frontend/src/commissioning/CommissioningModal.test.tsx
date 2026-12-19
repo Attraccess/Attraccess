@@ -684,7 +684,7 @@ it('collects only name and IP when one broker is available, selects runtime auto
               image: 'bundled-image',
               bytes: 1024,
               digest: 'digest',
-              manifest: { runtimeVersion: '0.1.0', hardware: { model: '751-9301', firmwareBaseline: '31' } },
+              manifest: { runtimeVersion: '0.1.0', hardware: { models: ['751-9301'], firmwareBaseline: '31' } },
             }
           : options?.method === 'POST'
             ? { ...activeSession, state: 'awaiting_identity_confirmation' }
@@ -713,6 +713,44 @@ it('collects only name and IP when one broker is available, selects runtime auto
   await screen.findByRole('button', { name: 'Use this controller' });
   const request = requests.find(({ body }) => body?.includes('targetHost'));
   expect(JSON.parse(request?.body ?? '{}')).toEqual({ name: 'Workshop', targetHost: '10.77.0.7', mqttServerId: 1 });
+});
+
+it.each([
+  [
+    false,
+    'This setup cannot continue. Choose Cancel enrollment, then use Commission a new controller to start a new commissioning session.',
+    'Nothing was changed on the controller. Read the issue below.',
+  ],
+  [true, 'Correct the issue above, then retry installation.', 'Resolve the issue below, then continue setup.'],
+])('offers a retry only when delivery can pass on retry (retryable: %s)', (deliveryRetryable, next, intro) => {
+  activeSession = {
+    ...session,
+    state: 'delivery_failed',
+    deliveryRetryable,
+    failureReason: deliveryRetryable
+      ? 'Controller operation timed out.'
+      : 'Firmware 04.06.03(28) found on this 751-9402; 04.09.01(31) or 04.10.06(32) is required. Update the controller firmware, restart it, and start a new commissioning session.',
+    progressDetail: deliveryRetryable
+      ? null
+      : 'Nothing was changed on the controller. Start a new commissioning session once this is resolved.',
+  };
+  mount();
+  expect(screen.getByText(next)).toBeTruthy();
+  expect(screen.getByText(intro)).toBeTruthy();
+  expect(Boolean(screen.queryByRole('button', { name: 'Retry installation' }))).toBe(deliveryRetryable);
+  if (deliveryRetryable) return;
+  // The next-step text names this control.
+  expect(screen.getByRole('button', { name: 'Cancel enrollment' })).toBeTruthy();
+  expect(screen.queryByText('Correct the issue above, then retry installation.')).toBeNull();
+  expect(screen.queryByText('Resolve the issue below, then continue setup.')).toBeNull();
+  act(() => useTranslationState.getState().setLanguage('de'));
+  expect(
+    screen.getByText(
+      'Diese Einrichtung kann nicht fortgesetzt werden. Wählen Sie „Registrierung abbrechen“ und starten Sie dann über „Neuen Controller in Betrieb nehmen“ eine neue Inbetriebnahme.',
+    ),
+  ).toBeTruthy();
+  expect(screen.getByText('Auf der Steuerung wurde nichts geändert. Lesen Sie das folgende Problem.')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Installation erneut versuchen' })).toBeNull();
 });
 
 it('shows a specific failure and only cleanup when an installation needs recovery', () => {
@@ -750,6 +788,25 @@ it('shows verified enrollment separately from unfinished configuration and manag
   expect(screen.queryByText(activeSession.progressDetail)).toBeNull();
   expect(screen.getByText('Desired/reported configuration: pending')).toBeTruthy();
   expect(screen.getByText('Secure update access: unverified')).toBeTruthy();
+});
+
+it('names the detected controller model in the completed summary, in both languages', async () => {
+  activeSession.state = 'awaiting_verification';
+  activeSession.controllerModel = '751-9403';
+  verificationControllerId = 2;
+  verificationOverrides = {
+    permanentConnection: true,
+    enrollmentRevoked: true,
+    configurationApplied: true,
+    managementHardening: 'supported',
+    hardwareReadiness: 'ready',
+  };
+  mount();
+  expect(await screen.findByText('Controller model')).toBeTruthy();
+  expect(screen.getByText('WAGO CC100 751-9403')).toBeTruthy();
+  act(() => useTranslationState.getState().setLanguage('de'));
+  expect(screen.getByText('Steuerungsmodell')).toBeTruthy();
+  act(() => useTranslationState.getState().setLanguage('en'));
 });
 
 it.each([false, true])(
@@ -797,8 +854,9 @@ it.each([false, true])('requires reviewed identity before confirming a host key 
   if (isolated) {
     fireEvent.click(screen.getByRole('button', { name: 'Use this controller' }));
   } else {
+    // Pasted as shown, with the key type in front.
     fireEvent.change(screen.getByLabelText('Reviewed SSH host-key fingerprint'), {
-      target: { value: 'SHA256:test' },
+      target: { value: 'Ed25519 SHA256:test' },
     });
     expect(button.disabled).toBe(false);
     fireEvent.click(button);
@@ -837,5 +895,19 @@ it.each(['delivery_failed', 'claim_interrupted'] as const)(
     act(() => useTranslationState.getState().setLanguage('de'));
     expect(screen.getAllByText('Die Inbetriebnahme wurde unterbrochen.').length).toBeGreaterThan(0);
     expect(requests).toHaveLength(count);
+  },
+);
+
+it.each([false, true])(
+  'offers the fingerprint check only for a genuine host key, and explains the automatic factory-key replacement (placeholder: %s)',
+  (hostKeyPlaceholder) => {
+    activeSession = { ...session, state: 'awaiting_identity_confirmation', hostKeyPlaceholder };
+    mount();
+    expect(Boolean(screen.queryByText('Verify with a trusted SSH fingerprint'))).toBe(!hostKeyPlaceholder);
+    expect(Boolean(screen.queryByText(/keep the controller isolated until installation has finished/))).toBe(
+      hostKeyPlaceholder,
+    );
+    expect(screen.getByRole('button', { name: 'Use this controller' })).toBeTruthy();
+    expect(screen.queryByText(/restart|dropbearkey/i)).toBeNull();
   },
 );

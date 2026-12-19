@@ -55,8 +55,8 @@ export interface SettingsInput {
 
 const api = createPluginApiClient('/api/matter/connection');
 
-export const getSettings = () => api.request<ConnectionSettings>('');
-export const getStatus = () => api.request<ConnectionStatus>('/status');
+export const getSettings = (signal?: AbortSignal) => api.request<ConnectionSettings>('', { signal });
+export const getStatus = (signal?: AbortSignal) => api.request<ConnectionStatus>('/status', { signal });
 export const saveSettings = (input: SettingsInput) =>
   api.request<ConnectionSettings>('', { method: 'PUT', body: input });
 export const removeSettings = () => api.request<null>('', { method: 'DELETE' });

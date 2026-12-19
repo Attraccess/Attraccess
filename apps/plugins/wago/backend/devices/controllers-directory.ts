@@ -76,7 +76,7 @@ export class WagoControllersDirectory {
   }
 
   private attentionOf(
-    { id, compatibilityError }: WagoControllerRow,
+    { id, compatibilityError, controllerModel }: WagoControllerRow,
     revision: Revision,
     rejected: boolean,
     nodes: readonly WagoFlowNode[],
@@ -90,7 +90,7 @@ export class WagoControllersDirectory {
         faults: Object.entries(faults).map(([channelId, { code }]) => ({ channelId, code })),
         references: diagnosticReferences(nodes, channelsOf(revision)),
       },
-      partsOf(revision),
+      partsOf(revision, controllerModel),
     );
   }
 

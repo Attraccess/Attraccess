@@ -9,6 +9,9 @@ import {
   affectedSince,
   isReleaseVersionBumpOnly,
   asCommit,
+  main,
+  neverPublishedMessage,
+  publishProblems,
   assertChannel,
   channelVersion,
   formatPlan,
@@ -315,10 +318,11 @@ test('affectedSince handles more changed paths than fit in one Linux argument', 
 });
 
 test('parseArgs rejects unknown flags and a --head outside a dry run', () => {
-  assert.deepEqual(parseArgs([]), { channel: 'next', dryRun: false, out: null, head: null });
-  assert.deepEqual(parseArgs(['--channel=latest', '--dry-run', '--out=plan.json', '--head=abc']), {
+  assert.deepEqual(parseArgs([]), { channel: 'next', dryRun: false, check: false, out: null, head: null });
+  assert.deepEqual(parseArgs(['--channel=latest', '--dry-run', '--check', '--out=plan.json', '--head=abc']), {
     channel: 'latest',
     dryRun: true,
+    check: true,
     out: 'plan.json',
     head: 'abc',
   });
@@ -326,6 +330,8 @@ test('parseArgs rejects unknown flags and a --head outside a dry run', () => {
   assert.throws(() => parseArgs(['--channel', 'latest']), /Unknown argument "--channel"/);
   assert.throws(() => parseArgs(['--channel=alpha']), /--channel must be one of/);
   assert.throws(() => parseArgs(['--head=abc']), /only allowed with --dry-run/);
+  assert.throws(() => parseArgs(['--check']), /--check is only allowed with --dry-run/);
+  assert.throws(() => parseArgs(['--dry-run', '--check=yes']), /Unknown argument "--check=yes"/);
 });
 
 test('formatPlan shows the version each planned plugin publishes as', () => {
@@ -355,19 +361,21 @@ const samplePlan = [
 ];
 
 test('summarizePlan describes a dry run without publishing', () => {
-  const text = summarizePlan({ plan: samplePlan, channel: 'next', taken: [], dryRun: true });
+  const text = summarizePlan({ plan: samplePlan, channel: 'next', problems: [], dryRun: true });
   assert.match(text, /PUBLISH {2}@x\/a as 1\.0\.0/);
   assert.match(text, /Dry run: 1 to publish, 1 skipped; nothing published\./);
 });
 
-test('summarizePlan lists the projects to publish and every taken version', () => {
-  const text = summarizePlan({ plan: samplePlan, channel: 'latest', taken: [samplePlan[0]], dryRun: false });
+test('summarizePlan lists the projects to publish and every problem', () => {
+  const problems = [versionExistsMessage('@x/a', '1.0.0'), neverPublishedMessage('@x/c')];
+  const text = summarizePlan({ plan: samplePlan, channel: 'latest', problems, dryRun: false });
   assert.match(text, /Publishing: plugin-a\./);
-  assert.match(text, /ERROR: .*@x\/a/);
+  assert.match(text, /ERROR: @x\/a@1\.0\.0 already exists on npm/);
+  assert.match(text, /ERROR: @x\/c has never been published to npm/);
 });
 
 test('summarizePlan says nothing is published when the plan is empty', () => {
-  const text = summarizePlan({ plan: [samplePlan[1]], channel: 'next', taken: [], dryRun: false });
+  const text = summarizePlan({ plan: [samplePlan[1]], channel: 'next', problems: [], dryRun: false });
   assert.match(text, /Publishing: nothing\./);
 });
 
@@ -388,4 +396,135 @@ test('writeOutputs writes the JSON plan and the step summary', () => {
   assert.deepEqual(written, { channel: 'next', head: 'h', plan: samplePlan });
   assert.match(readFileSync(join(dir, 'summary.md'), 'utf8'), /### Plugin publish plan \(`next`\)/);
   rmSync(dir, { recursive: true, force: true });
+});
+
+/**
+ * A stand-in for `npm view`: `packages` maps each package npm knows to the versions it has. Records every lookup.
+ */
+const fakeNpm = (packages) => {
+  const calls = [];
+  const view = (spec, field) => {
+    calls.push(`${spec} ${field}`);
+    const at = spec.lastIndexOf('@');
+    const [name, version] = at > 0 ? [spec.slice(0, at), spec.slice(at + 1)] : [spec, null];
+    if (!Object.hasOwn(packages, name)) return null;
+    if (field === 'name') return name;
+    if (field === 'version') return packages[name].includes(version) ? version : null;
+    throw new Error(`unexpected npm view ${spec} ${field}`);
+  };
+  return { view, calls };
+};
+
+const release = (name, version, publishedVersion) => ({
+  project: name.replace('@x/', 'plugin-'),
+  name,
+  publish: true,
+  version,
+  publishedVersion,
+});
+
+test('publishProblems finds taken versions on latest, and with check never-published packages', () => {
+  const npm = fakeNpm({ '@x/a': ['1.0.0'], '@x/b': ['0.1.0-nightly.5.1'], '@x/e': ['0.2.0'] });
+  const plan = [
+    release('@x/a', '1.0.0', '1.0.0'),
+    // On npm only as a nightly: no `latest` version recorded, but the package exists.
+    release('@x/b', '0.1.0', null),
+    release('@x/c', '0.1.0', null),
+    // No `latest` version either, but the package exists and already has the planned version.
+    release('@x/e', '0.2.0', null),
+    { project: 'plugin-d', name: '@x/d', publish: false, publishedVersion: null },
+  ];
+  assert.deepEqual(publishProblems(plan, 'latest', { view: npm.view }), [
+    versionExistsMessage('@x/a', '1.0.0'),
+    versionExistsMessage('@x/e', '0.2.0'),
+  ]);
+  assert.deepEqual(publishProblems(plan, 'latest', { check: true, view: npm.view }), [
+    versionExistsMessage('@x/a', '1.0.0'),
+    neverPublishedMessage('@x/c'),
+    versionExistsMessage('@x/e', '0.2.0'),
+  ]);
+  // Nightly versions carry their run number; with check only a missing package is a problem there.
+  assert.deepEqual(publishProblems(plan, 'next', { view: npm.view }), []);
+  assert.deepEqual(publishProblems(plan, 'next', { check: true, view: npm.view }), [neverPublishedMessage('@x/c')]);
+  assert.ok(!npm.calls.some((call) => call.startsWith('@x/d')), 'skipped packages are not looked up');
+  assert.ok(!npm.calls.includes('@x/a name'), 'a version on the dist-tag already proves the package exists');
+});
+
+test('neverPublishedMessage names the package and the manual step', () => {
+  assert.match(neverPublishedMessage('@x/c'), /^@x\/c has never been published to npm/);
+  assert.match(neverPublishedMessage('@x/c'), /Publish it to npm once by hand/);
+  assert.match(neverPublishedMessage('@x/c'), /trusted publishing for release\.yml/);
+  assert.match(neverPublishedMessage('@x/c'), /a version other than the one this release publishes/);
+  assert.match(
+    neverPublishedMessage('@x/c'),
+    /rerun the release \(re-running its failed jobs keeps the lab test results\)/,
+  );
+});
+
+/** Runs main without git, nx or npm; returns its exit code, its summary and whether it published. */
+function runMain(argv, plan, packages) {
+  let summary = '';
+  let published = null;
+  const code = main(argv, {
+    refresh: () => true,
+    currentHead: () => 'h'.repeat(40),
+    plan: () => plan.map((entry) => ({ ...entry })),
+    view: fakeNpm(packages).view,
+    write: (outputs) => {
+      summary = outputs.summary;
+    },
+    publish: (projects) => {
+      published = projects;
+      return 0;
+    },
+  });
+  return { code, summary, published };
+}
+
+test('main --dry-run --check fails on a taken version and on a never-published package', () => {
+  const taken = runMain(['--channel=latest', '--dry-run', '--check'], [release('@x/a', '1.0.0', '1.0.0')], {
+    '@x/a': ['1.0.0'],
+  });
+  assert.equal(taken.code, 1);
+  assert.match(taken.summary, /ERROR: @x\/a@1\.0\.0 already exists on npm/);
+  assert.equal(taken.published, null);
+
+  const unpublished = runMain(['--channel=latest', '--dry-run', '--check'], [release('@x/c', '0.1.0', null)], {});
+  assert.equal(unpublished.code, 1);
+  assert.match(unpublished.summary, /ERROR: @x\/c has never been published to npm/);
+  assert.equal(unpublished.published, null);
+});
+
+test('main --dry-run --check passes when everything is publishable or nothing changed', () => {
+  const publishable = runMain(['--channel=latest', '--dry-run', '--check'], [release('@x/a', '1.1.0', '1.0.0')], {
+    '@x/a': ['1.0.0'],
+  });
+  assert.equal(publishable.code, 0, publishable.summary);
+  assert.doesNotMatch(publishable.summary, /ERROR/);
+  assert.match(publishable.summary, /Dry run: 1 to publish, 0 skipped; nothing published\./);
+  assert.equal(publishable.published, null);
+
+  const unchanged = runMain(
+    ['--channel=latest', '--dry-run', '--check'],
+    [{ project: 'plugin-a', name: '@x/a', publish: false, publishedVersion: '1.0.0' }],
+    { '@x/a': ['1.0.0'] },
+  );
+  assert.equal(unchanged.code, 0, unchanged.summary);
+});
+
+test('main without --check keeps the non-strict behaviour', () => {
+  // The plain dry run (the sidecar plan) does not look for never-published packages.
+  const dryRun = runMain(['--channel=latest', '--dry-run'], [release('@x/c', '0.1.0', null)], {});
+  assert.equal(dryRun.code, 0, dryRun.summary);
+  // A real run publishes what the plan says, and still refuses a taken version before publishing anything.
+  const publish = runMain(['--channel=latest'], [release('@x/c', '0.1.0', null)], {});
+  assert.equal(publish.code, 0);
+  assert.deepEqual(publish.published, ['plugin-c']);
+  const taken = runMain(['--channel=latest'], [release('@x/a', '1.0.0', '1.0.0')], { '@x/a': ['1.0.0'] });
+  assert.equal(taken.code, 1);
+  assert.equal(taken.published, null);
+  // Nightlies never count a version as taken.
+  const nightly = runMain(['--channel=next'], [release('@x/a', '1.0.0-nightly.1.1', '1.0.0')], { '@x/a': [] });
+  assert.equal(nightly.code, 0);
+  assert.deepEqual(nightly.published, ['plugin-a']);
 });

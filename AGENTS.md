@@ -49,7 +49,8 @@ there in a project it does not touch; `scripts/ci/ci-nx-exclude.mjs` shows the
 commands.
 
 - `pnpm format` formats every file; `pnpm format:check` only reports. The skip
-  list, with a reason per group, is `.prettierignore`.
+  list, with a reason per group, is `.prettierignore`. CI's `lint-and-typecheck`
+  job runs `pnpm format:check` repo-wide and fails on any unformatted file.
 - `git commit <paths>` only checks formatting and fails on unformatted files:
   run `pnpm format`, or stage the files and commit without paths.
 - Git runs the hooks only after `pnpm install` has created `.husky/_`. In a

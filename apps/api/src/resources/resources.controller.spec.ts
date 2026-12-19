@@ -7,7 +7,8 @@ import { DocumentationType, ResourceType } from '@attraccess/application-models'
 import { createMockResource } from '../test-utils/resource.fixtures';
 import { CreateResourceDto } from './dtos/createResource.dto';
 import { UpdateResourceDto } from './dtos/updateResource.dto';
-import { NotFoundException, type ExecutionContext } from '@nestjs/common';
+import { NotFoundException, UnauthorizedException, ValidationPipe, type ExecutionContext } from '@nestjs/common';
+import { RecentlyUsedResourcesService } from './usage/recently-used/recently-used-resources.service';
 import { PaginatedResponse } from '../types/response';
 import { ResourceImageService } from './resourceImage.service';
 import { ResourceActivityVisibilityService } from './usage/authorization/resource-activity-visibility.service';
@@ -66,6 +67,7 @@ describe('ResourcesController', () => {
           },
         },
         { provide: ResourceIntroducersService, useValue: { canViewAccessLists: jest.fn(async () => true) } },
+        { provide: RecentlyUsedResourcesService, useValue: { list: jest.fn(async () => []) } },
       ],
     }).compile();
 
@@ -255,6 +257,84 @@ describe('ResourcesController', () => {
     });
   });
 
+  describe('getRecentlyUsed', () => {
+    const recentlyUsed = { list: jest.fn() };
+    let app: Awaited<ReturnType<TestingModule['createNestApplication']>>;
+    let signedIn: boolean;
+
+    beforeEach(async () => {
+      signedIn = true;
+      recentlyUsed.list.mockReset();
+      const entry = {
+        resource: createMockResource({ id: 4, name: 'Saw', imageFilename: null }),
+        lastUsedAt: new Date('2026-12-01T10:00:00.000Z'),
+        canStart: true,
+        inUseByMe: false,
+      };
+      recentlyUsed.list.mockResolvedValue([entry]);
+      const module = await Test.createTestingModule({
+        controllers: [ResourcesController],
+        providers: [
+          { provide: ResourceListVisibilityService, useValue: { canSee: jest.fn(async () => true) } },
+          // ':id' must not take "recently-used" for a resource id.
+          { provide: ResourcesService, useValue: { getResourceById: jest.fn() } },
+          { provide: ResourceImageService, useValue: { getPublicPath: jest.fn() } },
+          { provide: ResourceActivityVisibilityService, useValue: {} },
+          { provide: ResourceIntroducersService, useValue: {} },
+          { provide: RecentlyUsedResourcesService, useValue: recentlyUsed },
+        ],
+      })
+        .overrideGuard(DualAuthGuard)
+        .useValue({
+          canActivate: (context: ExecutionContext) => {
+            if (!signedIn) throw new UnauthorizedException();
+            context.switchToHttp().getRequest().user = { id: 9, effectivePermissions: new Set() };
+            return true;
+          },
+        })
+        .compile();
+      app = module.createNestApplication();
+      app.useGlobalPipes(new ValidationPipe({ transform: true }));
+      await app.init();
+    });
+
+    afterEach(async () => {
+      await app.close();
+    });
+
+    it('is served before the resource route, with 7 entries by default', async () => {
+      const response = await supertest(app.getHttpServer()).get('/resources/recently-used').expect(200);
+
+      expect(recentlyUsed.list).toHaveBeenCalledWith(expect.objectContaining({ id: 9 }), 7);
+      expect(response.body).toEqual([
+        expect.objectContaining({
+          resource: expect.objectContaining({ id: 4, name: 'Saw' }),
+          lastUsedAt: '2026-12-01T10:00:00.000Z',
+          canStart: true,
+          inUseByMe: false,
+        }),
+      ]);
+    });
+
+    it('needs a signed-in user', async () => {
+      signedIn = false;
+
+      await supertest(app.getHttpServer()).get('/resources/recently-used').expect(401);
+      expect(recentlyUsed.list).not.toHaveBeenCalled();
+    });
+
+    it('passes the limit on and refuses one outside 1 to 20', async () => {
+      await supertest(app.getHttpServer()).get('/resources/recently-used?limit=20').expect(200);
+      expect(recentlyUsed.list).toHaveBeenLastCalledWith(expect.anything(), 20);
+      await supertest(app.getHttpServer()).get('/resources/recently-used?limit=1').expect(200);
+      expect(recentlyUsed.list).toHaveBeenLastCalledWith(expect.anything(), 1);
+
+      for (const limit of ['0', '21', 'x', '1.5']) {
+        await supertest(app.getHttpServer()).get(`/resources/recently-used?limit=${limit}`).expect(400);
+      }
+    });
+  });
+
   describe('deleteOne', () => {
     it('rejects update-only users at the HTTP endpoint and allows delete-authorized users', async () => {
       const permissions = new Set(['resources.update']);
@@ -275,6 +355,7 @@ describe('ResourcesController', () => {
             },
           },
           { provide: ResourceIntroducersService, useValue: { canViewAccessLists: jest.fn(async () => true) } },
+          { provide: RecentlyUsedResourcesService, useValue: { list: jest.fn() } },
         ],
       })
         .overrideGuard(DualAuthGuard)

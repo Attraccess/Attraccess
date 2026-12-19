@@ -15,11 +15,15 @@
     "provider": "Anbieter: {{name}}",
     "externalValue": "Gruppe: {{value}}"
   },
-  "ssoOnlyRoles": {
-    "title": "SSO-verwaltete Rollen",
-    "subtitle": "Diese Rollen werden vollständig durch SSO gesteuert und können hier nicht geändert werden."
-  },
   "errors": {
     "updateFailed": "Rollen konnten nicht aktualisiert werden"
+  },
+  "lockedReason": {
+    "administrator": "Die Rolle Administrator kann hier nicht geändert werden.",
+    "user": "Neue Konten erhalten diese Rolle automatisch. Sie kann hier nicht geändert werden."
+  },
+  "source": {
+    "system": "System",
+    "custom": "Eigene"
   }
 }

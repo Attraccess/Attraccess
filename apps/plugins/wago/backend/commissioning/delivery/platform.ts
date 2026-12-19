@@ -12,7 +12,9 @@ import { commissioningCommandTimeout } from './progress';
 
 import { shellQuote } from '../model';
 
-import { pinnedHostKey } from './host-identity';
+import { isPlaceholderHostKey, pinnedHostKey } from './host-identity';
+
+import { PLATFORM_ON_FACTORY_KEY_REFUSAL } from './host-key-replacement';
 
 import { runProcess } from './process';
 
@@ -76,7 +78,8 @@ export abstract class WagoCommissioningPlatform extends WagoCommissioningSession
       const knownHosts = join(directory, 'known_hosts'),
         key = join(directory, 'identity.pub');
       const identity = restoreManagementKey(privateKey);
-      await writeFile(knownHosts, await pinnedHostKey(target.host, target.hostKeyFingerprint), { mode: 0o600 });
+      const pinned = await pinnedHostKey(target.host, target.hostKeyFingerprint);
+      await writeFile(knownHosts, pinned.knownHosts, { mode: 0o600 });
       await writeFile(key, identity.publicKey, { mode: 0o600 });
       const keyFingerprint = identity.fingerprint;
       const socket = join(directory, 'agent.sock');
@@ -106,7 +109,7 @@ export abstract class WagoCommissioningPlatform extends WagoCommissioningSession
         '-o',
         'StrictHostKeyChecking=yes',
         '-o',
-        'HostKeyAlgorithms=ssh-ed25519',
+        `HostKeyAlgorithms=${pinned.algorithms}`,
         '-o',
         'ConnectTimeout=15',
         `${username}@${target.host}`,
@@ -359,6 +362,9 @@ export abstract class WagoCommissioningPlatform extends WagoCommissioningSession
               (session.state === 'revoked' && action !== 'recover')
             )
               throw new ConflictException('Finish identity confirmation and any active delivery first.');
+            // The factory key is public: only delivery may log in over it, and it replaces the key first.
+            if (isPlaceholderHostKey(session.hostKeyFingerprint))
+              throw new ConflictException(PLATFORM_ON_FACTORY_KEY_REFUSAL);
             try {
               if (action === 'inspect') {
                 session.platformReport = null;

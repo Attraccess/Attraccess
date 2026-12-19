@@ -1,4 +1,5 @@
 # WAGO safety boundary and wording checklist
+
 <!-- llms-description: States that the WAGO integration is for operational control, not a safety function, with a wording checklist for reviewers. -->
 
 > [!NOTE]
@@ -16,8 +17,8 @@ checklist below to confirm that every place that states the boundary says the sa
    without Attraccess.
 3. **Operational controls only.** Guards, enable requests, feedback timeouts and disconnect policies (`hold`,
    `immediate`, `watchdog`) reduce operational mistakes. They do not make an output safe.
-4. **Physical use is unqualified until ATT-984.** The supported-hardware claim for a CC100 `751-9301` with firmware 31
-   rests on software fixtures only. The lab exercises have not been run yet. Hardware acceptance is
+4. **Physical use is unqualified until ATT-984.** The supported-hardware claim for a CC100 `751-9301`, `751-9401`, `751-9402` or
+   `751-9403` with firmware 31 or 32 rests on software fixtures and single I/O checks only; the `751-9401` and `751-9403` claims rest on WAGO's documentation. The lab exercises have not been run yet. Hardware acceptance is
    [ATT-984](https://linear.app/attraccess/issue/ATT-984/validate-the-four-wago-package-assemblies).
 5. **A simulator is not hardware.** Simulator, fixture and reliability-harness results are labelled as such and are
    never evidence about a physical controller.

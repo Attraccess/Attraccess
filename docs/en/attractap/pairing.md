@@ -1,4 +1,5 @@
 # Reader Pairing and Encrypted Connection
+
 <!-- llms-description: How a reader joins an installation with one admin approval, reader states, re-pairing and the encrypted connection. -->
 
 A new Attractap reader joins your installation through **one approval by an admin**. The reader
@@ -196,11 +197,11 @@ there is no button or command for it. The server certificate renews itself.
 
 ### Older firmware
 
-| Reader firmware   | Behaviour with this server                                                                                                                                              |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| older than 1.8.0  | Signs in with its token or the old registration request, gets the latest firmware over the air, then pairs.                                                             |
+| Reader firmware   | Behaviour with this server                                                                                                                                                    |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| older than 1.8.0  | Signs in with its token or the old registration request, gets the latest firmware over the air, then pairs.                                                                   |
 | 1.8.0 up to 2.5.x | Paired over the encrypted connection: shows its code again after the upgrade and pairs again. Still signing in with a token (never paired): updates over the air, then pairs. |
-| 2.6.0 and newer   | Pairs with the flow on this page and never offers a token.                                                                                                              |
+| 2.6.0 and newer   | Pairs with the flow on this page and never offers a token.                                                                                                                    |
 
 ### Metrics
 

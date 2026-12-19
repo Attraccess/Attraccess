@@ -45,14 +45,19 @@ function socketId(socket) {
 }
 
 class Decoder {
-  constructor() { this.buf = Buffer.alloc(0); }
+  constructor() {
+    this.buf = Buffer.alloc(0);
+  }
   push(chunk) {
     this.buf = Buffer.concat([this.buf, chunk]);
     const frames = [];
     while (this.buf.length >= 5) {
       const type = this.buf[0];
       const len = this.buf.readUInt32BE(1);
-      if (len > 64 * 1024 + 16 || type < 1 || type > 4) { this.buf = Buffer.alloc(0); break; }
+      if (len > 64 * 1024 + 16 || type < 1 || type > 4) {
+        this.buf = Buffer.alloc(0);
+        break;
+      }
       if (this.buf.length < 5 + len) break;
       frames.push({ type, payload: this.buf.subarray(5, 5 + len) });
       this.buf = this.buf.subarray(5 + len);
@@ -95,15 +100,24 @@ function redactBle(node) {
 function describe(sock, dir, frame) {
   if (frame.type !== 1) return { sock, dir, ftype: frame.type, bytes: frame.payload.length };
   let message;
-  try { message = JSON.parse(frame.payload.toString('utf8')); } catch (_) { return { sock, dir, ftype: 1, unparsable: frame.payload.length }; }
+  try {
+    message = JSON.parse(frame.payload.toString('utf8'));
+  } catch (_) {
+    return { sock, dir, ftype: 1, unparsable: frame.payload.length };
+  }
   const data = (message && message.data) || {};
-  const payload = typeof data.type === 'string' && data.type.startsWith('BLE_') ? redactBle(data.payload) : data.payload;
+  const payload =
+    typeof data.type === 'string' && data.type.startsWith('BLE_') ? redactBle(data.payload) : data.payload;
   return { sock, dir, type: data.type, payload, bytes: frame.payload.length };
 }
 
 function armedPrefix() {
   if (!DROP) return null;
-  try { return fs.readFileSync(DROP, 'utf8').trim().toLowerCase() || null; } catch (_) { return null; }
+  try {
+    return fs.readFileSync(DROP, 'utf8').trim().toLowerCase() || null;
+  } catch (_) {
+    return null;
+  }
 }
 
 const originalWrite = tls.TLSSocket.prototype.write;
@@ -112,10 +126,13 @@ tls.TLSSocket.prototype.write = function (chunk, ...rest) {
     const sock = socketId(this);
     for (const frame of framesOf(this, 's2r', chunk)) {
       const entry = describe(sock, 's2r', frame);
-      if (entry.type === 'CARD_APDU' && entry.payload) pendingApdu.set(this, { seq: entry.payload.seq, apdu: String(entry.payload.apdu).toLowerCase() });
+      if (entry.type === 'CARD_APDU' && entry.payload)
+        pendingApdu.set(this, { seq: entry.payload.seq, apdu: String(entry.payload.apdu).toLowerCase() });
       record(entry);
     }
-  } catch (_) { /* ignore */ }
+  } catch (_) {
+    /* ignore */
+  }
   return originalWrite.call(this, chunk, ...rest);
 };
 
@@ -133,12 +150,18 @@ function wrapData(socket, listener) {
           if (pending && prefix && pending.seq === entry.payload.seq && pending.apdu.startsWith(prefix)) {
             drop = true;
             entry.dropped = true;
-            try { fs.unlinkSync(DROP); } catch (_) { /* already gone */ }
+            try {
+              fs.unlinkSync(DROP);
+            } catch (_) {
+              /* already gone */
+            }
           }
         }
         record(entry);
       }
-    } catch (_) { /* ignore */ }
+    } catch (_) {
+      /* ignore */
+    }
     if (drop) {
       record({ ev: 'drop', sock: ids.get(socket) });
       socket.destroy();

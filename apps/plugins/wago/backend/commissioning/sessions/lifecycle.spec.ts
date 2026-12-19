@@ -10,6 +10,10 @@ import { securityHarness, verifier } from '../harness.test-utils';
 import { WagoRecoveryError } from '../../runtime/recovery-error';
 import { runtimeBundleStagingCapacityPreflightScript } from '../../runtime/install';
 import { WagoService } from '../../controllers/service';
+import {
+  PLACEHOLDER_TRUSTED_INVENTORY_REFUSAL,
+  PLATFORM_ON_FACTORY_KEY_REFUSAL,
+} from '../delivery/host-key-replacement';
 
 jest.mock('node:child_process', () => ({ spawn: jest.fn() }));
 
@@ -616,6 +620,55 @@ describe('WagoCommissioningService security and lifecycle', () => {
       state: 'awaiting_delivery',
       progressStep: 'Identity confirmed',
     });
+  });
+
+  it("confirms a controller on WAGO's public factory key only over the isolated service connection", async () => {
+    const placeholder = 'SHA256:K1WQBPX6U6ANQnylvrza5bAXetM7KtYn6qj/x0PvZhM';
+    const { service } = await standalone([
+      {
+        id: 1,
+        hostKeyFingerprint: placeholder,
+        state: 'awaiting_identity_confirmation',
+        progressPercent: 0,
+        progressStep: 'Confirm controller identity',
+        progressDetail: '',
+      },
+    ]);
+
+    await expect(service.list()).resolves.toEqual([expect.objectContaining({ hostKeyPlaceholder: true })]);
+    await expect(service.confirmHostKey(1, placeholder, 'trusted_inventory')).rejects.toThrow(
+      PLACEHOLDER_TRUSTED_INVENTORY_REFUSAL,
+    );
+    await expect(service.confirmHostKey(1, placeholder, 'isolated_service_connection', true)).resolves.toMatchObject({
+      state: 'awaiting_delivery',
+      hostKeyPlaceholder: true,
+    });
+  });
+
+  it('refuses the other controller actions on the factory key, which only delivery replaces', async () => {
+    const placeholder = 'SHA256:K1WQBPX6U6ANQnylvrza5bAXetM7KtYn6qj/x0PvZhM';
+    const { service } = await standalone([{ id: 1, hostKeyFingerprint: placeholder, state: 'awaiting_delivery' }]);
+    for (const action of ['inspect', 'activate', 'recover'] as const)
+      await expect(
+        service.platform(1, action, {
+          temporarySsh: { username: 'root', password: 'secret' },
+          reviewedDockerActivation: true,
+        }),
+      ).rejects.toThrow(PLATFORM_ON_FACTORY_KEY_REFUSAL);
+  });
+
+  it('does not make controllers on the shared factory key wait for each other', async () => {
+    const placeholder = 'SHA256:K1WQBPX6U6ANQnylvrza5bAXetM7KtYn6qj/x0PvZhM';
+    const { service } = await standalone([
+      { id: 1, hostKeyFingerprint: placeholder, targetHost: '10.0.0.1', state: 'awaiting_delivery' },
+      { id: 2, hostKeyFingerprint: placeholder, targetHost: '10.0.0.2', state: 'awaiting_delivery' },
+    ]);
+    let releaseFirst!: () => void;
+    const first = service['withControllerLock'](1, () => new Promise<void>((resolve) => (releaseFirst = resolve)));
+    await new Promise((resolve) => setImmediate(resolve));
+    await expect(service['withControllerLock'](2, async () => 'second')).resolves.toBe('second');
+    releaseFirst();
+    await first;
   });
 
   it('rejects direct delivery before the scanned host key is confirmed', async () => {

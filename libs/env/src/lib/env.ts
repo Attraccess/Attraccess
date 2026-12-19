@@ -6,7 +6,7 @@ const schemaCache = new Map<(zod: typeof z) => SchemaDefinition, z.ZodObject<Sch
 
 export function loadEnv<TSchema extends SchemaDefinition>(
   schema: (zod: typeof z) => TSchema,
-  env: typeof process.env = process.env
+  env: typeof process.env = process.env,
 ): z.infer<z.ZodObject<TSchema>> {
   const schemaKey = schema as (zod: typeof z) => SchemaDefinition;
   if (schemaCache.has(schemaKey)) {

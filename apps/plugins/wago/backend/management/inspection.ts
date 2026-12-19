@@ -1,5 +1,5 @@
-import type { ManagementInspection } from './model';
-import { wagoFw31IdentityCheck } from '../host/firmware-identity';
+import { MANAGED_DROPBEAR_VERSIONS, type ManagedDropbearVersion, type ManagementInspection } from './model';
+import { wagoCc100IdentityCheck } from '../host/firmware-identity';
 
 /** Public evidence ledger, reviewed 2026-09-05. These sources are NOT CC100 FW31 qualification.
  * WAGO release identity: https://downloadcenter.wago.com/latest/firmware-cc (4.9.1(31)).
@@ -31,8 +31,9 @@ export const MANAGEMENT_EVIDENCE = Object.freeze({
  */
 export const MANAGEMENT_INSPECTION_COMMAND = String.raw`set -eu
 printf 'BEGIN=1\n'
+# FW=31 marks every firmware the identity check accepts: 04.09.01(31) and 04.10.06(32).
 if [ -r /etc/os-release ]; then
-  if ${wagoFw31IdentityCheck()}; then
+  if ${wagoCc100IdentityCheck()}; then
     printf 'MODEL=cc100\nFW=31\n'
   else
     printf 'FW=unrecognized\n'
@@ -65,7 +66,7 @@ export function parseManagementInspection(output: string): ManagementInspection 
     throw new Error('inspection_failed');
   const lines = new Set(output.trim().split('\n'));
   const recognized = [...lines].every((line) =>
-    /^(BEGIN=1|END=1|MODEL=cc100|FW=(31|unrecognized|bsp_only)|UID=\d{1,10}|SSH=(openssh|dropbear)|DROPBEAR=(2025\.88|unknown)|CONTROL=(systemd|sysv)|SOCKETS=(tcp6?|udp6?)|PORT=[A-Fa-f0-9]{4})$/.test(
+    /^(BEGIN=1|END=1|MODEL=cc100|FW=(31|unrecognized|bsp_only)|UID=\d{1,10}|SSH=(openssh|dropbear)|DROPBEAR=(2025\.88|2025\.89|unknown)|CONTROL=(systemd|sysv)|SOCKETS=(tcp6?|udp6?)|PORT=[A-Fa-f0-9]{4})$/.test(
       line,
     ),
   );
@@ -86,8 +87,7 @@ export function parseManagementInspection(output: string): ManagementInspection 
         ? 'unsupported'
         : 'unknown',
     ssh: openssh && dropbear ? 'mixed' : openssh ? 'openssh' : dropbear ? 'dropbear' : 'unknown',
-    dropbearVersion:
-      dropbear && !openssh && lines.has('DROPBEAR=2025.88') && !lines.has('DROPBEAR=unknown') ? '2025.88' : 'unknown',
+    dropbearVersion: dropbear && !openssh ? reportedDropbearVersion(lines) : 'unknown',
     serviceControl:
       lines.has('CONTROL=systemd') && !lines.has('CONTROL=sysv')
         ? 'systemd'
@@ -106,4 +106,10 @@ export function parseManagementInspection(output: string): ManagementInspection 
     passwordAccess: 'unknown',
     defaultAccess: 'unknown',
   };
+}
+
+/** The one Dropbear version the authenticated session reported, or unknown when none or several were. */
+function reportedDropbearVersion(lines: ReadonlySet<string>): ManagedDropbearVersion | 'unknown' {
+  const reported = MANAGED_DROPBEAR_VERSIONS.filter((version) => lines.has(`DROPBEAR=${version}`));
+  return reported.length === 1 && !lines.has('DROPBEAR=unknown') ? reported[0] : 'unknown';
 }

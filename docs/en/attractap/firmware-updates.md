@@ -1,4 +1,5 @@
 # Firmware Updates
+
 <!-- llms-description: How Attractap readers receive over-the-air firmware updates from the Attraccess backend, firmware variants and troubleshooting. -->
 
 Attractap readers support OTA (Over-The-Air) firmware updates. This means reader firmware is updated remotely through the Attraccess backend without physically accessing the device.
@@ -32,9 +33,9 @@ The way to update your readers is therefore to update Attraccess. Once the backe
 
 That chip is the entire firmware display:
 
-| Chip | Meaning |
-|------|---------|
-| `v1.2.0` | The reader runs the firmware bundled with this Attraccess release |
+| Chip                            | Meaning                                                                        |
+| ------------------------------- | ------------------------------------------------------------------------------ |
+| `v1.2.0`                        | The reader runs the firmware bundled with this Attraccess release              |
 | `v1.1.0 -> v1.2.0`, highlighted | A different version is bundled; the reader will take it on its next connection |
 
 <!-- TODO: Screenshot of the reader list showing an available firmware update -->
@@ -46,10 +47,10 @@ That chip is the entire firmware display:
 
 Each hardware variant requires its own firmware build:
 
-| Hardware Variant | Firmware Variant |
-|-----------------|-----------------|
-| Attractap Lite Ethernet | `lite-ethernet` |
-| Attractap Touch WiFi | `touch-wifi` |
+| Hardware Variant        | Firmware Variant |
+| ----------------------- | ---------------- |
+| Attractap Lite Ethernet | `lite-ethernet`  |
+| Attractap Touch WiFi    | `touch-wifi`     |
 
 A reader is only ever offered the build matching the variant it reports, so a reader cannot be updated with the wrong image.
 
@@ -58,11 +59,11 @@ A reader is only ever offered the build matching the variant it reports, so a re
 
 ## Troubleshooting
 
-| Problem | Solution |
-|---------|----------|
+| Problem                                    | Solution                                                                                                            |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------- |
 | A reader keeps showing an available update | Verify it is connected to the network and can reach the backend -- the update is only offered while it is connected |
-| The update never completes | Make sure the reader's connection stays up for the whole transfer; the reader retries the next time it connects |
-| Reader unresponsive after update | Wait a few minutes for the reader to restart. If it does not recover, a manual reflash may be required |
+| The update never completes                 | Make sure the reader's connection stays up for the whole transfer; the reader retries the next time it connects     |
+| Reader unresponsive after update           | Wait a few minutes for the reader to restart. If it does not recover, a manual reflash may be required              |
 
 ## See Also
 

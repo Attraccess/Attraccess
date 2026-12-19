@@ -1,4 +1,5 @@
 # OIDC Setup
+
 <!-- llms-description: How to create and configure an OpenID Connect SSO provider, including the callback URL and testing the login. -->
 
 OpenID Connect (OIDC) is the recommended SSO protocol for most use cases.
@@ -37,14 +38,14 @@ Behind a reverse proxy (nginx, Traefik, Cloudflare, …) the proxy may replace t
 
 ### Manual Configuration
 
-| Field | Description | Example |
-|-------|-------------|---------|
-| **Issuer** | Provider's issuer URL | `https://auth.example.com/application/o/attraccess/` |
-| **Authorization URL** | Authorization endpoint | `https://auth.example.com/application/o/authorize/` |
-| **Token URL** | Token endpoint | `https://auth.example.com/application/o/token/` |
-| **UserInfo URL** | User info endpoint | `https://auth.example.com/application/o/userinfo/` |
-| **Client ID** | Client identifier | `attraccess` |
-| **Client Secret** | Client secret | (stored encrypted) |
+| Field                 | Description            | Example                                              |
+| --------------------- | ---------------------- | ---------------------------------------------------- |
+| **Issuer**            | Provider's issuer URL  | `https://auth.example.com/application/o/attraccess/` |
+| **Authorization URL** | Authorization endpoint | `https://auth.example.com/application/o/authorize/`  |
+| **Token URL**         | Token endpoint         | `https://auth.example.com/application/o/token/`      |
+| **UserInfo URL**      | User info endpoint     | `https://auth.example.com/application/o/userinfo/`   |
+| **Client ID**         | Client identifier      | `attraccess`                                         |
+| **Client Secret**     | Client secret          | (stored encrypted)                                   |
 
 ### Email Verification
 
@@ -58,12 +59,12 @@ Optionally specify the OIDC scopes to request, one entry at a time. When the lis
 
 Attraccess needs to know which fields in the OIDC token contain the username and email address.
 
-| Field | Default | Description |
-|-------|---------|-------------|
-| **Username Claim Paths** | `preferred_username, email, sub` | Ordered list of token fields for username |
-| **Email Claim Paths** | `email, emails[0].value, upn` | Ordered list of token fields for email |
-| **First Name Claim Path** (optional) | `given_name` | Token field for the first name |
-| **Last Name Claim Path** (optional) | `family_name` | Token field for the last name |
+| Field                                | Default                          | Description                               |
+| ------------------------------------ | -------------------------------- | ----------------------------------------- |
+| **Username Claim Paths**             | `preferred_username, email, sub` | Ordered list of token fields for username |
+| **Email Claim Paths**                | `email, emails[0].value, upn`    | Ordered list of token fields for email    |
+| **First Name Claim Path** (optional) | `given_name`                     | Token field for the first name            |
+| **Last Name Claim Path** (optional)  | `family_name`                    | Token field for the last name             |
 
 Attraccess checks the paths in the specified order and uses the first match.
 
@@ -83,12 +84,12 @@ By default Attraccess reads roles from `permissions`, `roles`, `groups`, `realm_
 
 Map OIDC roles to Attraccess permissions. For each permission, enter a comma-separated list of role names.
 
-| Permission | Example Roles |
-|-----------|---------------|
-| **Manage Resources** | `attraccess_resources, admin` |
-| **Manage System Configuration** | `attraccess_admin` |
-| **Manage Users** | `attraccess_admin, user_manager` |
-| **Manage Billing** | `attraccess_billing` |
+| Permission                      | Example Roles                    |
+| ------------------------------- | -------------------------------- |
+| **Manage Resources**            | `attraccess_resources, admin`    |
+| **Manage System Configuration** | `attraccess_admin`               |
+| **Manage Users**                | `attraccess_admin, user_manager` |
+| **Manage Billing**              | `attraccess_billing`             |
 
 > [!NOTE]
 > Role names are normalized for comparison (lowercase, alphanumeric only). `CanManageUsers` and `canmanageusers` are identical.
@@ -151,10 +152,10 @@ Configure optional **End-session URL** and **JWKS URL**, or leave them empty to 
 
 Register these URLs with the provider, replacing `API_ORIGIN` and `PROVIDER_ID` with the public API address and provider ID. The form shows the exact URLs from application settings:
 
-| Provider setting | URL |
-| --- | --- |
-| Post-logout redirect URI | `API_ORIGIN/api/auth/sso/OIDC/PROVIDER_ID/post-logout` |
-| Back-channel logout URI | `API_ORIGIN/api/auth/sso/OIDC/PROVIDER_ID/backchannel-logout` |
+| Provider setting         | URL                                                            |
+| ------------------------ | -------------------------------------------------------------- |
+| Post-logout redirect URI | `API_ORIGIN/api/auth/sso/OIDC/PROVIDER_ID/post-logout`         |
+| Back-channel logout URI  | `API_ORIGIN/api/auth/sso/OIDC/PROVIDER_ID/backchannel-logout`  |
 | Front-channel logout URI | `API_ORIGIN/api/auth/sso/OIDC/PROVIDER_ID/frontchannel-logout` |
 
 **Logout everywhere** uses a verified ID-token hint when available and one-time server-side state. Configure the client's post-logout redirect URI exactly. Logout tokens sent by form-encoded POST must be signed, include matching issuer/audience, `iat`, `exp`, `jti`, the back-channel logout event, and `sub` or `sid`. They must not contain a nonce. Notifications must be issued within five minutes (`iat`) and must not be expired (`exp`), allowing 30 seconds of clock skew. The interval between issuance and expiry may exceed five minutes; a fresh token with a one-hour expiry is accepted. When both subject and session ID are supplied, both must match. Duplicate valid tokens succeed without ending newer sessions.

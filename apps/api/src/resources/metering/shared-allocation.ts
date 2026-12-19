@@ -30,7 +30,8 @@ export function roundHalfUp(numerator: bigint, denominator: bigint): bigint {
 }
 
 function safeCredits(value: bigint): number {
-  if (value > BigInt(Number.MAX_SAFE_INTEGER)) throw new RangeError('Shared charge exceeds the supported billing range');
+  if (value > BigInt(Number.MAX_SAFE_INTEGER))
+    throw new RangeError('Shared charge exceeds the supported billing range');
   return Number(value);
 }
 

@@ -142,9 +142,7 @@ export class ValkeyReaderPresence implements ReaderPresence {
     const remote = entries.filter(([instanceId]) => instanceId !== this.instances.id);
     const beats =
       remote.length > 0
-        ? await valkeyCall(this.client, () =>
-            this.client.mget(...remote.map(([instanceId]) => aliveKey(instanceId))),
-          )
+        ? await valkeyCall(this.client, () => this.client.mget(...remote.map(([instanceId]) => aliveKey(instanceId))))
         : [];
     const holders: ReaderHolder[] = remote
       .filter((_, index) => beats[index] !== null)

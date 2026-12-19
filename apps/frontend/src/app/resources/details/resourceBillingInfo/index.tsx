@@ -45,8 +45,10 @@ export function ResourceBillingInfo(props: Readonly<ResourceBillingInfoProps>) {
   const [exampleSessionMinutes, setExampleSessionMinutes] = useState(10);
   const [exampleOperatingMinutes, setExampleOperatingMinutes] = useState(10);
 
-  const cost = exampleCost(billing, exampleSessionMinutes, exampleOperatingMinutes);
-  const exampleResultingBalance = adjustedBalance - cost;
+  const billingFactor = currentUser?.billingFactor ?? 100;
+  const cost = exampleCost(billing, exampleSessionMinutes, exampleOperatingMinutes, billingFactor);
+  // An example past the billing range (an extreme duration) is shown as a dash.
+  const exampleResultingBalance = cost === null ? null : adjustedBalance - cost;
 
   if (!billing.applies) return null;
   if (!billing.currency) return <Skeleton className="h-10 w-full" />;
@@ -149,23 +151,25 @@ export function ResourceBillingInfo(props: Readonly<ResourceBillingInfoProps>) {
             onOperatingMinutesChange={setExampleOperatingMinutes}
           />
           <dd className={valueClass}>
-            {t('billingValue', {
-              credits: formatNumber(cost),
-              currency: currency,
-            })}
+            {cost === null ? '–' : t('billingValue', { credits: formatNumber(cost), currency })}
+            {cost !== null && billingFactor !== 100 && (
+              <>
+                <br />
+                <small>{t('example.billingFactorNote', { factor: formatNumber(billingFactor) })}</small>
+              </>
+            )}
           </dd>
           <dt className="font-medium">{t('exampleResultingBalance.label')}</dt>
           <dd
             className={cn(
               valueClass,
               'font-semibold text-base',
-              exampleResultingBalance < 0 ? 'text-danger' : 'text-success',
+              exampleResultingBalance !== null && (exampleResultingBalance < 0 ? 'text-danger' : 'text-success'),
             )}
           >
-            {t('billingValue', {
-              credits: formatNumber(exampleResultingBalance),
-              currency: currency,
-            })}
+            {exampleResultingBalance === null
+              ? '–'
+              : t('billingValue', { credits: formatNumber(exampleResultingBalance), currency })}
           </dd>
         </dl>
       )}

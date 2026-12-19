@@ -13,6 +13,8 @@ import { commissioningCheckpoints, type CommissioningCheckpoint } from '../deliv
 
 import { WagoCommissioningTransport } from '../delivery/transport';
 
+import { isPlaceholderHostKey } from '../delivery/host-identity';
+
 export abstract class WagoCommissioningProgress extends WagoCommissioningTransport {
   protected async withDeliveryLock<T>(id: number, operation: () => Promise<T>): Promise<T> {
     const previous = this.deliveryLocks.get(id) ?? Promise.resolve();
@@ -47,6 +49,7 @@ export abstract class WagoCommissioningProgress extends WagoCommissioningTranspo
       operationDeadlineAt: deadline === undefined ? null : new Date(deadline).toISOString(),
       ...(_deliveryToken ? { runtimeRecoveryAvailable: true } : {}),
       ...((await this.managedRuntime?.hasAccess(session.id)) ? { managedAccessAvailable: true } : {}),
+      ...(isPlaceholderHostKey(session.hostKeyFingerprint) ? { hostKeyPlaceholder: true } : {}),
     };
   }
 

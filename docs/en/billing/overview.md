@@ -1,4 +1,5 @@
 # Billing
+
 <!-- llms-description: Introduces billing: how credits are deducted for resource usage, the credit system, payment integration and required permission. -->
 
 Attraccess includes a billing system that lets you charge users for resource usage. Credits are deducted from user accounts when they use resources.
@@ -9,10 +10,10 @@ The billing system is based on **credits**. Each user has a credit balance. When
 
 There are two billing models:
 
-| Billing Model | How It Works |
-|---------------|-------------|
-| **Per Usage** | A flat fee is charged for each usage session, regardless of duration. |
-| **Per Minute** | Credits are charged based on how long the resource was used. |
+| Billing Model  | How It Works                                                          |
+| -------------- | --------------------------------------------------------------------- |
+| **Per Usage**  | A flat fee is charged for each usage session, regardless of duration. |
+| **Per Minute** | Credits are charged based on how long the resource was used.          |
 
 You can configure both models on the same resource. In that case, the user is charged the flat fee **plus** the time-based fee.
 

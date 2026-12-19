@@ -43,13 +43,13 @@ export class WindowsMetricsAdapter extends SystemMetricsAdapter {
   private async queryForegroundApp(): Promise<ForegroundAppInfo | null> {
     try {
       const script = [
-        'Add-Type -TypeDefinition \'',
+        "Add-Type -TypeDefinition '",
         'using System;',
         'using System.Runtime.InteropServices;',
         'public class Win32 {',
         '  [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();',
         '  [DllImport("user32.dll")] public static extern int GetWindowThreadProcessId(IntPtr hWnd, out int lpdwProcessId);',
-        '}\'',
+        "}'",
         '$hwnd = [Win32]::GetForegroundWindow()',
         '$pid = 0',
         '[Win32]::GetWindowThreadProcessId($hwnd, [ref]$pid) | Out-Null',
@@ -59,7 +59,7 @@ export class WindowsMetricsAdapter extends SystemMetricsAdapter {
 
       const { stdout } = await execAsync(
         `powershell -NoProfile -NonInteractive -Command "${script.replace(/"/g, '\\"')}"`,
-        { timeout: 5000 }
+        { timeout: 5000 },
       );
 
       const line = stdout.trim();

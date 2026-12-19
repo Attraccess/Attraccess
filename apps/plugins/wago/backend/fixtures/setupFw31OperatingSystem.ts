@@ -2,7 +2,7 @@ import { mkdirSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { WAGO_DIN, WAGO_DOUT } from '../host/hardware-deployment';
 import { wagoRuntimeBootScript } from '../runtime/boot';
-import { fw31Model, fw31OsRelease, fw31Revisions } from './fw31-identity';
+import { fw31Compatible, fw31Model, fw31OsRelease, fw31Revisions } from './fw31-identity';
 import { fw31MinimalOd } from './fw31-minimal-od';
 
 // Fixture-root path of the host dd with FW31 stdout semantics.
@@ -90,6 +90,8 @@ export function setupFw31OperatingSystem({
   file('etc/REVISIONS', fw31Revisions);
 
   file('sys/firmware/devicetree/base/model', fw31Model);
+
+  file('sys/firmware/devicetree/base/compatible', fw31Compatible);
 
   file('etc/specific/rtsversion', '0');
 

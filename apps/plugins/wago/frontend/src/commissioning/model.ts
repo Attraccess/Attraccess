@@ -31,6 +31,8 @@ export function sshCredentials(custom: boolean): SshCredentials {
 export function canInstall(session: CommissioningSession) {
   return (
     !session.runtimeRecoveryAvailable &&
+    // An identity refusal (model, firmware, server baseline) cannot pass on retry: only a new session can.
+    !(session.state === 'delivery_failed' && session.deliveryRetryable === false) &&
     !['starting', 'started', 'recovery_required', 'recovering'].includes(session.dockerProvisionState ?? '') &&
     ['awaiting_delivery', 'delivery_failed', 'awaiting_codesys_confirmation'].includes(session.state)
   );
@@ -38,6 +40,15 @@ export function canInstall(session: CommissioningSession) {
 
 export function canRecover(session: CommissioningSession) {
   return session.runtimeRecoveryAvailable === true;
+}
+
+/**
+ * What the operator does after a failed session: clean up what was installed, start a new session (the controller
+ * refused before anything changed), or retry this one. The step heading and the failure details both follow it.
+ */
+export function failureNextStep(session: CommissioningSession): 'cleanup' | 'newSession' | 'retry' {
+  if (canRecover(session) || session.dockerProvisionState) return 'cleanup';
+  return session.deliveryRetryable === false ? 'newSession' : 'retry';
 }
 
 /** A delivered runtime whose enrollment ran out before the controller connected can be enrolled again. */

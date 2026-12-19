@@ -60,7 +60,7 @@ describe('source-backed commissioning clock gate (mocked transport only)', () =>
         () => host,
         () => 0,
       ),
-    ).rejects.toThrow('Unsupported FW31');
+    ).rejects.toThrow('Unsupported controller clock tool');
     expect(execute).toHaveBeenCalledTimes(1);
     expect(report).toHaveBeenLastCalledWith(expect.objectContaining({ result: 'failed', action: 'none' }));
   });

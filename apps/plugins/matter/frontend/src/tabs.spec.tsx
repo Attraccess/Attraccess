@@ -99,7 +99,7 @@ describe('Commissioning', () => {
   it('explains the steps and is not available yet, without any input that pretends to work', async () => {
     renderMatter('/devices/new/matter');
     const tab = await screen.findByTestId('matter-commissioning-tab');
-    expect(within(tab).getByTestId('matter-commissioning-empty')).toHaveTextContent(
+    expect(await within(tab).findByTestId('matter-commissioning-empty')).toHaveTextContent(
       'Adding devices is not available yet',
     );
     const steps = within(tab).getByTestId('matter-commissioning-steps');

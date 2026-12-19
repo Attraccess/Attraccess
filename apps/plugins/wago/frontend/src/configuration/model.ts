@@ -19,6 +19,8 @@ export type ValueContext = {
   profile?: ModbusProfile;
   translateName: (name: string) => string;
   metadataNames: Record<string, string>;
+  /** The controller's CC100 order number, so onboard terminals carry its printed names (751-9301 when unknown). */
+  model?: string | null;
 };
 
 export const emptyConfiguration: WagoConfigurationSnapshot = { version: 1, physicalPoints: [], logicalChannels: [] };
@@ -50,16 +52,17 @@ export function readableChangeValue(
   snapshot: WagoConfigurationSnapshot | null,
   names: Record<string, string>,
   t?: TFunction,
-  options?: Pick<ValueContext, 'translateName' | 'metadataNames'>,
+  options?: Pick<ValueContext, 'translateName' | 'metadataNames' | 'model'>,
 ) {
   if (/\.(name|host|path)$/.test(path) && typeof value === 'string') return value;
   const point = path.match(/^(?:\$\.)?physicalPoints\[(\d+)\]\.channel$/);
   if (point && typeof value === 'number' && snapshot?.physicalPoints[Number(point[1])]?.hardwareProfile === '751-9301')
-    return `CC100 ${digitalTerminalLabel(value)}`;
+    return `CC100 ${digitalTerminalLabel(value, options?.model)}`;
   const context: ValueContext = {
     modbus: snapshot?.modbus,
     translateName: options?.translateName ?? ((name) => name),
     metadataNames: options?.metadataNames ?? names,
+    model: options?.model,
   };
   const pointPath = path.match(/^(?:\$\.)?physicalPoints\[(?:(\d+)|id:([^\]]*))\]/);
   const physicalPoint =
@@ -329,7 +332,7 @@ function readableObject(
     typeof value.channel === 'number'
   ) {
     const name = 'id' in value && typeof value.id === 'string' ? names[value.id] : undefined;
-    return `${name ? `${name}: ` : ''}CC100 ${digitalTerminalLabel(value.channel)}`;
+    return `${name ? `${name}: ` : ''}CC100 ${digitalTerminalLabel(value.channel, context?.model)}`;
   }
   // A nested key labelled like its parent (disconnectPolicy.mode: "On disconnect") would repeat that label.
   const parentLabel = field ? fieldLabelEntry(field)?.fallback : undefined;

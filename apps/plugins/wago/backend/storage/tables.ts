@@ -18,6 +18,14 @@ import { f, table } from '@attraccess/plugins-backend-sdk';
  *   milliseconds in `f.integer` columns, which PostgreSQL creates as 32-bit `integer`, too small for a deadline;
  *   version 2 replaces those columns (see `wagoBaselineTables` and the storage definition).
  */
+/**
+ * A CC100 order number such as `751-9403`, null until it is read from the controller. Storage version 4 adds the
+ * column with the default `751-9301`, which fills every row from before variants were detected.
+ */
+function wagoControllerModelField() {
+  return f.string({ column: 'controller_model' }).optional().withDefault('751-9301');
+}
+
 export const wagoTables = {
   controllers: table(
     {
@@ -44,6 +52,8 @@ export const wagoTables = {
       lastHeartbeatAt: f.string({ column: 'last_heartbeat_at' }).optional(),
       lastSeenAt: f.string({ column: 'last_seen_at' }),
       compatibilityError: f.text({ column: 'compatibility_error' }).optional(),
+      /** CC100 order number detected at commissioning (`shared/cc100-variants.ts`); copied from the session on claim. */
+      controllerModel: wagoControllerModelField(),
       createdAt: f.string({ column: 'created_at' }),
       updatedAt: f.string({ column: 'updated_at' }),
     },
@@ -130,6 +140,10 @@ export const wagoTables = {
       mqttServerId: f.integer({ column: 'mqtt_server_id' }),
       targetHost: f.string({ column: 'target_host' }),
       hostKeyFingerprint: f.string({ column: 'host_key_fingerprint' }),
+      /** The pinned key's type label (Ed25519, ECDSA or RSA); null for sessions scanned before storage version 4. */
+      hostKeyType: f.string({ column: 'host_key_type' }).optional(),
+      /** CC100 order number read from the controller's device tree when delivery inspects it. */
+      controllerModel: wagoControllerModelField(),
       /** From the operator's WAGO_CC100_FIRMWARE_BASELINE setting. */
       firmwareBaseline: f.text({ column: 'firmware_baseline' }),
       controllerName: f.text({ column: 'controller_name' }).optional(),
@@ -272,20 +286,35 @@ export const wagoLeaseDeadlineField = wagoTables.deviceOperations.fields.leaseUn
 /** The controller sequence column that storage version 3 puts in place of the baseline's integer one. */
 export const wagoControllerSequenceField = wagoTables.controllers.fields.lastSequence;
 
+/** The columns storage version 4 adds. */
+export const wagoVariantFields = {
+  controllerModel: wagoTables.controllers.fields.controllerModel,
+  sessionModel: wagoTables.commissioningSessions.fields.controllerModel,
+  sessionHostKeyType: wagoTables.commissioningSessions.fields.hostKeyType,
+};
+
 /**
  * Baseline version 1 exactly as released: both lease deadlines and the controller sequence were integers with default
- * 0. Adoption of a 1.x database and fresh installs create this layout first; versions 2 and 3 then replace those
- * columns.
+ * 0, and no table had the variant columns. Adoption of a 1.x database and fresh installs create this layout first;
+ * versions 2 and 3 then replace those columns and version 4 adds the variant columns.
  */
+const { controllerModel: _controllerModel, ...baselineControllerFields } = wagoTables.controllers.fields;
+const {
+  controllerModel: _sessionModel,
+  hostKeyType: _hostKeyType,
+  ...baselineSessionFields
+} = wagoTables.commissioningSessions.fields;
+
 export const wagoBaselineTables = {
   ...wagoTables,
   controllers: {
     ...wagoTables.controllers,
     fields: {
-      ...wagoTables.controllers.fields,
+      ...baselineControllerFields,
       lastSequence: f.integer({ column: 'last_sequence' }).withDefault(0),
     },
   },
+  commissioningSessions: { ...wagoTables.commissioningSessions, fields: baselineSessionFields },
   deviceOperations: table(
     {
       fingerprint: f.string(),

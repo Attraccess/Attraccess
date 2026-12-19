@@ -6,7 +6,12 @@ export class UpdateRoleDto {
   @MinLength(1)
   @MaxLength(100)
   @IsOptional()
-  @ApiProperty({ description: 'Human-readable name of the role', example: 'Workshop Supervisor', required: false, maxLength: 100 })
+  @ApiProperty({
+    description: 'Human-readable name of the role',
+    example: 'Workshop Supervisor',
+    required: false,
+    maxLength: 100,
+  })
   name?: string;
 
   @IsString()

@@ -5,19 +5,22 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { UserPermissionForm } from './index';
 import { TestWrapper } from '../../../../../test-utils/wrappers';
-import type { User } from '@attraccess/react-query-client';
+import type { SsoProvider, User } from '@attraccess/react-query-client';
 
 const assignRoleMock = vi.fn().mockResolvedValue(undefined);
 const revokeRoleMock = vi.fn().mockResolvedValue(undefined);
+// Toasts live in a global queue that outlives each test, so assert on the hook instead of the toast text.
+const toastSuccessMock = vi.fn();
+const toastApiErrorMock = vi.fn();
 
 const ROLES = [
-  { id: 1, key: 'resource-manager', name: 'Resource Manager', rolePermissions: [] },
-  { id: 2, key: 'system-admin', name: 'System Admin', rolePermissions: [] },
-  { id: 3, key: 'user-manager', name: 'User Manager', rolePermissions: [] },
-  { id: 4, key: 'billing-manager', name: 'Billing Manager', rolePermissions: [] },
-  { id: 5, key: 'administrator', name: 'Administrator', rolePermissions: [] },
-  { id: 6, key: 'user', name: 'User', rolePermissions: [] },
-  { id: 7, key: 'my-custom-role', name: 'My Custom Role', rolePermissions: [] },
+  { id: 1, key: 'resource-manager', name: 'Resource Manager', rolePermissions: [], isSystemManaged: true },
+  { id: 2, key: 'system-admin', name: 'System Admin', rolePermissions: [], isSystemManaged: true },
+  { id: 3, key: 'user-manager', name: 'User Manager', rolePermissions: [], isSystemManaged: true },
+  { id: 4, key: 'billing-manager', name: 'Billing Manager', rolePermissions: [], isSystemManaged: true },
+  { id: 5, key: 'administrator', name: 'Administrator', rolePermissions: [], isSystemManaged: true },
+  { id: 6, key: 'user', name: 'User', rolePermissions: [], isSystemManaged: true },
+  { id: 7, key: 'my-custom-role', name: 'My Custom Role', rolePermissions: [], isSystemManaged: false },
 ];
 
 // Stable reference — must not be inline in the mock factory; a new array on every hook
@@ -41,8 +44,28 @@ const USER_ROLE_ASSIGNMENTS_WITH_SSO = [
   },
 ];
 
-let currentUserRoles: typeof USER_ROLE_ASSIGNMENTS_MANUAL | typeof USER_ROLE_ASSIGNMENTS_WITH_SSO =
-  USER_ROLE_ASSIGNMENTS_MANUAL;
+const sso = { source: 'sso', ssoProviderId: 10, ssoProviderType: 'oidc', externalValue: 'g' };
+const USER_ROLE_ASSIGNMENTS_MANUAL_ADMIN = [
+  { roleId: 5, source: 'manual', role: ROLES[4] },
+  { roleId: 1, source: 'manual', role: ROLES[0] },
+];
+const USER_ROLE_ASSIGNMENTS_WITH_USER = [{ roleId: 6, source: 'manual', role: ROLES[5] }];
+const USER_ROLE_ASSIGNMENTS_BOTH = [
+  { roleId: 1, source: 'manual', role: ROLES[0] },
+  { roleId: 1, ...sso, role: ROLES[0] },
+];
+const USER_ROLE_ASSIGNMENTS_ALL_SSO = ROLES.map((r) => ({
+  roleId: r.id,
+  ...sso,
+  role: r,
+}));
+const USER_ROLE_ASSIGNMENTS_SAVE_MIX = [
+  { roleId: 1, source: 'manual', role: ROLES[0] },
+  { roleId: 2, ...sso, role: ROLES[1] },
+  { roleId: 5, source: 'manual', role: ROLES[4] },
+];
+
+let currentUserRoles: Array<Record<string, unknown>> = USER_ROLE_ASSIGNMENTS_MANUAL;
 
 // Translations are NOT mocked: the component's labels come from the real RBAC catalog
 // via useRbacCatalogTranslations, so the fixture names above (e.g. 'System Admin') must
@@ -51,9 +74,18 @@ let currentUserRoles: typeof USER_ROLE_ASSIGNMENTS_MANUAL | typeof USER_ROLE_ASS
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
   ...(await (() => ({
-    LabeledSwitch: ({ children, isSelected, isDisabled, onChange, ...props }: Record<string, unknown>) => (
+    LabeledSwitch: ({
+      children,
+      isSelected,
+      isDisabled,
+      onChange,
+      'aria-describedby': ariaDescribedBy,
+      ...props
+    }: Record<string, unknown>) => (
       <label {...props}>
+        {/* like the real Switch, aria-describedby lands on the focusable input */}
         <input
+          aria-describedby={ariaDescribedBy as string | undefined}
           type="checkbox"
           checked={Boolean(isSelected)}
           disabled={Boolean(isDisabled)}
@@ -65,37 +97,53 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   }))()),
 }));
 
-vi.mock('@attraccess/react-query-client', () => ({
-  useListRoles: () => ({ data: ROLES, isLoading: false }),
-  useGetUserRoleAssignments: () => ({
-    data: currentUserRoles,
-    isLoading: false,
-  }),
-  useAssignRoleToUser: () => ({ mutateAsync: assignRoleMock, isPending: false }),
-  useRevokeRoleFromUser: () => ({ mutateAsync: revokeRoleMock, isPending: false }),
-  useGetUserRoleAssignmentsKey: 'useGetUserRoleAssignmentsKey',
-  ApiError: class ApiError extends Error {},
+vi.mock('../../../../../components/toastProvider', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../../../../components/toastProvider')>()),
+  useToastMessage: () => ({ success: toastSuccessMock, apiError: toastApiErrorMock }),
 }));
+
+// The role assignments go through a real useQuery on the test QueryClient, so invalidation, the cache and
+// react-query's structural sharing (an unchanged refetch keeps the same reference) behave as in the app.
+vi.mock('@attraccess/react-query-client', async () => {
+  const { useQuery } = await import('@tanstack/react-query');
+  const keyFn = (options: unknown) => ['useGetUserRoleAssignmentsKey', options];
+  return {
+    useListRoles: () => ({ data: ROLES, isLoading: false }),
+    useGetUserRoleAssignments: (options: unknown) =>
+      useQuery({ queryKey: keyFn(options), queryFn: () => Promise.resolve(currentUserRoles) }),
+    useAssignRoleToUser: () => ({ mutateAsync: assignRoleMock, isPending: false }),
+    useRevokeRoleFromUser: () => ({ mutateAsync: revokeRoleMock, isPending: false }),
+    useGetUserRoleAssignmentsKey: 'useGetUserRoleAssignmentsKey',
+    UseGetUserRoleAssignmentsKeyFn: keyFn,
+    ApiError: class ApiError extends Error {},
+  };
+});
 
 describe('UserPermissionForm', () => {
   beforeEach(() => {
     assignRoleMock.mockClear();
     revokeRoleMock.mockClear();
+    toastSuccessMock.mockClear();
+    toastApiErrorMock.mockClear();
     currentUserRoles = USER_ROLE_ASSIGNMENTS_MANUAL;
   });
 
-  it('disables role editing when managed by SSO', async () => {
-    const user = { id: 1 } as User;
-    render(<UserPermissionForm user={user} ssoManagedProviders={['Okta']} />, { wrapper: TestWrapper });
+  it('shows no banner and editable switches for an SSO-linked user without SSO assignments', async () => {
+    // The provider maps resource-manager, but the user holds it manually only: the mapping alone locks nothing.
+    const providersById = new Map([
+      [10, { id: 10, name: 'Corp', oidcConfiguration: { roleMappings: { 'resource-manager': ['staff'] } } }],
+    ]) as unknown as Map<number, SsoProvider>;
+    render(<UserPermissionForm user={{ id: 1 } as User} providersById={providersById} />, { wrapper: TestWrapper });
 
-    expect(screen.getByText('Managed by SSO')).toBeInTheDocument();
-    expect(screen.getByText(/Okta/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    await waitFor(() => expect(screen.getByLabelText('Resource Manager')).toBeEnabled());
+    expect(screen.queryByText('Managed by SSO')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('System Administrator')).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
   });
 
   it('shows current role assignments as checked', async () => {
     const user = { id: 7 } as User;
-    render(<UserPermissionForm user={user} ssoManagedProviders={[]} />, { wrapper: TestWrapper });
+    render(<UserPermissionForm user={user} />, { wrapper: TestWrapper });
 
     await waitFor(() => expect(screen.getByLabelText('Resource Manager')).toBeChecked());
     expect(screen.getByLabelText('User Manager')).toBeChecked();
@@ -107,7 +155,7 @@ describe('UserPermissionForm', () => {
 
   it('calls assignRole and revokeRole on save', async () => {
     const user = { id: 7 } as User;
-    render(<UserPermissionForm user={user} ssoManagedProviders={[]} />, { wrapper: TestWrapper });
+    render(<UserPermissionForm user={user} />, { wrapper: TestWrapper });
 
     // Toggle: uncheck resource-manager (id=1), check billing-manager (id=4)
     await waitFor(() => expect(screen.getByLabelText('Resource Manager')).toBeInTheDocument());
@@ -122,67 +170,216 @@ describe('UserPermissionForm', () => {
     });
   });
 
-  it('shows SSO badge with external value for SSO-assigned manageable roles', async () => {
+  it('shows SSO badge, banner and a locked row for SSO-granted roles', async () => {
     currentUserRoles = USER_ROLE_ASSIGNMENTS_WITH_SSO;
-    const user = { id: 5 } as User;
-    render(
-      <UserPermissionForm
-        user={user}
-        ssoManagedProviders={['MyOIDC']}
-        ssoManagedPermissionKeys={new Set(['system-admin'])}
-      />,
-      {
-        wrapper: TestWrapper,
-      },
-    );
+    const providersById = new Map([[10, { id: 10, name: 'MyOIDC' }]]) as unknown as Map<number, SsoProvider>;
+    render(<UserPermissionForm user={{ id: 5 } as User} providersById={providersById} />, { wrapper: TestWrapper });
 
-    // system-admin is SSO-managed: should show the badge
-    await waitFor(() => expect(screen.getByText(/Via SSO: #10 · admins/)).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText(/Via SSO: MyOIDC · admins/)).toBeInTheDocument());
+    expect(screen.getByText('Managed by SSO')).toBeInTheDocument();
+    // two SSO assignments from one provider name it once
+    expect(screen.getByText('Some roles are managed by MyOIDC and cannot be edited here.')).toBeInTheDocument();
+    expect(screen.getByLabelText('System Administrator')).toBeDisabled();
+    expect(screen.getByLabelText('System Administrator')).toBeChecked();
+    // Resource Manager is held manually: editable, and Save stays enabled
+    expect(screen.getByLabelText('Resource Manager')).toBeEnabled();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
   });
 
-  it('shows SSO-only roles section for non-manageable SSO roles', async () => {
+  it('falls back to type #id in the banner when the provider is unknown', async () => {
     currentUserRoles = USER_ROLE_ASSIGNMENTS_WITH_SSO;
-    const user = { id: 5 } as User;
-    render(<UserPermissionForm user={user} ssoManagedProviders={['MyOIDC']} />, { wrapper: TestWrapper });
-
-    await waitFor(() =>
-      expect(screen.getByTestId !== undefined ? screen.getByText('SSO-managed roles') : true).toBeTruthy(),
-    );
-
-    // Administrator role should appear in the SSO-only section
-    await waitFor(() => expect(screen.getByText('Administrator')).toBeInTheDocument());
+    render(<UserPermissionForm user={{ id: 5 } as User} />, { wrapper: TestWrapper });
+    expect(
+      await screen.findByText('Some roles are managed by oidc #10 and cannot be edited here.'),
+    ).toBeInTheDocument();
   });
 
-  it('disables toggle for SSO-managed role keys', async () => {
-    currentUserRoles = USER_ROLE_ASSIGNMENTS_WITH_SSO;
-    const user = { id: 5 } as User;
-    render(
-      <UserPermissionForm
-        user={user}
-        ssoManagedProviders={['MyOIDC']}
-        ssoManagedPermissionKeys={new Set(['system-admin'])}
-      />,
-      { wrapper: TestWrapper },
-    );
-
-    await waitFor(() => {
-      const systemAdminCheckbox = screen.getByLabelText('System Administrator');
-      expect(systemAdminCheckbox).toBeDisabled();
-    });
+  it('falls back to a generic provider name when no SSO assignment can be named', async () => {
+    // SSO-held Administrator alone also shows the banner
+    currentUserRoles = [{ roleId: 5, source: 'sso', ssoProviderId: null, ssoProviderType: null, role: ROLES[4] }];
+    render(<UserPermissionForm user={{ id: 5 } as User} />, { wrapper: TestWrapper });
+    expect(
+      await screen.findByText('Some roles are managed by the SSO provider and cannot be edited here.'),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText('Administrator')).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeEnabled();
   });
 
-  it('excludes the user role from the manageable list', async () => {
-    const user = { id: 7 } as User;
-    render(<UserPermissionForm user={user} ssoManagedProviders={[]} />, { wrapper: TestWrapper });
+  it('names every provider once and drops the generic fallback when one can be named', async () => {
+    currentUserRoles = [
+      { roleId: 1, ...sso, ssoProviderId: 10, role: ROLES[0] },
+      { roleId: 2, ...sso, ssoProviderId: 11, ssoProviderType: 'saml', role: ROLES[1] },
+      { roleId: 3, ...sso, ssoProviderId: null, ssoProviderType: null, role: ROLES[2] },
+    ];
+    const providersById = new Map([[10, { id: 10, name: 'Corp' }]]) as unknown as Map<number, SsoProvider>;
+    render(<UserPermissionForm user={{ id: 5 } as User} providersById={providersById} />, { wrapper: TestWrapper });
+    expect(
+      await screen.findByText('Some roles are managed by Corp, saml #11 and cannot be edited here.'),
+    ).toBeInTheDocument();
+  });
 
-    await waitFor(() => expect(screen.getByLabelText('Resource Manager')).toBeInTheDocument());
-    // 'user' is in NON_MANAGEABLE_ROLE_KEYS — no toggle should be rendered for it
+  it('shows a locked Administrator row with its SSO badge when held via SSO', async () => {
+    currentUserRoles = USER_ROLE_ASSIGNMENTS_WITH_SSO;
+    render(<UserPermissionForm user={{ id: 5 } as User} />, { wrapper: TestWrapper });
+
+    const admin = await screen.findByLabelText('Administrator');
+    expect(admin).toBeDisabled();
+    expect(admin).toBeChecked();
+    expect(screen.getByText(/Via SSO: #10 · administrators/)).toBeInTheDocument();
+    expect(screen.queryByText('SSO-managed roles')).not.toBeInTheDocument();
+  });
+
+  it('shows a manually held Administrator as a locked row with a reason and no banner', async () => {
+    currentUserRoles = USER_ROLE_ASSIGNMENTS_MANUAL_ADMIN;
+    render(<UserPermissionForm user={{ id: 7 } as User} />, { wrapper: TestWrapper });
+
+    const admin = await screen.findByLabelText('Administrator');
+    expect(admin).toBeDisabled();
+    expect(admin).toBeChecked();
+    expect(screen.getByText('The Administrator role cannot be changed here.')).toBeInTheDocument();
+    // the reason describes the switch for screen readers
+    expect(admin).toHaveAccessibleDescription('The Administrator role cannot be changed here.');
+    expect(screen.queryByText('Managed by SSO')).not.toBeInTheDocument();
+    // locked rows come first
+    const labels = screen.getAllByRole('checkbox').map((el) => el.parentElement?.textContent);
+    expect(labels[0]).toBe('Administrator');
+  });
+
+  it('shows a locked User row when held and hides Administrator and User when not held', async () => {
+    currentUserRoles = USER_ROLE_ASSIGNMENTS_WITH_USER;
+    const view = render(<UserPermissionForm user={{ id: 7 } as User} />, { wrapper: TestWrapper });
+    const userSwitch = await screen.findByLabelText('User');
+    expect(userSwitch).toBeDisabled();
+    expect(userSwitch).toBeChecked();
+    expect(screen.getByText(/New accounts get this role automatically/)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Administrator')).not.toBeInTheDocument();
+    view.unmount();
+
+    currentUserRoles = USER_ROLE_ASSIGNMENTS_MANUAL;
+    render(<UserPermissionForm user={{ id: 7 } as User} />, { wrapper: TestWrapper });
+    await screen.findByLabelText('Resource Manager');
     expect(screen.queryByLabelText('User')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Administrator')).not.toBeInTheDocument();
+  });
+
+  it('renders a System or Custom badge on every row, locked rows included', async () => {
+    currentUserRoles = USER_ROLE_ASSIGNMENTS_MANUAL_ADMIN;
+    const { container } = render(<UserPermissionForm user={{ id: 7 } as User} />, { wrapper: TestWrapper });
+    await screen.findByLabelText('Resource Manager');
+    // Administrator (locked) + roles 1-4 are system roles; My Custom Role is custom
+    expect(screen.getAllByText('System')).toHaveLength(5);
+    expect(screen.getAllByText('Custom')).toHaveLength(1);
+    expect(container.querySelector('[data-cy="user-permission-form-administrator-source"]')).toHaveTextContent(
+      'System',
+    );
+    expect(container.querySelector('[data-cy="user-permission-form-my-custom-role-source"]')).toHaveTextContent(
+      'Custom',
+    );
+    // chip stays out of the switch's accessible name
+    expect(screen.getByLabelText('My Custom Role')).toBeInTheDocument();
+  });
+
+  it('locks a role held both manually and via SSO', async () => {
+    currentUserRoles = USER_ROLE_ASSIGNMENTS_BOTH;
+    render(<UserPermissionForm user={{ id: 5 } as User} />, { wrapper: TestWrapper });
+    await waitFor(() => expect(screen.getByLabelText('Resource Manager')).toBeDisabled());
+    expect(screen.getByLabelText('Resource Manager')).toBeChecked();
+    // one row, one SSO badge (the manual assignment adds none), and the banner
+    expect(screen.getAllByLabelText('Resource Manager')).toHaveLength(1);
+    expect(screen.getAllByText(/Via SSO/)).toHaveLength(1);
+    expect(screen.getByText('Managed by SSO')).toBeInTheDocument();
+  });
+
+  it('disables Save when every row is locked', async () => {
+    currentUserRoles = USER_ROLE_ASSIGNMENTS_ALL_SSO;
+    render(<UserPermissionForm user={{ id: 5 } as User} />, { wrapper: TestWrapper });
+    await screen.findByLabelText('Administrator');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+  });
+
+  it('never assigns or revokes locked rows or SSO-held roles on save', async () => {
+    currentUserRoles = USER_ROLE_ASSIGNMENTS_SAVE_MIX;
+    render(<UserPermissionForm user={{ id: 5 } as User} roleIdToAssign={5} />, { wrapper: TestWrapper });
+
+    await userEvent.click(await screen.findByLabelText('Billing Manager'));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(assignRoleMock).toHaveBeenCalledTimes(1));
+    expect(assignRoleMock).toHaveBeenCalledWith({ path: { id: 5 }, body: { roleId: 4 } });
+    expect(revokeRoleMock).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [5, 'Administrator'],
+    [6, 'User'],
+  ])('ignores assignRoleId=%i (%s) when the user does not hold it', async (roleId, label) => {
+    // Both the preselect guard and the editable-rows filter in save keep this role out.
+    render(<UserPermissionForm user={{ id: 7 } as User} roleIdToAssign={roleId} />, { wrapper: TestWrapper });
+
+    await userEvent.click(await screen.findByLabelText('Billing Manager'));
+    expect(screen.queryByLabelText(label)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(assignRoleMock).toHaveBeenCalledTimes(1));
+    expect(assignRoleMock).toHaveBeenCalledWith({ path: { id: 7 }, body: { roleId: 4 } });
+    expect(revokeRoleMock).not.toHaveBeenCalled();
+  });
+
+  it('preselects assignRoleId until the first save', async () => {
+    render(<UserPermissionForm user={{ id: 7 } as User} roleIdToAssign={4} />, { wrapper: TestWrapper });
+
+    const billing = await screen.findByLabelText('Billing Manager');
+    await waitFor(() => expect(billing).toBeChecked());
+    // The admin changes their mind: no Billing Manager, and Resource Manager off.
+    await userEvent.click(billing);
+    await userEvent.click(screen.getByLabelText('Resource Manager'));
+    revokeRoleMock.mockImplementationOnce(async () => {
+      currentUserRoles = [USER_ROLE_ASSIGNMENTS_MANUAL[1]];
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(revokeRoleMock).toHaveBeenCalledWith({ path: { id: 7, roleId: 1 } }));
+    expect(assignRoleMock).not.toHaveBeenCalled();
+    await waitFor(() => expect(toastSuccessMock).toHaveBeenCalledTimes(1));
+    // The refetched roles reset the switches; the preselect does not come back.
+    await waitFor(() => expect(screen.getByLabelText('Resource Manager')).not.toBeChecked());
+    expect(screen.getByLabelText('Billing Manager')).not.toBeChecked();
+  });
+
+  it('shows the server state after a partly failed save', async () => {
+    assignRoleMock.mockRejectedValueOnce(new Error('You cannot grant a role whose permissions exceed your own'));
+    revokeRoleMock.mockImplementationOnce(async () => {
+      currentUserRoles = [USER_ROLE_ASSIGNMENTS_MANUAL[1]];
+    });
+    render(<UserPermissionForm user={{ id: 7 } as User} />, { wrapper: TestWrapper });
+
+    await userEvent.click(await screen.findByLabelText('Billing Manager'));
+    await userEvent.click(screen.getByLabelText('Resource Manager'));
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(screen.getByLabelText('Billing Manager')).not.toBeChecked());
+    expect(screen.getByLabelText('Resource Manager')).not.toBeChecked();
+    expect(screen.getByLabelText('User Manager')).toBeChecked();
+    expect(toastApiErrorMock).toHaveBeenCalledTimes(1);
+    expect(toastSuccessMock).not.toHaveBeenCalled();
+  });
+
+  it('resets the switches to the server state when every change fails', async () => {
+    assignRoleMock.mockRejectedValueOnce(new Error('You cannot grant a role whose permissions exceed your own'));
+    render(<UserPermissionForm user={{ id: 7 } as User} />, { wrapper: TestWrapper });
+
+    const billing = await screen.findByLabelText('Billing Manager');
+    await userEvent.click(billing);
+    expect(billing).toBeChecked();
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    await waitFor(() => expect(assignRoleMock).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(screen.getByLabelText('Billing Manager')).not.toBeChecked());
   });
 
   it('shows a custom role using role.name as label when no translation key exists', async () => {
     const user = { id: 7 } as User;
-    render(<UserPermissionForm user={user} ssoManagedProviders={[]} />, { wrapper: TestWrapper });
+    render(<UserPermissionForm user={user} />, { wrapper: TestWrapper });
 
     // Custom role has no translation entry — must fall back to role.name
     await waitFor(() => expect(screen.getByLabelText('My Custom Role')).toBeInTheDocument());

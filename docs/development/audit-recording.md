@@ -49,16 +49,16 @@ export class MaintenanceScheduleService {
 
 `AuditEvent` (in `audit/recorder/audit-event.ts`) is the one event shape:
 
-| Field         | Meaning                                                                                 |
-| ------------- | --------------------------------------------------------------------------------------- |
-| `domain`      | A core domain or a plugin's registered domain. The stored `pluginId` follows from it.   |
-| `action`      | The stored action, prefix included (`identity.login`, `attractap.reader.revoked`).      |
-| `operationId` | Optional. Generated when omitted; billing uses `billing-transaction-<id>`.              |
-| `actor`       | `{ id, authenticationMethod, apiTokenId? }`.                                            |
-| `subject`     | `{ type, id }`. Card events use `attractap.card`.                                       |
-| `outcome`     | Defaults to `succeeded`. Identity, administration and plugin events may record others.  |
-| `request`     | Client address and user agent; stored for identity events only.                         |
-| `details`     | Scalar values the domain policy in `audit/policies/` allows for the action.             |
+| Field         | Meaning                                                                                |
+| ------------- | -------------------------------------------------------------------------------------- |
+| `domain`      | A core domain or a plugin's registered domain. The stored `pluginId` follows from it.  |
+| `action`      | The stored action, prefix included (`identity.login`, `attractap.reader.revoked`).     |
+| `operationId` | Optional. Generated when omitted; billing uses `billing-transaction-<id>`.             |
+| `actor`       | `{ id, authenticationMethod, apiTokenId? }`.                                           |
+| `subject`     | `{ type, id }`. Card events use `attractap.card`.                                      |
+| `outcome`     | Defaults to `succeeded`. Identity, administration and plugin events may record others. |
+| `request`     | Client address and user agent; stored for identity events only.                        |
+| `details`     | Scalar values the domain policy in `audit/policies/` allows for the action.            |
 
 Each domain's policy validates the event before it is stored. A new action or detail field needs an entry in
 that policy first; otherwise the event is dropped as `invalid_event`.

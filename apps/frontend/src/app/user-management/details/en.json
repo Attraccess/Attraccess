@@ -22,6 +22,7 @@
     "userId": "SSO user ID"
   },
   "effectivePermissions": {
+    "caption": "Computed from the roles assigned to this user. Change the roles to change these permissions.",
     "title": "Effective Permissions",
     "empty": "No permissions assigned.",
     "loading": "Loading permissions…",

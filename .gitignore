@@ -80,5 +80,5 @@ reliability-summary*.json
 /apps/*/pnpm-lock.yaml
 /libs/*/pnpm-lock.yaml
 
-# Local QA screenshots (never committed)
+# Local QA screenshots and captures from agent pipelines
 .t3/tmp/

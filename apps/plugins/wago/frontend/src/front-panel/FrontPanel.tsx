@@ -15,6 +15,7 @@ import { FrontPanelStatusAlerts } from './working-copy/FrontPanelStatusAlerts';
 import { ManualOverrideAlert } from './working-copy/ManualOverrideAlert';
 import { UnappliedChangesAlert } from './working-copy/UnappliedChangesAlert';
 import { useFrontPanel } from './working-copy/useFrontPanel';
+import { useControllerModel } from './useControllerModel';
 
 export type Selection =
   | { kind: 'terminal'; terminal: Terminal }
@@ -29,6 +30,7 @@ interface FrontPanelProps {
 export function FrontPanel({ controllerId }: FrontPanelProps) {
   const { t, tBackendMessage } = useWagoTranslations();
   const panel = useFrontPanel(controllerId);
+  const model = useControllerModel(controllerId, panel.diagnostics.data);
   const [selection, setSelection] = useState<Selection | null>(null);
   const closeSettings = () => setSelection(null);
   const device =
@@ -70,6 +72,7 @@ export function FrontPanel({ controllerId }: FrontPanelProps) {
           <OnboardCard
             configuration={panel.configuration}
             live={panel.live}
+            model={model}
             disabled={panel.busy || panel.pending}
             editBus={() => setSelection({ kind: 'bus' })}
             editTerminal={(terminal) => setSelection({ kind: 'terminal', terminal })}
@@ -112,7 +115,7 @@ export function FrontPanel({ controllerId }: FrontPanelProps) {
           )}
         </>
       )}
-      <ApplyReviewDialog panel={panel} />
+      <ApplyReviewDialog panel={panel} model={model} />
     </section>
   );
 }

@@ -50,9 +50,7 @@ describe('package.json version drift guard', () => {
 
     if (distinct.size > 1) {
       const summary = versions.map((v) => `  ${v.path}: ${v.version}`).join('\n');
-      throw new Error(
-        `package.json versions are out of sync. nx release must bump them in lockstep.\n${summary}`,
-      );
+      throw new Error(`package.json versions are out of sync. nx release must bump them in lockstep.\n${summary}`);
     }
 
     expect(distinct.size).toBe(1);

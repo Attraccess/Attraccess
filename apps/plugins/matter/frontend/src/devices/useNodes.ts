@@ -1,6 +1,6 @@
-import { useCallback } from 'react';
-import { useMatterLive } from '../useMatterLive';
-import { useMatterResource, type MatterResource } from '../useMatterResource';
+import type { MatterResource } from '../matterResource';
+import { queryKeys } from '../queryKeys';
+import { useMatterLiveQuery } from '../useMatterLiveQuery';
 import { listNodes, type NodeListView } from './api';
 
 /**
@@ -8,8 +8,5 @@ import { listNodes, type NodeListView } from './api';
  * (`matter.devices.read`). While the sidecar cannot answer, there is no list: the old one is dropped.
  */
 export function useNodes(enabled: boolean): MatterResource<NodeListView> & { stale: boolean } {
-  const load = useCallback(() => listNodes(), []);
-  const resource = useMatterResource(load, enabled, { live: true });
-  const { stale } = useMatterLive({ topic: 'devices', enabled, refetch: resource.refetch });
-  return { ...resource, stale };
+  return useMatterLiveQuery({ queryKey: queryKeys.nodes(), queryFn: () => listNodes(), enabled, topic: 'devices' });
 }

@@ -41,7 +41,12 @@ export const NotFound = memo(function NotFoundComponent({ isAuthenticated = true
           </Button>
 
           {isAuthenticated ? (
-            <Button variant="outline" onPress={() => navigate('/')} className="w-full" data-cy="not-found-go-home-button">
+            <Button
+              variant="outline"
+              onPress={() => navigate('/')}
+              className="w-full"
+              data-cy="not-found-go-home-button"
+            >
               <Home className="h-4 w-4" />
               {t('goHome')}
             </Button>

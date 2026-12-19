@@ -47,7 +47,8 @@ shared with the import-cycle check in `scripts/lib/repo-files.mjs`.
 
 Prettier lays out code the same way everywhere (`.prettierrc`: single quotes, 120
 columns). `pnpm format` formats every file; `pnpm format:check` lists the ones that
-are not formatted without changing them.
+are not formatted without changing them. CI runs `pnpm format:check` in the
+`lint-and-typecheck` check, so a pull request with an unformatted file fails.
 
 The pre-commit hook formats the files you staged and stages the result, so every
 staged file Prettier handles is committed formatted. It formats the staged content:

@@ -87,8 +87,10 @@ Matter-Schlüsseln), die Zwei-Faktor-Authentifizierung einrichten.
 
 1. Öffnen Sie **Benutzer** in der Seitenleiste
 2. Wählen Sie einen Benutzer aus
-3. Weisen Sie im Bereich **Rollen** Rollen zu oder entziehen Sie sie
+3. Weisen Sie im Bereich **Rollen & Berechtigungen** Rollen zu oder entziehen Sie sie und klicken Sie auf **Speichern**
 4. Änderungen wirken sofort
+
+Die Rollen **Administrator** und **Benutzer** erscheinen als gesperrte Zeilen, wenn der Benutzer sie hat. Sie dienen der Information und lassen sich auf dieser Seite nicht ändern. Jede Rolle trägt ein Kennzeichen **System** oder **Eigene**. Der Bereich **Effektive Berechtigungen** darunter ergibt sich aus den Rollen des Benutzers und ist schreibgeschützt: Um die Berechtigungen zu ändern, passen Sie die Rollen an.
 
 > Benutzer mit der Berechtigung `users.roles.manage` können nur Rollen zuweisen, deren Berechtigungen sie selbst alle halten („nur vergeben, was man selbst hat“).
 
@@ -96,7 +98,7 @@ Matter-Schlüsseln), die Zwei-Faktor-Authentifizierung einrichten.
 
 Wenn ein Benutzer über [SSO](user-management/sso-overview.md) angemeldet ist und der SSO-Anbieter [Berechtigungszuordnungen](user-management/sso-oidc.md) konfiguriert hat, werden Rollen bei jeder Anmeldung vom SSO-Anbieter synchronisiert.
 
-SSO-zugewiesene Rollen tragen in der Rollenliste des Benutzers ein Anbieter-Kennzeichen. Solange SSO aktiv ist, können sie nicht manuell entzogen werden; Änderungen erfolgen über den SSO-Anbieter.
+Nur Rollen, die der Benutzer tatsächlich per SSO erhalten hat, sind gesperrt. Sie tragen ein Anbieter-Kennzeichen, zusätzlich erscheint der Hinweis „Durch SSO verwaltet“. Um eine solche Rolle zu entfernen, ändern Sie sie beim SSO-Anbieter. Wurde die Rolle zusätzlich manuell vergeben, bleibt sie danach bestehen und ihre Zeile wird hier bearbeitbar; entziehen Sie sie dann auf dieser Seite. Alle anderen Rollen bleiben auch bei SSO-Benutzern bearbeitbar: Eine zugeordnete Rolle kann weiterhin manuell vergeben werden, und diese Vergabe bleibt bei SSO-Anmeldungen erhalten.
 
 ## Was alle Benutzer können
 

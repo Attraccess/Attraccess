@@ -1,4 +1,5 @@
 # Abrechnung
+
 <!-- llms-description: Stellt die Abrechnung vor: Credits werden bei Ressourcennutzung abgezogen; Credit-System, Zahlungsintegration und nötige Berechtigung. -->
 
 Attraccess verfuegt ueber ein Abrechnungssystem, mit dem Sie die Nutzung von Ressourcen berechnen koennen. Credits werden automatisch vom Konto der Benutzer abgezogen, wenn diese Ressourcen verwenden.
@@ -9,10 +10,10 @@ Das Abrechnungssystem basiert auf **Credits**. Jeder Benutzer hat ein Credit-Gut
 
 Es gibt zwei Abrechnungsmodelle:
 
-| Abrechnungsmodell | Funktionsweise |
-|-------------------|---------------|
-| **Pro Nutzung** | Ein Pauschalbetrag wird pro Nutzungssitzung berechnet, unabhaengig von der Dauer. |
-| **Pro Minute** | Credits werden basierend auf der Nutzungsdauer der Ressource berechnet. |
+| Abrechnungsmodell | Funktionsweise                                                                    |
+| ----------------- | --------------------------------------------------------------------------------- |
+| **Pro Nutzung**   | Ein Pauschalbetrag wird pro Nutzungssitzung berechnet, unabhaengig von der Dauer. |
+| **Pro Minute**    | Credits werden basierend auf der Nutzungsdauer der Ressource berechnet.           |
 
 Sie koennen beide Modelle fuer dieselbe Ressource konfigurieren. In diesem Fall wird dem Benutzer die Pauschalgebuehr **plus** die zeitbasierte Gebuehr berechnet.
 

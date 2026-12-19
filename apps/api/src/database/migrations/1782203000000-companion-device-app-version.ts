@@ -4,9 +4,7 @@ export class CompanionDeviceAppVersion1782203000000 implements MigrationInterfac
   name = 'CompanionDeviceAppVersion1782203000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
-    await queryRunner.query(
-      `ALTER TABLE "companion_device" ADD COLUMN "appVersion" text NULL DEFAULT NULL`,
-    );
+    await queryRunner.query(`ALTER TABLE "companion_device" ADD COLUMN "appVersion" text NULL DEFAULT NULL`);
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {

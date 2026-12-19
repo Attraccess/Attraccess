@@ -4,6 +4,7 @@ import { HEARTBEAT_INTERVAL_MS, MQTT_KEEPALIVE_SECONDS } from '../../shared/capa
 import { lastWill } from './runtime/identity/last-will';
 import { CC100_MODBUS_PROFILE_ID, CC100_SERIAL_PATH, isCc100HardwareProfile } from '../../shared/hardware-profile';
 import { Cc100OnboardIoAdapter } from './io/adapters';
+import { SharedMemoryOnboardIo } from './io/shared-memory';
 import { ModbusDeviceRouter } from './modbus/routing/adapter';
 import { JsonStateStore, WagoRuntime, type DiscoveryClaim } from './runtime';
 import { MAX_CLAIM_BYTES } from './runtime/limits';
@@ -21,7 +22,11 @@ if (process.env.WAGO_IO_PATHS)
   throw new Error('WAGO_IO_PATHS is no longer supported; redeploy with the firmware-31 digital hardware profile');
 const hardwareProfile = required('WAGO_HARDWARE_PROFILE');
 if (!isCc100HardwareProfile(hardwareProfile)) throw new Error('unsupported WAGO_HARDWARE_PROFILE');
-const onboard = new Cc100OnboardIoAdapter();
+// The installer sets shared-memory on the 751-9402 and passes its coprocessor block instead of the DIN/DOUT registers.
+const onboardIo = process.env.WAGO_ONBOARD_IO ?? 'registers';
+if (onboardIo !== 'registers' && onboardIo !== 'shared-memory') throw new Error('unsupported WAGO_ONBOARD_IO');
+const sharedMemory = onboardIo === 'shared-memory' ? new SharedMemoryOnboardIo() : undefined;
+const onboard = new Cc100OnboardIoAdapter(undefined, sharedMemory);
 const adapter =
   hardwareProfile === CC100_MODBUS_PROFILE_ID
     ? new ModbusDeviceRouter(onboard, undefined, [CC100_SERIAL_PATH])
@@ -97,7 +102,15 @@ function connectRuntime(credentials?: DiscoveryClaim): void {
       runLed.set(ready ? 'ready' : !connected ? 'disconnected' : !configurationAccepted ? 'unconfigured' : 'fault'),
   });
   disconnectRuntime = () => runtime.setConnected(false);
-  decommissionRuntime = () => runtime.decommission();
+  decommissionRuntime = async () => {
+    try {
+      await runtime.decommission();
+    } finally {
+      // A removed 751-9402 gets its terminals back as inputs, and the WBM I/O check its write permission, also when
+      // an output could not be switched off: inputs are the safe state.
+      await sharedMemory?.release();
+    }
+  };
   // Outputs follow their disconnect policies from process start, even while the broker is unreachable.
   if (credentials) void handleAsync(() => runtime.restore());
   let initialized = false;

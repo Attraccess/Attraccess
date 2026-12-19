@@ -23,6 +23,7 @@ export const controller = (): WagoController => ({
   lastHeartbeatAt: null,
   lastSeenAt: '2026-01-01T00:00:00.000Z',
   compatibilityError: null,
+  controllerModel: '751-9301',
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',
 });

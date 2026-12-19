@@ -20,8 +20,12 @@ es gibt kein separates Gate für Workload-Bewahrung, Docker oder ein obligatoris
 Die Bereitstellung prüft die gepinnte SSH-Identität, die Offline-Prüfsumme der Laufzeit und die Broker-Anforderungen
 und bereitet dann den Controller unter seiner Operationssperre vor:
 
-1. Die Bereitstellung prüft die Identität des CC100 `751-9301` FW31, die erforderlichen von der Firmware installierten Werkzeuge
+1. Die Bereitstellung prüft die Identität des CC100 (ein unterstützter `751-9301`, `751-9401`, `751-9402` oder `751-9403`
+   mit Firmware `04.09.01(31)` oder `04.10.06(32)`), die erforderlichen von der Firmware installierten Werkzeuge
    und die erwarteten Ergebnisse der Hersteller-Getter.
+   Device-Tree-`model` und das DEVCONF-Suffix des ersten `compatible`-Eintrags müssen ein bekanntes Paar bilden;
+   alles andere wird hier abgelehnt, bevor sich auf dem Controller etwas ändert
+   (siehe [unterstützte Controller-Varianten](plugins/wago/cc100-commissioning.md#unterstützte-controller-varianten)).
    Sie liest `/etc/os-release` als Text und lehnt doppelte/widersprüchliche Felder ab.
    BSP `VERSION_ID="2024.12.0"` allein genügt nicht.
 2. Sie stoppt CODESYS immer und deaktiviert es dauerhaft, einschließlich einer aktiven SPS oder einer
@@ -67,6 +71,18 @@ und stellt bereit mit:
 --mount type=bind,src=/sys/devices/platform/led/leds/run-green/brightness,dst=/run/attraccess-wago/io/led-run-green
 --mount type=bind,src=/sys/devices/platform/led/leds/run-red/brightness,dst=/run/attraccess-wago/io/led-run-red
 ```
+
+Auf einem `751-9402` liegt die Onboard-E/A auf einem Koprozessor, es gibt also keine DIN-/DOUT-Register.
+Das Installationsprogramm reicht statt der beiden Register-Mounts das Shared-Memory-Gerät durch:
+
+```text
+--env WAGO_ONBOARD_IO=shared-memory
+--device /dev/ONBOARD_IO:/run/attraccess-wago/io/onboard:rw
+```
+
+Es gibt UID `10001` das UIO-Gerät selbst frei (Modus `0600`, bei jedem Booten neu gesetzt).
+Die Laufzeit übernimmt die Schreibberechtigung des Koprozessors vor ihrer ersten Anfrage und
+startet nicht, solange ein anderer Besitzer sie hält.
 
 Die beiden RUN-LED-Mounts sind optionale Statusrückmeldung. Sie werden nur hinzugefügt, wenn die
 Dateien existieren, und eine fehlgeschlagene LED-Freigabe blockiert nie die E/A (siehe [RUN-LED-Status](#run-led-status)).

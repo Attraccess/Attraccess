@@ -14,11 +14,7 @@ jest.mock('fs/promises', () => ({
 }));
 
 import * as fsp from 'fs/promises';
-import {
-  hasAccessibilityPermission,
-  installLaunchAgent,
-  isLaunchAgentInstalled,
-} from './macos-lock';
+import { hasAccessibilityPermission, installLaunchAgent, isLaunchAgentInstalled } from './macos-lock';
 /* eslint-enable import/first */
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

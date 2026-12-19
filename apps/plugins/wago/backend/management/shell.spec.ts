@@ -3,7 +3,7 @@ import { chmod, mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
-import { fw31Model, fw31OsRelease, fw31Revisions } from '../fixtures/fw31-identity';
+import { fw31Compatible, fw31Model, fw31OsRelease, fw31Revisions } from '../fixtures/fw31-identity';
 import { MANAGEMENT_INSPECTION_COMMAND, parseManagementInspection } from './inspection';
 import { assertManagementKey, generateManagementKey } from './key';
 import { WagoManagementProvider } from './provider';
@@ -317,6 +317,7 @@ describe('executable isolated management shell fixtures', () => {
     await writeFile(join(etc, 'REVISIONS'), fw31Revisions);
     await mkdir(join(root, 'sys/firmware/devicetree/base'), { recursive: true });
     await writeFile(join(root, 'sys/firmware/devicetree/base/model'), fw31Model);
+    await writeFile(join(root, 'sys/firmware/devicetree/base/compatible'), fw31Compatible);
     await writeFile(join(proc, '1', 'comm'), 'init\n');
     await writeFile(join(proc, '2', 'comm'), 'dropbear\n');
     for (const family of ['tcp', 'tcp6', 'udp', 'udp6'])
@@ -353,6 +354,9 @@ describe('executable isolated management shell fixtures', () => {
   {
     it.each([
       ['31', '2025.88', 'dropbear', 1004, 'supported'],
+      // FW=31 marks any firmware the identity check accepts, 04.10.06(32) included.
+      ['31', '2025.89', 'dropbear', 1004, 'supported'],
+      ['31', '2025.89\nDROPBEAR=2025.88', 'dropbear', 1004, 'UNSUPPORTED'],
       ['31', 'unknown', 'dropbear', 1004, 'UNSUPPORTED'],
       ['31', '', 'dropbear', 1004, 'UNSUPPORTED'],
       ['unrecognized', '2025.88', 'dropbear', 1004, 'UNSUPPORTED'],
@@ -380,6 +384,7 @@ describe('executable isolated management shell fixtures', () => {
     await writeFile(join(etc, 'REVISIONS'), fw31Revisions);
     await mkdir(join(root, 'sys/firmware/devicetree/base'), { recursive: true });
     await writeFile(join(root, 'sys/firmware/devicetree/base/model'), fw31Model);
+    await writeFile(join(root, 'sys/firmware/devicetree/base/compatible'), fw31Compatible);
     for (const pid of ['2', '3']) {
       await mkdir(join(proc, pid), { recursive: true });
       await writeFile(join(proc, pid, 'comm'), 'dropbear\n');

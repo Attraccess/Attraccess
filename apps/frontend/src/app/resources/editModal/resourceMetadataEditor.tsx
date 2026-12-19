@@ -38,10 +38,7 @@ const formatMetadataValue = (value: unknown): string => {
 
 const parseMetadataValue = (value: string): unknown => {
   const trimmed = value.trim();
-  if (
-    (trimmed.startsWith('{') && trimmed.endsWith('}')) ||
-    (trimmed.startsWith('[') && trimmed.endsWith(']'))
-  ) {
+  if ((trimmed.startsWith('{') && trimmed.endsWith('}')) || (trimmed.startsWith('[') && trimmed.endsWith(']'))) {
     try {
       return JSON.parse(trimmed);
     } catch {
@@ -131,9 +128,7 @@ export function ResourceMetadataEditor({ value, onChange }: ResourceMetadataEdit
 
   const handleValueChange = (id: string, nextValue: string) => {
     updateEntries(
-      entries.map((entry) =>
-        entry.id === id ? { ...entry, value: nextValue, useOriginalValue: false } : entry,
-      ),
+      entries.map((entry) => (entry.id === id ? { ...entry, value: nextValue, useOriginalValue: false } : entry)),
     );
   };
 
@@ -144,11 +139,13 @@ export function ResourceMetadataEditor({ value, onChange }: ResourceMetadataEdit
           <p className="text-sm font-semibold text-default-600">{t('inputs.metadata.label')}</p>
           <p className="text-xs text-default-500">{t('inputs.metadata.description')}</p>
         </div>
-        <Button variant="secondary"
+        <Button
+          variant="secondary"
 
           className="w-full sm:w-auto whitespace-nowrap"
           onPress={handleAddEntry}
-        ><Plus className="w-4 h-4" />
+        >
+          <Plus className="w-4 h-4" />
           {t('inputs.metadata.actions.add')}
         </Button>
       </div>
@@ -178,11 +175,13 @@ export function ResourceMetadataEditor({ value, onChange }: ResourceMetadataEdit
               >
                 <Input placeholder={t('inputs.metadata.value.placeholder')} />
               </TextField>
-              <Button variant="danger-soft"
+              <Button
+                variant="danger-soft"
 
                 className="w-full sm:w-auto"
                 onPress={() => handleRemoveEntry(entry.id)}
-              ><Trash2 className="w-4 h-4" />
+              >
+                <Trash2 className="w-4 h-4" />
                 {t('inputs.metadata.actions.remove')}
               </Button>
             </div>

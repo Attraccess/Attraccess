@@ -18,13 +18,39 @@ describe('TypeOrmSystemStatsStore on PostgreSQL', () => {
       { username: 'a', email: 'a@example.test' },
       { username: 'b', email: 'b@example.test' },
     ]);
-    const [{ id: resourceId }] = await source.getRepository(Resource).save([{ name: 'Lathe', type: ResourceType.Machine }]);
+    const [{ id: resourceId }] = await source
+      .getRepository(Resource)
+      .save([{ name: 'Lathe', type: ResourceType.Machine }]);
     await source.getRepository(Project).save({ userId: users[0].id, name: 'P' });
     const now = new Date();
     await source.getRepository(ResourceUsage).save([
-      { usageAction: 'usage', resourceId, userId: users[0].id, startTime: now, endTime: null, isFinalized: true, lifecyclePending: false },
-      { usageAction: 'usage', resourceId, userId: users[0].id, startTime: now, endTime: now, isFinalized: true, lifecyclePending: false },
-      { usageAction: 'usage', resourceId, userId: users[0].id, startTime: now, endTime: null, isFinalized: true, lifecyclePending: true },
+      {
+        usageAction: 'usage',
+        resourceId,
+        userId: users[0].id,
+        startTime: now,
+        endTime: null,
+        isFinalized: true,
+        lifecyclePending: false,
+      },
+      {
+        usageAction: 'usage',
+        resourceId,
+        userId: users[0].id,
+        startTime: now,
+        endTime: now,
+        isFinalized: true,
+        lifecyclePending: false,
+      },
+      {
+        usageAction: 'usage',
+        resourceId,
+        userId: users[0].id,
+        startTime: now,
+        endTime: null,
+        isFinalized: true,
+        lifecyclePending: true,
+      },
     ] as never);
     const sessions = source.getRepository(Session);
     await sessions.save([

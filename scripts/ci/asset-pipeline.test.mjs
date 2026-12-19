@@ -378,27 +378,30 @@ function assertSidecarImageBeforePublish(steps, publish, channel) {
 
 test('release publishes plugins on latest; no workflow publishes from the pushed range or to alpha', () => {
   const release = workflow('release');
-  const { plugins } = release.jobs;
-  const step = plugins.steps.find((s) => /plugin-publish-plan\.mjs (?!.*--dry-run)/.test(s.run ?? ''));
+  const publisher = release.jobs['publish-plugins'];
+  const step = publisher.steps.find((s) => /plugin-publish-plan\.mjs (?!.*--dry-run)/.test(s.run ?? ''));
   assert.match(step.run, /^node apps\/plugins\/scripts\/plugin-publish-plan\.mjs --channel=latest --out=/);
-  assertSidecarImageBeforePublish(plugins.steps, step, 'latest');
+  assertSidecarImageBeforePublish(publisher.steps, step, 'latest');
   // npm trusted publishing authenticates through OIDC; the plan sets the dist-tag itself.
   assert.equal(step.env, undefined);
-  assert.equal(release.permissions['id-token'], 'write');
-  assert.ok(plugins.steps.some((s) => s.uses?.startsWith('actions/checkout') && s.with?.['fetch-depth'] === 0));
+  assert.equal(publisher.permissions['id-token'], 'write');
+  assert.ok(publisher.steps.some((s) => s.uses?.startsWith('actions/checkout') && s.with?.['fetch-depth'] === 0));
   // The published packages are checked after the publish, in a read-only job the image builds need.
   const checkJob = release.jobs['check-npm-plugins'];
-  assert.deepEqual(checkJob.needs, ['plugins']);
-  assert.equal(checkJob.if, "${{ !cancelled() && needs.plugins.result == 'success' }}");
+  assert.deepEqual(checkJob.needs, ['publish-plugins']);
+  assert.equal(checkJob.if, "${{ !cancelled() && needs.publish-plugins.result == 'success' }}");
   const check = assertReadOnlyNpmCheck(checkJob, 'release');
-  assert.equal(check.env.REPLACED, '${{ needs.plugins.outputs.replaced }}');
-  assert.equal(plugins.outputs.replaced, '${{ steps.publish.outputs.replaced }}');
+  assert.equal(check.env.REPLACED, '${{ needs.publish-plugins.outputs.replaced }}');
+  assert.equal(publisher.outputs.replaced, '${{ steps.publish.outputs.replaced }}');
   assert.equal(step.id, 'publish');
   assert.equal(publishedOutput(step, examplePlan), 'replaced=@attraccess/plugin-wago@0.2.0,@attraccess/plugin-shelly@');
   assert.equal(publishedOutput(step, [examplePlan[1]]), 'replaced=');
-  assert.ok(!plugins.steps.some((s) => /verify-published-plugins/.test(s.run ?? '')), 'no npm code in the plugins job');
+  for (const job of ['plugins', 'publish-plugins']) {
+    const { steps } = release.jobs[job];
+    assert.ok(!steps.some((s) => /verify-published-plugins/.test(s.run ?? '')), `no npm code in ${job}`);
+  }
   for (const image of ['containerize', 'balena']) {
-    assert.ok(release.jobs[image].needs.includes('plugins'), image);
+    assert.ok(release.jobs[image].needs.includes('publish-plugins'), image);
     assert.ok(release.jobs[image].needs.includes('check-npm-plugins'), image);
     // A check reported as cancelled (for example timed out) would get past `!failure()`.
     assert.match(release.jobs[image].if, / && needs\.check-npm-plugins\.result == 'success'$/, image);
@@ -413,6 +416,83 @@ test('release publishes plugins on latest; no workflow publishes from the pushed
     assert.ok(!text.includes('NPM_TOKEN'), `${file} must publish through npm trusted publishing, not a token`);
     if (/plugin-publish-plan/.test(text)) assert.ok(!text.includes('github.event.before'), file);
   }
+});
+
+test('release checks the plugins next to the lab tests and publishes only after both passed', () => {
+  const release = workflow('release');
+  const { jobs } = release;
+  const { plugins } = jobs;
+  const publisher = jobs['publish-plugins'];
+
+  // The checks wait for nothing, so a plugin problem fails the release while the lab tests still run.
+  assert.equal(plugins.needs, undefined, 'plugins must not wait for the lab tests (or anything else)');
+  assert.equal(plugins.if, undefined);
+  const runs = plugins.steps.map((step) => step.run ?? '');
+  const pack = plugins.steps.find((step) => /--target=pack-test/.test(step.run ?? ''));
+  assert.equal(pack.env.NODE_ENV, 'production');
+  // The plan check needs no build, so it runs before the packs and tests: a bad plan fails within minutes.
+  const planCheck = 'node apps/plugins/scripts/plugin-publish-plan.mjs --channel=latest --dry-run --check';
+  assert.ok(runs.indexOf(planCheck) >= 0 && runs.indexOf(planCheck) < plugins.steps.indexOf(pack), 'plan check first');
+  for (const command of [
+    'node scripts/ci/ci-test-projects.mjs --group=plugins',
+    'pnpm nx run api:verify-packed-plugins',
+    'pnpm --dir examples/plugin-hello-world run pack-test',
+    'node apps/plugins/scripts/plugin-publish-plan.mjs --channel=latest --dry-run --check',
+  ]) {
+    assert.ok(runs.includes(command), `plugins runs ${command}`);
+  }
+  // Nothing to publish with: no OIDC identity, no packages, no publish or image push.
+  assert.deepEqual(plugins.permissions, { contents: 'read' });
+  assert.ok(!runs.some((run) => /plugin-publish-plan\.mjs (?!.*--dry-run)/.test(run)), 'plugins must not publish');
+  assert.ok(!plugins.steps.some((step) => /docker|sidecar-image/.test(step.uses ?? '')), 'plugins pushes no image');
+
+  // The publisher waits for the lab tests and the checks; a failed or cancelled one blocks it, skipped HIL does not.
+  assert.deepEqual([...publisher.needs].sort(), ['attractap-lab-hil', 'build', 'lint', 'plugins', 'test', 'typecheck']);
+  assert.equal(
+    publisher.if,
+    "always() && !failure() && !cancelled() && needs.attractap-lab-hil.result != 'cancelled' && needs.plugins.result == 'success'",
+  );
+  // It does not test the plugins again, and publishes only what was built in the production env; the publish packs
+  // and pack-tests each plugin it publishes itself (pack and pack-test are never cached).
+  const publisherRuns = publisher.steps.map((step) => step.run ?? '');
+  assert.ok(!publisherRuns.some((run) => /ci-test-projects|verify-packed-plugins|plugin-hello-world/.test(run)));
+  assert.ok(!publisherRuns.some((run) => /--target=pack/.test(run)), 'publish packs, nothing before it needs to');
+  const publisherBuild = publisher.steps.find((step) => /--target=build/.test(step.run ?? ''));
+  assert.equal(publisherBuild.env.NODE_ENV, 'production');
+  const publish = publisher.steps.find((step) => step.id === 'publish');
+  assert.ok(publisher.steps.indexOf(publisherBuild) < publisher.steps.indexOf(publish), 'built before publishing');
+  assert.equal(publisher['timeout-minutes'], 60);
+
+  // Every job that publishes needs the lab tests and the checks, directly or through publish-plugins.
+  for (const name of ['containerize', 'balena']) {
+    for (const need of ['attractap-lab-hil', 'plugins', 'publish-plugins', 'check-npm-plugins']) {
+      assert.ok(jobs[name].needs.includes(need), `${name} needs ${need}`);
+    }
+    assert.match(
+      jobs[name].if,
+      /^always\(\) && !failure\(\) && !cancelled\(\) && needs\.attractap-lab-hil\.result != 'cancelled'/,
+    );
+  }
+
+  // The release waits longer for readers another lab run holds; the lab workflow still has no concurrency group,
+  // which would cancel queued runs and so block a release.
+  assert.equal(jobs['attractap-lab-hil'].with['wait-minutes'], 120);
+  const hil = workflow('attractap-lab-hil');
+  assert.equal(hil.concurrency, undefined, 'a concurrency group would cancel queued runs');
+  for (const [name, job] of Object.entries(hil.jobs)) assert.equal(job.concurrency, undefined, name);
+  const input = hil.on.workflow_call.inputs['wait-minutes'];
+  assert.equal(input.required, false);
+  assert.equal(input.default, 0, 'callers that pass nothing keep ATTRACTAP_LAB_WAIT_MINUTES');
+  assert.equal(
+    hil.jobs.hil.env.HIL_WAIT_MINUTES,
+    "${{ inputs.wait-minutes || vars.ATTRACTAP_LAB_WAIT_MINUTES || '30' }}",
+  );
+  // Build (~15) + the longest wait + the tests (~65) must fit the job timeout.
+  assert.equal(hil.jobs.hil['timeout-minutes'], '${{ inputs.wait-minutes && 240 || 150 }}');
+  assert.match(input.description, /At most 160/);
+  assert.ok(15 + jobs['attractap-lab-hil'].with['wait-minutes'] + 65 <= 240);
+  // The nightly keeps the default wait.
+  assert.equal(workflow('docker-nightly-latest').jobs['attractap-lab-hil'].with?.['wait-minutes'], undefined);
 });
 
 test('deliverable workflows avoid overlapping automatic PR builds and require downloaded artifacts', () => {

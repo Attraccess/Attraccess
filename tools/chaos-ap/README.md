@@ -33,12 +33,12 @@ fallback reproduces packet loss only; it cannot add latency.
 
 ## Presets
 
-| Preset | Reproduces | Mechanism |
-| --- | --- | --- |
-| `blackhole` | **ATT-464** half-open sockets | creates `CHAOS_AP_BLACKHOLE` and inserts a `FORWARD` jump at rule 1, then silently drops packets with no RST |
-| `netem` | **ATT-469** stalls / slow paths | `tc qdisc add dev <if> root netem delay 2000ms loss 30%`; falls back to `CHAOS_AP_LOSS` + iptables statistic loss when netem is unavailable |
-| `flap` | **ATT-465 / ATT-467** reconnect churn | kills the SSID (`wifi down <radio>`) and brings it back on a randomized 15–30s interval |
-| `dhcp-wedge` | **ATT-468** DHCP wedge | `uci set dhcp.<section>.ignore=1` — SSID and DNS stay up, but no leases are handed out |
+| Preset       | Reproduces                            | Mechanism                                                                                                                                   |
+| ------------ | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `blackhole`  | **ATT-464** half-open sockets         | creates `CHAOS_AP_BLACKHOLE` and inserts a `FORWARD` jump at rule 1, then silently drops packets with no RST                                |
+| `netem`      | **ATT-469** stalls / slow paths       | `tc qdisc add dev <if> root netem delay 2000ms loss 30%`; falls back to `CHAOS_AP_LOSS` + iptables statistic loss when netem is unavailable |
+| `flap`       | **ATT-465 / ATT-467** reconnect churn | kills the SSID (`wifi down <radio>`) and brings it back on a randomized 15–30s interval                                                     |
+| `dhcp-wedge` | **ATT-468** DHCP wedge                | `uci set dhcp.<section>.ignore=1` — SSID and DNS stay up, but no leases are handed out                                                      |
 
 ## Usage
 
@@ -78,20 +78,20 @@ DHCP_SECTION=lan ./chaos-ap.sh dhcp-wedge on
 
 ## Config (environment variables)
 
-| Var | Default | Used by | Meaning |
-| --- | --- | --- | --- |
-| `READER_IP` | _(empty)_ | `blackhole`, `netem` fallback, bridge-nf | reader IP to drop; empty = affect **all** FORWARD traffic |
-| `SERVER_IP` | _(empty)_ | bridge-nf | server IP; when set with `READER_IP`, same-subnet traffic enables `/proc/sys/net/bridge/bridge-nf-call-iptables` if writable |
-| `IFACE` | `br-lan` | `netem`, bridge-nf | interface that carries reader↔server traffic |
-| `DELAY` | `2000ms` | `netem` | netem added latency; ignored by statistic-loss fallback |
-| `LOSS` | `30%` | `netem` | netem packet loss or statistic fallback probability (`30%` or `0.3`) |
-| `CHAOS_AP_DISABLE_FLOW_OFFLOAD` | `0` | `blackhole`, `netem` fallback | set to `1` to temporarily disable OpenWRT flow offload before installing iptables rules |
-| `CHAOS_AP_FIREWALL_RESTART` | `reload` | flow offload | firewall action after temporary flow-offload disable: `reload`, `restart`, `start`, or `none` |
-| `RADIO` | `radio0` | `flap` | OpenWRT radio (or interface) to toggle |
-| `DHCP_SECTION` | `lan` | `dhcp-wedge` | uci `dhcp.<section>` to wedge |
-| `FLAP_DOWN` | `5` | `flap` | seconds the SSID stays down each cycle |
-| `FLAP_MIN` / `FLAP_MAX` | `15` / `30` | `flap` | random up-time window (seconds) |
-| `FLAP_PIDFILE` | `/tmp/chaos-ap-flap.pid` | `flap` | where the background flap loop records its PID |
+| Var                             | Default                  | Used by                                  | Meaning                                                                                                                      |
+| ------------------------------- | ------------------------ | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `READER_IP`                     | _(empty)_                | `blackhole`, `netem` fallback, bridge-nf | reader IP to drop; empty = affect **all** FORWARD traffic                                                                    |
+| `SERVER_IP`                     | _(empty)_                | bridge-nf                                | server IP; when set with `READER_IP`, same-subnet traffic enables `/proc/sys/net/bridge/bridge-nf-call-iptables` if writable |
+| `IFACE`                         | `br-lan`                 | `netem`, bridge-nf                       | interface that carries reader↔server traffic                                                                                 |
+| `DELAY`                         | `2000ms`                 | `netem`                                  | netem added latency; ignored by statistic-loss fallback                                                                      |
+| `LOSS`                          | `30%`                    | `netem`                                  | netem packet loss or statistic fallback probability (`30%` or `0.3`)                                                         |
+| `CHAOS_AP_DISABLE_FLOW_OFFLOAD` | `0`                      | `blackhole`, `netem` fallback            | set to `1` to temporarily disable OpenWRT flow offload before installing iptables rules                                      |
+| `CHAOS_AP_FIREWALL_RESTART`     | `reload`                 | flow offload                             | firewall action after temporary flow-offload disable: `reload`, `restart`, `start`, or `none`                                |
+| `RADIO`                         | `radio0`                 | `flap`                                   | OpenWRT radio (or interface) to toggle                                                                                       |
+| `DHCP_SECTION`                  | `lan`                    | `dhcp-wedge`                             | uci `dhcp.<section>` to wedge                                                                                                |
+| `FLAP_DOWN`                     | `5`                      | `flap`                                   | seconds the SSID stays down each cycle                                                                                       |
+| `FLAP_MIN` / `FLAP_MAX`         | `15` / `30`              | `flap`                                   | random up-time window (seconds)                                                                                              |
+| `FLAP_PIDFILE`                  | `/tmp/chaos-ap-flap.pid` | `flap`                                   | where the background flap loop records its PID                                                                               |
 
 ## GL.iNet / OpenWRT quirks
 
@@ -113,6 +113,7 @@ safeguards for these presets to bite:
 
   The script uses uncommitted `uci set` changes, restarts the firewall according
   to `CHAOS_AP_FIREWALL_RESTART`, and flushes conntrack if `conntrack` exists.
+
 - **GL.iNet firewall reload gotcha.** On the GL-SFT1200, toggling flow offload
   and running a bare `/etc/init.d/firewall reload` can desync GL custom chains
   and leave NAT/forwarding partially broken until a full firewall start or

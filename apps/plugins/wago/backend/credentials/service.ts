@@ -56,9 +56,7 @@ export function assertRotationController(
   // Retry only delivers an already rotated credential; allow recovery without a fresh heartbeat.
   if (
     !retry &&
-    (heartbeatAt === null ||
-      heartbeatAt > now + CONTROLLER_CLOCK_TOLERANCE_MS ||
-      now - heartbeatAt >= STALE_AFTER_MS)
+    (heartbeatAt === null || heartbeatAt > now + CONTROLLER_CLOCK_TOLERANCE_MS || now - heartbeatAt >= STALE_AFTER_MS)
   )
     throw new ConflictException('Wait for a fresh permanent controller heartbeat before rotating credentials.');
 }

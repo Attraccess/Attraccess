@@ -165,13 +165,14 @@ output queue; a slow output blocking others; commands bypassing guards or manual
 
 **Gaps**
 
-| Gap                                                                                                                                                                                                                      | Tag                                                                              |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
-| Unbounded command payloads and concurrency on the controller.                                                                                                                                                            | fixed here                                                                       |
-| Anyone who may publish on the controller's command topic can command it: the server's broker account and, because of its `#` publish grant, the controller's own account (section 2). There is no per-command signature. | reported for ATT-1057                                                            |
-| Runtime admission is strictly first come, first served. Under a flood, output-off commands and the runtime-update failsafe message (on the desired-configuration topic) are dropped like any other message.              | accepted risk (fallback: the disconnect policies and command timeouts)           |
-| Dropped commands are indistinguishable from an offline controller to the caller.                                                                                                                                         | accepted risk (counts are visible in diagnostics)                                |
-| Software commands are not a safety function; there is no certified safe-torque or emergency-stop path.                                                                                                                   | accepted risk (documented in [safety boundary](plugins/wago/safety-boundary.md)) |
+| Gap                                                                                                                                                                                                                                                                       | Tag                                                                              |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Unbounded command payloads and concurrency on the controller.                                                                                                                                                                                                             | fixed here                                                                       |
+| Anyone who may publish on the controller's command topic can command it: the server's broker account and, because of its `#` publish grant, the controller's own account (section 2). There is no per-command signature.                                                  | reported for ATT-1057                                                            |
+| Runtime admission is strictly first come, first served. Under a flood, output-off commands and the runtime-update failsafe message (on the desired-configuration topic) are dropped like any other message.                                                               | accepted risk (fallback: the disconnect policies and command timeouts)           |
+| Dropped commands are indistinguishable from an offline controller to the caller.                                                                                                                                                                                          | accepted risk (counts are visible in diagnostics)                                |
+| Software commands are not a safety function; there is no certified safe-torque or emergency-stop path.                                                                                                                                                                    | accepted risk (documented in [safety boundary](plugins/wago/safety-boundary.md)) |
+| On the 751-9402 the host cannot tell which processes hold the onboard I/O block: WAGO's `pp_onboardio` keeps it open at all times. Exclusive output control rests on the coprocessor's write-permission owner word, which only clients following WAGO's protocol respect. | accepted risk (vendor protocol; see `cc100-runtime/HARDWARE.md`)                 |
 
 ## 6. Plugin boundaries
 
@@ -195,6 +196,33 @@ reads WAGO secrets; a plugin sends more than it declared.
 | The MQTT context is shared by all plugins with `ACCESS_MQTT_SERVERS`; there is no per-plugin topic scoping. | reported for ATT-1057                                       |
 | A host-wide message-size cap does not exist.                                                                | accepted risk (recorded non-goal; broker limit recommended) |
 
+## 7. Commissioning over SSH
+
+**Assets:** the controller's SSH host identity, the temporary SSH login entered for installation, the managed
+SSH access created by commissioning.
+
+**Trust boundaries:** B1, B5.
+
+**Threats:** a device on the LAN impersonates the controller during commissioning or a later managed update; a
+weak or publicly known host key lets an attacker on the path read or alter the session; a downgrade to a weak
+host-key algorithm; raw SSH output leaks credentials or internal details into the browser or logs.
+
+**Current protections**
+
+- The scan accepts one host key in this order of preference: Ed25519, then ECDSA (nistp256, nistp384, nistp521), then RSA of at least 2048 bits. RSA is used only with `rsa-sha2-512` or `rsa-sha2-256` signatures, never SHA-1 `ssh-rsa`. DSS is never used (`backend/host/ssh-host-keys.ts` `PINNABLE_HOST_KEY_TYPES`, `backend/commissioning/delivery/host-identity.ts` `scanHostKey`). CC100 FW28 (dropbear 2022.83) offers only RSA 4096 and ECDSA nistp521; FW30, FW31 and FW32 also offer Ed25519.
+- One key is pinned by its SHA-256 fingerprint. Every later connection writes only that key to `known_hosts`, restricts `HostKeyAlgorithms` to that key's algorithm and uses `StrictHostKeyChecking=yes` (`backend/commissioning/delivery/host-identity.ts` `pinnedHostKey`, `backend/commissioning/delivery/transport.ts`, `backend/runtime/managed/transport/ssh.ts`). A changed key stops the operation. Existing Ed25519 pins keep working.
+- The fingerprint shown for confirmation names its key type, for example `ECDSA SHA256:…`.
+- WAGO's firmware image ships public placeholder host keys (cc100-firmware-sdk `ptxproj/projectroot/etc/dropbear/`). The keys are the same in FW31 and FW32. On FW32, `/usr/sbin/setup_ssh_keys` replaces them at boot, but not on the first boot after a firmware update: the next boot replaces Ed25519 and ECDSA, the one after RSA. FW31 has no such script and never replaces them. Attraccess recognises those keys by fingerprint (`backend/commissioning/delivery/host-identity.ts` `WAGO_PLACEHOLDER_HOST_KEYS`) and never keeps one pinned. It pins a genuine key served next to them, as on FW32 between the two restarts. A controller whose acceptable keys are all placeholders gets a provisional hardware id and allows only the isolated-service-connection confirmation, not a trusted fingerprint. Right after the identity check of delivery, before preparation, runtime transfer, enrollment credentials or managed access, Attraccess creates new keys with `dropbearkey` over that session, replacing only placeholder key files, restarts Dropbear (or the controller), waits until the controller serves the new key and no placeholder, and pins it (`backend/commissioning/delivery/host-key-replacement.ts`). The new key is read over the placeholder session and pinned as soon as it is written, so it carries that session's first-key trust. A served key that is neither a placeholder nor one listed in that session stops delivery, which catches a second device at the address, not an impostor that answered the whole session. Until the key is replaced, the other controller actions (inspect, activate, recover) are refused, and the controller lock is keyed by address, because every such controller shares the placeholder fingerprint. Later connections trust only the pinned key and its algorithm.
+- Raw `ssh` and `ssh-keyscan` output is never shown, logged or returned; failures map to fixed messages (see [error messages](plugins/wago/cc100-commissioning.md#error-messages)).
+- The controller's model and firmware are checked after login and before anything changes; an unknown model or unsupported firmware is refused.
+
+**Gaps**
+
+| Gap                                                                                                                                                                                       | Tag                                                                                                                                                                                                                          |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Without a trusted fingerprint, **Use this controller** trusts the first key seen.                                                                                                         | accepted risk (allowed only on an isolated service network, see [commissioning](plugins/wago/cc100-commissioning.md))                                                                                                        |
+| The CC100 does not display its host-key fingerprint. On a controller that serves only WAGO's public placeholder keys, the login that replaces them is sent before any genuine key exists. | accepted risk (vendor limitation; first-key trust on an isolated service network, replaced before any Attraccess secret or runtime is delivered, see [commissioning](plugins/wago/cc100-commissioning.md#factory-host-keys)) |
+
 ## Pen-test brief
 
 **Goal:** find ways to move an output without being authorised, to deny service to the server or controller with
@@ -205,6 +233,7 @@ input, or to read or alter another party's secrets.
 - Controller-originated MQTT on every topic in sections 1 to 3 against a test Attraccess server.
 - Server-originated MQTT against the controller runtime (commands, desired configuration, claims, rotation).
 - The plugin HTTP API for configuration, commands, commissioning and credential rotation.
+- Host-key pinning (section 7), with a test SSH server standing in for a controller.
 - The simulator runtime ([simulator README](https://github.com/Attraccess/Attraccess/blob/main/apps/plugins/wago/cc100-runtime/README.simulator.md)); no physical controller is required.
 
 **Out of scope:** the broker software itself, the Attraccess host outside the plugin, physical attacks on a CC100,

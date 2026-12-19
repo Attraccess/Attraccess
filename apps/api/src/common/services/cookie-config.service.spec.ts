@@ -91,11 +91,7 @@ describe('CookieConfigService', () => {
 
       await service.setAuthCookie(res, 'token');
 
-      expect(res.cookie).toHaveBeenCalledWith(
-        'auth-session',
-        'token',
-        expect.objectContaining({ sameSite: 'strict' }),
-      );
+      expect(res.cookie).toHaveBeenCalledWith('auth-session', 'token', expect.objectContaining({ sameSite: 'strict' }));
     });
 
     describe('secure flag', () => {

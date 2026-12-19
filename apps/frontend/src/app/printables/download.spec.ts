@@ -10,9 +10,7 @@ describe('scadWithLabel', () => {
   });
 
   it('escapes quotes and backslashes so the result stays a valid OpenSCAD string', () => {
-    expect(scadWithLabel('LABEL = "Makerspace";', 'He said "hi" \\ bye')).toBe(
-      'LABEL = "He said \\"hi\\" \\\\ bye";',
-    );
+    expect(scadWithLabel('LABEL = "Makerspace";', 'He said "hi" \\ bye')).toBe('LABEL = "He said \\"hi\\" \\\\ bye";');
   });
 
   it("takes replacement patterns like $' in the label literally", () => {

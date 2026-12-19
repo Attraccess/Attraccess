@@ -29,8 +29,6 @@ const state = vi.hoisted(() => ({
   error: vi.fn(),
   options: {} as { onSuccess: () => void; onError: (e: unknown) => void },
   permissionProps: {} as {
-    ssoManagedProviders: string[];
-    ssoManagedPermissionKeys: Set<string>;
     roleIdToAssign?: number;
   },
 }));
@@ -210,6 +208,7 @@ it('combines assigned roles without exposing unassigned permissions, grouped by 
     { key: 'secret', label: 'Secret admin', description: 'Hidden' },
   ];
   show('/users/7?assignRoleId=3');
+  expect(screen.getByText('effectivePermissions.caption')).toBeTruthy();
   expect(screen.getAllByText('Read tools')).toHaveLength(1);
   expect(screen.getByTitle('Write description')).toHaveTextContent('Write tools');
   expect(screen.getByText('effectivePermissions.uncategorized')).toBeTruthy();
@@ -241,15 +240,17 @@ it('shows loading and empty permissions and prevents self deletion', () => {
   state.loading = true;
   const view = show();
   expect(screen.getByText('effectivePermissions.loading')).toBeTruthy();
+  expect(screen.getByText('effectivePermissions.caption')).toBeTruthy();
   view.unmount();
   state.loading = false;
   state.me = 7;
   show();
   expect(screen.getByText('effectivePermissions.empty')).toBeTruthy();
+  expect(screen.getByText('effectivePermissions.caption')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'delete.actions.open' })).toBeDisabled();
   expect(screen.getByText('sso.notLinkedHint')).toBeTruthy();
 });
-it('summarizes linked OIDC and SAML permission mappings, tolerating missing providers and incomplete identities', () => {
+it('lists linked OIDC and SAML identities without deriving role locks, tolerating missing providers and incomplete identities', () => {
   state.providers = [
     { id: 1, name: 'Corporate', oidcConfiguration: { roleMappings: { read: ['staff'], ignored: [] } } },
     { id: 2, samlConfiguration: { roleMappings: { write: ['editor'] } } },
@@ -270,8 +271,8 @@ it('summarizes linked OIDC and SAML permission mappings, tolerating missing prov
   expect(screen.getAllByText('Corporate')).toHaveLength(2);
   expect(screen.getByText('OIDC #99')).toBeTruthy();
   expect(screen.getByText('orphan')).toBeTruthy();
-  expect(state.permissionProps.ssoManagedProviders).toEqual(['Corporate', 'SAML #2']);
-  expect([...state.permissionProps.ssoManagedPermissionKeys]).toEqual(['read', 'write']);
+  expect(state.permissionProps).not.toHaveProperty('ssoManagedProviders');
+  expect(state.permissionProps).not.toHaveProperty('ssoManagedPermissionKeys');
 });
 it('confirms deletion and returns to the list after success', async () => {
   show();

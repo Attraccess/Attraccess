@@ -46,7 +46,7 @@ different hardware ID for an existing volume fails instead of reusing another
 controller's credentials. Volumes from older simulator versions need the original
 `WAGO_HARDWARE_ID` once to record that identity.
 
-`WAGO_INITIAL_VALUES` is a JSON map keyed by `<hardwareProfile>:<channel>`, for example `'{"751-9301:1":true,"879-3000:0":42}'`. `WAGO_MEASUREMENT_STEP` changes every numeric reading by a fixed amount at each measurement interval.
+`WAGO_INITIAL_VALUES` is a JSON map keyed by `<hardwareProfile>:<channel>`, for example `'{"751-9301:1":true,"879-3000:0":42}'`. The `751-9301` profile is the onboard DI/DO register set shared by the CC100 751-9301, 751-9401 and 751-9403. `WAGO_MEASUREMENT_STEP` changes every numeric reading by a fixed amount at each measurement interval.
 `WAGO_CAPABILITIES` is a JSON list used in the discovery announcement; it defaults to the simulator's full protocol capability list and can be used to test compatibility failures.
 
 Set `WAGO_SCENARIO` to one of:

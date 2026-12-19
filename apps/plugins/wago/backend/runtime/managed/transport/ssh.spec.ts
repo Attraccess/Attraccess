@@ -114,7 +114,7 @@ describe('production managed SSH transport', () => {
     await expect(
       managedSsh(test.target, test.identity.privateKey, `proof ${token}`, new AbortController().signal),
     ).rejects.toMatchObject({ failure: 'host_identity' });
-    expect(test.calls.map((call) => call.command)).toEqual(['ssh-keyscan']);
+    expect(test.calls.map((call) => call.command)).toEqual(['ssh-keyscan', 'ssh-keyscan']);
     expectReaped(test.children);
   });
 
@@ -123,7 +123,7 @@ describe('production managed SSH transport', () => {
     await expect(
       managedSsh(test.target, test.identity.privateKey, `proof ${token}`, new AbortController().signal),
     ).rejects.toMatchObject({ failure: 'host_identity' });
-    expect(test.calls.map((call) => call.command)).toEqual(['ssh-keyscan']);
+    expect(test.calls.map((call) => call.command)).toEqual(['ssh-keyscan', 'ssh-keyscan']);
     expectReaped(test.children);
   });
 

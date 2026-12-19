@@ -24,9 +24,7 @@ export class PasswordPolicy1779000000000 implements MigrationInterface {
       )`,
     );
 
-    await queryRunner.query(
-      `INSERT OR IGNORE INTO "password_policy" ("id") VALUES (1)`,
-    );
+    await queryRunner.query(`INSERT OR IGNORE INTO "password_policy" ("id") VALUES (1)`);
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {

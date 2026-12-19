@@ -22,6 +22,7 @@ import { WagoArtifactsController } from './controller';
 import { WagoBuildRuntimeCatalog, sameRuntimeImage } from './build';
 import { WagoRuntimeArtifactCatalog } from './catalog';
 import { WagoRuntimeArtifactsService } from './service';
+import runtimeManifest from '../../../cc100-runtime/manifest.json';
 function bundle(value: unknown = manifest, reference = image, extra = Buffer.alloc(0)) {
   return Buffer.concat([
     tarMember('image.tar', 'isolated image fixture'),
@@ -41,7 +42,7 @@ const manifest = {
   protocolVersion: '1.0.0',
   image,
   hardware: {
-    model: '751-9301',
+    models: ['751-9301'],
     platform: 'linux/arm/v7',
     firmwareBaseline: '31',
     profile: 'cc100-751-9301-fw31-digital-v1',
@@ -595,6 +596,9 @@ describe('runtime artifact catalog (isolated disk)', () => {
       );
       expect(result.manifest.runtimeVersion).toBe('0.3.0');
       expect(result.manifest.hardware.profile).toBe(hardwareProfile);
+      // The packaged release declares every variant the runtime's own manifest drives, the 751-9402 included.
+      expect(result.manifest.hardware.models).toEqual(runtimeManifest.hardware.models);
+      expect(result.manifest.hardware.models).toContain('751-9402');
       await exec(process.execPath, [
         resolve(__dirname, '../../../scripts/package-runtime-artifact.mjs'),
         '--image-archive',

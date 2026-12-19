@@ -25,7 +25,7 @@ describe('authenticated installer publication', () => {
         protocolVersion: '1.0.0',
         image: `ghcr.io/attraccess/wago-cc100-runtime@sha256:${'d'.repeat(64)}`,
         hardware: {
-          model: '751-9301',
+          models: ['751-9301'],
           platform: 'linux/arm/v7',
           firmwareBaseline: '31',
           profile: 'cc100-751-9301-fw31-digital-rtu-v1',

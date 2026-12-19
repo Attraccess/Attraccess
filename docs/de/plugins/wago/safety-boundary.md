@@ -21,7 +21,9 @@ Englisch und auf Deutsch.
    Trennungsrichtlinien (`hold`, `immediate`, `watchdog`) verringern betriebliche Fehler. Sie machen einen Ausgang
    nicht sicher.
 4. **Der physische Einsatz ist bis ATT-984 unqualifiziert.** Die Aussage zur unterstützten Hardware, ein CC100
-   `751-9301` mit Firmware 31, beruht allein auf Software-Fixtures. Die Laborübungen wurden noch nicht durchgeführt.
+   `751-9301`, `751-9401`, `751-9402` oder `751-9403` mit Firmware 31 oder 32, beruht allein auf Software-Fixtures
+   und einzelnen E/A-Prüfungen; die Aussage zu `751-9401`
+   und `751-9403` beruht auf der Dokumentation von WAGO. Die Laborübungen wurden noch nicht durchgeführt.
    Die Hardware-Abnahme ist
    [ATT-984](https://linear.app/attraccess/issue/ATT-984/validate-the-four-wago-package-assemblies).
 5. **Ein Simulator ist keine Hardware.** Ergebnisse von Simulator, Fixtures und Zuverlässigkeits-Testumgebung sind als

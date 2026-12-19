@@ -1,9 +1,4 @@
-import {
-  PasswordPolicyConfig,
-  PasswordUserContext,
-  PasswordValidationResult,
-  PolicyError,
-} from './types';
+import { PasswordPolicyConfig, PasswordUserContext, PasswordValidationResult, PolicyError } from './types';
 
 export interface ValidatePasswordOptions {
   commonPasswords?: ReadonlySet<string>;
@@ -94,10 +89,7 @@ export const validatePassword = (
   if (userCtx.email) {
     const normalizedEmail = normalize(userCtx.email);
     const localPart = normalizedEmail.split('@')[0] ?? normalizedEmail;
-    const emailTokens = new Set<string>([
-      ...tokenizeIdentifier(localPart),
-      ...tokenizeIdentifier(normalizedEmail),
-    ]);
+    const emailTokens = new Set<string>([...tokenizeIdentifier(localPart), ...tokenizeIdentifier(normalizedEmail)]);
     for (const token of emailTokens) {
       if (containsToken(normalizedPw, token)) {
         errors.push({ code: 'SIMILAR_TO_EMAIL', params: {} });

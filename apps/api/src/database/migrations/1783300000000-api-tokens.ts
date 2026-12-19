@@ -32,7 +32,9 @@ export class ApiTokens1783300000000 implements MigrationInterface {
       )`,
     );
     await queryRunner.query(`CREATE INDEX "IDX_api_token_permission_token" ON "api_token_permission" ("apiTokenId")`);
-    await queryRunner.query(`CREATE INDEX "IDX_api_token_permission_permission" ON "api_token_permission" ("permissionKey")`);
+    await queryRunner.query(
+      `CREATE INDEX "IDX_api_token_permission_permission" ON "api_token_permission" ("permissionKey")`,
+    );
   }
 
   async down(queryRunner: QueryRunner): Promise<void> {

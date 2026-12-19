@@ -41,5 +41,9 @@
   },
   "messages": {
     "ownerOnly": "Nur Projektbesitzer können Mitglieder und Einladungen verwalten."
+  },
+  "confirmRemove": {
+    "title": "Mitglied entfernen?",
+    "message": "{{name}} verliert den Zugriff auf dieses Projekt."
   }
 }

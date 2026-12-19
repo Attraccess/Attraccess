@@ -456,9 +456,7 @@ describe('advertisements', () => {
     expect(advert().serviceData).toEqual([]);
     expect(code(() => advert({ serviceData: [{ uuid: 'nope', data: Uint8Array.of(1) }] }))).toBe('INVALID_ARGUMENT');
     expect(code(() => advert({ serviceData: [{ uuid: 'fff6', data: [1] }] }))).toBe('INVALID_ARGUMENT');
-    expect(code(() => advert({ serviceData: [{ uuid: 'fff6', data: new Uint8Array(513) }] }))).toBe(
-      'INVALID_ARGUMENT',
-    );
+    expect(code(() => advert({ serviceData: [{ uuid: 'fff6', data: new Uint8Array(513) }] }))).toBe('INVALID_ARGUMENT');
     const matter = normalizeBleProfile({
       id: 'matter',
       advertisement: { serviceDataUuids: ['fff6'], namePrefix: 'Demo' },

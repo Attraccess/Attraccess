@@ -29,10 +29,10 @@ export class WindowsAdapter implements OsAdapter {
       'Alt+F4',
       'Control+Shift+Escape', // Task Manager
       'Super',
-      'Super+D',              // Show desktop
-      'Super+R',              // Run dialog
-      'Super+X',              // Quick Link menu
-      'Control+Escape',       // Start menu (Alt path)
+      'Super+D', // Show desktop
+      'Super+R', // Run dialog
+      'Super+X', // Quick Link menu
+      'Control+Escape', // Start menu (Alt path)
       // Alt+Tab / Win+Tab are OS-reserved — registration will fail silently
     ];
   }
@@ -47,7 +47,10 @@ export class WindowsAdapter implements OsAdapter {
     await new Promise<void>((resolve, reject) => {
       const child = spawn(dest, ['/S'], { detached: true, stdio: 'ignore' });
       child.on('error', reject);
-      child.on('spawn', () => { child.unref(); resolve(); });
+      child.on('spawn', () => {
+        child.unref();
+        resolve();
+      });
     });
     allowQuit();
     app.quit();

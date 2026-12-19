@@ -1,6 +1,5 @@
-import { Separator } from '@heroui/react';
-import { SsoAssignmentBadges } from './SsoAssignmentBadges';
-import { Button, LabeledSwitch, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { RoleRow } from './RoleRow';
+import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
 import {
   SsoProvider,
   UserRole,
@@ -10,49 +9,34 @@ import {
   useAssignRoleToUser,
   useRevokeRoleFromUser,
   useGetUserRoleAssignmentsKey,
+  UseGetUserRoleAssignmentsKeyFn,
   User,
 } from '@attraccess/react-query-client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useToastMessage } from '../../../../../components/toastProvider';
 import { useQueryClient } from '@tanstack/react-query';
-import { useRbacCatalogTranslations } from '../../../../../hooks/useRbacCatalogTranslations';
+import { getSsoProvidersLabel } from './getSsoProvidersLabel';
 import en from './en.json';
 import de from './de.json';
 import API_ERROR_TRANSLATIONS_EN from '../../../../../global-translations/api-errors.en.json';
 import API_ERROR_TRANSLATIONS_DE from '../../../../../global-translations/api-errors.de.json';
 
-// 'user' is auto-assigned to all users; 'administrator' is the initial system administrator — neither should be toggled manually
-export const NON_MANAGEABLE_ROLE_KEYS = ['user', 'administrator'];
+// 'user' is auto-assigned to new users; 'administrator' is the initial system administrator — both are shown read-only
+const LOCKED_ROLE_KEYS = ['user', 'administrator'];
 
 export interface UserPermissionFormProps {
   user: User;
-  ssoManagedProviders?: string[];
-  ssoManagedPermissionKeys?: Set<string>;
   providersById?: Map<number, SsoProvider>;
   roleIdToAssign?: number;
 }
 
-export function UserPermissionForm({
-  user,
-  ssoManagedProviders,
-  ssoManagedPermissionKeys,
-  providersById,
-  roleIdToAssign,
-}: UserPermissionFormProps) {
+export function UserPermissionForm({ user, providersById, roleIdToAssign }: UserPermissionFormProps) {
   const { t, tExists } = useTranslations({
     en: { ...en, api: API_ERROR_TRANSLATIONS_EN },
     de: { ...de, api: API_ERROR_TRANSLATIONS_DE },
   });
-  const { roleName } = useRbacCatalogTranslations();
   const toast = useToastMessage();
   const queryClient = useQueryClient();
-  const isSsoManaged = (ssoManagedProviders?.length ?? 0) > 0;
-  const isRoleSsoManaged = (roleKey: string) => {
-    if (!isSsoManaged) return false;
-    if (ssoManagedPermissionKeys === undefined) return true;
-    return ssoManagedPermissionKeys.has(roleKey);
-  };
-  const ssoProvidersLabel = isSsoManaged ? (ssoManagedProviders ?? []).join(', ') : t('ssoManaged.providerFallback');
 
   const { data: allRoles, isLoading: isLoadingRoles } = useListRoles();
   const { data: userRoles, isLoading: isLoadingUserRoles } = useGetUserRoleAssignments({ path: { id: user.id } });
@@ -61,23 +45,29 @@ export function UserPermissionForm({
   const { mutateAsync: revokeRole, isPending: isRevoking } = useRevokeRoleFromUser();
   const isSaving = isAssigning || isRevoking;
 
-  const manageableRoles = (allRoles ?? []).filter((r) => !NON_MANAGEABLE_ROLE_KEYS.includes(r.key));
-  const manageableRoleIds = new Set(manageableRoles.map((r) => r.id));
+  const heldRoleIds = new Set((userRoles ?? []).map((ur) => ur.roleId));
+  // Administrator and User are shown (when held) but never assigned or revoked from this form.
+  const lockedRoles = (allRoles ?? []).filter((r) => LOCKED_ROLE_KEYS.includes(r.key) && heldRoleIds.has(r.id));
+  const manageableRoles = (allRoles ?? []).filter((r) => !LOCKED_ROLE_KEYS.includes(r.key));
 
   const [selectedRoleIds, setSelectedRoleIds] = useState<Set<number>>(new Set());
+  // The ?assignRoleId= preselect lasts until the first save; resets after that show the server state only.
+  const consumedPreselectRef = useRef<string | undefined>(undefined);
+  const preselectKey = `${user.id}:${roleIdToAssign}`;
 
   useEffect(() => {
     if (userRoles) {
       const roleIds = new Set(userRoles.map((ur) => ur.roleId));
       if (
         roleIdToAssign &&
-        allRoles?.some((role) => role.id === roleIdToAssign && !NON_MANAGEABLE_ROLE_KEYS.includes(role.key))
+        consumedPreselectRef.current !== preselectKey &&
+        allRoles?.some((role) => role.id === roleIdToAssign && !LOCKED_ROLE_KEYS.includes(role.key))
       ) {
         roleIds.add(roleIdToAssign);
       }
       setSelectedRoleIds(roleIds);
     }
-  }, [allRoles, roleIdToAssign, userRoles]);
+  }, [allRoles, preselectKey, roleIdToAssign, userRoles]);
 
   // SSO assignments grouped by role ID for quick lookup
   const ssoAssignmentsByRoleId = new Map<number, UserRole[]>();
@@ -87,21 +77,15 @@ export function UserPermissionForm({
     existing.push(ur);
     ssoAssignmentsByRoleId.set(ur.roleId, existing);
   }
+  const allSsoAssignments = [...ssoAssignmentsByRoleId.values()].flat();
+  const isSsoManaged = allSsoAssignments.length > 0;
+  const ssoProvidersLabel = getSsoProvidersLabel(allSsoAssignments, providersById, t('ssoManaged.providerFallback'));
 
-  // Roles that are SSO-assigned but NOT in the manageable list (e.g. administrator, user)
-  const ssoOnlyRoles = (userRoles ?? [])
-    .filter((ur) => ur.source === 'sso' && !manageableRoleIds.has(ur.roleId))
-    .reduce<{ role: UserRole['role']; assignments: UserRole[] }[]>((acc, ur) => {
-      const existing = acc.find((e) => e.role?.id === ur.roleId);
-      if (existing) {
-        existing.assignments.push(ur);
-      } else {
-        acc.push({ role: ur.role, assignments: [ur] });
-      }
-      return acc;
-    }, []);
-
-  const allManageableSsoManaged = isSsoManaged && manageableRoles.every((r) => isRoleSsoManaged(r.key));
+  // A role the user got from SSO cannot be switched off here; manual-only or unheld roles stay editable.
+  const isSsoGranted = (roleId: number) => ssoAssignmentsByRoleId.has(roleId);
+  const editableRoleIds = new Set(manageableRoles.filter((r) => !isSsoGranted(r.id)).map((r) => r.id));
+  // Without the user's current roles a save could not tell what to assign or revoke.
+  const canSave = userRoles !== undefined && editableRoleIds.size > 0;
 
   const handleRoleToggle = (roleId: number) => (checked: boolean) => {
     setSelectedRoleIds((prev) => {
@@ -113,15 +97,11 @@ export function UserPermissionForm({
   };
 
   const handleSave = async () => {
-    if (allManageableSsoManaged) return;
+    if (!canSave) return;
+    consumedPreselectRef.current = preselectKey;
 
-    const currentRoleIds = new Set((userRoles ?? []).map((ur) => ur.roleId));
-
-    const toAssign = [...selectedRoleIds].filter((id) => !currentRoleIds.has(id));
-    const toRevoke = [...currentRoleIds].filter((id) => {
-      const role = manageableRoles.find((r) => r.id === id);
-      return role && !selectedRoleIds.has(id);
-    });
+    const toAssign = [...selectedRoleIds].filter((id) => editableRoleIds.has(id) && !heldRoleIds.has(id));
+    const toRevoke = [...heldRoleIds].filter((id) => editableRoleIds.has(id) && !selectedRoleIds.has(id));
 
     const results = await Promise.allSettled([
       ...toAssign.map((roleId) => assignRole({ path: { id: user.id }, body: { roleId } })),
@@ -133,6 +113,12 @@ export function UserPermissionForm({
 
     const failures = results.filter((r) => r.status === 'rejected');
     if (failures.length > 0) {
+      // When every change failed, react-query keeps the same data reference for the refetched list, so the
+      // selection effect does not run: reset the switches to the server state (just refetched above) by hand.
+      const serverRoles = queryClient.getQueryData<UserRole[]>(
+        UseGetUserRoleAssignmentsKeyFn({ path: { id: user.id } }),
+      );
+      if (serverRoles) setSelectedRoleIds(new Set(serverRoles.map((ur) => ur.roleId)));
       toast.apiError({
         error: (failures[0] as PromiseRejectedResult).reason as ApiError,
         t,
@@ -165,52 +151,37 @@ export function UserPermissionForm({
         </div>
       ) : null}
 
-      {/* Manageable roles */}
       <div className="flex flex-col gap-3">
-        {manageableRoles.map((role) => {
-          const ssoAssignments = ssoAssignmentsByRoleId.get(role.id) ?? [];
-          return (
-            <div key={role.id} className="flex flex-col">
-              <LabeledSwitch
-                isSelected={selectedRoleIds.has(role.id)}
-                onChange={handleRoleToggle(role.id)}
-                isDisabled={isRoleSsoManaged(role.key)}
-                data-cy={`user-permission-form-${role.key}-checkbox`}
-              >
-                {roleName(role)}
-              </LabeledSwitch>
-              <SsoAssignmentBadges assignments={ssoAssignments} providersById={providersById} />
-            </div>
-          );
-        })}
+        {lockedRoles.map((role) => (
+          <RoleRow
+            key={role.id}
+            role={role}
+            isSelected
+            isDisabled
+            lockedReason={t(`lockedReason.${role.key}`)}
+            ssoAssignments={ssoAssignmentsByRoleId.get(role.id) ?? []}
+            providersById={providersById}
+          />
+        ))}
+        {manageableRoles.map((role) => (
+          <RoleRow
+            key={role.id}
+            role={role}
+            isSelected={selectedRoleIds.has(role.id)}
+            isDisabled={isSsoGranted(role.id)}
+            ssoAssignments={ssoAssignmentsByRoleId.get(role.id) ?? []}
+            providersById={providersById}
+            onChange={handleRoleToggle(role.id)}
+          />
+        ))}
       </div>
-
-      {/* SSO-only roles (not in manageable list) */}
-      {ssoOnlyRoles.length > 0 ? (
-        <>
-          <Separator />
-          <div className="flex flex-col gap-2" data-cy="user-permission-form-sso-only-roles">
-            <p className="text-xs font-semibold text-default-500 uppercase tracking-wide">{t('ssoOnlyRoles.title')}</p>
-            <p className="text-xs text-default-400">{t('ssoOnlyRoles.subtitle')}</p>
-            {ssoOnlyRoles.map(({ role, assignments }) => {
-              const label = role ? roleName(role) : `Role #${assignments[0]?.roleId}`;
-              return (
-                <div key={role?.id ?? assignments[0]?.roleId} className="flex flex-col gap-1">
-                  <span className="text-sm text-default-700 font-medium">{label}</span>
-                  <SsoAssignmentBadges assignments={assignments} providersById={providersById} />
-                </div>
-              );
-            })}
-          </div>
-        </>
-      ) : null}
 
       <div className="flex w-full justify-end">
         <Button
           variant="primary"
           onPress={handleSave}
           isPending={isSaving}
-          isDisabled={allManageableSsoManaged}
+          isDisabled={!canSave}
           data-cy="user-permission-form-save-button"
         >
           {t('actions.save')}

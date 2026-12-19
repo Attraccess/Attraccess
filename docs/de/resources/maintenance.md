@@ -1,4 +1,5 @@
 # Wartung
+
 <!-- llms-description: Wartung von Ressourcen mit manuellen Einträgen und automatisierten Wartungsplänen nachverfolgen, inklusive nötiger Berechtigungen. -->
 
 Attraccess hilft Ihnen, die Wartung Ihrer Ressourcen im Blick zu behalten. Sie können manuelle Wartungseinträge erstellen und automatisierte Wartungspläne einrichten, die auf Nutzung oder Zeit basieren.
@@ -18,11 +19,11 @@ Manuelle Wartungseinträge dokumentieren einzelne Wartungsarbeiten an einer Ress
 3. Klicken Sie auf **Neue Wartung**
 4. Füllen Sie die Details aus:
 
-| Feld | Erforderlich | Beschreibung |
-|------|-------------|-------------|
-| **Grund** | Ja | Welche Wartung durchgeführt wird |
-| **Startzeit** | Ja | Wann die Wartung beginnt |
-| **Erwartetes Ende** | Nein | Wann Sie voraussichtlich fertig sind. Wird nur zur Information angezeigt |
+| Feld                | Erforderlich | Beschreibung                                                             |
+| ------------------- | ------------ | ------------------------------------------------------------------------ |
+| **Grund**           | Ja           | Welche Wartung durchgeführt wird                                         |
+| **Startzeit**       | Ja           | Wann die Wartung beginnt                                                 |
+| **Erwartetes Ende** | Nein         | Wann Sie voraussichtlich fertig sind. Wird nur zur Information angezeigt |
 
 5. Klicken Sie auf **Speichern**
 
@@ -48,14 +49,14 @@ Eine aktive Wartung können Sie vor oder nach ihrem erwarteten Ende abschließen
 
 Jeder Wartungseintrag enthält:
 
-| Feld | Beschreibung |
-|------|-------------|
-| **Startzeit** | Wann die Wartung begonnen hat |
+| Feld                       | Beschreibung                                                                                        |
+| -------------------------- | --------------------------------------------------------------------------------------------------- |
+| **Startzeit**              | Wann die Wartung begonnen hat                                                                       |
 | **Ende / erwartetes Ende** | Solange die Wartung offen ist, das erwartete Ende; nach dem Abschluss, wann sie abgeschlossen wurde |
-| **Abgeschlossen am** | Wann die Wartung als erledigt markiert wurde |
-| **Grund** | Beschreibung der durchgeführten Wartungsarbeiten |
-| **Erstellt von** | Benutzer, der den Eintrag erstellt hat |
-| **Abgeschlossen von** | Benutzer, der den Eintrag als erledigt markiert hat |
+| **Abgeschlossen am**       | Wann die Wartung als erledigt markiert wurde                                                        |
+| **Grund**                  | Beschreibung der durchgeführten Wartungsarbeiten                                                    |
+| **Erstellt von**           | Benutzer, der den Eintrag erstellt hat                                                              |
+| **Abgeschlossen von**      | Benutzer, der den Eintrag als erledigt markiert hat                                                 |
 
 ## Wartungsanfragen
 
@@ -98,20 +99,20 @@ Wartungspläne erstellen automatisch Wartungserinnerungen basierend auf Nutzung 
 
 ### Auslösertypen
 
-| Auslösertyp | Beschreibung | Beispiel |
-|-------------|-------------|---------|
-| **USAGE_HOURS** | Löst nach einer bestimmten Anzahl von Nutzungsstunden aus | Wartung alle 100 Betriebsstunden |
-| **USAGE_COUNT** | Löst nach einer bestimmten Anzahl von Nutzungssitzungen aus | Wartung alle 500 Sitzungen |
-| **TIME_INTERVAL** | Löst nach einer bestimmten Zeitspanne aus (Tage, Stunden oder Minuten) | Wartung alle 30 Tage |
+| Auslösertyp       | Beschreibung                                                           | Beispiel                         |
+| ----------------- | ---------------------------------------------------------------------- | -------------------------------- |
+| **USAGE_HOURS**   | Löst nach einer bestimmten Anzahl von Nutzungsstunden aus              | Wartung alle 100 Betriebsstunden |
+| **USAGE_COUNT**   | Löst nach einer bestimmten Anzahl von Nutzungssitzungen aus            | Wartung alle 500 Sitzungen       |
+| **TIME_INTERVAL** | Löst nach einer bestimmten Zeitspanne aus (Tage, Stunden oder Minuten) | Wartung alle 30 Tage             |
 
 ### Plan-Einstellungen
 
-| Einstellung | Beschreibung |
-|-------------|-------------|
-| **Auslösertyp** | Einer von USAGE_HOURS, USAGE_COUNT oder TIME_INTERVAL |
+| Einstellung      | Beschreibung                                                                          |
+| ---------------- | ------------------------------------------------------------------------------------- |
+| **Auslösertyp**  | Einer von USAGE_HOURS, USAGE_COUNT oder TIME_INTERVAL                                 |
 | **Auslöserwert** | Der Schwellenwert, der die Wartung auslöst (z.B. 100 Stunden, 500 Sitzungen, 30 Tage) |
-| **Dauerbasis** | Bei zeitbasierten Nutzungsplänen: Sitzungsdauer oder Maschinenbetriebsdauer |
-| **Aktiviert** | Ob der Plan derzeit aktiv ist |
+| **Dauerbasis**   | Bei zeitbasierten Nutzungsplänen: Sitzungsdauer oder Maschinenbetriebsdauer           |
+| **Aktiviert**    | Ob der Plan derzeit aktiv ist                                                         |
 
 Die Sitzungsdauer zählt Nutzungssitzungen. Die Betriebsdauer zählt den aufgezeichneten Maschinenbetrieb, einschließlich Zeiten ohne aktive Nutzungssitzung. Bestehende Pläne behalten die Sitzungsdauer; aus alten Nutzungssitzungen werden keine Betriebszeiten erzeugt.
 

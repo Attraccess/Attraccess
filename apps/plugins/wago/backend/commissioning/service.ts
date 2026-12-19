@@ -1,4 +1,5 @@
 import { MANAGEMENT_INSPECTION_COMMAND, parseManagementInspection } from '../management/inspection';
+import { isManagedDropbearVersion } from '../management/model';
 
 import { ConflictException, Inject, Injectable, OnApplicationBootstrap, Optional } from '@nestjs/common';
 
@@ -42,6 +43,19 @@ import { WagoManagedProvisioningError } from '../runtime/managed/provisioning/pr
 
 import { randomBytes } from 'node:crypto';
 
+import { fingerprintLines, isPlaceholderHostKey, scanKeysOrNone, type ScannedHostKey } from './delivery/host-identity';
+
+import {
+  hardwareIdFor,
+  HOST_KEY_REPLACED_DETAIL,
+  HOST_KEY_REPLACED_STEP,
+  HOST_KEY_REPLACEMENT_DETAIL,
+  HOST_KEY_REPLACEMENT_FAILED,
+  HOST_KEY_REPLACEMENT_MISMATCH,
+  HOST_KEY_REPLACEMENT_STEP,
+  replacePlaceholderHostKeys,
+} from './delivery/host-key-replacement';
+
 import { commissionClock } from './delivery/clock';
 
 import { RuntimeDeliveryBundle } from './model';
@@ -53,7 +67,11 @@ import { runtimeBundleDeliveryScript, runtimeBundleStageScript } from '../runtim
 
 import { type WagoCommissioningPreflightReport } from '../../shared/commissioning';
 
-import { isSupportedController } from './model';
+import { controllerSupport, CONTROLLER_IDENTITY_UNREADABLE } from './controller-support';
+
+import { IDENTITY_REFUSAL_NEXT_STEP, isIdentityRefusal } from './identity-refusal';
+
+import { WagoSshError } from './delivery/ssh-errors';
 
 import { managedProvisionPreflightScript } from '../runtime/managed/provisioning/provision';
 
@@ -63,7 +81,7 @@ export { runtimeBundleInstallScript } from '../runtime/install';
 
 export { WagoStorageCapacityError, WagoControllerLockError, WagoRuntimeUploadError } from './model';
 
-export { isSupportedController } from './model';
+export { controllerSupport } from './controller-support';
 
 export { shellQuote } from './model';
 
@@ -77,6 +95,13 @@ export class WagoCommissioningService extends WagoCommissioningEnrollment implem
     @Optional() @Inject(WagoManagedRuntimeService) managedRuntime?: WagoManagedRuntimeService,
   ) {
     super(context, wago, artifacts, readiness, managedRuntime);
+  }
+
+  protected async toResponse(session: WagoCommissioningSession): Promise<CommissioningSessionResponse> {
+    return {
+      ...(await super.toResponse(session)),
+      deliveryRetryable: !(session.state === 'delivery_failed' && isIdentityRefusal(session.failureReason)),
+    };
   }
 
   protected async deliverWhileLocked(
@@ -136,8 +161,8 @@ export class WagoCommissioningService extends WagoCommissioningEnrollment implem
         const managementPeer = parseManagementInspection(
           await this.run(session.targetHost, session.hostKeyFingerprint, credential, MANAGEMENT_INSPECTION_COMMAND),
         );
-        if (managementPeer.ssh !== 'dropbear' || managementPeer.dropbearVersion !== '2025.88')
-          throw new Error('Managed SSH requires the FW31 Dropbear 2025.88 peer');
+        if (managementPeer.ssh !== 'dropbear' || !isManagedDropbearVersion(managementPeer.dropbearVersion))
+          throw new Error('Managed SSH requires the Dropbear 2025.88 (FW31) or 2025.89 (FW32) peer');
         await this.managedRuntime.enrol(
           session,
           (script) =>
@@ -179,7 +204,8 @@ export class WagoCommissioningService extends WagoCommissioningEnrollment implem
       error instanceof RuntimeReleaseChangedError ||
       error instanceof WagoStorageCapacityError ||
       error instanceof WagoControllerLockError ||
-      error instanceof WagoManagedProvisioningError
+      error instanceof WagoManagedProvisioningError ||
+      error instanceof WagoSshError
     )
       attempt.safeFailure = error.message;
     if (attempt.credentialsTouched && session.enrollmentId !== null) {
@@ -204,9 +230,53 @@ export class WagoCommissioningService extends WagoCommissioningEnrollment implem
           ? 'Free space on the CC100, then retry installation.'
           : error instanceof WagoControllerLockError
             ? 'The CC100 was busy. No preparation started; retry installation.'
-            : 'Review the blocker. Clean up any interrupted preparation or runtime installation before retrying. Cleanup will not restore CODESYS or previous workloads.';
+            : isIdentityRefusal(attempt.safeFailure)
+              ? IDENTITY_REFUSAL_NEXT_STEP
+              : 'Review the blocker. Clean up any interrupted preparation or runtime installation before retrying. Cleanup will not restore CODESYS or previous workloads.';
     session.failureReason = attempt.safeFailure;
     return this.toResponse(await this.save(session, 'delivery_failed'));
+  }
+
+  /**
+   * Replaces WAGO's public placeholder host keys before anything else changes the controller, and pins the key the
+   * controller created. Nothing to do for a controller that serves only keys of its own.
+   */
+  protected async replaceFactoryHostKey(
+    session: WagoCommissioningSession,
+    credential: TemporarySshCredential,
+    attempt: DeliveryAttempt,
+  ) {
+    // A genuine pin needs nothing: a leftover placeholder next to it (FW32 between its post-update restarts) is never
+    // trusted, and the firmware replaces it on its next start.
+    if (!isPlaceholderHostKey(session.hostKeyFingerprint)) return;
+    const previousFailure = attempt.safeFailure;
+    attempt.safeFailure = HOST_KEY_REPLACEMENT_FAILED;
+    // Until Dropbear restarts, the controller still serves the key the session was pinned to.
+    const served = session.hostKeyFingerprint;
+    const pin = async (key: ScannedHostKey, event: string) => {
+      if (isPlaceholderHostKey(session.hostKeyFingerprint)) session.hardwareId = hardwareIdFor(key.fingerprint);
+      session.hostKeyFingerprint = key.fingerprint;
+      session.hostKeyType = key.label;
+      await this.save(session, event);
+    };
+    const replaced = await replacePlaceholderHostKeys(served, {
+      runRoot: (script, limits) => this.sudoRunScript(session.targetHost, served, credential, script, limits),
+      fingerprint: (lines) => fingerprintLines(lines.map((line) => `${session.targetHost} ${line}`)),
+      scan: () => scanKeysOrNone(session.targetHost),
+      sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+      now: () => Date.now(),
+      starting: () => this.updateProgress(session, 15, HOST_KEY_REPLACEMENT_STEP, HOST_KEY_REPLACEMENT_DETAIL),
+      created: (key) => pin(key, 'host_key_created'),
+    }).catch((error: unknown) => {
+      if (error instanceof Error && error.message === HOST_KEY_REPLACEMENT_MISMATCH)
+        attempt.safeFailure = error.message;
+      throw error;
+    });
+    if (replaced) {
+      await pin(replaced, 'host_key_replaced');
+      await this.updateProgress(session, 15, HOST_KEY_REPLACED_STEP, HOST_KEY_REPLACED_DETAIL);
+    }
+    attempt.safeFailure = previousFailure;
   }
 
   protected async transferDelivery(
@@ -294,12 +364,32 @@ export class WagoCommissioningService extends WagoCommissioningEnrollment implem
       'Verifying controller identity',
       'Checking pinned identity and runtime prerequisites.',
     );
-    const inspection = await this.inspect(session.targetHost, session.hostKeyFingerprint, credential);
+    let inspection: { firmware: string; codesys: string };
+    try {
+      inspection = await this.inspect(session.targetHost, session.hostKeyFingerprint, credential);
+    } catch (error) {
+      // Authentication, sudo and connection failures have their own fixed texts; anything else is the read itself.
+      attempt.safeFailure = error instanceof WagoSshError ? error.message : CONTROLLER_IDENTITY_UNREADABLE;
+      throw error;
+    }
     session.codesysState = inspection.codesys;
-    if (!isSupportedController(inspection.firmware, session.firmwareBaseline)) {
-      attempt.safeFailure = 'Unsupported CC100 model or firmware baseline.';
+    const support = controllerSupport(inspection.firmware, session.firmwareBaseline);
+    if (support.variant) session.controllerModel = support.variant;
+    if (support.reason !== 'supported') {
+      attempt.safeFailure = support.message;
       throw new Error(attempt.safeFailure);
     }
+    if (bundle.models && !bundle.models.includes(support.variant)) {
+      attempt.safeFailure = `The bundled CC100 runtime does not support the ${support.variant}. Update Attraccess to a release whose runtime supports this model.`;
+      throw new Error(attempt.safeFailure);
+    }
+    await this.updateProgress(
+      session,
+      15,
+      'Controller identified',
+      `WAGO CC100 ${support.variant} on firmware ${support.firmware}.`,
+    );
+    await this.replaceFactoryHostKey(session, credential, attempt);
     if (this.managedRuntime) {
       await this.sudoRunScript(
         session.targetHost,
@@ -345,7 +435,7 @@ export class WagoCommissioningService extends WagoCommissioningEnrollment implem
     { keepReport = false } = {},
   ) {
     attempt.safeFailure =
-      'Controller UTC inspection or synchronization failed. Enrollment is blocked; retry with fresh install consent and SSH credentials. Check the application UTC clock and supported FW31 clock tool. Clock changes are not rolled back by cleanup.';
+      'Controller UTC inspection or synchronization failed. Enrollment is blocked; retry with fresh install consent and SSH credentials. Check the application UTC clock and the clock tool on the controller. Clock changes are not rolled back by cleanup.';
     const previousReport: WagoCommissioningPreflightReport = JSON.parse(session.platformReport ?? '{}');
     if (!keepReport) delete previousReport.clock;
     session.platformReport = JSON.stringify(previousReport);

@@ -1,6 +1,16 @@
 // Simple pagination wrapper that provides page/total/onChange API over v3 compound
 // FEATURE: Pagination utility component for HeroUI v3 migration
-import { Pagination, PaginationContent, PaginationEllipsis, PaginationItem, PaginationLink, PaginationNext, PaginationPreviousIcon, PaginationPrevious, PaginationNextIcon } from '@heroui/react';
+import {
+  Pagination,
+  PaginationContent,
+  PaginationEllipsis,
+  PaginationItem,
+  PaginationLink,
+  PaginationNext,
+  PaginationPreviousIcon,
+  PaginationPrevious,
+  PaginationNextIcon,
+} from '@heroui/react';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import en from './en.json';
 import de from './de.json';
@@ -14,7 +24,14 @@ interface SimplePaginationProps {
   'aria-label'?: string;
 }
 
-export function SimplePagination({ page, total, onChange, showControls, className, 'aria-label': ariaLabel }: SimplePaginationProps) {
+export function SimplePagination({
+  page,
+  total,
+  onChange,
+  showControls,
+  className,
+  'aria-label': ariaLabel,
+}: SimplePaginationProps) {
   const { t } = useTranslations({
     en,
     de,
@@ -57,7 +74,7 @@ export function SimplePagination({ page, total, onChange, showControls, classNam
                 {p}
               </PaginationLink>
             </PaginationItem>
-          )
+          ),
         )}
         {showControls && (
           <PaginationItem>

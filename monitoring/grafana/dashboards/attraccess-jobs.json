@@ -10,9 +10,7 @@
     {
       "asDropdown": true,
       "type": "dashboards",
-      "tags": [
-        "attraccess"
-      ],
+      "tags": ["attraccess"],
       "title": "Attraccess Dashboards",
       "icon": "external link",
       "includeVars": false,
@@ -49,10 +47,7 @@
         "legend": {
           "displayMode": "table",
           "placement": "bottom",
-          "calcs": [
-            "mean",
-            "lastNotNull"
-          ]
+          "calcs": ["mean", "lastNotNull"]
         },
         "tooltip": {
           "mode": "multi"
@@ -102,9 +97,7 @@
         "displayMode": "gradient",
         "orientation": "horizontal",
         "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
+          "calcs": ["lastNotNull"],
           "fields": "",
           "values": false
         }
@@ -145,10 +138,7 @@
         "legend": {
           "displayMode": "table",
           "placement": "bottom",
-          "calcs": [
-            "mean",
-            "max"
-          ]
+          "calcs": ["mean", "max"]
         },
         "tooltip": {
           "mode": "multi"
@@ -202,9 +192,7 @@
         "displayMode": "gradient",
         "orientation": "horizontal",
         "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
+          "calcs": ["lastNotNull"],
           "fields": "",
           "values": false
         }
@@ -245,10 +233,7 @@
         "legend": {
           "displayMode": "table",
           "placement": "bottom",
-          "calcs": [
-            "mean",
-            "lastNotNull"
-          ]
+          "calcs": ["mean", "lastNotNull"]
         },
         "tooltip": {
           "mode": "multi"
@@ -290,10 +275,7 @@
         "legend": {
           "displayMode": "table",
           "placement": "bottom",
-          "calcs": [
-            "mean",
-            "lastNotNull"
-          ]
+          "calcs": ["mean", "lastNotNull"]
         },
         "tooltip": {
           "mode": "multi"
@@ -335,10 +317,7 @@
         "legend": {
           "displayMode": "table",
           "placement": "bottom",
-          "calcs": [
-            "mean",
-            "max"
-          ]
+          "calcs": ["mean", "max"]
         },
         "tooltip": {
           "mode": "multi"
@@ -380,10 +359,7 @@
         "legend": {
           "displayMode": "table",
           "placement": "bottom",
-          "calcs": [
-            "mean",
-            "max"
-          ]
+          "calcs": ["mean", "max"]
         },
         "tooltip": {
           "mode": "multi"
@@ -399,10 +375,7 @@
     }
   ],
   "schemaVersion": 39,
-  "tags": [
-    "attraccess",
-    "jobs"
-  ],
+  "tags": ["attraccess", "jobs"],
   "templating": {
     "list": []
   },
