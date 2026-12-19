@@ -9,9 +9,11 @@ import { StorageConfigType, AllowedMimeType } from '../../config/storage.config'
 import { FileUpload } from '../types/file-upload.types';
 import {
   type AcceptedImageFormat,
+  IMAGE_ENCODE_TIMEOUT_SECONDS,
   imageProcessingSlot,
   isAcceptedImageFormat,
   JPEG_QUALITY,
+  MAX_STORED_IMAGE_PIXELS,
   openUploadedImage,
 } from '../images/uploaded-image';
 
@@ -100,19 +102,21 @@ export class FileStorageService implements OnModuleInit {
   /**
    * Decodes an uploaded picture and saves it again in the format it really has: upright by its EXIF orientation,
    * without any metadata (GPS included), PNG transparency kept. Anything that does not decode as a JPEG, PNG or WebP
-   * image is refused, so only real pictures are ever stored under the public CDN.
+   * image is refused, so only real pictures are ever stored under the public CDN, and so is one larger than
+   * {@link MAX_STORED_IMAGE_PIXELS}.
    */
   private reencodeImage(input: Buffer): Promise<{ buffer: Buffer; extension: string }> {
     return imageProcessingSlot(async () => {
       try {
-        const source = openUploadedImage(input);
+        const source = openUploadedImage(input, MAX_STORED_IMAGE_PIXELS);
         const { format } = await source.metadata();
         if (!isAcceptedImageFormat(format)) {
           throw new FileUploadValidationError('The file is not a JPEG, PNG or WebP image.');
         }
         // No withMetadata(): sharp then drops EXIF, XMP, IPTC and ICC data. rotate() applies the orientation first.
         const { extension, encode } = REENCODING[format];
-        return { buffer: await encode(source.rotate()).toBuffer(), extension };
+        const encoded = encode(source.rotate()).timeout({ seconds: IMAGE_ENCODE_TIMEOUT_SECONDS });
+        return { buffer: await encoded.toBuffer(), extension };
       } catch (error) {
         if (error instanceof FileUploadValidationError) throw error;
         throw new FileUploadValidationError('The file is not a readable JPEG, PNG or WebP image.');

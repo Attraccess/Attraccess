@@ -88,7 +88,7 @@ describe('project logo upload (HTTP)', () => {
   });
 
   afterEach(async () => {
-    await app.close();
+    await app?.close();
     fs.rmSync(root, { recursive: true, force: true });
   });
 
@@ -119,11 +119,13 @@ describe('project logo upload (HTTP)', () => {
   });
 
   it('refuses a second file in one request', async () => {
-    await createProject()
+    const res = await createProject()
       .attach('logo', png, { filename: 'a.png', contentType: 'image/png' })
       .attach('logo', png, { filename: 'b.png', contentType: 'image/png' })
       .expect(400);
 
+    // Only the `files: 1` limit gives this reason; without it multer answers "Unexpected field".
+    expect(res.body.message).toBe('Too many files');
     expect(storedLogos()).toEqual([]);
   });
 

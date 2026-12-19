@@ -37,6 +37,8 @@ export class RenameCompanionDeviceDto {
 
 /** A fixed reply of this public route: plain text the browser may not reinterpret, never request data. */
 function sendPlainText(res: Response, status: number, message: string): void {
+  // A stream error can come after the download headers were set: this reply is not the binary.
+  res.removeHeader('Content-Disposition');
   res.status(status).type('text/plain').set('X-Content-Type-Options', 'nosniff').send(message);
 }
 

@@ -199,6 +199,15 @@ describe('FileStorageService', () => {
       expect(fs.writeFile).not.toHaveBeenCalled();
     });
 
+    it('refuses a valid picture of more than 16 megapixels', async () => {
+      const huge = await sharp({ create: { width: 4001, height: 4000, channels: 3, background: '#ffffff' } })
+        .png()
+        .toBuffer();
+
+      await expect(service.saveFile(upload(huge, 'image/png'), subDirectory)).rejects.toThrow(FileUploadValidationError);
+      expect(fs.writeFile).not.toHaveBeenCalled();
+    });
+
     it('refuses a truncated picture', async () => {
       const truncated = jpeg.buffer.subarray(0, jpeg.buffer.length / 2);
 
