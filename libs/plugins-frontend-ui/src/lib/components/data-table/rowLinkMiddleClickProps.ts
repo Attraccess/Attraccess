@@ -43,6 +43,8 @@ export const rowLinkMiddleClickProps = {
     const href = rowHrefOf(event);
     if (href === undefined) return;
     event.preventDefault();
+    // A table nested in a cell of another one would otherwise open the same link again.
+    event.stopPropagation();
     window.open(href, '_blank', 'noopener');
   },
 };

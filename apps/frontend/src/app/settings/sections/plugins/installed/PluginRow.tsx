@@ -1,4 +1,9 @@
-import { dataTableRowProps, PINNED_ACTIONS_CELL_CLASS, TableRowActions } from '@attraccess/plugins-frontend-ui';
+import {
+  DataTableCell,
+  dataTableRowProps,
+  PINNED_ACTIONS_CELL_CLASS,
+  TableRowActions,
+} from '@attraccess/plugins-frontend-ui';
 import type { InstalledNpmPluginDto, LoadedPluginManifest } from '@attraccess/react-query-client';
 import { Chip, TableCell, TableRow, Tooltip, TooltipContent, TooltipTrigger } from '@heroui/react';
 import { AlertTriangle, CheckCircle2, History, Info, KeyRound, Trash2 } from 'lucide-react';
@@ -25,7 +30,7 @@ export function PluginRow({ plugin, installed, onShowError, onShowDetails, onMan
   return (
     // The id is per plugin directory: a refused 1.x copy and a valid 2.0 copy of the same name are both listed, and
     // the table drops rows with a duplicate key.
-    <TableRow key={plugin.id} id={plugin.id} {...dataTableRowProps({ onAction: showDetails }, undefined)}>
+    <TableRow key={plugin.id} id={plugin.id} {...dataTableRowProps({ onAction: showDetails })}>
       <TableCell>
         <div className="flex flex-wrap items-center gap-2">
           <span>{plugin.name}</span>
@@ -74,7 +79,8 @@ export function PluginRow({ plugin, installed, onShowError, onShowDetails, onMan
       <TableCell className="hidden md:table-cell break-all text-xs text-muted">
         {installed?.registryUrl ?? '-'}
       </TableCell>
-      <TableCell>
+      {/* The error status is a plain button: DataTableCell keeps it from also opening the row's details. */}
+      <DataTableCell>
         {plugin.status === 'error' ? (
           <button
             type="button"
@@ -125,7 +131,7 @@ export function PluginRow({ plugin, installed, onShowError, onShowDetails, onMan
             {t('status.unknown')}
           </Chip>
         )}
-      </TableCell>
+      </DataTableCell>
       <TableCell className={PINNED_ACTIONS_CELL_CLASS}>
         <TableRowActions
           itemName={plugin.name}

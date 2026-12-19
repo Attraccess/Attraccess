@@ -163,6 +163,8 @@ describe('DataTable row links', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     const onAction = vi.fn();
     renderTable({ getRowHref: machineHref, rowProps: () => ({ onAction }) });
+    // Once per link, not again on each render.
+    expect(warn).toHaveBeenCalledTimes(machines.length);
     expect(warn).toHaveBeenCalledWith(expect.stringContaining('only the href is used'));
 
     await userEvent.click(screen.getByText('Laser'));
@@ -253,6 +255,30 @@ describe('DataTable row links', () => {
     });
   });
 
+  it('treats an href in rowProps as the row’s link and drops its onAction', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const onAction = vi.fn();
+    renderTable({ rowProps: (machine) => ({ href: machineHref(machine), onAction }) });
+    expect(row('Drill')).toHaveAttribute('data-row-href', '/machines/2');
+
+    await userEvent.click(screen.getByText('Drill'));
+    expect(location()).toBe('/machines/2');
+    expect(onAction).not.toHaveBeenCalled();
+  });
+
+  it('keeps a className function from rowProps next to the pointer cursor', () => {
+    renderTable({ getRowHref: machineHref, rowProps: () => ({ className: () => 'border-l-8' }) });
+    expect(row('Laser')).toHaveClass('border-l-8', 'cursor-pointer');
+  });
+
+  it('keeps typeahead on rows working through the cell wrapper', async () => {
+    renderTable({ getRowHref: machineHref });
+    act(() => row('Laser').focus());
+    await userEvent.keyboard('d');
+    expect(row('Drill')).toHaveFocus();
+    expect(location()).toBe('/machines');
+  });
+
   describe('middle click', () => {
     it('opens a row’s link in a new tab', () => {
       const open = vi.spyOn(window, 'open').mockImplementation(() => null);
@@ -274,6 +300,16 @@ describe('DataTable row links', () => {
 
       fireEvent(
         screen.getByRole('button', { name: 'Ping Laser' }),
+        new MouseEvent('auxclick', { bubbles: true, button: 1 }),
+      );
+      for (const name of ['Guide Laser', 'Docs Laser']) {
+        const mouseDown = new MouseEvent('mousedown', { bubbles: true, cancelable: true, button: 1 });
+        screen.getByRole('link', { name }).dispatchEvent(mouseDown);
+        expect(mouseDown.defaultPrevented).toBe(false);
+        fireEvent(screen.getByRole('link', { name }), new MouseEvent('auxclick', { bubbles: true, button: 1 }));
+      }
+      fireEvent(
+        screen.getByRole('switch', { name: 'Enable Laser' }),
         new MouseEvent('auxclick', { bubbles: true, button: 1 }),
       );
       fireEvent(screen.getByText('Drill'), new MouseEvent('auxclick', { bubbles: true, button: 1 }));
