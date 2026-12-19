@@ -7,15 +7,17 @@ import {
   type UseQueryOptions,
   type UseQueryResult,
 } from '@tanstack/react-query';
+import { useMemo } from 'react';
 import { sortableColumnIds } from './sortableColumnIds';
 import { toApiSort } from './toApiSort';
 import type {
   DataTableErrorState,
   DataTableFilterSpec,
-  DataTableSort,
+  DataTableSortDirection,
   DataTableState,
   ServerDataTableColumn,
 } from './types';
+import { useKeptQueryError } from './useKeptQueryError';
 import { useTableUrlState } from './useTableUrlState';
 
 /** The client options of a generated query hook: `path` and `query` params among others. */
@@ -58,8 +60,8 @@ export interface UseServerTableQueryOptions<TClientOptions, TData, TError, TRow 
   columns: readonly ServerDataTableColumn<TRow, ServerTableSortField<TClientOptions>>[];
   /** Prefixes the URL params when a page has several tables. */
   prefix?: string;
-  /** The sort shown when the URL has none; the API's natural order. */
-  defaultSort?: DataTableSort;
+  /** The sort shown when the URL has none; the API's natural order. Its column is one of the API's sort fields. */
+  defaultSort?: { column: ServerTableSortField<TClientOptions>; direction: DataTableSortDirection };
   /** The table's filters; pass the same list to `DataTable`. Read their values from the `state` of `query`. */
   filters?: readonly DataTableFilterSpec[];
   /**
@@ -83,9 +85,12 @@ export interface UseServerTableQueryOptions<TClientOptions, TData, TError, TRow 
    * while the next page loads, as with `keepPreviousData`, but not when the `path` changed.
    */
   queryOptions?: ServerTableQueryOptions<TData, TError>;
-  /** The rows of the response; `data.data` by default. */
+  /**
+   * The rows of the response; `data.data` by default. Selected again only when the data or this function changes, so
+   * a function that reads other values should be stable (`useCallback`), or the rows are new on every render.
+   */
   selectRows?: (data: TData) => readonly TRow[];
-  /** The number of rows across all pages; `data.total` by default. */
+  /** The number of rows across all pages; `data.total` by default. Stable, like `selectRows`. */
   selectTotal?: (data: TData) => number | undefined;
   /** Title and description of the table's error state; the retry comes from the query. */
   errorMessage?: Pick<DataTableErrorState, 'title' | 'description'>;
@@ -114,7 +119,10 @@ export interface ServerTableQuery<TData, TError, TRow extends object, TParams = 
   tableProps: ServerTableProps<TRow>;
 }
 
-/** The path params in a generated hook's query key, `[name, clientOptions]`; undefined for a key without them. */
+/**
+ * The path params in a generated hook's query key, `[name, clientOptions]` as `@7nohe/openapi-react-query-codegen`
+ * builds it; undefined for a key without them. A hook with another key shape then keeps no rows across a load.
+ */
 function pathInKey(queryKey: QueryKey): unknown {
   const clientOptions = queryKey.find(
     (part): part is ServerTableClientOptions => typeof part === 'object' && part !== null && 'query' in part,
@@ -203,6 +211,16 @@ export function useServerTableQuery<
   const { data } = result;
   const selectRows = options.selectRows ?? defaultRows<TRow>;
   const selectTotal = options.selectTotal ?? defaultTotal;
+  const rows = useMemo(() => (data === undefined ? undefined : selectRows(data)), [data, selectRows]);
+  const totalItems = useMemo(() => (data === undefined ? undefined : selectTotal(data)), [data, selectTotal]);
+  // A retry of a failed page keeps its error and Retry; placeholder rows of another page do not stand in for it.
+  const keptError = useKeptQueryError(
+    result.error,
+    data !== undefined && !result.isPlaceholderData,
+    // Built the same way every render, so its JSON is a stable identity of the request.
+    JSON.stringify([options.path ?? null, params]),
+  );
+  const isRetryingKeptError = keptError != null && !result.isError;
 
   return {
     state,
@@ -211,14 +229,15 @@ export function useServerTableQuery<
     tableProps: {
       mode: 'server',
       state,
-      rows: data === undefined ? undefined : selectRows(data),
-      totalItems: (data === undefined ? undefined : selectTotal(data)) ?? 0,
+      rows: isRetryingKeptError ? undefined : rows,
+      totalItems: (isRetryingKeptError ? undefined : totalItems) ?? 0,
       ...(options.pageSize !== undefined && options.pagination !== false ? { pageSize: options.pageSize } : {}),
-      isLoading: result.isLoading,
-      isPlaceholderData: result.isPlaceholderData,
-      error: result.isError
-        ? { ...options.errorMessage, onRetry: () => void result.refetch(), isRetrying: result.isFetching }
-        : null,
+      isLoading: result.isLoading && !isRetryingKeptError,
+      isPlaceholderData: result.isPlaceholderData && !isRetryingKeptError,
+      error:
+        result.isError || isRetryingKeptError
+          ? { ...options.errorMessage, onRetry: () => void result.refetch(), isRetrying: result.isFetching }
+          : null,
     },
   };
 }

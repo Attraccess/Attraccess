@@ -59,6 +59,7 @@ interface QueryState {
   isError?: boolean;
   isFetching?: boolean;
   isPlaceholderData?: boolean;
+  error?: Error | null;
 }
 
 const query = vi.hoisted(() => ({ result: {} as QueryState, refetch: vi.fn() }));
@@ -224,6 +225,60 @@ describe('useServerTableQuery', () => {
     query.result = { data: undefined, isLoading: false, isError: true, isFetching: true };
     open();
     expect(screen.getByRole('button', { name: /Retry/ })).toHaveAttribute('data-pending', 'true');
+  });
+
+  it('keeps the error and its pending retry while the retry runs, instead of a spinner or another page’s rows', async () => {
+    const failed: QueryState = {
+      data: undefined,
+      isLoading: false,
+      isError: true,
+      isFetching: false,
+      error: new Error('x'),
+    };
+    query.result = failed;
+    const view = open('/?page=2', { errorMessage: { title: 'Machines failed' } });
+    // TanStack Query v5 sets a query without data back to pending for a retry; placeholder data shows page 1's rows.
+    query.result = {
+      data: { data: machines(1), total: 3 },
+      isLoading: false,
+      isError: false,
+      isFetching: true,
+      isPlaceholderData: true,
+      error: null,
+    };
+    view.rerender(
+      <MemoryRouter initialEntries={['/?page=2']}>
+        <Machines options={{ errorMessage: { title: 'Machines failed' } }} />
+        <Location />
+      </MemoryRouter>,
+    );
+    expect(screen.getByText('Machines failed')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Retry/ })).toHaveAttribute('data-pending', 'true');
+    expect(screen.queryByText('Machine 1')).toBeNull();
+    // The page's own rows end the kept error.
+    loaded({ data: machines(2), total: 3 });
+    view.rerender(
+      <MemoryRouter initialEntries={['/?page=2']}>
+        <Machines options={{ errorMessage: { title: 'Machines failed' } }} />
+        <Location />
+      </MemoryRouter>,
+    );
+    expect(screen.queryByText('Machines failed')).toBeNull();
+    expect(screen.getByText('Machine 2')).toBeInTheDocument();
+  });
+
+  it('selects the rows again only when the data or the selector changes', () => {
+    const data = { data: machines(2), total: 2 };
+    loaded(data);
+    const selectRows = vi.fn((page: MachinePage) => page.data);
+    const view = open('/', { selectRows });
+    view.rerender(
+      <MemoryRouter initialEntries={['/']}>
+        <Machines options={{ selectRows }} />
+        <Location />
+      </MemoryRouter>,
+    );
+    expect(selectRows).toHaveBeenCalledTimes(1);
   });
 
   it('reads rows and total with the given selectors and hides the pager when the page shows its own', () => {
