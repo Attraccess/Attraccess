@@ -36,7 +36,7 @@
       "cancel": "Abbrechen"
     },
     "optionsMenu": {
-      "label": "Alternative Beendigung-Optionen",
+      "label": "Alternative Beendigungsoptionen",
       "stopOtherUserSessionWithNotes": {
         "label": "Mit Notizen beenden",
         "description": "Aktuelle Sitzung mit Notizen beenden"

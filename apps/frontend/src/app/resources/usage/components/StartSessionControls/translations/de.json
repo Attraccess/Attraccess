@@ -7,7 +7,7 @@
     "sessionTakeOvernDescription": "Sie haben die Sitzung erfolgreich übernommen.",
     "sessionTakeOverErrorDescription": "Fehler beim Übernehmen der Sitzung. Der andere Benutzer hat möglicherweise seine Sitzung beendet oder es ist ein Fehler aufgetreten.",
     "alternativeStartSessionOptionsMenu": {
-      "label": "Alternative Sitzungsstart",
+      "label": "Alternativer Sitzungsstart",
       "startWithNotes": {
         "label": "Mit Notizen starten",
         "description": "Starten Sie die Sitzung und geben Sie Notizen an."
