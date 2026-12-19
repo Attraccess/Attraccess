@@ -1,6 +1,6 @@
 // Per-subsystem metrics toggle reader with synchronous cached access for hot paths
 // FEATURE: Metrics — runtime control over per-subsystem timing instrumentation
-import { Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
+import { Injectable, Logger, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
 import { SettingsStoreService } from '../../settings/settings-store.service';
 import {
   METRICS_KEYS,
@@ -15,18 +15,20 @@ const REFRESH_INTERVAL_MS = 5000;
 
 @Injectable()
 export class MetricsToggleService implements OnModuleInit, OnModuleDestroy {
+  private readonly logger = new Logger(MetricsToggleService.name);
   private readonly cache = new Map<MetricsSubsystem, boolean>();
   private slowQueryThresholdSeconds: number = METRICS_SLOW_QUERY_THRESHOLD_DEFAULT_SECONDS;
   private refreshPromise: Promise<void> | null = null;
   private refreshTimer: ReturnType<typeof setInterval> | null = null;
+  /** The background refresh failed last time: warn once per outage, not every interval. */
+  private failing = false;
 
   constructor(private readonly store: SettingsStoreService) {}
 
   async onModuleInit(): Promise<void> {
+    // Awaited: settings that cannot be read at boot fail the startup.
     await this.refresh();
-    this.refreshTimer = setInterval(() => {
-      this.refresh().catch(() => undefined);
-    }, REFRESH_INTERVAL_MS);
+    this.refreshTimer = setInterval(() => void this.backgroundRefresh(), REFRESH_INTERVAL_MS);
     this.refreshTimer.unref();
   }
 
@@ -34,6 +36,22 @@ export class MetricsToggleService implements OnModuleInit, OnModuleDestroy {
     if (this.refreshTimer) {
       clearInterval(this.refreshTimer);
       this.refreshTimer = null;
+    }
+  }
+
+  /** Keeps the cached values while the store cannot be read; says so once, and once more when it works again. */
+  private async backgroundRefresh(): Promise<void> {
+    try {
+      await this.refresh();
+      if (this.failing) this.logger.log('Refreshing the metrics settings works again');
+      this.failing = false;
+    } catch (error) {
+      if (!this.failing) {
+        this.logger.warn(
+          `Could not refresh the metrics settings, keeping the last values: ${(error as Error).message}`,
+        );
+      }
+      this.failing = true;
     }
   }
 

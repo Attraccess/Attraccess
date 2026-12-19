@@ -4,11 +4,12 @@ import {
   useGetResourceHoursSummaryInDateRangeInfinite,
 } from '@attraccess/react-query-client';
 import { useNumberFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { ExportProps } from '../export-props';
 import { CsvExportConfigContent } from '../export-config';
 import { FieldDefinition, metadataFields } from '../export-config/csv';
 import { EXPORT_QUERY_OPTIONS } from '../export-config/query-options';
+import { useFetchAllPages } from '../export-config/useFetchAllPages';
 import { combinedOperatingDurationStatus } from '../resource-usage/operating-duration';
 import de from './de.json';
 import en from './en.json';
@@ -73,26 +74,20 @@ export function useResourceHoursSummaryColumns(rows: ResourceHoursSummaryRow[]) 
 }
 
 export function ResourceHoursSummaryExport({ start, end }: ExportProps) {
-  const [fetchAll, setFetchAll] = useState(false);
-  const { data, status, fetchNextPage, hasNextPage, isFetchingNextPage, refetch } =
-    useGetResourceHoursSummaryInDateRangeInfinite(
-      { query: { start: start.toISOString(), end: end.toISOString() } },
-      undefined,
-      EXPORT_QUERY_OPTIONS,
-    );
-
-  // only fetch the remaining pages after the user clicked export
-  useEffect(() => {
-    if (fetchAll && hasNextPage && !isFetchingNextPage) {
-      fetchNextPage();
-    }
-  }, [fetchAll, hasNextPage, isFetchingNextPage, fetchNextPage]);
+  const query = useGetResourceHoursSummaryInDateRangeInfinite(
+    { query: { start: start.toISOString(), end: end.toISOString() } },
+    undefined,
+    EXPORT_QUERY_OPTIONS,
+  );
+  const { data, hasNextPage, refetch } = query;
+  // Only fetch the remaining pages after the user clicked export.
+  const fetchAll = useFetchAllPages(query);
+  const { isFetchingAllPages, rowsStatus: status } = fetchAll;
 
   const rows = useMemo(
     () => data?.pages.flatMap((page) => page.data).map((row) => ({ ...row, id: row.resourceId })) ?? [],
     [data],
   );
-  const isFetchingAllPages = fetchAll && (hasNextPage || isFetchingNextPage);
   const columns = useResourceHoursSummaryColumns(rows);
 
   return (
@@ -104,8 +99,7 @@ export function ResourceHoursSummaryExport({ start, end }: ExportProps) {
       filename="resource-hours-summary.csv"
       queryStatus={status === 'success' && isFetchingAllPages ? 'pending' : status}
       allPagesLoaded={!hasNextPage}
-      onFetchAllPages={() => setFetchAll(true)}
-      isFetchingAllPages={isFetchingAllPages}
+      fetchAll={fetchAll}
     />
   );
 }

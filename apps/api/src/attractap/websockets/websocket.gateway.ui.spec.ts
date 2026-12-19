@@ -55,11 +55,15 @@ describe('AttractapGateway reader UI messaging', () => {
       await first;
     });
 
-    it('keeps matching existing types on clientId and type only', async () => {
+    it('matches other types on the echoed messageId too', async () => {
       const socket = fixture.createMockSocket({ id: 'ack-2', readerId: 1 });
-      const waiting = gateway().waitForClientResponse(socket, AttractapEventType.RESOURCE_LIST, 500);
+      const waiting = gateway().waitForClientResponse(socket, AttractapEventType.RESOURCE_LIST, 100, 7);
       await gateway().resolveClientResponseAwaiters(socket, AttractapEventType.RESOURCE_LIST, 99);
-      await waiting;
+      await expect(waiting).rejects.toThrow('Timeout');
+
+      const answered = gateway().waitForClientResponse(socket, AttractapEventType.RESOURCE_LIST, 500, 8);
+      await gateway().resolveClientResponseAwaiters(socket, AttractapEventType.RESOURCE_LIST, 8);
+      await answered;
     });
   });
 

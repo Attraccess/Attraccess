@@ -136,6 +136,8 @@ außer Sammeleinweisungen und Aufsicht; die Skalierungs-Folgearbeiten übernehme
 
 Für Änderungen und Ereignisse von [Geräten](devices/overview.md#mehrere-api-instanzen) gibt es das schon: Je Anbieter von Geräten hält eine Instanz einen PostgreSQL-Advisory-Lock und startet die Flows. Die anderen versuchen alle 5 Sekunden, ihn zu übernehmen.
 
+Änderungen an Lizenzschlüsseln sind auch mit mehreren Instanzen sicher: Jede läuft in einer Transaktion, die einen PostgreSQL-Advisory-Lock nimmt und die gespeicherten Schlüssel darin neu liest. So können sich zwei Änderungen auf verschiedenen Instanzen nicht gegenseitig überschreiben. Die anderen Instanzen verwerfen ihre zwischengespeicherten Schlüssel über den Cluster-Bus.
+
 ### Über Valkey geteilt (ATT-1163)
 
 Mit gesetztem `VALKEY_URL` gilt Folgendes über API-Instanzen hinweg. Ohne Valkey gelten dieselben Garantien innerhalb

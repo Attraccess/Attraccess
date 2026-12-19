@@ -66,7 +66,7 @@ bool API::onBillingEvent(const char *eventType, JsonObjectConst payload)
     const bool isPrices = strcmp(eventType, "BILLING_GET_PRICES") == 0;
     const bool isStart = strcmp(eventType, "BILLING_TOPUP_START") == 0;
     if (!isBalance && !isPrices && !isStart && strcmp(eventType, "BILLING_TOPUP_RESULT") != 0) return false;
-    this->sendAck(eventType);
+    this->sendAck(eventType, this->inboundMessageId());
 
     const uint32_t requestId = payload["requestId"] | 0u;
     const std::string error = text(payload["error"]);

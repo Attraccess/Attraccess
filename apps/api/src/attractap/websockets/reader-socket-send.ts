@@ -30,8 +30,8 @@ export interface ReaderSenderContext {
   client: WebSocket;
   id: string;
   logger: Logger;
-  /** UI_* ACKs echo the message id; it is passed so the right message is acknowledged. */
-  waitForAck: (socket: AuthenticatedWebSocket, type: AttractapEventType, messageId?: number) => Promise<void>;
+  /** Waits for the ACK that echoes this message's id. */
+  waitForAck: (socket: AuthenticatedWebSocket, type: AttractapEventType, messageId: number) => Promise<void>;
   /** Whether this socket is an open, authenticated reader that may receive READER_LANGUAGE. */
   canReceiveReaderLanguage: (socket: AuthenticatedWebSocket) => boolean;
   /** The server-wide reader language, if an update superseded the one captured at send time. */
@@ -80,8 +80,8 @@ export function createReaderSenders(context: ReaderSenderContext): ReaderSenders
   };
 
   const sendMessage = async (message: AttractapMessage): Promise<boolean> => {
-    messageCount++;
-    message.data.messageId = messageCount;
+    const messageId = ++messageCount;
+    message.data.messageId = messageId;
 
     const readerId = socket.readerId;
     const authenticationAttempt = socket.state.readerAuthenticationAttempt;
@@ -119,7 +119,7 @@ export function createReaderSenders(context: ReaderSenderContext): ReaderSenders
       }
 
       try {
-        await context.waitForAck(socket, type, isUiType(type) ? message.data.messageId : undefined);
+        await context.waitForAck(socket, type, messageId);
         return true;
       } catch (error) {
         logger.debug(`Attempt ${attempt} failed: ${(error as Error).message}`);

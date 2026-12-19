@@ -58,6 +58,11 @@ import type { AuditAuthenticationMethod as AuthenticationMethod } from '@attracc
 
 /** Events of the removed token sign-in; a session that sends one is closed (old readers use LegacyFirmwareUpdateService). */
 const TOKEN_SIGN_IN_EVENTS = new Set<string>(['READER_REGISTER', 'READER_AUTHENTICATE']);
+// Readers before 2.29.4 ACK these without messageId; OTA from them depends on it. Such an ACK answers the oldest wait.
+const ID_LESS_ACK_TYPES = new Set<AttractapEventType>([
+  AttractapEventType.READER_AUTHENTICATED,
+  AttractapEventType.READER_FIRMWARE_UPDATE_REQUIRED,
+]);
 
 @WebSocketGateway({
   path: '/api/attractap/websocket',
@@ -174,8 +179,8 @@ export class AttractapGateway implements OnGatewayConnection, OnGatewayDisconnec
     id: string;
     clientId: string;
     type: AttractapEventType;
-    /** Set for UI_* types: their ACKs echo the message id and are matched on it. */
-    messageId?: number;
+    /** The id of the message this waits on; its ACK echoes it. */
+    messageId: number;
     resolve: () => void;
     timeoutId: NodeJS.Timeout;
   }> = [];
@@ -329,7 +334,7 @@ export class AttractapGateway implements OnGatewayConnection, OnGatewayDisconnec
     client: AuthenticatedWebSocket,
     type: AttractapEventType,
     timeoutMs = 4000,
-    messageId?: number,
+    messageId: number,
   ) {
     const id = randomBytes(4).toString('base64url').slice(0, 5);
 
@@ -343,7 +348,6 @@ export class AttractapGateway implements OnGatewayConnection, OnGatewayDisconnec
         });
     };
 
-    // TODO: refactor wait for response to rely on ACK messages instead of response mesaages
     return await new Promise<void>((resolve, reject) => {
       const timeoutId = setTimeout(() => {
         removeAwaiter();
@@ -366,26 +370,25 @@ export class AttractapGateway implements OnGatewayConnection, OnGatewayDisconnec
     messageId?: number,
   ) {
     await this.clientResponseAwaitersMutex.runExclusive(async () => {
-      const matchingAwaiters = this.clientResponseAwaiters.filter(
-        (awaiter) =>
-          awaiter.clientId === client.id &&
-          awaiter.type === type &&
-          (awaiter.messageId === undefined || awaiter.messageId === messageId),
+      const ofType = this.clientResponseAwaiters.filter(
+        (awaiter) => awaiter.clientId === client.id && awaiter.type === type,
       );
+      const matchingAwaiters =
+        messageId !== undefined
+          ? ofType.filter((awaiter) => awaiter.messageId === messageId)
+          : ID_LESS_ACK_TYPES.has(type)
+            ? ofType.slice(0, 1)
+            : [];
 
-      this.logger.debug(
-        `Found ${matchingAwaiters.length} awaiters for client ${client.id} for event ${type} to resolve`,
-      );
-
+      if (messageId === undefined && matchingAwaiters.length === 0) {
+        this.logger.debug(`Ignoring ACK of ${type} without messageId from client ${client.id}`);
+      }
       matchingAwaiters.forEach((awaiter) => {
         awaiter.resolve();
         clearTimeout(awaiter.timeoutId);
       });
 
-      // Only remove the awaiters we just resolved, not all awaiters for this client.
-      // Previously we removed all client awaiters, which could prematurely clear
-      // awaiters for other in-flight messages (e.g. ACK_RESOURCE_LIST clearing
-      // READER_FIRMWARE_UPDATE_REQUIRED awaiter before its ACK arrived).
+      // Remove only the resolved awaiters: the others still wait for their own ACK.
       const resolvedIds = new Set(matchingAwaiters.map((a) => a.id));
       this.clientResponseAwaiters = this.clientResponseAwaiters.filter((awaiter) => !resolvedIds.has(awaiter.id));
     });

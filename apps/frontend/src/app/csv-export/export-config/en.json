@@ -64,5 +64,12 @@
       "deleteFailed": "The template could not be deleted.",
       "loadFailed": "The templates could not be loaded. You can still configure and download the export."
     }
+  },
+  "fetchAll": {
+    "error": {
+      "title": "Loading all rows failed",
+      "description": "The file was not downloaded because not all rows could be loaded. Please try again."
+    },
+    "retry": "Try again"
   }
 }

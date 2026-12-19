@@ -1,8 +1,5 @@
-import { Logger } from '@nestjs/common';
 import { APP_KEYS, APP_PARENT } from './constants';
 import type { SettingsStoreService } from './settings-store.service';
-
-const logger = new Logger('LicenseKeyStorage');
 
 /**
  * The stored license keys, in the order they were added. Shared by {@link SettingsService} and the plugin license
@@ -12,28 +9,32 @@ const logger = new Logger('LicenseKeyStorage');
  * environment seed writes). It reads as a list of one until the list is written for the first time.
  */
 export async function readStoredLicenseKeys(store: SettingsStoreService): Promise<string[]> {
-  const { value: list } = await store.getSecretSetting(APP_PARENT, APP_KEYS.licenseKeys);
-  if (list) return parseKeyList(list);
-  const { value: single } = await store.getSecretSetting(APP_PARENT, APP_KEYS.licenseKey);
-  return single ? [single] : [];
+  return readLicenseKeysWith(async (parent, key) => (await store.getSecretSetting(parent, key)).value);
 }
 
-export async function writeStoredLicenseKeys(store: SettingsStoreService, keys: string[]): Promise<void> {
-  if (keys.length === 0) {
-    // The old setting first: were only the list gone, the old key would count again.
-    await store.setSecretSetting(APP_PARENT, APP_KEYS.licenseKey, null);
-    await store.setSecretSetting(APP_PARENT, APP_KEYS.licenseKeys, null);
-    return;
-  }
-  await store.setSecretSetting(APP_PARENT, APP_KEYS.licenseKeys, JSON.stringify(keys));
-  try {
-    // The list now takes precedence, so a leftover old key no longer counts; removing it is only tidying up.
-    await store.setSecretSetting(APP_PARENT, APP_KEYS.licenseKey, null);
-  } catch (error) {
-    logger.warn(
-      `Could not remove the old single license key setting (${(error as Error)?.name}); the stored key list takes precedence.`,
-    );
-  }
+/**
+ * Applies `change` to the stored keys as one locked read-change-write (see `SettingsStoreService.withLockedSecrets`):
+ * the keys are read fresh from the database, so a key another API node added a moment ago is kept. When `change`
+ * throws, nothing is written.
+ */
+export async function changeStoredLicenseKeys(
+  store: SettingsStoreService,
+  change: (keys: string[]) => string[],
+): Promise<void> {
+  await store.withLockedSecrets('licenseKeys', async (secrets) => {
+    const keys = change(await readLicenseKeysWith((parent, key) => secrets.read(parent, key)));
+    // The list takes precedence once written; the old single key setting goes in the same transaction.
+    await secrets.write(APP_PARENT, APP_KEYS.licenseKey, null);
+    await secrets.write(APP_PARENT, APP_KEYS.licenseKeys, keys.length > 0 ? JSON.stringify(keys) : null);
+  });
+}
+
+/** The key list when written, otherwise the old single key as a list of one; `read` returns decrypted values. */
+async function readLicenseKeysWith(read: (parent: string, key: string) => Promise<string | null>): Promise<string[]> {
+  const list = await read(APP_PARENT, APP_KEYS.licenseKeys);
+  if (list) return parseKeyList(list);
+  const single = await read(APP_PARENT, APP_KEYS.licenseKey);
+  return single ? [single] : [];
 }
 
 /**

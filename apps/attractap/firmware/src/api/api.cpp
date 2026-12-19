@@ -140,8 +140,12 @@ void API::sendAck(const char *type, uint32_t messageId, bool paced)
     if (paced && strncmp(type, "UI_", 3) == 0 && this->deferUiReply(type, messageId, nullptr)) return;
     JsonDocument doc;
     JsonObject payload = doc.to<JsonObject>();
-    // UI_* acks echo the server's messageId so it can match them per contribution.
     this->sendMessage(("ACK_" + std::string(type)).c_str(), payload, messageId);
+}
+
+uint32_t API::inboundMessageId()
+{
+    return inboundDoc["data"]["messageId"] | 0u;
 }
 
 void API::sendMessage(const char *type)
@@ -459,7 +463,7 @@ void API::processIncomingMessage(const char *buf, size_t len)
     // Answers for the introduction and documentation screens: their errors belong to the screen that asked.
     if (isFlowReply(eventType))
     {
-        this->sendAck(eventType);
+        this->sendAck(eventType, this->inboundMessageId());
         this->onFlowReply(eventType, inboundDoc["data"]["payload"].as<JsonObjectConst>());
         return;
     }
@@ -472,9 +476,8 @@ void API::processIncomingMessage(const char *buf, size_t len)
         strcmp(eventType, "SWITCH_SESSION_PROJECT") == 0 || strcmp(eventType, "LOCK_DOOR") == 0 ||
         strcmp(eventType, "UNLOCK_DOOR") == 0 || strcmp(eventType, "UNLATCH_DOOR") == 0 ||
         strcmp(eventType, "TRIGGER_FLOW_BUTTON") == 0 || strcmp(eventType, "CREATE_MAINTENANCE_REQUEST") == 0;
-    // UI_* types carry the server's messageId back in their ACK; every path below that acks uses it.
     const bool isUiEvent = strncmp(eventType, "UI_", 3) == 0;
-    const uint32_t ackMessageId = isUiEvent ? (inboundDoc["data"]["messageId"] | 0u) : 0u;
+    const uint32_t ackMessageId = this->inboundMessageId();
     // A step answers one START; a stale step must not open over a newer action. requestId 0 (post-stop) passes.
     const bool isActionFormRequest = strcmp(eventType, "RESOURCE_USAGE_FORM_REQUEST") == 0 ||
         strcmp(eventType, "UI_STEP_REQUEST") == 0;
@@ -531,7 +534,7 @@ void API::processIncomingMessage(const char *buf, size_t len)
                     ActionResult failed{eventType, false, requestId, err, payload["sumUpEnabled"] | false};
                     if (err == "START_BLOCKED") this->readBlockReason(payload["reason"], failed);
                     this->actionResultCallback(failed);
-                    this->sendAck(eventType);
+                    this->sendAck(eventType, ackMessageId);
                     return;
                 }
                 // Special-case insufficient balance: propagate sumUpEnabled flag if present
@@ -555,7 +558,7 @@ void API::processIncomingMessage(const char *buf, size_t len)
                     }
                 }
                 // Do not process further
-                this->sendAck(eventType);
+                this->sendAck(eventType, ackMessageId);
                 return;
             }
         }

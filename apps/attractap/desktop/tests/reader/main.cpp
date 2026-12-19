@@ -52,6 +52,13 @@ int main(int argc, char **argv)
         std::cout << "PASS ATT-1187 plugin UI journeys\n";
         return 0;
     }
+    if (argc > 1 && std::string(argv[1]) == "--ack-message-ids") {
+        ReaderWorkflow workflow(argc > 2 ? argv[2] : "");
+        workflow.testAckMessageIds();
+        std::filesystem::remove_all(workflow.storage);
+        std::cout << "PASS every ACK echoes the messageId\n";
+        return 0;
+    }
     if (argc > 1 && std::string(argv[1]) == "--plugin-screens") {
         ReaderWorkflow workflow(argc > 2 ? argv[2] : "");
         workflow.testPluginScreens();

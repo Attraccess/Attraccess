@@ -291,6 +291,7 @@ struct ReaderWorkflow
     void testFirmwareUpdate(bool reset);
     void testDisplayNames();
     void testPluginScreens();
+    void testAckMessageIds();
     // Introductions and documentation (ATT-1568).
     void testIntroductionRequest();
     void testDocumentation();
