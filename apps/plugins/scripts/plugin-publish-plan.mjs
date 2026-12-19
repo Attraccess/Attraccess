@@ -43,8 +43,9 @@ export function versionExistsMessage(name, version) {
 export function neverPublishedMessage(name) {
   return (
     `${name} has never been published to npm, and CI cannot publish a package npm does not know yet ` +
-    '(npm trusted publishing is set up per existing package). Publish it to npm once by hand and set up npm ' +
-    'trusted publishing for release.yml on npmjs.com, then rerun the release.'
+    '(npm trusted publishing is set up per existing package). Publish it to npm once by hand, with a version ' +
+    'other than the one this release publishes (a prerelease will do), and set up npm trusted publishing for ' +
+    'release.yml on npmjs.com, then rerun the release (re-running its failed jobs keeps the lab test results).'
   );
 }
 
@@ -263,7 +264,7 @@ export function parseArgs(argv) {
   assertChannel(options.channel);
   // Children build and record the checked-out commit, so a different HEAD only makes sense for a preview.
   if (options.head && !options.dryRun) throw new Error('--head is only allowed with --dry-run.');
-  // A check that publishes would be the publish itself: the real run re-checks before every package anyway.
+  // A check that publishes would be the publish itself: the real run re-checks taken versions before every package.
   if (options.check && !options.dryRun) throw new Error('--check is only allowed with --dry-run.');
   return options;
 }

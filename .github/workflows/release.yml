@@ -87,10 +87,10 @@ jobs:
           echo "Excluding: $exclude"
           pnpm nx run-many --target=build --parallel=5 --exclude="$exclude"
 
-  # Packs, tests and loads the plugins, and checks the publish plan, without waiting for anything: it runs next to
+  # Checks the publish plan, then packs, tests and loads the plugins, without waiting for anything: it runs next to
   # the lab tests, so a plugin version npm already has or a plugin npm has never seen fails the release within
   # minutes instead of after the lab tests. It publishes nothing, so it gets no publishing identity; it keeps the
-  # Nx cache writes, which give publish-plugins the production packs made here.
+  # Nx cache writes, which give publish-plugins the production builds made here.
   plugins:
     runs-on: ubuntu-latest
     permissions:
@@ -109,6 +109,11 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           esp-idf: 'false'
+      # The plan publish-plugins will run, read-only: fails when a plugin it would publish has that version on npm
+      # already or was never published to npm (CI cannot publish a new package through npm trusted publishing). It
+      # needs no build, so it runs first and such a release fails within minutes, before the plugin tests.
+      - name: Check the plugin publish plan
+        run: node apps/plugins/scripts/plugin-publish-plan.mjs --channel=latest --dry-run --check
       - uses: ./.github/actions/setup-browser-tests
       - name: Pack official plugin apps
         env:
@@ -124,10 +129,6 @@ jobs:
         run: pnpm nx run api:verify-packed-plugins
       - name: Test packed Hello World fixture
         run: pnpm --dir examples/plugin-hello-world run pack-test
-      # The plan publish-plugins will run, read-only: fails when a plugin it would publish has that version on npm
-      # already or was never published to npm (CI cannot publish a new package through npm trusted publishing).
-      - name: Check the plugin publish plan
-        run: node apps/plugins/scripts/plugin-publish-plan.mjs --channel=latest --dry-run --check
 
   # Publishes only after the lab tests and the plugin checks. A failed or cancelled job blocks it, a skipped one
   # (HIL variable off) does not. It does not test the plugins again: they passed in `plugins` for this commit.
@@ -135,6 +136,9 @@ jobs:
     needs: [lint, typecheck, test, build, plugins, attractap-lab-hil]
     if: always() && !failure() && !cancelled() && needs.attractap-lab-hil.result != 'cancelled' && needs.plugins.result == 'success'
     runs-on: ubuntu-latest
+    # Like the nightly's publish-plugins: the Matter sidecar's arm64 image builds under QEMU, which can take several
+    # times as long as the amd64 build.
+    timeout-minutes: 60
     permissions:
       contents: read
       # npm trusted publishing (OIDC) and the Matter sidecar image on GHCR.
@@ -150,12 +154,12 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           esp-idf: 'false'
-      # Mostly from the Nx cache `plugins` filled. Packed in the production env, so a cache miss rebuilds the same
-      # thing; the publish step then reuses these packs from the local cache.
-      - name: Pack official plugin apps
+      # Mostly from the Nx cache `plugins` filled. Built in the production env, so a cache miss rebuilds the same
+      # thing; the publish step packs and pack-tests each plugin it publishes from these builds.
+      - name: Build official plugin packages
         env:
           NODE_ENV: production
-        run: pnpm nx run-many --target=pack-test --parallel=3 --projects=tag:type:plugin
+        run: pnpm nx run-many --target=build --parallel=3 --projects=tag:type:plugin,plugins-backend-sdk
 
       # The Matter sidecar image ships with @attraccess/plugin-matter (ATT-1000): pushed only when this plan publishes
       # the plugin, and before the npm publish, so a published plugin never waits for its sidecar. A dry run decides;

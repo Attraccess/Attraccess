@@ -2489,12 +2489,13 @@ so they share the workspace toolchain, caching and CI.
     `0.2.0`) under `latest`. The release checks every planned version before publishing any; if one already
     exists, raise that plugin's major, minor or patch number (changing only the prerelease suffix is not
     enough). After a release, bump the plugin to the next prerelease (e.g. `0.2.1-alpha.0`) so nightlies sort
-    above the released version. The release's `plugins` job tests, packs and checks the plugins while the lab
-    hardware tests run, and ends with the plan's `--dry-run --check`: it fails within minutes when a planned version
-    already exists or a planned plugin was never published to npm. CI publishes through npm trusted publishing,
-    which npm sets up only for a package it already has, so publish a new plugin to npm once by hand and set up
-    trusted publishing for `release.yml` before its first release. Only the `publish-plugins` job publishes, after
-    the lab tests and the `plugins` job passed.
+    above the released version. The release's `plugins` job checks, packs and tests the plugins while the lab
+    hardware tests run, and starts with the plan's `--dry-run --check`: it fails within minutes when a planned
+    version already exists or a planned plugin was never published to npm. CI publishes through npm trusted
+    publishing, which npm sets up only for a package it already has, so publish a new plugin to npm once by hand
+    (with a version other than the one the release will publish, a prerelease will do) and set up trusted
+    publishing for `release.yml` before its first release. Only the `publish-plugins` job publishes, after the lab
+    tests and the `plugins` job have passed.
   - Nothing publishes to `alpha` any more; existing `alpha` tags are frozen. See
     [Release channels](plugins/installing-plugins.md#release-channels).
   - **Plugin load guard:** the `plugins` job of pull requests, nightlies and releases also runs

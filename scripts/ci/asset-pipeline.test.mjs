@@ -430,6 +430,9 @@ test('release checks the plugins next to the lab tests and publishes only after 
   const runs = plugins.steps.map((step) => step.run ?? '');
   const pack = plugins.steps.find((step) => /--target=pack-test/.test(step.run ?? ''));
   assert.equal(pack.env.NODE_ENV, 'production');
+  // The plan check needs no build, so it runs before the packs and tests: a bad plan fails within minutes.
+  const planCheck = 'node apps/plugins/scripts/plugin-publish-plan.mjs --channel=latest --dry-run --check';
+  assert.ok(runs.indexOf(planCheck) >= 0 && runs.indexOf(planCheck) < plugins.steps.indexOf(pack), 'plan check first');
   for (const command of [
     'node scripts/ci/ci-test-projects.mjs --group=plugins',
     'pnpm nx run api:verify-packed-plugins',
@@ -449,13 +452,16 @@ test('release checks the plugins next to the lab tests and publishes only after 
     publisher.if,
     "always() && !failure() && !cancelled() && needs.attractap-lab-hil.result != 'cancelled' && needs.plugins.result == 'success'",
   );
-  // It does not test the plugins again, and publishes only what was packed in the production env.
+  // It does not test the plugins again, and publishes only what was built in the production env; the publish packs
+  // and pack-tests each plugin it publishes itself (pack and pack-test are never cached).
   const publisherRuns = publisher.steps.map((step) => step.run ?? '');
   assert.ok(!publisherRuns.some((run) => /ci-test-projects|verify-packed-plugins|plugin-hello-world/.test(run)));
-  const publisherPack = publisher.steps.find((step) => /--target=pack-test/.test(step.run ?? ''));
-  assert.equal(publisherPack.env.NODE_ENV, 'production');
+  assert.ok(!publisherRuns.some((run) => /--target=pack/.test(run)), 'publish packs, nothing before it needs to');
+  const publisherBuild = publisher.steps.find((step) => /--target=build/.test(step.run ?? ''));
+  assert.equal(publisherBuild.env.NODE_ENV, 'production');
   const publish = publisher.steps.find((step) => step.id === 'publish');
-  assert.ok(publisher.steps.indexOf(publisherPack) < publisher.steps.indexOf(publish), 'packed before publishing');
+  assert.ok(publisher.steps.indexOf(publisherBuild) < publisher.steps.indexOf(publish), 'built before publishing');
+  assert.equal(publisher['timeout-minutes'], 60);
 
   // Every job that publishes needs the lab tests and the checks, directly or through publish-plugins.
   for (const name of ['containerize', 'balena']) {

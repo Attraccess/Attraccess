@@ -424,18 +424,24 @@ const release = (name, version, publishedVersion) => ({
 });
 
 test('publishProblems finds taken versions on latest, and with check never-published packages', () => {
-  const npm = fakeNpm({ '@x/a': ['1.0.0'], '@x/b': ['0.1.0-nightly.5.1'] });
+  const npm = fakeNpm({ '@x/a': ['1.0.0'], '@x/b': ['0.1.0-nightly.5.1'], '@x/e': ['0.2.0'] });
   const plan = [
     release('@x/a', '1.0.0', '1.0.0'),
     // On npm only as a nightly: no `latest` version recorded, but the package exists.
     release('@x/b', '0.1.0', null),
     release('@x/c', '0.1.0', null),
+    // No `latest` version either, but the package exists and already has the planned version.
+    release('@x/e', '0.2.0', null),
     { project: 'plugin-d', name: '@x/d', publish: false, publishedVersion: null },
   ];
-  assert.deepEqual(publishProblems(plan, 'latest', { view: npm.view }), [versionExistsMessage('@x/a', '1.0.0')]);
+  assert.deepEqual(publishProblems(plan, 'latest', { view: npm.view }), [
+    versionExistsMessage('@x/a', '1.0.0'),
+    versionExistsMessage('@x/e', '0.2.0'),
+  ]);
   assert.deepEqual(publishProblems(plan, 'latest', { check: true, view: npm.view }), [
     versionExistsMessage('@x/a', '1.0.0'),
     neverPublishedMessage('@x/c'),
+    versionExistsMessage('@x/e', '0.2.0'),
   ]);
   // Nightly versions carry their run number; with check only a missing package is a problem there.
   assert.deepEqual(publishProblems(plan, 'next', { view: npm.view }), []);
@@ -448,7 +454,11 @@ test('neverPublishedMessage names the package and the manual step', () => {
   assert.match(neverPublishedMessage('@x/c'), /^@x\/c has never been published to npm/);
   assert.match(neverPublishedMessage('@x/c'), /Publish it to npm once by hand/);
   assert.match(neverPublishedMessage('@x/c'), /trusted publishing for release\.yml/);
-  assert.match(neverPublishedMessage('@x/c'), /rerun the release/);
+  assert.match(neverPublishedMessage('@x/c'), /a version other than the one this release publishes/);
+  assert.match(
+    neverPublishedMessage('@x/c'),
+    /rerun the release \(re-running its failed jobs keeps the lab test results\)/,
+  );
 });
 
 /** Runs main without git, nx or npm; returns its exit code, its summary and whether it published. */
