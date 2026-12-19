@@ -48,6 +48,7 @@ Topics und Nachrichten stehen so nur an einer Stelle, im Gerät. Flows wählen n
 
 ## Siehe auch
 
+- [Systemwarnungen](settings/system-alerts.md) -- Hinweis an die Verantwortlichen, wenn ein Broker 5 Minuten lang unerreichbar bleibt
 - [Server einrichten](mqtt/server-setup.md) -- Attraccess mit einem MQTT-Broker verbinden
 - [Beispiele](mqtt/examples.md) -- Praktische MQTT-Integrationsbeispiele
 - [MQTT-Geräte](devices/mqtt-devices.md) -- Alle Einstellungen eines MQTT-Geräts

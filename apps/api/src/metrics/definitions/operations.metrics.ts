@@ -33,6 +33,20 @@ export function createOperationsMetrics(registry: Registry) {
     registers: [registry],
   });
 
+  const operationalAlertsTotal = new Counter({
+    name: 'attraccess_operational_alerts_total',
+    help: 'System alert transitions by alert type (the key prefix) and event: opened, notified (incl. reminders), resolved',
+    labelNames: ['type', 'event'],
+    registers: [registry],
+  });
+
+  const operationalAlertsOpen = new Gauge({
+    name: 'attraccess_operational_alerts_open',
+    help: 'Open system alerts by alert type, cluster-wide (every instance reports the same value)',
+    labelNames: ['type'],
+    registers: [registry],
+  });
+
   const mqttServersHealthy = new Gauge({
     name: 'attraccess_mqtt_servers_healthy',
     help: 'Number of healthy MQTT servers',
@@ -78,6 +92,8 @@ export function createOperationsMetrics(registry: Registry) {
     emailSentTotal,
     mqttServersTotal,
     mqttServersHealthy,
+    operationalAlertsTotal,
+    operationalAlertsOpen,
     pluginsLoaded,
     companionDownloadsTotal,
     authorizationCacheRequestsTotal,

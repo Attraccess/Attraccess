@@ -154,6 +154,7 @@ The documentation pages are plain Markdown files. English pages live under https
 - [Overview](https://docs.attraccess.com/en/settings/overview.md): Administrator overview of System Settings: application settings, machine list visibility, resource activity visibility, email and additional settings.
 - [Security](https://docs.attraccess.com/en/settings/security.md): Security settings for session cookies and authentication, including SameSite, session configuration, card keys and rate limiting, and the network restriction.
 - [Audit log](https://docs.attraccess.com/en/settings/audit-log.md): How to browse, filter, inspect and export the audit log of recorded activity and control recording and retention.
+- [System alerts](https://docs.attraccess.com/en/settings/system-alerts.md): How Attraccess tells the people who can fix it about persistent SSO, email and MQTT failures, and how the notification centre keeps every notification.
 
 ## English: Developer Guide
 - [Overview](https://docs.attraccess.com/en/developer/overview.md): Developer entry point: tech stack, prerequisites, getting started, development workflow, project structure and useful commands.
@@ -329,6 +330,7 @@ The documentation pages are plain Markdown files. English pages live under https
 - [Überblick](https://docs.attraccess.com/de/settings/overview.md): Administratorübersicht der Systemeinstellungen: Anwendung, Sichtbarkeit der Maschinenliste, Sichtbarkeit der Ressourcennutzung, E-Mail und weitere Einstellungen.
 - [Sicherheit](https://docs.attraccess.com/de/settings/security.md): Sicherheitseinstellungen für Sitzungs-Cookies und Authentifizierung: SameSite, Sitzungskonfiguration, Kartenschlüssel, Rate-Limiting und Netzwerkbeschränkung.
 - [Audit-Protokoll](https://docs.attraccess.com/de/settings/audit-log.md): Wie Sie das Audit-Protokoll durchsuchen, filtern, prüfen und exportieren sowie Aufzeichnung und Aufbewahrung steuern.
+- [Systemwarnungen](https://docs.attraccess.com/de/settings/system-alerts.md): Wie Attraccess die Personen, die es beheben können, über dauerhafte SSO-, E-Mail- und MQTT-Fehler informiert und wie die Benachrichtigungszentrale jede Benachrichtigung aufbewahrt.
 
 ## Deutsch: Für Entwickler
 - [Überblick](https://docs.attraccess.com/de/developer/overview.md): Einstieg für Entwickler: Technologie-Stack, Voraussetzungen, erste Schritte, Entwicklungsablauf, Projektstruktur und nützliche Befehle.

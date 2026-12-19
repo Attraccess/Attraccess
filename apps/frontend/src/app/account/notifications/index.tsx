@@ -6,17 +6,26 @@ import {
   useNotificationsUpdatePreferences,
 } from '@attraccess/react-query-client';
 import { useQueryClient } from '@tanstack/react-query';
+import type { SystemPermission } from '@attraccess/shared';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { Button, LabeledSwitch, useTranslations, useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { usePushNotifications } from '../../../hooks/usePushNotifications';
 import { useModuleLicense } from '../../../components/licenseRefusal/useModuleLicense';
 import { useToastMessage } from '../../../components/toastProvider';
+import { useAuth } from '../../../hooks/useAuth';
 import en from './en.json';
 import de from './de.json';
 
 export type NotificationChannel = 'email' | 'push' | 'toast';
 
 export const channels: NotificationChannel[] = ['email', 'push', 'toast'];
+
+/** Who sees the system alerts category: holders of a permission whose problems raise a system alert. */
+const SYSTEM_ALERT_PERMISSIONS: SystemPermission[] = [
+  'system.sso.manage',
+  'system.settings.manage',
+  'resources.update',
+];
 
 /** One preference row: a core category or a category a plugin declared (keyed `plugin.<plugin>.<id>`). */
 export interface PreferenceRow {
@@ -38,6 +47,9 @@ export function NotificationPreferencesForm() {
   const push = usePushNotifications();
   const { success: showSuccess, error: showError } = useToastMessage();
   const hasMaintenance = useModuleLicense('maintenance').status === 'licensed';
+  const { hasPermission } = useAuth();
+  // System alerts reach the people who can fix SSO, email or MQTT problems (administrators hold all of these).
+  const canFixSystem = SYSTEM_ALERT_PERMISSIONS.some((permission) => hasPermission(permission));
   const isBulkUpdatingRef = useRef(false);
   const [isBulkUpdating, setIsBulkUpdating] = useState(false);
 
@@ -64,10 +76,14 @@ export function NotificationPreferencesForm() {
       },
       {
         id: 'admins',
-        categories: [NotificationCategory.ACCESS_CHANGES, NotificationCategory.ACCOUNT_SECURITY],
+        categories: [
+          NotificationCategory.ACCESS_CHANGES,
+          NotificationCategory.ACCOUNT_SECURITY,
+          ...(canFixSystem ? [NotificationCategory.SYSTEM_ALERTS] : []),
+        ],
       },
     ],
-    [hasMaintenance],
+    [hasMaintenance, canFixSystem],
   );
 
   const { data: preferences, isLoading } = useNotificationsGetPreferences();

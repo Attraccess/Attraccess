@@ -53,6 +53,11 @@ vi.mock('../notifications/GlobalSystemNotificationsLive', () => ({
 vi.mock('../notifications/GlobalPushNotifications', () => ({
   GlobalPushNotifications: ({ enabled }: { enabled: boolean }) => <div>Push {String(enabled)}</div>,
 }));
+vi.mock('../../components/SystemAlertBanner', () => ({ SystemAlertBanner: () => <div>System alert banner</div> }));
+vi.mock('../notifications/centre/NotificationCentreLive', () => ({
+  NotificationCentreLive: ({ enabled }: { enabled: boolean }) => <div>Notification centre {String(enabled)}</div>,
+}));
+vi.mock('../notifications/centre/NotificationCentreDrawer', () => ({ NotificationCentreDrawer: () => null }));
 function Page() {
   const navigate = useNavigate();
   return (
@@ -152,6 +157,17 @@ it('refreshes billing data on live updates and gates subscriptions during two-fa
   expect(screen.getByText('Messaging false')).toBeTruthy();
   expect(screen.getByText('Notifications false')).toBeTruthy();
   expect(screen.getByText('Push false')).toBeTruthy();
+});
+it('shows the system alert banner and keeps the notification centre live once signed in', () => {
+  const view = open();
+  expect(screen.getByText('System alert banner')).toBeTruthy();
+  expect(screen.getByText('Notification centre true')).toBeTruthy();
+  view.unmount();
+  // During two-factor setup the user cannot act on an alert yet.
+  state.needsTwoFactorSetup = true;
+  open();
+  expect(screen.queryByText('System alert banner')).toBeNull();
+  expect(screen.getByText('Notification centre false')).toBeTruthy();
 });
 
 it('keeps public navigation usable when the storage getter is unavailable', () => {

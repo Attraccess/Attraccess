@@ -6,7 +6,14 @@ import { SecurityNoticeEmailService } from '../email/security-notice-email.servi
 import { SessionEndingSoonEmailService } from '../email/session-ending-soon-email.service';
 import { NotificationPreferenceService } from './notification-preference.service';
 import { NotificationLiveService } from './notification-live.service';
-import { AnyNotificationCategory, NotificationCategory, NotificationChannel } from './notification-types';
+import {
+  AnyNotificationCategory,
+  NotificationCategory,
+  NotificationChannel,
+  type NotificationSeverity,
+} from './notification-types';
+import { NotificationCentreService } from './centre/notification-centre.service';
+import type { NewUserNotification } from './centre/user-notification-store.port';
 import { SettingsService } from '../settings/settings.service';
 import { EMAIL_RECIPIENT_DIRECTORY, type EmailRecipientDirectory } from '../email/email-recipient-directory.port';
 
@@ -19,10 +26,28 @@ export interface NotificationDispatchRequest {
   body: string | ((recipient: NotificationRecipient) => string);
   url?: string;
   actorId?: number;
-  severity?: 'info' | 'warning';
+  severity?: NotificationSeverity;
   dedupeKey?: string;
+  /**
+   * Set for a system alert (ATT-1164): each recipient keeps one centre entry for the alert, which this dispatch
+   * creates or refreshes, instead of a new entry per dispatch.
+   */
+  alertKey?: string;
+  /**
+   * `false` when this dispatch only adds channels to a notification an earlier dispatch already stored in the
+   * centre (a message's email and push for offline recipients after its toast), so it is not stored twice.
+   */
+  recordInCentre?: boolean;
   /** Keep the original recipient locale for custom catalogs; use language for code-defined translations. */
   sendEmail?: (recipient: NotificationRecipient, language: 'en' | 'de') => Promise<void>;
+}
+
+/** One recipient's texts, in their language. */
+interface PreparedNotification {
+  recipient: NotificationRecipient;
+  language: 'en' | 'de';
+  title: string;
+  body: string;
 }
 
 @Injectable()
@@ -38,6 +63,7 @@ export class NotificationDispatchService {
     private readonly securityNoticeEmail: SecurityNoticeEmailService,
     private readonly settingsService: SettingsService,
     @Inject(EMAIL_RECIPIENT_DIRECTORY) private readonly recipientDirectory: EmailRecipientDirectory,
+    private readonly centre: NotificationCentreService,
   ) {}
 
   /**
@@ -50,18 +76,33 @@ export class NotificationDispatchService {
     await this.dispatch({ ...request, recipients: [recipient] });
   }
 
+  /**
+   * Sends to every recipient but the actor, on the channels their preferences allow, and stores one notification
+   * centre entry per recipient whatever those preferences say (ATT-1164).
+   */
   public async dispatch(request: NotificationDispatchRequest): Promise<void> {
-    await Promise.all(
+    const prepared = await Promise.all(
       request.recipients
         .filter((recipient) => recipient.id !== request.actorId)
-        .map((recipient) => this.dispatchToRecipient(request, recipient)),
+        .map((recipient) => this.prepare(request, recipient)),
     );
+    const entries: NewUserNotification[] = prepared.map(({ recipient, title, body }) => ({
+      userId: recipient.id,
+      category: request.category,
+      title,
+      body,
+      url: request.url ?? null,
+      severity: request.severity ?? 'info',
+    }));
+    if (request.alertKey) await this.centre.recordAlert(request.alertKey, entries);
+    else if (request.recordInCentre !== false) await this.centre.record(entries);
+    await Promise.all(prepared.map((item) => this.deliver(request, item)));
   }
 
-  private async dispatchToRecipient(
+  private async prepare(
     request: NotificationDispatchRequest,
     recipient: NotificationRecipient,
-  ): Promise<void> {
+  ): Promise<PreparedNotification> {
     const language = await this.settingsService.resolveLanguage(recipient.locale);
     const textRecipient: NotificationRecipient = Object.assign(
       Object.create(Object.getPrototypeOf(recipient)),
@@ -70,6 +111,15 @@ export class NotificationDispatchService {
         locale: language,
       },
     );
+    const title = typeof request.title === 'function' ? request.title(textRecipient) : request.title;
+    const body = typeof request.body === 'function' ? request.body(textRecipient) : request.body;
+    return { recipient, language, title, body };
+  }
+
+  private async deliver(
+    request: NotificationDispatchRequest,
+    { recipient, language, title, body }: PreparedNotification,
+  ): Promise<void> {
     const channels = request.channels ?? [
       NotificationChannel.EMAIL,
       NotificationChannel.PUSH,
@@ -86,9 +136,6 @@ export class NotificationDispatchService {
         ? this.preferences.isChannelEnabled(recipient.id, request.category, NotificationChannel.TOAST)
         : Promise.resolve(false),
     ]);
-
-    const title = typeof request.title === 'function' ? request.title(textRecipient) : request.title;
-    const body = typeof request.body === 'function' ? request.body(textRecipient) : request.body;
 
     await Promise.all([
       emailEnabled && request.sendEmail ? this.tryEmail(request, recipient, language) : Promise.resolve(),
@@ -146,12 +193,23 @@ export class NotificationDispatchService {
 
   /**
    * Tells a user about a security event on their own account (ATT-1471): an email and a push to their devices,
-   * whatever their notification preferences say. A failed channel is logged and does not stop the other.
+   * whatever their notification preferences say, and an entry in their notification centre. A failed channel is
+   * logged and does not stop the other.
    */
   public async sendSecurityNotice(
     recipient: NotificationRecipient,
     notice: { title: string; body: string; url?: string; dedupeKey?: string },
   ): Promise<void> {
+    await this.centre.record([
+      {
+        userId: recipient.id,
+        category: NotificationCategory.ACCOUNT_SECURITY,
+        title: notice.title,
+        body: notice.body,
+        url: notice.url ?? null,
+        severity: 'warning',
+      },
+    ]);
     await Promise.all([
       this.securityNoticeEmail
         .send(recipient, { subject: notice.title, body: notice.body, url: notice.url })

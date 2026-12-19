@@ -38,6 +38,8 @@ import { SplitReceiptEmail1797500000000 } from './1797500000000-split-receipt-em
 import { HttpAndMqttDeviceTables1797600000000 } from './1797600000000-http-and-mqtt-device-tables';
 import { GermanFormalEmailTranslations1797700000000 } from './1797700000000-german-formal-email-translations';
 import { EmailLayoutNotificationPreferences1797700000001 } from './1797700000001-email-layout-notification-preferences';
+import { OperationalAlerts1797800000000 } from './1797800000000-operational-alerts';
+import { SystemAlertEmailTemplate1797800000001 } from './1797800000001-system-alert-email-template';
 
 /** The released PostgreSQL migration track, in order. Later schema changes are appended here as new migrations. */
 export const postgresMigrations = [
@@ -81,4 +83,6 @@ export const postgresMigrations = [
   HttpAndMqttDeviceTables1797600000000,
   GermanFormalEmailTranslations1797700000000,
   EmailLayoutNotificationPreferences1797700000001,
+  OperationalAlerts1797800000000,
+  SystemAlertEmailTemplate1797800000001,
 ];

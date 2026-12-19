@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { AnyNotificationCategory, NotificationCategory } from '../notification-types';
+import { AnyNotificationCategory, NotificationCategory, NotificationSeverity } from '../notification-types';
 
 export class SystemNotificationLiveEventDto {
   @ApiProperty({
@@ -18,6 +18,6 @@ export class SystemNotificationLiveEventDto {
   @ApiProperty({ required: false, nullable: true })
   url?: string;
 
-  @ApiProperty({ enum: ['info', 'warning'], enumName: 'SystemNotificationSeverity' })
-  severity!: 'info' | 'warning';
+  @ApiProperty({ enum: ['info', 'warning', 'critical'], enumName: 'SystemNotificationSeverity' })
+  severity!: NotificationSeverity;
 }

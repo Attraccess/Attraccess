@@ -23,6 +23,10 @@ const state = vi.hoisted(() => ({
   canLogoutEverywhere: true,
 }));
 
+// The bell reads the unread count itself; it is tested in notifications/centre.
+vi.mock('../../notifications/centre/NotificationBell', () => ({
+  NotificationBell: () => <button type="button">Notifications</button>,
+}));
 vi.mock('../../../hooks/useAuth', () => ({
   useAuth: () => ({
     user: { id: 1, username: 'amaker', firstName: 'Alex', lastName: 'Maker' },
@@ -457,6 +461,12 @@ describe('"More" sheet', () => {
 });
 
 describe('mobile app bar', () => {
+  it('carries the notification bell', () => {
+    renderMobile();
+
+    expect(within(byCy('mobile-app-bar')).getByRole('button', { name: 'Notifications' })).toBeInTheDocument();
+  });
+
   it("shows the page header's title, hidden from screen readers", () => {
     renderMobile('/resources/7', <PageHeader title="Laser cutter" />);
 

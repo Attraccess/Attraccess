@@ -97,6 +97,25 @@ describe('SmtpSettingsService', () => {
       expect(store.setPlainSetting).toHaveBeenCalled();
     });
 
+    it('announces saved settings, so an open SMTP system alert clears (ATT-1164)', async () => {
+      const { service, store, events } = fixture.setupService();
+      fixture.configureStoreWithSmtp(store, fixture.makeSmtpConfig());
+      fixture.setupMockTransporter();
+
+      await service.updateSettings(fixture.makeUpdateDto());
+
+      expect(events.emit).toHaveBeenCalledWith('settings.smtp.changed', expect.anything());
+    });
+
+    it('announces nothing when the settings are refused', async () => {
+      const { service, store, events } = fixture.setupService();
+      fixture.configureStoreWithSmtp(store, fixture.makeSmtpConfig());
+      fixture.setupMockTransporter(jest.fn().mockRejectedValue(Object.assign(new Error('x'), { code: 'EAUTH' })));
+
+      await expect(service.updateSettings(fixture.makeUpdateDto())).rejects.toThrow();
+      expect(events.emit).not.toHaveBeenCalled();
+    });
+
     it('does not save settings when verify() fails', async () => {
       const { service, store } = fixture.setupService();
       fixture.configureStoreWithSmtp(store, fixture.makeSmtpConfig());

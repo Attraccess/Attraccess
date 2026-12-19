@@ -4,6 +4,7 @@ import { Button } from '@heroui/react';
 import { usePublishedPageTitle, useTranslations } from '@attraccess/plugins-frontend-ui';
 import de from '../sidebar.de.json';
 import en from '../sidebar.en.json';
+import { NotificationBell } from '../../notifications/centre/NotificationBell';
 import { PublishedTitleBoundary } from './PublishedTitleBoundary';
 import { useActiveNavLabel } from './useActiveNavLabel';
 
@@ -52,6 +53,7 @@ export function MobileAppBar() {
           fallbackTitle
         )}
       </div>
+      <NotificationBell className="mr-0.5 size-11 shrink-0 [--ring-offset-width:0px]" />
     </div>
   );
 }

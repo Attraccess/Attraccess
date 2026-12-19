@@ -116,6 +116,17 @@ export class MqttClientService implements OnModuleDestroy {
     }
   }
 
+  /**
+   * The shared connections this instance must keep up, whether each is up: those something listens on (a wanted
+   * subscription). A held connection that is down keeps trying to reconnect. One used only for a publish, a
+   * discovery scan or a finished trial is not held, nor one dropped on purpose (ATT-1164 alerts on held ones only).
+   */
+  heldConnections(): Array<{ serverId: number; connected: boolean }> {
+    return [...this.clients.entries()]
+      .filter(([serverId]) => (this.subscriptions.get(serverId)?.size ?? 0) > 0)
+      .map(([serverId, client]) => ({ serverId, connected: client.connected === true }));
+  }
+
   isConnected(serverId: number): boolean {
     return this.clients.get(serverId)?.connected === true;
   }

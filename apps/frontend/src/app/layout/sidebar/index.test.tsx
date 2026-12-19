@@ -26,6 +26,10 @@ const state = vi.hoisted(() => ({
   canLogoutEverywhere: false,
 }));
 
+// The bell reads the unread count itself; it is tested in notifications/centre.
+vi.mock('../../notifications/centre/NotificationBell', () => ({
+  NotificationBell: () => <button type="button">Notifications</button>,
+}));
 vi.mock('../../../hooks/useAuth', () => ({
   useAuth: () => ({
     user: { id: 1, username: 'operator' },
@@ -492,6 +496,30 @@ describe('account logout actions', () => {
     await user.click(screen.getByRole('button', { name: 'User menu' }));
     expect(screen.getByRole('menuitem', { name: 'Signing out' })).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByRole('menuitem', { name: /Logout everywhere/ })).toHaveAttribute('aria-disabled', 'true');
+  });
+});
+
+describe('notification bell', () => {
+  it('sits beside the collapse toggle in the expanded sidebar', () => {
+    renderSidebar();
+
+    const buttons = screen
+      .getAllByRole('button')
+      .map((button) => button.getAttribute('aria-label') ?? button.textContent);
+    const bell = buttons.indexOf('Notifications');
+    expect(bell).toBeGreaterThanOrEqual(0);
+    expect(buttons[bell + 1]).toBe('Collapse sidebar');
+  });
+
+  it('comes after the expand toggle in the collapsed rail, in the order they are shown', () => {
+    renderSidebar(true);
+
+    const buttons = screen
+      .getAllByRole('button')
+      .map((button) => button.getAttribute('aria-label') ?? button.textContent);
+    const toggle = buttons.indexOf('Expand sidebar');
+    expect(toggle).toBeGreaterThanOrEqual(0);
+    expect(buttons[toggle + 1]).toBe('Notifications');
   });
 });
 

@@ -10,6 +10,8 @@ export enum NotificationCategory {
   ACCESS_CHANGES = 'access_changes',
   NFC_CARDS = 'nfc_cards',
   ACCOUNT_SECURITY = 'account_security',
+  /** Persistent operational errors, for the people who can fix them (ATT-1164). */
+  SYSTEM_ALERTS = 'system_alerts',
 }
 
 /** A core category, or a plugin-declared one namespaced as `plugin.<pluginName>.<id>`. */
@@ -44,4 +46,8 @@ export const DEFAULT_NOTIFICATION_CHANNELS: NotificationCategoryPreferences = {
   [NotificationCategory.ACCESS_CHANGES]: { email: true, push: true, toast: true },
   [NotificationCategory.NFC_CARDS]: { email: true, push: true, toast: true },
   [NotificationCategory.ACCOUNT_SECURITY]: { email: true, push: true, toast: true },
+  [NotificationCategory.SYSTEM_ALERTS]: { email: true, push: true, toast: true },
 };
+
+/** How urgent a notification is; `critical` is only used by system alerts. */
+export type NotificationSeverity = 'info' | 'warning' | 'critical';

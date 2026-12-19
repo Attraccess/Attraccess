@@ -67,6 +67,10 @@
     "access_changes": {
       "label": "Access changes",
       "description": "Changes to your permissions, introductions, introducer, or maintainer status."
+    },
+    "system_alerts": {
+      "label": "System alerts",
+      "description": "When the SSO role sync, sending email or an MQTT broker keeps failing and you can fix it. A reminder follows once a day until it works again."
     }
   },
   "description": {

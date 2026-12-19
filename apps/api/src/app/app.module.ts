@@ -39,6 +39,7 @@ import { VersionModule } from '../version/version.module';
 import { MessagingModule } from '../messaging/messaging.module';
 import { PushModule } from '../push/push.module';
 import { NotificationsModule } from '../notifications/notifications.module';
+import { OperationalAlertsModule } from '../operational-alerts/operational-alerts.module';
 import { DashboardModule } from '../dashboard/dashboard.module';
 import { McpModule } from '../mcp/mcp.module';
 
@@ -138,6 +139,7 @@ const logger = new Logger('AppModule');
     MessagingModule,
     PushModule,
     NotificationsModule,
+    OperationalAlertsModule,
     DashboardModule,
     McpModule,
     LiveUpdatesModule,

@@ -11,6 +11,8 @@ import { LiveTopicsModule } from '../live-updates/live-topics.module';
 import { NotificationLiveTopicsProvider } from './notification-live-topics.provider';
 import { SettingsModule } from '../settings/settings.module';
 import { EmailPersistenceModule } from '../database/adapters/email/email-persistence.module';
+import { NotificationCentreService } from './centre/notification-centre.service';
+import { NotificationCentreLiveTopicsProvider } from './centre/notification-centre-live-topics.provider';
 
 @Module({
   imports: [
@@ -28,7 +30,14 @@ import { EmailPersistenceModule } from '../database/adapters/email/email-persist
     NotificationLiveService,
     NotificationDispatchService,
     NotificationLiveTopicsProvider,
+    NotificationCentreService,
+    NotificationCentreLiveTopicsProvider,
   ],
-  exports: [NotificationPreferenceService, NotificationDispatchService, NotificationLiveService],
+  exports: [
+    NotificationPreferenceService,
+    NotificationDispatchService,
+    NotificationLiveService,
+    NotificationCentreService,
+  ],
 })
 export class NotificationsModule {}

@@ -1,0 +1,20 @@
+<mj-section background-color="#FFFFFF" padding="32px 20px 24px 20px">
+  <mj-column>
+    <mj-text padding="0 0 12px 0">{{t 'greeting' 'Hello {name},' name=user.displayName}}</mj-text>
+    <mj-text padding="0 0 12px 0"><strong>{{alert.title}}</strong></mj-text>
+    <mj-text padding="0 0 12px 0">{{alert.body}}</mj-text>
+    <mj-raw>{{#if alert.detail}}</mj-raw>
+    <mj-text font-size="14px" color="#4B5563" padding="0 0 12px 0">{{t 'detail_label' 'Error: {detail}' detail=alert.detail}}</mj-text>
+    <mj-raw>{{/if}}</mj-raw>
+    <mj-text font-size="14px" color="#4B5563" padding="0 0 12px 0">
+      {{t 'first_seen' 'First seen: {time}' time=alert.firstSeen}}<br/>
+      {{t 'occurrences' 'Occurrences: {count}' count=alert.occurrences}}
+    </mj-text>
+    <mj-raw>{{#if alert.url}}</mj-raw>
+    <mj-button href="{{alert.url}}" align="center">{{t 'button' 'Fix it'}}</mj-button>
+    <mj-raw>{{/if}}</mj-raw>
+    <mj-text font-size="12px" color="#9CA3AF" padding="16px 0 0 0">
+      {{t 'footer' 'You received this system alert because you can fix this problem. You get a reminder once a day while the problem lasts. You can turn these emails off under Account → Notifications.'}}
+    </mj-text>
+  </mj-column>
+</mj-section>

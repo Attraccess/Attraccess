@@ -31,6 +31,7 @@
     "access-change": "Zugriffsänderung",
     "resource-session-ended": "Ressourcen-Sitzung beendet",
     "security-notice": "Sicherheitshinweis",
+    "system-alert": "Systemwarnung",
     "resource-session-ending-soon": "Ressourcen-Sitzung endet bald"
   },
   "pluginChip": "Plugin: {{plugin}}"

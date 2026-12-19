@@ -93,6 +93,8 @@ export function registerRbacServiceFixture() {
       permissionKeysOf: jest.fn().mockResolvedValue([]),
       dormantPermissionKeysOf: jest.fn().mockResolvedValue([]),
       userIdsWithPermission: jest.fn().mockResolvedValue([]),
+      activeUserIdsWithPermission: jest.fn().mockResolvedValue([]),
+      activeUserIdsWithRole: jest.fn().mockResolvedValue([]),
       findUserRoles: jest.fn().mockResolvedValue([]),
       userExists: jest.fn().mockResolvedValue(true),
       findRoleByKey: jest.fn().mockResolvedValue(null),

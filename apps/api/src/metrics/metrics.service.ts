@@ -53,6 +53,8 @@ export class MetricsService implements OnModuleInit {
 
   public readonly mqttServersTotal: Gauge;
   public readonly mqttServersHealthy: Gauge;
+  public readonly operationalAlertsTotal: Counter;
+  public readonly operationalAlertsOpen: Gauge;
 
   public readonly pluginsLoaded: Gauge;
 
@@ -102,6 +104,8 @@ export class MetricsService implements OnModuleInit {
     this.emailSentTotal = operations.emailSentTotal;
     this.mqttServersTotal = operations.mqttServersTotal;
     this.mqttServersHealthy = operations.mqttServersHealthy;
+    this.operationalAlertsTotal = operations.operationalAlertsTotal;
+    this.operationalAlertsOpen = operations.operationalAlertsOpen;
     this.pluginsLoaded = operations.pluginsLoaded;
     this.companionDownloadsTotal = operations.companionDownloadsTotal;
     this.authorizationCacheRequestsTotal = operations.authorizationCacheRequestsTotal;

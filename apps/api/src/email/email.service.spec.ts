@@ -12,6 +12,7 @@ import {
   SHIPPED_TRANSLATIONS,
 } from './../email-template/email-defaults';
 import { EmailService } from './email.service';
+import { SmtpDeliveryOutcomeEvent } from './smtp-delivery-outcome.event';
 import { inheritTestScope } from './../test-utils/inherit-test-scope';
 import { makeUser, setup, TestUser } from './email.service.test-fixture';
 
@@ -111,6 +112,46 @@ describe('EmailService', () => {
     const user = scope.makeUser();
 
     await expect(service.sendVerificationEmail(user, 'tok')).rejects.toThrow('SMTP down');
+  });
+
+  describe('SMTP outcome for the system alert (ATT-1164)', () => {
+    it('announces a sent email', async () => {
+      const { service, events } = scope.setup();
+
+      await service.sendVerificationEmail(scope.makeUser(), 'tok');
+
+      expect(events.emit).toHaveBeenCalledWith('email.smtp.delivery', new SmtpDeliveryOutcomeEvent(true));
+    });
+
+    it('announces a transport failure with its code and still throws', async () => {
+      const { service, sendMail, events } = scope.setup();
+      (sendMail as jest.Mock).mockRejectedValueOnce(Object.assign(new Error('Invalid login: 535'), { code: 'EAUTH' }));
+
+      await expect(service.sendVerificationEmail(scope.makeUser(), 'tok')).rejects.toThrow('Invalid login');
+
+      expect(events.emit).toHaveBeenCalledWith('email.smtp.delivery', new SmtpDeliveryOutcomeEvent(false, 'EAUTH'));
+    });
+
+    it('does not announce a refused recipient', async () => {
+      const { service, sendMail, events } = scope.setup();
+      (sendMail as jest.Mock).mockRejectedValueOnce(
+        Object.assign(new Error('550 no such user'), { code: 'EENVELOPE' }),
+      );
+
+      await expect(service.sendVerificationEmail(scope.makeUser(), 'tok')).rejects.toThrow();
+
+      expect(events.emit).not.toHaveBeenCalled();
+    });
+
+    it('never counts the email of a system alert', async () => {
+      const { service, sendMail, events } = scope.setup();
+      (sendMail as jest.Mock).mockRejectedValueOnce(Object.assign(new Error('down'), { code: 'ECONNREFUSED' }));
+
+      await expect(service.deliverEmail(scope.makeUser(), 'Alert', '<p/>', undefined, false)).rejects.toThrow();
+      await service.deliverEmail(scope.makeUser(), 'Alert', '<p/>', undefined, false);
+
+      expect(events.emit).not.toHaveBeenCalled();
+    });
   });
 
   it('sends billing transaction summary email with expected context', async () => {
