@@ -48,7 +48,7 @@ class MockIntersectionObserver {
   constructor(
     callback: IntersectionObserverCallback,
 
-    options?: IntersectionObserverInit
+    options?: IntersectionObserverInit,
   ) {
     // This is a mock implementation, so we don't need to use the callback or options
   }

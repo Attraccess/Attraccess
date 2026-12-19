@@ -79,7 +79,9 @@ it('lists readers and bridges in setup mode and subscribes to notifications befo
 });
 
 it('treats a closed device picker as a cancel, not an error', async () => {
-  requestDevice.mockRejectedValueOnce(Object.assign(new Error('User cancelled the requestDevice() chooser.'), { name: 'NotFoundError' }));
+  requestDevice.mockRejectedValueOnce(
+    Object.assign(new Error('User cancelled the requestDevice() chooser.'), { name: 'NotFoundError' }),
+  );
   const { BleConfigurator } = await import('./ble-configurator');
   await expect(BleConfigurator.getInstance().connect()).resolves.toBe(false);
   expect(BleConfigurator.getInstance().isConnected).toBe(false);
@@ -146,7 +148,8 @@ it('resolves null when no response arrives in time', async () => {
 it('retries a write the link rejected while pairing, then gives up', async () => {
   const ble = await connected();
   vi.useFakeTimers();
-  const insecure = () => Object.assign(new Error('GATT operation failed: insufficient encryption'), { name: 'NetworkError' });
+  const insecure = () =>
+    Object.assign(new Error('GATT operation failed: insufficient encryption'), { name: 'NetworkError' });
   device.rx.writeValueWithResponse.mockRejectedValueOnce(insecure()).mockRejectedValueOnce(insecure());
   const sent = ble.sendCommand({ topic: 'auth.status.get' }, false);
   await vi.advanceTimersByTimeAsync(2000);
@@ -168,7 +171,8 @@ it('stops waiting for the pairing prompt when disconnected during connect', asyn
   const { BleConfigurator } = await import('./ble-configurator');
   const ble = BleConfigurator.getInstance();
   vi.useFakeTimers();
-  const insecure = () => Object.assign(new Error('GATT operation failed: insufficient encryption'), { name: 'NetworkError' });
+  const insecure = () =>
+    Object.assign(new Error('GATT operation failed: insufficient encryption'), { name: 'NetworkError' });
   device.tx.startNotifications.mockRejectedValue(insecure());
   const connecting = ble.connect();
   const assertion = expect(connecting).rejects.toThrow('insufficient encryption');

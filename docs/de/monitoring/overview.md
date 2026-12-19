@@ -1,21 +1,22 @@
 # Monitoring & Metriken
+
 <!-- llms-description: Überblick über integrierte Prometheus-Metriken und Grafana-Dashboards zur Überwachung von Attraccess, inklusive Sicherheitshinweisen. -->
 
 Attraccess bietet integrierte Monitoring-Unterstützung mit **Prometheus** zur Metrik-Erfassung und **Grafana** zur Visualisierung. IT- und Betriebsteams können Ressourcennutzung, Anwendungszustand und betriebliche Leistung gemeinsam mit ihrer bestehenden Infrastruktur überwachen.
 
 ## Was Sie erhalten
 
-| Bereich | Was überwacht wird |
-|---------|--------------------|
-| **HTTP-Verkehr** | Anforderungsraten, Latenz-Perzentile (p50/p95/p99), Fehlerraten |
-| **Authentifizierung** | Anmeldeversuche, SSO-Nutzung, aktive Sitzungen |
-| **Benutzer** | Gesamtbenutzer, neue Registrierungen |
-| **Ressourcen** | Aktive Nutzungssitzungen, Sitzungsdauern, abgeschlossene Einweisungen |
-| **Wartung** | Wartungsereignisse, überfällige Wartungswarnungen |
-| **Attractap-Geräte** | Verbundene RFID-Leser, Tap-Ereignisse, Firmware-Updates |
-| **Abrechnung** | Transaktionsanzahl und -beträge |
-| **Infrastruktur** | MQTT-Server-Status, WebSocket-Verbindungen, E-Mail-Zustellung, Plugin-Status, verworfene Audit-Einträge |
-| **Node.js-Laufzeit** | CPU-Nutzung, Speicher (Heap/RSS), Event-Loop-Verzögerung |
+| Bereich               | Was überwacht wird                                                                                      |
+| --------------------- | ------------------------------------------------------------------------------------------------------- |
+| **HTTP-Verkehr**      | Anforderungsraten, Latenz-Perzentile (p50/p95/p99), Fehlerraten                                         |
+| **Authentifizierung** | Anmeldeversuche, SSO-Nutzung, aktive Sitzungen                                                          |
+| **Benutzer**          | Gesamtbenutzer, neue Registrierungen                                                                    |
+| **Ressourcen**        | Aktive Nutzungssitzungen, Sitzungsdauern, abgeschlossene Einweisungen                                   |
+| **Wartung**           | Wartungsereignisse, überfällige Wartungswarnungen                                                       |
+| **Attractap-Geräte**  | Verbundene RFID-Leser, Tap-Ereignisse, Firmware-Updates                                                 |
+| **Abrechnung**        | Transaktionsanzahl und -beträge                                                                         |
+| **Infrastruktur**     | MQTT-Server-Status, WebSocket-Verbindungen, E-Mail-Zustellung, Plugin-Status, verworfene Audit-Einträge |
+| **Node.js-Laufzeit**  | CPU-Nutzung, Speicher (Heap/RSS), Event-Loop-Verzögerung                                                |
 
 ## Funktionsweise
 

@@ -54,26 +54,38 @@ describe('CompanionDownloadController', () => {
     it('pipes the stream with correct headers and records success metric', async () => {
       const fakeStream = { on: jest.fn().mockReturnThis(), pipe: jest.fn() };
       const svc = makeService();
-      svc.getBinaryStream.mockReturnValue({ stream: fakeStream as never, size: 42000, filename: 'companion-linux-x64.AppImage' });
+      svc.getBinaryStream.mockReturnValue({
+        stream: fakeStream as never,
+        size: 42000,
+        filename: 'companion-linux-x64.AppImage',
+      });
 
       const res = makeRes();
       const metrics = makeMetrics();
       const ctrl = new CompanionDownloadController(svc, metrics as unknown as MetricsService);
       await ctrl.downloadBinary('linux', 'x64', res as unknown as Response);
 
-      expect(res.set).toHaveBeenCalledWith(expect.objectContaining({
-        'Content-Type': 'application/octet-stream',
-        'Content-Disposition': 'attachment; filename="companion-linux-x64.AppImage"',
-        'Content-Length': '42000',
-        'Cache-Control': 'no-cache',
-      }));
+      expect(res.set).toHaveBeenCalledWith(
+        expect.objectContaining({
+          'Content-Type': 'application/octet-stream',
+          'Content-Disposition': 'attachment; filename="companion-linux-x64.AppImage"',
+          'Content-Length': '42000',
+          'Cache-Control': 'no-cache',
+        }),
+      );
       expect(fakeStream.pipe).toHaveBeenCalledWith(res);
-      expect(metrics.companionDownloadsTotal.inc).toHaveBeenCalledWith({ platform: 'linux', arch: 'x64', status: 'success' });
+      expect(metrics.companionDownloadsTotal.inc).toHaveBeenCalledWith({
+        platform: 'linux',
+        arch: 'x64',
+        status: 'success',
+      });
     });
 
     it('returns 404 and records not_found metric when getBinaryStream throws NotFoundException', async () => {
       const svc = makeService();
-      svc.getBinaryStream.mockImplementation(() => { throw new NotFoundException('not found'); });
+      svc.getBinaryStream.mockImplementation(() => {
+        throw new NotFoundException('not found');
+      });
 
       const res = makeRes();
       const metrics = makeMetrics();
@@ -82,12 +94,18 @@ describe('CompanionDownloadController', () => {
 
       expect(res.status).toHaveBeenCalledWith(404);
       expect(res.send).toHaveBeenCalledWith('not found');
-      expect(metrics.companionDownloadsTotal.inc).toHaveBeenCalledWith({ platform: 'win32', arch: 'x64', status: 'not_found' });
+      expect(metrics.companionDownloadsTotal.inc).toHaveBeenCalledWith({
+        platform: 'win32',
+        arch: 'x64',
+        status: 'not_found',
+      });
     });
 
     it('returns 500 and records error metric on unexpected error', async () => {
       const svc = makeService();
-      svc.getBinaryStream.mockImplementation(() => { throw new Error('disk failure'); });
+      svc.getBinaryStream.mockImplementation(() => {
+        throw new Error('disk failure');
+      });
 
       const res = makeRes();
       const metrics = makeMetrics();
@@ -95,7 +113,11 @@ describe('CompanionDownloadController', () => {
       await ctrl.downloadBinary('linux', 'x64', res as unknown as Response);
 
       expect(res.status).toHaveBeenCalledWith(500);
-      expect(metrics.companionDownloadsTotal.inc).toHaveBeenCalledWith({ platform: 'linux', arch: 'x64', status: 'error' });
+      expect(metrics.companionDownloadsTotal.inc).toHaveBeenCalledWith({
+        platform: 'linux',
+        arch: 'x64',
+        status: 'error',
+      });
     });
   });
 });

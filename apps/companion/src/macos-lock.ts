@@ -39,10 +39,7 @@ export function promptAccessibilityPermission(): void {
 // ─── Launchd user agent ───────────────────────────────────────────────────────
 
 const LAUNCH_AGENTS_DIR = path.join(os.homedir(), 'Library', 'LaunchAgents');
-export const LAUNCH_AGENT_PLIST = path.join(
-  LAUNCH_AGENTS_DIR,
-  'com.attraccess.companion.plist',
-);
+export const LAUNCH_AGENT_PLIST = path.join(LAUNCH_AGENTS_DIR, 'com.attraccess.companion.plist');
 
 function buildPlist(execPath: string): string {
   return `<?xml version="1.0" encoding="UTF-8"?>

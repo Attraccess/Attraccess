@@ -16,7 +16,7 @@
         "assets": ["libs/database-entities/*.md"]
       }
     },
-    
+
     "nx-release-publish": {
       "options": {
         "packageRoot": "dist/{projectRoot}",

@@ -19,7 +19,9 @@ export interface PluginBleTestDatabase {
 
 /** The database starts at the current release, so the reader and endpoint tables (with their cascading foreign key) exist. */
 /** `options` is kept for callers: the schema is always complete. */
-export async function createPluginBleTestDatabase(_options: { fullSchema?: boolean } = {}): Promise<PluginBleTestDatabase> {
+export async function createPluginBleTestDatabase(
+  _options: { fullSchema?: boolean } = {},
+): Promise<PluginBleTestDatabase> {
   return wrap(await createTestDataSource());
 }
 

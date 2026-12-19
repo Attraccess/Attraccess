@@ -19,7 +19,17 @@ i.ENV.FONTCONFIG_FILE = '/fonts/fonts.conf';
 
 i.FS.writeFile('/t.scad', 'linear_extrude(1) text("Ok", size=5, font="Liberation Sans");');
 try {
-  i.callMain(['/t.scad', '--enable', 'textmetrics', '--backend', 'Manifold', '--export-format', 'binstl', '-o', '/o.stl']);
+  i.callMain([
+    '/t.scad',
+    '--enable',
+    'textmetrics',
+    '--backend',
+    'Manifold',
+    '--export-format',
+    'binstl',
+    '-o',
+    '/o.stl',
+  ]);
 } catch {
   /* emscripten exits the runtime after callMain */
 }

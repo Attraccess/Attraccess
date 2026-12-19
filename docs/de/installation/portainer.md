@@ -1,4 +1,5 @@
 # Installation mit Portainer
+
 <!-- llms-description: Installation von Attraccess als Stack in Portainer, inklusive Umgebungsvariablen, Deployment, Ersteinrichtung und Stack-Update. -->
 
 Portainer ist eine grafische Verwaltungsoberfläche für Docker. Wenn Sie Portainer bereits nutzen, können Sie Attraccess bequem darüber installieren.
@@ -20,7 +21,7 @@ services:
   attraccess:
     image: ghcr.io/attraccess/attraccess:latest
     ports:
-      - "3000:3000"
+      - '3000:3000'
     volumes:
       - attraccess-storage:/app/storage
     environment:
@@ -41,7 +42,7 @@ services:
     volumes:
       - postgres-data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U attraccess -d attraccess"]
+      test: ['CMD-SHELL', 'pg_isready -U attraccess -d attraccess']
       interval: 10s
       timeout: 5s
       retries: 5
@@ -56,11 +57,11 @@ volumes:
 
 Alternativ zu den Inline-Variablen können Sie im Bereich **Environment variables** die Werte einzeln eingeben. Nötige Variablen:
 
-| Variable | Wert |
-|----------|------|
-| `AUTH_SESSION_SECRET` | Ein zufälliger, sicherer Schlüssel |
-| `ATTRACCESS_URL` | Die URL Ihrer Installation |
-| `DATABASE_URL` | `postgres://attraccess:<passwort>@postgres:5432/attraccess` (dasselbe Passwort wie im `postgres`-Dienst) |
+| Variable              | Wert                                                                                                     |
+| --------------------- | -------------------------------------------------------------------------------------------------------- |
+| `AUTH_SESSION_SECRET` | Ein zufälliger, sicherer Schlüssel                                                                       |
+| `ATTRACCESS_URL`      | Die URL Ihrer Installation                                                                               |
+| `DATABASE_URL`        | `postgres://attraccess:<passwort>@postgres:5432/attraccess` (dasselbe Passwort wie im `postgres`-Dienst) |
 
 Weitere Variablen finden Sie unter [Umgebungsvariablen](installation/environment-variables.md).
 

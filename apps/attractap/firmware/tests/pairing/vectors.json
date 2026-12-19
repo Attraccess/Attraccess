@@ -8,16 +8,7 @@
       "serverNonce": "FL+0tJiVGT1V3S+A1DlzMw==",
       "commitment": "ifuo2fysp7oyH8aqkAlCUiVoX+qlPLRoRTA0qvfKwPM=",
       "code": "B8TQ6D",
-      "pattern": [
-        "blue",
-        "red",
-        "yellow",
-        "white",
-        "blue",
-        "green",
-        "red",
-        "magenta"
-      ]
+      "pattern": ["blue", "red", "yellow", "white", "blue", "green", "red", "magenta"]
     },
     {
       "readerPublicKey": "Xuf8IP2HJZ/6V7YsLQZo29VbI+kRnWb06Ad2RZ5GJ7he5/wg/Ycln/pXtiwtBmjb1Vsj6RGdZvToB3ZFnkYnuA==",
@@ -26,16 +17,7 @@
       "serverNonce": "TSsz0d/d17vzjXWyj9+i5w==",
       "commitment": "o0SxQNRPrsx5MiZusffrM/exCQ55H0s2sO4uDVaGRQM=",
       "code": "KTDFRX",
-      "pattern": [
-        "magenta",
-        "magenta",
-        "magenta",
-        "red",
-        "green",
-        "red",
-        "yellow",
-        "blue"
-      ]
+      "pattern": ["magenta", "magenta", "magenta", "red", "green", "red", "yellow", "blue"]
     },
     {
       "readerPublicKey": "0lF4mkiO7TVxdfyyrBlNeSopxi8Ki6GAsilDoq1TZ07SUXiaSI7tNXF1/LKsGU15KinGLwqLoYCyKUOirVNnTg==",
@@ -44,16 +26,7 @@
       "serverNonce": "3lo3pjBUQueir0kif1RYkg==",
       "commitment": "9W3x+wmVZhw9lHhoDI9u5FKK4kalV6z9ig5iZ+7JEjs=",
       "code": "KABXF4",
-      "pattern": [
-        "white",
-        "green",
-        "green",
-        "magenta",
-        "magenta",
-        "magenta",
-        "white",
-        "yellow"
-      ]
+      "pattern": ["white", "green", "green", "magenta", "magenta", "magenta", "white", "yellow"]
     },
     {
       "readerPublicKey": "Zy12Id3TGMXmJ0KYWYGBC5EIzwz6MhKpSIXRMsReUednLXYh3dMYxeYnQphZgYELkQjPDPoyEqlIhdEyxF5R5w==",
@@ -62,16 +35,7 @@
       "serverNonce": "IypX5y5mBK8pzWcyt97OZA==",
       "commitment": "rfQh12ZykDbgaN+2S6Wvjn+Lw+ZuztvRGsZ8zEE8wOI=",
       "code": "26CAUE",
-      "pattern": [
-        "red",
-        "red",
-        "magenta",
-        "blue",
-        "green",
-        "magenta",
-        "blue",
-        "yellow"
-      ]
+      "pattern": ["red", "red", "magenta", "blue", "green", "magenta", "blue", "yellow"]
     },
     {
       "readerPublicKey": "cXWKl+6Q5V/fWNj6hBX4eNieunPZpeZa5yj0vn0CEiNxdYqX7pDlX99Y2PqEFfh42J66c9ml5lrnKPS+fQISIw==",
@@ -80,16 +44,7 @@
       "serverNonce": "Yt10iW6pEaBlsWonVHymPA==",
       "commitment": "aXcLz3fLpVFjZgY97GKJ7VIEWBzvHCh6WMyYdLpoRdE=",
       "code": "93GEPB",
-      "pattern": [
-        "yellow",
-        "yellow",
-        "magenta",
-        "red",
-        "red",
-        "white",
-        "green",
-        "yellow"
-      ]
+      "pattern": ["yellow", "yellow", "magenta", "red", "red", "white", "green", "yellow"]
     },
     {
       "readerPublicKey": "V5WXalEpytrxJiQHO7PzGsoDlw76gzoUYcOM8skC9qdXlZdqUSnK2vEmJAc7s/MaygOXDvqDOhRhw4zyyQL2pw==",
@@ -98,16 +53,7 @@
       "serverNonce": "fQH9/dkGUGOUU0aVkSzcbw==",
       "commitment": "7Ml9gCyQd3W8iDIOOOeFgIYc7k2Ue8Bya+8xlYgHdLc=",
       "code": "6FP9W3",
-      "pattern": [
-        "white",
-        "blue",
-        "blue",
-        "white",
-        "red",
-        "green",
-        "green",
-        "red"
-      ]
+      "pattern": ["white", "blue", "blue", "white", "red", "green", "green", "red"]
     },
     {
       "readerPublicKey": "6ydzFSAxnbgiGmlcVjZ7GY0cfGRSdR5Pw7yUW3bHye/rJ3MVIDGduCIaaVxWNnsZjRx8ZFJ1Hk/DvJRbdsfJ7w==",
@@ -116,16 +62,7 @@
       "serverNonce": "38X/A9pO8y8dvXGqSNAjsw==",
       "commitment": "Dvogh7O/3vyYO4KO+Bj5tUfTl9cmYBAobZYFlIcC9NE=",
       "code": "EUWETX",
-      "pattern": [
-        "magenta",
-        "yellow",
-        "red",
-        "yellow",
-        "magenta",
-        "white",
-        "red",
-        "blue"
-      ]
+      "pattern": ["magenta", "yellow", "red", "yellow", "magenta", "white", "red", "blue"]
     },
     {
       "readerPublicKey": "rNojxLNhSr9ymgOsRzJBfXyEgw1wliZ2xm+LXRzrbJys2iPEs2FKv3KaA6xHMkF9fISDDXCWJnbGb4tdHOtsnA==",
@@ -134,16 +71,7 @@
       "serverNonce": "KJlh+yLGhGlI7cbo4rgBbA==",
       "commitment": "Z2e2WRbbbzvoNrULV0Y2hXBgIN1LLu2zjekLblSYA2M=",
       "code": "S5D3NE",
-      "pattern": [
-        "yellow",
-        "yellow",
-        "white",
-        "yellow",
-        "blue",
-        "yellow",
-        "blue",
-        "magenta"
-      ]
+      "pattern": ["yellow", "yellow", "white", "yellow", "blue", "yellow", "blue", "magenta"]
     }
   ]
 }

@@ -36,13 +36,22 @@ export function SettingsDirectory({ groups, searchLabel, emptyMessage, className
   const id = useId();
   const normalizedQuery = normalize(query.trim());
   const matches = (group: SettingsDirectoryGroup, item: SettingsDirectoryItem) =>
-    normalize([group.label, item.title, item.description, ...(item.searchTerms ?? [])].join(' ')).includes(normalizedQuery);
+    normalize([group.label, item.title, item.description, ...(item.searchTerms ?? [])].join(' ')).includes(
+      normalizedQuery,
+    );
   const populatedGroups = groups.filter((group) => group.items.length > 0);
   const hasMatches = populatedGroups.some((group) => group.items.some((item) => matches(group, item)));
 
   return (
     <div className={cn('mx-auto w-full max-w-3xl', className)}>
-      <SearchField fullWidth name="settings-search" value={query} onChange={setQuery} variant="secondary" className="mb-8">
+      <SearchField
+        fullWidth
+        name="settings-search"
+        value={query}
+        onChange={setQuery}
+        variant="secondary"
+        className="mb-8"
+      >
         <Label className="sr-only">{searchLabel}</Label>
         <SearchField.Group>
           <SearchField.SearchIcon />
@@ -69,15 +78,25 @@ export function SettingsDirectory({ groups, searchLabel, emptyMessage, className
                     <span className="block font-medium">{item.title}</span>
                     <span className="block text-sm text-muted">{item.description}</span>
                   </span>
-                  <ChevronRight size={18} className={cn('shrink-0 text-muted transition-transform', isOpen && 'rotate-90')} />
+                  <ChevronRight
+                    size={18}
+                    className={cn('shrink-0 text-muted transition-transform', isOpen && 'rotate-90')}
+                  />
                 </>
               );
-              const rowClassName = 'flex w-full items-center gap-4 p-4 text-left hover:bg-default-100 focus-visible:outline-2 focus-visible:outline-accent sm:p-5';
+              const rowClassName =
+                'flex w-full items-center gap-4 p-4 text-left hover:bg-default-100 focus-visible:outline-2 focus-visible:outline-accent sm:p-5';
 
               return (
-                <div key={item.key} hidden={!matches(group, item)} className="border-b border-separator last:border-b-0">
+                <div
+                  key={item.key}
+                  hidden={!matches(group, item)}
+                  className="border-b border-separator last:border-b-0"
+                >
                   {item.to ? (
-                    <Link to={item.to} className={rowClassName}>{rowContent}</Link>
+                    <Link to={item.to} className={rowClassName}>
+                      {rowContent}
+                    </Link>
                   ) : (
                     <>
                       <button
@@ -92,7 +111,15 @@ export function SettingsDirectory({ groups, searchLabel, emptyMessage, className
                       >
                         {rowContent}
                       </button>
-                      {hasVisited && <div id={panelId} hidden={!isOpen} className="min-w-0 border-t border-separator bg-default-50 p-4 sm:p-6">{item.content}</div>}
+                      {hasVisited && (
+                        <div
+                          id={panelId}
+                          hidden={!isOpen}
+                          className="min-w-0 border-t border-separator bg-default-50 p-4 sm:p-6"
+                        >
+                          {item.content}
+                        </div>
+                      )}
                     </>
                   )}
                 </div>
@@ -106,5 +133,8 @@ export function SettingsDirectory({ groups, searchLabel, emptyMessage, className
 }
 
 function normalize(value: string): string {
-  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
 }

@@ -1,4 +1,5 @@
 # Installation with Portainer
+
 <!-- llms-description: Installs Attraccess as a stack in Portainer, including environment variables, deployment, first-time setup and stack updates. -->
 
 Portainer is a graphical management interface for Docker. If you already use Portainer, you can conveniently install Attraccess through it.
@@ -20,7 +21,7 @@ services:
   attraccess:
     image: ghcr.io/attraccess/attraccess:latest
     ports:
-      - "3000:3000"
+      - '3000:3000'
     volumes:
       - attraccess-storage:/app/storage
     environment:
@@ -41,7 +42,7 @@ services:
     volumes:
       - postgres-data:/var/lib/postgresql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U attraccess -d attraccess"]
+      test: ['CMD-SHELL', 'pg_isready -U attraccess -d attraccess']
       interval: 10s
       timeout: 5s
       retries: 5
@@ -56,11 +57,11 @@ volumes:
 
 As an alternative to inline variables, you can enter values individually in the **Environment variables** section. Required variables:
 
-| Variable | Value |
-|----------|-------|
-| `AUTH_SESSION_SECRET` | A random, secure key |
-| `ATTRACCESS_URL` | The URL of your installation |
-| `DATABASE_URL` | `postgres://attraccess:<password>@postgres:5432/attraccess` (same password as the `postgres` service) |
+| Variable              | Value                                                                                                 |
+| --------------------- | ----------------------------------------------------------------------------------------------------- |
+| `AUTH_SESSION_SECRET` | A random, secure key                                                                                  |
+| `ATTRACCESS_URL`      | The URL of your installation                                                                          |
+| `DATABASE_URL`        | `postgres://attraccess:<password>@postgres:5432/attraccess` (same password as the `postgres` service) |
 
 More variables can be found at [Environment Variables](installation/environment-variables.md).
 

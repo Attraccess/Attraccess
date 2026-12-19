@@ -24,7 +24,7 @@ geändert werden muss, mit dem PostgreSQL-Backend (`apps/api/src/database/postgr
    `apps/api/src/database/postgres/migrations` beginnt mit einer Baseline gleich dem letzten SQLite-Schema
    (`PostgresBaseline1760000000000`) und dem SQLite-Import (`PostgresImportSqlite1760000000001`); spätere Migrationen
    sind nur für PostgreSQL. Die veröffentlichten SQLite-Migrationen (`apps/api/src/database/migrations`) sind
-   eingefroren und werden nie geändert.
+   eingefroren: Ihr SQL und ihre Namen ändern sich nie.
 5. **Seeds und Werkzeuge anbinden**: einen Provider in `apps/api/scripts/lib/database-provider.mjs` ergänzen (Dev-Seed,
    `reencrypt-card-keys`), `scripts/dev/check-database-type.sh` und die Migrations-Nx-Targets weiter nach `DATABASE_TYPE`
    wählen lassen und `apps/api/src/test-utils/test-database.ts` die neue Engine öffnen lassen.

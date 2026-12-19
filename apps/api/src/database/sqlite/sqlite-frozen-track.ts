@@ -4,9 +4,10 @@ import * as migrations from '../migrations';
 import { createSqliteSource } from './sqlite-source';
 
 /**
- * The released SQLite migration track, frozen: its files are never changed (apps/api/src/database/migrations). The
- * SQLite import (PostgresImportSqlite1760000000001) runs it on the SQLite file of an installation, to bring a database
- * from any supported release to its final state before the data is copied. Nothing else uses it.
+ * The released SQLite migration track, frozen: the SQL and names in its files (apps/api/src/database/migrations) never
+ * change; only Prettier may change their layout. The SQLite import (PostgresImportSqlite1760000000001) runs it on the
+ * SQLite file of an installation, to bring a database from any supported release to its final state before the data
+ * is copied. Nothing else uses it.
  */
 export const sqliteFrozenTrack: MigrationTrack = {
   name: 'sqlite',

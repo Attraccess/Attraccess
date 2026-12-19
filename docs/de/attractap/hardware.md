@@ -1,15 +1,16 @@
 # Attractap Hardware
+
 <!-- llms-description: Beschreibt die Attractap-Hardwarevarianten, Kernkomponenten, Konnektivität, Firmware-Updates und Montage. -->
 
 Attractap-Leser sind in mehreren Hardwarevarianten verfuegbar. Diese Seite beschreibt die verschiedenen Konfigurationen, ihre Komponenten und Verbindungsmoeglichkeiten.
 
 ## Hardware-Varianten
 
-| Variante | Display | Konnektivitaet | Ideal fuer |
-|----------|---------|----------------|------------|
-| **Attractap Lite Ethernet** | Basis-LCD | Kabelgebundenes Ethernet | Stationaere Setups mit vorhandener Netzwerkverkabelung |
-| **Attractap Touch WiFi** | Touch-LCD | WiFi | Flexible Platzierung ohne Netzwerkkabel |
-| **Attractap Touch Ethernet** | Touch-LCD | Kabelgebundenes Ethernet | Zuverlaessige Verbindung mit Touch-Interface |
+| Variante                     | Display   | Konnektivitaet           | Ideal fuer                                             |
+| ---------------------------- | --------- | ------------------------ | ------------------------------------------------------ |
+| **Attractap Lite Ethernet**  | Basis-LCD | Kabelgebundenes Ethernet | Stationaere Setups mit vorhandener Netzwerkverkabelung |
+| **Attractap Touch WiFi**     | Touch-LCD | WiFi                     | Flexible Platzierung ohne Netzwerkkabel                |
+| **Attractap Touch Ethernet** | Touch-LCD | Kabelgebundenes Ethernet | Zuverlaessige Verbindung mit Touch-Interface           |
 
 > [!TIP]
 > Waehlen Sie eine Ethernet-Variante, wenn Sie maximale Zuverlaessigkeit benoetigen. Waehlen Sie WiFi, wenn das Verlegen eines Netzwerkkabels zum Montageort unpraktisch ist.
@@ -22,12 +23,12 @@ Die **Attractap BLE Bridge** ist eine Firmware für das BLE-Gateway GL.iNet GL-S
 
 Jeder Attractap-Leser enthaelt die folgenden Komponenten:
 
-| Komponente | Beschreibung |
-|------------|-------------|
-| **ESP32 MCU** | Mikrocontroller, der die Attractap-Firmware ausfuehrt und alle Peripheriegeraete verwaltet |
-| **PN532 RFID-Leser** | Liest RFID-Karten (MIFARE Classic, MIFARE Ultralight, NTAG-Serien) |
-| **Display** | Zeigt Statusinformationen, Benutzer-Feedback und Zugangsentscheidungen. LCD oder Touch-LCD je nach Variante |
-| **Buzzer** | Gibt Audio-Feedback -- kurzer Piepton bei Zugang gewaehrt, Fehlerton bei Verweigerung |
+| Komponente           | Beschreibung                                                                                                |
+| -------------------- | ----------------------------------------------------------------------------------------------------------- |
+| **ESP32 MCU**        | Mikrocontroller, der die Attractap-Firmware ausfuehrt und alle Peripheriegeraete verwaltet                  |
+| **PN532 RFID-Leser** | Liest RFID-Karten (MIFARE Classic, MIFARE Ultralight, NTAG-Serien)                                          |
+| **Display**          | Zeigt Statusinformationen, Benutzer-Feedback und Zugangsentscheidungen. LCD oder Touch-LCD je nach Variante |
+| **Buzzer**           | Gibt Audio-Feedback -- kurzer Piepton bei Zugang gewaehrt, Fehlerton bei Verweigerung                       |
 
 <!-- TODO: Screenshot der Attractap-Hardware mit beschrifteten Komponenten -->
 
@@ -37,22 +38,22 @@ Jeder Attractap-Leser enthaelt die folgenden Komponenten:
 
 WiFi-Varianten verbinden sich mit Ihrem lokalen drahtlosen Netzwerk. Das Netzwerk geben Sie per USB, am Display des Lesers oder per Bluetooth ein; siehe [Attractap Einrichtung](attractap/setup.md). Der Leser öffnet keinen eigenen Zugangspunkt.
 
-| Einstellung | Beschreibung |
-|-------------|-------------|
-| **SSID** | Ihr WiFi-Netzwerkname |
-| **Passwort** | Ihr WiFi-Passwort |
-| **Kanal** | Automatisch erkannt |
-| **Sicherheit** | WPA2 empfohlen |
+| Einstellung    | Beschreibung          |
+| -------------- | --------------------- |
+| **SSID**       | Ihr WiFi-Netzwerkname |
+| **Passwort**   | Ihr WiFi-Passwort     |
+| **Kanal**      | Automatisch erkannt   |
+| **Sicherheit** | WPA2 empfohlen        |
 
 ### Ethernet
 
 Ethernet-Varianten werden ueber ein Standard-RJ45-Kabel verbunden. DHCP wird standardmaessig fuer die automatische Netzwerkkonfiguration verwendet.
 
-| Einstellung | Beschreibung |
-|-------------|-------------|
+| Einstellung    | Beschreibung                                 |
+| -------------- | -------------------------------------------- |
 | **IP-Adresse** | Per DHCP zugewiesen (Standard) oder statisch |
-| **Gateway** | Automatisch ueber DHCP erkannt |
-| **DNS** | Automatisch ueber DHCP erkannt |
+| **Gateway**    | Automatisch ueber DHCP erkannt               |
+| **DNS**        | Automatisch ueber DHCP erkannt               |
 
 > [!NOTE]
 > Ethernet-Varianten benoetigen Power over Ethernet (PoE) oder eine separate USB-Stromversorgung, abhaengig von Ihrer Hardware-Revision.

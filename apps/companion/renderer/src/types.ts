@@ -24,7 +24,14 @@ export interface CompanionBridge {
   getSettings: () => Promise<CompanionSettings>;
   saveSettings: (s: CompanionSettings) => Promise<void>;
   enableAdminOverride: (pin: string) => Promise<boolean>;
-  onInit: (cb: (data: { serverUrl?: string; requirePin?: 'settings' | 'quit' | 'admin-override'; registered: boolean; connected: boolean }) => void) => void;
+  onInit: (
+    cb: (data: {
+      serverUrl?: string;
+      requirePin?: 'settings' | 'quit' | 'admin-override';
+      registered: boolean;
+      connected: boolean;
+    }) => void,
+  ) => void;
   onWsStatus: (cb: (status: 'connected' | 'disconnected') => void) => void;
   onRegistered: (cb: (data: { id: number }) => void) => void;
   onAuthenticated: (cb: (data: unknown) => void) => void;

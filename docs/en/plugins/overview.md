@@ -1,4 +1,5 @@
 # Plugins
+
 <!-- llms-description: Introduces the plugin system that extends Attraccess with frontend pages and backend endpoints, plugin management and SDKs. -->
 
 The plugin system allows you to extend Attraccess with additional functionality. Plugins can add new pages to the frontend, new API endpoints to the backend, or both.
@@ -31,10 +32,10 @@ Plugins are managed in the **Plugins** section of **Settings**. From there, admi
 
 Attraccess provides SDKs for plugin development:
 
-| SDK | Purpose |
-|-----|---------|
+| SDK                                | Purpose                                       |
+| ---------------------------------- | --------------------------------------------- |
 | `@attraccess/plugins-frontend-sdk` | Build frontend extensions (pages, components) |
-| `@attraccess/plugins-backend-sdk` | Build backend extensions (API endpoints) |
+| `@attraccess/plugins-backend-sdk`  | Build backend extensions (API endpoints)      |
 
 For more information on developing plugins, see [Developing Plugins](plugins/developing-plugins.md).
 
@@ -42,10 +43,10 @@ For more information on developing plugins, see [Developing Plugins](plugins/dev
 
 Plugin behavior can be configured via environment variables:
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `PLUGIN_DIR` | `/app/storage/plugins` | Directory where plugins are stored |
-| `DISABLE_PLUGINS` | `false` | Disable the entire plugin system |
+| Variable          | Default                | Description                        |
+| ----------------- | ---------------------- | ---------------------------------- |
+| `PLUGIN_DIR`      | `/app/storage/plugins` | Directory where plugins are stored |
+| `DISABLE_PLUGINS` | `false`                | Disable the entire plugin system   |
 
 See [Environment Variables](installation/environment-variables.md) for the full list.
 

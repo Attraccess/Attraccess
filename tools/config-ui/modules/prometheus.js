@@ -17,7 +17,6 @@ const PRIVATE_FILE_MODE = 0o600;
 const SHARED_FILE_MODE = 0o644;
 
 function log(message) {
-   
   console.log(`[prometheus] ${message}`);
 }
 

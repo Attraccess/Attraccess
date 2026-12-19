@@ -1,4 +1,5 @@
 # Attraccess Dokumentation
+
 <!-- llms-description: Startseite der Attraccess-Dokumentation: Was Attraccess ist, für wen die Dokumentation gedacht ist, Schnelleinstieg und Funktionsübersicht. -->
 
 Willkommen zur offiziellen Dokumentation von **Attraccess** – Maschinenzugang und Ressourcenverwaltung für Industrie, Forschung und Hochschulen.
@@ -13,14 +14,14 @@ Attraccess ist **source-available** unter der [modifizierten Prosperity Public L
 
 ## Für wen ist diese Dokumentation?
 
-| Zielgruppe | Empfohlene Abschnitte |
-|------------|----------------------|
-| **Bedienpersonal, Forschende & Studierende** | [Endbenutzer-Anleitung](end-user/overview.md), [Leser benutzen](attractap/using-the-reader.md) |
-| **Produktions- & Laborleitung, Sicherheitsbeauftragte** | [Ressourcen](resources/overview.md), [Einweisungen](resources/introductions.md), [Nutzung exportieren](resources/csv-export.md) |
-| **Wartungs- & Automatisierungsteams** | [Wartung](resources/maintenance.md), [Flows](flows/overview.md), [Formulare](forms/overview.md) |
-| **Administratoren** | [Ersteinrichtung](setup/first-time-setup.md), [Benutzerverwaltung](user-management/overview.md), [Einstellungen](settings/overview.md) |
-| **IT-Administratoren** | [Installation](installation/docker-compose.md), [SSO](user-management/sso-overview.md), [Monitoring](monitoring/overview.md), [Audit-Protokoll](settings/audit-log.md) |
-| **Entwickler** | [Entwickler-Dokumentation](developer/overview.md), [API-Referenz](developer/api-reference.md) |
+| Zielgruppe                                              | Empfohlene Abschnitte                                                                                                                                                  |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Bedienpersonal, Forschende & Studierende**            | [Endbenutzer-Anleitung](end-user/overview.md), [Leser benutzen](attractap/using-the-reader.md)                                                                         |
+| **Produktions- & Laborleitung, Sicherheitsbeauftragte** | [Ressourcen](resources/overview.md), [Einweisungen](resources/introductions.md), [Nutzung exportieren](resources/csv-export.md)                                        |
+| **Wartungs- & Automatisierungsteams**                   | [Wartung](resources/maintenance.md), [Flows](flows/overview.md), [Formulare](forms/overview.md)                                                                        |
+| **Administratoren**                                     | [Ersteinrichtung](setup/first-time-setup.md), [Benutzerverwaltung](user-management/overview.md), [Einstellungen](settings/overview.md)                                 |
+| **IT-Administratoren**                                  | [Installation](installation/docker-compose.md), [SSO](user-management/sso-overview.md), [Monitoring](monitoring/overview.md), [Audit-Protokoll](settings/audit-log.md) |
+| **Entwickler**                                          | [Entwickler-Dokumentation](developer/overview.md), [API-Referenz](developer/api-reference.md)                                                                          |
 
 ## Schnelleinstieg
 

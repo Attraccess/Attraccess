@@ -1,4 +1,5 @@
 # Benutzerverwaltung
+
 <!-- llms-description: Überblick über die Benutzerverwaltung: Konten anlegen, Berechtigungen vergeben und Anmeldemethoden als Administrator konfigurieren. -->
 
 Die Benutzerverwaltung ermöglicht es Administratoren, Benutzerkonten zu erstellen, Berechtigungen zu vergeben und Anmeldemethoden zu konfigurieren.
@@ -49,12 +50,12 @@ Jede Änderung wird im Audit-Log als **Benutzer deaktiviert** oder **Benutzer ak
 
 Jeder Benutzer kann mehrere Anmeldemethoden haben:
 
-| Methode | Beschreibung |
-|---------|-------------|
-| **Lokales Passwort** | Benutzername/E-Mail und Passwort |
-| **SSO (OIDC)** | Anmeldung über einen OIDC-Anbieter |
-| **SSO (SAML)** | Anmeldung über einen SAML-Anbieter |
-| **TOTP** | Zwei-Faktor-Authentifizierung als Zusatz |
+| Methode              | Beschreibung                             |
+| -------------------- | ---------------------------------------- |
+| **Lokales Passwort** | Benutzername/E-Mail und Passwort         |
+| **SSO (OIDC)**       | Anmeldung über einen OIDC-Anbieter       |
+| **SSO (SAML)**       | Anmeldung über einen SAML-Anbieter       |
+| **TOTP**             | Zwei-Faktor-Authentifizierung als Zusatz |
 
 ## Nächste Schritte
 

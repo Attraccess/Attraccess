@@ -29,7 +29,7 @@ export class FixIfNodeOperandOrder1782901000000 implements MigrationInterface {
 
   private async invertRelationalOperators(queryRunner: QueryRunner): Promise<void> {
     const nodes = await queryRunner.query(
-      `SELECT "id", "data" FROM "resource_flow_node" WHERE "type" = 'processing.if' AND "data" IS NOT NULL`
+      `SELECT "id", "data" FROM "resource_flow_node" WHERE "type" = 'processing.if' AND "data" IS NOT NULL`,
     );
 
     for (const row of nodes) {

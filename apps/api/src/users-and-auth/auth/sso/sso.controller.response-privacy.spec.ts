@@ -61,7 +61,9 @@ describe('SSO login responses', () => {
       const req = Object.assign(request(), { [SSO_OIDC_REDIRECT_FROM_STATE_REQUEST_KEY]: 'https://evil.example/x' });
       await fixture.controller.oidcLoginCallback(req, 'https://evil.example/q', res);
     } else {
-      const req = Object.assign(request(), { ssoSamlOptions: { loginState: { redirectTo: 'https://evil.example/x' } } });
+      const req = Object.assign(request(), {
+        ssoSamlOptions: { loginState: { redirectTo: 'https://evil.example/x' } },
+      });
       await fixture.controller.samlLoginCallback(req, res, '2');
     }
 

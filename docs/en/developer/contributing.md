@@ -55,7 +55,7 @@ Push your branch and create a pull request against the `main` branch on the orig
   pnpm nx lint api
   pnpm nx lint frontend
   ```
-- **Formatting:** Prettier formats the code. The pre-commit hook formats the files you stage; run `pnpm format` to format everything. Files Prettier must not touch are listed, with reasons, in `.prettierignore`.
+- **Formatting:** Prettier formats the code. The pre-commit hook formats the files you stage; run `pnpm format` to format everything. CI checks formatting with `pnpm format:check` and fails on unformatted files. Files Prettier must not touch are listed, with reasons, in `.prettierignore`.
 - Follow existing code patterns and conventions in the codebase
 
 ## Testing

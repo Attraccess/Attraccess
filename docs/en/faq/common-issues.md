@@ -1,4 +1,5 @@
 # Common Issues
+
 <!-- llms-description: Common problems and fixes, such as SSO login failures, emails not sending, resource access, RFID cards and database issues. -->
 
 This page lists frequently encountered problems and their solutions.
@@ -9,12 +10,12 @@ This page lists frequently encountered problems and their solutions.
 
 **Possible causes and solutions:**
 
-| Cause | Solution |
-|-------|----------|
-| HTTPS not configured | SSO requires HTTPS. Set up SSL/TLS for your Attraccess instance. See [SSL Setup](installation/ssl-setup.md). |
-| Wrong callback URL | The callback URL configured in your SSO provider must match your Attraccess URL exactly. Check the provider settings. |
-| Clock out of sync | OIDC and SAML tokens are time-sensitive. Make sure the server clock is synchronized (use NTP). |
-| Cookie SameSite setting | If set to "strict", SSO redirects may fail. Change the cookie SameSite setting to "lax" in the system settings. |
+| Cause                                           | Solution                                                                                                                                                                                   |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| HTTPS not configured                            | SSO requires HTTPS. Set up SSL/TLS for your Attraccess instance. See [SSL Setup](installation/ssl-setup.md).                                                                               |
+| Wrong callback URL                              | The callback URL configured in your SSO provider must match your Attraccess URL exactly. Check the provider settings.                                                                      |
+| Clock out of sync                               | OIDC and SAML tokens are time-sensitive. Make sure the server clock is synchronized (use NTP).                                                                                             |
+| Cookie SameSite setting                         | If set to "strict", SSO redirects may fail. Change the cookie SameSite setting to "lax" in the system settings.                                                                            |
 | Not redirected to original page after SSO login | Your identity provider may not be passing the OIDC `state` parameter back unchanged. Check your IdP's OIDC/OAuth settings and ensure the state parameter is preserved during the callback. |
 
 ## Emails Not Sending
@@ -23,12 +24,12 @@ This page lists frequently encountered problems and their solutions.
 
 **Possible causes and solutions:**
 
-| Cause | Solution |
-|-------|----------|
-| SMTP not configured | Configure your SMTP settings in the admin panel. See [Email / SMTP](setup/smtp-email.md). |
-| Wrong SMTP credentials | Verify the SMTP host, port, username, and password are correct. |
-| Firewall blocking | Make sure your server can reach the SMTP server on the configured port (typically 587 or 465). |
-| Emails in spam | Check the recipient's spam/junk folder. |
+| Cause                  | Solution                                                                                       |
+| ---------------------- | ---------------------------------------------------------------------------------------------- |
+| SMTP not configured    | Configure your SMTP settings in the admin panel. See [Email / SMTP](setup/smtp-email.md).      |
+| Wrong SMTP credentials | Verify the SMTP host, port, username, and password are correct.                                |
+| Firewall blocking      | Make sure your server can reach the SMTP server on the configured port (typically 587 or 465). |
+| Emails in spam         | Check the recipient's spam/junk folder.                                                        |
 
 > [!TIP]
 > For testing, you can use [Mailpit](https://mailpit.axllent.org/) as a local email testing tool to verify that Attraccess is sending emails correctly.
@@ -39,14 +40,14 @@ This page lists frequently encountered problems and their solutions.
 
 **Possible causes and solutions:**
 
-| Cause | Solution |
-|-------|----------|
-| Not introduced | You need a safety introduction before you can use the resource. Ask an authorized introducer for the resource. |
-| Resource under maintenance | The resource may be temporarily unavailable for maintenance. Check the resource status on the detail page. |
-| Resource in use | Someone else may be using the resource. Wait until their session ends. |
-| "Machine is full" | The machine allows several parallel sessions and as many people as allowed are already using it. Wait until someone finishes, or ask a resource manager to raise **Max parallel sessions**. Takeover is not offered on machines with more than one parallel session. |
-| "Session already active" | You already have an active session on this machine; only one active session per machine is possible. Stop your existing session first (on the detail page, or at the reader). |
-| "No session of your own" | You pressed stop on a shared machine where you have no session of your own, so nothing was ended. To end another person's session (as a resource manager, introducer, maintainer or that session's supervisor), pick it from the list of active sessions on the detail page or on the touch reader. |
+| Cause                      | Solution                                                                                                                                                                                                                                                                                            |
+| -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Not introduced             | You need a safety introduction before you can use the resource. Ask an authorized introducer for the resource.                                                                                                                                                                                      |
+| Resource under maintenance | The resource may be temporarily unavailable for maintenance. Check the resource status on the detail page.                                                                                                                                                                                          |
+| Resource in use            | Someone else may be using the resource. Wait until their session ends.                                                                                                                                                                                                                              |
+| "Machine is full"          | The machine allows several parallel sessions and as many people as allowed are already using it. Wait until someone finishes, or ask a resource manager to raise **Max parallel sessions**. Takeover is not offered on machines with more than one parallel session.                                |
+| "Session already active"   | You already have an active session on this machine; only one active session per machine is possible. Stop your existing session first (on the detail page, or at the reader).                                                                                                                       |
+| "No session of your own"   | You pressed stop on a shared machine where you have no session of your own, so nothing was ended. To end another person's session (as a resource manager, introducer, maintainer or that session's supervisor), pick it from the list of active sessions on the detail page or on the touch reader. |
 
 ## Forgot Password
 
@@ -67,12 +68,12 @@ If you do not receive the reset email, contact your administrator. They can rese
 
 **Possible causes and solutions:**
 
-| Cause | Solution |
-|-------|----------|
+| Cause               | Solution                                                                                                                 |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------ |
 | Card not registered | Make sure your RFID card is registered in Attraccess. Check under **My Account > RFID Cards** or ask your administrator. |
-| Reader offline | The Attractap reader may be disconnected or offline. Check that its status LED indicates a connection. |
-| Wrong card type | Only compatible RFID cards work with the Attractap reader. Contact your administrator for a compatible card. |
-| Card damaged | The RFID chip in the card may be damaged. Try a different card or ask for a replacement. |
+| Reader offline      | The Attractap reader may be disconnected or offline. Check that its status LED indicates a connection.                   |
+| Wrong card type     | Only compatible RFID cards work with the Attractap reader. Contact your administrator for a compatible card.             |
+| Card damaged        | The RFID chip in the card may be damaged. Try a different card or ask for a replacement.                                 |
 
 ## Database Issues
 
@@ -80,11 +81,11 @@ If you do not receive the reset email, contact your administrator. They can rese
 
 **Possible causes and solutions:**
 
-| Cause | Solution |
-|-------|----------|
-| Storage permissions | Make sure the `storage/` directory (or Docker volume) has the correct read/write permissions. |
-| Disk full | Check that the server has enough free disk space for the PostgreSQL data volume and the storage volume. |
-| Corrupted database | Restore from a backup. See [Backup & Restore](installation/backup-restore.md). |
+| Cause               | Solution                                                                                                |
+| ------------------- | ------------------------------------------------------------------------------------------------------- |
+| Storage permissions | Make sure the `storage/` directory (or Docker volume) has the correct read/write permissions.           |
+| Disk full           | Check that the server has enough free disk space for the PostgreSQL data volume and the storage volume. |
+| Corrupted database  | Restore from a backup. See [Backup & Restore](installation/backup-restore.md).                          |
 
 ## See Also
 

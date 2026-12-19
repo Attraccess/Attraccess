@@ -1,4 +1,5 @@
 # Einrichtungsassistent
+
 <!-- llms-description: Führt durch den Einrichtungsassistenten beim ersten Start: Anwendungs- und E-Mail-Einstellungen, Administrator-Konto, E-Mail-Bestätigung sowie Standardrichtlinie für Registrierung und Sichtbarkeit. -->
 
 Wenn Sie Attraccess zum ersten Mal starten und noch kein Benutzerkonto existiert, werden Sie automatisch zum Einrichtungsassistenten weitergeleitet. Dieser führt Sie durch die Grundkonfiguration in vier Schritten.
@@ -7,11 +8,11 @@ Wenn Sie Attraccess zum ersten Mal starten und noch kein Benutzerkonto existiert
 
 <!-- TODO: Screenshot des Schritts 1 einfügen -->
 
-| Feld | Beschreibung |
-|------|-------------|
-| **URL** | Die Adresse, unter der Benutzer auf Attraccess zugreifen (z.B. `https://attraccess.meine-domain.de`). Wird automatisch mit der aktuellen Browser-Adresse vorausgefüllt. |
-| **Öffentliche Internet-URL** | Optional. Nur nötig, wenn externe Dienste (z.B. Zahlungsanbieter) Attraccess über eine andere URL erreichen als Ihre Benutzer. |
-| **Lizenzschlüssel** | Ihr Attraccess-Lizenzschlüssel, einschließlich des speziellen Schlüssels für zulässige nicht-kommerzielle Nutzung. Siehe [Aktivierung](getting-started/overview.md#aktivierung). Der Assistent nimmt einen Schlüssel an; weitere fügen Sie später unter **Einstellungen → Allgemein** hinzu. |
+| Feld                         | Beschreibung                                                                                                                                                                                                                                                                                 |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **URL**                      | Die Adresse, unter der Benutzer auf Attraccess zugreifen (z.B. `https://attraccess.meine-domain.de`). Wird automatisch mit der aktuellen Browser-Adresse vorausgefüllt.                                                                                                                      |
+| **Öffentliche Internet-URL** | Optional. Nur nötig, wenn externe Dienste (z.B. Zahlungsanbieter) Attraccess über eine andere URL erreichen als Ihre Benutzer.                                                                                                                                                               |
+| **Lizenzschlüssel**          | Ihr Attraccess-Lizenzschlüssel, einschließlich des speziellen Schlüssels für zulässige nicht-kommerzielle Nutzung. Siehe [Aktivierung](getting-started/overview.md#aktivierung). Der Assistent nimmt einen Schlüssel an; weitere fügen Sie später unter **Einstellungen → Allgemein** hinzu. |
 
 > [!NOTE]
 > Die URL ist wichtig für Weiterleitungen nach der SSO-Anmeldung und für Links in E-Mails. Stellen Sie sicher, dass sie korrekt ist.
@@ -22,15 +23,15 @@ Wenn Sie Attraccess zum ersten Mal starten und noch kein Benutzerkonto existiert
 
 Attraccess benötigt einen E-Mail-Server, um Registrierungs-E-Mails, Passwort-Zurücksetzungen und Einladungen zu versenden.
 
-| Feld | Beschreibung |
-|------|-------------|
-| **Dienst** | `SMTP` (beliebiger E-Mail-Server) oder `Outlook365` |
-| **Server** | Hostname Ihres SMTP-Servers (z.B. `smtp.gmail.com`) |
-| **Port** | SMTP-Port (typisch: `587` für STARTTLS, `465` für SSL) |
-| **Verschlüsselung** | TLS-Verschlüsselung aktivieren |
-| **Benutzer** | SMTP-Anmeldename |
-| **Passwort** | SMTP-Passwort |
-| **Absender-Adresse** | Die E-Mail-Adresse, die als Absender erscheint |
+| Feld                 | Beschreibung                                           |
+| -------------------- | ------------------------------------------------------ |
+| **Dienst**           | `SMTP` (beliebiger E-Mail-Server) oder `Outlook365`    |
+| **Server**           | Hostname Ihres SMTP-Servers (z.B. `smtp.gmail.com`)    |
+| **Port**             | SMTP-Port (typisch: `587` für STARTTLS, `465` für SSL) |
+| **Verschlüsselung**  | TLS-Verschlüsselung aktivieren                         |
+| **Benutzer**         | SMTP-Anmeldename                                       |
+| **Passwort**         | SMTP-Passwort                                          |
+| **Absender-Adresse** | Die E-Mail-Adresse, die als Absender erscheint         |
 
 > [!TIP]
 > Bei der Auswahl von `Outlook365` werden Server, Port und Verschlüsselung automatisch eingestellt. Sie müssen nur Benutzer, Passwort und Absender angeben.
@@ -41,12 +42,12 @@ Attraccess benötigt einen E-Mail-Server, um Registrierungs-E-Mails, Passwort-Zu
 
 Erstellen Sie Ihr erstes Benutzerkonto. Dieses wird Ihr Administrator-Konto.
 
-| Feld | Anforderung |
-|------|-------------|
-| **Benutzername** | 3–32 Zeichen, Buchstaben, Zahlen, Unterstriche, Bindestriche und Punkte |
-| **E-Mail** | Gültige E-Mail-Adresse |
-| **Passwort** | Mindestens 8 Zeichen |
-| **Passwort bestätigen** | Muss mit dem Passwort übereinstimmen |
+| Feld                    | Anforderung                                                             |
+| ----------------------- | ----------------------------------------------------------------------- |
+| **Benutzername**        | 3–32 Zeichen, Buchstaben, Zahlen, Unterstriche, Bindestriche und Punkte |
+| **E-Mail**              | Gültige E-Mail-Adresse                                                  |
+| **Passwort**            | Mindestens 8 Zeichen                                                    |
+| **Passwort bestätigen** | Muss mit dem Passwort übereinstimmen                                    |
 
 ## Schritt 4: E-Mail-Bestätigung
 

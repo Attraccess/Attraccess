@@ -35,7 +35,7 @@ export function useHasValidIntroduction(props: Props) {
 
       return lastHistoryItem?.action === 'grant';
     },
-    [introductions]
+    [introductions],
   );
 
   return userHasValidIntroduction;

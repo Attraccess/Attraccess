@@ -10,7 +10,10 @@ describe('SignedCookieValue', () => {
 
   it.each([
     ['a value signed with another key', () => new SignedCookieValue('other').sign({ a: 1 })],
-    ['a changed payload', () => `${Buffer.from('{"a":2}').toString('base64url')}.${signer.sign({ a: 1 }).split('.')[1]}`],
+    [
+      'a changed payload',
+      () => `${Buffer.from('{"a":2}').toString('base64url')}.${signer.sign({ a: 1 }).split('.')[1]}`,
+    ],
     ['a value without signature', () => signer.sign({ a: 1 }).split('.')[0]],
     ['a truncated signature', () => signer.sign({ a: 1 }).slice(0, -2)],
     ['an empty value', () => ''],

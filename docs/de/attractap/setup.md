@@ -1,4 +1,5 @@
 # Attractap Einrichtung
+
 <!-- llms-description: Anleitung, einen neuen Attractap-Leser mit dem Netzwerk zu verbinden, mit Attraccess zu koppeln und Ressourcen zuzuweisen. -->
 
 Diese Anleitung fuehrt Sie durch die Kopplung eines neuen Attractap-Lesers in Attraccess und die Zuweisung zu einer Ressource.
@@ -25,11 +26,11 @@ Ethernet-Varianten (Attractap Lite) erhalten ihre Adresse per DHCP, sobald das K
 
 Ein Leser, der **noch nicht gekoppelt** ist, öffnet seine Bluetooth-Einrichtung von selbst:
 
-| Leser | So öffnet sich die Einrichtung | Was er zeigt |
-|-------|--------------------------------|--------------|
+| Leser                              | So öffnet sich die Einrichtung                                                                                                                                                                                                                                                                                                                                       | Was er zeigt                                                                                                                                                                                                                                    |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Attractap Touch** (und Touch V2) | 10 Minuten nach jedem Start. Später öffnet die Schaltfläche **Bluetooth-Einrichtung** unter **Einstellungen** auf dem Verbindungsbildschirm sie für weitere 10 Minuten. Der Einstellungsbildschirm eines Lesers ohne Server und der Bildschirm mit dem Kopplungscode haben diese Schaltfläche nicht: Starten Sie den Leser neu, um die Einrichtung wieder zu öffnen. | Auf dem Einstellungs-, Verbindungs- oder Kopplungscode-Bildschirm: „Bluetooth-Einrichtung offen · 09:41“ und sein Name, zum Beispiel „Attractap Touch 71C8“; und „Bluetooth-Einrichtung: Browser verbunden“, solange Ihr Browser verbunden ist. |
-| **Attractap Lite** | 10 Minuten nach jedem Einschalten. Für weitere 10 Minuten trennen Sie ihn kurz vom Strom. | Der LED-Ring pulsiert alle 1,5 Sekunden zweimal blau; solange Ihr Browser verbunden ist, leuchtet er blau. Die Kopplungsfarben haben Vorrang. |
-| **BLE-Bridge** | Taste 3 Sekunden gedrückt halten. | Siehe [BLE-Bridge](attractap/ble-bridge.md). |
+| **Attractap Lite**                 | 10 Minuten nach jedem Einschalten. Für weitere 10 Minuten trennen Sie ihn kurz vom Strom.                                                                                                                                                                                                                                                                            | Der LED-Ring pulsiert alle 1,5 Sekunden zweimal blau; solange Ihr Browser verbunden ist, leuchtet er blau. Die Kopplungsfarben haben Vorrang.                                                                                                   |
+| **BLE-Bridge**                     | Taste 3 Sekunden gedrückt halten.                                                                                                                                                                                                                                                                                                                                    | Siehe [BLE-Bridge](attractap/ble-bridge.md).                                                                                                                                                                                                    |
 
 1. Öffnen Sie in Attraccess **Geräte** > **Attractap-Lesegeräte**, wählen Sie **Attractap einrichten** und klicken Sie auf **Per Bluetooth einrichten**.
 2. Wählen Sie den Leser in der Geräteliste des Browsers. Sein Name ist „Attractap Touch“, „Attractap Lite“ oder „Attractap Bridge“ und vier Zeichen; ein Touch zeigt seinen Namen auf dem Display. Fragt Ihr Computer oder Telefon nach einer Bluetooth-Kopplung, bestätigen Sie sie innerhalb von etwa 30 Sekunden.
@@ -38,11 +39,11 @@ Ein Leser, der **noch nicht gekoppelt** ist, öffnet seine Bluetooth-Einrichtung
 
 Die Einrichtung schließt nach 10 Minuten, etwa 10 Sekunden nachdem der Leser gekoppelt ist (Ihr Browser zeigt dann **Einrichtung abgeschlossen**), oder wenn der Leser neu startet. Ein gekoppelter Leser öffnet sie nie und zeigt keine Schaltfläche **Bluetooth-Einrichtung**. Die Verbindung ist verschlüsselt (Bluetooth LE Secure Connections), das WLAN-Passwort wird also nie im Klartext gesendet, und es gelten dieselben PIN-Regeln wie per USB. Siehe [Leser-Sicherheit](attractap/reader-security.md#einrichtung-per-bluetooth).
 
-| Browser | Bluetooth-Einrichtung |
-|---------|-----------------------|
-| Chrome oder Edge unter Windows, macOS, Linux | Unterstützt |
-| Chrome unter Android | Unterstützt |
-| Firefox, Safari, jeder Browser unter iOS | Nicht unterstützt: USB mit Chrome oder Edge auf einem Computer verwenden |
+| Browser                                      | Bluetooth-Einrichtung                                                    |
+| -------------------------------------------- | ------------------------------------------------------------------------ |
+| Chrome oder Edge unter Windows, macOS, Linux | Unterstützt                                                              |
+| Chrome unter Android                         | Unterstützt                                                              |
+| Firefox, Safari, jeder Browser unter iOS     | Nicht unterstützt: USB mit Chrome oder Edge auf einem Computer verwenden |
 
 > [!NOTE]
 > Die Seite muss über HTTPS (oder `localhost`) geöffnet sein; Browser bieten Bluetooth nur sicheren Seiten an. Solange die Einrichtung offen ist, können Plugins das Bluetooth des Lesers noch nicht nutzen; danach schon.
@@ -90,10 +91,10 @@ Plugin-Bluetooth braucht einen gekoppelten Leser (Schritt 2) mit Firmware **2.5.
 
 Der Leser kommuniziert mit dem Attraccess-Backend ueber WebSocket. Die Verbindung wird automatisch beim Start des Lesers hergestellt.
 
-| Detail | Beschreibung |
-|--------|-------------|
-| **Protokoll** | WebSocket (WS/WSS) |
-| **Verbindung** | Permanent, automatische Wiederverbindung bei Unterbrechung |
+| Detail                | Beschreibung                                                                                                                   |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| **Protokoll**         | WebSocket (WS/WSS)                                                                                                             |
+| **Verbindung**        | Permanent, automatische Wiederverbindung bei Unterbrechung                                                                     |
 | **Authentifizierung** | Gegenseitig authentifiziertes TLS 1.3 im WebSocket, mit dem Schluessel und Zertifikat, die bei der Kopplung ausgestellt wurden |
 
 > [!NOTE]
@@ -101,13 +102,13 @@ Der Leser kommuniziert mit dem Attraccess-Backend ueber WebSocket. Die Verbindun
 
 ## Fehlerbehebung
 
-| Problem | Loesung |
-|---------|---------|
-| Leser-Display zeigt "Keine Verbindung" | Pruefen Sie die Netzwerkkonnektivitaet und ueberpruefen Sie die Attraccess-Server-URL |
-| Leser erscheint nicht in Attraccess | Stellen Sie sicher, dass der Leser im selben Netzwerk ist und das Backend erreichen kann. Ein Reverse Proxy muss den Header `Sec-WebSocket-Protocol` durchreichen |
-| Code wird abgelehnt | Der Code wechselt alle 30 Sekunden; geben Sie den aktuell angezeigten ein. Scheitert ein korrekt abgelesener Code immer wieder, pruefen Sie Ihr Netzwerk |
+| Problem                                                | Loesung                                                                                                                                                                                                                                  |
+| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Leser-Display zeigt "Keine Verbindung"                 | Pruefen Sie die Netzwerkkonnektivitaet und ueberpruefen Sie die Attraccess-Server-URL                                                                                                                                                    |
+| Leser erscheint nicht in Attraccess                    | Stellen Sie sicher, dass der Leser im selben Netzwerk ist und das Backend erreichen kann. Ein Reverse Proxy muss den Header `Sec-WebSocket-Protocol` durchreichen                                                                        |
+| Code wird abgelehnt                                    | Der Code wechselt alle 30 Sekunden; geben Sie den aktuell angezeigten ein. Scheitert ein korrekt abgelesener Code immer wieder, pruefen Sie Ihr Netzwerk                                                                                 |
 | Liste der Lesegeräte ist nach einem Server-Update leer | Das Release, das die Token-Anmeldung entfernt (Attractap-Firmware 2.6.0), löscht alle Einträge der Lesegeräte. Koppeln Sie jedes Lesegerät neu, siehe [Nach dem Upgrade](attractap/pairing.md#nach-dem-upgrade-jeder-reader-koppelt-neu) |
-| Kartenscan ohne Reaktion | Ueberpruefen Sie, ob die RFID-Karte registriert ist und der Leser eine zugewiesene Ressource hat |
+| Kartenscan ohne Reaktion                               | Ueberpruefen Sie, ob die RFID-Karte registriert ist und der Leser eine zugewiesene Ressource hat                                                                                                                                         |
 
 ## Siehe auch
 

@@ -5,11 +5,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import type { OsAdapter } from './platform-adapter';
-import {
-  hasAccessibilityPermission,
-  promptAccessibilityPermission,
-  installLaunchAgent,
-} from './macos-lock';
+import { hasAccessibilityPermission, promptAccessibilityPermission, installLaunchAgent } from './macos-lock';
 
 export class MacosAdapter implements OsAdapter {
   readonly updateExtension = '.zip';
@@ -38,11 +34,11 @@ export class MacosAdapter implements OsAdapter {
     return [
       'CommandOrControl+Q',
       'CommandOrControl+W',
-      'CommandOrControl+M',      // minimize
-      'CommandOrControl+H',      // hide
-      'CommandOrControl+Space',  // Spotlight
+      'CommandOrControl+M', // minimize
+      'CommandOrControl+H', // hide
+      'CommandOrControl+Space', // Spotlight
       'CommandOrControl+Alt+Space',
-      'CommandOrControl+`',      // cycle app windows
+      'CommandOrControl+`', // cycle app windows
     ];
   }
 
@@ -68,19 +64,43 @@ export class MacosAdapter implements OsAdapter {
       fs.renameSync(currentApp, oldApp);
       fs.renameSync(newApp, currentApp);
       // Swap is complete — cleanup below must not divert into the manual-install fallback
-      try { fs.rmSync(oldApp, { recursive: true, force: true }); } catch { /* best-effort */ }
-      try { fs.rmSync(tmpDir, { recursive: true, force: true }); } catch { /* best-effort */ }
-      try { fs.unlinkSync(dest); } catch { /* best-effort cleanup */ }
+      try {
+        fs.rmSync(oldApp, { recursive: true, force: true });
+      } catch {
+        /* best-effort */
+      }
+      try {
+        fs.rmSync(tmpDir, { recursive: true, force: true });
+      } catch {
+        /* best-effort */
+      }
+      try {
+        fs.unlinkSync(dest);
+      } catch {
+        /* best-effort cleanup */
+      }
       app.relaunch({ execPath: process.execPath });
       allowQuit();
       app.quit();
     } catch (err) {
       console.error('[companion] macOS silent update failed, falling back to manual install:', err);
       // Restore the live bundle if it was moved aside before the failure
-      try { if (!fs.existsSync(currentApp) && fs.existsSync(oldApp)) fs.renameSync(oldApp, currentApp); } catch { /* best-effort rollback */ }
+      try {
+        if (!fs.existsSync(currentApp) && fs.existsSync(oldApp)) fs.renameSync(oldApp, currentApp);
+      } catch {
+        /* best-effort rollback */
+      }
       // Keep the new bundle if the rollback failed too: then it is the only complete copy at a known path
-      try { if (fs.existsSync(currentApp)) fs.rmSync(newApp, { recursive: true, force: true }); } catch { /* best-effort */ }
-      try { if (tmpDir) fs.rmSync(tmpDir, { recursive: true, force: true }); } catch { /* best-effort */ }
+      try {
+        if (fs.existsSync(currentApp)) fs.rmSync(newApp, { recursive: true, force: true });
+      } catch {
+        /* best-effort */
+      }
+      try {
+        if (tmpDir) fs.rmSync(tmpDir, { recursive: true, force: true });
+      } catch {
+        /* best-effort */
+      }
       shell.showItemInFolder(dest);
       await dialog.showMessageBox({
         type: 'info',

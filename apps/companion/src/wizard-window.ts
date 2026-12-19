@@ -49,6 +49,8 @@ export function openWizardWindow(opts: WizardOpts = {}): void {
       connected: state.wsConnected,
     });
   });
-  win.on('closed', () => { state.mainWindow = null; });
+  win.on('closed', () => {
+    state.mainWindow = null;
+  });
   state.mainWindow = win;
 }

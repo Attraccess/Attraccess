@@ -113,4 +113,3 @@ export interface FakeBleHost {
   openSessions(): FakeBleOpenSession[];
   openWatches(): FakeBleOpenWatch[];
 }
-

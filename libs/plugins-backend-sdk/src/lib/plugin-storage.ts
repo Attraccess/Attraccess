@@ -72,7 +72,11 @@ export interface PluginStorageFieldOptions {
   column?: string;
 }
 
-type FieldBuilder<T extends PluginStorageFieldType, N extends boolean, D extends boolean> = PluginStorageField<T, N, D> & {
+type FieldBuilder<T extends PluginStorageFieldType, N extends boolean, D extends boolean> = PluginStorageField<
+  T,
+  N,
+  D
+> & {
   /** Allows null. */
   optional(): FieldBuilder<T, true, D>;
   /** Sets a default; the field becomes optional on insert. */
@@ -84,7 +88,8 @@ function builder<T extends PluginStorageFieldType, N extends boolean, D extends 
 ): FieldBuilder<T, N, D> {
   return {
     ...field,
-    optional: () => builder({ ...field, nullable: true, hasDefault: field.hasDefault } as PluginStorageField<T, true, D>),
+    optional: () =>
+      builder({ ...field, nullable: true, hasDefault: field.hasDefault } as PluginStorageField<T, true, D>),
     withDefault: (value) => builder({ ...field, default: value, hasDefault: true } as PluginStorageField<T, N, true>),
   };
 }
@@ -107,7 +112,13 @@ export const f = {
   uuid: (options?: PluginStorageFieldOptions) => make('uuid', options),
   /** Generated integer primary key (auto-increment). */
   id: (options?: PluginStorageFieldOptions) =>
-    builder<'integer', false, true>({ type: 'integer', nullable: false, hasDefault: true, generated: true, ...options }),
+    builder<'integer', false, true>({
+      type: 'integer',
+      nullable: false,
+      hasDefault: true,
+      generated: true,
+      ...options,
+    }),
   /** Generated uuid primary key. */
   uuidId: (options?: PluginStorageFieldOptions) =>
     builder<'uuid', false, true>({ type: 'uuid', nullable: false, hasDefault: true, generated: true, ...options }),
@@ -136,7 +147,9 @@ export interface PluginStorageIndex {
   readonly unique?: boolean;
 }
 
-export interface PluginStorageTable<Fields extends Record<string, PluginStorageField> = Record<string, PluginStorageField>> {
+export interface PluginStorageTable<
+  Fields extends Record<string, PluginStorageField> = Record<string, PluginStorageField>,
+> {
   readonly fields: Fields;
   /** Primary key field names. Defaults to the single generated field. */
   readonly primaryKey: readonly string[];
@@ -185,7 +198,12 @@ export type PluginStorageTables = Record<string, PluginStorageTable>;
 export type PluginStorageMigrationStep =
   | { readonly op: 'createTable'; readonly table: string; readonly definition: PluginStorageTable }
   | { readonly op: 'dropTable'; readonly table: string }
-  | { readonly op: 'addColumn'; readonly table: string; readonly field: string; readonly definition: PluginStorageField }
+  | {
+      readonly op: 'addColumn';
+      readonly table: string;
+      readonly field: string;
+      readonly definition: PluginStorageField;
+    }
   | { readonly op: 'dropColumn'; readonly table: string; readonly field: string }
   | { readonly op: 'renameColumn'; readonly table: string; readonly from: string; readonly to: string }
   | { readonly op: 'addIndex'; readonly table: string; readonly index: PluginStorageIndex }
@@ -236,7 +254,11 @@ export const step = {
     table: tableName,
     index,
   }),
-  dropIndex: (tableName: string, name: string): PluginStorageMigrationStep => ({ op: 'dropIndex', table: tableName, name }),
+  dropIndex: (tableName: string, name: string): PluginStorageMigrationStep => ({
+    op: 'dropIndex',
+    table: tableName,
+    name,
+  }),
 } as const;
 
 /**
@@ -296,18 +318,22 @@ type ValueOf<F extends PluginStorageField> = F['nullable'] extends true
 export type PluginStorageRow<T extends PluginStorageTable> = { [K in keyof T['fields']]: ValueOf<T['fields'][K]> };
 
 type OptionalOnInsert<T extends PluginStorageTable> = {
-  [K in keyof T['fields'] as T['fields'][K]['hasDefault'] extends true
-    ? K
-    : T['fields'][K]['nullable'] extends true
+  [
+    K in keyof T['fields'] as T['fields'][K]['hasDefault'] extends true
       ? K
-      : never]?: ValueOf<T['fields'][K]>;
+      : T['fields'][K]['nullable'] extends true
+        ? K
+        : never
+  ]?: ValueOf<T['fields'][K]>;
 };
 type RequiredOnInsert<T extends PluginStorageTable> = {
-  [K in keyof T['fields'] as T['fields'][K]['hasDefault'] extends true
-    ? never
-    : T['fields'][K]['nullable'] extends true
+  [
+    K in keyof T['fields'] as T['fields'][K]['hasDefault'] extends true
       ? never
-      : K]: ValueOf<T['fields'][K]>;
+      : T['fields'][K]['nullable'] extends true
+        ? never
+        : K
+  ]: ValueOf<T['fields'][K]>;
 };
 /** Row as written: generated, defaulted and nullable fields are optional. */
 export type PluginStorageInsert<T extends PluginStorageTable> = RequiredOnInsert<T> & OptionalOnInsert<T>;
@@ -405,10 +431,16 @@ export interface PluginStorageTableApi<T extends PluginStorageTable> {
    * Inserts the rows in order and returns them like {@link insert}. All or nothing: one transaction, with one
    * statement per row (not one bulk statement), so keep very large imports in batches.
    */
-  insertMany(rows: readonly PluginStorageInsert<T>[], options?: PluginStorageCallOptions): Promise<PluginStorageRow<T>[]>;
+  insertMany(
+    rows: readonly PluginStorageInsert<T>[],
+    options?: PluginStorageCallOptions,
+  ): Promise<PluginStorageRow<T>[]>;
   /** Row by primary key (a single value for one-field keys, an object for composite keys), or null. */
   get(key: PluginStorageKey<T>, options?: PluginStorageCallOptions): Promise<PluginStorageRow<T> | null>;
-  find(query?: PluginStorageQuery<PluginStorageRow<T>>, options?: PluginStorageCallOptions): Promise<PluginStorageRow<T>[]>;
+  find(
+    query?: PluginStorageQuery<PluginStorageRow<T>>,
+    options?: PluginStorageCallOptions,
+  ): Promise<PluginStorageRow<T>[]>;
   findOne(
     query?: PluginStorageQuery<PluginStorageRow<T>>,
     options?: PluginStorageCallOptions,
@@ -435,7 +467,10 @@ export interface PluginStorageTableApi<T extends PluginStorageTable> {
    */
   upsert(
     row: PluginStorageInsert<T>,
-    options: PluginStorageCallOptions & { conflictOn: readonly (keyof PluginStorageRow<T> & string)[]; update?: readonly (keyof PluginStorageRow<T> & string)[] },
+    options: PluginStorageCallOptions & {
+      conflictOn: readonly (keyof PluginStorageRow<T> & string)[];
+      update?: readonly (keyof PluginStorageRow<T> & string)[];
+    },
   ): Promise<PluginStorageRow<T>>;
   /** Minimum, maximum and sum of a numeric/timestamp field over the matching rows (null when none match). */
   aggregate(

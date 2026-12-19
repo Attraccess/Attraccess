@@ -18,11 +18,7 @@ describe('SessionStatusCard', () => {
   });
 
   it('draws no second box inside a framing card', () => {
-    const { container } = render(
-      <FramedSessionContext.Provider value={true}>
-        {card}
-      </FramedSessionContext.Provider>,
-    );
+    const { container } = render(<FramedSessionContext.Provider value={true}>{card}</FramedSessionContext.Provider>);
 
     expect(container.querySelector('[data-cy="session"]')).not.toHaveClass('border-l-4');
     expect(screen.getByText('body')).toBeInTheDocument();

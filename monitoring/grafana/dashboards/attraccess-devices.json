@@ -10,9 +10,7 @@
     {
       "asDropdown": true,
       "type": "dashboards",
-      "tags": [
-        "attraccess"
-      ],
+      "tags": ["attraccess"],
       "title": "Attraccess Dashboards",
       "icon": "external link",
       "includeVars": false,
@@ -60,9 +58,7 @@
         "colorMode": "background",
         "graphMode": "none",
         "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
+          "calcs": ["lastNotNull"],
           "fields": "",
           "values": false
         }
@@ -118,9 +114,7 @@
         "colorMode": "background",
         "graphMode": "area",
         "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
+          "calcs": ["lastNotNull"],
           "fields": "",
           "values": false
         }
@@ -163,9 +157,7 @@
         },
         "pieType": "pie",
         "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
+          "calcs": ["lastNotNull"],
           "fields": "",
           "values": false
         }
@@ -836,10 +828,7 @@
     }
   ],
   "schemaVersion": 39,
-  "tags": [
-    "attraccess",
-    "devices"
-  ],
+  "tags": ["attraccess", "devices"],
   "templating": {
     "list": [
       {

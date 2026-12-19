@@ -1,4 +1,5 @@
 # Documentation
+
 <!-- llms-description: How to attach documentation to a resource so users can operate it safely, including documentation types and viewing them. -->
 
 Each resource in Attraccess can have documentation attached to help users understand how to operate it safely and correctly.
@@ -7,10 +8,10 @@ Each resource in Attraccess can have documentation attached to help users unders
 
 There are two ways to add documentation to a resource:
 
-| Type | Description |
-|------|-------------|
+| Type         | Description                                                                                                                          |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
 | **Markdown** | Write documentation directly in Attraccess using the built-in Markdown editor. Supports headings, lists, images, and formatted text. |
-| **URL** | Link to an external documentation source (e.g. a manufacturer's manual, a wiki page, or a shared document). |
+| **URL**      | Link to an external documentation source (e.g. a manufacturer's manual, a wiki page, or a shared document).                          |
 
 ## Adding Documentation
 

@@ -32,10 +32,7 @@ function expectTheme(theme: 'light' | 'dark') {
   expect(document.documentElement).not.toHaveClass(theme === 'light' ? 'dark' : 'light');
   expect(document.documentElement.dataset.theme).toBe(theme);
   expect(document.documentElement.style.colorScheme).toBe(theme);
-  expect(screen.getByRole('button', { name: 'Dark mode' })).toHaveAttribute(
-    'aria-pressed',
-    String(theme === 'dark'),
-  );
+  expect(screen.getByRole('button', { name: 'Dark mode' })).toHaveAttribute('aria-pressed', String(theme === 'dark'));
   expect(screen.getByLabelText('Editor appearance')).toHaveTextContent(theme);
 }
 

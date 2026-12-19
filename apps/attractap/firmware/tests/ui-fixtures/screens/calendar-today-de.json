@@ -58,15 +58,7 @@
           "days": "--------------ssssm-sm-mm--m-mm",
           "today": 15,
           "selected": 18,
-          "weekdays": [
-            "Mo",
-            "Di",
-            "Mi",
-            "Do",
-            "Fr",
-            "Sa",
-            "So"
-          ],
+          "weekdays": ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"],
           "legend": {
             "mostly": "Meist frei",
             "some": "Wenig frei",

@@ -20,7 +20,8 @@ export class FirstTimeSetupStepsDto {
   admin!: boolean;
 
   @ApiProperty({
-    description: 'Whether the first admin user has verified their email. False during the unverified-admin limbo state.',
+    description:
+      'Whether the first admin user has verified their email. False during the unverified-admin limbo state.',
     example: false,
   })
   adminEmailVerified!: boolean;

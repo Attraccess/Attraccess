@@ -23,7 +23,9 @@ describe('CardWriterPolicyService', () => {
         {
           provide: ATTRACTAP_READER_STORE,
           useValue: {
-            findSecurity: jest.fn(async (id: number) => (id === 404 ? undefined : { id, secured: securedReaders.has(id) })),
+            findSecurity: jest.fn(async (id: number) =>
+              id === 404 ? undefined : { id, secured: securedReaders.has(id) },
+            ),
           },
         },
         {

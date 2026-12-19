@@ -1,12 +1,7 @@
 import { Chip } from '@heroui/react';
 import { PencilIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import {
-  DataTable,
-  DataTableColumn,
-  TableRowActions,
-  useTranslations,
-} from '@attraccess/plugins-frontend-ui';
+import { DataTable, DataTableColumn, TableRowActions, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { PasswordPolicyDto, PasswordPolicyOverrideDto, PasswordPolicyRole } from '@attraccess/react-query-client';
 import { SettingsRow } from '../../../components/SettingsRow';
 import { POLICY_FIELD_KEYS } from '../policy-fields';

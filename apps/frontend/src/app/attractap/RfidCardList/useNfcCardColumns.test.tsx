@@ -14,7 +14,17 @@ describe('useNfcCardColumns', () => {
     const ascending = sortRows(cards, result.current, { column: 'uid', direction: 'ascending' });
     const descending = sortRows(cards, result.current, { column: 'uid', direction: 'descending' });
 
-    expect(ascending.map((card) => card.uid)).toEqual(['0000000012468A', '00000000247AE0', '0000000036AF36', '04A1B2C3']);
-    expect(descending.map((card) => card.uid)).toEqual(['04A1B2C3', '0000000036AF36', '00000000247AE0', '0000000012468A']);
+    expect(ascending.map((card) => card.uid)).toEqual([
+      '0000000012468A',
+      '00000000247AE0',
+      '0000000036AF36',
+      '04A1B2C3',
+    ]);
+    expect(descending.map((card) => card.uid)).toEqual([
+      '04A1B2C3',
+      '0000000036AF36',
+      '00000000247AE0',
+      '0000000012468A',
+    ]);
   });
 });

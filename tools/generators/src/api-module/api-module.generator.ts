@@ -1,15 +1,8 @@
 import { Tree } from '@nx/devkit';
 import { ApiModuleGeneratorGeneratorSchema } from './api-module.schema';
-import {
-  moduleGenerator,
-  serviceGenerator,
-  controllerGenerator,
-} from '@nx/nest';
+import { moduleGenerator, serviceGenerator, controllerGenerator } from '@nx/nest';
 
-export async function apiModuleGeneratorGenerator(
-  tree: Tree,
-  options: ApiModuleGeneratorGeneratorSchema
-) {
+export async function apiModuleGeneratorGenerator(tree: Tree, options: ApiModuleGeneratorGeneratorSchema) {
   const apiAppRoot = `apps/api`;
 
   await moduleGenerator(tree, {

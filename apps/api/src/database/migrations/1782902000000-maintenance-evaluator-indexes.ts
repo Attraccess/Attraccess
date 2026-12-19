@@ -11,13 +11,13 @@ export class MaintenanceEvaluatorIndexes1782902000000 implements MigrationInterf
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(
-      `CREATE INDEX IF NOT EXISTS "IDX_resource_usage_resourceId_endTime" ON "resource_usage" ("resourceId", "endTime")`
+      `CREATE INDEX IF NOT EXISTS "IDX_resource_usage_resourceId_endTime" ON "resource_usage" ("resourceId", "endTime")`,
     );
     await queryRunner.query(
-      `CREATE INDEX IF NOT EXISTS "IDX_resource_maintenance_scheduleId_endTime" ON "resource_maintenance" ("maintenanceScheduleId", "endTime")`
+      `CREATE INDEX IF NOT EXISTS "IDX_resource_maintenance_scheduleId_endTime" ON "resource_maintenance" ("maintenanceScheduleId", "endTime")`,
     );
     await queryRunner.query(
-      `CREATE INDEX IF NOT EXISTS "IDX_resource_maintenance_resourceId_endTime" ON "resource_maintenance" ("resourceId", "endTime")`
+      `CREATE INDEX IF NOT EXISTS "IDX_resource_maintenance_resourceId_endTime" ON "resource_maintenance" ("resourceId", "endTime")`,
     );
   }
 

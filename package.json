@@ -11,7 +11,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "precommit": "sh scripts/checks/precommit.sh",
-    "precommit:all": "pnpm lint:files && pnpm lint:files --staged && pnpm nx run-many -t lint,typecheck,build,test,e2e,crap-score",
+    "precommit:all": "pnpm format:check && pnpm lint:files && pnpm lint:files --staged && pnpm nx run-many -t lint,typecheck,build,test,e2e,crap-score",
     "services": "node --experimental-strip-types scripts/dev/services-compose.mts",
     "crap-score": "nx run-many -t crap-score",
     "crap-score:affected": "nx affected -t crap-score",

@@ -27,4 +27,3 @@ export const SYSTEM_PERMISSIONS = [
 ] as const;
 
 export type SystemPermission = (typeof SYSTEM_PERMISSIONS)[number];
-

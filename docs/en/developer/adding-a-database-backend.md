@@ -23,7 +23,7 @@ using the PostgreSQL backend (`apps/api/src/database/postgres`) as the reference
    selects the track for the migration build by `DATABASE_TYPE`. The PostgreSQL track in
    `apps/api/src/database/postgres/migrations` starts with a baseline equal to the last SQLite schema
    (`PostgresBaseline1760000000000`) and the SQLite import (`PostgresImportSqlite1760000000001`); later migrations are
-   PostgreSQL-only. The released SQLite migrations (`apps/api/src/database/migrations`) are frozen and never changed.
+   PostgreSQL-only. The released SQLite migrations (`apps/api/src/database/migrations`) are frozen: their SQL and names never change.
 5. **Wire seeding and tooling** to the selected backend: add a provider to `apps/api/scripts/lib/database-provider.mjs`
    (dev seed, `reencrypt-card-keys`), keep `scripts/dev/check-database-type.sh` and the migration Nx targets selecting by
    `DATABASE_TYPE`, and let `apps/api/src/test-utils/test-database.ts` open the new engine.

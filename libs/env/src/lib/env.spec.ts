@@ -17,8 +17,8 @@ describe('env', () => {
           TEST: z.string(),
           TEST_AS_INT: z.string().transform(Number),
         }),
-        env
-      )
+        env,
+      ),
     ).toEqual({
       TEST: 'test',
       TEST_AS_INT: 1,
@@ -32,8 +32,8 @@ describe('env', () => {
           TEST: z.string(),
           TEST_AS_INT: z.string().transform(Number),
         }),
-        {}
-      )
+        {},
+      ),
     ).toThrow();
   });
 });

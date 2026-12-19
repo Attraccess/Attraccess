@@ -8,8 +8,19 @@ import { createDecipheriv, hkdfSync } from 'node:crypto';
 import { postgresProvider } from '../../api/scripts/lib/database-provider.mjs';
 
 const secret = (process.env.AUTH_SESSION_SECRET ?? '').trim();
-if (!secret || !process.env.DATABASE_URL) { console.error('usage: AUTH_SESSION_SECRET=... DATABASE_URL=... dump-keys.mjs'); process.exit(2); }
-const key = Buffer.from(hkdfSync('sha256', Buffer.from(secret, 'utf8'), Buffer.from('attraccess.encryption.salt'), Buffer.from('attraccess|aes-256-gcm|content-encryption'), 32));
+if (!secret || !process.env.DATABASE_URL) {
+  console.error('usage: AUTH_SESSION_SECRET=... DATABASE_URL=... dump-keys.mjs');
+  process.exit(2);
+}
+const key = Buffer.from(
+  hkdfSync(
+    'sha256',
+    Buffer.from(secret, 'utf8'),
+    Buffer.from('attraccess.encryption.salt'),
+    Buffer.from('attraccess|aes-256-gcm|content-encryption'),
+    32,
+  ),
+);
 const decrypt = (token) => {
   if (!token) return null;
   if (!token.startsWith('v1.')) return token;
@@ -22,11 +33,25 @@ const db = await postgresProvider.open(postgresProvider.defaultLocation(process.
 const out = [];
 for (const r of await postgresProvider.all(db, 'SELECT id, uid, "keyNo", "key" FROM nfc_card')) {
   const hex = decrypt(r.key);
-  if (hex) out.push({ label: `card ${r.id} uid ${r.uid} slot ${r.keyNo}`, uid: r.uid, keyNo: r.keyNo, hex, source: 'nfc_card' });
+  if (hex)
+    out.push({
+      label: `card ${r.id} uid ${r.uid} slot ${r.keyNo}`,
+      uid: r.uid,
+      keyNo: r.keyNo,
+      hex,
+      source: 'nfc_card',
+    });
 }
 for (const r of await postgresProvider.all(db, 'SELECT id, uid, kind, "keyNo", "key" FROM nfc_card_pending_change')) {
   const hex = decrypt(r.key);
-  if (hex) out.push({ label: `pending ${r.kind} ${r.id} uid ${r.uid} slot ${r.keyNo}`, uid: r.uid, keyNo: r.keyNo, hex, source: 'nfc_card_pending_change' });
+  if (hex)
+    out.push({
+      label: `pending ${r.kind} ${r.id} uid ${r.uid} slot ${r.keyNo}`,
+      uid: r.uid,
+      keyNo: r.keyNo,
+      hex,
+      source: 'nfc_card_pending_change',
+    });
 }
 await postgresProvider.close(db);
 console.log(JSON.stringify(out));
