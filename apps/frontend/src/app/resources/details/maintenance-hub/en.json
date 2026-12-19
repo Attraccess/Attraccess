@@ -56,6 +56,10 @@
         "title": "Not saved",
         "offline": "The server cannot be reached. Please check the connection and try again.",
         "failed": "The report could not be handled. Please try again."
+      },
+      "confirmDismiss": {
+        "title": "Dismiss request?",
+        "message": "The report “{{reason}}” by {{name}} will be closed without starting maintenance."
       }
     },
     "live": {

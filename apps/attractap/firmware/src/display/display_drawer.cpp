@@ -210,7 +210,7 @@ void Display::openDrawer()
 
     // Instant open (no slide): each animation frame re-renders the moving
     // panel + the revealed screen area beneath on the software renderer,
-    // which reads as rebuild flicker (PERFORMANCE_ANALYSIS.md A-3, measured
+    // which reads as rebuild flicker (docs/en/developer/attractap-firmware-performance.md A-3, measured
     // on hardware). A single direct placement renders one frame.
     lv_obj_set_y(Display::drawerPanel, 0);
 }

@@ -60,7 +60,7 @@ private:
     uint16_t cardDetectedAtqa = 0;
     bool cardDetectedInfoKnown = false;
 
-    // Written by the NFC task, read from the main loop.
+    // Written and read on the main loop (NFC::loop()).
     volatile bool foundCard = false;
     uint32_t foundCardTimeMs = 0;
     // Presence probe throttle: a card parked on the reader is probed with one keyless command
@@ -68,7 +68,7 @@ private:
     uint32_t lastPresenceCheckMs = 0;
     static const uint32_t presenceCheckIntervalMs = 250;
 
-    // Toggled from main loop / callbacks, read by the NFC task.
+    // Toggled from the main loop and its callbacks, read by NFC::loop().
     volatile bool cardDetectionEnabled = false;
     // A server-driven card conversation is running: no presence probes in between (see INfc).
     volatile bool conversationActive = false;
@@ -86,8 +86,8 @@ private:
     void checkHardware(bool logHardwareInfo = false);
     static const uint32_t hardwareCheckIntervalMs = 10000;
 
-    // Serializes every PN532 conversation (poll loop on the NFC task vs.
-    // relayed card commands on the main loop). Recursive because the detection
+    // Serializes every PN532 conversation (detection polling and relayed card
+    // commands, both on the main loop today). Recursive because the detection
     // callback (fired while loop() holds the lock) may call back into NFC
     // methods such as enableCardDetection().
     SemaphoreHandle_t opMutex = nullptr;
@@ -111,7 +111,7 @@ private:
     // the blocking poll holds I2CBusLock and starves touch+render; 30 ms
     // stays well above the PN532 command turnaround (~5 ms @ 400 kHz) while
     // cutting the worst-case bus hold per loop pass by ~3x
-    // (PERFORMANCE_ANALYSIS.md quick win Q4).
+    // (docs/en/developer/attractap-firmware-performance.md quick win Q4).
     static const uint16_t detectionPollTimeoutMs = 30;
     // SAK bit 0x20: the card speaks ISO 14443-4 and answers APDUs.
     static const uint8_t sakIsoDep = 0x20;

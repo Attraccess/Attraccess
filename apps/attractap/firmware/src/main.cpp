@@ -172,7 +172,7 @@ extern "C" void app_main(void)
     UiSelftest::start(api);
 #endif
 
-    // The main task is the old Arduino loopTask: 16 KB stack, pinned to core 1
+    // The main task is the old Arduino loopTask: 18 KB stack, pinned to core 1
     // (CONFIG_ESP_MAIN_TASK_STACK_SIZE / CONFIG_ESP_MAIN_TASK_AFFINITY_CPU1).
     for (;;)
     {

@@ -1,6 +1,6 @@
-import { useCallback } from 'react';
-import { useMatterLive } from '../useMatterLive';
-import { useMatterResource, type MatterResource } from '../useMatterResource';
+import type { MatterResource } from '../matterResource';
+import { queryKeys } from '../queryKeys';
+import { useMatterLiveQuery } from '../useMatterLiveQuery';
 import { getOverview, type DeviceOverviewView } from './api';
 
 /**
@@ -9,8 +9,10 @@ import { getOverview, type DeviceOverviewView } from './api';
  * and the Batteries tab; only requested with `enabled` (`matter.devices.read`).
  */
 export function useDeviceOverview(enabled: boolean): MatterResource<DeviceOverviewView> {
-  const load = useCallback(() => getOverview(), []);
-  const resource = useMatterResource(load, enabled, { live: true });
-  useMatterLive({ topic: 'devices', enabled, refetch: resource.refetch });
-  return resource;
+  return useMatterLiveQuery({
+    queryKey: queryKeys.overview(),
+    queryFn: () => getOverview(),
+    enabled,
+    topic: 'devices',
+  });
 }

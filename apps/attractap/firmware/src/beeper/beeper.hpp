@@ -32,7 +32,7 @@ public:
     // All beep entry points are NON-BLOCKING: they enqueue a pattern for the
     // dedicated beeper worker and return immediately. The blocking delay()-based
     // implementation froze the UI for 100-700 ms because processState() runs
-    // under lv_lock (PERFORMANCE_ANALYSIS.md M1/M6).
+    // under lv_lock (docs/en/developer/attractap-firmware-performance.md M1/M6).
 #ifdef ATTRACTAP_HOST
     void errorBeep() { log("error"); }
     void successBeep() { log("success"); }

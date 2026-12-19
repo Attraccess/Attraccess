@@ -146,7 +146,7 @@ void Display::logFromLvgl(lv_log_level_t level, const char *buf)
 #ifdef ATTRACTAP_LV_PERF_MONITOR
     case LV_LOG_LEVEL_USER:
         /* LVGL sysmon perf logs arrive as USER level; surface them as info so
-         * FPS / render / flush timing is visible on serial (PERFORMANCE_ANALYSIS.md A-4). */
+         * FPS / render / flush timing is visible on serial (docs/en/developer/attractap-firmware-performance.md A-4). */
         Display::logger.info(buf);
         break;
 #endif
@@ -440,7 +440,7 @@ void Display::setupFramebuffer()
      * partial render+flush passes per full screen (~150ms/frame, "Bildaufbau
      * sehr langsam"). Enlarged to 480x120 (1/4) then 480x240 (1/2) double-
      * buffered in PSRAM: a full-screen first paint drops from 24 to 2 passes,
-     * and the panel flushes concurrently (PERFORMANCE_ANALYSIS.md A-4). The
+     * and the panel flushes concurrently (docs/en/developer/attractap-firmware-performance.md A-4). The
      * RGB panel framebuffer is also in PSRAM, so flush is PSRAM->PSRAM. */
     uint32_t buf_pixels = Display::screenWidth * 240; /* half of screen */
     uint32_t buf_size_bytes = buf_pixels * (LV_COLOR_DEPTH / 8);
@@ -473,7 +473,7 @@ void Display::setupFramebuffer()
 
 #ifdef ATTRACTAP_LV_PERF_MONITOR
     /* Log FPS / render / flush timing to serial (LV_USE_PERF_MONITOR_LOG_MODE)
-     * so Bildaufbau cost is measurable on hardware (PERFORMANCE_ANALYSIS.md A-4). */
+     * so Bildaufbau cost is measurable on hardware (docs/en/developer/attractap-firmware-performance.md A-4). */
     lv_sysmon_show_performance(Display::disp);
 #endif
 
@@ -485,7 +485,7 @@ void Display::setupFramebuffer()
      * timer to LV_DEF_REFR_PERIOD (24 ms), so a tap waits up to that before
      * the press is even seen — on top of the GT911 scan + render that feels
      * sluggish. Sample touch at 10 ms (100 Hz); refresh stays at 24 ms
-     * (PERFORMANCE_ANALYSIS.md, measured: system ~90% idle, latency-bound). */
+     * (docs/en/developer/attractap-firmware-performance.md Q5; measured: system ~90% idle, latency-bound). */
     lv_timer_set_period(lv_indev_get_read_timer(Display::indev), 10);
 
     const esp_timer_create_args_t reboot_timer_args = {
@@ -509,8 +509,8 @@ void Display::setupFramebuffer()
     }
 
     // Rendering + touch sampling on a dedicated task (ATT-554 item 7), pinned to
-    // core 1 (away from the WiFi/LwIP core) at priority 4: above the app loop,
-    // NFC task (1) and websocket client (3), so input/refresh never wait behind
+    // core 1 (away from the WiFi/LwIP core) at priority 4: above the main loop
+    // (1, which also polls NFC) and websocket client (3), so input/refresh never wait behind
     // blocking application work.
     xTaskCreatePinnedToCore(Display::renderTask, "LvglTask", 12288, nullptr, 4, nullptr, 1);
 

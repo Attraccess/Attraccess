@@ -6,6 +6,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ConnectionSettings, ConnectionStatus } from './api';
 import { MatterAdminSettings } from './admin/MatterAdminSettings';
+import { TestQueryProvider } from './test-utils/queryClient';
 import { setMatterAuthData } from './permissions';
 import { actionButtons } from './test-utils/actionButtons';
 import { STATUS_POLL_MS } from './useMatterPage';
@@ -78,11 +79,13 @@ const configured: ConnectionSettings = {
 // MatterPage.routing.spec.tsx.
 function renderAt(path: string) {
   return render(
-    <MemoryRouter initialEntries={[path]}>
-      <Routes>
-        <Route path="/settings" element={<MatterAdminSettings />} />
-      </Routes>
-    </MemoryRouter>,
+    <TestQueryProvider>
+      <MemoryRouter initialEntries={[path]}>
+        <Routes>
+          <Route path="/settings" element={<MatterAdminSettings />} />
+        </Routes>
+      </MemoryRouter>
+    </TestQueryProvider>,
   );
 }
 
