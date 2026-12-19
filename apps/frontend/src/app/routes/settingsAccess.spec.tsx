@@ -10,6 +10,8 @@ import { Providers } from '@attraccess/ui';
 // The changelog page reads CHANGELOG.md from the repo root with `?raw`, which lives outside the
 // frontend's vite root and is therefore unreadable here. Nothing in this spec touches it.
 vi.mock('../changelog/ChangelogPage', () => ({ default: () => <div>changelog</div> }));
+// The bell reads the notification centre; these tests are about the sidebar entries.
+vi.mock('../notifications/centre/NotificationBell', () => ({ NotificationBell: () => null }));
 
 vi.mock('../../hooks/useAuth', () => ({ useAuth: vi.fn() }));
 

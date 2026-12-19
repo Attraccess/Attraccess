@@ -12,6 +12,7 @@ import {
   NFCCard,
   NFCCardPendingChange,
   NotificationPreference,
+  OperationalAlert,
   Passkey,
   PasskeyChallenge,
   PasswordHistory,
@@ -26,6 +27,7 @@ import {
   TwoFactorRecoveryRequest,
   TwoFactorUserState,
   User,
+  UserNotification,
   UserRole,
 } from '@attraccess/database-entities';
 import { EmailTemplateType, PasswordPolicyRole, UserRoleSource } from '@attraccess/application-models';
@@ -134,6 +136,40 @@ export async function migrationIdentityNotificationSeeds(dataSource: DataSource,
     userId: primaryUser.id,
     messagesEmailOnOffline: true,
     messagesPushEnabled: true,
+  }));
+
+  // ATT-1164: system alerts and the notification centre.
+  await ensureEntity(dataSource.getRepository(OperationalAlert), () => ({
+    key: `email.smtp.delivery_failed:${seedTag}`,
+    type: 'email.smtp.delivery_failed',
+    severity: 'critical',
+    status: 'open',
+    scope: 'global',
+    requiredPermission: 'system.settings.manage',
+    titleKey: 'email.smtp.delivery_failed.title',
+    titleParams: {},
+    bodyKey: 'email.smtp.delivery_failed.body',
+    bodyParams: {},
+    link: '/settings/email',
+    detail: 'ECONNREFUSED',
+    minOccurrences: 2,
+    openAfterMs: 0,
+    withoutEmail: true,
+    firstSeenAt: new Date(),
+    lastSeenAt: new Date(),
+    occurrenceCount: 2,
+    openedAt: new Date(),
+    failingInstances: {},
+  }));
+
+  await ensureEntity(dataSource.getRepository(UserNotification), () => ({
+    userId: primaryUser.id,
+    category: 'system_alerts',
+    title: 'Sending email fails',
+    body: 'Attraccess cannot reach the SMTP server.',
+    url: '/settings/email',
+    severity: 'critical',
+    alertKey: `email.smtp.delivery_failed:${seedTag}`,
   }));
 
   await ensureEntity(dataSource.getRepository(DashboardPin), () => ({
