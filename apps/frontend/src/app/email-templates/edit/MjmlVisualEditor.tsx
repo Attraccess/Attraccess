@@ -141,6 +141,8 @@ export function MjmlVisualEditor(props: MjmlVisualEditorProps) {
         storageManager: false,
         // Font Awesome comes from the bundle (imported above), not from GrapesJS' default CDN stylesheet.
         cssIcons: '',
+        // No usage reports to app.grapesjs.com: the editor only talks to this app's own server.
+        telemetry: false,
         // Text edits are re-parsed on commit, and the browser re-encodes nbsp & co.
         // as HTML-only entities the XML parser rejects — without this, an edit next
         // to an &nbsp; injects a literal <parsererror> element into the component

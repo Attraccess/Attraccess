@@ -76,7 +76,13 @@ it('initializes the editor without storage, preserves attributes and locks layou
     />,
   );
   const options = state.init.mock.calls[0][0];
-  expect(options).toMatchObject({ fromElement: false, storageManager: false, cssIcons: '', i18n: { locale: 'en' } });
+  expect(options).toMatchObject({
+    fromElement: false,
+    storageManager: false,
+    cssIcons: '',
+    telemetry: false,
+    i18n: { locale: 'en' },
+  });
   expect(options.parser.optionsHtml.preParser('A&nbsp;B')).toBe('A\u00a0B');
   options.plugins[0]('editor-instance');
   expect(state.plugin).toHaveBeenCalledWith('editor-instance', {
