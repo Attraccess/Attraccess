@@ -1,3 +1,4 @@
+import './zod-jitless';
 import 'intl-pluralrules';
 import { StrictMode } from 'react';
 import { createBrowserRouter, RouterProvider } from 'react-router-dom';
