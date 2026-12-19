@@ -100,7 +100,7 @@ describe.each<[string, string, ComponentType<ExportProps>]>([
   const pageRequests = (page: number) => state.requests.filter(([hook, p]) => hook === name && p === page).length;
   const downloadButton = () => screen.getByRole('button', { name: 'Download CSV' });
 
-  it('stops loading all rows after a page fails, offers a retry and enables Download again', async () => {
+  it('stops loading all rows after a page fails, offers a retry that downloads, and enables Download again', async () => {
     render(<Export {...range} />, { wrapper });
     await waitFor(() => expect((downloadButton() as HTMLButtonElement).disabled).toBe(false), { timeout: 10_000 });
 
@@ -123,5 +123,7 @@ describe.each<[string, string, ComponentType<ExportProps>]>([
     for (let i = 0; i < 3; i++) await act(() => new Promise((resolve) => setTimeout(resolve, 10)));
     expect(pageRequests(2)).toBe(2);
     expect(pageRequests(1)).toBe(1);
+    // The alert says the file was not downloaded: trying again finishes that download.
+    await waitFor(() => expect(state.download).toHaveBeenCalledOnce());
   });
 });
