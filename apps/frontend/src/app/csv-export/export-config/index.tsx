@@ -172,7 +172,8 @@ export function CsvExportConfigContent<TData extends Row>(props: Props<TData>) {
       />
 
       {fetchAllFailed && (
-        <div className="flex flex-col items-start gap-2">
+        // role="alert": it appears only after a failure, so screen readers announce it (StatusAlert has no role).
+        <div role="alert" className="flex flex-col items-start gap-2">
           <StatusAlert status="danger" title={t('fetchAll.error.title')} data-cy="csv-export-fetch-all-error">
             {t('fetchAll.error.description')}
           </StatusAlert>
