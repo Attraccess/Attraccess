@@ -10,44 +10,9 @@
     <meta name="color-scheme" content="light dark" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-    <script id="theme-init">
-      (() => {
-        const root = document.documentElement;
-        let theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-        try {
-          const savedTheme = localStorage.getItem('heroui-theme');
-          if (savedTheme === 'win98') {
-            // The hidden Windows 98 design (Konami code) is always light.
-            root.dataset.skin = 'win98';
-            theme = 'light';
-          } else if (savedTheme === 'light' || savedTheme === 'dark' || savedTheme === 'system') {
-            theme =
-              savedTheme === 'system'
-                ? window.matchMedia('(prefers-color-scheme: dark)').matches
-                  ? 'dark'
-                  : 'light'
-                : savedTheme;
-          }
-        } catch {
-          // Keep the system default when storage is unavailable.
-        }
-        root.classList.remove('light', 'dark');
-        root.classList.add(theme);
-        root.dataset.theme = theme;
-        root.style.colorScheme = theme;
-      })();
-    </script>
-    <script id="pwa-install-init">
-      // Chrome can fire beforeinstallprompt while main.tsx still waits for its shared modules, and the event is not
-      // fired again on that page. Catch it here; registerInstallPrompt() (src/pwa-install) takes it over.
-      addEventListener('beforeinstallprompt', (event) => {
-        event.preventDefault();
-        window.__attraccessInstallPrompt = event;
-      });
-      addEventListener('appinstalled', () => {
-        window.__attraccessInstallPrompt = null;
-      });
-    </script>
+    <script src="/theme-init.js"></script>
+    <script src="/pwa-install-init.js"></script>
+    <script src="/zod-jitless.js"></script>
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="stylesheet" href="/src/styles.css" />

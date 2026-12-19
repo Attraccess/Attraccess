@@ -47,6 +47,8 @@ vi.mock('../email-templates/edit/MjmlVisualEditor', () => ({
     </>
   ),
 }));
+// Keeps the real Monaco (and its worker) out of jsdom.
+vi.mock('./monacoSetup', () => ({}));
 vi.mock('@monaco-editor/react', () => ({
   default: ({
     value,

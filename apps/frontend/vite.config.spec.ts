@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import config, { normalizeFederationFsUrlsPlugin } from './vite.config';
+import config, { grapesjsMjmlGlobalThisPlugin, normalizeFederationFsUrlsPlugin } from './vite.config';
 
 describe('normalizeFederationFsUrlsPlugin', () => {
   it('normalizes doubled /@fs/ slashes in the federation virtual module', () => {
@@ -15,6 +17,29 @@ describe('normalizeFederationFsUrlsPlugin', () => {
 
     expect(result).toBe(
       "get:()=> get(window.location.origin+'/@fs/Users/example/node_modules/.vite/react.js', remoteFrom)",
+    );
+  });
+});
+
+describe('grapesjsMjmlGlobalThisPlugin', () => {
+  const transform = (code: string, id: string) => {
+    const hook = grapesjsMjmlGlobalThisPlugin().transform;
+    if (typeof hook !== 'function') throw new Error('Expected a transform function');
+    return hook.call({} as never, code, id) as { code: string } | undefined;
+  };
+
+  it('replaces the global-object shim of the installed grapesjs-mjml bundle with globalThis', () => {
+    const file = createRequire(import.meta.url).resolve('grapesjs-mjml');
+    expect(file).toMatch(/grapesjs-mjml[\\/]dist[\\/]index\.js$/);
+    const result = transform(readFileSync(file, 'utf8'), file);
+    expect(result?.code).not.toContain('new Function("return this")');
+    expect(result?.code).toContain('r=r||globalThis');
+  });
+
+  it('leaves other modules alone and fails when the shim is gone', () => {
+    expect(transform('new Function("return this")()', '/x/node_modules/grapesjs/dist/grapes.mjs')).toBeUndefined();
+    expect(() => transform('var r=globalThis', '/x/node_modules/grapesjs-mjml/dist/index.js')).toThrow(
+      /no longer contains/,
     );
   });
 });

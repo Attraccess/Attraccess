@@ -27,6 +27,17 @@
         "command": "pnpm exec tsc --noEmit -p libs/plugins-frontend-ui/tsconfig.spec.json"
       }
     },
+    "test": {
+      "inputs": [
+        "default",
+        "^production",
+        "{workspaceRoot}/jest.preset.js",
+        { "externalDependencies": ["jest"] },
+        "{workspaceRoot}/apps/frontend/src/**/*.json",
+        "{workspaceRoot}/libs/*/src/**/*.json",
+        "{workspaceRoot}/apps/plugins/*/frontend/**/*.json"
+      ]
+    },
     "crap-score": {
       "dependsOn": ["test"],
       "executor": "nx:run-commands",

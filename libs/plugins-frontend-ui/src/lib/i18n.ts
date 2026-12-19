@@ -56,10 +56,11 @@ interface Placeholder {
 }
 
 /**
- * Splits a text into literal parts and plain placeholders, or returns undefined when it holds any other Handlebars
- * syntax: block helpers, comments, escaped braces, whitespace control, keywords or built-in helper names.
+ * Splits a text without escaped braces into literal parts and plain placeholders, or returns undefined when it holds
+ * any other Handlebars syntax: block helpers, comments, backslashes, whitespace control, keywords or built-in helper
+ * names.
  */
-function parseSimpleTemplate(translation: string): Array<string | Placeholder> | undefined {
+function parsePlaceholders(translation: string): Array<string | Placeholder> | undefined {
   const parts: Array<string | Placeholder> = [];
   let last = 0;
   for (const match of translation.matchAll(SIMPLE_PLACEHOLDER)) {
@@ -83,6 +84,45 @@ function parseSimpleTemplate(translation: string): Array<string | Placeholder> |
   return isPlain ? parts : undefined;
 }
 
+/**
+ * Where the literal text an escaped `\{{` starts at `start` (the `{{`, backslash already dropped) ends: like
+ * Handlebars, at the next `{{`, `\{{` or `\\{{` after those two braces, or at the end of the text.
+ */
+function escapedTextEnd(translation: string, start: number): number {
+  for (let index = start + 2; index < translation.length; index++) {
+    if (['{{', '\\{{', '\\\\{{'].some((opener) => translation.startsWith(opener, index))) {
+      return index;
+    }
+  }
+  return translation.length;
+}
+
+/**
+ * Splits a text into literal parts and plain placeholders, or returns undefined when it holds any other Handlebars
+ * syntax (see parsePlaceholders). An escaped `\{{` is handled like Handlebars does: the backslash is dropped and the
+ * text from the braces up to the next `{{` is literal, `}}` included, and never HTML-escaped. Only a single backslash
+ * escapes; `\\{{` and any other backslash stay on Handlebars.
+ */
+function parseSimpleTemplate(translation: string): Array<string | Placeholder> | undefined {
+  const parts: Array<string | Placeholder> = [];
+  let position = 0;
+  while (position < translation.length) {
+    const escapeIndex = translation.indexOf('\\{{', position);
+    const plain = parsePlaceholders(translation.slice(position, escapeIndex === -1 ? undefined : escapeIndex));
+    if (!plain) {
+      return undefined;
+    }
+    parts.push(...plain);
+    if (escapeIndex === -1) {
+      return parts;
+    }
+    const end = escapedTextEnd(translation, escapeIndex + 1);
+    parts.push(translation.slice(escapeIndex + 1, end));
+    position = end;
+  }
+  return parts;
+}
+
 /** Whether a translation is filled in without Handlebars, and so without `new Function` (see compileSimpleTemplate). */
 export function isFilledWithoutHandlebars(translation: string): boolean {
   return parseSimpleTemplate(translation) !== undefined;
@@ -93,8 +133,8 @@ export function isFilledWithoutHandlebars(translation: string): boolean {
  * filled in without Handlebars. Handlebars compiles a text with `new Function`, which a Content-Security-Policy
  * without `unsafe-eval` blocks, and that left a host with such a policy (the license server's admin UI) blank. The
  * result is the same as Handlebars': a missing value is empty, other values are stringified, and escaping is
- * optional (never for `{{{raw}}}`). Anything richer (block helpers, comments, escaped braces) still goes through
- * Handlebars.
+ * optional (never for `{{{raw}}}`). A single escaped `\{{` starts literal text, as in Handlebars. Anything richer
+ * (block helpers, comments, `\\{{`) still goes through Handlebars.
  */
 function compileSimpleTemplate(translation: string, noEscape: boolean) {
   const parts = parseSimpleTemplate(translation);
