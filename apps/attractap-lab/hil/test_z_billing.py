@@ -99,7 +99,7 @@ def test_balance_prices_cost_and_top_up(api, admin, reader, laser, emulator, hoo
                 hooks.wait_for("OK", timeout=30)
                 if first:
                     shot("topped-up")
-                assert balance() == start + 2000 * round_number
+                assert balance() == start + 2000 * round_number, f"round {round_number}, start {start}"
                 workload.sample()
                 hooks.tap_text("OK")
                 # OK returns to the resource page if a resource is still selected, else to the list. Only the
@@ -107,7 +107,7 @@ def test_balance_prices_cost_and_top_up(api, admin, reader, laser, emulator, hoo
                 if back_from_top_up() == "ResourceDetailsScreen":
                     hooks.tap_text("\uf053", timeout=10)  # the chevron-left back button has no caption
                     opens("ResourceListScreen")
-                hooks.tap_text("\u20ac", timeout=10)
+                hooks.tap_text("€", timeout=10)
                 opens("BalanceScreen")
             shot("balance-after")
             sign_out(hooks)
