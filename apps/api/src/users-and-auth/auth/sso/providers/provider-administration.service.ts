@@ -4,7 +4,9 @@ import type { SsoProviderRecord } from '@attraccess/application-models';
 
 import { AuthenticatedUser } from '@attraccess/plugins-backend-sdk';
 
-import { ForbiddenException, Injectable } from '@nestjs/common';
+import { ForbiddenException, Injectable, Optional } from '@nestjs/common';
+
+import { EventEmitter2 } from '@nestjs/event-emitter';
 
 import { auditActorOf } from '../../../../audit/recorder/audit-event';
 
@@ -17,6 +19,8 @@ import { UpdateSSOProviderDto } from '../dto/update-sso-provider.dto';
 import { SSOProviderNotFoundException } from '../errors';
 
 import { SSOService } from '../sso.service';
+
+import { SsoProviderDeletedEvent } from '../sso-alert-events';
 
 /** Null, undefined and an empty list all mean "defaults"; returns the list only when custom paths are set. */
 function customRolePaths(value: string[] | null | undefined): string[] | null {
@@ -37,6 +41,8 @@ export class SsoProviderAdministrationService {
   constructor(
     private readonly ssoService: SSOService,
     private readonly rbacService: RbacService,
+    // optional: only the system alerts listen; a missing emitter (unit tests) just means nobody is told
+    @Optional() private readonly events?: EventEmitter2,
   ) {}
 
   async getAll(): Promise<SsoProviderRecord[]> {
@@ -99,6 +105,7 @@ export class SsoProviderAdministrationService {
 
   async delete(providerId: number, actor: AuthenticatedUser): Promise<void> {
     await this.ssoService.deleteProvider(providerId, auditActorOf(actor));
+    this.events?.emit(SsoProviderDeletedEvent.EVENT_NAME, new SsoProviderDeletedEvent(providerId));
   }
 
   private assertCanManageSsoRoles(actor: AuthenticatedUser, setting: string): void {

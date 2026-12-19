@@ -1,0 +1,15 @@
+{
+  "sso.oidc.resync_failed.title": "SSO permission sync failing for {provider}",
+  "sso.oidc.resync_failed.body": "Attraccess has not been able to refresh users' roles from {provider} for {duration}. Roles stay as they were. Check the client secret and endpoint URLs.",
+  "email.smtp.delivery_failed.title": "Emails cannot be sent",
+  "email.smtp.delivery_failed.body": "Attraccess has not been able to hand emails to the SMTP server for {duration}. Nobody receives emails from Attraccess until this is fixed. Check the SMTP host, port, encryption and credentials.",
+  "mqtt.server.unreachable.title": "MQTT broker {server} is unreachable",
+  "mqtt.server.unreachable.body": "Attraccess has not been connected to the MQTT broker {server} for {duration}. Devices and resources that use it do not work. Check that the broker is running and that its address and credentials are right.",
+  "duration.lessThanMinute": "less than a minute",
+  "duration.minute": "1 minute",
+  "duration.minutes": "{count} minutes",
+  "duration.hour": "1 hour",
+  "duration.hours": "{count} hours",
+  "duration.day": "1 day",
+  "duration.days": "{count} days"
+}

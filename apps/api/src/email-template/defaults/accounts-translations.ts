@@ -190,3 +190,23 @@ export const securityNoticeTranslations: ShippedTranslation[] = [
   { templateType: EmailTemplateType.SECURITY_NOTICE, locale: 'de', key: 'greeting', value: 'Hallo {name},' },
   { templateType: EmailTemplateType.SECURITY_NOTICE, locale: 'de', key: 'button', value: 'Details ansehen' },
 ];
+
+export const systemAlertTranslations: ShippedTranslation[] = [
+  { templateType: EmailTemplateType.SYSTEM_ALERT, locale: 'de', key: 'greeting', value: 'Hallo {name},' },
+  { templateType: EmailTemplateType.SYSTEM_ALERT, locale: 'de', key: 'detail_label', value: 'Fehler: {detail}' },
+  {
+    templateType: EmailTemplateType.SYSTEM_ALERT,
+    locale: 'de',
+    key: 'first_seen',
+    value: 'Zuerst aufgetreten: {time}',
+  },
+  { templateType: EmailTemplateType.SYSTEM_ALERT, locale: 'de', key: 'occurrences', value: 'Vorkommen: {count}' },
+  { templateType: EmailTemplateType.SYSTEM_ALERT, locale: 'de', key: 'button', value: 'Jetzt beheben' },
+  {
+    templateType: EmailTemplateType.SYSTEM_ALERT,
+    locale: 'de',
+    key: 'footer',
+    value:
+      'Sie erhalten diesen Systemhinweis, weil Sie dieses Problem beheben können. Solange es besteht, werden Sie einmal täglich erinnert.',
+  },
+];

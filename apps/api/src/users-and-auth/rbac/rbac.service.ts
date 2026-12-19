@@ -149,6 +149,16 @@ export class RbacService {
     return this.store.userIdsWithPermission(permissionKey);
   }
 
+  /**
+   * Who can fix something that needs `permissionKey` (ATT-1164): users who can sign in and hold it, or, when nobody
+   * does, users who can sign in and hold the administrator role.
+   */
+  async getActiveFixerIds(permissionKey: string): Promise<number[]> {
+    const holders = await this.store.activeUserIdsWithPermission(permissionKey);
+    if (holders.length > 0) return holders;
+    return this.store.activeUserIdsWithRole('administrator');
+  }
+
   async syncSsoRoles(
     userId: number,
     roles: Array<{ roleKey: string; externalValue?: string | null }>,

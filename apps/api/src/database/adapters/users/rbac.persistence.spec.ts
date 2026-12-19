@@ -95,6 +95,19 @@ describe('RBAC persistence adapter on real PostgreSQL', () => {
       expect(await stack.store.userIdsWithPermission('b.write')).toEqual([10]);
     });
 
+    it('answers active holders of a permission and of a role, leaving out deleted and disabled users', async () => {
+      await query(
+        `INSERT INTO "user_role" ("userId", "roleId", "source") VALUES (10, 3, 'manual'), (11, 3, 'manual'), (12, 3, 'manual'), (10, 1, 'manual'), (12, 1, 'manual')`,
+      );
+      await query('UPDATE "user" SET "deletedAt" = CURRENT_TIMESTAMP WHERE id = 11');
+      await query('UPDATE "user" SET "isDisabled" = true WHERE id = 12');
+
+      expect(await stack.store.userIdsWithPermission('b.write')).toEqual(expect.arrayContaining([10, 12]));
+      expect(await stack.store.activeUserIdsWithPermission('b.write')).toEqual([10]);
+      expect(await stack.store.activeUserIdsWithRole('administrator')).toEqual([10]);
+      expect(await stack.store.activeUserIdsWithPermission('nobody.has')).toEqual([]);
+    });
+
     it('maps roles with permissions and user roles with their role, without private fields', async () => {
       await query(`INSERT INTO "user_role" ("userId", "roleId", "source") VALUES (10, 2, 'manual')`);
 

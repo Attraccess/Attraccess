@@ -1,3 +1,4 @@
+import type { EventEmitter2 } from '@nestjs/event-emitter';
 import { EmailTemplateType } from '@attraccess/application-models';
 import { createTransport } from 'nodemailer';
 import { EmailLayoutService } from './../email-layout/email-layout.service';
@@ -150,6 +151,8 @@ export const setup = () => {
     findById: jest.fn(),
   };
 
+  const events = { emit: jest.fn() };
+
   const service = new EmailService(
     settingsService as unknown as SettingsService,
     emailTemplateService as unknown as EmailTemplateService,
@@ -157,7 +160,8 @@ export const setup = () => {
     metricsService as unknown as MetricsService,
     externalCallTimer as unknown as ExternalCallTimer,
     recipients as unknown as EmailRecipientDirectory,
+    events as unknown as EventEmitter2,
   );
 
-  return { service, sendMail, close, settingsService, emailTemplateService, emailLayoutService, recipients };
+  return { service, sendMail, close, settingsService, emailTemplateService, emailLayoutService, recipients, events };
 };

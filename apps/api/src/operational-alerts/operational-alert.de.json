@@ -1,0 +1,15 @@
+{
+  "sso.oidc.resync_failed.title": "SSO-Rechteabgleich mit {provider} schlägt fehl",
+  "sso.oidc.resync_failed.body": "Attraccess kann die Rollen der Benutzer seit {duration} nicht von {provider} abgleichen. Die Rollen bleiben, wie sie sind. Prüfen Sie das Client-Secret und die Endpunkt-URLs.",
+  "email.smtp.delivery_failed.title": "E-Mails können nicht versendet werden",
+  "email.smtp.delivery_failed.body": "Attraccess kann seit {duration} keine E-Mails an den SMTP-Server übergeben. Bis das behoben ist, erhält niemand E-Mails von Attraccess. Prüfen Sie Host, Port, Verschlüsselung und Zugangsdaten des SMTP-Servers.",
+  "mqtt.server.unreachable.title": "MQTT-Broker {server} ist nicht erreichbar",
+  "mqtt.server.unreachable.body": "Attraccess ist seit {duration} nicht mit dem MQTT-Broker {server} verbunden. Geräte und Ressourcen, die ihn nutzen, funktionieren nicht. Prüfen Sie, ob der Broker läuft und ob Adresse und Zugangsdaten stimmen.",
+  "duration.lessThanMinute": "weniger als einer Minute",
+  "duration.minute": "einer Minute",
+  "duration.minutes": "{count} Minuten",
+  "duration.hour": "einer Stunde",
+  "duration.hours": "{count} Stunden",
+  "duration.day": "einem Tag",
+  "duration.days": "{count} Tagen"
+}
