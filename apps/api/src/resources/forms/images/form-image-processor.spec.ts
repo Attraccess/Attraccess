@@ -1,6 +1,7 @@
 import { BadRequestException } from '@nestjs/common';
 import sharp from 'sharp';
-import { limitConcurrency, processFormImage } from './form-image-processor';
+import { limitConcurrency } from '../../../common/images/uploaded-image';
+import { processFormImage } from './form-image-processor';
 
 const photo = (width: number, height: number) =>
   sharp({ create: { width, height, channels: 3, background: { r: 200, g: 30, b: 30 } } });

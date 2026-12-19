@@ -3,9 +3,27 @@ import { ConfigService } from '@nestjs/config';
 import * as fs from 'fs/promises';
 import * as path from 'path';
 import * as crypto from 'crypto';
+import type { Sharp } from 'sharp';
 import { FileUploadValidationError } from '../errors/file-upload-validation.error';
 import { StorageConfigType, AllowedMimeType } from '../../config/storage.config';
 import { FileUpload } from '../types/file-upload.types';
+import {
+  type AcceptedImageFormat,
+  imageProcessingSlot,
+  isAcceptedImageFormat,
+  JPEG_QUALITY,
+  openUploadedImage,
+} from '../images/uploaded-image';
+
+/**
+ * How each accepted format is saved again: in the same format (PNG keeps its transparency), with the extension of
+ * that format. The client's file name is never used.
+ */
+const REENCODING: Record<AcceptedImageFormat, { extension: string; encode: (image: Sharp) => Sharp }> = {
+  jpeg: { extension: '.jpg', encode: (image) => image.jpeg({ quality: JPEG_QUALITY }) },
+  png: { extension: '.png', encode: (image) => image.png() },
+  webp: { extension: '.webp', encode: (image) => image.webp() },
+};
 
 class FileNotFoundError extends NotFoundException {
   constructor(filePath: string) {
@@ -43,8 +61,7 @@ export class FileStorageService implements OnModuleInit {
     }
   }
 
-  protected generateUniqueFilename(originalFilename: string): string {
-    const ext = path.extname(originalFilename).toLowerCase();
+  protected generateUniqueFilename(ext: string): string {
     const randomBytes = crypto.randomBytes(16).toString('hex');
     const timestamp = Date.now();
     return `${timestamp}_${randomBytes}${ext}`;
@@ -80,16 +97,40 @@ export class FileStorageService implements OnModuleInit {
     return resolved;
   }
 
+  /**
+   * Decodes an uploaded picture and saves it again in the format it really has: upright by its EXIF orientation,
+   * without any metadata (GPS included), PNG transparency kept. Anything that does not decode as a JPEG, PNG or WebP
+   * image is refused, so only real pictures are ever stored under the public CDN.
+   */
+  private reencodeImage(input: Buffer): Promise<{ buffer: Buffer; extension: string }> {
+    return imageProcessingSlot(async () => {
+      try {
+        const source = openUploadedImage(input);
+        const { format } = await source.metadata();
+        if (!isAcceptedImageFormat(format)) {
+          throw new FileUploadValidationError('The file is not a JPEG, PNG or WebP image.');
+        }
+        // No withMetadata(): sharp then drops EXIF, XMP, IPTC and ICC data. rotate() applies the orientation first.
+        const { extension, encode } = REENCODING[format];
+        return { buffer: await encode(source.rotate()).toBuffer(), extension };
+      } catch (error) {
+        if (error instanceof FileUploadValidationError) throw error;
+        throw new FileUploadValidationError('The file is not a readable JPEG, PNG or WebP image.');
+      }
+    });
+  }
+
   async saveFile(file: FileUpload, subDirectory: string): Promise<string> {
     await this.validateFile(file);
 
-    const secureFilename = this.generateUniqueFilename(file.originalname);
     const targetDir = this.resolveInStorage(subDirectory);
+    const image = await this.reencodeImage(file.buffer);
+    const secureFilename = this.generateUniqueFilename(image.extension);
 
     await fs.mkdir(targetDir, { recursive: true, mode: 0o755 });
 
     const filePath = this.resolveInStorage(subDirectory, secureFilename);
-    await fs.writeFile(filePath, file.buffer, { mode: 0o644 });
+    await fs.writeFile(filePath, image.buffer, { mode: 0o644 });
 
     return secureFilename;
   }

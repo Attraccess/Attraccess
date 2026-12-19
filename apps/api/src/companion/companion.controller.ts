@@ -35,6 +35,11 @@ export class RenameCompanionDeviceDto {
   name!: string;
 }
 
+/** A fixed reply of this public route: plain text the browser may not reinterpret, never request data. */
+function sendPlainText(res: Response, status: number, message: string): void {
+  res.status(status).type('text/plain').set('X-Content-Type-Options', 'nosniff').send(message);
+}
+
 @ApiTags('Companion')
 @Controller('companion')
 export class CompanionDownloadController {
@@ -88,7 +93,7 @@ export class CompanionDownloadController {
         this.logger.error(`Stream error: ${err.message}`, err.stack);
         this.metrics.companionDownloadsTotal.inc({ platform: safePlatform, arch: safeArch, status: 'error' });
         if (!res.headersSent) {
-          res.status(500).send('Stream error during download');
+          sendPlainText(res, 500, 'Stream error during download');
         }
       });
 
@@ -97,12 +102,14 @@ export class CompanionDownloadController {
     } catch (err) {
       if (err instanceof NotFoundException) {
         this.metrics.companionDownloadsTotal.inc({ platform: safePlatform, arch: safeArch, status: 'not_found' });
-        res.status(404).send(err.message);
+        // The reason names the requested platform and arch; only the normalised labels reach the log.
+        this.logger.debug(`No companion binary for platform=${safePlatform} arch=${safeArch}`);
+        sendPlainText(res, 404, 'Companion binary not found');
         return;
       }
       this.logger.error(`Error serving companion binary: ${(err as Error).message}`);
       this.metrics.companionDownloadsTotal.inc({ platform: safePlatform, arch: safeArch, status: 'error' });
-      res.status(500).send('Internal server error');
+      sendPlainText(res, 500, 'Internal server error');
     }
   }
 }
