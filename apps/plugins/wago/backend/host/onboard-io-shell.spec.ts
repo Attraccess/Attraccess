@@ -35,13 +35,12 @@ describe('onboard I/O selection (751-9402 coprocessor block or DIN/DOUT register
         '-c',
         `set -eu
 test() { if [ "$1" = -c ]; then [ -f "$2" ]; else command test "$@"; fi; }
-root=$1
+root=$WAGO_FIXTURE_ROOT
 ${wagoOnboardIoShell()}
 printf '%s|%s|%s\\n' "$wago_onboard_shm" "$din" "$dout"`,
-        'onboard-io-shell',
-        root,
       ],
-      { encoding: 'utf8' },
+      // The fixture root reaches the shell as data, never as part of its command.
+      { encoding: 'utf8', env: { ...process.env, WAGO_FIXTURE_ROOT: root } },
     );
     expect(result.stderr).toBe('');
     const [shm, din, dout] = result.stdout.trim().split('|');
