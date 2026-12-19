@@ -1,6 +1,6 @@
 import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CommissioningSession, CommissioningVerification } from '../api/client';
@@ -131,6 +131,14 @@ function fillRecoveryCredentials() {
   }
   fireEvent.change(screen.getByLabelText('Recovery SSH username'), { target: { value: 'recovery-operator' } });
   fireEvent.change(screen.getByLabelText('Recovery SSH password'), { target: { value: 'recovery-secret' } });
+}
+
+function deleteRequested() {
+  return vi
+    .mocked(fetch)
+    .mock.calls.some(
+      ([url, options]) => String(url).endsWith('/commissioning/sessions/7') && options?.method === 'DELETE',
+    );
 }
 
 function mount() {
@@ -391,15 +399,14 @@ describe('explicit recovery action', () => {
     activeSession.state = 'revoked';
     const { onOpenChange } = mount();
     fireEvent.click(screen.getByRole('button', { name: 'Delete commissioning record' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Confirm cancellation' }));
-    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    const dialog = await screen.findByRole('alertdialog', { name: 'Delete commissioning record' });
     expect(
-      vi
-        .mocked(fetch)
-        .mock.calls.some(
-          ([url, options]) => String(url).endsWith('/commissioning/sessions/7') && options?.method === 'DELETE',
-        ),
-    ).toBe(true);
+      within(dialog).getByText('Deletes this commissioning record. Its enrollment credential is already revoked.'),
+    ).toBeTruthy();
+    expect(deleteRequested()).toBe(false);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete commissioning record' }));
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+    expect(deleteRequested()).toBe(true);
   });
 
   it('opens the existing visual configuration workflow without claiming hardware qualification', async () => {
@@ -869,18 +876,52 @@ it.each([false, true])('requires reviewed identity before confirming a host key 
   });
 });
 
-it('lets the operator keep enrollment after opening cancellation without sending a revocation', () => {
-  mount();
+it('cancels enrollment only after the confirmation, then closes the drawer', async () => {
+  const { onOpenChange } = mount();
   fireEvent.click(screen.getByRole('button', { name: 'Cancel enrollment' }));
+  const dialog = await screen.findByRole('alertdialog', { name: 'Cancel enrollment' });
   expect(
-    screen.getByText('Canceling revokes the enrollment credential and deletes this commissioning session.'),
+    within(dialog).getByText('Canceling revokes the enrollment credential and deletes this commissioning session.'),
   ).toBeTruthy();
-  fireEvent.click(screen.getByRole('button', { name: 'Keep enrollment' }));
-  expect(
-    screen.queryByText('Canceling revokes the enrollment credential and deletes this commissioning session.'),
-  ).toBeNull();
-  expect(requests.some(({ url }) => url.endsWith('/cancel'))).toBe(false);
+  expect(deleteRequested()).toBe(false);
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm cancellation' }));
+  await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
+  expect(deleteRequested()).toBe(true);
+});
+
+it('lets the operator keep enrollment after opening cancellation without sending a revocation', async () => {
+  const { onOpenChange } = mount();
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel enrollment' }));
+  const dialog = await screen.findByRole('alertdialog', { name: 'Cancel enrollment' });
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Keep enrollment' }));
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  expect(deleteRequested()).toBe(false);
+  expect(onOpenChange).not.toHaveBeenCalled();
   expect(screen.getByRole('button', { name: 'Cancel enrollment' })).toBeTruthy();
+  // The footer no longer toggles between Close and Keep enrollment.
+  expect(screen.getByRole('button', { name: 'Close' })).toBeTruthy();
+});
+
+it('keeps the cancel confirmation open and shows why cancelling failed', async () => {
+  client.setDefaultOptions({ mutations: { retry: false } });
+  const respond = vi.mocked(fetch).getMockImplementation();
+  vi.mocked(fetch).mockImplementation(async (url, options) =>
+    options?.method === 'DELETE'
+      ? ({
+          ok: false,
+          status: 400,
+          json: async () => ({ message: 'Revocation failed' }),
+          text: async () => JSON.stringify({ message: 'Revocation failed' }),
+        } as Response)
+      : (respond as typeof fetch)(url, options),
+  );
+  const { onOpenChange } = mount();
+  fireEvent.click(screen.getByRole('button', { name: 'Cancel enrollment' }));
+  const dialog = await screen.findByRole('alertdialog', { name: 'Cancel enrollment' });
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Confirm cancellation' }));
+  expect(await within(dialog).findByRole('alert')).toBeTruthy();
+  expect(screen.getByRole('alertdialog', { name: 'Cancel enrollment' })).toBeTruthy();
+  expect(onOpenChange).not.toHaveBeenCalled();
 });
 
 it.each(['delivery_failed', 'claim_interrupted'] as const)(

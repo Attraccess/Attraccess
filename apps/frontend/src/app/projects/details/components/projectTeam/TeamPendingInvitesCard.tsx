@@ -11,7 +11,13 @@ import {
   useListProjectInvitations,
   useResendProjectInvitation,
 } from '@attraccess/react-query-client';
-import { AttraccessUser, Button, useDateTimeFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
+import {
+  AttraccessUser,
+  Button,
+  ConfirmableButton,
+  useDateTimeFormatter,
+  useTranslations,
+} from '@attraccess/plugins-frontend-ui';
 import { RefreshCcwIcon, XIcon } from 'lucide-react';
 import { useToastMessage } from '../../../../../components/toastProvider';
 import { useQueryClient } from '@tanstack/react-query';
@@ -173,15 +179,19 @@ function PendingInvitationRow(props: Readonly<PendingInvitationRowProps>) {
           <RefreshCcwIcon className="size-4" />
           {t('actions.resend')}
         </Button>
-        <Button
-          variant="danger-soft"
-
+        <ConfirmableButton
+          status="error"
+          label={t('actions.cancelInvitation')}
+          icon={<XIcon className="size-4" />}
           isPending={isLoadingCancel}
-          onPress={onCancel}
-        >
-          <XIcon className="size-4" />
-          {t('actions.cancel')}
-        </Button>
+          onConfirm={onCancel}
+          buttonProps={{ variant: 'danger-soft' }}
+          confirm={{
+            title: t('cancelInvitationConfirm.title'),
+            message: t('cancelInvitationConfirm.message', { name: formatUserDisplayName(invitation.invitedUser) }),
+            cancelLabel: t('cancelInvitationConfirm.keep'),
+          }}
+        />
       </div>
     </div>
   );

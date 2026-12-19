@@ -21,6 +21,8 @@
   "addressSuccess": "CC100-Adresse gespeichert und SSH-Identität geprüft.",
   "retirementDescription": "Frühere Broker-Zugangsdaten bleiben zur Bereinigung gespeichert. Für den Wechsel muss der frühere Broker nicht erreichbar sein. Entfernen Sie die Zugangsdaten, sobald er wieder verfügbar ist.",
   "retire": "Frühere Broker-Zugangsdaten entfernen",
+  "retireConfirmTitle": "Frühere Broker-Zugangsdaten entfernen?",
+  "retireConfirmMessage": "Die Anmeldung des Controllers am früheren MQTT-Broker wird widerrufen. Er kann sich dann nicht mehr mit diesem Broker verbinden, es sei denn, Sie verlegen ihn mit einem neuen Netzwerkwechsel zurück.",
   "phases": {
     "connecting": "SSH an der neuen Adresse wird geprüft",
     "provisioning": "MQTT-Gerätezugangsdaten werden erstellt",

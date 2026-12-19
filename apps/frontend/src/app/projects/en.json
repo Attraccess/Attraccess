@@ -24,6 +24,11 @@
       "accept": "Accept",
       "decline": "Decline"
     },
+    "declineConfirm": {
+      "title": "Decline the invitation to {{project}}?",
+      "message": "You will not join {{project}}. Only the project owner can invite you again.",
+      "keep": "Keep invitation"
+    },
     "success": {
       "accept": "Invitation accepted",
       "decline": "Invitation declined"

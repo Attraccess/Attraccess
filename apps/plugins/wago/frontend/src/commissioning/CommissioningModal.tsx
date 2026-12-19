@@ -1,5 +1,5 @@
-import { AlertStatusIcon, Button, StandardDrawer } from '@attraccess/plugins-frontend-ui';
-import { Alert, DrawerBody, DrawerFooter, DrawerHeader, DrawerHeading } from '@heroui/react';
+import { Button, StandardDrawer } from '@attraccess/plugins-frontend-ui';
+import { DrawerBody, DrawerFooter, DrawerHeader, DrawerHeading } from '@heroui/react';
 import { useWagoTranslations } from '../i18n';
 import { CommissioningSessionSteps } from './CommissioningSessionSteps';
 import { failureNextStep, type CommissioningModalProps } from './model';
@@ -22,7 +22,7 @@ import { StepHeading } from './workflow/StepHeading';
 export function CommissioningModal(props: CommissioningModalProps) {
   const { t } = useWagoTranslations();
   const state = useCommissioningState(props);
-  const { session, activeStep, pending, isCancelConfirmationOpen, close } = state;
+  const { session, activeStep, pending, close } = state;
   // Fallback keeps this hook call unconditional across renders where session becomes null.
   const verification = useCommissioningVerification(session ?? { id: -1, state: 'revoked' });
   const loadingStatus = commissioningLoadingStatus(pending, t);
@@ -108,14 +108,6 @@ export function CommissioningModal(props: CommissioningModalProps) {
                   onCredentialsChange={state.setRecovery}
                 />
                 <CommissioningErrors errorMessages={state.errorMessages} />
-                {isCancelConfirmationOpen && (
-                  <Alert status="warning">
-                    <AlertStatusIcon status="warning" />
-                    <Alert.Content>
-                      <Alert.Description>{t('commissioningUI.cancelDescription')}</Alert.Description>
-                    </Alert.Content>
-                  </Alert>
-                )}
               </div>
             </div>
           </DrawerBody>
@@ -134,11 +126,8 @@ export function CommissioningModal(props: CommissioningModalProps) {
               isRecovering={pending.recovering}
               onRecover={state.recoverSession}
             />
-            <Button
-              variant="secondary"
-              onPress={isCancelConfirmationOpen ? () => state.setCancelConfirmationOpen(false) : close}
-            >
-              {t(isCancelConfirmationOpen ? 'commissioningUI.keep' : 'commissioningUI.close')}
+            <Button variant="secondary" onPress={close}>
+              {t('commissioningUI.close')}
             </Button>
             <CreateSessionActions
               session={session}
@@ -159,13 +148,7 @@ export function CommissioningModal(props: CommissioningModalProps) {
               isLoading={pending.any}
               onDeliver={state.deliverSession}
             />
-            <CancelSessionAction
-              session={session}
-              isLoading={pending.any}
-              isConfirmationOpen={isCancelConfirmationOpen}
-              onConfirmationOpenChange={state.setCancelConfirmationOpen}
-              onRemove={state.removeSession}
-            />
+            <CancelSessionAction session={session} isDisabled={pending.any} onRemove={state.removeSession} />
           </DrawerFooter>
         </>
       )}

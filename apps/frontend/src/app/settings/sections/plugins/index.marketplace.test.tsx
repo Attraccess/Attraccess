@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 // Register the shared API mocks before loading the component's feature modules.
@@ -192,6 +192,11 @@ describe('PluginsSection marketplace', () => {
     await user.click(screen.getByText('Manage registries'));
     const callsBeforeRemoval = hoisted.apiMock.mock.calls.length;
     await user.click(await screen.findByRole('button', { name: 'Remove' }));
+    const dialog = await screen.findByRole('alertdialog', { name: 'Remove registry Private?' });
+    expect(dialog).toHaveTextContent('can no longer be found in the marketplace.');
+    expect(dialog).not.toHaveTextContent('access token');
+    expect(hoisted.removeRegistryMock).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole('button', { name: 'Remove' }));
 
     expect(hoisted.removeRegistryMock).toHaveBeenCalledWith({ path: { registryId: 'private' } });
     await waitFor(() => expect(screen.queryByText(/Private · .* · No token/)).not.toBeInTheDocument());
@@ -217,9 +222,33 @@ describe('PluginsSection marketplace', () => {
 
     await user.click(screen.getByText('Manage registries'));
     await user.click(await screen.findByRole('button', { name: 'Remove' }));
+    const dialog = await screen.findByRole('alertdialog', { name: 'Remove registry Private?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Remove' }));
 
     await waitFor(() => expect(hoisted.errorToast).toHaveBeenCalledWith({ title: 'Could not remove the registry.' }));
+    // The confirmation stays open so the admin can retry or cancel.
+    expect(screen.getByRole('alertdialog', { name: 'Remove registry Private?' })).toBeInTheDocument();
     expect(screen.getByText(/Private · .* · No token/)).toBeInTheDocument();
+  });
+
+  it('keeps the registry when the removal is cancelled, and warns that a stored token is deleted', async () => {
+    hoisted.apiMock.mockImplementation((url: string) => {
+      if (url.endsWith('/api/plugins/registries')) return respond([{ ...privateRegistry, tokenConfigured: true }]);
+      return respond(url.includes('/marketplace/search') ? { results: [], errors: [] } : []);
+    });
+    const user = userEvent.setup();
+    renderWithQuery(<PluginsSection />);
+    await openMarketplace(user);
+
+    await user.click(screen.getByText('Manage registries'));
+    await user.click(await screen.findByRole('button', { name: 'Remove' }));
+    const dialog = await screen.findByRole('alertdialog', { name: 'Remove registry Private?' });
+    expect(dialog).toHaveTextContent('The stored access token is deleted');
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(hoisted.removeRegistryMock).not.toHaveBeenCalled();
+    expect(screen.getByText(/Private · .* · Token configured/)).toBeInTheDocument();
   });
 
   it('keeps the registry form and a running registry save when package details open and close', async () => {

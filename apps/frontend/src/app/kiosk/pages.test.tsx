@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { KioskResourcePage } from './resources/KioskResourcePage';
@@ -36,6 +36,8 @@ vi.mock('../../hooks/useAuth', () => ({
     logoutPending: state.logoutPending,
     canLogoutEverywhere: state.canLogoutEverywhere,
     logoutEverywhereLabel: 'Logout everywhere',
+    logoutEverywhereConfirmTitle: 'Log out everywhere?',
+    logoutEverywhereConfirmMessage: 'You will be signed out of Attraccess here.',
     logoutPendingLabel: 'Signing out…',
     logoutProviderNotice: 'Also requests sign-out from other applications at your SSO provider.',
     logoutUnavailableReason: 'Central logout requires a new SSO session.',
@@ -183,7 +185,7 @@ it('shows the auto-logoff countdown and explicit sign-out only for authenticated
   expect(screen.queryByRole('progressbar')).toBeNull();
 });
 
-it('keeps local and provider logout separate, explains unavailable sessions and disables both while pending', () => {
+it('keeps local and provider logout separate, explains unavailable sessions and disables both while pending', async () => {
   const view = render(
     <MemoryRouter>
       <KioskLayout>Contents</KioskLayout>
@@ -192,7 +194,12 @@ it('keeps local and provider logout separate, explains unavailable sessions and 
   const central = screen.getByRole('button', { name: 'Logout everywhere' });
   expect(central).toHaveAccessibleDescription('Also requests sign-out from other applications at your SSO provider.');
   fireEvent.click(central);
-  expect(state.logoutEverywhere).toHaveBeenCalledOnce();
+  const dialog = await screen.findByRole('alertdialog', { name: 'Log out everywhere?' });
+  expect(dialog).toHaveTextContent('You will be signed out of Attraccess here.');
+  expect(state.logoutEverywhere).not.toHaveBeenCalled();
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Logout everywhere' }));
+  await waitFor(() => expect(state.logoutEverywhere).toHaveBeenCalledOnce());
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   expect(state.logout).not.toHaveBeenCalled();
   state.canLogoutEverywhere = false;
   view.rerender(
@@ -216,4 +223,16 @@ it('keeps local and provider logout separate, explains unavailable sessions and 
   expect(screen.getByRole('button', { name: 'Logout everywhere' })).toBeDisabled();
   expect(screen.queryByText('Screensaver enabled')).toBeNull();
   expect(screen.queryByText('Contents')).toBeNull();
+});
+it('does not start provider logout when the kiosk confirmation is cancelled', async () => {
+  render(
+    <MemoryRouter>
+      <KioskLayout>Contents</KioskLayout>
+    </MemoryRouter>,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Logout everywhere' }));
+  const dialog = await screen.findByRole('alertdialog', { name: 'Log out everywhere?' });
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+  expect(state.logoutEverywhere).not.toHaveBeenCalled();
 });

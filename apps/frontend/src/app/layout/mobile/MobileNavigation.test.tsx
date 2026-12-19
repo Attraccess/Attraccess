@@ -31,6 +31,8 @@ vi.mock('../../../hooks/useAuth', () => ({
     logout: state.logout,
     logoutEverywhere: state.logoutEverywhere,
     logoutEverywhereLabel: 'Log out everywhere',
+    logoutEverywhereConfirmTitle: 'Log out everywhere?',
+    logoutEverywhereConfirmMessage: 'You will be signed out of Attraccess here.',
     logoutUnavailableReason: 'Requires an SSO session',
     logoutPending: state.logoutPending,
     canLogoutEverywhere: state.canLogoutEverywhere,

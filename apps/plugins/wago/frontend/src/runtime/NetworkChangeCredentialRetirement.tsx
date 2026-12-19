@@ -1,9 +1,10 @@
-import { Button } from '@attraccess/plugins-frontend-ui';
+import { ConfirmableButton } from '@attraccess/plugins-frontend-ui';
 import { useWagoTranslations } from '../i18n';
 
 interface NetworkChangeCredentialRetirementProps {
   isDisabled: boolean;
-  onRetire: () => void;
+  /** Revokes the previous brokers' logins; rejects when that failed, so the confirmation stays open. */
+  onRetire: () => Promise<unknown>;
   showActionError: boolean;
 }
 
@@ -17,9 +18,13 @@ export function NetworkChangeCredentialRetirement({
   return (
     <>
       <p>{t('networkChange.retirementDescription')}</p>
-      <Button variant="secondary" isDisabled={isDisabled} onPress={onRetire}>
-        {t('networkChange.retire')}
-      </Button>
+      <ConfirmableButton
+        status="warning"
+        label={t('networkChange.retire')}
+        isDisabled={isDisabled}
+        onConfirm={onRetire}
+        confirm={{ title: t('networkChange.retireConfirmTitle'), message: t('networkChange.retireConfirmMessage') }}
+      />
       {showActionError && <p role="alert">{t('networkChange.actionFailed')}</p>}
     </>
   );

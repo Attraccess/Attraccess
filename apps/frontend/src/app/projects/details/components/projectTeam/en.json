@@ -23,7 +23,7 @@
     "invite": "Invite member",
     "remove": "Remove",
     "resend": "Resend",
-    "cancel": "Cancel"
+    "cancelInvitation": "Cancel invitation"
   },
   "statuses": {
     "pending": "Pending",
@@ -45,5 +45,10 @@
   "confirmRemove": {
     "title": "Remove member?",
     "message": "{{name}} will lose access to this project."
+  },
+  "cancelInvitationConfirm": {
+    "title": "Cancel this invitation?",
+    "message": "{{name}} can no longer accept this invitation. To add them later, send a new invitation.",
+    "keep": "Keep invitation"
   }
 }

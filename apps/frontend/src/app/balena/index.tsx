@@ -1,79 +1,54 @@
-import { PageHeader } from '@attraccess/plugins-frontend-ui';
+import { ConfirmableButton, PageHeader, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { ComputerIcon, PowerIcon, RefreshCcwIcon } from 'lucide-react';
-import { Button, Card } from '@heroui/react';
+import { Card } from '@heroui/react';
 import { BalenaIcon } from './balena-icon';
 import { useRebootHost, useShutdownHost } from '@attraccess/react-query-client';
-import { useCallback, useEffect, useState } from 'react';
+import { useToastMessage } from '../../components/toastProvider';
+import en from './en.json';
+import de from './de.json';
 
 export function BalenaPage() {
-  const { mutate: shutdownHost } = useShutdownHost();
-  const { mutate: rebootHost } = useRebootHost();
+  const { t } = useTranslations({ en, de });
+  const toast = useToastMessage();
+  const { mutateAsync: shutdownHost } = useShutdownHost();
+  const { mutateAsync: rebootHost } = useRebootHost();
 
-  const [shutdownIsConfirmed, setShutdownIsConfirmed] = useState(false);
-  const [rebootIsConfirmed, setRebootIsConfirmed] = useState(false);
-
-  useEffect(() => {
-    if (!shutdownIsConfirmed) {
-      return;
+  // A failure is reported and rethrown, so the confirmation stays open for a retry.
+  const run = async (action: () => Promise<unknown>, errorTitle: string) => {
+    try {
+      await action();
+    } catch (error) {
+      toast.error({ title: errorTitle });
+      throw error;
     }
-
-    const timeoutId = setTimeout(() => {
-      setShutdownIsConfirmed(false);
-    }, 1000);
-
-    return () => clearTimeout(timeoutId);
-  }, [shutdownIsConfirmed, shutdownHost]);
-
-  useEffect(() => {
-    if (!rebootIsConfirmed) {
-      return;
-    }
-
-    const timeoutId = setTimeout(() => {
-      setRebootIsConfirmed(false);
-    }, 1000);
-
-    return () => clearTimeout(timeoutId);
-  }, [rebootIsConfirmed, rebootHost]);
-
-  const onClickReboot = useCallback(() => {
-    if (!rebootIsConfirmed) {
-      setRebootIsConfirmed(true);
-      return;
-    }
-
-    rebootHost();
-  }, [rebootIsConfirmed, rebootHost]);
-
-  const onClickShutdown = useCallback(() => {
-    if (!shutdownIsConfirmed) {
-      setShutdownIsConfirmed(true);
-      return;
-    }
-
-    shutdownHost();
-  }, [shutdownIsConfirmed, shutdownHost]);
+  };
 
   return (
     <>
-      <PageHeader title="Balena" icon={<BalenaIcon width={24} height={24} />} />
+      <PageHeader title={t('title')} icon={<BalenaIcon width={24} height={24} />} />
 
       <div className="flex flex-row flex-wrap gap-4">
         <Card className="w-full">
           <Card.Header>
-            <PageHeader title="Host Machine" icon={<ComputerIcon />} />
+            <PageHeader title={t('hostMachine')} icon={<ComputerIcon />} />
           </Card.Header>
           <Card.Content className="flex flex-col gap-4">
-            {/* TODO(heroui-v3): map dynamic color/variant to new variant prop */}
-            <Button onPress={onClickReboot} variant={rebootIsConfirmed ? 'primary' : 'outline'}>
-              <RefreshCcwIcon />
-              {rebootIsConfirmed ? 'Confirm Reboot' : 'Reboot'}
-            </Button>
-            {/* TODO(heroui-v3): map dynamic color/variant to new variant prop */}
-            <Button onPress={onClickShutdown} variant={shutdownIsConfirmed ? 'primary' : 'outline'}>
-              <PowerIcon />
-              {shutdownIsConfirmed ? 'Confirm Shutdown' : 'Shutdown'}
-            </Button>
+            <ConfirmableButton
+              status="warning"
+              label={t('reboot.label')}
+              icon={<RefreshCcwIcon />}
+              buttonProps={{ variant: 'outline' }}
+              onConfirm={() => run(() => rebootHost({}), t('reboot.error'))}
+              confirm={{ title: t('reboot.title'), message: t('reboot.message') }}
+            />
+            <ConfirmableButton
+              status="error"
+              label={t('shutdown.label')}
+              icon={<PowerIcon />}
+              buttonProps={{ variant: 'outline' }}
+              onConfirm={() => run(() => shutdownHost({}), t('shutdown.error'))}
+              confirm={{ title: t('shutdown.title'), message: t('shutdown.message') }}
+            />
           </Card.Content>
         </Card>
       </div>

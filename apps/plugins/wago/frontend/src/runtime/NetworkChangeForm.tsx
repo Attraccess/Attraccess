@@ -110,7 +110,7 @@ export function NetworkChangeForm({ controllerId }: { controllerId: number }) {
       {!!status?.pendingCredentialRetirements && (
         <NetworkChangeCredentialRetirement
           isDisabled={busy || pending}
-          onRetire={() => mutation.mutate('retire')}
+          onRetire={() => mutation.mutateAsync('retire')}
           showActionError={!status.available && mutation.isError}
         />
       )}
