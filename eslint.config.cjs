@@ -1,4 +1,5 @@
 const nx = require('@nx/eslint-plugin');
+const iconButtonHasLabelConfig = require('./tools/eslint-rules/icon-button-has-label.config.cjs');
 const noHookReturnTypeConfig = require('./tools/eslint-rules/no-hook-return-type.config.cjs');
 const prettierConfig = require('eslint-config-prettier/flat');
 
@@ -134,6 +135,9 @@ module.exports = [
     'libs/plugins-frontend-*/**/*.{ts,tsx}',
     'apps/companion/renderer/**/*.{ts,tsx}',
   ]),
+  // Repo care 2026-12-19, Area 12: icon-only controls need a translated accessible name. Plugin frontends lint from the
+  // workspace root; frontend, the plugin UI libs and companion lint from their own folder and add the block themselves.
+  iconButtonHasLabelConfig(['apps/plugins/*/frontend/**/*.tsx']),
   // Plugin code, plugin tests and the examples (the SDK lints from its own folder and adds the block itself).
   ...pluginStorageBoundaryConfig(
     ['apps/plugins/**/*.{ts,tsx,js,mjs,cjs}', 'examples/**/*.{ts,tsx,js,mjs,cjs}'],
@@ -193,6 +197,7 @@ module.exports = [
 
 // Shared with project configs that lint from their own folder (see no-hook-return-type.config.cjs).
 module.exports.noHookReturnTypeConfig = noHookReturnTypeConfig;
+module.exports.iconButtonHasLabelConfig = iconButtonHasLabelConfig;
 module.exports.pluginStorageBoundaryConfig = pluginStorageBoundaryConfig;
 // Projects that add nx's flat/react after the base config re-enable layout rules; they end with this again.
 module.exports.prettierConfig = prettierConfig;

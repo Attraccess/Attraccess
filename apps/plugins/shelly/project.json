@@ -21,7 +21,8 @@
         "{projectRoot}/backend/**/*",
         "{projectRoot}/frontend/src/**/*",
         "{projectRoot}/acceptance/**/*",
-        "{workspaceRoot}/eslint.config.cjs"
+        "{workspaceRoot}/eslint.config.cjs",
+        "{workspaceRoot}/tools/eslint-rules/**/*"
       ],
       "outputs": [],
       "options": {

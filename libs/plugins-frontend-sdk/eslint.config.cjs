@@ -31,6 +31,8 @@ module.exports = [
   },
   // ATT-1224: this project lints from its own folder, where the root config's workspace-relative globs never match.
   baseConfig.noHookReturnTypeConfig(['src/**/*.{ts,tsx}']),
+  // Repo care 2026-12-19, Area 12: icon-only controls need a translated accessible name.
+  baseConfig.iconButtonHasLabelConfig(['src/**/*.tsx']),
   // Last: flat/react re-enables layout rules that Prettier owns.
   baseConfig.prettierConfig,
 ];
