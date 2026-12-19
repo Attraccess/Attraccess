@@ -478,7 +478,7 @@ describe('reader session through the real gateway', () => {
     await closed;
   });
 
-  // Readers before 2.29.3 acknowledge READER_AUTHENTICATED and READER_FIRMWARE_UPDATE_REQUIRED without a messageId.
+  // Readers before 2.29.4 acknowledge READER_AUTHENTICATED and READER_FIRMWARE_UPDATE_REQUIRED without a messageId.
   // Their update to new firmware must keep working: neither message may be resent while the image is transferred.
   it('updates a reader whose firmware acknowledges without messageIds, offering the update once', async () => {
     const assets = mkdtempSync(join(tmpdir(), 'attractap-ota-'));
@@ -490,7 +490,7 @@ describe('reader session through the real gateway', () => {
     firmwareService.getFirmwareDefinition = jest.fn(async () => ({
       name: 'attractap-touch',
       variant: 'v2',
-      version: '2.29.3',
+      version: '2.29.4',
       filename: 'new.bin',
     }));
     jest.spyOn(app.get(ResourceListService), 'sendResourceListToSocket').mockResolvedValue(undefined);

@@ -62,7 +62,7 @@ describe('AttractapGateway ACK matching', () => {
   });
 
   it.each([AttractapEventType.READER_AUTHENTICATED, AttractapEventType.READER_FIRMWARE_UPDATE_REQUIRED])(
-    'lets an ACK of %s without messageId (firmware before 2.29.3) resolve only the oldest send',
+    'lets an ACK of %s without messageId (firmware before 2.29.4) resolve only the oldest send',
     async (type) => {
       const socket = fixture.createMockSocket({ id: `ack-d-${type}`, readerId: 1 });
       const oldest = waitFor(socket, type, 1, 200);
