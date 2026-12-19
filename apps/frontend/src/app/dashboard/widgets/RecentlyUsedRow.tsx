@@ -1,0 +1,70 @@
+import { Link } from '@heroui/react';
+import { GrowRow, useTranslations, useTranslationState } from '@attraccess/plugins-frontend-ui';
+import type { DashboardWidgetRenderProps } from '@attraccess/plugins-frontend-sdk';
+import type { RecentlyUsedResourceDto } from '@attraccess/react-query-client';
+import { RecentlyUsedStartButton } from './RecentlyUsedStartButton';
+import { formatRelativeTime } from './relativeTime';
+import de from './de.json';
+import en from './en.json';
+
+/**
+ * One recently used resource: its name (one tap opens it) with when it was last used, and on the right Start where
+ * the API says the user may start the machine right now, or a hint while they already run it. Doors only link. Start
+ * never shrinks and the left side truncates, so the two cannot overlap; on small tiles, and in rows narrower than
+ * about 18rem, Start shows only its icon.
+ */
+export function RecentlyUsedRow({
+  entry,
+  size,
+  isPreview,
+  leaving,
+  entering,
+  onStarted,
+}: Readonly<
+  {
+    entry: RecentlyUsedResourceDto;
+    leaving: boolean;
+    entering: boolean;
+    onStarted: () => void;
+  } & DashboardWidgetRenderProps
+>) {
+  const { t } = useTranslations({ en, de });
+  const language = useTranslationState((state) => state.language);
+  const { resource } = entry;
+  const showLastUsed = size !== 'small';
+
+  return (
+    <GrowRow leaving={leaving} entering={entering} className="@container py-0.5" data-cy="dashboard-recently-used-row">
+      <div className="flex min-w-0 items-center gap-2">
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Link
+            href={`/resources/${resource.id}`}
+            className="block min-w-0 max-w-full truncate text-sm font-medium leading-tight"
+          >
+            {resource.name}
+          </Link>
+          {showLastUsed && (
+            <span className="truncate text-xs text-muted" data-cy="dashboard-recently-used-last-used">
+              {t('recently-used.lastUsed', {
+                time: formatRelativeTime(new Date(entry.lastUsedAt), language),
+              })}
+            </span>
+          )}
+        </div>
+        {entry.inUseByMe && (
+          <span className="shrink-0 text-xs text-muted" data-cy="dashboard-recently-used-in-use">
+            {t('recently-used.inUseByYou')}
+          </span>
+        )}
+        {entry.canStart && !entry.inUseByMe && (
+          <RecentlyUsedStartButton
+            resource={resource}
+            isIconOnly={size === 'small'}
+            isPreview={isPreview}
+            onStarted={onStarted}
+          />
+        )}
+      </div>
+    </GrowRow>
+  );
+}

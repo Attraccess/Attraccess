@@ -59,6 +59,17 @@
     "stopped": "Your session at {{name}} was stopped.",
     "autoEndProgress": "Time until automatic stop at {{name}}"
   },
+  "recently-used": {
+    "title": "Recently used",
+    "description": "The resources you used last, to open or start again",
+    "keywords": "recent, history, last, machines, quick start",
+    "empty": "You have not used any resource yet.",
+    "browse": "Browse resources",
+    "start": "Start",
+    "startLabel": "Start {{name}}",
+    "lastUsed": "Last used {{time}}",
+    "inUseByYou": "In use by you"
+  },
   "billing-balance": {
     "title": "Balance",
     "description": "Your credit balance and latest transactions",

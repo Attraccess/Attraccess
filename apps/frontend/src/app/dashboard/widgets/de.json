@@ -59,6 +59,17 @@
     "stopped": "Ihre Sitzung an {{name}} wurde beendet.",
     "autoEndProgress": "Zeit bis zum automatischen Stopp an {{name}}"
   },
+  "recently-used": {
+    "title": "Zuletzt verwendet",
+    "description": "Die Ressourcen, die Sie zuletzt verwendet haben, zum Öffnen oder erneuten Starten",
+    "keywords": "zuletzt, Verlauf, Maschinen, Schnellstart",
+    "empty": "Sie haben noch keine Ressource verwendet.",
+    "browse": "Ressourcen durchsuchen",
+    "start": "Starten",
+    "startLabel": "{{name}} starten",
+    "lastUsed": "Zuletzt verwendet {{time}}",
+    "inUseByYou": "Von Ihnen in Verwendung"
+  },
   "billing-balance": {
     "title": "Guthaben",
     "description": "Ihr Guthaben und Ihre letzten Transaktionen",

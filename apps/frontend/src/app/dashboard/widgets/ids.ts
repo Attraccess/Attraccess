@@ -12,6 +12,7 @@ export const BUILT_IN_WIDGET_IDS = [
   'billing-balance',
   'readers',
   'resources-in-use',
+  'recently-used',
 ] as const;
 
 export type BuiltInWidgetId = (typeof BUILT_IN_WIDGET_IDS)[number];

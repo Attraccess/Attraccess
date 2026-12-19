@@ -83,7 +83,7 @@ describe('DashboardWidgetsProvider', () => {
   it('offers the built-in widgets whose page the user may open', async () => {
     renderProvider();
     await waitFor(() => expect(screen.getByRole('status', { name: 'ready' })).toHaveTextContent('true'));
-    expect(widgetIds()).toEqual(['messages', 'my-sessions', 'resources-in-use', 'resources']);
+    expect(widgetIds()).toEqual(['messages', 'my-sessions', 'recently-used', 'resources-in-use', 'resources']);
   });
 
   it.each([
@@ -133,7 +133,7 @@ describe('DashboardWidgetsProvider', () => {
     });
     renderProvider();
     await waitFor(() => expect(screen.getByRole('status', { name: 'ready' })).toHaveTextContent('true'));
-    expect(widgetIds()).toEqual(['messages', 'my-sessions', 'resources-in-use', 'resources']);
+    expect(widgetIds()).toEqual(['messages', 'my-sessions', 'recently-used', 'resources-in-use', 'resources']);
   });
 
   it('asks plugins again once the plugin provider has passed them the user', async () => {
@@ -283,7 +283,7 @@ describe('DashboardWidgetsProvider', () => {
     installPlugin(() => [reservations, { ...reservations, id: 'messages', title: 'Fake inbox' }], ['messages']);
     renderProvider();
     await waitFor(() => expect(screen.getByRole('status', { name: 'ready' })).toHaveTextContent('true'));
-    expect(widgetIds()).toEqual(['messages', 'my-sessions', 'resources-in-use', 'resources']);
+    expect(widgetIds()).toEqual(['messages', 'my-sessions', 'recently-used', 'resources-in-use', 'resources']);
     expect(console.warn).toHaveBeenCalledWith(expect.stringContaining('built-in widget id "messages"'));
   });
 
@@ -294,7 +294,7 @@ describe('DashboardWidgetsProvider', () => {
     }, ['reservations-upcoming']);
     renderProvider();
     await waitFor(() => expect(screen.getByRole('status', { name: 'ready' })).toHaveTextContent('true'));
-    expect(widgetIds()).toEqual(['messages', 'my-sessions', 'resources-in-use', 'resources']);
+    expect(widgetIds()).toEqual(['messages', 'my-sessions', 'recently-used', 'resources-in-use', 'resources']);
   });
 
   it('asks the plugin again when it reports a change, and keeps the title of a widget it withdrew', async () => {
