@@ -20,6 +20,7 @@ from pathlib import Path
 import socket
 import time
 import urllib.error
+import warnings
 
 import pytest
 
@@ -36,6 +37,7 @@ from attractap_lab.serial_recovery import (
 from attractap_lab.workflow import claim, flash_reader, power_cycle, reader_power, send_reader_wifi
 
 from reader_reset import ReaderNotIdle, settle
+from reader_setup import SetupAttempts, connect_wifi, release_serial
 from support import Api, ReaderConsole, bluetooth_setup_closed
 import wire as wiretap
 
@@ -46,6 +48,8 @@ if PROFILE not in efuse.PROFILES:
 PIN = os.environ.get("READER_PIN", "4711")
 WSS = os.environ.get("HIL_WSS") == "1"
 CARD_UIDS = ("08a11ce1", "08b0b001", "08ca0101")
+# Failed setups of the session-scoped reader fixture in this run (see reader_setup.SetupAttempts).
+SETUP = SetupAttempts()
 
 
 @pytest.fixture(scope="session")
@@ -308,27 +312,32 @@ def reader(target, emulator, api, admin, artifacts, api_tls):
     admin session of the API this run started.
     """
     secure = PROFILE == efuse.SECURE_LAB
-    if secure:
-        write_secure_image(target)
-    else:
-        # An idle Touch V1 is off: flash_reader turns it on with its power button,
-        # which the emulator presses now that it runs this run's firmware, and keeps
-        # it on through the flash. Readers that are on, like a Touch V2, are left alone.
-        flash_reader(target, os.environ["READER_IMAGE"])
+    SETUP.check()
+    with SETUP.counted():
+        if secure:
+            write_secure_image(target)
+        else:
+            # An idle Touch V1 is off: flash_reader turns it on with its power button,
+            # which the emulator presses now that it runs this run's firmware, and keeps
+            # it on through the flash. Readers that are on, like a Touch V2, are left alone.
+            flash_reader(target, os.environ["READER_IMAGE"])
     flash = target.get_driver(ESPToolDriver, activate=False)
     driver = target.get_driver("SerialDriver", activate=False)
     console = None
+    ready = False
     try:
         open_console(target, driver)
         console = ReaderConsole(driver, artifacts / "reader-serial.log")
         console.start()
         time.sleep(3)
         assert "error" not in console.command("auth.code.set", {"newCode": PIN}).lower()
-        mark = console.mark()
-        send_reader_wifi(target, PIN)
-        response = console.expect(r"RESP network\.wifi\.credentials\.set ([^\r\n]*)", mark, 30).group(1)
-        assert b"error" not in response.lower(), response
-        reader_ip = console.expect(r"Got IP (\d+\.\d+\.\d+\.\d+)", mark, 60).group(1).decode()
+
+        def reset_for_wifi():
+            # The PIN set above survives a reset; the setup's own reboot below relies on that too.
+            reboot_reader(target, {"console": console})
+            time.sleep(3)
+
+        reader_ip = connect_wifi(console, lambda: send_reader_wifi(target, PIN), reset_for_wifi, log=warn)
         hostname = api_host(reader_ip)
         port = os.environ["API_PORT"]
         if api_tls is not None:
@@ -352,22 +361,27 @@ def reader(target, emulator, api, admin, artifacts, api_tls):
         reader_id = approve_pairing(console, api.base[:-len("/api")], admin)
         console.expect(r"Reader Authentication successful", 0, 120)
         record_heap(console, artifacts, "after the TLS session opened")
+        ready = True
         yield {"id": reader_id, "console": console}
         record_heap(console, artifacts, "end of session")
+    except Exception as error:
+        if not ready:
+            SETUP.failed(error)
+        raise
     finally:
-        if console is not None:
-            try:
-                console.stop()
-            except Exception:  # the wipe below must still run
-                pass
+        # Every profile, also when setup failed: a port left open makes the next setup's
+        # esptool fail with "Device or resource busy" (ATT-1610).
+        release_serial(target, driver, console)
         if secure:
             # Also when setup failed: no Wi-Fi, PIN or pairing may stay on the
             # reader, even on a place without a janitor to park it.
-            try:
-                target.deactivate(driver)
-            except Exception:
-                pass
             write_secure_image(target)
+
+
+def warn(message):
+    """Show a harness note in the pytest output and its warnings summary."""
+    print(message)
+    warnings.warn(message, stacklevel=2)
 
 
 @pytest.fixture
