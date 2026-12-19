@@ -159,12 +159,12 @@ describe('Attraccess brand theme', () => {
     const html = read('apps/frontend/index.html');
     expect(html).toContain('<script src="/theme-init.js"></script>');
     expect(html.indexOf('/theme-init.js')).toBeLessThan(html.indexOf('rel="stylesheet"'));
-    expect(html).not.toMatch(/<script(?![^>]*\bsrc=)[^>]*>/);
+    expect(html).not.toMatch(/<script(?![^>]*\bsrc=)[^>]*>/i);
   });
 
   it('runs the classic start scripts, in order, before the app module', () => {
     const html = read('apps/frontend/index.html');
-    const scripts = [...html.matchAll(/<script\b([^>]*)>/g)].map((match) => match[1].trim());
+    const scripts = [...html.matchAll(/<script\b([^>]*)>/gi)].map((match) => match[1].trim());
     expect(scripts).toEqual([
       'src="/theme-init.js"',
       'src="/pwa-install-init.js"',
