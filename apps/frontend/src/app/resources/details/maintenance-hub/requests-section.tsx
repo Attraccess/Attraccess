@@ -1,6 +1,6 @@
 import { Button } from '@heroui/react';
 import { maintenanceUserName } from './maintenanceUserName';
-import { useTranslations, DateTimeDisplay } from '@attraccess/plugins-frontend-ui';
+import { useTranslations, DateTimeDisplay, ConfirmableButton } from '@attraccess/plugins-frontend-ui';
 import { CheckCircleIcon, XCircleIcon, MessageSquareWarningIcon } from 'lucide-react';
 import { useCallback } from 'react';
 import {
@@ -12,7 +12,10 @@ import {
   useFindMaintenancesKey,
 } from '@attraccess/react-query-client';
 import { useQueryClient } from '@tanstack/react-query';
-import { MaintenanceReasonDisplay } from '../../../../components/MaintenanceReasonDisplay';
+import {
+  MaintenanceReasonDisplay,
+  useFormattedMaintenanceReason,
+} from '../../../../components/MaintenanceReasonDisplay';
 import { useToastMessage } from '../../../../components/toastProvider';
 import { SectionCard } from './section-card';
 import de from './de.json';
@@ -22,9 +25,15 @@ interface Props {
   resourceId: number;
 }
 
+/** Somebody else converted or dismissed (400) or deleted (404) the request since the list was loaded. */
+function isAlreadyHandled(error: unknown) {
+  return error instanceof ApiError && (error.status === 400 || error.status === 404);
+}
+
 export function RequestsSection(props: Props) {
   const { resourceId } = props;
   const { t } = useTranslations({ de, en });
+  const formatReason = useFormattedMaintenanceReason();
   const queryClient = useQueryClient();
   const toast = useToastMessage();
 
@@ -39,12 +48,15 @@ export function RequestsSection(props: Props) {
     queryClient.invalidateQueries({ queryKey: [useFindMaintenancesKey] });
   }, [queryClient]);
 
-  const { mutate: resolveRequest, isPending } = useResolveMaintenanceRequest(undefined, {
+  const {
+    mutate: resolveRequest,
+    mutateAsync: resolveRequestAsync,
+    isPending,
+  } = useResolveMaintenanceRequest(undefined, {
     onSuccess: refresh,
     onError: (error) => {
       if (toast.licenseRefusal(error)) return;
-      // Somebody else converted or dismissed (400) or deleted (404) it since the list was loaded.
-      if (error instanceof ApiError && (error.status === 400 || error.status === 404)) {
+      if (isAlreadyHandled(error)) {
         refresh();
         toast.info({
           title: t('activity.requests.alreadyHandled.title'),
@@ -60,6 +72,16 @@ export function RequestsSection(props: Props) {
       });
     },
   });
+
+  // The hook's onError shows the toast for every failure. Of the failures, only "already handled" resolves, so
+  // the dialog closes with its row; any other failure rejects and keeps the dialog open for a retry.
+  const dismiss = async (requestId: number) => {
+    try {
+      await resolveRequestAsync({ path: { resourceId, requestId }, body: { action: 'dismiss' } });
+    } catch (error) {
+      if (!isAlreadyHandled(error)) throw error;
+    }
+  };
 
   const open = requests?.data ?? [];
   if (open.length === 0) return null;
@@ -101,16 +123,23 @@ export function RequestsSection(props: Props) {
                 <CheckCircleIcon className="w-4 h-4" />
                 {t('activity.requests.convert')}
               </Button>
-              <Button
-                variant="ghost"
+              <ConfirmableButton
+                label={t('activity.requests.dismiss')}
+                icon={<XCircleIcon className="w-4 h-4" />}
+                status="warning"
                 isDisabled={isPending}
-                onPress={() =>
-                  resolveRequest({ path: { resourceId, requestId: request.id }, body: { action: 'dismiss' } })
-                }
-              >
-                <XCircleIcon className="w-4 h-4" />
-                {t('activity.requests.dismiss')}
-              </Button>
+                onConfirm={() => dismiss(request.id)}
+                confirm={{
+                  title: t('activity.requests.confirmDismiss.title'),
+                  message: t('activity.requests.confirmDismiss.message', {
+                    reason: formatReason(request.reason),
+                    name: maintenanceUserName(request.createdByUser) ?? t('activity.requests.someone'),
+                  }),
+                  'data-cy': 'maintenance-request-dismiss-dialog',
+                  confirmDataCy: 'maintenance-request-dismiss-confirm',
+                }}
+                buttonProps={{ variant: 'ghost' }}
+              />
             </div>
           </div>
         ))}

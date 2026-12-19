@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import { Card, Chip, Skeleton } from '@heroui/react';
 import {
   ApiError,
@@ -7,7 +7,8 @@ import {
   useListProjectMembers,
   useRemoveProjectMember,
 } from '@attraccess/react-query-client';
-import { AttraccessUser, Button, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { AttraccessUser, ConfirmableButton, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { formatUserDisplayName } from '@attraccess/shared';
 import { UserMinus2Icon } from 'lucide-react';
 import { useToastMessage } from '../../../../../components/toastProvider';
 import { useQueryClient } from '@tanstack/react-query';
@@ -25,7 +26,6 @@ export function TeamMembersCard(props: Readonly<TeamMembersCardProps>) {
   const { projectId, isOwner } = props;
   const toast = useToastMessage();
   const queryClient = useQueryClient();
-  const [removingMemberId, setRemovingMemberId] = useState<number | null>(null);
 
   const { t, tExists } = useTranslations({
     en: { ...en, api: API_ERROR_TRANSLATIONS_EN },
@@ -52,9 +52,6 @@ export function TeamMembersCard(props: Readonly<TeamMembersCardProps>) {
     onError: (error) => {
       toast.apiError({ error, t, tExists, baseTranslationKey: 'api' });
     },
-    onSettled: () => {
-      setRemovingMemberId(null);
-    },
   });
 
   const memberRows = useMemo(() => {
@@ -79,23 +76,24 @@ export function TeamMembersCard(props: Readonly<TeamMembersCardProps>) {
         <AttraccessUser user={member.user} />
         <div className="flex items-center gap-2">
           <Chip variant="soft">{t(`roles.${member.role}` as const)}</Chip>
-          <Button
-            variant="danger-soft"
-
-            isIconOnly
-            aria-label={t('actions.remove')}
-            isPending={removingMemberId === member.id}
-            onPress={async () => {
-              setRemovingMemberId(member.id);
-              await removeMember({ path: { id: projectId, memberId: member.id } });
+          <ConfirmableButton
+            label={<span className="sr-only">{t('actions.remove')}</span>}
+            icon={<UserMinus2Icon className="size-4" />}
+            status="error"
+            onConfirm={() => removeMember({ path: { id: projectId, memberId: member.id } })}
+            confirm={{
+              title: t('confirmRemove.title'),
+              message: t('confirmRemove.message', { name: formatUserDisplayName(member.user) }),
+              confirmLabel: t('actions.remove'),
+              'data-cy': 'project-member-remove-dialog',
+              confirmDataCy: 'project-member-remove-confirm',
             }}
-          >
-            <UserMinus2Icon className="size-4" />
-          </Button>
+            buttonProps={{ isIconOnly: true, variant: 'danger-soft' }}
+          />
         </div>
       </div>
     ));
-  }, [isLoading, members, projectId, removeMember, removingMemberId, t]);
+  }, [isLoading, members, projectId, removeMember, t]);
 
   if (!isOwner) {
     return null;
