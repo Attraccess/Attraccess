@@ -2,6 +2,7 @@
 // a device page that stacks the device UI (sections, then every tab), under a router, with a live client.
 import { PluginLiveUpdatesProvider } from '@attraccess/plugins-frontend-sdk';
 import { act, render } from '@testing-library/react';
+import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import { useEffect, type RefObject } from 'react';
 import {
   MemoryRouter,
@@ -20,6 +21,7 @@ import { MatterRedirect } from '../MatterRedirect';
 import { MATTER_REDIRECTS, matterDevicePath } from '../matterPaths';
 import { setMatterAuthData } from '../permissions';
 import { createFakeLiveClient } from './liveClient';
+import { createTestQueryClient } from './queryClient';
 
 export const signIn = (...effectivePermissions: string[]) =>
   act(() => setMatterAuthData({ authToken: '', user: {} as never, effectivePermissions }));
@@ -88,29 +90,32 @@ function AddPage() {
  * and `/devices/new/matter` show the plugin's pieces (the add page's Cancel leads to `/devices`), anything else only
  * the location. With `before`, the history already holds that entry below `path`, so a test can tell a
  * replace (back leaves the page) from a push (back returns to `path`). `back()` and `forward()` are the browser's
- * buttons.
+ * buttons. With `queryClient`, the page starts with that cache (e.g. from an earlier render: a visit again).
  */
-export function renderMatter(path: string, options: { before?: string } = {}) {
+export function renderMatter(path: string, options: { before?: string; queryClient?: QueryClient } = {}) {
   const live = createFakeLiveClient();
+  const queryClient = options.queryClient ?? createTestQueryClient();
   const navigateRef: RefObject<NavigateFunction | null> = { current: null };
   const entries = options.before ? [options.before, path] : [path];
   const view = render(
-    <PluginLiveUpdatesProvider client={live.client}>
-      <MemoryRouter initialEntries={entries} initialIndex={entries.length - 1}>
-        <Where navigateRef={navigateRef} />
-        <Routes>
-          {MATTER_REDIRECTS.map(({ path: route, to }) => (
-            <Route key={route} path={route} element={<MatterRedirect to={to} />} />
-          ))}
-          <Route path="/settings" element={<MatterAdminSettings />} />
-          <Route path="/devices/matter/:nodeId" element={<DevicePage />} />
-          <Route path="/devices/new/matter" element={<AddPage />} />
-          <Route path="*" element={null} />
-        </Routes>
-      </MemoryRouter>
-    </PluginLiveUpdatesProvider>,
+    <QueryClientProvider client={queryClient}>
+      <PluginLiveUpdatesProvider client={live.client}>
+        <MemoryRouter initialEntries={entries} initialIndex={entries.length - 1}>
+          <Where navigateRef={navigateRef} />
+          <Routes>
+            {MATTER_REDIRECTS.map(({ path: route, to }) => (
+              <Route key={route} path={route} element={<MatterRedirect to={to} />} />
+            ))}
+            <Route path="/settings" element={<MatterAdminSettings />} />
+            <Route path="/devices/matter/:nodeId" element={<DevicePage />} />
+            <Route path="/devices/new/matter" element={<AddPage />} />
+            <Route path="*" element={null} />
+          </Routes>
+        </MemoryRouter>
+      </PluginLiveUpdatesProvider>
+    </QueryClientProvider>,
   );
   const back = () => act(() => void navigateRef.current?.(-1));
   const forward = () => act(() => void navigateRef.current?.(1));
-  return { ...view, live, back, forward };
+  return { ...view, live, queryClient, back, forward };
 }
