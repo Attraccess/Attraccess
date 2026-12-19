@@ -12,6 +12,23 @@ export interface SettingsRows {
   /** Creates the row or replaces its value (single statements, so the write lock is held briefly). */
   upsertValue(parent: string, key: string, value: string): Promise<void>;
   remove(parent: string, key: string): Promise<void>;
+  /**
+   * Runs `work` in one transaction that first takes the advisory lock named by `lock`, so the same work on every API
+   * node runs one after another. `work` reads and writes through the rows it is given (the transaction's own
+   * connection); everything commits together, or nothing when it throws. Absent on the standalone startup connection,
+   * which never writes.
+   */
+  withLock?<T>(lock: SettingsLock, work: (rows: LockedSettingsRows) => Promise<T>): Promise<T>;
+}
+
+/** Settings writes that must not interleave across API nodes, each under an advisory lock of its own. */
+export type SettingsLock = 'licenseKeys';
+
+/** The settings rows inside a {@link SettingsRows.withLock} transaction. Reads go past any cache. */
+export interface LockedSettingsRows {
+  findValue(parent: string, key: string): Promise<string | null>;
+  upsertValue(parent: string, key: string, value: string): Promise<void>;
+  remove(parent: string, key: string): Promise<void>;
 }
 
 export const SETUP_ACCOUNT_STATS = Symbol.for('attraccess.settings.setup-account-stats');

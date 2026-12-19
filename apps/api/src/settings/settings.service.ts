@@ -44,10 +44,10 @@ import { METRICS_TOGGLE_INVALIDATOR, MetricsToggleInvalidator } from './metrics-
 import { EventEmitter2 } from '@nestjs/event-emitter';
 
 import {
+  changeStoredLicenseKeys,
   readManagedLicenseKeyState,
   readStoredLicenseKeys,
   writeManagedLicenseKeyState,
-  writeStoredLicenseKeys,
   type ManagedLicenseKeyState,
 } from './license-key-storage';
 import { SETUP_ACCOUNT_STATS, SetupAccountStats } from './settings-rows.port';
@@ -179,13 +179,20 @@ export class SettingsService {
   }
 
   /**
-   * Replaces the stored license keys with what `change` makes of them. Writes run one after another, so two requests
-   * cannot overwrite each other's change; `change` may throw to leave the keys untouched.
+   * Replaces the stored license keys with what `change` makes of them. Each change reads the keys fresh inside a
+   * transaction under a PostgreSQL advisory lock, so two requests, on this node or another, cannot overwrite each
+   * other's change; `change` may throw to leave the keys untouched. Other nodes drop their cached keys through the
+   * cluster bus (`LicenseKeyChangeRelay`).
    */
   updateLicenseKeys(change: (keys: string[]) => string[]): Promise<void> {
-    const write = this.licenseKeyWrites.then(async () =>
-      writeStoredLicenseKeys(this.settingsStore, change(await this.getLicenseKeys())),
-    );
+    // Chained as well, so this node's own changes queue here rather than on database connections.
+    const write = this.licenseKeyWrites.then(async () => {
+      try {
+        await changeStoredLicenseKeys(this.settingsStore, change);
+      } finally {
+        this.forgetCachedLicenseKeys();
+      }
+    });
     this.licenseKeyWrites = write.catch(() => undefined);
     return write;
   }
