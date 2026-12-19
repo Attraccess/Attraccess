@@ -33,6 +33,11 @@ export interface NotificationDispatchRequest {
    * creates or refreshes, instead of a new entry per dispatch.
    */
   alertKey?: string;
+  /**
+   * `false` when this dispatch only adds channels to a notification an earlier dispatch already stored in the
+   * centre (a message's email and push for offline recipients after its toast), so it is not stored twice.
+   */
+  recordInCentre?: boolean;
   /** Keep the original recipient locale for custom catalogs; use language for code-defined translations. */
   sendEmail?: (recipient: NotificationRecipient, language: 'en' | 'de') => Promise<void>;
 }
@@ -89,7 +94,8 @@ export class NotificationDispatchService {
       url: request.url ?? null,
       severity: request.severity ?? 'info',
     }));
-    await (request.alertKey ? this.centre.recordAlert(request.alertKey, entries) : this.centre.record(entries));
+    if (request.alertKey) await this.centre.recordAlert(request.alertKey, entries);
+    else if (request.recordInCentre !== false) await this.centre.record(entries);
     await Promise.all(prepared.map((item) => this.deliver(request, item)));
   }
 

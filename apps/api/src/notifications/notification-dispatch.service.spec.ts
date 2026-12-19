@@ -408,6 +408,20 @@ describe('NotificationDispatchService', () => {
       expect(live.emitToUser).not.toHaveBeenCalled();
     });
 
+    it('stores nothing when the dispatch only adds channels to a notification already stored', async () => {
+      await service.dispatch({
+        category: NotificationCategory.MESSAGES,
+        recipients: [recipient],
+        channels: [NotificationChannel.EMAIL, NotificationChannel.PUSH],
+        title: 'alice',
+        body: 'Hi',
+        recordInCentre: false,
+      });
+
+      expect(centre.record).not.toHaveBeenCalled();
+      expect(centre.recordAlert).not.toHaveBeenCalled();
+    });
+
     it('keeps one entry per recipient for a system alert instead of adding one per dispatch', async () => {
       await service.dispatch({
         category: NotificationCategory.SYSTEM_ALERTS,

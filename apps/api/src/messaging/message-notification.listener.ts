@@ -107,6 +107,8 @@ export class MessageNotificationListener {
       body: preview,
       url: `/messages?conversation=${message.conversationId}`,
       dedupeKey: `message-conversation-${message.conversationId}`,
+      // The toast dispatch already stored this message in every recipient's notification centre.
+      recordInCentre: false,
       sendEmail: async (emailRecipient) => this.sendEmailFallback(participant, message, senderName, emailRecipient),
     });
   }

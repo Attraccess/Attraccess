@@ -92,6 +92,7 @@ describe('MessageNotificationListener', () => {
         body: 'Hello there',
         url: '/messages?conversation=10',
         dedupeKey: 'message-conversation-10',
+        recordInCentre: false,
       }),
     ]);
   });
