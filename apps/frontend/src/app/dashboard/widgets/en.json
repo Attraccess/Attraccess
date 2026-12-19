@@ -63,11 +63,12 @@
     "title": "Recently used",
     "description": "The resources you used last, to open or start again",
     "keywords": "recent, history, last, machines, quick start",
-    "empty": "You have not used any resource yet.",
+    "empty": "You haven't used any resources yet.",
     "browse": "Browse resources",
     "start": "Start",
     "startLabel": "Start {{name}}",
     "lastUsed": "Last used {{time}}",
+    "lastUsedJustNow": "Used just now",
     "inUseByYou": "In use by you"
   },
   "billing-balance": {

@@ -68,7 +68,8 @@
     "start": "Starten",
     "startLabel": "{{name}} starten",
     "lastUsed": "Zuletzt verwendet {{time}}",
-    "inUseByYou": "Von Ihnen in Verwendung"
+    "lastUsedJustNow": "Gerade eben verwendet",
+    "inUseByYou": "Von Ihnen benutzt"
   },
   "billing-balance": {
     "title": "Guthaben",

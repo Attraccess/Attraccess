@@ -33,19 +33,13 @@ import API_ERROR_TRANSLATIONS_EN from '../../../../../global-translations/api-er
 
 export interface StartSessionFlowOptions {
   insufficientBalanceDesiredAmount?: number;
-  /**
-   * When true the user is not introduced but the resource allows supervision:
-   * starting opens the supervisor-selection popup instead of starting directly.
-   *
-   * Resources whose supervisionMode is SUPERVISION_REQUIRED are handled here regardless of this
-   * prop — see `needsSupervisor` below.
-   */
+  /** As `StartSessionControls`' prop of the same name; SUPERVISION_REQUIRED needs no flag (`needsSupervisor`). */
   requiresSupervision?: boolean;
   /** Runs after a start (or door action) succeeded, besides the cache refresh and the success toast. */
   onStarted?: () => void;
   /** Runs when the server refused a start or door action (not a plugin confirmation), so a list can show what changed. */
   onStartFailed?: () => void;
-  /** Ask the start readiness every 15 s. A list of rows turns it off: it refetches when it is stale. Default: on. */
+  /** Ask the start readiness every 15 s. The dashboard turns it off: the server checks every start. Default: on. */
   pollReadiness?: boolean;
 }
 

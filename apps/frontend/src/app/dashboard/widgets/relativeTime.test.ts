@@ -13,13 +13,18 @@ describe('formatRelativeTime', () => {
     expect(formatRelativeTime(ago(400 * 24 * 3600), 'en', now)).toBe('last year');
   });
 
-  it('reads a time ahead of the clock as now', () => {
-    expect(formatRelativeTime(ago(-10 * 60), 'en', now)).toBe('now');
-    expect(formatRelativeTime(ago(-3 * 24 * 3600), 'de', now)).toBe('jetzt');
+  it('counts whole units, so a unit is not reached before its time', () => {
+    expect(formatRelativeTime(ago(23 * 3600 + 40 * 60), 'en', now)).toBe('23 hours ago');
+    expect(formatRelativeTime(ago(59 * 60 + 40), 'en', now)).toBe('59 minutes ago');
+    expect(formatRelativeTime(ago(6.6 * 24 * 3600), 'en', now)).toBe('6 days ago');
   });
 
-  it('reads a moment ago as now, in the language given', () => {
-    expect(formatRelativeTime(ago(10), 'en', now)).toBe('now');
+  it('leaves under a minute, and a time ahead of the clock, to the caller', () => {
+    expect(formatRelativeTime(ago(10), 'en', now)).toBeNull();
+    expect(formatRelativeTime(ago(-10 * 60), 'en', now)).toBeNull();
+  });
+
+  it('speaks the language given', () => {
     expect(formatRelativeTime(ago(2 * 24 * 3600), 'de', now)).toBe('vorgestern');
   });
 });

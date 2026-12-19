@@ -2,13 +2,9 @@ import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { Link } from '@heroui/react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { DashboardWidgetRenderProps } from '@attraccess/plugins-frontend-sdk';
-import { useLeavingItems, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { useLeavingItems, useNow, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { NetworkRestrictedAction } from '@attraccess/application-models';
-import {
-  useGetRecentlyUsedResources,
-  UseGetRecentlyUsedResourcesKeyFn,
-  UseResourceUsageGetActiveSessionKeyFn,
-} from '@attraccess/react-query-client';
+import { useGetRecentlyUsedResources, UseGetRecentlyUsedResourcesKeyFn } from '@attraccess/react-query-client';
 import { NetworkRestrictedHint } from '../../../components/networkRestriction/NetworkRestrictedHint';
 import { useResourcesStatusLive } from '../../../utils/live-updates/useResourcesStatusLive';
 import { mySessionsQueryKey } from '../../resourceOverview/activeUsageSessionsBanner/mySessionsQuery';
@@ -23,7 +19,11 @@ const ROWS_PER_SIZE = { small: 1, medium: 3, large: 7 };
 const FETCHED_ROWS = 7;
 // A start elsewhere (a reader, another tab) shows within a minute; a session event of a listed resource refreshes sooner.
 const REFRESH_INTERVAL_MS = 60_000;
-const EVENT_REFRESH_DELAY_MS = 1_000;
+// Every viewer of a busy machine gets its events at once, so each waits a random moment before refreshing, spreading
+// the requests (as "In use now" does). Events within that wait share the one refresh.
+const EVENT_REFRESH_MIN_MS = 500;
+const EVENT_REFRESH_JITTER_MS = 1_000;
+const CLOCK_TICK_MS = 60_000;
 
 /**
  * The resources the user used last, newest first: 1 on small tiles, 3 on medium and 7 on large. One tap on a name
@@ -40,11 +40,15 @@ export function RecentlyUsedWidget(props: Readonly<DashboardWidgetRenderProps>) 
   const limit = itemsPerSize(size, ROWS_PER_SIZE);
   const visible = useMemo(() => data?.slice(0, limit), [data, limit]);
   const rows = useLeavingItems(visible, (entry) => entry.resource.id);
+  const now = useNow(CLOCK_TICK_MS);
+  // The hint explains a disabled Start, so it shows only where a row offers one.
+  const offersStart = visible?.some((entry) => entry.canStart && !entry.inUseByMe) ?? false;
 
   const refresh = useCallback(() => {
-    void queryClient.invalidateQueries({
-      queryKey: UseGetRecentlyUsedResourcesKeyFn({ query: { limit: FETCHED_ROWS } }),
-    });
+    void queryClient.invalidateQueries(
+      { queryKey: UseGetRecentlyUsedResourcesKeyFn({ query: { limit: FETCHED_ROWS } }) },
+      { cancelRefetch: false },
+    );
   }, [queryClient]);
 
   // The list reorders after a start, whether it came from here or from a reader. Events of listed resources only, in
@@ -57,21 +61,21 @@ export function RecentlyUsedWidget(props: Readonly<DashboardWidgetRenderProps>) 
     onEvent: (event) => {
       if (!SESSION_EVENTS.has(event.eventType) || !listedIds.has(event.resourceId) || pending.current !== undefined)
         return;
-      pending.current = setTimeout(() => {
-        pending.current = undefined;
-        refresh();
-      }, EVENT_REFRESH_DELAY_MS);
+      pending.current = setTimeout(
+        () => {
+          pending.current = undefined;
+          refresh();
+        },
+        EVENT_REFRESH_MIN_MS + Math.random() * EVENT_REFRESH_JITTER_MS,
+      );
     },
   });
 
-  const onStarted = useCallback(
-    (resourceId: number) => {
-      refresh();
-      void queryClient.invalidateQueries({ queryKey: mySessionsQueryKey(), exact: true });
-      void queryClient.invalidateQueries({ queryKey: UseResourceUsageGetActiveSessionKeyFn({ path: { resourceId } }) });
-    },
-    [queryClient, refresh],
-  );
+  // The start flow refreshes the machine's own session; the list and My sessions are the dashboard's.
+  const onStarted = useCallback(() => {
+    refresh();
+    void queryClient.invalidateQueries({ queryKey: mySessionsQueryKey(), exact: true });
+  }, [queryClient, refresh]);
 
   if (isPending) return <WidgetLoading />;
   if (isError || !data) return <WidgetError title={t('loadError')} />;
@@ -96,12 +100,13 @@ export function RecentlyUsedWidget(props: Readonly<DashboardWidgetRenderProps>) 
             leaving={leaving}
             entering={entering}
             {...props}
-            onStarted={() => onStarted(item.resource.id)}
+            now={now}
+            onStarted={onStarted}
             onStartFailed={refresh}
           />
         ))}
       </WidgetList>
-      <NetworkRestrictedHint actions={NetworkRestrictedAction.UsageStart} />
+      {offersStart && <NetworkRestrictedHint actions={NetworkRestrictedAction.UsageStart} />}
     </div>
   );
 }

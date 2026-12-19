@@ -21,8 +21,7 @@ const state = vi.hoisted(() => ({
   subscriptions: [] as LiveSubscription[],
   restricted: new Set<string>(),
   start: vi.fn(),
-  notReady: false,
-  flowOptions: undefined as { onStarted?: () => void } | undefined,
+  flowOptions: undefined as { onStarted?: () => void; onStartFailed?: () => void } | undefined,
 }));
 
 vi.mock('../../../utils/live-updates', () => ({
@@ -37,9 +36,9 @@ vi.mock('../../../components/networkRestriction/NetworkRestrictedHint', () => ({
 }));
 // The start flow has its own tests (StartSessionControls); here only the widget's use of it counts.
 vi.mock('../../resources/usage/components/StartSessionControls/useStartSessionFlow', () => ({
-  useStartSessionFlow: (_resourceId: number, options?: { onStarted?: () => void }) => {
+  useStartSessionFlow: (resourceId: number, options?: { onStarted?: () => void }) => {
     state.flowOptions = options;
-    return { start: state.start, isStarting: false, isNotReady: state.notReady, dialogs: <p>Start dialogs</p> };
+    return { resource: { id: resourceId }, start: state.start, isStarting: false, dialogs: <p>Start dialogs</p> };
   },
 }));
 
@@ -69,9 +68,9 @@ const rows = (container: HTMLElement) => container.querySelectorAll('[data-cy="d
 beforeEach(() => {
   state.subscriptions = [];
   state.restricted = new Set();
-  state.notReady = false;
+  state.flowOptions = undefined;
   state.start.mockReset();
-  vi.mocked(sdk.resourceUsageStartBlocked).mockResolvedValue(sdkResult({ blocked: false }) as never);
+  vi.mocked(sdk.getOneResourceById).mockResolvedValue(sdkResult({ id: 1 }) as never);
 });
 
 afterEach(() => {
@@ -117,6 +116,13 @@ describe('RecentlyUsedWidget', () => {
     expect(await screen.findByText(/^Last used /)).toBeInTheDocument();
   });
 
+  it('says "Used just now" for a use under a minute ago', async () => {
+    listRecentlyUsed([machine(1, { lastUsedAt: new Date().toISOString() })]);
+    renderWidget(<RecentlyUsedWidget {...at('medium')} />);
+
+    expect(await screen.findByText('Used just now')).toBeInTheDocument();
+  });
+
   it('shows Start only where the API says the user may start, and only icon-sized on a small tile', async () => {
     listRecentlyUsed([machine(1), machine(2, { canStart: false })]);
     renderWidget(<RecentlyUsedWidget {...at('medium')} />);
@@ -157,34 +163,65 @@ describe('RecentlyUsedWidget', () => {
     expect(link.parentElement).toContainElement(screen.getByText('In use by you'));
   });
 
-  it('runs the start flow, with its dialogs, when Start is pressed', async () => {
+  it('asks nothing per row until Start is pressed', async () => {
+    listRecentlyUsed(entries(7));
+    renderWidget(<RecentlyUsedWidget {...at('large')} />);
+
+    expect(await screen.findAllByRole('button', { name: /^Start / })).toHaveLength(7);
+    expect(state.flowOptions).toBeUndefined();
+    expect(sdk.getOneResourceById).not.toHaveBeenCalled();
+    expect(sdk.resourceUsageStartReadiness).not.toHaveBeenCalled();
+    expect(sdk.resourceUsageStartBlocked).not.toHaveBeenCalled();
+  });
+
+  it('runs the start flow, with its dialogs, when Start is pressed, and again on the next press', async () => {
     listRecentlyUsed([machine(1)]);
     renderWidget(<RecentlyUsedWidget {...at('medium')} />);
+    const start = await screen.findByRole('button', { name: 'Start Machine 1' });
 
+    await userEvent.click(start);
+    await waitFor(() => expect(state.start).toHaveBeenCalledTimes(1));
+    expect(state.flowOptions).toMatchObject({ pollReadiness: false });
+    expect(screen.getByText('Start dialogs')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Start Machine 1' })).toBe(start);
+
+    await userEvent.click(start);
+    await waitFor(() => expect(state.start).toHaveBeenCalledTimes(2));
+  });
+
+  it('keeps an open dialog when a refresh no longer offers Start', async () => {
+    listRecentlyUsed([machine(1)]);
+    renderWidget(<RecentlyUsedWidget {...at('medium')} />);
     await userEvent.click(await screen.findByRole('button', { name: 'Start Machine 1' }));
+    await screen.findByText('Start dialogs');
 
-    expect(state.start).toHaveBeenCalledTimes(1);
+    listRecentlyUsed([machine(1, { canStart: false })]);
+    await client.invalidateQueries();
+
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Start Machine 1' })).toBeNull());
     expect(screen.getByText('Start dialogs')).toBeInTheDocument();
   });
 
   it('refreshes the list and the running sessions after a start', async () => {
     listRecentlyUsed([machine(1)]);
     renderWidget(<RecentlyUsedWidget {...at('medium')} />);
-    await screen.findByRole('button', { name: 'Start Machine 1' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Start Machine 1' }));
+    await waitFor(() => expect(state.flowOptions).toBeDefined());
     const invalidate = vi.spyOn(client, 'invalidateQueries');
 
     state.flowOptions?.onStarted?.();
 
     const keys = invalidate.mock.calls.map(([filters]) => JSON.stringify(filters?.queryKey));
-    expect(keys.some((key) => key?.includes('GetRecentlyUsedResources'))).toBe(true);
-    expect(keys.some((key) => key?.includes('ResourceUsageGetActiveSession'))).toBe(true);
-    expect(keys).toHaveLength(3);
+    expect(keys).toHaveLength(2);
+    expect(keys[0]).toContain('GetRecentlyUsedResources');
+    expect(keys[1]).toContain('"onlyInUseByMe":true');
   });
 
   it('refreshes the list after the server refused a start, since what the row offered is out of date', async () => {
     listRecentlyUsed([machine(1)]);
     renderWidget(<RecentlyUsedWidget {...at('medium')} />);
-    await screen.findByRole('button', { name: 'Start Machine 1' });
+    await userEvent.click(await screen.findByRole('button', { name: 'Start Machine 1' }));
+    await waitFor(() => expect(state.flowOptions).toBeDefined());
     const invalidate = vi.spyOn(client, 'invalidateQueries');
 
     state.flowOptions?.onStartFailed?.();
@@ -203,12 +240,13 @@ describe('RecentlyUsedWidget', () => {
     expect(screen.getByText('Not allowed from this network')).toBeInTheDocument();
   });
 
-  it('disables Start while a plugin blocks the start or the setup refuses it', async () => {
-    vi.mocked(sdk.resourceUsageStartBlocked).mockResolvedValue(sdkResult({ blocked: true }) as never);
-    listRecentlyUsed([machine(1)]);
+  it('leaves the network hint out where no row offers Start', async () => {
+    state.restricted = new Set([NetworkRestrictedAction.UsageStart]);
+    listRecentlyUsed([machine(5, { resource: { id: 5, name: 'Front door', type: 'door' }, canStart: false })]);
     renderWidget(<RecentlyUsedWidget {...at('medium')} />);
 
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Start Machine 1' })).toBeDisabled());
+    await screen.findByRole('link', { name: 'Front door' });
+    expect(screen.queryByText('Not allowed from this network')).toBeNull();
   });
 
   it('does nothing when Start is pressed in a gallery preview', async () => {
@@ -218,6 +256,8 @@ describe('RecentlyUsedWidget', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Start Machine 1' }));
 
     expect(state.start).not.toHaveBeenCalled();
+    expect(state.flowOptions).toBeUndefined();
+    expect(state.subscriptions.length).toBeGreaterThan(0);
     expect(state.subscriptions.every((subscription) => subscription.enabled === false)).toBe(true);
   });
 
@@ -233,7 +273,7 @@ describe('RecentlyUsedWidget', () => {
     listRecentlyUsed([]);
     renderWidget(<RecentlyUsedWidget {...at('medium')} />);
 
-    expect(await screen.findByText('You have not used any resource yet.')).toBeInTheDocument();
+    expect(await screen.findByText("You haven't used any resources yet.")).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Browse resources' })).toHaveAttribute('href', '/resources');
   });
 
@@ -251,15 +291,24 @@ describe('RecentlyUsedWidget', () => {
         timestamp: 'x',
       });
 
+      const refreshes = () =>
+        invalidate.mock.calls.filter(([filters]) =>
+          JSON.stringify(filters?.queryKey).includes('GetRecentlyUsedResources'),
+        ).length;
+
       live?.onUpdate(event(99));
+      live?.onUpdate({ ...event(1), eventType: 'resource.updated' });
+      expect(refreshes()).toBe(0);
       live?.onUpdate(event(1));
       live?.onUpdate(event(2));
-      await vi.advanceTimersByTimeAsync(2_000);
+      await vi.advanceTimersByTimeAsync(400);
+      expect(refreshes()).toBe(0);
+      await vi.advanceTimersByTimeAsync(1_200);
+      expect(refreshes()).toBe(1);
 
-      const recentlyUsedRefreshes = invalidate.mock.calls.filter(([filters]) =>
-        JSON.stringify(filters?.queryKey).includes('GetRecentlyUsedResources'),
-      );
-      expect(recentlyUsedRefreshes).toHaveLength(1);
+      live?.onUpdate(event(2));
+      await vi.advanceTimersByTimeAsync(1_600);
+      expect(refreshes()).toBe(2);
     } finally {
       vi.useRealTimers();
     }

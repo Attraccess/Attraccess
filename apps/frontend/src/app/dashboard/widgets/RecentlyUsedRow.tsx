@@ -2,7 +2,7 @@ import { Link } from '@heroui/react';
 import { GrowRow, useTranslations, useTranslationState } from '@attraccess/plugins-frontend-ui';
 import type { DashboardWidgetRenderProps } from '@attraccess/plugins-frontend-sdk';
 import type { RecentlyUsedResourceDto } from '@attraccess/react-query-client';
-import { RecentlyUsedStartButton } from './RecentlyUsedStartButton';
+import { RecentlyUsedStart } from './RecentlyUsedStart';
 import { formatRelativeTime } from './relativeTime';
 import de from './de.json';
 import en from './en.json';
@@ -19,6 +19,7 @@ export function RecentlyUsedRow({
   isPreview,
   leaving,
   entering,
+  now,
   onStarted,
   onStartFailed,
 }: Readonly<
@@ -26,6 +27,8 @@ export function RecentlyUsedRow({
     entry: RecentlyUsedResourceDto;
     leaving: boolean;
     entering: boolean;
+    /** The widget's clock, so "5 minutes ago" moves on while the dashboard stays open. */
+    now: Date;
     onStarted: () => void;
     onStartFailed: () => void;
   } & DashboardWidgetRenderProps
@@ -34,6 +37,7 @@ export function RecentlyUsedRow({
   const language = useTranslationState((state) => state.language);
   const { resource } = entry;
   const showLastUsed = size !== 'small';
+  const lastUsed = showLastUsed && formatRelativeTime(new Date(entry.lastUsedAt), language, now);
   // A small tile has no room beside the name: the hint takes the line that medium and large use for the time.
   const hintBelowName = size === 'small';
   const inUseHint = entry.inUseByMe && (
@@ -57,23 +61,20 @@ export function RecentlyUsedRow({
           </Link>
           {showLastUsed && (
             <span className="truncate text-xs text-muted" data-cy="dashboard-recently-used-last-used">
-              {t('recently-used.lastUsed', {
-                time: formatRelativeTime(new Date(entry.lastUsedAt), language),
-              })}
+              {lastUsed ? t('recently-used.lastUsed', { time: lastUsed }) : t('recently-used.lastUsedJustNow')}
             </span>
           )}
           {hintBelowName && inUseHint}
         </div>
         {!hintBelowName && inUseHint}
-        {entry.canStart && !entry.inUseByMe && (
-          <RecentlyUsedStartButton
-            resource={resource}
-            isIconOnly={size === 'small'}
-            isPreview={isPreview}
-            onStarted={onStarted}
-            onStartFailed={onStartFailed}
-          />
-        )}
+        <RecentlyUsedStart
+          resource={resource}
+          isIconOnly={size === 'small'}
+          isPreview={isPreview}
+          showButton={entry.canStart && !entry.inUseByMe}
+          onStarted={onStarted}
+          onStartFailed={onStartFailed}
+        />
       </div>
     </GrowRow>
   );

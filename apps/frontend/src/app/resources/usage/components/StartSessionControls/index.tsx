@@ -11,8 +11,8 @@ export interface StartSessionControlsProps {
    * When true the user is not introduced but the resource allows supervision:
    * starting opens the supervisor-selection popup instead of starting directly.
    *
-   * Resources whose supervisionMode is SUPERVISION_REQUIRED are handled here regardless of this
-   * prop — see `needsSupervisor` below.
+   * Resources whose supervisionMode is SUPERVISION_REQUIRED are handled regardless of this
+   * prop — see `needsSupervisor` in `useStartSessionFlow`.
    */
   requiresSupervision?: boolean;
 }

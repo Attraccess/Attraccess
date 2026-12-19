@@ -8,12 +8,14 @@ const UNITS: [Intl.RelativeTimeFormatUnit, number][] = [
 ];
 
 /**
- * "3 days ago", "yesterday": the largest unit that fits, in the given language. Under a minute reads as "now", and so
- * does a time slightly ahead (a clock a little off): "last used in 10 minutes" would make no sense.
+ * "3 days ago", "yesterday": the largest unit that fits, counted in whole units (23 h 40 min is "23 hours ago", not
+ * "24"), in the given language. Under a minute gives `null`, for the caller's own "just now"; so does a time slightly
+ * ahead (a clock a little off): "last used in 10 minutes" would make no sense.
  */
-export function formatRelativeTime(date: Date, language: string, now: Date = new Date()): string {
-  const formatter = new Intl.RelativeTimeFormat(language, { numeric: 'auto' });
-  const seconds = Math.min(0, Math.round((date.getTime() - now.getTime()) / 1000));
-  const [unit, size] = UNITS.find(([, unitSeconds]) => Math.abs(seconds) >= unitSeconds) ?? ['second', 1];
-  return unit === 'second' ? formatter.format(0, 'second') : formatter.format(Math.round(seconds / size), unit);
+export function formatRelativeTime(date: Date, language: string, now: Date = new Date()): string | null {
+  const seconds = Math.max(0, (now.getTime() - date.getTime()) / 1000);
+  const match = UNITS.find(([, unitSeconds]) => seconds >= unitSeconds);
+  if (!match) return null;
+  const [unit, size] = match;
+  return new Intl.RelativeTimeFormat(language, { numeric: 'auto' }).format(-Math.floor(seconds / size), unit);
 }
