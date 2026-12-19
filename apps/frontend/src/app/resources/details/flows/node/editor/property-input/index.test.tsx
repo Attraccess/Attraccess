@@ -19,7 +19,10 @@ function Editor({ schema, initial }: { schema: Property<unknown>; initial: unkno
         schema={schema}
         value={value}
         onChange={setValue}
-        tNodeTranslations={(key) => (key.endsWith('.add') ? 'Add' : key)}
+        tNodeTranslations={(key, vars) => {
+          if (key.endsWith('.add')) return 'Add';
+          return vars ? `${key} ${JSON.stringify(vars)}` : key;
+        }}
         isRequired={false}
       />
       <output aria-label="Saved value">{JSON.stringify(value)}</output>
@@ -115,13 +118,14 @@ it('initializes object array defaults and edits row properties', async () => {
 
 it('edits primitive array items and removes rows', async () => {
   const user = userEvent.setup();
-  render(<Editor schema={{ type: 'array', title: 'Names', items: { type: 'string' } }} initial={['first']} />);
-  const field = screen.getByRole('textbox');
+  render(<Editor schema={{ type: 'array', title: 'Names', items: { type: 'string' } }} initial={['first', 'other']} />);
+  const field = screen.getAllByRole('textbox')[0];
   await user.clear(field);
   await user.type(field, 'second');
-  expect(screen.getByLabelText('Saved value')).toHaveTextContent('["second"]');
-  await user.click(screen.getByRole('button', { name: 'nodes.genericConfig.array.remove' }));
-  expect(screen.getByLabelText('Saved value')).toHaveTextContent('[]');
+  expect(screen.getByLabelText('Saved value')).toHaveTextContent('["second","other"]');
+  expect(screen.getByRole('button', { name: 'nodes.genericConfig.array.remove {"index":2}' })).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'nodes.genericConfig.array.remove {"index":1}' }));
+  expect(screen.getByLabelText('Saved value')).toHaveTextContent('["other"]');
 });
 
 it('falls back to the generic add and empty texts when a node has none of its own', async () => {
