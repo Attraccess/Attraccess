@@ -19,6 +19,7 @@ import {
   DoorActionDraft,
   MachineCapacity,
   PendingSessionDraft,
+  RecentlyUsedResourceId,
   SessionPage,
   UsageSessionStore,
 } from '../../usage-session-store.port';
@@ -215,6 +216,23 @@ export class InMemoryUsageSessionStore implements UsageSessionStore {
       .flatMap((id) => this.published(id))
       .filter((stored) => stored.userId === userId)
       .map((stored) => this.withRelations(stored));
+  }
+
+  async findRecentlyUsedResourceIds(userId: number, limit: number, offset: number): Promise<RecentlyUsedResourceId[]> {
+    const newest = new Map<number, { startTime: Date; id: number }>();
+    for (const stored of this.sessions) {
+      if (stored.userId !== userId || stored.lifecyclePending) continue;
+      const current = newest.get(stored.resourceId);
+      const isNewer =
+        !current ||
+        stored.startTime.getTime() > current.startTime.getTime() ||
+        (stored.startTime.getTime() === current.startTime.getTime() && stored.id > current.id);
+      if (isNewer) newest.set(stored.resourceId, { startTime: stored.startTime, id: stored.id });
+    }
+    return [...newest]
+      .sort(([, a], [, b]) => b.startTime.getTime() - a.startTime.getTime() || b.id - a.id)
+      .slice(offset, offset + limit)
+      .map(([resourceId, { startTime }]) => ({ resourceId, lastUsedAt: startTime }));
   }
 
   async countActiveSessions(resourceId: number, _context?: TransactionScope): Promise<number> {

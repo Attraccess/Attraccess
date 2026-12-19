@@ -48,6 +48,7 @@ import {
   inheritDeadline,
 } from './usage-continuations';
 import * as projectChanges from './project-change-queries';
+import { findRecentlyUsedResourceIds } from './recently-used-queries';
 import { toUsageLifecycleAttempt, toUsageSession } from './usage-session-mapping';
 import { toResourceRecord } from '../resources/resource-mapping';
 import { findRelations } from '../find-options';
@@ -195,6 +196,8 @@ export class TypeOrmUsageSessionStore implements UsageSessionStore {
     );
   }
 
+  findRecentlyUsedResourceIds = (userId: number, limit: number, offset: number) =>
+    findRecentlyUsedResourceIds(this.managers.resolve(), userId, limit, offset);
   countActiveSessions(resourceId: number, context?: TransactionContext): Promise<number> {
     return this.managers.resolve(context).count(ResourceUsage, { where: { resourceId, ...activeUsageWhere() } });
   }

@@ -48,6 +48,26 @@ describe('TypeOrmUsageSessionStore reads and ends', () => {
     await database.close();
   });
 
+  describe('recently used resources', () => {
+    it('lists each resource once by the newest own row, leaving out pending rows, supervised sessions and others', async () => {
+      await stored(1, { userId: 1, resourceId: 1 });
+      await stored(2, { userId: 1, resourceId: 2, endTime: at(20) });
+      await stored(3, { userId: 1, resourceId: 1, endTime: at(21) });
+      await stored(4, { userId: 1, resourceId: 3, usageAction: ResourceUsageAction.DoorUnlock, endTime: at(22) });
+      await stored(5, { userId: 2, resourceId: 2, supervisorUserId: 1 });
+      await stored(6, { userId: 1, resourceId: 2, isFinalized: false, lifecyclePending: true });
+      await stored(7, { userId: 2, resourceId: 3 });
+
+      expect(await a.store.findRecentlyUsedResourceIds(1, 10, 0)).toEqual([
+        { resourceId: 3, lastUsedAt: at(4) },
+        { resourceId: 1, lastUsedAt: at(3) },
+        { resourceId: 2, lastUsedAt: at(2) },
+      ]);
+      expect(await a.store.findRecentlyUsedResourceIds(1, 1, 1)).toEqual([{ resourceId: 1, lastUsedAt: at(3) }]);
+      expect(await a.store.findRecentlyUsedResourceIds(3, 10, 0)).toEqual([]);
+    });
+  });
+
   describe('running sessions', () => {
     beforeEach(async () => {
       await stored(1, { userId: 1 });

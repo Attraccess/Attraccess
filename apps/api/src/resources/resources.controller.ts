@@ -29,6 +29,9 @@ import { ResourceActivityVisibilityService } from './usage/authorization/resourc
 import { ResourceIntroducersService } from './introducers/resourceIntroducers.service';
 import { isActiveUsage } from './usage/sessions/active-usage';
 import { ResourceListVisible } from './visibility/resource-list-visible.interceptor';
+import { RecentlyUsedResourcesService } from './usage/recently-used/recently-used-resources.service';
+import { RecentlyUsedResourceDto } from './dtos/recentlyUsedResource.dto';
+import { GetRecentlyUsedResourcesQueryDto } from './dtos/getRecentlyUsedResourcesQuery.dto';
 import { LICENSE_REFUSAL_RESPONSE_DESCRIPTION } from '../license/license-refused.exception';
 
 const IN_USE_PAGE_SIZE = 100;
@@ -43,6 +46,7 @@ export class ResourcesController {
     private readonly activityVisibility: ResourceActivityVisibilityService,
     private readonly introducers: ResourceIntroducersService,
     private readonly listVisibility: ResourceListVisibilityService,
+    private readonly recentlyUsed: RecentlyUsedResourcesService,
   ) {}
 
   private transformResource(resource: ResourceRecord, viewer: AuthenticatedRequest['user']): Resource {
@@ -160,6 +164,32 @@ export class ResourcesController {
       .applyToResources(inUse, access, req.user.id)
       .filter((resource) => resource.usages.length > 0)
       .map((resource) => this.transformResource(resource, req.user));
+  }
+
+  // Declared before ':id', which would take "recently-used" for a resource id.
+  @Get('recently-used')
+  @Auth()
+  @ApiOperation({
+    summary: 'Get the resources the current user used last',
+    description:
+      'One entry per resource, newest use first: own sessions and door actions, never sessions the user only ' +
+      'supervised. Only resources the user may see in the resource overview are listed.',
+    operationId: 'getRecentlyUsedResources',
+  })
+  @ApiResponse({ status: 200, description: 'The recently used resources.', type: [RecentlyUsedResourceDto] })
+  @ApiResponse({ status: 400, description: 'Bad Request - limit outside 1-20' })
+  @ApiResponse({ status: 401, description: 'Unauthorized - User is not authenticated' })
+  async getRecentlyUsed(
+    @Query() query: GetRecentlyUsedResourcesQueryDto,
+    @Req() req: AuthenticatedRequest,
+  ): Promise<RecentlyUsedResourceDto[]> {
+    const entries = await this.recentlyUsed.list(req.user, query.limit);
+    return entries.map(({ resource, lastUsedAt, canStart, inUseByMe }) => ({
+      resource: this.transformResource(resource, req.user),
+      lastUsedAt,
+      canStart,
+      inUseByMe,
+    }));
   }
 
   @Get(':id')
