@@ -646,6 +646,7 @@ describe('BUILT_IN_WIDGETS', () => {
     expect(layout).toEqual({
       messages: { sizes: ['small', 'medium', 'large'], defaultSize: 'medium' },
       'my-sessions': { sizes: ['small', 'medium', 'large'], defaultSize: 'medium' },
+      'recently-used': { sizes: ['small', 'medium', 'large'], defaultSize: 'medium' },
       resources: { sizes: ['medium', 'large'], defaultSize: 'medium' },
       'resources-in-use': { sizes: ['small', 'medium', 'large'], defaultSize: 'medium' },
       users: { sizes: ['medium', 'large'], defaultSize: 'medium' },

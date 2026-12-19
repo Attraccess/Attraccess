@@ -34,10 +34,13 @@ import { ResourceListVisibilityModule } from '../visibility/resource-list-visibi
 import { SessionAutoEndService } from './session-duration/session-auto-end.service';
 import { SessionEndMaintenanceRequests } from './sessions/session-end-maintenance-requests';
 import { LicenseModule } from '../../license/license.module';
+import { ResourcesPersistenceModule } from '../../database/adapters/resources/resources-persistence.module';
+import { RecentlyUsedResourcesService } from './recently-used/recently-used-resources.service';
 
 @Module({
   imports: [
     ResourceListVisibilityModule,
+    ResourcesPersistenceModule,
     ResourceTransactionsModule,
     UsagePersistenceModule,
     HealthPersistenceModule,
@@ -74,6 +77,7 @@ import { LicenseModule } from '../../license/license.module';
     ResourceUsageFlowsBridge,
     SessionAutoEndService,
     SessionEndMaintenanceRequests,
+    RecentlyUsedResourcesService,
   ],
   exports: [
     ResourceUsageService,
@@ -81,6 +85,7 @@ import { LicenseModule } from '../../license/license.module';
     PreStartService,
     SessionEndNotifier,
     SessionEndMaintenanceRequests,
+    RecentlyUsedResourcesService,
   ],
 })
 export class ResourceUsageModule {}

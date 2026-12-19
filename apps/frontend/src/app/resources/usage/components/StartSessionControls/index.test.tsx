@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '@attraccess/react-query-client';
 import { StartSessionControls } from './index';
+import { useStartSessionFlow, type StartSessionFlowOptions } from './useStartSessionFlow';
 
 const {
   startMutate,
@@ -47,8 +48,16 @@ const {
 }));
 
 // Start readiness has its own tests; here every resource is ready.
-const readiness = vi.hoisted(() => ({ current: undefined as { ready: boolean; reasons: [] } | undefined }));
-vi.mock('../../hooks/useStartReadiness', () => ({ useStartReadiness: () => readiness.current }));
+const readiness = vi.hoisted(() => ({
+  current: undefined as { ready: boolean; reasons: [] } | undefined,
+  calls: [] as unknown[][],
+}));
+vi.mock('../../hooks/useStartReadiness', () => ({
+  useStartReadiness: (...args: unknown[]) => {
+    readiness.calls.push(args);
+    return readiness.current;
+  },
+}));
 vi.mock('../../../../../hooks/useNetworkRestriction', () => ({
   useNetworkRestriction: () => ({ isRestricted: () => false }),
 }));
@@ -497,5 +506,72 @@ describe('StartSessionControls start readiness', () => {
 
     expect(screen.getByRole('button', { name: 'machine.startSession' })).toBeEnabled();
     expect(document.querySelector('button[aria-haspopup="true"]')).toBeEnabled();
+  });
+});
+
+// The dashboard's "Recently used" widget runs the same flow with its own options (ATT-1292).
+describe('useStartSessionFlow options', () => {
+  function Flow(options: Readonly<StartSessionFlowOptions>) {
+    const flow = useStartSessionFlow(1, options);
+    return (
+      <>
+        <button type="button" onClick={flow.start}>
+          flow start
+        </button>
+        {flow.dialogs}
+      </>
+    );
+  }
+  const apiError = (status: number, body: unknown) =>
+    new ApiError(
+      { method: 'POST', url: '/start' },
+      { url: '/start', ok: false, status, statusText: 'Error', body },
+      'Error',
+    );
+
+  beforeEach(() => {
+    startMutate.mockClear();
+    requestForms.mockReset().mockResolvedValue([]);
+    supervisionMode.value = 'introduction_required';
+    resourceType.value = 'machine';
+    readiness.calls = [];
+  });
+
+  it('runs onStarted after a start succeeded', async () => {
+    const onStarted = vi.fn();
+    const onStartFailed = vi.fn();
+    render(<Flow onStarted={onStarted} onStartFailed={onStartFailed} />);
+
+    await userEvent.click(screen.getByText('flow start'));
+    await waitFor(() => expect(startMutate).toHaveBeenCalledOnce());
+    act(() => startMutate.mock.calls[0][1].onSuccess({}));
+
+    expect(onStarted).toHaveBeenCalledOnce();
+    expect(onStartFailed).not.toHaveBeenCalled();
+  });
+
+  it('runs onStartFailed when the server refused the start, not for a plugin confirmation', async () => {
+    const onStartFailed = vi.fn();
+    render(<Flow onStartFailed={onStartFailed} />);
+    await userEvent.click(screen.getByText('flow start'));
+    await waitFor(() => expect(startMutate).toHaveBeenCalledOnce());
+
+    await act(() =>
+      startMutate.mock.calls[0][1].onError(
+        apiError(409, { code: 'CONFIRMATION_REQUIRED', stepId: 'step-1', confirmation: { title: 'T', body: 'B' } }),
+      ),
+    );
+    expect(onStartFailed).not.toHaveBeenCalled();
+
+    await act(() => startMutate.mock.calls[0][1].onError(apiError(409, { message: 'Resource already in use' })));
+    expect(onStartFailed).toHaveBeenCalledOnce();
+  });
+
+  it('asks the readiness without polling when told so, and polls by default', () => {
+    render(<Flow pollReadiness={false} />);
+    expect(readiness.calls.at(-1)).toEqual([1, { poll: false }]);
+
+    render(<StartSessionControls resourceId={1} />);
+    expect(readiness.calls.at(-1)).toEqual([1, { poll: undefined }]);
   });
 });

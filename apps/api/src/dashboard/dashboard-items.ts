@@ -40,6 +40,7 @@ export const BUILT_IN_DASHBOARD_WIDGET_IDS: readonly string[] = [
   'billing-balance',
   'readers',
   'resources-in-use',
+  'recently-used',
 ];
 
 type FrontendManifestList = 'dashboardPaths' | 'dashboardWidgets';
