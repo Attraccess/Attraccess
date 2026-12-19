@@ -40,7 +40,15 @@ Der Download ist deaktiviert, solange keine Spalten oder keine Zeilen vorhanden 
 
 ### Nach Benutzer und Ressource gruppieren (Ressourcen-Nutzung)
 
-Die Option bleibt wie bisher erhalten. Die Gruppierung selbst ist noch nicht umgesetzt und hat derzeit keine Auswirkung auf die Datei.
+Ist diese Option aktiviert, enthalten Vorschau und Datei eine Zeile pro Benutzer und Ressource statt einer Zeile pro Sitzung:
+
+- **Nutzung in Minuten / Stunden**, **Gesamte Sitzungsdauer (ms)** und **Gesamte Betriebsdauer (ms)** addieren die Sitzungen der Zeile. Die gesamte Betriebsdauer bleibt leer, wenn für die Ressource keine Betriebsdaten vorliegen.
+- **Sitzungen** zählt die Sitzungen. Eine [auf Projekte aufgeteilte](resources/usage-tracking.md#ab-jetzt-aufteilen) Sitzung zählt einmal.
+- **Erste Startzeit (ISO)** und **Letzte Endzeit (ISO)** zeigen, wann die früheste Sitzung begann und die letzte endete.
+- Die Zeilen sind nach Ressourcen-Name und danach nach Benutzer sortiert. Sitzungen gelöschter Benutzer bilden eine Zeile pro Ressource.
+- Felder, die nur für eine einzelne Sitzung sinnvoll sind (Start- und Endzeiten, Notizen, Aufsicht, Sitzungs-ID, Fortsetzung von Sitzungs-ID), werden nicht angeboten. Eine Spalte mit einem dieser Felder, von Hand oder aus einer Vorlage, wird als **In den aktuellen Daten nicht verfügbar** markiert und bleibt in der Datei leer.
+
+Die Vorschau gruppiert nur die bisher geladenen Zeilen. **CSV herunterladen** lädt vorher alle Seiten, sodass die Datei den ganzen Zeitraum abdeckt. Deaktivieren Sie die Option, um wieder eine Zeile pro Sitzung zu erhalten.
 
 ## Vorlagen
 

@@ -26,7 +26,12 @@
     "previousUsageId": "Fortsetzung von Sitzungs-ID (Aufteilung)",
     "userEmail": "Benutzer-E-Mail",
     "userExternalIdentifier": "Externe Benutzer-ID",
-    "supervisorEmail": "Aufsicht-E-Mail"
+    "supervisorEmail": "Aufsicht-E-Mail",
+    "sessionCount": "Sitzungen",
+    "firstStartTimeISO": "Erste Startzeit (ISO)",
+    "lastEndTimeISO": "Letzte Endzeit (ISO)",
+    "totalSessionDurationMs": "Gesamte Sitzungsdauer (ms)",
+    "totalOperatingDurationMs": "Gesamte Betriebsdauer (ms)"
   },
   "status": {
     "provisional": "Vorläufig",

@@ -40,7 +40,15 @@ The download is disabled while there are no columns, no rows, or while data is l
 
 ### Group by User and Resource (resource usage)
 
-The checkbox is kept as before. The grouping itself is not implemented yet and currently has no effect on the file.
+When this option is ticked, the preview and the file contain one row per user and resource instead of one row per session:
+
+- **Usage in Minutes / Hours**, **Total Session Duration (ms)** and **Total Operating Duration (ms)** add up the sessions of the row. The total operating duration stays empty when the resource has no operating data.
+- **Sessions** counts the sessions. A session that was [split between projects](resources/usage-tracking.md#split-from-now) counts once.
+- **First Start Time (ISO)** and **Last End Time (ISO)** show when the earliest session started and the latest one ended.
+- Rows are sorted by resource name, then by user. Sessions of deleted users form one row per resource.
+- Fields that only make sense for a single session (start and end times, notes, supervisor, Session ID, Continued from Session ID) are not offered. A column you configured with one of them, by hand or from a template, is marked **Not available in current data** and stays empty in the file.
+
+The preview groups only the rows loaded so far. **Download CSV** loads every page first, so the file covers the whole range. Untick the option to get one row per session again.
 
 ## Templates
 

@@ -1,7 +1,8 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { useTranslationState } from '@attraccess/plugins-frontend-ui';
+import { resolveColumns } from '../export-config/csv';
 import type { FieldDefinition } from '../export-config/csv';
 import { ResourceUsageExport } from './index';
 
@@ -9,6 +10,7 @@ const state = vi.hoisted(() => ({
   rows: [] as unknown[],
   fields: [] as FieldDefinition<unknown>[],
   items: [] as unknown[],
+  setOption: undefined as ((key: string, value: boolean) => void) | undefined,
 }));
 vi.mock('@attraccess/react-query-client', () => ({
   CsvExportType: { RESOURCE_USAGE_HOURS: 'resourceUsageHours' },
@@ -25,9 +27,14 @@ vi.mock('@attraccess/react-query-client', () => ({
   }),
 }));
 vi.mock('../export-config', () => ({
-  CsvExportConfigContent: (props: { fields: FieldDefinition<unknown>[]; items: unknown[] }) => {
+  CsvExportConfigContent: (props: {
+    fields: FieldDefinition<unknown>[];
+    items: unknown[];
+    setOption: (key: string, value: boolean) => void;
+  }) => {
     state.fields = props.fields;
     state.items = props.items;
+    state.setOption = props.setOption;
     return <div data-testid="export-config" />;
   },
 }));
@@ -120,4 +127,119 @@ it.each([
   const column = state.fields.find((c) => c.key === 'previousUsageId');
   expect(column?.label).toBe(label);
   expect(state.items.map((row) => column?.getter(row as never))).toEqual([11]);
+});
+
+function renderExport() {
+  render(
+    <QueryClientProvider client={testClient}>
+      <ResourceUsageExport start={new Date('2026-09-01T00:00:00Z')} end={new Date('2026-09-02T00:00:00Z')} />
+    </QueryClientProvider>,
+  );
+  return screen.findByTestId('export-config');
+}
+
+function setGrouped(value: boolean) {
+  act(() => state.setOption?.('groupByUserAndResource', value));
+}
+
+it('groups the rows by user and resource while the option is ticked', async () => {
+  const lathe = { id: 7, name: 'Lathe' };
+  const mill = { id: 8, name: 'Mill' };
+  const alice = { id: 3, username: 'alice' };
+  const bob = { id: 4, username: 'bob' };
+  const row = (id: number, resource: typeof lathe, user: typeof alice, minutes: number, previousUsageId?: number) => ({
+    id,
+    resourceId: resource.id,
+    resource,
+    userId: user.id,
+    user,
+    startTime: `2026-09-01T0${id}:00:00Z`,
+    endTime: `2026-09-01T0${id}:${String(minutes).padStart(2, '0')}:00Z`,
+    usageInMinutes: minutes,
+    previousUsageId,
+  });
+  state.rows = [
+    row(1, mill, bob, 30),
+    row(2, lathe, alice, 10),
+    row(3, lathe, alice, 20, 2),
+    row(4, lathe, bob, 5),
+    row(5, mill, alice, 15),
+    row(6, lathe, alice, 25),
+  ];
+  await renderExport();
+  expect(state.items).toHaveLength(6);
+
+  setGrouped(true);
+
+  const value = (key: string) => {
+    const column = state.fields.find((c) => c.key === key);
+    return state.items.map((item) => column?.getter(item as never));
+  };
+  expect(state.items).toHaveLength(4);
+  expect(value('resourceName')).toEqual(['Lathe', 'Lathe', 'Mill', 'Mill']);
+  expect(value('username')).toEqual(['alice', 'bob', 'alice', 'bob']);
+  expect(value('sessionCount')).toEqual([2, 1, 1, 1]);
+  expect(value('usageInMinutes')).toEqual(['55', '5', '15', '30']);
+  expect(value('sessionDurationMs')).toEqual([55 * 60_000, 5 * 60_000, 15 * 60_000, 30 * 60_000]);
+  expect(value('firstStartTimeISO')[0]).toBe('2026-09-01T02:00:00Z');
+  expect(value('lastEndTimeISO')[0]).toBe('2026-09-01T06:25:00Z');
+  const keys = state.fields.map((c) => c.key);
+  for (const perSession of ['startTimeISO', 'endTime', 'startNotes', 'supervisorId', 'sessionId', 'previousUsageId']) {
+    expect(keys).not.toContain(perSession);
+  }
+  expect(state.fields.filter((c) => c.selectedByDefault).map((c) => c.key)).toEqual([
+    'resourceId',
+    'resourceName',
+    'userId',
+    'username',
+    'sessionCount',
+    'usageInHours',
+    'sessionDurationMs',
+    'operatingDurationMs',
+    'durationStatus',
+  ]);
+  const [startColumn] = resolveColumns(
+    [{ uid: 'col-start', type: 'field', fieldKey: 'startTimeISO', header: '' }],
+    state.fields,
+  );
+  expect(startColumn.isAvailable).toBe(false);
+
+  setGrouped(false);
+
+  expect(state.items).toHaveLength(6);
+  expect(state.fields.some((c) => c.key === 'startTimeISO')).toBe(true);
+});
+
+it.each([
+  [
+    'en',
+    [
+      'Sessions',
+      'First Start Time (ISO)',
+      'Last End Time (ISO)',
+      'Total Session Duration (ms)',
+      'Total Operating Duration (ms)',
+    ],
+  ],
+  [
+    'de',
+    [
+      'Sitzungen',
+      'Erste Startzeit (ISO)',
+      'Letzte Endzeit (ISO)',
+      'Gesamte Sitzungsdauer (ms)',
+      'Gesamte Betriebsdauer (ms)',
+    ],
+  ],
+] as const)('labels the grouped fields in %s', async (language, labels) => {
+  useTranslationState.setState({ language });
+  state.rows = [{ id: 1, resourceId: 7, user: { id: 4 }, userId: 4, usageInMinutes: 1 }];
+  await renderExport();
+
+  setGrouped(true);
+
+  const label = (key: string) => state.fields.find((c) => c.key === key)?.label;
+  expect(
+    ['sessionCount', 'firstStartTimeISO', 'lastEndTimeISO', 'sessionDurationMs', 'operatingDurationMs'].map(label),
+  ).toEqual(labels);
 });
