@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { MemoryRouter } from 'react-router-dom';
+import { withoutPlaceholderData } from '../../../../../test-utils/withoutPlaceholderData';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ProjectUsageHistory } from '.';
@@ -12,7 +13,7 @@ const state = vi.hoisted(() => ({
 }));
 vi.mock('@attraccess/react-query-client', () => ({
   useGetProjectUsageHistory: (...args: unknown[]) => {
-    state.query(...args);
+    state.query(...withoutPlaceholderData(args));
     return { data: { total: state.total ?? state.rows.length, data: state.rows } };
   },
 }));

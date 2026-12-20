@@ -1,6 +1,6 @@
 // Columns of the forms list; name and scope sort on the server
 // FEATURE: the forms list sorts and searches across all pages
-import { type DataTableColumn, TableRowActions, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { type ServerDataTableColumn, TableRowActions, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { Chip } from '@heroui/react';
 import { PencilIcon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -10,10 +10,8 @@ import { scopeChipColor } from './scopeChipColor';
 import en from './en.json';
 import de from './de.json';
 
-/** Column ids the forms list API sorts by (`FormSortField`). */
-export const FORMS_TABLE_SORT_COLUMNS: readonly `${FormSortField}`[] = ['name', 'scope'];
-
-export function useFormsListColumns(): DataTableColumn<FormListItemDto>[] {
+/** The sortable columns' ids are the forms list API's sort fields (`FormSortField`). */
+export function useFormsListColumns(): ServerDataTableColumn<FormListItemDto, `${FormSortField}`>[] {
   const { t } = useTranslations({ en, de });
   const scopeLabel = useScopeLabel();
   const navigate = useNavigate();

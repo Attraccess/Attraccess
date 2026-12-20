@@ -1,6 +1,6 @@
 // Columns of the user management table; the sortable ones are those the users API sorts by
 // FEATURE: the user list sorts across all pages
-import { AttraccessUser, type DataTableColumn, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { AttraccessUser, type ServerDataTableColumn, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { Chip, Tooltip, TooltipContent, TooltipTrigger } from '@heroui/react';
 import { KeyIcon, ShieldCheckIcon, ShieldOffIcon } from 'lucide-react';
 import { useMemo } from 'react';
@@ -14,9 +14,6 @@ import de from '../de.json';
 // Role keys that are considered "default" and not worth showing in the list
 export const DEFAULT_ROLE_KEYS = new Set(['user']);
 
-/** Column ids the users API sorts by (`UserSortField`). */
-export const USER_TABLE_SORT_COLUMNS: readonly `${UserSortField}`[] = ['id', 'name', 'externalIdentifier'];
-
 /** The elevated (non-default) roles of a user, each once. */
 function elevatedRolesOf(user: User) {
   return ((user.userRoles ?? []) as UserRole[])
@@ -29,7 +26,8 @@ function elevatedRolesOf(user: User) {
     }, []);
 }
 
-export function useUserTableColumns(): DataTableColumn<User>[] {
+/** The sortable columns' ids are the users API's sort fields (`UserSortField`). */
+export function useUserTableColumns(): ServerDataTableColumn<User, `${UserSortField}`>[] {
   const { t } = useTranslations({ en, de });
   const { roleName } = useRbacCatalogTranslations();
   // Loaded here so the role chips and provider names are ready with the rows.

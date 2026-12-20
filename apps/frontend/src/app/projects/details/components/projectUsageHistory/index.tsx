@@ -2,16 +2,15 @@ import { useState, useCallback } from 'react';
 import { Card } from '@heroui/react';
 import {
   DataTable,
-  DataTableColumn,
   DateTimeDisplay,
-  toApiSort,
-  useTableUrlState,
+  type ServerDataTableColumn,
+  useServerTableQuery,
   useTranslations,
 } from '@attraccess/plugins-frontend-ui';
 import {
+  GetProjectUsageHistoryResponse,
   useGetProjectUsageHistory,
   ProjectUsageHistorySortField,
-  SortDirection,
   ResourceUsage,
 } from '@attraccess/react-query-client';
 import en from './en.json';
@@ -27,42 +26,13 @@ type ProjectUsageHistoryProps = {
 
 const ROWS_PER_PAGE = 10;
 
-/** The API's sort fields; the column ids match them. */
-const SORTABLE_COLUMNS: readonly `${ProjectUsageHistorySortField}`[] = [
-  'resource',
-  'startTime',
-  'endTime',
-  'usageInMinutes',
-];
-
 export function ProjectUsageHistory({ projectId }: ProjectUsageHistoryProps) {
   const { t } = useTranslations({ en, de });
-  const table = useTableUrlState({
-    prefix: 'history',
-    defaultSort: { column: 'startTime', direction: 'descending' },
-    sortableColumns: SORTABLE_COLUMNS,
-  });
   const [selectedSession, setSelectedSession] = useState<ResourceUsage | null>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
-  const { data, isLoading } = useGetProjectUsageHistory({
-    path: { id: projectId },
-    query: {
-      page: table.page,
-      limit: ROWS_PER_PAGE,
-      ...toApiSort<ProjectUsageHistorySortField, SortDirection>(table.sort),
-    },
-  });
-
-  const handleRowAction = useCallback(
-    (session: ResourceUsage) => {
-      setSelectedSession(session);
-      setIsModalOpen(true);
-    },
-    [setSelectedSession],
-  );
-
-  const columns: DataTableColumn<ResourceUsage>[] = [
+  // The sortable columns' ids are the history API's sort fields.
+  const columns: ServerDataTableColumn<ResourceUsage, `${ProjectUsageHistorySortField}`>[] = [
     {
       id: 'resource',
       header: t('history.columns.resource'),
@@ -98,6 +68,22 @@ export function ProjectUsageHistory({ projectId }: ProjectUsageHistoryProps) {
           : t('history.inProgress'),
     },
   ];
+  const { tableProps } = useServerTableQuery(useGetProjectUsageHistory<GetProjectUsageHistoryResponse>, {
+    columns,
+    prefix: 'history',
+    defaultSort: { column: 'startTime', direction: 'descending' },
+    pageSize: ROWS_PER_PAGE,
+    path: { id: projectId },
+    errorMessage: { title: t('history.loadError') },
+  });
+
+  const handleRowAction = useCallback(
+    (session: ResourceUsage) => {
+      setSelectedSession(session);
+      setIsModalOpen(true);
+    },
+    [setSelectedSession],
+  );
 
   const closeModal = useCallback(() => {
     setIsModalOpen(false);
@@ -114,17 +100,12 @@ export function ProjectUsageHistory({ projectId }: ProjectUsageHistoryProps) {
           <DataTable<ResourceUsage>
             aria-label={t('history.title')}
             data-cy="project-usage-history-table"
+            {...tableProps}
             columns={columns}
-            rows={data?.data}
             rowProps={(session) => ({
               className: 'cursor-pointer',
               onAction: () => handleRowAction(session),
             })}
-            mode="server"
-            state={table}
-            pageSize={ROWS_PER_PAGE}
-            totalItems={data?.total ?? 0}
-            isLoading={isLoading}
             emptyMessage={t('history.empty')}
           />
         </Card.Content>

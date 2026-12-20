@@ -11,6 +11,7 @@
     },
     "inProgress": "In progress",
     "minutes": "{{count}} min",
-    "pagination": "Page {{current}} of {{total}}"
+    "pagination": "Page {{current}} of {{total}}",
+    "loadError": "The usage history could not be loaded."
   }
 }
