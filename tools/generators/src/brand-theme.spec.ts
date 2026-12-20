@@ -5,6 +5,11 @@ import { runInNewContext } from 'vm';
 
 const root = path.resolve(__dirname, '../../..');
 const read = (file: string) => fs.readFileSync(path.join(root, file), 'utf8');
+// The web app loads its theme script from public/ (no inline script); other apps keep it inline in index.html.
+const themeInitScript = (file: string) =>
+  file === 'apps/frontend/index.html'
+    ? read('apps/frontend/public/theme-init.js')
+    : read(file).match(/<script id="theme-init">([\s\S]*?)<\/script>/)?.[1];
 const tokens = read('libs/ui/src/tokens.css');
 const manifest = JSON.parse(read('apps/frontend/src/service-worker/site.webmanifest.json'));
 
@@ -122,7 +127,7 @@ describe('Attraccess brand theme', () => {
       ['invalid', true, 'dark'],
       ['blocked', true, 'dark'],
     ])('resolves saved %s with OS dark=%s before React loads', (saved, osDark, expected) => {
-      const script = read(file).match(/<script id="theme-init">([\s\S]*?)<\/script>/)?.[1];
+      const script = themeInitScript(file);
       expect(script).toBeDefined();
       const classes = new Set(['light', 'dark', 'unrelated-class']);
       const root = {
@@ -150,8 +155,26 @@ describe('Attraccess brand theme', () => {
     });
   });
 
+  it('loads the web app theme script as a classic, render-blocking script before the stylesheet', () => {
+    const html = read('apps/frontend/index.html');
+    expect(html).toContain('<script src="/theme-init.js"></script>');
+    expect(html.indexOf('/theme-init.js')).toBeLessThan(html.indexOf('rel="stylesheet"'));
+    expect(html).not.toMatch(/<script(?![^>]*\bsrc=)[^>]*>/i);
+  });
+
+  it('runs the classic start scripts, in order, before the app module', () => {
+    const html = read('apps/frontend/index.html');
+    const scripts = [...html.matchAll(/<script\b([^>]*)>/gi)].map((match) => match[1].trim());
+    expect(scripts).toEqual([
+      'src="/theme-init.js"',
+      'src="/pwa-install-init.js"',
+      'src="/zod-jitless.js"',
+      'type="module" src="/src/main.tsx"',
+    ]);
+  });
+
   it('paints the hidden Windows 98 design in the light theme before React loads', () => {
-    const script = read('apps/frontend/index.html').match(/<script id="theme-init">([\s\S]*?)<\/script>/)?.[1];
+    const script = themeInitScript('apps/frontend/index.html');
     const classes = new Set<string>();
     const root = {
       classList: {
