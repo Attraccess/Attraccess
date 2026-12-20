@@ -63,7 +63,7 @@ export function NotificationCentreDrawer() {
         ...{ 'data-cy': 'notification-centre' },
       }}
     >
-      <DrawerCloseTrigger />
+      <DrawerCloseTrigger aria-label={t('close')} />
       <DrawerHeader>
         <DrawerHeading>{t('title')}</DrawerHeading>
       </DrawerHeader>
