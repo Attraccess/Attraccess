@@ -56,9 +56,16 @@ export function useBarDrag({ day, from, to, selected, onPick, onPreview }: Reado
     return startNear(day, from + share * (to - from));
   };
 
-  const inside = (element: HTMLElement, clientX: number, clientY: number) => {
+  /** Whether a release is on the bar, give or take a click's jitter, so a tap that drifts past an edge still counts. */
+  const onBar = (element: HTMLElement, clientX: number, clientY: number) => {
     const bar = element.getBoundingClientRect();
-    return clientX >= bar.left && clientX <= bar.right && clientY >= bar.top && clientY <= bar.bottom;
+    const slack = DRAG_THRESHOLD_PX;
+    return (
+      clientX >= bar.left - slack &&
+      clientX <= bar.right + slack &&
+      clientY >= bar.top - slack &&
+      clientY <= bar.bottom + slack
+    );
   };
 
   const ownPress = (event: PointerEvent<HTMLElement>) =>
@@ -70,9 +77,10 @@ export function useBarDrag({ day, from, to, selected, onPick, onPreview }: Reado
    */
   const end = useCallback(() => {
     const current = press.current;
+    if (!current) return;
     press.current = null;
-    dragged.current = current?.moved ?? false;
-    if (current?.moved) show(null);
+    dragged.current = current.moved;
+    if (current.moved) show(null);
   }, [show]);
 
   // Only a cleanup: other free starts, a bar that stops taking picks, or leaving end the drag, before the next paint.
@@ -81,6 +89,8 @@ export function useBarDrag({ day, from, to, selected, onPick, onPreview }: Reado
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
     // A second finger, or a palm next to a pen, leaves the running drag alone.
     if (press.current && press.current.pointerId !== event.pointerId) return;
+    // A press of the same pointer whose drag never ended leaves nothing of it behind.
+    end();
     dragged.current = false;
     if (!onPick || !event.isPrimary || event.button !== 0 || day.starts.length === 0) return;
     // Moves outside the bar still belong to this drag.
@@ -108,7 +118,7 @@ export function useBarDrag({ day, from, to, selected, onPick, onPreview }: Reado
     // Without movement it is a click, and the click handler picks: the bar holds the pointer, so the browser sends the
     // click to it. A press let go of off the bar picked nothing before the bar held the pointer, and still does not.
     if (!current.moved) {
-      dragged.current = !inside(event.currentTarget, event.clientX, event.clientY);
+      dragged.current = !onBar(event.currentTarget, event.clientX, event.clientY);
       return;
     }
     const start = startAt(event.currentTarget, event.clientX);

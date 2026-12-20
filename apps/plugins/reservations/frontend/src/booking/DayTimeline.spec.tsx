@@ -268,6 +268,14 @@ describe('DayTimeline', () => {
     expect(onPick).not.toHaveBeenCalled();
   });
 
+  it('still picks with a tap that drifts a little past the edge of the bar', () => {
+    const { bar, onPick } = mount();
+    fireEvent.pointerDown(bar, { clientX: 720, clientY: 46, pointerId: 1, isPrimary: true, button: 0 });
+    fireEvent.pointerUp(bar, { clientX: 721, clientY: 50, pointerId: 1 });
+    fireEvent.click(bar, { clientX: 721, clientY: 50 });
+    expect(onPick).toHaveBeenCalledExactlyOnceWith(berlin(15));
+  });
+
   it('ends the drag when the bar stops taking picks, as while another day loads', () => {
     const { bar, onPick, onPreview, view } = mount();
     press(bar, 50);
