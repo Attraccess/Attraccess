@@ -14,6 +14,7 @@ export const BillingTransactionItemCreateSchema = z.object({
   }),
   externalReference: z.string().optional().meta({
     overrideWithInput: 'externalReference',
+    advanced: true,
   }),
 });
 
@@ -36,9 +37,11 @@ export const ResourceUsageEndSessionNodeDataSchema = z
         'Triggering ends the session that started this flow. User ends the session of one person, all ends every running session on the machine.',
     }),
     userId: z.string().optional().meta({
-      helpText: 'Only for target "user": the user id (template), for example {{user.id}}.',
+      allowsTemplate: true,
+      helpText: 'Only for target "user": the user whose session ends.',
     }),
     notes: z.string().optional().meta({
+      allowsTemplate: true,
       stringVariant: 'multiline',
     }),
   })

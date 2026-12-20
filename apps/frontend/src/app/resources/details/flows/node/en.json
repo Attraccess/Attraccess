@@ -26,7 +26,6 @@
       "fix": "Use failure output"
     },
     "genericConfig": {
-      "overridableByInput": "Overridable by input: {{fieldName}}",
       "selectAvailableOption": "Select an available option.",
       "refreshing": "Refreshing the settings…",
       "refreshFailed": "The settings could not be refreshed. Please try again.",
@@ -69,7 +68,7 @@
     "input": {
       "button": {
         "title": "Button",
-        "description": "This node is triggered when the button is pressed.",
+        "description": "Starts the flow when someone presses this node's button on the resource page.",
         "outputs": {
           "output": "Output"
         },
@@ -86,7 +85,7 @@
         "health": {
           "changed": {
             "title": "Health changed",
-            "description": "Triggers when the health status of a resource changes. Payload: health.identifier, health.status, health.previousStatus, health.reason.",
+            "description": "Starts the flow when the resource becomes healthy or faulty, for example to notify someone.",
             "outputs": {
               "output": "Output"
             }
@@ -95,14 +94,14 @@
         "maintenance": {
           "created": {
             "title": "Maintenance created",
-            "description": "Triggers when a maintenance is created for a resource. Payload: maintenance.id, maintenance.reason, maintenance.startTime, maintenance.endTime (the expected end, if known).",
+            "description": "Starts the flow when a maintenance is planned for the resource, for example to inform its users.",
             "outputs": {
               "output": "Output"
             }
           },
           "finished": {
             "title": "Maintenance finished",
-            "description": "Triggers when a maintenance of a resource is marked as done. Passing its expected end does not trigger it. Payload: maintenance.id, maintenance.reason, maintenance.startTime, maintenance.endTime (the completion time).",
+            "description": "Starts the flow when a maintenance of the resource is marked as done. Reaching its expected end alone does not start it.",
             "outputs": {
               "output": "Output"
             }
@@ -111,7 +110,7 @@
         "maintenance-request": {
           "created": {
             "title": "Maintenance request created",
-            "description": "Triggers when a maintenance request is created for a resource. Payload: maintenanceRequest.id, maintenanceRequest.reason, maintenanceRequest.status, maintenanceRequest.createdAt, maintenanceRequest.createdByUser.",
+            "description": "Starts the flow when someone asks for a maintenance of the resource, for example because something is broken.",
             "outputs": {
               "output": "Output"
             }
@@ -120,35 +119,35 @@
         "usage": {
           "started": {
             "title": "Usage started",
-            "description": "Triggers when a usage session starts.",
+            "description": "Starts the flow when someone starts using the resource, for example to switch on its power.",
             "outputs": {
               "output": "Output"
             }
           },
           "stopped": {
             "title": "Usage stopped",
-            "description": "Triggers when a usage session stops. Does not trigger when a session is taken over.",
+            "description": "Starts the flow when someone stops using the resource. It does not start when another person takes the session over.",
             "outputs": {
               "output": "Output"
             }
           },
           "takeover": {
             "title": "Usage taken over",
-            "description": "Triggers when a usage session is taken over. The previous session ends without running Usage stopped; add its billing items here.",
+            "description": "Starts the flow when someone takes over a running session. Usage stopped does not run for the previous session, so add its billing items here.",
             "outputs": {
               "output": "Output"
             }
           },
           "project-switched": {
             "title": "Project switched (split)",
-            "description": "Triggers when the owner of a running session splits it between projects (\"Split from now\"). The machine keeps running: Usage started, Usage stopped and Usage taken over do not run. If this flow fails, the switch is refused. Billing items added here go to the part that ends.",
+            "description": "Starts the flow when someone splits their running session between projects; billing items added here go to the part that ends. Usage started, Usage stopped and Usage taken over do not run, and if this flow fails, the split is refused.",
             "outputs": {
               "output": "Output"
             }
           },
           "project-reassigned": {
             "title": "Project changed (whole session)",
-            "description": "Triggers when the owner of a running session moves the whole session to another project. The machine keeps running: Usage started, Usage stopped and Usage taken over do not run. Nothing is billed. If this flow fails, the change is refused.",
+            "description": "Starts the flow when someone moves their whole running session to another project. Nothing is billed, Usage started, Usage stopped and Usage taken over do not run, and if this flow fails, the change is refused.",
             "outputs": {
               "output": "Output"
             }
@@ -157,7 +156,7 @@
         "metering": {
           "start": {
             "title": "Metering start",
-            "description": "Runs when a session starts. Prepare the selected meter, then acknowledge with Metering ready.",
+            "description": "Runs when a session starts, so the chosen meter can be prepared. Confirm with Metering ready once the meter is set up.",
             "outputs": {
               "output": "Output"
             },
@@ -174,7 +173,7 @@
           },
           "collect": {
             "title": "Metering collection",
-            "description": "Read the selected meter periodically, including outside sessions, and once at session end.",
+            "description": "Runs regularly, also outside sessions, and once when a session ends, so the chosen meter can be read. Send the reading with Report meter.",
             "outputs": {
               "output": "Output"
             },
@@ -204,7 +203,7 @@
         "activity": {
           "no-activity": {
             "title": "Inactivity timeout reached",
-            "description": "Triggers after the resource has had no recorded activity for the configured duration.",
+            "description": "Starts the flow when the resource has shown no activity for the set time, for example to switch off a forgotten machine.",
             "outputs": {
               "output": "Output"
             },
@@ -221,21 +220,21 @@
         "door": {
           "locked": {
             "title": "Door locked",
-            "description": "This node is triggered when the door is locked.",
+            "description": "Starts the flow when the door is locked, for example to switch off the lights.",
             "outputs": {
               "output": "Output"
             }
           },
           "unlocked": {
             "title": "Door unlocked",
-            "description": "This node is triggered when the door is unlocked.",
+            "description": "Starts the flow when the door is unlocked, for example to switch on the lights.",
             "outputs": {
               "output": "Output"
             }
           },
           "unlatched": {
             "title": "Door unlatched",
-            "description": "This node is triggered when the door is unlatched.",
+            "description": "Starts the flow when the door latch is opened, so the door can be pushed open.",
             "outputs": {
               "output": "Output"
             }
@@ -245,7 +244,7 @@
           "calculation": {
             "started": {
               "title": "Billing calculation started",
-              "description": "This node is triggered when the billing calculation is started. It is mandatory to trigger the 'Add billing items' node afterwards."
+              "description": "Starts the flow when the cost of a usage is calculated. Always end it with an Add billing item node."
             }
           }
         }
@@ -253,7 +252,7 @@
       "variable": {
         "changed": {
           "title": "Variable changed",
-          "description": "Triggered when a watched flow variable changes value.",
+          "description": "Starts the flow when a watched variable gets a new value.",
           "outputs": {
             "output": "Output"
           },
@@ -317,7 +316,7 @@
     "link": {
       "in": {
         "title": "Receive from flow",
-        "description": "Entry point for runs sent here by a \"Send to flow\" node. It never starts a run by itself. Names need not be unique: every receiver with the name runs.",
+        "description": "Receives runs that a Send to flow node hands over. It never starts on its own, and every receiver with the same name runs.",
         "outputs": {
           "output": "Output"
         },
@@ -333,7 +332,7 @@
       },
       "out": {
         "title": "Send to flow",
-        "description": "Continues the run at one or more receivers in other flows, with a copy of the payload. The run fails if a target flow is switched off.",
+        "description": "Hands the run over to one or more Receive from flow nodes in other flows. The run fails if a target flow is switched off.",
         "inputs": {
           "input": "Input"
         },
@@ -385,7 +384,7 @@
     "processing": {
       "wait": {
         "title": "Wait",
-        "description": "This node waits for a certain time.",
+        "description": "Pauses the flow for a set time before it continues, for example to let a machine cool down.",
         "inputs": {
           "input": "Input"
         },
@@ -411,7 +410,7 @@
       },
       "if": {
         "title": "If",
-        "description": "If a value matches a comparison operator, the true-output is triggered, otherwise the false-output.",
+        "description": "Compares a value and continues at True or False, for example to react only above a certain power.",
         "inputs": {
           "input": "Input"
         },
@@ -447,7 +446,7 @@
       },
       "set-payload": {
         "title": "Set payload",
-        "description": "Set or map keys on the payload using templates.",
+        "description": "Adds or changes values that later nodes in this run can use.",
         "inputs": {
           "input": "Input"
         },
@@ -467,7 +466,7 @@
                 "label": "Key (path)"
               },
               "value": {
-                "label": "Value template"
+                "label": "Value"
               }
             }
           }
@@ -475,7 +474,7 @@
       },
       "error": {
         "title": "Error",
-        "description": "This node throws an error and stops the current flow.",
+        "description": "Stops the flow with an error message, for example when a required value is missing.",
         "inputs": {
           "input": "Input"
         },
@@ -484,14 +483,14 @@
         },
         "config": {
           "message": {
-            "label": "Error message template"
+            "label": "Error message"
           }
         }
       },
       "variables": {
         "set": {
           "title": "Set variables",
-          "description": "Stores one or more flow variables. Keys and values support Handlebars templates.",
+          "description": "Stores values that this flow, this resource or all flows can read later, for example a counter.",
           "inputs": {
             "input": "Input"
           },
@@ -513,14 +512,12 @@
                   "helpText": "Identifier for this variable. Letters, digits, dot, dash and underscore."
                 },
                 "value": {
-                  "label": "Value template",
-                  "helpText": "Handlebars template. Reference payload as \\{{path.to.field}} and existing variables as \\{{variables.flow.KEY}}, \\{{variables.resource.KEY}} or \\{{variables.global.KEY}}. Use \\{{json payload}} to serialize an object or array as JSON. Plain text without \\{{ }} is stored as-is.",
-                  "docsUrl": "https://handlebarsjs.com/guide/expressions.html",
-                  "docsLabel": "Handlebars syntax reference"
+                  "label": "Value",
+                  "helpText": "The value to store."
                 },
                 "scope": {
                   "label": "Scope",
-                  "helpText": "Flow: only this flow sees the value (read it with \\{{variables.flow.KEY}}). Resource: only this resource sees the value. Global: shared across all resources.",
+                  "helpText": "Flow: only this flow sees the value. Resource: only this resource sees the value. Global: shared across all resources.",
                   "enum": {
                     "flow": "Flow",
                     "resource": "Resource",
@@ -533,7 +530,7 @@
         },
         "get": {
           "title": "Get variables",
-          "description": "Reads flow variables and writes them onto the payload at the configured paths.",
+          "description": "Reads stored variables, so later nodes in this run can use their values.",
           "inputs": {
             "input": "Input"
           },
@@ -564,7 +561,7 @@
                 },
                 "payloadPath": {
                   "label": "Payload path",
-                  "helpText": "Dot path on the payload where the value will be written, e.g. user.note."
+                  "helpText": "Where later nodes find the value, for example user.note."
                 }
               }
             }
@@ -622,11 +619,11 @@
                 }
               },
               "userId": {
-                "label": "User id (templates allowed)",
-                "helpText": "Only for \"The session of a user\". A user id, or a template that resolves to one, such as \\{{user.id}}."
+                "label": "User id",
+                "helpText": "Only for \"The session of a user\": the user whose session ends."
               },
               "notes": {
-                "label": "Notes (templates allowed)"
+                "label": "Notes"
               },
               "failureBehavior": {
                 "label": "On failure",
@@ -648,7 +645,7 @@
           "calculation": {
             "set-additional-items": {
               "title": "Add billing item",
-              "description": "With this node you can add an additional item to the billing.",
+              "description": "Adds an extra item to the bill of the session, for example a material fee.",
               "inputs": {
                 "input": "Input"
               },
@@ -678,18 +675,18 @@
         "metering": {
           "ready": {
             "title": "Metering ready",
-            "description": "Confirms the meter is initialized. Billed meters require this acknowledgement before the session starts. Failed zero-rate meters are skipped and the session can still start.",
+            "description": "Confirms that the meter is prepared, so the session can start. A billed meter must confirm this before the session starts.",
             "inputs": {
               "input": "Input"
             },
             "config": {
               "baselineValue": {
                 "label": "Baseline value",
-                "helpText": "Only for meters that cannot be reset: the counter's current total (templates allowed). Consumption is counted from it. Leave empty when the meter was reset."
+                "helpText": "Only for meters that cannot be reset: the counter's current total. Consumption is counted from it. Leave empty when the meter was reset."
               },
               "source": {
                 "label": "Source",
-                "helpText": "Optional name of the physical meter (templates allowed)."
+                "helpText": "Optional name of the physical meter."
               },
               "meterId": {
                 "label": "Meter",
@@ -703,14 +700,14 @@
           },
           "report": {
             "title": "Report meter",
-            "description": "Report a cumulative counter value or add an increment. Works with or without a running session.",
+            "description": "Reports the current meter reading or adds an amount to it. Works with or without a running session.",
             "inputs": {
               "input": "Input"
             },
             "config": {
               "value": {
                 "label": "Value",
-                "helpText": "Non-negative numeric value (templates allowed). No unit conversion."
+                "helpText": "A number of zero or more. No unit is converted."
               },
               "observedAt": {
                 "label": "Observed at",
@@ -718,11 +715,11 @@
               },
               "usageId": {
                 "label": "Usage ID",
-                "helpText": "Session the reading belongs to (template). Only needed for a meter measured per session when the flow does not run in a session lifecycle. Leave empty otherwise."
+                "helpText": "The session the reading belongs to. Only needed for a meter measured per session when the flow does not run for a session. Leave empty otherwise."
               },
               "source": {
                 "label": "Source",
-                "helpText": "Optional name of the physical meter (templates allowed)."
+                "helpText": "Optional name of the physical meter."
               },
               "meterId": {
                 "label": "Meter",
@@ -746,7 +743,7 @@
         "activity": {
           "operating": {
             "title": "Record operation started",
-            "description": "Records that the resource began operating at the current server time.",
+            "description": "Records that the resource started working now, for example when a machine draws power.",
             "inputs": {
               "input": "Input"
             },
@@ -756,7 +753,7 @@
           },
           "idle": {
             "title": "Record operation stopped",
-            "description": "Records that the resource stopped operating at the current server time.",
+            "description": "Records that the resource stopped working now, for example when a machine draws no more power.",
             "inputs": {
               "input": "Input"
             },
@@ -766,7 +763,7 @@
           },
           "track-activity": {
             "title": "Record activity",
-            "description": "Records activity for this resource at the current server time.",
+            "description": "Records that the resource is in use right now, which restarts its inactivity time.",
             "inputs": {
               "input": "Input"
             },
@@ -778,7 +775,7 @@
         "health": {
           "heartbeat": {
             "title": "Send health heartbeat",
-            "description": "Marks the resource healthy when this node fires. If no heartbeat arrives within the configured timeout the resource is automatically marked unhealthy.",
+            "description": "Marks the resource as healthy each time it runs. If it does not run again within the set time, the resource is marked as faulty.",
             "inputs": {
               "input": "Input"
             },
@@ -786,12 +783,13 @@
               "output": "Output"
             },
             "preview": {
-              "identifier": "Identifier",
+              "identifier": "Check",
               "timeoutSeconds": "Timeout (s)"
             },
             "config": {
               "identifier": {
-                "label": "Identifier (optional)"
+                "label": "Name of this check",
+                "helpText": "Keeps several states of the same resource apart."
               },
               "timeoutSeconds": {
                 "label": "Timeout (seconds)"
@@ -803,7 +801,7 @@
           },
           "set": {
             "title": "Set health state",
-            "description": "Sets the resource health state. Static config values can be overridden by payload fields (health.identifier, health.status, health.reason).",
+            "description": "Marks the resource as healthy or faulty, for example when a device stops responding.",
             "inputs": {
               "input": "Input"
             },
@@ -811,12 +809,13 @@
               "output": "Output"
             },
             "preview": {
-              "identifier": "Identifier",
+              "identifier": "Check",
               "status": "Status"
             },
             "config": {
               "identifier": {
-                "label": "Identifier (optional)"
+                "label": "Name of this check",
+                "helpText": "Keeps several states of the same resource apart."
               },
               "status": {
                 "label": "Status",
@@ -826,7 +825,7 @@
                 }
               },
               "reason": {
-                "label": "Reason (optional, templates allowed)"
+                "label": "Reason (optional)"
               }
             }
           }

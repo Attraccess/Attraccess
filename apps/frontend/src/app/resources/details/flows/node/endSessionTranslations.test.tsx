@@ -8,11 +8,13 @@ describe.each([
   ['en', en],
   ['de', de],
 ])('end-session node translations (%s)', (_locale, translations) => {
-  it('shows the user id template literally in the help text', () => {
-    // Translations are Handlebars templates, so the example must be escaped to survive rendering.
+  it('explains the user id in plain words, without an expression', () => {
+    // The field offers "Insert value" for expressions, so the help text only says what the field is for.
     const { result } = renderHook(() => useTranslations({ en: translations, de: translations }));
+    const end = translations.nodes.output.resource.usage['end-session'].config;
     const helpText = result.current.t('nodes.output.resource.usage.end-session.config.userId.helpText');
-    expect(helpText).toContain('{{user.id}}');
+    expect(end.userId.helpText).toContain(end.target.enum.user);
+    expect(helpText).not.toContain('{{');
     expect(helpText).not.toContain('\\');
   });
 

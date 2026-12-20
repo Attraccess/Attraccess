@@ -4,8 +4,8 @@ export const HealthStateOptionEnum = z.enum(['healthy', 'unhealthy']);
 
 export const ResourceHealthHeartbeatNodeDataSchema = z.object({
   identifier: z.string().optional().default('').meta({
-    helpText:
-      'Optional label identifying which subsystem reports this heartbeat (e.g. "ir-bridge"). Leave empty for the resource default.',
+    advanced: true,
+    helpText: 'Keeps several states of the same resource apart.',
   }),
   timeoutSeconds: z
     .number()
@@ -13,25 +13,25 @@ export const ResourceHealthHeartbeatNodeDataSchema = z.object({
     .positive()
     .describe('If no heartbeat is received within this many seconds, the resource is marked unhealthy'),
   unhealthyReason: z.string().optional().default('').meta({
-    helpText: 'Reason recorded when the heartbeat times out (e.g. "no heartbeat received")',
+    helpText: 'Reason shown when the heartbeat times out.',
   }),
 });
 
 export const ResourceHealthSetNodeDataSchema = z.object({
   identifier: z.string().optional().default('').meta({
     overrideWithInput: 'health.identifier',
-    helpText:
-      'Optional label identifying which subsystem this state refers to (e.g. "ir-bridge"). Overridable via payload path "health.identifier".',
+    allowsTemplate: true,
+    advanced: true,
+    helpText: 'Keeps several states of the same resource apart.',
   }),
   status: HealthStateOptionEnum.meta({
     overrideWithInput: 'health.status',
-    helpText:
-      'Static status for this node. Overridable via payload path "health.status" (must be "healthy" or "unhealthy").',
+    helpText: 'Whether the resource is healthy or faulty.',
   }),
   reason: z.string().optional().default('').meta({
     overrideWithInput: 'health.reason',
-    helpText:
-      'Optional reason shown to users when unhealthy. Templates allowed. Overridable via payload path "health.reason".',
+    allowsTemplate: true,
+    helpText: 'Optional reason shown to users when the resource is faulty.',
     stringVariant: 'multiline',
   }),
 });
