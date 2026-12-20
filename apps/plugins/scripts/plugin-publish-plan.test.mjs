@@ -232,7 +232,7 @@ test('the pre-publish check refuses when history could not be fetched and the re
   assert.equal(isNewerPublished({ head, commit: head, git: gitApi(), historyFetched: false }), false);
 });
 
-test('affectedSince sends changed files to nx on stdin, without workflow files or rename hiding', () => {
+test('affectedSince sends changed files to nx on stdin, without workflow, plan or host files or rename hiding', () => {
   const base = commit('apps/a/old.ts', 'base');
   commit('.github/workflows/nightly.yml', 'workflow');
   mkdirSync(join(repo, 'apps/b'), { recursive: true });
@@ -254,7 +254,16 @@ test('affectedSince sends changed files to nx on stdin, without workflow files o
   assert.equal(affectedSince(head, workflowOnly, exec).size, 0);
   const planOnly = commit('apps/plugins/scripts/plugin-publish-plan.mjs', 'publish plan only');
   assert.equal(affectedSince(workflowOnly, planOnly, exec).size, 0);
+  // A host-only fix: plugin acceptance tests import apps/api, but no plugin ships it.
+  const hostOnly = commit('apps/api/src/companion/companion.controller.ts', 'host fix');
+  assert.equal(affectedSince(planOnly, hostOnly, exec).size, 0);
   assert.equal(calls.length, 1, 'nx is not called for an empty diff');
+
+  // Host changes next to a plugin change still pass the plugin change on.
+  commit('apps/api/src/app.module.ts', 'host');
+  const mixed = commit('apps/plugins/a/index.ts', 'plugin');
+  affectedSince(hostOnly, mixed, exec);
+  assert.deepEqual(calls.at(-1).input.split('\n'), ['apps/plugins/a/index.ts']);
 });
 
 test('a release commit (version bumps of the root and the libraries) affects no plugin', () => {
