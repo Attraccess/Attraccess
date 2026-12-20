@@ -1,0 +1,41 @@
+{
+  "view": {
+    "title": "View only",
+    "description": "The flow is running. Choose “Edit” to change it: while you edit and stay on this page, the flow is paused.",
+    "edit": "Edit"
+  },
+  "edit": {
+    "title": "Flow paused while you edit",
+    "description": "Events do not trigger it right now. After “Save” or “Stop editing” it runs again, and also shortly after you leave this page.",
+    "stop": "Stop editing",
+    "discard": {
+      "title": "Discard your changes?",
+      "message": "Your changes are not saved. When you stop editing, they are lost and the saved flow runs again.",
+      "confirm": "Discard and stop editing",
+      "cancel": "Keep editing"
+    }
+  },
+  "locked": {
+    "title": "Being edited",
+    "description": "{{name}} has been editing this flow since {{time}}. It is paused until then. You can only view it."
+  },
+  "test": {
+    "start": "Test flow",
+    "waiting": "Test is waiting for an event",
+    "waitingForInput": "Waiting for an event to load the input of “{{node}}”",
+    "triggers": "Triggers: {{triggers}}",
+    "noTriggers": "This canvas has no trigger.",
+    "countdown": "Waits {{time}} more",
+    "running": "Test is running",
+    "stop": "Stop test",
+    "warning": "A test really runs every step, including controlling devices, ending sessions or billing.",
+    "finished": "Test ran through at {{time}}. Open a step to see its input and output.",
+    "failed": "Test failed at {{time}}. Open the marked step to see what went wrong.",
+    "inputLoaded": "Input of “{{node}}” loaded at {{time}}. Open the step to see it.",
+    "expired": "The test ended without an event.",
+    "again": "Test again",
+    "nodeCompleted": "Ran in the test at {{time}}",
+    "nodeFailed": "Failed in the test at {{time}}",
+    "nodeInputLoaded": "Input loaded at {{time}}"
+  }
+}

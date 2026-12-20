@@ -11,6 +11,8 @@ import { ConfirmableButton, TExists, TFunction, useTranslationState } from '@att
 import { NodeValidationError, validationMessages } from './validationMessages';
 import { NodeNotice } from './NodeNotice';
 import { FailureEdgeNotice } from './FailureEdgeNotice';
+import { useNodeRunData } from '../editSession/useNodeRunData';
+import { NodeTestResultChip } from '../editSession/NodeTestResultChip';
 
 export interface Props {
   tNodeTranslations: TFunction;
@@ -69,7 +71,10 @@ export function AttraccessNode(props: Props) {
     [nodeId],
   );
 
-  const { addLiveLogReceiver, removeLiveLogReceiver, removeNode, resourceId, owner } = useFlowContext();
+  const { addLiveLogReceiver, removeLiveLogReceiver, removeNode, resourceId, owner, readOnly } = useFlowContext();
+  // The result of the newest test of this page marks the node until the next test.
+  const runData = useNodeRunData(previewMode ? null : nodeId);
+  const testResult = runData && runData.source !== 'recorded' && runData.status ? runData : undefined;
   const supportedByOwner = schemaSupportsOwner(schema, owner);
   const unsupportedMessageKey =
     owner.kind === 'global' ? 'nodes.unsupportedInGlobalFlow' : 'nodes.unsupportedForResourceType';
@@ -107,10 +112,16 @@ export function AttraccessNode(props: Props) {
       'animate-pulse border-2 border-accent': processingState === ProcessingState.PROCESSING,
       'border-2 border-red-500': processingState === ProcessingState.FAILED,
       'border-2 border-green-500': processingState === ProcessingState.COMPLETED,
+      'border-2 border-success':
+        processingState === ProcessingState.IDLE && !isSelected && testResult?.status === 'completed',
+      'border-2 border-danger':
+        processingState === ProcessingState.IDLE && !isSelected && testResult?.status === 'failed',
+      'border-2 border-accent':
+        processingState === ProcessingState.IDLE && !isSelected && testResult?.status === 'stopped',
       'border-2 border-warning': hasValidationErrors,
       'opacity-60 grayscale border-dashed': !supportedByOwner,
     });
-  }, [processingState, supportedByOwner, isSelected, hasValidationErrors]);
+  }, [processingState, supportedByOwner, isSelected, hasValidationErrors, testResult?.status]);
 
   const targetHandlesWithStyles = useMemo((): { id: string; label?: string; style: React.CSSProperties }[] => {
     return schema.inputs.map((inputName, index) => {
@@ -188,7 +199,7 @@ export function AttraccessNode(props: Props) {
                   <Edit2Icon size={12} />
                 </Button>
               )}
-              {!previewMode && (
+              {!previewMode && !readOnly && (
                 <ConfirmableButton
                   label={t('deleteNode.confirm')}
                   status="error"
@@ -216,6 +227,7 @@ export function AttraccessNode(props: Props) {
                       {nodeTitle}
                     </span>
                   </div>
+                  {testResult && <NodeTestResultChip result={testResult} />}
                   {!previewMode && (
                     <Tooltip>
                       <TooltipTrigger tabIndex={0}>

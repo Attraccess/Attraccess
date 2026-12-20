@@ -9,6 +9,7 @@ import { useToastMessage } from '../../../../../components/toastProvider';
 import { FlowUnsavedChangesGuard } from '../FlowUnsavedChangesGuard';
 import { useFlowCanvasQuery, useSaveFlowCanvas, type FlowOwner } from '../flowOwner';
 import type { EditorBridge } from '../editorBridge';
+import { useOptionalFlowEditSession } from '../editSession/flowEditSessionContext';
 import { SimpleFlowDeviceCard } from './SimpleFlowDeviceCard';
 import { SimpleFlowSharedMachineWarning } from './SimpleFlowSharedMachineWarning';
 import { SimpleFlowValidationAlert } from './SimpleFlowValidationAlert';
@@ -55,7 +56,12 @@ export function SimpleFlowWizard({ owner, bridge, onNotFitting }: Readonly<Props
   const { t, tExists } = useSimpleModeTranslations();
   const toast = useToastMessage();
   const { data: canvas, isError, isFetching } = useFlowCanvasQuery(owner);
+  const editSession = useOptionalFlowEditSession();
+  // Outside an edit session the wizard is editable, as before edit mode existed.
+  const readOnly = editSession?.readOnly ?? false;
   const { saveAsync, isPending } = useSaveFlowCanvas(owner, {
+    // Saving ends edit mode on the server: the saved flow runs, and the page shows it view-only again.
+    onSuccess: editSession?.onSaved,
     onError: (error) => toast.apiError({ error, t, tExists, baseTranslationKey: 'api' }),
   });
   const reading = useMemo(() => (canvas ? fromGraph(canvas) : null), [canvas]);
@@ -154,52 +160,64 @@ export function SimpleFlowWizard({ owner, bridge, onNotFitting }: Readonly<Props
       </div>
       {canvas && <SimpleFlowValidationAlert owner={owner} canvas={canvas} />}
       <SimpleFlowSharedMachineWarning resourceId={owner.resourceId} flowId={owner.flowId} canvasVersion={canvas} />
-      {rows.map((row) => (
-        <SimpleFlowDeviceCard
-          key={row.rowId}
-          owner={owner}
-          device={row.device}
-          isDuplicate={duplicates.has(row.rowId)}
-          onChange={(device) => update(row.rowId, { device })}
-          onValidityChange={(isValid) => update(row.rowId, { isValid })}
-          onRemove={() =>
-            setRows((current) => {
-              const rest = (current ?? []).filter(({ rowId }) => rowId !== row.rowId);
-              return rest.length > 0 ? rest : [newRow()];
-            })
-          }
-        />
-      ))}
-      <div>
-        <Button
-          variant="secondary"
-          onPress={() => setRows((current) => [...(current ?? []), newRow()])}
-          data-cy="simple-flow-add-device"
+      {/* View-only: also disables the device fields of the node editor, which have no switch of their own. */}
+      <fieldset disabled={readOnly} className="contents">
+        {rows.map((row) => (
+          <SimpleFlowDeviceCard
+            key={row.rowId}
+            owner={owner}
+            device={row.device}
+            isDuplicate={duplicates.has(row.rowId)}
+            onChange={(device) => update(row.rowId, { device })}
+            onValidityChange={(isValid) => update(row.rowId, { isValid })}
+            isDisabled={readOnly}
+            onRemove={() =>
+              setRows((current) => {
+                const rest = (current ?? []).filter(({ rowId }) => rowId !== row.rowId);
+                return rest.length > 0 ? rest : [newRow()];
+              })
+            }
+          />
+        ))}
+        <div>
+          <Button
+            variant="secondary"
+            onPress={() => setRows((current) => [...(current ?? []), newRow()])}
+            isDisabled={readOnly}
+            data-cy="simple-flow-add-device"
+          >
+            <PlusIcon size={16} />
+            {t('addDevice')}
+          </Button>
+        </div>
+        <Checkbox
+          isSelected={healthMonitoring}
+          onChange={setHealthMonitoring}
+          isDisabled={readOnly}
+          data-cy="simple-flow-health"
         >
-          <PlusIcon size={16} />
-          {t('addDevice')}
-        </Button>
-      </div>
-      <Checkbox isSelected={healthMonitoring} onChange={setHealthMonitoring} data-cy="simple-flow-health">
-        <Checkbox.Content>
-          <Checkbox.Control>
-            <Checkbox.Indicator />
-          </Checkbox.Control>
-          {t('health.label')}
-        </Checkbox.Content>
-        <Description>{t('health.help')}</Description>
-      </Checkbox>
-      <div>
-        <Button
-          variant="primary"
-          isDisabled={!isDirty || !canSave}
-          isPending={isPending}
-          onPress={() => void save().catch(() => undefined)}
-          data-cy="simple-flow-save"
-        >
-          {t('save')}
-        </Button>
-      </div>
+          <Checkbox.Content>
+            <Checkbox.Control>
+              <Checkbox.Indicator />
+            </Checkbox.Control>
+            {t('health.label')}
+          </Checkbox.Content>
+          <Description>{t('health.help')}</Description>
+        </Checkbox>
+      </fieldset>
+      {!readOnly && (
+        <div>
+          <Button
+            variant="primary"
+            isDisabled={!isDirty || !canSave}
+            isPending={isPending}
+            onPress={() => void save().catch(() => undefined)}
+            data-cy="simple-flow-save"
+          >
+            {t('save')}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

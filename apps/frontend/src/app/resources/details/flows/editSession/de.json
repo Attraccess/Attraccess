@@ -1,0 +1,41 @@
+{
+  "view": {
+    "title": "Nur ansehen",
+    "description": "Der Flow läuft. Zum Ändern „Bearbeiten“ wählen: Solange Sie bearbeiten und auf dieser Seite sind, ist der Flow pausiert.",
+    "edit": "Bearbeiten"
+  },
+  "edit": {
+    "title": "Flow pausiert, solange Sie bearbeiten",
+    "description": "Ereignisse lösen ihn gerade nicht aus. Nach „Speichern“ oder „Bearbeitung beenden“ läuft er wieder, ebenso kurz nachdem Sie die Seite verlassen.",
+    "stop": "Bearbeitung beenden",
+    "discard": {
+      "title": "Änderungen verwerfen?",
+      "message": "Ihre Änderungen sind nicht gespeichert. Wenn Sie die Bearbeitung beenden, gehen sie verloren und der gespeicherte Flow läuft wieder.",
+      "confirm": "Verwerfen und beenden",
+      "cancel": "Weiter bearbeiten"
+    }
+  },
+  "locked": {
+    "title": "Wird gerade bearbeitet",
+    "description": "{{name}} bearbeitet diesen Flow seit {{time}}. Er ist so lange pausiert. Sie können ihn nur ansehen."
+  },
+  "test": {
+    "start": "Flow testen",
+    "waiting": "Test wartet auf ein Ereignis",
+    "waitingForInput": "Wartet auf ein Ereignis, um die Eingabe für „{{node}}“ zu laden",
+    "triggers": "Auslöser: {{triggers}}",
+    "noTriggers": "Diese Arbeitsfläche hat keinen Auslöser.",
+    "countdown": "Wartet noch {{time}}",
+    "running": "Test läuft",
+    "stop": "Test beenden",
+    "warning": "Ein Test führt alle Schritte wirklich aus, auch Geräte steuern, Sitzungen beenden oder Abrechnungen.",
+    "finished": "Test um {{time}} durchgelaufen. Öffnen Sie einen Schritt, um seine Eingabe und Ausgabe zu sehen.",
+    "failed": "Test um {{time}} fehlgeschlagen. Öffnen Sie den markierten Schritt, um zu sehen, was schiefging.",
+    "inputLoaded": "Eingabe für „{{node}}“ um {{time}} geladen. Öffnen Sie den Schritt, um sie zu sehen.",
+    "expired": "Der Test endete ohne Ereignis.",
+    "again": "Erneut testen",
+    "nodeCompleted": "Im Test um {{time}} gelaufen",
+    "nodeFailed": "Im Test um {{time}} fehlgeschlagen",
+    "nodeInputLoaded": "Eingabe um {{time}} geladen"
+  }
+}

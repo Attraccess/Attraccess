@@ -6,6 +6,7 @@ import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { ResourceFlowNodeType, type ResourceFlowNodeSchemaDto } from '@attraccess/react-query-client';
 import type { Edge, NodeProps } from '@xyflow/react';
 import { FlowCanvasNode } from './FlowCanvasNode';
+import { NodeRunDataContext } from '../editSession/nodeRunDataContext';
 
 const endSession: ResourceFlowNodeSchemaDto = {
   type: ResourceFlowNodeType.OUTPUT_RESOURCE_USAGE_END_SESSION,
@@ -26,6 +27,7 @@ const flowContext = vi.hoisted(() => ({
   addLiveLogReceiver: vi.fn(),
   removeLiveLogReceiver: vi.fn(),
   removeNode: vi.fn(),
+  readOnly: false,
   owner: { kind: 'resource', resourceId: 1, flowId: 3 },
   resourceId: 1,
 }));
@@ -55,6 +57,7 @@ describe('FlowCanvasNode', () => {
     act(() => useTranslationState.getState().setLanguage('en'));
     flowContext.nodeSchemasByType = new Map([[endSession.type, endSession]]);
     flowContext.edges = [];
+    flowContext.readOnly = false;
   });
 
   it('follows the Failure edge and the On failure setting live', () => {
@@ -107,5 +110,42 @@ describe('FlowCanvasNode', () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Fehlerausgang nutzen' })).toBeInTheDocument();
+  });
+
+  it('marks the node with ✓ and the time of the newest test, and ✕ when it failed there', () => {
+    const at = '2026-12-20T10:02:00.000Z';
+    const show = (status: 'completed' | 'failed', source: 'test' | 'recorded' = 'test') =>
+      render(
+        <NodeRunDataContext.Provider
+          value={{
+            test: new Map(source === 'test' ? [['end', { source, status, at }]] : []),
+            recorded: new Map(source === 'recorded' ? [['end', { source, status, at }]] : []),
+          }}
+        >
+          <FlowCanvasNode {...nodeProps({})} />
+        </NodeRunDataContext.Provider>,
+      );
+
+    const view = show('completed');
+    expect(screen.getByText(/^✓ \d\d:\d\d$/)).toBeInTheDocument();
+    expect(screen.getByText(/^Ran in the test at \d\d:\d\d$/)).toBeInTheDocument();
+    view.unmount();
+
+    const failedView = show('failed');
+    expect(screen.getByText(/^✕ \d\d:\d\d$/)).toBeInTheDocument();
+    failedView.unmount();
+
+    // A recorded run of the saved flow is no test result.
+    show('completed', 'recorded');
+    expect(screen.queryByText(/^✓/)).toBeNull();
+  });
+
+  it('offers no delete and no change of the node while the flow is view-only', () => {
+    flowContext.readOnly = true;
+    flowContext.edges = [failureEdge];
+    render(<FlowCanvasNode {...nodeProps({ failureBehavior: 'log-and-continue' })} />);
+
+    expect(screen.queryByRole('button', { name: 'Use failure output' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /delete/i })).toBeNull();
   });
 });

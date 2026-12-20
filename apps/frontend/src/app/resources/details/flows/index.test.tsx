@@ -4,6 +4,7 @@ import { createMemoryRouter, RouterProvider, useLocation } from 'react-router-do
 import type { Node, Edge } from '@xyflow/react';
 import { afterEach, beforeEach, vi, expect, it } from 'vitest';
 import { FlowEditor } from './FlowEditor';
+import { FlowEditSessionContext, type FlowEditSessionContextType } from './editSession/flowEditSessionContext';
 const state = vi.hoisted(() => ({
   original: undefined as
     | undefined
@@ -54,6 +55,9 @@ const state = vi.hoisted(() => ({
   stopped: null as null | { stoppedAt: string; problemCount: number },
   importProps: undefined as undefined | { onImport: (file: object) => void; onReject: (file: object) => void },
   explorer: vi.fn(),
+  readOnly: false,
+  testFlow: vi.fn(),
+  session: undefined as undefined | FlowEditSessionContextType,
   repaired: {
     document: '{}',
     problems: [{ nodeId: 'new', field: 'deviceId', code: 'unknown_device', details: { deviceId: 'lamp' } }],
@@ -100,6 +104,7 @@ vi.mock('@attraccess/react-query-client', () => ({
   useListResourceFlowsKey: 'flows',
   useDevicesGetFlowsKey: 'device-flows',
   UseGetResourceFlowKeyFn: ({ path }: { path: { flowId: number } }) => ['flow-details', path.flowId],
+  UseGetResourceFlowEditSessionKeyFn: ({ path }: { path: { flowId: number } }) => ['edit-session', path.flowId],
   useMqttDevicesGetAll: () => ({ data: state.customDevices, isLoading: false }),
   ResourceFlowNodeType: { LINK_OUT: 'link.out' },
   FlowRepairProblemCode: { BROKEN_TEMPLATE: 'broken_template' },
@@ -164,6 +169,8 @@ vi.mock('./context/index', async () => {
         setValidationErrors: state.validation,
         flowNodeTypes: {},
         owner: { kind: 'resource', resourceId: 7, flowId: 3 },
+        readOnly: state.readOnly,
+        testFlow: state.testFlow,
       };
       return <FlowStateContext.Provider value={value}>{children}</FlowStateContext.Provider>;
     },
@@ -232,7 +239,11 @@ vi.mock('./variablesModal', () => ({
 // A page, so that a navigation re-renders the editor (the mocks read `state` on render).
 function EditorPage() {
   useLocation();
-  return <FlowEditor owner={{ kind: 'resource', resourceId: 7, flowId: 3 }} stopped={state.stopped} />;
+  return (
+    <FlowEditSessionContext.Provider value={state.session}>
+      <FlowEditor owner={{ kind: 'resource', resourceId: 7, flowId: 3 }} stopped={state.stopped} />
+    </FlowEditSessionContext.Provider>
+  );
 }
 function show() {
   const router = createMemoryRouter(
@@ -265,6 +276,8 @@ beforeEach(() => {
   state.customDevices = [];
   state.permissions = ['resources.update'];
   state.mqttServers = [{ id: 1, name: 'Broker' }];
+  state.readOnly = false;
+  state.session = undefined;
   window.localStorage.clear();
   state.receive.mockImplementation((listener: typeof state.live) => {
     state.live = listener;
@@ -758,4 +771,32 @@ it('asks before leaving a changed flow for another page, and not once the refetc
   expect(saveButton()).toBeDisabled();
   await act(() => view.router.navigate('/elsewhere'));
   expect(screen.getByText('Elsewhere')).toBeTruthy();
+});
+
+it('lets a view-only canvas be looked at, but not changed', () => {
+  state.readOnly = true;
+  state.session = { mode: 'view', readOnly: true, test: null } as unknown as FlowEditSessionContextType;
+  show();
+  expect(state.flowProps).toMatchObject({ nodesDraggable: false, nodesConnectable: false, deleteKeyCode: null });
+  expect(state.flowProps.onDrop).toBeUndefined();
+  expect(saveButton()).toBeUndefined();
+  expect(screen.queryByText('Insert trigger')).toBeNull();
+  expect(screen.getByRole('button', { name: 'actions.import' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'actions.layout' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'actions.export' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'actions.logs' })).toBeEnabled();
+  expect(screen.queryByRole('button', { name: 'test.start' })).toBeNull();
+});
+
+it('tests the unsaved canvas from the toolbar in edit mode', () => {
+  state.session = {
+    mode: 'edit',
+    readOnly: false,
+    test: null,
+    isStartingTest: false,
+  } as unknown as FlowEditSessionContextType;
+  show();
+  expect(state.flowProps).toMatchObject({ nodesDraggable: true, nodesConnectable: true });
+  fireEvent.click(screen.getByRole('button', { name: 'test.start' }));
+  expect(state.testFlow).toHaveBeenCalledOnce();
 });

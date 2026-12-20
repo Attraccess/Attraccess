@@ -3,6 +3,7 @@ import { BaseEdge, EdgeLabelRenderer, getBezierPath, useReactFlow, type EdgeProp
 import { Button } from '@heroui/react';
 import { Trash2Icon } from 'lucide-react';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
+import { useFlowContext } from './context/flowContext';
 import de from './de.json';
 import en from './en.json';
 
@@ -35,6 +36,7 @@ export function EdgeWithDeleteButton(props: EdgeProps) {
 
   const { t } = useTranslations({ en, de });
   const { setEdges } = useReactFlow();
+  const { readOnly } = useFlowContext();
   const removeEdge = useCallback(() => {
     if (!selected) {
       return;
@@ -47,7 +49,7 @@ export function EdgeWithDeleteButton(props: EdgeProps) {
     <>
       <BaseEdge path={edgePath} markerEnd={markerEnd} style={style} />
       <EdgeLabelRenderer>
-        {selected && (
+        {selected && !readOnly && (
           <Button
             style={{
               transform: `translate(-50%, -50%) translate(${labelX}px,${labelY}px)`,

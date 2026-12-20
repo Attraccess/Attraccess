@@ -12,13 +12,24 @@ import {
   applyEdgeChanges,
   NodeTypes,
 } from '@xyflow/react';
-import { ResourceFlowLog, useGetOneResourceById } from '@attraccess/react-query-client';
+import {
+  ResourceFlowEdgeDto,
+  ResourceFlowLog,
+  ResourceFlowNodeDto,
+  useGetOneResourceById,
+} from '@attraccess/react-query-client';
 import { FlowOwner, useFlowNodeSchemasQuery } from '../flowOwner';
 import type { NodeValidationError } from '../node/validationMessages';
 import { FlowCanvasNode } from '../node/FlowCanvasNode';
 import { FlowContext, type FlowContextType, type LiveLogReceiver } from './flowContext';
 import { groupValidationErrorsByNode } from './groupValidationErrorsByNode';
 import { FlowLogsProvider } from './FlowLogsProvider';
+import { connectedEdges } from '../canvas/connectedEdges';
+import { useOptionalFlowEditSession } from '../editSession/flowEditSessionContext';
+import { NodeRunDataProvider } from '../editSession/NodeRunDataProvider';
+
+/** The changes a view-only canvas still applies: selecting a node to open it, and React Flow measuring nodes. */
+const VIEW_ONLY_CHANGES: ReadonlySet<string> = new Set(['select', 'dimensions']);
 
 export interface FlowProviderProps {
   children: ReactNode;
@@ -28,6 +39,9 @@ export interface FlowProviderProps {
 export function FlowProvider({ children, owner }: Readonly<FlowProviderProps>) {
   const [nodes, setNodes] = useState<Node[]>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
+  // Outside an edit session (e.g. a preview) the flow is editable, as before edit mode existed.
+  const editSession = useOptionalFlowEditSession();
+  const readOnly = editSession?.readOnly ?? false;
   const [validationErrors, setValidationErrorsState] = useState<Record<string, NodeValidationError[]>>({});
   const { data: resource } = useGetOneResourceById(
     { path: { id: owner.kind === 'resource' ? owner.resourceId : 0 } },
@@ -35,16 +49,27 @@ export function FlowProvider({ children, owner }: Readonly<FlowProviderProps>) {
     { enabled: owner.kind === 'resource' },
   );
 
-  const onNodesChange = useCallback((changes: NodeChange[]) => {
-    setNodes((nodes) => applyNodeChanges(changes, nodes));
-  }, []);
-  const onEdgesChange = useCallback((changes: EdgeChange[]) => {
-    setEdges((edges) => applyEdgeChanges(changes, edges));
-  }, []);
+  // View-only: nodes can still be selected (to open them) and measured, but not moved, added or removed.
+  const onNodesChange = useCallback(
+    (changes: NodeChange[]) => {
+      const allowed = readOnly ? changes.filter((change) => VIEW_ONLY_CHANGES.has(change.type)) : changes;
+      if (allowed.length) setNodes((nodes) => applyNodeChanges(allowed, nodes));
+    },
+    [readOnly],
+  );
+  const onEdgesChange = useCallback(
+    (changes: EdgeChange[]) => {
+      const allowed = readOnly ? changes.filter((change) => VIEW_ONLY_CHANGES.has(change.type)) : changes;
+      if (allowed.length) setEdges((edges) => applyEdgeChanges(allowed, edges));
+    },
+    [readOnly],
+  );
 
   const onConnect = useCallback(
-    (params: Edge | Connection) => setEdges((eds: Edge[]) => addEdge(params, eds)),
-    [setEdges],
+    (params: Edge | Connection) => {
+      if (!readOnly) setEdges((eds: Edge[]) => addEdge(params, eds));
+    },
+    [setEdges, readOnly],
   );
 
   const updateNodeData = useCallback(
@@ -56,17 +81,18 @@ export function FlowProvider({ children, owner }: Readonly<FlowProviderProps>) {
 
   const addNode = useCallback(
     (node: Node) => {
-      setNodes((nodes) => [...nodes, node]);
+      if (!readOnly) setNodes((nodes) => [...nodes, node]);
     },
-    [setNodes],
+    [setNodes, readOnly],
   );
 
   const removeNode = useCallback(
     (nodeId: string) => {
+      if (readOnly) return;
       setNodes((nodes) => nodes.filter((node) => node.id !== nodeId));
       setEdges((edges) => edges.filter((edge) => edge.source !== nodeId && edge.target !== nodeId));
     },
-    [setNodes, setEdges],
+    [setNodes, setEdges, readOnly],
   );
 
   const setValidationErrors = useCallback((errors: ReadonlyArray<NodeValidationError & { nodeId: string }>) => {
@@ -113,6 +139,7 @@ export function FlowProvider({ children, owner }: Readonly<FlowProviderProps>) {
   }, [nodes, edges]);
 
   const cutSelectedNodes = useCallback(async () => {
+    if (readOnly) return;
     const clipboardData = buildClipboardData(nodes, edges);
     if (!clipboardData) return;
     try {
@@ -123,10 +150,11 @@ export function FlowProvider({ children, owner }: Readonly<FlowProviderProps>) {
     const removedIds = new Set(clipboardData.nodes.map((n) => n.id));
     setNodes((prev) => prev.filter((n) => !removedIds.has(n.id)));
     setEdges((prev) => prev.filter((e) => !removedIds.has(e.source) && !removedIds.has(e.target)));
-  }, [nodes, edges, setNodes, setEdges]);
+  }, [nodes, edges, setNodes, setEdges, readOnly]);
 
   const pasteNodes = useCallback(
     async (targetFlowPosition?: { x: number; y: number }) => {
+      if (readOnly) return;
       const text = await navigator.clipboard.readText().catch(() => '');
       const clipboardData = parseClipboardData(text);
       if (!clipboardData) return;
@@ -141,8 +169,24 @@ export function FlowProvider({ children, owner }: Readonly<FlowProviderProps>) {
       setNodes((prev) => [...prev.map((n) => ({ ...n, selected: false })), ...newNodes]);
       setEdges((prev) => [...prev, ...newEdges]);
     },
-    [setNodes, setEdges, owner.flowId],
+    [setNodes, setEdges, owner.flowId, readOnly],
   );
+
+  const startTest = editSession?.startTest;
+  const testDraft = useCallback(
+    async (targetNodeId?: string) => {
+      await startTest?.(
+        {
+          nodes: nodes as ResourceFlowNodeDto[],
+          edges: connectedEdges(nodes, edges) as ResourceFlowEdgeDto[],
+        },
+        targetNodeId,
+      );
+    },
+    [startTest, nodes, edges],
+  );
+  const testFlow = useCallback(() => testDraft(), [testDraft]);
+  const loadInputFor = useCallback((nodeId: string) => testDraft(nodeId), [testDraft]);
 
   const value: FlowContextType = useMemo(
     () => ({
@@ -170,6 +214,9 @@ export function FlowProvider({ children, owner }: Readonly<FlowProviderProps>) {
       pasteNodes,
       validationErrors: validationErrors,
       setValidationErrors: setValidationErrors,
+      readOnly,
+      testFlow,
+      loadInputFor,
     }),
     [
       nodes,
@@ -195,13 +242,18 @@ export function FlowProvider({ children, owner }: Readonly<FlowProviderProps>) {
       pasteNodes,
       validationErrors,
       setValidationErrors,
+      readOnly,
+      testFlow,
+      loadInputFor,
     ],
   );
 
   return (
     <FlowContext.Provider value={value}>
       <FlowLogsProvider owner={owner} onLog={publishLiveLog}>
-        {children}
+        <NodeRunDataProvider flowId={owner.flowId} testRunId={editSession?.lastTest?.id ?? null}>
+          {children}
+        </NodeRunDataProvider>
       </FlowLogsProvider>
     </FlowContext.Provider>
   );

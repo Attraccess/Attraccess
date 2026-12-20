@@ -10,6 +10,7 @@ import {
   BoxSelectIcon,
   Braces as BracesIcon,
   DownloadIcon,
+  FlaskConicalIcon,
   HandIcon,
   LayoutGridIcon,
   LogsIcon,
@@ -39,8 +40,12 @@ import { useRememberedOpen } from './mqttExplorer/useRememberedOpen';
 import { useAuth } from '../../../../hooks/useAuth';
 import { MQTT_EXPLORER_PERMISSION } from '../../../mqtt/explorer/permission';
 import { useMqttDevicesGetAll, useMqttServersGetAll } from '@attraccess/react-query-client';
+import { useOptionalFlowEditSession } from './editSession/flowEditSessionContext';
+import editSessionDe from './editSession/de.json';
+import editSessionEn from './editSession/en.json';
 
 const edgeTypes = { 'attraccess-edge': EdgeWithDeleteButton };
+const DELETE_KEYS = ['Backspace', 'Delete'];
 
 interface Props {
   /** The saved nodes, undefined until they are loaded. */
@@ -58,9 +63,12 @@ interface Props {
 /** The flow canvas with its toolbar, node catalog, log viewer and MQTT explorer; reads the owner from FlowProvider. */
 export function FlowEditorCanvas(props: Readonly<Props>) {
   const { savedNodes, isFlowError, isFlowLoading, saveFailed, isSaving, canSave, onSave, onExport, onImport } = props;
-  const { owner, nodes, edges, setNodes, onNodesChange, onEdgesChange, onConnect, flowNodeTypes } = useFlowContext();
+  const { owner, nodes, edges, setNodes, onNodesChange, onEdgesChange, onConnect, flowNodeTypes, readOnly, testFlow } =
+    useFlowContext();
+  const editSession = useOptionalFlowEditSession();
   const { resolvedTheme } = useAppTheme();
   const { t } = useTranslations({ en, de });
+  const { t: tEditSession } = useTranslations({ en: editSessionEn, de: editSessionDe });
   const { t: tNodeTranslations } = useTranslations({ de: nodesDeTranslations, en: nodesEnTranslations });
   const mousePosRef = useRef<{ x: number; y: number } | null>(null);
   const nodeCatalogRef = useRef<NodeCatalogHandle>(null);
@@ -93,12 +101,14 @@ export function FlowEditorCanvas(props: Readonly<Props>) {
   return (
     <div className="h-full w-full flex flex-col">
       <div className="flex flex-row w-full flex-1 min-h-0 rounded-lg overflow-hidden border border-border">
-        <NodeCatalogPanel
-          ref={nodeCatalogRef}
-          owner={owner}
-          onSelect={addStartNode}
-          tNodeTranslations={tNodeTranslations}
-        />
+        {!readOnly && (
+          <NodeCatalogPanel
+            ref={nodeCatalogRef}
+            owner={owner}
+            onSelect={addStartNode}
+            tNodeTranslations={tNodeTranslations}
+          />
+        )}
         <div
           className="flex-1 h-full relative"
           onMouseMove={(e) => {
@@ -120,12 +130,16 @@ export function FlowEditorCanvas(props: Readonly<Props>) {
               onNodesChange={onNodesChange}
               onEdgesChange={onEdgesChange}
               onConnect={onConnect}
-              onDrop={onDropNode}
-              onDragOver={onDragOver}
+              // View-only: nodes can be selected and opened, but not moved, connected, dropped or deleted.
+              nodesDraggable={!readOnly}
+              nodesConnectable={!readOnly}
+              edgesReconnectable={!readOnly}
+              onDrop={readOnly ? undefined : onDropNode}
+              onDragOver={readOnly ? undefined : onDragOver}
               selectionOnDrag={selectionOnDrag}
               panOnDrag={panOnDrag}
               selectionMode={SelectionMode.Partial}
-              deleteKeyCode={['Backspace', 'Delete']}
+              deleteKeyCode={readOnly ? null : DELETE_KEYS}
               multiSelectionKeyCode="Shift"
               colorMode={resolvedTheme}
               fitView
@@ -163,17 +177,36 @@ export function FlowEditorCanvas(props: Readonly<Props>) {
                     <BoxSelectIcon />
                   </Button>
                 </ButtonGroup>
+                {editSession?.mode === 'edit' && (
+                  <Button
+                    variant="secondary"
+                    onPress={() => void testFlow()}
+                    isPending={editSession.isStartingTest}
+                    isDisabled={isFlowLoading}
+                    data-cy="flow-test-start"
+                  >
+                    <FlaskConicalIcon />
+                    {tEditSession('test.start')}
+                  </Button>
+                )}
+                {!readOnly && (
+                  <Button
+                    isIconOnly
+                    isPending={isSaving}
+                    onPress={onSave}
+                    isDisabled={!canSave}
+                    variant={saveFailed ? 'danger-soft' : canSave ? 'primary' : 'secondary'}
+                    aria-label={t('actions.save')}
+                  >
+                    <SaveIcon />
+                  </Button>
+                )}
                 <Button
                   isIconOnly
-                  isPending={isSaving}
-                  onPress={onSave}
-                  isDisabled={!canSave}
-                  variant={saveFailed ? 'danger-soft' : canSave ? 'primary' : 'secondary'}
-                  aria-label={t('actions.save')}
+                  onPress={onImport}
+                  aria-label={t('actions.import')}
+                  isDisabled={isFlowLoading || readOnly}
                 >
-                  <SaveIcon />
-                </Button>
-                <Button isIconOnly onPress={onImport} aria-label={t('actions.import')} isDisabled={isFlowLoading}>
                   <UploadIcon />
                 </Button>
                 <Button isIconOnly onPress={onExport} aria-label={t('actions.export')} isDisabled={isFlowLoading}>
@@ -210,7 +243,12 @@ export function FlowEditorCanvas(props: Readonly<Props>) {
                   </Button>
                 )}
 
-                <Button isIconOnly onPress={layout} aria-label={t('actions.layout')} isDisabled={isFlowLoading}>
+                <Button
+                  isIconOnly
+                  onPress={layout}
+                  aria-label={t('actions.layout')}
+                  isDisabled={isFlowLoading || readOnly}
+                >
                   <LayoutGridIcon />
                 </Button>
                 <Button
@@ -219,7 +257,7 @@ export function FlowEditorCanvas(props: Readonly<Props>) {
                   onPress={() => nodeCatalogRef.current?.open()}
                   aria-label={t('actions.addNode')}
                   className="md:hidden"
-                  isDisabled={isFlowLoading}
+                  isDisabled={isFlowLoading || readOnly}
                 >
                   <PlusIcon />
                 </Button>

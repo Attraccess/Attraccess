@@ -2,8 +2,9 @@ import '@testing-library/jest-dom/vitest';
 import { useEffect } from 'react';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { ReactFlow, type NodeProps } from '@xyflow/react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FlowProvider, useFlowContext, type FlowContextType } from './index';
+import { FlowEditSessionContext, type FlowEditSessionContextType } from '../editSession/flowEditSessionContext';
 
 const state = vi.hoisted(() => ({
   schemas: undefined as
@@ -217,4 +218,63 @@ it('warns about a Failure edge that never runs and switches On failure without d
   expect(screen.getByText('use failure output')).toBeInTheDocument();
   act(() => context.setEdges([]));
   expect(screen.queryByText('use failure output')).toBeNull();
+});
+
+describe('in an edit session', () => {
+  const startTest = vi.fn();
+  const showIn = (readOnly: boolean) =>
+    render(
+      <FlowEditSessionContext.Provider
+        value={{ readOnly, startTest, lastTest: null } as unknown as FlowEditSessionContextType}
+      >
+        <FlowProvider owner={{ kind: 'resource', resourceId: 7, flowId: 3 }}>
+          <Canvas />
+        </FlowProvider>
+      </FlowEditSessionContext.Provider>,
+    );
+  const position = { x: 0, y: 0 };
+
+  it('lets a view-only canvas select nodes, but not move, add, remove or connect them', () => {
+    showIn(true);
+    expect(context.readOnly).toBe(true);
+    act(() => context.setNodes([{ id: 'one', type: 'trigger', position, data: {} }]));
+
+    act(() => context.onNodesChange([{ type: 'position', id: 'one', position: { x: 50, y: 50 } }]));
+    act(() => context.onNodesChange([{ type: 'remove', id: 'one' }]));
+    act(() => context.addNode({ id: 'two', type: 'action', position, data: {} }));
+    act(() => context.removeNode('one'));
+    act(() => context.onConnect({ source: 'one', target: 'one', sourceHandle: null, targetHandle: null }));
+    expect(context.nodes).toEqual([{ id: 'one', type: 'trigger', position, data: {} }]);
+    expect(context.edges).toEqual([]);
+
+    act(() => context.onNodesChange([{ type: 'select', id: 'one', selected: true }]));
+    expect(context.nodes[0].selected).toBe(true);
+  });
+
+  it('tests the unsaved canvas, the whole flow or up to one node', async () => {
+    showIn(false);
+    expect(context.readOnly).toBe(false);
+    act(() =>
+      context.setNodes([
+        { id: 'one', type: 'trigger', position, data: {} },
+        { id: 'two', type: 'action', position, data: { on: true } },
+      ]),
+    );
+    act(() =>
+      context.setEdges([
+        { id: 'edge', source: 'one', target: 'two' },
+        { id: 'dangling', source: 'one', target: 'gone' },
+      ]),
+    );
+
+    await act(() => context.testFlow());
+    const draft = {
+      nodes: context.nodes,
+      edges: [{ id: 'edge', source: 'one', target: 'two' }],
+    };
+    expect(startTest).toHaveBeenLastCalledWith(draft, undefined);
+
+    await act(() => context.loadInputFor('two'));
+    expect(startTest).toHaveBeenLastCalledWith(draft, 'two');
+  });
 });

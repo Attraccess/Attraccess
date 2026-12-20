@@ -13,6 +13,7 @@ import { usePtrStore } from '../../../../../stores/ptr.store';
 import { useToastMessage } from '../../../../../components/toastProvider';
 import { getApiErrorCode } from '../../../../../utils/apiError';
 import { useFlowContext } from '../context/index';
+import { useOptionalFlowEditSession } from '../editSession/flowEditSessionContext';
 import { useFlowCanvasQuery, useFlowNodeSchemasQuery, useSaveFlowCanvas } from '../flowOwner';
 import { useFlowImportExport } from '../flowImportExport';
 import de from '../de.json';
@@ -57,6 +58,7 @@ export function useFlowCanvasData({ onFileRejected }: { onFileRejected: (file: C
   const language = useTranslationState((state) => state.language);
   const { setPullToRefreshIsEnabled } = usePtrStore();
   const toast = useToastMessage();
+  const onSaved = useOptionalFlowEditSession()?.onSaved;
 
   useEffect(() => {
     setPullToRefreshIsEnabled(false);
@@ -89,6 +91,8 @@ export function useFlowCanvasData({ onFileRejected }: { onFileRejected: (file: C
     isError: saveFailed,
     isPending: isSaving,
   } = useSaveFlowCanvas(owner, {
+    // Saving ends edit mode on the server: the saved flow runs, and the page shows it view-only again.
+    onSuccess: onSaved,
     onError: (error) => {
       const rejected = (error.body as { nodes?: Array<{ nodeId: string; nodeType: string }> } | undefined)?.nodes;
       const code = getApiErrorCode(error);

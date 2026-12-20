@@ -28,6 +28,8 @@ interface Props {
   isPreset?: boolean;
   onChange: (action: SimpleFlowAction | null) => void;
   onValidityChange: (isValid: boolean) => void;
+  /** View-only: the action cannot be changed. */
+  isDisabled?: boolean;
 }
 
 /** What happens to a device at the start or at the end of a usage session: an action and its arguments, or nothing. */
@@ -40,6 +42,7 @@ export function SimpleFlowActionEditor({
   isPreset = false,
   onChange,
   onValidityChange,
+  isDisabled = false,
 }: Readonly<Props>) {
   const { t } = useTranslations({ en, de });
   const { t: tNode, tExists: tNodeExists } = useTranslations({ de: nodesDe, en: nodesEn });
@@ -112,6 +115,7 @@ export function SimpleFlowActionEditor({
       <Select
         fullWidth
         label={label}
+        isDisabled={isDisabled}
         value={value?.action ?? NOTHING}
         onChange={(key) => onChange(key === NOTHING ? null : { action: key, args: {} })}
         items={[{ key: NOTHING, label: t('device.nothing') }, ...choices]}

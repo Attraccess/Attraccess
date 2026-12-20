@@ -13,6 +13,17 @@ const state = vi.hoisted(() => ({
   query: undefined as unknown as { data: unknown; isError: boolean },
 }));
 
+const api = vi.hoisted(() => ({
+  status: vi.fn(),
+  enter: vi.fn(),
+  leave: vi.fn(),
+  startTest: vi.fn(),
+  cancelTest: vi.fn(),
+}));
+vi.mock('../resources/details/flows/editSession/flowEditSessionApi', () => ({
+  flowEditSessionApi: () => api,
+  flowEditSessionKey: () => ['edit-session'],
+}));
 vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ hasPermission: () => true }) }));
 vi.mock('../resources/details/flows/FlowEditor', () => ({
   FlowEditor: ({ owner }: { owner: unknown }) => {
@@ -36,6 +47,9 @@ function show() {
 }
 
 beforeEach(() => {
+  vi.clearAllMocks();
+  api.status.mockResolvedValue({ lease: null, isMine: false, leaseMs: 60_000 });
+  api.leave.mockResolvedValue({ lease: null, isMine: false, leaseMs: 60_000 });
   state.query = { data: FLOW, isError: false };
 });
 
@@ -97,5 +111,25 @@ describe('GlobalFlowEditorPage', () => {
       path: { flowId: 9 },
       body: { name: 'Power off the lab', description: null },
     });
+  });
+
+  it('opens the global flow view-only, with a way to edit it', async () => {
+    api.enter.mockResolvedValue({
+      lease: {
+        holder: { userId: 1, displayName: 'Me' },
+        startedAt: '2026-12-20T09:00:00.000Z',
+        expiresAt: '2026-12-20T09:01:00.000Z',
+        test: null,
+      },
+      isMine: true,
+      leaseMs: 60_000,
+    });
+    const user = userEvent.setup();
+    show();
+
+    expect(await screen.findByText('View only')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(await screen.findByText('Flow paused while you edit')).toBeInTheDocument();
+    expect(api.enter).toHaveBeenCalledOnce();
   });
 });

@@ -382,5 +382,13 @@
   "UNKNOWN_BUTTON_ID": {
     "title": "Button not available",
     "description": "This button no longer exists, or its flow is switched off."
+  },
+  "FLOW_EDITED_BY_OTHER": {
+    "title": "Flow is being edited",
+    "description": "Someone else is editing this flow right now. You can only view it until they finish."
+  },
+  "FLOW_NOT_IN_EDIT_MODE": {
+    "title": "Not in edit mode",
+    "description": "Your edit mode of this flow has ended. Choose “Edit” again, then try once more."
   }
 }
