@@ -17,6 +17,21 @@ The editor shows the flow's name, description and on/off switch above the canvas
 
 <!-- TODO: Screenshot of the Flow Editor -->
 
+## Viewing and Editing
+
+A flow opens **view only**: you can look at the canvas, open nodes and read their settings, but not change anything. Click **Edit** to change the flow. Editing needs the same permission as saving it.
+
+While you edit, the flow is **paused for everyone**. Its saved version reacts to no event, and events in that time are dropped, not queued: a card scanned at the machine or a device message during your edit does not start the flow later. The flow runs again as soon as one of these happens:
+
+- you click **Save**: from then on the saved version runs,
+- you click **Stop editing**: the last saved version runs again,
+- you leave the page (or close the tab, or lose the connection): the flow runs again about a minute later.
+
+> [!WARNING]
+> Do not edit a flow that controls a machine or a door while people use it: nothing in the flow reacts until you are done. Test changes in a quiet moment.
+
+Only one person can edit a flow at a time. Everyone else sees who edits it and since when, and can only view it until that person is done. Nobody can take over an edit.
+
 ## Editor Overview
 
 The editor consists of:
@@ -52,7 +67,25 @@ To connect two nodes:
 
 ## Configuring Nodes
 
-Click on any node to open its settings panel. Each node type has its own configuration options -- see [Node Types](flows/node-types.md) and [Device Nodes](flows/device-nodes.md) for details.
+Click on any node to open it. A large dialog shows three columns:
+
+| Column       | Shows                                                                                                                        |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| **Input**    | The data that reached this step in the latest test or with **Load input data**. Triggers have no input: they start the flow. |
+| **Settings** | The settings of the node                                                                                                     |
+| **Output**   | The data this step passed on in the latest test                                                                              |
+
+On a narrow screen the columns become tabs, and the dialog opens on **Settings**. **Tree** and **JSON** switch how Input and Output show the data. As long as there is no test data yet, the columns say so.
+
+**Load input data** (in edit mode) fills the Input column without running the node itself: it waits for the flow's next real event, runs only the steps on the way to this node and stops before it. Those steps really run, as in a [test](#testing-a-flow).
+
+**Apply** takes over the changed settings, **Cancel** discards them. Applied settings are part of the flow only once you save it.
+
+Each setting shows its name, then a short help text, then the field. Rarely needed settings are in the collapsed **Advanced** section. It opens by itself when one of its settings differs from its default, so a changed value is never hidden. Some settings can come from the data reaching the step: the box **Values from incoming data** lists them. If the data reaching this step contains one of these values, it is used instead of the setting.
+
+Settings that accept values from the data (templates) have **{ } Insert value**: pick a value of the incoming data, of the resource or a variable, or drag a value from the Input column into the field. See [Inserting Values](flows/payloads-variables-templates.md#inserting-values).
+
+Each node type has its own settings -- see [Node Types](flows/node-types.md) and [Device Nodes](flows/device-nodes.md) for details.
 
 For data paths, template syntax and the difference between payload fields and stored values, see [Payloads, Variables & Templates](flows/payloads-variables-templates.md). Use **Variables** in the editor to inspect or edit persistent variables: those of this flow, of its resource (resource flows) and the global ones.
 
@@ -116,9 +149,18 @@ Check every node on the canvas, especially those that switch machines or unlock 
 
 **Discard and start empty** deletes the stopped flow for good and gives you an empty canvas. Copy the JSON first if you want to keep it.
 
+## Testing a Flow
+
+**Test flow** in the toolbar (in edit mode) runs your unsaved flow once, without saving it. The editor then waits up to 10 minutes for the next real event that one of the flow's triggers reacts to, for example a card at the reader or a message of a device. That event runs the flow as you see it on the canvas.
+
+> [!WARNING]
+> A test is real: every step runs, as in a saved flow. Devices switch, sessions start and end, and billing items are booked.
+
+When the run is over, every node that ran shows ✓ or ✕. Open a node to see the data it received (Input) and passed on (Output). The data of a test, each node's input and output, is not saved: it is kept in memory only, like the [execution logs](#execution-logs).
+
 ## Saving Your Flow
 
-Click **Save** in the toolbar to save your changes. The flow will be active immediately and will trigger whenever its input conditions are met.
+Click **Save** in the toolbar to save your changes. Saving ends edit mode: the flow is active immediately and runs whenever its triggers react.
 
 ## See Also
 

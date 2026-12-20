@@ -1688,6 +1688,59 @@ Geben Sie einem Pflicht-Schieberegler einen `default`: Ohne ihn wird nichts gesp
 
 Titel und Beschreibungen lassen sich übersetzen: `translations: { de: { title, description } }` an einer Eigenschaft und `translations: { de: { title } }` an einem `oneOf`-Eintrag. Der Editor nutzt die Sprache der Person und fällt auf `title` und `description` zurück.
 
+#### Hilfetexte, erweiterte Einstellungen und Werte aus den Daten
+
+Der Knotendialog zeigt jede Eigenschaft mit ihrem `title`, darunter ihre `description` als Hilfetext und dann das Eingabefeld. Schreiben Sie beides für Menschen, die weder JSON noch Vorlagen kennen. Die `description` des Knotens selbst sagt in ein, zwei einfachen Sätzen, was der Knoten tut; sie erscheint im Knotenkatalog und im Editor. Diese Schlüssel einer Eigenschaft ändern, wie ein Feld erscheint (im SDK als `PluginFlowNodeConfigProperty` typisiert):
+
+| Schlüssel                     | Wirkung                                                                                                                                                                                                                                                                                                                                 |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `description`                 | Hilfetext unter der Beschriftung. `translations: { de: { description } }` liefert den deutschen Text                                                                                                                                                                                                                                    |
+| `advanced: true`              | Verschiebt das Feld in den eingeklappten Bereich **Erweitert**. Für selten benötigte Einstellungen mit sinnvollem `default`; der Bereich öffnet sich von selbst, wenn ein solches Feld von seinem Standardwert abweicht                                                                                                                 |
+| `allowsTemplate: true`        | Das Feld nimmt Vorlagen wie `{{resource.name}}` an und erhält **{ } Wert einfügen** sowie Drag & Drop aus der Eingabe des Knotens; ein Feld, das kein Text ist, erhält einen Schalter zwischen festem Wert und Vorlage. Attraccess setzt den Wert nicht für Sie ein: Rufen Sie in `execute` `context.compileTemplate(value, input)` auf |
+| `overrideWithInput: '<Pfad>'` | Nennt das Feld im Kasten **Werte aus den eingehenden Daten**: Haben die Daten, die beim Knoten ankommen, unter diesem Punkt-Pfad einen Wert, wird er statt der Einstellung verwendet. Attraccess zeigt nur den Hinweis; `execute` muss den Wert selbst lesen                                                                            |
+
+```ts
+import type { PluginFlowExecutionNodeDefinition } from '@attraccess/plugins-backend-sdk';
+
+export const showMessage: PluginFlowExecutionNodeDefinition = {
+  type: 'plugin.demo.show-message',
+  label: 'Show message',
+  description: 'Shows a message on the display of the machine.',
+  inputs: ['input'],
+  outputs: ['output'],
+  configSchema: {
+    type: 'object',
+    required: ['message'],
+    properties: {
+      message: {
+        type: 'string',
+        title: 'Message',
+        description: 'Shown on the display while the machine is in use.',
+        allowsTemplate: true,
+        translations: { de: { title: 'Nachricht', description: 'Wird angezeigt, solange die Maschine läuft.' } },
+      },
+      seconds: {
+        type: 'integer',
+        title: 'Seconds',
+        description: 'How long the message stays.',
+        default: 10,
+        advanced: true,
+        overrideWithInput: 'display.seconds',
+      },
+    },
+  },
+  async execute(node, input, ctx) {
+    const message = ctx.compileTemplate(String(node.data.message ?? ''), input);
+    const fromInput = (input as { display?: { seconds?: unknown } }).display?.seconds;
+    const seconds = typeof fromInput === 'number' ? fromInput : Number(node.data.seconds ?? 10);
+    await display.show(message, seconds); // Ihr eigener Code
+    return { payload: input };
+  },
+};
+```
+
+`helpText` in einem Plugin-Schema wird nicht angezeigt; verwenden Sie `description`.
+
 `execute` eines Plugin-Knotens erhält `context.flowRunId`, das für alle Knoten eines Laufs gleich ist. Kombinieren Sie es mit der Knoten-ID zu einem Idempotenzschlüssel, damit ein Knoten, der etwas an ein Gerät sendet, es pro Lauf nie zweimal sendet.
 
 ## Kombinierte Plugins

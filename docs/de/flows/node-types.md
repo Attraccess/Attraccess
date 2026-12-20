@@ -10,9 +10,11 @@ Lesen Sie zuerst [Payloads, Variablen & Vorlagen](flows/payloads-variables-templ
 
 Felder mit Vorlagenunterstützung bieten auch `add`, `subtract`, `multiply` und `divide`. Syntax und Beispiele finden Sie unter [Arithmetik und Einheitenumrechnung](flows/payloads-variables-templates.md#arithmetik-und-einheitenumrechnung).
 
+Im [Knotendialog](flows/flow-editor.md#knoten-konfigurieren) stehen selten benötigte Einstellungen, etwa **Bei Fehler**, Kennungen und Zeitlimits, im eingeklappten Bereich **Erweitert**; er öffnet sich von selbst, wenn eine davon von ihrem Standardwert abweicht. Einstellungen, die ein Wert der eingehenden Daten ersetzen kann (unten: „`<Pfad>` kann sie überschreiben“), nennt der Kasten **Werte aus den eingehenden Daten**.
+
 ## Eingabe-Knoten (Trigger)
 
-Trigger starten einen Durchlauf und geben ihre Ereignisdaten über **Ausgang** weiter.
+Trigger starten einen Durchlauf und geben ihre Ereignisdaten über **Ausgang** weiter. Sie haben keine Eingabe: Ihr Dialog zeigt nur die Einstellungen und die Ausgabe, und es gibt kein **Eingabedaten laden**.
 
 ### Button
 
@@ -354,7 +356,7 @@ Typ: `output.resource.health.set`
 | **Status**  | Fest `healthy` oder `unhealthy`; `health.status` kann ihn überschreiben |
 | **Grund**   | Optionale Vorlage; `health.reason` kann ihn überschreiben               |
 
-Overrides müssen nicht leere Zeichenketten sein; ungültiger Status führt zum Fehler. Kennungen, die mit `plugin:` beginnen, gehören Plugins: eine Meldung dafür wird ignoriert und protokolliert. Bei gesunden Meldungen wird der Grund gelöscht. Gibt die unveränderte Payload über **Ausgang** weiter. Beispiel: **Payload setzen** mit Schlüssel `health.status`, Wert `unhealthy`, und Schlüssel `health.reason`, Wert `{{device.deviceName}} ist {{device.health}}`, dann hier verbinden.
+Overrides müssen nicht leere Zeichenketten sein; ungültiger Status führt zum Fehler. Kennungen, die mit `plugin:` beginnen, gehören Plugins: eine Meldung dafür wird ignoriert und protokolliert. Eine Kennung `device:<provider>:<device>`, wie sie der [einfache Modus](flows/simple-mode.md) für den Zustand eines Geräts setzt, zeigt der Editor mit dem Namen des Geräts an. Bei gesunden Meldungen wird der Grund gelöscht. Gibt die unveränderte Payload über **Ausgang** weiter. Beispiel: **Payload setzen** mit Schlüssel `health.status`, Wert `unhealthy`, und Schlüssel `health.reason`, Wert `{{device.deviceName}} ist {{device.health}}`, dann hier verbinden.
 
 ### Messung bereit
 

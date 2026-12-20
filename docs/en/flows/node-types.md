@@ -10,9 +10,11 @@ Read [Payloads, Variables & Templates](flows/payloads-variables-templates.md) fi
 
 Template-enabled fields also support `add`, `subtract`, `multiply` and `divide`. See [Arithmetic and Unit Conversion](flows/payloads-variables-templates.md#arithmetic-and-unit-conversion) for syntax and examples.
 
+In the [node dialog](flows/flow-editor.md#configuring-nodes) rarely needed settings, such as **On failure**, identifiers and timeouts, are in the collapsed **Advanced** section; it opens by itself when one of them differs from its default. Settings that a value of the incoming data can replace (written below as "`<path>` can override it") are listed in the box **Values from incoming data**.
+
 ## Input Nodes (Triggers)
 
-Triggers start a run and pass their event data through **Output**.
+Triggers start a run and pass their event data through **Output**. They have no input: their dialog shows the settings and the output only, and there is no **Load input data**.
 
 ### Button
 
@@ -356,7 +358,7 @@ Type: `output.resource.health.set`
 | **Status**     | Literal `healthy` or `unhealthy`; `health.status` can override it |
 | **Reason**     | Optional template; `health.reason` can override it                |
 
-Overrides must be nonempty strings; an invalid status fails. Identifiers starting with `plugin:` belong to plugins: a report for one is ignored and logged. For healthy reports the reason is cleared. Forwards unchanged payload through **Output**. Example: **Set Payload** with key `health.status`, value `unhealthy`, and key `health.reason`, value `{{device.deviceName}} is {{device.health}}`, then connect here.
+Overrides must be nonempty strings; an invalid status fails. Identifiers starting with `plugin:` belong to plugins: a report for one is ignored and logged. An identifier `device:<provider>:<device>`, as [simple mode](flows/simple-mode.md) sets it for a device's health, is shown in the editor with the name of the device. For healthy reports the reason is cleared. Forwards unchanged payload through **Output**. Example: **Set Payload** with key `health.status`, value `unhealthy`, and key `health.reason`, value `{{device.deviceName}} is {{device.health}}`, then connect here.
 
 ### Metering Ready
 

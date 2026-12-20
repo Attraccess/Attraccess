@@ -122,7 +122,7 @@ Einstellungen mit Vorlagenunterstützung verwenden [Handlebars-Ausdrücke](https
 | `{{device.data.payload.missing}}`     | Leerer Text                         |
 | `{{json device.data.payload}}`        | `{"temperature":42,"running":true}` |
 
-Verschachtelte Werte verwenden Punkte. Schlüssel, die selbst Punkte enthalten, werden mit Klammern angesprochen: Der Variablenschlüssel `machine.mode` wird mit `{{variables.resource.[machine.mode]}}` gelesen. Ein numerischer Formularpfad lässt sich als `{{formSubmissions.[12].answers.[34].value}}` schreiben.
+Verschachtelte Werte verwenden Punkte. Schlüssel, die Punkte oder Leerzeichen enthalten, werden mit Klammern angesprochen: Der Variablenschlüssel `machine.mode` wird mit `{{variables.resource.[machine.mode]}}` gelesen, ein Gerätefeld namens `outdoor temp` mit `{{device.data.payload.[outdoor temp]}}`. Ein numerischer Formularpfad lässt sich als `{{formSubmissions.[12].answers.[34].value}}` schreiben.
 
 Handlebars bietet [eingebaute Hilfsfunktionen](https://handlebarsjs.com/guide/builtin-helpers.html), zum Beispiel:
 
@@ -131,6 +131,16 @@ Handlebars bietet [eingebaute Hilfsfunktionen](https://handlebarsjs.com/guide/bu
 ```
 
 Verwenden Sie **Wenn**-Knoten für Vergleiche und Verzweigungen. Vorlagen erzeugen Text; sie werten keine JavaScript-Ausdrücke wie `{{device.value > 40}}` aus.
+
+### Werte einfügen
+
+Sie müssen Vorlagen nicht tippen. Eine Einstellung, die Vorlagen annimmt, hat im Knotendialog **{ } Wert einfügen**. Es listet:
+
+- die Daten, die beim Schritt ankommen, aus dem [letzten Test](flows/flow-editor.md#einen-flow-testen) oder aus **Eingabedaten laden**,
+- die auslösende Ressource (`resource.*`),
+- die Flow-, Ressourcen- und globalen Variablen.
+
+Wählen Sie einen Wert, und der Editor setzt die passende Vorlage, etwa `{{resource.name}}`, an der Cursorposition ein. Schlüssel mit Leerzeichen oder Punkten erhalten Klammern. Sie können einen Wert auch aus der Spalte **Eingabe** des Dialogs in das Feld ziehen. Einstellungen, die kein Text sind, etwa Zahlen oder Ein/Aus-Schalter, haben einen Schalter zwischen festem Wert und Vorlage.
 
 ### Escaping und JSON
 

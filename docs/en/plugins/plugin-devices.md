@@ -85,6 +85,7 @@ Rules:
 
 - **`id` and all keys are stable.** Saved flows refer to them. Use a serial number or hardware ID, never an IP address or a position in a list.
 - All names are given in English and German.
+- An action argument's `description` is the help text under its label in the node settings. Every argument accepts templates: the editor offers **{ } Insert value** for it, and Attraccess fills the template in before it calls `execute`.
 - A device without parts has one part with the key `MAIN_DEVICE_PART` (`main`). The user interface then shows no part.
 - Put the unit in `unit` and give the value in this unit. A counter that only grows has `cumulative: true`: a drop then never starts a flow.
 - `readable: true` only when the device itself can be asked for the value. Without it, a read answers with the last reported value.

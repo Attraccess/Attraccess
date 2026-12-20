@@ -122,7 +122,7 @@ Template-enabled settings use [Handlebars expressions](https://handlebarsjs.com/
 | `{{device.data.payload.missing}}`     | Empty text                          |
 | `{{json device.data.payload}}`        | `{"temperature":42,"running":true}` |
 
-Nested values use dots. Literal keys containing dots use brackets: a variable whose key is `machine.mode` is read with `{{variables.resource.[machine.mode]}}`. A numeric form-answer path can be written as `{{formSubmissions.[12].answers.[34].value}}`.
+Nested values use dots. Keys containing dots or spaces use brackets: a variable whose key is `machine.mode` is read with `{{variables.resource.[machine.mode]}}`, and a device field named `outdoor temp` with `{{device.data.payload.[outdoor temp]}}`. A numeric form-answer path can be written as `{{formSubmissions.[12].answers.[34].value}}`.
 
 Handlebars supports [built-in helpers](https://handlebarsjs.com/guide/builtin-helpers.html), for example:
 
@@ -131,6 +131,16 @@ Handlebars supports [built-in helpers](https://handlebarsjs.com/guide/builtin-he
 ```
 
 Use **If** nodes for flow comparisons and branching. Templates render text; they do not evaluate JavaScript expressions such as `{{device.value > 40}}`.
+
+### Inserting Values
+
+You do not have to type templates. A setting that accepts them has **{ } Insert value** in the node dialog. It lists:
+
+- the data reaching the step, taken from the [latest test](flows/flow-editor.md#testing-a-flow) or from **Load input data**,
+- the triggering resource (`resource.*`),
+- the flow, resource and global variables.
+
+Pick a value and the editor inserts the matching template, such as `{{resource.name}}`, at the cursor. Keys with spaces or dots get brackets. You can also drag a value from the **Input** column of the dialog into the field. Settings that are not text, such as numbers or on/off switches, have a switch between a fixed value and a template.
 
 ### Escaping and JSON
 

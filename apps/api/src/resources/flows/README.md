@@ -45,6 +45,22 @@ Logs are recorded per owner: one recording for all flows of a resource and one f
 
 These replaced `GET|PUT /resources/:resourceId/flow` (the one canvas of a resource) and `/resources/:resourceId/flow/logs*`.
 
+### Edit Mode and Tests
+
+The editor opens a flow view-only and enters edit mode to change it (`edit-session/`). Same permission as saving (`resources.update`); global flows have the same routes under `/flows/:flowId/edit-session`.
+
+```
+GET    /resources/:resourceId/flows/:flowId/edit-session          # { lease: { holder, startedAt, expiresAt, test } | null, isMine, leaseMs }
+POST   /resources/:resourceId/flows/:flowId/edit-session          # enter edit mode or renew the lease (editor heartbeat, about every 20 s)
+DELETE /resources/:resourceId/flows/:flowId/edit-session          # leave edit mode ("Stop editing"); the flow runs again at once
+POST   /resources/:resourceId/flows/:flowId/edit-session/test     # { nodes, edges, targetNodeId? }: test the unsaved canvas
+DELETE /resources/:resourceId/flows/:flowId/edit-session/test     # end the test
+```
+
+- **Pause**: while a lease lasts, the flow's saved version reacts to no event, and events in that time are dropped, not queued. The lease is stored on the `flow` row (`editLeaseUntil`, `editLease`, `editTestDraft`), so it holds across instances and restarts. It runs out `leaseMs` (60 s) after the last renewal, so a closed tab resumes the flow about a minute later. Saving the canvas or `DELETE` ends it at once.
+- **One editor**: entering, saving and testing while someone else holds the lease answer 409 `FLOW_EDITED_BY_OTHER` with the holder; there is no take-over. A flow nobody edits can be saved as before (scripts, API tokens). Testing without the lease answers 409 `FLOW_NOT_IN_EDIT_MODE`.
+- **Test**: the trigger nodes of the posted canvas stand in for the paused flow's. The first matching event within 10 minutes, on any instance, claims the test and runs the canvas once through the normal engine, with real effects (devices, sessions, billing); later events are dropped. With `targetNodeId` only the nodes on the way from a trigger to that node run and the run stops before it ("Load input data"); 400 when the canvas cannot run or nothing leads to the target. Log entries of a test carry `testRunId`, keep payloads up to 500k characters and are broadcast to every instance; like all flow logs they are held in memory only.
+
 ### Across the Flows of a Resource
 
 ```
