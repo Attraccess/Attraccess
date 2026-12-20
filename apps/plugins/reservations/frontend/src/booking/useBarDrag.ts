@@ -43,7 +43,13 @@ export function useBarDrag({ day, from, to, selected, onPick, onPreview }: Reado
     latestPreview.current?.(start);
   };
 
-  // The free starts are only good for the day they came with: a new day, or leaving, ends the drag.
+  /**
+   * What a drag depends on. Every pick asks the server again and gets a new but often equal day back, so the drag
+   * follows the free starts, not the object that carries them.
+   */
+  const freeStarts = `${day.date} ${day.durationMinutes} ${day.starts.join(' ')}`;
+
+  // The free starts are only good for the day they came with: other free starts, or leaving, end the drag.
   useEffect(
     () => () => {
       if (!press.current) return;
@@ -53,7 +59,7 @@ export function useBarDrag({ day, from, to, selected, onPick, onPreview }: Reado
       setPreview(null);
       latestPreview.current?.(null);
     },
-    [day],
+    [freeStarts],
   );
 
   const startAt = (element: HTMLElement, clientX: number) => {

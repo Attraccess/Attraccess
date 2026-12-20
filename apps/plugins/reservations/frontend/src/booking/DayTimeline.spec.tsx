@@ -144,14 +144,29 @@ describe('DayTimeline', () => {
     expect(onPick).not.toHaveBeenCalled();
   });
 
-  it('drops the drag when the day changes under it', () => {
+  it('drops the drag when the free starts change under it', () => {
     const { bar, onPick, view } = mount();
     press(bar, 50);
     move(bar, 720);
-    view.rerender(<DayTimeline day={day()} timezone="Europe/Berlin" span={hour(8)} onPick={onPick} />);
+    // Somebody else took 15:00.
+    const taken = bookingDayFixture({ date: '2030-01-15', durationMinutes: '60' }, [8, 9, 12]);
+    view.rerender(<DayTimeline day={taken} timezone="Europe/Berlin" span={hour(8)} onPick={onPick} />);
     expect(selectedAt()).toBe(0);
     release(bar, 720);
     expect(onPick).not.toHaveBeenCalled();
+  });
+
+  it('keeps the drag when the day is asked again and comes back with the same free starts', () => {
+    const { bar, onPick, view } = mount();
+    press(bar, 50);
+    move(bar, 400);
+    // The answer to the pick before this drag: a new object for the same day.
+    view.rerender(<DayTimeline day={day()} timezone="Europe/Berlin" span={hour(8)} onPick={onPick} />);
+    expect(selectedAt()).toBe(4);
+    move(bar, 720);
+    expect(selectedAt()).toBe(7);
+    release(bar, 720);
+    expect(onPick).toHaveBeenCalledExactlyOnceWith(berlin(15));
   });
 
   it('moves only the new time, not the dashed current one', () => {
