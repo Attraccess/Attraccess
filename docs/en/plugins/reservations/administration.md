@@ -67,9 +67,9 @@ always use the current values.
 
 **Manager roles.** Managers of a resource are users with the **Manage Resources** permission plus the maintainers
 and introducers of the resource or its group. They see all bookings, approve and reject, cancel any booking with a
-reason, end any running booking early and edit the resource's reservation settings. The sidebar entry **Manage
-reservations** lists pending approvals and all bookings with filters. Maintainers without the **Manage Resources**
-permission may have to reload the page once before the entry appears.
+reason, end any running booking early and edit the resource's reservation settings. On the **Reservations** page,
+**All** shows the bookings of their resources in the calendar, and the **To approve** tab lists what waits for their
+decision (see [Using Reservations](plugins/reservations/using-reservations.md#approval)).
 
 ### Bookable hours
 

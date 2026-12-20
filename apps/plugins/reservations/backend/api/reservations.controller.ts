@@ -118,15 +118,11 @@ export class ReservationsController {
     @Query('to') to: string | undefined,
     @Query('scope') scope?: string,
   ): Promise<CalendarDto> {
-    if (scope !== undefined && scope !== 'mine' && scope !== 'all') {
+    const chosen = scope ?? 'mine';
+    if (chosen !== 'mine' && chosen !== 'all') {
       throw new ReservationError('INVALID_RANGE', 'scope must be mine or all');
     }
-    return this.queries.calendar(
-      principalOf(request),
-      scope ?? 'mine',
-      requireDate(from, 'from'),
-      requireDate(to, 'to'),
-    );
+    return this.queries.calendar(principalOf(request), chosen, requireDate(from, 'from'), requireDate(to, 'to'));
   }
 
   @Get('manage/awaiting-decision')

@@ -148,13 +148,6 @@ export interface Availability {
   slots: number;
 }
 
-export interface ManagedReservationList {
-  items: Reservation[];
-  total: number;
-  page: number;
-  pageSize: number;
-}
-
 export interface ResourceSettings {
   resourceId: number;
   /** A door: its bookings need no check-in. */
