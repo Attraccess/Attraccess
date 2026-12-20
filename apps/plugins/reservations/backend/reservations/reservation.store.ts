@@ -207,6 +207,11 @@ export class ReservationStore {
     );
   }
 
+  /** The user's bookings of any status that overlap [from, to), earliest first. */
+  listForUserInRange(userId: number, from: Date, to: Date, limit: number): Promise<ReservationRow[]> {
+    return this.find({ userId, endTime: { gt: from }, startTime: { lt: to } }, { limit });
+  }
+
   listForUser(
     userId: number,
     scope: 'upcoming' | 'past',

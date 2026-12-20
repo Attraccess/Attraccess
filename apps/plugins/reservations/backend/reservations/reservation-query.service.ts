@@ -1,6 +1,6 @@
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { Inject, Injectable } from '@nestjs/common';
-import type { AvailabilityDto, ManagedReservationListDto, ReservationDto } from '../api/dto.response';
+import type { AvailabilityDto, CalendarDto, ManagedReservationListDto, ReservationDto } from '../api/dto.response';
 import { Clock, PLUGIN_CONTEXT, RESERVATION_CLOCK } from '../constants';
 import { ReservationRow, ReservationStatus } from '../storage/reservation-table';
 import { VisibilityService } from '../ical/visibility.service';
@@ -21,6 +21,10 @@ const MINUTE_MS = 60_000;
 const DAY_MS = 86_400_000;
 export const MAX_AVAILABILITY_RANGE_DAYS = 62;
 export const MANAGE_PAGE_SIZE = 25;
+/** Bookings one calendar answer holds at most (per source: the caller's own and the managed resources'). */
+export const CALENDAR_LIMIT = 1000;
+/** Decisions the manager list of open requests holds at most, earliest start first. */
+export const AWAITING_DECISION_LIMIT = 500;
 
 /** Read side: availability, my bookings, manager list. Everything leaving here is already redacted. */
 @Injectable()
@@ -148,6 +152,65 @@ export class ReservationQueryService {
     });
     const managedMap = new Map(items.map((item) => [item.resourceId, true] as const));
     return { items: await this.present(actor, items, managedMap), total, page, pageSize: MANAGE_PAGE_SIZE };
+  }
+
+  /**
+   * Bookings of any status that overlap [from, to), for the reservations calendar: the caller's own (`mine`), or
+   * (`all`) those of the resources they manage together with their own elsewhere. `all` is refused (403) for
+   * callers who manage nothing, like the manager list.
+   */
+  async calendar(actor: ReservationActor, scope: 'mine' | 'all', from: Date, to: Date): Promise<CalendarDto> {
+    if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime()) || to.getTime() <= from.getTime()) {
+      throw new ReservationError('INVALID_RANGE', 'to must be after from');
+    }
+    if (to.getTime() - from.getTime() > MAX_AVAILABILITY_RANGE_DAYS * DAY_MS) {
+      throw new ReservationError('RANGE_TOO_LARGE', `The range may span at most ${MAX_AVAILABILITY_RANGE_DAYS} days`);
+    }
+    const own = await this.store.listForUserInRange(actor.userId, from, to, CALENDAR_LIMIT + 1);
+    if (scope === 'mine') {
+      return { items: await this.present(actor, own.slice(0, CALENDAR_LIMIT)), truncated: own.length > CALENDAR_LIMIT };
+    }
+    const resourceIds = await this.requireManagedIds(actor);
+    const { items: managed } = await this.store.listManaged({
+      resourceIds,
+      from,
+      to,
+      skip: 0,
+      take: CALENDAR_LIMIT + 1,
+    });
+    const truncated = own.length > CALENDAR_LIMIT || managed.length > CALENDAR_LIMIT;
+    const byId = new Map(
+      [...managed.slice(0, CALENDAR_LIMIT), ...own.slice(0, CALENDAR_LIMIT)].map((row) => [row.id, row]),
+    );
+    const rows = [...byId.values()].sort((a, b) => a.startTime.getTime() - b.startTime.getTime());
+    return { items: await this.present(actor, rows), truncated };
+  }
+
+  /**
+   * Every booking of the managed resources that waits for a manager: pending ones and confirmed ones with a requested
+   * new time. Earliest start first, at most AWAITING_DECISION_LIMIT.
+   */
+  async awaitingDecision(actor: ReservationActor): Promise<ReservationDto[]> {
+    const resourceIds = await this.requireManagedIds(actor);
+    const { items } = await this.store.listManaged({
+      resourceIds,
+      status: 'pending',
+      alsoIds: await this.changeRequests.reservationIdsWithOpen(resourceIds, this.clock()),
+      from: this.clock(),
+      skip: 0,
+      take: AWAITING_DECISION_LIMIT,
+    });
+    const rows = [...items].sort((a, b) => a.startTime.getTime() - b.startTime.getTime());
+    return this.present(actor, rows);
+  }
+
+  /** The visible resources the caller manages (`null`: all); 403 when there are none. */
+  private async requireManagedIds(actor: ReservationActor): Promise<number[] | null> {
+    const managedIds = await this.visibleManagedIds(actor, await this.access.managedResourceIds(actor));
+    if (managedIds !== null && managedIds.length === 0) {
+      throw new ReservationError('FORBIDDEN', 'You do not manage any resource');
+    }
+    return managedIds;
   }
 
   /** Whether the caller manages at least one resource (drives the manager pages' visibility). */

@@ -7,7 +7,13 @@ import { RETURNED_BOOKING_CONFLICT_CODES, STATE_CONFLICT_CODES, ReservationError
 import { ReservationQueryService } from '../reservations/reservation-query.service';
 import { ReservationService } from '../reservations/reservation.service';
 import { CreateReservationBody, SeenBody, SeenReasonBody } from './dto.request';
-import { AvailabilityDto, ManagedReservationListDto, ManagerAccessDto, ReservationDto } from './dto.response';
+import {
+  AvailabilityDto,
+  CalendarDto,
+  ManagedReservationListDto,
+  ManagerAccessDto,
+  ReservationDto,
+} from './dto.response';
 import { withNearestFree } from './nearest-free';
 import { validated } from './pipes';
 import { ApiReservationErrors, parseDate, parseInteger, parseStatus, principalOf, requireDate } from './support';
@@ -93,6 +99,46 @@ export class ReservationsController {
       (scope as 'upcoming' | 'past' | undefined) ?? 'upcoming',
       parseStatus(status),
     );
+  }
+
+  @Get('calendar')
+  @ApiOperation({
+    summary: 'Bookings in a date range for the reservations calendar',
+    description:
+      'scope=mine (default): the caller’s own bookings of any status. scope=all: the bookings of the resources the caller manages and the caller’s own elsewhere; 403 for callers who manage nothing. The range spans at most 62 days.',
+  })
+  @ApiQuery({ name: 'from', type: String, description: 'ISO 8601 start of the range' })
+  @ApiQuery({ name: 'to', type: String, description: 'ISO 8601 end of the range, at most 62 days after from' })
+  @ApiQuery({ name: 'scope', required: false, enum: ['mine', 'all'], description: 'Default: mine' })
+  @ApiOkResponse({ type: CalendarDto })
+  @ApiReservationErrors({ badRequest: true, forbidden: true })
+  calendar(
+    @Req() request: AuthenticatedRequest,
+    @Query('from') from: string | undefined,
+    @Query('to') to: string | undefined,
+    @Query('scope') scope?: string,
+  ): Promise<CalendarDto> {
+    if (scope !== undefined && scope !== 'mine' && scope !== 'all') {
+      throw new ReservationError('INVALID_RANGE', 'scope must be mine or all');
+    }
+    return this.queries.calendar(
+      principalOf(request),
+      scope ?? 'mine',
+      requireDate(from, 'from'),
+      requireDate(to, 'to'),
+    );
+  }
+
+  @Get('manage/awaiting-decision')
+  @ApiOperation({
+    summary: 'Bookings of the managed resources that wait for a decision',
+    description:
+      'Pending bookings and confirmed ones with a requested new time, that have not started yet; earliest start first, at most 500. 403 for callers who manage nothing.',
+  })
+  @ApiOkResponse({ type: [ReservationDto] })
+  @ApiReservationErrors({ forbidden: true })
+  awaitingDecision(@Req() request: AuthenticatedRequest): Promise<ReservationDto[]> {
+    return this.queries.awaitingDecision(principalOf(request));
   }
 
   @Get('manage/access')
