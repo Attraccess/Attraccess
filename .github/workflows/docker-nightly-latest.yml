@@ -1,12 +1,22 @@
 name: Docker Nightly Latest (Main Branch)
 
-# Once a night instead of on every push: one full run needs both lab readers for
-# about an hour, and merges come faster than that. Pushes to main keep the Nx
-# cache warm through main-nx-cache.yml. Run it by hand (on main) to publish sooner.
+# Once a night instead of on every push: one full run takes about two hours,
+# most of it on both lab readers, and merges come faster than that. Pushes to
+# main keep the Nx cache warm through main-nx-cache.yml. Run it by hand (on
+# main) to publish sooner.
 on:
   schedule:
     - cron: '0 2 * * *'
   workflow_dispatch:
+
+# One nightly at a time: a run takes about two hours and its HIL jobs hold the lab
+# readers for 80-97 minutes, but a HIL job waits only ATTRACTAP_LAB_WAIT_MINUTES
+# (default 30) for a busy reader, so a second nightly would fail its HIL jobs.
+# GitHub keeps one waiting run per group: a newer one replaces it. The lab
+# workflow has no group on purpose, as one would cancel a queued release.
+concurrency:
+  group: docker-nightly-latest-${{ github.ref }}
+  cancel-in-progress: false
 
 env:
   GHCR_IMAGE_NAME: ${{ vars.GHCR_IMAGE_NAME }}
