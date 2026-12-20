@@ -30,6 +30,10 @@ import de from '../sidebar.de.json';
 import en from '../sidebar.en.json';
 
 const languages: Language[] = ['en', 'de'];
+/** Rows are tapped repeatedly while cycling, so they get the 44px touch target of the sheet's footer. */
+const rowClassName = 'min-h-11';
+/** The check indicator sits absolutely in the icon column; `ps-9` lines the label up with the icon rows' labels. */
+const languageRowClassName = 'min-h-11 ps-9';
 
 /**
  * The sheet's settings and rarer account actions: design, motion and language, each labelled with its current value,
@@ -78,9 +82,10 @@ export function MoreSheetOverflowMenu({ onClose }: { onClose: () => void }) {
             }
           }}
         >
-          <DropdownSection id="appearance">
+          <DropdownSection id="appearance" aria-label={t('appearance')}>
             <DropdownItem
               id="theme"
+              className={rowClassName}
               textValue={designLabel}
               shouldCloseOnSelect={false}
               onAction={() => setTheme(nextTheme(theme, win98Unlocked))}
@@ -91,6 +96,7 @@ export function MoreSheetOverflowMenu({ onClose }: { onClose: () => void }) {
             </DropdownItem>
             <DropdownItem
               id="motion"
+              className={rowClassName}
               textValue={motionLabel}
               shouldCloseOnSelect={false}
               onAction={() => setMotion(nextMotionSetting(motion))}
@@ -106,7 +112,8 @@ export function MoreSheetOverflowMenu({ onClose }: { onClose: () => void }) {
             disallowEmptySelection
             selectedKeys={[`language-${language}`]}
             onSelectionChange={(keys) => {
-              const picked = languages.find((code) => keys !== 'all' && keys.has(`language-${code}`));
+              if (keys === 'all') return;
+              const picked = languages.find((code) => keys.has(`language-${code}`));
               if (picked) setLanguage(picked);
             }}
           >
@@ -115,6 +122,7 @@ export function MoreSheetOverflowMenu({ onClose }: { onClose: () => void }) {
               <DropdownItem
                 key={code}
                 id={`language-${code}`}
+                className={languageRowClassName}
                 textValue={t(`languages.${code}`)}
                 data-cy={`mobile-language-${code}`}
               >
@@ -124,9 +132,14 @@ export function MoreSheetOverflowMenu({ onClose }: { onClose: () => void }) {
             ))}
           </DropdownSection>
           <Separator />
-          <DropdownSection id="account">
+          <DropdownSection id="account" aria-label={t('account')}>
             {installApp.mode ? (
-              <DropdownItem id="install-app" textValue={t('installApp')} data-cy="mobile-install-app">
+              <DropdownItem
+                id="install-app"
+                className={rowClassName}
+                textValue={t('installApp')}
+                data-cy="mobile-install-app"
+              >
                 <DownloadIcon className="size-4 shrink-0" />
                 <Label>{t('installApp')}</Label>
               </DropdownItem>
@@ -140,6 +153,7 @@ export function MoreSheetOverflowMenu({ onClose }: { onClose: () => void }) {
               renderActivator={(open) => (
                 <DropdownItem
                   id="logout-everywhere"
+                  className={rowClassName}
                   textValue={logoutEverywhereLabel}
                   isDisabled={logoutPending || !canLogoutEverywhere}
                   onAction={open}

@@ -73,6 +73,9 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   localStorage.clear();
+  // A failed win98 or dark-design test must not leave its skin or class on the shared <html> element.
+  delete document.documentElement.dataset.skin;
+  document.documentElement.className = '';
 });
 
 describe('"More" sheet account row', () => {
@@ -94,10 +97,8 @@ describe('"More" sheet account row', () => {
 
     const row = byCy('mobile-account-link').parentElement as HTMLElement;
     expect(
-      within(row)
-        .getAllByRole('button')
-        .map((button) => button.getAttribute('data-cy')),
-    ).toEqual(['mobile-logout-button', 'mobile-overflow-button']);
+      Array.from(row.querySelectorAll('a, button, [role="button"]'), (control) => control.getAttribute('data-cy')),
+    ).toEqual(['mobile-account-link', 'mobile-logout-button', 'mobile-overflow-button']);
     expect(byCy('mobile-logout-button')).toHaveTextContent('Logout');
     expect(byCy('mobile-logout-button')).toHaveAccessibleName('Logout');
     expect(byCy('mobile-overflow-button')).toHaveAccessibleName('More options');
@@ -161,6 +162,7 @@ describe('"More" sheet account row', () => {
     const user = renderAccountRow();
     await user.click(byCy('mobile-overflow-button'));
 
+    expect(within(screen.getByRole('group', { name: 'Language' })).getAllByRole('menuitemradio')).toHaveLength(2);
     expect(screen.getByRole('menuitemradio', { name: 'English' })).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByRole('menuitemradio', { name: 'Deutsch' })).toHaveAttribute('aria-checked', 'false');
     await user.click(screen.getByRole('menuitemradio', { name: 'Deutsch' }));
@@ -176,6 +178,12 @@ describe('"More" sheet account row', () => {
   });
 
   it('lists the settings first and the account actions after them', async () => {
+    useInstallPromptStore.setState({
+      deferredPrompt: Object.assign(new Event('beforeinstallprompt'), {
+        prompt: vi.fn(() => Promise.resolve()),
+        userChoice: Promise.resolve({ outcome: 'dismissed' as const, platform: 'web' }),
+      }) as BeforeInstallPromptEvent,
+    });
     const user = renderAccountRow();
     await user.click(byCy('mobile-overflow-button'));
 
@@ -187,6 +195,7 @@ describe('"More" sheet account row', () => {
       'mobile-motion-item',
       'mobile-language-en',
       'mobile-language-de',
+      'mobile-install-app',
       'mobile-logout-everywhere-button',
     ]);
   });

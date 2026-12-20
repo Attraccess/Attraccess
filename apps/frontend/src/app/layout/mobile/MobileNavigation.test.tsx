@@ -349,6 +349,23 @@ describe('"More" sheet', () => {
     other.remove();
   });
 
+  it('stays open while the design, motion and language are changed in its menu', async () => {
+    localStorage.setItem('heroui-theme', 'light');
+    renderMobile();
+    const user = await openSheet();
+    await user.click(byCy('mobile-overflow-button'));
+
+    await user.click(byCy('mobile-theme-item'));
+    await user.click(byCy('mobile-motion-item'));
+    expect(byCy('mobile-theme-item')).toHaveAccessibleName('Design (Dark)');
+    expect(byCy('mobile-motion-item')).toHaveAccessibleName('Motion (Full)');
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+    expect(sheet()).toBeInTheDocument();
+
+    await user.click(screen.getByRole('menuitemradio', { name: 'Deutsch' }));
+    expect(screen.getByRole('dialog', { name: 'Mehr' })).toBeInTheDocument();
+  });
+
   it('keeps the "log out everywhere" confirmation open after the sheet closes for it', async () => {
     renderMobile();
     const user = await openSheet();
