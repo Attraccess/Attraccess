@@ -51,7 +51,7 @@ describe('booking at a reader, the review before booking or changing', () => {
     const { id } = await book('2026-06-02T14:00', '2026-06-02T15:00');
     maintenance('2026-06-02T15:30', null);
     const r = await change(id);
-    await r.send('bar', 16 * 60);
+    await r.send('bar', 16 * 60 + 30);
     await r.tap('save');
     expect(r.screen).toMatchObject({ key: 'review', title: 'Save this new time?' });
     expect(r.texts()).toEqual([
@@ -74,7 +74,7 @@ describe('booking at a reader, the review before booking or changing', () => {
     const { id } = await book('2026-06-02T14:00', '2026-06-02T15:00');
     expect((await live())[0].status).toBe('pending');
     const r = await change(id);
-    await r.send('bar', 16 * 60);
+    await r.send('bar', 16 * 60 + 30);
     await r.tap('save');
     expect(r.screen?.title).toBe('Save this new time?');
     expect(r.texts()).toContain('This booking is still waiting for approval, also with the new time.');
@@ -93,7 +93,7 @@ describe('booking at a reader, the review before booking or changing', () => {
     expect(r.texts()).toContain('Eine verwaltende Person muss diese Buchung genehmigen, bevor sie gültig wird.');
     expect(r.buttons().map((b) => b.text)).toEqual(['Zurück', expect.stringMatching(/^\d\d:\d\d anfragen$/)]);
     const moved = await change(id, 'de');
-    await moved.send('bar', 16 * 60);
+    await moved.send('bar', 16 * 60 + 30);
     await moved.tap('save');
     expect(moved.screen?.title).toBe('Diese neue Zeit anfragen?');
     expect(moved.texts()).toContain(
