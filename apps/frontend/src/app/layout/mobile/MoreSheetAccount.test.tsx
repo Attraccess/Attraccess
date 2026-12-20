@@ -54,6 +54,8 @@ function renderAccountRow() {
 
 const byCy = (name: string) => document.querySelector(`[data-cy="${name}"]`) as HTMLElement;
 const logoutEverywhereItem = () => screen.getByRole('menuitem', { name: /Log out everywhere/ });
+const themeItem = () => byCy('mobile-theme-item');
+const motionItem = () => byCy('mobile-motion-item');
 /** Whether the sheet was closed before `action` ran. */
 const closedBefore = (action: { mock: { invocationCallOrder: number[] } }) =>
   onClose.mock.invocationCallOrder[0] < action.mock.invocationCallOrder[0];
@@ -87,45 +89,106 @@ describe('"More" sheet account row', () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it('cycles the design from light to dark to system', async () => {
+  it('shows only the account link, a labelled logout button and the menu in the row', () => {
+    renderAccountRow();
+
+    const row = byCy('mobile-account-link').parentElement as HTMLElement;
+    expect(
+      within(row)
+        .getAllByRole('button')
+        .map((button) => button.getAttribute('data-cy')),
+    ).toEqual(['mobile-logout-button', 'mobile-overflow-button']);
+    expect(byCy('mobile-logout-button')).toHaveTextContent('Logout');
+    expect(byCy('mobile-logout-button')).toHaveAccessibleName('Logout');
+    expect(byCy('mobile-overflow-button')).toHaveAccessibleName('More options');
+  });
+
+  it('cycles the design from light to dark to system in the menu, which stays open', async () => {
     localStorage.setItem('heroui-theme', 'light');
     const user = renderAccountRow();
-    const toggle = byCy('mobile-theme-toggle');
+    await user.click(byCy('mobile-overflow-button'));
 
-    expect(toggle).toHaveAccessibleName('Design (Light)');
-    await user.click(toggle);
-    expect(toggle).toHaveAccessibleName('Design (Dark)');
-    await user.click(toggle);
-    expect(toggle).toHaveAccessibleName('Design (System)');
-    await user.click(toggle);
-    expect(toggle).toHaveAccessibleName('Design (Light)');
+    expect(themeItem()).toHaveAccessibleName('Design (Light)');
+    await user.click(themeItem());
+    expect(themeItem()).toHaveAccessibleName('Design (Dark)');
+    await user.click(themeItem());
+    expect(themeItem()).toHaveAccessibleName('Design (System)');
+    await user.click(themeItem());
+    expect(themeItem()).toHaveAccessibleName('Design (Light)');
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+  });
+
+  it('cycles the design by keyboard without closing the menu', async () => {
+    localStorage.setItem('heroui-theme', 'light');
+    const user = renderAccountRow();
+    await user.click(byCy('mobile-overflow-button'));
+
+    themeItem().focus();
+    await user.keyboard('{Enter}');
+
+    expect(themeItem()).toHaveAccessibleName('Design (Dark)');
+    expect(screen.getByRole('menu')).toBeInTheDocument();
   });
 
   it('offers the Windows 98 design after system once the Konami code has unlocked it', async () => {
     localStorage.setItem('heroui-theme', 'system');
     const user = renderAccountRow();
-    const toggle = byCy('mobile-theme-toggle');
 
     await user.keyboard('{ArrowUp}{ArrowUp}{ArrowDown}{ArrowDown}{ArrowLeft}{ArrowRight}{ArrowLeft}{ArrowRight}ba');
-    expect(toggle).toHaveAccessibleName('Design (System)');
-    await user.click(toggle);
-    expect(toggle).toHaveAccessibleName('Design (Windows 98)');
+    await user.click(byCy('mobile-overflow-button'));
+    expect(themeItem()).toHaveAccessibleName('Design (System)');
+    await user.click(themeItem());
+    expect(themeItem()).toHaveAccessibleName('Design (Windows 98)');
     expect(document.documentElement.dataset.skin).toBe('win98');
-    await user.click(toggle);
-    expect(toggle).toHaveAccessibleName('Design (Light)');
+    await user.click(themeItem());
+    expect(themeItem()).toHaveAccessibleName('Design (Light)');
     expect(document.documentElement.dataset.skin).toBeUndefined();
   });
 
-  it('switches between English and German', async () => {
+  it('cycles motion from system to full, calm, off and back in the menu, which stays open', async () => {
     const user = renderAccountRow();
-    const toggle = byCy('mobile-language-toggle');
+    await user.click(byCy('mobile-overflow-button'));
 
-    expect(toggle).toHaveTextContent('EN');
-    await user.click(toggle);
-    expect(toggle).toHaveTextContent('DE');
-    expect(toggle).toHaveAccessibleName('Sprache (DE)');
-    await user.click(toggle);
-    expect(toggle).toHaveTextContent('EN');
+    expect(motionItem()).toHaveAccessibleName('Motion (System)');
+    for (const variant of ['Full', 'Calm', 'Off', 'System']) {
+      await user.click(motionItem());
+      expect(motionItem()).toHaveAccessibleName(`Motion (${variant})`);
+    }
+    expect(screen.getByRole('menu')).toBeInTheDocument();
+  });
+
+  it('switches between English and German, checking the current language', async () => {
+    const user = renderAccountRow();
+    await user.click(byCy('mobile-overflow-button'));
+
+    expect(screen.getByRole('menuitemradio', { name: 'English' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('menuitemradio', { name: 'Deutsch' })).toHaveAttribute('aria-checked', 'false');
+    await user.click(screen.getByRole('menuitemradio', { name: 'Deutsch' }));
+
+    expect(byCy('mobile-logout-button')).toHaveTextContent('Abmelden');
+    await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument());
+    await user.click(byCy('mobile-overflow-button'));
+    expect(screen.getByRole('menuitemradio', { name: 'Deutsch' })).toHaveAttribute('aria-checked', 'true');
+    expect(themeItem()).toHaveAccessibleName(/^Darstellung \(/);
+    await user.click(screen.getByRole('menuitemradio', { name: 'Englisch' }));
+
+    expect(byCy('mobile-logout-button')).toHaveTextContent('Logout');
+  });
+
+  it('lists the settings first and the account actions after them', async () => {
+    const user = renderAccountRow();
+    await user.click(byCy('mobile-overflow-button'));
+
+    const items = Array.from(screen.getByRole('menu').querySelectorAll('[role^="menuitem"]'), (item) =>
+      item.getAttribute('data-cy'),
+    );
+    expect(items).toEqual([
+      'mobile-theme-item',
+      'mobile-motion-item',
+      'mobile-language-en',
+      'mobile-language-de',
+      'mobile-logout-everywhere-button',
+    ]);
   });
 
   it('logs out directly and keeps the sheet open to show it is pending', async () => {
@@ -143,6 +206,7 @@ describe('"More" sheet account row', () => {
     const user = renderAccountRow();
 
     expect(byCy('mobile-logout-button')).toBeDisabled();
+    expect(byCy('mobile-logout-button')).toHaveTextContent('Signing out');
     expect(byCy('mobile-logout-button')).toHaveAccessibleName('Signing out');
     await user.click(byCy('mobile-overflow-button'));
     expect(logoutEverywhereItem()).toHaveAttribute('aria-disabled', 'true');
