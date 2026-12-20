@@ -127,6 +127,15 @@ describe('SelectableCardList', () => {
     expect(option('Bravo')).toHaveAttribute('aria-selected', 'true');
   });
 
+  it('selects every card but the disabled ones on select-all in multiple mode', async () => {
+    render(<Multiple />);
+    await userEvent.click(option('Alpha'));
+    await userEvent.keyboard('{Control>}a{/Control}');
+    expect(option('Alpha')).toHaveAttribute('aria-selected', 'true');
+    expect(option('Bravo')).toHaveAttribute('aria-selected', 'true');
+    expect(option('Charlie')).toHaveAttribute('aria-selected', 'false');
+  });
+
   it('cannot select a disabled card', async () => {
     const onChange = vi.fn();
     render(<Single onChange={onChange} />);

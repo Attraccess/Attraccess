@@ -92,6 +92,8 @@ it('filters by the resource in the linked resourceId param and drops it with the
 });
 
 const drawerOf = () => document.querySelector('[data-cy="form-submission-drawer"]') as HTMLElement;
+const closeButton = () => document.querySelector('[data-cy="form-submission-close"]') as HTMLElement;
+const rowOf = (id: number) => document.querySelector(`[data-cy="form-submission-row-${id}"]`) as HTMLElement;
 
 function submission(id: number, answers: Record<string, unknown> = {}) {
   return {
@@ -162,7 +164,7 @@ it('disables Previous on the very first submission and closes with Close, keepin
   await userEvent.click(document.querySelector('[data-cy="form-submission-row-22"]') as Element);
   expect(within(drawerOf()).getByRole('button', { name: 'Previous' })).toBeDisabled();
   expect(within(drawerOf()).getByRole('button', { name: 'Next' })).toBeEnabled();
-  await userEvent.click(within(drawerOf()).getByRole('button', { name: 'Close' }));
+  await userEvent.click(closeButton());
   await waitFor(() => expect(document.querySelector('[data-cy="form-submission-drawer"]')).toBeNull());
 });
 
@@ -234,11 +236,85 @@ it('keeps the step buttons inert and the open submission shown while the next pa
   const next = () => within(drawerOf()).getByRole('button', { name: 'Next' });
   await userEvent.click(next());
   await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('submissions.page=2'));
-  // Still the submission that was open, and a second press does not step again or ask for another page.
-  expect(next()).toHaveAttribute('aria-disabled', 'true');
+  // Next shows the wait and keeps focus; neither button steps again or asks for another page.
+  expect(next()).toHaveAttribute('data-pending', 'true');
+  expect(next()).not.toBeDisabled();
+  const previous = within(drawerOf()).getByRole('button', { name: 'Previous' });
+  expect(previous).toBeDisabled();
   const calls = submissions.mock.calls.length;
   await userEvent.click(next());
+  await userEvent.click(previous);
   expect(submissions.mock.calls.length).toBe(calls);
   expect(screen.getByTestId('location')).toHaveTextContent('submissions.page=2');
-  expect(within(drawerOf()).getByRole('button', { name: 'Previous' })).toHaveAttribute('aria-disabled', 'true');
+});
+
+/** Page 1 of 22 notes; page 2 as `page2` says, else its real rows. */
+function pagedNotes(page2: () => object | undefined) {
+  const all = Array.from({ length: TOTAL }, (_, i) =>
+    submission(TOTAL - i, {
+      '1': { value: `v${TOTAL - i}`, fieldDefinition: { name: 'Note', position: 0, type: FormFieldType.TEXT } },
+    }),
+  );
+  const pageOf = (page: number) => ({
+    isLoading: false,
+    isError: false,
+    isPlaceholderData: false,
+    data: { total: TOTAL, data: all.slice((page - 1) * 20, page * 20) },
+  });
+  submissions.mockImplementation((options: { query: { page: number } }) =>
+    options.query.page === 2 ? (page2() ?? pageOf(2)) : pageOf(options.query.page),
+  );
+  return pageOf;
+}
+
+const panel = () => (
+  <MemoryRouter initialEntries={['/forms/1?tab=submissions']}>
+    <FormSubmissionsPanel formId={1} resources={[]} />
+    <Location />
+  </MemoryRouter>
+);
+
+it('waits behind the rows of the page left while the next page loads, then opens its first row', async () => {
+  let ready = false;
+  const pageOf = pagedNotes(() => (ready ? undefined : { ...pageOf(1), isPlaceholderData: true }));
+  const { rerender } = render(panel());
+  await userEvent.click(rowOf(3));
+  await userEvent.click(within(drawerOf()).getByRole('button', { name: 'Next' }));
+  await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('submissions.page=2'));
+  // The placeholder rows are page 1's: neither its first row nor any other is opened from them.
+  expect(within(drawerOf()).getByText('v3')).toBeTruthy();
+  ready = true;
+  rerender(panel());
+  await waitFor(() => expect(within(drawerOf()).getByText('v2')).toBeTruthy());
+});
+
+it('gives the step up when the next page fails to load, keeping the submission and a way out', async () => {
+  const failed = { isLoading: false, isError: true, isPlaceholderData: false, data: undefined, error: new Error('x') };
+  pagedNotes(() => failed);
+  render(panel());
+  await userEvent.click(rowOf(3));
+  const next = () => within(drawerOf()).getByRole('button', { name: 'Next' });
+  await userEvent.click(next());
+  await waitFor(() => expect(next()).not.toHaveAttribute('data-pending'));
+  expect(within(drawerOf()).getByText('v3')).toBeTruthy();
+  await userEvent.keyboard('{Escape}');
+  await waitFor(() => expect(drawerOf()).toBeNull());
+});
+
+it('closes on Esc and returns focus to the row of the submission shown, also on another page', async () => {
+  pagedNotes(() => undefined);
+  render(panel());
+  await userEvent.click(rowOf(5));
+  await userEvent.keyboard('{Escape}');
+  await waitFor(() => expect(drawerOf()).toBeNull());
+  await waitFor(() => expect(rowOf(5)).toHaveFocus());
+
+  await userEvent.click(rowOf(3));
+  await userEvent.click(within(drawerOf()).getByRole('button', { name: 'Next' }));
+  await waitFor(() => expect(within(drawerOf()).getByText('v2')).toBeTruthy());
+  // The row that opened the drawer is gone with page 1: focus goes to the row now shown.
+  await userEvent.click(closeButton());
+  await waitFor(() => expect(drawerOf()).toBeNull());
+  await waitFor(() => expect(rowOf(2)).toHaveFocus());
+  expect(screen.getByTestId('location')).toHaveTextContent('submissions.page=2');
 });

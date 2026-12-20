@@ -1,6 +1,6 @@
 import { Button, SelectableCardList, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { Description, Label, Radio, RadioGroup, Spinner } from '@heroui/react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { codeOf } from '../../matterApi';
 import { useMatterTranslations } from '../../i18n';
 import type { BleReaderView, ReaderScanDevice } from './bluetoothApi';
@@ -12,8 +12,8 @@ import { ReaderListNotice } from './ReaderListNotice';
 import { ReaderDeviceCard } from './ReaderDeviceCard';
 import { sortReaderDevices } from './sortReaderDevices';
 
-/** About 6 to 7 cards; a longer list scrolls inside it. */
-const MAX_LIST_HEIGHT = '28rem';
+/** About 6 to 7 cards of about 88 px each with their spacing; a longer list scrolls inside it. */
+const MAX_LIST_HEIGHT = '36rem';
 
 /** A device a reader scan found, on the reader that found it. */
 export interface ReaderChoice {
@@ -48,6 +48,7 @@ export function ReaderDevicePicker({
   const only = available.length === 1 ? available[0] : null;
   const [readerId, setReaderId] = useState<number | null>(chosen?.readerId ?? only?.readerId ?? null);
   const [devices, setDevices] = useState<ReaderScanDevice[] | undefined>(undefined);
+  const sortedDevices = useMemo(() => (devices === undefined ? undefined : sortReaderDevices(devices)), [devices]);
   const [scanning, setScanning] = useState(false);
   const [scanError, setScanError] = useState<string | null>(null);
   /** Counts the scans; a result whose number is not the newest is dropped. */
@@ -79,6 +80,8 @@ export function ReaderDevicePicker({
     if (only && readerId === only.readerId && devices === undefined && !scanning)
       void scan(only.readerId, chosen === null);
   }, [only?.readerId]);
+
+  const readerName = readers.find((reader) => reader.readerId === readerId)?.name;
 
   if (available.length === 0) return <ReaderListNotice readers={readers} readersError={readersError} />;
 
@@ -138,12 +141,13 @@ export function ReaderDevicePicker({
           >
             {t('commissioning.bluetooth.reader.scanAgain')}
           </Button>
-          {scanning || devices === undefined ? (
+          {/* Search again keeps the devices found before in view; the button shows the scan. */}
+          {sortedDevices === undefined || (scanning && sortedDevices.length === 0) ? (
             <div className="mt:flex mt:items-center mt:gap-2 mt:text-muted" role="status">
               <Spinner size="sm" />
               {t('commissioning.bluetooth.reader.scanning')}
             </div>
-          ) : devices.length === 0 ? (
+          ) : sortedDevices.length === 0 ? (
             <p className="mt:text-muted">
               {scanError ? t('commissioning.bluetooth.reader.noResults') : t('commissioning.bluetooth.reader.empty')}
             </p>
@@ -151,21 +155,17 @@ export function ReaderDevicePicker({
             <SelectableCardList<ReaderScanDevice>
               aria-label={t('commissioning.bluetooth.reader.table')}
               data-cy="matter-reader-devices"
-              items={sortReaderDevices(devices)}
+              items={sortedDevices}
               getItemId={(device) => device.address}
               getItemTextValue={(device) => device.name ?? device.address}
               getItemDataCy={(device) => `matter-reader-device-${device.address}`}
               renderItem={(device) => (
-                <ReaderDeviceCard
-                  device={device}
-                  readerName={readers.find((reader) => reader.readerId === readerId)?.name}
-                  matchesCode={matches(device)}
-                />
+                <ReaderDeviceCard device={device} readerName={readerName} matchesCode={matches(device)} />
               )}
               selectionMode="single"
               selectedId={chosen?.device.address ?? null}
               onSelectionChange={(address) => {
-                const device = devices.find((candidate) => candidate.address === address);
+                const device = sortedDevices.find((candidate) => candidate.address === address);
                 if (device) onChoose({ readerId, device });
               }}
               maxHeight={MAX_LIST_HEIGHT}

@@ -1,10 +1,10 @@
 import { Chip } from '@heroui/react';
-import { SignalHigh, SignalLow, SignalMedium, SignalZero } from 'lucide-react';
+import { SignalHighIcon, SignalLowIcon, SignalMediumIcon, SignalZeroIcon } from 'lucide-react';
 import { useMatterTranslations } from '../../i18n';
 import type { ReaderScanDevice } from './bluetoothApi';
 import { signalOf } from './signalOf';
 
-const SIGNAL_ICONS = { strong: SignalHigh, medium: SignalMedium, weak: SignalLow, unknown: SignalZero };
+const SIGNAL_ICONS = { strong: SignalHighIcon, medium: SignalMediumIcon, weak: SignalLowIcon, unknown: SignalZeroIcon };
 
 /**
  * The content of one found device: its name (or address), the signal in words and the reader that found it, marked when

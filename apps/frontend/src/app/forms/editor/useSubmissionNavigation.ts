@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 interface SubmissionNavigationOptions<T extends { id: number }> {
   /** The rows of the page the table shows now. */
@@ -11,29 +11,60 @@ interface SubmissionNavigationOptions<T extends { id: number }> {
   total: number;
   /** The shown rows are not those of `page` yet. */
   isLoading: boolean;
+  /** The rows of `page` could not be loaded. */
+  isError: boolean;
 }
 
-/** A page change waiting for its rows: the page to land on and which of its rows to open. */
+/** A page change waiting for its rows: the page it came from, the page to land on and which of its rows to open. */
 interface PendingStep {
+  from: number;
   page: number;
   row: 'first' | 'last';
+}
+
+/** The open submission and the steps through the table's rows (FormSubmissionsPanel, FormSubmissionDrawer). */
+export interface SubmissionNavigation<T> {
+  submission: T | null;
+  open: (row: T) => void;
+  close: () => void;
+  previous: () => void;
+  next: () => void;
+  canPrevious: boolean;
+  canNext: boolean;
+  /** Rows are loading: the steps are ignored until they arrive. */
+  isBusy: boolean;
+  /** The step across a page edge that waits for its page's rows. */
+  pendingStep: 'previous' | 'next' | null;
 }
 
 /**
  * The submission open in the drawer and the steps through the table's rows, across its pages. Stepping past the end
  * of a page moves the table to the next or previous page and opens its first or last row once that page has loaded.
+ * A step whose page fails to load, or whose page is left meanwhile (history back), is given up; the drawer keeps its
+ * submission.
  */
-export function useSubmissionNavigation<T extends { id: number }>(options: SubmissionNavigationOptions<T>) {
-  const { rows, page, setPage, pageSize, total, isLoading } = options;
+export function useSubmissionNavigation<T extends { id: number }>(
+  options: SubmissionNavigationOptions<T>,
+): SubmissionNavigation<T> {
+  const { rows, page, setPage, pageSize, total, isLoading, isError } = options;
   const [current, setCurrent] = useState<T | null>(null);
   const [pending, setPending] = useState<PendingStep | null>(null);
+  /** The URL has reached the pending step's page; leaving it after that gives the step up. */
+  const reachedTarget = useRef(false);
 
   useEffect(() => {
-    if (!pending || isLoading || page !== pending.page || !rows) return;
+    if (!pending) return;
+    if (page !== pending.page) {
+      // Still on the page it came from until the URL changes; anywhere else, the step is void.
+      if (page !== pending.from || reachedTarget.current) setPending(null);
+      return;
+    }
+    reachedTarget.current = true;
+    if (isLoading) return;
     // An empty page (rows removed meanwhile) leaves the drawer on its submission.
-    if (rows.length > 0) setCurrent(pending.row === 'first' ? rows[0] : rows[rows.length - 1]);
-    setPending(null);
-  }, [pending, isLoading, page, rows]);
+    if (rows && rows.length > 0) setCurrent(pending.row === 'first' ? rows[0] : rows[rows.length - 1]);
+    if (rows || isError) setPending(null);
+  }, [pending, isLoading, isError, page, rows]);
 
   const index = current && rows ? rows.findIndex((row) => row.id === current.id) : -1;
   const isBusy = isLoading || pending !== null;
@@ -50,13 +81,17 @@ export function useSubmissionNavigation<T extends { id: number }>(options: Submi
       return;
     }
     const targetPage = page + direction;
-    setPending({ page: targetPage, row: direction === 1 ? 'first' : 'last' });
+    reachedTarget.current = false;
+    setPending({ from: page, page: targetPage, row: direction === 1 ? 'first' : 'last' });
     setPage(targetPage);
   };
 
   return {
     submission: current,
-    open: (row: T) => setCurrent(row),
+    // The rows shown while another page loads are those of the page left: none of them is opened then.
+    open: (row: T) => {
+      if (!isLoading) setCurrent(row);
+    },
     close: () => {
       setCurrent(null);
       setPending(null);
@@ -65,7 +100,7 @@ export function useSubmissionNavigation<T extends { id: number }>(options: Submi
     next: () => step(1),
     canPrevious,
     canNext,
-    /** A page is loading for a step across its edge; the steps are ignored until its rows arrive. */
     isBusy,
+    pendingStep: pending === null ? null : pending.row === 'first' ? 'next' : 'previous',
   };
 }

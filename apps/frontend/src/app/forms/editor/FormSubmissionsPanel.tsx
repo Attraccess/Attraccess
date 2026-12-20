@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import {
   DataTable,
   type DataTableFilter,
@@ -36,6 +37,7 @@ function resourceIdOf(state: DataTableState): number | null {
 /** Submissions of a form across resources, newest first unless sorted, optionally of one resource. */
 export function FormSubmissionsPanel({ formId, resources }: Readonly<FormSubmissionsPanelProps>) {
   const { t } = useTranslations({ en, de });
+  const panelRef = useRef<HTMLDivElement>(null);
   const resourceFilter = { id: 'resource', urlKey: RESOURCE_PARAM, defaultValue: ALL };
   const columns = useFormSubmissionColumns();
   // Prefixed: the editor keeps its own params (tab) in the address too.
@@ -60,6 +62,7 @@ export function FormSubmissionsPanel({ formId, resources }: Readonly<FormSubmiss
     pageSize: PAGE_SIZE,
     total: tableProps.totalItems,
     isLoading: tableProps.isLoading || tableProps.isPlaceholderData,
+    isError: tableProps.error != null,
   });
 
   const filters: DataTableFilter<FormSubmissionListItemDto>[] = [
@@ -79,7 +82,7 @@ export function FormSubmissionsPanel({ formId, resources }: Readonly<FormSubmiss
   ];
 
   return (
-    <div className="flex flex-col gap-4" data-cy="form-submissions-panel">
+    <div ref={panelRef} className="flex flex-col gap-4" data-cy="form-submissions-panel">
       <DataTable<FormSubmissionListItemDto>
         {...tableProps}
         aria-label={t('submissions.tableLabel')}
@@ -99,6 +102,11 @@ export function FormSubmissionsPanel({ formId, resources }: Readonly<FormSubmiss
         canPrevious={navigation.canPrevious}
         canNext={navigation.canNext}
         isBusy={navigation.isBusy}
+        pendingStep={navigation.pendingStep}
+        returnFocusTo={(id) =>
+          panelRef.current?.querySelector<HTMLElement>(`[data-cy="form-submission-row-${id}"]`) ??
+          panelRef.current?.querySelector<HTMLElement>('[role="grid"]')
+        }
       />
     </div>
   );

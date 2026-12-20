@@ -130,7 +130,7 @@ Liegt eine Ressource nicht mehr im neuen Geltungsbereich, werden ihre Anpassunge
 
 ## Einreichungen ansehen
 
-Der Tab **Einreichungen** eines Formulars listet alle Einreichungen, die neuesten zuerst, mit Datum, Benutzer, Ressource und Aktion. Ein Klick auf eine Zeile öffnet die Einreichung mit ihren Antworten in einem Seitenfenster. Fotos erscheinen als Vorschaubilder; ein Klick zeigt sie in voller Größe. **Zurück** und **Weiter** im Seitenfenster gehen die Einreichungen in der Reihenfolge der Liste durch, auch über Seiten hinweg. Filtern Sie nach Ressource, um die Antworten an einer Ressource zu sehen. Unter **Einstellungen** → **Formulare** einer Ressource öffnet **Einreichungen** im Menü **⋮** der Formularzeile diese Liste bereits nach der Ressource gefiltert.
+Der Tab **Einreichungen** eines Formulars listet alle Einreichungen, die neuesten zuerst, mit Datum, Benutzer, Ressource und Aktion. Ein Klick auf eine Zeile öffnet die Einreichung mit ihren Antworten in einem Seitenbereich. Fotos erscheinen als Vorschaubilder; ein Klick zeigt sie in voller Größe. **Zurück** und **Weiter** im Seitenbereich gehen die Einreichungen in der Reihenfolge der Liste durch, auch über Seiten hinweg. Filtern Sie nach Ressource, um die Antworten an einer Ressource zu sehen. Unter **Einstellungen** → **Formulare** einer Ressource öffnet **Einreichungen** im Menü **⋮** der Formularzeile diese Liste bereits nach der Ressource gefiltert.
 
 ## Formular löschen
 

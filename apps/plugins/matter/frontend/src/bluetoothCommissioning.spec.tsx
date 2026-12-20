@@ -547,10 +547,35 @@ describe('the reader path', () => {
     expect(bluetooth.scanBleReader).not.toHaveBeenCalled();
     await user.click(within(screen.getByTestId('matter-reader-1')).getByRole('radio'));
     await findChosenCard();
-    bluetooth.scanBleReader.mockResolvedValueOnce({ devices: [] });
+    // The other reader finds the same device, but not fitting the code: the choice is dropped, not carried over.
+    bluetooth.scanBleReader.mockResolvedValueOnce({
+      devices: [{ address: DEVICE, addressType: 'random', rssi: -58, discriminator: 0x123, vendorId: 1, productId: 2 }],
+    });
     await user.click(within(screen.getByTestId('matter-reader-3')).getByRole('radio'));
     await waitFor(() => expect(bluetooth.scanBleReader).toHaveBeenCalledWith(3), SLOW);
+    const card = await screen.findByTestId(`matter-reader-device-${DEVICE}`, {}, SLOW);
+    expect(card).toHaveTextContent('Found by Hall');
+    expect(card).toHaveAttribute('aria-selected', 'false');
     expect(chosenCard()).toBeNull();
+  });
+
+  it('keeps the found devices in view while Search again runs', async () => {
+    const user = await openBluetoothStep();
+    await findChosenCard();
+    const card = chosenCard();
+    let finish: (value: unknown) => void = () => undefined;
+    bluetooth.scanBleReader.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    await user.click(screen.getByTestId('matter-reader-scan'));
+    await waitFor(() => expect(screen.getByTestId('matter-reader-scan')).toHaveAttribute('data-pending', 'true'));
+    expect(card).toBeInTheDocument();
+    expect(card).toHaveAttribute('aria-selected', 'true');
+    finish({
+      devices: [
+        { address: DEVICE, addressType: 'random', rssi: -58, discriminator: fitting, vendorId: 1, productId: 2 },
+      ],
+    });
+    await waitFor(() => expect(screen.getByTestId('matter-reader-scan')).not.toHaveAttribute('data-pending'), SLOW);
+    expect(chosenCard()).toHaveAttribute('data-cy', `matter-reader-device-${DEVICE}`);
   });
 
   it('marks the device that fits a QR code by its full discriminator', async () => {

@@ -1,8 +1,15 @@
 import { Fragment, useEffect, useRef } from 'react';
-import { Button, DrawerBody, DrawerFooter, DrawerHeader, DrawerHeading } from '@heroui/react';
-import { AttraccessUser, DateTimeDisplay, StandardDrawer, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { cn, DrawerBody, DrawerCloseTrigger, DrawerFooter, DrawerHeader, DrawerHeading } from '@heroui/react';
+import {
+  AttraccessUser,
+  Button,
+  DateTimeDisplay,
+  StandardDrawer,
+  useTranslations,
+} from '@attraccess/plugins-frontend-ui';
 import type { FormSubmissionListItemDto } from '@attraccess/react-query-client';
 import { answersOf } from './answersOf';
+import { FocusAfterClose } from './FocusAfterClose';
 import en from '../en.json';
 import de from '../de.json';
 
@@ -17,8 +24,12 @@ interface FormSubmissionDrawerProps {
   onNext: () => void;
   canPrevious: boolean;
   canNext: boolean;
-  /** A page is loading for a step: the step buttons keep focus but do nothing. */
+  /** Rows are loading: the step buttons do nothing (useSubmissionNavigation). */
   isBusy: boolean;
+  /** The step that waits for its page: its button shows it and keeps focus. */
+  pendingStep: 'previous' | 'next' | null;
+  /** Where focus goes on close when the row that opened the drawer is gone (another page): the given submission's row. */
+  returnFocusTo: (submissionId: number) => HTMLElement | null | undefined;
 }
 
 /** One submission of a form beside the list: who did what on which resource, and every answer. */
@@ -30,17 +41,25 @@ export function FormSubmissionDrawer({
   canPrevious,
   canNext,
   isBusy,
+  pendingStep,
+  returnFocusTo,
 }: Readonly<FormSubmissionDrawerProps>) {
   const { t } = useTranslations({ en, de });
   const answers = submission ? answersOf(submission, t) : [];
   const previousRef = useRef<HTMLButtonElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const lastShownId = useRef<number | null>(null);
+  if (submission) lastShownId.current = submission.id;
 
   // A step button that turns disabled while it has focus (the very first or last submission) drops focus to the page,
-  // and Esc then no longer closes the drawer: move it to the other step button, or to Close.
+  // and Esc then no longer closes the drawer: move it to the other step button, or to Close. The effect may run before
+  // the browser moves focus away, so a disabled button with focus counts as lost focus too.
   useEffect(() => {
-    if (!submission || isBusy || (document.activeElement && document.activeElement !== document.body)) return;
+    if (!submission || isBusy) return;
+    const active = document.activeElement;
+    const lost = !active || active === document.body || (active instanceof HTMLButtonElement && active.disabled);
+    if (!lost) return;
     const target = [nextRef, previousRef].find((ref) => ref.current && !ref.current.disabled) ?? closeRef;
     target.current?.focus();
   }, [submission, isBusy, canPrevious, canNext]);
@@ -50,17 +69,23 @@ export function FormSubmissionDrawer({
       isOpen={submission !== null}
       onOpenChange={(open) => !open && onClose()}
       contentProps={{ placement: 'right' }}
-      dialogProps={{ 'data-cy': 'form-submission-drawer' } as never}
+      dialogProps={{
+        className: 'w-full max-w-xl',
+        // Spread: object literals do not accept data attributes as plain keys.
+        ...{ 'data-cy': 'form-submission-drawer' },
+      }}
     >
+      <FocusAfterClose target={() => (lastShownId.current === null ? null : returnFocusTo(lastShownId.current))} />
       {submission && (
         <>
+          <DrawerCloseTrigger aria-label={t('submissions.close')} />
           <DrawerHeader>
             <DrawerHeading>
               <DateTimeDisplay date={submission.createdAt} />
             </DrawerHeading>
           </DrawerHeader>
           <DrawerBody className="flex flex-col gap-6">
-            <dl className={`${DETAILS_CLASS_NAME} gap-y-1`}>
+            <dl className={cn(DETAILS_CLASS_NAME, 'gap-y-1')}>
               <dt className="text-muted">{t('submissions.columns.user')}</dt>
               <dd>{submission.user ? <AttraccessUser user={submission.user} /> : t('submissions.unknown')}</dd>
               <dt className="text-muted">{t('submissions.columns.resource')}</dt>
@@ -73,7 +98,7 @@ export function FormSubmissionDrawer({
               {answers.length === 0 ? (
                 <span className="text-sm text-muted">{t('submissions.noAnswers')}</span>
               ) : (
-                <dl className={`${DETAILS_CLASS_NAME} gap-y-2`}>
+                <dl className={cn(DETAILS_CLASS_NAME, 'gap-y-2')}>
                   {answers.map((answer) => (
                     <Fragment key={answer.fieldId}>
                       <dt className="text-muted">{answer.label}</dt>
@@ -84,13 +109,13 @@ export function FormSubmissionDrawer({
               )}
             </section>
           </DrawerBody>
-          <DrawerFooter className="flex justify-between gap-2">
+          <DrawerFooter className="flex flex-wrap justify-between gap-2">
             <div className="flex gap-2">
               <Button
                 variant="secondary"
                 ref={previousRef}
-                isPending={isBusy}
-                isDisabled={!isBusy && !canPrevious}
+                isPending={pendingStep === 'previous'}
+                isDisabled={pendingStep === 'next' || (!isBusy && !canPrevious)}
                 onPress={onPrevious}
                 data-cy="form-submission-previous"
               >
@@ -99,8 +124,8 @@ export function FormSubmissionDrawer({
               <Button
                 variant="secondary"
                 ref={nextRef}
-                isPending={isBusy}
-                isDisabled={!isBusy && !canNext}
+                isPending={pendingStep === 'next'}
+                isDisabled={pendingStep === 'previous' || (!isBusy && !canNext)}
                 onPress={onNext}
                 data-cy="form-submission-next"
               >
