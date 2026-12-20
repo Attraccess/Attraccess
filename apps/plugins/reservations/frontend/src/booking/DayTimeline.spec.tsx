@@ -26,8 +26,9 @@ function mount(props: Partial<Parameters<typeof DayTimeline>[0]> = {}) {
     />,
   );
   const bar = screen.getByRole('img');
-  // 100 px per hour from 08:00.
-  bar.getBoundingClientRect = () => ({ left: 0, width: 1200 }) as DOMRect;
+  // 100 px per hour from 08:00, 48 px high.
+  bar.getBoundingClientRect = () => ({ left: 0, right: 1200, width: 1200, top: 0, bottom: 48, height: 48 }) as DOMRect;
+  bar.setPointerCapture = vi.fn();
   return { bar, onPick, onPreview, view };
 }
 
@@ -75,7 +76,7 @@ describe('DayTimeline', () => {
     expect([...seen]).toEqual([0, 1, 4, 7]);
   });
 
-  it('keeps the edge-most free start when the pointer leaves the bar sideways', () => {
+  it('keeps the edge-most free start, with no error, when the pointer leaves the bar sideways', () => {
     const { bar, onPick } = mount({ span: hour(12) });
     press(bar, 450);
     move(bar, 5000);
@@ -145,13 +146,16 @@ describe('DayTimeline', () => {
   });
 
   it('drops the drag when the free starts change under it', () => {
-    const { bar, onPick, view } = mount();
+    const { bar, onPick, onPreview, view } = mount();
     press(bar, 50);
     move(bar, 720);
     // Somebody else took 15:00.
     const taken = bookingDayFixture({ date: '2030-01-15', durationMinutes: '60' }, [8, 9, 12]);
-    view.rerender(<DayTimeline day={taken} timezone="Europe/Berlin" span={hour(8)} onPick={onPick} />);
+    view.rerender(
+      <DayTimeline day={taken} timezone="Europe/Berlin" span={hour(8)} onPick={onPick} onPreview={onPreview} />,
+    );
     expect(selectedAt()).toBe(0);
+    expect(onPreview).toHaveBeenLastCalledWith(null);
     release(bar, 720);
     expect(onPick).not.toHaveBeenCalled();
   });
@@ -201,10 +205,77 @@ describe('DayTimeline', () => {
     expect(onPreview).not.toHaveBeenCalled();
   });
 
-  it('shows a grab cursor and keeps vertical scrolling on an interactive bar', () => {
+  it('shows a grab cursor and keeps vertical scrolling and pinch-zoom on an interactive bar', () => {
     const { bar } = mount();
     expect(bar.className).toContain('rv:cursor-grab');
     expect(bar.className).toContain('rv:touch-pan-y');
+    expect(bar.className).toContain('rv:touch-pinch-zoom');
     expect(bar.className).toContain('rv:select-none');
+  });
+
+  it('holds the pointer from the press on, so moves off the bar still drag', () => {
+    const { bar } = mount();
+    press(bar, 50);
+    expect(bar.setPointerCapture).toHaveBeenCalledWith(1);
+  });
+
+  it('does not hold the pointer when there is nothing to pick', () => {
+    const { bar } = mount({ day: day({ starts: [] }), span: null });
+    press(bar, 50);
+    expect(bar.setPointerCapture).not.toHaveBeenCalled();
+  });
+
+  it('picks nothing with the click a browser sends after a drag that lost the pointer', () => {
+    const { bar, onPick } = mount();
+    press(bar, 50);
+    move(bar, 720);
+    fireEvent.lostPointerCapture(bar, { pointerId: 1 });
+    release(bar, 720);
+    expect(onPick).not.toHaveBeenCalled();
+  });
+
+  it('ignores other buttons than the main one', () => {
+    const { bar, onPick, onPreview } = mount();
+    fireEvent.pointerDown(bar, { clientX: 50, pointerId: 1, isPrimary: true, button: 2 });
+    move(bar, 720);
+    fireEvent.pointerUp(bar, { clientX: 720, pointerId: 1 });
+    expect(onPreview).not.toHaveBeenCalled();
+    expect(onPick).not.toHaveBeenCalled();
+  });
+
+  it('leaves a running drag alone when another pointer touches the bar', () => {
+    const { bar, onPick } = mount();
+    press(bar, 50);
+    move(bar, 400);
+    // A second finger, or a palm next to a pen.
+    fireEvent.pointerDown(bar, { clientX: 1050, pointerId: 2, isPrimary: true, button: 0 });
+    expect(selectedAt()).toBe(4);
+    fireEvent.pointerMove(bar, { clientX: 1050, pointerId: 2 });
+    fireEvent.pointerUp(bar, { clientX: 1050, pointerId: 2 });
+    expect(selectedAt()).toBe(4);
+    expect(onPick).not.toHaveBeenCalled();
+    release(bar, 400);
+    expect(onPick).toHaveBeenCalledExactlyOnceWith(berlin(12));
+  });
+
+  it('picks nothing when a press is let go of off the bar without moving along it', () => {
+    const { bar, onPick } = mount();
+    press(bar, 720);
+    // Straight down, off the bar: the bar holds the pointer, so the browser still sends it the click.
+    fireEvent.pointerMove(bar, { clientX: 720, clientY: 200, pointerId: 1 });
+    fireEvent.pointerUp(bar, { clientX: 720, clientY: 200, pointerId: 1 });
+    fireEvent.click(bar, { clientX: 720, clientY: 200 });
+    expect(onPick).not.toHaveBeenCalled();
+  });
+
+  it('ends the drag when the bar stops taking picks, as while another day loads', () => {
+    const { bar, onPick, onPreview, view } = mount();
+    press(bar, 50);
+    move(bar, 720);
+    view.rerender(<DayTimeline day={day()} timezone="Europe/Berlin" span={null} onPreview={onPreview} />);
+    expect(onPreview).toHaveBeenLastCalledWith(null);
+    expect(selectedAt()).toBeNull();
+    release(bar, 720);
+    expect(onPick).not.toHaveBeenCalled();
   });
 });

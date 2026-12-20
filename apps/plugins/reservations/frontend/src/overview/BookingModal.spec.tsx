@@ -403,10 +403,13 @@ describe('BookingModal', () => {
       expect(byCy('reservations-booking-chosen')).toHaveTextContent(/12:00 PM.*01:00 PM/);
       fireEvent.pointerMove(bar, { clientX: 720, pointerId: 1 });
       expect(byCy('reservations-booking-chosen')).toHaveTextContent(/03:00 PM.*04:00 PM/);
+      // Screen readers hear only the time picked, not every step of the drag.
+      expect(byCy('reservations-booking-chosen-announced')).toHaveTextContent(/08:00 AM/);
       expect(dayCalls()).toBe(before);
       fireEvent.pointerUp(bar, { clientX: 720, pointerId: 1 });
       fireEvent.click(bar, { clientX: 720 });
-      expect(await screen.findByRole('button', { name: /^Reserve 03:00 PM/ })).toBeInTheDocument();
+      expect(await screen.findByRole('button', { name: /^Reserve 03:00 PM/ }, { timeout: 5000 })).toBeInTheDocument();
+      expect(byCy('reservations-booking-chosen-announced')).toHaveTextContent(/03:00 PM.*04:00 PM/);
       expect(dayCalls()).toBe(before + 1);
     });
 

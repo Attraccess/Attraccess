@@ -72,7 +72,7 @@ export function DayTimeline({ day, timezone, span, current, onPick, onPreview }:
       <div
         role="img"
         aria-label={t('booking.timelineLabel', { segments: spoken })}
-        className={`rv:relative rv:h-12 rv:overflow-hidden rv:rounded-xl ${interactive ? 'rv:cursor-grab rv:touch-pan-y rv:select-none rv:active:cursor-grabbing' : ''}`}
+        className={`rv:relative rv:h-12 rv:overflow-hidden rv:rounded-xl ${interactive ? 'rv:cursor-grab rv:touch-pan-y rv:touch-pinch-zoom rv:select-none rv:active:cursor-grabbing' : ''}`}
         {...handlers}
       >
         {day.segments.map((segment) => (

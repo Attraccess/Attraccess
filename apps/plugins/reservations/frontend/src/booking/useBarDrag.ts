@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { startNear } from '../lib/bookingTime';
 import type { BookingDay } from '../lib/types';
 
@@ -34,33 +34,21 @@ export function useBarDrag({ day, from, to, selected, onPick, onPreview }: Reado
   const latestPreview = useRef(onPreview);
   const [preview, setPreview] = useState<string | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     latestPreview.current = onPreview;
   });
 
-  const show = (start: string | null) => {
+  const show = useCallback((start: string | null) => {
     setPreview(start);
     latestPreview.current?.(start);
-  };
+  }, []);
 
   /**
    * What a drag depends on. Every pick asks the server again and gets a new but often equal day back, so the drag
-   * follows the free starts, not the object that carries them.
+   * follows the free starts, not the object that carries them. A bar that stops taking picks (while a day loads)
+   * ends it too.
    */
-  const freeStarts = `${day.date} ${day.durationMinutes} ${day.starts.join(' ')}`;
-
-  // The free starts are only good for the day they came with: other free starts, or leaving, end the drag.
-  useEffect(
-    () => () => {
-      if (!press.current) return;
-      // The click after the release of a dropped drag picks nothing either.
-      dragged.current = press.current.moved;
-      press.current = null;
-      setPreview(null);
-      latestPreview.current?.(null);
-    },
-    [freeStarts],
-  );
+  const dragKey = JSON.stringify([day.date, day.durationMinutes, day.starts, onPick !== undefined]);
 
   const startAt = (element: HTMLElement, clientX: number) => {
     const bar = element.getBoundingClientRect();
@@ -68,22 +56,32 @@ export function useBarDrag({ day, from, to, selected, onPick, onPreview }: Reado
     return startNear(day, from + share * (to - from));
   };
 
+  const inside = (element: HTMLElement, clientX: number, clientY: number) => {
+    const bar = element.getBoundingClientRect();
+    return clientX >= bar.left && clientX <= bar.right && clientY >= bar.top && clientY <= bar.bottom;
+  };
+
   const ownPress = (event: PointerEvent<HTMLElement>) =>
     press.current !== null && press.current.pointerId === event.pointerId ? press.current : null;
 
-  /** Ends a drag that did not end with a release over the bar: the preview goes, nothing is picked. */
-  const drop = () => {
+  /**
+   * Ends the press without picking: the preview goes. After a drag, the click a browser may still send picks nothing
+   * either.
+   */
+  const end = useCallback(() => {
     const current = press.current;
     press.current = null;
-    // The click a browser may still send after it picks nothing either.
     dragged.current = current?.moved ?? false;
     if (current?.moved) show(null);
-  };
+  }, [show]);
+
+  // Only a cleanup: other free starts, a bar that stops taking picks, or leaving end the drag, before the next paint.
+  useLayoutEffect(() => end, [dragKey, end]);
 
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
+    // A second finger, or a palm next to a pen, leaves the running drag alone.
+    if (press.current && press.current.pointerId !== event.pointerId) return;
     dragged.current = false;
-    // A preview left from a drag that never ended goes before a new press.
-    if (preview !== null) show(null);
     if (!onPick || !event.isPrimary || event.button !== 0 || day.starts.length === 0) return;
     // Moves outside the bar still belong to this drag.
     event.currentTarget.setPointerCapture?.(event.pointerId);
@@ -95,7 +93,7 @@ export function useBarDrag({ day, from, to, selected, onPick, onPreview }: Reado
     if (!current) return;
     // The mouse button came up where the bar never heard of it (another window, a lost capture): the drag is over.
     if (event.pointerType === 'mouse' && event.buttons === 0) {
-      drop();
+      end();
       return;
     }
     if (!current.moved && Math.abs(event.clientX - current.x) < DRAG_THRESHOLD_PX) return;
@@ -106,24 +104,24 @@ export function useBarDrag({ day, from, to, selected, onPick, onPreview }: Reado
   const onPointerUp = (event: PointerEvent<HTMLElement>) => {
     const current = ownPress(event);
     if (!current) return;
-    press.current = null;
-    // Without movement it is a click, and the click handler picks.
-    if (!current.moved) return;
-    dragged.current = true;
+    end();
+    // Without movement it is a click, and the click handler picks: the bar holds the pointer, so the browser sends the
+    // click to it. A press let go of off the bar picked nothing before the bar held the pointer, and still does not.
+    if (!current.moved) {
+      dragged.current = !inside(event.currentTarget, event.clientX, event.clientY);
+      return;
+    }
     const start = startAt(event.currentTarget, event.clientX);
-    show(null);
     if (start && start !== selected) onPick?.(start);
   };
 
   const onPointerCancel = (event: PointerEvent<HTMLElement>) => {
-    if (!ownPress(event)) return;
-    press.current = null;
-    show(null);
+    if (ownPress(event)) end();
   };
 
   /** The bar lost the pointer without a release or a cancel, so the moves that follow are no drag any more. */
   const onLostPointerCapture = (event: PointerEvent<HTMLElement>) => {
-    if (ownPress(event)) drop();
+    if (ownPress(event)) end();
   };
 
   const onClick = (event: MouseEvent<HTMLElement>) => {

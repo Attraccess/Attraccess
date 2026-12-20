@@ -71,7 +71,7 @@ export function TimePicker(props: Readonly<Props>) {
             timezone={timezone}
             span={isLoading ? null : span}
             current={current}
-            onPick={pick}
+            onPick={isLoading ? undefined : pick}
             onPreview={setPreview}
           />
           {full ? (
@@ -90,8 +90,12 @@ export function TimePicker(props: Readonly<Props>) {
           )}
         </div>
       )}
-      <p className="rv:text-sm rv:font-medium" aria-live="polite" data-cy="reservations-booking-chosen">
+      {/* The line shows a drag's preview too; only the time picked is announced, not every step of a drag. */}
+      <p className="rv:text-sm rv:font-medium" aria-hidden data-cy="reservations-booking-chosen">
         {shown && !isLoading ? format.span(shown.startTime, shown.endTime) : ''}
+      </p>
+      <p className="rv:sr-only" aria-live="polite" data-cy="reservations-booking-chosen-announced">
+        {span && !isLoading ? format.span(span.startTime, span.endTime) : ''}
       </p>
     </div>
   );
