@@ -10,18 +10,23 @@ export function ColorPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
   return (
     <ColorPicker value={color} onChange={(next) => onChange(next.toString('hex').toLowerCase() as TValue)}>
       <div className="flex flex-col gap-1 w-full">
+        {!hideLabel && <Label>{label}</Label>}
+        {description && <Description className="whitespace-pre-wrap">{description}</Description>}
         <div className="flex items-end gap-2 w-full">
           <ColorPicker.Trigger aria-label={t('nodes.genericConfig.color.pick')} isDisabled={schema.readOnly}>
             <ColorSwatch size="lg" />
           </ColorPicker.Trigger>
-          <ColorField className="min-w-0 flex-1" isRequired={isRequired} isDisabled={schema.readOnly}>
-            {!hideLabel && <Label>{label}</Label>}
+          <ColorField
+            className="min-w-0 flex-1"
+            isRequired={isRequired}
+            isDisabled={schema.readOnly}
+            aria-label={label}
+          >
             <ColorField.Group>
-              <ColorField.Input aria-label={hideLabel ? label : undefined} />
+              <ColorField.Input />
             </ColorField.Group>
           </ColorField>
         </div>
-        {description && <Description className="whitespace-pre-wrap">{description}</Description>}
       </div>
       <ColorPicker.Popover>
         <ColorArea

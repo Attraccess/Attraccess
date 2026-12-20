@@ -1,0 +1,7 @@
+{
+  "deviceHealthIdentifier": {
+    "value": "{{device}} ({{provider}})",
+    "unknownDevice": "Unbekanntes Gerät",
+    "setFromDevice": "Gesetzt aus dem Gerät „{{device}}“."
+  }
+}

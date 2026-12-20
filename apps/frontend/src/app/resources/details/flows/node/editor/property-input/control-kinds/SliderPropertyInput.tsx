@@ -18,9 +18,11 @@ export function SliderPropertyInput<TValue>(props: SliderPropertyInputProps<TVal
   const current = typeof value === 'number' && Number.isFinite(value) ? value : fallback;
   return (
     <div className="flex flex-col gap-1 w-full">
+      {!hideLabel && <Label>{label}</Label>}
+      {description && <Description className="whitespace-pre-wrap">{description}</Description>}
       <Slider
         className="w-full"
-        aria-label={hideLabel ? label : undefined}
+        aria-label={label}
         minValue={minValue}
         maxValue={maxValue}
         step={step}
@@ -28,7 +30,6 @@ export function SliderPropertyInput<TValue>(props: SliderPropertyInputProps<TVal
         isDisabled={schema.readOnly}
         onChange={(next) => onChange((Array.isArray(next) ? next[0] : next) as TValue)}
       >
-        {!hideLabel && <Label>{label}</Label>}
         <Slider.Output>{formatValue(current)}</Slider.Output>
         <Slider.Track>
           <Slider.Fill />
@@ -36,7 +37,6 @@ export function SliderPropertyInput<TValue>(props: SliderPropertyInputProps<TVal
         </Slider.Track>
       </Slider>
       {hint}
-      {description && <Description className="whitespace-pre-wrap">{description}</Description>}
     </div>
   );
 }

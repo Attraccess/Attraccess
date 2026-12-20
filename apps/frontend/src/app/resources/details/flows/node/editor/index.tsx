@@ -12,7 +12,11 @@ import { useResolveFlowNodeSchema } from '../../flowOwner';
 import { useNodeId, useNodesData } from '@xyflow/react';
 import { useFlowContext } from '../../context/flowContext';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { StandardDrawer, TExists, TFunction } from '@attraccess/plugins-frontend-ui';
+import { StandardDrawer, TExists, TFunction, useTranslationState } from '@attraccess/plugins-frontend-ui';
+import { AdvancedSettings } from './AdvancedSettings';
+import { hasChangedAdvancedSetting, inputOverrides, splitAdvanced } from './advancedFields';
+import { fieldLabel } from './property-input/fieldLabel';
+import { localizeProperty } from './property-input/control-kinds/localizeProperty';
 
 export const configProperty = (schema: ResourceFlowNodeSchemaDto) => {
   const configSchema = { ...schema.configSchema };
@@ -33,6 +37,7 @@ export interface Props {
 export function NodeEditor(props: Props) {
   const { tNodeTranslations: t, tNodeExists, schema } = props;
   const { isOpen, open, setOpen, close } = useOverlayState();
+  const language = useTranslationState((state) => state.language);
 
   const nodeId = useNodeId();
   const currentData = useNodesData(nodeId as string);
@@ -170,6 +175,42 @@ export function NodeEditor(props: Props) {
     setData(dataRef.current);
   }, []);
 
+  const properties = (isLinkOut ? {} : (resolvedSchema.configSchema.properties ?? {})) as Record<
+    string,
+    Property<unknown>
+  >;
+  const visible = Object.entries(properties)
+    .filter(([name]) => !resolvedSchema.type.includes('.resource.metering.') || name !== 'meterId')
+    .filter(([, property]) => !property.hidden);
+  const { main, advanced } = splitAdvanced(visible);
+  const overrides = inputOverrides(visible);
+  const renderProperty = ([propertyName, property]: [string, Property<unknown>]) => {
+    const isRequired = (resolvedSchema.configSchema.required as string[])?.includes(propertyName);
+    return property.controlKind === 'device' ? (
+      <DevicePropertyInput
+        key={propertyName}
+        isRequired={isRequired}
+        tNodeTranslations={t}
+        schema={property}
+        provider={data.provider}
+        deviceId={data.deviceId}
+        onChange={(device) => onSettingsChange(device, true)}
+      />
+    ) : (
+      <PropertyInput
+        key={propertyName}
+        isRequired={isRequired}
+        nodeType={resolvedSchema.type}
+        tNodeTranslations={t}
+        tNodeExists={tNodeExists}
+        name={propertyName}
+        schema={property}
+        value={data[propertyName]}
+        onChange={(value, refreshesSchema) => onInputChange(propertyName, value, refreshesSchema)}
+      />
+    );
+  };
+
   const titleKey = 'nodes.' + resolvedSchema.type + '.title';
   const descriptionKey = 'nodes.' + resolvedSchema.type + '.description';
   const nodeTitle = tNodeExists?.(titleKey) ? t(titleKey) : (resolvedSchema.label ?? resolvedSchema.type);
@@ -217,37 +258,18 @@ export function NodeEditor(props: Props) {
             {isLinkOut && (
               <LinkOutEditor tNodeTranslations={t} value={data as LinkOutData} onChange={onLinkOutChange} />
             )}
-            {Object.entries(
-              (isLinkOut ? {} : (resolvedSchema.configSchema.properties ?? {})) as Record<string, Property<unknown>>,
-            )
-              .filter(([name]) => !resolvedSchema.type.includes('.resource.metering.') || name !== 'meterId')
-              .filter(([, property]) => !property.hidden)
-              .map(([propertyName, property]) => {
-                const isRequired = (resolvedSchema.configSchema.required as string[])?.includes(propertyName);
-                return property.controlKind === 'device' ? (
-                  <DevicePropertyInput
-                    key={propertyName}
-                    isRequired={isRequired}
-                    tNodeTranslations={t}
-                    schema={property}
-                    provider={data.provider}
-                    deviceId={data.deviceId}
-                    onChange={(device) => onSettingsChange(device, true)}
-                  />
-                ) : (
-                  <PropertyInput
-                    key={propertyName}
-                    isRequired={isRequired}
-                    nodeType={resolvedSchema.type}
-                    tNodeTranslations={t}
-                    tNodeExists={tNodeExists}
-                    name={propertyName}
-                    schema={property}
-                    value={data[propertyName]}
-                    onChange={(value, refreshesSchema) => onInputChange(propertyName, value, refreshesSchema)}
-                  />
-                );
-              })}
+            {main.map(renderProperty)}
+            {advanced.length > 0 || overrides.length > 0 ? (
+              <AdvancedSettings
+                defaultExpanded={hasChangedAdvancedSetting(advanced, currentData?.data ?? {})}
+                overrides={overrides.map(({ name, path }) => ({
+                  label: fieldLabel(localizeProperty(properties[name], language), resolvedSchema.type, name, t),
+                  path,
+                }))}
+              >
+                {advanced.map(renderProperty)}
+              </AdvancedSettings>
+            ) : null}
             <input hidden type="submit" />
           </Form>
         </DrawerBody>

@@ -1,0 +1,9 @@
+{
+  "advancedSettings": {
+    "title": "Advanced",
+    "overrides": {
+      "title": "Values from incoming data",
+      "hint": "If the data reaching this step contains one of these values, it is used instead of the setting."
+    }
+  }
+}

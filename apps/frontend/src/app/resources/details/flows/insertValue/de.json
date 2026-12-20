@@ -1,0 +1,45 @@
+{
+  "insertValue": {
+    "button": "Wert einfügen",
+    "buttonFor": "Wert einfügen: {{field}}",
+    "search": "Werte durchsuchen",
+    "empty": "Kein Wert gefunden.",
+    "noInput": "Die Werte der Daten, die diesen Schritt erreichen, erscheinen hier nach einem Testlauf oder sobald Sie seine Eingangsdaten laden.",
+    "truncated": "Die Eingangsdaten waren zu lang und wurden gekürzt, daher können Werte fehlen.",
+    "sections": {
+      "input": "Eingangsdaten",
+      "resource": "Ressource",
+      "variables": {
+        "flow": "Variablen dieses Flows",
+        "resource": "Variablen der Ressource",
+        "global": "Globale Variablen"
+      }
+    },
+    "keys": {
+      "user": "Benutzer",
+      "username": "Benutzername",
+      "email": "E-Mail-Adresse",
+      "id": "ID",
+      "name": "Name",
+      "type": "Typ",
+      "metadata": "Details",
+      "quantity": "Menge",
+      "externalReference": "Externe Referenz",
+      "health": "Zustand",
+      "status": "Status",
+      "reason": "Grund",
+      "identifier": "Name der Prüfung",
+      "device": "Gerät",
+      "deviceId": "Geräte-ID",
+      "provider": "Anbieter",
+      "value": "Wert",
+      "previousValue": "Vorheriger Wert",
+      "timestamp": "Zeitpunkt",
+      "session": "Sitzung",
+      "event": "Ereignis",
+      "message": "Nachricht",
+      "topic": "Topic",
+      "payload": "Inhalt"
+    }
+  }
+}

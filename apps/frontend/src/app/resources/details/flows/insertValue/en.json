@@ -1,0 +1,45 @@
+{
+  "insertValue": {
+    "button": "Insert value",
+    "buttonFor": "Insert value: {{field}}",
+    "search": "Search values",
+    "empty": "No value found.",
+    "noInput": "Values of the data that reaches this step appear here after a test run or once you load its input data.",
+    "truncated": "The input data was too long and has been shortened, so some values may be missing.",
+    "sections": {
+      "input": "Input data",
+      "resource": "Resource",
+      "variables": {
+        "flow": "Variables of this flow",
+        "resource": "Variables of the resource",
+        "global": "Global variables"
+      }
+    },
+    "keys": {
+      "user": "User",
+      "username": "Username",
+      "email": "Email address",
+      "id": "ID",
+      "name": "Name",
+      "type": "Type",
+      "metadata": "Details",
+      "quantity": "Quantity",
+      "externalReference": "External reference",
+      "health": "Health",
+      "status": "Status",
+      "reason": "Reason",
+      "identifier": "Name of the check",
+      "device": "Device",
+      "deviceId": "Device ID",
+      "provider": "Provider",
+      "value": "Value",
+      "previousValue": "Previous value",
+      "timestamp": "Time",
+      "session": "Session",
+      "event": "Event",
+      "message": "Message",
+      "topic": "Topic",
+      "payload": "Content"
+    }
+  }
+}

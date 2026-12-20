@@ -86,6 +86,7 @@ export function DevicePropertyInput(props: Readonly<Props>) {
       data-cy="flow-node-device-select"
     >
       <Label>{label}</Label>
+      <Description>{schema.description ?? t('nodes.genericConfig.device.hint')}</Description>
       <Autocomplete.Trigger>
         <Autocomplete.Value>
           {({ defaultChildren }) => {
@@ -95,7 +96,6 @@ export function DevicePropertyInput(props: Readonly<Props>) {
         </Autocomplete.Value>
         <Autocomplete.Indicator />
       </Autocomplete.Trigger>
-      <Description>{schema.description ?? t('nodes.genericConfig.device.hint')}</Description>
       <Autocomplete.Popover>
         <Autocomplete.Filter filter={contains}>
           <SearchField

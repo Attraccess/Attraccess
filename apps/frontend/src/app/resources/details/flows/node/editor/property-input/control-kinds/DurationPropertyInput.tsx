@@ -43,12 +43,14 @@ export function DurationPropertyInput<TValue>(props: PropertyViewProps<TValue>) 
 
   return (
     <div className="flex flex-col gap-1 w-full">
+      {!hideLabel && <Label>{label}</Label>}
+      {description && <Description className="block whitespace-pre-wrap">{description}</Description>}
       <div className="flex items-end gap-2 w-full">
         <NumberField
           className="min-w-0 flex-1"
           isRequired={isRequired}
           isDisabled={schema.readOnly}
-          aria-label={hideLabel ? label : undefined}
+          aria-label={label}
           value={amount}
           minValue={schema.minimum === undefined ? 0 : schema.minimum / factor}
           maxValue={schema.maximum === undefined ? undefined : schema.maximum / factor}
@@ -60,7 +62,6 @@ export function DurationPropertyInput<TValue>(props: PropertyViewProps<TValue>) 
             onChange(toSeconds(next, factor) as TValue);
           }}
         >
-          {!hideLabel && <Label>{label}</Label>}
           <NumberFieldGroup>
             <NumberFieldDecrementButton>-</NumberFieldDecrementButton>
             <NumberFieldInput />
@@ -85,7 +86,6 @@ export function DurationPropertyInput<TValue>(props: PropertyViewProps<TValue>) 
           }))}
         />
       </div>
-      {description && <Description className="block whitespace-pre-wrap">{description}</Description>}
     </div>
   );
 }

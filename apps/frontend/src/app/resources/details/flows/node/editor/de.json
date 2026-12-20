@@ -1,0 +1,9 @@
+{
+  "advancedSettings": {
+    "title": "Erweitert",
+    "overrides": {
+      "title": "Werte aus den eingehenden Daten",
+      "hint": "Enthalten die Daten, die diesen Schritt erreichen, einen dieser Werte, gilt er statt der Einstellung."
+    }
+  }
+}

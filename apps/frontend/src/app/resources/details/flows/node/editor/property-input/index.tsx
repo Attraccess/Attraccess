@@ -21,6 +21,9 @@ import { ChoiceListPropertyInput } from './ChoiceListPropertyInput';
 import { TemplatePropertyInput } from './TemplatePropertyInput';
 import { takesTemplateInsteadOfValue } from './templateValue';
 import { ControlKindPropertyInput } from './control-kinds/ControlKindPropertyInput';
+import { fieldLabel } from './fieldLabel';
+import { isHealthCheckName, parseDeviceHealthIdentifier } from './deviceHealthIdentifier';
+import { DeviceHealthIdentifierDisplay } from './DeviceHealthIdentifierDisplay';
 
 export function ObjectPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
   const {
@@ -92,6 +95,7 @@ export function ObjectPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
     return (
       <div className="flex flex-col gap-2">
         {!hideLabel && <small>{label}</small>}
+        {description && <Description className="whitespace-pre-wrap">{description}</Description>}
         {content}
         <Button variant="secondary" onPress={() => onChange({ ...value, '': '' })}>
           <PlusIcon size={16} />
@@ -128,7 +132,18 @@ export function ObjectPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
 }
 
 export function ArrayPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
-  const { name, nodeType, schema, value, hideLabel, label, onChange, tNodeTranslations: t, tNodeExists } = props;
+  const {
+    name,
+    nodeType,
+    schema,
+    value,
+    hideLabel,
+    label,
+    description,
+    onChange,
+    tNodeTranslations: t,
+    tNodeExists,
+  } = props;
   const arrayValue = (value as Array<unknown>) ?? [];
   const items = schema.items;
 
@@ -218,6 +233,7 @@ export function ArrayPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
   return (
     <div className="flex flex-col gap-2 w-full">
       {!hideLabel && <small>{label}</small>}
+      {description && <Description className="whitespace-pre-wrap">{description}</Description>}
       {content}
       <Button variant="secondary" onPress={handleAdd}>
         <PlusIcon size={16} />
@@ -248,12 +264,12 @@ export function PropertyInput<TValue>(rawProps: Props<TValue>) {
     },
     [onChangeProp, schema.refreshesSchema, schema.readOnly],
   );
-  const label = schema.title ?? t('nodes.' + nodeType + '.config.' + name + '.label');
+  const label = fieldLabel(schema as Property<unknown>, nodeType, name, t);
 
   // A control kind shows the unit next to the value itself.
-  const description = propertyDescription(
-    hasControlKind ? { ...props, schema: { ...schema, unit: undefined } } : props,
-  );
+  const description = props.hideDescription
+    ? undefined
+    : propertyDescription(hasControlKind ? { ...props, schema: { ...schema, unit: undefined } } : props);
   const enumLabel = (item: EnumValue) => {
     const key = `nodes.${nodeType}.config.${name}.enum.${item.const}`;
     return item.title ?? (tNodeExists?.(key) ? t(key) : String(item.const));
@@ -282,6 +298,18 @@ export function PropertyInput<TValue>(rawProps: Props<TValue>) {
     [onChange, schema, configuration],
   );
 
+  const deviceIdentifier = isHealthCheckName(nodeType, name) ? parseDeviceHealthIdentifier(value) : null;
+  if (deviceIdentifier) {
+    return (
+      <DeviceHealthIdentifierDisplay
+        label={label}
+        hideLabel={hideLabel}
+        description={description}
+        identifier={deviceIdentifier}
+      />
+    );
+  }
+
   if (takesTemplateInsteadOfValue(schema as Property<unknown>)) {
     return (
       <TemplatePropertyInput
@@ -294,7 +322,7 @@ export function PropertyInput<TValue>(rawProps: Props<TValue>) {
         onChange={(next) => onChange(next as TValue)}
         tNodeTranslations={t}
       >
-        <PropertyInput {...rawProps} schema={{ ...rawProps.schema, allowsTemplate: false }} />
+        <PropertyInput {...rawProps} schema={{ ...rawProps.schema, allowsTemplate: false }} hideLabel hideDescription />
       </TemplatePropertyInput>
     );
   }
@@ -318,8 +346,8 @@ export function PropertyInput<TValue>(rawProps: Props<TValue>) {
         value={value == null ? '' : typeof value === 'object' ? JSON.stringify(value, null, 2) : String(value)}
       >
         {!hideLabel && <Label>{label}</Label>}
+        {description && <Description className="block whitespace-pre-wrap">{description}</Description>}
         <TextArea aria-label={label} />
-        {description && <Description className="whitespace-pre-wrap">{description}</Description>}
       </TextField>
     );
   }
