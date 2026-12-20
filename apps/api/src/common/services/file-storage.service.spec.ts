@@ -204,7 +204,9 @@ describe('FileStorageService', () => {
         .png()
         .toBuffer();
 
-      await expect(service.saveFile(upload(huge, 'image/png'), subDirectory)).rejects.toThrow(FileUploadValidationError);
+      await expect(service.saveFile(upload(huge, 'image/png'), subDirectory)).rejects.toThrow(
+        FileUploadValidationError,
+      );
       expect(fs.writeFile).not.toHaveBeenCalled();
     });
 

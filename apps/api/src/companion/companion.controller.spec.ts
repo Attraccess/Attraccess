@@ -93,7 +93,11 @@ describe('CompanionDownloadController', () => {
         pipe: jest.fn(),
       };
       const svc = makeService();
-      svc.getBinaryStream.mockReturnValue({ stream: fakeStream as never, size: 42000, filename: 'companion-linux-x64.AppImage' });
+      svc.getBinaryStream.mockReturnValue({
+        stream: fakeStream as never,
+        size: 42000,
+        filename: 'companion-linux-x64.AppImage',
+      });
 
       const res = makeRes();
       const ctrl = new CompanionDownloadController(svc, makeMetrics() as unknown as MetricsService);
@@ -122,7 +126,11 @@ describe('CompanionDownloadController', () => {
       expect(res.type).toHaveBeenCalledWith('text/plain');
       expect(res.set).toHaveBeenCalledWith('X-Content-Type-Options', 'nosniff');
       expect(res.send).toHaveBeenCalledWith('Companion binary not found');
-      expect(metrics.companionDownloadsTotal.inc).toHaveBeenCalledWith({ platform: 'win32', arch: 'x64', status: 'not_found' });
+      expect(metrics.companionDownloadsTotal.inc).toHaveBeenCalledWith({
+        platform: 'win32',
+        arch: 'x64',
+        status: 'not_found',
+      });
     });
 
     it('returns 500 and records error metric on unexpected error', async () => {
@@ -140,7 +148,11 @@ describe('CompanionDownloadController', () => {
       expect(res.type).toHaveBeenCalledWith('text/plain');
       expect(res.set).toHaveBeenCalledWith('X-Content-Type-Options', 'nosniff');
       expect(res.send).toHaveBeenCalledWith('Internal server error');
-      expect(metrics.companionDownloadsTotal.inc).toHaveBeenCalledWith({ platform: 'linux', arch: 'x64', status: 'error' });
+      expect(metrics.companionDownloadsTotal.inc).toHaveBeenCalledWith({
+        platform: 'linux',
+        arch: 'x64',
+        status: 'error',
+      });
     });
   });
 });
