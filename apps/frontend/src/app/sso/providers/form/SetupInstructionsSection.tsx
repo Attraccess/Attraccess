@@ -46,6 +46,7 @@ export const SetupInstructionsSection = ({ isSamlProvider, setupUrls, onCopy }: 
                     variant="ghost"
                     isIconOnly
                     size="sm"
+                    aria-label={t('copyValue', { name: t('authentikRedirectRegex') })}
                     onPress={() => onCopy(authentikRedirectRegexPattern)}
                     data-cy="sso-provider-form-authentik-regex-copy-button"
                   >
@@ -75,6 +76,7 @@ export const SetupInstructionsSection = ({ isSamlProvider, setupUrls, onCopy }: 
                   variant="ghost"
                   isIconOnly
                   size="sm"
+                  aria-label={t('copyValue', { name: isSamlProvider ? t('samlAcsUrl') : t('oidcRedirectUri') })}
                   onPress={() => onCopy(isSamlProvider ? samlCallbackUrl : oidcCallbackUrl)}
                   data-cy="sso-provider-form-callback-url-copy-button"
                 >
@@ -105,7 +107,7 @@ export const SetupInstructionsSection = ({ isSamlProvider, setupUrls, onCopy }: 
                   variant="ghost"
                   isIconOnly
                   size="sm"
-                  aria-label={`${t('copy')} ${t(key)}`}
+                  aria-label={t('copyValue', { name: t(key) })}
                   onPress={() => onCopy(setupUrls[key])}
                 >
                   <Copy size={16} />

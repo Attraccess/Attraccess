@@ -47,7 +47,8 @@
       },
       "array": {
         "add": "Add",
-        "empty": "Nothing added yet."
+        "empty": "Nothing added yet.",
+        "remove": "Remove item {{index}}"
       },
       "device": {
         "placeholder": "Select a device",
@@ -60,6 +61,9 @@
         "use": "Use a value from the flow",
         "useFixed": "Choose a fixed value",
         "hint": "An expression, for example {{example}}. It is filled in when the flow runs."
+      },
+      "object": {
+        "remove": "Remove entry"
       }
     },
     "input": {

@@ -194,6 +194,7 @@ export function ActiveSessionDisplay({ resourceId, usageId, startTime }: ActiveS
           <Dropdown>
             <DropdownTrigger
               isDisabled={endRestricted}
+              aria-label={t('alternativeEndSessionOptionsMenu.label')}
               className={`${buttonVariants({ isIconOnly: true, variant: 'danger' })} inline-flex items-center justify-center`}
             >
               <ChevronDownIcon />

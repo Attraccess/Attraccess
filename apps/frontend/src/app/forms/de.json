@@ -68,7 +68,8 @@
         "description": "Definieren Sie die Optionen, aus denen Nutzer wählen können.",
         "optionPlaceholder": "Optionswert",
         "addOption": "Option hinzufügen",
-        "maxOptions": "Maximale Anzahl von Optionen erreicht"
+        "maxOptions": "Maximale Anzahl von Optionen erreicht",
+        "removeOption": "Option {{index}} entfernen"
       },
       "boolean": {
         "description": "Ja/Nein-Felder verwenden einen Schalter und benötigen keine weiteren Optionen."

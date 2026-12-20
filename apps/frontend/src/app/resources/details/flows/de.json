@@ -61,5 +61,8 @@
       "title": "Flow-Logging für diese Seite pausiert",
       "description": "Sie waren inaktiv, deshalb hält diese Seite das Flow-Logging nicht mehr aufrecht. Es läuft nur weiter, wenn jemand anderes an diesem Flow arbeitet. Bewegen Sie die Maus oder drücken Sie eine Taste, um fortzufahren."
     }
+  },
+  "edge": {
+    "remove": "Verbindung entfernen"
   }
 }

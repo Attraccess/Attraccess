@@ -27,5 +27,6 @@
       "title": "Der Scanner konnte nicht geladen werden",
       "text": "Prüfen Sie die Verbindung zu Attraccess."
     }
-  }
+  },
+  "close": "Schließen"
 }

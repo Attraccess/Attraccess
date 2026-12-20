@@ -34,7 +34,7 @@ export function SectionDrawer() {
       dialogProps={{ className: isPhone ? 'max-h-[85dvh]' : 'w-[28rem] max-w-full' }}
     >
       {isPhone && <DrawerHandle />}
-      <DrawerCloseTrigger />
+      <DrawerCloseTrigger aria-label={t('close')} />
       <DrawerHeader>
         <DrawerHeading className="flex items-center gap-2 pr-8">
           <span className="text-muted [&_svg]:size-4">

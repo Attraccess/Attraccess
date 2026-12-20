@@ -1,5 +1,9 @@
 import { Button, cn } from '@heroui/react';
+import { useTranslations } from '@attraccess/plugins-frontend-ui';
+import { ArrowDownToLine, Pause } from 'lucide-react';
 import { useState } from 'react';
+import de from './de.json';
+import en from './en.json';
 
 interface Props {
   logLines: string[];
@@ -7,6 +11,7 @@ interface Props {
 }
 
 export function Terminal(props: Props) {
+  const { t } = useTranslations({ en, de });
   const [autoScroll, setAutoScroll] = useState(true);
 
   return (
@@ -33,8 +38,11 @@ export function Terminal(props: Props) {
         <Button
           className={cn('sticky bottom-0 left-[100%]', autoScroll ? 'animate-pulse' : '')}
           isIconOnly
+          aria-label={autoScroll ? t('autoScroll.pause') : t('autoScroll.resume')}
           onPress={() => setAutoScroll(!autoScroll)}
-        />
+        >
+          {autoScroll ? <Pause className="size-4" /> : <ArrowDownToLine className="size-4" />}
+        </Button>
       </div>
     </div>
   );

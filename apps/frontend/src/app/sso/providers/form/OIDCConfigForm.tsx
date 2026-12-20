@@ -197,6 +197,7 @@ export function OIDCConfigForm({ form }: OIDCConfigFormProps) {
                 <Button
                   variant="ghost"
                   isIconOnly
+                  aria-label={showClientSecret ? t('hideClientSecret') : t('showClientSecret')}
                   onPress={() => setShowClientSecret(!showClientSecret)}
                   data-cy="sso-provider-form-oidc-toggle-client-secret-button"
                 >

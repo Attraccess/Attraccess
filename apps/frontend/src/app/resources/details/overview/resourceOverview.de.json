@@ -138,5 +138,6 @@
   },
   "action": {
     "costSoFar": "Bisherige Kosten"
-  }
+  },
+  "close": "Schließen"
 }

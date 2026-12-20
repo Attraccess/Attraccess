@@ -18,7 +18,7 @@ export function AuditEntryDrawer({ selected, onClose }: { selected: AuditEntryDt
       <Drawer.Backdrop>
         <Drawer.Content placement="right">
           <Drawer.Dialog className="w-full max-w-xl">
-            <Drawer.CloseTrigger />
+            <Drawer.CloseTrigger aria-label={t('close')} />
             <Drawer.Header>
               <Drawer.Heading>{selected ? auditLabel('events', selected.action, t) : t('eventDetails')}</Drawer.Heading>
               <p className="text-xs text-muted">

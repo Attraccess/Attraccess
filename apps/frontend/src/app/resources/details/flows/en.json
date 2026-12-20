@@ -61,5 +61,8 @@
       "title": "Flow logging paused for this page",
       "description": "You were inactive, so this page no longer keeps flow logging on. It continues only if someone else is working on this flow. Move the mouse or press a key to resume."
     }
+  },
+  "edge": {
+    "remove": "Remove connection"
   }
 }

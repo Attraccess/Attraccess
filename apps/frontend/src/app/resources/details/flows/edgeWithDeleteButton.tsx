@@ -2,6 +2,9 @@ import React, { useCallback, useMemo } from 'react';
 import { BaseEdge, EdgeLabelRenderer, getBezierPath, useReactFlow, type EdgeProps } from '@xyflow/react';
 import { Button } from '@heroui/react';
 import { Trash2Icon } from 'lucide-react';
+import { useTranslations } from '@attraccess/plugins-frontend-ui';
+import de from './de.json';
+import en from './en.json';
 
 export function EdgeWithDeleteButton(props: EdgeProps) {
   const {
@@ -30,6 +33,7 @@ export function EdgeWithDeleteButton(props: EdgeProps) {
     [sourceX, sourceY, sourcePosition, targetX, targetY, targetPosition],
   );
 
+  const { t } = useTranslations({ en, de });
   const { setEdges } = useReactFlow();
   const removeEdge = useCallback(() => {
     if (!selected) {
@@ -51,6 +55,7 @@ export function EdgeWithDeleteButton(props: EdgeProps) {
             }}
             onPress={removeEdge}
             isIconOnly
+            aria-label={t('edge.remove')}
           >
             <Trash2Icon />
           </Button>
