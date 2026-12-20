@@ -148,10 +148,11 @@ if [[ -n "$IMAGES" ]]; then
 elif [[ "$READER_PROFILE" == secure-lab || -z "${READER_IMAGE:-}" ]]; then
   require_idf
   IMAGES="$WORK/images"
-  "$HERE/build-images.sh" reader "$IMAGES"
+  # Through bash, not its #!/usr/bin/env line: the Nix sandbox of the package's tests has no /usr/bin/env.
+  bash "$HERE/build-images.sh" reader "$IMAGES"
   own_reader=1
   if [[ "$READER_PROFILE" == plain && -n "$READER_SECURE_CONVERSION" && "${NO_CONVERSION_BUILD:-}" != 1 ]]; then
-    "$HERE/build-images.sh" conversion "$IMAGES"
+    bash "$HERE/build-images.sh" conversion "$IMAGES"
   fi
 fi
 if [[ -n "$own_reader" ]]; then
@@ -183,7 +184,7 @@ if [[ -n "$LAB_CA" ]]; then
 fi
 if [[ -z "${EMULATOR_IMAGE:-}" ]]; then
   EMULATOR_IMAGE="${IMAGES:+$IMAGES/emulator.bin}"
-  [[ -n "$EMULATOR_IMAGE" && -f "$EMULATOR_IMAGE" ]] || { require_idf; "$HERE/build-images.sh" emulator "$WORK/images"
+  [[ -n "$EMULATOR_IMAGE" && -f "$EMULATOR_IMAGE" ]] || { require_idf; bash "$HERE/build-images.sh" emulator "$WORK/images"
     EMULATOR_IMAGE="$WORK/images/emulator.bin"; }
 fi
 
