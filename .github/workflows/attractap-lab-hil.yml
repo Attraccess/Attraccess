@@ -170,14 +170,15 @@ jobs:
           path: ${{ env.HIL_IMAGES }}
           merge-multiple: true
 
-      # esptool brings esptool, espefuse and espsecure: the tests flash, read eFuses and sign update images.
+      # Nothing that needs upstream pyserial (esptool does: ESP-IDF's environment brings esptool, espefuse and
+      # espsecure). Its `serial` package replaces labgrid's pyserial-labgrid, whose RFC 2217 client skips a network
+      # round trip on every serial read: with upstream's, every reader and emulator command takes longer.
       - name: Install the labgrid client
         env:
           LABGRID: ${{ vars.ATTRACTAP_LAB_LABGRID || 'git+https://github.com/JappyJan/labgrid@stable-26' }}
         run: |
           python3 -m venv "$RUNNER_TEMP/labgrid"
-          "$RUNNER_TEMP/labgrid/bin/pip" install --quiet "labgrid @ $LABGRID" pytest pytest-rerunfailures pyyaml \
-            'esptool>=5,<6'
+          "$RUNNER_TEMP/labgrid/bin/pip" install --quiet "labgrid @ $LABGRID" pytest pytest-rerunfailures pyyaml
           echo "$RUNNER_TEMP/labgrid/bin" >> "$GITHUB_PATH"
           echo "LAB_PYTHON=$RUNNER_TEMP/labgrid/bin/python" >> "$GITHUB_ENV"
 

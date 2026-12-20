@@ -523,6 +523,19 @@ test('release checks the plugins next to the lab tests and publishes only after 
   assert.equal(workflow('docker-nightly-latest').jobs['attractap-lab-hil'].with?.['wait-minutes'], undefined);
 });
 
+test("the lab client keeps labgrid's own pyserial", () => {
+  // esptool (or anything else needing upstream pyserial) replaces pyserial-labgrid's `serial` package, whose RFC 2217
+  // client saves a network round trip per serial read: every reader and emulator command then takes longer.
+  const hil = workflow('attractap-lab-hil');
+  const install = hil.jobs.hil.steps.find((step) => step.name === 'Install the labgrid client');
+  assert.ok(install, 'the hil job installs the labgrid client');
+  assert.match(install.run, /labgrid @ \$LABGRID/);
+  assert.doesNotMatch(install.run, /esptool|pyserial/);
+  // esptool, espefuse and espsecure come from ESP-IDF's environment instead.
+  const run = hil.jobs.hil.steps.find((step) => step.name === 'Run hardware tests');
+  assert.match(run.run, /esp-idf\/export\.sh/);
+});
+
 test('deliverable workflows avoid overlapping automatic PR builds and require downloaded artifacts', () => {
   for (const name of ['companion', 'attractap-firmware']) {
     const events = workflow(name).on;
