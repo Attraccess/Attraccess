@@ -16,7 +16,8 @@ export function DayHeading({ day, today, timezone, className }: Readonly<Props>)
       role="columnheader"
       aria-current={day === today ? 'date' : undefined}
       className={cn(
-        'rv:truncate rv:px-2 rv:pb-1 rv:text-xs',
+        // Wraps rather than truncating: in narrow columns "Mon, Dec 21" becomes two lines, never "Mon, D…".
+        'rv:px-2 rv:pb-1 rv:text-xs',
         day === today ? 'rv:font-semibold rv:text-accent' : 'rv:text-muted',
         className,
       )}
