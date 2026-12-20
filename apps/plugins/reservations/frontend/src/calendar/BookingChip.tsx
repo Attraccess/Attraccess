@@ -34,12 +34,13 @@ export function BookingChip({
   const times = format.times(reservation.startTime, reservation.endTime);
   const who = reservation.mine ? t('calendar.me') : (reservation.userName ?? t('calendar.someone'));
   const parts = [hideTime ? null : times, hideResource ? null : resource, showUser ? who : null].filter(Boolean);
+  const label = `${resource}, ${times}, ${showUser ? `${who}, ` : ''}${t(`status.${reservation.status}`)}`;
   return (
     <Link
       href={`/reservations/${reservation.id}`}
-      aria-label={`${resource}, ${times}, ${showUser ? `${who}, ` : ''}${t(`status.${reservation.status}`)}`}
+      aria-label={label}
       className={cn(
-        'rv:block rv:min-w-0 rv:overflow-hidden rv:rounded-md rv:px-1.5 rv:py-0.5 rv:text-xs rv:no-underline',
+        'rv:block rv:min-w-0 rv:max-w-full rv:overflow-hidden rv:rounded-md rv:px-1.5 rv:py-0.5 rv:text-xs rv:no-underline',
         bookingTone(reservation.status),
         reservation.mine && showUser && 'rv:font-semibold',
         className,
@@ -47,7 +48,10 @@ export function BookingChip({
       style={style}
       data-cy={`reservations-calendar-booking-${reservation.id}`}
     >
-      <span className="rv:block rv:truncate">{parts.join(' · ')}</span>
+      {/* Narrow cells truncate the chip; hovering shows all of it (Link drops `title`). */}
+      <span className="rv:block rv:truncate" title={label}>
+        {parts.join(' · ')}
+      </span>
     </Link>
   );
 }

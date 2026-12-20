@@ -9,7 +9,6 @@ import type { AskedAction } from '../api';
 import { useReservationsTranslations } from '../i18n';
 import type { Reservation } from '../lib/types';
 import { useFormatters } from '../lib/useFormatters';
-import { StatusChip } from '../shared/StatusChip';
 
 interface Props {
   rows: Reservation[] | undefined;
@@ -26,6 +25,7 @@ const requestedAt = (row: Reservation) => row.change?.requestedAt ?? row.created
 /** What waits for a manager: new bookings and requested new times, each with its decision in the ⋮ menu. */
 export function ApprovalsTable({ rows, timezone, isLoading, error, onRetry, onAction }: Readonly<Props>) {
   const { t, language } = useReservationsTranslations();
+  const typeOf = (row: Reservation) => (isChange(row) ? t('approvals.type.change') : t('approvals.type.new'));
   const format = useFormatters(timezone);
 
   const resources = [...new Map((rows ?? []).map((row) => [row.resourceId, row.resourceName ?? `#${row.resourceId}`]))]
@@ -95,8 +95,9 @@ export function ApprovalsTable({ rows, timezone, isLoading, error, onRetry, onAc
       id: 'type',
       header: t('approvals.columns.type'),
       sortable: true,
-      sortValue: (row) => (isChange(row) ? t('approvals.type.change') : t('approvals.type.new')),
-      cell: (row) => (isChange(row) ? t('approvals.type.change') : <StatusChip status={row.status} />),
+      sortValue: typeOf,
+      // Every row waits for a decision, so the cell names the request, in the words of its filter and sort.
+      cell: typeOf,
     },
     {
       id: 'requested',

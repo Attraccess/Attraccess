@@ -140,6 +140,11 @@ describe('ReservationsPage', () => {
     );
     renderPage('/reservations?view=month&date=2030-01-15');
     await waitFor(() => expect(document.querySelector('[data-cy="reservations-calendar-month"]')).not.toBeNull());
+    // HeroUI's link is `w-fit`: without a cap a long chip overflows its day cell into the next day.
+    const chip = document.querySelector('[data-cy="reservations-calendar-booking-1"]');
+    expect(chip).toHaveClass('rv:max-w-full');
+    // Truncated chips still tell everything on hover.
+    expect(chip?.querySelector('[title]')).toHaveAttribute('title', chip?.getAttribute('aria-label'));
     await user.click(screen.getByRole('button', { name: '+1 more' }));
     await waitFor(() => expect(location()).toContain('view=day'));
     expect(location()).toContain('date=2030-01-15');
@@ -206,6 +211,9 @@ describe('ReservationsPage', () => {
     expect(rows[0]).toHaveTextContent('Lathe');
     expect(rows[0]).toHaveTextContent('New time');
     expect(rows[1]).toHaveTextContent('Laser');
+    // The request column names what is asked, in the words of its filter (every row waits for a decision).
+    expect(rows[1]).toHaveTextContent('New booking');
+    expect(rows[1]).not.toHaveTextContent('Waiting for approval');
     await user.click(within(rows[0]).getByRole('button', { name: /Actions/ }));
     await user.click(await screen.findByRole('menuitem', { name: 'Reject new time' }));
     const dialog = await screen.findByRole('alertdialog');
