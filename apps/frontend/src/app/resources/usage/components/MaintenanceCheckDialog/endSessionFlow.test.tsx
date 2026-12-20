@@ -1,12 +1,13 @@
 import '@testing-library/jest-dom/vitest';
 import userEvent from '@testing-library/user-event';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ResourceUsage } from '@attraccess/react-query-client';
 import { ActiveSessionDisplay } from '../ActiveSessionDisplay';
 import { ParallelSessionsDisplay } from '../ParallelSessionsDisplay';
+import { useMaintenanceCheck } from '../../hooks/useMaintenanceCheck';
 
 // The "Is the machine OK?" check in the end flows of the resource page, with the real hook and dialog.
 const state = vi.hoisted(() => ({
@@ -14,6 +15,10 @@ const state = vi.hoisted(() => ({
   valid: true,
   licenseFailed: false,
   canManage: false,
+  /** The permissions query has not answered yet. */
+  permissionsPending: false,
+  /** The permissions query failed. */
+  permissionsFailed: false,
   setting: true,
   forms: vi.fn(),
   end: vi.fn(),
@@ -27,7 +32,11 @@ vi.mock('@attraccess/react-query-client', () => ({
     state.licenseFailed
       ? { data: undefined, isPending: false, failureCount: 3, isFetchedAfterMount: true, fetchStatus: 'idle' }
       : { data: { valid: state.valid, modules: state.modules } },
-  useCanManageMaintenance: () => ({ data: { canManage: state.canManage } }),
+  useCanManageMaintenance: () => {
+    if (state.permissionsFailed) return { data: undefined, isPending: false, isError: true };
+    if (state.permissionsPending) return { data: undefined, isPending: true };
+    return { data: { canManage: state.canManage }, isPending: false };
+  },
   useGetOneResourceById: () => ({ data: { id: 5, askMaintenanceCheckOnSessionEnd: state.setting } }),
   useListMaintenanceRequestsKey: 'maintenance-requests',
   useResourceUsageEndSession: (_key: unknown, options: (typeof state.endOptions)[number]) => {
@@ -86,6 +95,8 @@ describe('"Is the machine OK?" before ending your own session', () => {
     state.valid = true;
     state.licenseFailed = false;
     state.canManage = false;
+    state.permissionsPending = false;
+    state.permissionsFailed = false;
     state.setting = true;
     state.endOptions = [];
     state.forms = vi.fn().mockResolvedValue([]);
@@ -93,7 +104,10 @@ describe('"Is the machine OK?" before ending your own session', () => {
     state.invalidate.mockReset();
     Object.values(state.toast).forEach((toast) => toast.mockReset());
   });
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+  });
 
   it('asks before any form and ends without a request when the machine is OK', async () => {
     renderActive();
@@ -200,6 +214,79 @@ describe('"Is the machine OK?" before ending your own session', () => {
     press('endSession');
 
     await waitFor(() => expect(state.end).toHaveBeenCalledTimes(1));
+    expect(question()).toBeNull();
+    expect(endBody()).toEqual({ usageId: 22, formSubmissions: [] });
+  });
+
+  it('waits for data that is still loading and then asks', async () => {
+    state.permissionsPending = true;
+    const view = renderActive();
+    press('endSession');
+
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)));
+    expect(question()).toBeNull();
+    expect(state.end).not.toHaveBeenCalled();
+
+    state.permissionsPending = false;
+    view.rerender(<ActiveSessionDisplay resourceId={5} usageId={22} startTime={START} />);
+
+    expect(await screen.findByRole('heading', { name: 'title' })).toBeInTheDocument();
+    expect(state.end).not.toHaveBeenCalled();
+    press('machineOk');
+    await waitFor(() => expect(state.end).toHaveBeenCalledTimes(1));
+    expect(endBody()).toEqual({ usageId: 22, formSubmissions: [] });
+  });
+
+  it('ends without asking once the wait is over and the data never came', async () => {
+    vi.useFakeTimers();
+    state.permissionsPending = true;
+    renderActive();
+    press('endSession');
+
+    await act(() => vi.advanceTimersByTimeAsync(2_900));
+    expect(state.end).not.toHaveBeenCalled();
+    await act(() => vi.advanceTimersByTimeAsync(200));
+
+    expect(state.end).toHaveBeenCalledTimes(1);
+    expect(question()).toBeNull();
+    expect(endBody()).toEqual({ usageId: 22, formSubmissions: [] });
+  });
+
+  it('shows End as busy while it waits, so pressing it again does not end the session twice', async () => {
+    vi.useFakeTimers();
+    state.permissionsPending = true;
+    renderActive();
+    press('endSession');
+
+    await act(() => vi.advanceTimersByTimeAsync(500));
+    expect(screen.getByRole('button', { name: 'endSession' })).toHaveAttribute('data-pending', 'true');
+    press('endSession');
+    await act(() => vi.advanceTimersByTimeAsync(3_000));
+
+    expect(state.end).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('button', { name: 'endSession' })).not.toHaveAttribute('data-pending');
+  });
+
+  it('stops waiting when the page goes away, so ending never hangs', async () => {
+    vi.useFakeTimers();
+    state.permissionsPending = true;
+    const { result, unmount } = renderHook(() => useMaintenanceCheck(5));
+    const answer = result.current.requestMaintenanceCheck(1);
+    expect(vi.getTimerCount()).toBe(1);
+
+    unmount();
+
+    await expect(answer).resolves.toEqual({});
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('ends at once without asking when the permissions could not be loaded', async () => {
+    state.permissionsFailed = true;
+    renderActive();
+    press('endSession');
+
+    // Well below the wait: a failed load is an answer, not something to wait for.
+    await waitFor(() => expect(state.end).toHaveBeenCalledTimes(1), { timeout: 500 });
     expect(question()).toBeNull();
     expect(endBody()).toEqual({ usageId: 22, formSubmissions: [] });
   });

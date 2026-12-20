@@ -279,11 +279,16 @@ it.each(['success', 'error'] as const)('waits for all pages and handles a final 
           items={items}
           filename="users.csv"
           queryStatus={status}
-          onFetchAllPages={() => {
-            fetchAll();
-            setFetching(true);
+          fetchAll={{
+            fetchAllPages: () => {
+              fetchAll();
+              setFetching(true);
+            },
+            isFetchingAllPages: fetching,
+            error: null,
+            isRetrying: false,
+            rowsStatus: status,
           }}
-          isFetchingAllPages={fetching}
         />
       </>
     );

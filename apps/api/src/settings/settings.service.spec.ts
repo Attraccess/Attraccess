@@ -1,4 +1,3 @@
-import { Logger } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { validate } from 'class-validator';
 import { UpdateAppSettingsDto } from './dto/update-app-settings.dto';
@@ -35,6 +34,7 @@ describe('SettingsService', () => {
     setPlainSetting: jest.Mock;
     setSecretSetting: jest.Mock;
     forget: jest.Mock;
+    withLockedSecrets: jest.Mock;
   };
   let smtpSettings: { getSettings: jest.Mock };
   let accounts: { countAccounts: jest.Mock; countVerifiedAccounts: jest.Mock };
@@ -48,6 +48,7 @@ describe('SettingsService', () => {
       setPlainSetting: jest.fn().mockResolvedValue(undefined),
       setSecretSetting: jest.fn().mockResolvedValue(undefined),
       forget: jest.fn(),
+      withLockedSecrets: jest.fn(),
     };
     smtpSettings = { getSettings: jest.fn() };
     accounts = { countAccounts: jest.fn(), countVerifiedAccounts: jest.fn() };
@@ -72,11 +73,14 @@ describe('SettingsService', () => {
     expect(store.setPlainSetting).toHaveBeenCalledTimes(1);
     expect(store.setPlainSetting).toHaveBeenCalledWith(APP_PARENT, APP_KEYS.url, 'https://workspace.test');
     expect(store.setSecretSetting).not.toHaveBeenCalled();
+    expect(store.withLockedSecrets).not.toHaveBeenCalled();
+    const write = jest.fn();
+    store.withLockedSecrets.mockImplementation(async (_lock, work) => work({ read: async () => 'stored', write }));
     await service.updateAppSettings({ url: null, publicInternetUrl: null, licenseKey: null });
     expect(store.setPlainSetting).toHaveBeenCalledWith(APP_PARENT, APP_KEYS.url, null);
     expect(store.setPlainSetting).toHaveBeenCalledWith(APP_PARENT, APP_KEYS.publicInternetUrl, null);
-    expect(store.setSecretSetting).toHaveBeenCalledWith(APP_PARENT, APP_KEYS.licenseKey, null);
-    expect(store.setSecretSetting).toHaveBeenCalledWith(APP_PARENT, APP_KEYS.licenseKeys, null);
+    expect(write).toHaveBeenCalledWith(APP_PARENT, APP_KEYS.licenseKey, null);
+    expect(write).toHaveBeenCalledWith(APP_PARENT, APP_KEYS.licenseKeys, null);
   });
 
   it('reads the stored URL past the cache, so a URL another API node saved is seen at once', async () => {
@@ -113,6 +117,19 @@ describe('SettingsService', () => {
         if (value === null) secrets.delete(key);
         else secrets.set(key, value);
       });
+      // A transaction on the stored secrets: its writes apply only when the work succeeds.
+      store.withLockedSecrets.mockImplementation(async (_lock, work) => {
+        const copy = new Map(secrets);
+        const result = await work({
+          read: async (_parent: string, key: string) => copy.get(key) ?? null,
+          write: async (_parent: string, key: string, value: string | null) => {
+            if (value === null) copy.delete(key);
+            else copy.set(key, value);
+          },
+        });
+        secrets = copy;
+        return result;
+      });
     });
 
     it('reads the single key of an earlier version as a list of one', async () => {
@@ -127,21 +144,30 @@ describe('SettingsService', () => {
       expect(await service.getLicenseKeys()).toEqual(['new-key']);
     });
 
-    it('keeps the written list when the old single key cannot be removed', async () => {
+    it('changes the keys under the license key lock and drops the cached keys afterwards', async () => {
+      await service.updateLicenseKeys((keys) => [...keys, 'new-key']);
+      expect(store.withLockedSecrets).toHaveBeenCalledWith('licenseKeys', expect.any(Function));
+      expect(store.forget).toHaveBeenCalledWith('app', APP_KEYS.licenseKeys);
+      expect(store.forget).toHaveBeenCalledWith('app', APP_KEYS.licenseKey);
+    });
+
+    it('writes nothing when the transaction fails', async () => {
       secrets.set(APP_KEYS.licenseKey, 'old-key');
-      const write = store.setSecretSetting.getMockImplementation();
-      store.setSecretSetting.mockImplementation(async (parent, key, value) => {
-        if (key === APP_KEYS.licenseKey) throw new Error('connection lost');
-        return write?.(parent, key, value);
+      // The change runs and writes, then the commit fails: none of its writes may stay.
+      store.withLockedSecrets.mockImplementationOnce(async (_lock, work) => {
+        const copy = new Map(secrets);
+        await work({
+          read: async (_parent: string, key: string) => copy.get(key) ?? null,
+          write: async (_parent: string, key: string, value: string | null) => {
+            if (value === null) copy.delete(key);
+            else copy.set(key, value);
+          },
+        });
+        expect(copy.get(APP_KEYS.licenseKeys)).toBe(JSON.stringify(['old-key', 'new-key']));
+        throw new Error('connection lost');
       });
-      const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
-      try {
-        await expect(service.updateLicenseKeys((keys) => [...keys, 'new-key'])).resolves.toBeUndefined();
-        expect(await service.getLicenseKeys()).toEqual(['old-key', 'new-key']);
-        expect(warn).toHaveBeenCalledWith(expect.stringContaining('old single license key'));
-      } finally {
-        warn.mockRestore();
-      }
+      await expect(service.updateLicenseKeys((keys) => [...keys, 'new-key'])).rejects.toThrow('connection lost');
+      expect(await service.getLicenseKeys()).toEqual(['old-key']);
     });
 
     it('moves the old single key into the list on the first change', async () => {

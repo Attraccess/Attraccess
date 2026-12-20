@@ -19,6 +19,7 @@ import type { EntityManager } from 'typeorm';
  * - 584_501: plugin transactions and writes without scope, per plugin (`postgres/plugin-storage/postgres-storage-sessions.ts`,
  *   two keys, `hashtext(<plugin name>)` second)
  * - 584_601: MCP OAuth client registration (`adapters/mcp/typeorm-mcp-oauth.store.ts`, one key)
+ * - 584_701: license key changes (`SETTINGS_LOCK` below, `adapters/settings/typeorm-settings-rows.ts`, one key)
  * - 584_585: core migrations at startup, the SQLite import included (`postgres/postgres-advisory-lock.ts`,
  *   session-level, one key)
  * - 584_586: SCADA feed leader per MQTT server (`adapters/scada/postgres-scada-leader-lock.ts`, session-level, two
@@ -46,3 +47,9 @@ export async function lockResource(
 ): Promise<void> {
   await manager.query('SELECT pg_advisory_xact_lock($1, $2)', [kind, resourceId]);
 }
+
+/** Settings writes serialised across API nodes (one-key, transaction-level locks; see `SettingsRows.withLock`). */
+export const SETTINGS_LOCK = {
+  /** Read, change and write of the manual license key list. */
+  licenseKeys: 584_701,
+} as const;

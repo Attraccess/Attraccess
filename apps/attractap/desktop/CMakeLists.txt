@@ -258,6 +258,7 @@ target_compile_options(attractap-reader-workflow-tests PRIVATE -Wall -Wextra -Wp
 add_test(NAME attractap-reader-workflow-tests COMMAND attractap-reader-workflow-tests)
 add_test(NAME attractap-reader-ui-tests COMMAND attractap-reader-workflow-tests --ui)
 add_test(NAME attractap-reader-plugin-screen-tests COMMAND attractap-reader-workflow-tests --plugin-screens)
+add_test(NAME attractap-reader-ack-message-id-tests COMMAND attractap-reader-workflow-tests --ack-message-ids)
 add_test(NAME attractap-reader-clock-journey-tests COMMAND attractap-reader-workflow-tests --with-clock)
 add_test(NAME attractap-reader-refused-card-tests COMMAND attractap-reader-workflow-tests --refused-card)
 add_test(NAME attractap-reader-display-name-tests COMMAND attractap-reader-workflow-tests --display-names)
@@ -298,6 +299,7 @@ set_property(TEST
     attractap-reader-clock-journey-tests
     attractap-reader-ui-tests
     attractap-reader-plugin-screen-tests
+    attractap-reader-ack-message-id-tests
     attractap-reader-refused-card-tests
     attractap-reader-display-name-tests
     attractap-reader-session-tests

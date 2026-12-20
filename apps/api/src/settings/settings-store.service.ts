@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { EncryptionService } from '../encryption/encryption.service';
 import { APP_PARENT, SETTINGS_CACHE_TTL_MS } from './constants';
-import { SETTINGS_ROWS, SettingsReadContext, SettingsRows } from './settings-rows.port';
+import { SETTINGS_ROWS, SettingsLock, SettingsReadContext, SettingsRows } from './settings-rows.port';
 
 type CachedSetting = {
   value: string | null;
@@ -92,6 +92,34 @@ export class SettingsStoreService {
     this.setCache(cacheKey, normalized, true);
   }
 
+  /**
+   * Reads and writes secret settings in one transaction under the advisory lock `lock`, past this node's cache, so the
+   * same change on another API node cannot interleave. The cache of every key written is dropped after the commit;
+   * when `work` throws, nothing is written.
+   */
+  async withLockedSecrets<T>(lock: SettingsLock, work: (secrets: LockedSecrets) => Promise<T>): Promise<T> {
+    if (!this.rows.withLock) throw new Error('These settings rows cannot take a lock');
+    const written = new Set<string>();
+    try {
+      return await this.rows.withLock(lock, (rows) =>
+        work({
+          read: async (parent, key) => {
+            const stored = await rows.findValue(parent, key);
+            return stored ? this.decryptSecret(parent, key, stored) : null;
+          },
+          write: async (parent, key, value) => {
+            written.add(this.getCacheKey(parent, key));
+            const normalized = this.normalizeString(value);
+            if (normalized) await rows.upsertValue(parent, key, this.encryptionService.encrypt(normalized));
+            else await rows.remove(parent, key);
+          },
+        }),
+      );
+    } finally {
+      for (const cacheKey of written) this.cache.delete(cacheKey);
+    }
+  }
+
   /** Drops the cached value, so the next read sees what another API node stored. */
   forget(parent: string, key: string): void {
     this.cache.delete(this.getCacheKey(parent, key));
@@ -141,4 +169,11 @@ export class SettingsStoreService {
       return value;
     }
   }
+}
+
+/** Secret settings inside {@link SettingsStoreService.withLockedSecrets}: decrypted reads, encrypted writes. */
+export interface LockedSecrets {
+  read(parent: string, key: string): Promise<string | null>;
+  /** Null or an empty value removes the setting. */
+  write(parent: string, key: string, value: string | null): Promise<void>;
 }

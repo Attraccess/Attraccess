@@ -129,6 +129,8 @@ mass introductions and supervision; the scaling follow-ups own them.
 
 Changes and events of [devices](devices/overview.md#several-api-instances) already have such a leader: for each provider of devices, one instance holds a PostgreSQL advisory lock and starts the flows. The others try to take the lock over every 5 seconds.
 
+License key changes are safe with several instances: each one runs in a transaction that takes a PostgreSQL advisory lock and reads the stored keys again inside it, so two changes on different instances cannot overwrite each other. The other instances drop their cached keys through the cluster bus.
+
 ### Shared through Valkey (ATT-1163)
 
 With `VALKEY_URL` set, these hold across API instances. Without it the same guarantees hold within the one process,

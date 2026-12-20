@@ -546,6 +546,28 @@ describe('AttractapGateway card relay rules', () => {
       expect(client.terminate).not.toHaveBeenCalled();
     });
 
+    it('waits for the ACK of exactly this message, for every message type', async () => {
+      const client: any = { readyState: WebSocket.OPEN, bufferedAmount: 0, send: jest.fn(), terminate: jest.fn() };
+      client.state = {};
+      const waitForAck = jest.fn(async () => undefined);
+      const { sendMessage } = createReaderSenders({
+        client,
+        id: 'c2',
+        logger: new Logger('test'),
+        waitForAck,
+        canReceiveReaderLanguage: () => true,
+        readerLanguage: () => undefined,
+      });
+
+      await expect(sendMessage(new AttractapEvent(AttractapEventType.RESOURCE_LIST, {}))).resolves.toBe(true);
+      await expect(sendMessage(new AttractapEvent(AttractapEventType.RESOURCE_LIST, {}))).resolves.toBe(true);
+
+      const sentIds = client.send.mock.calls.map((call: [string]) => JSON.parse(call[0]).data.messageId);
+      expect(sentIds).toEqual([1, 2]);
+      expect(waitForAck).toHaveBeenNthCalledWith(1, client, AttractapEventType.RESOURCE_LIST, 1);
+      expect(waitForAck).toHaveBeenNthCalledWith(2, client, AttractapEventType.RESOURCE_LIST, 2);
+    });
+
     it('does not drop OTA chunks of a reader that drains its queue', async () => {
       const { client, socket, connection } = connect();
       await new Promise((resolve) => setImmediate(resolve));

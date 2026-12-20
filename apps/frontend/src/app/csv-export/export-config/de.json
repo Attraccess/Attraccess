@@ -64,5 +64,12 @@
       "deleteFailed": "Die Vorlage konnte nicht gelöscht werden.",
       "loadFailed": "Die Vorlagen konnten nicht geladen werden. Sie können den Export trotzdem konfigurieren und herunterladen."
     }
+  },
+  "fetchAll": {
+    "error": {
+      "title": "Laden aller Zeilen fehlgeschlagen",
+      "description": "Die Datei wurde nicht heruntergeladen, weil nicht alle Zeilen geladen werden konnten. Bitte versuchen Sie es erneut."
+    },
+    "retry": "Erneut versuchen"
   }
 }

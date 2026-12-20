@@ -43,6 +43,15 @@ them even if listed; any variant can use that tag to stay out of releases. The f
 lives in `version.txt` — bump it whenever firmware source changes (CI enforces
 this).
 
+## Acknowledgements (2.29.4)
+
+The server waits for an `ACK_<TYPE>` to most of its messages and sends the message again (three tries in all) when none
+arrives. Since 2.29.4 (ATT-1638) every `ACK_<TYPE>` carries the `messageId` of the message it acknowledges, and the
+server matches it to exactly that message. Older readers echoed the `messageId` only for `UI_*` messages. For them the
+server still accepts an `ACK_READER_AUTHENTICATED` and an `ACK_READER_FIRMWARE_UPDATE_REQUIRED` without one (for the
+oldest such message waiting), so they can still update over the air; their other acknowledgements no longer count,
+and the server logs that the reader did not send an ACK until it runs the new firmware.
+
 ## Language protocol compatibility and rollback
 
 Firmware 1.6.5 adds English/German display localization. The server sends a
@@ -464,7 +473,8 @@ card: `capabilities.ui.details: {"version": 1}` and the slots `resource.details.
 | `UI_ACTION`           | reader to server | `cardSessionId`, `seq`, `actionId`, optional `value`, and `screenId` with `revision` or `slot` (`resourceId`, `slot`, `owner`, `key`, `revision`)                    |
 | `UI_SCREEN_DISMISSED` | reader to server | `screenId`, `reason`: `back`, `replaced`, `timeout`, `signed-out`, `unrenderable` or `no-answer`                                                                     |
 
-The reader acknowledges the messages of the server with `ACK_<TYPE>` and the same `messageId`, also when it ignores them.
+The reader acknowledges these messages, like every message of the server, with `ACK_<TYPE>` and the same `messageId`
+(see [Acknowledgements](#acknowledgements-2294)), also when it ignores them.
 
 - **Opening.** A screen is only ever the answer to a tap by the user who is signed in now. One for another card session
   is ignored, one nobody waits for any more is answered with `UI_SCREEN_DISMISSED`. The same `screenId` with a higher

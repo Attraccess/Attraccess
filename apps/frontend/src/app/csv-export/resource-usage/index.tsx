@@ -6,7 +6,8 @@ import {
 import { ExportProps } from '../export-props';
 import { CsvExportConfigContent } from '../export-config';
 import { EXPORT_QUERY_OPTIONS } from '../export-config/query-options';
-import { useMemo, useCallback, useEffect, useState } from 'react';
+import { useFetchAllPages } from '../export-config/useFetchAllPages';
+import { useMemo, useCallback, useState } from 'react';
 import { useDateTimeFormatter, useNumberFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
 import de from './de.json';
 import en from './en.json';
@@ -21,25 +22,18 @@ export function ResourceUsageExport(props: Readonly<ExportProps>) {
     en,
   });
 
-  const [fetchAll, setFetchAll] = useState(false);
-
-  const { data, status, fetchNextPage, hasNextPage, isFetchingNextPage, refetch } =
-    useGetResourceUsageHoursInDateRangeInfinite(
-      { query: { start: props.start.toISOString(), end: props.end.toISOString() } },
-      undefined,
-      EXPORT_QUERY_OPTIONS,
-    );
-
-  // ponytail: only fetch remaining pages after user clicks export
-  useEffect(() => {
-    if (fetchAll && hasNextPage && !isFetchingNextPage) {
-      fetchNextPage();
-    }
-  }, [fetchAll, hasNextPage, isFetchingNextPage, fetchNextPage]);
+  const query = useGetResourceUsageHoursInDateRangeInfinite(
+    { query: { start: props.start.toISOString(), end: props.end.toISOString() } },
+    undefined,
+    EXPORT_QUERY_OPTIONS,
+  );
+  const { data, hasNextPage, refetch } = query;
+  // Only fetch the remaining pages after the user clicked export.
+  const fetchAll = useFetchAllPages(query);
+  const { isFetchingAllPages, rowsStatus: status } = fetchAll;
 
   const resourceUsageExport = useMemo(() => data?.pages.flatMap((page) => page.data) ?? [], [data]);
 
-  const isFetchingAllPages = fetchAll && (hasNextPage || isFetchingNextPage);
   const fetchStatus = status === 'success' && isFetchingAllPages ? 'pending' : status;
 
   const resourceIds = useMemo(
@@ -121,8 +115,7 @@ export function ResourceUsageExport(props: Readonly<ExportProps>) {
     queryStatus:
       fetchStatus !== 'success' ? fetchStatus : resourceIds.length > 0 ? operatingDurationsStatus : fetchStatus,
     allPagesLoaded: !hasNextPage,
-    onFetchAllPages: () => setFetchAll(true),
-    isFetchingAllPages,
+    fetchAll,
   };
 
   // the same element in both branches, so the column editor keeps its state when the option is toggled
