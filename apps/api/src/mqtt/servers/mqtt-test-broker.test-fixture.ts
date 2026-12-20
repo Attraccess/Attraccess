@@ -1,0 +1,126 @@
+import { webcrypto } from 'node:crypto';
+import * as net from 'node:net';
+import * as tls from 'node:tls';
+import * as x509 from '@peculiar/x509';
+
+x509.cryptoProvider.set(webcrypto as unknown as Crypto);
+
+export interface SeenConnect {
+  clientId: string;
+  username: string | null;
+  password: string | null;
+}
+
+/** What the broker answers a CONNECT with: 0 accepted, 4 bad username or password, 5 not authorized. */
+export interface TestBrokerOptions {
+  returnCode?: number;
+  tls?: { cert: string; key: string };
+}
+
+export interface TestBroker {
+  port: number;
+  seen: SeenConnect[];
+  close(): Promise<void>;
+}
+
+/** Reads the CONNECT packet of MQTT 3.1.1: its client ID and credentials. */
+export function readConnect(packet: Buffer): SeenConnect {
+  let offset = 1;
+  while (packet[offset++] & 0x80) {
+    /* the remaining length */
+  }
+  const text = () => {
+    const length = packet.readUInt16BE(offset);
+    const value = packet.subarray(offset + 2, offset + 2 + length).toString();
+    offset += 2 + length;
+    return value;
+  };
+  text(); // protocol name
+  const flags = packet[offset + 1];
+  offset += 4; // level, flags, keep alive
+  const clientId = text();
+  if (flags & 0x04) {
+    text(); // will topic
+    text(); // will message
+  }
+  const username = flags & 0x80 ? text() : null;
+  const password = flags & 0x40 ? text() : null;
+  return { clientId, username, password };
+}
+
+/** An MQTT broker that only answers CONNECT, plain or with TLS, on a free local port. */
+export async function startTestBroker(options: TestBrokerOptions = {}): Promise<TestBroker> {
+  const seen: SeenConnect[] = [];
+  const onConnection = (socket: net.Socket) => {
+    socket.on('error', () => undefined);
+    socket.once('data', (packet) => {
+      if (packet[0] >> 4 !== 1) return socket.destroy();
+      seen.push(readConnect(packet));
+      socket.write(Buffer.from([0x20, 0x02, 0x00, options.returnCode ?? 0]));
+    });
+  };
+  const server = options.tls ? tls.createServer(options.tls, onConnection) : net.createServer(onConnection);
+  server.on('tlsClientError', () => undefined);
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  return {
+    port: (server.address() as net.AddressInfo).port,
+    seen,
+    close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+  };
+}
+
+/** A port nothing listens on. */
+export async function closedPort(): Promise<number> {
+  const server = net.createServer();
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address() as net.AddressInfo;
+  await new Promise<void>((resolve) => server.close(() => resolve()));
+  return port;
+}
+
+export interface TestCertificate {
+  caPem: string;
+  cert: string;
+  key: string;
+}
+
+const ALGORITHM = { name: 'ECDSA', namedCurve: 'P-256', hash: 'SHA-256' } as const;
+
+/** A CA and a server certificate for `localhost` and 127.0.0.1, valid until `notAfter`. */
+export async function createTestCertificate(notAfter = new Date(Date.now() + 86_400_000)): Promise<TestCertificate> {
+  const caKeys = await webcrypto.subtle.generateKey(ALGORITHM, true, ['sign', 'verify']);
+  const notBefore = new Date(Date.now() - 172_800_000);
+  const ca = await x509.X509CertificateGenerator.createSelfSigned({
+    serialNumber: '01',
+    name: 'CN=Test CA',
+    notBefore,
+    notAfter: new Date(Date.now() + 86_400_000),
+    signingAlgorithm: ALGORITHM,
+    keys: caKeys as CryptoKeyPair,
+    extensions: [new x509.BasicConstraintsExtension(true, undefined, true)],
+  });
+  const keys = await webcrypto.subtle.generateKey(ALGORITHM, true, ['sign', 'verify']);
+  const leaf = await x509.X509CertificateGenerator.create({
+    serialNumber: '02',
+    subject: 'CN=localhost',
+    issuer: ca.subject,
+    notBefore,
+    notAfter,
+    signingAlgorithm: ALGORITHM,
+    publicKey: keys.publicKey as CryptoKey,
+    signingKey: caKeys.privateKey as CryptoKey,
+    extensions: [
+      new x509.BasicConstraintsExtension(false, undefined, true),
+      new x509.SubjectAlternativeNameExtension([
+        { type: 'dns', value: 'localhost' },
+        { type: 'ip', value: '127.0.0.1' },
+      ]),
+    ],
+  });
+  const pkcs8 = Buffer.from(await webcrypto.subtle.exportKey('pkcs8', keys.privateKey)).toString('base64');
+  return {
+    caPem: ca.toString('pem'),
+    cert: leaf.toString('pem'),
+    key: `-----BEGIN PRIVATE KEY-----\n${pkcs8.match(/.{1,64}/g)?.join('\n')}\n-----END PRIVATE KEY-----\n`,
+  };
+}

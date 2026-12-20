@@ -17,25 +17,17 @@ export class CreateMqttServerDto {
   @ApiProperty({ description: 'Hostname or IP address of the MQTT server' })
   host!: string;
 
-  @IsNumber()
-  @IsNotEmpty()
-  @ApiProperty({ description: 'Port number of the MQTT server', example: 1883 })
-  port!: number;
-
-  @IsOptional()
   @IsInt()
   @Min(1)
   @Max(65535)
   @ApiProperty({
-    description: 'Optional management API port on the broker host. Null uses the provider default.',
+    description: 'Port number of the MQTT server (1-65535)',
     type: 'integer',
-    required: false,
-    nullable: true,
     minimum: 1,
     maximum: 65535,
-    example: 25671,
+    example: 1883,
   })
-  managementPort?: number | null;
+  port!: number;
 
   @IsString()
   @IsOptional()

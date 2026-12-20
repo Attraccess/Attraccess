@@ -1,10 +1,14 @@
 import { RabbitmqStatsService } from './service';
+import { memoryStorage } from '../settings/storage.test-fixture';
 
 describe('RabbitmqStatsService', () => {
   const config = { id: 1 };
   const getMqttServerConfig = jest.fn();
   const request = jest.fn();
-  const service = new RabbitmqStatsService({ getMqttServerConfig } as never, { request } as never);
+  const service = new RabbitmqStatsService(
+    { getMqttServerConfig, storage: memoryStorage().storage } as never,
+    { request } as never,
+  );
 
   beforeEach(() => {
     jest.resetAllMocks();

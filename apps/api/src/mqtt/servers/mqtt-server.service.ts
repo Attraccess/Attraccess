@@ -38,7 +38,6 @@ function mqttServerAuditDetails(server: MqttServerRecord, passwordChanged: boole
     host: safeAuditHost(server.host),
     passwordChanged: passwordChanged ? 1 : 0,
     port: server.port,
-    managementPort: server.managementPort ?? 0,
     usernameConfigured: server.username ? 1 : 0,
     useTls: server.useTls ? 1 : 0,
     caCertConfigured: server.caCert ? 1 : 0,

@@ -1,4 +1,4 @@
-import type { MqttServerConnectionConfig, PluginContext } from '@attraccess/plugins-backend-sdk';
+import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { Auth, NotAnMcpTool } from '@attraccess/plugins-backend-sdk';
 import {
   Body,
@@ -15,7 +15,7 @@ import {
   Query,
 } from '@nestjs/common';
 import { RabbitmqManagementClient } from '../management/client';
-import { requireMqttServerConfig } from '../management/config';
+import { requireMqttServerConfig, type RabbitmqServerConfig } from '../management/config';
 import { RABBITMQ_MANAGE_PERMISSION, RABBITMQ_VIEW_PERMISSION } from '../permissions';
 
 export const PLUGIN_CONTEXT = Symbol.for('attraccess.plugin.context');
@@ -224,7 +224,7 @@ export class RabbitmqUsersService {
   }
 
   private async putPermission(
-    config: MqttServerConnectionConfig,
+    config: RabbitmqServerConfig,
     username: string,
     permission: RabbitmqPermission | SetRabbitmqPermissionDto,
   ): Promise<void> {
@@ -241,7 +241,7 @@ export class RabbitmqUsersService {
   }
 
   // Reads one user; null when the broker doesn't know the name.
-  private async findUser(config: MqttServerConnectionConfig, username: string): Promise<RawUser | null> {
+  private async findUser(config: RabbitmqServerConfig, username: string): Promise<RawUser | null> {
     try {
       return await this.client.request<RawUser>(config, 'GET', `/users/${encodeURIComponent(username)}`);
     } catch (error) {

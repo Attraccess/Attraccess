@@ -1,163 +1,38 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { Type } from 'class-transformer';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
+import type { MqttConnectionStateName } from '../../mqtt-connection-state';
 
-/**
- * DTO for test connection response
- */
-export class TestConnectionResponseDto {
-  @ApiProperty({
-    description: 'Whether the connection test was successful',
-    example: true,
-  })
-  success!: boolean;
+export const MQTT_CONNECTION_STATES: readonly MqttConnectionStateName[] = [
+  'connected',
+  'connecting',
+  'error',
+  'not_in_use',
+];
 
+/** The live connection state of one MQTT server, over all API instances. */
+@ApiSchema({ name: 'MqttServerConnectionStatus' })
+export class MqttServerConnectionStatusDto {
   @ApiProperty({
-    description: 'Message describing the test result',
-    example: 'Connection successful',
+    description:
+      'connected; connecting (an attempt or reconnect runs, no error known); error (the last attempt failed); ' +
+      'not_in_use (no instance holds a connection because nothing subscribes to the server)',
+    enum: MQTT_CONNECTION_STATES,
+    example: 'connected',
   })
-  message!: string;
-}
-
-/**
- * Health status of an MQTT server connection
- */
-export class MqttHealthStatusDto {
-  @ApiProperty({
-    description: 'Whether the connection is healthy',
-    example: true,
-  })
-  healthy!: boolean;
+  state!: MqttConnectionStateName;
 
   @ApiProperty({
-    description: 'Detailed health status message',
-    example: 'Connected: true, Failures: 0/3, Messages: 10 sent, 0 failed',
+    description: 'When the state began to hold; null when the server is not in use',
+    type: 'string',
+    format: 'date-time',
+    nullable: true,
   })
-  details!: string;
-}
-
-/**
- * Connection statistics for an MQTT server
- */
-export class MqttConnectionStatsDto {
-  @ApiProperty({
-    description: 'Number of connection attempts',
-    example: 5,
-  })
-  connectionAttempts!: number;
+  since!: string | null;
 
   @ApiProperty({
-    description: 'Number of failed connections',
-    example: 1,
+    description: 'The error of the last failed attempt; null when there is none',
+    type: 'string',
+    nullable: true,
+    example: 'Connection refused: Not authorized',
   })
-  connectionFailures!: number;
-
-  @ApiProperty({
-    description: 'Number of successful connections',
-    example: 4,
-  })
-  connectionSuccesses!: number;
-
-  @ApiProperty({
-    description: 'Timestamp of last successful connection',
-    example: '2023-01-01T12:00:00.000Z',
-    required: false,
-  })
-  @Type(() => Date)
-  lastConnectTime?: Date;
-
-  @ApiProperty({
-    description: 'Timestamp of last disconnection',
-    example: '2023-01-01T12:30:00.000Z',
-    required: false,
-  })
-  @Type(() => Date)
-  lastDisconnectTime?: Date;
-}
-
-/**
- * Message statistics for an MQTT server
- */
-export class MqttMessageStatsDto {
-  @ApiProperty({
-    description: 'Number of successfully published messages',
-    example: 42,
-  })
-  published!: number;
-
-  @ApiProperty({
-    description: 'Number of failed message publications',
-    example: 3,
-  })
-  failed!: number;
-
-  @ApiProperty({
-    description: 'Timestamp of last successful message publication',
-    example: '2023-01-01T12:15:00.000Z',
-    required: false,
-  })
-  @Type(() => Date)
-  lastPublishTime?: Date;
-
-  @ApiProperty({
-    description: 'Timestamp of last failed message publication',
-    example: '2023-01-01T12:10:00.000Z',
-    required: false,
-  })
-  @Type(() => Date)
-  lastFailureTime?: Date;
-}
-
-/**
- * Combined statistics for an MQTT server
- */
-export class MqttServerStatsDto {
-  @ApiProperty({
-    description: 'Connection statistics',
-    type: () => MqttConnectionStatsDto,
-  })
-  connection!: MqttConnectionStatsDto;
-
-  @ApiProperty({
-    description: 'Message statistics',
-    type: () => MqttMessageStatsDto,
-  })
-  messages!: MqttMessageStatsDto;
-}
-
-/**
- * Complete status of an MQTT server
- */
-export class MqttServerStatusDto {
-  @ApiProperty({
-    description: 'Whether the server is currently connected',
-    example: true,
-  })
-  connected!: boolean;
-
-  @ApiProperty({
-    description: 'Health status of the connection',
-    type: () => MqttHealthStatusDto,
-  })
-  healthStatus!: MqttHealthStatusDto;
-
-  @ApiProperty({
-    description: 'Detailed statistics',
-    type: () => MqttServerStatsDto,
-  })
-  stats!: MqttServerStatsDto;
-}
-
-/**
- * Response for getting all server statuses
- */
-export class AllMqttServerStatusesDto {
-  @ApiProperty({
-    description: 'Map of server IDs to their statuses',
-    type: 'object',
-    additionalProperties: {
-      type: 'object',
-      $ref: '#/components/schemas/MqttServerStatusDto',
-    },
-  })
-  servers: Record<string, MqttServerStatusDto> = {};
+  lastError!: string | null;
 }

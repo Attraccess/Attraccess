@@ -6,6 +6,7 @@ import { RabbitmqConnectionsController } from './connections/service';
 import { RabbitmqDetectionController } from './detection/service';
 import { RABBITMQ_MANAGE_PERMISSION, RABBITMQ_PERMISSIONS, RABBITMQ_VIEW_PERMISSION } from './permissions';
 import plugin from './plugin';
+import { RabbitmqSettingsController } from './settings/service';
 import { RabbitmqStatsController } from './stats/service';
 import { RabbitmqUsersController } from './users/service';
 
@@ -35,6 +36,8 @@ const ROUTES: [Type, string, string][] = [
   [RabbitmqConnectionsController, 'list', VIEW],
   [RabbitmqConnectionsController, 'close', MANAGE],
   [RabbitmqStatsController, 'get', VIEW],
+  [RabbitmqSettingsController, 'get', VIEW],
+  [RabbitmqSettingsController, 'update', MANAGE],
 ];
 
 function check(controller: Type, method: string, granted: string[]): boolean {

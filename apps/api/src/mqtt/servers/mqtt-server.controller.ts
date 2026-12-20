@@ -1,16 +1,29 @@
-import { Controller, Get, Post, Put, Delete, Body, Param, ParseIntPipe, Req } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
+import { Controller, Get, HttpCode, Post, Put, Delete, Body, Param, ParseIntPipe, Req } from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiExtraModels, getSchemaPath } from '@nestjs/swagger';
 import { MqttServerService } from './mqtt-server.service';
 import { MqttServerDto, toMqttServerDto } from './dtos/mqtt-server-response.dto';
-import { CreateMqttServerDto, UpdateMqttServerDto } from './dtos/mqtt-server.dto';
+import {
+  CreateMqttServerDto,
+  MqttConnectionTestResultDto,
+  MqttServerConnectionStatusDto,
+  TestMqttConnectionDto,
+  UpdateMqttServerDto,
+} from './dtos/mqtt-server.dto';
+import { MqttConnectionTestService } from './mqtt-connection-test.service';
+import { MqttServerStatusService } from './mqtt-server-status.service';
 import { Auth, AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
 import { auditActorOf } from '../../audit/recorder/audit-event';
 
 @ApiTags('MQTT')
 @Auth('resources.update')
+@ApiExtraModels(MqttServerConnectionStatusDto)
 @Controller('mqtt/servers')
 export class MqttServerController {
-  constructor(private readonly mqttServerService: MqttServerService) {}
+  constructor(
+    private readonly mqttServerService: MqttServerService,
+    private readonly statusService: MqttServerStatusService,
+    private readonly connectionTest: MqttConnectionTestService,
+  ) {}
 
   @Get()
   @ApiOperation({ summary: 'Get all MQTT servers', operationId: 'mqttServersGetAll' })
@@ -21,6 +34,36 @@ export class MqttServerController {
   })
   async getAll(): Promise<MqttServerDto[]> {
     return (await this.mqttServerService.findAll()).map(toMqttServerDto);
+  }
+
+  @Get('status')
+  @ApiOperation({
+    summary: 'Get the live connection state of every MQTT server',
+    description: 'Over all API instances; the worst state wins. Servers nothing subscribes to are not in use.',
+    operationId: 'mqttServersGetStatus',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'The state of each server, keyed by server ID',
+    schema: { type: 'object', additionalProperties: { $ref: getSchemaPath(MqttServerConnectionStatusDto) } },
+  })
+  async getStatus(): Promise<Record<string, MqttServerConnectionStatusDto>> {
+    return this.statusService.statuses();
+  }
+
+  @Post('test-connection')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Test MQTT connection settings, saved or not, step by step',
+    description:
+      'DNS, TCP, TLS, login. A failed test is a normal answer with ok false. Nothing is stored or audited and the ' +
+      "server's shared connection is not touched.",
+    operationId: 'mqttServersTestConnection',
+  })
+  @ApiResponse({ status: 200, description: 'The steps and the one that failed', type: MqttConnectionTestResultDto })
+  @ApiResponse({ status: 404, description: 'The given server ID does not exist' })
+  async testConnection(@Body() dto: TestMqttConnectionDto): Promise<MqttConnectionTestResultDto> {
+    return this.connectionTest.test(dto);
   }
 
   @Get(':id')

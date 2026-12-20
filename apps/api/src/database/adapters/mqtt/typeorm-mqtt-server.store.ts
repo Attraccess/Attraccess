@@ -11,7 +11,6 @@ function toRecord(entity: MqttServer): MqttServerRecord {
     name: entity.name,
     host: entity.host,
     port: entity.port,
-    managementPort: entity.managementPort ?? null,
     username: entity.username ?? null,
     password: entity.password ?? null,
     clientId: entity.clientId ?? null,

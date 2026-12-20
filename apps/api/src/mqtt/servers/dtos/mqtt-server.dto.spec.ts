@@ -1,49 +1,36 @@
 import 'reflect-metadata';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { CreateMqttServerDto, UpdateMqttServerDto } from './mqtt-server.dto';
+import { CreateMqttServerDto, TestMqttConnectionDto, UpdateMqttServerDto } from './mqtt-server.dto';
 
 describe.each([
-  { name: 'create', dto: CreateMqttServerDto, required: { name: 'Fixture', host: 'broker.invalid', port: 1883 } },
+  { name: 'create', dto: CreateMqttServerDto, required: { name: 'Fixture', host: 'broker.invalid' } },
   { name: 'update', dto: UpdateMqttServerDto, required: {} },
-])('$name managementPort validation', ({ dto, required }) => {
-  it.each([1, 15672, 25671, 65535, null, undefined])('accepts %s without coercion', async (managementPort) => {
-    const instance = plainToInstance(dto, { ...required, managementPort });
-
-    expect(await validate(instance)).toEqual([]);
-    expect(instance.managementPort).toBe(managementPort);
+  { name: 'test connection', dto: TestMqttConnectionDto, required: { host: 'broker.invalid' } },
+])('$name port validation', ({ name, dto, required }) => {
+  it.each([1, 1883, 8883, 65535])('accepts %s', async (port) => {
+    expect(await validate(plainToInstance(dto, { ...required, port }))).toEqual([]);
   });
 
-  it('accepts omission without supplying a provider default', async () => {
-    const instance = plainToInstance(dto, required);
-
-    expect(await validate(instance)).toEqual([]);
-    expect(instance.managementPort).toBeUndefined();
-  });
-
-  it.each([
-    { value: 0, constraint: 'min' },
-    { value: -1, constraint: 'min' },
-    { value: 65536, constraint: 'max' },
-    { value: 1.5, constraint: 'isInt' },
-    { value: 65534.5, constraint: 'isInt' },
-    { value: NaN, constraint: 'isInt' },
-    { value: Infinity, constraint: 'isInt' },
-    { value: -Infinity, constraint: 'isInt' },
-    { value: '15672', constraint: 'isInt' },
-    { value: '', constraint: 'isInt' },
-    { value: 'null', constraint: 'isInt' },
-    { value: true, constraint: 'isInt' },
-    { value: false, constraint: 'isInt' },
-    { value: [], constraint: 'isInt' },
-    { value: [15672], constraint: 'isInt' },
-    { value: {}, constraint: 'isInt' },
-  ])('rejects $value with $constraint', async ({ value, constraint }) => {
-    const instance = plainToInstance(dto, { ...required, managementPort: value });
-    const errors = await validate(instance);
+  it.each([0, -1, 65536, 99999, 1.5, NaN, '1883', true])('rejects %s', async (port) => {
+    const errors = await validate(plainToInstance(dto, { ...required, port }));
 
     expect(errors).toHaveLength(1);
-    expect(errors[0].property).toBe('managementPort');
-    expect(errors[0].constraints).toHaveProperty(constraint);
+    expect(errors[0].property).toBe('port');
+  });
+
+  if (name !== 'update') {
+    it('requires a port', async () => {
+      const errors = await validate(plainToInstance(dto, required));
+      expect(errors.map((error) => error.property)).toEqual(['port']);
+    });
+  }
+});
+
+describe('test connection DTO', () => {
+  it('takes a saved server and the clear-password flag', async () => {
+    const dto = plainToInstance(TestMqttConnectionDto, { host: 'b', port: 1883, serverId: 3, clearPassword: true });
+    expect(await validate(dto)).toEqual([]);
+    expect(dto).toMatchObject({ serverId: 3, clearPassword: true });
   });
 });

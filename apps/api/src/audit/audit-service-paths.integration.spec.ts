@@ -87,7 +87,6 @@ describe('audit recorded by the owning services, without the HTTP layer', () => 
           host: 'mqtt.example',
           passwordChanged: 0,
           port: 1883,
-          managementPort: 0,
           usernameConfigured: 0,
           useTls: 0,
           caCertConfigured: 0,

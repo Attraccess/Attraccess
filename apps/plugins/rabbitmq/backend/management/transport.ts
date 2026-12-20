@@ -2,10 +2,11 @@ import type { MqttServerConnectionConfig } from '@attraccess/plugins-backend-sdk
 import { X509Certificate } from 'node:crypto';
 import { request, RequestOptions } from 'node:https';
 import { isIP } from 'node:net';
+import type { RabbitmqServerConfig } from './config';
 
 class TrustConfigurationError extends Error {}
 
-export function managementApiBase(config: MqttServerConnectionConfig): string {
+export function managementApiBase(config: RabbitmqServerConfig): string {
   const host = isIP(config.host) === 6 ? `[${config.host}]` : config.host;
   const port = config.managementPort ?? (config.useTls ? 15671 : 15672);
   return `${config.useTls ? 'https' : 'http'}://${host}:${port}`;

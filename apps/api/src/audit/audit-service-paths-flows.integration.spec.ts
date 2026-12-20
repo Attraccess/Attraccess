@@ -249,7 +249,6 @@ describe('audit recorded through flows, MQTT and the plugin context', () => {
           host: 'mqtt.example',
           passwordChanged: 1,
           port: 1883,
-          managementPort: 0,
           usernameConfigured: 1,
           useTls: 0,
           caCertConfigured: 0,

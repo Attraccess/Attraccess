@@ -16,17 +16,6 @@ export class MqttServerDto {
   @ApiProperty({ description: 'MQTT server port (default: 1883 for MQTT, 8883 for MQTTS)', example: 1883 })
   port!: number;
 
-  @ApiProperty({
-    description: 'Optional management API port on the broker host. Null uses the provider default.',
-    type: 'integer',
-    required: false,
-    nullable: true,
-    minimum: 1,
-    maximum: 65535,
-    example: 25671,
-  })
-  managementPort!: number | null;
-
   @ApiProperty({ description: 'Optional authentication username', example: 'mqttuser', required: false })
   username!: string | null;
 
@@ -79,7 +68,6 @@ export function toMqttServerDto(server: MqttServerRecord): MqttServerDto {
     name: server.name,
     host: server.host,
     port: server.port,
-    managementPort: server.managementPort,
     username: server.username,
     clientId: server.clientId,
     useTls: server.useTls,

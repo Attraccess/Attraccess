@@ -1,8 +1,9 @@
-import type { MqttServerConnectionConfig, PluginContext } from '@attraccess/plugins-backend-sdk';
+import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { Auth } from '@attraccess/plugins-backend-sdk';
 import { Controller, Get, Inject, Injectable, Param, ParseIntPipe, Query } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import { RABBITMQ_VIEW_PERMISSION } from '../permissions';
+import { loadMqttServerConfig, type RabbitmqServerConfig } from '../management/config';
 import { describeManagementError, managementApiBase, managementRequest } from '../management/transport';
 
 // Shared types for RabbitMQ detection (ATT-521).
@@ -74,7 +75,7 @@ export class RabbitmqDetectionService {
   // Returns a cached verdict when fresh, otherwise probes. `forceRefresh`
   // bypasses the cache (used by the UI's manual refresh).
   async detect(mqttServerId: number, forceRefresh = false): Promise<RabbitmqDetectionResult> {
-    const config = await this.context.getMqttServerConfig(mqttServerId);
+    const config = await loadMqttServerConfig(this.context, mqttServerId);
     // Never reuse a verdict obtained with different credentials or TLS trust.
     const configKey = createHash('sha256')
       .update(JSON.stringify(config ?? null))
@@ -91,10 +92,12 @@ export class RabbitmqDetectionService {
     return result;
   }
 
-  private async probe(
-    mqttServerId: number,
-    config: MqttServerConnectionConfig | null,
-  ): Promise<RabbitmqDetectionResult> {
+  /** The next detect() probes again: the settings of the server changed. */
+  forget(mqttServerId: number): void {
+    this.cache.delete(mqttServerId);
+  }
+
+  private async probe(mqttServerId: number, config: RabbitmqServerConfig | null): Promise<RabbitmqDetectionResult> {
     // ACCESS_MQTT_SERVERS gates this call; the core resolves + decrypts the
     // credentials and hands us a broker-agnostic config.
     const checkedAt = this.nowIso();
@@ -185,11 +188,11 @@ export class RabbitmqDetectionService {
   // Builds the management API base URL from the generic MQTT config. The
   // management API uses its configured port or the provider default, independently
   // of the MQTT port. The scheme still comes from useTls.
-  private managementApiBase(config: MqttServerConnectionConfig): string {
+  private managementApiBase(config: RabbitmqServerConfig): string {
     return managementApiBase(config);
   }
 
-  private async fetchOverview(managementApi: string, config: MqttServerConnectionConfig): Promise<Response> {
+  private async fetchOverview(managementApi: string, config: RabbitmqServerConfig): Promise<Response> {
     return managementRequest(config, `${managementApi}/api/overview`, 'GET', undefined, PROBE_TIMEOUT_MS);
   }
 
