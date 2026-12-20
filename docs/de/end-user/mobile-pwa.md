@@ -63,7 +63,7 @@ Die Benutzeroberfläche passt sich automatisch an kleinere Bildschirme an.
 
 Auf Bildschirmen, die schmaler als 768 px sind, zeigt die obere Leiste den Titel der Seite, mit einem Zurück-Pfeil, wenn die Seite einen hat. Die Leiste unten enthält **Dashboard**, **Ressourcen**, **Projekte**, **Nachrichten** (mit der Anzahl ungelesener Nachrichten) und **Mehr**. Ein Tab, auf den Sie keinen Zugriff haben, wird nicht angezeigt; sein Platz bleibt leer.
 
-**Mehr** öffnet ein Menü mit allen weiteren Seiten, den Hilfelinks und Ihrer Kontozeile: Ihr Name führt zu **Konto & Sicherheit**, daneben liegen die Schaltflächen für Darstellung, Sprache und Abmelden, und **⋯** enthält **Überall abmelden** und, sofern verfügbar, **App installieren**. Sie schließen das Menü, indem Sie außerhalb davon oder erneut auf **Mehr** tippen.
+**Mehr** öffnet ein Menü mit allen weiteren Seiten, den Hilfelinks und Ihrer Kontozeile: Ihr Name führt zu **Konto & Sicherheit**, daneben liegen **Abmelden** und **⋯**. **⋯** enthält Ihre Einstellungen, jeweils mit dem aktuellen Wert: **Darstellung** (Hell, Dunkel oder System) und **Bewegung** (System, Voll, Ruhig oder Aus) wechseln mit jedem Tippen zum nächsten Wert und lassen das Menü offen, und unter **Sprache** wählen Sie **Englisch** oder **Deutsch**. Darunter folgen, sofern verfügbar, **App installieren** und **Überall abmelden**. Sie schließen das Menü, indem Sie außerhalb davon oder erneut auf **Mehr** tippen.
 
 Die untere Leiste ist ausgeblendet, solange die Bildschirmtastatur geöffnet ist.
 
