@@ -118,6 +118,32 @@ describe('DayTimeline', () => {
     expect(onPick).not.toHaveBeenCalled();
   });
 
+  it('ends the drag when the bar loses the pointer without a release, so a later hover moves nothing', () => {
+    const { bar, onPick, onPreview } = mount();
+    press(bar, 50);
+    move(bar, 720);
+    fireEvent.lostPointerCapture(bar, { pointerId: 1 });
+    expect(selectedAt()).toBe(0);
+    expect(onPreview).toHaveBeenLastCalledWith(null);
+    move(bar, 400);
+    expect(selectedAt()).toBe(0);
+    // The next click picks where it lands, and nothing of the old drag is left on the bar.
+    press(bar, 1050);
+    release(bar, 1050);
+    expect(onPick).toHaveBeenCalledExactlyOnceWith(berlin(15));
+    expect(selectedAt()).toBe(0);
+  });
+
+  it('ends the drag when the mouse moves with no button held', () => {
+    const { bar, onPick } = mount();
+    press(bar, 50);
+    move(bar, 720);
+    fireEvent.pointerMove(bar, { clientX: 400, pointerId: 1, pointerType: 'mouse', buttons: 0 });
+    expect(selectedAt()).toBe(0);
+    fireEvent.pointerUp(bar, { clientX: 400, pointerId: 1 });
+    expect(onPick).not.toHaveBeenCalled();
+  });
+
   it('drops the drag when the day changes under it', () => {
     const { bar, onPick, view } = mount();
     press(bar, 50);
