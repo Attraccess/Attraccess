@@ -1,4 +1,6 @@
-import { BadRequestException, Injectable, Logger } from '@nestjs/common';
+import { BadRequestException, Injectable, Logger, Optional } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { SmtpSettingsChangedEvent } from '../email/smtp-delivery-outcome.event';
 
 import SMTPTransport from 'nodemailer/lib/smtp-transport';
 
@@ -38,7 +40,10 @@ export const SMTP_ERROR_MESSAGES: Record<string, string> = {
 
 @Injectable()
 export class SmtpSettingsService {
-  constructor(protected readonly settingsStore: SettingsStoreService) {}
+  constructor(
+    protected readonly settingsStore: SettingsStoreService,
+    @Optional() protected readonly events?: EventEmitter2,
+  ) {}
 
   protected readonly logger = new Logger(SmtpSettingsService.name);
 
@@ -59,6 +64,7 @@ export class SmtpSettingsService {
     const merged = await this.mergeWithCurrentSettings(update);
     await this.verifySmtpConnection(merged);
     await this.persistSettings(update);
+    this.events?.emit(SmtpSettingsChangedEvent.EVENT_NAME, new SmtpSettingsChangedEvent());
   }
 
   buildTransportOptions(config: SmtpSettingsInternal): SMTPTransport.Options {

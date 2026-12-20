@@ -113,6 +113,8 @@ Die Server-Seite zeigt den aktuellen Verbindungsstatus fuer jeden Broker:
 | **Verbindungsaufbau** | Attraccess versucht, eine Verbindung herzustellen                                            |
 | **Fehler**            | Verbindung fehlgeschlagen -- siehe Fehlerdetails fuer weitere Informationen                  |
 
+Bleibt ein Broker 5 Minuten lang getrennt, erhalten die Benutzer mit der Berechtigung `resources.update` eine [Systemwarnung](settings/system-alerts.md), die auf den Server verlinkt. Sie schließt sich, wenn Attraccess sich wieder verbindet. Das Löschen eines Servers oder eine absichtliche Trennung löst keine Warnung aus.
+
 ## RabbitMQ aus Attraccess verwalten
 
 Mit dem installierten **RabbitMQ-Plugin** zeigt ein MQTT-Server, den Attraccess als RabbitMQ-Broker erkennt, auf seiner Detailseite zusätzliche Bereiche. Die Bereiche, die nötigen RabbitMQ-Benutzer-Tags und Attraccess-Berechtigungen stehen unter [RabbitMQ](plugins/rabbitmq/overview.md).

@@ -7,6 +7,8 @@ import { SessionPermissionResyncer, SessionRejectedError } from './session-permi
 import { SessionService } from '../session.service';
 import { MetricsService } from '../../../metrics/metrics.service';
 import { LogoutSession } from '../session-store/session-store';
+import type { EventEmitter2 } from '@nestjs/event-emitter';
+import { SsoPermissionResyncOutcomeEvent } from './sso-alert-events';
 
 const now = new Date('2026-10-27T12:00:00Z').getTime();
 const HOUR = 3600_000;
@@ -285,5 +287,52 @@ describe('SsoSessionPermissionSyncService', () => {
   it('never throws when the provider lookup fails', async () => {
     resyncer.loadProvider.mockRejectedValue(new Error('database is locked'));
     expect(await service.syncIfDue(session(), 7)).toBe('skipped');
+  });
+
+  describe('system alert outcome (ATT-1164)', () => {
+    const withEvents = (emit: jest.Mock) =>
+      new SsoSessionPermissionSyncService(
+        sessionService as unknown as SessionService,
+        metrics as unknown as MetricsService,
+        [resyncer],
+        audit as unknown as AuditRecorder,
+        { emit } as unknown as EventEmitter2,
+      );
+
+    it('announces a failed re-sync with the status code only', async () => {
+      const emit = jest.fn();
+      resyncer.resync.mockRejectedValue(new Error('Token endpoint returned HTTP 401 (invalid_client)'));
+
+      expect(await withEvents(emit).syncIfDue(session(), 7)).toBe('failed');
+
+      expect(emit).toHaveBeenCalledWith(
+        SsoPermissionResyncOutcomeEvent.EVENT_NAME,
+        new SsoPermissionResyncOutcomeEvent(
+          'oidc',
+          4,
+          'Keycloak',
+          'failed',
+          'Token endpoint returned HTTP 401 (invalid_client)',
+        ),
+      );
+    });
+
+    it('announces a successful re-sync and a revoked session', async () => {
+      const emit = jest.fn();
+      await withEvents(emit).syncIfDue(session(), 7);
+      resyncer.resync.mockRejectedValue(new SessionRejectedError('Refresh token rejected (invalid_grant)'));
+      await withEvents(emit).syncIfDue(session(), 8);
+
+      expect(emit.mock.calls.map(([, event]) => event.outcome)).toEqual(['unchanged', 'revoked']);
+    });
+
+    it('still answers when announcing throws', async () => {
+      const emit = jest.fn(() => {
+        throw new Error('listener broke');
+      });
+      jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+
+      expect(await withEvents(emit).syncIfDue(session(), 7)).toBe('unchanged');
+    });
   });
 });

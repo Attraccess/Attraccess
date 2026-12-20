@@ -67,6 +67,10 @@
     "access_changes": {
       "label": "Zugriffsänderungen",
       "description": "Änderungen an Ihren Berechtigungen, Einweisungen, Einweiser- oder Wartendenstatus."
+    },
+    "system_alerts": {
+      "label": "Systemwarnungen",
+      "description": "Wenn der SSO-Rollenabgleich, der E-Mail-Versand oder ein MQTT-Broker dauerhaft ausfällt und Sie es beheben können. Bis es wieder funktioniert, werden Sie einmal täglich erinnert."
     }
   },
   "description": {

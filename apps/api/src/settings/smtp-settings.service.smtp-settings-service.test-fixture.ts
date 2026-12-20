@@ -1,3 +1,4 @@
+import type { EventEmitter2 } from '@nestjs/event-emitter';
 import { createTransport } from 'nodemailer';
 import { SmtpServiceType } from './dto/smtp-settings.dto';
 import { UpdateSmtpSettingsDto } from './dto/update-smtp-settings.dto';
@@ -51,8 +52,9 @@ const setupMockTransporter = (verifyResult: unknown = undefined, sendMailResult:
 
 const setupService = () => {
   const store = makeSettingsStore();
-  const service = new SmtpSettingsService(store as unknown as SettingsStoreService);
-  return { service, store };
+  const events = { emit: jest.fn() };
+  const service = new SmtpSettingsService(store as unknown as SettingsStoreService, events as unknown as EventEmitter2);
+  return { service, store, events };
 };
 
 const configureStoreWithSmtp = (store: ReturnType<typeof makeSettingsStore>, config: SmtpSettingsInternal) => {

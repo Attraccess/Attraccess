@@ -8,6 +8,7 @@ export type LiveSubscription =
         | 'billing'
         | 'messaging'
         | 'notifications'
+        | 'notification-centre'
         | 'supervision'
         | 'mass-introduction'
         | 'resources-status'

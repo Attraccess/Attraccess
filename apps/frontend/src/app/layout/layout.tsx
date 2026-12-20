@@ -6,6 +6,7 @@ import { MobileNavigation } from './mobile/MobileNavigation';
 import { DonationPrompt } from '../../components/DonationPrompt';
 import { UpdateNotificationBanner } from '../../components/UpdateNotificationBanner';
 import { PluginRestartBanner } from '../../components/PluginRestartBanner';
+import { SystemAlertBanner } from '../../components/SystemAlertBanner';
 import { ServerNotAvailable } from '../serverNotAvailable';
 import { useLiveTransactionUpdates } from '../billing/dashboard/summary/live-updates';
 import { useQueryClient } from '@tanstack/react-query';
@@ -15,6 +16,8 @@ import { useMediaQuery } from '../../hooks/useIsDesktop';
 import { GlobalMessagingLive } from '../messaging/GlobalMessagingLive';
 import { GlobalSystemNotificationsLive } from '../notifications/GlobalSystemNotificationsLive';
 import { GlobalPushNotifications } from '../notifications/GlobalPushNotifications';
+import { NotificationCentreDrawer } from '../notifications/centre/NotificationCentreDrawer';
+import { NotificationCentreLive } from '../notifications/centre/NotificationCentreLive';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -97,12 +100,17 @@ export function Layout({ children }: LayoutProps) {
             {/* Plugin changes waiting for a restart (plugin administrators only) */}
             <PluginRestartBanner />
 
+            {/* Open system alerts (only for the people who can fix them) */}
+            {!needsTwoFactorSetup && <SystemAlertBanner />}
+
             {/* Server unavailable inline notice */}
             <ServerNotAvailable />
 
             <GlobalMessagingLive enabled={isAuthenticated && !needsTwoFactorSetup} />
             <GlobalSystemNotificationsLive enabled={isAuthenticated && !needsTwoFactorSetup} />
             <GlobalPushNotifications enabled={isAuthenticated && !needsTwoFactorSetup} userId={currentUser?.id} />
+            <NotificationCentreLive enabled={isAuthenticated && !needsTwoFactorSetup} />
+            <NotificationCentreDrawer />
 
             {/* Page Content. While the install card floats over the bottom, extra room lets the last controls scroll
                 above it. */}

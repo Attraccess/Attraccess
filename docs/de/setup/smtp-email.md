@@ -63,6 +63,10 @@ Verwenden Sie dann folgende SMTP-Einstellungen:
 
 Die Web-Oberfläche unter `http://ihr-server:8025` zeigt alle versendeten E-Mails an.
 
+## Wenn der Versand fehlschlägt
+
+Kann Attraccess den SMTP-Server wiederholt nicht erreichen oder sich nicht anmelden, erhalten die Benutzer mit `system.settings.manage` eine [Systemwarnung](settings/system-alerts.md) als Push- und In-App-Benachrichtigung (nicht per E-Mail). Sie schließt sich nach dem nächsten erfolgreichen Versand oder wenn Sie die SMTP-Einstellungen speichern.
+
 ## Siehe auch
 
 - [Ersteinrichtung](setup/first-time-setup.md)

@@ -5,7 +5,12 @@ import { act, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NotificationPreferencesForm } from './index';
 import userEvent from '@testing-library/user-event';
-vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ isAuthenticated: true }) }));
+vi.mock('../../../hooks/useAuth', () => ({
+  useAuth: () => ({
+    isAuthenticated: true,
+    hasPermission: (permission: string) => hoisted.permissions.includes(permission),
+  }),
+}));
 const hoisted = vi.hoisted(() => ({
   mutate: vi.fn(),
   mutationOptions: {} as { onError: (error: unknown) => void },
@@ -32,6 +37,7 @@ const hoisted = vi.hoisted(() => ({
     publicKey: 'AQID',
   },
   locale: 'en',
+  permissions: [] as string[],
 }));
 
 vi.mock('@tanstack/react-query', async (importOriginal) => {
@@ -88,6 +94,8 @@ vi.mock('@attraccess/react-query-client', () => ({
     NFC_CARDS: 'nfc_cards',
     PROJECT_INVITATIONS: 'project_invitations',
     ACCESS_CHANGES: 'access_changes',
+    ACCOUNT_SECURITY: 'account_security',
+    SYSTEM_ALERTS: 'system_alerts',
   },
   UseNotificationsGetPreferencesKeyFn: () => ['NotificationsServiceNotificationsGetPreferences'],
   useNotificationsGetPreferences: () => ({ data: hoisted.preferences, isLoading: false }),
@@ -120,6 +128,7 @@ function renderForm() {
 }
 
 beforeEach(() => {
+  hoisted.permissions = [];
   hoisted.mutate.mockReset();
   hoisted.invalidateQueries.mockReset();
   hoisted.subscribe.mockReset().mockResolvedValue(true);
@@ -208,6 +217,17 @@ describe('NotificationPreferencesForm', () => {
       within(admins).getByText('Notifications tied to system-level or access-management permissions.'),
     ).toBeInTheDocument();
     expect(within(admins).getByText('Access changes')).toBeInTheDocument();
+  });
+
+  it('offers system alerts only to the people who can fix SSO, email or MQTT problems', () => {
+    const { unmount } = renderForm();
+    expect(screen.queryByText('System alerts')).not.toBeInTheDocument();
+    unmount();
+
+    hoisted.permissions = ['resources.update'];
+    renderForm();
+
+    expect(within(screen.getByTestId('notification-group-admins')).getByText('System alerts')).toBeInTheDocument();
   });
 
   it('renders the German RFID card label and description', () => {

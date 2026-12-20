@@ -115,7 +115,7 @@ Refreshing the session (`POST /api/auth/session/refresh`) also re-syncs, at most
 
 Re-sync follows the same rules as login. Roles are only changed when the role/group claims changed, and a wholly missing claim never removes roles. Each attempt is logged and counted in the `attraccess_auth_sso_permission_resync_total` metric. Role changes are recorded in the audit log as **SSO permissions synchronized**.
 
-If the provider rejects the refresh token (`invalid_grant`, for example because the user was disabled or their provider session ended) or returns a different subject, the Attraccess session is ended and recorded as **SSO sessions revoked**. Network errors and provider outages keep the session and its current roles, and the next attempt (periodic or on session refresh) waits one minute.
+If the provider rejects the refresh token (`invalid_grant`, for example because the user was disabled or their provider session ended) or returns a different subject, the Attraccess session is ended and recorded as **SSO sessions revoked**. Network errors and provider outages keep the session and its current roles, and the next attempt (periodic or on session refresh) waits one minute. When re-sync of a provider keeps failing (3 failures over at least 10 minutes), the users who hold `system.sso.manage` receive a [system alert](settings/system-alerts.md) until a re-sync succeeds again.
 
 > [!WARNING]
 > Re-sync needs a refresh token. Sessions only get one when the provider issued it at login, the ID token could be verified (JWKS configured or discoverable), and the user signed in after upgrading to a version with this feature. Refresh tokens are stored encrypted for every such login, even while re-sync is off, so turning it on later needs no new sign-in. If re-sync is on but the provider issued no refresh token at login, Attraccess logs a warning and counts the login in `attraccess_auth_sso_refresh_token_missing_total`. With Keycloak, refresh tokens expire with the SSO session idle/max timeouts. Set those at least as long as the re-sync interval, or request the `offline_access` scope, so active users are not signed out. SAML providers are not re-synced during sessions. Use the provisioning API instead.
@@ -145,6 +145,7 @@ The provider ID is shown after creating the provider.
 - [SSO Overview](user-management/sso-overview.md)
 - [SAML Setup](user-management/sso-saml.md)
 - [Permissions](user-management/permissions.md)
+- [System alerts](settings/system-alerts.md)
 
 ## OIDC central logout
 

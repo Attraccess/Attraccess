@@ -104,6 +104,17 @@ describe('RbacService', () => {
     expect(fixture.store.userIdsWithPermission).toHaveBeenCalledWith('x.y');
   });
 
+  it('finds fixers: active holders of the permission, else active administrators', async () => {
+    fixture.store.activeUserIdsWithPermission.mockResolvedValueOnce([5]);
+    expect(await fixture.service.getActiveFixerIds('system.sso.manage')).toEqual([5]);
+    expect(fixture.store.activeUserIdsWithRole).not.toHaveBeenCalled();
+
+    fixture.store.activeUserIdsWithPermission.mockResolvedValueOnce([]);
+    fixture.store.activeUserIdsWithRole.mockResolvedValueOnce([1, 2]);
+    expect(await fixture.service.getActiveFixerIds('system.sso.manage')).toEqual([1, 2]);
+    expect(fixture.store.activeUserIdsWithRole).toHaveBeenCalledWith('administrator');
+  });
+
   describe('assignRole', () => {
     it('throws UserNotFoundException when user does not exist', async () => {
       fixture.store.userExists.mockResolvedValue(false);

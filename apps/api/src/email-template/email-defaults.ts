@@ -8,6 +8,7 @@ import { messageReceivedTranslations } from './defaults/resources-translations';
 import { passwordChangedTranslations } from './defaults/accounts-translations';
 import { projectInvitationTranslations } from './defaults/accounts-translations';
 import { securityNoticeTranslations } from './defaults/accounts-translations';
+import { systemAlertTranslations } from './defaults/accounts-translations';
 import { resetPasswordTranslations } from './defaults/accounts-translations';
 import { resourceHealthChangedTranslations } from './defaults/resources-translations';
 import { resourceSessionEndedTranslations } from './defaults/resources-translations';
@@ -355,6 +356,26 @@ export const emailResourceDefaults = {
     ],
   },
 
+  [EmailTemplateType.SYSTEM_ALERT]: {
+    subject: '{{alert.title}}',
+    variables: [
+      'user.username',
+      'user.firstName',
+      'user.lastName',
+      'user.displayName',
+      'user.email',
+      'user.id',
+      'host.frontend',
+      'host.backend',
+      'alert.title',
+      'alert.body',
+      'alert.detail',
+      'alert.url',
+      'alert.firstSeen',
+      'alert.occurrences',
+    ],
+  },
+
   [EmailTemplateType.MAINTENANCE_REQUEST_CREATED]: {
     subject: '{{t "subject" "Maintenance requested: {resource}" resource=resource.name}}',
     variables: [
@@ -411,6 +432,7 @@ export const SHIPPED_TRANSLATIONS: ShippedTranslation[] = [
   ...messageReceivedTranslations,
   ...accessChangeTranslations,
   ...securityNoticeTranslations,
+  ...systemAlertTranslations,
   ...resourceTakeoverTranslations,
   ...resourceSessionEndedTranslations,
   ...resourceSessionEndingSoonTranslations,

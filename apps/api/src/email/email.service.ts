@@ -5,7 +5,9 @@ import {
   ResourceHealthStatus,
 } from '@attraccess/application-models';
 import { formatCredits, formatUserDisplayName, toExactCredits, getSupportedDeviceLanguage } from '@attraccess/shared';
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
+import { announcingSmtpOutcome } from './smtp-delivery-outcome.event';
 import { EmailLayoutService } from '../email-layout/email-layout.service';
 import { EmailTemplateKey, EmailTemplateService } from '../email-template/email-template.service';
 import { ExternalCallTimer } from '../metrics/instrumentation/external/external.helper';
@@ -34,6 +36,7 @@ export const EMAIL_LOGO_CID = 'attraccess-logo';
 export const EMAIL_LOGO_PATH =
   [join(__dirname, 'assets', 'logo.png'), join(__dirname, '..', 'assets', 'logo.png')].find(existsSync) ??
   join(__dirname, 'assets', 'logo.png');
+const LOGO = { filename: 'logo.png', path: EMAIL_LOGO_PATH, contentType: 'image/png', cid: EMAIL_LOGO_CID };
 
 @Injectable()
 export class EmailService {
@@ -45,6 +48,7 @@ export class EmailService {
     protected readonly externalCallTimer: ExternalCallTimer,
     @Inject(EMAIL_RECIPIENT_DIRECTORY)
     protected readonly recipients: EmailRecipientDirectory,
+    @Optional() protected readonly events?: EventEmitter2,
   ) {
     this.logger.debug('Initializing EmailService');
   }
@@ -519,7 +523,7 @@ export class EmailService {
       this.logger.debug(
         `Sending email to: ${user.email} using ${templateType} template with subject: ${dbTemplate.subject}`,
       );
-      await this.deliverEmail(user, subject, body);
+      await this.deliverEmail(user, subject, body, undefined, templateType !== EmailTemplateType.SYSTEM_ALERT);
       this.metricsService.emailSentTotal.inc({ status: 'success' });
       this.logger.debug(`Email sent successfully to: ${user.email}`);
     } catch (error) {
@@ -529,22 +533,21 @@ export class EmailService {
     }
   }
 
-  /** Hands one rendered email to the SMTP transport, with the layout's inline logo attached. */
-  async deliverEmail(user: NotificationRecipient, subject: string, html: string, text?: string): Promise<void> {
+  /** Hands one rendered email to the SMTP transport; system alert emails pass `reportSmtpOutcome = false` (ATT-1164). */
+  async deliverEmail(
+    user: NotificationRecipient,
+    subject: string,
+    html: string,
+    text?: string,
+    reportSmtpOutcome = true,
+  ) {
     const { transporter, from } = await this.createTransporter();
-    await this.externalCallTimer.time('smtp', 'send', () =>
-      transporter.sendMail({
-        to: user.email,
-        from,
-        subject,
-        html,
-        ...(text ? { text } : {}),
-        attachments: [{ filename: 'logo.png', path: EMAIL_LOGO_PATH, contentType: 'image/png', cid: EMAIL_LOGO_CID }],
-      }),
+    await announcingSmtpOutcome(reportSmtpOutcome ? this.events : undefined, () =>
+      this.externalCallTimer.time('smtp', 'send', () =>
+        transporter.sendMail({ to: user.email, from, subject, html, ...(text ? { text } : {}), attachments: [LOGO] }),
+      ),
     );
-    if (typeof transporter.close === 'function') {
-      transporter.close();
-    }
+    transporter.close?.();
   }
 
   async getBaseContext(user: NotificationRecipient) {

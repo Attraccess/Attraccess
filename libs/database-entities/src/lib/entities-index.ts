@@ -43,6 +43,8 @@ export { MqttServer } from './entities/mqttServer.entity';
 export { HttpDevice } from './entities/http-device.entity';
 export { MqttDevice } from './entities/mqtt-device.entity';
 export { NotificationPreference } from './entities/notification-preference.entity';
+export { UserNotification } from './entities/user-notification.entity';
+export { OperationalAlert } from './entities/operational-alert.entity';
 export { DashboardPin } from './entities/dashboard-pin.entity';
 export { Passkey, PasskeyChallenge } from './entities/passkey.entity';
 export { PasswordHistory } from './entities/password-history.entity';
@@ -177,6 +179,8 @@ import { HttpDevice } from './entities/http-device.entity';
 import { MqttDevice } from './entities/mqtt-device.entity';
 import { MqttServer } from './entities/mqttServer.entity';
 import { NotificationPreference } from './entities/notification-preference.entity';
+import { UserNotification } from './entities/user-notification.entity';
+import { OperationalAlert } from './entities/operational-alert.entity';
 import { DashboardPin } from './entities/dashboard-pin.entity';
 import { Passkey, PasskeyChallenge } from './entities/passkey.entity';
 import { PasswordHistory } from './entities/password-history.entity';
@@ -303,6 +307,8 @@ export const entities = {
   ConversationParticipant,
   Message,
   NotificationPreference,
+  UserNotification,
+  OperationalAlert,
   DashboardPin,
   PushSubscription,
   Passkey,

@@ -119,6 +119,30 @@ export class TypeOrmRbacStore implements RbacStore {
     return rows.map((r) => r.userId);
   }
 
+  async activeUserIdsWithPermission(permissionKey: string): Promise<number[]> {
+    const rows = await this.source
+      .getRepository(UserRole)
+      .createQueryBuilder('ur')
+      .innerJoin('role_permission', 'rp', '"rp"."roleId" = ur."roleId"')
+      .innerJoin('ur.user', 'u', 'u.deletedAt IS NULL AND u.isDisabled = false')
+      .innerJoin('permission', 'p', '"p"."key" = "rp"."permissionKey" AND "p"."available" = true')
+      .select('DISTINCT ur.userId', 'userId')
+      .where('rp.permissionKey = :permKey', { permKey: permissionKey })
+      .getRawMany<{ userId: number }>();
+    return rows.map((r) => Number(r.userId));
+  }
+
+  async activeUserIdsWithRole(roleKey: string): Promise<number[]> {
+    const rows = await this.source
+      .getRepository(UserRole)
+      .createQueryBuilder('ur')
+      .innerJoin('ur.role', 'r', 'r.key = :roleKey', { roleKey })
+      .innerJoin('ur.user', 'u', 'u.deletedAt IS NULL AND u.isDisabled = false')
+      .select('DISTINCT ur.userId', 'userId')
+      .getRawMany<{ userId: number }>();
+    return rows.map((r) => Number(r.userId));
+  }
+
   async findUserRoles(userId: number): Promise<UserRoleRecord[]> {
     const rows = await this.source.getRepository(UserRole).find({ where: { userId }, relations: { role: true } });
     return rows.map(toUserRoleRecord);

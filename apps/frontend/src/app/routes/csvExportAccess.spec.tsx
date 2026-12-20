@@ -7,6 +7,8 @@ import type { RouteConfig } from '@attraccess/plugins-frontend-sdk';
 import { Providers } from '@attraccess/ui';
 
 vi.mock('../changelog/ChangelogPage', () => ({ default: () => <div>changelog</div> }));
+// The bell reads the notification centre; these tests are about the sidebar entries.
+vi.mock('../notifications/centre/NotificationBell', () => ({ NotificationBell: () => null }));
 vi.mock('../../hooks/useAuth', () => ({ useAuth: vi.fn() }));
 vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),

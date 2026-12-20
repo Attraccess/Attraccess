@@ -12,6 +12,7 @@ export interface SystemNotificationLiveEvent {
   title: string;
   body?: string;
   url?: string;
+  severity?: 'info' | 'warning' | 'critical';
 }
 
 export enum SupervisionLiveEventType {
@@ -87,6 +88,8 @@ export interface LivePayloads {
   billing: BillingTransaction;
   messaging: Message;
   notifications: SystemNotificationLiveEvent;
+  /** The bell, the centre list and the system alert banner fetch again. */
+  'notification-centre': { eventType: 'changed'; reason: 'entries' | 'alerts' };
   supervision: SupervisionLiveEvent;
   'mass-introduction': MassIntroductionLiveEventDto;
   'mqtt-messages': MqttExplorerEvent;

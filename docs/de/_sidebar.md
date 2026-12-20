@@ -140,6 +140,7 @@
   - [Überblick](settings/overview.md)
   - [Sicherheit](settings/security.md)
   - [Audit-Protokoll](settings/audit-log.md)
+  - [Systemwarnungen](settings/system-alerts.md)
 
 - **Für Entwickler**
   - [Überblick](developer/overview.md)

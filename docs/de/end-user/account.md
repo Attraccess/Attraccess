@@ -106,8 +106,13 @@ Wenn Sie Ihr Konto dauerhaft löschen möchten:
 > [!WARNING]
 > Das Löschen Ihres Kontos ist dauerhaft und kann nicht rückgängig gemacht werden. Ihre persönlichen Daten werden anonymisiert, Sie werden abgemeldet und können sich nicht mehr anmelden.
 
+## Benachrichtigungen
+
+Die Glocke in der Seitenleiste (auf Smartphones in der oberen Leiste) öffnet Ihre Benachrichtigungszentrale. Sie bewahrt jede Benachrichtigung, die Attraccess Ihnen gesendet hat, 90 Tage lang auf, unabhängig von den eingeschalteten Kanälen; der Zähler zeigt, wie viele ungelesen sind. Unter **Mein Konto → Benachrichtigungen** wählen Sie, welche Benachrichtigungen Sie per E-Mail, Push oder in der App erhalten. Wenn Sie SSO-, E-Mail- oder MQTT-Probleme beheben können, erhalten Sie außerdem [Systemwarnungen](settings/system-alerts.md).
+
 ## Siehe auch
 
 - [Anmeldung](end-user/login.md) – So melden Sie sich an
 - [Ressourcen nutzen](end-user/using-resources.md) – So nutzen Sie Maschinen und Werkzeuge
 - [Zwei-Faktor-Authentifizierung](user-management/two-factor-auth.md) – Mehr über 2FA
+- [Systemwarnungen und Benachrichtigungszentrale](settings/system-alerts.md) – So funktionieren Warnungen und die Benachrichtigungszentrale

@@ -280,6 +280,25 @@ describe('MqttClientService', () => {
       await expect(retry).resolves.toBe(client);
     });
 
+    it('holds only connections something listens on, also while they are down, until they are dropped (ATT-1164)', async () => {
+      const service = connectionOwnershipScope.service;
+      const internal = service as unknown as MqttClientServicePrivate;
+      const client = await internal.getOrCreateClient(1, true);
+      expect(service.heldConnections()).toEqual([]);
+
+      await service.subscribe(1, 'hall/door');
+      client.connected = false;
+      expect(service.heldConnections()).toEqual([{ serverId: 1, connected: false }]);
+
+      await service.unsubscribe(1, 'hall/door');
+      expect(service.heldConnections()).toEqual([]);
+
+      client.connected = true;
+      await service.subscribe(1, 'hall/door');
+      (internal as unknown as { dropConnection: (id: number) => void }).dropConnection(1);
+      expect(service.heldConnections()).toEqual([]);
+    });
+
     it('retains a failed refresh connection for later callers while it continues reconnecting', async () => {
       const unreachable = Object.assign(new EventEmitter(), { connected: false, end: jest.fn() });
       (mqtt.connect as jest.Mock).mockImplementationOnce(() => unreachable);

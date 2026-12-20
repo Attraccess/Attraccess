@@ -1,4 +1,5 @@
-import { Inject, Injectable, Logger } from '@nestjs/common';
+import { Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import { EventEmitter2 } from '@nestjs/event-emitter';
 import type { SsoProviderRecord } from '@attraccess/application-models';
 import { SsoSessionContext } from '@attraccess/application-models';
 import { MetricsService } from '../../../metrics/metrics.service';
@@ -15,6 +16,7 @@ import {
   SessionRejectedError,
   resolvePermissionSyncIntervalMinutes,
 } from './session-permission-sync';
+import { resyncErrorCode, SsoPermissionResyncOutcomeEvent } from './sso-alert-events';
 
 type LoadedProvider = { provider: SsoProviderRecord; permissionSyncTtlMinutes?: number | null };
 
@@ -37,6 +39,8 @@ export class SsoSessionPermissionSyncService implements SessionPermissionSync {
     private readonly metricsService: MetricsService,
     @Inject(SESSION_PERMISSION_RESYNCERS) private readonly resyncers: SessionPermissionResyncer[],
     @Inject(AUDIT_RECORDER) private readonly audit: AuditRecorder,
+    // optional: only the system alerts listen; a missing emitter (unit tests) just means nobody is told
+    @Optional() private readonly events?: EventEmitter2,
   ) {}
 
   /**
@@ -86,8 +90,9 @@ export class SsoSessionPermissionSyncService implements SessionPermissionSync {
     }
     session.ssoContext = claimed;
 
-    let outcome: SessionPermissionSyncOutcome;
+    let outcome: Exclude<SessionPermissionSyncOutcome, 'skipped'>;
     let changes: RoleDelta | undefined;
+    let failure: unknown;
     try {
       changes = await resyncer.resync({
         context: claimed,
@@ -109,6 +114,7 @@ export class SsoSessionPermissionSyncService implements SessionPermissionSync {
         }
       } else {
         outcome = 'failed';
+        failure = error;
         // Transient IdP/network failure: keep the session and current roles, retry after a short backoff.
         // Compare against the current context, which may already hold a rotated refresh token.
         const current = session.ssoContext as SsoSessionContext;
@@ -127,7 +133,19 @@ export class SsoSessionPermissionSyncService implements SessionPermissionSync {
       );
     }
     this.metricsService.authSsoPermissionResyncTotal.inc({ provider_type: providerType, outcome });
+    this.announce(
+      new SsoPermissionResyncOutcomeEvent(providerType, provider.id, provider.name, outcome, resyncErrorCode(failure)),
+    );
     return outcome;
+  }
+
+  /** Tells the system alerts (ATT-1164). Listeners run detached: nothing they do reaches this request. */
+  private announce(event: SsoPermissionResyncOutcomeEvent): void {
+    try {
+      this.events?.emit(SsoPermissionResyncOutcomeEvent.EVENT_NAME, event);
+    } catch (error) {
+      this.logger.warn(`SSO permission re-sync outcome not announced: ${(error as Error).message}`);
+    }
   }
 
   private async updateContext(
