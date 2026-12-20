@@ -146,6 +146,32 @@ describe('EmailTemplateService with plugin templates (real SQLite)', () => {
     });
   });
 
+  describe('previousSubjects', () => {
+    const OLD_SUBJECT = declared().subject;
+    const NEW_SUBJECT = '{{t "subject" "All set: {resource}" resource=resource.name}}';
+    const upgrade = () =>
+      registerPluginEmailTemplates('demo', [declared({ subject: NEW_SUBJECT, previousSubjects: [OLD_SUBJECT] })]);
+
+    it('moves a stored subject that still equals an earlier shipped one to the declared subject', async () => {
+      await service.onApplicationBootstrap();
+
+      upgrade();
+      await service.findOne(KEY);
+
+      expect(await stored()).toMatchObject({ subject: NEW_SUBJECT, body: declared().body });
+    });
+
+    it('keeps a subject an admin edited', async () => {
+      await service.onApplicationBootstrap();
+      await service.update(KEY, { subject: 'Admin subject' }, ACTOR);
+
+      upgrade();
+      await service.findOne(KEY);
+
+      expect(await stored()).toMatchObject({ subject: 'Admin subject' });
+    });
+  });
+
   describe('previousTranslations', () => {
     const OLD_DE = { subject: 'Bestätige dein Konto: {resource}', body: 'Du hast gebucht {when}' };
     const upgrade = () =>

@@ -5,16 +5,23 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useReservationsTranslations } from '../i18n';
 import { describeError } from '../lib/errors';
 import { useReservation, usePluginTimezone } from '../lib/queries';
+import type { Reservation } from '../lib/types';
 import { useFormatters } from '../lib/useFormatters';
 import { ChangeRequestInfo } from '../shared/ChangeRequestInfo';
+import { ConfirmAttendancePrompts } from '../shared/ConfirmAttendancePrompts';
 import { ReservationActionButtons } from '../shared/ReservationActionButtons';
 import { StatusChip } from '../shared/StatusChip';
 import { TimezoneHint } from '../shared/TimezoneHint';
 import { useReservationActions } from '../shared/useReservationActions';
 
+const isActive = (reservation: Reservation) =>
+  (reservation.status === 'pending' || reservation.status === 'confirmed') &&
+  new Date(reservation.endTime).getTime() > Date.now();
+
 /**
- * `/reservations/:id?action=keep|cancel`, the target of mail links. Opening it only reads the
- * booking; the requested change happens after an explicit confirmation in a dialog.
+ * `/reservations/:id?action=keep|cancel`, the target of mail links. Opening it only reads the booking. A booking
+ * awaiting the holder's answer shows "Are you still coming?", whose buttons are the explicit answer; `cancel` opens
+ * the cancel confirmation.
  */
 export function ReservationDeepLinkPage() {
   const { t } = useReservationsTranslations();
@@ -33,18 +40,18 @@ export function ReservationDeepLinkPage() {
     timezone,
     // The answer to a mail ends here; after anything else the booking stays worth looking at.
     onDone: (action) => {
-      if (action === 'keep' || action === 'cancel') navigate('/reservations');
+      if (action === 'cancel') navigate('/reservations');
     },
   });
   const [prompted, setPrompted] = useState(false);
 
   const reservation = query.data;
-  const possible = reservation !== undefined && (requested === 'keep' ? reservation.canKeep : reservation.canCancel);
+  const canCancel = requested === 'cancel' && reservation?.canCancel === true;
   useEffect(() => {
-    if (!reservation || !requested || !possible || prompted) return;
-    actions.ask(requested, reservation);
+    if (!reservation || !canCancel || prompted) return;
+    actions.ask('cancel', reservation);
     setPrompted(true);
-  }, [reservation, requested, possible, prompted, actions]);
+  }, [reservation, canCancel, prompted, actions]);
 
   return (
     <div className="rv:flex rv:flex-col rv:gap-6" data-cy="reservations-detail-page">
@@ -69,18 +76,28 @@ export function ReservationDeepLinkPage() {
             {reservation.change && <ChangeRequestInfo change={reservation.change} timezone={timezone} />}
             {reservation.userName && <p className="rv:text-sm">{t('detail.holder', { name: reservation.userName })}</p>}
             {reservation.note && <p className="rv:text-sm rv:wrap-anywhere">{reservation.note}</p>}
-            {/* Once the dialog was offered, a later change (e.g. after confirming) is no reason to warn. */}
-            {requested && !possible && !prompted && (
-              <StatusAlert status="warning">
-                {requested === 'keep' ? t('detail.cannotKeep') : t('detail.cannotCancel')}
-              </StatusAlert>
-            )}
-            <ReservationActionButtons
-              reservation={reservation}
-              onAction={actions.ask}
-              onChange={actions.change}
-              showKeep
+            <ConfirmAttendancePrompts
+              reservations={[reservation]}
+              timezone={timezone}
+              onCancel={(target) => actions.ask('cancel', target)}
+              onConfirmed={() => navigate('/reservations')}
             />
+            {/* Once the dialog was offered, a later change (e.g. after cancelling) is no reason to warn. */}
+            {requested === 'cancel' && !canCancel && !prompted && (
+              <StatusAlert status="warning">{t('detail.cannotCancel')}</StatusAlert>
+            )}
+            {requested === 'keep' &&
+              !reservation.awaitsConfirmation &&
+              (isActive(reservation) ? (
+                <StatusAlert status="accent" data-cy="reservations-detail-not-awaiting">
+                  {t('detail.notAwaiting')}
+                </StatusAlert>
+              ) : (
+                <StatusAlert status="warning" data-cy="reservations-detail-inactive">
+                  {t('detail.inactive')}
+                </StatusAlert>
+              ))}
+            <ReservationActionButtons reservation={reservation} onAction={actions.ask} onChange={actions.change} />
           </Card.Content>
         </Card>
       )}

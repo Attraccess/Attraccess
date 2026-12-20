@@ -1,20 +1,21 @@
 import { Button } from '@attraccess/plugins-frontend-ui';
-import type { ReservationAction } from '../api';
+import type { AskedAction } from '../api';
 import { useReservationsTranslations } from '../i18n';
 import type { Reservation } from '../lib/types';
 
 interface Props {
   reservation: Reservation;
-  onAction: (action: ReservationAction, reservation: Reservation) => void;
+  onAction: (action: AskedAction, reservation: Reservation) => void;
   onChange: (reservation: Reservation) => void;
-  /** Offers "Keep", the answer to the reminder before a booking. */
-  showKeep?: boolean;
 }
 
-/** Exactly the actions the API says are possible for a booking. */
-export function ReservationActionButtons({ reservation, onAction, onChange, showKeep }: Readonly<Props>) {
+/**
+ * Exactly the actions the API says are possible for a booking. Confirming attendance is not one of them: that answer
+ * belongs to the "Are you still coming?" question (ConfirmAttendancePrompt), not to a list row.
+ */
+export function ReservationActionButtons({ reservation, onAction, onChange }: Readonly<Props>) {
   const { t } = useReservationsTranslations();
-  const button = (action: ReservationAction, variant: 'primary' | 'secondary' | 'tertiary') => (
+  const button = (action: AskedAction, variant: 'primary' | 'secondary' | 'tertiary') => (
     <Button size="sm" variant={variant} onPress={() => onAction(action, reservation)}>
       {t(`actions.${action}.label`)}
     </Button>
@@ -25,7 +26,6 @@ export function ReservationActionButtons({ reservation, onAction, onChange, show
       {reservation.canDecide && button('reject', 'secondary')}
       {reservation.canDecideChange && button('approve-change', 'primary')}
       {reservation.canDecideChange && button('reject-change', 'secondary')}
-      {showKeep && reservation.canKeep && button('keep', 'secondary')}
       {reservation.canChange && (
         <Button size="sm" variant="secondary" onPress={() => onChange(reservation)}>
           {t(reservation.endOnly ? 'actions.change.endLabel' : 'actions.change.label')}

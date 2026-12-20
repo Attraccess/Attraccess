@@ -108,9 +108,15 @@ Der Seitenleisten-Eintrag **Meine Reservierungen** listet Ihre kommenden und ver
 Dort können Sie ausstehende und kommende Buchungen [ändern](#eine-buchung-ändern) und stornieren, eine laufende Buchung vorzeitig beenden und zu Ihren
 [Kalender-Feeds](#kalender-feeds-ical) wechseln.
 
+Hat die [Erinnerung 48 Stunden vorher](#erinnerungen-und-benachrichtigungen) gefragt, ob Sie eine Buchung noch brauchen, und Sie haben
+noch nicht geantwortet, zeigen **Meine Reservierungen** und der Reservierungsbereich der Ressourcenseite über Ihren
+Buchungen **Kommen Sie noch?** mit dem Beginn der Buchung. **Ja, ich komme** bestätigt sie sofort; **Buchung
+stornieren** stellt die übliche Storno-Frage. Ohne Antwort bleibt die Buchung bestehen. Die Frage verschwindet, sobald
+Sie antworten, die Buchung beginnt oder sich ihr Beginn ändert.
+
 Wird eine Maschine für Sie verborgen (siehe
 [Wer die Maschinenliste sehen darf](settings/overview.md#sichtbarkeit-der-maschinenliste)), bleiben Ihre eigenen
-Buchungen darauf in der Liste und lassen sich weiter öffnen, stornieren, behalten oder vorzeitig beenden, aber nicht
+Buchungen darauf in der Liste und lassen sich weiter öffnen, stornieren, bestätigen oder vorzeitig beenden, aber nicht
 verschieben. Alles
 andere zu dieser Maschine, etwa ihre Verfügbarkeit oder Buchungen anderer, wird mit „nicht gefunden“ beantwortet.
 
@@ -175,7 +181,8 @@ Beenden Sie Ihre Sitzung während Ihrer eigenen laufenden Buchung, werden Sie ge
 freigeben?**
 
 - Im Web erscheint ein Dialog auf der Ressourcenseite („Ihre Buchung läuft bis 16:00. Behalten oder den Rest
-  freigeben?“). Ignorieren Sie ihn, bleibt die Buchung bestehen. Die Frage wird 15 Minuten lang gemerkt.
+  freigeben?“). **Rest behalten** behält die Buchung, **Rest freigeben** beendet sie sofort. Ignorieren Sie ihn,
+  bleibt die Buchung bestehen. Die Frage wird 15 Minuten lang gemerkt.
 - Auf einem Attractap-Reader mit Bildschirm erscheint die Frage nach dem Stopp. Ohne Antwort gilt **Behalten**.
 
 ## Startschutz und Bestätigung
@@ -354,32 +361,34 @@ Sie erhalten Benachrichtigungen in der App, per Push und per E-Mail, je nach Ihr
 gesendet. Die Texte nutzen Ihre Sprache, sofern bekannt, sonst die Standardsprache der Installation. Die E-Mails sind
 [E-Mail-Vorlagen](plugins/reservations/administration.md#e-mail-vorlagen), die Administratoren bearbeiten können.
 
-| Wann                                                       | Was                                                                                                                                                                                                                                                                              |
-| ---------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Buchung bestätigt oder genehmigt                           | Bestätigung inklusive Check-in-Regeln.                                                                                                                                                                                                                                           |
-| 48 Stunden vor Beginn                                      | „Brauchen Sie die Buchung noch?“ mit **Behalten** und **Stornieren**. Nur, wenn die Buchung mindestens 48 Stunden im Voraus bestätigt wurde (bei genehmigungspflichtigen Buchungen: genehmigt) und Sie nicht schon **Behalten** gewählt haben. Keine Antwort behält die Buchung. |
-| 24 Stunden vor Beginn                                      | Erinnerung inklusive Check-in-Regeln. Entfällt für Buchungen, die weniger als 24 Stunden im Voraus bestätigt (gebucht oder genehmigt) wurden: Ihre Bestätigungs-E-Mail enthält die Regeln bereits.                                                                               |
-| Buchung geändert, storniert oder vorzeitig beendet         | Was passiert ist, auch wenn Sie es selbst waren, im Web oder an einem Reader.                                                                                                                                                                                                    |
-| Gewünschte neue Zeit abgelehnt oder abgelaufen             | Dass die Buchung bleibt, wie sie war, und warum.                                                                                                                                                                                                                                 |
-| Buchung abgelehnt, abgelaufen, storniert, nicht erschienen | Information, was passiert ist und warum.                                                                                                                                                                                                                                         |
-| Wartung überschneidet Ihre Buchung                         | Ein Hinweis pro Wartung, der alle Ihre betroffenen Buchungen aufführt. Buchungen werden nicht automatisch storniert. Für eine gewünschte neue Zeit im Wartungsfenster kommt ein eigener Hinweis.                                                                                 |
-| Ressource wird gestört / erholt sich                       | Für Buchungen, die laufen oder innerhalb von 24 Stunden beginnen.                                                                                                                                                                                                                |
-| Vor dem Beginn einer fremden Buchung                       | Bei laufender Sitzung: „Die Ressource ist ab 14:00 reserviert. Bitte beenden Sie Ihre Sitzung rechtzeitig.“                                                                                                                                                                      |
-| Fremde Sitzung läuft bei Ihrem Beginn noch                 | Sie und die andere Person werden informiert (geprüft in den ersten fünf Minuten Ihrer Buchung). Die Sitzung wird nicht beendet.                                                                                                                                                  |
-| Jemand hat Ihre Buchung übersteuert                        | Sie erfahren, wer trotzdem gestartet hat.                                                                                                                                                                                                                                        |
+| Wann                                                       | Was                                                                                                                                                                                                                                                                                                                                                                                |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Buchung bestätigt oder genehmigt                           | Bestätigung inklusive Check-in-Regeln.                                                                                                                                                                                                                                                                                                                                             |
+| 48 Stunden vor Beginn                                      | „Kommen Sie noch?“ mit **Ja, ich komme** und **Reservierung stornieren**. Nur, wenn die Buchung mindestens 48 Stunden im Voraus bestätigt wurde (bei genehmigungspflichtigen Buchungen: genehmigt) und Sie sie nicht schon bestätigt haben. Keine Antwort behält die Buchung. Bis Sie antworten, wartet dieselbe Frage unter **Meine Reservierungen** und auf der Ressourcenseite. |
+| 24 Stunden vor Beginn                                      | Erinnerung inklusive Check-in-Regeln. Entfällt für Buchungen, die weniger als 24 Stunden im Voraus bestätigt (gebucht oder genehmigt) wurden: Ihre Bestätigungs-E-Mail enthält die Regeln bereits.                                                                                                                                                                                 |
+| Buchung geändert, storniert oder vorzeitig beendet         | Was passiert ist, auch wenn Sie es selbst waren, im Web oder an einem Reader.                                                                                                                                                                                                                                                                                                      |
+| Gewünschte neue Zeit abgelehnt oder abgelaufen             | Dass die Buchung bleibt, wie sie war, und warum.                                                                                                                                                                                                                                                                                                                                   |
+| Buchung abgelehnt, abgelaufen, storniert, nicht erschienen | Information, was passiert ist und warum.                                                                                                                                                                                                                                                                                                                                           |
+| Wartung überschneidet Ihre Buchung                         | Ein Hinweis pro Wartung, der alle Ihre betroffenen Buchungen aufführt. Buchungen werden nicht automatisch storniert. Für eine gewünschte neue Zeit im Wartungsfenster kommt ein eigener Hinweis.                                                                                                                                                                                   |
+| Ressource wird gestört / erholt sich                       | Für Buchungen, die laufen oder innerhalb von 24 Stunden beginnen.                                                                                                                                                                                                                                                                                                                  |
+| Vor dem Beginn einer fremden Buchung                       | Bei laufender Sitzung: „Die Ressource ist ab 14:00 reserviert. Bitte beenden Sie Ihre Sitzung rechtzeitig.“                                                                                                                                                                                                                                                                        |
+| Fremde Sitzung läuft bei Ihrem Beginn noch                 | Sie und die andere Person werden informiert (geprüft in den ersten fünf Minuten Ihrer Buchung). Die Sitzung wird nicht beendet.                                                                                                                                                                                                                                                    |
+| Jemand hat Ihre Buchung übersteuert                        | Sie erfahren, wer trotzdem gestartet hat.                                                                                                                                                                                                                                                                                                                                          |
 
 Ressourcen, deren Reservierungen deaktiviert sind, senden für beim Deaktivieren behaltene Buchungen keine
 Erinnerungen, Übergabe- oder Überziehungs-Mitteilungen.
 
 ## Links in E-Mails
 
-Aktionslinks in E-Mails („Behalten“, „Stornieren“) sind einfache Links auf `/reservations/<id>?action=keep|cancel`
+Aktionslinks in E-Mails („Ja, ich komme“, „Reservierung stornieren“) sind einfache Links auf `/reservations/<id>?action=keep|cancel`
 in Attraccess.
 
 - **Ein Link meldet Sie nie von selbst an** und enthält kein Token. Sind Sie nicht angemeldet, melden Sie sich wie
   gewohnt an und kehren zur Seite zurück.
-- Das Öffnen des Links ändert nichts. Die Seite fragt in einem Dialog nach Ihrer Bestätigung, bevor sie die Buchung
-  behält oder storniert.
+- Das Öffnen des Links ändert nichts. Mit `keep` zeigt die Seite die Buchung mit der Frage **Kommen Sie noch?**; bestätigt
+  ist die Buchung erst, wenn Sie **Ja, ich komme** wählen. Braucht sie keine Bestätigung mehr (Sie haben schon
+  geantwortet, oder ihre Zeit hat sich geändert), sagt die Seite das. Mit `cancel` fragt die Seite in einem Dialog nach
+  Ihrer Bestätigung, bevor sie die Buchung storniert.
 
 Die Links in E-Mails werden aus der **Anwendungs-URL** gebildet, die konfiguriert sein muss, wie bei jeder
 Attraccess-E-Mail; siehe [Einstellungen → Anwendungseinstellungen](settings/overview.md#anwendungseinstellungen).

@@ -238,8 +238,18 @@
   "keepFree": {
     "title": "Ihre Buchung läuft bis {{until}}. Behalten oder den Rest freigeben?",
     "body": "Sie haben die Ressource beendet, bevor Ihre Buchung abgelaufen ist. Möchten Sie den Rest der Buchung behalten oder für andere freigeben?",
-    "keep": "Behalten",
+    "keep": "Rest behalten",
     "free": "Rest freigeben"
+  },
+  "confirm": {
+    "title": "Kommen Sie noch?",
+    "body": "Ihre Buchung von {{resource}} beginnt {{start}}. Bestätigen Sie, dass Sie sie noch brauchen, oder stornieren Sie sie, damit andere die Zeit buchen können. Ohne Antwort bleibt die Buchung bestehen.",
+    "startToday": "heute um {{time}}",
+    "startOn": "am {{day}} um {{time}}",
+    "yes": "Ja, ich komme",
+    "cancel": "Buchung stornieren",
+    "doneTitle": "Bis dann",
+    "doneBody": "Ihre Buchung {{range}} bleibt bestehen."
   },
   "actions": {
     "reasonLabel": "Grund (optional)",
@@ -257,12 +267,6 @@
       "title": "Diese Buchung jetzt beenden?",
       "body": "Die restliche Zeit für {{resource}} (bis {{until}}) wird für alle frei. Das lässt sich nicht rückgängig machen.",
       "confirm": "Jetzt beenden"
-    },
-    "keep": {
-      "label": "Behalten",
-      "title": "Diese Buchung behalten?",
-      "body": "Die Buchung {{range}} für {{resource}} bleibt unverändert bestehen.",
-      "confirm": "Buchung behalten"
     },
     "approve": {
       "label": "Genehmigen",
@@ -332,7 +336,8 @@
     "title": "Reservierung",
     "loadFailed": "Die Reservierung konnte nicht geladen werden",
     "holder": "Gebucht von {{name}}",
-    "cannotKeep": "Diese Buchung kann nicht mehr behalten werden.",
+    "notAwaiting": "Diese Buchung braucht gerade keine Bestätigung. Sie bleibt bestehen.",
+    "inactive": "Diese Buchung ist nicht mehr aktiv.",
     "cannotCancel": "Diese Buchung kann nicht mehr storniert werden."
   },
   "settings": {

@@ -73,24 +73,51 @@ function variablesOf(...sources: string[]): string[] {
   return [...new Set(sources.flatMap((source) => [...source.matchAll(VARIABLE_PATH)].map((m) => m[1])))];
 }
 
+/** The spec as an earlier release shipped it: retired paragraphs and button labels in place of the current ones. */
+function retiredVersion(spec: TemplateSpec): TemplateSpec | null {
+  const { retired, retiredButtons } = spec;
+  if (!retired && !retiredButtons) return null;
+  return {
+    ...spec,
+    paragraphs: spec.paragraphs.map((paragraph) => retired?.[paragraph[0]] ?? paragraph),
+    buttons: spec.buttons?.map((button) => ({ ...button, ...retiredButtons?.[button.key] })),
+  };
+}
+
 /**
- * Every body an earlier release may have installed: each greeting, with the current paragraphs and with the retired
+ * Every body an earlier release may have installed: each greeting, with the current texts and with the retired
  * ones in their place. The host moves an installed body that is one of these (nobody edited it) to the current one.
  */
 function previousBodies(spec: TemplateSpec): string[] {
-  const { retired } = spec;
-  const versions = [spec.paragraphs];
-  if (retired) versions.push(spec.paragraphs.map((paragraph) => retired[paragraph[0]] ?? paragraph));
+  const versions = [spec, retiredVersion(spec)].filter((version): version is TemplateSpec => version !== null);
   const current = body(spec);
   return versions
-    .flatMap((paragraphs) => GREETING_NAMES.map((name) => body({ ...spec, paragraphs }, name)))
+    .flatMap((version) => GREETING_NAMES.map((name) => body(version, name)))
     .filter((html) => html !== current);
 }
 
-function toTemplate(spec: TemplateSpec): PluginEmailTemplate {
-  const subject = `{{t "subject" "${spec.subject.en}"${placeholdersOf(spec.subject.en)
+const subjectOf = (en: string): string =>
+  `{{t "subject" "${en}"${placeholdersOf(en)
     .map((n) => ` ${n}=${PLACEHOLDERS[n]}`)
     .join('')}}}`;
+
+/**
+ * German texts earlier releases shipped, by key: the informal ones of before ATT-1524 and the formal ones a later
+ * wording change retired (a retired paragraph only when it kept its key, so the stored translation is the old text).
+ */
+function previousGerman(spec: TemplateSpec): Record<string, string[]> {
+  const earlier: Record<string, string[]> = Object.fromEntries(
+    Object.entries(PREVIOUS_GERMAN_TEXTS[spec.id] ?? {}).map(([key, texts]) => [key, [...texts]]),
+  );
+  const add = (key: string, text: string) => (earlier[key] = [...(earlier[key] ?? []), text]);
+  for (const [key, [retiredKey, , de]] of Object.entries(spec.retired ?? {})) if (key === retiredKey) add(key, de);
+  for (const [key, { de }] of Object.entries(spec.retiredButtons ?? {})) add(key, de);
+  if (spec.retiredSubject) add('subject', spec.retiredSubject.de);
+  return earlier;
+}
+
+function toTemplate(spec: TemplateSpec): PluginEmailTemplate {
+  const subject = subjectOf(spec.subject.en);
   const html = body(spec);
   const de: Record<string, string> = { subject: spec.subject.de, greeting: GREETING.de };
   for (const [key, , text] of spec.paragraphs) de[key] = text;
@@ -103,11 +130,11 @@ function toTemplate(spec: TemplateSpec): PluginEmailTemplate {
     body: html,
     // Installed templates still greeting by username, or with retired paragraphs, move on unless an admin edited them.
     previousBodies: previousBodies(spec),
+    ...(spec.retiredSubject && { previousSubjects: [subjectOf(spec.retiredSubject.en)] }),
     translations: { de },
-    // Installed translations that still read as before ATT-1524 ("du") move to the formal text unless an admin edited them.
-    previousTranslations: {
-      de: Object.fromEntries(Object.entries(PREVIOUS_GERMAN_TEXTS[spec.id] ?? {}).map(([k, v]) => [k, [...v]])),
-    },
+    // Installed translations that still read as an earlier release shipped them ("du" before ATT-1524, or a retired
+    // wording) move to the current text unless an admin edited them.
+    previousTranslations: { de: previousGerman(spec) },
   };
 }
 
