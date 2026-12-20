@@ -5,7 +5,15 @@ import {
   type StoppedFlowRecord,
   fitsSimpleFlow,
 } from '@attraccess/application-models';
-import { BadRequestException, ConflictException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Inject,
+  Injectable,
+  Logger,
+  NotFoundException,
+  Optional,
+} from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { ResourceFlowResponseDto, ResourceFlowSaveDto } from './dto/index';
 import {
@@ -28,6 +36,7 @@ import { EncryptionService } from '../../encryption/encryption.service';
 import { FlowSaveRefusal } from './flow-save-refusal';
 import { stoppedCanvas } from './repair/stopped-canvas';
 import { ResourceFlowResponse, ResourceFlowsService, ValidationError } from './resource-flows.service';
+import { FlowEditSessionService } from './edit-session/flow-edit-session.service';
 
 export const GLOBAL_FLOWS: FlowOwnerRef = { scope: 'global' };
 export const flowsOfResource = (resourceId: number): FlowOwnerRef => ({ scope: 'resource', resourceId });
@@ -81,6 +90,7 @@ export class NamedFlowsService {
     @Inject(FLOW_RESOURCE_DIRECTORY) private readonly resources: FlowResourceDirectory,
     private readonly eventEmitter: EventEmitter2,
     private readonly encryption: EncryptionService,
+    @Optional() private readonly editSessions?: FlowEditSessionService,
   ) {}
 
   /**
@@ -343,6 +353,8 @@ export class NamedFlowsService {
     canSeeResource: (resourceId: number) => Promise<boolean> = async () => false,
   ): Promise<ResourceFlowResponseDto> {
     const flow = await this.get(owner, flowId);
+    // While someone edits the flow, only they save it.
+    if (actor.id !== null) await this.editSessions?.assertMaySave(flowId, actor.id);
     this.assertMayReplace(flow, flowData);
     this.canvasRules.assertNodesSupportScope(flowData.nodes, owner.scope);
     this.canvasRules.assertUniqueIds(flowData.nodes, flowData.edges);
@@ -373,6 +385,8 @@ export class NamedFlowsService {
     if (!result) throw new NotFoundException(`Flow with ID ${flowId} not found`);
 
     this.flowsChanged(owner);
+    // Saving ends edit mode: the saved version runs again.
+    if (actor.id !== null) await this.editSessions?.endAfterSave(owner, flowId, actor.id);
 
     return {
       nodes: result.saved.nodes,

@@ -18,11 +18,18 @@ import {
   type LinkReceiverSearch,
 } from '../../../resources/flows/flow-trigger-store.port';
 import { managerFor } from '../resources/persistence-context';
+import {
+  FLOW_EDIT_LEASE_STORE,
+  type FlowEditLeaseStore,
+} from '../../../resources/flows/edit-session/flow-edit-lease.port';
+import { testTriggerCandidates } from '../../../resources/flows/edit-session/test-draft';
 import { activeUsageSql } from '../usage/active-usage-queries';
 import {
   enabledGlobalNodesWhere,
   enabledResourceNodesWhere,
   NODE_ORDER,
+  NOT_PAUSED_SQL,
+  notPaused,
   resourceAndGlobalNodesWhere,
   resourceOwnAndGlobalNodesWhere,
 } from './flow-node-queries';
@@ -33,7 +40,22 @@ export class TypeOrmFlowTriggerStore implements FlowTriggerStore {
   constructor(
     @InjectDataSource() private readonly dataSource: DataSource,
     @Optional() @Inject(UNIT_OF_WORK) private readonly unitOfWork?: ScopedUnitOfWork<EntityManager>,
+    @Optional() @Inject(FLOW_EDIT_LEASE_STORE) private readonly leases?: FlowEditLeaseStore,
   ) {}
+
+  /**
+   * The nodes of the unsaved canvases that tests in the flow editor wait with. A paused flow has no saved triggers;
+   * while its editor tests, these stand in for them (see `FlowTestRun`).
+   */
+  private async testNodes(context?: TransactionContext): Promise<FlowNodeRecord[]> {
+    if (!this.leases) return [];
+    const armed = await this.leases.armedTests(new Date(), context);
+    return armed.flatMap(testTriggerCandidates);
+  }
+
+  async findTestTriggerNodes(type: string): Promise<FlowNodeRecord[]> {
+    return (await this.testNodes()).filter((node) => node.type === type);
+  }
 
   private manager(context?: TransactionContext): EntityManager {
     return managerFor(context, this.dataSource.manager, this.unitOfWork);
@@ -76,12 +98,14 @@ export class TypeOrmFlowTriggerStore implements FlowTriggerStore {
     const nodes = await this.manager(context)
       .getRepository(ResourceFlowNode)
       .find({ where: resourceAndGlobalNodesWhere(type) });
-    return nodes.map(toNodeRecord);
+    const tests = (await this.testNodes(context)).filter((node) => node.type === type);
+    return [...nodes.map(toNodeRecord), ...tests];
   }
 
   async findTriggerNode(id: string): Promise<FlowNodeRecord | null> {
-    const node = await this.nodes.findOne({ where: { id, flow: { enabled: true } } });
-    return node && toNodeRecord(node);
+    const node = await this.nodes.findOne({ where: { id, flow: { enabled: true, editLeaseUntil: notPaused() } } });
+    if (node) return toNodeRecord(node);
+    return (await this.testNodes()).find((candidate) => candidate.id === id) ?? null;
   }
 
   async findTriggerNodesForResource(
@@ -92,19 +116,31 @@ export class TypeOrmFlowTriggerStore implements FlowTriggerStore {
     const nodes = await this.manager(context)
       .getRepository(ResourceFlowNode)
       .find({ where: resourceOwnAndGlobalNodesWhere(resourceId, type) });
-    return nodes.map(toNodeRecord);
+    const tests = (await this.testNodes(context)).filter(
+      (node) => node.type === type && (node.resourceId === null || node.resourceId === resourceId),
+    );
+    return [...nodes.map(toNodeRecord), ...tests];
   }
 
   async findVariableTriggerNodes(resourceId: number | null, flowId?: number | null): Promise<FlowNodeRecord[]> {
     const type = ResourceFlowNodeType.INPUT_VARIABLE_CHANGED;
+    const tests = (await this.testNodes()).filter(
+      (node) =>
+        node.type === type &&
+        (flowId != null
+          ? node.flowId === flowId
+          : node.resourceId === null || resourceId === null || node.resourceId === resourceId),
+    );
     if (flowId != null) {
-      const nodes = await this.nodes.find({ where: { type, flowId, flow: { enabled: true } } });
-      return nodes.map(toNodeRecord);
+      const nodes = await this.nodes.find({
+        where: { type, flowId, flow: { enabled: true, editLeaseUntil: notPaused() } },
+      });
+      return [...nodes.map(toNodeRecord), ...tests];
     }
     const nodes = await this.nodes.find({
       where: [enabledResourceNodesWhere(type, resourceId ?? undefined), enabledGlobalNodesWhere(type)],
     });
-    return nodes.map(toNodeRecord);
+    return [...nodes.map(toNodeRecord), ...tests];
   }
 
   private toLinkReceiver(node: ResourceFlowNode): LinkReceiver {
@@ -152,7 +188,14 @@ export class TypeOrmFlowTriggerStore implements FlowTriggerStore {
     const button = await this.nodes.findOne({
       where: { id: buttonId, ...enabledResourceNodesWhere(ResourceFlowNodeType.INPUT_BUTTON, resourceId) },
     });
-    return button ? toNodeRecord(button) : null;
+    if (button) return toNodeRecord(button);
+    const tests = await this.testNodes();
+    return (
+      tests.find(
+        (node) =>
+          node.id === buttonId && node.type === ResourceFlowNodeType.INPUT_BUTTON && node.resourceId === resourceId,
+      ) ?? null
+    );
   }
 
   /**
@@ -164,7 +207,8 @@ export class TypeOrmFlowTriggerStore implements FlowTriggerStore {
       .createQueryBuilder('node')
       .innerJoin('node.flow', 'flow')
       .where('node.type = :type', { type })
-      .andWhere('flow.enabled = :enabled', { enabled: true });
+      .andWhere('flow.enabled = :enabled', { enabled: true })
+      .andWhere(NOT_PAUSED_SQL('flow'), { pausedAt: new Date() });
     if (afterNodeId) {
       query.andWhere('node.id > :lastId', { lastId: afterNodeId });
     }
@@ -176,7 +220,15 @@ export class TypeOrmFlowTriggerStore implements FlowTriggerStore {
     const type = ResourceFlowNodeType.INPUT_RESOURCE_ACTIVITY_NO_ACTIVITY;
     const resourceNodes = await this.nodes
       .createQueryBuilder('node')
-      .innerJoin('node.flow', 'flow', "flow.enabled = :enabled AND flow.scope = 'resource'", { enabled: true })
+      .innerJoin(
+        'node.flow',
+        'flow',
+        `flow.enabled = :enabled AND flow.scope = 'resource' AND ${NOT_PAUSED_SQL('flow')}`,
+        {
+          enabled: true,
+          pausedAt: new Date(),
+        },
+      )
       .innerJoin(ResourceUsage, 'usage', `usage.resourceId = node.resourceId AND ${activeUsageSql('usage')}`)
       .where('node.type = :type', { type })
       .distinct(true)

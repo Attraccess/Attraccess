@@ -1,5 +1,5 @@
 import { optionalUserDisplayName } from '@attraccess/shared';
-import { Inject, Injectable, ForbiddenException, NotFoundException, Logger } from '@nestjs/common';
+import { Inject, Injectable, ForbiddenException, NotFoundException, Logger, Optional } from '@nestjs/common';
 
 import {
   FlowNodeRecord,
@@ -45,7 +45,7 @@ import { FlowExecutionError } from '../errors/flow-execution.error';
 
 import { Cron, CronExpression } from '@nestjs/schedule';
 
-import { FlowExecutionEngine } from './flow-execution-engine';
+import { FlowExecutionEngine, settleFlowBranches } from './flow-execution-engine';
 
 import { FlowTriggerDispatcher } from './trigger-dispatcher';
 
@@ -56,6 +56,10 @@ import { DeviceNodesService } from '../../../devices/flow/device-nodes.service';
 import { buildNodeExecutorRegistry, meteringNodeExecutors, usageNodeExecutors } from './node-executor-registry';
 
 import { isGlobalFlowNode, triggerAppliesToResourceType } from './flow-node-queries';
+
+import { FLOW_EDIT_LEASE_STORE, type FlowEditLeaseStore } from '../edit-session/flow-edit-lease.port';
+
+import { FlowTestRuns } from '../edit-session/flow-test-runs';
 
 @Injectable()
 export class ResourceFlowsExecutorService {
@@ -73,7 +77,9 @@ export class ResourceFlowsExecutorService {
     flowTimer: FlowTimer,
     operatingIntervals: ResourceOperatingIntervalService,
     devices: DeviceNodesService,
+    @Optional() @Inject(FLOW_EDIT_LEASE_STORE) leases?: FlowEditLeaseStore,
   ) {
+    this.testRuns = leases ? new FlowTestRuns(leases, this.logger) : undefined;
     this.nodeExecutors = buildNodeExecutorRegistry({
       resourceActivity: this.resourceActivity,
       heartbeatLastSeen: this.heartbeatLastSeen,
@@ -135,6 +141,9 @@ export class ResourceFlowsExecutorService {
   }
 
   protected readonly triggers: FlowTriggerDispatcher;
+
+  /** Tests in the flow editor; their trigger nodes (marked with `testRunId`) start a run of the tested canvas, once. */
+  protected readonly testRuns?: FlowTestRuns;
 
   protected readonly monitor: FlowResourceMonitor;
 
@@ -307,7 +316,37 @@ export class ResourceFlowsExecutorService {
     resourceContextCache: Map<number, FlowResourceContext> = new Map(),
     options: FlowExecutionOptions = {},
   ): Promise<NodeProcessingResult[]> {
-    return this.engine.startFlow(node, data, transactionManager, resourceContextCache, options);
+    const nodes = Array.isArray(node) ? node : [node];
+    const saved = nodes.filter((candidate) => !candidate.testRunId);
+    if (saved.length === nodes.length) {
+      return this.engine.startFlow(node, data, transactionManager, resourceContextCache, options);
+    }
+    // A test runs like a saved flow: same event, transaction and options, only its graph is the tested canvas.
+    const tests = (await this.testRuns?.claim(nodes)) ?? [];
+    const runs: Promise<NodeProcessingResult[]>[] = [];
+    if (saved.length > 0) {
+      runs.push(this.engine.startFlow(saved, data, transactionManager, resourceContextCache, options));
+    }
+    for (const { nodes: testNodes, testRun } of tests) {
+      runs.push(
+        this.engine
+          .startFlow(testNodes, structuredClone(data), transactionManager, resourceContextCache, {
+            ...options,
+            testRun,
+          })
+          .then(
+            async (results) => {
+              await this.testRuns?.finish(testRun, false);
+              return results;
+            },
+            async (error) => {
+              await this.testRuns?.finish(testRun, true);
+              throw error;
+            },
+          ),
+      );
+    }
+    return settleFlowBranches(runs);
   }
 
   public async triggerPluginFlows(

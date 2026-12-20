@@ -1,4 +1,5 @@
-import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, OnModuleDestroy, OnModuleInit, Optional } from '@nestjs/common';
+import { ClusterService } from '../../../cluster/cluster.service';
 import { Subject } from 'rxjs';
 import {
   FlowLogRecordingDto,
@@ -19,6 +20,13 @@ export type ResourceFlowLogEvent = { data: RecordedFlowLog | { keepalive: true }
 const MAX_ENTRIES_PER_FLOW = 2000;
 const MAX_ENTRIES_PER_RECORDING = 10_000;
 const MAX_PAYLOAD_CHARS = 8000;
+/**
+ * The input and output of a test in the flow editor are shown as a tree to pick values from, so they are cut much
+ * later; still bounded, as they are held in memory.
+ */
+export const MAX_TEST_PAYLOAD_CHARS = 500_000;
+/** Test entries reach the editor wherever its live stream is connected: every instance records them. */
+const TEST_LOG_BROADCAST = 'flows.test-log';
 const SWEEP_INTERVAL_MS = 10_000;
 
 /** Whose flows a recording covers: all flows of one resource, or all global flows. */
@@ -40,6 +48,8 @@ export interface FlowLogInput {
   type: ResourceFlowLogType;
   /** Only invoked while a recording is active, so idle flows never pay for serialization. */
   payload?: () => unknown;
+  /** Set for the entries of a test in the flow editor; they are recorded even without a recording. */
+  testRunId?: string;
 }
 
 interface Recording {
@@ -67,7 +77,10 @@ export class FlowLogRecorderService implements OnModuleInit, OnModuleDestroy {
   // received before a restart, and the log viewer de-duplicates and orders entries by id.
   private nextId = Date.now();
 
+  constructor(@Optional() private readonly cluster?: ClusterService) {}
+
   onModuleInit() {
+    this.cluster?.bus.on(TEST_LOG_BROADCAST, (payload) => this.receiveTestLog(payload as RecordedFlowLog));
     // Doubles as SSE keep-alive and expiry sweep.
     this.sweepInterval = setInterval(() => {
       this.subjects.forEach((subject) => subject.next({ data: { keepalive: true } }));
@@ -137,10 +150,11 @@ export class FlowLogRecorderService implements OnModuleInit, OnModuleDestroy {
     return !!this.activeRecording(flowLogKey(owner));
   }
 
-  /** No-op unless a recording is active for the flow. Never throws. */
+  /** No-op unless a recording is active for the flow or the entry belongs to a test. Never throws. */
   public record(input: FlowLogInput): void {
     const key = flowLogKey(input);
-    const recording = this.activeRecording(key);
+    // A test is started from the editor, which wants to see it whether or not logging is on.
+    const recording = input.testRunId ? this.ensureRecording(input) : this.activeRecording(key);
     if (!recording) {
       return;
     }
@@ -152,13 +166,31 @@ export class FlowLogRecorderService implements OnModuleInit, OnModuleDestroy {
       resourceId: input.resourceId,
       flowId: input.flowId,
       type: input.type,
-      payload: this.serializePayload(input.payload),
+      payload: this.serializePayload(input.payload, input.testRunId ? MAX_TEST_PAYLOAD_CHARS : MAX_PAYLOAD_CHARS),
       createdAt: new Date(),
+      ...(input.testRunId ? { testRunId: input.testRunId } : {}),
     };
 
     this.append(recording, log);
 
     this.subjects.get(key)?.next({ data: log });
+    if (input.testRunId) void this.cluster?.bus.broadcast(TEST_LOG_BROADCAST, log);
+  }
+
+  private ensureRecording(owner: { resourceId: number | null }): Recording | undefined {
+    const key = flowLogKey(owner);
+    if (!this.activeRecording(key)) this.keepAlive(owner.resourceId === null ? { resourceId: null } : owner);
+    return this.activeRecording(key);
+  }
+
+  /** A test entry another instance recorded: the editor's live stream may be connected here. */
+  private receiveTestLog(log: RecordedFlowLog): void {
+    if (!log || typeof log !== 'object' || !log.testRunId) return;
+    const recording = this.ensureRecording(log);
+    if (!recording) return;
+    const received: RecordedFlowLog = { ...log, id: this.nextId++, createdAt: new Date(log.createdAt) };
+    this.append(recording, received);
+    this.subjects.get(flowLogKey(log))?.next({ data: received });
   }
 
   public subjectFor(owner: FlowLogOwner): Subject<ResourceFlowLogEvent> {
@@ -230,7 +262,7 @@ export class FlowLogRecorderService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private serializePayload(payload?: () => unknown): string | undefined {
+  private serializePayload(payload: (() => unknown) | undefined, maxChars: number): string | undefined {
     if (!payload) {
       return undefined;
     }
@@ -240,9 +272,7 @@ export class FlowLogRecorderService implements OnModuleInit, OnModuleDestroy {
       if (serialized === undefined) {
         return undefined;
       }
-      return serialized.length > MAX_PAYLOAD_CHARS
-        ? `${serialized.slice(0, MAX_PAYLOAD_CHARS)}…[truncated]`
-        : serialized;
+      return serialized.length > maxChars ? `${serialized.slice(0, maxChars)}…[truncated]` : serialized;
     } catch (error) {
       this.logger.debug(`Failed to serialize flow log payload: ${error.message}`);
       return undefined;

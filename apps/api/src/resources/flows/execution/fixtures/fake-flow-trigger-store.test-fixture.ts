@@ -97,6 +97,7 @@ export function createFakeFlowTriggerStore(world: FakeFlowWorld) {
         .slice(0, limit),
     ),
     findInactivityTargets: jest.fn(async () => []),
+    findTestTriggerNodes: jest.fn(async () => []),
     findResource: jest.fn(async (resourceId: number) => ({
       id: resourceId,
       name: `Resource ${resourceId}`,

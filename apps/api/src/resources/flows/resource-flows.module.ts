@@ -2,6 +2,11 @@ import { Module } from '@nestjs/common';
 import { ResourceFlowsController } from './resource-flows.controller';
 import { GlobalFlowsController } from './global-flows.controller';
 import { GlobalFlowLogsController } from './global-flow-logs.controller';
+import { FlowEditSessionService } from './edit-session/flow-edit-session.service';
+import {
+  GlobalFlowEditSessionController,
+  ResourceFlowEditSessionController,
+} from './edit-session/flow-edit-session.controllers';
 import { ResourceFlowLogsController } from './resource-flow-logs.controller';
 import { GlobalFlowVariablesController } from './variables/global-flow-variables.controller';
 import { ResourceFlowScopedVariablesController } from './variables/resource-flow-scoped-variables.controller';
@@ -44,6 +49,8 @@ import { ResourceListVisibilityModule } from '../visibility/resource-list-visibi
     ResourceFlowsController,
     ResourceNamedFlowsController,
     GlobalFlowsController,
+    ResourceFlowEditSessionController,
+    GlobalFlowEditSessionController,
     ResourceFlowVariablesController,
     ResourceFlowScopedVariablesController,
     GlobalFlowVariablesController,
@@ -52,6 +59,7 @@ import { ResourceListVisibilityModule } from '../visibility/resource-list-visibi
     FlowLogRecorderService,
     ResourceFlowsService,
     NamedFlowsService,
+    FlowEditSessionService,
     FlowDocumentValidatorService,
     FlowRepairService,
     FlowEventTriggersService,

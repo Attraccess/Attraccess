@@ -17,7 +17,13 @@ import { ResourceFlowNode } from './resourceFlowNode';
 import { ResourceFlowEdge } from './resourceFlowEdge';
 import { Resource } from './resource.entity';
 
-import type { FlowEditorMode, FlowScope, StoppedFlowRecord } from '@attraccess/application-models';
+import type {
+  FlowCanvasInput,
+  FlowEditLease,
+  FlowEditorMode,
+  FlowScope,
+  StoppedFlowRecord,
+} from '@attraccess/application-models';
 
 export type { FlowScope };
 
@@ -84,6 +90,24 @@ export class Flow {
   @VirtualColumn({ type: 'jsonb', query: (alias) => `SELECT ${alias}."stopped" - 'canvas'` })
   @Exclude()
   stoppedInfo!: Omit<StoppedFlowRecord, 'canvas'> | null;
+
+  /**
+   * While set and in the future, someone edits the flow: it is paused (no trigger starts it) until then. The editor
+   * renews it; it is never cleared by a restart, it simply runs out.
+   */
+  @Column({ type: 'timestamptz', nullable: true })
+  @Exclude()
+  editLeaseUntil!: Date | null;
+
+  /** Who edits the flow and the test they armed; meaningful only while `editLeaseUntil` is in the future. */
+  @Column({ type: 'jsonb', nullable: true })
+  @Exclude()
+  editLease!: FlowEditLease | null;
+
+  /** The unsaved canvas the armed test runs; never the flow's saved canvas. Only loaded when selected by name. */
+  @Column({ type: 'jsonb', nullable: true, select: false })
+  @Exclude()
+  editTestDraft!: FlowCanvasInput | null;
 
   @CreateDateColumn({ type: 'timestamptz' })
   @ApiProperty({ type: String, format: 'date-time' })

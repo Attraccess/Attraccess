@@ -24,7 +24,9 @@ export interface InactivityTarget {
 /**
  * What a flow run reads while it starts and walks the graph: trigger nodes, the edges leaving a node and the node
  * they lead to. A transaction context makes the reads part of the caller's transaction. Trigger and button lookups only
- * match nodes of enabled flows; "global" nodes are those of global flows, "resource" nodes those of resource flows.
+ * match nodes of enabled flows that nobody edits (paused); "global" nodes are those of global flows, "resource" nodes
+ * those of resource flows. They also return the nodes of an unsaved canvas a test in the editor waits with, marked with
+ * `testRunId` (not `findInactivityTargets` and `findPluginTriggerPage`; see `findTestTriggerNodes`).
  */
 export interface FlowTriggerStore {
   /**
@@ -77,6 +79,9 @@ export interface FlowTriggerStore {
 
   /** One page of plugin trigger nodes of enabled flows ordered by id, after `afterNodeId`. */
   findPluginTriggerPage(type: string, afterNodeId: string | undefined, limit: number): Promise<FlowNodeRecord[]>;
+
+  /** The nodes of this type of the unsaved canvases that tests in the editor wait with. */
+  findTestTriggerNodes(type: string): Promise<FlowNodeRecord[]>;
 
   /** Every (no-activity node of an enabled flow, machine with an active session) pair. */
   findInactivityTargets(): Promise<InactivityTarget[]>;
