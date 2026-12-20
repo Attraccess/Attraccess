@@ -9,12 +9,6 @@
     "unavailable": "Vorschau nicht verfügbar",
     "meterMissing": "Zähler archiviert oder gelöscht"
   },
-  "editor": {
-    "buttons": {
-      "save": "Speichern",
-      "cancel": "Abbrechen"
-    }
-  },
   "nodes": {
     "flow": {
       "title": "Flow"

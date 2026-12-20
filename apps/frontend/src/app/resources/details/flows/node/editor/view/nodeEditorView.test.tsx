@@ -1,0 +1,192 @@
+// The node dialog: Input | Settings | Output, the run data views and the view-only mode.
+import '@testing-library/jest-dom/vitest';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import type { FlowTestStateDto, ResourceFlowNodeSchemaDto } from '@attraccess/react-query-client';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { NodeEditor } from '../index';
+import { NodeRunDataContext } from '../../../editSession/nodeRunDataContext';
+import type { NodeRunData } from '../../../editSession/nodeRunData';
+import { FlowEditSessionContext, type FlowEditSessionContextType } from '../../../editSession/flowEditSessionContext';
+import { TEMPLATE_PATH_MIME } from '../../../insertValue/templatePathDrag';
+
+const mocks = vi.hoisted(() => ({
+  // Stable: the editor re-initialises its form whenever the node data or the schema resolver changes.
+  current: { data: {} },
+  resolve: { mutateAsync: () => Promise.reject(new Error('not dynamic')) },
+  flow: {
+    updateNodeData: vi.fn(),
+    loadInputFor: vi.fn(() => Promise.resolve()),
+    resourceId: 1,
+    owner: { kind: 'resource', resourceId: 1, flowId: 3 },
+    readOnly: false,
+  },
+}));
+vi.mock('@xyflow/react', () => ({ useNodeId: () => 'node', useNodesData: () => mocks.current }));
+vi.mock('../../../context/flowContext', () => ({ useFlowContext: () => mocks.flow }));
+vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
+  ResourceFlowNodeType: (await importOriginal<typeof import('@attraccess/react-query-client')>()).ResourceFlowNodeType,
+  useGetBillingConfiguration: () => ({ data: { minorUnit: 2 } }),
+  useResolveGlobalFlowNodeSchema: () => mocks.resolve,
+  useResolveNodeSchema: () => mocks.resolve,
+}));
+vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
+  StandardModal: ({ isOpen, children }: { isOpen: boolean; children: React.ReactNode }) =>
+    isOpen ? <div>{children}</div> : null,
+}));
+
+const schema = (isInput = false) =>
+  ({
+    type: 'plugin.example.node',
+    isInput,
+    configSchema: { properties: { name: { type: 'string', title: 'Name' } } },
+  }) as unknown as ResourceFlowNodeSchemaDto;
+
+const AT = '2026-12-20T14:05:00';
+
+function setWide(wide: boolean) {
+  window.matchMedia = vi.fn().mockImplementation((media: string) => ({
+    matches: wide,
+    media,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+  })) as unknown as typeof window.matchMedia;
+}
+
+async function open(options: { runData?: NodeRunData; isInput?: boolean; test?: Partial<FlowTestStateDto> } = {}) {
+  const user = userEvent.setup();
+  const session = {
+    test: options.test ? (options.test as FlowTestStateDto) : null,
+    isStartingTest: false,
+  } as FlowEditSessionContextType;
+  const byNode = { test: new Map(options.runData ? [['node', options.runData]] : []), recorded: new Map() };
+  render(
+    <FlowEditSessionContext.Provider value={session}>
+      <NodeRunDataContext.Provider value={byNode}>
+        <NodeEditor schema={schema(options.isInput)} tNodeTranslations={(key) => key}>
+          {(onOpen) => <button onClick={onOpen}>Open</button>}
+        </NodeEditor>
+      </NodeRunDataContext.Provider>
+    </FlowEditSessionContext.Provider>,
+  );
+  await user.click(screen.getByRole('button', { name: 'Open' }));
+  return user;
+}
+
+const inputColumn = () => screen.getByRole('region', { name: 'Input' });
+const outputColumn = () => screen.getByRole('region', { name: 'Output' });
+
+beforeEach(() => {
+  setWide(true);
+  mocks.flow.readOnly = false;
+  mocks.flow.loadInputFor.mockClear();
+});
+afterEach(cleanup);
+
+describe('node dialog layout', () => {
+  it('shows Input, Settings and Output side by side from 1024px', async () => {
+    await open();
+    expect(screen.getByRole('region', { name: 'Settings' })).toContainElement(
+      screen.getByRole('textbox', { name: 'Name' }),
+    );
+    expect(inputColumn()).toBeInTheDocument();
+    expect(outputColumn()).toBeInTheDocument();
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+  });
+
+  it('shows tabs below 1024px with Settings selected first', async () => {
+    setWide(false);
+    const user = await open();
+    expect(screen.getByRole('tab', { name: 'Settings' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('textbox', { name: 'Name' })).toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: 'Input' }));
+    expect(screen.getByText('No data for this step yet.')).toBeInTheDocument();
+  });
+
+  it('tells that a trigger has no input', async () => {
+    await open({ isInput: true });
+    expect(within(inputColumn()).getByText('A trigger has no input.')).toBeInTheDocument();
+  });
+});
+
+describe('empty run data', () => {
+  it('offers "Load input data" and tells what the output shows', async () => {
+    const user = await open();
+    expect(within(inputColumn()).getByText('No data for this step yet.')).toBeInTheDocument();
+    expect(
+      within(inputColumn()).getByText(/You can also type values such as \{\{resource\.name\}\} by hand/),
+    ).toBeVisible();
+    await user.click(within(inputColumn()).getByRole('button', { name: 'Load input data' }));
+    expect(mocks.flow.loadInputFor).toHaveBeenCalledWith('node');
+    expect(within(outputColumn()).getByText('Shown after a test.')).toBeInTheDocument();
+  });
+
+  it('shows "Load input data" pending while a test for this step waits', async () => {
+    await open({ test: { targetNodeId: 'node', finishedAt: null } as unknown as FlowTestStateDto });
+    const button = within(inputColumn()).getByRole('button', { name: /Load input data/ });
+    expect(button).toHaveAttribute('data-pending', 'true');
+  });
+});
+
+describe('run data', () => {
+  const runData: NodeRunData = {
+    source: 'test',
+    status: 'completed',
+    at: AT,
+    input: { payload: { 'my key': 'value', count: 2 } },
+    output: { done: true },
+  };
+
+  it('names the test the data comes from and switches between tree and JSON', async () => {
+    const user = await open({ runData });
+    expect(within(inputColumn()).getByText('From the test at 14:05')).toBeInTheDocument();
+    expect(within(outputColumn()).getByText('Ran in the test at 14:05')).toBeInTheDocument();
+    expect(within(inputColumn()).getByText('my key')).toBeInTheDocument();
+    expect(within(inputColumn()).queryByText(/"my key": "value"/)).not.toBeInTheDocument();
+    await user.click(within(inputColumn()).getByRole('radio', { name: 'JSON' }));
+    expect(within(inputColumn()).getByText(/"my key": "value"/)).toBeInTheDocument();
+    expect(within(inputColumn()).queryByText('my key')).not.toBeInTheDocument();
+    expect(screen.getByText('Drag a value into a field or use “Insert value”.')).toBeInTheDocument();
+  });
+
+  it('puts the value path of a dragged key on the drag', async () => {
+    await open({ runData });
+    const setData = vi.fn();
+    const dataTransfer = { setData, effectAllowed: 'none' };
+    fireEvent.dragStart(within(inputColumn()).getByText('my key'), { dataTransfer });
+    expect(setData).toHaveBeenCalledWith(TEMPLATE_PATH_MIME, 'payload.[my key]');
+    expect(setData).toHaveBeenCalledWith('text/plain', '{{payload.[my key]}}');
+  });
+
+  it('shows cut-short data only as JSON, without draggable keys', async () => {
+    await open({ runData: { ...runData, truncated: true } });
+    expect(within(inputColumn()).getByText('The data was too large and was cut short.')).toBeInTheDocument();
+    expect(within(inputColumn()).queryByRole('radio', { name: 'Tree' })).not.toBeInTheDocument();
+    expect(within(inputColumn()).getByText(/"my key": "value"/)).toBeInTheDocument();
+    expect(document.querySelector('[draggable="true"]')).toBeNull();
+  });
+
+  it('shows why a step failed and where a recorded run comes from', async () => {
+    await open({
+      runData: { source: 'recorded', status: 'failed', at: AT, input: {}, output: { error: 'Device offline' } },
+    });
+    expect(within(outputColumn()).getByRole('alert')).toHaveTextContent('Failed: Device offline');
+    expect(within(outputColumn()).getByText('From the recorded run at 14:05')).toBeInTheDocument();
+  });
+});
+
+describe('view only', () => {
+  it('shows the settings disabled, no "Load input data", no drag hint and only Close', async () => {
+    mocks.flow.readOnly = true;
+    await open({ runData: { source: 'test', status: 'completed', at: AT, input: { a: 1 } } });
+    expect(screen.getByRole('textbox', { name: 'Name' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Apply' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
+    expect(screen.queryByText('Drag a value into a field or use “Insert value”.')).not.toBeInTheDocument();
+    expect(document.querySelector('[draggable="true"]')).toBeNull();
+    cleanup();
+    await open();
+    expect(screen.queryByRole('button', { name: 'Load input data' })).not.toBeInTheDocument();
+  });
+});

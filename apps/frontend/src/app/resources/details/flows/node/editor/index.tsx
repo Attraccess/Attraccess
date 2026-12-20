@@ -1,5 +1,14 @@
 import { MeterSelector } from '../../../meters/MeterSelector';
-import { Button, DrawerBody, DrawerFooter, DrawerHeader, DrawerHeading, Form, useOverlayState } from '@heroui/react';
+import {
+  Button,
+  Fieldset,
+  Form,
+  ModalBody,
+  ModalFooter,
+  ModalHeader,
+  ModalHeading,
+  useOverlayState,
+} from '@heroui/react';
 import { Property, PropertyInput } from './property-input/index';
 import { DevicePropertyInput } from './property-input/DevicePropertyInput';
 import { isValueValid, initializeValue } from './property-input/schema-values';
@@ -11,12 +20,25 @@ import { linkOutIncomplete, type LinkOutData } from './link-out/linkReceivers';
 import { useResolveFlowNodeSchema } from '../../flowOwner';
 import { useNodeId, useNodesData } from '@xyflow/react';
 import { useFlowContext } from '../../context/flowContext';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { StandardDrawer, TExists, TFunction, useTranslationState } from '@attraccess/plugins-frontend-ui';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  StandardModal,
+  TExists,
+  TFunction,
+  useTranslations,
+  useTranslationState,
+} from '@attraccess/plugins-frontend-ui';
 import { AdvancedSettings } from './AdvancedSettings';
 import { hasChangedAdvancedSetting, inputOverrides, splitAdvanced } from './advancedFields';
 import { fieldLabel } from './property-input/fieldLabel';
 import { localizeProperty } from './property-input/control-kinds/localizeProperty';
+import { NodeInputDataContext } from '../../insertValue/NodeInputDataContext';
+import { useNodeRunData } from '../../editSession/useNodeRunData';
+import { NodeEditorLayout } from './view/NodeEditorLayout';
+import { NodeInputPanel } from './view/NodeInputPanel';
+import { NodeOutputPanel } from './view/NodeOutputPanel';
+import viewDe from './view/de.json';
+import viewEn from './view/en.json';
 
 export const configProperty = (schema: ResourceFlowNodeSchemaDto) => {
   const configSchema = { ...schema.configSchema };
@@ -38,10 +60,16 @@ export function NodeEditor(props: Props) {
   const { tNodeTranslations: t, tNodeExists, schema } = props;
   const { isOpen, open, setOpen, close } = useOverlayState();
   const language = useTranslationState((state) => state.language);
+  const { t: tView } = useTranslations({ en: viewEn, de: viewDe });
 
   const nodeId = useNodeId();
   const currentData = useNodesData(nodeId as string);
-  const { updateNodeData, owner, resourceId } = useFlowContext();
+  const { updateNodeData, owner, resourceId, readOnly } = useFlowContext();
+  const runData = useNodeRunData(nodeId);
+  const inputData = useMemo(
+    () => ({ input: runData?.input, truncated: runData?.truncated }),
+    [runData?.input, runData?.truncated],
+  );
   const formRef = useRef<HTMLFormElement>(null);
 
   const [data, setData] = useState<Record<string, unknown>>(currentData?.data ?? {});
@@ -68,7 +96,12 @@ export function NodeEditor(props: Props) {
   }, [close, invalidateRequest]);
 
   const onSave = useCallback(() => {
-    if (!canSave.current || !isValueValid(configProperty(resolvedSchema), dataRef.current, true) || !formRef.current) {
+    if (
+      readOnly ||
+      !canSave.current ||
+      !isValueValid(configProperty(resolvedSchema), dataRef.current, true) ||
+      !formRef.current
+    ) {
       return;
     }
     if (!formRef.current.checkValidity()) {
@@ -76,7 +109,7 @@ export function NodeEditor(props: Props) {
     }
     updateNodeData(nodeId as string, keepDeviceArguments(schema.type, currentData?.data ?? {}, dataRef.current));
     onClose();
-  }, [nodeId, schema.type, currentData, resolvedSchema, updateNodeData, onClose]);
+  }, [readOnly, nodeId, schema.type, currentData, resolvedSchema, updateNodeData, onClose]);
 
   const onFormSubmit = useCallback(
     (e: React.FormEvent) => {
@@ -157,6 +190,7 @@ export function NodeEditor(props: Props) {
 
   const onSettingsChange = useCallback(
     (changes: Record<string, unknown>, refreshesSchema?: boolean) => {
+      if (readOnly) return;
       const next = { ...dataRef.current, ...changes };
       dataRef.current = next;
       setData(next);
@@ -164,16 +198,20 @@ export function NodeEditor(props: Props) {
         scheduleSchemaResolution(next);
       }
     },
-    [schema.configSchema.dynamic, scheduleSchemaResolution],
+    [readOnly, schema.configSchema.dynamic, scheduleSchemaResolution],
   );
   const onInputChange = (propertyName: string, value: unknown, refreshesSchema?: boolean) =>
     onSettingsChange({ [propertyName]: value }, refreshesSchema);
 
   const isLinkOut = resolvedSchema.type === ResourceFlowNodeType.LINK_OUT;
-  const onLinkOutChange = useCallback((next: LinkOutData) => {
-    dataRef.current = { ...dataRef.current, ...next };
-    setData(dataRef.current);
-  }, []);
+  const onLinkOutChange = useCallback(
+    (next: LinkOutData) => {
+      if (readOnly) return;
+      dataRef.current = { ...dataRef.current, ...next };
+      setData(dataRef.current);
+    },
+    [readOnly],
+  );
 
   const properties = (isLinkOut ? {} : (resolvedSchema.configSchema.properties ?? {})) as Record<
     string,
@@ -216,82 +254,106 @@ export function NodeEditor(props: Props) {
   const nodeTitle = tNodeExists?.(titleKey) ? t(titleKey) : (resolvedSchema.label ?? resolvedSchema.type);
   const nodeDescription = tNodeExists?.(descriptionKey) ? t(descriptionKey) : (resolvedSchema.description ?? '');
 
+  const settings = (
+    <NodeInputDataContext.Provider value={inputData}>
+      <Form onSubmit={onFormSubmit} ref={formRef} className="flex flex-col gap-4">
+        {hasSchemaError ? (
+          <p role="alert" className="text-sm text-danger">
+            {t('nodes.genericConfig.refreshFailed')}
+          </p>
+        ) : null}
+        {hasSchemaError ? (
+          <Button type="button" variant="secondary" onPress={() => void resolveSchema(dataRef.current)}>
+            {t('nodes.genericConfig.retry')}
+          </Button>
+        ) : null}
+        {isResolvingSchema ? (
+          <p role="status" className="text-sm text-default-500">
+            {t('nodes.genericConfig.refreshing')}
+          </p>
+        ) : null}
+        {/* View mode shows the settings without letting them change. */}
+        <Fieldset disabled={readOnly} className="flex flex-col gap-4">
+          {resourceId !== undefined && resolvedSchema.type.includes('.resource.metering.') && (
+            <MeterSelector
+              resourceId={resourceId}
+              value={typeof data.meterId === 'number' ? data.meterId : undefined}
+              onChange={(id) => {
+                onInputChange('meterId', id);
+              }}
+            />
+          )}
+          {isLinkOut && <LinkOutEditor tNodeTranslations={t} value={data as LinkOutData} onChange={onLinkOutChange} />}
+          {main.map(renderProperty)}
+        </Fieldset>
+        {advanced.length > 0 || overrides.length > 0 ? (
+          <AdvancedSettings
+            defaultExpanded={hasChangedAdvancedSetting(advanced, currentData?.data ?? {})}
+            overrides={overrides.map(({ name, path }) => ({
+              label: fieldLabel(localizeProperty(properties[name], language), resolvedSchema.type, name, t),
+              path,
+            }))}
+          >
+            {advanced.length > 0 ? (
+              <Fieldset disabled={readOnly} className="flex flex-col gap-4">
+                {advanced.map(renderProperty)}
+              </Fieldset>
+            ) : null}
+          </AdvancedSettings>
+        ) : null}
+        <input hidden type="submit" />
+      </Form>
+    </NodeInputDataContext.Provider>
+  );
+
   return (
     <>
       {props.children(open)}
-      <StandardDrawer
-        dialogProps={{ 'aria-label': nodeTitle }}
+      <StandardModal
+        size="full"
+        dialogProps={{ 'aria-label': nodeTitle, className: 'lg:max-w-6xl' }}
         isOpen={isOpen}
         onOpenChange={(nextOpen) => (nextOpen ? setOpen(true) : onClose())}
       >
-        <DrawerHeader className="flex flex-col gap-1">
-          <DrawerHeading className="text-lg font-semibold">{nodeTitle}</DrawerHeading>
+        <ModalHeader className="flex flex-col gap-1">
+          <ModalHeading className="text-lg font-semibold">{nodeTitle}</ModalHeading>
           <p className="text-sm text-default-500">{nodeDescription}</p>
-        </DrawerHeader>
+        </ModalHeader>
 
-        <DrawerBody className="flex flex-col gap-2">
-          <Form onSubmit={onFormSubmit} ref={formRef} className="flex flex-col gap-4">
-            {hasSchemaError ? (
-              <p role="alert" className="text-sm text-danger">
-                {t('nodes.genericConfig.refreshFailed')}
-              </p>
-            ) : null}
-            {hasSchemaError ? (
-              <Button type="button" variant="secondary" onPress={() => void resolveSchema(dataRef.current)}>
-                {t('nodes.genericConfig.retry')}
+        <ModalBody>
+          <NodeEditorLayout
+            input={<NodeInputPanel nodeId={nodeId as string} isTrigger={resolvedSchema.isInput === true} />}
+            settings={settings}
+            output={<NodeOutputPanel nodeId={nodeId as string} />}
+          />
+        </ModalBody>
+
+        <ModalFooter className="flex flex-wrap gap-2 justify-end">
+          {readOnly ? (
+            <Button variant="primary" onPress={onClose}>
+              {tView('nodeEditorView.footer.close')}
+            </Button>
+          ) : (
+            <>
+              <Button variant="ghost" onPress={onClose}>
+                {tView('nodeEditorView.footer.cancel')}
               </Button>
-            ) : null}
-            {isResolvingSchema ? (
-              <p role="status" className="text-sm text-default-500">
-                {t('nodes.genericConfig.refreshing')}
-              </p>
-            ) : null}
-            {resourceId !== undefined && resolvedSchema.type.includes('.resource.metering.') && (
-              <MeterSelector
-                resourceId={resourceId}
-                value={typeof data.meterId === 'number' ? data.meterId : undefined}
-                onChange={(id) => {
-                  onInputChange('meterId', id);
-                }}
-              />
-            )}
-            {isLinkOut && (
-              <LinkOutEditor tNodeTranslations={t} value={data as LinkOutData} onChange={onLinkOutChange} />
-            )}
-            {main.map(renderProperty)}
-            {advanced.length > 0 || overrides.length > 0 ? (
-              <AdvancedSettings
-                defaultExpanded={hasChangedAdvancedSetting(advanced, currentData?.data ?? {})}
-                overrides={overrides.map(({ name, path }) => ({
-                  label: fieldLabel(localizeProperty(properties[name], language), resolvedSchema.type, name, t),
-                  path,
-                }))}
+              <Button
+                variant="primary"
+                onPress={onSave}
+                isDisabled={
+                  isResolvingSchema ||
+                  hasSchemaError ||
+                  !isValueValid(configProperty(resolvedSchema), data, true) ||
+                  (isLinkOut && linkOutIncomplete(data as LinkOutData))
+                }
               >
-                {advanced.map(renderProperty)}
-              </AdvancedSettings>
-            ) : null}
-            <input hidden type="submit" />
-          </Form>
-        </DrawerBody>
-
-        <DrawerFooter className="flex flex-wrap gap-2 justify-end">
-          <Button variant="ghost" onPress={onClose}>
-            {t('editor.buttons.cancel')}
-          </Button>
-          <Button
-            variant="primary"
-            onPress={onSave}
-            isDisabled={
-              isResolvingSchema ||
-              hasSchemaError ||
-              !isValueValid(configProperty(resolvedSchema), data, true) ||
-              (isLinkOut && linkOutIncomplete(data as LinkOutData))
-            }
-          >
-            {t('editor.buttons.save')}
-          </Button>
-        </DrawerFooter>
-      </StandardDrawer>
+                {tView('nodeEditorView.footer.apply')}
+              </Button>
+            </>
+          )}
+        </ModalFooter>
+      </StandardModal>
     </>
   );
 }

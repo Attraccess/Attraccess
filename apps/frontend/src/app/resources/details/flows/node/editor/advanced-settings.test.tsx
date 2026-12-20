@@ -23,7 +23,7 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
 }));
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
-  StandardDrawer: ({ isOpen, children }: { isOpen: boolean; children: React.ReactNode }) =>
+  StandardModal: ({ isOpen, children }: { isOpen: boolean; children: React.ReactNode }) =>
     isOpen ? <div>{children}</div> : null,
 }));
 afterEach(cleanup);

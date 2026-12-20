@@ -9,12 +9,6 @@
     "unavailable": "Preview unavailable",
     "meterMissing": "Meter archived or deleted"
   },
-  "editor": {
-    "buttons": {
-      "save": "Save",
-      "cancel": "Cancel"
-    }
-  },
   "nodes": {
     "flow": {
       "title": "Flow"
