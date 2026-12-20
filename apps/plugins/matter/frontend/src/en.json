@@ -398,13 +398,9 @@
         "scanAgain": "Search again",
         "scanFailed": "Search failed",
         "noResults": "No results.",
-        "chosenChip": "Chosen",
         "matchesCode": "Matches the code",
-        "choose": "Choose this device",
-        "columns": {
-          "device": "Device",
-          "signal": "Signal"
-        },
+        "signalLabel": "Signal: {{signal}}",
+        "foundBy": "Found by {{reader}}",
         "listFailed": "The readers could not be loaded",
         "noneAvailable": "No reader is reachable right now. Check that it is on and up to date.",
         "signal": {

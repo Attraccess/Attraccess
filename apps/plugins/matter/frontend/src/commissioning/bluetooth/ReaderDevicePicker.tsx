@@ -1,5 +1,5 @@
-import { Button, DataTable, StatusAlert, type DataTableRowProps } from '@attraccess/plugins-frontend-ui';
-import { Description, Label, Radio, RadioGroup } from '@heroui/react';
+import { Button, SelectableCardList, StatusAlert } from '@attraccess/plugins-frontend-ui';
+import { Description, Label, Radio, RadioGroup, Spinner } from '@heroui/react';
 import { useEffect, useRef, useState } from 'react';
 import { codeOf } from '../../matterApi';
 import { useMatterTranslations } from '../../i18n';
@@ -9,7 +9,11 @@ import type { CodeDiscriminator } from '../setupCodeDiscriminator';
 import { discriminatorMatches } from './matterServiceData';
 import { scanErrorKey } from './readerScanErrors';
 import { ReaderListNotice } from './ReaderListNotice';
-import { useReaderDeviceColumns } from './useReaderDeviceColumns';
+import { ReaderDeviceCard } from './ReaderDeviceCard';
+import { sortReaderDevices } from './sortReaderDevices';
+
+/** About 6 to 7 cards; a longer list scrolls inside it. */
+const MAX_LIST_HEIGHT = '28rem';
 
 /** A device a reader scan found, on the reader that found it. */
 export interface ReaderChoice {
@@ -20,7 +24,8 @@ export interface ReaderChoice {
 /**
  * The reader path of the Bluetooth step: a reader open for plugins, a scan of up to 10 s and the Matter devices it
  * found, the ones that fit the setup code marked. A single available reader is used and scanned at once, without a
- * choice; with several, the person picks one (unavailable ones disabled). Pressing a row picks its device; when exactly
+ * choice; with several, the person picks one (unavailable ones disabled). Clicking a device's card picks it, strongest
+ * signal first; when exactly
  * one device fits and none is chosen yet, the scan chooses it; a chosen device that does not fit is named. Another
  * reader drops the choice, and only the newest scan may show its result. `readersError` is the cause of a reader list
  * that could not be read (useBleReaders).
@@ -38,7 +43,7 @@ export function ReaderDevicePicker({
   chosen: ReaderChoice | null;
   onChoose: (choice: ReaderChoice | null) => void;
 }>) {
-  const { t, language } = useMatterTranslations();
+  const { t } = useMatterTranslations();
   const available = readers.filter((reader) => reader.available);
   /** The only reader that can be used: no choice to make. */
   const only = available.length === 1 ? available[0] : null;
@@ -50,12 +55,6 @@ export function ReaderDevicePicker({
   const latestScan = useRef(0);
   const matches = (device: ReaderScanDevice) =>
     codeDiscriminator !== null && discriminatorMatches(device.discriminator, codeDiscriminator);
-  const columns = useReaderDeviceColumns(
-    matches,
-    (device) => chosen?.device.address === device.address,
-    (device) => readerId !== null && onChoose({ readerId, device }),
-  );
-
   /** Scans `id`; `preselect` lets a single device that fits the code become the choice (nothing is chosen). */
   const scan = async (id: number, preselect: boolean) => {
     const mine = ++latestScan.current;
@@ -130,37 +129,49 @@ export function ReaderDevicePicker({
               {t(`commissioning.bluetooth.scanError.${scanErrorKey(scanError)}`)}
             </StatusAlert>
           )}
-          <DataTable<ReaderScanDevice>
-            aria-label={t('commissioning.bluetooth.reader.table')}
-            data-cy="matter-reader-devices"
-            columns={columns}
-            rows={devices}
-            isLoading={scanning}
-            loadingLabel={t('commissioning.bluetooth.reader.scanning')}
-            getRowId={(device) => device.address}
-            rowProps={(device): DataTableRowProps => ({
-              onAction: () => onChoose({ readerId, device }),
-              'data-cy': `matter-reader-device-${device.address}`,
-              ...(chosen?.device.address === device.address ? { 'data-chosen': 'true' } : {}),
-            })}
-            persistInUrl={false}
-            defaultSort={{ column: 'rssi', direction: 'descending' }}
-            emptyMessage={
-              scanError ? t('commissioning.bluetooth.reader.noResults') : t('commissioning.bluetooth.reader.empty')
-            }
-            dependencies={[language, chosen?.device.address, scanError]}
-            toolbar={
-              <Button
-                size="sm"
-                variant="secondary"
-                isPending={scanning}
-                onPress={() => void scan(readerId, chosen === null)}
-                data-cy="matter-reader-scan"
-              >
-                {t('commissioning.bluetooth.reader.scanAgain')}
-              </Button>
-            }
-          />
+          <Button
+            size="sm"
+            variant="secondary"
+            className="mt:self-start"
+            isPending={scanning}
+            onPress={() => void scan(readerId, chosen === null)}
+            data-cy="matter-reader-scan"
+          >
+            {t('commissioning.bluetooth.reader.scanAgain')}
+          </Button>
+          {scanning || devices === undefined ? (
+            <div className="mt:flex mt:items-center mt:gap-2 mt:text-muted" role="status">
+              <Spinner size="sm" />
+              {t('commissioning.bluetooth.reader.scanning')}
+            </div>
+          ) : devices.length === 0 ? (
+            <p className="mt:text-muted">
+              {scanError ? t('commissioning.bluetooth.reader.noResults') : t('commissioning.bluetooth.reader.empty')}
+            </p>
+          ) : (
+            <SelectableCardList<ReaderScanDevice>
+              aria-label={t('commissioning.bluetooth.reader.table')}
+              data-cy="matter-reader-devices"
+              items={sortReaderDevices(devices)}
+              getItemId={(device) => device.address}
+              getItemTextValue={(device) => device.name ?? device.address}
+              getItemDataCy={(device) => `matter-reader-device-${device.address}`}
+              renderItem={(device) => (
+                <ReaderDeviceCard
+                  device={device}
+                  readerName={readers.find((reader) => reader.readerId === readerId)?.name}
+                  matchesCode={matches(device)}
+                />
+              )}
+              selectionMode="single"
+              selectedId={chosen?.device.address ?? null}
+              onSelectionChange={(address) => {
+                const device = devices.find((candidate) => candidate.address === address);
+                if (device) onChoose({ readerId, device });
+              }}
+              maxHeight={MAX_LIST_HEIGHT}
+            />
+          )}
           {chosen && codeDiscriminator !== null && !matches(chosen.device) && (
             <StatusAlert status="warning" data-cy="matter-reader-mismatch">
               {t('commissioning.bluetooth.mismatch')}

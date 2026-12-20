@@ -165,8 +165,7 @@
       "date": "Datum",
       "user": "Benutzer",
       "resource": "Ressource",
-      "action": "Aktion",
-      "answers": "Antworten"
+      "action": "Aktion"
     },
     "actions": {
       "start": "Start",
@@ -175,8 +174,10 @@
       "project-switch": "Projektwechsel (Aufteilung)",
       "project-reassign": "Projektänderung (ganze Sitzung)"
     },
-    "showAnswers": "Antworten anzeigen",
-    "hideAnswers": "Antworten ausblenden",
+    "answersHeading": "Antworten",
+    "previous": "Zurück",
+    "next": "Weiter",
+    "close": "Schließen",
     "noAnswers": "Keine Antworten",
     "yes": "Ja",
     "no": "Nein",

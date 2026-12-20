@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { FormFieldType } from '@attraccess/react-query-client';
@@ -18,7 +18,7 @@ afterEach(cleanup);
 const A = '3f2b6c1e-8a4d-4b7e-9c11-2d5e7f8a9b01';
 const B = '9a8b7c6d-5e4f-4a3b-8c2d-1e0f9a8b7c6d';
 
-it('shows an image answer as thumbnails next to the other answers, never as the stored id list', () => {
+it('opens a row in the drawer with its answers, photos as thumbnails, never as the stored id list', async () => {
   submissions.mockReturnValue({
     isLoading: false,
     isError: false,
@@ -51,12 +51,16 @@ it('shows an image answer as thumbnails next to the other answers, never as the 
     </MemoryRouter>,
   );
 
-  fireEvent.click(container.querySelector('[data-cy="form-submission-toggle-5"]') as Element);
+  expect(screen.queryByText('Scratch on the lid')).toBeNull();
+  await userEvent.click(container.querySelector('[data-cy="form-submission-row-5"]') as Element);
 
+  expect(document.querySelector('[data-cy="form-submission-drawer"]')).toBeTruthy();
   expect(screen.getByText('Scratch on the lid')).toBeTruthy();
   expect(screen.getAllByRole('img')).toHaveLength(2);
-  expect(container.textContent).not.toContain(A);
-  expect(container.textContent).not.toContain('["');
+  expect(document.body.textContent).not.toContain(A);
+  expect(document.body.textContent).not.toContain('["');
+  expect(within(drawerOf()).getByRole('button', { name: 'Previous' })).toBeDisabled();
+  expect(within(drawerOf()).getByRole('button', { name: 'Next' })).toBeDisabled();
 });
 
 function Location() {
@@ -85,4 +89,111 @@ it('filters by the resource in the linked resourceId param and drops it with the
   await userEvent.click(await screen.findByRole('option', { name: 'All resources' }));
   expect(screen.getByTestId('location')).toHaveTextContent(/^\?tab=submissions$/);
   expect(submissions.mock.lastCall?.[0].query).not.toHaveProperty('resourceId');
+});
+
+const drawerOf = () => document.querySelector('[data-cy="form-submission-drawer"]') as HTMLElement;
+
+function submission(id: number, answers: Record<string, unknown> = {}) {
+  return {
+    id,
+    createdAt: new Date(2030, 0, 1, 10, id).toISOString(),
+    action: 'end',
+    user: null,
+    resource: { id: 1, name: 'Laser' },
+    data: answers,
+  };
+}
+
+const TOTAL = 22;
+/** 22 submissions at 20 per page, newest (highest id) first. */
+function pagedSubmissions() {
+  submissions.mockImplementation((options: { query: { page: number } }) => {
+    const all = Array.from({ length: TOTAL }, (_, i) =>
+      submission(TOTAL - i, {
+        '1': { value: `v${TOTAL - i}`, fieldDefinition: { name: 'Note', position: 0, type: FormFieldType.TEXT } },
+      }),
+    );
+    const start = (options.query.page - 1) * 20;
+    return {
+      isLoading: false,
+      isError: false,
+      isPlaceholderData: false,
+      data: { total: TOTAL, data: all.slice(start, start + 20) },
+    };
+  });
+}
+
+it('steps through the rows and carries on across the page boundary in both directions', async () => {
+  pagedSubmissions();
+  render(
+    <MemoryRouter initialEntries={['/forms/1?tab=submissions']}>
+      <FormSubmissionsPanel formId={1} resources={[]} />
+      <Location />
+    </MemoryRouter>,
+  );
+  const drawer = () => document.querySelector('[data-cy="form-submission-drawer"]') as HTMLElement;
+  const previous = () => within(drawer()).getByRole('button', { name: 'Previous' });
+  const next = () => within(drawer()).getByRole('button', { name: 'Next' });
+  await userEvent.click(document.querySelector('[data-cy="form-submission-row-4"]') as Element);
+  expect(within(drawer()).getByText('v4')).toBeTruthy();
+  await userEvent.click(next());
+  expect(within(drawer()).getByText('v3')).toBeTruthy();
+  // The last row of page 1: Next moves the table to page 2 and opens its first submission.
+  await userEvent.click(next());
+  await waitFor(() => expect(within(drawer()).getByText('v2')).toBeTruthy());
+  expect(screen.getByTestId('location')).toHaveTextContent('submissions.page=2');
+  await userEvent.click(next());
+  await waitFor(() => expect(within(drawer()).getByText('v1')).toBeTruthy());
+  // The very last submission has no next one.
+  expect(next()).toBeDisabled();
+  await userEvent.click(previous());
+  await userEvent.click(previous());
+  await waitFor(() => expect(within(drawer()).getByText('v3')).toBeTruthy());
+  expect(screen.getByTestId('location')).not.toHaveTextContent('submissions.page=2');
+});
+
+it('disables Previous on the very first submission and closes with Close, keeping the page', async () => {
+  pagedSubmissions();
+  render(
+    <MemoryRouter initialEntries={['/forms/1?tab=submissions']}>
+      <FormSubmissionsPanel formId={1} resources={[]} />
+    </MemoryRouter>,
+  );
+  await userEvent.click(document.querySelector('[data-cy="form-submission-row-22"]') as Element);
+  expect(within(drawerOf()).getByRole('button', { name: 'Previous' })).toBeDisabled();
+  expect(within(drawerOf()).getByRole('button', { name: 'Next' })).toBeEnabled();
+  await userEvent.click(within(drawerOf()).getByRole('button', { name: 'Close' }));
+  await waitFor(() => expect(document.querySelector('[data-cy="form-submission-drawer"]')).toBeNull());
+});
+
+it('shows the no-answers text, an empty value as a dash and the answers in field order', async () => {
+  submissions.mockReturnValue({
+    isLoading: false,
+    isError: false,
+    data: {
+      total: 2,
+      data: [
+        submission(2, {
+          b: { value: '', fieldDefinition: { name: 'Second', position: 1, type: FormFieldType.TEXT } },
+          a: { value: 'x', fieldDefinition: { name: 'First', position: 0, type: FormFieldType.TEXT } },
+        }),
+        submission(1),
+      ],
+    },
+  });
+  render(
+    <MemoryRouter>
+      <FormSubmissionsPanel formId={1} resources={[]} />
+    </MemoryRouter>,
+  );
+  await userEvent.click(document.querySelector('[data-cy="form-submission-row-2"]') as Element);
+  const labels = Array.from(document.querySelectorAll('[data-cy="form-submission-drawer"] dt')).map(
+    (n) => n.textContent,
+  );
+  expect(labels.slice(-2)).toEqual(['First', 'Second']);
+  expect(
+    within(document.querySelector('[data-cy="form-submission-drawer"]') as HTMLElement).getByText('–'),
+  ).toBeTruthy();
+  await userEvent.click(within(drawerOf()).getByRole('button', { name: 'Next' }));
+  expect(await screen.findByText('No answers')).toBeTruthy();
 });
