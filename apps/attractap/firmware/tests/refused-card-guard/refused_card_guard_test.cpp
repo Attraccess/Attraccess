@@ -40,6 +40,34 @@ int main() {
     assert(!g.shouldSuppress(UID_A, 7, 3999));
   }
 
+  // The absence is measured from the card's removal, not its last detection: a card that stays on
+  // longer than the window and comes back right after being taken away is still the same presentation.
+  {
+    RefusedCardGuard g;
+    refuse(g, UID_A, 7, 0);
+    assert(g.shouldSuppress(UID_A, 7, 100));  // found again (the reader lost it for a moment)
+    g.noteRemoved(1800);                      // stayed 1.7 s, then taken away
+    assert(g.shouldSuppress(UID_A, 7, 2200)); // back 0.4 s later: 2100 ms since detection, 400 since removal
+    g.noteRemoved(3900);
+    assert(!g.shouldSuppress(UID_A, 7, 5900)); // away for 2000 ms: checked again
+  }
+  // Removal right after the refusal (no re-detection) counts too; another card's removal does not refresh.
+  {
+    RefusedCardGuard g;
+    refuse(g, UID_A, 7, 0);
+    g.noteRemoved(1900);
+    assert(g.shouldSuppress(UID_A, 7, 3800));
+    assert(!g.shouldSuppress(UID_B, 7, 3850));
+    g.noteRemoved(4000);                      // B went, not A: A's absence still runs from 3800
+    assert(!g.shouldSuppress(UID_A, 7, 5800));
+  }
+  // A removal with nothing suppressed does nothing.
+  {
+    RefusedCardGuard g;
+    g.noteRemoved(100);
+    assert(!g.shouldSuppress(UID_A, 7, 200));
+  }
+
   // The refusal stored on another task just after the detecting task read the clock: still suppressed.
   {
     RefusedCardGuard g;
