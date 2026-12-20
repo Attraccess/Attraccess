@@ -172,6 +172,8 @@ describe('DayTimeline', () => {
     expect(selectedAt()).toBeNull();
     expect(onPreview).not.toHaveBeenCalled();
     expect(onPick).not.toHaveBeenCalled();
+    // Nothing to grab, so no grab cursor either.
+    expect(bar.className).not.toContain('cursor-grab');
   });
 
   it('is a plain picture without onPick', () => {

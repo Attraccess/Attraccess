@@ -55,6 +55,8 @@ export function DayTimeline({ day, timezone, span, current, onPick, onPreview }:
     return marks;
   }, [from, to, timezone]);
 
+  /** Clicking and dragging can only pick a start when the day has one. */
+  const interactive = onPick !== undefined && day.starts.length > 0;
   const { preview, handlers } = useBarDrag({ day, from, to, selected: span?.startTime, onPick, onPreview });
 
   const spoken = day.segments
@@ -70,7 +72,7 @@ export function DayTimeline({ day, timezone, span, current, onPick, onPreview }:
       <div
         role="img"
         aria-label={t('booking.timelineLabel', { segments: spoken })}
-        className={`rv:relative rv:h-12 rv:overflow-hidden rv:rounded-xl ${onPick ? 'rv:cursor-grab rv:touch-pan-y rv:select-none rv:active:cursor-grabbing' : ''}`}
+        className={`rv:relative rv:h-12 rv:overflow-hidden rv:rounded-xl ${interactive ? 'rv:cursor-grab rv:touch-pan-y rv:select-none rv:active:cursor-grabbing' : ''}`}
         {...handlers}
       >
         {day.segments.map((segment) => (
