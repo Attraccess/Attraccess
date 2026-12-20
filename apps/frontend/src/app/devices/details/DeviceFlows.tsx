@@ -40,11 +40,12 @@ export function DeviceFlows({ flows, parts }: Readonly<DeviceFlowsProps>) {
             <li key={flow.id}>
               <FlowLink flow={flow} />
               <ul className="flex flex-wrap gap-x-3 text-sm">
+                <li className="text-muted">{t('uses')}</li>
                 {namedOnce(flow.nodes, nameOf).map(({ node, name }) => (
                   <li key={node.id}>
                     <Link
                       to={`${flowEditorPath({ resourceId: flow.resourceId, flowId: flow.id })}?node=${encodeURIComponent(node.id)}`}
-                      className="text-muted hover:underline wrap-anywhere"
+                      className="text-accent hover:underline wrap-anywhere"
                     >
                       {name}
                     </Link>

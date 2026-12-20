@@ -15,6 +15,7 @@ import { FlowEditor } from '../FlowEditor';
 import type { EditorState } from '../editorBridge';
 import { EditorModeDialogs } from '../simpleMode/EditorModeDialogs';
 import { SimpleFlowWizard } from '../simpleMode/SimpleFlowWizard';
+import { MissingNodeNoticeProvider } from '../useMissingNodeNotice';
 import { useEditorModeSwitch } from '../simpleMode/useEditorModeSwitch';
 import { useSimpleModeTranslations } from '../simpleMode/useSimpleModeTranslations';
 import { ResourceFlowDetailsModal } from './ResourceFlowDetailsModal';
@@ -122,11 +123,13 @@ export function ResourceFlowEditorPage() {
         flow={flow}
       />
       <div className="min-h-0 flex-1">
-        {isSimple ? (
-          <SimpleFlowWizard owner={owner} bridge={bridge} onNotFitting={onNotFitting} />
-        ) : (
-          <FlowEditor owner={owner} stopped={flow.stopped} bridge={bridge} />
-        )}
+        <MissingNodeNoticeProvider>
+          {isSimple ? (
+            <SimpleFlowWizard owner={owner} bridge={bridge} onNotFitting={onNotFitting} />
+          ) : (
+            <FlowEditor owner={owner} stopped={flow.stopped} bridge={bridge} />
+          )}
+        </MissingNodeNoticeProvider>
       </div>
       <EditorModeDialogs
         owner={owner}

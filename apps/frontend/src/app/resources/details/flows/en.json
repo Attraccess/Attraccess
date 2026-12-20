@@ -1,4 +1,5 @@
 {
+  "nodeMissing": "The linked node is no longer in this flow.",
   "title": "Flows for {{resourceName}}",
   "subtitle": "With flows you can automate workflows for your resources and for example control smart plugs or lamps.",
   "loading": "Loading flow…",

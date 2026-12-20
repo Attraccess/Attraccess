@@ -51,10 +51,10 @@ const fitting = toGraph({ devices: [plug], healthMonitoring: false });
 const bridge = { current: null as EditorState | null };
 const onNotFitting = vi.fn();
 
-const show = () =>
+const show = (route = '/') =>
   render(
     <TestWrapper
-      initialRoute="/"
+      initialRoute={route}
       routes={
         <Route path="/" element={<SimpleFlowWizard owner={OWNER} bridge={bridge} onNotFitting={onNotFitting} />} />
       }
@@ -156,5 +156,56 @@ describe('SimpleFlowWizard', () => {
     expect(onNotFitting).toHaveBeenCalled();
     expect(state.save).not.toHaveBeenCalled();
     expect(screen.queryByText('device plug')).toBeNull();
+  });
+
+  describe('a link to a node (?node=)', () => {
+    const other = { ...plug, deviceId: 'lamp' };
+    const twoDevices = toGraph({ devices: [plug, other], healthMonitoring: true });
+    const idOf = (type: string, deviceId: string) =>
+      twoDevices.nodes.find(
+        ({ type: kind, data }) => kind === type && (data as { deviceId?: string }).deviceId === deviceId,
+      )?.id as string;
+    const cardOf = (deviceId: string) => screen.getByText(`device ${deviceId}`).parentElement?.parentElement;
+    const scrollIntoView = vi.fn();
+
+    beforeEach(() => {
+      state.canvas = twoDevices;
+      scrollIntoView.mockReset();
+      Element.prototype.scrollIntoView = scrollIntoView;
+    });
+
+    it('scrolls to the card of a control node and rings it, without changing the form', async () => {
+      show(`/?node=${encodeURIComponent(idOf('output.device.control', 'lamp'))}`);
+
+      await waitFor(() => expect(cardOf('lamp')).toHaveAttribute('data-located', 'true'));
+      expect(cardOf('plug')).not.toHaveAttribute('data-located');
+      expect(scrollIntoView).toHaveBeenCalledTimes(1);
+      expect(scrollIntoView.mock.contexts[0]).toBe(cardOf('lamp'));
+      expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    });
+
+    it('rings the first card of the device for a health node', async () => {
+      show(`/?node=${encodeURIComponent(idOf('input.device.health-changed', 'lamp'))}`);
+
+      await waitFor(() => expect(cardOf('lamp')).toHaveAttribute('data-located', 'true'));
+      expect(screen.getByRole('checkbox')).toBeChecked();
+      expect(screen.getByRole('checkbox').closest('[data-located]')).toBeNull();
+    });
+
+    it('tells once that a node is not in the flow, and opens the wizard as usual', async () => {
+      show('/?node=gone');
+
+      expect(await screen.findByText('The linked node is no longer in this flow.')).toBeInTheDocument();
+      expect(screen.getAllByText('The linked node is no longer in this flow.')).toHaveLength(1);
+      expect(screen.getByText('device plug')).toBeInTheDocument();
+      expect(scrollIntoView).not.toHaveBeenCalled();
+    });
+
+    it('tells it for a node the wizard has no card for', async () => {
+      const trigger = twoDevices.nodes.find(({ type }) => type === 'input.resource.usage.started')?.id as string;
+      show(`/?node=${trigger}`);
+
+      expect(await screen.findByText('The linked node is no longer in this flow.')).toBeInTheDocument();
+    });
   });
 });

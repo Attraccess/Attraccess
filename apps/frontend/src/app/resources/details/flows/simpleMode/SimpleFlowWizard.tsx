@@ -2,13 +2,22 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, AlertContent, AlertDescription, Button, Checkbox, Description, Spinner } from '@heroui/react';
 import { PlusIcon } from 'lucide-react';
 import { nanoid } from 'nanoid';
-import { fromGraph, toGraph, type SimpleFlowConfig, type SimpleFlowDevice } from '@attraccess/application-models';
+import {
+  fromGraph,
+  simpleFlowCardOfNode,
+  toGraph,
+  type SimpleFlowConfig,
+  type SimpleFlowDevice,
+} from '@attraccess/application-models';
 import type { ResourceFlowSaveDto } from '@attraccess/react-query-client';
-import { AlertStatusIcon } from '@attraccess/plugins-frontend-ui';
+import { AlertStatusIcon, useMotionLevel } from '@attraccess/plugins-frontend-ui';
+import { useSearchParams } from 'react-router-dom';
 import { useToastMessage } from '../../../../../components/toastProvider';
 import { FlowUnsavedChangesGuard } from '../FlowUnsavedChangesGuard';
 import { useFlowCanvasQuery, useSaveFlowCanvas, type FlowOwner } from '../flowOwner';
 import type { EditorBridge } from '../editorBridge';
+import { LOCATED_MS } from '../located';
+import { useMissingNodeNotice } from '../useMissingNodeNotice';
 import { SimpleFlowDeviceCard } from './SimpleFlowDeviceCard';
 import { SimpleFlowSharedMachineWarning } from './SimpleFlowSharedMachineWarning';
 import { SimpleFlowValidationAlert } from './SimpleFlowValidationAlert';
@@ -80,6 +89,40 @@ export function SimpleFlowWizard({ owner, bridge, onNotFitting }: Readonly<Props
     setRows(reading.config.devices.length > 0 ? reading.config.devices.map((device) => newRow(device)) : [newRow()]);
     setHealthMonitoring(reading.config.healthMonitoring);
   }, [reading, isFetching, onNotFitting]);
+
+  // A link from a device page (?node=) leads to the card of the node: scrolled to and ringed for a while. Only view
+  // state: nothing of the form changes.
+  const nodeId = useSearchParams()[0].get('node');
+  const tellMissing = useMissingNodeNotice();
+  const { level } = useMotionLevel();
+  const [located, setLocated] = useState<string | null>(null);
+  const cards = useRef(new Map<string, HTMLElement>());
+  const locatedNode = useRef<string | null>(null);
+  useEffect(() => {
+    if (!nodeId) {
+      locatedNode.current = null;
+      return;
+    }
+    if (!rows || !canvas || reading?.removed.length !== 0 || locatedNode.current === nodeId) return;
+    locatedNode.current = nodeId;
+    const card = simpleFlowCardOfNode(canvas, nodeId);
+    const row = card
+      ? rows.find(
+          ({ device }) =>
+            device.provider === card.provider &&
+            device.deviceId === card.deviceId &&
+            (card.part === null || device.part === card.part),
+        )
+      : undefined;
+    if (row) setLocated(row.rowId);
+    else tellMissing(nodeId);
+  }, [nodeId, rows, canvas, reading, tellMissing]);
+  useEffect(() => {
+    if (located === null) return;
+    cards.current.get(located)?.scrollIntoView?.({ behavior: level === 'off' ? 'auto' : 'smooth', block: 'center' });
+    const timer = setTimeout(() => setLocated(null), LOCATED_MS);
+    return () => clearTimeout(timer);
+  }, [located, level]);
 
   const chosen = useMemo(() => (rows ?? []).filter(isChosen), [rows]);
   const devices = useMemo(() => chosen.map(({ device }) => device), [chosen]);
@@ -155,20 +198,28 @@ export function SimpleFlowWizard({ owner, bridge, onNotFitting }: Readonly<Props
       {canvas && <SimpleFlowValidationAlert owner={owner} canvas={canvas} />}
       <SimpleFlowSharedMachineWarning resourceId={owner.resourceId} flowId={owner.flowId} canvasVersion={canvas} />
       {rows.map((row) => (
-        <SimpleFlowDeviceCard
+        <div
           key={row.rowId}
-          owner={owner}
-          device={row.device}
-          isDuplicate={duplicates.has(row.rowId)}
-          onChange={(device) => update(row.rowId, { device })}
-          onValidityChange={(isValid) => update(row.rowId, { isValid })}
-          onRemove={() =>
-            setRows((current) => {
-              const rest = (current ?? []).filter(({ rowId }) => rowId !== row.rowId);
-              return rest.length > 0 ? rest : [newRow()];
-            })
-          }
-        />
+          ref={(element) => {
+            if (element) cards.current.set(row.rowId, element);
+            else cards.current.delete(row.rowId);
+          }}
+          data-located={located === row.rowId ? 'true' : undefined}
+        >
+          <SimpleFlowDeviceCard
+            owner={owner}
+            device={row.device}
+            isDuplicate={duplicates.has(row.rowId)}
+            onChange={(device) => update(row.rowId, { device })}
+            onValidityChange={(isValid) => update(row.rowId, { isValid })}
+            onRemove={() =>
+              setRows((current) => {
+                const rest = (current ?? []).filter(({ rowId }) => rowId !== row.rowId);
+                return rest.length > 0 ? rest : [newRow()];
+              })
+            }
+          />
+        </div>
       ))}
       <div>
         <Button
