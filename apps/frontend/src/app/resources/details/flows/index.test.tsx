@@ -560,8 +560,6 @@ it("hands the explorer only the topics of the nodes' devices, stable across canv
   const device = (id: string, topic: string) => ({
     id,
     definition: {
-      type: 'other',
-      model: null,
       discoveryId: null,
       serverId: 1,
       availability: null,

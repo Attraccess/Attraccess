@@ -68,7 +68,11 @@ export class Workshop {
     // As the update to HTTP and MQTT devices leaves them: the rows of this migration, each in the shape of its kind.
     const kinds = new Map<string, DeviceKind>();
     for (const device of conversion.devices((text) => this.custom.encryption.encrypt(text))) {
-      const { kind, definition } = reshape(device.definition as unknown as Json);
+      const { kind, definition: shaped } = reshape(device.definition as unknown as Json);
+      // The update to devices wrote a type and a model; the migration after it takes both out again.
+      const definition = Object.fromEntries(
+        Object.entries(shaped as Record<string, unknown>).filter(([key]) => key !== 'type' && key !== 'model'),
+      );
       kinds.set(device.id, kind);
       // Parsed with the schema of its kind, so a row the API could not read fails here.
       if (kind === 'http') {

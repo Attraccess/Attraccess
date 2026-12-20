@@ -17,21 +17,6 @@
     "event_missing": "Ein Ereignis, das ein Flow verwendet, gibt es nicht mehr",
     "action_missing": "Eine Aktion, die ein Flow verwendet, gibt es nicht mehr"
   },
-  "types": {
-    "plug": "Steckdose oder Schalter",
-    "light": "Licht",
-    "lock": "Schloss",
-    "cover": "Rollladen oder Abdeckung",
-    "valve": "Ventil",
-    "fan": "Lüfter",
-    "sensor": "Sensor",
-    "meter": "Zähler",
-    "button": "Taster",
-    "computer": "Computer",
-    "controller": "Steuerung",
-    "bridge": "Bridge",
-    "other": "Sonstiges"
-  },
   "deletedDevice": "Gelöschtes Gerät",
   "unknownDevice": "Unbekanntes Gerät",
   "since": "seit {{time}}",

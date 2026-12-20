@@ -56,11 +56,10 @@ const partEntry = ({ key, name, states, events, actions }: DevicePart) => ({
   ...(actions.length > 0 ? { actions: actions.map(actionEntry) } : {}),
 });
 
-const entryOf = (provider: string, { id, name, type, parts }: DeviceDescription) => ({
+const entryOf = (provider: string, { id, name, parts }: DeviceDescription) => ({
   provider,
   deviceId: id,
   name,
-  type,
   parts: parts.map(partEntry),
 });
 export type DeviceEntry = ReturnType<typeof entryOf>;

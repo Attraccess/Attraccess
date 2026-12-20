@@ -9,13 +9,10 @@ export const httpDescriptionOf = (
 ): DeviceDescription =>
   deviceOf(
     { id, name },
-    definition,
     {
       states: definition.states.map((state) => stateOf(state, true)),
       events: [],
-      actions: definition.actions.map((action) =>
-        actionOf(action, definition.type, { confirms: action.waitForAnswer, queued: false }),
-      ),
+      actions: definition.actions.map((action) => actionOf(action, { confirms: action.waitForAnswer, queued: false })),
     },
     health,
   );

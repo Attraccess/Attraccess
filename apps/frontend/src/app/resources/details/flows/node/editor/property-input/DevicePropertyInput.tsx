@@ -44,7 +44,7 @@ function groupByProvider(devices: readonly DeviceChoice[], nameOf: ProviderName)
   return [...groups].map(([key, group]) => ({ key, ...group })).sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** `controlKind: 'device'`: every device of every provider, grouped by provider and searchable by name and model. */
+/** `controlKind: 'device'`: every device of every provider, grouped by provider and searchable by name. */
 export function DevicePropertyInput(props: Readonly<Props>) {
   const { provider, deviceId, onChange, isRequired, tNodeTranslations: t } = props;
   const language = useTranslationState((state) => state.language);
@@ -121,12 +121,9 @@ export function DevicePropertyInput(props: Readonly<Props>) {
                   <ListBox.Item
                     key={keyOf(device)}
                     id={keyOf(device)}
-                    textValue={[device.title, nameOf(device), device.model].filter(Boolean).join(' ')}
+                    textValue={[device.title, nameOf(device)].filter(Boolean).join(' ')}
                   >
-                    <div className="flex min-w-0 flex-col">
-                      <Label>{device.title}</Label>
-                      {device.model ? <Description>{device.model}</Description> : null}
-                    </div>
+                    <Label>{device.title}</Label>
                     <ListBox.ItemIndicator />
                   </ListBox.Item>
                 ))}

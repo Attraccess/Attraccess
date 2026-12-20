@@ -41,8 +41,6 @@ With several API instances, only one instance per provider starts flows, and onl
 const describe = (relay: Relay): DeviceDescription => ({
   id: relay.serialNumber,
   name: relay.name,
-  type: 'plug',
-  model: 'Demo R1',
   health: { state: relay.connected ? 'reachable' : 'unreachable', reason: null, since: relay.connectedChangedAt },
   removable: true,
   renamable: true,
@@ -290,7 +288,7 @@ getDeviceUi(): PluginDeviceUi {
 | `tabs`     | Further tabs of the device page, labelled `<Title> · <providerName>`, for example **Firmware · Shelly**                                                                                                                       |
 
 - A kind decides how a device is added, inside its own `render`: show what can be found first (found on the network, announced on a server), and the other ways after it (by address, by code, from a template), as Shelly and MQTT devices do. Do not offer one picker entry per way.
-- `isVisible` hides a kind, section or tab, for example for users without a permission of your plugin. A section or tab gets the `device` (`PluginDeviceDetails`: provider, id, name, type, model, `removable`, `renamable`, health) for it.
+- `isVisible` hides a kind, section or tab, for example for users without a permission of your plugin. A section or tab gets the `device` (`PluginDeviceDetails`: provider, id, name, `removable`, `renamable`, health) for it.
 - Keys are stable and unique in your plugin. A tab must not use `overview`, `settings` or `flows`.
 - The host renders every piece inside an error boundary: a piece that throws does not break the page.
 - `getDeviceUi()` is optional. Without it the devices still have the common pages, only without your add steps and settings.

@@ -23,7 +23,6 @@ const same = (text: string) => ({ en: text, de: text });
 export const plugDescription = (id = 'plug'): DeviceDescription => ({
   id,
   name: 'Laser plug',
-  type: 'plug',
   health: { state: 'reachable', reason: null, since: null },
   parts: [
     {

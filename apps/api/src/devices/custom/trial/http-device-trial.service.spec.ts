@@ -156,45 +156,6 @@ describe('HttpDeviceTrialService', () => {
       expect(rig.recorded).toEqual([]);
     });
 
-    it('operates a lock only once the person confirmed it, like the device page', async () => {
-      const definition = { ...form(), type: 'lock' };
-      const trial = { definition, actionKey: 'go', arguments: { level: 3 } };
-      for (const confirmed of [undefined, false]) {
-        await expect(rig.httpTrials.action({ ...trial, confirmed }, ACTOR)).rejects.toMatchObject({
-          status: 400,
-          response: {
-            code: 'DEVICE_ACTION_NEEDS_CONFIRMATION',
-            text: { en: expect.stringContaining('lock'), de: expect.stringContaining('Schloss') },
-          },
-        });
-      }
-      expect(web.requests).toEqual([]);
-      expect(rig.recorded).toEqual([]);
-      await expect(rig.httpTrials.action({ ...trial, confirmed: true }, ACTOR)).resolves.toMatchObject({
-        outcome: 'confirmed',
-      });
-      expect(web.requests.map(({ url }) => url)).toEqual(['/go/3']);
-    });
-
-    it('operates a saved lock only once the person confirmed it, whatever type the form says', async () => {
-      const deviceId = await rig.addHttp({ ...finished(), type: 'lock' }, 'Workshop door');
-      rig.recorded.length = 0;
-      const trial = { definition: { ...form(), type: 'plug' }, deviceId, actionKey: 'go', arguments: { level: 3 } };
-      await expect(rig.httpTrials.action(trial, ACTOR)).rejects.toMatchObject({
-        status: 400,
-        response: { code: 'DEVICE_ACTION_NEEDS_CONFIRMATION' },
-      });
-      expect(web.requests).toEqual([]);
-      expect(rig.recorded).toEqual([]);
-      await expect(rig.httpTrials.action({ ...trial, confirmed: true }, ACTOR)).resolves.toMatchObject({
-        outcome: 'confirmed',
-      });
-      const plug = await rig.addHttp({ ...finished(), type: 'plug' }, 'Plug');
-      await expect(rig.httpTrials.action({ ...trial, deviceId: plug }, ACTOR)).resolves.toMatchObject({
-        outcome: 'confirmed',
-      });
-    });
-
     it('records no text typed into an argument, even in a full address', async () => {
       const definition = form();
       (definition.actions as Record<string, unknown>[])[0] = {

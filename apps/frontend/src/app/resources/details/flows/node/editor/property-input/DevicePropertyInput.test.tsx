@@ -11,22 +11,20 @@ afterEach(() => {
   act(() => useTranslationState.getState().setLanguage('en'));
 });
 
-const device = (provider: string, providerName: string, deviceId: string, title: string, model: string | null) => ({
+const device = (provider: string, providerName: string, deviceId: string, title: string) => ({
   provider,
   providerName,
   deviceId,
   title,
-  type: 'plug',
-  model,
 });
 const schema: Property<unknown> = {
   type: 'string',
   controlKind: 'device',
   title: 'Device',
   devices: [
-    device('shelly', 'Shelly', '1', 'Lamp', 'Plus 1PM'),
-    device('matter', 'Matter', '1', 'Fan', null),
-    device('matter', 'Matter', '2', 'Blind', 'Roller'),
+    device('shelly', 'Shelly', '1', 'Lamp'),
+    device('matter', 'Matter', '1', 'Fan'),
+    device('matter', 'Matter', '2', 'Blind'),
   ],
 };
 const onChange = vi.fn();
@@ -54,17 +52,17 @@ describe('DevicePropertyInput', () => {
     expect(trigger()).toHaveAccessibleName(/"deviceId":"door".* · wago/);
   });
 
-  it('groups the devices by provider, finds them by model and sets provider and device', async () => {
+  it('groups the devices by provider, finds them by name and sets provider and device', async () => {
     const user = userEvent.setup();
     show();
     await user.click(trigger());
     const groups = within(screen.getByRole('listbox')).getAllByRole('group');
     expect(groups.map((group) => within(group).getAllByRole('option').length)).toEqual([2, 1]);
 
-    await user.type(screen.getByRole('searchbox'), '1PM');
+    await user.type(screen.getByRole('searchbox'), 'Lam');
     const options = screen.getAllByRole('option');
     expect(options).toHaveLength(1);
-    expect(options[0]).toHaveTextContent('Plus 1PM');
+    expect(options[0]).toHaveTextContent('Lamp');
     await user.click(options[0]);
     expect(onChange).toHaveBeenCalledWith({ provider: 'shelly', deviceId: '1' });
   });
@@ -76,7 +74,7 @@ describe('DevicePropertyInput', () => {
       <DevicePropertyInput
         schema={{
           ...schema,
-          devices: [device('http', 'HTTP device', 'h', 'Box', null), device('mqtt', 'MQTT device', 'm', 'Plug', null)],
+          devices: [device('http', 'HTTP device', 'h', 'Box'), device('mqtt', 'MQTT device', 'm', 'Plug')],
         }}
         provider="mqtt"
         deviceId="m"
