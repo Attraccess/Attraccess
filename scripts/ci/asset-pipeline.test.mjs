@@ -192,10 +192,16 @@ test('nightly publishes plugins and the image from one gate and never moves nigh
   assert.ok(!JSON.stringify(prebuild).includes('nightly-latest'));
 
   const containerize = jobs.containerize.steps;
-  assert.ok(!containerize.some((step) => step.uses === './.github/actions/docker-build-push'), 'containerize builds nothing');
+  assert.ok(
+    !containerize.some((step) => step.uses === './.github/actions/docker-build-push'),
+    'containerize builds nothing',
+  );
   const image = containerize.find((step) => step.id === 'image');
   assert.equal(image.env.CANDIDATE, candidate);
-  assert.match(image.run, /imagetools create --tag "ghcr\.io\/\$GHCR_IMAGE_NAME:\$tag" --tag "\$DOCKERHUB_IMAGE_NAME:\$tag" "\$CANDIDATE"/);
+  assert.match(
+    image.run,
+    /imagetools create --tag "ghcr\.io\/\$GHCR_IMAGE_NAME:\$tag" --tag "\$DOCKERHUB_IMAGE_NAME:\$tag" "\$CANDIDATE"/,
+  );
   assert.match(image.run, /tag="nightly-\$\{GITHUB_SHA:0:7\}"/);
   const promoteIndex = containerize.findIndex((step) => /promote-nightly-image\.mjs/.test(step.run ?? ''));
   assert.ok(containerize.indexOf(image) < promoteIndex);
@@ -509,10 +515,10 @@ test('release checks the plugins next to the lab tests and publishes only after 
     hil.jobs.hil.env.HIL_WAIT_MINUTES,
     "${{ inputs.wait-minutes || vars.ATTRACTAP_LAB_WAIT_MINUTES || '30' }}",
   );
-  // Build (~15) + the longest wait + the tests (~65) must fit the job timeout.
-  assert.equal(hil.jobs.hil['timeout-minutes'], '${{ inputs.wait-minutes && 240 || 150 }}');
+  // The images are built before the job; the longest wait (160) + flashing and the tests (~40) must fit.
+  assert.equal(hil.jobs.hil['timeout-minutes'], '${{ inputs.wait-minutes && 200 || 90 }}');
   assert.match(input.description, /At most 160/);
-  assert.ok(15 + jobs['attractap-lab-hil'].with['wait-minutes'] + 65 <= 240);
+  assert.ok(jobs['attractap-lab-hil'].with['wait-minutes'] + 40 <= 200);
   // The nightly keeps the default wait.
   assert.equal(workflow('docker-nightly-latest').jobs['attractap-lab-hil'].with?.['wait-minutes'], undefined);
 });

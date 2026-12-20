@@ -1,7 +1,7 @@
 name: Docker Nightly Latest (Main Branch)
 
-# Once a week (Monday 02:00 UTC) instead of on every push: one full run needs both
-# lab readers for about 1.5 hours, and merges come faster than that. Pushes to main
+# Once a week (Monday 02:00 UTC) instead of on every push: one full run needs all
+# three lab readers, and merges come faster than that. Pushes to main
 # keep the Nx cache warm through main-nx-cache.yml. Run it by hand (on main) to
 # publish sooner.
 on:
@@ -9,8 +9,7 @@ on:
     - cron: '0 2 * * 1'
   workflow_dispatch:
 
-# One nightly at a time: a run takes about two hours and its HIL jobs hold the lab
-# readers for 80-97 minutes, but a HIL job waits only ATTRACTAP_LAB_WAIT_MINUTES
+# One nightly at a time: its HIL jobs hold all three lab readers, but a HIL job waits only ATTRACTAP_LAB_WAIT_MINUTES
 # (default 30) for a busy reader, so a second nightly would fail its HIL jobs.
 # GitHub keeps one waiting run per group: a newer one replaces it. The lab
 # workflow has no group on purpose, as one would cancel a queued release.
@@ -114,7 +113,7 @@ jobs:
           pnpm nx run-many --target=typecheck --parallel=5 --exclude="$exclude"
 
   test:
-    # The same runners as pull requests (scripts/ci-test-projects.mjs, SHARDS), so the suite takes minutes, not most
+    # The same runners as pull requests (scripts/ci/ci-test-projects.mjs, SHARDS), so the suite takes minutes, not most
     # of an hour on one runner.
     name: test (${{ matrix.shard }})
     runs-on: ubuntu-latest
