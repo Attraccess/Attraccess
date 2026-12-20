@@ -16,7 +16,6 @@
 
   "anonymous": "Anonym",
 
-  "testConnection": "Verbindung testen",
   "editServer": "Server bearbeiten",
   "deleteServer": "Server löschen",
   "back": "Zurück",
@@ -55,7 +54,6 @@
   "connectionFailed": "Verbindung fehlgeschlagen",
   "connectionCheckError": "Verbindungsprüfungsfehler",
   "invalidResponseFormat": "Ungültiges Antwortformat vom Server erhalten",
-  "connectionTestError": "Verbindungstestfehler",
   "errorGeneric": "Fehler",
   "failedToDelete": "Fehler beim Löschen des MQTT-Servers.",
   "failedToUpdate": "Fehler beim Aktualisieren des MQTT-Servers.",

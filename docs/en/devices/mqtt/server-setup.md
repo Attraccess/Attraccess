@@ -16,32 +16,48 @@ Before you begin, you need:
 
 1. Open the **Devices** group in the sidebar
 2. Click on **MQTT Servers**
-3. Click **Add Server**
-4. Enter the connection details:
+3. Click **Add New Server**. A three-step wizard opens:
+   1. **Address**: name, host, port and whether to use TLS. With TLS on you can also set the CA certificate, a certificate hostname and, for a trusted network only, skip the certificate check.
+   2. **Login**: username and password if the broker needs them. Under **Advanced** you find the client ID and the default QoS and retain settings.
+   3. **Test & save**: Attraccess tests the connection on its own as soon as you arrive. **Test again** repeats it. **Save** is the main button when the test passed. When it failed, **Save anyway** stays available, because the broker may only be reachable later.
 
 | Field        | Description                               | Example                          |
 | ------------ | ----------------------------------------- | -------------------------------- |
 | **Name**     | A descriptive name for this connection    | `Production Broker`              |
 | **Host**     | Hostname or IP address of the MQTT broker | `mqtt.example.com`               |
-| **Port**     | MQTT port                                 | `1883` (default) or `8883` (TLS) |
+| **Port**     | A whole number from 1 to 65535            | `1883` (default) or `8883` (TLS) |
 | **Username** | Login username (if required)              | `attraccess`                     |
 | **Password** | Login password (if required)              |                                  |
 | **Use TLS**  | Enable encrypted connection               | Recommended for production       |
 
-5. Click **Save**
+Steps 1 and 2 check the name, host and port before you can continue. After saving, Attraccess opens the new server's page.
 
-<!-- TODO: Screenshot of the Add MQTT Server dialog -->
+<!-- TODO: Screenshot of the Add MQTT Server wizard -->
+
+## Editing a Server
+
+Select a server in the list to edit it. The page groups the settings in cards: **Connection**, **Login** and, with TLS on, **TLS**. **Advanced**, the **SCADA feed** and the **Message explorer** are collapsed sections below them. The header shows the live [connection status](#connection-status) next to the name, with **Test connection** and **Save**. After saving you return to the server list.
+
+A saved password is never shown. Leave the field empty to keep it, type a new one to replace it, or tick **Clear saved password** to remove it.
 
 ## Testing the Connection
 
-After adding a server, you can test whether Attraccess can connect:
+**Test connection** checks the settings step by step, whether or not they are saved:
 
-1. Open the server you just created
-2. Click **Test Connection**
-3. Attraccess attempts to connect to the broker and reports success or failure
+| Step      | What it checks                                  |
+| --------- | ----------------------------------------------- |
+| **DNS**   | The host name resolves to an address            |
+| **TCP**   | The port accepts a connection                   |
+| **TLS**   | The certificate and handshake, only with TLS on |
+| **Login** | The broker accepts the username and password    |
+
+A failed test names the step that failed and shows the error, such as `ECONNREFUSED` or a certificate problem. The steps after it show as not run. The test uses the values in the form, not the saved ones. On the edit page, a test without a typed password uses the saved one. Changing the form after a test marks the result as outdated. A test changes nothing and does not disturb the server's running connection.
 
 > [!NOTE]
-> If the connection test fails, check that the hostname, port, and credentials are correct. Also verify that your firewall allows traffic on the MQTT port.
+> If the test fails, check that the hostname, port and credentials are correct and that your firewall allows traffic on the MQTT port.
+
+> [!NOTE]
+> A broker that only accepts certain client IDs can refuse the test even though the server works. The test connects with the client ID you entered plus a `-test-` suffix and a random part, so that it never takes over the server's real connection. Allow that pattern on the broker, or ignore the login result.
 
 > [!TIP]
 > The server alone does nothing yet. Next, [add an MQTT device](devices/mqtt-devices.md) for what is connected to it.
@@ -104,14 +120,16 @@ You can connect Attraccess to multiple MQTT brokers. This is useful when:
 
 ## Connection Status
 
-The Servers page shows the current connection status for each broker:
+The server list has a **Status** column, and the server page shows the same status next to the name. It refreshes about every 5 seconds while the page is visible, and you can sort the list by it (errors first).
 
-| Status           | Description                                                        |
-| ---------------- | ------------------------------------------------------------------ |
-| **Connected**    | Attraccess is connected to the broker                              |
-| **Disconnected** | No active connection -- check configuration or broker availability |
-| **Connecting**   | Attraccess is attempting to connect                                |
-| **Error**        | Connection failed -- see error details for more information        |
+| Status          | Description                                                                                             |
+| --------------- | ------------------------------------------------------------------------------------------------------- |
+| **Connected**   | Attraccess is connected to the broker                                                                   |
+| **Connecting…** | Attraccess is attempting to connect or reconnect. The list shows since when it has been retrying        |
+| **Error**       | The last attempt failed. The error message is shown under the status                                    |
+| **Not in use**  | Nothing subscribes to the server right now, so Attraccess holds no connection to it. This is no problem |
+
+With several Attraccess instances the status is the worst one of them.
 
 If a broker stays disconnected for 5 minutes, the users who hold `resources.update` receive a [system alert](settings/system-alerts.md) that links to the server. It closes when Attraccess reconnects. Deleting a server or disconnecting it on purpose raises no alert.
 

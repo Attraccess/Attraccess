@@ -1,0 +1,119 @@
+{
+  "status": {
+    "connected": "Verbunden",
+    "connecting": "Verbindet …",
+    "error": "Fehler",
+    "notInUse": "Nicht in Benutzung",
+    "retryingSince": "Versuch läuft seit {{time}}",
+    "unknown": "–",
+    "ariaLabel": "Verbindungsstatus: {{state}}",
+    "notInUseHint": "Niemand abonniert diesen Server, deshalb hält Attraccess keine Verbindung zu ihm."
+  },
+  "sections": {
+    "connection": "Verbindung",
+    "login": "Anmeldung",
+    "tls": "TLS",
+    "advanced": "Erweitert",
+    "scada": "SCADA-Feed",
+    "explorer": "Nachrichten-Explorer"
+  },
+  "fields": {
+    "name": "Name",
+    "namePlaceholder": "Mein MQTT-Server",
+    "nameRequired": "Geben Sie einen Namen ein.",
+    "host": "Host",
+    "hostPlaceholder": "mqtt.example.com",
+    "hostRequired": "Geben Sie den Hostnamen oder die IP-Adresse ein.",
+    "port": "Port",
+    "portPlaceholder": "1883",
+    "portInvalid": "Geben Sie eine ganze Zahl von 1 bis 65535 ein.",
+    "useTls": "TLS/SSL verwenden",
+    "username": "Benutzername (optional)",
+    "usernamePlaceholder": "mqtt_user",
+    "password": "Passwort (optional)",
+    "passwordPlaceholder": "••••••••",
+    "newPassword": "Neues Passwort (optional)",
+    "newPasswordPlaceholder": "Ersatzpasswort eingeben",
+    "passwordSaved": "Leer lassen, um das gespeicherte Passwort zu behalten, oder tippen, um es zu ersetzen. Gespeicherte Passwörter werden nie angezeigt.",
+    "clearPassword": "Gespeichertes Passwort löschen",
+    "clearPasswordDescription": "Entfernt das gespeicherte Passwort, sobald Sie den Server speichern. Deaktivieren Sie die Option, um stattdessen ein neues einzugeben.",
+    "clientId": "Client-ID (optional)",
+    "clientIdPlaceholder": "attraccess-client",
+    "publishQos": "Standard-QoS beim Veröffentlichen",
+    "publishRetain": "Veröffentlichte Nachrichten standardmäßig behalten (Retain)",
+    "subscribeQos": "Standard-QoS beim Abonnieren",
+    "qosOption": {
+      "0": "0 - Höchstens einmal (Fire and Forget)",
+      "1": "1 - Mindestens einmal (bestätigt)",
+      "2": "2 - Genau einmal (zweistufiger Handshake)"
+    },
+    "caCert": "CA-Zertifikat (optional)",
+    "caCertPlaceholder": "-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----",
+    "caCertDescription": "PEM-kodiertes CA-Zertifikat zur Prüfung des Brokers. Nötig für Broker mit privatem oder selbst signiertem Zertifikat.",
+    "tlsServername": "Zertifikats-Hostname (optional)",
+    "tlsServernamePlaceholder": "mqtt.example.com",
+    "tlsServernameDescription": "Hostname, gegen den das Zertifikat geprüft wird. Verwenden Sie ihn, wenn Sie sich per IP verbinden, das Zertifikat aber für einen Hostnamen ausgestellt wurde.",
+    "tlsInsecure": "Zertifikatsprüfung überspringen",
+    "tlsInsecureWarningTitle": "Unsichere Konfiguration",
+    "tlsInsecureWarning": "Die Zertifikatsprüfung ist für diesen Server deaktiviert. Die Verbindung ist verschlüsselt, aber nicht gegen Man-in-the-Middle-Angriffe geschützt. Verwenden Sie dies nur in einem vertrauenswürdigen Netzwerk."
+  },
+  "test": {
+    "button": "Verbindung testen",
+    "running": "Die Verbindung wird getestet …",
+    "works": "Die Verbindung funktioniert",
+    "worksDetail": "Alle Schritte waren in {{ms}} ms erfolgreich.",
+    "fails": "Fehlgeschlagen bei {{step}}: {{message}}",
+    "unsaved": "Getestet wurden die Einstellungen aus dem Formular, nicht die gespeicherten.",
+    "outdated": "Die Einstellungen wurden nach diesem Test geändert. Testen Sie erneut, um sie zu prüfen.",
+    "requestFailed": "Der Test konnte nicht ausgeführt werden: {{message}}",
+    "stepNames": {
+      "dns": "DNS-Auflösung",
+      "tcp": "TCP-Verbindung",
+      "tls": "TLS-Handshake",
+      "login": "Anmeldung"
+    },
+    "stepShort": {
+      "dns": "DNS",
+      "tcp": "TCP",
+      "tls": "TLS",
+      "login": "Anmeldung"
+    },
+    "stepStatus": {
+      "ok": "bestanden",
+      "failed": "fehlgeschlagen",
+      "skipped": "übersprungen",
+      "not_run": "nicht ausgeführt"
+    }
+  },
+  "edit": {
+    "title": "MQTT-Server bearbeiten",
+    "save": "Speichern",
+    "saved": "MQTT-Server aktualisiert",
+    "savedDesc": "Der MQTT-Server wurde erfolgreich aktualisiert.",
+    "failedToUpdate": "Der MQTT-Server konnte nicht aktualisiert werden.",
+    "errorGeneric": "Fehler",
+    "fixPort": "Korrigieren Sie den Port, bevor Sie testen oder speichern.",
+    "savedSeparately": "Diese Karte speichert für sich."
+  },
+  "wizard": {
+    "title": "MQTT-Server hinzufügen",
+    "steps": {
+      "address": "Adresse",
+      "login": "Anmeldung",
+      "test": "Testen & speichern"
+    },
+    "stepOf": "Schritt {{current}} von {{total}}",
+    "next": "Weiter",
+    "back": "Zurück",
+    "cancel": "Abbrechen",
+    "testAgain": "Erneut testen",
+    "save": "Speichern",
+    "saveAnyway": "Trotzdem speichern",
+    "created": "MQTT-Server erstellt",
+    "createdDesc": "Ein neuer MQTT-Server wurde erfolgreich erstellt.",
+    "failedToCreate": "Der MQTT-Server konnte nicht erstellt werden.",
+    "errorGeneric": "Fehler",
+    "testHint": "Ein fehlgeschlagener Test hindert Sie nicht am Speichern: Der Broker ist vielleicht erst später erreichbar.",
+    "rabbitHint": "Einstellungen eines RabbitMQ-Brokers erscheinen auf der Bearbeiten-Seite, sobald der Server existiert."
+  }
+}

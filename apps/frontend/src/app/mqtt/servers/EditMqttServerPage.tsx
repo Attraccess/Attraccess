@@ -1,123 +1,116 @@
-import { Checkbox, Description, Form, Input, Label, Spinner, TextField } from '@heroui/react';
-import { EditMqttServerConnectionSection } from './EditMqttServerConnectionSection';
-import { TlsSection } from './TlsSection';
-import { ScadaFeedSection } from './scada/ScadaFeedSection';
-import { Select } from '../../../components/select/index';
+import { PageHeader } from '@attraccess/plugins-frontend-ui';
+import {
+  useMqttServersGetOneById,
+  useMqttServersGetAllKey,
+  useMqttServersGetStatusKey,
+  useMqttServersUpdateOne,
+  type CreateMqttServerDto,
+} from '@attraccess/react-query-client';
+import { Spinner } from '@heroui/react';
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { useToastMessage } from '../../../components/toastProvider';
+import { useAuth } from '../../../hooks/useAuth';
+import { getApiErrorMessage } from '../../../utils/apiError';
 import { PluginSlot } from '../../plugins/PluginSlot';
 import { MqttMessageExplorer } from '../explorer/MqttMessageExplorer';
 import { MQTT_EXPLORER_PERMISSION } from '../explorer/permission';
-import { useAuth } from '../../../hooks/useAuth';
 import { MQTT_SERVER_DETAIL_SLOT, MqttServerSlotContext } from '../mqtt.slots';
-import { Button, LabeledSwitch, PageHeader, PasswordInput, useTranslations } from '@attraccess/plugins-frontend-ui';
-import { MqttManagementPort, parseManagementPort } from './managementPort';
-import { useNavigate, useParams } from 'react-router-dom';
-import { useToastMessage } from '../../../components/toastProvider';
-import { getApiErrorMessage } from '../../../utils/apiError';
-import en from './translations/edit/en.json';
-import de from './translations/edit/de.json';
-import { useState, useEffect } from 'react';
-import {
-  useMqttServersUpdateOne,
-  useMqttServersGetOneById,
-  CreateMqttServerDto,
-  useMqttServersGetAllKey,
-} from '@attraccess/react-query-client';
-import { useQueryClient } from '@tanstack/react-query';
+import { AdvancedFields } from './form/AdvancedFields';
+import { ConnectionCard } from './form/ConnectionCard';
+import { EditorSection } from './form/EditorSection';
+import { LoginCard } from './form/LoginCard';
+import { TlsCard } from './form/TlsCard';
+import { EMPTY_SERVER_FORM, isValidPort, type MqttServerFormValues } from './form/serverForm';
+import { useConnectionTest } from './form/useConnectionTest';
+import { useEditorTranslations } from './form/useEditorTranslations';
+import { ScadaFeedSection } from './scada/ScadaFeedSection';
+import { MqttServerStatusChip, useStatusDetail } from './status/MqttServerStatusChip';
+import { useMqttServerStatuses } from './status/useMqttServerStatuses';
+import { ConnectionTestResult } from './test/ConnectionTestResult';
+
+const PREFIX = 'edit-mqtt-server-form';
+
+/** Where to go after a save: back to the server list, as before. */
+const LIST_PATH = '/devices/mqtt/servers';
 
 export function EditMqttServerPage() {
   const { serverId } = useParams<{ serverId: string }>();
-  const { t } = useTranslations({ en, de });
+  const id = Number(serverId);
+  const { t } = useEditorTranslations();
   const navigate = useNavigate();
   const { success, error: showError } = useToastMessage();
   const queryClient = useQueryClient();
-  const [managementPortInput, setManagementPortInput] = useState('');
+  const { hasPermission } = useAuth();
+  const statuses = useMqttServerStatuses();
+  const status = statuses[String(id)];
+  const statusDetail = useStatusDetail(status);
+
+  const [values, setValues] = useState<MqttServerFormValues>(EMPTY_SERVER_FORM);
   const [clearPassword, setClearPassword] = useState(false);
-  const managementPort = parseManagementPort(managementPortInput);
+  const [showErrors, setShowErrors] = useState(false);
 
-  const [formValues, setFormValues] = useState<CreateMqttServerDto>({
-    name: '',
-    host: '',
-    port: 1883,
-    clientId: '',
-    username: '',
-    password: '',
-    useTls: false,
-    caCert: '',
-    tlsInsecure: false,
-    tlsServername: '',
-    defaultPublishQos: 0,
-    defaultPublishRetain: false,
-    defaultSubscribeQos: 0,
-  });
-
-  const {
-    data: server,
-    isLoading: isLoadingServer,
-    isError,
-  } = useMqttServersGetOneById({ path: { id: Number(serverId) } });
+  const { data: server, isLoading, isError } = useMqttServersGetOneById({ path: { id } });
+  const test = useConnectionTest({ values, serverId: id, clearPassword });
 
   useEffect(() => {
-    if (server) {
-      setClearPassword(false);
-      setManagementPortInput(String((server as typeof server & MqttManagementPort).managementPort ?? ''));
-      setFormValues({
-        name: server.name,
-        host: server.host,
-        port: server.port,
-        clientId: server.clientId ?? '',
-        username: server.username ?? '',
-        password: '',
-        useTls: server.useTls,
-        caCert: server.caCert ?? '',
-        tlsInsecure: server.tlsInsecure ?? false,
-        tlsServername: server.tlsServername ?? '',
-        defaultPublishQos: server.defaultPublishQos ?? 0,
-        defaultPublishRetain: server.defaultPublishRetain ?? false,
-        defaultSubscribeQos: server.defaultSubscribeQos ?? 0,
-      });
-    }
+    if (!server) return;
+    setClearPassword(false);
+    setValues({
+      name: server.name,
+      host: server.host,
+      port: server.port,
+      clientId: server.clientId ?? '',
+      username: server.username ?? '',
+      password: '',
+      useTls: server.useTls,
+      caCert: server.caCert ?? '',
+      tlsInsecure: server.tlsInsecure ?? false,
+      tlsServername: server.tlsServername ?? '',
+      defaultPublishQos: server.defaultPublishQos ?? 0,
+      defaultPublishRetain: server.defaultPublishRetain ?? false,
+      defaultSubscribeQos: server.defaultSubscribeQos ?? 0,
+    });
   }, [server]);
 
-  const updateMqttServer = useMqttServersUpdateOne(undefined, {
+  const update = useMqttServersUpdateOne(undefined, {
     onSuccess: () => {
-      success({
-        title: t('serverUpdated'),
-        description: t('serverUpdatedDesc'),
-      });
-      queryClient.invalidateQueries({
-        queryKey: [useMqttServersGetAllKey],
-      });
-      navigate('/devices/mqtt/servers');
+      success({ title: t('edit.saved'), description: t('edit.savedDesc') });
+      queryClient.invalidateQueries({ queryKey: [useMqttServersGetAllKey] });
+      queryClient.invalidateQueries({ queryKey: [useMqttServersGetStatusKey] });
+      navigate(LIST_PATH);
     },
     onError: (err: Error) => {
       showError({
-        title: t('errorGeneric'),
+        title: t('edit.errorGeneric'),
         // The server says why it refused, for example a SCADA feed that would collide.
-        description: getApiErrorMessage(err) || t('failedToUpdate'),
+        description: getApiErrorMessage(err) || t('edit.failedToUpdate'),
       });
     },
   });
 
-  const qosOptions = [0, 1, 2] as const;
+  const patch = (change: Partial<MqttServerFormValues>) => setValues((previous) => ({ ...previous, ...change }));
+  const isFormValid = values.name.trim() !== '' && values.host.trim() !== '' && isValidPort(values.port);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!serverId || managementPort === undefined) return;
-
-    const { password, ...otherValues } = formValues;
-    const requestBody: CreateMqttServerDto & MqttManagementPort = { ...otherValues, managementPort };
+  const handleSave = () => {
+    setShowErrors(true);
+    if (!isFormValid) return;
+    const { password, ...others } = values;
+    const body: CreateMqttServerDto = { ...others };
     // Omission keeps the saved secret; an explicit empty string clears it.
-    if (clearPassword) requestBody.password = '';
-    else if (password) requestBody.password = password;
-    updateMqttServer.mutate({ path: { id: Number(serverId) }, body: requestBody });
+    if (clearPassword) body.password = '';
+    else if (password) body.password = password;
+    update.mutate({ path: { id }, body });
   };
 
-  const handleCancel = () => {
-    navigate('/devices/mqtt/servers');
+  const handleTest = () => {
+    setShowErrors(true);
+    if (!values.host.trim() || !isValidPort(values.port)) return;
+    void test.run();
   };
-  const { hasPermission } = useAuth();
 
-  if (isLoadingServer) {
+  if (isLoading) {
     return (
       <div className="max-w-7xl mx-auto px-4 py-8 flex justify-center">
         <Spinner color="accent" data-cy="edit-mqtt-server-page-loading-spinner" />
@@ -125,148 +118,68 @@ export function EditMqttServerPage() {
     );
   }
 
-  if (isError || !server) {
-    return null;
-  }
+  if (isError || !server) return null;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 py-8 flex flex-col gap-8" data-cy="edit-mqtt-server-page">
-      <PageHeader title={t('editMqttServer')} onBack={handleCancel} />
+    <div className="max-w-5xl mx-auto px-4 py-8 flex flex-col gap-6" data-cy="edit-mqtt-server-page">
+      <PageHeader
+        noMargin
+        title={
+          <span className="flex flex-wrap items-center gap-3">
+            {server.name}
+            <MqttServerStatusChip status={status} data-cy="edit-mqtt-server-status-chip" />
+          </span>
+        }
+        subtitle={statusDetail ? <span data-cy="edit-mqtt-server-status-detail">{statusDetail}</span> : undefined}
+        onBack={() => navigate(LIST_PATH)}
+        actions={[
+          {
+            key: 'test',
+            label: t('test.button'),
+            variant: 'secondary',
+            onPress: handleTest,
+            isPending: test.isRunning,
+            dataCy: `${PREFIX}-test-button`,
+          },
+          {
+            key: 'save',
+            label: t('edit.save'),
+            variant: 'primary',
+            onPress: handleSave,
+            isPending: update.isPending,
+            dataCy: `${PREFIX}-update-button`,
+          },
+        ]}
+      />
 
-      <Form onSubmit={handleSubmit} className="gap-8" data-cy="edit-mqtt-server-form">
-        <EditMqttServerConnectionSection
-          formValues={formValues}
-          setFormValues={setFormValues}
-          managementPortInput={managementPortInput}
-          setManagementPortInput={setManagementPortInput}
-          managementPort={managementPort}
-        />
+      <ConnectionTestResult test={test} isUnsavedForm data-cy="edit-mqtt-server-test-result" />
 
-        <section className="w-full flex flex-col gap-4 pt-6 border-t border-default-200 first:pt-0 first:border-t-0">
-          <h3 className="text-sm uppercase tracking-wide font-semibold text-default-700">
-            {t('sections.authentication')}
-          </h3>
-          <TextField
-            value={formValues.clientId}
-            onChange={(v) => setFormValues((p) => ({ ...p, clientId: v }))}
-            className="w-full"
-          >
-            <Label>{t('clientIdLabel')}</Label>
-            <Input
-              id="clientId"
-              name="clientId"
-              placeholder={t('clientIdPlaceholder')}
-              data-cy="edit-mqtt-server-form-client-id-input"
-            />
-          </TextField>
+      <ConnectionCard values={values} onChange={patch} showErrors={showErrors} dataCyPrefix={PREFIX} />
+      <LoginCard
+        values={values}
+        onChange={patch}
+        dataCyPrefix={PREFIX}
+        hasSavedPassword
+        clearPassword={clearPassword}
+        onClearPasswordChange={setClearPassword}
+      />
+      <TlsCard values={values} onChange={patch} dataCyPrefix={PREFIX} />
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full">
-            <TextField value={formValues.username} onChange={(v) => setFormValues((p) => ({ ...p, username: v }))}>
-              <Label>{t('usernameLabel')}</Label>
-              <Input
-                id="username"
-                name="username"
-                placeholder={t('usernamePlaceholder')}
-                data-cy="edit-mqtt-server-form-username-input"
-              />
-            </TextField>
+      <EditorSection id="advanced" title={t('sections.advanced')} data-cy={`${PREFIX}-advanced-section`}>
+        <AdvancedFields values={values} onChange={patch} dataCyPrefix={PREFIX} />
+      </EditorSection>
 
-            <PasswordInput
-              label={t('passwordLabel')}
-              description={t('passwordDescription')}
-              isDisabled={clearPassword}
-              id="password"
-              name="password"
-              placeholder={t('passwordPlaceholder')}
-              value={formValues.password}
-              onChange={(v: string) => setFormValues((p) => ({ ...p, password: v }))}
-              data-cy="edit-mqtt-server-form-password-input"
-              autoComplete="off"
-            />
-          </div>
-          <Checkbox
-            isSelected={clearPassword}
-            onChange={(selected) => {
-              setClearPassword(selected);
-              if (selected) setFormValues((prev) => ({ ...prev, password: '' }));
-            }}
-            data-cy="edit-mqtt-server-form-clear-password-checkbox"
-          >
-            <Checkbox.Content>
-              <Checkbox.Control>
-                <Checkbox.Indicator />
-              </Checkbox.Control>
-              {t('clearPasswordLabel')}
-            </Checkbox.Content>
-            <Description>{t('clearPasswordDescription')}</Description>
-          </Checkbox>
-        </section>
+      {hasPermission('resources.update') && (
+        <EditorSection id="scada" title={t('sections.scada')} data-cy="edit-mqtt-server-scada-section">
+          <ScadaFeedSection mqttServerId={server.id} />
+        </EditorSection>
+      )}
 
-        <TlsSection
-          values={formValues}
-          onChange={(patch) => setFormValues((prev) => ({ ...prev, ...patch }))}
-          t={t}
-          dataCyPrefix="edit-mqtt-server-form"
-        />
-
-        <section className="w-full flex flex-col gap-4 pt-6 border-t border-default-200 first:pt-0 first:border-t-0">
-          <h3 className="text-sm uppercase tracking-wide font-semibold text-default-700">
-            {t('sections.publishDefaults')}
-          </h3>
-          <Select
-            label={t('defaultPublishQosLabel')}
-            value={String(formValues.defaultPublishQos ?? 0)}
-            onChange={(key) => {
-              setFormValues((prev) => ({ ...prev, defaultPublishQos: Number(key) }));
-            }}
-            data-cy="edit-mqtt-server-form-default-publish-qos-input"
-            items={qosOptions.map((option) => ({ key: String(option), label: t(`qosOption.${option}`) }))}
-          />
-
-          <LabeledSwitch
-            id="defaultPublishRetain"
-            name="defaultPublishRetain"
-            isSelected={!!formValues.defaultPublishRetain}
-            onChange={(checked) => setFormValues((prev) => ({ ...prev, defaultPublishRetain: checked }))}
-            data-cy="edit-mqtt-server-form-default-publish-retain-checkbox"
-          >
-            {t('defaultPublishRetainLabel')}
-          </LabeledSwitch>
-        </section>
-
-        <section className="w-full flex flex-col gap-4 pt-6 border-t border-default-200 first:pt-0 first:border-t-0">
-          <h3 className="text-sm uppercase tracking-wide font-semibold text-default-700">
-            {t('sections.subscribeDefaults')}
-          </h3>
-          <Select
-            label={t('defaultSubscribeQosLabel')}
-            value={String(formValues.defaultSubscribeQos ?? 0)}
-            onChange={(key) => {
-              setFormValues((prev) => ({ ...prev, defaultSubscribeQos: Number(key) }));
-            }}
-            data-cy="edit-mqtt-server-form-default-subscribe-qos-input"
-            items={qosOptions.map((option) => ({ key: String(option), label: t(`qosOption.${option}`) }))}
-          />
-        </section>
-
-        <div className="flex justify-end space-x-3 mt-4 w-full">
-          <Button variant="secondary" onPress={handleCancel} data-cy="edit-mqtt-server-form-cancel-button">
-            {t('cancel')}
-          </Button>
-          <Button
-            variant="primary"
-            type="submit"
-            isPending={updateMqttServer.isPending}
-            data-cy="edit-mqtt-server-form-update-button"
-          >
-            {t('update')}
-          </Button>
-        </div>
-      </Form>
-
-      {hasPermission('resources.update') && <ScadaFeedSection mqttServerId={server.id} />}
-
-      {hasPermission(MQTT_EXPLORER_PERMISSION) && <MqttMessageExplorer mqttServerId={server.id} />}
+      {hasPermission(MQTT_EXPLORER_PERMISSION) && (
+        <EditorSection id="explorer" title={t('sections.explorer')} data-cy="edit-mqtt-server-explorer-section">
+          <MqttMessageExplorer mqttServerId={server.id} />
+        </EditorSection>
+      )}
 
       <PluginSlot<MqttServerSlotContext> slotId={MQTT_SERVER_DETAIL_SLOT} context={{ mqttServerId: server.id }} />
     </div>

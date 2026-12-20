@@ -19,7 +19,9 @@ On the detail page of an MQTT server that Attraccess detects as a RabbitMQ broke
 
 ## Managing RabbitMQ from Attraccess
 
-Attraccess talks to the RabbitMQ management API (port `15672`, or `15671` with TLS, unless you configured a management port) using the MQTT server's username and password.
+Attraccess talks to the RabbitMQ management API (port `15672`, or `15671` with TLS, unless you set a management port) using the MQTT server's username and password.
+
+The management port is a setting of the RabbitMQ plugin, not of the MQTT server: you set it in the **RabbitMQ** card on the server's page, where users with `rabbitmq.broker.manage` can change it. If Attraccess cannot reach the management API, the card says why, with the address it tried and the error, and offers **Detect again** and the port field. Leave the port empty to use the default.
 
 | Panel                       | What it offers                                       | RabbitMQ user tag | Attraccess permission    |
 | --------------------------- | ---------------------------------------------------- | ----------------- | ------------------------ |

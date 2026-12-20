@@ -10,6 +10,7 @@ import { CheckCircle2Icon, RabbitIcon, RefreshCwIcon, XCircleIcon } from 'lucide
 import type { ReactNode } from 'react';
 import { useDetection } from './detection';
 import { useRabbitmqTranslations } from '../i18n';
+import { RabbitmqManagementPortField } from '../settings/RabbitmqManagementPortField';
 import { MISSING_VALUE } from '../useRabbitmqFormatters';
 
 function StatusRow({ ok, label, value }: { ok: boolean; label: string; value: ReactNode }) {
@@ -28,7 +29,13 @@ function StatusRow({ ok, label, value }: { ok: boolean; label: string; value: Re
   );
 }
 
-export function RabbitmqStatusPanel({ mqttServerId }: { mqttServerId: number }) {
+export function RabbitmqStatusPanel({
+  mqttServerId,
+  canManage = false,
+}: {
+  mqttServerId: number;
+  canManage?: boolean;
+}) {
   const { t } = useRabbitmqTranslations();
   const { result, loading, refresh } = useDetection(mqttServerId);
 
@@ -99,6 +106,10 @@ export function RabbitmqStatusPanel({ mqttServerId }: { mqttServerId: number }) 
             </AlertContent>
           </Alert>
         )}
+
+        <div className="rmq:mt-3">
+          <RabbitmqManagementPortField mqttServerId={mqttServerId} canManage={canManage} onSaved={refresh} />
+        </div>
       </Card.Content>
     </Card>
   );

@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   success: vi.fn(),
   error: vi.fn(),
   navigate: vi.fn(),
+  statuses: {} as Record<string, unknown>,
 }));
 
 vi.mock('@attraccess/react-query-client', () => ({
@@ -20,6 +21,7 @@ vi.mock('@attraccess/react-query-client', () => ({
     isLoading: false,
     error: null,
   }),
+  useMqttServersGetStatus: () => ({ data: mocks.statuses }),
   useMqttServersDeleteOne: () => ({ mutateAsync: mocks.mutateAsync }),
 }));
 vi.mock('../../../components/toastProvider', () => ({
@@ -50,6 +52,7 @@ describe('MqttServerList', () => {
   beforeEach(() => {
     mocks.mutateAsync.mockReset().mockResolvedValue(undefined);
     mocks.navigate.mockReset();
+    mocks.statuses = {};
   });
   afterEach(cleanup);
 
@@ -57,6 +60,30 @@ describe('MqttServerList', () => {
     renderList();
     const nameCell = screen.getByText('Broker & Co').closest('[role="rowheader"], [role="gridcell"]');
     expect(within(nameCell as HTMLElement).getByTestId('row-slot')).toBeInTheDocument();
+  });
+
+  it.each([
+    ['connected', { state: 'connected', since: '2026-12-20T10:00:00Z', lastError: null }, 'Connected'],
+    ['connecting', { state: 'connecting', since: '2026-12-20T10:00:00Z', lastError: null }, 'Connecting…'],
+    ['error', { state: 'error', since: '2026-12-20T10:00:00Z', lastError: 'ECONNREFUSED' }, 'Error'],
+    ['not_in_use', { state: 'not_in_use', since: null, lastError: null }, 'Not in use'],
+  ])('shows the %s status as a chip', (state, status, label) => {
+    mocks.statuses = { '3': status };
+    renderList();
+    const chip = document.querySelector('[data-cy="mqtt-server-list-status-3"]') as HTMLElement;
+    expect(chip).toHaveTextContent(label);
+    expect(chip).toHaveAttribute('data-state', state);
+  });
+
+  it('says why a server is in error and since when it is retrying', () => {
+    mocks.statuses = { '3': { state: 'error', since: '2026-12-20T10:00:00Z', lastError: 'ECONNREFUSED' } };
+    renderList();
+    expect(screen.getByText('ECONNREFUSED')).toBeInTheDocument();
+  });
+
+  it('shows no chip before the first status answer', () => {
+    renderList();
+    expect(document.querySelector('[data-cy="mqtt-server-list-status-3"]')).toBeNull();
   });
 
   it('opens the editor from the menu', async () => {

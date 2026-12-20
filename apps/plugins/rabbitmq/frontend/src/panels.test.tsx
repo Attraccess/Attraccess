@@ -362,8 +362,16 @@ it('hides the user write actions without the manage tier', async () => {
 
 const slotRequest = (options: { isRabbitMQ: boolean; authOk: boolean; canManage: boolean }) => async (path: string) => {
   if (path.includes('/detection/'))
-    return { mqttServerId: 20, reachable: true, error: null, checkedAt: 'x', ...options };
+    return {
+      mqttServerId: 20,
+      reachable: true,
+      error: null,
+      checkedAt: 'x',
+      managementApi: 'http://broker:15672',
+      ...options,
+    };
   if (path.includes('/capabilities')) return { canManage: options.canManage };
+  if (path.includes('/settings/')) return { mqttServerId: 20, managementPort: null, defaultManagementPort: 15672 };
   if (path.includes('/connections/')) return { mqttServerId: 20, total: 0, truncated: false, connections: [] };
   if (path.includes('/stats/')) return { mqttServerId: 20, overview: {}, nodes: [], queues: [], totalQueues: 0 };
   return { mqttServerId: 20, users: [], vhosts: [] };
@@ -371,13 +379,11 @@ const slotRequest = (options: { isRabbitMQ: boolean; authOk: boolean; canManage:
 
 it('composes the detail slot per detection result and permission tier', async () => {
   request.mockImplementation(slotRequest({ isRabbitMQ: false, authOk: false, canManage: true }));
-  const none = render(<RabbitmqDetailSlot mqttServerId={20} />);
-  // Wait for detection to resolve (to "not RabbitMQ") before checking the slot stays empty.
-  const detection = renderHook(() => useDetection(20));
-  await waitFor(() => expect(detection.result.current.result?.isRabbitMQ).toBe(false));
-  await settle();
-  expect(none.container.textContent).toBe('');
-  expect(request.mock.calls.some(([path]) => String(path).includes('/capabilities'))).toBe(false);
+  render(<RabbitmqDetailSlot mqttServerId={20} />);
+  // Without a detected broker the slot says so, and offers none of the broker panels.
+  expect(await screen.findByText(/RabbitMQ management API not reachable at/)).toBeTruthy();
+  expect(screen.queryByText('Connections')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Add user' })).toBeNull();
   cleanup();
 
   request.mockImplementation(slotRequest({ isRabbitMQ: true, authOk: false, canManage: true }));
@@ -426,6 +432,7 @@ it('remounts the panels when the slot switches servers', async () => {
     const id = Number(path.split('/').pop());
     if (path.includes('/detection/')) return { mqttServerId: id, isRabbitMQ: true, reachable: true, authOk: true };
     if (path.includes('/capabilities')) return { canManage: false };
+    if (path.includes('/settings/')) return { mqttServerId: id, managementPort: null, defaultManagementPort: 15672 };
     if (path.includes('/connections/')) return { mqttServerId: id, total: 0, truncated: false, connections: [] };
     if (path.includes('/stats/')) {
       // The second server's stats never arrive: nothing of the first may linger meanwhile.
@@ -441,4 +448,93 @@ it('remounts the panels when the slot switches servers', async () => {
   expect(await screen.findByText('cluster-24')).toBeTruthy();
   rerender(<RabbitmqDetailSlot mqttServerId={25} />);
   expect(screen.queryByText('cluster-24')).toBeNull();
+});
+
+const failingDetection =
+  (overrides: Record<string, unknown> = {}) =>
+  async (path: string, options?: { method?: string; body?: unknown }) => {
+    if (path.includes('/detection/'))
+      return {
+        mqttServerId: 30,
+        isRabbitMQ: false,
+        reachable: false,
+        authOk: false,
+        managementApi: 'http://broker.local:15672',
+        error: 'Management connection refused. Check the management listener and port.',
+        ...overrides,
+      };
+    if (path.includes('/capabilities')) return { canManage: true };
+    if (path.includes('/settings/') && options?.method === 'PUT') {
+      return { mqttServerId: 30, managementPort: (options.body as { managementPort: number }).managementPort };
+    }
+    if (path.includes('/settings/')) return { mqttServerId: 30, managementPort: null, defaultManagementPort: 15672 };
+    return {};
+  };
+
+it('says which address it probed and why it failed when no broker is detected', async () => {
+  request.mockImplementation(failingDetection());
+  render(<RabbitmqDetailSlot mqttServerId={30} />);
+  const reason = await screen.findByText(/RabbitMQ management API not reachable at/);
+  expect(reason.textContent).toBe(
+    'RabbitMQ management API not reachable at http://broker.local:15672: Management connection refused. Check the management listener and port.',
+  );
+  expect(screen.getByRole('link', { name: 'RabbitMQ plugin documentation' }).getAttribute('href')).toBe(
+    'https://docs.attraccess.com/#/en/plugins/rabbitmq/overview',
+  );
+  expect(await screen.findByLabelText('Management port (optional)')).toBeTruthy();
+});
+
+it('probes again on "Detect again" and shows the detected broker afterwards', async () => {
+  let detected = false;
+  request.mockImplementation(async (path: string, options?: unknown) => {
+    if (path.includes('/detection/') && (options as { query?: { refresh?: string } })?.query?.refresh === 'true') {
+      detected = true;
+    }
+    if (path.includes('/detection/') && detected) {
+      return { mqttServerId: 31, isRabbitMQ: true, reachable: true, authOk: false, managementApi: 'x', error: null };
+    }
+    return failingDetection()(path);
+  });
+  render(<RabbitmqDetailSlot mqttServerId={31} />);
+  fireEvent.click(await screen.findByRole('button', { name: 'Detect again' }));
+  expect(await screen.findByText('Management API reachable')).toBeTruthy();
+  expect(screen.queryByText(/not reachable at/)).toBeNull();
+});
+
+it('saves the management port and probes again; refuses a port outside 1-65535', async () => {
+  request.mockImplementation(failingDetection());
+  render(<RabbitmqDetailSlot mqttServerId={30} />);
+  const input = await screen.findByLabelText('Management port (optional)');
+  await waitFor(() => expect((input as HTMLInputElement).disabled).toBe(false));
+
+  fireEvent.change(input, { target: { value: '70000' } });
+  expect(screen.getByRole('button', { name: 'Save port' }).hasAttribute('disabled')).toBe(true);
+
+  fireEvent.change(input, { target: { value: '25672' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save port' }));
+  await waitFor(() =>
+    expect(request).toHaveBeenCalledWith('/api/rabbitmq/settings/30', {
+      method: 'PUT',
+      body: { managementPort: 25672 },
+    }),
+  );
+  await waitFor(() =>
+    expect(request).toHaveBeenCalledWith('/api/rabbitmq/detection/30', { query: { refresh: 'true' } }),
+  );
+});
+
+it('shows the management port read-only without the manage tier', async () => {
+  request.mockImplementation(async (path: string, options?: unknown) =>
+    path.includes('/capabilities') ? { canManage: false } : failingDetection()(path, options as never),
+  );
+  render(<RabbitmqDetailSlot mqttServerId={30} />);
+  const input = await screen.findByLabelText('Management port (optional)');
+  expect((input as HTMLInputElement).disabled).toBe(true);
+  expect(screen.queryByRole('button', { name: 'Save port' })).toBeNull();
+});
+
+it('shows a spinner while the first detection runs', async () => {
+  request.mockImplementation(() => new Promise(() => undefined));
+  render(<RabbitmqDetailSlot mqttServerId={32} />);
+  expect(await screen.findByText('Looking for the RabbitMQ management API…')).toBeTruthy();
 });

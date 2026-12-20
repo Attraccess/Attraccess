@@ -16,7 +16,6 @@
 
   "anonymous": "Anonymous",
 
-  "testConnection": "Test Connection",
   "editServer": "Edit Server",
   "deleteServer": "Delete Server",
   "back": "Back",
@@ -55,7 +54,6 @@
   "connectionFailed": "Connection Failed",
   "connectionCheckError": "Connection Check Error",
   "invalidResponseFormat": "Received invalid response format from server",
-  "connectionTestError": "Connection Test Error",
   "errorGeneric": "Error",
   "failedToDelete": "Failed to delete MQTT server.",
   "failedToUpdate": "Failed to update MQTT server.",

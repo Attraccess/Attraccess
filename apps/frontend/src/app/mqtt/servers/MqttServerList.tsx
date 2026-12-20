@@ -14,6 +14,7 @@ import en from './translations/list/en.json';
 import de from './translations/list/de.json';
 import {
   MqttServer,
+  type MqttServerConnectionStatus,
   useMqttServersGetAll,
   useMqttServersDeleteOne,
   useMqttServersGetAllKey,
@@ -21,6 +22,8 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { PluginSlot } from '../../plugins/PluginSlot';
 import { MQTT_SERVER_LIST_ROW_SLOT, MqttServerSlotContext } from '../mqtt.slots';
+import { MqttServerStatusChip, STATUS_SEVERITY, useStatusDetail } from './status/MqttServerStatusChip';
+import { useMqttServerStatuses } from './status/useMqttServerStatuses';
 import { devicesUsingServer, type ServerInUse } from './serverInUse';
 import { ServerInUseDialog } from './ServerInUseDialog';
 
@@ -30,6 +33,7 @@ export function MqttServerList() {
   const { success, error: showError } = useToastMessage();
   const queryClient = useQueryClient();
   const [refusal, setRefusal] = useState<ServerInUse | null>(null);
+  const statuses = useMqttServerStatuses();
 
   const { data: servers = [], isLoading, error } = useMqttServersGetAll();
 
@@ -111,6 +115,16 @@ export function MqttServerList() {
       cell: (server) => `${server.host}:${server.port}`,
     },
     {
+      id: 'status',
+      header: t('columnStatus'),
+      sortable: true,
+      sortValue: (server) => {
+        const status = statuses[String(server.id)];
+        return status ? STATUS_SEVERITY[status.state] : STATUS_SEVERITY.not_in_use + 1;
+      },
+      cell: (server) => <StatusCell status={statuses[String(server.id)]} serverId={server.id} />,
+    },
+    {
       id: 'actions',
       header: null,
       isActions: true,
@@ -161,5 +175,19 @@ export function MqttServerList() {
       />
       <ServerInUseDialog refusal={refusal} onClose={() => setRefusal(null)} />
     </>
+  );
+}
+
+function StatusCell({
+  status,
+  serverId,
+}: Readonly<{ status: MqttServerConnectionStatus | undefined; serverId: number }>) {
+  const detail = useStatusDetail(status);
+  if (!status) return null;
+  return (
+    <div className="flex flex-col items-start gap-1">
+      <MqttServerStatusChip status={status} data-cy={`mqtt-server-list-status-${serverId}`} />
+      {detail && <span className="text-xs text-muted break-words max-w-xs">{detail}</span>}
+    </div>
   );
 }

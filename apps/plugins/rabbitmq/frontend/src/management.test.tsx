@@ -81,12 +81,15 @@ it('deduplicates concurrent detection, serves cached results, and refreshes with
 });
 
 it('shows broker versions and refreshes into a meaningful authentication failure', async () => {
-  request.mockResolvedValueOnce(detected).mockResolvedValueOnce({
-    ...detected,
-    authOk: false,
-    managementVersion: null,
-    error: 'Invalid management credentials',
-  });
+  const probes = [
+    detected,
+    { ...detected, authOk: false, managementVersion: null, error: 'Invalid management credentials' },
+  ];
+  request.mockImplementation(async (path: string) =>
+    path.includes('/settings/')
+      ? { mqttServerId: 102, managementPort: null, defaultManagementPort: 15671 }
+      : probes.shift(),
+  );
   render(<RabbitmqStatusPanel mqttServerId={102} />);
   expect(await screen.findByText('4.1.1')).toBeTruthy();
   expect(screen.getByText('OK')).toBeTruthy();

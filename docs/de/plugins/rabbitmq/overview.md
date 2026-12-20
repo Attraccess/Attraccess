@@ -19,7 +19,9 @@ Auf der Detailseite eines MQTT-Servers, den Attraccess als RabbitMQ-Broker erken
 
 ## RabbitMQ aus Attraccess verwalten
 
-Attraccess nutzt dafür die RabbitMQ-Management-API (Port `15672`, mit TLS `15671`, sofern kein Management-Port konfiguriert ist) mit Benutzername und Passwort des MQTT-Servers.
+Attraccess nutzt dafür die RabbitMQ-Management-API (Port `15672`, mit TLS `15671`, sofern kein Management-Port gesetzt ist) mit Benutzername und Passwort des MQTT-Servers.
+
+Der Management-Port ist eine Einstellung des RabbitMQ-Plugins, nicht des MQTT-Servers: Sie setzen ihn in der Karte **RabbitMQ** auf der Seite des Servers, wo Benutzer mit `rabbitmq.broker.manage` ihn ändern können. Erreicht Attraccess die Management-API nicht, nennt die Karte den Grund, mit der versuchten Adresse und dem Fehler, und bietet **Erneut erkennen** und das Port-Feld an. Lassen Sie den Port leer, gilt der Standard.
 
 | Bereich                        | Funktion                                                                    | RabbitMQ-Benutzer-Tag | Attraccess-Berechtigung  |
 | ------------------------------ | --------------------------------------------------------------------------- | --------------------- | ------------------------ |

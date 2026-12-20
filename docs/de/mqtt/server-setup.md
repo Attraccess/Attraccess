@@ -12,36 +12,52 @@ Bevor Sie beginnen, benoetigen Sie:
 - Den Hostnamen, Port und die Zugangsdaten des Brokers
 - Administratorberechtigungen in Attraccess
 
-## MQTT-Server hinzufuegen
+## MQTT-Server hinzufügen
 
-1. Oeffnen Sie die Gruppe **Geraete** in der Seitenleiste
+1. Öffnen Sie die Gruppe **Geräte** in der Seitenleiste
 2. Klicken Sie auf **MQTT-Server**
-3. Klicken Sie auf **Server hinzufuegen**
-4. Geben Sie die Verbindungsdetails ein:
+3. Klicken Sie auf **Neuen Server hinzufügen**. Ein Assistent mit drei Schritten öffnet sich:
+   1. **Adresse**: Name, Host, Port und ob TLS verwendet wird. Mit TLS können Sie zusätzlich das CA-Zertifikat, einen Zertifikats-Hostnamen und, nur in einem vertrauenswürdigen Netzwerk, die Zertifikatsprüfung überspringen.
+   2. **Anmeldung**: Benutzername und Passwort, falls der Broker sie verlangt. Unter **Erweitert** finden Sie die Client-ID sowie die Standard-QoS- und Retain-Einstellungen.
+   3. **Testen & speichern**: Attraccess testet die Verbindung selbst, sobald Sie den Schritt öffnen. **Erneut testen** wiederholt den Test. **Speichern** ist die Hauptschaltfläche, wenn der Test bestanden wurde. Ist er fehlgeschlagen, bleibt **Trotzdem speichern** möglich, weil der Broker vielleicht erst später erreichbar ist.
 
-| Feld              | Beschreibung                                  | Beispiel                             |
-| ----------------- | --------------------------------------------- | ------------------------------------ |
-| **Name**          | Ein beschreibender Name fuer diese Verbindung | `Produktions-Broker`                 |
-| **Host**          | Hostname oder IP-Adresse des MQTT-Brokers     | `mqtt.example.com`                   |
-| **Port**          | MQTT-Port                                     | `1883` (Standard) oder `8883` (TLS)  |
-| **Benutzername**  | Anmelde-Benutzername (falls erforderlich)     | `attraccess`                         |
-| **Passwort**      | Anmelde-Passwort (falls erforderlich)         |                                      |
-| **TLS verwenden** | Verschluesselte Verbindung aktivieren         | Fuer Produktionsumgebungen empfohlen |
+| Feld              | Beschreibung                                 | Beispiel                            |
+| ----------------- | -------------------------------------------- | ----------------------------------- |
+| **Name**          | Ein beschreibender Name für diese Verbindung | `Produktions-Broker`                |
+| **Host**          | Hostname oder IP-Adresse des MQTT-Brokers    | `mqtt.example.com`                  |
+| **Port**          | Eine ganze Zahl von 1 bis 65535              | `1883` (Standard) oder `8883` (TLS) |
+| **Benutzername**  | Anmelde-Benutzername (falls erforderlich)    | `attraccess`                        |
+| **Passwort**      | Anmelde-Passwort (falls erforderlich)        |                                     |
+| **TLS verwenden** | Verschlüsselte Verbindung aktivieren         | Für Produktionsumgebungen empfohlen |
 
-5. Klicken Sie auf **Speichern**
+Die Schritte 1 und 2 prüfen Name, Host und Port, bevor Sie weitergehen können. Nach dem Speichern öffnet Attraccess die Seite des neuen Servers.
 
-<!-- TODO: Screenshot des Dialogs "MQTT-Server hinzufuegen" -->
+<!-- TODO: Screenshot des Assistenten "MQTT-Server hinzufügen" -->
+
+## Server bearbeiten
+
+Wählen Sie einen Server in der Liste, um ihn zu bearbeiten. Die Seite gruppiert die Einstellungen in Karten: **Verbindung**, **Anmeldung** und, mit TLS, **TLS**. **Erweitert**, der **SCADA-Feed** und der **Nachrichten-Explorer** sind eingeklappte Bereiche darunter. Die Kopfzeile zeigt neben dem Namen den aktuellen [Verbindungsstatus](#verbindungsstatus) sowie **Verbindung testen** und **Speichern**. Nach dem Speichern kehren Sie zur Serverliste zurück.
+
+Ein gespeichertes Passwort wird nie angezeigt. Lassen Sie das Feld leer, um es zu behalten, tippen Sie ein neues, um es zu ersetzen, oder setzen Sie den Haken bei **Gespeichertes Passwort löschen**, um es zu entfernen.
 
 ## Verbindung testen
 
-Nach dem Hinzufuegen eines Servers koennen Sie testen, ob Attraccess eine Verbindung herstellen kann:
+**Verbindung testen** prüft die Einstellungen Schritt für Schritt, gespeichert oder nicht:
 
-1. Oeffnen Sie den soeben erstellten Server
-2. Klicken Sie auf **Verbindung testen**
-3. Attraccess versucht, sich mit dem Broker zu verbinden, und meldet Erfolg oder Misserfolg
+| Schritt       | Was geprüft wird                                 |
+| ------------- | ------------------------------------------------ |
+| **DNS**       | Der Hostname lässt sich in eine Adresse auflösen |
+| **TCP**       | Der Port nimmt eine Verbindung an                |
+| **TLS**       | Zertifikat und Handshake, nur mit TLS            |
+| **Anmeldung** | Der Broker akzeptiert Benutzername und Passwort  |
+
+Ein fehlgeschlagener Test nennt den Schritt, der scheiterte, und zeigt den Fehler, etwa `ECONNREFUSED` oder ein Zertifikatsproblem. Die folgenden Schritte erscheinen als nicht ausgeführt. Der Test verwendet die Werte aus dem Formular, nicht die gespeicherten. Auf der Bearbeiten-Seite nutzt ein Test ohne eingegebenes Passwort das gespeicherte. Ändern Sie das Formular nach einem Test, gilt das Ergebnis als veraltet. Ein Test ändert nichts und stört die laufende Verbindung des Servers nicht.
 
 > [!NOTE]
-> Wenn der Verbindungstest fehlschlaegt, ueberpruefen Sie, ob Hostname, Port und Zugangsdaten korrekt sind. Stellen Sie ausserdem sicher, dass Ihre Firewall den Datenverkehr auf dem MQTT-Port erlaubt.
+> Schlägt der Test fehl, prüfen Sie Hostname, Port und Zugangsdaten und ob Ihre Firewall den Datenverkehr auf dem MQTT-Port erlaubt.
+
+> [!NOTE]
+> Ein Broker, der nur bestimmte Client-IDs zulässt, kann den Test ablehnen, obwohl der Server funktioniert. Der Test verbindet sich mit der eingegebenen Client-ID plus Suffix `-test-` und einem Zufallsteil, damit er nie die echte Verbindung des Servers übernimmt. Erlauben Sie dieses Muster am Broker oder ignorieren Sie das Anmelde-Ergebnis.
 
 > [!TIP]
 > Der Server allein tut noch nichts. [Fügen Sie als Nächstes ein MQTT-Gerät hinzu](devices/mqtt-devices.md) für das, was mit ihm verbunden ist.
@@ -104,14 +120,16 @@ Sie koennen Attraccess mit mehreren MQTT-Brokern verbinden. Dies ist nuetzlich, 
 
 ## Verbindungsstatus
 
-Die Server-Seite zeigt den aktuellen Verbindungsstatus fuer jeden Broker:
+Die Serverliste hat eine Spalte **Status**, und die Serverseite zeigt denselben Status neben dem Namen. Er aktualisiert sich etwa alle 5 Sekunden, solange die Seite sichtbar ist, und Sie können die Liste danach sortieren (Fehler zuerst).
 
-| Status                | Beschreibung                                                                                 |
-| --------------------- | -------------------------------------------------------------------------------------------- |
-| **Verbunden**         | Attraccess ist mit dem Broker verbunden                                                      |
-| **Getrennt**          | Keine aktive Verbindung -- pruefen Sie die Konfiguration oder die Verfuegbarkeit des Brokers |
-| **Verbindungsaufbau** | Attraccess versucht, eine Verbindung herzustellen                                            |
-| **Fehler**            | Verbindung fehlgeschlagen -- siehe Fehlerdetails fuer weitere Informationen                  |
+| Status                 | Beschreibung                                                                                                            |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| **Verbunden**          | Attraccess ist mit dem Broker verbunden                                                                                 |
+| **Verbindet …**        | Attraccess versucht, eine Verbindung herzustellen oder wiederherzustellen. Die Liste zeigt, seit wann der Versuch läuft |
+| **Fehler**             | Der letzte Versuch ist fehlgeschlagen. Die Fehlermeldung steht unter dem Status                                         |
+| **Nicht in Benutzung** | Niemand abonniert den Server gerade, deshalb hält Attraccess keine Verbindung zu ihm. Das ist kein Problem              |
+
+Bei mehreren Attraccess-Instanzen gilt der schlechteste Status aller Instanzen.
 
 Bleibt ein Broker 5 Minuten lang getrennt, erhalten die Benutzer mit der Berechtigung `resources.update` eine [Systemwarnung](settings/system-alerts.md), die auf den Server verlinkt. Sie schließt sich, wenn Attraccess sich wieder verbindet. Das Löschen eines Servers oder eine absichtliche Trennung löst keine Warnung aus.
 

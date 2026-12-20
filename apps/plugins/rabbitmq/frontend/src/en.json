@@ -119,5 +119,21 @@
     "vhost": "Vhost",
     "type": "Type",
     "queuesTruncated": "Showing the first {{shown}} of {{total}} queues."
+  },
+  "notDetected": {
+    "detecting": "Looking for the RabbitMQ management API…",
+    "reason": "RabbitMQ management API not reachable at {{url}}: {{error}}",
+    "unknown": "The RabbitMQ management API could not be checked.",
+    "again": "Detect again",
+    "docsPrefix": "The management API needs the RabbitMQ management plugin.",
+    "docs": "RabbitMQ plugin documentation"
+  },
+  "port": {
+    "label": "Management port (optional)",
+    "description": "Port of the RabbitMQ management API on the broker host. Leave empty for 15672 (15671 with TLS). Saving it checks the broker again.",
+    "invalid": "Enter a whole number from 1 to 65535, or leave empty.",
+    "save": "Save port",
+    "loadError": "Loading the management port failed.",
+    "saveError": "Saving the management port failed."
   }
 }
