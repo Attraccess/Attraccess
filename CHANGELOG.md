@@ -1,3 +1,15 @@
+## 2.0.3 (2026-12-20)
+
+### 🩹 Fixes
+
+- **api:** re-encode uploaded images, safe /cdn headers, plain-text companion 404 ([812bf8aa8](https://github.com/Attraccess/Attraccess/commit/812bf8aa8))
+- **api:** cap stored picture size, drop the old /cdn cache on install ([1785fbbbb](https://github.com/Attraccess/Attraccess/commit/1785fbbbb))
+- **plugins:** host app changes mark no plugin as changed ([4ca4e23ae](https://github.com/Attraccess/Attraccess/commit/4ca4e23ae))
+
+### ❤️ Thank You
+
+- Jan Jaap
+
 ## 2.0.2 (2026-12-08)
 
 ### 🩹 Fixes
