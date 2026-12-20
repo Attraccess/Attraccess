@@ -322,6 +322,11 @@ jobs:
     # need it: a failed or cancelled run blocks them, a skipped one does not.
     needs: [changes]
     if: needs.changes.outputs.changed == 'true'
+    # The hardware jobs read the run's jobs to wait for their images (hil/wait-for-images.sh).
+    permissions:
+      contents: read
+      id-token: write
+      actions: read
     uses: ./.github/workflows/attractap-lab-hil.yml
     secrets: inherit
 

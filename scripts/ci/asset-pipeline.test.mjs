@@ -515,10 +515,12 @@ test('release checks the plugins next to the lab tests and publishes only after 
     hil.jobs.hil.env.HIL_WAIT_MINUTES,
     "${{ inputs.wait-minutes || vars.ATTRACTAP_LAB_WAIT_MINUTES || '30' }}",
   );
-  // The images are built before the job; the longest wait (160) + flashing and the tests (~40) must fit.
-  assert.equal(hil.jobs.hil['timeout-minutes'], '${{ inputs.wait-minutes && 200 || 90 }}');
+  // The job starts with the image builds (~15 with a slow runner); those, the longest wait (160) and flashing and
+  // the tests (~40) must fit.
+  assert.equal(hil.jobs.hil['timeout-minutes'], '${{ inputs.wait-minutes && 215 || 90 }}');
   assert.match(input.description, /At most 160/);
-  assert.ok(jobs['attractap-lab-hil'].with['wait-minutes'] + 40 <= 200);
+  assert.ok(15 + 160 + 40 <= 215);
+  assert.ok(15 + jobs['attractap-lab-hil'].with['wait-minutes'] + 40 <= 215);
   // The nightly keeps the default wait.
   assert.equal(workflow('docker-nightly-latest').jobs['attractap-lab-hil'].with?.['wait-minutes'], undefined);
 });
@@ -718,9 +720,27 @@ test('the lab hardware tests run one shard per reader on prebuilt images, and a 
     const wanted = reader.images.replace(/^\{|\}$/g, '').split(',');
     for (const name of wanted) assert.ok(built.has(name), `${reader.place} needs the ${name} image`);
   }
-  assert.deepEqual(jobs.hil.needs, ['images']);
   assert.equal(jobs.hil.env.HIL_SHARD, '${{ matrix.shard }}');
-  const download = jobs.hil.steps.find((step) => step.uses?.startsWith('actions/download-artifact'));
-  assert.equal(download.with.path, '${{ env.HIL_IMAGES }}');
+  // The hardware jobs start with the image builds and wait for their own images before they download them or ask
+  // for a reader; a failed image build fails that wait.
+  assert.equal(jobs.hil.needs, undefined, 'the hardware jobs set up while the images build');
+  const index = (predicate) => jobs.hil.steps.findIndex(predicate);
+  const wait = index((step) => step.name === 'Wait for the firmware images');
+  assert.ok(wait >= 0, 'the hardware jobs wait for their images');
+  assert.equal(jobs.hil.steps[wait].run, 'apps/attractap-lab/hil/wait-for-images.sh');
+  assert.equal(jobs.hil.steps[wait].env.IMAGES, '${{ matrix.images }}');
+  assert.equal(jobs.hil.steps[wait].env.GH_TOKEN, '${{ github.token }}');
+  const download = index((step) => step.uses?.startsWith('actions/download-artifact'));
+  assert.ok(wait < download && download < index((step) => step.name === 'Run hardware tests'));
+  assert.equal(jobs.hil.steps[download].with.path, '${{ env.HIL_IMAGES }}');
   assert.deepEqual(jobs.result.needs, ['images', 'hil']);
+  // Reading the run's jobs needs actions: read, in this workflow and in every caller.
+  assert.equal(workflow('attractap-lab-hil').permissions.actions, 'read');
+  for (const caller of ['docker-nightly-latest', 'release']) {
+    assert.equal(workflow(caller).jobs['attractap-lab-hil'].permissions?.actions, 'read', caller);
+  }
+  // The image jobs set up only ESP-IDF, on the Python the setup action pins: the ESP-IDF cache key holds it.
+  const python = (steps) => steps.find((step) => step.uses?.startsWith('actions/setup-python'))?.with['python-version'];
+  assert.equal(python(jobs.images.steps), python(action('setup').runs.steps));
+  assert.ok(jobs.images.steps.some((step) => step.uses === './.github/actions/esp-idf-toolchain'));
 });

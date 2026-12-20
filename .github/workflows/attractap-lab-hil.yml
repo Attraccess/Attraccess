@@ -49,6 +49,8 @@ on:
 permissions:
   contents: read
   id-token: write
+  # The hardware jobs read the run's jobs to wait for their images (hil/wait-for-images.sh).
+  actions: read
 
 # No concurrency group: it would cancel queued runs (and so block a release).
 # Runs queue for their place in `labgrid-client session` instead. Each variant
@@ -72,9 +74,12 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: ./.github/actions/setup
+      # Only ESP-IDF, not the whole workspace setup: the builds need no Node.js packages. Python as the setup action
+      # pins it, which the ESP-IDF cache key holds.
+      - uses: actions/setup-python@v7
         with:
-          esp-idf: 'true'
+          python-version: '3.15'
+      - uses: ./.github/actions/esp-idf-toolchain
 
       - name: Build the ${{ matrix.name }} image
         env:
@@ -94,8 +99,9 @@ jobs:
           # A re-run builds the images again under the same name.
           overwrite: true
 
+  # Starts with the image builds, not after them: its setup takes about as long as a build. It waits for its images
+  # (hil/wait-for-images.sh) before it asks for a reader.
   hil:
-    needs: [images]
     if: vars.ATTRACTAP_LAB_HIL_ENABLED == 'true'
     name: hil (${{ matrix.variant }}, ${{ matrix.profile }})
     strategy:
@@ -125,9 +131,9 @@ jobs:
             images: '{touch-v2-secure-lab,emulator}'
     runs-on: ubuntu-latest
     environment: attractap-lab
-    # Up to ATTRACTAP_LAB_WAIT_MINUTES (or wait-minutes, at most 160) for the reader, and the tests
-    # (about 30 min). A caller that waits longer gets 200.
-    timeout-minutes: ${{ inputs.wait-minutes && 200 || 90 }}
+    # The image builds (about 10 min), up to ATTRACTAP_LAB_WAIT_MINUTES (or wait-minutes, at most 160) for the reader,
+    # and the tests (about 30 min). A caller that waits longer gets 215.
+    timeout-minutes: ${{ inputs.wait-minutes && 215 || 90 }}
     # The API the readers talk to needs its PostgreSQL (the test database is dropped with the runner).
     env:
       DATABASE_TYPE: postgres
@@ -164,12 +170,6 @@ jobs:
         with:
           esp-idf: 'true'
 
-      - uses: actions/download-artifact@v8
-        with:
-          pattern: attractap-lab-hil-images-${{ matrix.images }}-${{ github.run_id }}
-          path: ${{ env.HIL_IMAGES }}
-          merge-multiple: true
-
       # Nothing that needs upstream pyserial (esptool does: ESP-IDF's environment brings esptool, espefuse and
       # espsecure). Its `serial` package replaces labgrid's pyserial-labgrid, whose RFC 2217 client skips a network
       # round trip on every serial read: with upstream's, every reader and emulator command takes longer.
@@ -199,6 +199,18 @@ jobs:
           printf '%s\n' "$LAB_SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
           printf 'Host %s %s.*\n  User labgrid\n  BatchMode yes\n  StrictHostKeyChecking yes\n' "$LAB_HOST" "$LAB_HOST" > ~/.ssh/config
           chmod 600 ~/.ssh/id_ed25519 ~/.ssh/known_hosts ~/.ssh/config
+
+      - name: Wait for the firmware images
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGES: ${{ matrix.images }}
+        run: apps/attractap-lab/hil/wait-for-images.sh
+
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: attractap-lab-hil-images-${{ matrix.images }}-${{ github.run_id }}
+          path: ${{ env.HIL_IMAGES }}
+          merge-multiple: true
 
       - name: Prepare the API environment
         run: cp .env.example .env
