@@ -23,7 +23,7 @@
     "invite": "Mitglied einladen",
     "remove": "Entfernen",
     "resend": "Erneut senden",
-    "cancel": "Abbrechen"
+    "cancelInvitation": "Einladung zurückziehen"
   },
   "statuses": {
     "pending": "Ausstehend",
@@ -45,5 +45,10 @@
   "confirmRemove": {
     "title": "Mitglied entfernen?",
     "message": "{{name}} verliert den Zugriff auf dieses Projekt."
+  },
+  "cancelInvitationConfirm": {
+    "title": "Diese Einladung zurückziehen?",
+    "message": "{{name}} kann diese Einladung dann nicht mehr annehmen. Um die Person später hinzuzufügen, senden Sie eine neue Einladung.",
+    "keep": "Einladung behalten"
   }
 }

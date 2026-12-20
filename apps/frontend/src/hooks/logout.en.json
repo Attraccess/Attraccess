@@ -1,5 +1,7 @@
 {
   "logoutEverywhere": "Logout everywhere",
+  "logoutEverywhereConfirmTitle": "Log out everywhere?",
+  "logoutEverywhereConfirmMessage": "You will be signed out of Attraccess here, and your sign-in provider (SSO) is asked to sign you out of the other applications that use it.",
   "pending": "Signing out…",
   "providerNotice": "Also requests sign-out from other applications at your SSO provider.",
   "checking": "Checking central logout availability…",

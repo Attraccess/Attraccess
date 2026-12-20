@@ -18,6 +18,7 @@ import {
 } from '@attraccess/react-query-client';
 import {
   Button,
+  ConfirmableButton,
   DataTable,
   type DataTableFilter,
   PageHeader,
@@ -180,14 +181,18 @@ export function ProjectsListPage() {
           >
             {t('invitations.actions.accept')}
           </Button>
-          <Button
-            variant="danger-soft"
-
+          <ConfirmableButton
+            status="warning"
+            label={t('invitations.actions.decline')}
             isPending={decliningInvitationId === invitation.id}
-            onPress={() => handleDecline(invitation.id)}
-          >
-            {t('invitations.actions.decline')}
-          </Button>
+            onConfirm={() => handleDecline(invitation.id)}
+            buttonProps={{ variant: 'danger-soft' }}
+            confirm={{
+              title: t('invitations.declineConfirm.title', { project: invitation.project?.name ?? '—' }),
+              message: t('invitations.declineConfirm.message', { project: invitation.project?.name ?? '—' }),
+              cancelLabel: t('invitations.declineConfirm.keep'),
+            }}
+          />
         </div>
       </div>
     ));

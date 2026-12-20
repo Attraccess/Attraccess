@@ -2,7 +2,7 @@ import { PropsWithChildren } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { LogOutIcon } from 'lucide-react';
 import { Button, ProgressBar, Spinner } from '@heroui/react';
-import { useTranslations } from '@attraccess/plugins-frontend-ui';
+import { ConfirmableButton, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { AttraccessLogo } from '@attraccess/ui';
 import { useAutoLogoff } from '../hooks/useAutoLogoff';
 import { KioskScreensaver } from '../KioskScreensaver';
@@ -49,6 +49,8 @@ export function KioskLayout({ children }: PropsWithChildren) {
     canLogoutEverywhere,
     logoutUnavailableReason,
     logoutEverywhereLabel,
+    logoutEverywhereConfirmTitle,
+    logoutEverywhereConfirmMessage,
     logoutPendingLabel,
     logoutProviderNotice,
   } = useAuth();
@@ -74,16 +76,15 @@ export function KioskLayout({ children }: PropsWithChildren) {
                   <LogOutIcon className="w-4 h-4" />
                   {logoutPending ? logoutPendingLabel : t('signOut')}
                 </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
+                <ConfirmableButton
+                  status="warning"
+                  label={logoutEverywhereLabel}
+                  icon={<LogOutIcon className="w-4 h-4" />}
                   isDisabled={logoutPending || !canLogoutEverywhere}
-                  onPress={logoutEverywhere}
-                  aria-describedby="kiosk-central-logout-hint"
-                >
-                  <LogOutIcon className="w-4 h-4" />
-                  {logoutEverywhereLabel}
-                </Button>
+                  onConfirm={logoutEverywhere}
+                  buttonProps={{ variant: 'ghost', size: 'sm', 'aria-describedby': 'kiosk-central-logout-hint' }}
+                  confirm={{ title: logoutEverywhereConfirmTitle, message: logoutEverywhereConfirmMessage }}
+                />
               </div>
               <p id="kiosk-central-logout-hint" className="text-xs text-muted">
                 {canLogoutEverywhere ? logoutProviderNotice : logoutUnavailableReason}

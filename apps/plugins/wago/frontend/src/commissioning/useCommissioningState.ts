@@ -53,8 +53,6 @@ export interface CommissioningState {
   artifactReady: boolean;
   setArtifactBusy: (busy: boolean) => void;
   setSelectedArtifact: (artifact: RuntimeArtifactInfo | null) => void;
-  isCancelConfirmationOpen: boolean;
-  setCancelConfirmationOpen: (open: boolean) => void;
   pending: CommissioningPending;
   errorMessages: string[];
   close: () => void;
@@ -63,7 +61,8 @@ export interface CommissioningState {
   recoverSession: () => void;
   restartEnrollment: () => void;
   confirmHostKey: (hostKeyFingerprint: string, physicalIdentityConfirmed?: boolean) => void;
-  removeSession: (id: number) => void;
+  /** Revokes and deletes the session, then closes the drawer; rejects when the removal failed. */
+  removeSession: (id: number) => Promise<void>;
 }
 
 const EMPTY_FORM: CommissioningForm = { name: '', controllerIp: '', mqttServerId: null };
@@ -92,7 +91,6 @@ export function useCommissioningState({
   const [form, setForm] = useState<CommissioningForm>(EMPTY_FORM);
   const [delivery, setDelivery] = useState(() => sshCredentials(false));
   const [recovery, setRecovery] = useState(() => sshCredentials(false));
-  const [isCancelConfirmationOpen, setCancelConfirmationOpen] = useState(false);
 
   const attemptSession = [deliverSessionMutation, recoverSessionMutation, restartEnrollmentMutation].reduce(
     (latest, attempt) => (attempt.submittedAt > latest.submittedAt ? attempt : latest),
@@ -157,7 +155,6 @@ export function useCommissioningState({
     setForm(EMPTY_FORM);
     setDelivery(sshCredentials(false));
     setRecovery(sshCredentials(false));
-    setCancelConfirmationOpen(false);
     mutations.forEach((mutation) => mutation.reset());
     onOpenChange(false);
   }
@@ -218,8 +215,9 @@ export function useCommissioningState({
     confirmHostKeyMutation.mutate({ id: session.id, hostKeyFingerprint, physicalIdentityConfirmed });
   }
 
-  function removeSession(id: number) {
-    removeSessionMutation.mutate(id, { onSuccess: close });
+  async function removeSession(id: number) {
+    await removeSessionMutation.mutateAsync(id);
+    close();
   }
 
   return {
@@ -235,8 +233,6 @@ export function useCommissioningState({
     artifactReady,
     setArtifactBusy,
     setSelectedArtifact,
-    isCancelConfirmationOpen,
-    setCancelConfirmationOpen,
     pending,
     errorMessages,
     close,

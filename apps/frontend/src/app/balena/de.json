@@ -1,0 +1,16 @@
+{
+  "title": "Balena",
+  "hostMachine": "Host-Rechner",
+  "reboot": {
+    "label": "Neu starten",
+    "title": "Host-Rechner neu starten?",
+    "message": "Attraccess ist nicht erreichbar, bis der Host-Rechner neu gestartet ist.",
+    "error": "Der Host-Rechner konnte nicht neu gestartet werden."
+  },
+  "shutdown": {
+    "label": "Herunterfahren",
+    "title": "Host-Rechner herunterfahren?",
+    "message": "Attraccess bleibt nicht erreichbar, bis jemand den Host-Rechner vor Ort wieder einschaltet.",
+    "error": "Der Host-Rechner konnte nicht heruntergefahren werden."
+  }
+}

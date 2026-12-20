@@ -1,9 +1,9 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { useTranslationState } from '@attraccess/plugins-frontend-ui';
+import { ConfirmableHost, useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { Providers } from '@attraccess/ui';
 import { useInstallPromptStore, type BeforeInstallPromptEvent } from '../../../pwa-install/installPrompt';
 import { MoreSheetAccount } from './MoreSheetAccount';
@@ -21,6 +21,8 @@ vi.mock('../../../hooks/useAuth', () => ({
     logout: state.logout,
     logoutEverywhere: state.logoutEverywhere,
     logoutEverywhereLabel: 'Log out everywhere',
+    logoutEverywhereConfirmTitle: 'Log out everywhere?',
+    logoutEverywhereConfirmMessage: 'You will be signed out of Attraccess here.',
     logoutUnavailableReason: 'Requires an SSO session',
     logoutPending: state.logoutPending,
     canLogoutEverywhere: state.canLogoutEverywhere,
@@ -39,7 +41,10 @@ function renderAccountRow() {
   render(
     <MemoryRouter initialEntries={['/resources']}>
       <Providers>
-        <MoreSheetAccount onClose={onClose} />
+        {/* MobileNavigation hosts the menu's confirmations in the app. */}
+        <ConfirmableHost>
+          <MoreSheetAccount onClose={onClose} />
+        </ConfirmableHost>
         <CurrentPath />
       </Providers>
     </MemoryRouter>,
@@ -152,8 +157,26 @@ describe('"More" sheet account row', () => {
     logoutEverywhereItem().focus();
     await user.keyboard('{Enter}');
 
+    // The confirmation outlives the closed menu.
+    const dialog = await screen.findByRole('alertdialog', { name: 'Log out everywhere?' });
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(state.logoutEverywhere).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole('button', { name: 'Log out everywhere' }));
+
     expect(state.logoutEverywhere).toHaveBeenCalledOnce();
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('does not log out everywhere when the confirmation is cancelled', async () => {
+    const user = renderAccountRow();
+
+    await user.click(byCy('mobile-overflow-button'));
+    await user.click(logoutEverywhereItem());
+    const dialog = await screen.findByRole('alertdialog', { name: 'Log out everywhere?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    expect(state.logoutEverywhere).not.toHaveBeenCalled();
   });
 
   it('explains why logging out everywhere is unavailable', async () => {

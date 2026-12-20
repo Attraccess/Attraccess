@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, vi, expect, it } from 'vitest';
 import type { AttraccessFrontendPlugin, PluginSidebarGroup, PluginSidebarItem } from '@attraccess/plugins-frontend-sdk';
@@ -40,6 +40,8 @@ vi.mock('../../../hooks/useAuth', () => ({
     logout: state.logout,
     logoutEverywhere: state.logoutEverywhere,
     logoutEverywhereLabel: 'Logout everywhere',
+    logoutEverywhereConfirmTitle: 'Log out everywhere?',
+    logoutEverywhereConfirmMessage: 'You will be signed out of Attraccess here.',
     logoutUnavailableReason: 'Requires an SSO session',
     logoutPending: state.logoutPending,
     canLogoutEverywhere: state.canLogoutEverywhere,
@@ -484,8 +486,25 @@ describe('account logout actions', () => {
     await user.click(screen.getByRole('button', { name: 'User menu' }));
     expect(screen.getByText('Other apps depend on provider support')).toBeVisible();
     await user.click(screen.getByRole('menuitem', { name: /Logout everywhere/ }));
+    // The confirmation stays after the menu closed.
+    const dialog = await screen.findByRole('alertdialog', { name: 'Log out everywhere?' });
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(state.logoutEverywhere).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole('button', { name: 'Logout everywhere' }));
     expect(state.logoutEverywhere).toHaveBeenCalledOnce();
     expect(state.logout).not.toHaveBeenCalled();
+  });
+
+  it('does not start central logout when the confirmation is cancelled', async () => {
+    state.canLogoutEverywhere = true;
+    const user = userEvent.setup();
+    renderSidebar();
+    await user.click(screen.getByRole('button', { name: 'User menu' }));
+    await user.click(screen.getByRole('menuitem', { name: /Logout everywhere/ }));
+    const dialog = await screen.findByRole('alertdialog', { name: 'Log out everywhere?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument());
+    expect(state.logoutEverywhere).not.toHaveBeenCalled();
   });
 
   it('disables both actions while logout is pending', async () => {

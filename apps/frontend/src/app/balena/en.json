@@ -1,0 +1,16 @@
+{
+  "title": "Balena",
+  "hostMachine": "Host Machine",
+  "reboot": {
+    "label": "Reboot",
+    "title": "Reboot the host machine?",
+    "message": "Attraccess is unavailable until the host has restarted.",
+    "error": "The host machine could not be rebooted."
+  },
+  "shutdown": {
+    "label": "Shutdown",
+    "title": "Shut down the host machine?",
+    "message": "Attraccess stays unavailable until someone switches the host machine on again on site.",
+    "error": "The host machine could not be shut down."
+  }
+}
