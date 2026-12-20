@@ -1,6 +1,6 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { downloadFromPublicInternet } from '../../../../common/net/public-download';
-import { limitConcurrency } from '../../../../resources/forms/images/form-image-processor';
+import { limitConcurrency } from '../../../../common/images/uploaded-image';
 import { ReaderImageCache } from '../../../reader-images/reader-image-cache';
 import { toReaderJpeg, type ReaderJpeg } from '../../../reader-images/reader-jpeg';
 

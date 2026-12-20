@@ -25,6 +25,7 @@ import { ProjectsService } from './projects.service';
 import { Auth, AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
 
 import { FileInterceptor } from '@nestjs/platform-express';
+import { singleFileUploadLimits } from '../config/storage.config';
 
 import { FileUpload } from '../common/types/file-upload.types';
 
@@ -72,7 +73,7 @@ export class ProjectsController {
   @ApiResponse({ status: 201, description: 'The project was created successfully.', type: ProjectWithAccessDto })
   @ApiResponse({ status: 401, description: 'Unauthorized - User is not authenticated' })
   @ApiConsumes('multipart/form-data')
-  @UseInterceptors(FileInterceptor('logo'))
+  @UseInterceptors(FileInterceptor('logo', { limits: singleFileUploadLimits() }))
   async create(
     @Req() req: AuthenticatedRequest,
     @Body() data: CreateProjectDto,
@@ -97,7 +98,7 @@ export class ProjectsController {
   @ApiResponse({ status: 200, description: 'The project was updated successfully.', type: ProjectWithAccessDto })
   @ApiResponse({ status: 401, description: 'Unauthorized - User is not authenticated' })
   @ApiConsumes('multipart/form-data')
-  @UseInterceptors(FileInterceptor('logo'))
+  @UseInterceptors(FileInterceptor('logo', { limits: singleFileUploadLimits() }))
   async update(
     @Req() req: AuthenticatedRequest,
     @Param('id', ParseIntPipe) id: number,

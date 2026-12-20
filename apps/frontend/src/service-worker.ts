@@ -60,11 +60,25 @@ ensurePrecached('index.html');
 setupUpdateProgress(precacheManifest.map((entry) => (typeof entry === 'string' ? entry : entry.url)));
 setupPrecaching(precacheManifest);
 
-// Cache-first strategy for CDN assets under /cdn/
+// Cache-first for pictures under /cdn/, and only when the page loads them as images: a document opened from /cdn
+// must always come from the server with its current headers, never from this cache.
+const CDN_IMAGE_CACHE = 'cdn-images-v2';
+// Earlier workers cached every /cdn request, documents included, here. Drop it as soon as this worker installs, not
+// only on activate: an older worker that waits for the update prompt keeps answering from it until then.
+const LEGACY_CDN_CACHE = 'cdn-assets';
+const dropLegacyCdnCache = (event: ExtendableEvent) => {
+  event.waitUntil(
+    Promise.resolve()
+      .then(() => caches.delete(LEGACY_CDN_CACHE))
+      .catch(() => false),
+  );
+};
+self.addEventListener('install', dropLegacyCdnCache);
+self.addEventListener('activate', dropLegacyCdnCache);
 registerRoute(
-  ({ url }) => url.pathname.startsWith('/cdn/'),
+  ({ url, request }) => url.pathname.startsWith('/cdn/') && request.destination === 'image',
   new CacheFirst({
-    cacheName: 'cdn-assets',
+    cacheName: CDN_IMAGE_CACHE,
     plugins: [
       new ExpirationPlugin({
         maxEntries: 500,

@@ -1,15 +1,16 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
 import * as fs from 'fs/promises';
-import * as path from 'path';
 import { FileStorageService } from './file-storage.service';
 import { FileUploadValidationError } from '../errors/file-upload-validation.error';
 import { AllowedMimeType } from '../../config/storage.config';
 import { FileUpload } from '../types/file-upload.types';
+import sharp from 'sharp';
+import { jpegUpload } from '../../resources/forms/images/form-images.test-fixture';
 
 jest.mock('fs/promises');
-jest.mock('path');
 jest.mock('crypto', () => ({
+  ...jest.requireActual('crypto'),
   randomBytes: jest.fn().mockReturnValue({
     toString: jest.fn().mockReturnValue('mockedrandomstring'),
   }),
@@ -25,7 +26,7 @@ describe('FileStorageService', () => {
       serveRoot: '/cdn',
     },
     maxFileSize: 5 * 1024 * 1024, // 5MB
-    allowedMimeTypes: ['image/jpeg', 'image/png', 'image/gif'] as AllowedMimeType[],
+    allowedMimeTypes: ['image/jpeg', 'image/png', 'image/webp'] as AllowedMimeType[],
   };
 
   const mockConfigService = {
@@ -37,16 +38,6 @@ describe('FileStorageService', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
-
-    // Mock path.join to return predictable paths
-    (path.join as jest.Mock).mockImplementation((...args) => args.join('/'));
-    // containment checks need real resolution of `..` segments
-    (path.resolve as jest.Mock).mockImplementation(jest.requireActual('path').posix.resolve);
-    // Mock path.extname to return the file extension
-    (path.extname as jest.Mock).mockImplementation((filename) => {
-      const parts = filename.split('.');
-      return parts.length > 1 ? `.${parts[parts.length - 1]}` : '';
-    });
 
     // Mock Date.now() to return a fixed timestamp
     jest.spyOn(Date, 'now').mockReturnValue(1234567890);
@@ -101,46 +92,143 @@ describe('FileStorageService', () => {
   });
 
   describe('saveFile', () => {
-    const mockFile: FileUpload = {
+    const subDirectory = 'resources/123';
+    let jpeg: FileUpload;
+    let png: FileUpload;
+    let webp: FileUpload;
+
+    const upload = (buffer: Buffer, mimetype: string, originalname = 'x.html'): FileUpload => ({
       fieldname: 'image',
-      originalname: 'test-image.jpg',
+      originalname,
       encoding: '7bit',
-      mimetype: 'image/jpeg',
-      buffer: Buffer.from('fake image data'),
-      size: 1024,
+      mimetype,
+      buffer,
+      size: buffer.length,
+    });
+
+    /** The bytes the service wrote and the name it wrote them under. */
+    const written = () => {
+      expect(fs.writeFile).toHaveBeenCalledTimes(1);
+      const [filePath, data, options] = (fs.writeFile as jest.Mock).mock.calls[0];
+      return { filePath: filePath as string, data: data as Buffer, options };
     };
 
-    it('should save a valid file and return the new filename', async () => {
-      const subDirectory = 'resources/123';
-      const expectedFilename = '1234567890_mockedrandomstring.jpg';
-      const expectedFilePath = `/fake/storage/path/${subDirectory}/${expectedFilename}`;
+    beforeAll(async () => {
+      jpeg = await jpegUpload({ originalname: 'x.html' });
+      png = upload(
+        await sharp({ create: { width: 6, height: 4, channels: 4, background: { r: 10, g: 200, b: 30, alpha: 0.25 } } })
+          .png({ compressionLevel: 0 })
+          .toBuffer(),
+        'image/png',
+      );
+      webp = upload(
+        await sharp({ create: { width: 6, height: 4, channels: 3, background: '#123456' } })
+          .webp()
+          .toBuffer(),
+        'image/webp',
+      );
+    });
 
-      const result = await service.saveFile(mockFile, subDirectory);
+    it.each([
+      ['jpeg', () => jpeg, '.jpg'],
+      ['png', () => png, '.png'],
+      ['webp', () => webp, '.webp'],
+    ])('re-encodes a %s and names it by the decoded format, not the client name', async (format, file, extension) => {
+      const result = await service.saveFile(file(), subDirectory);
 
-      expect(fs.mkdir).toHaveBeenCalledWith(`/fake/storage/path/${subDirectory}`, {
-        recursive: true,
-        mode: 0o755,
-      });
-      expect(fs.writeFile).toHaveBeenCalledWith(expectedFilePath, mockFile.buffer, { mode: 0o644 });
-      expect(result).toBe(expectedFilename);
+      expect(result).toBe(`1234567890_mockedrandomstring${extension}`);
+      expect(fs.mkdir).toHaveBeenCalledWith(`/fake/storage/path/${subDirectory}`, { recursive: true, mode: 0o755 });
+      const { filePath, data, options } = written();
+      expect(filePath).toBe(`/fake/storage/path/${subDirectory}/${result}`);
+      expect(options).toEqual({ mode: 0o644 });
+      expect(data.equals(file().buffer)).toBe(false);
+      expect((await sharp(data).metadata()).format).toBe(format);
+    });
+
+    it('keeps nothing of what follows the picture data, such as markup appended to a valid PNG', async () => {
+      const marker = '<script>alert(document.domain)</script>';
+      const polyglot = Buffer.concat([png.buffer, Buffer.from(marker)]);
+
+      await service.saveFile(upload(polyglot, 'image/png'), subDirectory);
+
+      expect(written().data.includes(Buffer.from(marker))).toBe(false);
+    });
+
+    it('keeps the alpha channel of a PNG', async () => {
+      await service.saveFile(png, subDirectory);
+
+      const { data } = written();
+      const { channels, hasAlpha } = await sharp(data).metadata();
+      expect({ channels, hasAlpha }).toEqual({ channels: 4, hasAlpha: true });
+      const [, , , alpha] = (await sharp(data).raw().toBuffer()).subarray(0, 4);
+      expect(alpha).toBe(64);
+    });
+
+    it('drops the metadata and turns the picture upright', async () => {
+      // 6x4 stored sideways: EXIF orientation 6 means "rotate 90 degrees clockwise to show".
+      const sideways = await sharp({ create: { width: 6, height: 4, channels: 3, background: '#808080' } })
+        .jpeg()
+        .withMetadata({ orientation: 6 })
+        .toBuffer();
+
+      await service.saveFile(upload(sideways, 'image/jpeg'), subDirectory);
+
+      const meta = await sharp(written().data).metadata();
+      expect({ width: meta.width, height: meta.height }).toEqual({ width: 4, height: 6 });
+      expect(meta.orientation).toBeUndefined();
+      expect(meta.exif).toBeUndefined();
+    });
+
+    it.each([
+      ['HTML', '<!doctype html><script>alert(document.domain)</script>'],
+      ['SVG', '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"><rect width="1" height="1"/></svg>'],
+      ['XML', '<?xml version="1.0"?><x:script xmlns:x="http://www.w3.org/1999/xhtml">alert(1)</x:script>'],
+    ])('refuses %s declared as image/png and writes nothing', async (_label, text) => {
+      await expect(service.saveFile(upload(Buffer.from(text), 'image/png', 'x.png'), subDirectory)).rejects.toThrow(
+        FileUploadValidationError,
+      );
+      expect(fs.writeFile).not.toHaveBeenCalled();
+    });
+
+    it('refuses a picture in another format, such as GIF', async () => {
+      const gif = await sharp({ create: { width: 2, height: 2, channels: 3, background: '#ff0000' } })
+        .gif()
+        .toBuffer();
+
+      await expect(service.saveFile(upload(gif, 'image/png'), subDirectory)).rejects.toThrow(FileUploadValidationError);
+      expect(fs.writeFile).not.toHaveBeenCalled();
+    });
+
+    it('refuses a valid picture of more than 16 megapixels', async () => {
+      const huge = await sharp({ create: { width: 4001, height: 4000, channels: 3, background: '#ffffff' } })
+        .png()
+        .toBuffer();
+
+      await expect(service.saveFile(upload(huge, 'image/png'), subDirectory)).rejects.toThrow(
+        FileUploadValidationError,
+      );
+      expect(fs.writeFile).not.toHaveBeenCalled();
+    });
+
+    it('refuses a truncated picture', async () => {
+      const truncated = jpeg.buffer.subarray(0, jpeg.buffer.length / 2);
+
+      await expect(service.saveFile(upload(truncated, 'image/jpeg'), subDirectory)).rejects.toThrow(
+        FileUploadValidationError,
+      );
+      expect(fs.writeFile).not.toHaveBeenCalled();
     });
 
     it('should throw error when file exceeds max size', async () => {
-      const largeFile: FileUpload = {
-        ...mockFile,
-        size: mockStorageConfig.maxFileSize + 1,
-      };
-
-      await expect(service.saveFile(largeFile, 'resources/123')).rejects.toThrow(FileUploadValidationError);
+      await expect(
+        service.saveFile({ ...jpeg, size: mockStorageConfig.maxFileSize + 1 }, subDirectory),
+      ).rejects.toThrow(FileUploadValidationError);
     });
 
     it('should throw error when file type is not allowed', async () => {
-      const invalidFile: FileUpload = {
-        ...mockFile,
-        mimetype: 'application/pdf',
-      };
-
-      await expect(service.saveFile(invalidFile, 'resources/123')).rejects.toThrow(FileUploadValidationError);
+      await expect(service.saveFile({ ...jpeg, mimetype: 'application/pdf' }, subDirectory)).rejects.toThrow(
+        FileUploadValidationError,
+      );
     });
   });
 

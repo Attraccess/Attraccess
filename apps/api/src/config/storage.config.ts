@@ -14,6 +14,15 @@ export const StorageEnvSchema = z.object({
   CACHE_MAX_AGE_DAYS: z.coerce.number().positive().default(7),
 });
 
+/**
+ * Multer limits for a route that takes one uploaded file next to ordinary form fields: the file is cut off while it
+ * streams in once it passes MAX_FILE_SIZE_BYTES (413), and a second file is refused.
+ */
+export const singleFileUploadLimits = () => ({
+  fileSize: StorageEnvSchema.parse(process.env).MAX_FILE_SIZE_BYTES,
+  files: 1,
+});
+
 export interface StorageConfigType {
   root: string;
   maxFileSize: number;

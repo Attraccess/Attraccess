@@ -15,8 +15,10 @@ function makeRes(): jest.Mocked<Partial<Response>> & { headersSent: boolean } {
   const stream = { on: jest.fn().mockReturnThis(), pipe };
   return {
     headersSent: false,
-    set: jest.fn(),
+    set: jest.fn().mockReturnThis(),
+    type: jest.fn().mockReturnThis(),
     status: jest.fn().mockReturnThis(),
+    removeHeader: jest.fn(),
     send: jest.fn(),
     _stream: stream,
   } as unknown as jest.Mocked<Partial<Response>> & { headersSent: boolean };
@@ -81,6 +83,34 @@ describe('CompanionDownloadController', () => {
       });
     });
 
+    it('answers a stream error before the first byte with plain text, not as the binary download', async () => {
+      const listeners: Record<string, (err: Error) => void> = {};
+      const fakeStream = {
+        on: jest.fn((event: string, cb: (err: Error) => void) => {
+          listeners[event] = cb;
+          return fakeStream;
+        }),
+        pipe: jest.fn(),
+      };
+      const svc = makeService();
+      svc.getBinaryStream.mockReturnValue({
+        stream: fakeStream as never,
+        size: 42000,
+        filename: 'companion-linux-x64.AppImage',
+      });
+
+      const res = makeRes();
+      const ctrl = new CompanionDownloadController(svc, makeMetrics() as unknown as MetricsService);
+      await ctrl.downloadBinary('linux', 'x64', res as unknown as Response);
+      listeners['error'](new Error('EACCES'));
+
+      expect(res.removeHeader).toHaveBeenCalledWith('Content-Disposition');
+      expect(res.status).toHaveBeenCalledWith(500);
+      expect(res.type).toHaveBeenCalledWith('text/plain');
+      expect(res.set).toHaveBeenCalledWith('X-Content-Type-Options', 'nosniff');
+      expect(res.send).toHaveBeenCalledWith('Stream error during download');
+    });
+
     it('returns 404 and records not_found metric when getBinaryStream throws NotFoundException', async () => {
       const svc = makeService();
       svc.getBinaryStream.mockImplementation(() => {
@@ -93,7 +123,9 @@ describe('CompanionDownloadController', () => {
       await ctrl.downloadBinary('win32', 'x64', res as unknown as Response);
 
       expect(res.status).toHaveBeenCalledWith(404);
-      expect(res.send).toHaveBeenCalledWith('not found');
+      expect(res.type).toHaveBeenCalledWith('text/plain');
+      expect(res.set).toHaveBeenCalledWith('X-Content-Type-Options', 'nosniff');
+      expect(res.send).toHaveBeenCalledWith('Companion binary not found');
       expect(metrics.companionDownloadsTotal.inc).toHaveBeenCalledWith({
         platform: 'win32',
         arch: 'x64',
@@ -113,6 +145,9 @@ describe('CompanionDownloadController', () => {
       await ctrl.downloadBinary('linux', 'x64', res as unknown as Response);
 
       expect(res.status).toHaveBeenCalledWith(500);
+      expect(res.type).toHaveBeenCalledWith('text/plain');
+      expect(res.set).toHaveBeenCalledWith('X-Content-Type-Options', 'nosniff');
+      expect(res.send).toHaveBeenCalledWith('Internal server error');
       expect(metrics.companionDownloadsTotal.inc).toHaveBeenCalledWith({
         platform: 'linux',
         arch: 'x64',
