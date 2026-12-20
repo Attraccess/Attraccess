@@ -52,6 +52,7 @@ void RefusedCardGuard::recordVerdict(const std::string &code, uint32_t nowMs) {
   suppressed = checked;
   lastSeenMs = nowMs;
   active = true;
+  suppressedPresent = true;
 }
 
 bool RefusedCardGuard::shouldSuppress(const uint8_t *uid, uint8_t uidLength, uint32_t nowMs) {
@@ -61,9 +62,20 @@ bool RefusedCardGuard::shouldSuppress(const uint8_t *uid, uint8_t uidLength, uin
     active = false;
     return false;
   }
-  if (!sameIdentity(suppressed, makeIdentity(uid, uidLength))) return false;
+  if (!sameIdentity(suppressed, makeIdentity(uid, uidLength))) {
+    suppressedPresent = false;
+    return false;
+  }
   lastSeenMs = nowMs;
+  suppressedPresent = true;
   return true;
+}
+
+void RefusedCardGuard::noteRemoved(uint32_t nowMs) {
+  std::lock_guard<std::mutex> lock(mutex);
+  if (!active || !suppressedPresent) return;
+  suppressedPresent = false;
+  lastSeenMs = nowMs;
 }
 
 bool RefusedCardGuard::awaitingVerdict(const uint8_t *uid, uint8_t uidLength, uint32_t nowMs) {

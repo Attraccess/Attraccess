@@ -33,6 +33,9 @@ public:
   // A card detection. True when it is the suppressed card still within the window (the last-seen
   // time is refreshed; the caller must do nothing else). An expired or other identity is released/ignored.
   bool shouldSuppress(const uint8_t *uid, uint8_t uidLength, uint32_t nowMs);
+  // The card on the reader was taken away. When it is the suppressed card, its absence starts now:
+  // a card can stay on longer than the window, and only the time it is away counts.
+  void noteRemoved(uint32_t nowMs);
   // True when this is the noted card, its answer has not come yet and it was sent less than
   // VERDICT_WAIT_MS ago. For readers that keep no pending check of their own (Lite).
   bool awaitingVerdict(const uint8_t *uid, uint8_t uidLength, uint32_t nowMs);
@@ -52,6 +55,8 @@ private:
   Identity suppressed;
   uint32_t lastSeenMs = 0;
   bool active = false;
+  // The suppressed card was the last card found and has not been taken away since.
+  bool suppressedPresent = false;
   Identity checked;
   uint32_t checkedAtMs = 0;
   bool hasChecked = false;

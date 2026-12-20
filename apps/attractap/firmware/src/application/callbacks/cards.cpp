@@ -281,8 +281,12 @@ void Application::setupNfcCallbacks()
   };
   this->nfc.setCardDetectionCallback(cardDetectionCallback);
 
-#ifndef HAS_LVGL_DISPLAY
   this->nfc.setCardRemovalCallback([this](uint32_t presentationTimeMs) {
+    // A refused card's 2 s absence runs from here, not from when it was found (ATT-882).
+    this->refusedCardGuard.noteRemoved(millis());
+#ifdef HAS_LVGL_DISPLAY
+    (void)presentationTimeMs;
+#else
     this->logger.debugf("Card removed after %d ms", presentationTimeMs);
     this->cardRemoved = true;
 
@@ -292,8 +296,8 @@ void Application::setupNfcCallbacks()
     this->logger.debugf("cardRemoved: %d", this->cardRemoved);
     this->logger.debugf("unlocked: %d", this->unlocked);
     this->logger.debugf("state: %d", this->state);
-  });
 #endif
+  });
 
 }
 
