@@ -102,10 +102,7 @@ export function ProjectUsageHistory({ projectId }: ProjectUsageHistoryProps) {
             data-cy="project-usage-history-table"
             {...tableProps}
             columns={columns}
-            rowProps={(session) => ({
-              className: 'cursor-pointer',
-              onAction: () => handleRowAction(session),
-            })}
+            rowProps={(session) => ({ onAction: () => handleRowAction(session) })}
             emptyMessage={t('history.empty')}
           />
         </Card.Content>

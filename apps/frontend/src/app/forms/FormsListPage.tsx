@@ -79,6 +79,7 @@ export function FormsListPage() {
         aria-label={t('globalList.tableLabel')}
         data-cy="forms-table"
         columns={columns}
+        getRowHref={(form) => `/forms/${form.id}`}
         search={{ placeholder: t('globalList.searchPlaceholder') }}
         filters={filters}
         emptyMessage={t('globalList.empty')}

@@ -51,7 +51,7 @@ export function AuditEntriesTable(props: Readonly<AuditEntriesTableProps>) {
         },
       ]}
       smallScreenContent={<MobileEntries items={items} onInspect={onInspect} />}
-      rowProps={(entry) => ({ textValue: entry.action })}
+      rowProps={(entry) => ({ textValue: entry.action, onAction: () => onInspect(entry) })}
       isLoading={props.isLoading}
       loadingLabel={t('loading')}
       error={props.error}

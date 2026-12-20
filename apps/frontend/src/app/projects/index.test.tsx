@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { HeroUIRouter } from '../../test-utils/HeroUIRouter';
 import { ProjectsListPage } from './index';
 import { useDateTimePreferences, useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { UpsertProjectModal } from './upsertModal';
@@ -111,8 +112,10 @@ function Location() {
 function show(path = '/projects') {
   return render(
     <MemoryRouter initialEntries={[path]}>
-      <Location />
-      <ProjectsListPage />
+      <HeroUIRouter>
+        <Location />
+        <ProjectsListPage />
+      </HeroUIRouter>
     </MemoryRouter>,
   );
 }

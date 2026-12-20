@@ -1,9 +1,7 @@
 import type { DeviceListItemDto } from '@attraccess/react-query-client';
 import type { DataTableColumn } from '@attraccess/plugins-frontend-ui';
-import { Link } from 'react-router-dom';
 import { DeviceHealthChip } from '../shared/DeviceHealthChip';
 import { deviceName } from '../shared/deviceName';
-import { devicePath } from '../shared/devicePaths';
 import { DeviceTypeIcon } from '../shared/DeviceTypeIcon';
 import { useProviderName } from '../shared/useProviderName';
 import { useSharedTranslations } from '../shared/useSharedTranslations';
@@ -30,13 +28,7 @@ export function useDeviceColumns(): DataTableColumn<DeviceListItemDto>[] {
         <div className="flex items-center gap-2">
           <DeviceTypeIcon type={device.type} />
           <div className="min-w-32">
-            <Link
-              to={devicePath(device)}
-              className="font-medium hover:underline wrap-anywhere"
-              onClick={(event) => event.stopPropagation()}
-            >
-              {deviceName(device, tShared)}
-            </Link>
+            <span className="block font-medium wrap-anywhere">{deviceName(device, tShared)}</span>
             {device.model && <span className="block text-xs text-muted wrap-anywhere">{device.model}</span>}
           </div>
         </div>

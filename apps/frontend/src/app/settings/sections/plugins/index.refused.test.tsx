@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 // Register the shared API mocks before loading the component's feature modules.
@@ -74,6 +74,35 @@ describe('PluginsSection with refused plugins', () => {
     });
     expect(message).toHaveTextContent('Remove the refused plugin Cool Plugin?');
     expect(hoisted.retryMutateAsyncMock).not.toHaveBeenCalled();
+  });
+
+  it('opens only the load error from the keyboard on the status of a failed npm plugin, and its details from its row', async () => {
+    legacyAndCurrentCopies();
+    hoisted.plugins = [
+      makePlugin({ id: 'current-id', version: '2.0.0', pluginDirectory: 'npm-cool', status: 'error', error: 'boom' }),
+    ];
+    const detailRequests = () =>
+      hoisted.apiMock.mock.calls.filter(([url]) => String(url).includes('/marketplace/')).length;
+    const user = userEvent.setup();
+    renderWithQuery(<PluginsSection />);
+
+    const status = await screen.findByRole('button', { name: 'View load error for Cool Plugin' });
+    await waitFor(() => expect(status.closest('tr')).toHaveClass('cursor-pointer'));
+    // Enter on the button, then the click a browser or screen reader sends for it (`detail` 0).
+    for (const event of [
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+      new KeyboardEvent('keyup', { key: 'Enter', bubbles: true, cancelable: true }),
+      new MouseEvent('click', { bubbles: true, cancelable: true, detail: 0 }),
+    ]) {
+      await act(async () => void status.dispatchEvent(event));
+    }
+    expect(await screen.findByText('boom')).toBeInTheDocument();
+    expect(detailRequests()).toBe(0);
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByText('boom')).not.toBeInTheDocument());
+
+    await user.click(screen.getByText('2.0.0'));
+    await waitFor(() => expect(detailRequests()).toBeGreaterThan(0));
   });
 
   it('deletes the refused ZIP copy by id, never the npm package of the same name', async () => {

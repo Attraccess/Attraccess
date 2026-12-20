@@ -220,10 +220,7 @@ export const HistoryTable = ({
       data-cy="resource-usage-history-table"
       {...tableProps}
       columns={columns}
-      rowProps={(session) => ({
-        className: 'cursor-pointer',
-        onAction: () => onSessionClick(session),
-      })}
+      rowProps={(session) => ({ onAction: () => onSessionClick(session) })}
       filters={filters}
       isLoading={tableProps.isLoading || !resource}
       dependencies={[operatingDurationForPage, updatingSessionIds, resolveProjectId]}

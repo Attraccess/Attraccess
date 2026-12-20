@@ -1,11 +1,8 @@
 // Columns of the Batteries tab: device, charge, level, type, replacement, last replaced and health. Whatever the device
 // does not report reads "unknown".
 import { DateTimeDisplay, type DataTableColumn } from '@attraccess/plugins-frontend-ui';
-import { Link } from '@heroui/react';
-import { useNavigate } from 'react-router-dom';
 import { chargeSortKey } from '../../../shared/profiles';
 import { useMatterTranslations } from '../i18n';
-import { matterDevicePath } from '../matterPaths';
 import type { BatteryOverviewRow, HealthState } from './api';
 import { BatteryChip } from './BatteryChip';
 import { HealthChip } from './HealthChip';
@@ -23,7 +20,6 @@ const HEALTH_SEVERITY: Record<HealthState, number> = {
 
 export function useBatteryColumns(): DataTableColumn<BatteryOverviewRow>[] {
   const { t } = useMatterTranslations();
-  const navigate = useNavigate();
   const unknown = t('batteries.unknown');
   const yesNo = (value: boolean | null) =>
     value === null ? unknown : t(value ? 'devices.state.yes' : 'devices.state.no');
@@ -36,15 +32,7 @@ export function useBatteryColumns(): DataTableColumn<BatteryOverviewRow>[] {
       searchable: true,
       sortValue: (row) => row.name,
       searchValue: (row) => [row.name, row.nodeId, row.batteryType],
-      cell: (row) => (
-        <Link
-          className="mt:cursor-pointer"
-          onPress={() => navigate(matterDevicePath(row.nodeId))}
-          data-cy="matter-battery-device"
-        >
-          {row.name}
-        </Link>
-      ),
+      cell: (row) => row.name,
     },
     {
       id: 'charge',

@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { HeroUIRouter } from '../../../test-utils/HeroUIRouter';
 import { ManageResourceGroups } from './index';
 const state = vi.hoisted(() => ({
   add: vi.fn(),
@@ -50,12 +51,18 @@ afterEach(() => {
   cleanup();
   client.clear();
 });
+function Location() {
+  return <output data-testid="location">{useLocation().pathname}</output>;
+}
 function mount(hideHeader = false) {
   return render(
-    <MemoryRouter>
-      <QueryClientProvider client={client}>
-        <ManageResourceGroups resourceId={7} hideHeader={hideHeader} />
-      </QueryClientProvider>
+    <MemoryRouter initialEntries={['/resources/7']}>
+      <HeroUIRouter>
+        <QueryClientProvider client={client}>
+          <ManageResourceGroups resourceId={7} hideHeader={hideHeader} />
+        </QueryClientProvider>
+        <Location />
+      </HeroUIRouter>
     </MemoryRouter>,
   );
 }
@@ -80,6 +87,22 @@ it('optimistically adds membership, locks the pending row and invalidates both r
   expect(invalidate).toHaveBeenCalledWith({ queryKey: ['introductions', { path: { resourceId: 7 } }] });
   await userEvent.click(screen.getByRole('button', { name: 'Actions for Workshop' }));
   expect(await screen.findByRole('menuitem', { name: 'Open group' })).toHaveAttribute('href', '/resource-groups/2');
+});
+it('opens a group from a click anywhere in its row, but not from its add or remove button', async () => {
+  vi.spyOn(client, 'invalidateQueries').mockResolvedValue();
+  mount();
+  await userEvent.click(screen.getByRole('button', { name: 'Add Printer to Workshop' }));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Remove Printer from Workshop' })).not.toBeDisabled());
+  expect(state.add).toHaveBeenCalledWith({ path: { groupId: 2, resourceId: 7 } });
+  expect(screen.getByTestId('location')).toHaveTextContent(/^\/resources\/7$/);
+
+  await userEvent.click(screen.getByRole('button', { name: 'Remove Printer from Workshop' }));
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Add Printer to Workshop' })).not.toBeDisabled());
+  expect(state.remove).toHaveBeenCalledWith({ path: { groupId: 2, resourceId: 7 } });
+  expect(screen.getByTestId('location')).toHaveTextContent(/^\/resources\/7$/);
+
+  await userEvent.click(within(screen.getByRole('row', { name: /Printers/ })).getByText('Additive manufacturing'));
+  expect(screen.getByTestId('location')).toHaveTextContent(/^\/resource-groups\/1$/);
 });
 it('removes existing membership and restores the previous cache on a rejected change', async () => {
   vi.spyOn(client, 'invalidateQueries').mockResolvedValue();

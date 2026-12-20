@@ -2210,9 +2210,28 @@ const columns: DataTableColumn<Server>[] = [
   pageSize={25}
   defaultSort={{ column: 'name', direction: 'ascending' }}
   isLoading={isLoading}
-  rowProps={(server) => ({ onAction: () => open(server.id), 'data-cy': `server-${server.id}` })}
+  getRowHref={(server) => `/my-plugin/servers/${server.id}`}
+  rowProps={(server) => ({ 'data-cy': `server-${server.id}` })}
 />;
 ```
+
+A row that stands for something the user can open opens it from a click
+anywhere in the row, or Enter on it. `getRowHref` makes the row a link to the
+item's page: it navigates in the same tab, and a middle click or Cmd/Ctrl-click
+opens it in a new tab. Return `undefined` for a row that has no page. A row
+that opens a drawer or modal instead takes `onAction` in `rowProps`. Do not
+give a row both: the link wins, and the `onAction` is dropped with a warning in
+development. Rows with a link or an action get the pointer cursor from the
+table, so do not add `cursor-pointer` yourself. Controls inside a cell, such as
+the `TableRowActions` menu, buttons, switches, selects and links, keep their
+own action and do not open the row. A table built with `renderRow` spreads
+`dataTableRowProps(props, href)` on its own `TableRow` for the same behaviour,
+and `DataTableCell` for each cell that holds a plain `<a>` or `<button>`, so
+that control does not open the row as well. Attraccess 2.1.0 introduced
+`getRowHref`, `dataTableRowProps` and `DataTableCell`. An older host
+ignores `getRowHref`, so its rows are not links, but it has neither
+`dataTableRowProps` nor `DataTableCell`: a plugin that uses them declares 2.1.0 as its minimum
+(`attraccess.host` and `attraccessVersion.min`).
 
 By default the table sorts, filters and pages the rows it is given in memory.
 Strings sort by locale and numerically ("Laser 2" before "Laser 10"), numbers

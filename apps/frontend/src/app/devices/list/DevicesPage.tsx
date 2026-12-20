@@ -48,7 +48,7 @@ export function DevicesPage({ isPickerOpen = false }: Readonly<{ isPickerOpen?: 
         columns={columns}
         rows={devices}
         getRowId={({ provider, id }) => `${provider}/${id}`}
-        rowProps={(device) => ({ onAction: () => navigate(devicePath(device)) })}
+        getRowHref={(device) => devicePath(device)}
         search={{ placeholder: t('search') }}
         filters={filters}
         defaultSort={{ column: 'name', direction: 'ascending' }}

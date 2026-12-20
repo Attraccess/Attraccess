@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { HeroUIRouter } from '../../test-utils/HeroUIRouter';
 import { UserManagementPage } from './index';
 vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ isAuthenticated: true }) }));
 const state = vi.hoisted(() => ({
@@ -73,8 +74,10 @@ function Location() {
 function tree(search = '') {
   return (
     <MemoryRouter initialEntries={['/users' + search]}>
-      <UserManagementPage />
-      <Location />
+      <HeroUIRouter>
+        <UserManagementPage />
+        <Location />
+      </HeroUIRouter>
     </MemoryRouter>
   );
 }
