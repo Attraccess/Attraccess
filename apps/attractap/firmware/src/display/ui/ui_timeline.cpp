@@ -121,9 +121,18 @@ namespace ui
                          cellColor(cells[from]));
                 from = to;
             }
-            if (t.selected.set)
+            // While a finger slides, the chosen time follows it; without one only the line under the finger does.
+            TimelineRange selected = t.selected;
+            bool fingerLine = false;
+            if (view.dragMinute >= 0)
             {
-                const int from = geometry.xAt(t.selected.from), to = geometry.xAt(t.selected.to);
+                const SlideBlock block = slidePreview(t.drag, t.selected, t.spanMinutes, view.dragMinute);
+                if (block.shown) selected = {true, static_cast<uint16_t>(block.from), static_cast<uint16_t>(block.to)};
+                fingerLine = !block.shown;
+            }
+            if (selected.set)
+            {
+                const int from = geometry.xAt(selected.from), to = geometry.xAt(selected.to);
                 drawPart(layer, at, top, from, to, geometry.width, DisplayTheme::primary());
                 draw::rect(layer, at.x1 + from, top, 2, H, DisplayTheme::text());
                 draw::rect(layer, at.x1 + to - 2, top, 2, H, DisplayTheme::text());
@@ -133,8 +142,9 @@ namespace ui
                 const int from = geometry.xAt(t.previous.from), to = geometry.xAt(t.previous.to);
                 dashedBox(layer, at.x1 + from, top, to - from, H);
             }
-            if (view.busyMinute >= 0)
-                draw::rect(layer, at.x1 + geometry.xAt(view.busyMinute) - 1, at.y1, 3, TimelineGeometry::TOUCH_HEIGHT,
+            const int line = fingerLine ? view.dragMinute : view.busyMinute;
+            if (line >= 0)
+                draw::rect(layer, at.x1 + geometry.xAt(line) - 1, at.y1, 3, TimelineGeometry::TOUCH_HEIGHT,
                            DisplayTheme::primary());
         }
 
@@ -174,11 +184,101 @@ namespace ui
             }
         }
 
+        // The finger, relative to the bar. False without one.
+        bool fingerOn(lv_obj_t *obj, int &x, int &y)
+        {
+            lv_indev_t *indev = lv_indev_active();
+            if (!indev) return false;
+            lv_point_t point;
+            lv_indev_get_point(indev, &point);
+            lv_area_t at;
+            lv_obj_get_coords(obj, &at);
+            x = point.x - at.x1;
+            y = point.y - at.y1;
+            return true;
+        }
+
+        // Ends a slide without sending anything; the bar shows the chosen time again.
+        void dropSlide(lv_obj_t *obj, ScreenView *view)
+        {
+            view->pressed = false;
+            if (!view->sliding) return;
+            view->sliding = false;
+            view->dragMinute = -1;
+            lv_obj_add_flag(obj, LV_OBJ_FLAG_SCROLL_CHAIN_VER);
+            lv_obj_invalidate(obj);
+        }
+
+        void onPressed(lv_event_t *e)
+        {
+            auto *obj = static_cast<lv_obj_t *>(lv_event_get_target(e));
+            auto *view = static_cast<ScreenView *>(lv_event_get_user_data(e));
+            dropSlide(obj, view);
+            view->slid = false;
+            int x = 0, y = 0;
+            // No slide while the answer to the last tap is awaited, and only from the bar itself.
+            if (!view->record || view->record->timeline.drag == TimelineDrag::None || view->busyMinute >= 0 ||
+                !fingerOn(obj, x, y) || y < 0 || y >= TimelineGeometry::TOUCH_HEIGHT)
+                return;
+            view->pressX = x;
+            view->pressY = y;
+            view->pressed = true;
+        }
+
+        void onPressing(lv_event_t *e)
+        {
+            auto *obj = static_cast<lv_obj_t *>(lv_event_get_target(e));
+            auto *view = static_cast<ScreenView *>(lv_event_get_user_data(e));
+            int x = 0, y = 0;
+            if (!view->pressed || !view->record || !fingerOn(obj, x, y)) return;
+            // The page took the finger for scrolling up or down.
+            if (lv_indev_get_scroll_obj(lv_indev_active())) return dropSlide(obj, view);
+            if (!view->sliding)
+            {
+                if (!TimelineGeometry::startsSlide(x - view->pressX, y - view->pressY)) return;
+                view->sliding = true;
+                // From here on the page does not scroll under the finger either.
+                lv_obj_remove_flag(obj, LV_OBJ_FLAG_SCROLL_CHAIN_VER);
+            }
+            const TimelineGeometry geometry{static_cast<int>(lv_obj_get_width(obj)), view->record->timeline.spanMinutes};
+            const int minute = geometry.slideMinute(x);
+            // Redraw only when the block moves by a pixel.
+            if (view->dragMinute >= 0 && geometry.xAt(minute) == geometry.xAt(view->dragMinute)) return;
+            view->dragMinute = minute;
+            lv_obj_invalidate(obj);
+        }
+
+        // The one message of a slide: the minute under the finger when it lets go, also beside the bar.
+        void onReleased(lv_event_t *e)
+        {
+            auto *obj = static_cast<lv_obj_t *>(lv_event_get_target(e));
+            auto *view = static_cast<ScreenView *>(lv_event_get_user_data(e));
+            if (!view->sliding) return dropSlide(obj, view);
+            const int minute = view->dragMinute;
+            dropSlide(obj, view);
+            view->slid = true;
+            if (!view->record || !view->onTap || minute < 0) return;
+            const ScreenRecord &rec = *view->record;
+            if (!view->onTap(rec.tree.buttonId(rec.tree.nodes[rec.timeline.node]), true, minute)) return;
+            view->busyMinute = minute;
+        }
+
+        void onPressLost(lv_event_t *e)
+        {
+            dropSlide(static_cast<lv_obj_t *>(lv_event_get_target(e)), static_cast<ScreenView *>(lv_event_get_user_data(e)));
+        }
+
         void onClick(lv_event_t *e)
         {
             auto *obj = static_cast<lv_obj_t *>(lv_event_get_target(e));
             auto *view = static_cast<ScreenView *>(lv_event_get_user_data(e));
             lv_indev_t *indev = lv_indev_active();
+            // A slide sent its minute when the finger let go.
+            if (view->slid)
+            {
+                view->slid = false;
+                return;
+            }
             if (!view->record || !view->onTap || !indev) return;
             lv_point_t point;
             lv_indev_get_point(indev, &point);
@@ -203,6 +303,16 @@ namespace ui
         lv_obj_set_size(obj, lv_pct(100), TimelineGeometry::height(t.tickCount > 0, legendOf(*view->record, width).lines));
         lv_obj_add_event_cb(obj, onDraw, LV_EVENT_DRAW_MAIN, view);
         lv_obj_add_event_cb(obj, onClick, LV_EVENT_CLICKED, view);
+        if (t.drag != TimelineDrag::None)
+        {
+            // A slide sideways is the bar's own: it neither scrolls the page nor counts as a gesture.
+            lv_obj_remove_flag(obj, LV_OBJ_FLAG_SCROLL_CHAIN_HOR);
+            lv_obj_remove_flag(obj, LV_OBJ_FLAG_GESTURE_BUBBLE);
+            lv_obj_add_event_cb(obj, onPressed, LV_EVENT_PRESSED, view);
+            lv_obj_add_event_cb(obj, onPressing, LV_EVENT_PRESSING, view);
+            lv_obj_add_event_cb(obj, onReleased, LV_EVENT_RELEASED, view);
+            lv_obj_add_event_cb(obj, onPressLost, LV_EVENT_PRESS_LOST, view);
+        }
         view->timeline = obj;
         return obj;
     }

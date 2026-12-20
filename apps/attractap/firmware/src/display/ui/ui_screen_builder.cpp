@@ -299,7 +299,8 @@ namespace ui
     bool buildScreen(lv_obj_t *body, lv_obj_t *actions, ScreenView *view, uint32_t nowMillis)
     {
         const ScreenRecord &rec = *view->record;
-        view->busyDay = view->busyMinute = -1;
+        view->busyDay = view->busyMinute = view->dragMinute = -1;
+        view->pressed = view->sliding = view->slid = false;
         view->calendar = view->timeline = nullptr;
 
         // The outer column of the plugin is the body itself.
