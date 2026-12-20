@@ -36,13 +36,14 @@ export function useSubmissionNavigation<T extends { id: number }>(options: Submi
   }, [pending, isLoading, page, rows]);
 
   const index = current && rows ? rows.findIndex((row) => row.id === current.id) : -1;
-  const isBusy = isLoading || pending !== null || index === -1;
+  const isBusy = isLoading || pending !== null;
   const position = (page - 1) * pageSize + index;
-  const canPrevious = !isBusy && position > 0;
-  const canNext = !isBusy && position < total - 1;
+  // While busy the shown rows may belong to another page, so the position only counts once the page has loaded.
+  const canPrevious = index !== -1 && position > 0;
+  const canNext = index !== -1 && position < total - 1;
 
   const step = (direction: -1 | 1) => {
-    if (!rows) return;
+    if (!rows || isBusy) return;
     const target = rows[index + direction];
     if (target) {
       setCurrent(target);
@@ -64,5 +65,7 @@ export function useSubmissionNavigation<T extends { id: number }>(options: Submi
     next: () => step(1),
     canPrevious,
     canNext,
+    /** A page is loading for a step across its edge; the steps are ignored until its rows arrive. */
+    isBusy,
   };
 }

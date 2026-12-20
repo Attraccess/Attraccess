@@ -197,3 +197,48 @@ it('shows the no-answers text, an empty value as a dash and the answers in field
   await userEvent.click(within(drawerOf()).getByRole('button', { name: 'Next' }));
   expect(await screen.findByText('No answers')).toBeTruthy();
 });
+
+it('opens the drawer from a click on the user name, which has no popover of its own', async () => {
+  submissions.mockReturnValue({
+    isLoading: false,
+    isError: false,
+    data: { total: 1, data: [{ ...submission(1), user: { id: 7, username: 'maker' } }] },
+  });
+  render(
+    <MemoryRouter>
+      <FormSubmissionsPanel formId={1} resources={[]} />
+    </MemoryRouter>,
+  );
+  await userEvent.click(screen.getByText('maker'));
+  expect(drawerOf()).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Start direct message' })).toBeNull();
+});
+
+it('keeps the step buttons inert and the open submission shown while the next page loads', async () => {
+  submissions.mockImplementation((options: { query: { page: number } }) => {
+    if (options.query.page === 2) return { isLoading: true, isError: false, isPlaceholderData: false, data: undefined };
+    return {
+      isLoading: false,
+      isError: false,
+      isPlaceholderData: false,
+      data: { total: TOTAL, data: Array.from({ length: 20 }, (_, i) => submission(TOTAL - i)) },
+    };
+  });
+  render(
+    <MemoryRouter initialEntries={['/forms/1?tab=submissions']}>
+      <FormSubmissionsPanel formId={1} resources={[]} />
+      <Location />
+    </MemoryRouter>,
+  );
+  await userEvent.click(document.querySelector('[data-cy="form-submission-row-3"]') as Element);
+  const next = () => within(drawerOf()).getByRole('button', { name: 'Next' });
+  await userEvent.click(next());
+  await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('submissions.page=2'));
+  // Still the submission that was open, and a second press does not step again or ask for another page.
+  expect(next()).toHaveAttribute('aria-disabled', 'true');
+  const calls = submissions.mock.calls.length;
+  await userEvent.click(next());
+  expect(submissions.mock.calls.length).toBe(calls);
+  expect(screen.getByTestId('location')).toHaveTextContent('submissions.page=2');
+  expect(within(drawerOf()).getByRole('button', { name: 'Previous' })).toHaveAttribute('aria-disabled', 'true');
+});

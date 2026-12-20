@@ -98,6 +98,7 @@ export function FormSubmissionsPanel({ formId, resources }: Readonly<FormSubmiss
         onNext={navigation.next}
         canPrevious={navigation.canPrevious}
         canNext={navigation.canNext}
+        isBusy={navigation.isBusy}
       />
     </div>
   );

@@ -4,8 +4,9 @@ import { ListBox, ListBoxItem, type Selection } from '@heroui/react';
 import type { SelectableCardListProps } from './types';
 
 // Unselected: the normal border. Selected: accent border and a light accent background, readable in light and dark.
+// shrink-0: in a scrolling list the flex column would otherwise squash the cards to the ListBox item's minimum height.
 const CARD_CLASS_NAME =
-  'flex-col items-stretch gap-1 rounded-2xl border-2 border-separator p-3 ' +
+  'shrink-0 flex-col items-stretch gap-1 rounded-2xl border-2 border-separator p-3 ' +
   'data-[selected=true]:border-accent data-[selected=true]:bg-accent-soft ' +
   'data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-50';
 

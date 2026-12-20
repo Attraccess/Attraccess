@@ -26,7 +26,9 @@ export function useFormSubmissionColumns(): ServerDataTableColumn<
     {
       id: 'user',
       header: t('submissions.columns.user'),
-      cell: (submission) => (submission.user ? <AttraccessUser user={submission.user} /> : t('submissions.unknown')),
+      // Not interactive: its direct-message popover would swallow the click that opens the row. The drawer offers it.
+      cell: (submission) =>
+        submission.user ? <AttraccessUser user={submission.user} interactive={false} /> : t('submissions.unknown'),
     },
     {
       id: 'resource',

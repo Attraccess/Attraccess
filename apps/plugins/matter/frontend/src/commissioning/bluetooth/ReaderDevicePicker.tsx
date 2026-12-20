@@ -25,10 +25,9 @@ export interface ReaderChoice {
  * The reader path of the Bluetooth step: a reader open for plugins, a scan of up to 10 s and the Matter devices it
  * found, the ones that fit the setup code marked. A single available reader is used and scanned at once, without a
  * choice; with several, the person picks one (unavailable ones disabled). Clicking a device's card picks it, strongest
- * signal first; when exactly
- * one device fits and none is chosen yet, the scan chooses it; a chosen device that does not fit is named. Another
- * reader drops the choice, and only the newest scan may show its result. `readersError` is the cause of a reader list
- * that could not be read (useBleReaders).
+ * signal first; when exactly one device fits and none is chosen yet, the scan chooses it; a chosen device that does
+ * not fit is named. Another reader drops the choice, and only the newest scan may show its result. `readersError` is
+ * the cause of a reader list that could not be read (useBleReaders).
  */
 export function ReaderDevicePicker({
   readers,
