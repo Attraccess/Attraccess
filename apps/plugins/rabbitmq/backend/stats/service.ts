@@ -1,6 +1,7 @@
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { Auth } from '@attraccess/plugins-backend-sdk';
-import { Controller, Get, Inject, Injectable, Param, ParseIntPipe } from '@nestjs/common';
+import { Controller, Get, Inject, Injectable, Param } from '@nestjs/common';
+import { ParseMqttServerIdPipe } from '../management/mqtt-server-id.pipe';
 import { list, num, rec, requireMqttServerConfig, str } from '../management/config';
 import { RabbitmqManagementClient } from '../management/client';
 import { RABBITMQ_VIEW_PERMISSION } from '../permissions';
@@ -158,7 +159,7 @@ export class RabbitmqStatsController {
   constructor(@Inject(RabbitmqStatsService) private readonly stats: RabbitmqStatsService) {}
 
   @Get('stats/:mqttServerId')
-  get(@Param('mqttServerId', ParseIntPipe) mqttServerId: number): Promise<RabbitmqStats> {
+  get(@Param('mqttServerId', ParseMqttServerIdPipe) mqttServerId: number): Promise<RabbitmqStats> {
     return this.stats.getStats(mqttServerId);
   }
 }

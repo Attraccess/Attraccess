@@ -1,4 +1,5 @@
-// The management port of one MQTT server, kept by this plugin (ATT-1695). Editable with the manage tier; saving it
+// The management port of one MQTT server, kept by this plugin (ATT-1695). Editable with the manage tier (read-only,
+// but readable and focusable, without it); its own Save port button stores it, apart from the page's Save, and
 // probes the broker again.
 import { Button } from '@attraccess/plugins-frontend-ui';
 import { Description, FieldError, Input, Label, TextField } from '@heroui/react';
@@ -60,7 +61,8 @@ export function RabbitmqManagementPortField({
           value={input}
           onChange={setInput}
           isInvalid={parsed === undefined}
-          isDisabled={!canManage || settings === null}
+          isReadOnly={!canManage}
+          isDisabled={settings === null}
           className="rmq:flex-1"
         >
           <Label>{t('port.label')}</Label>
@@ -72,7 +74,10 @@ export function RabbitmqManagementPortField({
             placeholder={settings ? String(settings.defaultManagementPort) : undefined}
             data-cy={`rabbitmq-management-port-input-${mqttServerId}`}
           />
-          <Description>{t('port.description')}</Description>
+          <Description>
+            {t('port.description')}
+            {canManage && ` ${t('port.saveHint')}`}
+          </Description>
           <FieldError>{t('port.invalid')}</FieldError>
         </TextField>
         {canManage && (

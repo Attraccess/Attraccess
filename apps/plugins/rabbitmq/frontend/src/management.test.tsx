@@ -80,6 +80,30 @@ it('deduplicates concurrent detection, serves cached results, and refreshes with
   expect(request).toHaveBeenLastCalledWith('/api/rabbitmq/detection/101', { query: { refresh: 'true' } });
 });
 
+it('runs a refresh asked for while a detection is in flight once that one ends', async () => {
+  let resolveFirst!: (value: RabbitmqDetectionResult) => void;
+  request.mockImplementationOnce(
+    () =>
+      new Promise((done) => {
+        resolveFirst = done;
+      }),
+  );
+  const hook = renderHook(() => useDetection(150));
+  expect(request).toHaveBeenCalledTimes(1);
+  // E.g. a new management port was saved while the first probe still ran.
+  act(() => hook.result.current.refresh());
+  act(() => hook.result.current.refresh());
+  expect(request).toHaveBeenCalledTimes(1);
+
+  const reprobed = { ...detected, mqttServerId: 150, managementApi: 'https://broker.test:25671' };
+  request.mockResolvedValueOnce(reprobed);
+  await act(async () => resolveFirst({ ...detected, mqttServerId: 150 }));
+  await waitFor(() => expect(hook.result.current.result).toEqual(reprobed));
+  expect(request).toHaveBeenCalledTimes(2);
+  expect(request).toHaveBeenLastCalledWith('/api/rabbitmq/detection/150', { query: { refresh: 'true' } });
+  expect(hook.result.current.loading).toBe(false);
+});
+
 it('shows broker versions and refreshes into a meaningful authentication failure', async () => {
   const probes = [
     detected,

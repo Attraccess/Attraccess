@@ -11,6 +11,10 @@ import {
 /**
  * What the plugin knows about one MQTT server besides its connection: the port of the RabbitMQ management API
  * (ATT-1695, it used to be a column of the core's MQTT server). The id is the core's: a plain integer, no reference.
+ *
+ * A row stays behind when its MQTT server is deleted: the host emits no event for that, so nothing removes it. It is
+ * harmless: rows are only ever looked up by the id of an existing server, and the core's serial ids are never reused,
+ * so no later server picks up an orphan's port.
  */
 export const serverSettingsTable = table(
   {

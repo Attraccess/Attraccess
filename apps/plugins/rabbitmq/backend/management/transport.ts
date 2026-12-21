@@ -6,9 +6,14 @@ import type { RabbitmqServerConfig } from './config';
 
 class TrustConfigurationError extends Error {}
 
+/** RabbitMQ's management API listens on 15672 (HTTP) or 15671 (HTTPS) unless a port is configured. */
+export function defaultManagementPort(useTls: boolean): number {
+  return useTls ? 15671 : 15672;
+}
+
 export function managementApiBase(config: RabbitmqServerConfig): string {
   const host = isIP(config.host) === 6 ? `[${config.host}]` : config.host;
-  const port = config.managementPort ?? (config.useTls ? 15671 : 15672);
+  const port = config.managementPort ?? defaultManagementPort(config.useTls);
   return `${config.useTls ? 'https' : 'http'}://${host}:${port}`;
 }
 

@@ -1,6 +1,7 @@
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { Auth } from '@attraccess/plugins-backend-sdk';
-import { Controller, Get, Inject, Injectable, Param, ParseIntPipe, Query } from '@nestjs/common';
+import { Controller, Get, Inject, Injectable, Param, Query } from '@nestjs/common';
+import { ParseMqttServerIdPipe } from '../management/mqtt-server-id.pipe';
 import { createHash } from 'node:crypto';
 import { RABBITMQ_VIEW_PERMISSION } from '../permissions';
 import { loadMqttServerConfig, type RabbitmqServerConfig } from '../management/config';
@@ -39,9 +40,9 @@ export interface RabbitmqDetectionResult {
 
 const PLUGIN_CONTEXT = Symbol.for('attraccess.plugin.context');
 
-// Default RabbitMQ management API ports. The management API is independent of
-// the MQTT listener, so we cannot reuse the MQTT port — RabbitMQ serves
-// management over 15672 (HTTP) / 15671 (HTTPS) by convention.
+// The management API is independent of the MQTT listener, so we cannot reuse the
+// MQTT port: managementApiBase uses the plugin's own port setting or
+// defaultManagementPort (15672 HTTP / 15671 HTTPS, management/transport.ts).
 
 // How long a verdict stays fresh. Short enough to reflect a server that just
 // came online, long enough that a list of rows probes each broker once.
@@ -226,7 +227,7 @@ export class RabbitmqDetectionController {
 
   @Get('detection/:mqttServerId')
   detect(
-    @Param('mqttServerId', ParseIntPipe) mqttServerId: number,
+    @Param('mqttServerId', ParseMqttServerIdPipe) mqttServerId: number,
     @Query('refresh') refresh?: string,
   ): Promise<RabbitmqDetectionResult> {
     return this.detection.detect(mqttServerId, refresh === 'true');

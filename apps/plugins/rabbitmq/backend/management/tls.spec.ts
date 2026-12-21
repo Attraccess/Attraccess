@@ -184,9 +184,12 @@ describe('RabbitMQ management TLS trust', () => {
     ['ECONNREFUSED', 'connection refused'],
     ['UNEXPECTED_FAILURE', 'Check connectivity'],
   ])('reports %s safely and never falls back to HTTP', async (code, message) => {
-    config = { ...config, managementPort: 25671 };
+    // The client takes the port with the config; detection reads it from the plugin's storage.
+    await setManagementPort(25671);
     failureCode = code;
-    await expect(client.request(config, 'PUT', '/users/device', { password: 'secret' })).rejects.toThrow(message);
+    await expect(
+      client.request({ ...config, managementPort: 25671 }, 'PUT', '/users/device', { password: 'secret' }),
+    ).rejects.toThrow(message);
     const result = await detection.detect(4);
     expect(result).toMatchObject({ reachable: false, isRabbitMQ: false });
     expect(result.error).toContain(message);

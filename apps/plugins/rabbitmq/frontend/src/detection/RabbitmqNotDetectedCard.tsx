@@ -23,7 +23,7 @@ export function RabbitmqNotDetectedCard({
   canManage: boolean;
   refresh: () => void;
 }) {
-  const { t, language } = useRabbitmqTranslations();
+  const { t } = useRabbitmqTranslations();
   const url = result?.managementApi || '';
   const reason = result?.error ?? error ?? t('notDetected.unknown');
 
@@ -52,11 +52,7 @@ export function RabbitmqNotDetectedCard({
           </p>
           <p className="rmq:text-sm rmq:text-default-500">
             {t('notDetected.docsPrefix')}{' '}
-            <Link
-              href={`https://docs.attraccess.com/#/${language === 'de' ? 'de' : 'en'}/plugins/rabbitmq/overview`}
-              target="_blank"
-              rel="noreferrer"
-            >
+            <Link href={t('notDetected.docsUrl')} target="_blank" rel="noreferrer">
               {t('notDetected.docs')}
             </Link>
           </p>

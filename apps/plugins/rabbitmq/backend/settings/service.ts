@@ -1,19 +1,10 @@
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { Auth } from '@attraccess/plugins-backend-sdk';
-import {
-  Body,
-  Controller,
-  Get,
-  HttpException,
-  HttpStatus,
-  Inject,
-  Injectable,
-  Param,
-  ParseIntPipe,
-  Put,
-} from '@nestjs/common';
+import { Body, Controller, Get, HttpException, HttpStatus, Inject, Injectable, Param, Put } from '@nestjs/common';
+import { ParseMqttServerIdPipe } from '../management/mqtt-server-id.pipe';
 import { RabbitmqDetectionService } from '../detection/service';
 import { requireMqttServerConfig } from '../management/config';
+import { defaultManagementPort } from '../management/transport';
 import { RABBITMQ_MANAGE_PERMISSION, RABBITMQ_VIEW_PERMISSION } from '../permissions';
 import { tablesOf } from './storage';
 
@@ -45,7 +36,7 @@ export class RabbitmqSettingsService {
     return {
       mqttServerId,
       managementPort: config.managementPort ?? null,
-      defaultManagementPort: config.useTls ? 15671 : 15672,
+      defaultManagementPort: defaultManagementPort(config.useTls),
     };
   }
 
@@ -76,14 +67,14 @@ export class RabbitmqSettingsController {
 
   @Auth(RABBITMQ_VIEW_PERMISSION)
   @Get('settings/:mqttServerId')
-  get(@Param('mqttServerId', ParseIntPipe) mqttServerId: number): Promise<RabbitmqServerSettings> {
+  get(@Param('mqttServerId', ParseMqttServerIdPipe) mqttServerId: number): Promise<RabbitmqServerSettings> {
     return this.settings.get(mqttServerId);
   }
 
   @Auth(RABBITMQ_MANAGE_PERMISSION)
   @Put('settings/:mqttServerId')
   update(
-    @Param('mqttServerId', ParseIntPipe) mqttServerId: number,
+    @Param('mqttServerId', ParseMqttServerIdPipe) mqttServerId: number,
     @Body() dto: UpdateRabbitmqServerSettingsDto,
   ): Promise<RabbitmqServerSettings> {
     return this.settings.update(mqttServerId, dto);
