@@ -94,7 +94,7 @@ describe('reservation email templates', () => {
   it.each(EMAIL_TEMPLATES.map((template) => [template.id, template] as const))(
     '%s: names the bodies it replaces, first the one that differs only in greeting by username',
     (_id, template) => {
-      const reworded = ['maintenance-change-request', 'still-needed'].includes(template.id);
+      const reworded = ['maintenance-change-request', 'still-needed', 'override-managers'].includes(template.id);
       expect(template.previousBodies).toHaveLength(reworded ? 3 : 1);
       const [previous] = template.previousBodies ?? [];
       expect(template.previousBodies).not.toContain(template.body);
@@ -116,6 +116,20 @@ describe('reservation email templates', () => {
     expect(template?.previousBodies).toEqual(
       expect.arrayContaining([shipped, shipped?.replace('name=user.displayName}}', 'name=user.username}}')]),
     );
+  });
+
+  it('links the override alert to the running booking, and moves an unedited one off the old manage link', () => {
+    const template = EMAIL_TEMPLATES.find(({ id }) => id === 'override-managers');
+    expect(template?.body).toContain('href="{{host.frontend}}/reservations/{{reservation.id}}"');
+    expect(template?.body).not.toContain('/reservations/manage');
+    const shipped = template?.body
+      .replace('/reservations/{{reservation.id}}"', '/reservations/manage"')
+      .replace('{{t "button" "Open booking"}}', '{{t "button" "Open reservations"}}');
+    expect(template?.previousBodies).toEqual(
+      expect.arrayContaining([shipped, shipped?.replace('name=user.displayName}}', 'name=user.username}}')]),
+    );
+    expect(template?.previousTranslations?.de).toMatchObject({ button: ['Reservierungen öffnen'] });
+    expect(template?.translations.de).toMatchObject({ button: 'Reservierung öffnen' });
   });
 
   describe('still-needed asks "Are you still coming?" (ATT-1694)', () => {

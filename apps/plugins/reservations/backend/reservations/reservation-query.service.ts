@@ -26,6 +26,12 @@ export const CALENDAR_LIMIT = 1000;
 /** Decisions the manager list of open requests holds at most, earliest start first. */
 export const AWAITING_DECISION_LIMIT = 500;
 
+/** Which rows' resources the caller manages, from an already loaded list of managed ids (`null`: all). */
+function managedMap(rows: readonly ReservationRow[], managedIds: number[] | null): Map<number, boolean> {
+  const managed = managedIds === null ? null : new Set(managedIds);
+  return new Map(rows.map((row) => [row.resourceId, managed === null || managed.has(row.resourceId)] as const));
+}
+
 /** Read side: availability, my bookings, manager list. Everything leaving here is already redacted. */
 @Injectable()
 export class ReservationQueryService {
@@ -171,37 +177,45 @@ export class ReservationQueryService {
       return { items: await this.present(actor, own.slice(0, CALENDAR_LIMIT)), truncated: own.length > CALENDAR_LIMIT };
     }
     const resourceIds = await this.requireManagedIds(actor);
+    // Earliest first like the caller's own: a cut-off answer misses the end of the range, not its start.
     const { items: managed } = await this.store.listManaged({
       resourceIds,
       from,
       to,
       skip: 0,
       take: CALENDAR_LIMIT + 1,
+      order: 'asc',
+      withTotal: false,
     });
     const truncated = own.length > CALENDAR_LIMIT || managed.length > CALENDAR_LIMIT;
     const byId = new Map(
       [...managed.slice(0, CALENDAR_LIMIT), ...own.slice(0, CALENDAR_LIMIT)].map((row) => [row.id, row]),
     );
     const rows = [...byId.values()].sort((a, b) => a.startTime.getTime() - b.startTime.getTime());
-    return { items: await this.present(actor, rows), truncated };
+    return { items: await this.present(actor, rows, managedMap(rows, resourceIds)), truncated };
   }
 
   /**
-   * Every booking of the managed resources that waits for a manager: pending ones and confirmed ones with a requested
-   * new time. Earliest start first, at most AWAITING_DECISION_LIMIT.
+   * Every booking of the managed resources that waits for a manager: pending ones that have not started and
+   * confirmed ones with a requested new time (a running booking may ask for a new end). Earliest start first, at most
+   * AWAITING_DECISION_LIMIT.
    */
   async awaitingDecision(actor: ReservationActor): Promise<ReservationDto[]> {
     const resourceIds = await this.requireManagedIds(actor);
+    const now = this.clock();
     const { items } = await this.store.listManaged({
       resourceIds,
       status: 'pending',
-      alsoIds: await this.changeRequests.reservationIdsWithOpen(resourceIds, this.clock()),
-      from: this.clock(),
+      alsoIds: await this.changeRequests.reservationIdsWithOpen(resourceIds, now),
+      from: now,
       skip: 0,
       take: AWAITING_DECISION_LIMIT,
+      order: 'asc',
+      withTotal: false,
     });
-    const rows = [...items].sort((a, b) => a.startTime.getTime() - b.startTime.getTime());
-    return this.present(actor, rows);
+    // A pending booking that has started cannot be decided any more; the scheduler expires it shortly.
+    const rows = items.filter((row) => row.status !== 'pending' || row.startTime.getTime() > now.getTime());
+    return this.present(actor, rows, managedMap(rows, resourceIds));
   }
 
   /** The visible resources the caller manages (`null`: all); 403 when there are none. */

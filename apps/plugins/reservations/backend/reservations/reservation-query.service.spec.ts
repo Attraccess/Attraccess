@@ -229,6 +229,41 @@ describe('ReservationQueryService', () => {
     await expect(h.queries.awaitingDecision(bob)).rejects.toMatchObject({ code: 'FORBIDDEN' });
   });
 
+  it('leaves out pending bookings that already started, but keeps a running booking asking for a new end', async () => {
+    await h.enable(1, { approvalRequired: true });
+    await h.enable(2, { approvalRequired: true });
+    h.makeManager(99, 2);
+    const started = await h.reservations.create(alice, { resourceId: 1, ...slot(9, 10) });
+    const running = await h.reservations.create(bob, { resourceId: 2, ...slot(9, 12) });
+    await h.reservations.approve(manager, running.id);
+    const next = await h.reservations.create(alice, { resourceId: 1, ...slot(14, 15) });
+    h.setNow(at('2026-06-02T09:30:00'));
+    await h.changes.change(bob, running.id, { startTime: slot(9, 13).startTime, endTime: slot(9, 13).endTime });
+    const ids = (await h.queries.awaitingDecision(manager)).map((r) => r.id);
+    expect(ids).toEqual([running.id, next.id]);
+    expect(ids).not.toContain(started.id);
+  });
+
+  it('asks the store for the earliest bookings first, so a cut-off list keeps the soonest', async () => {
+    await h.enable(1, { approvalRequired: true });
+    const first = await h.reservations.create(alice, { resourceId: 1, ...slot(8, 9) });
+    const second = await h.reservations.create(alice, { resourceId: 1, ...slot(10, 11) });
+    await h.reservations.create(alice, { resourceId: 1, ...slot(12, 13) });
+    const { items } = await h.store.listManaged({
+      resourceIds: [1],
+      status: 'pending',
+      skip: 0,
+      take: 2,
+      order: 'asc',
+      withTotal: false,
+    });
+    expect(items.map((r) => r.id)).toEqual([first.id, second.id]);
+    const spy = jest.spyOn(h.store, 'listManaged');
+    await h.queries.awaitingDecision(manager);
+    await h.queries.calendar(manager, 'all', ...range);
+    expect(spy.mock.calls.map(([filter]) => filter.order)).toEqual(['asc', 'asc']);
+  });
+
   it('answers 404 for resources the caller cannot see, like unknown ones', async () => {
     h.state.hidden.add(1);
     await expect(h.queries.availability(bob, 1, ...range)).rejects.toMatchObject({ code: 'RESOURCE_NOT_FOUND' });

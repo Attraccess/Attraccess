@@ -242,6 +242,6 @@ export function overrideForManagers(
         `${starterName} hat ${resourceName} während der Reservierung von ${holderName} (${when(m, r)}) gestartet.`,
       ),
     ],
-    path: ROUTES.manage,
+    path: ROUTES.reservation(r.id),
   };
 }

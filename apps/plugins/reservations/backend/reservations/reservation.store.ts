@@ -28,6 +28,10 @@ export interface ManagedListFilter {
   to?: Date;
   skip: number;
   take: number;
+  /** Start order before `skip`/`take` apply. Default: latest first (the paged manager list). */
+  order?: 'asc' | 'desc';
+  /** Leave out the total count when the caller does not page (it costs a second query). */
+  withTotal?: boolean;
 }
 
 export interface TransitionGuards {
@@ -242,11 +246,11 @@ export class ReservationStore {
     const [items, total] = await Promise.all([
       this.reservations.find({
         where,
-        orderBy: [{ field: 'startTime', direction: 'desc' }],
+        orderBy: [{ field: 'startTime', direction: filter.order ?? 'desc' }],
         limit: filter.take,
         offset: filter.skip,
       }) as Promise<ReservationRow[]>,
-      this.reservations.count(where),
+      filter.withTotal === false ? Promise.resolve(0) : this.reservations.count(where),
     ]);
     return { items, total };
   }
