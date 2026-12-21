@@ -7,6 +7,8 @@ import {
   getResourceFlowEditSession,
   leaveGlobalFlowEditSession,
   leaveResourceFlowEditSession,
+  renewGlobalFlowEditSession,
+  renewResourceFlowEditSession,
   startGlobalFlowTest,
   startResourceFlowTest,
   UseGetGlobalFlowEditSessionKeyFn,
@@ -27,6 +29,8 @@ export interface FlowEditSessionApi {
   status: () => Promise<FlowEditSessionDto>;
   /** Enters edit mode, or renews it. */
   enter: () => Promise<FlowEditSessionDto>;
+  /** Renews this user's lease only; refused with `FLOW_NOT_IN_EDIT_MODE` once it was released or taken. */
+  renew: () => Promise<FlowEditSessionDto>;
   /** `keepalive` lets the request outlive the page (unmount, pagehide). */
   leave: (options?: { keepalive?: boolean }) => Promise<FlowEditSessionDto>;
   startTest: (body: StartFlowTestDto) => Promise<FlowEditSessionDto>;
@@ -40,6 +44,7 @@ export function flowEditSessionApi(owner: FlowOwner): FlowEditSessionApi {
     return {
       status: () => getResourceFlowEditSession({ path, throwOnError: true }).then(({ data }) => data),
       enter: () => enterResourceFlowEditSession({ path, throwOnError: true }).then(({ data }) => data),
+      renew: () => renewResourceFlowEditSession({ path, throwOnError: true }).then(({ data }) => data),
       leave: (options) =>
         leaveResourceFlowEditSession({ path, throwOnError: true, ...options }).then(({ data }) => data),
       startTest: (body) => startResourceFlowTest({ path, body, throwOnError: true }).then(({ data }) => data),
@@ -50,6 +55,7 @@ export function flowEditSessionApi(owner: FlowOwner): FlowEditSessionApi {
   return {
     status: () => getGlobalFlowEditSession({ path, throwOnError: true }).then(({ data }) => data),
     enter: () => enterGlobalFlowEditSession({ path, throwOnError: true }).then(({ data }) => data),
+    renew: () => renewGlobalFlowEditSession({ path, throwOnError: true }).then(({ data }) => data),
     leave: (options) => leaveGlobalFlowEditSession({ path, throwOnError: true, ...options }).then(({ data }) => data),
     startTest: (body) => startGlobalFlowTest({ path, body, throwOnError: true }).then(({ data }) => data),
     cancelTest: () => cancelGlobalFlowTest({ path, throwOnError: true }).then(({ data }) => data),

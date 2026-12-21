@@ -33,6 +33,7 @@
     "failed": "Test um {{time}} fehlgeschlagen. Öffnen Sie den markierten Schritt, um zu sehen, was schiefging.",
     "inputLoaded": "Eingabe für „{{node}}“ um {{time}} geladen. Öffnen Sie den Schritt, um sie zu sehen.",
     "expired": "Der Test endete ohne Ereignis.",
+    "noResult": "Der Test endete ohne Ergebnis. Öffnen Sie einen Schritt, um zu sehen, wie weit er kam.",
     "again": "Erneut testen",
     "nodeCompleted": "Im Test um {{time}} gelaufen",
     "nodeFailed": "Im Test um {{time}} fehlgeschlagen",

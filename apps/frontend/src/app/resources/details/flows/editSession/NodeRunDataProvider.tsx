@@ -1,7 +1,8 @@
-import { useMemo, type ReactNode } from 'react';
+import { useLayoutEffect, useState, type ReactNode } from 'react';
 import { useFlowLogsContext } from '../context/flowLogsContext';
 import { collectNodeRunData } from './nodeRunData';
 import { NodeRunDataContext } from './nodeRunDataContext';
+import { createNodeRunDataStore } from './nodeRunDataStore';
 
 interface Props {
   flowId: number;
@@ -12,10 +13,14 @@ interface Props {
 
 /**
  * What each node of the open flow received and gave, from the live log entries since the editor opened. Kept in
- * memory only: it is gone once the editor closes.
+ * memory only: it is gone once the editor closes. The store keeps unchanged entries, so a new log entry re-renders
+ * only the nodes whose data it changes.
  */
 export function NodeRunDataProvider({ flowId, testRunId, children }: Readonly<Props>) {
   const { liveLogs } = useFlowLogsContext();
-  const value = useMemo(() => collectNodeRunData(liveLogs, flowId, testRunId), [liveLogs, flowId, testRunId]);
-  return <NodeRunDataContext.Provider value={value}>{children}</NodeRunDataContext.Provider>;
+  const [store] = useState(() => createNodeRunDataStore(collectNodeRunData(liveLogs, flowId, testRunId)));
+  useLayoutEffect(() => {
+    store.set(collectNodeRunData(liveLogs, flowId, testRunId, store.get()));
+  }, [store, liveLogs, flowId, testRunId]);
+  return <NodeRunDataContext.Provider value={store}>{children}</NodeRunDataContext.Provider>;
 }

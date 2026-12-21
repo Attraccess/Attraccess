@@ -42,6 +42,10 @@
       "tree": "Tree",
       "json": "JSON"
     },
-    "truncated": "The data was too large and was cut short."
+    "truncated": "The data was too large and was cut short.",
+    "openStep": "Open step",
+    "tree": {
+      "more": "… {{count}} more"
+    }
   }
 }

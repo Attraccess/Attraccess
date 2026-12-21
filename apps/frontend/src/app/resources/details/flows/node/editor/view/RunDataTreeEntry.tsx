@@ -1,7 +1,9 @@
 import { Code } from '@heroui/react';
+import { useState } from 'react';
 import { formatTemplatePath, type PathSegment } from '../../../insertValue/templatePath';
 import { setTemplatePathDragData } from '../../../insertValue/templatePathDrag';
-import { runDataEntries } from './runDataEntries';
+import { runDataEntries, runDataSize } from './runDataEntries';
+import { RunDataTreeMore } from './RunDataTreeMore';
 
 interface Props {
   name: PathSegment;
@@ -15,8 +17,12 @@ interface Props {
 
 const isNested = (value: unknown): value is object => typeof value === 'object' && value !== null;
 
-/** One key of the tree view of run data, with its value or, for an object or list, its keys below (collapsible). */
+/**
+ * One key of the tree view of run data, with its value or, for an object or list, its keys below (collapsible).
+ * The keys below are only rendered while expanded: large data stays cheap until it is opened.
+ */
 export function RunDataTreeEntry({ name, value, path, depth, draggablePaths }: Readonly<Props>) {
+  const [isOpen, setIsOpen] = useState(depth === 0);
   const templatePath = draggablePaths ? formatTemplatePath(path) : null;
   const key = (
     <span
@@ -38,26 +44,28 @@ export function RunDataTreeEntry({ name, value, path, depth, draggablePaths }: R
     );
   }
 
-  const entries = runDataEntries(value);
+  const size = runDataSize(value);
   return (
     <li>
-      <details open={depth === 0}>
+      <details open={isOpen} onToggle={(event) => setIsOpen(event.currentTarget.open)}>
         <summary className="cursor-pointer">
-          {key}{' '}
-          <span className="text-muted">{Array.isArray(value) ? `[${entries.length}]` : `{${entries.length}}`}</span>
+          {key} <span className="text-muted">{Array.isArray(value) ? `[${size}]` : `{${size}}`}</span>
         </summary>
-        <ul className="flex flex-col gap-1 pl-4 pt-1">
-          {entries.map(([childName, childValue]) => (
-            <RunDataTreeEntry
-              key={String(childName)}
-              name={childName}
-              value={childValue}
-              path={[...path, childName]}
-              depth={depth + 1}
-              draggablePaths={draggablePaths}
-            />
-          ))}
-        </ul>
+        {isOpen ? (
+          <ul className="flex flex-col gap-1 pl-4 pt-1">
+            {runDataEntries(value).map(([childName, childValue]) => (
+              <RunDataTreeEntry
+                key={String(childName)}
+                name={childName}
+                value={childValue}
+                path={[...path, childName]}
+                depth={depth + 1}
+                draggablePaths={draggablePaths}
+              />
+            ))}
+            <RunDataTreeMore total={size} />
+          </ul>
+        ) : null}
       </details>
     </li>
   );

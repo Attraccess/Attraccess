@@ -6,6 +6,7 @@ import type { FlowTestStateDto, ResourceFlowNodeSchemaDto } from '@attraccess/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { NodeEditor } from '../index';
 import { NodeRunDataContext } from '../../../editSession/nodeRunDataContext';
+import { createNodeRunDataStore } from '../../../editSession/nodeRunDataStore';
 import type { NodeRunData } from '../../../editSession/nodeRunData';
 import { FlowEditSessionContext, type FlowEditSessionContextType } from '../../../editSession/flowEditSessionContext';
 import { TEMPLATE_PATH_MIME } from '../../../insertValue/templatePathDrag';
@@ -54,13 +55,26 @@ function setWide(wide: boolean) {
   })) as unknown as typeof window.matchMedia;
 }
 
-async function open(options: { runData?: NodeRunData; isInput?: boolean; test?: Partial<FlowTestStateDto> } = {}) {
+const cancelTest = vi.fn(() => Promise.resolve());
+
+async function open(
+  options: {
+    runData?: NodeRunData;
+    isInput?: boolean;
+    test?: Partial<FlowTestStateDto>;
+    isStartingTest?: boolean;
+  } = {},
+) {
   const user = userEvent.setup();
   const session = {
     test: options.test ? (options.test as FlowTestStateDto) : null,
-    isStartingTest: false,
-  } as FlowEditSessionContextType;
-  const byNode = { test: new Map(options.runData ? [['node', options.runData]] : []), recorded: new Map() };
+    isStartingTest: options.isStartingTest ?? false,
+    cancelTest,
+  } as unknown as FlowEditSessionContextType;
+  const byNode = createNodeRunDataStore({
+    test: new Map(options.runData ? [['node', options.runData]] : []),
+    recorded: new Map(),
+  });
   render(
     <FlowEditSessionContext.Provider value={session}>
       <NodeRunDataContext.Provider value={byNode}>
@@ -81,6 +95,7 @@ beforeEach(() => {
   setWide(true);
   mocks.flow.readOnly = false;
   mocks.flow.loadInputFor.mockClear();
+  cancelTest.mockClear();
 });
 afterEach(cleanup);
 
@@ -122,10 +137,28 @@ describe('empty run data', () => {
     expect(within(outputColumn()).getByText('Shown after a test.')).toBeInTheDocument();
   });
 
-  it('shows "Load input data" pending while a test for this step waits', async () => {
-    await open({ test: { targetNodeId: 'node', finishedAt: null } as unknown as FlowTestStateDto });
+  const waitingForThisStep = {
+    targetNodeId: 'node',
+    claimedAt: null,
+    finishedAt: null,
+    expiresAt: new Date(Date.now() + 5 * 60_000).toISOString(),
+  } as unknown as FlowTestStateDto;
+
+  it('shows "Load input data" pending while a test for this step waits, with its warning, countdown and stop', async () => {
+    const user = await open({ test: waitingForThisStep });
     const button = within(inputColumn()).getByRole('button', { name: /Load input data/ });
     expect(button).toHaveAttribute('data-pending', 'true');
+    expect(within(inputColumn()).getByText(/A test really runs every step/)).toBeInTheDocument();
+    expect(within(inputColumn()).getByRole('timer')).toHaveTextContent(/Waits 0[45]:\d\d more/);
+    await user.click(within(inputColumn()).getByRole('button', { name: 'Stop test' }));
+    expect(cancelTest).toHaveBeenCalledOnce();
+  });
+
+  it('does not show "Load input data" pending while a test of another step or the whole flow starts', async () => {
+    await open({ isStartingTest: true, test: { ...waitingForThisStep, targetNodeId: 'other' } });
+    const button = within(inputColumn()).getByRole('button', { name: 'Load input data' });
+    expect(button).not.toHaveAttribute('data-pending', 'true');
+    expect(within(inputColumn()).queryByRole('button', { name: 'Stop test' })).toBeNull();
   });
 });
 
@@ -160,7 +193,7 @@ describe('run data', () => {
   });
 
   it('shows cut-short data only as JSON, without draggable keys', async () => {
-    await open({ runData: { ...runData, truncated: true } });
+    await open({ runData: { ...runData, inputTruncated: true } });
     expect(within(inputColumn()).getByText('The data was too large and was cut short.')).toBeInTheDocument();
     expect(within(inputColumn()).queryByRole('radio', { name: 'Tree' })).not.toBeInTheDocument();
     expect(within(inputColumn()).getByText(/"my key": "value"/)).toBeInTheDocument();
@@ -168,7 +201,7 @@ describe('run data', () => {
   });
 
   it('shows the text of a recorded payload up to the cut', async () => {
-    await open({ runData: { source: 'recorded', at: AT, truncated: true, inputText: '{"big":"aaa' } });
+    await open({ runData: { source: 'recorded', at: AT, inputTruncated: true, inputText: '{"big":"aaa' } });
     expect(within(inputColumn()).getByText('The data was too large and was cut short.')).toBeInTheDocument();
     expect(within(inputColumn()).getByText('{"big":"aaa…')).toBeInTheDocument();
   });
@@ -195,6 +228,28 @@ describe('run data', () => {
   });
 });
 
+describe('tree of large data', () => {
+  it('renders the keys below a collapsed key only once it is opened', async () => {
+    const user = await open({
+      runData: { source: 'test', at: AT, input: { payload: { device: { name: 'Lamp' } } } },
+    });
+    expect(within(inputColumn()).getByText('payload')).toBeInTheDocument();
+    expect(within(inputColumn()).getByText('device')).toBeInTheDocument();
+    expect(within(inputColumn()).queryByText('name')).not.toBeInTheDocument();
+
+    await user.click(within(inputColumn()).getByText('device'));
+    expect(await within(inputColumn()).findByText('name')).toBeInTheDocument();
+  });
+
+  it('shows the first 100 items of a level and counts the rest', async () => {
+    const items = Array.from({ length: 250 }, (_, index) => `item ${index}`);
+    await open({ runData: { source: 'test', at: AT, input: { items } } });
+    expect(within(inputColumn()).getByText('"item 99"')).toBeInTheDocument();
+    expect(within(inputColumn()).queryByText('"item 100"')).not.toBeInTheDocument();
+    expect(within(inputColumn()).getByText('… 150 more')).toBeInTheDocument();
+  });
+});
+
 describe('view only', () => {
   it('shows the settings disabled, no "Load input data", no drag hint and only Close', async () => {
     mocks.flow.readOnly = true;
@@ -207,5 +262,6 @@ describe('view only', () => {
     cleanup();
     await open();
     expect(screen.queryByRole('button', { name: 'Load input data' })).not.toBeInTheDocument();
+    expect(screen.queryByText(/by hand/)).not.toBeInTheDocument();
   });
 });

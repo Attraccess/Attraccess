@@ -33,6 +33,7 @@
     "failed": "Test failed at {{time}}. Open the marked step to see what went wrong.",
     "inputLoaded": "Input of “{{node}}” loaded at {{time}}. Open the step to see it.",
     "expired": "The test ended without an event.",
+    "noResult": "The test ended without a result. Open a step to see how far it got.",
     "again": "Test again",
     "nodeCompleted": "Ran in the test at {{time}}",
     "nodeFailed": "Failed in the test at {{time}}",

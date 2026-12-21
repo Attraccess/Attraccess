@@ -14,6 +14,7 @@ import { EDIT_HEARTBEAT_MS, useFlowEditSessionState, VIEW_POLL_MS } from './useF
 const api = vi.hoisted(() => ({
   status: vi.fn(),
   enter: vi.fn(),
+  renew: vi.fn(),
   leave: vi.fn(),
   startTest: vi.fn(),
   cancelTest: vi.fn(),
@@ -73,6 +74,7 @@ beforeEach(() => {
   state.dirty = false;
   api.status.mockResolvedValue(nobody);
   api.enter.mockResolvedValue(lease(true));
+  api.renew.mockResolvedValue(lease(true));
   api.leave.mockResolvedValue(nobody);
 });
 afterEach(() => {
@@ -101,7 +103,7 @@ describe('FlowEditModeBar', () => {
     expect(screen.getByRole('button', { name: 'Stop editing' })).toBeInTheDocument();
   });
 
-  it('renews the lease every 20 s while editing, and leaves edit mode when the page goes away', async () => {
+  it('renews the lease every 15 s while editing, and leaves edit mode when the page goes away', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
     const view = show();
@@ -110,9 +112,10 @@ describe('FlowEditModeBar', () => {
     expect(api.enter).toHaveBeenCalledTimes(1);
 
     await act(() => vi.advanceTimersByTimeAsync(EDIT_HEARTBEAT_MS));
-    expect(api.enter).toHaveBeenCalledTimes(2);
+    expect(api.renew).toHaveBeenCalledTimes(1);
     await act(() => vi.advanceTimersByTimeAsync(EDIT_HEARTBEAT_MS));
-    expect(api.enter).toHaveBeenCalledTimes(3);
+    expect(api.renew).toHaveBeenCalledTimes(2);
+    expect(api.enter).toHaveBeenCalledTimes(1);
 
     view.unmount();
     expect(api.leave).toHaveBeenCalledWith({ keepalive: true });
@@ -128,6 +131,16 @@ describe('FlowEditModeBar', () => {
       window.dispatchEvent(new Event('pagehide'));
     });
     expect(api.leave).toHaveBeenCalledWith({ keepalive: true });
+  });
+
+  it('moves focus to the button of the new mode, so it does not fall back to the page', async () => {
+    const user = userEvent.setup();
+    show();
+    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Stop editing' })).toHaveFocus());
+
+    await user.click(screen.getByRole('button', { name: 'Stop editing' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Edit' })).toHaveFocus());
   });
 
   it('stops editing without asking when nothing changed', async () => {
@@ -204,9 +217,25 @@ describe('FlowEditModeBar', () => {
     await user.click(await screen.findByRole('button', { name: 'Edit' }));
     await screen.findByText('Flow paused while you edit');
 
-    api.enter.mockRejectedValue(conflict());
+    api.renew.mockRejectedValue(conflict());
     await act(() => vi.advanceTimersByTimeAsync(EDIT_HEARTBEAT_MS));
     expect(await screen.findByText('Being edited')).toBeInTheDocument();
     expect(screen.getByText('canvas read-only')).toBeInTheDocument();
+  });
+
+  it('goes back to view-only when a renewal finds the lease released, and never takes a new one', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    show();
+    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+    await screen.findByText('Flow paused while you edit');
+
+    api.status.mockResolvedValue(nobody);
+    api.renew.mockRejectedValue(
+      Object.assign(new Error('Conflict'), { status: 409, body: { code: 'FLOW_NOT_IN_EDIT_MODE' } }),
+    );
+    await act(() => vi.advanceTimersByTimeAsync(EDIT_HEARTBEAT_MS));
+    expect(await screen.findByText('View only')).toBeInTheDocument();
+    expect(api.enter).toHaveBeenCalledTimes(1);
   });
 });

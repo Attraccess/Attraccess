@@ -3,12 +3,15 @@ import type { PropsWithChildren } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import type { FlowEditSessionDto, FlowTestStateDto } from '@attraccess/react-query-client';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { TestWrapper } from '../../../../../test-utils/wrappers';
+import { flowCanvasKey } from './flowCanvasKey';
 import { useFlowEditSessionState } from './useFlowEditSessionState';
 
 const api = vi.hoisted(() => ({
   status: vi.fn(),
   enter: vi.fn(),
+  renew: vi.fn(),
   leave: vi.fn(),
   startTest: vi.fn(),
   cancelTest: vi.fn(),
@@ -55,6 +58,7 @@ beforeEach(() => {
   act(() => useTranslationState.getState().setLanguage('en'));
   api.status.mockResolvedValue({ lease: null, isMine: false, leaseMs: 60_000 });
   api.enter.mockResolvedValue(mine());
+  api.renew.mockResolvedValue(mine());
   api.leave.mockResolvedValue({ lease: null, isMine: false, leaseMs: 60_000 });
 });
 
@@ -112,4 +116,108 @@ describe('useFlowEditSessionState tests', () => {
     expect(api.cancelTest).toHaveBeenCalled();
     await waitFor(() => expect(result.current.test).toBeNull());
   });
+});
+
+describe('useFlowEditSessionState and the saved canvas', () => {
+  const canvas = vi.fn();
+  /** The session, and the saved canvas as an editor on the page reads it. */
+  function useSessionAndCanvas() {
+    const session = useFlowEditSessionState(owner);
+    const { data } = useQuery({ queryKey: flowCanvasKey(owner), queryFn: canvas });
+    return { session, canvas: data as { version: number } | undefined, client: useQueryClient() };
+  }
+
+  beforeEach(() => {
+    canvas.mockReset();
+    canvas.mockResolvedValueOnce({ version: 1 }).mockResolvedValue({ version: 2 });
+  });
+
+  it('fetches the saved canvas again before editing starts, so a save of someone else is not overwritten', async () => {
+    const { result } = renderHook(useSessionAndCanvas, { wrapper });
+    await waitFor(() => expect(result.current.canvas).toEqual({ version: 1 }));
+    await waitFor(() => expect(result.current.session.mode).toBe('view'));
+    const revision = result.current.session.canvasRevision;
+
+    await act(() => result.current.session.enter());
+
+    expect(canvas).toHaveBeenCalledTimes(2);
+    expect(result.current.canvas).toEqual({ version: 2 });
+    expect(result.current.session.canvasRevision).toBe(revision + 1);
+    expect(result.current.session.mode).toBe('edit');
+  });
+
+  it('fetches the saved canvas again once someone else stops editing', async () => {
+    api.status.mockResolvedValue({
+      lease: { holder: { userId: 2, displayName: 'Ada' }, startedAt: armed.startedAt, expiresAt: armed.expiresAt },
+      isMine: false,
+      leaseMs: 90_000,
+    });
+    const { result } = renderHook(useSessionAndCanvas, { wrapper });
+    await waitFor(() => expect(result.current.session.mode).toBe('locked'));
+    await waitFor(() => expect(result.current.canvas).toEqual({ version: 1 }));
+
+    api.status.mockResolvedValue({ lease: null, isMine: false, leaseMs: 90_000 });
+    await act(() => result.current.client.refetchQueries({ queryKey: ['edit-session'] }));
+
+    await waitFor(() => expect(result.current.canvas).toEqual({ version: 2 }));
+    expect(result.current.session.mode).toBe('view');
+  });
+});
+
+describe('useFlowEditSessionState heartbeat', () => {
+  const showPage = () => act(() => void document.dispatchEvent(new Event('visibilitychange')));
+
+  it('renews at once when the page is shown again', async () => {
+    await editingSession();
+    expect(api.enter).toHaveBeenCalledTimes(1);
+    expect(api.renew).not.toHaveBeenCalled();
+
+    await showPage();
+
+    expect(api.renew).toHaveBeenCalledOnce();
+    expect(api.enter).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits for a renewal on its way before it leaves, so the renewal cannot pause the flow again', async () => {
+    const { result } = await editingSession();
+    let finishRenewal: (status: FlowEditSessionDto) => void = () => undefined;
+    api.renew.mockImplementationOnce(() => new Promise((resolve) => (finishRenewal = resolve)));
+    await showPage();
+
+    let left = false;
+    const leaving = act(() => result.current.leave().then(() => void (left = true)));
+    await act(() => Promise.resolve());
+    expect(api.leave).not.toHaveBeenCalled();
+    expect(left).toBe(false);
+
+    finishRenewal(mine());
+    await leaving;
+    expect(api.leave).toHaveBeenCalledOnce();
+    expect(result.current.mode).toBe('view');
+  });
+
+  it('starts no renewal while a save is on its way, and goes on renewing after a refused save', async () => {
+    const { result } = await editingSession();
+    await act(() => result.current.beforeSave());
+    await showPage();
+    expect(api.renew).not.toHaveBeenCalled();
+
+    act(() => result.current.onSaveFailed(Object.assign(new Error('Bad'), { status: 400, body: { code: 'BAD' } })));
+    await showPage();
+    expect(api.renew).toHaveBeenCalledOnce();
+    expect(result.current.mode).toBe('edit');
+  });
+
+  it.each(['FLOW_NOT_IN_EDIT_MODE', 'FLOW_EDITED_BY_OTHER'])(
+    'shows the flow view-only at once when a save is refused with %s',
+    async (code) => {
+      const { result } = await editingSession();
+      await act(() => result.current.beforeSave());
+
+      act(() => result.current.onSaveFailed(apiError(code)));
+
+      expect(result.current.mode).not.toBe('edit');
+      expect(result.current.readOnly).toBe(true);
+    },
+  );
 });

@@ -18,6 +18,7 @@ const state = vi.hoisted(() => ({
 const api = vi.hoisted(() => ({
   status: vi.fn(),
   enter: vi.fn(),
+  renew: vi.fn(),
   leave: vi.fn(),
   startTest: vi.fn(),
   cancelTest: vi.fn(),

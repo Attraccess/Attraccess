@@ -66,10 +66,11 @@ export function NodeEditor(props: Props) {
   const nodeId = useNodeId();
   const currentData = useNodesData(nodeId as string);
   const { updateNodeData, owner, resourceId, readOnly } = useFlowContext();
-  const runData = useNodeRunData(nodeId);
+  // Read only while the dialog is open: every canvas node renders an editor.
+  const runData = useNodeRunData(isOpen ? nodeId : null);
   const inputData = useMemo(
-    () => ({ input: runData?.input, truncated: runData?.truncated }),
-    [runData?.input, runData?.truncated],
+    () => ({ input: runData?.input, truncated: runData?.inputTruncated }),
+    [runData?.input, runData?.inputTruncated],
   );
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -233,6 +234,7 @@ export function NodeEditor(props: Props) {
         schema={property}
         provider={data.provider}
         deviceId={data.deviceId}
+        isDisabled={readOnly}
         onChange={(device) => onSettingsChange(device, true)}
       />
     ) : (

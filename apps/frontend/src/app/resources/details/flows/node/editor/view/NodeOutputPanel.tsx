@@ -27,7 +27,7 @@ export function NodeOutputPanel({ nodeId }: Readonly<Props>) {
     <RunDataPanel
       value={runData?.output}
       source={runDataSourceLine(runData?.output !== undefined || failed ? runData : undefined, 'output', t, language)}
-      truncated={runData?.truncated}
+      truncated={runData?.outputTruncated}
       truncatedText={runData?.outputText}
       notice={
         failed ? (

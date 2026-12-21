@@ -7,6 +7,7 @@ import { ResourceFlowNodeType, type ResourceFlowNodeSchemaDto } from '@attracces
 import type { Edge, NodeProps } from '@xyflow/react';
 import { FlowCanvasNode } from './FlowCanvasNode';
 import { NodeRunDataContext } from '../editSession/nodeRunDataContext';
+import { createNodeRunDataStore } from '../editSession/nodeRunDataStore';
 
 const endSession: ResourceFlowNodeSchemaDto = {
   type: ResourceFlowNodeType.OUTPUT_RESOURCE_USAGE_END_SESSION,
@@ -117,10 +118,10 @@ describe('FlowCanvasNode', () => {
     const show = (status: 'completed' | 'failed', source: 'test' | 'recorded' = 'test') =>
       render(
         <NodeRunDataContext.Provider
-          value={{
+          value={createNodeRunDataStore({
             test: new Map(source === 'test' ? [['end', { source, status, at }]] : []),
             recorded: new Map(source === 'recorded' ? [['end', { source, status, at }]] : []),
-          }}
+          })}
         >
           <FlowCanvasNode {...nodeProps({})} />
         </NodeRunDataContext.Provider>,

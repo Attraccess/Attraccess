@@ -133,7 +133,13 @@ export function ResourceFlowEditorPage() {
         <FlowEditModeBar bridge={bridge} onDiscarded={discardEdits} />
         <div className="min-h-0 flex-1">
           {isSimple ? (
-            <SimpleFlowWizard key={editorKey} owner={owner} bridge={bridge} onNotFitting={onNotFitting} />
+            // The wizard reads the saved flow once: it starts again when someone else saved the flow meanwhile.
+            <SimpleFlowWizard
+              key={`${editorKey}:${editSession.canvasRevision}`}
+              owner={owner}
+              bridge={bridge}
+              onNotFitting={onNotFitting}
+            />
           ) : (
             <FlowEditor key={editorKey} owner={owner} stopped={flow.stopped} bridge={bridge} />
           )}

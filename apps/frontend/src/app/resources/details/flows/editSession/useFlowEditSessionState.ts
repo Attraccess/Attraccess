@@ -7,13 +7,15 @@ import { getApiErrorCode } from '../../../../../utils/apiError';
 import API_ERROR_TRANSLATIONS_DE from '../../../../../global-translations/api-errors.de.json';
 import API_ERROR_TRANSLATIONS_EN from '../../../../../global-translations/api-errors.en.json';
 import type { FlowOwner } from '../flowOwner';
+import { flowCanvasKey } from './flowCanvasKey';
 import { flowEditSessionApi, flowEditSessionKey } from './flowEditSessionApi';
 import type { FlowEditMode, FlowEditSessionContextType, FlowTestDraft } from './flowEditSessionContext';
+import { isTestActive } from './testPhase';
 import de from './de.json';
 import en from './en.json';
 
-/** The lease lasts 60 s after its last renewal; renewing every 20 s survives a missed renewal or two. */
-export const EDIT_HEARTBEAT_MS = 20_000;
+/** The lease lasts 90 s after its last renewal; renewing every 15 s survives several missed renewals. */
+export const EDIT_HEARTBEAT_MS = 15_000;
 /** How often a view-only page asks who edits the flow. */
 export const VIEW_POLL_MS = 15_000;
 /** How often a page with an armed test asks how the test is doing. */
@@ -21,7 +23,7 @@ export const TEST_POLL_MS = 2_000;
 
 const EDITED_BY_OTHER = 'FLOW_EDITED_BY_OTHER';
 const NOT_IN_EDIT_MODE = 'FLOW_NOT_IN_EDIT_MODE';
-const DEFAULT_LEASE_MS = 60_000;
+const DEFAULT_LEASE_MS = 90_000;
 
 /** The status a 409 FLOW_EDITED_BY_OTHER describes, so the page shows who edits at once. */
 function statusOfConflict(error: unknown): FlowEditSessionDto | null {
@@ -41,6 +43,12 @@ function statusOfConflict(error: unknown): FlowEditSessionDto | null {
   };
 }
 
+/** The refusal says that this page no longer holds the lease (it ran out, or someone else holds it now). */
+const isLeaseLost = (error: unknown) => {
+  const code = getApiErrorCode(error as ApiError);
+  return code === EDITED_BY_OTHER || code === NOT_IN_EDIT_MODE;
+};
+
 const sameTest = (a: FlowTestStateDto | null, b: FlowTestStateDto | null) =>
   a === b || (a !== null && b !== null && JSON.stringify(a) === JSON.stringify(b));
 
@@ -59,12 +67,18 @@ export function useFlowEditSessionState(owner: FlowOwner, enabled = true): FlowE
   });
   const api = useMemo(() => flowEditSessionApi(owner), [owner]);
   const queryKey = useMemo(() => flowEditSessionKey(owner), [owner]);
+  const canvasKey = useMemo(() => flowCanvasKey(owner), [owner]);
   const [editing, setEditing] = useState(false);
   const editingRef = useRef(false);
   editingRef.current = editing;
   const [isEntering, setIsEntering] = useState(false);
   const [isStartingTest, setIsStartingTest] = useState(false);
   const [lastTest, setLastTest] = useState<FlowTestStateDto | null>(null);
+  const [canvasRevision, setCanvasRevision] = useState(0);
+  // While a save or leave request is on its way, no renewal may start: it could pause the flow again afterwards.
+  const heartbeatHeld = useRef(false);
+  // The renewal on its way, if any; it never rejects.
+  const renewal = useRef<Promise<void> | null>(null);
 
   const { data: status } = useQuery({
     queryKey,
@@ -73,7 +87,7 @@ export function useFlowEditSessionState(owner: FlowOwner, enabled = true): FlowE
     // Only polled; edit mode renews instead, and its answers update the status.
     refetchInterval: (query) => {
       const test = query.state.data?.isMine ? query.state.data.lease?.test : null;
-      if (test && !test.finishedAt && Date.parse(test.expiresAt) > Date.now()) return TEST_POLL_MS;
+      if (test && isTestActive(test, Date.now())) return TEST_POLL_MS;
       return editingRef.current ? false : VIEW_POLL_MS;
     },
   });
@@ -86,32 +100,61 @@ export function useFlowEditSessionState(owner: FlowOwner, enabled = true): FlowE
     [toast, t, tExists],
   );
 
+  /**
+   * Asks for the saved canvas again: someone else may have saved it since this page loaded it. When it changed,
+   * `canvasRevision` grows, so an editor that does not follow the saved canvas by itself (the wizard) starts again.
+   */
+  const refreshCanvas = useCallback(async () => {
+    const before = queryClient.getQueryData(canvasKey);
+    await queryClient.refetchQueries({ queryKey: canvasKey, exact: true, type: 'active' }).catch(() => undefined);
+    if (queryClient.getQueryData(canvasKey) !== before) setCanvasRevision((revision) => revision + 1);
+  }, [queryClient, canvasKey]);
+
   const test = status?.isMine ? (status.lease?.test ?? null) : null;
   useEffect(() => {
     if (test) setLastTest((previous) => (sameTest(previous, test) ? previous : test));
   }, [test]);
 
+  const stopEditing = useCallback(() => {
+    editingRef.current = false;
+    setEditing(false);
+  }, []);
+
   /** Someone else holds the lease now (it ran out while the page slept): back to view-only. */
   const lostLease = useCallback(
     (error: unknown) => {
-      setEditing(false);
+      stopEditing();
       const conflict = statusOfConflict(error);
       if (conflict) setStatus(conflict);
       else void queryClient.invalidateQueries({ queryKey });
     },
-    [queryClient, queryKey, setStatus],
+    [queryClient, queryKey, setStatus, stopEditing],
   );
 
   // A status that says the lease is gone (it ran out, or someone else holds it now) ends edit mode here too.
   const leaseLost = editing && status !== undefined && !status.isMine;
   useEffect(() => {
-    if (leaseLost) setEditing(false);
-  }, [leaseLost]);
+    if (leaseLost) stopEditing();
+  }, [leaseLost, stopEditing]);
+
+  // Someone else stopped editing: they may have saved, and this page shows the flow as it is now.
+  const othersHolderId = status?.lease && !status.isMine ? status.lease.holder.userId : null;
+  const previousOthersHolderId = useRef<number | null>(null);
+  useEffect(() => {
+    const before = previousOthersHolderId.current;
+    previousOthersHolderId.current = othersHolderId;
+    if (before !== null && othersHolderId === null) void refreshCanvas();
+  }, [othersHolderId, refreshCanvas]);
 
   const enter = useCallback(async () => {
     setIsEntering(true);
     try {
-      setStatus(await api.enter());
+      const next = await api.enter();
+      // The canvas shown may be older than the last save of someone else; editing it would overwrite that save.
+      await refreshCanvas();
+      heartbeatHeld.current = false;
+      setStatus(next);
+      editingRef.current = true;
       setEditing(true);
     } catch (error) {
       const conflict = statusOfConflict(error);
@@ -120,48 +163,83 @@ export function useFlowEditSessionState(owner: FlowOwner, enabled = true): FlowE
     } finally {
       setIsEntering(false);
     }
-  }, [api, setStatus, showError]);
+  }, [api, setStatus, showError, refreshCanvas]);
+
+  /** Stops the heartbeat and waits for a renewal on its way, so none arrives after the next request. */
+  const holdHeartbeat = useCallback(async () => {
+    heartbeatHeld.current = true;
+    await renewal.current;
+  }, []);
 
   const leave = useCallback(async () => {
-    setEditing(false);
+    stopEditing();
+    await holdHeartbeat();
     try {
       setStatus(await api.leave());
     } catch {
       // The lease runs out by itself; the status poll shows the flow as it is.
       void queryClient.invalidateQueries({ queryKey });
     }
-  }, [api, setStatus, queryClient, queryKey]);
+  }, [api, setStatus, queryClient, queryKey, stopEditing, holdHeartbeat]);
 
   const onSaved = useCallback(() => {
-    setEditing(false);
+    stopEditing();
     void queryClient.invalidateQueries({ queryKey });
-  }, [queryClient, queryKey]);
+  }, [queryClient, queryKey, stopEditing]);
+
+  const onSaveFailed = useCallback(
+    (error: unknown) => {
+      // The lease is gone: back to view-only at once. The save error tells to choose "Edit" again.
+      if (isLeaseLost(error)) lostLease(error);
+      // Any other refusal leaves the page in edit mode: renewing goes on.
+      else heartbeatHeld.current = false;
+    },
+    [lostLease],
+  );
 
   // The heartbeat: the flow stays paused only while this page renews the lease.
   useEffect(() => {
     if (!editing) return;
     const renew = () => {
-      api.enter().then(setStatus, (error: unknown) => {
-        if (getApiErrorCode(error as ApiError) === EDITED_BY_OTHER) lostLease(error);
-        // Any other failure (offline, a restart) is tried again with the next renewal.
+      if (heartbeatHeld.current || !editingRef.current || renewal.current) return;
+      const request = api.renew().then(
+        (next) => {
+          if (editingRef.current) setStatus(next);
+        },
+        (error: unknown) => {
+          // Released (Save, Stop editing in another tab) or taken by someone else: never re-pause the flow.
+          if (isLeaseLost(error)) lostLease(error);
+          // Any other failure (offline, a restart) is tried again with the next renewal.
+        },
+      );
+      renewal.current = request.finally(() => {
+        renewal.current = null;
       });
     };
     const timer = setInterval(renew, EDIT_HEARTBEAT_MS);
-    // Back from the back/forward cache: the lease may be about to run out.
+    // Back from the back/forward cache, or a tab in the background again in front: timers may have slept, and the
+    // lease may be about to run out.
     const onPageShow = (event: PageTransitionEvent) => {
       if (event.persisted) renew();
     };
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') renew();
+    };
     window.addEventListener('pageshow', onPageShow);
+    document.addEventListener('visibilitychange', onVisibilityChange);
     return () => {
       clearInterval(timer);
       window.removeEventListener('pageshow', onPageShow);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [editing, api, setStatus, lostLease]);
 
   // Leaving the page ends edit mode at once; `keepalive` lets the request outlive the page.
   useEffect(() => {
     const leaveNow = () => {
-      if (editingRef.current) void api.leave({ keepalive: true }).catch(() => undefined);
+      if (!editingRef.current) return;
+      heartbeatHeld.current = true;
+      void api.leave({ keepalive: true }).catch(() => undefined);
     };
     window.addEventListener('pagehide', leaveNow);
     return () => {
@@ -178,8 +256,7 @@ export function useFlowEditSessionState(owner: FlowOwner, enabled = true): FlowE
         setStatus(next);
         if (next.lease?.test) setLastTest(next.lease.test);
       } catch (error) {
-        const code = getApiErrorCode(error as ApiError);
-        if (code === EDITED_BY_OTHER || code === NOT_IN_EDIT_MODE) lostLease(error);
+        if (isLeaseLost(error)) lostLease(error);
         showError(error);
       } finally {
         setIsStartingTest(false);
@@ -211,13 +288,31 @@ export function useFlowEditSessionState(owner: FlowOwner, enabled = true): FlowE
       isEntering,
       enter,
       leave,
+      beforeSave: holdHeartbeat,
       onSaved,
+      onSaveFailed,
+      canvasRevision,
       test: mode === 'edit' ? test : null,
       lastTest,
       isStartingTest,
       startTest,
       cancelTest,
     }),
-    [mode, othersLease, isEntering, enter, leave, onSaved, test, lastTest, isStartingTest, startTest, cancelTest],
+    [
+      mode,
+      othersLease,
+      isEntering,
+      enter,
+      leave,
+      holdHeartbeat,
+      onSaved,
+      onSaveFailed,
+      canvasRevision,
+      test,
+      lastTest,
+      isStartingTest,
+      startTest,
+      cancelTest,
+    ],
   );
 }

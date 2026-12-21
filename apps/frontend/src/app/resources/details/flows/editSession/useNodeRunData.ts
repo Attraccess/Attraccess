@@ -1,15 +1,18 @@
-import { useContext } from 'react';
-import type { NodeRunData } from './nodeRunData';
+import { useCallback, useContext, useSyncExternalStore } from 'react';
+import { runDataOf, type NodeRunData } from './nodeRunData';
 import { NodeRunDataContext } from './nodeRunDataContext';
 
 export type { NodeRunData } from './nodeRunData';
 
+const noSubscription = () => () => undefined;
+
 /**
  * What a node received and gave in the newest test of this page, or else in the newest recorded run it took part
- * in since the editor opened. Undefined when there is neither, and outside a flow editor.
+ * in since the editor opened. Undefined when there is neither, for a null node, and outside a flow editor.
+ * Re-renders only when this node's data changes.
  */
 export function useNodeRunData(nodeId: string | null | undefined): NodeRunData | undefined {
-  const byNode = useContext(NodeRunDataContext);
-  if (!byNode || !nodeId) return undefined;
-  return byNode.test.get(nodeId) ?? byNode.recorded.get(nodeId);
+  const store = useContext(NodeRunDataContext);
+  const read = useCallback(() => (store && nodeId ? runDataOf(store.get(), nodeId) : undefined), [store, nodeId]);
+  return useSyncExternalStore(store?.subscribe ?? noSubscription, read, read);
 }

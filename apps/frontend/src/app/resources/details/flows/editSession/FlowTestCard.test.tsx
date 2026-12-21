@@ -52,9 +52,9 @@ afterEach(() => {
 });
 
 describe('FlowTestCard', () => {
-  it('shows nothing without a test', () => {
-    const { container } = show(null);
-    expect(container).toBeEmptyDOMElement();
+  it('shows nothing without a test, but keeps its status region for the next card', () => {
+    show(null);
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
   });
 
   it('waits for an event of the triggers on the canvas, counts down and can be stopped', () => {
@@ -111,5 +111,41 @@ describe('FlowTestCard', () => {
     expect(screen.getByText('The test ended without an event.')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Test again' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Stop test' })).toBeNull();
+  });
+
+  it('takes a run that never reported its end as ended, a minute after the test stopped listening', () => {
+    const claimed = { ...waiting, claimedAt: NOW.toISOString() };
+    show(claimed);
+    expect(screen.getByText('Test is running')).toBeInTheDocument();
+
+    act(() => vi.advanceTimersByTime(10 * 60_000 + 30_000));
+    expect(screen.getByText('Test is running')).toBeInTheDocument();
+
+    act(() => vi.advanceTimersByTime(31_000));
+    expect(screen.getByText(/^The test ended without a result\./)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Stop test' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Test again' })).toBeInTheDocument();
+  });
+
+  it('changes the card inside one status region, and moves focus on once a stopped test is gone', () => {
+    const session = (test: FlowTestStateDto | null) =>
+      ({ test, isStartingTest: false, cancelTest }) as unknown as FlowEditSessionContextType;
+    const page = (test: FlowTestStateDto | null) => (
+      <FlowEditSessionContext.Provider value={session(test)}>
+        <button data-cy="flow-test-start">Test flow</button>
+        <FlowTestCard />
+      </FlowEditSessionContext.Provider>
+    );
+    const view = render(page(waiting));
+    const region = document.querySelector('[data-cy="flow-test-status"]');
+    expect(region).toHaveAttribute('role', 'status');
+    expect(region).toHaveAttribute('aria-live', 'polite');
+    expect(region).toContainElement(screen.getByText('Test is waiting for an event'));
+
+    act(() => screen.getByRole('button', { name: 'Stop test' }).click());
+    view.rerender(page(null));
+
+    expect(document.querySelector('[data-cy="flow-test-status"]')).toBe(region);
+    expect(screen.getByRole('button', { name: 'Test flow' })).toHaveFocus();
   });
 });

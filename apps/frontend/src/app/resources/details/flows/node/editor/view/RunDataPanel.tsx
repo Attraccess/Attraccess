@@ -1,6 +1,6 @@
 import { ToggleButton, ToggleButtonGroup } from '@heroui/react';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { RunDataTree } from './RunDataTree';
 import de from './de.json';
 import en from './en.json';
@@ -38,6 +38,11 @@ export function RunDataPanel({
   const [display, setDisplay] = useState<Display>('tree');
   const hasValue = value !== undefined;
   const shown: Display = truncated ? 'json' : display;
+  // Stringified once per value, and only while the JSON view shows it.
+  const json = useMemo(
+    () => (hasValue && shown === 'json' ? JSON.stringify(value, null, 2) : ''),
+    [hasValue, shown, value],
+  );
 
   return (
     <div className="flex min-w-0 flex-col gap-2">
@@ -76,7 +81,7 @@ export function RunDataPanel({
       {hasValue && shown === 'tree' ? <RunDataTree value={value} draggablePaths={draggablePaths} /> : null}
       {hasValue && shown === 'json' ? (
         <pre className="max-h-96 overflow-auto rounded-md bg-default p-2 text-xs" data-cy="run-data-json">
-          <code>{JSON.stringify(value, null, 2)}</code>
+          <code>{json}</code>
         </pre>
       ) : null}
     </div>

@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useRef } from 'react';
 import {
   Button,
+  ConfirmableButton,
   StatusAlert,
-  StatusDialog,
   useTranslations,
   useTranslationState,
 } from '@attraccess/plugins-frontend-ui';
@@ -25,74 +25,90 @@ export function FlowEditModeBar({ bridge, onDiscarded }: Readonly<Props>) {
   const session = useOptionalFlowEditSession();
   const { t } = useTranslations({ en, de });
   const language = useTranslationState((state) => state.language);
-  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const barRef = useRef<HTMLDivElement>(null);
+  // Set when the user presses "Edit" or "Stop editing": the button pressed goes away, so focus moves on with the mode.
+  const focusAfterChange = useRef(false);
+  const mode = session?.mode;
+  const isEntering = session?.isEntering ?? false;
+  useEffect(() => {
+    if (!focusAfterChange.current || mode === 'loading' || isEntering) return;
+    focusAfterChange.current = false;
+    const bar = barRef.current;
+    (bar?.querySelector<HTMLElement>('[data-cy="flow-edit-start"], [data-cy="flow-edit-stop"]') ?? bar)?.focus();
+  }, [mode, isEntering]);
   if (!session || session.mode === 'loading') return null;
 
-  if (session.mode === 'locked' && session.holder) {
-    return (
-      <StatusAlert status="warning" title={t('locked.title')} data-cy="flow-edit-locked">
-        {t('locked.description', {
-          name: session.holder.displayName,
-          time: formatClockTime(session.holder.since, language),
-        })}
-      </StatusAlert>
-    );
-  }
-
-  if (session.mode === 'view') {
-    return (
-      <StatusAlert status="accent" title={t('view.title')} data-cy="flow-edit-view-only">
-        <span className="flex flex-wrap items-center gap-2">
-          {t('view.description')}
-          <Button
-            size="sm"
-            variant="primary"
-            isPending={session.isEntering}
-            onPress={() => void session.enter()}
-            data-cy="flow-edit-start"
-          >
-            <PencilIcon size={14} />
-            {t('view.edit')}
-          </Button>
-        </span>
-      </StatusAlert>
-    );
-  }
-
-  const stop = () => {
-    if (bridge.current?.isDirty) {
-      setConfirmDiscard(true);
-      return;
-    }
-    void session.leave();
+  const enter = () => {
+    focusAfterChange.current = true;
+    void session.enter();
   };
-  const discardAndStop = () => {
-    setConfirmDiscard(false);
+  const leave = async () => {
+    focusAfterChange.current = true;
+    await session.leave();
+  };
+  const discardAndStop = async () => {
     onDiscarded();
-    void session.leave();
+    await leave();
   };
 
   return (
-    <>
-      <StatusAlert status="warning" title={t('edit.title')} data-cy="flow-edit-paused">
-        <span className="flex flex-wrap items-center gap-2">
-          {t('edit.description')}
-          <Button size="sm" variant="secondary" onPress={stop} data-cy="flow-edit-stop">
-            {t('edit.stop')}
-          </Button>
-        </span>
-      </StatusAlert>
-      <StatusDialog
-        isOpen={confirmDiscard}
-        onClose={() => setConfirmDiscard(false)}
-        status="warning"
-        title={t('edit.discard.title')}
-        action={{ label: t('edit.discard.confirm'), onPress: discardAndStop, 'data-cy': 'flow-edit-discard' }}
-        closeLabel={t('edit.discard.cancel')}
-        data-cy="flow-edit-discard-dialog"
-      >
-        {t('edit.discard.message')}
-      </StatusDialog>
-    </>
+    <div ref={barRef} tabIndex={-1} className="outline-none">
+      {session.mode === 'locked' && session.holder ? (
+        <StatusAlert status="warning" title={t('locked.title')} data-cy="flow-edit-locked">
+          {t('locked.description', {
+            name: session.holder.displayName,
+            time: formatClockTime(session.holder.since, language),
+          })}
+        </StatusAlert>
+      ) : null}
+      {session.mode === 'view' ? (
+        <StatusAlert status="accent" title={t('view.title')} data-cy="flow-edit-view-only">
+          <span className="flex flex-wrap items-center gap-2">
+            {t('view.description')}
+            <Button
+              size="sm"
+              variant="primary"
+              isPending={session.isEntering}
+              onPress={enter}
+              data-cy="flow-edit-start"
+            >
+              <PencilIcon size={14} />
+              {t('view.edit')}
+            </Button>
+          </span>
+        </StatusAlert>
+      ) : null}
+      {session.mode === 'edit' ? (
+        <StatusAlert status="warning" title={t('edit.title')} data-cy="flow-edit-paused">
+          <span className="flex flex-wrap items-center gap-2">
+            {t('edit.description')}
+            {/* Asks only when the editor holds unsaved changes; without them it stops at once. */}
+            <ConfirmableButton
+              label={t('edit.stop')}
+              status="warning"
+              confirm={{
+                title: t('edit.discard.title'),
+                message: t('edit.discard.message'),
+                confirmLabel: t('edit.discard.confirm'),
+                cancelLabel: t('edit.discard.cancel'),
+                'data-cy': 'flow-edit-discard-dialog',
+                confirmDataCy: 'flow-edit-discard',
+              }}
+              onConfirm={discardAndStop}
+              renderActivator={(open, { label }) => (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  onPress={() => (bridge.current?.isDirty ? open() : void leave())}
+                  data-cy="flow-edit-stop"
+                >
+                  {label}
+                </Button>
+              )}
+            />
+          </span>
+        </StatusAlert>
+      ) : null}
+    </div>
   );
 }

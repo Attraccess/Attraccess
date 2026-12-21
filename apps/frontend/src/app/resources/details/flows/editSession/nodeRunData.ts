@@ -1,13 +1,14 @@
-import type { ResourceFlowLog } from '@attraccess/react-query-client';
+import type { ResourceFlowLog, ResourceFlowLogType } from '@attraccess/react-query-client';
 
-// The values of ResourceFlowLogType, written out: tests mock the client module wholesale.
-const STARTED = 'node.processing.started';
-const COMPLETED = 'node.processing.completed';
-const FAILED = 'node.processing.failed';
+// The values of ResourceFlowLogType, written out: several tests mock the client module wholesale, without the enum.
+// The types tie each value to its enum member, so a renamed value fails the typecheck.
+const STARTED: `${ResourceFlowLogType.NODE_PROCESSING_STARTED}` = 'node.processing.started';
+const COMPLETED: `${ResourceFlowLogType.NODE_PROCESSING_COMPLETED}` = 'node.processing.completed';
+const FAILED: `${ResourceFlowLogType.NODE_PROCESSING_FAILED}` = 'node.processing.failed';
 
 /** What one node received and gave in a run: a test of this page, a "Load input data" test, or a recorded run. */
 export interface NodeRunData {
-  /** What the node received. Undefined when its log payload was cut off (`truncated`) or did not arrive. */
+  /** What the node received. Undefined when its log payload was cut off (`inputTruncated`) or did not arrive. */
   input?: unknown;
   /** What the node gave; for a failed node the error payload (`{ error, failureKind, ... }`). */
   output?: unknown;
@@ -16,16 +17,20 @@ export interface NodeRunData {
   source: 'test' | 'loadInput' | 'recorded';
   /** Undefined while the node still runs. `stopped`: the "Load input data" run stopped before this node. */
   status?: 'completed' | 'failed' | 'stopped';
-  /** A payload was too long for the log and was cut off, so its value is missing here. */
-  truncated?: boolean;
+  /** The input was too long for the log and was cut off, so its value is missing here. */
+  inputTruncated?: boolean;
   /** The JSON text of a cut-off input, up to the cut, as the log kept it. */
   inputText?: string;
+  /** The output (or error payload) was too long for the log and was cut off. */
+  outputTruncated?: boolean;
   /** The JSON text of a cut-off output (or error payload), up to the cut. */
   outputText?: string;
 }
 
 /** The marker the API appends to a payload over its size limit; such a payload is no longer valid JSON. */
 const TRUNCATED_MARKER = '…[truncated]';
+/** How a "Load input data" payload starts; it comes first, so a cut payload still says so. */
+const STOPPED_PREFIX = '{"stoppedBeforeNode":true,';
 
 interface ParsedPayload {
   value?: Record<string, unknown>;
@@ -48,28 +53,57 @@ function parsePayload(raw: string | undefined): ParsedPayload {
   }
 }
 
-/** The cut text of a `{"<key>": …}` payload without its wrapper, so it starts at the value itself. */
-function unwrap(text: string | undefined, key: string): string | undefined {
+// Log entries never change once received; each payload is parsed once, however often the list is read again.
+const parsedPayloads = new WeakMap<ResourceFlowLog, ParsedPayload>();
+function parsedPayloadOf(log: ResourceFlowLog): ParsedPayload {
+  let parsed = parsedPayloads.get(log);
+  if (!parsed) {
+    parsed = parsePayload(log.payload);
+    parsedPayloads.set(log, parsed);
+  }
+  return parsed;
+}
+
+/** The cut text of a `{"<key>": …}` payload without its wrapper (and the stop flag), so it starts at the value. */
+function unwrap(text: string, key: string): string {
+  const body = text.startsWith(STOPPED_PREFIX) ? `{${text.slice(STOPPED_PREFIX.length)}` : text;
   const prefix = `{"${key}":`;
-  return text?.startsWith(prefix) ? text.slice(prefix.length) : text;
+  return body.startsWith(prefix) ? body.slice(prefix.length) : text;
 }
 
 function applyLog(entry: NodeRunData, log: ResourceFlowLog): NodeRunData {
-  const { value, truncated, text } = parsePayload(log.payload);
-  const next: NodeRunData = { ...entry, at: log.createdAt, truncated: entry.truncated || truncated || undefined };
+  const { value, truncated, text } = parsedPayloadOf(log);
+  const at = log.createdAt;
   switch (log.type as string) {
-    case STARTED:
-      next.input = value?.input;
-      if (text !== undefined) next.inputText = unwrap(text, 'input');
-      if (value?.stoppedBeforeNode === true) {
-        next.status = 'stopped';
-        if (next.source === 'test') next.source = 'loadInput';
+    case STARTED: {
+      // A new start replaces what an earlier start of the node in this run left, output included.
+      const stopped = value?.stoppedBeforeNode === true || (text !== undefined && text.startsWith(STOPPED_PREFIX));
+      return {
+        source: stopped && entry.source === 'test' ? 'loadInput' : entry.source,
+        at,
+        input: value?.input,
+        ...(stopped && { status: 'stopped' as const }),
+        ...(truncated && { inputTruncated: true, inputText: unwrap(text ?? '', 'input') }),
+      };
+    }
+    case COMPLETED:
+    case FAILED: {
+      const failed = (log.type as string) === FAILED;
+      const next: NodeRunData = {
+        ...entry,
+        at,
+        output: failed ? value : value?.output,
+        status: failed ? 'failed' : 'completed',
+      };
+      // Whether the output was cut is a matter of this entry alone, never of an earlier one.
+      delete next.outputTruncated;
+      delete next.outputText;
+      if (truncated) {
+        next.outputTruncated = true;
+        next.outputText = failed ? (text ?? '') : unwrap(text ?? '', 'output');
       }
       return next;
-    case COMPLETED:
-      return { ...next, output: value?.output, outputText: unwrap(text, 'output'), status: 'completed' };
-    case FAILED:
-      return { ...next, output: value, outputText: text, status: 'failed' };
+    }
     default:
       return entry;
   }
@@ -84,11 +118,48 @@ export interface NodeRunDataByNode {
   recorded: ReadonlyMap<string, NodeRunData>;
 }
 
-/** Collects, from live log entries (oldest first), what each node of one flow received and gave. */
+/** The data of a node: the newest test of this page wins over the newest recorded run. */
+export const runDataOf = (byNode: NodeRunDataByNode, nodeId: string): NodeRunData | undefined =>
+  byNode.test.get(nodeId) ?? byNode.recorded.get(nodeId);
+
+const KEYS: ReadonlyArray<keyof NodeRunData> = [
+  'input',
+  'output',
+  'at',
+  'source',
+  'status',
+  'inputTruncated',
+  'inputText',
+  'outputTruncated',
+  'outputText',
+];
+const sameEntry = (a: NodeRunData, b: NodeRunData) => KEYS.every((key) => a[key] === b[key]);
+
+/** The new entries, but each one that did not change keeps its previous object; an unchanged map stays itself. */
+function shareUnchanged(
+  next: Map<string, NodeRunData>,
+  previous: ReadonlyMap<string, NodeRunData> | undefined,
+): ReadonlyMap<string, NodeRunData> {
+  if (!previous) return next;
+  let changed = next.size !== previous.size;
+  for (const [nodeId, entry] of next) {
+    const old = previous.get(nodeId);
+    if (old && sameEntry(old, entry)) next.set(nodeId, old);
+    else changed = true;
+  }
+  return changed ? next : previous;
+}
+
+/**
+ * Collects, from live log entries (oldest first), what each node of one flow received and gave. With `previous`
+ * (the result of the last call), entries that did not change keep their objects, and an unchanged result is
+ * `previous` itself, so readers of a node re-render only when its data changed.
+ */
 export function collectNodeRunData(
   logs: readonly ResourceFlowLog[],
   flowId: number,
   testRunId: string | null,
+  previous?: NodeRunDataByNode,
 ): NodeRunDataByNode {
   const test = new Map<string, NodeRunData>();
   const recorded = new Map<string, NodeRunData>();
@@ -105,5 +176,8 @@ export function collectNodeRunData(
     recordedRunOf.set(log.nodeId, log.flowRunId);
     recorded.set(log.nodeId, applyLog((sameRun && recorded.get(log.nodeId)) || { source: 'recorded' }, log));
   }
-  return { test, recorded };
+  const sharedTest = shareUnchanged(test, previous?.test);
+  const sharedRecorded = shareUnchanged(recorded, previous?.recorded);
+  if (previous && sharedTest === previous.test && sharedRecorded === previous.recorded) return previous;
+  return { test: sharedTest, recorded: sharedRecorded };
 }

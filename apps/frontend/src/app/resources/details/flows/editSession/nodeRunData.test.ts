@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { ResourceFlowLog } from '@attraccess/react-query-client';
 import { collectNodeRunData } from './nodeRunData';
 
@@ -59,7 +59,8 @@ describe('collectNodeRunData', () => {
       log({ type: 'node.processing.started' as ResourceFlowLog['type'], payload: '{"input":{"big":"aaa…[truncated]' }),
     ];
     const data = collectNodeRunData(logs, 3, null).recorded.get('lamp');
-    expect(data).toMatchObject({ source: 'recorded', truncated: true });
+    expect(data).toMatchObject({ source: 'recorded', inputTruncated: true });
+    expect(data?.outputTruncated).toBeUndefined();
     expect(data?.input).toBeUndefined();
     expect(data?.inputText).toBe('{"big":"aaa');
   });
@@ -75,5 +76,72 @@ describe('collectNodeRunData', () => {
     const { recorded, test } = collectNodeRunData(logs, 3, null);
     expect(recorded.get('lamp')).toEqual({ input: 2, at: logs[2].createdAt, source: 'recorded' });
     expect(test.size).toBe(0);
+  });
+
+  it('keeps the cut of input and output apart, and forgets it in the next run', () => {
+    const cut = (type: string, text: string, entry: Partial<ResourceFlowLog>) =>
+      log({ type: type as ResourceFlowLog['type'], payload: `${text}…[truncated]`, ...entry });
+    const firstRun = [
+      cut('node.processing.started', '{"input":{"big":"aaa', { flowRunId: 'run-1' }),
+      completed({ output: { on: true } }, { flowRunId: 'run-1' }),
+    ];
+    const first = collectNodeRunData(firstRun, 3, null).recorded.get('lamp');
+    expect(first).toMatchObject({ inputTruncated: true, output: { on: true }, status: 'completed' });
+    expect(first?.outputTruncated).toBeUndefined();
+
+    const secondRun = [
+      ...firstRun,
+      started({ input: { small: 1 } }, { flowRunId: 'run-2' }),
+      cut('node.processing.completed', '{"output":{"big":"bbb', { flowRunId: 'run-2' }),
+    ];
+    const second = collectNodeRunData(secondRun, 3, null).recorded.get('lamp');
+    expect(second).toMatchObject({ input: { small: 1 }, outputTruncated: true, outputText: '{"big":"bbb' });
+    expect(second?.inputTruncated).toBeUndefined();
+    expect(second?.inputText).toBeUndefined();
+  });
+
+  it('reads the stop of a "Load input data" test whichever key comes first, also from a cut payload', () => {
+    const first = [started({ stoppedBeforeNode: true, input: { uid: 'A1' } }, { testRunId: 'test-1' })];
+    expect(collectNodeRunData(first, 3, 'test-1').test.get('lamp')).toMatchObject({
+      input: { uid: 'A1' },
+      source: 'loadInput',
+      status: 'stopped',
+    });
+
+    const cut = [
+      log({
+        type: 'node.processing.started' as ResourceFlowLog['type'],
+        payload: '{"stoppedBeforeNode":true,"input":{"big":"aaa…[truncated]',
+        testRunId: 'test-2',
+      }),
+    ];
+    expect(collectNodeRunData(cut, 3, 'test-2').test.get('lamp')).toMatchObject({
+      source: 'loadInput',
+      status: 'stopped',
+      inputTruncated: true,
+      inputText: '{"big":"aaa',
+    });
+  });
+
+  it('parses each entry once and keeps unchanged data as it was', () => {
+    const logs = [
+      started({ input: 1 }, { nodeId: 'lamp' }),
+      completed({ output: 1 }, { nodeId: 'lamp' }),
+      started({ input: 2 }, { nodeId: 'door' }),
+    ];
+    const parse = vi.spyOn(JSON, 'parse');
+    const first = collectNodeRunData(logs, 3, null);
+    const parsedOnce = parse.mock.calls.length;
+
+    // The same entries again: the very same result.
+    expect(collectNodeRunData([...logs], 3, null, first)).toBe(first);
+    // A new entry of another node: the lamp keeps its object.
+    const next = collectNodeRunData([...logs, completed({ output: 2 }, { nodeId: 'door' })], 3, null, first);
+    expect(next).not.toBe(first);
+    expect(next.recorded.get('lamp')).toBe(first.recorded.get('lamp'));
+    expect(next.recorded.get('door')).toMatchObject({ output: 2, status: 'completed' });
+    // Only the new entry was parsed.
+    expect(parse.mock.calls.length).toBe(parsedOnce + 1);
+    parse.mockRestore();
   });
 });

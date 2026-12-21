@@ -1,6 +1,8 @@
 import { Code } from '@heroui/react';
+import { useMemo } from 'react';
 import { RunDataTreeEntry } from './RunDataTreeEntry';
-import { runDataEntries } from './runDataEntries';
+import { RunDataTreeMore } from './RunDataTreeMore';
+import { runDataEntries, runDataSize } from './runDataEntries';
 
 interface Props {
   value: unknown;
@@ -10,10 +12,12 @@ interface Props {
 
 /** Run data as a collapsible tree of keys and values; objects at the top level start expanded. */
 export function RunDataTree({ value, draggablePaths }: Readonly<Props>) {
-  if (typeof value !== 'object' || value === null) return <Code>{JSON.stringify(value)}</Code>;
+  const entries = useMemo(() => (typeof value === 'object' && value !== null ? runDataEntries(value) : null), [value]);
+  if (!entries) return <Code>{JSON.stringify(value)}</Code>;
+  const total = runDataSize(value as object);
   return (
     <ul className="flex flex-col gap-1 text-sm" data-cy="run-data-tree">
-      {runDataEntries(value).map(([name, child]) => (
+      {entries.map(([name, child]) => (
         <RunDataTreeEntry
           key={String(name)}
           name={name}
@@ -23,6 +27,7 @@ export function RunDataTree({ value, draggablePaths }: Readonly<Props>) {
           draggablePaths={draggablePaths}
         />
       ))}
+      <RunDataTreeMore total={total} />
     </ul>
   );
 }

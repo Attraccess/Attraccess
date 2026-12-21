@@ -1,18 +1,26 @@
 import { Button, Card, Code, cn, Tooltip, TooltipContent, TooltipTrigger } from '@heroui/react';
 import { Handle, NodeToolbar, Position, useNodeId, NodeProps } from '@xyflow/react';
-import { Edit2Icon, Trash2Icon } from 'lucide-react';
+import { Edit2Icon, EyeIcon, Trash2Icon } from 'lucide-react';
 import { NodeEditor } from './editor/index';
 import { ResourceFlowLogType, ResourceFlowLog, ResourceFlowNodeSchemaDto } from '@attraccess/react-query-client';
 import { useFlowContext } from '../context/flowContext';
 import { schemaSupportsOwner } from '../flowOwner';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNodePreviewRows } from './preview/index';
-import { ConfirmableButton, TExists, TFunction, useTranslationState } from '@attraccess/plugins-frontend-ui';
+import {
+  ConfirmableButton,
+  TExists,
+  TFunction,
+  useTranslations,
+  useTranslationState,
+} from '@attraccess/plugins-frontend-ui';
 import { NodeValidationError, validationMessages } from './validationMessages';
 import { NodeNotice } from './NodeNotice';
 import { FailureEdgeNotice } from './FailureEdgeNotice';
-import { useNodeRunData } from '../editSession/useNodeRunData';
+import { useNodeTestResult } from '../editSession/useNodeTestResult';
 import { NodeTestResultChip } from '../editSession/NodeTestResultChip';
+import viewDe from './editor/view/de.json';
+import viewEn from './editor/view/en.json';
 
 export interface Props {
   tNodeTranslations: TFunction;
@@ -73,8 +81,9 @@ export function AttraccessNode(props: Props) {
 
   const { addLiveLogReceiver, removeLiveLogReceiver, removeNode, resourceId, owner, readOnly } = useFlowContext();
   // The result of the newest test of this page marks the node until the next test.
-  const runData = useNodeRunData(previewMode ? null : nodeId);
-  const testResult = runData && runData.source !== 'recorded' && runData.status ? runData : undefined;
+  // Only status and time: new log entries of other nodes, or this node's data, do not re-render the node.
+  const testResult = useNodeTestResult(previewMode ? null : nodeId);
+  const { t: tView } = useTranslations({ en: viewEn, de: viewDe });
   const supportedByOwner = schemaSupportsOwner(schema, owner);
   const unsupportedMessageKey =
     owner.kind === 'global' ? 'nodes.unsupportedInGlobalFlow' : 'nodes.unsupportedForResourceType';
@@ -195,8 +204,13 @@ export function AttraccessNode(props: Props) {
           <NodeToolbar isVisible={data?.forceToolbarVisible || undefined} position={data?.toolbarPosition}>
             <div className="flex flex-row gap-2">
               {canOpen && (
-                <Button isIconOnly onPress={openEditor} aria-label={t('editNode')}>
-                  <Edit2Icon size={12} />
+                // View-only, the dialog only shows the step: it is opened, not edited.
+                <Button
+                  isIconOnly
+                  onPress={openEditor}
+                  aria-label={readOnly ? tView('nodeEditorView.openStep') : t('editNode')}
+                >
+                  {readOnly ? <EyeIcon size={12} /> : <Edit2Icon size={12} />}
                 </Button>
               )}
               {!previewMode && !readOnly && (
