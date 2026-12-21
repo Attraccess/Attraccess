@@ -207,15 +207,15 @@ export class ReservationQueryService {
       resourceIds,
       status: 'pending',
       alsoIds: await this.changeRequests.reservationIdsWithOpen(resourceIds, now),
+      // A pending booking that has started cannot be decided any more; the scheduler expires it shortly.
+      statusStartsAfter: now,
       from: now,
       skip: 0,
       take: AWAITING_DECISION_LIMIT,
       order: 'asc',
       withTotal: false,
     });
-    // A pending booking that has started cannot be decided any more; the scheduler expires it shortly.
-    const rows = items.filter((row) => row.status !== 'pending' || row.startTime.getTime() > now.getTime());
-    return this.present(actor, rows, managedMap(rows, resourceIds));
+    return this.present(actor, items, managedMap(items, resourceIds));
   }
 
   /** The visible resources the caller manages (`null`: all); 403 when there are none. */

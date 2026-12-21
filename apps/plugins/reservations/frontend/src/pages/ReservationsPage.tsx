@@ -27,7 +27,9 @@ export function ReservationsPage({ tab }: Readonly<{ tab: ReservationsTab }>) {
   const awaiting = useAwaitingDecision(isManager || tab === 'approvals');
   const actions = useReservationActions({ timezone });
   const count = awaiting.data?.length ?? 0;
-  const denied = awaiting.error instanceof ReservationsApiError && awaiting.error.status === 403;
+  // Not while refetching: a cached 403 from before someone became a manager is no reason to send them away.
+  const denied =
+    awaiting.error instanceof ReservationsApiError && awaiting.error.status === 403 && !awaiting.isFetching;
 
   const renderTab = () => {
     if (tab === 'approvals') {

@@ -24,6 +24,8 @@ export interface ManagedListFilter {
   status?: ReservationStatus;
   /** Bookings listed in addition to those of `status` (with `pending`: confirmed ones with an open change request). */
   alsoIds?: number[];
+  /** Only bookings of `status` that start after this (the `alsoIds` ones may have started). */
+  statusStartsAfter?: Date;
   from?: Date;
   to?: Date;
   skip: number;
@@ -231,7 +233,14 @@ export class ReservationStore {
 
   async listManaged(filter: ManagedListFilter): Promise<{ items: ReservationRow[]; total: number }> {
     if (filter.resourceIds && filter.resourceIds.length === 0) return { items: [], total: 0 };
-    const status: ReservationWhere[] = filter.status ? [{ status: filter.status }] : [];
+    const status: ReservationWhere[] = filter.status
+      ? [
+          {
+            status: filter.status,
+            ...(filter.statusStartsAfter ? { startTime: { gt: filter.statusStartsAfter } } : {}),
+          },
+        ]
+      : [];
     if (status.length > 0 && filter.alsoIds?.length) status.push({ id: { in: filter.alsoIds } });
     const where: ReservationWhere = {
       and: [
