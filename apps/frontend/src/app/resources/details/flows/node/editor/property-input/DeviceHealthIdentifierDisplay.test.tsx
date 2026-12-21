@@ -1,20 +1,23 @@
 import '@testing-library/jest-dom/vitest';
 import { act, cleanup, render, screen } from '@testing-library/react';
 import { useTranslationState } from '@attraccess/plugins-frontend-ui';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PropertyInput } from './index';
 import { parseDeviceHealthIdentifier } from './deviceHealthIdentifier';
 
-const devices = vi.hoisted(() => ({
-  data: {
-    providers: [{ key: 'shelly', name: 'Shelly', ready: true }],
-    devices: [{ provider: 'shelly', providerName: 'Shelly', id: 'plug-1', name: 'Laser plug' }],
-  } as unknown,
-}));
+const LOADED = {
+  providers: [{ key: 'shelly', name: 'Shelly', ready: true }],
+  devices: [{ provider: 'shelly', providerName: 'Shelly', id: 'plug-1', name: 'Laser plug' }],
+};
+const devices = vi.hoisted(() => ({ data: undefined as unknown, isError: false }));
 vi.mock('@attraccess/react-query-client', () => ({
   useGetBillingConfiguration: () => ({ data: { minorUnit: 2 } }),
-  useDevicesGetAll: () => ({ data: devices.data }),
+  useDevicesGetAll: () => ({ data: devices.data, isError: devices.isError }),
 }));
+beforeEach(() => {
+  devices.data = LOADED;
+  devices.isError = false;
+});
 afterEach(() => {
   cleanup();
   act(() => useTranslationState.getState().setLanguage('en'));
@@ -59,6 +62,27 @@ describe('check name set by a device', () => {
     expect(screen.getByRole('textbox')).not.toHaveAccessibleDescription(/gone/);
     act(() => useTranslationState.getState().setLanguage('de'));
     expect(screen.getByRole('textbox')).toHaveValue('Unbekanntes Gerät (Shelly)');
+  });
+
+  it('says the device is loading instead of showing its ID while the devices load', () => {
+    devices.data = undefined;
+    show('device:shelly:plug-1');
+    expect(screen.getByRole('textbox')).toHaveValue('Loading the device…');
+    expect(screen.getByRole('textbox')).toHaveAccessibleDescription(`${HELP} Set from a device.`);
+    expect(screen.getByRole('textbox')).not.toHaveAccessibleDescription(/plug-1/);
+  });
+
+  it('names the device an unknown one when the devices cannot be loaded', () => {
+    devices.data = undefined;
+    devices.isError = true;
+    show('device:shelly:plug-1');
+    // Without the providers only the provider's key is known.
+    expect(screen.getByRole('textbox')).toHaveValue('Unknown device (shelly)');
+    expect(screen.getByRole('textbox')).toHaveAccessibleDescription(
+      `${HELP} Set from a device that cannot be loaded right now.`,
+    );
+    act(() => useTranslationState.getState().setLanguage('de'));
+    expect(screen.getByRole('textbox')).toHaveValue('Unbekanntes Gerät (shelly)');
   });
 
   it('leaves names typed by hand, and other nodes, as they are', () => {

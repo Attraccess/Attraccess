@@ -1,11 +1,14 @@
 import { Autocomplete, Description, EmptyState, Header, Label, ListBox, SearchField, useFilter } from '@heroui/react';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
+import type { FlowVariableDto, ResourceFlowVariableScope } from '@attraccess/react-query-client';
 import { useContext, useMemo } from 'react';
-import { FlowContext } from '../context/flowContext';
-import type { FlowOwner } from '../flowOwner';
-import { useFlowOwnerVariables } from '../variablesModal/useFlowOwnerVariables';
-import { buildInsertValueSections, type InsertableVariable } from './buildInsertValueSections';
+import { FlowContext, type FlowContextType } from '../context/flowContext';
+import nodesDe from '../node/de.json';
+import nodesEn from '../node/en.json';
+import { useFlowOwnerVariableList } from '../variablesModal/useFlowOwnerVariableList';
+import { buildInsertValueSections, type InsertableVariable, type VariableScope } from './buildInsertValueSections';
 import { useNodeInputData } from './NodeInputDataContext';
+import { stepTitlesByResultKey } from './stepTitlesByResultKey';
 import de from './de.json';
 import en from './en.json';
 
@@ -14,26 +17,48 @@ interface Props {
   onChoose: (path: string) => void;
 }
 
-/** Stands in for a missing owner; its variables are never asked for. */
-const NO_OWNER: FlowOwner = { kind: 'global', flowId: 0 };
-const IGNORE = () => undefined;
-const IGNORE_CALLBACKS = { onSaved: IGNORE, onDeleted: IGNORE, onError: IGNORE };
 const KEY_NAME = /^\w+$/;
+const SCOPES: Readonly<Record<`${ResourceFlowVariableScope}`, VariableScope>> = {
+  flow: 'flow',
+  resource: 'resource',
+  global: 'global',
+};
+const NO_STEPS: FlowContextType['nodes'] = [];
+
+const insertableVariable = ({ scope, key, value }: FlowVariableDto): InsertableVariable => ({
+  scope: SCOPES[scope],
+  key,
+  value,
+});
 
 /** The values the picker offers, searchable: input data, resource fields and variables. Mounted while it is open. */
 export function InsertValueMenu({ onChoose }: Readonly<Props>) {
   const { t, tExists } = useTranslations({ en, de });
   const { contains } = useFilter({ sensitivity: 'base' });
   const { input, truncated } = useNodeInputData();
-  const owner = useContext(FlowContext)?.owner;
-  const { variables } = useFlowOwnerVariables(owner ?? NO_OWNER, owner !== undefined, IGNORE_CALLBACKS);
+  const { t: tNode, tExists: tNodeExists } = useTranslations({ en: nodesEn, de: nodesDe });
+  const flow = useContext(FlowContext);
+  const owner = flow?.owner;
+  const steps = flow?.nodes ?? NO_STEPS;
+  const schemas = flow?.nodeSchemasByType;
+  const { variables } = useFlowOwnerVariableList(owner, owner !== undefined);
+
+  const stepTitles = useMemo(
+    () =>
+      stepTitlesByResultKey(steps, (type) => {
+        const key = `nodes.${type}.title`;
+        return tNodeExists(key) ? tNode(key) : (schemas?.get(type)?.label ?? type);
+      }),
+    [steps, schemas, tNode, tNodeExists],
+  );
 
   const sections = useMemo(
     () =>
       buildInsertValueSections({
         input,
-        variables: (variables ?? []) as unknown as InsertableVariable[],
+        variables: (variables ?? []).map(insertableVariable),
         hasResource: owner?.kind !== 'global' || (typeof input === 'object' && input !== null && 'resource' in input),
+        stepTitles,
         texts: {
           inputTitle: t('insertValue.sections.input'),
           resourceTitle: t('insertValue.sections.resource'),
@@ -44,9 +69,10 @@ export function InsertValueMenu({ onChoose }: Readonly<Props>) {
           },
           keyLabel: (key) =>
             KEY_NAME.test(key) && tExists(`insertValue.keys.${key}`) ? t(`insertValue.keys.${key}`) : undefined,
+          stepSectionTitle: (step, key) => t('insertValue.sections.fromStep', { step, key }),
         },
       }),
-    [input, variables, owner, t, tExists],
+    [input, variables, owner, stepTitles, t, tExists],
   );
   const pathById = useMemo(
     () => new Map(sections.flatMap((section) => section.items.map((item) => [item.id, item.path] as const))),

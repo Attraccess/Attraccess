@@ -135,6 +135,7 @@ export function SimpleFlowActionEditor({
               schema={property}
               value={data[name]}
               onChange={(next) => {
+                if (isDisabled) return;
                 const args = { ...value.args, [name.slice(ARGUMENT.length)]: next };
                 onChange({ ...value, args });
               }}

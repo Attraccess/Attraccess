@@ -10,6 +10,7 @@ import {
 import { useState } from 'react';
 import { Select } from '../../../../../../../../components/select/index';
 import type { PropertyViewProps } from '../ScalarPropertyInputs';
+import { useDetachedFieldLabel } from '../useDetachedFieldLabel';
 
 const DURATION_UNITS = [
   { key: 'seconds', factor: 1 },
@@ -34,6 +35,7 @@ export function DurationPropertyInput<TValue>(props: PropertyViewProps<TValue>) 
   const [unit, setUnit] = useState<DurationUnit>(() => largestEvenUnit(value));
   const factor = factorOf(unit);
   const amount = typeof value === 'number' ? value / factor : Number.NaN;
+  const a11y = useDetachedFieldLabel({ label, hideLabel, hasDescription: Boolean(description) });
 
   const toSeconds = (nextAmount: number, nextFactor: number) => {
     const seconds = nextAmount * nextFactor;
@@ -43,14 +45,18 @@ export function DurationPropertyInput<TValue>(props: PropertyViewProps<TValue>) 
 
   return (
     <div className="flex flex-col gap-1 w-full">
-      {!hideLabel && <Label>{label}</Label>}
-      {description && <Description className="block whitespace-pre-wrap">{description}</Description>}
+      {!hideLabel && <Label {...a11y.labelProps}>{label}</Label>}
+      {description && (
+        <Description {...a11y.descriptionProps} className="block whitespace-pre-wrap">
+          {description}
+        </Description>
+      )}
       <div className="flex items-end gap-2 w-full">
         <NumberField
           className="min-w-0 flex-1"
           isRequired={isRequired}
           isDisabled={schema.readOnly}
-          aria-label={label}
+          {...a11y.fieldProps}
           value={amount}
           minValue={schema.minimum === undefined ? 0 : schema.minimum / factor}
           maxValue={schema.maximum === undefined ? undefined : schema.maximum / factor}
@@ -64,7 +70,7 @@ export function DurationPropertyInput<TValue>(props: PropertyViewProps<TValue>) 
         >
           <NumberFieldGroup>
             <NumberFieldDecrementButton>-</NumberFieldDecrementButton>
-            <NumberFieldInput />
+            <NumberFieldInput {...a11y.inputProps} />
             <NumberFieldIncrementButton>+</NumberFieldIncrementButton>
           </NumberFieldGroup>
         </NumberField>

@@ -21,7 +21,7 @@ interface Props {
  */
 export function DeviceHealthIdentifierDisplay({ label, hideLabel, description, identifier }: Readonly<Props>) {
   const { t } = useTranslations({ en, de });
-  const { data } = useDevicesGetAll();
+  const { data, isError } = useDevicesGetAll();
   const nameOf = useProviderName();
   const device = data?.devices.find(
     (candidate) => candidate.provider === identifier.provider && candidate.id === identifier.deviceId,
@@ -33,26 +33,31 @@ export function DeviceHealthIdentifierDisplay({ label, hideLabel, description, i
       data?.providers.find((provider) => provider.key === identifier.provider)?.name ??
       identifier.provider,
   });
-  // Until the devices are known the ID stands in for the name; a device that is not among them is unknown.
-  const deviceName = device?.name ?? (data ? t('deviceHealthIdentifier.unknownDevice') : identifier.deviceId);
+  // The stored ID is never shown: while the devices load the field says so, and a device that is not among them, or
+  // that cannot be loaded, is an unknown one.
+  const status = device ? 'found' : data ? 'gone' : isError ? 'failed' : 'loading';
+  const value =
+    status === 'loading'
+      ? t('deviceHealthIdentifier.loading')
+      : t('deviceHealthIdentifier.value', {
+          device: device?.name ?? t('deviceHealthIdentifier.unknownDevice'),
+          provider: providerName,
+        });
+  const source = {
+    found: t('deviceHealthIdentifier.setFromDevice', { device: device?.name }),
+    gone: t('deviceHealthIdentifier.setFromUnknownDevice'),
+    failed: t('deviceHealthIdentifier.setFromUnloadedDevice'),
+    loading: t('deviceHealthIdentifier.setFromLoadingDevice'),
+  }[status];
 
   return (
-    <TextField
-      isReadOnly
-      className="w-full"
-      aria-label={hideLabel ? label : undefined}
-      value={t('deviceHealthIdentifier.value', { device: deviceName, provider: providerName })}
-    >
+    <TextField isReadOnly className="w-full" aria-label={hideLabel ? label : undefined} value={value}>
       {hideLabel ? null : <Label>{label}</Label>}
       <Description className="block whitespace-pre-wrap">
         {description}
         {/* A help made of lines is a block: the device line follows on its own line, without a leading space. */}
         {typeof description === 'string' ? ' ' : null}
-        <span className={typeof description === 'string' || !description ? undefined : 'block'}>
-          {device || !data
-            ? t('deviceHealthIdentifier.setFromDevice', { device: device?.name ?? identifier.deviceId })
-            : t('deviceHealthIdentifier.setFromUnknownDevice')}
-        </span>
+        <span className={typeof description === 'string' || !description ? undefined : 'block'}>{source}</span>
       </Description>
       <Input />
     </TextField>

@@ -12,13 +12,17 @@ import { PropertyInput, type Property } from './index';
 vi.mock('@attraccess/react-query-client', () => ({
   useGetBillingConfiguration: () => ({ data: { minorUnit: 2 } }),
 }));
-vi.mock('../../../variablesModal/useFlowOwnerVariables', () => ({
-  useFlowOwnerVariables: () => ({ variables: [{ scope: 'global', key: 'price', value: 2.5 }] }),
+vi.mock('../../../variablesModal/useFlowOwnerVariableList', () => ({
+  useFlowOwnerVariableList: () => ({ variables: [{ id: 1, scope: 'global', key: 'price', value: 2.5 }] }),
 }));
 afterEach(cleanup);
 
-const input = { user: { username: 'ada' }, quantity: 2 };
-const flow = { owner: { kind: 'resource', resourceId: 1, flowId: 3 } } as unknown as FlowContextType;
+const input = { user: { username: 'ada' }, quantity: 2, lamp: { deviceName: 'Lamp', value: 1 } };
+const flow = {
+  owner: { kind: 'resource', resourceId: 1, flowId: 3 },
+  nodes: [{ id: 'n1', type: 'input.device.state-changed', position: { x: 0, y: 0 }, data: { label: 'lamp' } }],
+  nodeSchemasByType: new Map(),
+} as unknown as FlowContextType;
 
 function show(schema: Property<unknown>, initial: unknown, inputData: { input: unknown } = { input }) {
   const onChange = vi.fn();
@@ -49,6 +53,17 @@ function show(schema: Property<unknown>, initial: unknown, inputData: { input: u
   return { onChange, user: userEvent.setup() };
 }
 
+/** Puts the caret of a field at `position`, as a click in its text would. */
+async function placeCaret(
+  user: ReturnType<typeof userEvent.setup>,
+  field: HTMLInputElement | HTMLTextAreaElement,
+  position: number,
+) {
+  await user.click(field);
+  field.setSelectionRange(position, position);
+  fireEvent.select(field);
+}
+
 async function choose(user: ReturnType<typeof userEvent.setup>, option: RegExp) {
   await user.click(screen.getByRole('button', { name: 'Insert value: Field' }));
   await user.click(await screen.findByRole('option', { name: option }));
@@ -66,9 +81,7 @@ describe('insert value in a plain text', () => {
   it('inserts the expression at the caret', async () => {
     const { onChange, user } = show({ type: 'string', allowsTemplate: true }, 'Hello !');
     const field = screen.getByRole('textbox', { name: 'Field' }) as HTMLInputElement;
-    await user.click(field);
-    field.setSelectionRange(6, 6);
-    fireEvent.select(field);
+    await placeCaret(user, field, 6);
     await choose(user, /Username/);
     expect(onChange).toHaveBeenLastCalledWith('Hello {{user.username}}!');
     expect(field).toHaveValue('Hello {{user.username}}!');
@@ -77,14 +90,25 @@ describe('insert value in a plain text', () => {
   it('gives the focus back to the field, with the caret after the insertion', async () => {
     const { user } = show({ type: 'string', allowsTemplate: true }, 'Hello !');
     const field = screen.getByRole('textbox', { name: 'Field' }) as HTMLInputElement;
-    await user.click(field);
-    field.setSelectionRange(6, 6);
-    fireEvent.select(field);
+    await placeCaret(user, field, 6);
     await choose(user, /Username/);
     await waitFor(() => expect(field).toHaveFocus());
-    await new Promise((resolve) => setTimeout(resolve, 300));
+    // Once the picker is gone, nothing can take the focus back from the field.
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(field).toHaveFocus();
     expect(field.selectionStart).toBe('Hello {{user.username}}'.length);
+  });
+
+  it('inserts the expression at the caret of a text on several lines', async () => {
+    const { onChange, user } = show(
+      { type: 'string', allowsTemplate: true, stringVariant: 'multiline' },
+      'Line 1\nLine 2',
+    );
+    const field = screen.getByRole('textbox', { name: 'Field' }) as HTMLTextAreaElement;
+    expect(field.tagName).toBe('TEXTAREA');
+    await placeCaret(user, field, 'Line 1\n'.length);
+    await choose(user, /Quantity/);
+    expect(onChange).toHaveBeenLastCalledWith('Line 1\n{{quantity}}Line 2');
   });
 
   it('appends the expression when the field never had a caret', async () => {
@@ -102,6 +126,13 @@ describe('insert value in a plain text', () => {
     expect(screen.getByText('Resource')).toBeInTheDocument();
     expect(screen.getByText('Global variables')).toBeInTheDocument();
     expect(screen.queryByText(/after a test run/)).toBeNull();
+  });
+
+  it('names the values of a step after it, with readable labels', async () => {
+    const { user } = show({ type: 'string', allowsTemplate: true }, '');
+    await user.click(screen.getByRole('button', { name: 'Insert value: Field' }));
+    expect(await screen.findByText('Device state changed "lamp"')).toBeInTheDocument();
+    expect(screen.getByRole('option', { name: /Device name/ })).toHaveTextContent('"Lamp"');
   });
 
   it('finds values by name', async () => {
@@ -131,9 +162,10 @@ describe('insert value in a field with a fixed value', () => {
   });
 
   it('inserts at the caret of an expression it already holds', async () => {
-    const { onChange, user } = show({ type: 'number', allowsTemplate: true }, '{{a}} + ');
+    const { onChange, user } = show({ type: 'number', allowsTemplate: true }, '{{a}} + {{b}}');
+    await placeCaret(user, screen.getByRole('textbox', { name: 'Field' }) as HTMLInputElement, '{{a}}'.length);
     await choose(user, /Quantity/);
-    expect(onChange).toHaveBeenLastCalledWith('{{a}} + {{quantity}}');
+    expect(onChange).toHaveBeenLastCalledWith('{{a}}{{quantity}} + {{b}}');
   });
 });
 

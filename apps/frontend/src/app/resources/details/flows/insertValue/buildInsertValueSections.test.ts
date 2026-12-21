@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { buildInsertValueSections, type InsertValueTexts } from './buildInsertValueSections';
 import { formatSampleValue } from './formatSampleValue';
+import { stepTitlesByResultKey } from './stepTitlesByResultKey';
 
 const texts: InsertValueTexts = {
   inputTitle: 'Input data',
   resourceTitle: 'Resource',
   variableTitles: { flow: 'Flow variables', resource: 'Resource variables', global: 'Global variables' },
-  keyLabel: (key) => ({ user: 'User', username: 'Username' })[key],
+  keyLabel: (key) => ({ user: 'User', username: 'Username', device: 'Device' })[key],
+  stepSectionTitle: (step, key) => `${step} "${key}"`,
 };
 
 const summary = (sections: ReturnType<typeof buildInsertValueSections>) =>
@@ -54,8 +56,50 @@ describe('buildInsertValueSections', () => {
     ]);
   });
 
+  it('names a group after the step that put its values there', () => {
+    const sections = buildInsertValueSections({
+      input: { lamp: { value: 1 }, device: { value: 2 } },
+      variables: [],
+      hasResource: false,
+      stepTitles: new Map([['lamp', 'Device state changed']]),
+      texts,
+    });
+    expect(sections.map((section) => section.title)).toEqual(['Device state changed "lamp"', 'Device']);
+  });
+
   it('leaves out the resource where runs have none', () => {
     expect(buildInsertValueSections({ input: {}, variables: [], hasResource: false, texts })).toEqual([]);
+  });
+});
+
+describe('stepTitlesByResultKey', () => {
+  const titleOf = (type: string) =>
+    ({ 'input.device.event': 'Device event', 'output.device.control': 'Control' })[type] ?? type;
+
+  it('maps the result name of each device step, and the default name when none is set', () => {
+    const titles = stepTitlesByResultKey(
+      [
+        { type: 'input.device.event', data: { label: 'button' } },
+        { type: 'output.device.control', data: {} },
+        { type: 'processing.set-payload', data: { label: 'ignored' } },
+      ],
+      titleOf,
+    );
+    expect([...titles]).toEqual([
+      ['button', 'Device event'],
+      ['device', 'Control'],
+    ]);
+  });
+
+  it('leaves out a name that steps of different kinds share', () => {
+    const titles = stepTitlesByResultKey(
+      [
+        { type: 'input.device.event', data: {} },
+        { type: 'output.device.control', data: {} },
+      ],
+      titleOf,
+    );
+    expect(titles.size).toBe(0);
   });
 });
 

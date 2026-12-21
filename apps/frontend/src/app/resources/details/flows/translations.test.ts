@@ -35,6 +35,18 @@ describe.each([
   });
 });
 
+// Every other folder of the flow editor too, e.g. the insert-value picker and the node view.
+const englishFiles = import.meta.glob<object>('./**/en.json', { eager: true, import: 'default' });
+const germanFiles = import.meta.glob<object>('./**/de.json', { eager: true, import: 'default' });
+
+describe.each(Object.keys(englishFiles).sort())('%s', (path) => {
+  it('has the same keys and placeholders in German', () => {
+    const german = germanFiles[path.replace(/en\.json$/, 'de.json')];
+    expect(german, 'German texts').toBeDefined();
+    expect(texts(german)).toEqual(texts(englishFiles[path]));
+  });
+});
+
 it('shows the example expression of a template field as it is written', () => {
   const { result } = renderHook(() => useTranslations({ en: nodesEn, de: nodesDe }));
   expect(result.current.t('nodes.genericConfig.template.hint', { example: '{{device.value}}' })).toContain(

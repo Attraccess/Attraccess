@@ -119,6 +119,7 @@ export function SimpleFlowDeviceCard({
           {deviceProperty ? (
             <DevicePropertyInput
               isRequired
+              isDisabled={isDisabled}
               tNodeTranslations={tNode}
               schema={deviceProperty}
               provider={device.provider}

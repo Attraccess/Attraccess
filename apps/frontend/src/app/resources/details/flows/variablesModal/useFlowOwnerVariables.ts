@@ -2,18 +2,16 @@ import { useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   ApiError,
-  FlowVariableDto,
   ResourceFlowVariableScope,
   UseListGlobalFlowVariablesKeyFn,
   UseListResourceFlowVariablesKeyFn,
   useDeleteGlobalFlowVariable,
   useDeleteResourceFlowVariable,
-  useListGlobalFlowVariables,
-  useListResourceFlowVariables,
   useUpsertGlobalFlowVariable,
   useUpsertResourceFlowVariable,
 } from '@attraccess/react-query-client';
 import type { FlowOwner } from '../flowOwner';
+import { useFlowOwnerVariableList } from './useFlowOwnerVariableList';
 
 interface Callbacks {
   onSaved: () => void;
@@ -25,7 +23,7 @@ const NONE = 0;
 
 /**
  * The variables a flow sees (its own, its resource's and the global ones) and the calls to change them, through the
- * routes of the flow's owner. Both generated hook sets are called; the one that does not match the owner is disabled.
+ * routes of the flow's owner. For reading only, use `useFlowOwnerVariableList`.
  */
 export function useFlowOwnerVariables(owner: FlowOwner, enabled: boolean, callbacks: Callbacks) {
   const queryClient = useQueryClient();
@@ -33,12 +31,7 @@ export function useFlowOwnerVariables(owner: FlowOwner, enabled: boolean, callba
   const resourcePath = { resourceId, flowId: owner.flowId };
   const globalPath = { flowId: owner.flowId };
 
-  const resourceList = useListResourceFlowVariables({ path: resourcePath }, undefined, {
-    enabled: enabled && owner.kind === 'resource',
-  });
-  const globalList = useListGlobalFlowVariables({ path: globalPath }, undefined, {
-    enabled: enabled && owner.kind === 'global',
-  });
+  const list = useFlowOwnerVariableList(owner, enabled);
 
   const invalidate = useCallback(() => {
     void queryClient.invalidateQueries({
@@ -102,13 +95,8 @@ export function useFlowOwnerVariables(owner: FlowOwner, enabled: boolean, callba
     [owner, removeResource, removeGlobal],
   );
 
-  const list = owner.kind === 'resource' ? resourceList : globalList;
-  const variables = list.data as FlowVariableDto[] | undefined;
   return {
-    variables,
-    isLoading: list.isLoading,
-    isError: list.isError,
-    refetch: list.refetch,
+    ...list,
     save,
     remove,
     isSaving: owner.kind === 'resource' ? resourceUpsert.isPending : globalUpsert.isPending,

@@ -1,7 +1,9 @@
 // Every kind of field reads the same way: label, then help, then the input, with no text below it.
 import '@testing-library/jest-dom/vitest';
 import { cleanup, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { DevicePropertyInput } from './DevicePropertyInput';
 import { PropertyInput, type Property } from './index';
 
 vi.mock('@attraccess/react-query-client', () => ({
@@ -117,6 +119,80 @@ describe('field layout', () => {
     expect(follows(screen.getByRole('textbox'), help)).toBe(true);
   });
 
+  it('shows a device field as label, help, input', () => {
+    const { container } = render(
+      <DevicePropertyInput
+        schema={{
+          type: 'string',
+          controlKind: 'device',
+          title: 'Field',
+          description: HELP,
+          devices: [
+            { provider: 'shelly', providerName: 'Shelly', deviceId: '1', title: 'Lamp', type: 'plug', model: null },
+          ],
+        }}
+        provider="shelly"
+        deviceId="1"
+        onChange={() => undefined}
+        isRequired={false}
+        tNodeTranslations={(key) => key}
+      />,
+    );
+    expectLabelHelpInput(container, screen.getByRole('button', { name: /Field/ }));
+  });
+
+  it('puts the help of a group of fields between its label and its fields, each in the same order', () => {
+    const container = show(
+      { type: 'object', properties: { inner: { type: 'string', title: 'Inner', description: 'Inner help' } } },
+      { inner: 'x' },
+    );
+    const field = screen.getByRole('textbox', { name: 'Inner' });
+    const [label, help, innerLabel, innerHelp] = ['Field', HELP, 'Inner', 'Inner help'].map((text) =>
+      screen.getByText(text),
+    );
+    expect(follows(help, label)).toBe(true);
+    expect(follows(innerLabel, help)).toBe(true);
+    expect(follows(innerHelp, innerLabel)).toBe(true);
+    expect(follows(field, innerHelp)).toBe(true);
+    expect(textAfter(container, field)).toBe('');
+  });
+
+  it('puts the help of a list of names and values between its label and its rows', () => {
+    show({ type: 'object', additionalProperties: { type: 'string' } }, { name: 'value' });
+    const [nameField, valueField] = screen.getAllByRole('textbox');
+    expect(nameField).toHaveValue('name');
+    expect(valueField).toHaveValue('value');
+    const help = screen.getByText(HELP);
+    expect(follows(help, screen.getByText('Field'))).toBe(true);
+    expect(follows(nameField, help)).toBe(true);
+    expect(follows(valueField, nameField)).toBe(true);
+  });
+
+  it('shows each field of a list entry with its help before its input', () => {
+    show(
+      {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            first: { type: 'string', title: 'First', description: 'First help' },
+            second: { type: 'string', title: 'Second', description: 'Second help' },
+          },
+        },
+      },
+      [{ first: 'a', second: 'b' }],
+    );
+    const [first, second] = screen.getAllByRole('textbox');
+    const help = screen.getByText(HELP);
+    expect(follows(help, screen.getByText('Field'))).toBe(true);
+    expect(follows(screen.getByText('First help'), help)).toBe(true);
+    expect(follows(first, screen.getByText('First help'))).toBe(true);
+    expect(follows(screen.getByText('Second help'), first)).toBe(true);
+    expect(follows(second, screen.getByText('Second help'))).toBe(true);
+    // Only the list's own "Add" button follows the entry.
+    expect(textAfter(second.closest('.grid') as HTMLElement, second)).toBe('');
+  });
+
   it('shows "Insert value" in the label row of a field that takes expressions', () => {
     show({ type: 'string', allowsTemplate: true }, '');
     const button = screen.getByRole('button', { name: 'Insert value: Field' });
@@ -127,5 +203,63 @@ describe('field layout', () => {
   it('shows no "Insert value" where a field takes no expressions', () => {
     show({ type: 'string' }, '');
     expect(screen.queryByRole('button', { name: /Insert value/ })).toBeNull();
+  });
+});
+
+// A label and help shown above a field, outside its React Aria component, still name and describe it.
+describe('field name and help', () => {
+  it.each<[string, Property<unknown>, unknown, () => HTMLElement]>([
+    [
+      'a duration',
+      { type: 'number', controlKind: 'duration' },
+      60,
+      () => screen.getByRole('textbox', { name: 'Field' }),
+    ],
+    [
+      'a colour',
+      { type: 'string', controlKind: 'color' },
+      '#ffffff',
+      () => screen.getByRole('textbox', { name: 'Field' }),
+    ],
+    [
+      'a slider',
+      { type: 'number', controlKind: 'slider', minimum: 0, maximum: 10 },
+      5,
+      () => screen.getByRole('slider', { name: 'Field' }),
+    ],
+    ['a yes/no with help', { type: 'boolean' }, true, () => screen.getByRole('switch', { name: 'Field' })],
+    [
+      'an expression',
+      { type: 'number', allowsTemplate: true },
+      '{{x}}',
+      () => screen.getByRole('textbox', { name: 'Field' }),
+    ],
+    [
+      'a fixed value of a field taking expressions',
+      { type: 'number', allowsTemplate: true },
+      1,
+      () => screen.getByRole('group', { name: 'Field' }),
+    ],
+  ])('announces the help of %s with it', (_kind, schema, value, field) => {
+    show(schema, value);
+    expect(field()).toHaveAccessibleDescription(new RegExp(`^${HELP}`));
+  });
+
+  it.each<[string, Property<unknown>, unknown, () => HTMLElement]>([
+    ['a duration', { type: 'number', controlKind: 'duration' }, 60, () => screen.getByRole('textbox')],
+    ['a colour', { type: 'string', controlKind: 'color' }, '#ffffff', () => screen.getByRole('textbox')],
+    ['a yes/no with help', { type: 'boolean' }, true, () => screen.getByRole('switch')],
+    ['an expression', { type: 'number', allowsTemplate: true }, '{{x}}', () => screen.getByRole('textbox')],
+    [
+      'a fixed value of a field taking expressions',
+      { type: 'number', allowsTemplate: true },
+      1,
+      () => screen.getByRole('textbox'),
+    ],
+  ])('focuses %s when its label is clicked', async (_kind, schema, value, input) => {
+    const user = userEvent.setup();
+    show(schema, value);
+    await user.click(screen.getAllByText('Field').find((element) => element.tagName === 'LABEL') as HTMLElement);
+    expect(input()).toHaveFocus();
   });
 });

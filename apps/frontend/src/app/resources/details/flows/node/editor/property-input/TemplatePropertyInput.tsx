@@ -36,6 +36,7 @@ export function TemplatePropertyInput(props: Readonly<Props>) {
   const [wantsTemplate, setWantsTemplate] = useState(false);
   const isTemplate = wantsTemplate || isTemplateValue(value);
   const labelId = useId();
+  const helpId = useId();
 
   // The switch replaces the field: the focus goes to the new one, where the next thing is typed.
   const field = useRef<HTMLDivElement>(null);
@@ -87,10 +88,16 @@ export function TemplatePropertyInput(props: Readonly<Props>) {
     description
   );
 
+  // The label and help sit above the field, outside its React Aria component: they are tied to it by their ids.
+  const names = hideLabel ? { 'aria-label': label } : { 'aria-labelledby': labelId };
+  const describedBy = help ? helpId : undefined;
+  const focusFirstInput = () => field.current?.querySelector<HTMLElement>(FOCUSABLE.join(','))?.focus();
+
   return (
     <div className="flex flex-col gap-1 w-full">
       <FieldLabelRow
         id={labelId}
+        onLabelClick={focusFirstInput}
         label={hideLabel ? undefined : label}
         isRequired={isRequired}
         actions={
@@ -109,10 +116,16 @@ export function TemplatePropertyInput(props: Readonly<Props>) {
           </>
         }
       />
-      {help ? <Description className="block whitespace-pre-wrap">{help}</Description> : null}
+      {help ? (
+        <Description id={helpId} className="block whitespace-pre-wrap">
+          {help}
+        </Description>
+      ) : null}
       <div
         ref={field}
         {...drop.dropProps}
+        // The field for a fixed value names itself; the group adds the label and help around it.
+        {...(isTemplate ? {} : { role: 'group', ...names, 'aria-describedby': describedBy })}
         className={drop.isDropTarget ? `w-full ${DROP_TARGET_CLASS}` : 'w-full'}
         data-template-drop-target
       >
@@ -120,7 +133,8 @@ export function TemplatePropertyInput(props: Readonly<Props>) {
           <TextField
             className="w-full"
             isRequired={isRequired}
-            aria-label={label}
+            {...names}
+            aria-describedby={describedBy}
             value={expression}
             onChange={onChange}
           >

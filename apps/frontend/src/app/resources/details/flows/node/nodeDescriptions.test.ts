@@ -38,8 +38,17 @@ describe.each([
   });
 });
 
-it('addresses German readers formally', () => {
-  for (const [key, text] of entries(de as Texts)) {
+// Every German text of the flow editor, not only the node texts: the insert-value picker, the node view, edit mode...
+const germanFiles = import.meta.glob<Texts>('../**/de.json', { eager: true, import: 'default' });
+
+it('finds the German texts of the flow editor', () => {
+  expect(Object.keys(germanFiles)).toEqual(
+    expect.arrayContaining(['../insertValue/de.json', '../editSession/de.json', './editor/view/de.json', './de.json']),
+  );
+});
+
+it.each(Object.keys(germanFiles).sort())('addresses German readers formally in %s', (path) => {
+  for (const [key, text] of entries(germanFiles[path])) {
     expect(text, key).not.toMatch(/\b(du|dein\w*|dich|dir)\b/i);
   }
 });

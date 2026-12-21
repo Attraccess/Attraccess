@@ -5,9 +5,10 @@
     "search": "Search values",
     "empty": "No value found.",
     "noInput": "Values of the data that reaches this step appear here after a test run or once you load its input data.",
-    "truncated": "The input data was too long and has been shortened, so some values may be missing.",
+    "truncated": "The input data was too large and was cut short, so some values may be missing.",
     "sections": {
       "input": "Input data",
+      "fromStep": "{{{step}}} \"{{{key}}}\"",
       "resource": "Resource",
       "variables": {
         "flow": "Variables of this flow",
@@ -39,7 +40,25 @@
       "event": "Event",
       "message": "Message",
       "topic": "Topic",
-      "payload": "Content"
+      "payload": "Content",
+      "deviceName": "Device name",
+      "part": "Part",
+      "state": "State",
+      "available": "Available",
+      "unit": "Unit",
+      "observedAt": "Observed at",
+      "freshness": "Freshness",
+      "stale": "Stale",
+      "quality": "Quality",
+      "lastKnown": "Last known value",
+      "previousHealth": "Previous health",
+      "since": "Since",
+      "eventId": "Event ID",
+      "data": "Data",
+      "observation": "Observation",
+      "outcome": "Outcome",
+      "action": "Action",
+      "parts": "Parts"
     }
   }
 }

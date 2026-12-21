@@ -59,10 +59,15 @@ export function SimpleFlowWizard({ owner, bridge, onNotFitting }: Readonly<Props
   const editSession = useOptionalFlowEditSession();
   // Outside an edit session the wizard is editable, as before edit mode existed.
   const readOnly = editSession?.readOnly ?? false;
+  const beforeSave = editSession?.beforeSave;
   const { saveAsync, isPending } = useSaveFlowCanvas(owner, {
     // Saving ends edit mode on the server: the saved flow runs, and the page shows it view-only again.
     onSuccess: editSession?.onSaved,
-    onError: (error) => toast.apiError({ error, t, tExists, baseTranslationKey: 'api' }),
+    onError: (error) => {
+      // A refused save because the lease is gone shows the flow view-only at once.
+      editSession?.onSaveFailed(error);
+      toast.apiError({ error, t, tExists, baseTranslationKey: 'api' });
+    },
   });
   const reading = useMemo(() => (canvas ? fromGraph(canvas) : null), [canvas]);
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -109,8 +114,10 @@ export function SimpleFlowWizard({ owner, bridge, onNotFitting }: Readonly<Props
   const save = useCallback(async () => {
     if (!canvas || !canSave) throw new Error('The wizard is incomplete');
     const config: SimpleFlowConfig = { devices, healthMonitoring };
+    // No lease renewal may arrive after the save: it would pause the saved flow again.
+    await beforeSave?.();
     await saveAsync(toGraph(config, canvas, { newId: nanoid }) as ResourceFlowSaveDto);
-  }, [canvas, canSave, devices, healthMonitoring, saveAsync]);
+  }, [canvas, canSave, devices, healthMonitoring, saveAsync, beforeSave]);
 
   useEffect(() => {
     bridge.current = { isDirty, canSave, save };
@@ -160,7 +167,8 @@ export function SimpleFlowWizard({ owner, bridge, onNotFitting }: Readonly<Props
       </div>
       {canvas && <SimpleFlowValidationAlert owner={owner} canvas={canvas} />}
       <SimpleFlowSharedMachineWarning resourceId={owner.resourceId} flowId={owner.flowId} canvasVersion={canvas} />
-      {/* View-only: also disables the device fields of the node editor, which have no switch of their own. */}
+      {/* View-only: every control below takes `isDisabled`; the fieldset also disables the action's argument fields,
+          which the shared node-editor fields show without a switch of their own. */}
       <fieldset disabled={readOnly} className="contents">
         {rows.map((row) => (
           <SimpleFlowDeviceCard

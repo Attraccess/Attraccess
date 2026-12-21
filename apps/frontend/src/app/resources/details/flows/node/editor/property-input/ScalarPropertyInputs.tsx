@@ -7,6 +7,7 @@ import {
   NumberFieldIncrementButton,
   NumberFieldInput,
 } from '@heroui/react';
+import { DescribedSwitch } from './DescribedSwitch';
 import { TextPropertyInput } from './TextPropertyInput';
 import { Select } from '../../../../../../../components/select/index';
 import { getNumberFieldMinimum } from './number-field-minimum';
@@ -252,12 +253,13 @@ export function BooleanPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
       </LabeledSwitch>
     );
   }
-  // Label, help, then the switch: the help is read before the choice is made.
   return (
-    <div className="flex flex-col gap-1">
-      {!hideLabel && <Label>{label}</Label>}
-      <Description className="block whitespace-pre-wrap">{description}</Description>
-      <LabeledSwitch isSelected={value as boolean} onChange={toggle} aria-label={label} />
-    </div>
+    <DescribedSwitch
+      isSelected={value as boolean}
+      onChange={toggle}
+      label={label}
+      hideLabel={hideLabel}
+      description={description}
+    />
   );
 }

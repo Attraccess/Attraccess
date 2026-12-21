@@ -4,10 +4,11 @@
     "buttonFor": "Wert einfügen: {{field}}",
     "search": "Werte durchsuchen",
     "empty": "Kein Wert gefunden.",
-    "noInput": "Die Werte der Daten, die diesen Schritt erreichen, erscheinen hier nach einem Testlauf oder sobald Sie seine Eingangsdaten laden.",
-    "truncated": "Die Eingangsdaten waren zu lang und wurden gekürzt, daher können Werte fehlen.",
+    "noInput": "Die Werte der Daten, die diesen Schritt erreichen, erscheinen hier nach einem Testlauf oder sobald Sie seine Eingabedaten laden.",
+    "truncated": "Die Eingabedaten waren zu groß und wurden gekürzt, daher können Werte fehlen.",
     "sections": {
-      "input": "Eingangsdaten",
+      "input": "Eingabedaten",
+      "fromStep": "{{{step}}} „{{{key}}}“",
       "resource": "Ressource",
       "variables": {
         "flow": "Variablen dieses Flows",
@@ -39,7 +40,25 @@
       "event": "Ereignis",
       "message": "Nachricht",
       "topic": "Topic",
-      "payload": "Inhalt"
+      "payload": "Inhalt",
+      "deviceName": "Gerätename",
+      "part": "Teil",
+      "state": "Zustand",
+      "available": "Verfügbar",
+      "unit": "Einheit",
+      "observedAt": "Beobachtet um",
+      "freshness": "Aktualität",
+      "stale": "Veraltet",
+      "quality": "Qualität",
+      "lastKnown": "Zuletzt bekannter Wert",
+      "previousHealth": "Vorheriger Zustand",
+      "since": "Seit",
+      "eventId": "Ereignis-ID",
+      "data": "Daten",
+      "observation": "Beobachtung",
+      "outcome": "Ergebnis",
+      "action": "Aktion",
+      "parts": "Teile"
     }
   }
 }

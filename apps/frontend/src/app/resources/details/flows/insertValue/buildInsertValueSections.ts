@@ -33,6 +33,8 @@ export interface InsertValueTexts {
   variableTitles: Record<VariableScope, string>;
   /** A readable name for a key, when one is known. */
   keyLabel: (key: string) => string | undefined;
+  /** Title of the section with the values a step of the flow put under `key`, e.g. `Device state changed "device"`. */
+  stepSectionTitle: (stepTitle: string, key: string) => string;
 }
 
 export interface InsertValueSources {
@@ -41,6 +43,8 @@ export interface InsertValueSources {
   variables: readonly InsertableVariable[];
   /** Whether runs of the flow have a resource (`resource.*`). */
   hasResource: boolean;
+  /** The title of the step of the flow that puts its result under a top-level key, by that key. */
+  stepTitles?: ReadonlyMap<string, string>;
   texts: InsertValueTexts;
 }
 
@@ -59,7 +63,17 @@ function labelOf(segments: readonly PathSegment[], texts: InsertValueTexts): str
     .join(' › ');
 }
 
-function inputSections(input: unknown, texts: InsertValueTexts): InsertValueSection[] {
+function groupTitle(key: string, stepTitles: ReadonlyMap<string, string>, texts: InsertValueTexts): string {
+  const stepTitle = stepTitles.get(key);
+  if (stepTitle !== undefined) return texts.stepSectionTitle(stepTitle, key);
+  return texts.keyLabel(key) ?? key;
+}
+
+function inputSections(
+  input: unknown,
+  stepTitles: ReadonlyMap<string, string>,
+  texts: InsertValueTexts,
+): InsertValueSection[] {
   if (!isRecord(input)) return [];
   const general: InsertValueItem[] = [];
   const groups = new Map<string, InsertValueItem[]>();
@@ -77,7 +91,7 @@ function inputSections(input: unknown, texts: InsertValueTexts): InsertValueSect
   }
   return [
     ...(general.length ? [{ id: 'input', title: texts.inputTitle, items: general }] : []),
-    ...[...groups].map(([key, items]) => ({ id: `input.${key}`, title: texts.keyLabel(key) ?? key, items })),
+    ...[...groups].map(([key, items]) => ({ id: `input.${key}`, title: groupTitle(key, stepTitles, texts), items })),
   ];
 }
 
@@ -120,9 +134,9 @@ function variableSections(variables: readonly InsertableVariable[], texts: Inser
  * the resource, and the variables of the flow, the resource and global ones.
  */
 export function buildInsertValueSections(sources: InsertValueSources): InsertValueSection[] {
-  const { input, variables, hasResource, texts } = sources;
+  const { input, variables, hasResource, stepTitles = new Map<string, string>(), texts } = sources;
   return [
-    ...inputSections(input, texts),
+    ...inputSections(input, stepTitles, texts),
     ...(hasResource ? [resourceSection(input, texts)] : []),
     ...variableSections(variables, texts),
   ];

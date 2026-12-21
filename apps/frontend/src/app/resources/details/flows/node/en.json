@@ -62,7 +62,7 @@
     "input": {
       "button": {
         "title": "Button",
-        "description": "Starts the flow when someone presses this node's button on the resource page.",
+        "description": "Starts the flow when someone presses this step's button on the resource page.",
         "outputs": {
           "output": "Output"
         },
@@ -206,7 +206,8 @@
             },
             "config": {
               "minInactivityMinutes": {
-                "label": "Minimum inactivity (minutes)"
+                "label": "Minimum inactivity (minutes)",
+                "helpText": "How many minutes the resource must show no activity before the flow starts."
               }
             }
           }
@@ -238,7 +239,7 @@
           "calculation": {
             "started": {
               "title": "Billing calculation started",
-              "description": "Starts the flow when the cost of a usage is calculated. Always end it with an Add billing item node."
+              "description": "Starts the flow when the cost of a usage is calculated. Always end it with an Add billing item step."
             }
           }
         }
@@ -310,7 +311,7 @@
     "link": {
       "in": {
         "title": "Receive from flow",
-        "description": "Receives runs that a Send to flow node hands over. It never starts on its own, and every receiver with the same name runs.",
+        "description": "Receives runs that a Send to flow step hands over. It never starts on its own, and every receiver with the same name runs.",
         "outputs": {
           "output": "Output"
         },
@@ -326,7 +327,7 @@
       },
       "out": {
         "title": "Send to flow",
-        "description": "Hands the run over to one or more Receive from flow nodes in other flows. The run fails if a target flow is switched off.",
+        "description": "Hands the run over to one or more Receive from flow steps in other flows. The run fails if a target flow is switched off.",
         "inputs": {
           "input": "Input"
         },
@@ -342,9 +343,9 @@
           "unknownReceiver": "Receiver not found",
           "loadingReceiver": "Loading receiver…",
           "receiverNotLoaded": "Receiver not loaded",
-          "loadFailed": "The receivers could not be loaded, so this node cannot check its targets.",
+          "loadFailed": "The receivers could not be loaded, so this step cannot check its targets.",
           "retry": "Try again",
-          "noReceivers": "There is no receiver to send to yet. Add a \"Receive from flow\" node to the target flow and save that flow first.",
+          "noReceivers": "There is no receiver to send to yet. Add a \"Receive from flow\" step to the target flow and save that flow first.",
           "goToFlow": "Open flow \"{{flow}}\" in a new tab",
           "groups": {
             "thisResource": "This resource",
@@ -352,9 +353,9 @@
             "resources": "Resources"
           },
           "warnings": {
-            "dangling": "This receiver no longer exists. A run that reaches this node fails.",
-            "switchedOff": "The flow \"{{flow}}\" is switched off. A run that reaches this node fails.",
-            "stopped": "The flow \"{{flow}}\" is stopped until it is repaired. A run that reaches this node fails."
+            "dangling": "This receiver no longer exists. A run that reaches this step fails.",
+            "switchedOff": "The flow \"{{flow}}\" is switched off. A run that reaches this step fails.",
+            "stopped": "The flow \"{{flow}}\" is stopped until it is repaired. A run that reaches this step fails."
           }
         },
         "config": {
@@ -440,7 +441,7 @@
       },
       "set-payload": {
         "title": "Set payload",
-        "description": "Adds or changes values that later nodes in this run can use.",
+        "description": "Adds or changes values that later steps in this run can use.",
         "inputs": {
           "input": "Input"
         },
@@ -524,7 +525,7 @@
         },
         "get": {
           "title": "Get variables",
-          "description": "Reads stored variables, so later nodes in this run can use their values.",
+          "description": "Reads stored variables, so later steps in this run can use their values.",
           "inputs": {
             "input": "Input"
           },
@@ -554,8 +555,8 @@
                   }
                 },
                 "payloadPath": {
-                  "label": "Payload path",
-                  "helpText": "Where later nodes find the value, for example user.note."
+                  "label": "Name in the data",
+                  "helpText": "Later steps find the value in the data under this name."
                 }
               }
             }
@@ -786,7 +787,8 @@
                 "helpText": "Keeps several states of the same resource apart."
               },
               "timeoutSeconds": {
-                "label": "Timeout (seconds)"
+                "label": "Timeout (seconds)",
+                "helpText": "If this step does not run again within this many seconds, the resource is marked as faulty."
               },
               "unhealthyReason": {
                 "label": "Reason on timeout (optional)"
