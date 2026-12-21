@@ -1,6 +1,6 @@
 // The node dialog: Input | Settings | Output, the run data views and the view-only mode.
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { FlowTestStateDto, ResourceFlowNodeSchemaDto } from '@attraccess/react-query-client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -55,13 +55,21 @@ const schema = (isInput = false, allowsTemplate = false) =>
 
 const AT = '2026-12-20T14:05:00';
 
+const widthListeners = new Set<() => void>();
+
 function setWide(wide: boolean) {
   window.matchMedia = vi.fn().mockImplementation((media: string) => ({
     matches: wide,
     media,
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
+    addEventListener: (_type: string, listener: () => void) => widthListeners.add(listener),
+    removeEventListener: (_type: string, listener: () => void) => widthListeners.delete(listener),
   })) as unknown as typeof window.matchMedia;
+}
+
+/** The window crosses 1024px while the dialog is open. */
+function resizeTo(wide: boolean) {
+  setWide(wide);
+  act(() => widthListeners.forEach((listener) => listener()));
 }
 
 const cancelTest = vi.fn(() => Promise.resolve());
@@ -110,7 +118,10 @@ beforeEach(() => {
   mocks.flow.loadInputFor.mockClear();
   cancelTest.mockClear();
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  widthListeners.clear();
+});
 
 describe('node dialog layout', () => {
   it('shows the data zones beside a raised settings card that holds the title and buttons from 1024px', async () => {
@@ -177,6 +188,23 @@ describe('node dialog layout', () => {
     await user.click(screen.getByRole('button', { name: 'Open' }));
     expect(screen.getByRole('tab', { name: 'Settings' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('textbox', { name: 'Name' })).toBeVisible();
+  });
+
+  it('keeps the settings form mounted when the width crosses 1024px while the dialog is open', async () => {
+    const user = await open();
+    const name = screen.getByRole('textbox', { name: 'Name' });
+    await user.type(name, 'Lamp');
+
+    resizeTo(false);
+    expect(screen.getByRole('tablist')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Name' })).toBe(name);
+    expect(settingsCard()).toContainElement(name);
+
+    resizeTo(true);
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Name' })).toBe(name);
+    expect(settingsCard()).toContainElement(name);
+    expect(name).toHaveValue('Lamp');
   });
 
   it.each([
