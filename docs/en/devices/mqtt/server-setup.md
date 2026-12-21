@@ -30,7 +30,7 @@ Before you begin, you need:
 | **Password** | Login password (if required)              |                                  |
 | **Use TLS**  | Enable encrypted connection               | Recommended for production       |
 
-Steps 1 and 2 check the name, host and port before you can continue. After saving, Attraccess opens the new server's page.
+Step 1 checks the name, host and port before you can continue. Username, password and client ID must not contain control characters such as line breaks. After saving, Attraccess opens the new server's page.
 
 <!-- TODO: Screenshot of the Add MQTT Server wizard -->
 
@@ -51,7 +51,7 @@ A saved password is never shown. Leave the field empty to keep it, type a new on
 | **TLS**   | The certificate and handshake, only with TLS on |
 | **Login** | The broker accepts the username and password    |
 
-A failed test names the step that failed and shows the error, such as `ECONNREFUSED` or a certificate problem. The steps after it show as not run. The test uses the values in the form, not the saved ones. On the edit page, a test without a typed password uses the saved one. Changing the form after a test marks the result as outdated. A test changes nothing and does not disturb the server's running connection.
+A failed test names the step that failed and shows the error, such as `ECONNREFUSED` or a certificate problem. The steps after it show as not run. The test uses the values in the form, not the saved ones. On the edit page, a test without a typed password uses the saved one, but only sends it to the saved host and port with the saved TLS settings. After changing those, type the password to test. Changing the form after a test marks the result as outdated. A test changes nothing and does not disturb the server's running connection.
 
 > [!NOTE]
 > If the test fails, check that the hostname, port and credentials are correct and that your firewall allows traffic on the MQTT port.
@@ -128,6 +128,7 @@ The server list has a **Status** column, and the server page shows the same stat
 | **Connecting…** | Attraccess is attempting to connect or reconnect. The list shows since when it has been retrying        |
 | **Error**       | The last attempt failed. The error message is shown under the status                                    |
 | **Not in use**  | Nothing subscribes to the server right now, so Attraccess holds no connection to it. This is no problem |
+| **Unknown**     | The status could not be loaded. The next refresh tries again                                            |
 
 With several Attraccess instances the status is the worst one of them.
 
@@ -135,7 +136,7 @@ If a broker stays disconnected for 5 minutes, the users who hold `resources.upda
 
 ## Managing RabbitMQ from Attraccess
 
-With the **RabbitMQ plugin** installed, an MQTT server that Attraccess detects as a RabbitMQ broker shows extra panels on its detail page. See [RabbitMQ](plugins/rabbitmq/overview.md) for the panels, required RabbitMQ user tags and Attraccess permissions.
+With the **RabbitMQ plugin** installed, every MQTT server's page shows a **RabbitMQ** card: with the broker's panels when Attraccess detects a RabbitMQ management API, otherwise with the reason, **Detect again** and the management port. See [RabbitMQ](plugins/rabbitmq/overview.md) for the panels, required RabbitMQ user tags and Attraccess permissions.
 
 ## Troubleshooting
 
