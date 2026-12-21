@@ -46,10 +46,13 @@ export function DeviceHealthIdentifierDisplay({ label, hideLabel, description, i
       {hideLabel ? null : <Label>{label}</Label>}
       <Description className="block whitespace-pre-wrap">
         {description}
-        {description ? ' ' : null}
-        {device || !data
-          ? t('deviceHealthIdentifier.setFromDevice', { device: device?.name ?? identifier.deviceId })
-          : t('deviceHealthIdentifier.setFromUnknownDevice')}
+        {/* A help made of lines is a block: the device line follows on its own line, without a leading space. */}
+        {typeof description === 'string' ? ' ' : null}
+        <span className={typeof description === 'string' || !description ? undefined : 'block'}>
+          {device || !data
+            ? t('deviceHealthIdentifier.setFromDevice', { device: device?.name ?? identifier.deviceId })
+            : t('deviceHealthIdentifier.setFromUnknownDevice')}
+        </span>
       </Description>
       <Input />
     </TextField>
