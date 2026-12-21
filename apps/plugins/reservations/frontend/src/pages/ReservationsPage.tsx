@@ -1,5 +1,6 @@
-import { PageHeader, RoutedTabs, StatusAlert, TableDataLoadingIndicator } from '@attraccess/plugins-frontend-ui';
+import { PageHeader, RoutedTabs, TableDataLoadingIndicator } from '@attraccess/plugins-frontend-ui';
 import { Card } from '@heroui/react';
+import { Navigate } from 'react-router-dom';
 import { ReservationsApiError } from '../api';
 import { ApprovalsNotice } from '../approvals/ApprovalsNotice';
 import { ApprovalsTable } from '../approvals/ApprovalsTable';
@@ -30,8 +31,8 @@ export function ReservationsPage({ tab }: Readonly<{ tab: ReservationsTab }>) {
 
   const renderTab = () => {
     if (tab === 'approvals') {
-      if (denied)
-        return <StatusAlert status="warning" title={t('approvals.denied')} data-cy="reservations-approvals-denied" />;
+      // Someone who manages nothing (an old mail link, or no longer a manager) gets their calendar instead.
+      if (denied) return <Navigate to="/reservations" replace />;
       return (
         <ApprovalsTable
           rows={awaiting.data}
@@ -68,11 +69,14 @@ export function ReservationsPage({ tab }: Readonly<{ tab: ReservationsTab }>) {
     <div className="rv:flex rv:flex-col rv:gap-6" data-cy="reservations-page">
       <PageHeader title={t('page.title')} subtitle={t('page.subtitle')} noMargin />
       {timezone && <TimezoneHint timezone={timezone} />}
-      <ConfirmAttendancePrompts
-        reservations={upcoming.data ?? []}
-        timezone={timezone}
-        onCancel={(reservation) => actions.ask('cancel', reservation)}
-      />
+      {/* Not on the approvals: that tab is about other people's requests. Only with the plugin's zone, never the browser's. */}
+      {tab === 'calendar' && timezone && (
+        <ConfirmAttendancePrompts
+          reservations={upcoming.data ?? []}
+          timezone={timezone}
+          onCancel={(reservation) => actions.ask('cancel', reservation)}
+        />
+      )}
       {(isManager || tab === 'approvals') && (
         <RoutedTabs
           basePath="/reservations"

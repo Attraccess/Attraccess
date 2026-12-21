@@ -3,10 +3,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { MemoryRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { LAYOUT_STORAGE_KEY } from '../calendar/useCalendarParams';
 import { berlin, mockFetch, reservationFixture, type Call } from '../test-utils';
-import { ReservationsPage } from './ReservationsPage';
+import ReservationsPlugin from '../plugin';
 
 vi.setConfig({ testTimeout: 30_000 });
 
@@ -41,10 +41,11 @@ function renderPage(entry: string) {
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[entry]}>
+        {/* The plugin's own route table, so the redirect of the former manage page is the real one. */}
         <Routes>
-          <Route path="/reservations" element={<ReservationsPage tab="calendar" />} />
-          <Route path="/reservations/approvals" element={<ReservationsPage tab="approvals" />} />
-          <Route path="/reservations/manage" element={<Navigate to="/reservations/approvals" replace />} />
+          {new ReservationsPlugin().getRoutes().map((route) => (
+            <Route key={route.path} path={route.path} element={route.element} />
+          ))}
         </Routes>
         <Location />
       </MemoryRouter>
@@ -169,6 +170,39 @@ describe('ReservationsPage', () => {
     mockFetch(routes({ 'GET /mine': [reservationFixture({ id: 7, awaitsConfirmation: true })] }));
     renderPage(WEEK);
     expect(await screen.findByText('Are you still coming?')).toBeInTheDocument();
+    expect(document.querySelectorAll('[data-cy^="reservations-confirm-prompt-"]')).toHaveLength(1);
+  });
+
+  it('keeps the question off the approvals tab', async () => {
+    mockFetch(
+      routes({
+        'GET /mine': [reservationFixture({ id: 7, awaitsConfirmation: true })],
+        'GET /manage/access': { isManager: true },
+        'GET /manage/awaiting-decision': [pendingRequest],
+      }),
+    );
+    renderPage('/reservations/approvals');
+    await screen.findByRole('grid', { name: 'To approve' });
+    expect(screen.queryByText('Are you still coming?')).not.toBeInTheDocument();
+  });
+
+  it('says so when the period has no bookings, in every layout and in the month', async () => {
+    mockFetch(routes({ 'GET /calendar': { items: [], truncated: false } }));
+    renderPage(`${WEEK}&layout=single`);
+    expect(await screen.findByText('No bookings in this period.')).toBeInTheDocument();
+    cleanup();
+    mockFetch(routes({ 'GET /calendar': { items: [], truncated: false } }));
+    renderPage('/reservations?view=month&date=2030-01-15');
+    expect(await screen.findByText('No bookings in this period.')).toBeInTheDocument();
+  });
+
+  it('shows today for a date that does not exist instead of breaking', async () => {
+    const calls = mockFetch(routes());
+    renderPage('/reservations?view=day&date=2026-13-05');
+    await waitFor(() => expect(calls.some((call) => call.path === '/calendar')).toBe(true));
+    const from = String(calls.find((call) => call.path === '/calendar')?.query.from);
+    expect(Number.isNaN(Date.parse(from))).toBe(false);
+    expect(document.querySelector('[data-cy="reservations-calendar"]')).not.toBeNull();
   });
 
   it('gives managers every managed booking, the approvals tab and a notice that leads there', async () => {
@@ -226,15 +260,13 @@ describe('ReservationsPage', () => {
     });
   });
 
-  it('tells someone who manages nothing that there is nothing to approve', async () => {
+  it('sends someone who manages nothing from the approvals to their calendar', async () => {
     mockFetch(
       routes({
         'GET /manage/awaiting-decision': () => ({ status: 403, body: { code: 'FORBIDDEN', message: 'no' } }),
       }),
     );
-    renderPage('/reservations/approvals');
-    expect(
-      await screen.findByText('You do not manage any resource, so there is nothing to approve here.'),
-    ).toBeInTheDocument();
+    renderPage('/reservations/manage');
+    await waitFor(() => expect(location()).toBe('/reservations'));
   });
 });

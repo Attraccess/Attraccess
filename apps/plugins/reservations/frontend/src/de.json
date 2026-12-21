@@ -17,10 +17,7 @@
     "done": "Fertig",
     "retry": "Erneut versuchen",
     "loading": "Wird geladen",
-    "timesIn": "Zeiten in {{timezone}}",
-    "pagination": "Seiten",
-    "previousPage": "Vorherige Seite",
-    "nextPage": "Nächste Seite"
+    "timesIn": "Zeiten in {{timezone}}"
   },
   "weekdays": {
     "mon": "Montag",
@@ -365,7 +362,6 @@
       "many": "{{count}} Anfragen warten auf Ihre Genehmigung"
     },
     "open": "Zu genehmigen öffnen",
-    "denied": "Sie verwalten keine Ressource, daher gibt es hier nichts zu genehmigen.",
     "empty": "Nichts wartet auf Ihre Genehmigung.",
     "loadFailed": "Die Anfragen konnten nicht geladen werden",
     "search": "Ressource oder Person suchen",

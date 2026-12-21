@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { CalendarScope } from '../api';
-import { fromDateKey } from '../lib/time';
+import { addLocalDays, fromDateKey, toDateKey } from '../lib/time';
 import { isCalendarView, type CalendarView } from './calendarPeriod';
 
 export type CalendarLayout = 'rows' | 'single';
@@ -20,6 +20,12 @@ export interface CalendarParams {
   /** A resource id, or `all`. */
   resource: string;
   status: CalendarStatusFilter;
+}
+
+/** A real day: `2026-13-05` or `2026-02-30` match the pattern but would break every formatter. */
+function isDateKey(value: string): boolean {
+  const day = fromDateKey(value);
+  return day !== null && toDateKey(addLocalDays(day, 0)) === value;
 }
 
 const isLayout = (value: string | null): value is CalendarLayout => value === 'rows' || value === 'single';
@@ -53,7 +59,7 @@ export function useCalendarParams(today: string, isManager: boolean) {
     const layout = search.get('layout');
     return {
       view: isCalendarView(view) ? view : 'week',
-      date: fromDateKey(date) ? date : today,
+      date: isDateKey(date) ? date : today,
       layout: isLayout(layout) ? layout : storedLayout(),
       scope: isManager && search.get('scope') === 'all' ? 'all' : 'mine',
       resource: search.get('resource') ?? 'all',

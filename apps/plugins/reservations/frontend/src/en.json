@@ -17,10 +17,7 @@
     "done": "Done",
     "retry": "Retry",
     "loading": "Loading",
-    "timesIn": "Times in {{timezone}}",
-    "pagination": "Pages",
-    "previousPage": "Previous page",
-    "nextPage": "Next page"
+    "timesIn": "Times in {{timezone}}"
   },
   "weekdays": {
     "mon": "Monday",
@@ -365,11 +362,10 @@
       "many": "{{count}} requests wait for your approval"
     },
     "open": "Open approvals",
-    "denied": "You do not manage any resource, so there is nothing to approve here.",
     "empty": "Nothing waits for your approval.",
     "loadFailed": "The requests could not be loaded",
     "search": "Search resource or person",
-    "previously": "Now: {{range}}",
+    "previously": "Currently: {{range}}",
     "type": {
       "new": "New booking",
       "change": "New time"

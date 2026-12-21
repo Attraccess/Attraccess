@@ -1,7 +1,7 @@
 // Periods of the reservations calendar: which days a day, week or month view shows, and where a booking sits in them.
 // Days are `YYYY-MM-DD` keys in the plugin timezone; weeks start on Monday.
 import type { Reservation } from '../lib/types';
-import { addLocalDays, fromDateKey, startOfLocalDay, toDateKey } from '../lib/time';
+import { addLocalDays, fromDateKey, getWallClock, startOfLocalDay, toDateKey } from '../lib/time';
 
 export const CALENDAR_VIEWS = ['day', 'week', 'month'] as const;
 export type CalendarView = (typeof CALENDAR_VIEWS)[number];
@@ -84,18 +84,25 @@ export interface HourWindow {
   last: number;
 }
 
+/**
+ * The wall-clock hour (with fraction) an instant has on a day, 0 before the day and 24 after it. Read from the clock,
+ * not from the time since midnight, so a booking sits under its hour label on the days the clocks change too.
+ */
+function wallHourOn(instant: number, dateKey: string, timeZone: string): number {
+  if (instant <= dayStart(dateKey, timeZone).getTime()) return 0;
+  if (instant >= dayStart(keyPlus(dateKey, 1), timeZone).getTime()) return 24;
+  const { hour, minute, second } = getWallClock(new Date(instant), timeZone);
+  return hour + minute / 60 + second / 3600;
+}
+
 /** 7:00 to 20:00, widened to whole hours around every booking of the days shown. */
 export function hourWindowOf(items: readonly Reservation[], days: readonly string[], timeZone: string): HourWindow {
   let first = 7;
   let last = 20;
   for (const day of days) {
-    const start = dayStart(day, timeZone).getTime();
-    const end = dayStart(keyPlus(day, 1), timeZone).getTime();
     for (const item of bookingsOnDay(items, day, timeZone)) {
-      const from = Math.max(Date.parse(item.startTime), start);
-      const to = Math.min(Date.parse(item.endTime), end);
-      first = Math.min(first, Math.floor((from - start) / 3_600_000));
-      last = Math.max(last, Math.ceil((to - start) / 3_600_000));
+      first = Math.min(first, Math.floor(wallHourOn(Date.parse(item.startTime), day, timeZone)));
+      last = Math.max(last, Math.ceil(wallHourOn(Date.parse(item.endTime), day, timeZone)));
     }
   }
   return { first: Math.max(0, first), last: Math.min(24, Math.max(last, first + 1)) };
@@ -108,12 +115,11 @@ export function placeOnDay(
   window: HourWindow,
   timeZone: string,
 ): { offset: number; size: number } {
-  const start = dayStart(dateKey, timeZone).getTime();
-  const windowStart = start + window.first * 3_600_000;
-  const length = (window.last - window.first) * 3_600_000;
-  const from = Math.max(Date.parse(item.startTime), windowStart);
-  const to = Math.min(Date.parse(item.endTime), windowStart + length);
-  return { offset: ((from - windowStart) / length) * 100, size: (Math.max(to - from, 0) / length) * 100 };
+  const length = window.last - window.first;
+  const clip = (hour: number) => Math.min(Math.max(hour, window.first), window.last);
+  const from = clip(wallHourOn(Date.parse(item.startTime), dateKey, timeZone));
+  const to = clip(wallHourOn(Date.parse(item.endTime), dateKey, timeZone));
+  return { offset: ((from - window.first) / length) * 100, size: (Math.max(to - from, 0) / length) * 100 };
 }
 
 /**

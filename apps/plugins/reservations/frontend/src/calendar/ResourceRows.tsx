@@ -31,7 +31,7 @@ export function ResourceRows({ items, days, today, timezone, showUser }: Readonl
   return (
     <div className="rv:overflow-x-auto" data-cy="reservations-calendar-rows">
       <div
-        role="grid"
+        role="table"
         aria-label={t('calendar.layouts.rows')}
         className="rv:grid rv:min-w-[42rem]"
         style={{ gridTemplateColumns: columns }}
@@ -75,7 +75,7 @@ export function ResourceRows({ items, days, today, timezone, showUser }: Readonl
                 days.map((day) => (
                   <div
                     key={day}
-                    role="gridcell"
+                    role="cell"
                     className="rv:flex rv:min-w-0 rv:flex-col rv:gap-1 rv:border-t rv:border-l rv:border-separator rv:p-1"
                   >
                     {bookingsOnDay(own, day, format.zone).map((booking) => (

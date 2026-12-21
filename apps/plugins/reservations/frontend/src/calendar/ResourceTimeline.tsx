@@ -18,7 +18,7 @@ export function ResourceTimeline({
   const laneCount = Math.max(1, ...[...lanes.values()].map((entry) => entry.lanes));
   return (
     <div
-      role="gridcell"
+      role="cell"
       className="rv:relative rv:border-t rv:border-l rv:border-separator"
       style={{ minHeight: `${laneCount * LANE_REM + 0.5}rem` }}
     >

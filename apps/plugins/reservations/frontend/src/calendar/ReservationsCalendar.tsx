@@ -74,12 +74,15 @@ export function ReservationsCalendar({ timezone, today, isManager }: Readonly<Pr
     if (calendar.isPending) return <TableDataLoadingIndicator label={t('common.loading')} />;
     if (params.view === 'month') {
       return (
-        <MonthGrid {...view} month={params.date.slice(0, 7)} onOpenDay={(date) => update({ view: 'day', date })} />
+        <>
+          {items.length === 0 && <EmptyState message={t('calendar.emptyPeriod')} />}
+          <MonthGrid {...view} month={params.date.slice(0, 7)} onOpenDay={(date) => update({ view: 'day', date })} />
+        </>
       );
     }
     if (isPhone) return <AgendaList {...view} />;
-    if (params.layout === 'single') return <TimeGrid {...view} />;
     if (items.length === 0) return <EmptyState message={t('calendar.emptyPeriod')} />;
+    if (params.layout === 'single') return <TimeGrid {...view} />;
     return <ResourceRows {...view} />;
   };
 

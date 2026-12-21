@@ -27,7 +27,7 @@ export function TimeGrid({ items, days, today, timezone, showUser }: Readonly<Pr
   return (
     <div className="rv:overflow-x-auto" data-cy="reservations-calendar-grid">
       <div
-        role="grid"
+        role="table"
         aria-label={t('calendar.layouts.single')}
         className="rv:grid"
         style={{ gridTemplateColumns: columns, minWidth: days.length > 1 ? '42rem' : undefined }}
@@ -56,7 +56,7 @@ export function TimeGrid({ items, days, today, timezone, showUser }: Readonly<Pr
             return (
               <div
                 key={day}
-                role="gridcell"
+                role="cell"
                 className="rv:relative rv:border-l rv:border-separator"
                 style={{
                   height,

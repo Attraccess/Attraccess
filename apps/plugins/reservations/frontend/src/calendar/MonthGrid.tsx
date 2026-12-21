@@ -27,7 +27,7 @@ export function MonthGrid({ items, days, month, today, timezone, showUser, onOpe
   const format = useFormatters(timezone);
   return (
     <div className="rv:overflow-x-auto" data-cy="reservations-calendar-month">
-      <div role="grid" aria-label={t('calendar.views.month')} className="rv:grid rv:min-w-[42rem] rv:grid-cols-7">
+      <div role="table" aria-label={t('calendar.views.month')} className="rv:grid rv:min-w-[42rem] rv:grid-cols-7">
         <div role="row" className="rv:contents">
           {weekdayLabels(format.locale).map((label) => (
             <div key={label} role="columnheader" className="rv:px-2 rv:pb-1 rv:text-xs rv:text-muted">
@@ -43,7 +43,7 @@ export function MonthGrid({ items, days, month, today, timezone, showUser, onOpe
               return (
                 <div
                   key={day}
-                  role="gridcell"
+                  role="cell"
                   className={cn(
                     'rv:flex rv:min-h-28 rv:min-w-0 rv:flex-col rv:gap-1 rv:border-t rv:border-separator rv:p-1',
                     !day.startsWith(month) && 'rv:opacity-50',
