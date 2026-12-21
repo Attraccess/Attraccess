@@ -1,5 +1,5 @@
 import { StatusAlert } from '@attraccess/plugins-frontend-ui';
-import type { ReservationAction } from '../api';
+import type { AskedAction } from '../api';
 import { useReservationsTranslations } from '../i18n';
 import type { Reservation } from '../lib/types';
 import { OwnBookings } from '../shared/OwnBookings';
@@ -7,7 +7,7 @@ import { OwnBookings } from '../shared/OwnBookings';
 interface Props {
   bookings: Reservation[];
   timezone: string;
-  onAction: (action: ReservationAction, reservation: Reservation) => void;
+  onAction: (action: AskedAction, reservation: Reservation) => void;
   onChange: (reservation: Reservation) => void;
 }
 

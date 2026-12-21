@@ -3,6 +3,7 @@ import { Card, Link } from '@heroui/react';
 import { useReservationsTranslations } from '../i18n';
 import { useIsManagerAnywhere, useMyReservations, usePluginTimezone } from '../lib/queries';
 import { IcalFeeds } from '../ical/IcalFeeds';
+import { ConfirmAttendancePrompts } from '../shared/ConfirmAttendancePrompts';
 import { listState } from '../shared/queryState';
 import { ReservationsTable } from '../shared/ReservationsTable';
 import { TimezoneHint } from '../shared/TimezoneHint';
@@ -27,6 +28,11 @@ export function MyReservationsPage() {
           </Link>
         </div>
       )}
+      <ConfirmAttendancePrompts
+        reservations={upcoming.data ?? []}
+        timezone={timezone}
+        onCancel={(reservation) => actions.ask('cancel', reservation)}
+      />
       <Card>
         <Card.Header>
           <Card.Title>{t('my.upcoming')}</Card.Title>

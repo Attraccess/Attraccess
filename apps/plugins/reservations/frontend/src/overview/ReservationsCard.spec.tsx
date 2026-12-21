@@ -288,6 +288,58 @@ describe('ReservationsCard', () => {
     );
   });
 
+  it('asks "Are you still coming?" above the own bookings of this resource only, and confirms without a dialog', async () => {
+    const user = userEvent.setup();
+    let kept = false;
+    const calls = mockFetch({
+      'GET /resources/3/availability': availability(),
+      'GET /mine': () => ({
+        body: [
+          reservationFixture({ id: 7, startTime: berlin(14), endTime: berlin(15), awaitsConfirmation: !kept }),
+          reservationFixture({ id: 9, resourceId: 4, resourceName: 'Lathe', awaitsConfirmation: true }),
+        ],
+      }),
+      'POST /7/keep': () => {
+        kept = true;
+        return { body: reservationFixture() };
+      },
+    });
+    renderWithProviders(<ReservationsCard resourceId={3} />);
+    const prompt = await waitFor(() => {
+      const found = document.querySelector<HTMLElement>('[data-cy="reservations-confirm-prompt-7"]');
+      if (!found) throw new Error('no prompt');
+      return found;
+    });
+    expect(prompt).toHaveTextContent('Your booking of Laser starts today at 02:00 PM.');
+    expect(prompt).toHaveTextContent('If you do not answer, the booking stays.');
+    expect(document.querySelector('[data-cy="reservations-confirm-prompt-9"]')).toBeNull();
+    const list = screen.getByRole('list', { name: 'Your bookings' });
+    expect(prompt.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(list).queryByRole('button', { name: /keep|coming/i })).not.toBeInTheDocument();
+
+    await user.click(within(prompt).getByRole('button', { name: "Yes, I'm coming" }));
+    const done = await screen.findByRole('alertdialog');
+    expect(done).toHaveTextContent('See you then');
+    expect(done).toHaveTextContent(/Your booking .* stays\./);
+    expect(calls.filter((call) => call.method === 'POST').map((call) => call.path)).toEqual(['/7/keep']);
+    expect(document.querySelector('[data-cy="reservations-confirm-prompt-7"]')).toBeNull();
+  });
+
+  it('shows the localized error when confirming fails, and keeps the question', async () => {
+    const user = userEvent.setup();
+    mockFetch({
+      'GET /resources/3/availability': availability(),
+      'GET /mine': [
+        reservationFixture({ startTime: berlin(9, 17), endTime: berlin(10, 17), awaitsConfirmation: true }),
+      ],
+      'POST /7/keep': () => ({ status: 409, body: { code: 'NOT_ACTIVE', message: 'x' } }),
+    });
+    renderWithProviders(<ReservationsCard resourceId={3} />);
+    await user.click(await screen.findByRole('button', { name: "Yes, I'm coming" }));
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent('This booking is not active.');
+    expect(document.querySelector('[data-cy="reservations-confirm-prompt-7"]')).not.toBeNull();
+  });
+
   it('asks before cancelling, with the safe answer first', async () => {
     const user = userEvent.setup();
     const calls = mockFetch({

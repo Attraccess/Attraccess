@@ -58,7 +58,12 @@ describe('ReservationsTable', () => {
       canKeep: false,
       canChange: false,
     }) as unknown as Reservation;
-    const open = reservationFixture({ canKeep: false, canDecide: true }) as unknown as Reservation;
+    // Keep is the answer to "Are you still coming?", never a row action, whatever the API allows.
+    const open = reservationFixture({
+      canKeep: true,
+      awaitsConfirmation: true,
+      canDecide: true,
+    }) as unknown as Reservation;
     renderTable({ items: [open, rejected], onAction });
     expect(screen.getByText('Reason: Machine is broken')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Keep' })).not.toBeInTheDocument();

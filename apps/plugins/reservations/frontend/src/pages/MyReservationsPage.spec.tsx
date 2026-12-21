@@ -30,6 +30,32 @@ describe('MyReservationsPage', () => {
     expect(calls.some((call) => call.path === '/manage')).toBe(false);
   });
 
+  it('asks "Are you still coming?" at the top, once per booking awaiting it, and never offers Keep in a row', async () => {
+    mockFetch({
+      'GET /settings/global': { timezone: 'Europe/Berlin', defaultTimezone: 'UTC' },
+      'GET /mine': (call: Call) => ({
+        body:
+          call.query.scope === 'past'
+            ? []
+            : [
+                reservationFixture({ id: 7, awaitsConfirmation: true }),
+                reservationFixture({ id: 8, resourceName: 'Lathe', awaitsConfirmation: true }),
+                reservationFixture({ id: 9, canKeep: true }),
+              ],
+      }),
+      'GET /manage/access': { isManager: false },
+      'GET /ical/feeds': [],
+    });
+    renderWithProviders(<MyReservationsPage />);
+    await waitFor(() => expect(document.querySelectorAll('[data-cy^="reservations-confirm-prompt-"]')).toHaveLength(2));
+    const lathe = document.querySelector('[data-cy="reservations-confirm-prompt-8"]');
+    expect(lathe).toHaveTextContent('Your booking of Lathe starts on');
+    expect(screen.getAllByText('Are you still coming?')).toHaveLength(2);
+    const upcoming = screen.getByText('Upcoming');
+    expect(lathe?.compareDocumentPosition(upcoming) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Keep' })).not.toBeInTheDocument();
+  });
+
   it('waits for the plugin timezone before showing times', async () => {
     let answer: () => void = () => undefined;
     const settled = new Promise<void>((resolve) => {

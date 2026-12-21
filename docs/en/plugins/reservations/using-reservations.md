@@ -100,8 +100,14 @@ The sidebar entry **My reservations** lists your upcoming and past bookings with
 You can [change](#changing-a-booking) and cancel pending and upcoming bookings there, end a running booking early and follow the link to your
 [calendar feeds](#calendar-feeds-ical).
 
+When the [48-hour reminder](#reminders-and-notifications) has asked whether you still need a booking and you have not answered yet,
+**My reservations** and the reservations section of the resource page show **Are you still coming?** above your
+bookings, with the start of the booking. **Yes, I'm coming** confirms it right away; **Cancel booking** asks the usual
+cancel question. If you do not answer, the booking stays. The question disappears once you answer, when the booking
+starts, or when its start time changes.
+
 If a machine becomes hidden from you (see [Who can see the machine list](settings/overview.md#machine-list-visibility)),
-your own bookings on it stay in the list and you can still open, cancel, keep or end them early, but not
+your own bookings on it stay in the list and you can still open, cancel, confirm or end them early, but not
 change their time. Everything else about the machine, such as its
 availability or other people's bookings, answers "not found".
 
@@ -158,7 +164,7 @@ You can end a running booking early on **My reservations** or on the resource pa
 When you stop your session during your own running booking, you are asked: **Keep it or free the rest?**
 
 - On the web a dialog appears on the resource page ("Your booking runs until 16:00. Keep it or free the rest?").
-  If you ignore it, the booking is kept. The question is remembered for 15 minutes.
+  **Keep the rest** keeps the booking, **Free rest** ends it now. If you ignore it, the booking is kept. The question is remembered for 15 minutes.
 - On an Attractap reader with a screen the question is shown after you stop. If nobody answers, **Keep** applies.
 
 ## Start protection and confirmation
@@ -322,31 +328,33 @@ You receive notifications in the app, as push message and by email, according to
 language when it is known, otherwise the default language of the installation. The emails are
 [email templates](plugins/reservations/administration.md#email-templates) that administrators can edit.
 
-| When                                            | What                                                                                                                                                                                                                                         |
-| ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Booking confirmed or approved                   | Confirmation including the check-in rules.                                                                                                                                                                                                   |
-| 48 hours before the start                       | "Do you still need this booking?" with **Keep** and **Cancel**. Only if the booking was confirmed at least 48 hours ahead (for bookings that need approval: approved) and you have not already chosen **Keep**. No answer keeps the booking. |
-| 24 hours before the start                       | Reminder including the check-in rules. Skipped for bookings confirmed (made or approved) less than 24 hours ahead: their confirmation email already carries the rules.                                                                       |
-| Booking changed, cancelled or ended early       | What happened, also when you did it yourself, on the web or at a reader.                                                                                                                                                                     |
-| Requested new time rejected or expired          | That the booking stays as it was, and why.                                                                                                                                                                                                   |
-| Booking rejected, expired, cancelled or no show | Information about what happened and why.                                                                                                                                                                                                     |
-| Maintenance overlaps your booking               | One notice per maintenance listing all your affected bookings. Bookings are not cancelled automatically. A requested new time inside the maintenance gets its own notice.                                                                    |
-| Resource becomes unhealthy / recovers           | For bookings that are running or start within 24 hours.                                                                                                                                                                                      |
-| Before someone else's booking starts            | If you have a running session: "The resource is reserved from 14:00. Please end your session in time."                                                                                                                                       |
-| Someone else's session still runs at your start | You and the other user are informed (checked during the first five minutes of your booking). The session is not ended.                                                                                                                       |
-| Someone overrode your booking                   | You are told who started anyway.                                                                                                                                                                                                             |
+| When                                            | What                                                                                                                                                                                                                                                                                                                                          |
+| ----------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Booking confirmed or approved                   | Confirmation including the check-in rules.                                                                                                                                                                                                                                                                                                    |
+| 48 hours before the start                       | "Are you still coming?" with **Yes, I'm coming** and **Cancel booking**. Only if the booking was confirmed at least 48 hours ahead (for bookings that need approval: approved) and you have not already confirmed it. No answer keeps the booking. Until you answer, the same question waits on **My reservations** and on the resource page. |
+| 24 hours before the start                       | Reminder including the check-in rules. Skipped for bookings confirmed (made or approved) less than 24 hours ahead: their confirmation email already carries the rules.                                                                                                                                                                        |
+| Booking changed, cancelled or ended early       | What happened, also when you did it yourself, on the web or at a reader.                                                                                                                                                                                                                                                                      |
+| Requested new time rejected or expired          | That the booking stays as it was, and why.                                                                                                                                                                                                                                                                                                    |
+| Booking rejected, expired, cancelled or no show | Information about what happened and why.                                                                                                                                                                                                                                                                                                      |
+| Maintenance overlaps your booking               | One notice per maintenance listing all your affected bookings. Bookings are not cancelled automatically. A requested new time inside the maintenance gets its own notice.                                                                                                                                                                     |
+| Resource becomes unhealthy / recovers           | For bookings that are running or start within 24 hours.                                                                                                                                                                                                                                                                                       |
+| Before someone else's booking starts            | If you have a running session: "The resource is reserved from 14:00. Please end your session in time."                                                                                                                                                                                                                                        |
+| Someone else's session still runs at your start | You and the other user are informed (checked during the first five minutes of your booking). The session is not ended.                                                                                                                                                                                                                        |
+| Someone overrode your booking                   | You are told who started anyway.                                                                                                                                                                                                                                                                                                              |
 
 Resources whose reservations are disabled send no reminders, handover or overrun notices for bookings that were kept
 when disabling.
 
 ## Email links
 
-Action links in emails ("Keep", "Cancel") are plain links to `/reservations/<id>?action=keep|cancel` in Attraccess.
+Action links in emails ("Yes, I'm coming", "Cancel booking") are plain links to `/reservations/<id>?action=keep|cancel` in Attraccess.
 
 - **A link never signs you in by itself** and contains no token. If you are not signed in, you log in as usual and
   are returned to the page.
-- Opening the link changes nothing. The page asks for your confirmation in a dialog before it keeps or cancels
-  the booking.
+- Opening the link changes nothing. With `keep` the page shows the booking with the question **Are you still
+  coming?**; the booking is confirmed only when you press **Yes, I'm coming**. If it needs no confirmation any more
+  (you already answered, or its time changed), the page says so. With `cancel` the page asks for your confirmation in
+  a dialog before it cancels the booking.
 
 The links in emails are built from the **Application URL**, which has to be configured, as for every Attraccess email;
 see [Settings → Application Settings](settings/overview.md#application-settings).
