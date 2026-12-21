@@ -15,6 +15,8 @@ interface Props {
   timezone: string | null;
   /** Opens the usual cancel confirmation. */
   onCancel: (reservation: Reservation) => void;
+  /** As soon as the answer was sent, before the lists refetched. */
+  onAnswered?: (reservation: Reservation) => void;
   /** After the "See you then" notice was closed. */
   onConfirmed?: () => void;
 }
@@ -24,7 +26,13 @@ interface Props {
  * away; once the lists refetched, the prompt is gone and a short notice confirms it. The notices live here, not in
  * the prompt, so they outlast it.
  */
-export function ConfirmAttendancePrompts({ reservations, timezone, onCancel, onConfirmed }: Readonly<Props>) {
+export function ConfirmAttendancePrompts({
+  reservations,
+  timezone,
+  onCancel,
+  onAnswered,
+  onConfirmed,
+}: Readonly<Props>) {
   const { t } = useReservationsTranslations();
   const format = useFormatters(timezone);
   const invalidate = useInvalidateReservations();
@@ -34,6 +42,7 @@ export function ConfirmAttendancePrompts({ reservations, timezone, onCancel, onC
   const mutation = useMutation({
     mutationFn: (reservation: Reservation) => reservationAction(reservation, 'keep'),
     onSuccess: async (_, reservation) => {
+      onAnswered?.(reservation);
       await invalidate();
       setConfirmed(reservation);
     },
