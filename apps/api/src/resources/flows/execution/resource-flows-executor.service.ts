@@ -1,5 +1,5 @@
 import { optionalUserDisplayName } from '@attraccess/shared';
-import { Inject, Injectable, ForbiddenException, NotFoundException, Logger, Optional } from '@nestjs/common';
+import { Inject, Injectable, ForbiddenException, NotFoundException, Logger } from '@nestjs/common';
 
 import {
   FlowNodeRecord,
@@ -77,9 +77,9 @@ export class ResourceFlowsExecutorService {
     flowTimer: FlowTimer,
     operatingIntervals: ResourceOperatingIntervalService,
     devices: DeviceNodesService,
-    @Optional() @Inject(FLOW_EDIT_LEASE_STORE) leases?: FlowEditLeaseStore,
+    @Inject(FLOW_EDIT_LEASE_STORE) leases: FlowEditLeaseStore,
   ) {
-    this.testRuns = leases ? new FlowTestRuns(leases, this.logger) : undefined;
+    this.testRuns = new FlowTestRuns(leases, this.logger);
     this.nodeExecutors = buildNodeExecutorRegistry({
       resourceActivity: this.resourceActivity,
       heartbeatLastSeen: this.heartbeatLastSeen,
@@ -143,7 +143,7 @@ export class ResourceFlowsExecutorService {
   protected readonly triggers: FlowTriggerDispatcher;
 
   /** Tests in the flow editor; their trigger nodes (marked with `testRunId`) start a run of the tested canvas, once. */
-  protected readonly testRuns?: FlowTestRuns;
+  protected readonly testRuns: FlowTestRuns;
 
   protected readonly monitor: FlowResourceMonitor;
 
@@ -322,7 +322,7 @@ export class ResourceFlowsExecutorService {
       return this.engine.startFlow(node, data, transactionManager, resourceContextCache, options);
     }
     // A test runs like a saved flow: same event, transaction and options, only its graph is the tested canvas.
-    const tests = (await this.testRuns?.claim(nodes)) ?? [];
+    const tests = await this.testRuns.claim(nodes);
     const runs: Promise<NodeProcessingResult[]>[] = [];
     if (saved.length > 0) {
       runs.push(this.engine.startFlow(saved, data, transactionManager, resourceContextCache, options));
@@ -336,11 +336,11 @@ export class ResourceFlowsExecutorService {
           })
           .then(
             async (results) => {
-              await this.testRuns?.finish(testRun, false);
+              await this.testRuns.finish(testRun, false);
               return results;
             },
             async (error) => {
-              await this.testRuns?.finish(testRun, true);
+              await this.testRuns.finish(testRun, true);
               throw error;
             },
           ),

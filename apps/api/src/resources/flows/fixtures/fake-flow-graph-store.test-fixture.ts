@@ -198,6 +198,14 @@ export class FakeFlowGraphStore implements FlowGraphStore {
     this.auditEvents.push(event);
   }
 
+  async findIdsOwnedElsewhere(flowId: number, ids: { nodeIds: string[]; edgeIds: string[] }) {
+    this.calls.push('findIdsOwnedElsewhere');
+    return {
+      nodeIds: ids.nodeIds.filter((id) => this.nodes.some((node) => node.id === id && node.flowId !== flowId)),
+      edgeIds: ids.edgeIds.filter((id) => this.edges.some((edge) => edge.id === id && edge.flowId !== flowId)),
+    };
+  }
+
   async replaceCanvas(
     flowId: number,
     input: FlowCanvasInput,

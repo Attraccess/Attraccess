@@ -36,6 +36,7 @@ import { resolveNodeFailurePolicy } from './node-failure-policy';
 
 import { randomBytes } from 'crypto';
 import { testRunIdOf, testRunOf } from '../edit-session/test-draft';
+import { receiversToRun } from './link-receivers';
 
 /** Lifecycle-fatal errors outrank ordinary ones, so a branch failing first cannot mask them. */
 function flowErrorRank(error: unknown): number {
@@ -299,7 +300,8 @@ export class FlowExecutionEngine {
       resourceId: node.resourceId,
       flowId: node.flowId,
       type: ResourceFlowLogType.NODE_PROCESSING_STARTED,
-      payload: () => ({ input, stoppedBeforeNode: true }),
+      // The flag first: a long input is cut off at the end of the log entry, and the flag must survive the cut.
+      payload: () => ({ stoppedBeforeNode: true, input }),
       testRunId: testRunIdOf(options),
     });
     return [resultOfPreviousNode];
@@ -360,10 +362,24 @@ export class FlowExecutionEngine {
     throw new Error(`No executor found for flow node type: ${node.type}`);
   }
 
+  /** A warning on the send node of a "Send to flow" step. */
+  private warnSender(flowRunId: string, sender: FlowNodeRecord, options: FlowExecutionOptions, warning: string): void {
+    this.flowLogs.record({
+      flowRunId,
+      nodeId: sender.id,
+      resourceId: sender.resourceId,
+      flowId: sender.flowId,
+      type: ResourceFlowLogType.NODE_WARNING,
+      payload: () => ({ warning }),
+      testRunId: testRunIdOf(options),
+    });
+  }
+
   /**
    * "Send to flow": continues this run at the receive nodes the send node targets, each with its own copy of the
    * payload, in the same run and transaction. Every target is checked before any starts, so a switched-off flow fails
-   * the run without a part of it having run. Receivers run side by side like the branches of one node.
+   * the run without a part of it having run; a paused flow (being edited) is left out with a warning. Receivers run
+   * side by side like the branches of one node.
    */
   protected async sendToLinks(
     flowRunId: string,
@@ -375,17 +391,10 @@ export class FlowExecutionEngine {
     resourceContextCache: Map<number, FlowResourceContext> | undefined,
     options: FlowExecutionOptions,
   ): Promise<void> {
+    const warn = (warning: string) => this.warnSender(flowRunId, sender, options, warning);
     if (options.testRun?.targetNodeId) {
       // "Load input data" stays in the tested flow: what other flows would do is no step on the way to its node.
-      this.flowLogs.record({
-        flowRunId,
-        nodeId: sender.id,
-        resourceId: sender.resourceId,
-        flowId: sender.flowId,
-        type: ResourceFlowLogType.NODE_WARNING,
-        payload: () => ({ warning: 'Loading input data does not continue into other flows' }),
-        testRunId: testRunIdOf(options),
-      });
+      warn('Loading input data does not continue into other flows');
       return;
     }
     const hops = options.linkHops ?? 0;
@@ -411,15 +420,7 @@ export class FlowExecutionEngine {
       receivers = await this.flowStore.findLinkReceiversByName(runResourceId, name, transactionManager);
       await this.assertNoneStopped({ resourceId: runResourceId, name }, transactionManager);
       if (receivers.length === 0) {
-        this.flowLogs.record({
-          flowRunId,
-          nodeId: sender.id,
-          resourceId: sender.resourceId,
-          flowId: sender.flowId,
-          type: ResourceFlowLogType.NODE_WARNING,
-          payload: () => ({ warning: `No receiver named "${name}" in the flows of resource ${runResourceId}` }),
-          testRunId: testRunIdOf(options),
-        });
+        warn(`No receiver named "${name}" in the flows of resource ${runResourceId}`);
         return;
       }
     } else {
@@ -446,11 +447,8 @@ export class FlowExecutionEngine {
       );
     }
 
-    const switchedOff = receivers.filter(({ flow }) => !flow.enabled);
-    if (switchedOff.length > 0) {
-      const names = [...new Set(switchedOff.map(({ flow }) => `"${flow.name}"`))].join(', ');
-      throw new FlowExecutionError(`Cannot send to ${names}: the flow is switched off`);
-    }
+    receivers = receiversToRun(receivers, options, warn);
+    if (receivers.length === 0) return;
 
     const budget = this.assertLinkBudget(options, receivers.length);
     budget.started += receivers.length;

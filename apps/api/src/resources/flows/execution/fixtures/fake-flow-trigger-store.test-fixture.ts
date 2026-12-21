@@ -3,7 +3,7 @@ import type { FlowEdgeRecord, FlowNodeRecord } from '@attraccess/application-mod
 import { DEFAULT_OUTPUT_HANDLE, type FlowTriggerStore, type LinkReceiver } from '../../flow-trigger-store.port';
 
 /** A node as the specs build it: the enabled flag of its flow rides along as `flow`. */
-export type FakeFlowNode = FlowNodeRecord & { flow?: { enabled: boolean; name?: string } | null };
+export type FakeFlowNode = FlowNodeRecord & { flow?: { enabled: boolean; name?: string; paused?: boolean } | null };
 
 /** An edge of the specs; owner fields are optional and only checked when set. */
 export type FakeFlowEdge = Partial<FlowEdgeRecord> & { source: string; target: string };
@@ -31,7 +31,12 @@ const isEnabledResourceNode = (node: FakeFlowNode) => node.resourceId != null &&
 
 const asReceiver = (node: FakeFlowNode): LinkReceiver => ({
   node,
-  flow: { id: node.flowId, name: node.flow?.name ?? `Flow ${node.flowId}`, enabled: node.flow?.enabled ?? true },
+  flow: {
+    id: node.flowId,
+    name: node.flow?.name ?? `Flow ${node.flowId}`,
+    enabled: node.flow?.enabled ?? true,
+    paused: node.flow?.paused ?? false,
+  },
 });
 
 /** An in-memory FlowTriggerStore whose methods are jest mocks, so specs can assert and override them. */

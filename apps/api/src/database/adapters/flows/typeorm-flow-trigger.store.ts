@@ -35,12 +35,16 @@ import {
 } from './flow-node-queries';
 import { toEdgeRecord, toFlowResourceRecord, toNodeRecord } from './flow-mappers';
 
+/** Someone edits the flow: its edit lease lasts beyond now (see `notPaused`). */
+const isPaused = (editLeaseUntil: Date | null | undefined, now = new Date()): boolean =>
+  !!editLeaseUntil && editLeaseUntil.getTime() > now.getTime();
+
 @Injectable()
 export class TypeOrmFlowTriggerStore implements FlowTriggerStore {
   constructor(
     @InjectDataSource() private readonly dataSource: DataSource,
+    @Inject(FLOW_EDIT_LEASE_STORE) private readonly leases: FlowEditLeaseStore,
     @Optional() @Inject(UNIT_OF_WORK) private readonly unitOfWork?: ScopedUnitOfWork<EntityManager>,
-    @Optional() @Inject(FLOW_EDIT_LEASE_STORE) private readonly leases?: FlowEditLeaseStore,
   ) {}
 
   /**
@@ -48,7 +52,6 @@ export class TypeOrmFlowTriggerStore implements FlowTriggerStore {
    * while its editor tests, these stand in for them (see `FlowTestRun`).
    */
   private async testNodes(context?: TransactionContext): Promise<FlowNodeRecord[]> {
-    if (!this.leases) return [];
     const armed = await this.leases.armedTests(new Date(), context);
     return armed.flatMap(testTriggerCandidates);
   }
@@ -144,8 +147,8 @@ export class TypeOrmFlowTriggerStore implements FlowTriggerStore {
   }
 
   private toLinkReceiver(node: ResourceFlowNode): LinkReceiver {
-    const { id, name, enabled } = node.flow;
-    return { node: toNodeRecord(node), flow: { id, name, enabled } };
+    const { id, name, enabled, editLeaseUntil } = node.flow;
+    return { node: toNodeRecord(node), flow: { id, name, enabled, paused: isPaused(editLeaseUntil) } };
   }
 
   async findLinkReceiver(flowId: number, nodeId: string, context?: TransactionContext): Promise<LinkReceiver | null> {
@@ -218,24 +221,24 @@ export class TypeOrmFlowTriggerStore implements FlowTriggerStore {
 
   async findInactivityTargets(): Promise<InactivityTarget[]> {
     const type = ResourceFlowNodeType.INPUT_RESOURCE_ACTIVITY_NO_ACTIVITY;
+    // Paused flows too, marked: they keep their schedule while someone edits them.
     const resourceNodes = await this.nodes
       .createQueryBuilder('node')
-      .innerJoin(
-        'node.flow',
-        'flow',
-        `flow.enabled = :enabled AND flow.scope = 'resource' AND ${NOT_PAUSED_SQL('flow')}`,
-        {
-          enabled: true,
-          pausedAt: new Date(),
-        },
-      )
+      .innerJoinAndSelect('node.flow', 'flow', `flow.enabled = :enabled AND flow.scope = 'resource'`, { enabled: true })
       .innerJoin(ResourceUsage, 'usage', `usage.resourceId = node.resourceId AND ${activeUsageSql('usage')}`)
       .where('node.type = :type', { type })
       .distinct(true)
       .getMany();
-    const pairs = resourceNodes.map((node) => ({ node: toNodeRecord(node), resourceId: node.resourceId as number }));
+    const pairs: InactivityTarget[] = resourceNodes.map((node) => ({
+      node: toNodeRecord(node),
+      resourceId: node.resourceId as number,
+      paused: isPaused(node.flow.editLeaseUntil),
+    }));
 
-    const globalNodes = await this.nodes.find({ where: enabledGlobalNodesWhere(type) });
+    const globalNodes = await this.nodes.find({
+      where: { type, flow: { enabled: true, scope: 'global' } },
+      relations: { flow: true },
+    });
     if (globalNodes.length > 0) {
       const active: Array<{ resourceId: number }> = await this.dataSource.manager
         .createQueryBuilder(ResourceUsage, 'usage')
@@ -244,8 +247,9 @@ export class TypeOrmFlowTriggerStore implements FlowTriggerStore {
         .distinct(true)
         .getRawMany();
       for (const node of globalNodes) {
+        const paused = isPaused(node.flow.editLeaseUntil);
         for (const { resourceId } of active) {
-          pairs.push({ node: toNodeRecord(node), resourceId: Number(resourceId) });
+          pairs.push({ node: toNodeRecord(node), resourceId: Number(resourceId), paused });
         }
       }
     }

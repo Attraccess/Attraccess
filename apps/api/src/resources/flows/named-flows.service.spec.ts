@@ -8,6 +8,7 @@ import { ResourceFlowsService } from './resource-flows.service';
 import { getCoreNodeFlowScopes } from './schemas/core-node-schemas';
 import { getNodeFlowScopes } from './schemas/node-flow-scopes';
 import { registerPluginFlowNodes } from '../../plugin-system/flows/node-registry';
+import { noFlowEditSessions } from './edit-session/no-edit-mode.test-fixture';
 
 const T = ResourceFlowNodeType;
 const testActor: AuditActor = { id: 7, authenticationMethod: 'session' };
@@ -65,6 +66,7 @@ describe('NamedFlowsService with global flows', () => {
     {} as never,
     { emit } as never,
     {} as never,
+    noFlowEditSessions(),
   );
 
   const position = { x: 0, y: 0 };

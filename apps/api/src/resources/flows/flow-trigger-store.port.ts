@@ -6,10 +6,11 @@ export const FLOW_TRIGGER_STORE = Symbol.for('attraccess.flows.trigger-store');
 /** The handle a node continues on when its result names none; edges stored without a handle belong to it too. */
 export const DEFAULT_OUTPUT_HANDLE = 'output';
 
-/** A "Receive from flow" node with the flow it is in; the flow may be switched off. */
+/** A "Receive from flow" node with the flow it is in; the flow may be switched off or paused. */
 export interface LinkReceiver {
   node: FlowNodeRecord;
-  flow: { id: number; name: string; enabled: boolean };
+  /** `paused`: someone edits the flow (edit lease), so its saved version takes nothing in. */
+  flow: { id: number; name: string; enabled: boolean; paused: boolean };
 }
 
 /** One receive node, or the receive nodes of a resource with this name. */
@@ -19,6 +20,8 @@ export type LinkReceiverSearch = { flowId: number; nodeId: string } | { resource
 export interface InactivityTarget {
   node: FlowNodeRecord;
   resourceId: number;
+  /** Someone edits the node's flow: it does not fire, but keeps its schedule. */
+  paused?: boolean;
 }
 
 /**
@@ -65,10 +68,13 @@ export interface FlowTriggerStore {
    */
   findVariableTriggerNodes(resourceId: number | null, flowId?: number | null): Promise<FlowNodeRecord[]>;
 
-  /** The receive node `nodeId` of flow `flowId`, whether or not the flow is switched on; null when there is none. */
+  /**
+   * The receive node `nodeId` of flow `flowId`, whether or not the flow is switched on or paused; null when there is
+   * none.
+   */
   findLinkReceiver(flowId: number, nodeId: string, context?: TransactionContext): Promise<LinkReceiver | null>;
 
-  /** The receive nodes named `name` in all flows of the resource, switched on or not. */
+  /** The receive nodes named `name` in all flows of the resource, switched on or not, paused or not. */
   findLinkReceiversByName(resourceId: number, name: string, context?: TransactionContext): Promise<LinkReceiver[]>;
 
   /** The names of the stopped flows that had such a receive node: they wait for their repair and have no nodes. */
@@ -83,7 +89,10 @@ export interface FlowTriggerStore {
   /** The nodes of this type of the unsaved canvases that tests in the editor wait with. */
   findTestTriggerNodes(type: string): Promise<FlowNodeRecord[]>;
 
-  /** Every (no-activity node of an enabled flow, machine with an active session) pair. */
+  /**
+   * Every (no-activity node of an enabled flow, machine with an active session) pair; the pairs of paused flows are
+   * marked `paused`.
+   */
   findInactivityTargets(): Promise<InactivityTarget[]>;
 
   /** The resource a run acts on, or null when it no longer exists. */

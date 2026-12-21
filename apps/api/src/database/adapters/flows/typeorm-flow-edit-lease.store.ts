@@ -15,16 +15,30 @@ import { managerFor } from '../resources/persistence-context';
 
 type LeaseRow = Pick<Flow, 'id' | 'editLeaseUntil' | 'editLease'>;
 
+/** An armed test as read, with the end of its lease; `armedTests` filters these by the time it is asked at. */
+type ArmedRow = ArmedFlowTest & { leaseUntil: number };
+
+/**
+ * How long one read of the armed tests serves the trigger lookups that follow. Every trigger event asks, and the read
+ * parses every waiting canvas; a test that is armed on another instance may show this much later.
+ */
+export const ARMED_TESTS_TTL_MS = 1_000;
+
 const isActive = (row: LeaseRow | null, now: Date): row is LeaseRow & { editLease: FlowEditLease } =>
   !!row?.editLease && !!row.editLeaseUntil && row.editLeaseUntil.getTime() > now.getTime();
 
-/** Edit leases on the `flow` row; every change locks the row, so two instances never both take a lease or a test. */
+/**
+ * Edit leases on the `flow` row; every change locks the row, so two instances never both take a lease or a test. The
+ * armed tests are read at most once a second (single flight) and read anew after every change made here.
+ */
 @Injectable()
 export class TypeOrmFlowEditLeaseStore implements FlowEditLeaseStore {
   constructor(
     @InjectDataSource() private readonly dataSource: DataSource,
     @Optional() @Inject(UNIT_OF_WORK) private readonly unitOfWork?: ScopedUnitOfWork<EntityManager>,
   ) {}
+
+  private armedCache: { readAt: number; rows: Promise<ArmedRow[]> } | null = null;
 
   async read(flowId: number, now: Date): Promise<FlowEditLease | null> {
     const row = await this.dataSource.getRepository(Flow).findOne({
@@ -39,18 +53,23 @@ export class TypeOrmFlowEditLeaseStore implements FlowEditLeaseStore {
     flowId: number,
     change: (row: LeaseRow | null) => { write?: Partial<Flow>; result: T },
   ): Promise<T> {
-    return this.dataSource.transaction(async (manager) => {
-      const row = await manager
-        .getRepository(Flow)
-        .createQueryBuilder('flow')
-        .select(['flow.id', 'flow.editLeaseUntil', 'flow.editLease'])
-        .where('flow.id = :flowId', { flowId })
-        .setLock('pessimistic_write')
-        .getOne();
-      const { write, result } = change(row);
-      if (row && write) await manager.getRepository(Flow).update({ id: flowId }, write);
-      return result;
-    });
+    try {
+      return await this.dataSource.transaction(async (manager) => {
+        const row = await manager
+          .getRepository(Flow)
+          .createQueryBuilder('flow')
+          .select(['flow.id', 'flow.editLeaseUntil', 'flow.editLease'])
+          .where('flow.id = :flowId', { flowId })
+          .setLock('pessimistic_write')
+          .getOne();
+        const { write, result } = change(row);
+        if (row && write) await manager.getRepository(Flow).update({ id: flowId }, write);
+        return result;
+      });
+    } finally {
+      // After the commit, so a read that started before it is not kept.
+      this.armedCache = null;
+    }
   }
 
   acquire(flowId: number, holder: FlowEditLeaseHolder, now: Date, until: Date): Promise<FlowEditLease | null> {
@@ -68,6 +87,15 @@ export class TypeOrmFlowEditLeaseStore implements FlowEditLeaseStore {
         write: { editLeaseUntil: until, editLease: lease, ...(own ? {} : { editTestDraft: null }) },
         result: lease,
       };
+    });
+  }
+
+  renew(flowId: number, userId: number, _now: Date, until: Date): Promise<FlowEditLease | null> {
+    return this.change(flowId, (row) => {
+      // Released (null), or taken by someone else after it ran out: there is nothing of this user's to renew.
+      if (!row?.editLease || row.editLease.holder.userId !== userId) return { result: null };
+      const lease: FlowEditLease = { ...row.editLease, expiresAt: until.toISOString() };
+      return { write: { editLeaseUntil: until, editLease: lease }, result: lease };
     });
   }
 
@@ -115,6 +143,21 @@ export class TypeOrmFlowEditLeaseStore implements FlowEditLeaseStore {
   }
 
   async armedTests(now: Date, context?: TransactionContext): Promise<ArmedFlowTest[]> {
+    const at = now.getTime();
+    let entry = this.armedCache;
+    if (!entry || at < entry.readAt || at - entry.readAt >= ARMED_TESTS_TTL_MS) {
+      const read = { readAt: at, rows: this.readArmedRows(now, context) };
+      read.rows.catch(() => {
+        if (this.armedCache === read) this.armedCache = null;
+      });
+      this.armedCache = entry = read;
+    }
+    return (await entry.rows).flatMap(({ leaseUntil, ...armed }) =>
+      leaseUntil > at && new Date(armed.test.expiresAt).getTime() > at ? [armed] : [],
+    );
+  }
+
+  private async readArmedRows(now: Date, context?: TransactionContext): Promise<ArmedRow[]> {
     const rows = await managerFor(context, this.dataSource.manager, this.unitOfWork)
       .getRepository(Flow)
       .createQueryBuilder('flow')
@@ -125,9 +168,17 @@ export class TypeOrmFlowEditLeaseStore implements FlowEditLeaseStore {
       .getMany();
     return rows.flatMap((row) => {
       const test = row.editLease?.test;
-      if (!test || test.claimedAt || !row.editTestDraft) return [];
-      if (new Date(test.expiresAt).getTime() <= now.getTime()) return [];
-      return [{ flowId: row.id, scope: row.scope, resourceId: row.resourceId, test, draft: row.editTestDraft }];
+      if (!test || test.claimedAt || !row.editTestDraft || !row.editLeaseUntil) return [];
+      return [
+        {
+          flowId: row.id,
+          scope: row.scope,
+          resourceId: row.resourceId,
+          test,
+          draft: row.editTestDraft,
+          leaseUntil: row.editLeaseUntil.getTime(),
+        },
+      ];
     });
   }
 }

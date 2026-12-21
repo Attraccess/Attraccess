@@ -25,7 +25,7 @@ While you edit, the flow is **paused for everyone**. Its saved version reacts to
 
 - you click **Save**: from then on the saved version runs,
 - you click **Stop editing**: the last saved version runs again,
-- you leave the page (or close the tab, or lose the connection): the flow runs again about a minute later.
+- you leave the page (or close the tab, or lose the connection): the flow runs again about one and a half minutes later.
 
 > [!WARNING]
 > Do not edit a flow that controls a machine or a door while people use it: nothing in the flow reacts until you are done. Test changes in a quiet moment.

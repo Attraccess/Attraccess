@@ -1,5 +1,7 @@
-import { Flow, Resource, ResourceFlowNode } from '@attraccess/database-entities';
+import { Flow, Resource, ResourceFlowEdge, ResourceFlowNode } from '@attraccess/database-entities';
 import { ResourceFlowNodeType, ResourceType, type FlowCanvasInput } from '@attraccess/application-models';
+import { unitOfWorkFor } from '../../../database/adapters/shared-unit-of-work';
+import { TypeOrmFlowResourceDirectory } from '../../../database/adapters/flows/typeorm-flow-resource-directory';
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { DataSource } from 'typeorm';
@@ -13,12 +15,15 @@ import type { FlowExecutionTestScope } from '../execution/fixtures/flow-test-sco
 import { ResourceFlowLogType } from '../dto/flow-log.dto';
 import { FlowLogRecorderService } from '../logs/flow-log-recorder.service';
 import { ResourceFlowsService } from '../resource-flows.service';
-import { flowsOfResource } from '../named-flows.service';
+import { flowsOfResource, NamedFlowsService } from '../named-flows.service';
 import { EDIT_LEASE_MS, FlowEditRefusal, FlowEditSessionService, TEST_LISTEN_MS } from './flow-edit-session.service';
 
 const STARTED = ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STARTED;
 const SET_HEALTH = ResourceFlowNodeType.OUTPUT_RESOURCE_HEALTH_SET;
 const SET_PAYLOAD = ResourceFlowNodeType.PROCESSING_SET_PAYLOAD;
+const STOPPED = ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STOPPED;
+const LINK_IN = ResourceFlowNodeType.LINK_IN;
+const LINK_OUT = ResourceFlowNodeType.LINK_OUT;
 const ada = { id: 1, username: 'ada', firstName: 'Ada', lastName: 'Lovelace' };
 const bob = { id: 2, username: 'bob' };
 
@@ -51,13 +56,35 @@ describe('Flow edit mode (PostgreSQL)', () => {
   let otherFlowId: number;
   const instance = () => {
     const leases = new TypeOrmFlowEditLeaseStore(source);
-    const triggers = new TypeOrmFlowTriggerStore(source, undefined, leases);
+    const triggers = new TypeOrmFlowTriggerStore(source, leases);
     const graph = new TypeOrmFlowGraphStore(source);
     const rules = new ResourceFlowsService(graph, { find: async () => ({}) } as never, {} as never);
     const sessions = new FlowEditSessionService(leases, graph, rules, new EventEmitter2());
     return { leases, triggers, sessions };
   };
   const owner = () => flowsOfResource(resourceId);
+  /** The flow runner of an instance, on the spec's fakes for everything but the flows themselves. */
+  const executorOf = (on: ReturnType<typeof instance>, scope: FlowExecutionTestScope) => {
+    const flowLogs = new FlowLogRecorderService();
+    const executor = new ResourceFlowsExecutorService(
+      on.triggers,
+      flowLogs,
+      scope.billingItems,
+      scope.unitOfWork as never,
+      scope.resourceHealthService,
+      scope.variablesService,
+      { time: (_n: string, fn: () => unknown) => fn() } as never,
+      {
+        timeFlow: <T>(_t: string, fn: () => Promise<T>) => fn(),
+        timeNode: <T>(_n: string, fn: () => Promise<T>) => fn(),
+      } as never,
+      scope.operatingIntervals as never,
+      scope.devices as never,
+      on.leases,
+    );
+    executor.attachUsage(scope.resourceUsageService);
+    return { flowLogs, executor };
+  };
   const ids = (nodes: Array<{ id: string }>) => nodes.map((node) => node.id).sort();
 
   beforeAll(async () => {
@@ -199,24 +226,7 @@ describe('Flow edit mode (PostgreSQL)', () => {
 
     it('runs only the steps on the way to the chosen node, stops before it and records its input', async () => {
       const a = instance();
-      const flowLogs = new FlowLogRecorderService();
-      const executor = new ResourceFlowsExecutorService(
-        a.triggers,
-        flowLogs,
-        scope.billingItems,
-        scope.unitOfWork as never,
-        scope.resourceHealthService,
-        scope.variablesService,
-        { time: (_n: string, fn: () => unknown) => fn() } as never,
-        {
-          timeFlow: <T>(_t: string, fn: () => Promise<T>) => fn(),
-          timeNode: <T>(_n: string, fn: () => Promise<T>) => fn(),
-        } as never,
-        scope.operatingIntervals as never,
-        scope.devices as never,
-        a.leases,
-      );
-      executor.attachUsage(scope.resourceUsageService);
+      const { flowLogs, executor } = executorOf(a, scope);
 
       await a.sessions.enter(owner(), flowId, ada);
       const draft: FlowCanvasInput = {
@@ -263,6 +273,8 @@ describe('Flow edit mode (PostgreSQL)', () => {
       expect(ran.sort()).toEqual(['on-the-way', 'saved-start']);
       const chosen = logs.find((log) => log.nodeId === 'chosen');
       expect(chosen?.type).toBe(ResourceFlowLogType.NODE_PROCESSING_STARTED);
+      // The flag leads, so it survives when a long input is cut off at the end.
+      expect(chosen?.payload?.startsWith('{"stoppedBeforeNode":true,')).toBe(true);
       expect(JSON.parse(chosen?.payload as string)).toMatchObject({
         stoppedBeforeNode: true,
         input: { greeting: 'hello' },
@@ -294,6 +306,330 @@ describe('Flow edit mode (PostgreSQL)', () => {
         code: FlowEditRefusal.TargetUnreachable,
       });
       expect((await a.leases.read(flowId, new Date()))?.test ?? null).toBeNull();
+    });
+
+    it('refuses the same way when only steps without a trigger lead to the chosen node', async () => {
+      const a = instance();
+      await a.sessions.enter(owner(), flowId, ada);
+      const draft: FlowCanvasInput = {
+        nodes: [
+          { id: 'saved-start', type: STARTED, position: { x: 0, y: 0 }, data: {} },
+          { id: 'loose-step', type: SET_PAYLOAD, position: { x: 200, y: 0 }, data: { entries: [] } },
+          { id: 'chosen', type: SET_PAYLOAD, position: { x: 200, y: 100 }, data: { entries: [] } },
+        ],
+        edges: [{ id: 'e1', source: 'loose-step', target: 'chosen', sourceHandle: null, targetHandle: null }],
+      };
+
+      const refusal = await a.sessions
+        .startTest(owner(), flowId, ada, { ...draft, targetNodeId: 'chosen' } as never, async () => false)
+        .catch((error: unknown) => error);
+
+      expect(refusal).toBeInstanceOf(BadRequestException);
+      expect((refusal as BadRequestException).getResponse()).toMatchObject({
+        code: FlowEditRefusal.TargetUnreachable,
+      });
+    });
+  });
+
+  describe('the canvas of a test', () => {
+    it("may not take the node id of another flow, as it would stand in for that flow's node", async () => {
+      const a = instance();
+      await a.sessions.enter(owner(), flowId, ada);
+      const draft = { nodes: [{ id: 'other-start', type: STARTED, position: { x: 0, y: 0 }, data: {} }], edges: [] };
+
+      const refusal = await a.sessions
+        .startTest(owner(), flowId, ada, draft, async () => false)
+        .catch((error: unknown) => error);
+
+      expect(refusal).toBeInstanceOf(BadRequestException);
+      expect((refusal as BadRequestException).getResponse()).toMatchObject({ nodeIds: ['other-start'] });
+      expect((await a.leases.read(flowId, new Date()))?.test ?? null).toBeNull();
+      // The other flow's trigger is still its own.
+      expect(ids(await a.triggers.findTriggerNodesForResource(resourceId, STARTED))).toEqual(['other-start']);
+    });
+
+    it('may not hold a node type nobody offers', async () => {
+      const a = instance();
+      await a.sessions.enter(owner(), flowId, ada);
+      const draft = {
+        nodes: [{ id: 'saved-start', type: 'plugin.gone.trigger', position: { x: 0, y: 0 }, data: {} }],
+        edges: [],
+      };
+
+      await expect(a.sessions.startTest(owner(), flowId, ada, draft, async () => false)).rejects.toBeInstanceOf(
+        BadRequestException,
+      );
+    });
+
+    it('waits on other instances at most a second after it ended, and never runs then', async () => {
+      const now = new Date('2026-12-20T16:00:00Z');
+      fakeClock(now);
+      const a = instance();
+      const b = instance();
+      await a.sessions.enter(owner(), flowId, ada);
+      const draft = { nodes: [{ id: 'saved-start', type: STARTED, position: { x: 0, y: 0 }, data: {} }], edges: [] };
+      const { lease } = await a.sessions.startTest(owner(), flowId, ada, draft, async () => false);
+      const tested = (nodes: Array<{ testRunId?: string }>) => nodes.some((node) => node.testRunId === lease?.test?.id);
+      expect(tested(await b.triggers.findTriggerNodesForResource(resourceId, STARTED))).toBe(true);
+
+      await a.sessions.cancelTest(owner(), flowId, ada.id);
+      // Instance A reads anew after its own change; B may still answer from its last read.
+      expect(tested(await a.triggers.findTriggerNodesForResource(resourceId, STARTED))).toBe(false);
+      jest.setSystemTime(new Date(now.getTime() + 500));
+      expect(await b.leases.claimTest(flowId, lease?.test?.id as string, new Date())).toBe(false);
+      jest.setSystemTime(new Date(now.getTime() + 1_500));
+      expect(tested(await b.triggers.findTriggerNodesForResource(resourceId, STARTED))).toBe(false);
+    });
+  });
+
+  describe('renewing the lease (heartbeat)', () => {
+    it('extends the own lease and keeps its start', async () => {
+      const now = new Date('2026-12-20T17:00:00Z');
+      fakeClock(now);
+      const a = instance();
+      await a.sessions.enter(owner(), flowId, ada);
+      jest.setSystemTime(new Date(now.getTime() + 20_000));
+
+      const { lease, isMine } = await a.sessions.renew(owner(), flowId, ada.id);
+
+      expect(isMine).toBe(true);
+      expect(lease).toMatchObject({
+        startedAt: now.toISOString(),
+        expiresAt: new Date(now.getTime() + 20_000 + EDIT_LEASE_MS).toISOString(),
+      });
+    });
+
+    it('is refused after Save or Stop editing ended the lease, and pauses nothing', async () => {
+      const a = instance();
+      await a.sessions.enter(owner(), flowId, ada);
+      await a.sessions.leave(owner(), flowId, ada.id);
+
+      const refusal = await a.sessions.renew(owner(), flowId, ada.id).catch((error: unknown) => error);
+
+      expect(refusal).toBeInstanceOf(ConflictException);
+      expect((refusal as ConflictException).getResponse()).toMatchObject({ code: FlowEditRefusal.NotEditing });
+      expect(await a.leases.read(flowId, new Date())).toBeNull();
+      expect(ids(await a.triggers.findTriggerNodesForResource(resourceId, STARTED))).toEqual([
+        'other-start',
+        'saved-start',
+      ]);
+    });
+
+    it('takes up the own lease again after it ran out, with its test', async () => {
+      const now = new Date('2026-12-20T18:00:00Z');
+      fakeClock(now);
+      const a = instance();
+      await a.sessions.enter(owner(), flowId, ada);
+      const draft = { nodes: [{ id: 'saved-start', type: STARTED, position: { x: 0, y: 0 }, data: {} }], edges: [] };
+      const started = await a.sessions.startTest(owner(), flowId, ada, draft, async () => false);
+      jest.setSystemTime(new Date(now.getTime() + EDIT_LEASE_MS + 5_000));
+      expect(await a.leases.read(flowId, new Date())).toBeNull();
+
+      const { lease } = await a.sessions.renew(owner(), flowId, ada.id);
+
+      expect(lease).toMatchObject({ startedAt: now.toISOString(), test: { id: started.lease?.test?.id } });
+      expect((await a.leases.armedTests(new Date())).map((armed) => armed.test.id)).toEqual([started.lease?.test?.id]);
+    });
+
+    it('is refused while someone else holds the flow, also after the own lease ran out', async () => {
+      const now = new Date('2026-12-20T19:00:00Z');
+      fakeClock(now);
+      const a = instance();
+      await a.sessions.enter(owner(), flowId, ada);
+
+      await expect(a.sessions.renew(owner(), flowId, bob.id)).rejects.toBeInstanceOf(ConflictException);
+
+      jest.setSystemTime(new Date(now.getTime() + EDIT_LEASE_MS + 5_000));
+      await a.sessions.enter(owner(), flowId, bob);
+      const refusal = await a.sessions.renew(owner(), flowId, ada.id).catch((error: unknown) => error);
+      expect((refusal as ConflictException).getResponse()).toMatchObject({ code: FlowEditRefusal.NotEditing });
+      expect((await a.sessions.status(owner(), flowId, ada.id)).lease?.holder.userId).toBe(bob.id);
+    });
+  });
+
+  describe('saving through the flows service', () => {
+    const save = (sessions: FlowEditSessionService, actorId: number | null) => {
+      const graph = new TypeOrmFlowGraphStore(source, unitOfWorkFor(source), {
+        record: async () => ({ status: 'recorded' }),
+      } as never);
+      const directory = new TypeOrmFlowResourceDirectory(source);
+      const rules = new ResourceFlowsService(graph, directory, {} as never);
+      const flows = new NamedFlowsService(
+        graph,
+        rules,
+        { record: async () => ({ status: 'recorded' }) } as never,
+        directory,
+        new EventEmitter2(),
+        {} as never,
+        sessions,
+      );
+      const canvas = {
+        nodes: [{ id: 'saved-start', type: STARTED, position: { x: 0, y: 0 }, data: {} }],
+        edges: [],
+      };
+      return flows.saveCanvas(owner(), flowId, canvas as never, { id: actorId, authenticationMethod: 'session' });
+    };
+
+    it('refuses the save of someone who does not hold the lease', async () => {
+      const a = instance();
+      await a.sessions.enter(owner(), flowId, ada);
+
+      const refusal = await save(a.sessions, bob.id).catch((error: unknown) => error);
+
+      expect(refusal).toBeInstanceOf(ConflictException);
+      expect((refusal as ConflictException).getResponse()).toMatchObject({ code: FlowEditRefusal.EditedByOther });
+      expect((await a.leases.read(flowId, new Date()))?.holder.userId).toBe(ada.id);
+    });
+
+    it("ends the holder's edit mode, so the saved trigger runs again", async () => {
+      const a = instance();
+      await a.sessions.enter(owner(), flowId, ada);
+
+      await save(a.sessions, ada.id);
+
+      expect(await a.leases.read(flowId, new Date())).toBeNull();
+      expect(ids(await a.triggers.findTriggerNodesForResource(resourceId, STARTED))).toEqual([
+        'other-start',
+        'saved-start',
+      ]);
+    });
+
+    it('lets a save without a user (scripts) through, and leaves the lease alone', async () => {
+      const a = instance();
+      await a.sessions.enter(owner(), flowId, ada);
+
+      await expect(save(a.sessions, null)).resolves.toMatchObject({
+        nodes: [expect.objectContaining({ id: 'saved-start' })],
+      });
+      expect((await a.leases.read(flowId, new Date()))?.holder.userId).toBe(ada.id);
+    });
+  });
+
+  describe('"Send to flow" into a paused flow', () => {
+    let scope: FlowExecutionTestScope;
+    let drillId: number;
+    let senderFlowId: number;
+    let receiverFlowId: number;
+    let globalSenderFlowId: number;
+    const drill = () => flowsOfResource(drillId);
+
+    beforeAll(async () => {
+      const resources = source.getRepository(Resource);
+      drillId = (await resources.save(resources.create({ name: 'Drill', type: ResourceType.Machine }))).id;
+      const flows = source.getRepository(Flow);
+      const [sender, receiver, globalSender] = await flows.save([
+        flows.create({ name: 'Sender', scope: 'resource', resourceId: drillId }),
+        flows.create({ name: 'Receiver', scope: 'resource', resourceId: drillId }),
+        flows.create({ name: 'Global sender', scope: 'global', resourceId: null }),
+      ]);
+      senderFlowId = sender.id;
+      receiverFlowId = receiver.id;
+      globalSenderFlowId = globalSender.id;
+      const at = { x: 0, y: 0 };
+      const nodes = source.getRepository(ResourceFlowNode);
+      await nodes.save([
+        nodes.create({
+          id: 'send-start',
+          type: STARTED,
+          position: at,
+          data: {},
+          resourceId: drillId,
+          flowId: sender.id,
+        }),
+        nodes.create({
+          id: 'send-by-id',
+          type: LINK_OUT,
+          position: at,
+          data: { mode: 'fixed', targets: [{ flowId: receiver.id, nodeId: 'receive' }] },
+          resourceId: drillId,
+          flowId: sender.id,
+        }),
+        nodes.create({
+          id: 'receive',
+          type: LINK_IN,
+          position: at,
+          data: { name: 'inbox' },
+          resourceId: drillId,
+          flowId: receiver.id,
+        }),
+        nodes.create({
+          id: 'global-stop',
+          type: STOPPED,
+          position: at,
+          data: {},
+          resourceId: null,
+          flowId: globalSender.id,
+        }),
+        nodes.create({
+          id: 'send-by-name',
+          type: LINK_OUT,
+          position: at,
+          data: { mode: 'byName', name: 'inbox' },
+          resourceId: null,
+          flowId: globalSender.id,
+        }),
+      ]);
+      const edges = source.getRepository(ResourceFlowEdge);
+      await edges.save([
+        edges.create({
+          id: 'send-e1',
+          source: 'send-start',
+          target: 'send-by-id',
+          resourceId: drillId,
+          flowId: sender.id,
+        }),
+        edges.create({
+          id: 'send-e2',
+          source: 'global-stop',
+          target: 'send-by-name',
+          resourceId: null,
+          flowId: globalSender.id,
+        }),
+      ]);
+    });
+
+    beforeEach(() => {
+      scope = {} as FlowExecutionTestScope;
+      resetTestFixture(scope);
+    });
+
+    const run = async (trigger: typeof STARTED | typeof STOPPED) => {
+      const { flowLogs, executor } = executorOf(instance(), scope);
+      flowLogs.keepAlive({ resourceId: drillId });
+      flowLogs.keepAlive({ resourceId: null });
+      await executor.runFlow(drillId, trigger, { event: { timestamp: '2026-12-20T14:02:00Z' } });
+      return [...flowLogs.getLogs({ resourceId: drillId }).logs, ...flowLogs.getLogs({ resourceId: null }).logs];
+    };
+    const received = (logs: Awaited<ReturnType<typeof run>>) => logs.some((log) => log.flowId === receiverFlowId);
+    const completed = (logs: Awaited<ReturnType<typeof run>>, flow: number) =>
+      logs.some((log) => log.flowId === flow && log.type === ResourceFlowLogType.FLOW_COMPLETED) &&
+      !logs.some((log) => log.flowId === flow && log.type === ResourceFlowLogType.NODE_PROCESSING_FAILED);
+    const warned = (logs: Awaited<ReturnType<typeof run>>, nodeId: string) =>
+      logs.some((log) => log.nodeId === nodeId && log.type === ResourceFlowLogType.NODE_WARNING);
+
+    it('reaches the receiver while nobody edits its flow', async () => {
+      expect(received(await run(STARTED))).toBe(true);
+      expect(received(await run(STOPPED))).toBe(true);
+    });
+
+    it('leaves out a receiver picked by id while its flow is edited; the sender completes', async () => {
+      await instance().sessions.enter(drill(), receiverFlowId, ada);
+
+      const logs = await run(STARTED);
+
+      expect(received(logs)).toBe(false);
+      expect(completed(logs, senderFlowId)).toBe(true);
+      expect(warned(logs, 'send-by-id')).toBe(true);
+    });
+
+    it('leaves out a receiver found by name while its flow is edited; the sender completes', async () => {
+      await instance().sessions.enter(drill(), receiverFlowId, ada);
+
+      const logs = await run(STOPPED);
+
+      expect(received(logs)).toBe(false);
+      expect(completed(logs, globalSenderFlowId)).toBe(true);
+      expect(warned(logs, 'send-by-name')).toBe(true);
     });
   });
 });

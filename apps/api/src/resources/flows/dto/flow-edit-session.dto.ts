@@ -1,5 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsArray, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, IsArray, IsOptional, IsString, MaxLength, ValidateNested } from 'class-validator';
 import { Type } from 'class-transformer';
 import { ResourceFlowNodeDto } from './resource-flow-node.dto';
 import { ResourceFlowEdgeDto } from './resource-flow-edge.dto';
@@ -68,19 +68,36 @@ export class FlowEditSessionDto {
   @ApiProperty({ description: 'Whether the lease belongs to the user who asked' })
   isMine!: boolean;
 
-  @ApiProperty({ description: 'How long a lease lasts after its last renewal, in milliseconds', example: 60000 })
+  @ApiProperty({ description: 'How long a lease lasts after its last renewal, in milliseconds', example: 90000 })
   leaseMs!: number;
 }
 
+/**
+ * The largest canvas a test takes. Saving has no such bound, but a test's canvas is parsed again for every trigger event
+ * while it waits; 500 nodes is far beyond any flow the editor can still show.
+ */
+export const MAX_TEST_NODES = 500;
+export const MAX_TEST_EDGES = 1000;
+
 export class StartFlowTestDto {
-  @ApiProperty({ description: 'The nodes of the unsaved canvas to test', type: [ResourceFlowNodeDto] })
+  @ApiProperty({
+    description: `The nodes of the unsaved canvas to test, at most ${MAX_TEST_NODES}`,
+    type: [ResourceFlowNodeDto],
+    maxItems: MAX_TEST_NODES,
+  })
   @IsArray()
+  @ArrayMaxSize(MAX_TEST_NODES)
   @ValidateNested({ each: true })
   @Type(() => ResourceFlowNodeDto)
   nodes!: ResourceFlowNodeDto[];
 
-  @ApiProperty({ description: 'The edges of the unsaved canvas to test', type: [ResourceFlowEdgeDto] })
+  @ApiProperty({
+    description: `The edges of the unsaved canvas to test, at most ${MAX_TEST_EDGES}`,
+    type: [ResourceFlowEdgeDto],
+    maxItems: MAX_TEST_EDGES,
+  })
   @IsArray()
+  @ArrayMaxSize(MAX_TEST_EDGES)
   @ValidateNested({ each: true })
   @Type(() => ResourceFlowEdgeDto)
   edges!: ResourceFlowEdgeDto[];

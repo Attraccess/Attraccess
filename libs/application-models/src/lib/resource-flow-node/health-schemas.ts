@@ -7,11 +7,8 @@ export const ResourceHealthHeartbeatNodeDataSchema = z.object({
     advanced: true,
     helpText: 'Keeps several states of the same resource apart.',
   }),
-  timeoutSeconds: z
-    .number()
-    .int()
-    .positive()
-    .describe('If no heartbeat is received within this many seconds, the resource is marked unhealthy'),
+  // Its help text comes from the editor's translations (config.timeoutSeconds.helpText), so German shows no English.
+  timeoutSeconds: z.number().int().positive(),
   unhealthyReason: z.string().optional().default('').meta({
     helpText: 'Reason shown when the heartbeat times out.',
   }),

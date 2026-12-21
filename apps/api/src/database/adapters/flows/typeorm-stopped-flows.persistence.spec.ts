@@ -3,6 +3,7 @@ import { Flow, ResourceFlowNode } from '@attraccess/database-entities';
 import { flowsOfResource, GLOBAL_FLOWS } from '../../../resources/flows/named-flows.service';
 import { openFlowCanvasDatabase, startToDeviceCanvas, testActor } from './flow-canvas-database.test-fixture';
 import { TypeOrmFlowTriggerStore } from './typeorm-flow-trigger.store';
+import { TypeOrmFlowEditLeaseStore } from './typeorm-flow-edit-lease.store';
 
 const stopped: StoppedFlowRecord = {
   stoppedAt: '2026-12-01T10:00:00.000Z',
@@ -22,7 +23,7 @@ describe('stopped flows (PostgreSQL)', () => {
 
   beforeEach(async () => {
     db = await openFlowCanvasDatabase();
-    triggers = new TypeOrmFlowTriggerStore(db.source);
+    triggers = new TypeOrmFlowTriggerStore(db.source, new TypeOrmFlowEditLeaseStore(db.source));
     await db.flows.update({ id: db.resourceFlow.id }, { stopped });
   });
   afterEach(() => db.source.destroy());

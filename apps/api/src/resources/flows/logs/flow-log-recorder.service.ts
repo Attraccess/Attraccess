@@ -25,6 +25,13 @@ const MAX_PAYLOAD_CHARS = 8000;
  * later; still bounded, as they are held in memory.
  */
 export const MAX_TEST_PAYLOAD_CHARS = 500_000;
+/**
+ * What the long entries of one test may hold in all. Past it, the test's entries are cut like ordinary ones, so a test
+ * through many nodes with large data cannot fill the memory.
+ */
+export const MAX_TEST_RUN_PAYLOAD_CHARS = 4_000_000;
+/** How many tests' use of that budget is remembered; the one used least recently is forgotten first. */
+const MAX_TRACKED_TEST_RUNS = 100;
 /** Test entries reach the editor wherever its live stream is connected: every instance records them. */
 const TEST_LOG_BROADCAST = 'flows.test-log';
 const SWEEP_INTERVAL_MS = 10_000;
@@ -72,6 +79,8 @@ export class FlowLogRecorderService implements OnModuleInit, OnModuleDestroy {
   private readonly logger = new Logger(FlowLogRecorderService.name);
   private readonly recordings = new Map<FlowLogKey, Recording>();
   private readonly subjects = new Map<FlowLogKey, Subject<ResourceFlowLogEvent>>();
+  /** Per test run, the payload characters its entries hold so far (see {@link MAX_TEST_RUN_PAYLOAD_CHARS}). */
+  private readonly testPayloadChars = new Map<string, number>();
   private sweepInterval?: NodeJS.Timeout;
   // Seeded from the clock so ids keep increasing across API restarts: an open editor keeps the entries it
   // received before a restart, and the log viewer de-duplicates and orders entries by id.
@@ -99,6 +108,7 @@ export class FlowLogRecorderService implements OnModuleInit, OnModuleDestroy {
     this.subjects.forEach((subject) => subject.complete());
     this.subjects.clear();
     this.recordings.clear();
+    this.testPayloadChars.clear();
   }
 
   /**
@@ -166,11 +176,12 @@ export class FlowLogRecorderService implements OnModuleInit, OnModuleDestroy {
       resourceId: input.resourceId,
       flowId: input.flowId,
       type: input.type,
-      payload: this.serializePayload(input.payload, input.testRunId ? MAX_TEST_PAYLOAD_CHARS : MAX_PAYLOAD_CHARS),
+      payload: this.serializePayload(input.payload, this.payloadLimit(input.testRunId)),
       createdAt: new Date(),
       ...(input.testRunId ? { testRunId: input.testRunId } : {}),
     };
 
+    if (input.testRunId) this.spendTestBudget(input.testRunId, log.payload?.length ?? 0);
     this.append(recording, log);
 
     this.subjects.get(key)?.next({ data: log });
@@ -183,14 +194,37 @@ export class FlowLogRecorderService implements OnModuleInit, OnModuleDestroy {
     return this.activeRecording(key);
   }
 
-  /** A test entry another instance recorded: the editor's live stream may be connected here. */
+  /** How long a payload may be: tests get long entries until their budget is spent. */
+  private payloadLimit(testRunId: string | undefined): number {
+    if (!testRunId) return MAX_PAYLOAD_CHARS;
+    const left = MAX_TEST_RUN_PAYLOAD_CHARS - (this.testPayloadChars.get(testRunId) ?? 0);
+    return Math.max(MAX_PAYLOAD_CHARS, Math.min(MAX_TEST_PAYLOAD_CHARS, left));
+  }
+
+  private spendTestBudget(testRunId: string, chars: number): void {
+    const used = (this.testPayloadChars.get(testRunId) ?? 0) + chars;
+    // Re-inserted, so the map's first key is the test used least recently.
+    this.testPayloadChars.delete(testRunId);
+    this.testPayloadChars.set(testRunId, used);
+    if (this.testPayloadChars.size > MAX_TRACKED_TEST_RUNS) {
+      this.testPayloadChars.delete(this.testPayloadChars.keys().next().value as string);
+    }
+  }
+
+  /**
+   * A test entry another instance recorded: the editor's live stream may be connected here. It is kept only in a
+   * recording this instance already has, and otherwise only passed to a connected stream: the instance that ran the
+   * test holds it.
+   */
   private receiveTestLog(log: RecordedFlowLog): void {
     if (!log || typeof log !== 'object' || !log.testRunId) return;
-    const recording = this.ensureRecording(log);
-    if (!recording) return;
+    const key = flowLogKey(log);
+    const recording = this.activeRecording(key);
+    const subject = this.subjects.get(key);
+    if (!recording && !subject) return;
     const received: RecordedFlowLog = { ...log, id: this.nextId++, createdAt: new Date(log.createdAt) };
-    this.append(recording, received);
-    this.subjects.get(flowLogKey(log))?.next({ data: received });
+    if (recording) this.append(recording, received);
+    subject?.next({ data: received });
   }
 
   public subjectFor(owner: FlowLogOwner): Subject<ResourceFlowLogEvent> {

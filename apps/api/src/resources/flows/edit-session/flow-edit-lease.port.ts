@@ -33,6 +33,13 @@ export interface FlowEditLeaseStore {
    */
   acquire(flowId: number, holder: FlowEditLeaseHolder, now: Date, until: Date): Promise<FlowEditLease | null>;
 
+  /**
+   * Extends the lease of `userId` until `until`, also one that ran out, as long as it was not released and nobody else
+   * took the flow since; it keeps its start and its test. Null when `userId` holds no such lease. Unlike
+   * {@link acquire} it never starts a lease: a renewal that arrives after "Save" or "Stop editing" changes nothing.
+   */
+  renew(flowId: number, userId: number, now: Date, until: Date): Promise<FlowEditLease | null>;
+
   /** Ends the lease of `userId` with its test; a lease of someone else stays. */
   release(flowId: number, userId: number, now: Date): Promise<void>;
 
@@ -51,6 +58,9 @@ export interface FlowEditLeaseStore {
   /** Records that the test's run ended. */
   finishTest(flowId: number, testId: string, failed: boolean, now: Date): Promise<void>;
 
-  /** The tests that wait for a trigger at `now`. */
+  /**
+   * The tests that wait for a trigger at `now`. Every trigger lookup asks, so the answer may be up to a second old
+   * (changes made through this store show at once); `claimTest` decides on the row itself.
+   */
   armedTests(now: Date, context?: TransactionContext): Promise<ArmedFlowTest[]>;
 }

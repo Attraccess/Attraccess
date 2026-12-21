@@ -14,6 +14,8 @@ import { NamedFlowsService } from './named-flows.service';
 import { ResourceFlowsController } from './resource-flows.controller';
 import { ResourceFlowsService } from './resource-flows.service';
 import { ResourceNamedFlowsController } from './resource-named-flows.controller';
+import { FlowEditSessionService } from './edit-session/flow-edit-session.service';
+import { noFlowEditSessions } from './edit-session/no-edit-mode.test-fixture';
 
 type Method = 'get' | 'post' | 'patch' | 'put' | 'delete';
 
@@ -60,6 +62,7 @@ describe('resource flow routes', () => {
         { provide: EventEmitter2, useValue: new EventEmitter2() },
         { provide: EncryptionService, useValue: {} },
         { provide: ResourceFlowsExecutorService, useValue: {} },
+        { provide: FlowEditSessionService, useValue: noFlowEditSessions() },
         { provide: ResourceListVisibilityService, useValue: { canSee: jest.fn(async () => true) } },
       ],
     })

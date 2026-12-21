@@ -25,7 +25,7 @@ Während Sie bearbeiten, ist der Flow **für alle pausiert**. Seine gespeicherte
 
 - Sie klicken auf **Speichern**: Ab dann läuft die gespeicherte Fassung,
 - Sie klicken auf **Bearbeitung beenden**: Die zuletzt gespeicherte Fassung läuft wieder,
-- Sie verlassen die Seite (oder schließen den Tab oder verlieren die Verbindung): Der Flow läuft etwa eine Minute später wieder.
+- Sie verlassen die Seite (oder schließen den Tab oder verlieren die Verbindung): Der Flow läuft etwa anderthalb Minuten später wieder.
 
 > [!WARNING]
 > Bearbeiten Sie einen Flow, der eine Maschine oder eine Tür steuert, nicht, während sie benutzt wird: Bis Sie fertig sind, reagiert nichts im Flow. Testen Sie Änderungen in einem ruhigen Moment.

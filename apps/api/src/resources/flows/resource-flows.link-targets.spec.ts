@@ -3,6 +3,7 @@ import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { FakeFlowGraphStore, FakeFlowResourceDirectory } from './fixtures/fake-flow-graph-store.test-fixture';
 import { ResourceFlowsService } from './resource-flows.service';
 import { NamedFlowsService, flowsOfResource, GLOBAL_FLOWS } from './named-flows.service';
+import { noFlowEditSessions } from './edit-session/no-edit-mode.test-fixture';
 
 const LINK_IN = ResourceFlowNodeType.LINK_IN;
 const LINK_OUT = ResourceFlowNodeType.LINK_OUT;
@@ -126,6 +127,7 @@ describe('"Send to flow" targets on save', () => {
         resources,
         { emit: jest.fn() } as never,
         {} as never,
+        noFlowEditSessions(),
       );
     });
 
@@ -180,6 +182,7 @@ describe('"Send to flow" targets on save', () => {
           emit: jest.fn(),
         } as never,
         {} as never,
+        noFlowEditSessions(),
       );
     });
 
@@ -195,6 +198,7 @@ describe('"Send to flow" targets on save', () => {
           emit: jest.fn(),
         } as never,
         {} as never,
+        noFlowEditSessions(),
       );
 
       const fromGlobal = await flows.listLinkReceivers(GLOBAL_FLOWS, 5, canSee);

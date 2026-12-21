@@ -1,4 +1,6 @@
 import type { FlowEdgeRecord, FlowNodeRecord, ResourceFlowNodeType } from '@attraccess/application-models';
+import { getPluginFlowNode } from '../../../plugin-system/flows/node-registry';
+import { isCoreTriggerNodeType } from '../schemas/core-node-schemas';
 import type { ArmedFlowTest } from './flow-edit-lease.port';
 
 /** What a test run of an unsaved canvas walks instead of the saved graph of its flow. */
@@ -39,6 +41,11 @@ export function nodesOnTheWayTo(edges: ArmedFlowTest['draft']['edges'], targetNo
     }
   }
   return found;
+}
+
+/** Whether an event starts runs at a node of this type: a core trigger or a plugin trigger (`isInput`). */
+export function startsRunsOnEvents(type: string): boolean {
+  return isCoreTriggerNodeType(type) || getPluginFlowNode(type)?.isInput === true;
 }
 
 /** The nodes of the tested canvas as the engine reads them, each marked with the test. */

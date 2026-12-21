@@ -9,10 +9,14 @@ import { ResourceFlowChangedEvent } from '../events/resource-flow-changed.event'
 import { ResourceFlowsService } from '../resource-flows.service';
 import type { FlowEditSessionDto, StartFlowTestDto } from '../dto/flow-edit-session.dto';
 import { FLOW_EDIT_LEASE_STORE, type FlowEditLeaseStore } from './flow-edit-lease.port';
-import { nodesOnTheWayTo } from './test-draft';
+import { MAX_TEST_EDGES, MAX_TEST_NODES } from '../dto/flow-edit-session.dto';
+import { nodesOnTheWayTo, startsRunsOnEvents } from './test-draft';
 
-/** How long a flow stays paused after the editor's last renewal. The editor renews well before. */
-export const EDIT_LEASE_MS = 60_000;
+/**
+ * How long a flow stays paused after the editor's last renewal. The editor renews about every 20 s; a browser that
+ * throttles the timers of a background tab to one a minute still renews in time.
+ */
+export const EDIT_LEASE_MS = 90_000;
 /** How long a test waits for a trigger. */
 export const TEST_LISTEN_MS = 10 * 60_000;
 
@@ -22,7 +26,7 @@ export enum FlowEditRefusal {
   EditedByOther = 'FLOW_EDITED_BY_OTHER',
   /** Saving or testing needs the edit lease, which this user does not hold (any more). */
   NotEditing = 'FLOW_NOT_IN_EDIT_MODE',
-  /** "Load input data" for a node that no trigger leads to. */
+  /** "Load input data" for a node that no trigger leads to (nothing at all, or only steps without a trigger). */
   TargetUnreachable = 'FLOW_TEST_TARGET_UNREACHABLE',
 }
 
@@ -91,7 +95,7 @@ export class FlowEditSessionService {
     return this.toDto(await this.leases.read(flowId, new Date()), userId);
   }
 
-  /** Enters edit mode, or renews it: the flow is paused for another {@link EDIT_LEASE_MS}. */
+  /** Enters edit mode, or extends it: the flow is paused for another {@link EDIT_LEASE_MS}. */
   public async enter(owner: FlowOwnerRef, flowId: number, user: FlowEditor): Promise<FlowEditSessionDto> {
     await this.requireFlow(owner, flowId);
     const now = new Date();
@@ -102,6 +106,22 @@ export class FlowEditSessionService {
     if (lease.holder.userId !== user.id) throw this.editedByOther(lease);
     if (before?.holder.userId !== user.id) this.triggersChanged(owner);
     return this.toDto(lease, user.id);
+  }
+
+  /**
+   * The editor's heartbeat: extends this user's lease by {@link EDIT_LEASE_MS}, also one that ran out meanwhile (with
+   * its test), but never starts one. A renewal that arrives after "Save" or "Stop editing" ended the lease, or after
+   * someone else took the flow, is refused with {@link FlowEditRefusal.NotEditing} and pauses nothing.
+   */
+  public async renew(owner: FlowOwnerRef, flowId: number, userId: number): Promise<FlowEditSessionDto> {
+    await this.requireFlow(owner, flowId);
+    const now = new Date();
+    const before = await this.leases.read(flowId, now);
+    const lease = await this.leases.renew(flowId, userId, now, new Date(now.getTime() + EDIT_LEASE_MS));
+    if (!lease) throw this.notEditing();
+    // A lease that had run out paused nothing any more; renewed, it pauses the flow again.
+    if (before?.holder.userId !== userId) this.triggersChanged(owner);
+    return this.toDto(lease, userId);
   }
 
   /** Leaves edit mode: the flow runs again at once. A lease of someone else stays. */
@@ -139,19 +159,27 @@ export class FlowEditSessionService {
   ): Promise<FlowEditSessionDto> {
     const flow = await this.requireFlow(owner, flowId);
     if (flow.stopped) throw new BadRequestException('A stopped flow is repaired and saved before it can be tested.');
-    this.canvasRules.assertNodesSupportScope(draft.nodes, owner.scope);
-    this.canvasRules.assertUniqueIds(draft.nodes, draft.edges);
-    this.canvasRules.assertEdgesReferenceNodes(draft.nodes, draft.edges);
-    this.canvasRules.assertNoReplacedNodes(draft.nodes);
-    await this.canvasRules.assertLinkTargets(owner, flowId, draft.nodes, canSeeResource);
+    if (draft.nodes.length > MAX_TEST_NODES || draft.edges.length > MAX_TEST_EDGES) {
+      throw new BadRequestException(
+        `A test takes at most ${MAX_TEST_NODES} nodes and ${MAX_TEST_EDGES} edges; save the flow to run a larger one.`,
+      );
+    }
+    // The rules of saving: a test runs for real, and its canvas stands in for the saved one on every instance. A node
+    // id of another flow would stand in for that flow's node.
+    await this.canvasRules.assertCanvasRules(owner, flowId, draft, canSeeResource, {
+      refuseUnknownTypes: true,
+      refuseForeignIds: true,
+    });
     const targetNodeId = draft.targetNodeId ?? null;
     if (targetNodeId !== null) {
       if (!draft.nodes.some((node) => node.id === targetNodeId)) {
         throw new BadRequestException(`The node ${targetNodeId} is not on the canvas.`);
       }
-      if (nodesOnTheWayTo(draft.edges, targetNodeId).size === 0) {
+      const onTheWay = nodesOnTheWayTo(draft.edges, targetNodeId);
+      // Without a trigger on the way no event ever starts the run, and the test would wait in vain.
+      if (!draft.nodes.some((node) => onTheWay.has(node.id) && startsRunsOnEvents(node.type))) {
         throw new BadRequestException({
-          message: 'Nothing leads to this node, so it gets no input data.',
+          message: 'No trigger leads to this node, so it gets no input data.',
           error: 'Bad Request',
           statusCode: 400,
           code: FlowEditRefusal.TargetUnreachable,

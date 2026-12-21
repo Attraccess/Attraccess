@@ -14,6 +14,7 @@ export const BillingTransactionItemCreateSchema = z.object({
   }),
   externalReference: z.string().optional().meta({
     overrideWithInput: 'externalReference',
+    allowsTemplate: true,
     advanced: true,
   }),
 });
@@ -23,11 +24,8 @@ export const ResourceActivityTrackActivityNodeDataSchema = z.object({});
 export const ResourceOperatingTransitionNodeDataSchema = z.object({});
 
 export const InputResourceActivityNoActivityNodeDataSchema = z.object({
-  minInactivityMinutes: z
-    .number()
-    .int()
-    .positive()
-    .describe('Duration in minutes that the resource needs to be inactive before this node is triggered'),
+  // Its help text comes from the editor's translations (config.minInactivityMinutes.helpText).
+  minInactivityMinutes: z.number().int().positive(),
 });
 
 export const ResourceUsageEndSessionNodeDataSchema = z

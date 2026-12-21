@@ -12,6 +12,8 @@ import { closeTestDataSource, createTestDataSource } from '../../../test-utils/t
 import { unitOfWorkFor } from '../shared-unit-of-work';
 import { TypeOrmFlowGraphStore } from './typeorm-flow-graph.store';
 import { TypeOrmFlowResourceDirectory } from './typeorm-flow-resource-directory';
+import { FlowEditSessionService } from '../../../resources/flows/edit-session/flow-edit-session.service';
+import { TypeOrmFlowEditLeaseStore } from './typeorm-flow-edit-lease.store';
 
 /**
  * A real PostgreSQL database (a private copy of the migrated template) with one machine, its flow and one global flow.
@@ -42,6 +44,7 @@ export async function openFlowCanvasDatabase() {
     directory,
     new EventEmitter2(),
     encryption,
+    new FlowEditSessionService(new TypeOrmFlowEditLeaseStore(source), graph, resourceFlows, new EventEmitter2()),
   );
   const resource = await resources.save(resources.create({ name: 'Laser', type: ResourceType.Machine }));
   const flow = await flows.save(flows.create({ name: 'Notify', enabled: true, scope: 'global' }));

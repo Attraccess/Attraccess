@@ -96,7 +96,7 @@ export const notice = (status: 'info' | 'warning', title: DeviceText, descriptio
   ...described(title, description),
 });
 
-/** What later nodes find under the result name of each kind. */
+/** What later steps find under the result name of each kind. */
 const RESULT_TEXTS: Readonly<Record<DeviceNodeKind, DeviceText>> = {
   changed: { en: 'the new value', de: 'den neuen Wert' },
   event: { en: 'the event', de: 'das Ereignis' },
@@ -113,8 +113,8 @@ export const labelProperty = (kind: DeviceNodeKind): Property => ({
   ...described(
     { en: 'Name of the result', de: 'Name des Ergebnisses' },
     {
-      en: `Later nodes find ${RESULT_TEXTS[kind].en} under this name. Use different names when a flow works with several devices.`,
-      de: `Spätere Knoten finden ${RESULT_TEXTS[kind].de} unter diesem Namen. Verwenden Sie verschiedene Namen, wenn ein Flow mit mehreren Geräten arbeitet.`,
+      en: `Later steps find ${RESULT_TEXTS[kind].en} under this name. Use different names when a flow works with several devices.`,
+      de: `Spätere Schritte finden ${RESULT_TEXTS[kind].de} unter diesem Namen. Verwenden Sie verschiedene Namen, wenn ein Flow mit mehreren Geräten arbeitet.`,
     },
   ),
 });

@@ -12,6 +12,7 @@ import { GlobalFlowVariablesController } from './global-flow-variables.controlle
 import { ResourceFlowScopedVariablesController } from './resource-flow-scoped-variables.controller';
 import { ResourceFlowVariablesController } from './resource-flow-variables.controller';
 import { ResourceFlowVariablesService } from './resource-flow-variables.service';
+import { noFlowEditSessions } from '../edit-session/no-edit-mode.test-fixture';
 
 const { GLOBAL, RESOURCE, FLOW } = ResourceFlowVariableScope;
 
@@ -81,6 +82,7 @@ describe('flow variable routes', () => {
       emit: jest.fn(),
     } as never,
     {} as never,
+    noFlowEditSessions(),
   );
   const variables = new ResourceFlowVariablesService(store, { emit: jest.fn() } as never, audit as never);
   let app: INestApplication;
