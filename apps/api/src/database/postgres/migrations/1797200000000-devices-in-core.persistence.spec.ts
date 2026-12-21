@@ -24,6 +24,7 @@ import { postgresMigrations } from './index';
 import { DevicesInCore1797200000000 } from './1797200000000-devices-in-core';
 import { FlowEditorMode1797400000000 } from './1797400000000-flow-editor-mode';
 import { HttpAndMqttDeviceTables1797600000000 } from './1797600000000-http-and-mqtt-device-tables';
+import { FlowEditLease1797900000000 } from './1797900000000-flow-edit-lease';
 
 jest.setTimeout(180_000);
 afterAll(disposeMigratedSqliteTemplate);
@@ -382,6 +383,8 @@ describe('DevicesInCore1797200000000 (persistence)', () => {
     // The repair works on what the installation looks like after all updates: devices of their kinds.
     const runner = source.createQueryRunner();
     await new HttpAndMqttDeviceTables1797600000000().up(runner);
+    // The flow entity reads the edit-lease columns.
+    await new FlowEditLease1797900000000().up(runner);
     await runner.release();
     const finalDevices = async (kind: 'http' | 'mqtt') =>
       (
