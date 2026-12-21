@@ -114,6 +114,13 @@ describe('node dialog layout', () => {
     expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
   });
 
+  it('heads the settings card with the icon of the step, not a generic one', async () => {
+    await open();
+    const icon = settingsCard().querySelector('[data-cy="node-editor-icon"]');
+    // The test step is a plugin node: the catalog shows plugin nodes with the puzzle icon.
+    expect(icon).toHaveClass('lucide-puzzle');
+  });
+
   it('shows tabs below 1024px with Settings selected first', async () => {
     setWide(false);
     const user = await open();

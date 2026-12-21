@@ -335,6 +335,7 @@ export function NodeEditor(props: Props) {
       <NodeEditorLayout
         isOpen={isOpen}
         onOpenChange={(nextOpen) => (nextOpen ? setOpen(true) : onClose())}
+        nodeType={schema.type}
         title={nodeTitle}
         description={nodeDescription}
         isTrigger={isTriggerNodeSchema(schema)}

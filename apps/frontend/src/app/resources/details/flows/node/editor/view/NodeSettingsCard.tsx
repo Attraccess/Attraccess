@@ -1,8 +1,10 @@
 import { Card, ModalHeading } from '@heroui/react';
-import { SlidersHorizontalIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
+import { getDomainDef, nodeTypeDomain } from '../../../nodeCatalog/domains';
 
 interface Props {
+  /** Picks the step's icon: the one of its catalog domain. */
+  nodeType: string;
   title: string;
   description: string;
   /** Below the description, e.g. that a trigger has no input. */
@@ -16,7 +18,8 @@ interface Props {
  * The settings of a step in the wide node dialog: a raised card between the recessed Input and Output zones that
  * holds everything about the step, its title (which names the dialog), the form and the dialog's buttons.
  */
-export function NodeSettingsCard({ title, description, note, children, footer }: Readonly<Props>) {
+export function NodeSettingsCard({ nodeType, title, description, note, children, footer }: Readonly<Props>) {
+  const Icon = getDomainDef(nodeTypeDomain(nodeType)).icon;
   return (
     <Card
       variant="default"
@@ -25,7 +28,7 @@ export function NodeSettingsCard({ title, description, note, children, footer }:
     >
       <Card.Header className="flex flex-col items-start gap-1 border-b border-separator p-5">
         <div className="flex items-center gap-2">
-          <SlidersHorizontalIcon size={18} className="text-accent" aria-hidden />
+          <Icon width={18} height={18} className="flex-none text-accent" aria-hidden data-cy="node-editor-icon" />
           <ModalHeading className="text-lg font-semibold">{title}</ModalHeading>
         </div>
         {description ? <p className="text-sm text-muted">{description}</p> : null}

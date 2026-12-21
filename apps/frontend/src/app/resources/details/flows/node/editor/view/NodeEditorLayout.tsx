@@ -10,6 +10,7 @@ import en from './en.json';
 interface Props {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
+  nodeType: string;
   title: string;
   description: string;
   /** A trigger starts the flow and receives nothing: no Input zone. */
@@ -49,7 +50,13 @@ export function NodeEditorLayout(props: Readonly<Props>) {
             data-cy="node-editor-columns"
           >
             {isTrigger ? null : props.input}
-            <NodeSettingsCard title={title} description={description} note={note} footer={footer}>
+            <NodeSettingsCard
+              nodeType={props.nodeType}
+              title={title}
+              description={description}
+              note={note}
+              footer={footer}
+            >
               {props.settings}
             </NodeSettingsCard>
             {props.output}
