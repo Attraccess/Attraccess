@@ -1,6 +1,6 @@
 import { Card, ModalBody, ModalFooter, ModalHeader, ModalHeading, Tabs } from '@heroui/react';
 import { StandardModal, TabsListContainer, useTranslations } from '@attraccess/plugins-frontend-ui';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useMinWidth } from '../../../../../../../hooks/useIsDesktop';
 import { DataZoneContext } from './dataZoneContext';
 import { NodeSettingsCard } from './NodeSettingsCard';
@@ -33,6 +33,7 @@ const RECESSED = 'bg-surface-secondary dark:bg-background';
 export function NodeEditorLayout(props: Readonly<Props>) {
   const { t } = useTranslations({ en, de });
   const isWide = useMinWidth(1024);
+  const [tab, setTab] = useState<string | number>('settings');
   const { isOpen, onOpenChange, title, description, isTrigger, footer } = props;
   const note = isTrigger ? <p className="text-sm text-muted">{t('nodeEditorView.input.trigger')}</p> : null;
 
@@ -81,7 +82,7 @@ export function NodeEditorLayout(props: Readonly<Props>) {
       </ModalHeader>
       <ModalBody>
         <DataZoneContext.Provider value="tab">
-          <Tabs defaultSelectedKey="settings" data-cy="node-editor-tabs">
+          <Tabs selectedKey={tab} onSelectionChange={setTab} data-cy="node-editor-tabs">
             <TabsListContainer>
               <Tabs.List aria-label={t('nodeEditorView.columns.label')}>
                 {columns.map((column) => (
@@ -93,12 +94,15 @@ export function NodeEditorLayout(props: Readonly<Props>) {
               </Tabs.List>
             </TabsListContainer>
             {columns.map((column) => (
-              // The settings form stays mounted on the other tabs: "Apply" checks it.
+              // The settings form stays mounted on the other tabs, as "Apply" checks it, but hidden: a force-mounted
+              // panel that is not selected is only made inert.
               <Tabs.Panel key={column} id={column} shouldForceMount={column === 'settings'} className="pt-3">
                 {column === 'settings' ? (
-                  <Card variant="default" className="bg-overlay shadow-overlay" data-cy="node-editor-settings">
-                    <Card.Content>{props.settings}</Card.Content>
-                  </Card>
+                  <div hidden={tab !== 'settings'}>
+                    <Card variant="default" className="bg-overlay shadow-overlay" data-cy="node-editor-settings">
+                      <Card.Content>{props.settings}</Card.Content>
+                    </Card>
+                  </div>
                 ) : (
                   props[column]
                 )}

@@ -137,6 +137,17 @@ describe('node dialog layout', () => {
     expect(outputColumn()).toBeInTheDocument();
   });
 
+  it('hides the settings on the Input and Output tabs below 1024px but keeps the form mounted', async () => {
+    setWide(false);
+    const user = await open();
+    await user.click(screen.getByRole('tab', { name: 'Output' }));
+    expect(screen.getByRole('textbox', { name: 'Name', hidden: true })).not.toBeVisible();
+    await user.click(screen.getByRole('tab', { name: 'Input' }));
+    expect(screen.getByRole('textbox', { name: 'Name', hidden: true })).not.toBeVisible();
+    await user.click(screen.getByRole('tab', { name: 'Settings' }));
+    expect(screen.getByRole('textbox', { name: 'Name' })).toBeVisible();
+  });
+
   it('shows no Input tab for a trigger below 1024px', async () => {
     setWide(false);
     await open({ isInput: true });
