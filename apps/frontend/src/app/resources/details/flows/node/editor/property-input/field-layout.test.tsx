@@ -13,7 +13,7 @@ afterEach(cleanup);
 
 const HELP = 'Help for this field';
 
-function show(schema: Property<unknown>, value: unknown) {
+function show(schema: Property<unknown>, value: unknown, isRequired = false) {
   const { container } = render(
     <PropertyInput
       nodeType="plugin.example.node"
@@ -22,11 +22,15 @@ function show(schema: Property<unknown>, value: unknown) {
       value={value}
       onChange={() => undefined}
       tNodeTranslations={(key) => key}
-      isRequired={false}
+      isRequired={isRequired}
     />,
   );
   return container;
 }
+
+/** HeroUI marks a label as required by its own class, or by the field it sits in directly. */
+const isMarkedRequired = (label: Element) =>
+  label.classList.contains('label--required') || label.parentElement?.getAttribute('data-required') === 'true';
 
 const follows = (node: Node, reference: Node) =>
   (reference.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0 && !reference.contains(node);
@@ -191,6 +195,17 @@ describe('field layout', () => {
     expect(follows(second, screen.getByText('Second help'))).toBe(true);
     // Only the list's own "Add" button follows the entry.
     expect(textAfter(second.closest('.grid') as HTMLElement, second)).toBe('');
+  });
+
+  it.each<[string, Property<unknown>]>([
+    ['a text', { type: 'string' }],
+    ['a text taking expressions', { type: 'string', allowsTemplate: true }],
+    ['a long text taking expressions', { type: 'string', stringVariant: 'multiline', allowsTemplate: true }],
+  ])('marks %s as required in its label', (_, schema) => {
+    const container = show(schema, '', true);
+    const label = container.querySelector('label') as Element;
+    expect(label).toHaveTextContent('Field');
+    expect(isMarkedRequired(label)).toBe(true);
   });
 
   it('shows "Insert value" in the label row of a field that takes expressions', () => {

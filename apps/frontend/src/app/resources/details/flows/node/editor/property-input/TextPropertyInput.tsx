@@ -31,8 +31,10 @@ export function TextPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
       value={text}
       onChange={setText}
     >
+      {/* Beside the actions the label no longer sits directly in the field: it needs the required marker itself. */}
       <FieldLabelRow
         label={hideLabel ? undefined : label}
+        isRequired={isRequired}
         actions={
           takesTemplate ? <InsertValueButton fieldLabel={label} onInsert={insert} focusField={focusField} /> : undefined
         }
