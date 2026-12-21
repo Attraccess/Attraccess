@@ -1,16 +1,15 @@
 name: Docker Nightly Latest (Main Branch)
 
-# Once a night instead of on every push: one full run takes about two hours,
-# most of it on both lab readers, and merges come faster than that. Pushes to
-# main keep the Nx cache warm through main-nx-cache.yml. Run it by hand (on
-# main) to publish sooner.
+# Once a week (Monday 02:00 UTC) instead of on every push: one full run needs all
+# three lab readers, and merges come faster than that. Pushes to main
+# keep the Nx cache warm through main-nx-cache.yml. Run it by hand (on main) to
+# publish sooner.
 on:
   schedule:
-    - cron: '0 2 * * *'
+    - cron: '0 2 * * 1'
   workflow_dispatch:
 
-# One nightly at a time: a run takes about two hours and its HIL jobs hold the lab
-# readers for 80-97 minutes, but a HIL job waits only ATTRACTAP_LAB_WAIT_MINUTES
+# One nightly at a time: its HIL jobs hold all three lab readers, but a HIL job waits only ATTRACTAP_LAB_WAIT_MINUTES
 # (default 30) for a busy reader, so a second nightly would fail its HIL jobs.
 # GitHub keeps one waiting run per group: a newer one replaces it. The lab
 # workflow has no group on purpose, as one would cancel a queued release.
@@ -114,7 +113,26 @@ jobs:
           pnpm nx run-many --target=typecheck --parallel=5 --exclude="$exclude"
 
   test:
+    # The same runners as pull requests (scripts/ci/ci-test-projects.mjs, SHARDS), so the suite takes minutes, not most
+    # of an hour on one runner.
+    name: test (${{ matrix.shard }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard:
+          [
+            api-test-1,
+            api-test-2,
+            api-test-3,
+            api-test-4,
+            api-test-5,
+            frontend-test-1,
+            frontend-test-2,
+            frontend-test-3,
+            api-test-alerting,
+            core-rest,
+          ]
     env:
       DATABASE_TYPE: postgres
       DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/attraccess
@@ -129,8 +147,8 @@ jobs:
       - uses: ./.github/actions/setup
         with:
           esp-idf: 'false'
-      - name: Test all projects
-        run: node scripts/ci/ci-test-projects.mjs --group=core
+      - name: Test core projects (${{ matrix.shard }})
+        run: node scripts/ci/ci-test-projects.mjs --group=core --shard=${{ matrix.shard }}
 
   build:
     runs-on: ubuntu-latest
@@ -149,9 +167,15 @@ jobs:
           pnpm nx run-many --target=build --parallel=5 --exclude="$exclude"
 
   plugins:
-    needs: [lint, typecheck, test, build]
+    # Runs beside the core jobs, split like the pull request job; the publish gate still waits for all of them.
+    name: plugins (${{ matrix.shard }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [plugin-wago-test-1, plugin-wago-test-2, plugin-wago-test-3, plugin-wago-test-4, plugins-rest]
     env:
+      REST: ${{ matrix.shard == 'plugins-rest' }}
       DATABASE_TYPE: postgres
       DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/attraccess
       # Admin connection the tests create one database per test from.
@@ -166,13 +190,15 @@ jobs:
         with:
           esp-idf: 'false'
       - uses: ./.github/actions/setup-browser-tests
-      - name: Test and pack all plugins
-        run: node scripts/ci/ci-test-projects.mjs --group=plugins
+      - name: Test and pack plugin apps (${{ matrix.shard }})
+        run: node scripts/ci/ci-test-projects.mjs --group=plugins --shard=${{ matrix.shard }}
       # Loads every packed plugin in a real host (PostgreSQL) under its npm package name, as the marketplace installs
       # it. `pack-test` only inspects the tarball; this fails when a real host refuses the plugin.
       - name: Load packed official plugins in a real host
+        if: env.REST == 'true'
         run: pnpm nx run api:verify-packed-plugins
       - name: Test packed Hello World fixture
+        if: env.REST == 'true'
         run: pnpm --dir examples/plugin-hello-world run pack-test
 
   # The single publish gate: plugins and the server image publish from the same outcome.
@@ -180,7 +206,18 @@ jobs:
   # Nothing publishes when `changes` found the commit already published.
   publish-gate:
     needs:
-      [changes, lint, typecheck, test, build, plugins, build-companion, build-attractap-firmware, attractap-lab-hil]
+      [
+        changes,
+        lint,
+        typecheck,
+        test,
+        build,
+        plugins,
+        build-companion,
+        build-attractap-firmware,
+        attractap-lab-hil,
+        prebuild-image,
+      ]
     if: always() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && needs.changes.outputs.changed == 'true'
     runs-on: ubuntu-latest
     steps:
@@ -285,12 +322,44 @@ jobs:
     # need it: a failed or cancelled run blocks them, a skipped one does not.
     needs: [changes]
     if: needs.changes.outputs.changed == 'true'
+    # The hardware jobs read the run's jobs to wait for their images (hil/wait-for-images.sh).
+    permissions:
+      contents: read
+      id-token: write
+      actions: read
     uses: ./.github/workflows/attractap-lab-hil.yml
     secrets: inherit
 
   build-attractap-firmware:
     uses: ./.github/workflows/attractap-firmware.yml
     secrets: inherit
+
+  # Builds and pushes the image while the lab readers run, as a candidate that only GHCR carries
+  # (nightly-candidate-<sha7>; like the pr-<n> images, nothing points users at it). containerize copies it to the
+  # nightly tags once the gate passed, so neither the build nor its layer cache export waits for the hardware tests.
+  prebuild-image:
+    needs: [changes, build-companion, build-attractap-firmware]
+    if: needs.changes.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: ./.github/actions/download-attractap-firmware
+
+      - uses: ./.github/actions/download-companion
+
+      - name: Build and push the candidate image
+        uses: ./.github/actions/docker-build-push
+        with:
+          tags: ghcr.io/${{ env.GHCR_IMAGE_NAME }}:nightly-candidate-${{ github.sha }}
+          labels: |
+            org.opencontainers.image.revision=${{ github.sha }}
+          ghcr-token: ${{ secrets.GITHUB_TOKEN }}
+          # Nightly hosts install the `next` plugin builds and offer newer ones (automatic updates stay opt-in).
+          plugin-channel: next
 
   containerize:
     needs: [publish-gate]
@@ -303,28 +372,32 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: ./.github/actions/download-attractap-firmware
-
-      - uses: ./.github/actions/download-companion
-
-      - name: Get short SHA
-        id: vars
-        run: echo "SHORT_SHA=${GITHUB_SHA:0:7}" >> "$GITHUB_OUTPUT"
-
-      - name: Build and push Docker image
-        id: image
-        uses: ./.github/actions/docker-build-push
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
-          tags: |
-            ghcr.io/${{ env.GHCR_IMAGE_NAME }}:nightly-${{ steps.vars.outputs.SHORT_SHA }}
-            ${{ env.DOCKERHUB_IMAGE_NAME }}:nightly-${{ steps.vars.outputs.SHORT_SHA }}
-          labels: |
-            org.opencontainers.image.revision=${{ github.sha }}
-          ghcr-token: ${{ secrets.GITHUB_TOKEN }}
-          dockerhub-username: ${{ secrets.DOCKERHUB_USERNAME }}
-          dockerhub-token: ${{ secrets.DOCKERHUB_TOKEN }}
-          # Nightly hosts install the `next` plugin builds and offer newer ones (automatic updates stay opt-in).
-          plugin-channel: next
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      # The image the gate tested the commit with, unchanged: imagetools copies its manifests and layers.
+      - name: Publish the candidate as nightly-<sha7>
+        id: image
+        env:
+          CANDIDATE: ghcr.io/${{ env.GHCR_IMAGE_NAME }}:nightly-candidate-${{ github.sha }}
+        run: |
+          tag="nightly-${GITHUB_SHA:0:7}"
+          docker buildx imagetools create --tag "ghcr.io/$GHCR_IMAGE_NAME:$tag" --tag "$DOCKERHUB_IMAGE_NAME:$tag" "$CANDIDATE"
+          digest="$(docker buildx imagetools inspect "ghcr.io/$GHCR_IMAGE_NAME:$tag" --format '{{json .Manifest}}' | jq -r .digest)"
+          echo "digest=$digest" >> "$GITHUB_OUTPUT"
 
       # An older run finishing late must not move nightly-latest backwards; its nightly-<sha7> image stays.
       - name: Move nightly-latest unless a newer commit already owns it

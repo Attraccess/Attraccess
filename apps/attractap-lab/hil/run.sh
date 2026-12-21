@@ -9,7 +9,8 @@
 # reverse tunnel on the lab host then carries the readers' API traffic. Runs on
 # different places in parallel need different ports.
 #
-# Builds both firmware images (unless READER_IMAGE / EMULATOR_IMAGE are set;
+# Builds the firmware images with build-images.sh (unless READER_IMAGE / EMULATOR_IMAGE
+# are set, or HIL_IMAGES names a directory build-images.sh filled, as CI's image jobs do;
 # the reader image for READER_VARIANT, by default the place name without its
 # -<n> suffix), starts an API with a throwaway PostgreSQL database (waiting up to
 # API_START_TIMEOUT seconds, default 600), and runs pytest inside one labgrid
@@ -41,6 +42,8 @@
 # (READER_ELF, set by the builds here) is published to the API as a symbol-only
 # firmware entry so the uploaded coredump can be symbolicated. API_LOG points the
 # tests at the API's log.
+#
+# HIL_SHARD=<index>/<count> runs one shard of the suite (CI: one per lab reader; placement in shards.py).
 #
 # HIL_WSS=1: the reader connects over wss:// with certificate validation, like a production
 # reader on an HTTPS server. Reader images are built with -DATTRACTAP_LAB_CA=<lab CA> (created on
@@ -87,6 +90,7 @@ case "$READER_PROFILE" in
     if [[ -n "${READER_SECURE_BUILD:-}" && "$READER_SECURE_BUILD" != /* ]]; then
       READER_SECURE_BUILD="$PWD/$READER_SECURE_BUILD"
     fi
+    [[ -z "${READER_SECURE_BUILD:-}" ]] || export READER_SECURE_BUILD
     ;;
   *) fail "READER_PROFILE must be plain or secure-lab" ;;
 esac
@@ -116,7 +120,7 @@ if [[ "${HIL_WSS:-}" == 1 ]]; then
 fi
 
 require_idf() {
-  command -v idf.py >/dev/null || { echo "Source ESP-IDF export.sh first (or set READER_IMAGE/EMULATOR_IMAGE)" >&2; exit 1; }
+  command -v idf.py >/dev/null || { echo "Source ESP-IDF export.sh first (or set READER_IMAGE/EMULATOR_IMAGE, or HIL_IMAGES)" >&2; exit 1; }
 }
 
 # "Secure this reader" (ATT-1208) exists only for variants with a secure profile build: their plain build runs the
@@ -128,101 +132,45 @@ if grep -Eq '^[[:space:]]*set\(ATTRACTAP_SECURE_PROFILE_BUILD "?true"?\)' \
   "$ROOT/apps/attractap/firmware/variants/$VARIANT.cmake" 2>/dev/null; then
   READER_SECURE_CONVERSION=1
 fi
-
-# The second build of the reader's build directory: same sources, another version
-# string, so the reader can update from the base image to this one.
 READER_BASE_VERSION="${READER_BASE_VERSION:-$(head -n1 "$ROOT/apps/attractap/firmware/version.txt" 2>/dev/null || true)}"
 READER_OTA_VERSION="${READER_OTA_VERSION:-$READER_BASE_VERSION-hilota}"
-build_ota_image() { # build directory, extra CMake arguments...
-  [[ "${NO_OTA_BUILD:-}" != 1 ]] || return 0
-  local directory="$1"; shift
-  (cd "$ROOT/apps/attractap/firmware" &&
-    idf.py -B "$directory" -DSDKCONFIG="$directory/sdkconfig" -DATTRACTAP_VARIANT="$VARIANT" \
-      -DATTRACTAP_LOG_LEVEL=DEBUG -DATTRACTAP_TEST_HOOKS=ON -DATTRACTAP_BEEPER_DEFAULT=OFF \
-      -DATTRACTAP_VERSION_OVERRIDE="$READER_OTA_VERSION" -DATTRACTAP_LAB_CA="$LAB_CA" "$@" ${READER_CMAKE_ARGS:-} \
-      build >"$WORK/ota-build.log")
-  cp "$directory/attractap.bin" "$WORK/ota-app.bin"
-  READER_OTA_IMAGE="$WORK/ota-app.bin"
-}
+export READER_PROFILE READER_VARIANT="$VARIANT" LAB_CA READER_BASE_VERSION READER_OTA_VERSION
 
-if [[ "$READER_PROFILE" == secure-lab ]]; then
+# The images: from HIL_IMAGES (build-images.sh output, e.g. CI's image jobs), else built here into the same layout.
+# A plain reader image from build-images.sh refuses every burn (stop-before-burn); a supplied READER_IMAGE is not
+# known to, so it gets no conversion tests.
+IMAGES="${HIL_IMAGES:-}"
+own_reader=
+if [[ -n "$IMAGES" ]]; then
+  IMAGES="$(cd "$IMAGES" && pwd)"
+  [[ -z "${READER_IMAGE:-}" ]] || fail "set READER_IMAGE or HIL_IMAGES, not both"
+  own_reader=1
+elif [[ "$READER_PROFILE" == secure-lab || -z "${READER_IMAGE:-}" ]]; then
   require_idf
-  firmware="$ROOT/apps/attractap/firmware"
-  if [[ -z "${READER_SECURE_BUILD:-}" ]]; then
-    READER_SECURE_BUILD="$firmware/build/hil-$VARIANT-secure-lab"
-    (cd "$firmware" && python3 tools/build_individual_ca_certs.py >/dev/null &&
-      idf.py -B "$READER_SECURE_BUILD" -DSDKCONFIG="$READER_SECURE_BUILD/sdkconfig" -DATTRACTAP_VARIANT="$VARIANT" \
-        -DATTRACTAP_LOG_LEVEL=DEBUG -DATTRACTAP_TEST_HOOKS=ON -DATTRACTAP_BEEPER_DEFAULT=OFF \
-        -DATTRACTAP_VERSION_OVERRIDE= -DATTRACTAP_LAB_CA="$LAB_CA" \
-        -DATTRACTAP_SECURE_PROFILE=ON -DATTRACTAP_SECURE_LAB=ON ${READER_CMAKE_ARGS:-} build >"$WORK/reader-build.log")
-    built_here=1
+  IMAGES="$WORK/images"
+  # Through bash, not its #!/usr/bin/env line: the Nix sandbox of the package's tests has no /usr/bin/env.
+  bash "$HERE/build-images.sh" reader "$IMAGES"
+  own_reader=1
+  if [[ "$READER_PROFILE" == plain && -n "$READER_SECURE_CONVERSION" && "${NO_CONVERSION_BUILD:-}" != 1 ]]; then
+    bash "$HERE/build-images.sh" conversion "$IMAGES"
   fi
-  # Copy the ELF before the OTA build below rebuilds this directory (another version string, so another
-  # ELF and build id): the coredump's build id is the flashed ELF's.
-  cp "$READER_SECURE_BUILD/attractap.elf" "$WORK/reader.elf" 2>/dev/null || true
-  # Refuses anything but a lab secure build (a release-mode image would switch the reader to release mode for good).
-  python3 "$firmware/tools/secure_lab_reader.py" hex --build-dir "$READER_SECURE_BUILD" --output "$WORK/reader.hex" \
-    >"$WORK/reader-sign.log"
-  READER_IMAGE="$WORK/reader.hex"
-  [[ -z "${built_here:-}" ]] || build_ota_image "$READER_SECURE_BUILD" -DATTRACTAP_SECURE_PROFILE=ON -DATTRACTAP_SECURE_LAB=ON
-  READER_ELF="${READER_ELF:-$WORK/reader.elf}"
-elif [[ -z "${READER_IMAGE:-}" ]]; then
-  require_idf
-  built_plain_reader=1
-  firmware="$ROOT/apps/attractap/firmware"
-  build="$firmware/build/hil-$VARIANT"
-  # For a variant with a secure profile, a plain lab image runs the "Secure this reader" conversion up to verify and
-  # refuses every burn (ATT-1208): -DATTRACTAP_CONVERSION_STOP_BEFORE_BURN=ON. Its conversion client needs
-  # sdkconfig.conversion, which ESP-IDF applies only to a fresh sdkconfig: an older build directory's sdkconfig is
-  # dropped once.
-  if [[ -n "$READER_SECURE_CONVERSION" ]]; then
-    grep -q '^CONFIG_SPI_FLASH_DANGEROUS_WRITE_ALLOWED=y' "$build/sdkconfig" 2>/dev/null || rm -f "$build/sdkconfig"
-  fi
-  (cd "$firmware" && python3 tools/build_individual_ca_certs.py >/dev/null &&
-    idf.py -B "$build" -DSDKCONFIG="$build/sdkconfig" -DATTRACTAP_VARIANT="$VARIANT" \
-      -DATTRACTAP_LOG_LEVEL=DEBUG -DATTRACTAP_TEST_HOOKS=ON -DATTRACTAP_BEEPER_DEFAULT=OFF \
-      -DATTRACTAP_CONVERSION_STOP_BEFORE_BURN=ON \
-      -DATTRACTAP_CRASH_TRIGGER=ON -DATTRACTAP_VERSION_OVERRIDE= -DATTRACTAP_LAB_CA="$LAB_CA" ${READER_CMAKE_ARGS:-} \
-      build >"$WORK/reader-build.log")
-  (cd "$build" && esptool --chip esp32s3 merge-bin -o "$WORK/reader.bin" @flash_args >/dev/null)
-  READER_IMAGE="$WORK/reader.bin"
-  # Copy the ELF before the OTA build rebuilds this directory (another version string, so another
-  # ELF and build id): the reader runs this build, and its coredumps carry this ELF's build id.
-  cp "$build/attractap.elf" "$WORK/reader.elf"
-  READER_ELF="${READER_ELF:-$WORK/reader.elf}"
-  build_ota_image "$build" -DATTRACTAP_CRASH_TRIGGER=ON -DATTRACTAP_CONVERSION_STOP_BEFORE_BURN=ON
 fi
-# "Secure this reader" on the plain place (test_secure_conversion.py, ATT-1208): the unsigned release secure
-# image of the variant, packaged like a release (secure_packaging.py), for the API to sign with the run's own
-# keys. The reader only streams it into its inactive slot and staging: its stop-before-burn build refuses the
-# burn, so this image never boots. Only for a variant with a secure profile, never on the secure-lab place, and only
-# when run.sh built the stop-before-burn reader itself (a supplied READER_IMAGE is not known to refuse burns).
-# NO_CONVERSION_BUILD=1 skips it (tests skip).
+if [[ -n "$own_reader" ]]; then
+  if [[ "$READER_PROFILE" == secure-lab ]]; then READER_IMAGE="$IMAGES/reader.hex"; else READER_IMAGE="$IMAGES/reader.bin"; fi
+  [[ -f "$READER_IMAGE" ]] || fail "$IMAGES has no reader image for the $READER_PROFILE profile"
+  [[ ! -f "$IMAGES/reader.elf" ]] || READER_ELF="${READER_ELF:-$IMAGES/reader.elf}"
+  [[ ! -f "$IMAGES/ota-app.bin" || "${NO_OTA_BUILD:-}" == 1 ]] || READER_OTA_IMAGE="$IMAGES/ota-app.bin"
+fi
+# "Secure this reader" on the plain place (test_secure_conversion.py, ATT-1208): the API signs the packaged release
+# secure image with the run's own keys and the stop-before-burn reader streams it. Never on the secure-lab place.
 SECURE_IMAGE_DIR=
 SECURE_IMAGE_MANIFEST=
 # Set below only for this run's own stop-before-burn reader, never inherited from the caller's shell.
 unset ATTRACTAP_CONVERSION_LAB_STOP_BEFORE_BURN
-if [[ "$READER_PROFILE" == plain && -n "$READER_SECURE_CONVERSION" && -n "${built_plain_reader:-}" &&
-      "${NO_CONVERSION_BUILD:-}" != 1 ]]; then
-  require_idf
-  secure_build="$ROOT/apps/attractap/firmware/build/hil-secure-$VARIANT"
-  (cd "$ROOT/apps/attractap/firmware" &&
-    idf.py -B "$secure_build" -DSDKCONFIG="$secure_build/sdkconfig" -DATTRACTAP_VARIANT="$VARIANT" \
-      -DATTRACTAP_TEST_HOOKS=OFF -DATTRACTAP_CONVERSION_STOP_BEFORE_BURN=OFF -DATTRACTAP_CRASH_TRIGGER=OFF \
-      -DATTRACTAP_LAB_CA= -DATTRACTAP_SECURE_PROFILE=ON build >"$WORK/secure-build.log")
-  SECURE_IMAGE_DIR="$WORK/secure-images"
-  mkdir -p "$SECURE_IMAGE_DIR"
-  SECURE_IMAGE_MANIFEST="$WORK/secure-image.json"
-  (cd "$ROOT/apps/attractap/firmware" && python3 - "$secure_build" "$SECURE_IMAGE_DIR" "$VARIANT" "$SECURE_IMAGE_MANIFEST" <<'PY'
-import json, sys
-from secure_packaging import package_secure_images
-build, out, variant, manifest = sys.argv[1:]
-entry = package_secure_images(build, out, "hil", variant)
-if entry is None:
-    sys.exit("the secure build lacks the profile marker")
-open(manifest, "w").write(json.dumps(entry))
-PY
-  )
+if [[ "$READER_PROFILE" == plain && -n "$READER_SECURE_CONVERSION" && -n "$own_reader" &&
+      "${NO_CONVERSION_BUILD:-}" != 1 && -f "$IMAGES/secure-image.json" ]]; then
+  SECURE_IMAGE_DIR="$IMAGES/secure-images"
+  SECURE_IMAGE_MANIFEST="$IMAGES/secure-image.json"
   # The API skips its release-build gate only for readers built with stop-before-burn (secure-conversion.service.ts).
   export ATTRACTAP_CONVERSION_LAB_STOP_BEFORE_BURN=true
 fi
@@ -235,11 +183,9 @@ if [[ -n "$LAB_CA" ]]; then
   done
 fi
 if [[ -z "${EMULATOR_IMAGE:-}" ]]; then
-  require_idf
-  emulator="$ROOT/apps/attractap/nfc-emulator"
-  (cd "$emulator" && ./scripts/idf.sh build >"$WORK/emulator-build.log")
-  (cd "$emulator/build" && esptool --chip esp32s3 merge-bin -o "$WORK/emulator.bin" @flash_args >/dev/null)
-  EMULATOR_IMAGE="$WORK/emulator.bin"
+  EMULATOR_IMAGE="${IMAGES:+$IMAGES/emulator.bin}"
+  [[ -n "$EMULATOR_IMAGE" && -f "$EMULATOR_IMAGE" ]] || { require_idf; bash "$HERE/build-images.sh" emulator "$WORK/images"
+    EMULATOR_IMAGE="$WORK/images/emulator.bin"; }
 fi
 
 API_PORT="${API_PORT:-$(python3 -c 'import socket; s=socket.socket(); s.bind(("", 0)); print(s.getsockname()[1])')}"
@@ -335,7 +281,7 @@ GRPC_ENABLE_FORK_SUPPORT=0 PYTHONPATH="$HERE/../src:$HERE" LAB_PYTHON="$LAB_PYTH
   API_URL="http://127.0.0.1:$API_PORT" DATABASE_URL="$DATABASE_URL" \
   API_HOST="${API_HOST:-}" API_PORT="$API_PORT" READER_API_PORT="$READER_API_PORT" \
   API_RELAY_SSH="${API_RELAY_SSH:-}" WIRETAP_FILE="$WIRETAP_FILE" API_LOG="$WORK/api.log" \
-  HIL_WSS="${HIL_WSS:-}" API_TLS_PORT="$API_TLS_PORT" HIL_WSS_TLS_MAX="${HIL_WSS_TLS_MAX:-}" \
+  HIL_SHARD="${HIL_SHARD:-}" HIL_WSS="${HIL_WSS:-}" API_TLS_PORT="$API_TLS_PORT" HIL_WSS_TLS_MAX="${HIL_WSS_TLS_MAX:-}" \
   HIL_BLE="${HIL_BLE:-}" HIL_BLE_LONG="${HIL_BLE_LONG:-}" BLE_PERIPHERAL_ADDRESS="${BLE_PERIPHERAL_ADDRESS:-}" \
   SOLO_ADDRESS="${SOLO_ADDRESS:-}" SOLO_USER_CODE="${SOLO_USER_CODE:-}" \
   HIL_BT_SETUP="${HIL_BT_SETUP:-}" BT_CENTRAL_PYTHON="${BT_CENTRAL_PYTHON:-}" \

@@ -7,6 +7,7 @@
     "en": "English",
     "de": "Deutsch"
   },
+  "appearance": "Appearance",
   "account": "Account",
   "design": "Design ({{variant}})",
   "designVariants": {
