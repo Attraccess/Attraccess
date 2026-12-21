@@ -179,8 +179,11 @@ describe('SelectableCardList', () => {
     );
     expect(screen.getByRole('listbox')).toHaveStyle({ maxHeight: '120px' });
     expect(screen.getByRole('listbox').className).toContain('overflow-y-auto');
-    // The list is a flex column with a maximum height: cards that may shrink are squashed to the ListBox item's
-    // minimum height as soon as the list overflows (seen in a real browser; happy-dom does no layout).
-    for (const card of screen.getAllByRole('option')) expect(card.className).toContain('shrink-0');
+    // Cards that may shrink are squashed to the ListBox item's minimum height as soon as the list overflows, and the
+    // ListBox item's own top margin skews the first row (both seen in a real browser; happy-dom does no layout).
+    for (const card of screen.getAllByRole('option')) {
+      expect(card.className).toContain('shrink-0');
+      expect(card.className).toContain('m-0');
+    }
   });
 });

@@ -6,8 +6,10 @@ import type { SelectableCardListProps } from './types';
 // Unselected: the normal border. Selected: accent border and a light accent background, readable in light and dark.
 // A disabled card is muted by the ListBox item's own disabled style.
 // shrink-0 and min-w-0: in a scrolling grid the cards keep their height, and long text wraps instead of widening a column.
+// m-0: the ListBox item adds a top margin to every item after the first, which would push the cards of a grid's first
+// row (but its first card) 4 px down and make them shorter than the first card.
 const CARD_CLASS_NAME =
-  'min-w-0 shrink-0 flex-col items-stretch gap-1 rounded-2xl border-2 border-separator p-3 ' +
+  'm-0 min-w-0 shrink-0 flex-col items-stretch gap-1 rounded-2xl border-2 border-separator p-3 ' +
   'data-[selected=true]:border-accent data-[selected=true]:bg-accent-soft ' +
   'data-[selected=true]:hover:bg-accent-soft-hover';
 
