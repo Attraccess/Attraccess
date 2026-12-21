@@ -6,6 +6,12 @@ import { EventEmitter } from 'node:events';
 import { FakeMqttServerStore } from './fake-mqtt-server.store';
 import { MqttClientService } from './mqtt-client.service';
 import { mergeConnectionStates, type MqttConnectionState } from './mqtt-connection-state';
+import {
+  CLOSES_BEFORE_ERROR,
+  CLOSING_ERROR_AFTER_MS,
+  KEEPS_CLOSING_MESSAGE,
+  MqttConnectionStateTracker,
+} from './mqtt-connection-state-tracker';
 
 jest.mock('mqtt', () => ({ connect: jest.fn() }));
 
@@ -119,6 +125,56 @@ describe('MqttClientService connection state (ATT-530)', () => {
     expect(service.connectionState(1)).toMatchObject({ state: 'connecting', lastError: null });
   });
 
+  it('stays connected through an error event that leaves the connection up', async () => {
+    const pending = await hold();
+    connection.open();
+    await pending.done;
+    connection.emit('error', new Error('Publish refused'));
+    expect(service.connectionState(1)).toMatchObject({ state: 'connected', lastError: null });
+  });
+
+  it('turns to an error when the broker keeps closing without accepting, and back on a connect', async () => {
+    const pending = await hold();
+    for (let close = 1; close < CLOSES_BEFORE_ERROR; close++) {
+      connection.close();
+      expect(service.connectionState(1)).toMatchObject({ state: 'connecting', lastError: null });
+    }
+    connection.close();
+    expect(service.connectionState(1)).toMatchObject({ state: 'error', lastError: KEEPS_CLOSING_MESSAGE });
+    connection.open();
+    await pending.done;
+    expect(service.connectionState(1)).toMatchObject({ state: 'connected', lastError: null });
+    // The count starts over after a connect.
+    connection.close();
+    expect(service.connectionState(1).state).toBe('connecting');
+  });
+
+  it('ends a first attempt without any event in an error after the connect timeout', async () => {
+    jest.useFakeTimers({ doNotFake: ['setImmediate', 'nextTick'] });
+    try {
+      await hold();
+      expect(service.connectionState(1).state).toBe('connecting');
+      jest.advanceTimersByTime(10_000);
+      expect(service.connectionState(1)).toMatchObject({
+        state: 'error',
+        lastError: 'Timeout connecting to MQTT server Broker',
+      });
+    } finally {
+      jest.useRealTimers();
+    }
+  });
+
+  it('is not in use once the last subscription is gone', async () => {
+    const pending = await hold();
+    connection.open();
+    await pending.done;
+    expect(service.connectionStatesInUse()[1].state).toBe('connected');
+    await service.unsubscribe(1, 'devices/#', 0);
+    expect(service.connectionState(1)).toEqual({ state: 'not_in_use', since: null, lastError: null });
+    expect(service.connectionStatesInUse()).toEqual({});
+    expect(service.heldConnections()).toEqual([]);
+  });
+
   it('starts over when the connection is dropped on purpose', async () => {
     const first = await hold();
     connection.emit('error', new Error('boom'));
@@ -127,6 +183,34 @@ describe('MqttClientService connection state (ATT-530)', () => {
     connection.open();
     await refreshed.done;
     await first.done;
+  });
+});
+
+describe('MqttConnectionStateTracker', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('counts as failing when closes go on for a while, even fewer than the count', () => {
+    const tracker = new MqttConnectionStateTracker();
+    const now = jest.spyOn(Date, 'now').mockReturnValue(1_000);
+    tracker.connecting(1);
+    tracker.closed(1);
+    expect(tracker.stateOf(1, true, false).state).toBe('connecting');
+    now.mockReturnValue(1_000 + CLOSING_ERROR_AFTER_MS);
+    tracker.closed(1);
+    expect(tracker.stateOf(1, true, false)).toMatchObject({ state: 'error', lastError: KEEPS_CLOSING_MESSAGE });
+  });
+
+  it('keeps an error that came before the closes', () => {
+    const tracker = new MqttConnectionStateTracker();
+    tracker.error(1, 'Connection refused: Not authorized');
+    for (let close = 0; close < CLOSES_BEFORE_ERROR + 1; close++) tracker.closed(1);
+    expect(tracker.stateOf(1, true, false).lastError).toBe('Connection refused: Not authorized');
+  });
+
+  it('is not in use when nothing uses the connection, whatever it tracked', () => {
+    const tracker = new MqttConnectionStateTracker();
+    tracker.error(1, 'x');
+    expect(tracker.stateOf(1, false, false)).toEqual({ state: 'not_in_use', since: null, lastError: null });
   });
 });
 

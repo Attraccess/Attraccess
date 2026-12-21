@@ -227,7 +227,7 @@ describe('audit recorded through flows, MQTT and the plugin context', () => {
       const context = pluginContext([PluginPermission.RESOLVE_HOST_PROVIDERS], new Map([[MqttServerService, servers]]));
       const dto = { name: 'Workshop', host: 'mqtt.example', port: 1883, username: 'plugin', password: 'secret' };
 
-      await new MqttServerController(servers).createOne(dto as never, req);
+      await new MqttServerController(servers, {} as never, {} as never).createOne(dto as never, req);
       // A plugin acting for the same user, e.g. from its own authenticated route.
       await context.get(MqttServerService).create(dto as never, auditActorOf(req.user));
 

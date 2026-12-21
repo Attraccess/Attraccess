@@ -1,7 +1,41 @@
 import { PartialType, ApiProperty } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsBoolean, IsIn, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, Max, Min } from 'class-validator';
+import {
+  IsBoolean,
+  IsIn,
+  IsInt,
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  IsString,
+  Matches,
+  Max,
+  MaxLength,
+  Min,
+} from 'class-validator';
 import { ToBoolean } from '../../../common/request-transformers';
+
+/** Limits of the text fields; the columns are unbounded `text`, saved values are only checked when sent again. */
+export const MQTT_SERVER_LIMITS = {
+  name: 255,
+  host: 255,
+  username: 255,
+  password: 1024,
+  clientId: 255,
+  tlsServername: 255,
+  caCert: 65_536,
+} as const;
+
+/**
+ * No ASCII control characters: a CONNECT sent to a port of another protocol (Valkey, SMTP) could otherwise carry a
+ * line break and an inline command of that protocol.
+ */
+// eslint-disable-next-line no-control-regex -- refusing control characters is the point
+const NO_CONTROL_CHARACTERS = /^[^\x00-\x1f\x7f]*$/;
+const noControlCharacters = (field: string) =>
+  Matches(NO_CONTROL_CHARACTERS, { message: `${field} must not contain control characters (such as line breaks)` });
+/** Something besides spaces. */
+const notBlank = (field: string) => Matches(/\S/, { message: `${field} must not be blank` });
 
 /**
  * DTO for creating a new MQTT server
@@ -9,12 +43,19 @@ import { ToBoolean } from '../../../common/request-transformers';
 export class CreateMqttServerDto {
   @IsString()
   @IsNotEmpty()
-  @ApiProperty({ description: 'Friendly name for the MQTT server' })
+  @notBlank('name')
+  @MaxLength(MQTT_SERVER_LIMITS.name)
+  @ApiProperty({ description: 'Friendly name for the MQTT server', maxLength: MQTT_SERVER_LIMITS.name })
   name!: string;
 
   @IsString()
   @IsNotEmpty()
-  @ApiProperty({ description: 'Hostname or IP address of the MQTT server' })
+  @notBlank('host')
+  @MaxLength(MQTT_SERVER_LIMITS.host)
+  @ApiProperty({
+    description: 'Hostname or IP address of the MQTT server (an IPv6 address in brackets)',
+    maxLength: MQTT_SERVER_LIMITS.host,
+  })
   host!: string;
 
   @IsInt()
@@ -31,25 +72,34 @@ export class CreateMqttServerDto {
 
   @IsString()
   @IsOptional()
+  @MaxLength(MQTT_SERVER_LIMITS.username)
+  @noControlCharacters('username')
   @ApiProperty({
     description: 'Optional username for authentication',
     required: false,
+    maxLength: MQTT_SERVER_LIMITS.username,
   })
   username?: string;
 
   @IsString()
   @IsOptional()
+  @MaxLength(MQTT_SERVER_LIMITS.password)
+  @noControlCharacters('password')
   @ApiProperty({
     description: 'Optional password for authentication',
     required: false,
+    maxLength: MQTT_SERVER_LIMITS.password,
   })
   password?: string;
 
   @IsString()
   @IsOptional()
+  @MaxLength(MQTT_SERVER_LIMITS.clientId)
+  @noControlCharacters('clientId')
   @ApiProperty({
     description: 'Optional client ID for MQTT connection',
     required: false,
+    maxLength: MQTT_SERVER_LIMITS.clientId,
   })
   clientId?: string;
 
@@ -65,9 +115,11 @@ export class CreateMqttServerDto {
 
   @IsString()
   @IsOptional()
+  @MaxLength(MQTT_SERVER_LIMITS.caCert)
   @ApiProperty({
     description: 'PEM-encoded CA certificate used to verify the broker (for private/self-signed CAs)',
     required: false,
+    maxLength: MQTT_SERVER_LIMITS.caCert,
   })
   caCert?: string;
 
@@ -83,9 +135,11 @@ export class CreateMqttServerDto {
 
   @IsString()
   @IsOptional()
+  @MaxLength(MQTT_SERVER_LIMITS.tlsServername)
   @ApiProperty({
     description: 'TLS SNI/hostname to verify against, for brokers reached by IP',
     required: false,
+    maxLength: MQTT_SERVER_LIMITS.tlsServername,
   })
   tlsServername?: string;
 

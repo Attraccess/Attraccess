@@ -11,7 +11,7 @@ import {
 } from './dtos/mqtt-server.dto';
 import { MqttConnectionTestService } from './mqtt-connection-test.service';
 import { MqttServerStatusService } from './mqtt-server-status.service';
-import { Auth, AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
+import { Auth, AuthenticatedRequest, NotAnMcpTool } from '@attraccess/plugins-backend-sdk';
 import { auditActorOf } from '../../audit/recorder/audit-event';
 
 @ApiTags('MQTT')
@@ -53,15 +53,21 @@ export class MqttServerController {
 
   @Post('test-connection')
   @HttpCode(200)
+  @NotAnMcpTool('Network probe: connects to any host and port, with a given or the saved password')
   @ApiOperation({
     summary: 'Test MQTT connection settings, saved or not, step by step',
     description:
       'DNS, TCP, TLS, login. A failed test is a normal answer with ok false. Nothing is stored or audited and the ' +
-      "server's shared connection is not touched.",
+      "server's shared connection is not touched. The saved password of serverId is only sent when host, port and " +
+      'TLS settings are the saved ones; otherwise the login step fails without sending it.',
     operationId: 'mqttServersTestConnection',
   })
   @ApiResponse({ status: 200, description: 'The steps and the one that failed', type: MqttConnectionTestResultDto })
   @ApiResponse({ status: 404, description: 'The given server ID does not exist' })
+  @ApiResponse({
+    status: 429,
+    description: 'Other connection tests on this instance are resolving host names; test again in a few seconds',
+  })
   async testConnection(@Body() dto: TestMqttConnectionDto): Promise<MqttConnectionTestResultDto> {
     return this.connectionTest.test(dto);
   }

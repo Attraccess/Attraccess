@@ -93,7 +93,7 @@ describe('administration lifecycle hooks', () => {
           finish = resolve;
         }),
     );
-    const controller = new MqttServerController(service);
+    const controller = new MqttServerController(service, {} as never, {} as never);
     let returned = false;
     const pending = controller.createOne({ ...mqttServerFields, password: secret } as never, req).then(() => {
       returned = true;

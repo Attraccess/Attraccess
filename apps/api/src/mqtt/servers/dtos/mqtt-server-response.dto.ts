@@ -19,6 +19,13 @@ export class MqttServerDto {
   @ApiProperty({ description: 'Optional authentication username', example: 'mqttuser', required: false })
   username!: string | null;
 
+  @ApiProperty({
+    type: Boolean,
+    description: 'Whether a password is saved for the server. The password itself is never returned.',
+    example: true,
+  })
+  hasPassword!: boolean;
+
   @ApiProperty({ description: 'Client ID for MQTT connection', example: 'attraccess-client-1', required: false })
   clientId!: string | null;
 
@@ -69,6 +76,7 @@ export function toMqttServerDto(server: MqttServerRecord): MqttServerDto {
     host: server.host,
     port: server.port,
     username: server.username,
+    hasPassword: Boolean(server.password),
     clientId: server.clientId,
     useTls: server.useTls,
     caCert: server.caCert,

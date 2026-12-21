@@ -1,6 +1,6 @@
 import { ApiProperty, ApiSchema, PickType } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
-import { IsBoolean, IsInt, IsOptional } from 'class-validator';
+import { IsBoolean, IsInt, IsOptional, Max, Min } from 'class-validator';
 import { ToBoolean } from '../../../common/request-transformers';
 import { CreateMqttServerDto } from './update-mqtt-server.dto';
 
@@ -24,10 +24,17 @@ export class TestMqttConnectionDto extends PickType(CreateMqttServerDto, [
   @IsOptional()
   @Type(() => Number)
   @IsInt()
+  @Min(1)
+  // The largest id PostgreSQL's integer column holds: a larger one is a 400, not a failed query.
+  @Max(2_147_483_647)
   @ApiProperty({
-    description: 'A saved server: when no password is given, its saved password is used',
+    description:
+      'A saved server: when no password is given, its saved password is used, but only for the saved host, port ' +
+      'and TLS settings',
     required: false,
     type: 'integer',
+    minimum: 1,
+    maximum: 2_147_483_647,
   })
   serverId?: number;
 
@@ -67,7 +74,12 @@ export class MqttConnectionTestResultDto {
   @ApiProperty({ description: 'Whether every step that ran passed' })
   ok!: boolean;
 
-  @ApiProperty({ enum: MQTT_CONNECTION_TEST_STEPS, nullable: true, description: 'The step that failed, if any' })
+  @ApiProperty({
+    type: 'string',
+    enum: MQTT_CONNECTION_TEST_STEPS,
+    nullable: true,
+    description: 'The step that failed, if any; null when the test passed',
+  })
   failedStep!: MqttConnectionTestStep | null;
 
   @ApiProperty({ type: () => [MqttConnectionTestStepDto] })

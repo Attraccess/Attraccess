@@ -1,3 +1,4 @@
+import { Logger } from '@nestjs/common';
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 /**
@@ -8,7 +9,23 @@ export class MqttServerDropManagementPort1797900000000 implements MigrationInter
   name = 'MqttServerDropManagementPort1797900000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
+    const ports: Array<{ id: number; name: string; managementPort: number }> = (await queryRunner.hasColumn(
+      'mqtt_server',
+      'managementPort',
+    ))
+      ? await queryRunner.query(
+          `SELECT "id", "name", "managementPort" FROM "mqtt_server" WHERE "managementPort" IS NOT NULL ORDER BY "id"`,
+        )
+      : [];
     await queryRunner.query(`ALTER TABLE "mqtt_server" DROP COLUMN IF EXISTS "managementPort"`);
+    // Logged after the drop, so a failed migration (rolled back, nothing lost) reports nothing.
+    const logger = new Logger('MqttServerDropManagementPort');
+    for (const { id, name, managementPort } of ports) {
+      logger.warn(
+        `MQTT server ${id} "${name}" had RabbitMQ management port ${managementPort}, which is no longer stored here. ` +
+          'Enter it again in the RabbitMQ card of the server.',
+      );
+    }
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {

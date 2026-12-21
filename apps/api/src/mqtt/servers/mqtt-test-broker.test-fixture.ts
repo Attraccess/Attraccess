@@ -15,6 +15,8 @@ export interface SeenConnect {
 export interface TestBrokerOptions {
   returnCode?: number;
   tls?: { cert: string; key: string };
+  /** The address it listens on; 127.0.0.1 when not given. */
+  host?: string;
 }
 
 export interface TestBroker {
@@ -53,20 +55,44 @@ export async function startTestBroker(options: TestBrokerOptions = {}): Promise<
   const seen: SeenConnect[] = [];
   const onConnection = (socket: net.Socket) => {
     socket.on('error', () => undefined);
-    socket.once('data', (packet) => {
-      if (packet[0] >> 4 !== 1) return socket.destroy();
+    socket.once('data', (packet: Buffer) => {
+      // CONNECT is 0x10; a TLS ClientHello (0x16) to a plain listener is not one.
+      if (packet[0] !== 0x10) return socket.destroy();
       seen.push(readConnect(packet));
       socket.write(Buffer.from([0x20, 0x02, 0x00, options.returnCode ?? 0]));
     });
   };
   const server = options.tls ? tls.createServer(options.tls, onConnection) : net.createServer(onConnection);
   server.on('tlsClientError', () => undefined);
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  await new Promise<void>((resolve) => server.listen(0, options.host ?? '127.0.0.1', resolve));
   return {
     port: (server.address() as net.AddressInfo).port,
     seen,
     close: () => new Promise<void>((resolve) => server.close(() => resolve())),
   };
+}
+
+/** A listener that accepts a connection and closes it without a word, as a broker refusing a client may. */
+export async function startClosingListener(): Promise<{ port: number; close(): Promise<void> }> {
+  const server = net.createServer((socket) => {
+    // Reads on, so it sees the other side close and the server can close too.
+    socket.on('error', () => undefined).resume();
+    socket.end();
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  return {
+    port: (server.address() as net.AddressInfo).port,
+    close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+  };
+}
+
+/** Whether this host can listen on the IPv6 loopback address. */
+export async function ipv6LoopbackAvailable(): Promise<boolean> {
+  const server = net.createServer();
+  return new Promise((resolve) => {
+    server.once('error', () => resolve(false));
+    server.listen(0, '::1', () => server.close(() => resolve(true)));
+  });
 }
 
 /** A port nothing listens on. */
