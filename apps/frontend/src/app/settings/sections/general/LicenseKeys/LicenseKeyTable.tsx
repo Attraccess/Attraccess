@@ -4,6 +4,7 @@ import {
   DataTable,
   DataTableColumn,
   DataTableErrorState,
+  I18nTransComponent,
   TableRowActions,
   useTranslations,
 } from '@attraccess/plugins-frontend-ui';
@@ -19,20 +20,6 @@ function sourceColor(source: LicenseKeyDto['source']) {
   if (source === 'managed') return 'accent';
   if (source === 'development') return 'warning';
   return 'default';
-}
-
-// Stands in for the command in the translated hint, so the sentence stays one text and the command renders as code.
-const COMMAND_MARK = '\u0000';
-
-function DevelopmentHint({ text }: Readonly<{ text: string }>) {
-  const [before, after] = text.split(COMMAND_MARK);
-  return (
-    <>
-      {before}
-      <code className="whitespace-nowrap">pnpm serve --license</code>
-      {after}
-    </>
-  );
 }
 
 interface LicenseKeyTableProps {
@@ -72,7 +59,11 @@ export function LicenseKeyTable({ licenseKeys, isLoading, error, onRemove }: Rea
           )}
           {licenseKey.source === 'development' && (
             <span className="text-xs text-muted" data-cy={`license-key-development-${licenseKey.id}`}>
-              <DevelopmentHint text={t('source.developmentHint', { command: COMMAND_MARK })} />
+              <I18nTransComponent
+                t={t}
+                i18nKey="source.developmentHint"
+                components={{ command: <code className="whitespace-nowrap">pnpm serve --license</code> }}
+              />
             </span>
           )}
           {licenseKey.valid && (
