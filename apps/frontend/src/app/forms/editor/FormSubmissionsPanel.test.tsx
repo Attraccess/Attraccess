@@ -1,8 +1,8 @@
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { FormFieldType } from '@attraccess/react-query-client';
-import { MemoryRouter, useLocation } from 'react-router-dom';
+import { MemoryRouter, useLocation, useNavigate } from 'react-router-dom';
 import { FormSubmissionsPanel } from './FormSubmissionsPanel';
 
 const submissions = vi.hoisted(() => vi.fn());
@@ -241,10 +241,10 @@ it('keeps the step buttons inert and the open submission shown while the next pa
   expect(next()).not.toBeDisabled();
   const previous = within(drawerOf()).getByRole('button', { name: 'Previous' });
   expect(previous).toBeDisabled();
-  const calls = submissions.mock.calls.length;
   await userEvent.click(next());
   await userEvent.click(previous);
-  expect(submissions.mock.calls.length).toBe(calls);
+  // No further page was asked for.
+  expect(submissions.mock.lastCall?.[0].query.page).toBe(2);
   expect(screen.getByTestId('location')).toHaveTextContent('submissions.page=2');
 });
 
@@ -317,4 +317,80 @@ it('closes on Esc and returns focus to the row of the submission shown, also on 
   await waitFor(() => expect(drawerOf()).toBeNull());
   await waitFor(() => expect(rowOf(2)).toHaveFocus());
   expect(screen.getByTestId('location')).toHaveTextContent('submissions.page=2');
+});
+
+/** Browser history from the test: back, and a jump to page 2 as the pager makes it. */
+function History() {
+  const navigate = useNavigate();
+  return (
+    <>
+      <button type="button" onClick={() => navigate(-1)}>
+        history back
+      </button>
+      <button type="button" onClick={() => navigate('/forms/1?tab=submissions&submissions.page=2')}>
+        go to page 2
+      </button>
+    </>
+  );
+}
+
+const panelWithHistory = () => (
+  <MemoryRouter initialEntries={['/forms/1?tab=submissions']}>
+    <FormSubmissionsPanel formId={1} resources={[]} />
+    <Location />
+    <History />
+  </MemoryRouter>
+);
+
+it('gives a waiting step up when history goes back, keeping the submission open and the steps usable', async () => {
+  const pageOf = pagedNotes(() => ({ ...pageOf(1), isPlaceholderData: true }));
+  render(panelWithHistory());
+  await userEvent.click(rowOf(3));
+  const next = () => within(drawerOf()).getByRole('button', { name: 'Next' });
+  await userEvent.click(next());
+  await waitFor(() => expect(next()).toHaveAttribute('data-pending', 'true'));
+  // The drawer is modal: go back as the browser's Back button would, from outside it.
+  fireEvent.click(screen.getByRole('button', { name: 'history back', hidden: true }));
+  await waitFor(() => expect(next()).not.toHaveAttribute('data-pending'));
+  expect(screen.getByTestId('location')).not.toHaveTextContent('submissions.page=2');
+  expect(within(drawerOf()).getByText('v3')).toBeTruthy();
+  expect(next()).toBeEnabled();
+});
+
+it('opens no row of the page left while the next page loads', async () => {
+  const pageOf = pagedNotes(() => ({ ...pageOf(1), isPlaceholderData: true }));
+  render(panelWithHistory());
+  await userEvent.click(screen.getByRole('button', { name: 'go to page 2' }));
+  await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('submissions.page=2'));
+  // Page 1's rows stand in for page 2 while it loads: a click on one opens nothing.
+  await userEvent.click(rowOf(3));
+  expect(drawerOf()).toBeNull();
+});
+
+it('closes a photo opened from the drawer first on Esc, then the drawer', async () => {
+  submissions.mockReturnValue({
+    isLoading: false,
+    isError: false,
+    data: {
+      total: 1,
+      data: [
+        submission(5, {
+          '2': {
+            value: JSON.stringify([A]),
+            fieldDefinition: { name: 'Damage', position: 0, type: FormFieldType.IMAGE },
+          },
+        }),
+      ],
+    },
+  });
+  render(panel());
+  await userEvent.click(rowOf(5));
+  await userEvent.click(within(drawerOf()).getByRole('button', { name: /Damage/ }));
+  const dialogs = () => screen.queryAllByRole('dialog');
+  await waitFor(() => expect(dialogs()).toHaveLength(2));
+  await userEvent.keyboard('{Escape}');
+  await waitFor(() => expect(dialogs()).toHaveLength(1));
+  expect(drawerOf()).toBeTruthy();
+  await userEvent.keyboard('{Escape}');
+  await waitFor(() => expect(drawerOf()).toBeNull());
 });

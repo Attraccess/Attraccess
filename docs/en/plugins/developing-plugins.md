@@ -2081,7 +2081,7 @@ plugins look and behave like core instead of carrying their own copies:
 | `ConfirmableButton`                                     | A button that asks for confirmation in a `StatusDialog` before it runs its action  |
 | `TableRowActions`, `TableActionsColumnHeader`           | A table row's actions: ⋮ menu in the last column, headed "Actions"                 |
 | `DataTable`, `useTableUrlState`, `useServerTableQuery`  | Every table: sortable headers, search, filters, paging, empty and error states     |
-| `SelectableCardList`                                    | Picking one or several items from cards (`selectionMode`); no radio or checkbox    |
+| `SelectableCardList`                                    | Picking one or several items from a responsive grid of cards; no radio or checkbox |
 | `DeleteConfirmationModal`                               | **Deprecated**: use `ConfirmableButton`                                            |
 | `StandardModal`, `StandardDrawer`                       | Richer modals and drawers (forms, lists)                                           |
 | `Button`                                                | Buttons with a pending spinner                                                     |

@@ -22,6 +22,8 @@ const URL_PREFIX = 'submissions';
 const ALL = 'all';
 /** Not prefixed: the resource's forms tab links to `?tab=submissions&resourceId=<id>`. */
 const RESOURCE_PARAM = 'resourceId';
+/** A row's `data-cy`, also how the drawer finds the row to return focus to. */
+const rowDataCy = (submissionId: number) => `form-submission-row-${submissionId}`;
 
 interface FormSubmissionsPanelProps {
   formId: number;
@@ -91,7 +93,7 @@ export function FormSubmissionsPanel({ formId, resources }: Readonly<FormSubmiss
         emptyMessage={t('submissions.empty')}
         rowProps={(submission) => ({
           onAction: () => navigation.open(submission),
-          'data-cy': `form-submission-row-${submission.id}`,
+          'data-cy': rowDataCy(submission.id),
         })}
       />
       <FormSubmissionDrawer
@@ -104,7 +106,7 @@ export function FormSubmissionsPanel({ formId, resources }: Readonly<FormSubmiss
         isBusy={navigation.isBusy}
         pendingStep={navigation.pendingStep}
         returnFocusTo={(id) =>
-          panelRef.current?.querySelector<HTMLElement>(`[data-cy="form-submission-row-${id}"]`) ??
+          panelRef.current?.querySelector<HTMLElement>(`[data-cy="${rowDataCy(id)}"]`) ??
           panelRef.current?.querySelector<HTMLElement>('[role="grid"]')
         }
       />

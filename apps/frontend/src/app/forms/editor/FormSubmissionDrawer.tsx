@@ -45,24 +45,27 @@ export function FormSubmissionDrawer({
   returnFocusTo,
 }: Readonly<FormSubmissionDrawerProps>) {
   const { t } = useTranslations({ en, de });
-  const answers = submission ? answersOf(submission, t) : [];
+  const lastShown = useRef<FormSubmissionListItemDto | null>(null);
+  if (submission) lastShown.current = submission;
+  // While the drawer slides out after closing, it keeps showing the last submission instead of an empty panel.
+  const shown = submission ?? lastShown.current;
+  const answers = shown ? answersOf(shown, t) : [];
   const previousRef = useRef<HTMLButtonElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
-  const lastShownId = useRef<number | null>(null);
-  if (submission) lastShownId.current = submission.id;
 
   // A step button that turns disabled while it has focus (the very first or last submission) drops focus to the page,
   // and Esc then no longer closes the drawer: move it to the other step button, or to Close. The effect may run before
-  // the browser moves focus away, so a disabled button with focus counts as lost focus too.
+  // the browser moves focus away, so a disabled button with focus counts as lost focus too. While rows load without a
+  // step of their own (history back), both steps are disabled and Close takes the focus.
   useEffect(() => {
-    if (!submission || isBusy) return;
+    if (!submission || pendingStep !== null) return;
     const active = document.activeElement;
     const lost = !active || active === document.body || (active instanceof HTMLButtonElement && active.disabled);
     if (!lost) return;
     const target = [nextRef, previousRef].find((ref) => ref.current && !ref.current.disabled) ?? closeRef;
     target.current?.focus();
-  }, [submission, isBusy, canPrevious, canNext]);
+  }, [submission, isBusy, pendingStep, canPrevious, canNext]);
 
   return (
     <StandardDrawer
@@ -76,23 +79,23 @@ export function FormSubmissionDrawer({
         ...{ 'data-cy': 'form-submission-drawer' },
       }}
     >
-      <FocusAfterClose target={() => (lastShownId.current === null ? null : returnFocusTo(lastShownId.current))} />
-      {submission && (
+      <FocusAfterClose target={() => (lastShown.current === null ? null : returnFocusTo(lastShown.current.id))} />
+      {shown && (
         <>
           <DrawerCloseTrigger aria-label={t('submissions.close')} />
           <DrawerHeader>
             <DrawerHeading>
-              <DateTimeDisplay date={submission.createdAt} />
+              <DateTimeDisplay date={shown.createdAt} />
             </DrawerHeading>
           </DrawerHeader>
           <DrawerBody className="flex flex-col gap-6">
             <dl className={cn(DETAILS_CLASS_NAME, 'gap-y-1')}>
               <dt className="text-muted">{t('submissions.columns.user')}</dt>
-              <dd>{submission.user ? <AttraccessUser user={submission.user} /> : t('submissions.unknown')}</dd>
+              <dd>{shown.user ? <AttraccessUser user={shown.user} /> : t('submissions.unknown')}</dd>
               <dt className="text-muted">{t('submissions.columns.resource')}</dt>
-              <dd>{submission.resource?.name ?? t('submissions.unknown')}</dd>
+              <dd>{shown.resource?.name ?? t('submissions.unknown')}</dd>
               <dt className="text-muted">{t('submissions.columns.action')}</dt>
-              <dd>{t(`submissions.actions.${submission.action}`)}</dd>
+              <dd>{t(`submissions.actions.${shown.action}`)}</dd>
             </dl>
             <section className="flex flex-col gap-2">
               <h3 className="text-sm font-semibold">{t('submissions.answersHeading')}</h3>

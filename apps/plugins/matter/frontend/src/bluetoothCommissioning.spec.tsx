@@ -656,7 +656,11 @@ describe('the reader path', () => {
     expect(order[1]).toBe('matter-reader-device-C0:FF:EE:01:00:03');
     expect(order.at(-1)).toBe('matter-reader-device-C0:FF:EE:01:00:01');
     expect(order).toHaveLength(12);
-    expect(list.style.maxHeight).not.toBe('');
+    // The device without a signal value says so in words.
+    expect(within(list).getAllByRole('option').at(-1)).toHaveTextContent('Signal: Unknown');
+    // A visible caption names the grid.
+    expect(screen.getByRole('listbox', { name: 'Devices near the reader' })).toBe(list);
+    expect(list.style.maxHeight).toBe('min(36rem, 60dvh)');
   });
 
   it('picks a device by clicking its card', async () => {

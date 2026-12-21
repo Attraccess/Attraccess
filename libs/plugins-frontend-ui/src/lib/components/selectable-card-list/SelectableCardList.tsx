@@ -5,11 +5,14 @@ import type { SelectableCardListProps } from './types';
 
 // Unselected: the normal border. Selected: accent border and a light accent background, readable in light and dark.
 // A disabled card is muted by the ListBox item's own disabled style.
-// shrink-0 and min-w-0: in a scrolling grid the cards keep their height, and long text wraps instead of widening a column.
+// min-w-0: long text wraps instead of widening a column.
 // m-0: the ListBox item adds a top margin to every item after the first, which would push the cards of a grid's first
 // row (but its first card) 4 px down and make them shorter than the first card.
+// transform-none: the ListBox item shrinks while pressed; up and down find the card of the next row by its exact
+// position, so a card still shrinking from a press would make them miss it.
 const CARD_CLASS_NAME =
-  'm-0 min-w-0 shrink-0 flex-col items-stretch gap-1 rounded-2xl border-2 border-separator p-3 ' +
+  'm-0 min-w-0 flex-col items-stretch gap-1 rounded-2xl border-2 border-separator p-3 ' +
+  'active:transform-none data-[pressed=true]:transform-none ' +
   'data-[selected=true]:border-accent data-[selected=true]:bg-accent-soft ' +
   'data-[selected=true]:hover:bg-accent-soft-hover';
 
@@ -17,11 +20,12 @@ const CARD_CLASS_NAME =
 const DEFAULT_MIN_CARD_WIDTH = '14rem';
 
 /**
- * A responsive grid of cards to select one item (`selectionMode="single"`, `selectedId`) or several (`"multiple"`, `selectedIds`), controlled
- * by the caller. A click or tap anywhere on a card selects it; there is no radio or checkbox, the selected card has an
- * accent border. The cards fill the width in as many columns as fit (`minCardWidth` each, one on a narrow screen), all
- * of a row equally high. Built on a react-aria ListBox in grid layout: arrow keys move between cards (left and right
- * along a row, up and down between rows), Space or Enter select, Tab leaves the grid, and the selection is exposed as `aria-selected`.
+ * A responsive grid of cards to select one item (`selectionMode="single"`, `selectedId`) or several (`"multiple"`,
+ * `selectedIds`), controlled by the caller. A click or tap anywhere on a card selects it; there is no radio or checkbox,
+ * the selected card has an accent border. The cards fill the width in as many columns as fit (`minCardWidth` each, one
+ * on a narrow screen), all of a row equally high. Built on a react-aria ListBox in grid layout: arrow keys move between
+ * cards (left and right along a row, up and down between rows), Space or Enter select, Tab leaves the grid, and the
+ * selection is exposed as `aria-selected`.
  *
  * Single mode keeps one card selected once chosen (`allowEmptySelection` lets a second click clear it); multiple mode
  * toggles a card per click. Use it for choices whose purpose is picking, not for lists of items to open or manage (those

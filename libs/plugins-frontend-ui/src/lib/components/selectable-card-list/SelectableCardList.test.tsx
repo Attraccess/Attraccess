@@ -159,8 +159,8 @@ describe('SelectableCardList', () => {
       />,
     );
     const list = screen.getByRole('listbox');
-    expect(list.className).toContain('grid');
-    expect(list.className).not.toContain('flex-col');
+    expect(list).toHaveClass('grid');
+    expect(list).not.toHaveClass('flex-col');
     expect(list.style.gridTemplateColumns).toBe('repeat(auto-fill, minmax(min(100%, 10rem), 1fr))');
   });
 
@@ -178,12 +178,71 @@ describe('SelectableCardList', () => {
       />,
     );
     expect(screen.getByRole('listbox')).toHaveStyle({ maxHeight: '120px' });
-    expect(screen.getByRole('listbox').className).toContain('overflow-y-auto');
-    // Cards that may shrink are squashed to the ListBox item's minimum height as soon as the list overflows, and the
-    // ListBox item's own top margin skews the first row (both seen in a real browser; happy-dom does no layout).
-    for (const card of screen.getAllByRole('option')) {
-      expect(card.className).toContain('shrink-0');
-      expect(card.className).toContain('m-0');
+    expect(screen.getByRole('listbox')).toHaveClass('overflow-y-auto');
+    // The ListBox item's own top margin skews the first row of the grid (seen in a real browser; happy-dom does no
+    // layout).
+    for (const card of screen.getAllByRole('option')) expect(card).toHaveClass('m-0');
+  });
+
+  it('moves up and down between the rows of the grid, skipping a disabled card', async () => {
+    const five = [...ITEMS, { id: 'd', name: 'Delta' }, { id: 'e', name: 'Echo' }];
+    // happy-dom does no layout: place the cards in two columns of 200 px, rows of 100 px.
+    const rect = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+      this: HTMLElement,
+    ) {
+      const index = [...document.querySelectorAll('[role="option"]')].indexOf(this);
+      return index < 0
+        ? new DOMRect(0, 0, 400, 300)
+        : new DOMRect((index % 2) * 200, Math.floor(index / 2) * 100, 190, 90);
+    });
+    const onChange = vi.fn();
+    try {
+      render(
+        <SelectableCardList
+          aria-label="Grid"
+          items={five}
+          getItemId={(item) => item.id}
+          getItemTextValue={(item) => item.name}
+          isItemDisabled={(item) => item.id === 'c'}
+          renderItem={(item) => item.name}
+          selectionMode="single"
+          selectedId={null}
+          onSelectionChange={onChange}
+        />,
+      );
+      await userEvent.tab();
+      expect(option('Alpha')).toHaveFocus();
+      // a b / c d / e: below a is the disabled c, so Down lands on e.
+      await userEvent.keyboard('{ArrowDown}');
+      expect(option('Echo')).toHaveFocus();
+      await userEvent.keyboard('{ArrowUp}');
+      expect(option('Alpha')).toHaveFocus();
+      await userEvent.keyboard('{ArrowRight}{ArrowDown}');
+      expect(option('Delta')).toHaveFocus();
+      expect(onChange).not.toHaveBeenCalled();
+    } finally {
+      rect.mockRestore();
     }
+  });
+
+  it('shows the selection the caller holds, not its own', async () => {
+    const props = {
+      'aria-label': 'Controlled',
+      items: ITEMS,
+      getItemId: (item: (typeof ITEMS)[number]) => item.id,
+      getItemTextValue: (item: (typeof ITEMS)[number]) => item.name,
+      renderItem: (item: (typeof ITEMS)[number], state: { isSelected: boolean; isDisabled: boolean }) =>
+        `${item.name}${state.isSelected ? ' (selected)' : ''}`,
+      selectionMode: 'single' as const,
+      onSelectionChange: () => undefined,
+    };
+    const { rerender } = render(<SelectableCardList {...props} selectedId="a" />);
+    expect(option('Alpha (selected)')).toHaveAttribute('aria-selected', 'true');
+    // The caller ignores the click: nothing changes.
+    await userEvent.click(option('Bravo'));
+    expect(option('Bravo')).toHaveAttribute('aria-selected', 'false');
+    rerender(<SelectableCardList {...props} selectedId="b" />);
+    expect(option('Bravo (selected)')).toHaveAttribute('aria-selected', 'true');
+    expect(option('Alpha')).toHaveAttribute('aria-selected', 'false');
   });
 });
