@@ -30,7 +30,7 @@ export function LoadInputProgress({ test, now, onStop }: Readonly<Props>) {
         <Spinner size="sm" />
       </AlertIndicator>
       <AlertContent>
-        <AlertTitle>{phase === 'waiting' ? t('test.waiting') : t('test.running')}</AlertTitle>
+        <AlertTitle>{phase === 'waiting' ? t('test.waitingForThisInput') : t('test.running')}</AlertTitle>
         <AlertDescription>
           <span className="flex flex-col gap-1">
             {phase === 'waiting' ? (

@@ -29,6 +29,7 @@
     "start": "Test flow",
     "waiting": "Test is waiting for an event",
     "waitingForInput": "Waiting for an event to load the input of “{{node}}”",
+    "waitingForThisInput": "Waiting for an event to load the input of this step",
     "triggers": "Triggers: {{triggers}}",
     "noTriggers": "This canvas has no trigger.",
     "countdown": "Waits {{time}} more",

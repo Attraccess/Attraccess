@@ -29,6 +29,7 @@
     "start": "Flow testen",
     "waiting": "Test wartet auf ein Ereignis",
     "waitingForInput": "Wartet auf ein Ereignis, um die Eingabe für „{{node}}“ zu laden",
+    "waitingForThisInput": "Wartet auf ein Ereignis, um die Eingabe dieses Schritts zu laden",
     "triggers": "Auslöser: {{triggers}}",
     "noTriggers": "Diese Arbeitsfläche hat keinen Auslöser.",
     "countdown": "Wartet noch {{time}}",

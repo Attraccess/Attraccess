@@ -169,6 +169,7 @@ describe('empty run data', () => {
     const user = await open({ test: waitingForThisStep });
     const button = within(inputColumn()).getByRole('button', { name: /Load input data/ });
     expect(button).toHaveAttribute('data-pending', 'true');
+    expect(within(inputColumn()).getByText('Waiting for an event to load the input of this step')).toBeInTheDocument();
     expect(within(inputColumn()).getByText(/A test really runs every step/)).toBeInTheDocument();
     expect(within(inputColumn()).getByRole('timer')).toHaveTextContent(/Waits 0[45]:\d\d more/);
     await user.click(within(inputColumn()).getByRole('button', { name: 'Stop test' }));
