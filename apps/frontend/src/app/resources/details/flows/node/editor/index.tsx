@@ -20,7 +20,7 @@ import { linkOutIncomplete, type LinkOutData } from './link-out/linkReceivers';
 import { useResolveFlowNodeSchema } from '../../flowOwner';
 import { useNodeId, useNodesData } from '@xyflow/react';
 import { useFlowContext } from '../../context/flowContext';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   StandardModal,
   TExists,
@@ -33,7 +33,7 @@ import { hasChangedAdvancedSetting, inputOverrides, splitAdvanced } from './adva
 import { fieldLabel } from './property-input/fieldLabel';
 import { localizeProperty } from './property-input/control-kinds/localizeProperty';
 import { NodeInputDataContext } from '../../insertValue/NodeInputDataContext';
-import { useNodeRunData } from '../../editSession/useNodeRunData';
+import { useOpenNodeInputData } from './useOpenNodeInputData';
 import { NodeEditorLayout } from './view/NodeEditorLayout';
 import { NodeInputPanel } from './view/NodeInputPanel';
 import { NodeOutputPanel } from './view/NodeOutputPanel';
@@ -57,6 +57,25 @@ export interface Props {
   tNodeExists?: TExists;
 }
 
+/** The node's title and plain description: the translation when there is one, else what the schema says. */
+function nodeHeading(schema: Props['schema'], t: TFunction, tNodeExists?: TExists) {
+  const titleKey = 'nodes.' + schema.type + '.title';
+  const descriptionKey = 'nodes.' + schema.type + '.description';
+  return {
+    nodeTitle: tNodeExists?.(titleKey) ? t(titleKey) : (schema.label ?? schema.type),
+    nodeDescription: tNodeExists?.(descriptionKey) ? t(descriptionKey) : (schema.description ?? ''),
+  };
+}
+
+/** The settings fit the schema and the form's own constraints (required fields, number ranges). */
+function isFormValid(
+  form: HTMLFormElement | null,
+  schema: Props['schema'],
+  data: Record<string, unknown>,
+): form is HTMLFormElement {
+  return !!form && isValueValid(configProperty(schema), data, true) && form.checkValidity();
+}
+
 export function NodeEditor(props: Props) {
   const { tNodeTranslations: t, tNodeExists, schema } = props;
   const { isOpen, open, setOpen, close } = useOverlayState();
@@ -66,12 +85,7 @@ export function NodeEditor(props: Props) {
   const nodeId = useNodeId();
   const currentData = useNodesData(nodeId as string);
   const { updateNodeData, owner, resourceId, readOnly } = useFlowContext();
-  // Read only while the dialog is open: every canvas node renders an editor.
-  const runData = useNodeRunData(isOpen ? nodeId : null);
-  const inputData = useMemo(
-    () => ({ input: runData?.input, truncated: runData?.inputTruncated }),
-    [runData?.input, runData?.inputTruncated],
-  );
+  const inputData = useOpenNodeInputData(nodeId, isOpen);
   const formRef = useRef<HTMLFormElement>(null);
 
   const [data, setData] = useState<Record<string, unknown>>(currentData?.data ?? {});
@@ -98,17 +112,7 @@ export function NodeEditor(props: Props) {
   }, [close, invalidateRequest]);
 
   const onSave = useCallback(() => {
-    if (
-      readOnly ||
-      !canSave.current ||
-      !isValueValid(configProperty(resolvedSchema), dataRef.current, true) ||
-      !formRef.current
-    ) {
-      return;
-    }
-    if (!formRef.current.checkValidity()) {
-      return;
-    }
+    if (readOnly || !canSave.current || !isFormValid(formRef.current, resolvedSchema, dataRef.current)) return;
     updateNodeData(nodeId as string, keepDeviceArguments(schema.type, currentData?.data ?? {}, dataRef.current));
     onClose();
   }, [readOnly, nodeId, schema.type, currentData, resolvedSchema, updateNodeData, onClose]);
@@ -261,10 +265,7 @@ export function NodeEditor(props: Props) {
     overrides.length === 0 &&
     !resolvedSchema.type.includes('.resource.metering.');
 
-  const titleKey = 'nodes.' + resolvedSchema.type + '.title';
-  const descriptionKey = 'nodes.' + resolvedSchema.type + '.description';
-  const nodeTitle = tNodeExists?.(titleKey) ? t(titleKey) : (resolvedSchema.label ?? resolvedSchema.type);
-  const nodeDescription = tNodeExists?.(descriptionKey) ? t(descriptionKey) : (resolvedSchema.description ?? '');
+  const { nodeTitle, nodeDescription } = nodeHeading(resolvedSchema, t, tNodeExists);
 
   const settings = (
     <NodeInputDataContext.Provider value={inputData}>
