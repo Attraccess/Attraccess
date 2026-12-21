@@ -44,6 +44,8 @@ export function ReservationDeepLinkPage() {
     },
   });
   const [prompted, setPrompted] = useState(false);
+  // After "Yes, I'm coming" the refetched booking no longer awaits an answer: that is no reason for the notice below.
+  const [answered, setAnswered] = useState(false);
 
   const reservation = query.data;
   const canCancel = requested === 'cancel' && reservation?.canCancel === true;
@@ -80,6 +82,7 @@ export function ReservationDeepLinkPage() {
               reservations={[reservation]}
               timezone={timezone}
               onCancel={(target) => actions.ask('cancel', target)}
+              onAnswered={() => setAnswered(true)}
               onConfirmed={() => navigate('/reservations')}
             />
             {/* Once the dialog was offered, a later change (e.g. after cancelling) is no reason to warn. */}
@@ -88,6 +91,7 @@ export function ReservationDeepLinkPage() {
             )}
             {requested === 'keep' &&
               !reservation.awaitsConfirmation &&
+              !answered &&
               (isActive(reservation) ? (
                 <StatusAlert status="accent" data-cy="reservations-detail-not-awaiting">
                   {t('detail.notAwaiting')}
@@ -97,7 +101,12 @@ export function ReservationDeepLinkPage() {
                   {t('detail.inactive')}
                 </StatusAlert>
               ))}
-            <ReservationActionButtons reservation={reservation} onAction={actions.ask} onChange={actions.change} />
+            <ReservationActionButtons
+              reservation={reservation}
+              onAction={actions.ask}
+              onChange={actions.change}
+              hideCancel={reservation.awaitsConfirmation}
+            />
           </Card.Content>
         </Card>
       )}

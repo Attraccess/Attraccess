@@ -7,13 +7,15 @@ interface Props {
   reservation: Reservation;
   onAction: (action: AskedAction, reservation: Reservation) => void;
   onChange: (reservation: Reservation) => void;
+  /** Leaves out "Cancel booking" where an "Are you still coming?" prompt next to it already offers it. */
+  hideCancel?: boolean;
 }
 
 /**
  * Exactly the actions the API says are possible for a booking. Confirming attendance is not one of them: that answer
  * belongs to the "Are you still coming?" question (ConfirmAttendancePrompt), not to a list row.
  */
-export function ReservationActionButtons({ reservation, onAction, onChange }: Readonly<Props>) {
+export function ReservationActionButtons({ reservation, onAction, onChange, hideCancel = false }: Readonly<Props>) {
   const { t } = useReservationsTranslations();
   const button = (action: AskedAction, variant: 'primary' | 'secondary' | 'tertiary') => (
     <Button size="sm" variant={variant} onPress={() => onAction(action, reservation)}>
@@ -33,7 +35,7 @@ export function ReservationActionButtons({ reservation, onAction, onChange }: Re
       )}
       {reservation.canEndEarly && button('end-early', 'secondary')}
       {reservation.canWithdrawChange && button('withdraw-change', 'secondary')}
-      {reservation.canCancel && button('cancel', 'tertiary')}
+      {reservation.canCancel && !hideCancel && button('cancel', 'tertiary')}
     </div>
   );
 }

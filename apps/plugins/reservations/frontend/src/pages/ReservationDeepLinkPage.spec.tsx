@@ -73,6 +73,8 @@ describe('ReservationDeepLinkPage', () => {
     expect(done).toHaveTextContent('See you then');
     expect(calls.filter((call) => call.method === 'POST').map((call) => call.path)).toEqual(['/7/keep']);
     expect(document.querySelector('[data-cy="reservations-confirm-prompt-7"]')).toBeNull();
+    // The answer was just given: the refetched booking awaits nothing, but that is no reason for the notice.
+    expect(document.querySelector('[data-cy="reservations-detail-not-awaiting"]')).toBeNull();
     await user.click(within(done).getByRole('button', { name: 'Close' }));
     expect(await screen.findByText('my page')).toBeInTheDocument();
   });
@@ -85,6 +87,8 @@ describe('ReservationDeepLinkPage', () => {
     });
     mount('/reservations/7');
     const question = await findPrompt(7);
+    // "Cancel booking" is offered once, in the question, not again among the page's actions.
+    expect(screen.getAllByRole('button', { name: 'Cancel booking' })).toHaveLength(1);
     await user.click(within(question).getByRole('button', { name: 'Cancel booking' }));
     expect(await screen.findByRole('alertdialog')).toHaveTextContent('Cancel this booking?');
     expect(calls.filter((call) => call.method === 'POST')).toHaveLength(0);
