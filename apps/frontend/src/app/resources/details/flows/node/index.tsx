@@ -104,7 +104,9 @@ export function AttraccessNode(props: Props) {
   );
 
   const cardClasses = useMemo(() => {
-    const baseClasses = 'bg-surface w-64 overflow-visible';
+    // `nopan` keeps a double-click for the node: React Flow marks only draggable nodes so, and on a view-only canvas
+    // its double-click zoom would take the event and the dialog would not open.
+    const baseClasses = 'nopan bg-surface w-64 overflow-visible';
 
     return cn(baseClasses, {
       'border-2 border-border': processingState === ProcessingState.IDLE && !isSelected,

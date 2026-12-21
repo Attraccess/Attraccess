@@ -112,6 +112,12 @@ describe('AttraccessNode', () => {
     expect(screen.getByRole('button', { name: 'editNode' })).toBeInTheDocument();
   });
 
+  it('keeps a double-click for the node on a view-only canvas, where React Flow would zoom instead', () => {
+    const { container } = render(<AttraccessNode schema={schema} tNodeTranslations={tStub} tNodeExists={() => true} />);
+
+    expect(container.querySelector('.card')).toHaveClass('nopan');
+  });
+
   it('offers no dialog in the catalog preview', () => {
     render(<AttraccessNode schema={schema} previewMode tNodeTranslations={tStub} tNodeExists={() => true} />);
 
