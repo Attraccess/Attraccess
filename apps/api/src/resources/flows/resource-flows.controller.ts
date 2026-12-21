@@ -1,7 +1,7 @@
-import { Auth, AuthenticatedRequest, ResourceFlowNodeType } from '@attraccess/plugins-backend-sdk';
+import { Auth, AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
 import { ResourceFlowNodeResponseDto } from './dto/resource-flow-node-record-response.dto';
 
-import type { FlowNodeRecord } from '@attraccess/application-models';
+import type { FlowButton } from './flow-trigger-store.port';
 
 import { Controller, Get, Param, ParseIntPipe, Post, Req } from '@nestjs/common';
 
@@ -74,7 +74,8 @@ export class ResourceFlowsController {
   @ApiOperation({
     summary: 'Get buttons',
     description:
-      "Get the buttons of the resource's enabled flows that nobody edits, plus those of a test waiting in the flow editor",
+      "Get the buttons of the resource's enabled flows that nobody edits, plus those of a test waiting in the flow " +
+      "editor (in place of its paused flow's). Of the node data only the label is returned.",
     operationId: 'getButtons',
   })
   @ApiParam({
@@ -97,14 +98,8 @@ export class ResourceFlowsController {
     status: 403,
     description: 'Insufficient permissions to manage resources',
   })
-  async getButtons(@Param('resourceId', ParseIntPipe) resourceId: number): Promise<FlowNodeRecord[]> {
-    // While a test waits, the buttons of its unsaved canvas start it: they show in place of the paused flow's.
-    const [saved, tested] = await Promise.all([
-      this.resourceFlowsService.getNodes(resourceId, ResourceFlowNodeType.INPUT_BUTTON),
-      this.resourceFlowsExecutorService.findTestButtons(resourceId),
-    ]);
-    const savedIds = new Set(saved.map((node) => node.id));
-    return [...saved, ...tested.filter((node) => !savedIds.has(node.id))];
+  async getButtons(@Param('resourceId', ParseIntPipe) resourceId: number): Promise<FlowButton[]> {
+    return await this.resourceFlowsExecutorService.findButtons([resourceId]);
   }
 
   @Get('shared-machine-warnings')

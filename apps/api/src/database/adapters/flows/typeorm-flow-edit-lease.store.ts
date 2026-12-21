@@ -24,6 +24,9 @@ type ArmedRow = ArmedFlowTest & { leaseUntil: number };
  */
 export const ARMED_TESTS_TTL_MS = 1_000;
 
+/** What a released or lapsed lease leaves on the flow row: nothing. */
+const LEASE_CLEARED: Partial<Flow> = { editLeaseUntil: null, editLease: null, editTestDraft: null };
+
 const isActive = (row: LeaseRow | null, now: Date): row is LeaseRow & { editLease: FlowEditLease } =>
   !!row?.editLease && !!row.editLeaseUntil && row.editLeaseUntil.getTime() > now.getTime();
 
@@ -90,10 +93,13 @@ export class TypeOrmFlowEditLeaseStore implements FlowEditLeaseStore {
     });
   }
 
-  renew(flowId: number, userId: number, _now: Date, until: Date): Promise<FlowEditLease | null> {
+  renew(flowId: number, userId: number, now: Date, until: Date): Promise<FlowEditLease | null> {
     return this.change(flowId, (row) => {
-      // Released (null), or taken by someone else after it ran out: there is nothing of this user's to renew.
-      if (!row?.editLease || row.editLease.holder.userId !== userId) return { result: null };
+      // A lease that ran out is gone, with its test: the editor gave up on it, and the flow already runs again. Its
+      // remains are cleared, so nothing of it stays on the row.
+      if (row?.editLease && !isActive(row, now)) return { write: LEASE_CLEARED, result: null };
+      // Released (null), or held by someone else: there is nothing of this user's to renew.
+      if (!isActive(row, now) || row.editLease.holder.userId !== userId) return { result: null };
       const lease: FlowEditLease = { ...row.editLease, expiresAt: until.toISOString() };
       return { write: { editLeaseUntil: until, editLease: lease }, result: lease };
     });
@@ -102,7 +108,7 @@ export class TypeOrmFlowEditLeaseStore implements FlowEditLeaseStore {
   release(flowId: number, userId: number, now: Date): Promise<void> {
     return this.change(flowId, (row) => {
       if (!row || (isActive(row, now) && row.editLease.holder.userId !== userId)) return { result: undefined };
-      return { write: { editLeaseUntil: null, editLease: null, editTestDraft: null }, result: undefined };
+      return { write: LEASE_CLEARED, result: undefined };
     });
   }
 

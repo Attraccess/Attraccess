@@ -40,7 +40,7 @@ describe('resource flow routes', () => {
   resources.addResource(7);
   resources.addResource(8);
   let app: INestApplication;
-  const executor = { findTestButtons: jest.fn(async (): Promise<object[]> => []) };
+  const executor = { findButtons: jest.fn(async (): Promise<object[]> => []) };
 
   beforeAll(async () => {
     const proxy = new Proxy({} as FakeFlowGraphStore, {
@@ -124,14 +124,14 @@ describe('resource flow routes', () => {
     },
   );
 
-  it('offers the buttons of a waiting test beside the saved ones, each button once', async () => {
-    executor.findTestButtons.mockResolvedValueOnce([
-      { id: 'n', type: 'input.button', flowId: 1, resourceId: 7 },
-      { id: 'test-button', type: 'input.button', flowId: 2, resourceId: 7 },
+  it('offers the buttons the store lists for the resource', async () => {
+    executor.findButtons.mockResolvedValueOnce([
+      { id: 'n', type: 'input.button', data: { label: 'Saved' }, flowId: 1, resourceId: 7 },
+      { id: 'test-button', type: 'input.button', data: { label: 'Tested' }, flowId: 2, resourceId: 7 },
     ]);
     const { body } = await send('get', '/resources/7/flow/buttons').expect(200);
     expect(body.map((button: { id: string }) => button.id)).toEqual(['n', 'test-button']);
-    expect(executor.findTestButtons).toHaveBeenCalledWith(7);
+    expect(executor.findButtons).toHaveBeenCalledWith([7]);
   });
 
   it('lists only the flows of the resource with their node counts and without internals', async () => {

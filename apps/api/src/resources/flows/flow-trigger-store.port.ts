@@ -16,6 +16,12 @@ export interface LinkReceiver {
 /** One receive node, or the receive nodes of a resource with this name. */
 export type LinkReceiverSearch = { flowId: number; nodeId: string } | { resourceId: number; name: string };
 
+/**
+ * A button as the resource page and readers list it: the node without its test marking, and of its data only the
+ * label (a test's canvas is not validated, and a press needs nothing else).
+ */
+export type FlowButton = Omit<FlowNodeRecord, 'data' | 'testRunId'> & { data: { label?: string } };
+
 /** A no-activity trigger node together with a machine that currently has an active session. */
 export interface InactivityTarget {
   node: FlowNodeRecord;
@@ -80,8 +86,14 @@ export interface FlowTriggerStore {
   /** The names of the stopped flows that had such a receive node: they wait for their repair and have no nodes. */
   findStoppedReceivers(target: LinkReceiverSearch, context?: TransactionContext): Promise<string[]>;
 
-  /** A button node of one of the resource's enabled flows. */
+  /** A button node of one of the resource's enabled flows, or of a test of one of its flows that waits. */
   findButton(resourceId: number, buttonId: string): Promise<FlowNodeRecord | null>;
+
+  /**
+   * The buttons {@link findButton} would press, for several resources: those of the enabled flows nobody edits, oldest
+   * flow first, then those of the tests that wait (in place of their paused flow's).
+   */
+  findButtons(resourceIds: readonly number[]): Promise<FlowButton[]>;
 
   /** One page of plugin trigger nodes of enabled flows ordered by id, after `afterNodeId`. */
   findPluginTriggerPage(type: string, afterNodeId: string | undefined, limit: number): Promise<FlowNodeRecord[]>;

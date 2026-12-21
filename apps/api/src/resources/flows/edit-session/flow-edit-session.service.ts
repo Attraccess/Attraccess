@@ -109,18 +109,16 @@ export class FlowEditSessionService {
   }
 
   /**
-   * The editor's heartbeat: extends this user's lease by {@link EDIT_LEASE_MS}, also one that ran out meanwhile (with
-   * its test), but never starts one. A renewal that arrives after "Save" or "Stop editing" ended the lease, or after
-   * someone else took the flow, is refused with {@link FlowEditRefusal.NotEditing} and pauses nothing.
+   * The editor's heartbeat: extends this user's active lease by {@link EDIT_LEASE_MS}, but never starts one. A renewal
+   * that arrives after "Save" or "Stop editing" ended the lease, after it ran out (the editor has given up on it by
+   * then, and the flow runs again), or while someone else holds the flow, is refused with
+   * {@link FlowEditRefusal.NotEditing} and pauses nothing; a test of a lapsed lease is gone with it.
    */
   public async renew(owner: FlowOwnerRef, flowId: number, userId: number): Promise<FlowEditSessionDto> {
     await this.requireFlow(owner, flowId);
     const now = new Date();
-    const before = await this.leases.read(flowId, now);
     const lease = await this.leases.renew(flowId, userId, now, new Date(now.getTime() + EDIT_LEASE_MS));
     if (!lease) throw this.notEditing();
-    // A lease that had run out paused nothing any more; renewed, it pauses the flow again.
-    if (before?.holder.userId !== userId) this.triggersChanged(owner);
     return this.toDto(lease, userId);
   }
 

@@ -94,6 +94,15 @@ export function createFakeFlowTriggerStore(world: FakeFlowWorld) {
             node.id === buttonId,
         ) ?? null,
     ),
+    findButtons: jest.fn(async (resourceIds: readonly number[]) =>
+      world.initialNodes.filter(
+        (node) =>
+          node.resourceId !== null &&
+          resourceIds.includes(node.resourceId) &&
+          isEnabled(node) &&
+          node.type === ResourceFlowNodeType.INPUT_BUTTON,
+      ),
+    ),
     findPluginTriggerPage: jest.fn(async (type: string, afterNodeId: string | undefined, limit: number) =>
       byType(type)
         .filter((node) => afterNodeId === undefined || node.id > afterNodeId)

@@ -1,6 +1,6 @@
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { InjectDataSource } from '@nestjs/typeorm';
-import { DataSource, EntityManager, FindOptionsWhere, IsNull, Not } from 'typeorm';
+import { DataSource, EntityManager, FindOptionsWhere, In, IsNull, Not } from 'typeorm';
 import { Flow, Resource, ResourceFlowEdge, ResourceFlowNode, ResourceUsage } from '@attraccess/database-entities';
 import {
   ResourceFlowNodeType,
@@ -12,6 +12,7 @@ import type { TransactionContext } from '../../transaction-context';
 import { ScopedUnitOfWork, UNIT_OF_WORK } from '../../unit-of-work';
 import {
   DEFAULT_OUTPUT_HANDLE,
+  type FlowButton,
   type FlowTriggerStore,
   type InactivityTarget,
   type LinkReceiver,
@@ -34,6 +35,23 @@ import {
   resourceOwnAndGlobalNodesWhere,
 } from './flow-node-queries';
 import { toEdgeRecord, toFlowResourceRecord, toNodeRecord } from './flow-mappers';
+
+const BUTTON = ResourceFlowNodeType.INPUT_BUTTON;
+
+/** What a button list shows of a node; see {@link FlowButton}. */
+function toFlowButton(node: FlowNodeRecord): FlowButton {
+  const label = node.data?.label;
+  return {
+    id: node.id,
+    type: node.type,
+    position: { x: node.position.x, y: node.position.y },
+    data: typeof label === 'string' ? { label } : {},
+    createdAt: node.createdAt,
+    updatedAt: node.updatedAt,
+    resourceId: node.resourceId,
+    flowId: node.flowId,
+  };
+}
 
 /** Someone edits the flow: its edit lease lasts beyond now (see `notPaused`). */
 const isPaused = (editLeaseUntil: Date | null | undefined, now = new Date()): boolean =>
@@ -187,18 +205,30 @@ export class TypeOrmFlowTriggerStore implements FlowTriggerStore {
     return flows.filter((flow) => flow.stoppedInfo?.receivers.some(isMeant)).map((flow) => flow.name);
   }
 
+  /** The buttons of the tests that wait, of these resources. */
+  private async testButtons(resourceIds: ReadonlySet<number>): Promise<FlowNodeRecord[]> {
+    return (await this.testNodes()).filter(
+      (node) => node.type === BUTTON && node.resourceId !== null && resourceIds.has(node.resourceId),
+    );
+  }
+
   async findButton(resourceId: number, buttonId: string): Promise<FlowNodeRecord | null> {
     const button = await this.nodes.findOne({
-      where: { id: buttonId, ...enabledResourceNodesWhere(ResourceFlowNodeType.INPUT_BUTTON, resourceId) },
+      where: { id: buttonId, ...enabledResourceNodesWhere(BUTTON, resourceId) },
     });
     if (button) return toNodeRecord(button);
-    const tests = await this.testNodes();
-    return (
-      tests.find(
-        (node) =>
-          node.id === buttonId && node.type === ResourceFlowNodeType.INPUT_BUTTON && node.resourceId === resourceId,
-      ) ?? null
-    );
+    return (await this.testButtons(new Set([resourceId]))).find((node) => node.id === buttonId) ?? null;
+  }
+
+  async findButtons(resourceIds: readonly number[]): Promise<FlowButton[]> {
+    if (resourceIds.length === 0) return [];
+    const saved = (
+      await this.nodes.find({ where: enabledResourceNodesWhere(BUTTON, In([...resourceIds])), order: NODE_ORDER })
+    ).map(toNodeRecord);
+    // Saved first, as `findButton` looks them up first; a test's canvas never takes a node id of another flow.
+    const savedIds = new Set(saved.map((node) => node.id));
+    const tested = (await this.testButtons(new Set(resourceIds))).filter((node) => !savedIds.has(node.id));
+    return [...saved, ...tested].map(toFlowButton);
   }
 
   /**

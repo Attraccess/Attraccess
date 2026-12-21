@@ -34,9 +34,10 @@ export interface FlowEditLeaseStore {
   acquire(flowId: number, holder: FlowEditLeaseHolder, now: Date, until: Date): Promise<FlowEditLease | null>;
 
   /**
-   * Extends the lease of `userId` until `until`, also one that ran out, as long as it was not released and nobody else
-   * took the flow since; it keeps its start and its test. Null when `userId` holds no such lease. Unlike
-   * {@link acquire} it never starts a lease: a renewal that arrives after "Save" or "Stop editing" changes nothing.
+   * Extends the active lease of `userId` until `until`; it keeps its start and its test. Null when `userId` holds no
+   * active lease. Unlike {@link acquire} it never starts a lease: a renewal that arrives after "Save" or "Stop editing",
+   * or after the lease ran out (its `expiresAt` is not after `now`), changes nothing but clearing the lapsed lease with
+   * its test, so the flow stays running.
    */
   renew(flowId: number, userId: number, now: Date, until: Date): Promise<FlowEditLease | null>;
 

@@ -225,6 +225,20 @@ describe('TypeOrmFlowTriggerStore (PostgreSQL)', () => {
     expect(await store.findButton(laserId, 'laser-off-button')).toBeNull();
   });
 
+  it('lists the buttons of the enabled flows of the given resources, without other data than the label', async () => {
+    const nodes = source.getRepository(ResourceFlowNode);
+    await nodes.update({ id: 'laser-button' }, { data: { label: 'Fan', note: 'internal' } });
+    try {
+      expect(await store.findButtons([laserId, drillId])).toEqual([
+        expect.objectContaining({ id: 'laser-button', data: { label: 'Fan' }, resourceId: laserId }),
+      ]);
+      expect(await store.findButtons([drillId])).toEqual([]);
+      expect(await store.findButtons([])).toEqual([]);
+    } finally {
+      await nodes.update({ id: 'laser-button' }, { data: {} });
+    }
+  });
+
   it('pairs no-activity nodes with machines that have an active session', async () => {
     const noActivity = ResourceFlowNodeType.INPUT_RESOURCE_ACTIVITY_NO_ACTIVITY;
     const nodes = source.getRepository(ResourceFlowNode);

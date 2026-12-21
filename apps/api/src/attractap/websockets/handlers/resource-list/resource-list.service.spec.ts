@@ -2,7 +2,7 @@
 
 import { registerResourceListServiceFixture } from './service.test-fixture';
 import { processOffsetMinutes } from '../../reader-time-zone';
-import { ResourceFlowNodeType, ResourceIntroducerType, SupervisionMode } from '@attraccess/application-models';
+import { ResourceIntroducerType, SupervisionMode } from '@attraccess/application-models';
 import { AttractapEvent, AttractapEventType } from '../../websocket.types';
 import { MAX_READER_RESOURCES } from './payload';
 
@@ -248,9 +248,10 @@ describe('ResourceListService', () => {
         ]),
       );
       fixture.resourceMaintenanceService.getActiveMaintenanceResourceIds.mockResolvedValue(new Set([10]));
-      fixture.resourceFlowsService.getNodesForResources.mockResolvedValue(
-        new Map([[10, [{ id: 'node-1', data: { label: 'Start' } }]]]),
-      );
+      fixture.resourceFlowsExecutorService.findButtons.mockResolvedValue([
+        { id: 'node-1', data: { label: 'Start' }, resourceId: 10 },
+        { id: 'not-listed', data: { label: 'Elsewhere' }, resourceId: 11 },
+      ]);
 
       const socket = fixture.createMockSocket();
 
@@ -259,10 +260,7 @@ describe('ResourceListService', () => {
       expect(fixture.attractapService.findReaderById).toHaveBeenCalledWith(42);
       expect(fixture.resourceUsageService.getActiveSessions).toHaveBeenCalledWith([10]);
       expect(fixture.resourceMaintenanceService.getActiveMaintenanceResourceIds).toHaveBeenCalledWith([10]);
-      expect(fixture.resourceFlowsService.getNodesForResources).toHaveBeenCalledWith(
-        [10],
-        ResourceFlowNodeType.INPUT_BUTTON,
-      );
+      expect(fixture.resourceFlowsExecutorService.findButtons).toHaveBeenCalledWith([10]);
       expect(fixture.resourceIntroducersService.getManyForResources).toHaveBeenCalledWith(
         [10],
         ResourceIntroducerType.INTRODUCER,
@@ -570,9 +568,9 @@ describe('ResourceListService', () => {
 
     it('falls back to node.id for the flowButton label when data.label is empty', async () => {
       fixture.attractapService.findReaderById.mockResolvedValue(fixture.createReaderFixture());
-      fixture.resourceFlowsService.getNodesForResources.mockResolvedValue(
-        new Map([[10, [{ id: 'fallback-id', data: { label: '' } }]]]),
-      );
+      fixture.resourceFlowsExecutorService.findButtons.mockResolvedValue([
+        { id: 'fallback-id', data: { label: '' }, resourceId: 10 },
+      ]);
 
       const socket = fixture.createMockSocket();
 

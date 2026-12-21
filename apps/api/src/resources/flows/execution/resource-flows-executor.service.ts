@@ -1,5 +1,5 @@
 import { optionalUserDisplayName } from '@attraccess/shared';
-import { Inject, Injectable, ForbiddenException, NotFoundException, Logger } from '@nestjs/common';
+import { Inject, Injectable, ForbiddenException, NotFoundException, Logger, Optional } from '@nestjs/common';
 
 import {
   FlowNodeRecord,
@@ -11,9 +11,11 @@ import {
 import type { TransactionContext } from '../../../database/transaction-context';
 import { UNIT_OF_WORK, UnitOfWork } from '../../../database/unit-of-work';
 import { FLOW_BILLING_ITEM_STORE, FlowBillingItemStore } from '../flow-billing-item-store.port';
-import { FLOW_TRIGGER_STORE, FlowTriggerStore } from '../flow-trigger-store.port';
+import { FLOW_TRIGGER_STORE, type FlowButton, FlowTriggerStore } from '../flow-trigger-store.port';
 
-import { OnEvent } from '@nestjs/event-emitter';
+import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
+
+import { ResourceFlowChangedEvent } from '../events/resource-flow-changed.event';
 
 import { ResourceFlowVariablesService } from '../variables/resource-flow-variables.service';
 
@@ -78,8 +80,14 @@ export class ResourceFlowsExecutorService {
     operatingIntervals: ResourceOperatingIntervalService,
     devices: DeviceNodesService,
     @Inject(FLOW_EDIT_LEASE_STORE) leases: FlowEditLeaseStore,
+    @Optional() events?: EventEmitter2,
   ) {
-    this.testRuns = new FlowTestRuns(leases, this.logger);
+    // A claimed or finished test no longer offers its buttons: the resource page and readers fetch them again.
+    this.testRuns = new FlowTestRuns(leases, this.logger, ({ resourceId }) => {
+      if (resourceId !== null) {
+        events?.emit(ResourceFlowChangedEvent.EVENT_NAME, new ResourceFlowChangedEvent(resourceId));
+      }
+    });
     this.nodeExecutors = buildNodeExecutorRegistry({
       resourceActivity: this.resourceActivity,
       heartbeatLastSeen: this.heartbeatLastSeen,
@@ -169,12 +177,11 @@ export class ResourceFlowsExecutorService {
   }
 
   /**
-   * The buttons of the unsaved canvases that tests of this resource's flows wait with. The flow under test is paused,
-   * so its saved buttons are not offered; pressing one of these runs the test (see `findButton`).
+   * The buttons {@link pressButton} presses, for the resource page and readers: those of the enabled flows nobody edits
+   * and, in place of a paused flow's, those of a test that waits (see `FlowTriggerStore.findButtons`).
    */
-  public async findTestButtons(resourceId: number): Promise<FlowNodeRecord[]> {
-    const nodes = await this.flowStore.findTestTriggerNodes(ResourceFlowNodeType.INPUT_BUTTON);
-    return nodes.filter((node) => node.resourceId === resourceId);
+  public findButtons(resourceIds: readonly number[]): Promise<FlowButton[]> {
+    return this.flowStore.findButtons(resourceIds);
   }
 
   public getHeartbeatLastSeen(resourceId: number, identifier: string): Date | undefined {

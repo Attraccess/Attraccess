@@ -7,6 +7,8 @@ import type { ArmedFlowTest } from './flow-edit-lease.port';
 export interface FlowTestRun {
   testRunId: string;
   flowId: number;
+  /** The resource of a resource flow's test; null for a global flow. */
+  resourceId: number | null;
   nodes: ReadonlyMap<string, FlowNodeRecord>;
   edges: readonly FlowEdgeRecord[];
   /** "Load input data": the run stops before this node and records its input. Null for a whole test. */
@@ -78,6 +80,7 @@ export function toTestRun(armed: ArmedFlowTest): FlowTestRun {
   return {
     testRunId: armed.test.id,
     flowId: armed.flowId,
+    resourceId: armed.resourceId,
     nodes: new Map(draftNodeRecords(armed).map((node) => [node.id, node])),
     edges: armed.draft.edges.map((edge) => ({
       ...edge,

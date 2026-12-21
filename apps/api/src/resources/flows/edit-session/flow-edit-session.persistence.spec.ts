@@ -13,6 +13,7 @@ import { ResourceFlowsExecutorService } from '../execution/resource-flows-execut
 import { resetTestFixture } from '../execution/fixtures/setup.test-fixture';
 import type { FlowExecutionTestScope } from '../execution/fixtures/flow-test-scope.test-fixture';
 import { ResourceFlowLogType } from '../dto/flow-log.dto';
+import { ResourceFlowChangedEvent } from '../events/resource-flow-changed.event';
 import { FlowLogRecorderService } from '../logs/flow-log-recorder.service';
 import { ResourceFlowsService } from '../resource-flows.service';
 import { flowsOfResource, NamedFlowsService } from '../named-flows.service';
@@ -64,7 +65,7 @@ describe('Flow edit mode (PostgreSQL)', () => {
   };
   const owner = () => flowsOfResource(resourceId);
   /** The flow runner of an instance, on the spec's fakes for everything but the flows themselves. */
-  const executorOf = (on: ReturnType<typeof instance>, scope: FlowExecutionTestScope) => {
+  const executorOf = (on: ReturnType<typeof instance>, scope: FlowExecutionTestScope, events?: EventEmitter2) => {
     const flowLogs = new FlowLogRecorderService();
     const executor = new ResourceFlowsExecutorService(
       on.triggers,
@@ -81,6 +82,7 @@ describe('Flow edit mode (PostgreSQL)', () => {
       scope.operatingIntervals as never,
       scope.devices as never,
       on.leases,
+      events,
     );
     executor.attachUsage(scope.resourceUsageService);
     return { flowLogs, executor };
@@ -382,6 +384,92 @@ describe('Flow edit mode (PostgreSQL)', () => {
     });
   });
 
+  describe('the buttons of a waiting test', () => {
+    let scope: FlowExecutionTestScope;
+    let otherResourceId: number;
+    const draft = {
+      nodes: [
+        {
+          id: 'test-button',
+          type: ResourceFlowNodeType.INPUT_BUTTON,
+          position: { x: 10, y: 20 },
+          data: { label: 'Try it', note: 'not for the button list' },
+        },
+      ],
+      edges: [],
+    };
+
+    beforeAll(async () => {
+      const resources = source.getRepository(Resource);
+      otherResourceId = (await resources.save(resources.create({ name: 'Lathe', type: ResourceType.Machine }))).id;
+    });
+
+    beforeEach(() => {
+      scope = {} as FlowExecutionTestScope;
+      resetTestFixture(scope);
+    });
+
+    it('are listed and pressed on their resource only, without the test marking or other data', async () => {
+      const a = instance();
+      await a.sessions.enter(owner(), flowId, ada);
+      await a.sessions.startTest(owner(), flowId, ada, draft, async () => false);
+
+      expect(await a.triggers.findButtons([resourceId, otherResourceId])).toEqual([
+        {
+          id: 'test-button',
+          type: ResourceFlowNodeType.INPUT_BUTTON,
+          position: { x: 10, y: 20 },
+          data: { label: 'Try it' },
+          createdAt: expect.any(Date),
+          updatedAt: expect.any(Date),
+          resourceId,
+          flowId,
+        },
+      ]);
+      expect(await a.triggers.findButtons([otherResourceId])).toEqual([]);
+      expect((await a.triggers.findButton(resourceId, 'test-button'))?.testRunId).toEqual(expect.any(String));
+      expect(await a.triggers.findButton(otherResourceId, 'test-button')).toBeNull();
+    });
+
+    it('are gone once the test is claimed; claim and end each tell the resource page and readers', async () => {
+      const a = instance();
+      const events = new EventEmitter2();
+      const emit = jest.spyOn(events, 'emit');
+      const { executor } = executorOf(a, scope, events);
+      await a.sessions.enter(owner(), flowId, ada);
+      await a.sessions.startTest(owner(), flowId, ada, draft, async () => false);
+      const button = await a.triggers.findButton(resourceId, 'test-button');
+
+      await executor.startFlow(button as NonNullable<typeof button>, { payload: {} });
+
+      expect(emit.mock.calls).toEqual([
+        [ResourceFlowChangedEvent.EVENT_NAME, new ResourceFlowChangedEvent(resourceId)],
+        [ResourceFlowChangedEvent.EVENT_NAME, new ResourceFlowChangedEvent(resourceId)],
+      ]);
+      expect((await a.leases.read(flowId, new Date()))?.test).toMatchObject({ failed: false });
+      expect(await a.triggers.findButtons([resourceId])).toEqual([]);
+      expect(await a.triggers.findButton(resourceId, 'test-button')).toBeNull();
+    });
+
+    it('are gone once the test stopped listening', async () => {
+      const now = new Date('2026-12-20T21:00:00Z');
+      fakeClock(now);
+      const a = instance();
+      await a.sessions.enter(owner(), flowId, ada);
+      await a.sessions.startTest(owner(), flowId, ada, draft, async () => false);
+      // The editor keeps its lease alive meanwhile.
+      for (let minute = 1; minute <= 10; minute++) {
+        jest.setSystemTime(new Date(now.getTime() + minute * 60_000 - 30_000));
+        await a.sessions.renew(owner(), flowId, ada.id);
+      }
+
+      jest.setSystemTime(new Date(now.getTime() + TEST_LISTEN_MS + 1_000));
+
+      expect(await a.triggers.findButtons([resourceId])).toEqual([]);
+      expect(await a.triggers.findButton(resourceId, 'test-button')).toBeNull();
+    });
+  });
+
   describe('renewing the lease (heartbeat)', () => {
     it('extends the own lease and keeps its start', async () => {
       const now = new Date('2026-12-20T17:00:00Z');
@@ -415,20 +503,37 @@ describe('Flow edit mode (PostgreSQL)', () => {
       ]);
     });
 
-    it('takes up the own lease again after it ran out, with its test', async () => {
+    it('refuses a renewal after the lease ran out; nothing is paused and the test is not armed', async () => {
       const now = new Date('2026-12-20T18:00:00Z');
       fakeClock(now);
       const a = instance();
       await a.sessions.enter(owner(), flowId, ada);
       const draft = { nodes: [{ id: 'saved-start', type: STARTED, position: { x: 0, y: 0 }, data: {} }], edges: [] };
-      const started = await a.sessions.startTest(owner(), flowId, ada, draft, async () => false);
+      await a.sessions.startTest(owner(), flowId, ada, draft, async () => false);
       jest.setSystemTime(new Date(now.getTime() + EDIT_LEASE_MS + 5_000));
       expect(await a.leases.read(flowId, new Date())).toBeNull();
 
-      const { lease } = await a.sessions.renew(owner(), flowId, ada.id);
+      const refusal = await a.sessions.renew(owner(), flowId, ada.id).catch((error: unknown) => error);
 
-      expect(lease).toMatchObject({ startedAt: now.toISOString(), test: { id: started.lease?.test?.id } });
-      expect((await a.leases.armedTests(new Date())).map((armed) => armed.test.id)).toEqual([started.lease?.test?.id]);
+      expect(refusal).toBeInstanceOf(ConflictException);
+      expect((refusal as ConflictException).getResponse()).toMatchObject({ code: FlowEditRefusal.NotEditing });
+      expect(await a.leases.read(flowId, new Date())).toBeNull();
+      expect(await a.leases.armedTests(new Date())).toEqual([]);
+      const found = await a.triggers.findTriggerNodesForResource(resourceId, STARTED);
+      expect(found.map(({ id, testRunId }) => [id, testRunId ?? null]).sort()).toEqual([
+        ['other-start', null],
+        ['saved-start', null],
+      ]);
+      // The lapsed lease is cleared from the row, its test's canvas with it.
+      const row = await source.getRepository(Flow).findOneOrFail({
+        select: { id: true, editLease: true, editTestDraft: true },
+        where: { id: flowId },
+      });
+      expect([row.editLease, row.editTestDraft]).toEqual([null, null]);
+      // A later renewal is refused the same way, and entering anew starts a fresh lease without the old test.
+      await expect(a.sessions.renew(owner(), flowId, ada.id)).rejects.toBeInstanceOf(ConflictException);
+      const { lease } = await a.sessions.enter(owner(), flowId, ada);
+      expect(lease).toMatchObject({ startedAt: new Date().toISOString(), test: null });
     });
 
     it('is refused while someone else holds the flow, also after the own lease ran out', async () => {

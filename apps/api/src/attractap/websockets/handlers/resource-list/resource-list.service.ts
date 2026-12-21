@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger, OnModuleInit, Optional } from '@nestjs/common';
 import { ReaderRouter } from '../../reader-router';
 import { ProjectsService } from '../../../../projects/projects.service';
-import { ResourceFlowsService } from '../../../../resources/flows/resource-flows.service';
+import { ResourceFlowsExecutorService } from '../../../../resources/flows/execution/resource-flows-executor.service';
 import { ResourceHealthService } from '../../../../resources/health/resource-health.service';
 import { ResourceIntroducersService } from '../../../../resources/introducers/resourceIntroducers.service';
 import { ResourceMaintenanceService } from '../../../../resources/maintenances/maintenance.service';
@@ -42,8 +42,9 @@ export class ResourceListService implements OnModuleInit {
   @Inject(ResourceHealthService)
   private resourceHealthService: ResourceHealthService;
 
-  @Inject(ResourceFlowsService)
-  private resourceFlowsService: ResourceFlowsService;
+  /** Lists the flow buttons a reader offers, the ones it presses (also those of a test waiting in the flow editor). */
+  @Inject(ResourceFlowsExecutorService)
+  private resourceFlowsExecutorService: ResourceFlowsExecutorService;
 
   @Inject(ResourceIntroducersService)
   private resourceIntroducersService: ResourceIntroducersService;
@@ -213,11 +214,11 @@ export class ResourceListService implements OnModuleInit {
         set resourceMaintenanceService(value: ResourceListService['resourceMaintenanceService']) {
           getContextOwner().resourceMaintenanceService = value;
         },
-        get resourceFlowsService() {
-          return getContextOwner().resourceFlowsService;
+        get resourceFlowsExecutorService() {
+          return getContextOwner().resourceFlowsExecutorService;
         },
-        set resourceFlowsService(value: ResourceListService['resourceFlowsService']) {
-          getContextOwner().resourceFlowsService = value;
+        set resourceFlowsExecutorService(value: ResourceListService['resourceFlowsExecutorService']) {
+          getContextOwner().resourceFlowsExecutorService = value;
         },
         buildHealthReason: getContextOwner().buildHealthReason.bind(getContextOwner()),
         get usersService() {

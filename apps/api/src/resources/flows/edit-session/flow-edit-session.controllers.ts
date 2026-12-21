@@ -14,9 +14,9 @@ const EDIT_MODE_DESCRIPTION =
   'canvas or leaving ends it at once. 409 FLOW_EDITED_BY_OTHER when someone else edits the flow; there is no take-over.';
 
 const RENEW_DESCRIPTION =
-  "The editor's heartbeat: extends the caller's edit lease by leaseMs, also one that ran out meanwhile (its test stays), " +
-  'but never starts edit mode. 409 FLOW_NOT_IN_EDIT_MODE when the lease was ended (Save, Stop editing) or someone else ' +
-  'holds the flow now, so a late heartbeat cannot pause the flow again.';
+  "The editor's heartbeat: extends the caller's active edit lease by leaseMs, but never starts edit mode. 409 " +
+  'FLOW_NOT_IN_EDIT_MODE when the lease was ended (Save, Stop editing), ran out before this renewal (its test ends ' +
+  'with it), or someone else holds the flow, so a late heartbeat cannot pause the flow again.';
 
 const TEST_DESCRIPTION =
   'Tests the unsaved canvas for real: the next matching trigger event (within 10 minutes) runs it once, with every ' +

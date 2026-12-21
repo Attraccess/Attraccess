@@ -42,12 +42,11 @@ describe('ResourceFlowsExecutorService.runFlow', () => {
     });
   });
 
-  it("offers the buttons of the tests that wait on the resource's flows, and of no other resource", async () => {
-    const mine = scope.createNode({ id: 'test-button', resourceId: 1 });
-    const other = scope.createNode({ id: 'other-button', resourceId: 2 });
-    scope.flowStore.findTestTriggerNodes.mockResolvedValueOnce([mine, other]);
-    await expect(scope.service.findTestButtons(1)).resolves.toEqual([mine]);
-    expect(scope.flowStore.findTestTriggerNodes).toHaveBeenCalledWith(ResourceFlowNodeType.INPUT_BUTTON);
+  it('lists the buttons the store would press, for the resource page and readers', async () => {
+    const button = { id: 'b', type: ResourceFlowNodeType.INPUT_BUTTON, data: { label: 'Go' }, resourceId: 1 };
+    scope.flowStore.findButtons.mockResolvedValueOnce([button as never]);
+    await expect(scope.service.findButtons([1, 2])).resolves.toEqual([button]);
+    expect(scope.flowStore.findButtons).toHaveBeenCalledWith([1, 2]);
   });
 
   it.each([
