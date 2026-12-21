@@ -79,6 +79,12 @@ export function useFlowEditSessionState(owner: FlowOwner, enabled = true): FlowE
   const heartbeatHeld = useRef(false);
   // The renewal on its way, if any; it never rejects.
   const renewal = useRef<Promise<void> | null>(null);
+  // When the lease runs out at the latest, by this page's clock: the time the last granting request was sent plus the
+  // lease length. The server granted it later than that, so this never outlasts the server's lease.
+  const leaseRunsOutAt = useRef(0);
+  const leaseGranted = useCallback((sentAt: number, next: FlowEditSessionDto) => {
+    leaseRunsOutAt.current = sentAt + next.leaseMs;
+  }, []);
 
   const { data: status } = useQuery({
     queryKey,
@@ -149,7 +155,9 @@ export function useFlowEditSessionState(owner: FlowOwner, enabled = true): FlowE
   const enter = useCallback(async () => {
     setIsEntering(true);
     try {
+      const sentAt = Date.now();
       const next = await api.enter();
+      leaseGranted(sentAt, next);
       // The canvas shown may be older than the last save of someone else; editing it would overwrite that save.
       await refreshCanvas();
       heartbeatHeld.current = false;
@@ -163,7 +171,7 @@ export function useFlowEditSessionState(owner: FlowOwner, enabled = true): FlowE
     } finally {
       setIsEntering(false);
     }
-  }, [api, setStatus, showError, refreshCanvas]);
+  }, [api, setStatus, showError, refreshCanvas, leaseGranted]);
 
   /** Stops the heartbeat and waits for a renewal on its way, so none arrives after the next request. */
   const holdHeartbeat = useCallback(async () => {
@@ -202,9 +210,12 @@ export function useFlowEditSessionState(owner: FlowOwner, enabled = true): FlowE
     if (!editing) return;
     const renew = () => {
       if (heartbeatHeld.current || !editingRef.current || renewal.current) return;
+      const sentAt = Date.now();
       const request = api.renew().then(
         (next) => {
-          if (editingRef.current) setStatus(next);
+          if (!editingRef.current) return;
+          leaseGranted(sentAt, next);
+          setStatus(next);
         },
         (error: unknown) => {
           // Released (Save, Stop editing in another tab) or taken by someone else: never re-pause the flow.
@@ -235,7 +246,28 @@ export function useFlowEditSessionState(owner: FlowOwner, enabled = true): FlowE
       window.removeEventListener('pageshow', onPageShow);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
-  }, [editing, api, setStatus, lostLease]);
+  }, [editing, api, setStatus, lostLease, leaseGranted]);
+
+  // Renewals that do not get through (offline, a restart) let the lease run out, and the flow runs again: the page
+  // must not go on saying that it is paused.
+  useEffect(() => {
+    if (!editing) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const check = () => {
+      const left = leaseRunsOutAt.current - Date.now();
+      // A renewal moved the end on (or a save holds the heartbeat): look again then.
+      if (left > 0 || heartbeatHeld.current) {
+        timer = setTimeout(check, left > 0 ? left : EDIT_HEARTBEAT_MS / 3);
+        return;
+      }
+      if (!editingRef.current) return;
+      stopEditing();
+      toast.warning({ title: t('edit.leaseRanOut.title'), description: t('edit.leaseRanOut.description') });
+      void queryClient.invalidateQueries({ queryKey });
+    };
+    check();
+    return () => clearTimeout(timer);
+  }, [editing, stopEditing, toast, t, queryClient, queryKey]);
 
   // Leaving the page ends edit mode at once; `keepalive` lets the request outlive the page.
   useEffect(() => {

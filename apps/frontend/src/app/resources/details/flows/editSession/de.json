@@ -19,6 +19,10 @@
       "message": "Ihre Änderungen sind nicht gespeichert. Wenn Sie die Bearbeitung beenden, gehen sie verloren und der gespeicherte Flow läuft wieder.",
       "confirm": "Verwerfen und beenden",
       "cancel": "Weiter bearbeiten"
+    },
+    "leaseRanOut": {
+      "title": "Bearbeitung beendet",
+      "description": "Die Seite konnte den Server eine Weile nicht erreichen, deshalb läuft der Flow wieder. Wählen Sie „Bearbeiten“, um weiterzumachen."
     }
   },
   "locked": {

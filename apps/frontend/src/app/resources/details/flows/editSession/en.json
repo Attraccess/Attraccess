@@ -19,6 +19,10 @@
       "message": "Your changes are not saved. When you stop editing, they are lost and the saved flow runs again.",
       "confirm": "Discard and stop editing",
       "cancel": "Keep editing"
+    },
+    "leaseRanOut": {
+      "title": "Editing ended",
+      "description": "This page could not reach the server for a while, so the flow runs again. Choose “Edit” to go on."
     }
   },
   "locked": {

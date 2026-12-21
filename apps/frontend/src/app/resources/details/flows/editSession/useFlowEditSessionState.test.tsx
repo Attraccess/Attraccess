@@ -222,6 +222,38 @@ describe('useFlowEditSessionState heartbeat', () => {
     expect(result.current.mode).toBe('edit');
   });
 
+  it('shows the flow view-only once the lease ran out because renewals did not get through', async () => {
+    // Installed before edit mode starts, so its timers are fake too; time also passes by itself for `waitFor`.
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const { result } = await editingSession();
+      api.renew.mockRejectedValue(new TypeError('Failed to fetch'));
+      // Renewals every 15 s fail; the lease granted on entering lasts 60 s.
+      await act(() => vi.advanceTimersByTimeAsync(45_000));
+      expect(api.renew).toHaveBeenCalledTimes(3);
+      expect(result.current.mode).toBe('edit');
+
+      await act(() => vi.advanceTimersByTimeAsync(15_000));
+      expect(result.current.readOnly).toBe(true);
+      expect(result.current.mode).not.toBe('edit');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps editing while renewals get through, beyond the first lease', async () => {
+    // Installed before edit mode starts, so its timers are fake too; time also passes by itself for `waitFor`.
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const { result } = await editingSession();
+      await act(() => vi.advanceTimersByTimeAsync(120_000));
+      expect(api.renew).toHaveBeenCalledTimes(8);
+      expect(result.current.mode).toBe('edit');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it.each(['FLOW_NOT_IN_EDIT_MODE', 'FLOW_EDITED_BY_OTHER'])(
     'shows the flow view-only at once when a save is refused with %s',
     async (code) => {
