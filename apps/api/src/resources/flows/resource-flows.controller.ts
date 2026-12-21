@@ -73,7 +73,8 @@ export class ResourceFlowsController {
   @Auth()
   @ApiOperation({
     summary: 'Get buttons',
-    description: "Get the buttons of the resource's enabled flows",
+    description:
+      "Get the buttons of the resource's enabled flows that nobody edits, plus those of a test waiting in the flow editor",
     operationId: 'getButtons',
   })
   @ApiParam({
@@ -97,7 +98,13 @@ export class ResourceFlowsController {
     description: 'Insufficient permissions to manage resources',
   })
   async getButtons(@Param('resourceId', ParseIntPipe) resourceId: number): Promise<FlowNodeRecord[]> {
-    return await this.resourceFlowsService.getNodes(resourceId, ResourceFlowNodeType.INPUT_BUTTON);
+    // While a test waits, the buttons of its unsaved canvas start it: they show in place of the paused flow's.
+    const [saved, tested] = await Promise.all([
+      this.resourceFlowsService.getNodes(resourceId, ResourceFlowNodeType.INPUT_BUTTON),
+      this.resourceFlowsExecutorService.findTestButtons(resourceId),
+    ]);
+    const savedIds = new Set(saved.map((node) => node.id));
+    return [...saved, ...tested.filter((node) => !savedIds.has(node.id))];
   }
 
   @Get('shared-machine-warnings')

@@ -42,6 +42,14 @@ describe('ResourceFlowsExecutorService.runFlow', () => {
     });
   });
 
+  it("offers the buttons of the tests that wait on the resource's flows, and of no other resource", async () => {
+    const mine = scope.createNode({ id: 'test-button', resourceId: 1 });
+    const other = scope.createNode({ id: 'other-button', resourceId: 2 });
+    scope.flowStore.findTestTriggerNodes.mockResolvedValueOnce([mine, other]);
+    await expect(scope.service.findTestButtons(1)).resolves.toEqual([mine]);
+    expect(scope.flowStore.findTestTriggerNodes).toHaveBeenCalledWith(ResourceFlowNodeType.INPUT_BUTTON);
+  });
+
   it.each([
     [new Error(''), 'Error'],
     ['failure text', 'failure text'],

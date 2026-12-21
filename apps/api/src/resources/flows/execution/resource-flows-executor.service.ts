@@ -168,6 +168,15 @@ export class ResourceFlowsExecutorService {
     });
   }
 
+  /**
+   * The buttons of the unsaved canvases that tests of this resource's flows wait with. The flow under test is paused,
+   * so its saved buttons are not offered; pressing one of these runs the test (see `findButton`).
+   */
+  public async findTestButtons(resourceId: number): Promise<FlowNodeRecord[]> {
+    const nodes = await this.flowStore.findTestTriggerNodes(ResourceFlowNodeType.INPUT_BUTTON);
+    return nodes.filter((node) => node.resourceId === resourceId);
+  }
+
   public getHeartbeatLastSeen(resourceId: number, identifier: string): Date | undefined {
     return this.heartbeatLastSeen.get(heartbeatKey(resourceId, identifier));
   }
