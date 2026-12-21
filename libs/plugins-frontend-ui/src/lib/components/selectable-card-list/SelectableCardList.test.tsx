@@ -181,7 +181,10 @@ describe('SelectableCardList', () => {
     expect(screen.getByRole('listbox')).toHaveClass('overflow-y-auto');
     // The ListBox item's own top margin skews the first row of the grid (seen in a real browser; happy-dom does no
     // layout).
-    for (const card of screen.getAllByRole('option')) expect(card).toHaveClass('m-0');
+    // Neither does it shrink a pressed card: up and down find the next row by exact positions.
+    for (const card of screen.getAllByRole('option')) {
+      expect(card).toHaveClass('m-0', 'active:transform-none', 'data-[pressed=true]:transform-none');
+    }
   });
 
   it('moves up and down between the rows of the grid, skipping a disabled card', async () => {

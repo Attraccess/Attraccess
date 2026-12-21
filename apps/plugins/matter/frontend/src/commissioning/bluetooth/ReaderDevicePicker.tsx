@@ -161,9 +161,7 @@ export function ReaderDevicePicker({
             </p>
           ) : (
             <>
-              <span id={devicesLabelId} className="mt:text-sm mt:font-medium">
-                {t('commissioning.bluetooth.reader.table')}
-              </span>
+              <Label id={devicesLabelId}>{t('commissioning.bluetooth.reader.table')}</Label>
               <SelectableCardList<ReaderScanDevice>
                 aria-labelledby={devicesLabelId}
                 data-cy="matter-reader-devices"

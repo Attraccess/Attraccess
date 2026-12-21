@@ -56,8 +56,8 @@ export function FormSubmissionDrawer({
 
   // A step button that turns disabled while it has focus (the very first or last submission) drops focus to the page,
   // and Esc then no longer closes the drawer: move it to the other step button, or to Close. The effect may run before
-  // the browser moves focus away, so a disabled button with focus counts as lost focus too. While rows load without a
-  // step of their own (history back), both steps are disabled and Close takes the focus.
+  // the browser moves focus away, so a disabled button with focus counts as lost focus too. When both steps are disabled
+  // (rows load without a step of their own, or history back left the submission's page), Close takes the focus.
   useEffect(() => {
     if (!submission || pendingStep !== null) return;
     const active = document.activeElement;
