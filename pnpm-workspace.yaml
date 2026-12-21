@@ -77,13 +77,13 @@ overrides:
   # css-what <8.1.0 has GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942 and GHSA-9j36-46c5-8qff; css-select 5 and 6 and
   # svgo (all latest, via mjml/cheerio/juice and svgr) ask for 6 or 7. 8 only became ESM-only, which Node 26 can require().
   'css-what@<8.1.0': ^8.1.0
-  # parse5 7.0.0-8.1.0 has GHSA-wp8c-jm64-5g84; cheerio 1.2.0 (latest, via mjml) and jsdom 26 ask for 7. 8 only became
-  # ESM-only, which Node 26 can require(). Its adapter and stream packages go with it.
-  'parse5@>=7.0.0 <8.1.1': ^8.1.1
-  'parse5-htmlparser2-tree-adapter@<8.0.2': ^8.0.2
-  'parse5-parser-stream@<8.1.1': ^8.1.1
-  # plist <5.0.1 has GHSA-rwwr-mcmf-whxp; app-builder-lib 26.18.0 (latest) pins 3.1.0. Build-time only.
+  # plist <5.0.1 has GHSA-rwwr-mcmf-whxp; app-builder-lib, @electron/osx-sign and @electron/universal (all latest, via
+  # electron-builder) ask for 3. 5 kept parse/build but is ESM-only with named exports only: Node 26 can require() it, and
+  # the one default import (@electron/universal) is patched.
   'plist@<5.0.1': ^5.0.1
+  # parse5 7.x has GHSA-wp8c-jm64-5g84; cheerio (latest, via mjml > juice) and jsdom 26 (jest-environment-jsdom) ask for 7.
+  # 8.0.0's only breaking change was becoming ESM-only, which Node 26 can require().
+  'parse5@>=7.0.0 <8.1.1': ^8.1.1
 
 allowBuilds:
   '@balena/compose-parser': true
@@ -122,7 +122,7 @@ patchedDependencies:
   # minimatch@10.2.6: backports the GHSA-g3hv-75wg-m249 fix (isaacs/minimatch@77a0f5c) and the GHSA-c859-jr93-m5j4 fix
   #   (11.0.8); the only fixed releases are minimatch 11, which nx/eslint cannot use. scripts/patches/minimatch-patch.test.mjs
   #   checks every locked 7-10 copy is patched.
-  # @electron/universal@3.0.6: imports plist as a namespace, because plist 5 (see overrides) has no default export.
+  # @electron/universal@3.0.6: imports plist as a namespace; plist 5 (see the override above) has no default export.
   # picomatch@4.0.7 / picomatch@2.3.2: backport the GHSA-fc5q-39xc-vjpf ReDoS fix (micromatch/picomatch#237 for v4,
   #   #246 for v2) until picomatch releases it; scripts/patches/picomatch-patch.test.mjs checks every locked copy is patched.
   ts-api-utils@2.5.0: patches/ts-api-utils@2.5.0.patch
