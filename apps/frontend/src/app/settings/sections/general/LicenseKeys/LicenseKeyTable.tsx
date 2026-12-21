@@ -21,6 +21,20 @@ function sourceColor(source: LicenseKeyDto['source']) {
   return 'default';
 }
 
+// Stands in for the command in the translated hint, so the sentence stays one text and the command renders as code.
+const COMMAND_MARK = '\u0000';
+
+function DevelopmentHint({ text }: Readonly<{ text: string }>) {
+  const [before, after] = text.split(COMMAND_MARK);
+  return (
+    <>
+      {before}
+      <code className="whitespace-nowrap">pnpm serve --license</code>
+      {after}
+    </>
+  );
+}
+
 interface LicenseKeyTableProps {
   /** In the order the keys were added; undefined while loading or after a failed load. */
   licenseKeys: LicenseKeyDto[] | undefined;
@@ -58,7 +72,7 @@ export function LicenseKeyTable({ licenseKeys, isLoading, error, onRemove }: Rea
           )}
           {licenseKey.source === 'development' && (
             <span className="text-xs text-muted" data-cy={`license-key-development-${licenseKey.id}`}>
-              {t('source.developmentHint')}
+              <DevelopmentHint text={t('source.developmentHint', { command: COMMAND_MARK })} />
             </span>
           )}
           {licenseKey.valid && (

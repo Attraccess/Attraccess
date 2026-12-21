@@ -21,7 +21,7 @@
     "manual": "Manuell",
     "managedHint": "Wird vom Lizenzserver verwaltet und kann hier nicht entfernt werden.",
     "development": "Entwicklung",
-    "developmentHint": "Gesetzt mit `pnpm serve --license`. Nur Entwicklungs-Builds akzeptieren sie."
+    "developmentHint": "Gesetzt mit {{command}}. Nur Entwicklungs-Builds akzeptieren sie."
   },
   "limits": {
     "users": "Benutzer",

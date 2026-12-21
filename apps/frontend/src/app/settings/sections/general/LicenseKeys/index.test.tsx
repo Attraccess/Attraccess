@@ -150,7 +150,10 @@ describe('LicenseKeys', () => {
     await screen.findByText(development.id);
 
     expect(rowOf(development.id)).toHaveTextContent('Development license');
-    expect(rowOf(development.id)).toHaveTextContent('Set by `pnpm serve --license`');
+    expect(rowOf(development.id)).toHaveTextContent('Set by pnpm serve --license. Only development builds accept it.');
+    // The command is code that does not wrap, never Markdown backticks shown as they are.
+    expect(within(rowOf(development.id)).getByText('pnpm serve --license').tagName).toBe('CODE');
+    expect(rowOf(development.id).textContent).not.toContain('`');
     expect(within(rowOf(development.id)).queryByRole('button', { name: /actions for/i })).toBeNull();
     expect(within(rowOf(community.id)).getByRole('button', { name: /actions for/i })).toBeInTheDocument();
   });
@@ -162,7 +165,10 @@ describe('LicenseKeys', () => {
     await screen.findByText('eeeeeeeeeeee');
 
     expect(rowOf('eeeeeeeeeeee')).toHaveTextContent('Entwicklungslizenz');
-    expect(rowOf('eeeeeeeeeeee')).toHaveTextContent('Gesetzt mit `pnpm serve --license`');
+    expect(rowOf('eeeeeeeeeeee')).toHaveTextContent(
+      'Gesetzt mit pnpm serve --license. Nur Entwicklungs-Builds akzeptieren sie.',
+    );
+    expect(within(rowOf('eeeeeeeeeeee')).getByText('pnpm serve --license').tagName).toBe('CODE');
   });
 
   it('lists a key stored by hand and delivered by the license server as two rows', async () => {
