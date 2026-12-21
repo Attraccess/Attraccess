@@ -3,6 +3,7 @@ import { AlertStatusIcon, Button, useTranslations, useTranslationState } from '@
 import { useFlowContext } from '../context/index';
 import nodesDe from '../node/de.json';
 import nodesEn from '../node/en.json';
+import { isTriggerNodeSchema } from '../isTriggerNodeSchema';
 import { useOptionalFlowEditSession } from './flowEditSessionContext';
 import { formatClockTime, formatCountdown } from './formatClockTime';
 import { useNow } from './useNow';
@@ -26,7 +27,9 @@ export function FlowTestCard() {
     const key = `nodes.${type}.title`;
     return tNodeExists(key) ? tNode(key) : (nodeSchemasByType.get(type)?.label ?? type);
   };
-  const triggerTypes = nodes.filter((node) => nodeSchemasByType.get(node.type ?? '')?.isInput).map((n) => n.type);
+  const triggerTypes = nodes
+    .filter((node) => isTriggerNodeSchema(nodeSchemasByType.get(node.type ?? '')))
+    .map((n) => n.type);
   const triggers = [...new Set(triggerTypes.map(titleOf))].filter(Boolean).join(', ');
   const targetNode = test.targetNodeId ? nodes.find((node) => node.id === test.targetNodeId) : undefined;
   const target = test.targetNodeId ? titleOf(targetNode?.type) || test.targetNodeId : null;

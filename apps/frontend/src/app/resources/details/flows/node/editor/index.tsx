@@ -37,6 +37,7 @@ import { useNodeRunData } from '../../editSession/useNodeRunData';
 import { NodeEditorLayout } from './view/NodeEditorLayout';
 import { NodeInputPanel } from './view/NodeInputPanel';
 import { NodeOutputPanel } from './view/NodeOutputPanel';
+import { isTriggerNodeSchema } from '../../isTriggerNodeSchema';
 import viewDe from './view/de.json';
 import viewEn from './view/en.json';
 
@@ -322,7 +323,7 @@ export function NodeEditor(props: Props) {
 
         <ModalBody>
           <NodeEditorLayout
-            input={<NodeInputPanel nodeId={nodeId as string} isTrigger={resolvedSchema.isInput === true} />}
+            input={<NodeInputPanel nodeId={nodeId as string} isTrigger={isTriggerNodeSchema(schema)} />}
             settings={settings}
             output={<NodeOutputPanel nodeId={nodeId as string} />}
           />
