@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { ResourceFlowLog } from '@attraccess/react-query-client';
-import { collectNodeRunData } from './nodeRunData';
+import { collectNodeRunData, runDataOf } from './nodeRunData';
 
 let id = 0;
 const log = (entry: Partial<ResourceFlowLog> & Pick<ResourceFlowLog, 'type'>): ResourceFlowLog => ({
@@ -121,6 +121,48 @@ describe('collectNodeRunData', () => {
       inputTruncated: true,
       inputText: '{"big":"aaa',
     });
+  });
+
+  it('keeps what the previous test showed of a node until the new test has data for it', () => {
+    const first = [
+      started({ input: { uid: 'A1' } }, { testRunId: 'test-1' }),
+      completed({ output: { on: true } }, { testRunId: 'test-1' }),
+      started({ input: { on: true } }, { testRunId: 'test-1', nodeId: 'door' }),
+    ];
+    const shown = collectNodeRunData(first, 3, 'test-1');
+
+    // "Reload input data" of the door starts a new test: while it waits, both nodes keep what they showed.
+    const waiting = collectNodeRunData(first, 3, 'test-2', shown);
+    expect(waiting.test.size).toBe(0);
+    expect(runDataOf(waiting, 'lamp')).toBe(shown.test.get('lamp'));
+    expect(runDataOf(waiting, 'door')).toMatchObject({ input: { on: true }, source: 'test' });
+    // More log entries of the new test that do not reach the door keep it as it was.
+    const running = [...first, started({ input: { uid: 'B2' } }, { testRunId: 'test-2' })];
+    const lampRan = collectNodeRunData(running, 3, 'test-2', waiting);
+    expect(lampRan.earlierTests).toBe(waiting.earlierTests);
+    expect(runDataOf(lampRan, 'lamp')).toEqual({ input: { uid: 'B2' }, at: running[3].createdAt, source: 'test' });
+    expect(runDataOf(lampRan, 'door')).toMatchObject({ input: { on: true } });
+
+    // The new test reached the door: its data replaces the old, output included.
+    const loaded = [
+      ...running,
+      started({ input: { on: false }, stoppedBeforeNode: true }, { testRunId: 'test-2', nodeId: 'door' }),
+    ];
+    expect(runDataOf(collectNodeRunData(loaded, 3, 'test-2', lampRan), 'door')).toEqual({
+      input: { on: false },
+      at: loaded[4].createdAt,
+      source: 'loadInput',
+      status: 'stopped',
+    });
+  });
+
+  it('keeps what a test showed across a new test that got no data, but a recorded run never replaces it', () => {
+    const logs = [started({ input: 1 }, { testRunId: 'test-1' })];
+    const shown = collectNodeRunData(logs, 3, 'test-1');
+    const stopped = collectNodeRunData(logs, 3, 'test-2', shown);
+    const again = collectNodeRunData([...logs, started({ input: 9 }, { flowRunId: 'run-9' })], 3, 'test-3', stopped);
+    expect(runDataOf(again, 'lamp')).toMatchObject({ input: 1, source: 'test' });
+    expect(again.recorded.get('lamp')).toMatchObject({ input: 9 });
   });
 
   it('parses each entry once and keeps unchanged data as it was', () => {

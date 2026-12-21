@@ -22,8 +22,11 @@ export interface FlowEditSessionContextType {
   /** Who else edits the flow, and since when (ISO date); null unless `mode` is `locked`. */
   holder: { displayName: string; since: string } | null;
   isEntering: boolean;
-  /** Enters edit mode: the flow is paused while this page renews the lease. */
-  enter: () => Promise<void>;
+  /**
+   * Enters edit mode: the flow is paused while this page renews the lease. True once edit mode started; false when it
+   * was refused (someone else edits the flow) or failed, which the page shows.
+   */
+  enter: () => Promise<boolean>;
   /** Leaves edit mode: the saved flow runs again. */
   leave: () => Promise<void>;
   /**

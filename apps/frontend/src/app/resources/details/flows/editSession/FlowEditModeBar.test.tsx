@@ -190,6 +190,20 @@ describe('FlowEditModeBar', () => {
     expect(state.discarded).toHaveBeenCalledOnce();
   });
 
+  it('keeps the unsaved changes when "Replace and edit" is refused because someone else took the flow', async () => {
+    api.enter.mockRejectedValue(conflict());
+    const user = userEvent.setup();
+    state.dirty = true;
+    show();
+    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+    await user.click(await screen.findByRole('button', { name: 'Replace and edit' }));
+
+    expect(await screen.findByText('Being edited')).toBeInTheDocument();
+    expect(api.enter).toHaveBeenCalledOnce();
+    expect(state.discarded).not.toHaveBeenCalled();
+    expect(screen.getByText('canvas read-only')).toBeInTheDocument();
+  });
+
   it('shows who else edits the flow, without an Edit button', async () => {
     api.status.mockResolvedValue(lease(false, 'Ada Lovelace'));
     show();

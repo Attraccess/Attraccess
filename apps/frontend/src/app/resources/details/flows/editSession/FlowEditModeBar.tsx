@@ -40,16 +40,16 @@ export function FlowEditModeBar({ bridge, onDiscarded }: Readonly<Props>) {
 
   const enter = () => {
     focusAfterChange.current = true;
-    void session.enter();
+    return session.enter();
   };
   const leave = async () => {
     focusAfterChange.current = true;
     await session.leave();
   };
-  // "Replace and edit": the editor starts again from the saved flow, which entering edit mode loads.
-  const replaceAndEnter = () => {
-    onDiscarded();
-    enter();
+  // "Replace and edit": once edit mode started, the editor starts again from the saved flow, which entering loaded.
+  // Refused (someone else took the flow), the unsaved changes stay on the page.
+  const replaceAndEnter = async () => {
+    if (await enter()) onDiscarded();
   };
   const discardAndStop = async () => {
     onDiscarded();
@@ -88,7 +88,7 @@ export function FlowEditModeBar({ bridge, onDiscarded }: Readonly<Props>) {
                   size="sm"
                   variant="primary"
                   isPending={session.isEntering}
-                  onPress={() => (bridge.current?.isDirty ? open() : enter())}
+                  onPress={() => (bridge.current?.isDirty ? open() : void enter())}
                   data-cy="flow-edit-start"
                 >
                   <PencilIcon size={14} />

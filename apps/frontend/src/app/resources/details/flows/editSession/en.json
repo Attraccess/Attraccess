@@ -22,7 +22,7 @@
     },
     "leaseRanOut": {
       "title": "Editing ended",
-      "description": "This page could not reach the server for a while, so the flow runs again. Choose “Edit” to go on."
+      "description": "Editing was not renewed for a while, so the flow runs again. “Edit” starts from the saved flow; you can keep unsaved changes on the canvas with “Export” first."
     }
   },
   "locked": {

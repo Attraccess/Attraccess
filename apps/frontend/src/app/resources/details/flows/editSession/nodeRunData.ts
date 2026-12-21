@@ -114,13 +114,31 @@ const NODE_LOG_TYPES: ReadonlySet<string> = new Set([STARTED, COMPLETED, FAILED]
 export interface NodeRunDataByNode {
   /** Per node, its data in the newest test of this page. */
   test: ReadonlyMap<string, NodeRunData>;
+  /** The test `test` belongs to; null before the first test. */
+  testRunId?: string | null;
+  /**
+   * Per node, its data in the earlier tests of this page (the newer test wins): shown until the newest test has data
+   * for the node, so a new test ("Reload input data") does not wipe what the page showed while it waits.
+   */
+  earlierTests?: ReadonlyMap<string, NodeRunData>;
   /** Per node, its data in the newest recorded run (not a test) it took part in. */
   recorded: ReadonlyMap<string, NodeRunData>;
 }
 
-/** The data of a node: the newest test of this page wins over the newest recorded run. */
+/** The data of a node: the newest test of this page wins over earlier tests, and they over the newest recorded run. */
 export const runDataOf = (byNode: NodeRunDataByNode, nodeId: string): NodeRunData | undefined =>
-  byNode.test.get(nodeId) ?? byNode.recorded.get(nodeId);
+  byNode.test.get(nodeId) ?? byNode.earlierTests?.get(nodeId) ?? byNode.recorded.get(nodeId);
+
+const NO_DATA: ReadonlyMap<string, NodeRunData> = new Map();
+
+/** What earlier tests leave for the call with `testRunId`: on a new test, the last one's data joins them. */
+function earlierTestsOf(previous: NodeRunDataByNode | undefined, testRunId: string | null) {
+  const earlier = previous?.earlierTests ?? NO_DATA;
+  if (!previous || (previous.testRunId ?? null) === testRunId || previous.test.size === 0) return earlier;
+  const merged = new Map(earlier);
+  for (const [nodeId, entry] of previous.test) merged.set(nodeId, entry);
+  return merged;
+}
 
 const KEYS: ReadonlyArray<keyof NodeRunData> = [
   'input',
@@ -153,7 +171,8 @@ function shareUnchanged(
 /**
  * Collects, from live log entries (oldest first), what each node of one flow received and gave. With `previous`
  * (the result of the last call), entries that did not change keep their objects, and an unchanged result is
- * `previous` itself, so readers of a node re-render only when its data changed.
+ * `previous` itself, so readers of a node re-render only when its data changed; when `testRunId` is a new test, the
+ * data of the test before it is kept as `earlierTests`.
  */
 export function collectNodeRunData(
   logs: readonly ResourceFlowLog[],
@@ -176,8 +195,18 @@ export function collectNodeRunData(
     recordedRunOf.set(log.nodeId, log.flowRunId);
     recorded.set(log.nodeId, applyLog((sameRun && recorded.get(log.nodeId)) || { source: 'recorded' }, log));
   }
-  const sharedTest = shareUnchanged(test, previous?.test);
+  const earlierTests = earlierTestsOf(previous, testRunId);
+  const sameTest = (previous?.testRunId ?? null) === testRunId;
+  const sharedTest = shareUnchanged(test, sameTest ? previous?.test : undefined);
   const sharedRecorded = shareUnchanged(recorded, previous?.recorded);
-  if (previous && sharedTest === previous.test && sharedRecorded === previous.recorded) return previous;
-  return { test: sharedTest, recorded: sharedRecorded };
+  if (
+    previous &&
+    sameTest &&
+    sharedTest === previous.test &&
+    earlierTests === previous.earlierTests &&
+    sharedRecorded === previous.recorded
+  ) {
+    return previous;
+  }
+  return { test: sharedTest, testRunId, earlierTests, recorded: sharedRecorded };
 }

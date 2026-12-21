@@ -152,7 +152,7 @@ export function useFlowEditSessionState(owner: FlowOwner, enabled = true): FlowE
     if (before !== null && othersHolderId === null) void refreshCanvas();
   }, [othersHolderId, refreshCanvas]);
 
-  const enter = useCallback(async () => {
+  const enter = useCallback(async (): Promise<boolean> => {
     setIsEntering(true);
     try {
       const sentAt = Date.now();
@@ -164,10 +164,12 @@ export function useFlowEditSessionState(owner: FlowOwner, enabled = true): FlowE
       setStatus(next);
       editingRef.current = true;
       setEditing(true);
+      return true;
     } catch (error) {
       const conflict = statusOfConflict(error);
       if (conflict) setStatus(conflict);
       else showError(error);
+      return false;
     } finally {
       setIsEntering(false);
     }
@@ -205,6 +207,19 @@ export function useFlowEditSessionState(owner: FlowOwner, enabled = true): FlowE
     [lostLease],
   );
 
+  const showLeaseRanOut = useCallback(
+    () => toast.warning({ title: t('edit.leaseRanOut.title'), description: t('edit.leaseRanOut.description') }),
+    [toast, t],
+  );
+
+  /** Edit mode ended while no other request releases the lease: release it, so the flow is not left paused. */
+  const releaseLeftLease = useCallback(() => {
+    void api
+      .leave({ keepalive: true })
+      .catch(() => undefined)
+      .finally(() => void queryClient.invalidateQueries({ queryKey }));
+  }, [api, queryClient, queryKey]);
+
   // The heartbeat: the flow stays paused only while this page renews the lease.
   useEffect(() => {
     if (!editing) return;
@@ -213,14 +228,23 @@ export function useFlowEditSessionState(owner: FlowOwner, enabled = true): FlowE
       const sentAt = Date.now();
       const request = api.renew().then(
         (next) => {
-          if (!editingRef.current) return;
+          // Edit mode ended while the renewal was on its way (its lease ran out here, a refusal), and the renewal
+          // paused the flow again. A leave or a save on its way (they hold the heartbeat) releases it anyway.
+          if (!editingRef.current) {
+            if (!heartbeatHeld.current) releaseLeftLease();
+            return;
+          }
           leaseGranted(sentAt, next);
           setStatus(next);
         },
         (error: unknown) => {
-          // Released (Save, Stop editing in another tab) or taken by someone else: never re-pause the flow.
-          if (isLeaseLost(error)) lostLease(error);
           // Any other failure (offline, a restart) is tried again with the next renewal.
+          if (!isLeaseLost(error)) return;
+          // Released (Save, Stop editing in another tab) or taken by someone else: never re-pause the flow.
+          lostLease(error);
+          // Refused because the lease ran out (the page slept, renewals did not get through): say why editing ended.
+          const ranOut = getApiErrorCode(error as ApiError) === NOT_IN_EDIT_MODE;
+          if (ranOut && Date.now() >= leaseRunsOutAt.current) showLeaseRanOut();
         },
       );
       renewal.current = request.finally(() => {
@@ -246,28 +270,40 @@ export function useFlowEditSessionState(owner: FlowOwner, enabled = true): FlowE
       window.removeEventListener('pageshow', onPageShow);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
-  }, [editing, api, setStatus, lostLease, leaseGranted]);
+  }, [editing, api, setStatus, lostLease, leaseGranted, releaseLeftLease, showLeaseRanOut]);
 
   // Renewals that do not get through (offline, a restart) let the lease run out, and the flow runs again: the page
   // must not go on saying that it is paused.
   useEffect(() => {
     if (!editing) return;
     let timer: ReturnType<typeof setTimeout>;
-    const check = () => {
+    let active = true;
+    const check = async () => {
       const left = leaseRunsOutAt.current - Date.now();
-      // A renewal moved the end on (or a save holds the heartbeat): look again then.
+      // A renewal moved the end on (or a save holds the heartbeat; it ends edit mode either way): look again then.
       if (left > 0 || heartbeatHeld.current) {
-        timer = setTimeout(check, left > 0 ? left : EDIT_HEARTBEAT_MS / 3);
+        timer = setTimeout(() => void check(), left > 0 ? left : EDIT_HEARTBEAT_MS / 3);
         return;
       }
-      if (!editingRef.current) return;
+      // A renewal on its way may still move the end on. While it is on its way no other starts, and once it is back
+      // this goes on before any timer: no renewal can start in between.
+      await renewal.current;
+      if (!active || !editingRef.current) return;
+      if (leaseRunsOutAt.current > Date.now() || heartbeatHeld.current) {
+        void check();
+        return;
+      }
       stopEditing();
-      toast.warning({ title: t('edit.leaseRanOut.title'), description: t('edit.leaseRanOut.description') });
-      void queryClient.invalidateQueries({ queryKey });
+      showLeaseRanOut();
+      // The server may still count the lease (a renewal got through after all): release it, so the flow runs.
+      releaseLeftLease();
     };
-    check();
-    return () => clearTimeout(timer);
-  }, [editing, stopEditing, toast, t, queryClient, queryKey]);
+    void check();
+    return () => {
+      active = false;
+      clearTimeout(timer);
+    };
+  }, [editing, stopEditing, showLeaseRanOut, releaseLeftLease]);
 
   // Leaving the page ends edit mode at once; `keepalive` lets the request outlive the page.
   useEffect(() => {

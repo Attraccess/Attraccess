@@ -22,7 +22,7 @@
     },
     "leaseRanOut": {
       "title": "Bearbeitung beendet",
-      "description": "Die Seite konnte den Server eine Weile nicht erreichen, deshalb läuft der Flow wieder. Wählen Sie „Bearbeiten“, um weiterzumachen."
+      "description": "Die Bearbeitung wurde eine Weile nicht verlängert, deshalb läuft der Flow wieder. „Bearbeiten“ beginnt mit dem gespeicherten Flow; ungespeicherte Änderungen auf der Arbeitsfläche können Sie vorher mit „Exportieren“ sichern."
     }
   },
   "locked": {

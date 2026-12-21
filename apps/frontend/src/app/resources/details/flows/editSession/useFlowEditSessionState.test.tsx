@@ -1,4 +1,4 @@
-import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
+import { act, cleanup, renderHook, screen, waitFor } from '@testing-library/react';
 import type { PropsWithChildren } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useTranslationState } from '@attraccess/plugins-frontend-ui';
@@ -236,9 +236,86 @@ describe('useFlowEditSessionState heartbeat', () => {
       await act(() => vi.advanceTimersByTimeAsync(15_000));
       expect(result.current.readOnly).toBe(true);
       expect(result.current.mode).not.toBe('edit');
+      expect(await screen.findByText('Editing ended')).toBeInTheDocument();
+      // Should a renewal have got through after all, the flow is not left paused.
+      expect(api.leave).toHaveBeenCalledWith({ keepalive: true });
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it('waits for a renewal on its way when the lease runs out, and keeps editing when it gets through', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const { result } = await editingSession();
+      let finishRenewal: (status: FlowEditSessionDto) => void = () => undefined;
+      api.renew
+        .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+        .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+        .mockImplementationOnce(() => new Promise((resolve) => (finishRenewal = resolve)));
+      // The third renewal (at 45 s) is still on its way when the lease of 60 s runs out.
+      await act(() => vi.advanceTimersByTimeAsync(70_000));
+      expect(api.renew).toHaveBeenCalledTimes(3);
+      expect(result.current.mode).toBe('edit');
+
+      await act(async () => finishRenewal(mine()));
+      await act(() => vi.advanceTimersByTimeAsync(5_000));
+      expect(result.current.mode).toBe('edit');
+      expect(api.leave).not.toHaveBeenCalled();
+      expect(screen.queryByText('Editing ended')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('says why editing ended when a renewal on its way is refused after the lease ran out', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const { result } = await editingSession();
+      let refuseRenewal: (error: unknown) => void = () => undefined;
+      api.renew
+        .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+        .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+        .mockImplementationOnce(() => new Promise((_, reject) => (refuseRenewal = reject)));
+      await act(() => vi.advanceTimersByTimeAsync(70_000));
+      expect(result.current.mode).toBe('edit');
+
+      await act(async () => refuseRenewal(apiError('FLOW_NOT_IN_EDIT_MODE')));
+      expect(result.current.mode).not.toBe('edit');
+      expect(await screen.findByText('Editing ended')).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not end edit mode when the lease runs out while a save is on its way', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const { result } = await editingSession();
+      await act(() => result.current.beforeSave());
+      await act(() => vi.advanceTimersByTimeAsync(75_000));
+      // The save decides: it ends edit mode, or its refusal does.
+      expect(result.current.mode).toBe('edit');
+      expect(api.renew).not.toHaveBeenCalled();
+      expect(api.leave).not.toHaveBeenCalled();
+      expect(screen.queryByText('Editing ended')).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('releases the lease when a renewal gets through after edit mode ended', async () => {
+    const { result } = await editingSession();
+    let finishRenewal: (status: FlowEditSessionDto) => void = () => undefined;
+    api.renew.mockImplementationOnce(() => new Promise((resolve) => (finishRenewal = resolve)));
+    await showPage();
+    api.startTest.mockRejectedValue(apiError('FLOW_NOT_IN_EDIT_MODE'));
+    await act(() => result.current.startTest(draft));
+    expect(result.current.mode).not.toBe('edit');
+
+    await act(async () => finishRenewal(mine()));
+
+    expect(api.leave).toHaveBeenCalledWith({ keepalive: true });
   });
 
   it('keeps editing while renewals get through, beyond the first lease', async () => {
