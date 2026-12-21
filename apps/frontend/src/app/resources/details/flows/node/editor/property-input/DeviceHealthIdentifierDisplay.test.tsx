@@ -55,6 +55,8 @@ describe('check name set by a device', () => {
   it('names a device that is not there an unknown one', () => {
     show('device:shelly:gone');
     expect(screen.getByRole('textbox')).toHaveValue('Unknown device (Shelly)');
+    expect(screen.getByRole('textbox')).toHaveAccessibleDescription(`${HELP} Set from a device that no longer exists.`);
+    expect(screen.getByRole('textbox')).not.toHaveAccessibleDescription(/gone/);
     act(() => useTranslationState.getState().setLanguage('de'));
     expect(screen.getByRole('textbox')).toHaveValue('Unbekanntes Gerät (Shelly)');
   });

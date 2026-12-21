@@ -2,6 +2,7 @@
   "deviceHealthIdentifier": {
     "value": "{{device}} ({{provider}})",
     "unknownDevice": "Unknown device",
-    "setFromDevice": "Set from the device \"{{device}}\"."
+    "setFromDevice": "Set from the device \"{{device}}\".",
+    "setFromUnknownDevice": "Set from a device that no longer exists."
   }
 }

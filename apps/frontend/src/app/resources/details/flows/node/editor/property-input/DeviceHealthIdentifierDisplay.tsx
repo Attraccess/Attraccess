@@ -47,7 +47,9 @@ export function DeviceHealthIdentifierDisplay({ label, hideLabel, description, i
       <Description className="block whitespace-pre-wrap">
         {description}
         {description ? ' ' : null}
-        {t('deviceHealthIdentifier.setFromDevice', { device: device?.name ?? identifier.deviceId })}
+        {device || !data
+          ? t('deviceHealthIdentifier.setFromDevice', { device: device?.name ?? identifier.deviceId })
+          : t('deviceHealthIdentifier.setFromUnknownDevice')}
       </Description>
       <Input />
     </TextField>
