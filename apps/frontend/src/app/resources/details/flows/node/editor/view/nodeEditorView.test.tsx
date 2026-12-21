@@ -174,6 +174,19 @@ describe('run data', () => {
     expect(within(outputColumn()).getByRole('alert')).toHaveTextContent('Failed: Device offline');
     expect(within(outputColumn()).getByText('From the recorded run at 14:05')).toBeInTheDocument();
   });
+
+  it('leaves the API error code out of the failure message', async () => {
+    await open({
+      runData: {
+        source: 'test',
+        status: 'failed',
+        at: AT,
+        input: {},
+        output: { error: 'FLOW_EXECUTION_ERROR: Deliberate failure' },
+      },
+    });
+    expect(within(outputColumn()).getByRole('alert')).toHaveTextContent(/^Failed: Deliberate failure$/);
+  });
 });
 
 describe('view only', () => {

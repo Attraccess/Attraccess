@@ -9,10 +9,11 @@ interface Props {
   nodeId: string;
 }
 
-/** The message of a failed step's error payload (`{ error, failureKind, ... }`), else the payload as JSON. */
+/** The message of a failed step's error payload (`{ error, failureKind, ... }`), else the payload as JSON. The API's
+ * `FLOW_EXECUTION_ERROR: ` code prefix is for clients, not people, so it is left out. */
 function errorText(output: unknown): string {
   const error = typeof output === 'object' && output !== null ? (output as { error?: unknown }).error : output;
-  return typeof error === 'string' ? error : JSON.stringify(error ?? output);
+  return typeof error === 'string' ? error.replace(/^FLOW_EXECUTION_ERROR:\s*/, '') : JSON.stringify(error ?? output);
 }
 
 /** The Output column of the node dialog: what the step gave in the newest test or run, or why it failed. */
