@@ -91,3 +91,19 @@ export async function readAllStoredLicenseKeys(store: SettingsStoreService): Pro
   const [manual, managed] = await Promise.all([readStoredLicenseKeys(store), readManagedLicenseKeyState(store)]);
   return [...manual, ...(managed?.keys.map((entry) => entry.key) ?? [])];
 }
+
+/**
+ * The TEST keys `pnpm serve --license` stored. Read it only through `readDevelopmentLicenseKeys` (license/test-licenses.gate.ts),
+ * so builds that do not accept TEST keys never see them. A value that is not a list of strings counts as no keys.
+ */
+export async function readDevelopmentLicenseKeySetting(store: SettingsStoreService): Promise<string[]> {
+  const value = await store.getPlainSetting(APP_PARENT, APP_KEYS.developmentLicenseKeys);
+  if (!value) return [];
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (Array.isArray(parsed)) return parsed.filter((key): key is string => typeof key === 'string' && key !== '');
+  } catch {
+    // Not JSON: no keys.
+  }
+  return [];
+}
