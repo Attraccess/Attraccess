@@ -182,9 +182,12 @@ describe('FlowEditModeBar', () => {
 
     expect(await screen.findByText('Replace your unsaved changes?')).toBeInTheDocument();
     expect(api.enter).not.toHaveBeenCalled();
+    expect(state.discarded).not.toHaveBeenCalled();
     await user.click(screen.getByRole('button', { name: 'Replace and edit' }));
     expect(await screen.findByText('Flow paused while you edit')).toBeInTheDocument();
     expect(api.enter).toHaveBeenCalledOnce();
+    // The unsaved changes are really replaced: the editor starts again from the saved flow.
+    expect(state.discarded).toHaveBeenCalledOnce();
   });
 
   it('shows who else edits the flow, without an Edit button', async () => {

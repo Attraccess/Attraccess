@@ -46,6 +46,11 @@ export function FlowEditModeBar({ bridge, onDiscarded }: Readonly<Props>) {
     focusAfterChange.current = true;
     await session.leave();
   };
+  // "Replace and edit": the editor starts again from the saved flow, which entering edit mode loads.
+  const replaceAndEnter = () => {
+    onDiscarded();
+    enter();
+  };
   const discardAndStop = async () => {
     onDiscarded();
     await leave();
@@ -77,7 +82,7 @@ export function FlowEditModeBar({ bridge, onDiscarded }: Readonly<Props>) {
                 'data-cy': 'flow-edit-replace-dialog',
                 confirmDataCy: 'flow-edit-replace',
               }}
-              onConfirm={enter}
+              onConfirm={replaceAndEnter}
               renderActivator={(open, { label }) => (
                 <Button
                   size="sm"
