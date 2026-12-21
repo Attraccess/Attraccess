@@ -22,6 +22,8 @@ export enum FlowEditRefusal {
   EditedByOther = 'FLOW_EDITED_BY_OTHER',
   /** Saving or testing needs the edit lease, which this user does not hold (any more). */
   NotEditing = 'FLOW_NOT_IN_EDIT_MODE',
+  /** "Load input data" for a node that no trigger leads to. */
+  TargetUnreachable = 'FLOW_TEST_TARGET_UNREACHABLE',
 }
 
 export interface FlowEditor {
@@ -148,7 +150,12 @@ export class FlowEditSessionService {
         throw new BadRequestException(`The node ${targetNodeId} is not on the canvas.`);
       }
       if (nodesOnTheWayTo(draft.edges, targetNodeId).size === 0) {
-        throw new BadRequestException('Nothing leads to this node, so it gets no input data.');
+        throw new BadRequestException({
+          message: 'Nothing leads to this node, so it gets no input data.',
+          error: 'Bad Request',
+          statusCode: 400,
+          code: FlowEditRefusal.TargetUnreachable,
+        });
       }
     }
 

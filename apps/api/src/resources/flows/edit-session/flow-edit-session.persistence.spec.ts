@@ -1,6 +1,6 @@
 import { Flow, Resource, ResourceFlowNode } from '@attraccess/database-entities';
 import { ResourceFlowNodeType, ResourceType, type FlowCanvasInput } from '@attraccess/application-models';
-import { ConflictException } from '@nestjs/common';
+import { BadRequestException, ConflictException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { DataSource } from 'typeorm';
 import { closeTestDataSource, createTestDataSource } from '../../../test-utils/test-database';
@@ -14,7 +14,7 @@ import { ResourceFlowLogType } from '../dto/flow-log.dto';
 import { FlowLogRecorderService } from '../logs/flow-log-recorder.service';
 import { ResourceFlowsService } from '../resource-flows.service';
 import { flowsOfResource } from '../named-flows.service';
-import { EDIT_LEASE_MS, FlowEditSessionService, TEST_LISTEN_MS } from './flow-edit-session.service';
+import { EDIT_LEASE_MS, FlowEditRefusal, FlowEditSessionService, TEST_LISTEN_MS } from './flow-edit-session.service';
 
 const STARTED = ResourceFlowNodeType.INPUT_RESOURCE_USAGE_STARTED;
 const SET_HEALTH = ResourceFlowNodeType.OUTPUT_RESOURCE_HEALTH_SET;
@@ -272,6 +272,28 @@ describe('Flow edit mode (PostgreSQL)', () => {
       const otherRun = flowLogs.getLogs({ resourceId }).logs.filter((log) => log.flowId === otherFlowId);
       expect(otherRun.map((log) => [log.nodeId, log.testRunId ?? null])).toContainEqual(['other-start', null]);
       expect((await a.leases.read(flowId, new Date()))?.test).toMatchObject({ failed: false });
+    });
+
+    it('refuses with a code the UI can translate when nothing leads to the chosen node', async () => {
+      const a = instance();
+      await a.sessions.enter(owner(), flowId, ada);
+      const draft: FlowCanvasInput = {
+        nodes: [
+          { id: 'saved-start', type: STARTED, position: { x: 0, y: 0 }, data: {} },
+          { id: 'alone', type: SET_PAYLOAD, position: { x: 0, y: 100 }, data: { entries: [] } },
+        ],
+        edges: [],
+      };
+
+      const refusal = await a.sessions
+        .startTest(owner(), flowId, ada, { ...draft, targetNodeId: 'alone' } as never, async () => false)
+        .catch((error: unknown) => error);
+
+      expect(refusal).toBeInstanceOf(BadRequestException);
+      expect((refusal as BadRequestException).getResponse()).toMatchObject({
+        code: FlowEditRefusal.TargetUnreachable,
+      });
+      expect((await a.leases.read(flowId, new Date()))?.test ?? null).toBeNull();
     });
   });
 });

@@ -390,5 +390,9 @@
   "FLOW_NOT_IN_EDIT_MODE": {
     "title": "Nicht im Bearbeitungsmodus",
     "description": "Ihr Bearbeitungsmodus für diesen Flow ist beendet. Wählen Sie erneut „Bearbeiten“ und versuchen Sie es noch einmal."
+  },
+  "FLOW_TEST_TARGET_UNREACHABLE": {
+    "title": "Keine Eingabedaten möglich",
+    "description": "Zu diesem Schritt führt nichts, er bekommt also keine Eingabedaten. Verbinden Sie ihn mit einem Auslöser."
   }
 }

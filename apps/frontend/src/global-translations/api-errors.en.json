@@ -390,5 +390,9 @@
   "FLOW_NOT_IN_EDIT_MODE": {
     "title": "Not in edit mode",
     "description": "Your edit mode of this flow has ended. Choose “Edit” again, then try once more."
+  },
+  "FLOW_TEST_TARGET_UNREACHABLE": {
+    "title": "No input data possible",
+    "description": "Nothing leads to this step, so it gets no input data. Connect it to a trigger."
   }
 }
