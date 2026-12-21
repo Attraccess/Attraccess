@@ -204,7 +204,7 @@ Example: resource key `lastReading`, value `{{json device.value}}` saves a value
 
 Type: `processing.variables.get`
 
-Configure one or more **Variables**, each with a **Key template**, literal **Scope** and literal **Payload path**. Copies the stored value, with its original type, into that path. Preserves other fields and forwards through **Output**.
+Configure one or more **Variables**, each with a **Key template**, literal **Scope** and literal **Name in the data**. Copies the stored value, with its original type, into that path. Preserves other fields and forwards through **Output**.
 
 Example: resource key `targetTemperature` → `limits.temperature`. A missing variable yields an undefined field and a server warning; it does not stop the flow.
 

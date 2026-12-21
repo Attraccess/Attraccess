@@ -105,7 +105,7 @@ A **path** selects a value. A **template** produces text. Use the form expected 
 | ------------------------------------------- | -------------------------------------------------- | ------------------------------------- |
 | **If → Payload Path**                       | `device.data.payload.temperature`                  | Read the temperature directly         |
 | **Set Payload → Key**                       | `reading.temperature`                              | Write a nested field                  |
-| **Get Variables → Payload path**            | `limits.temperature`                               | Copy the stored value into this field |
+| **Get Variables → Name in the data**        | `limits.temperature`                               | Copy the stored value into this field |
 | **Control device → an input of the action** | `Temperature: {{device.data.payload.temperature}}` | Render text using the current data    |
 
 Do not put `{{ }}` around an **If** path. Its comparison value is either literal text or another payload path, depending on **Comparison value is a payload path**. It is not a template.
