@@ -38,6 +38,7 @@ export function NodeInputPanel({ nodeId, isTrigger }: Readonly<Props>) {
         value={runData?.input}
         source={runDataSourceLine(runData, 'input', t, language)}
         truncated={runData?.truncated}
+        truncatedText={runData?.inputText}
         draggablePaths={!readOnly}
         empty={
           <div className="flex flex-col items-start gap-2">

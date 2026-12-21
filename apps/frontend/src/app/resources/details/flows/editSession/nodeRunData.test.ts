@@ -61,6 +61,7 @@ describe('collectNodeRunData', () => {
     const data = collectNodeRunData(logs, 3, null).recorded.get('lamp');
     expect(data).toMatchObject({ source: 'recorded', truncated: true });
     expect(data?.input).toBeUndefined();
+    expect(data?.inputText).toBe('{"big":"aaa');
   });
 
   it('keeps the newest recorded run of each node, and ignores other flows and node-less entries', () => {

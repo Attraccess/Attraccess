@@ -18,14 +18,25 @@ export interface NodeRunData {
   status?: 'completed' | 'failed' | 'stopped';
   /** A payload was too long for the log and was cut off, so its value is missing here. */
   truncated?: boolean;
+  /** The JSON text of a cut-off input, up to the cut, as the log kept it. */
+  inputText?: string;
+  /** The JSON text of a cut-off output (or error payload), up to the cut. */
+  outputText?: string;
 }
 
 /** The marker the API appends to a payload over its size limit; such a payload is no longer valid JSON. */
 const TRUNCATED_MARKER = '…[truncated]';
 
-function parsePayload(raw: string | undefined): { value?: Record<string, unknown>; truncated: boolean } {
+interface ParsedPayload {
+  value?: Record<string, unknown>;
+  truncated: boolean;
+  /** The text of a cut-off payload, without the marker. */
+  text?: string;
+}
+
+function parsePayload(raw: string | undefined): ParsedPayload {
   if (raw === undefined) return { truncated: false };
-  if (raw.endsWith(TRUNCATED_MARKER)) return { truncated: true };
+  if (raw.endsWith(TRUNCATED_MARKER)) return { truncated: true, text: raw.slice(0, -TRUNCATED_MARKER.length) };
   try {
     const value = JSON.parse(raw) as unknown;
     return {
@@ -33,25 +44,32 @@ function parsePayload(raw: string | undefined): { value?: Record<string, unknown
       truncated: false,
     };
   } catch {
-    return { truncated: true };
+    return { truncated: true, text: raw };
   }
 }
 
+/** The cut text of a `{"<key>": …}` payload without its wrapper, so it starts at the value itself. */
+function unwrap(text: string | undefined, key: string): string | undefined {
+  const prefix = `{"${key}":`;
+  return text?.startsWith(prefix) ? text.slice(prefix.length) : text;
+}
+
 function applyLog(entry: NodeRunData, log: ResourceFlowLog): NodeRunData {
-  const { value, truncated } = parsePayload(log.payload);
+  const { value, truncated, text } = parsePayload(log.payload);
   const next: NodeRunData = { ...entry, at: log.createdAt, truncated: entry.truncated || truncated || undefined };
   switch (log.type as string) {
     case STARTED:
       next.input = value?.input;
+      if (text !== undefined) next.inputText = unwrap(text, 'input');
       if (value?.stoppedBeforeNode === true) {
         next.status = 'stopped';
         if (next.source === 'test') next.source = 'loadInput';
       }
       return next;
     case COMPLETED:
-      return { ...next, output: value?.output, status: 'completed' };
+      return { ...next, output: value?.output, outputText: unwrap(text, 'output'), status: 'completed' };
     case FAILED:
-      return { ...next, output: value, status: 'failed' };
+      return { ...next, output: value, outputText: text, status: 'failed' };
     default:
       return entry;
   }

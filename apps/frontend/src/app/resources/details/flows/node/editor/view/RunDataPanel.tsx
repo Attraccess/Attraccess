@@ -12,6 +12,8 @@ interface Props {
   source?: string;
   /** The data was cut short: only the JSON view, no draggable paths. */
   truncated?: boolean;
+  /** The JSON text of cut-short data, up to the cut. */
+  truncatedText?: string;
   /** Tree keys can be dragged into template fields as value paths. */
   draggablePaths?: boolean;
   /** Above the data, e.g. why the step failed. */
@@ -23,7 +25,15 @@ interface Props {
 type Display = 'tree' | 'json';
 
 /** The input or output of a step in the node dialog: where it comes from, and the data as a tree or as JSON. */
-export function RunDataPanel({ value, source, truncated, draggablePaths = false, notice, empty }: Readonly<Props>) {
+export function RunDataPanel({
+  value,
+  source,
+  truncated,
+  truncatedText,
+  draggablePaths = false,
+  notice,
+  empty,
+}: Readonly<Props>) {
   const { t } = useTranslations({ en, de });
   const [display, setDisplay] = useState<Display>('tree');
   const hasValue = value !== undefined;
@@ -37,6 +47,14 @@ export function RunDataPanel({ value, source, truncated, draggablePaths = false,
         <p role="status" className="text-sm text-warning">
           {t('nodeEditorView.truncated')}
         </p>
+      ) : null}
+      {truncated && truncatedText ? (
+        <pre
+          className="max-h-96 overflow-auto whitespace-pre-wrap break-all rounded-md bg-default p-2 text-xs"
+          data-cy="run-data-json"
+        >
+          <code>{truncatedText}…</code>
+        </pre>
       ) : null}
       {!hasValue && !truncated ? empty : null}
       {hasValue && !truncated ? (

@@ -167,6 +167,12 @@ describe('run data', () => {
     expect(document.querySelector('[draggable="true"]')).toBeNull();
   });
 
+  it('shows the text of a recorded payload up to the cut', async () => {
+    await open({ runData: { source: 'recorded', at: AT, truncated: true, inputText: '{"big":"aaa' } });
+    expect(within(inputColumn()).getByText('The data was too large and was cut short.')).toBeInTheDocument();
+    expect(within(inputColumn()).getByText('{"big":"aaa…')).toBeInTheDocument();
+  });
+
   it('shows why a step failed and where a recorded run comes from', async () => {
     await open({
       runData: { source: 'recorded', status: 'failed', at: AT, input: {}, output: { error: 'Device offline' } },

@@ -28,6 +28,7 @@ export function NodeOutputPanel({ nodeId }: Readonly<Props>) {
       value={runData?.output}
       source={runDataSourceLine(runData?.output !== undefined || failed ? runData : undefined, 'output', t, language)}
       truncated={runData?.truncated}
+      truncatedText={runData?.outputText}
       notice={
         failed ? (
           <p role="alert" className="text-sm text-danger">
