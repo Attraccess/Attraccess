@@ -16,7 +16,8 @@
       "empty": "No data for this step yet.",
       "load": "Load input data",
       "typeByHand": "You can also type values such as {{{example}}} by hand.",
-      "dragHint": "Drag a value into a field or use “Insert value”."
+      "dragHint": "Drag a value into a field or use “Insert value”.",
+      "reload": "Reload input data"
     },
     "settings": {
       "none": "This step has no settings."

@@ -16,7 +16,7 @@ function errorText(output: unknown): string {
   return typeof error === 'string' ? error.replace(/^FLOW_EXECUTION_ERROR:\s*/, '') : JSON.stringify(error ?? output);
 }
 
-/** The Output column of the node dialog: what the step gave in the newest test or run, or why it failed. */
+/** The Output zone of the node dialog: what the step gave in the newest test or run, or why it failed. */
 export function NodeOutputPanel({ nodeId }: Readonly<Props>) {
   const { t } = useTranslations({ en, de });
   const language = useTranslationState((state) => state.language);
@@ -25,6 +25,7 @@ export function NodeOutputPanel({ nodeId }: Readonly<Props>) {
 
   return (
     <RunDataPanel
+      kind="output"
       value={runData?.output}
       source={runDataSourceLine(runData?.output !== undefined || failed ? runData : undefined, 'output', t, language)}
       truncated={runData?.outputTruncated}

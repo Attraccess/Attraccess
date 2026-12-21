@@ -67,7 +67,7 @@ Um zwei Knoten zu verbinden:
 
 ## Knoten konfigurieren
 
-Klicken Sie auf einen Knoten, um ihn zu öffnen. Ein großer Dialog zeigt drei Spalten:
+Klicken Sie auf einen Knoten, um ihn zu öffnen. Ein großer Dialog zeigt drei Spalten. Eingabe und Ausgabe liegen an den Seiten auf einem dunkleren Hintergrund; die Einstellungen liegen in der Mitte auf einer hervorgehobenen Karte mit dem Namen des Knotens, seiner Beschreibung und den Schaltflächen:
 
 | Spalte            | Zeigt                                                                                                                                            |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -75,9 +75,9 @@ Klicken Sie auf einen Knoten, um ihn zu öffnen. Ein großer Dialog zeigt drei S
 | **Einstellungen** | Die Einstellungen des Knotens                                                                                                                    |
 | **Ausgabe**       | Die Daten, die dieser Schritt beim letzten Test weitergegeben hat                                                                                |
 
-Auf einem schmalen Bildschirm werden die Spalten zu Tabs, und der Dialog öffnet sich auf **Einstellungen**. **Baum** und **JSON** schalten um, wie Eingabe und Ausgabe die Daten zeigen. Solange es noch keine Testdaten gibt, sagen die Spalten das.
+Auf einem schmalen Bildschirm werden die Spalten zu Tabs, und der Dialog öffnet sich auf **Einstellungen**. Ein Auslöser hat keine Spalte und keinen Tab Eingabe. **Baum** und **JSON** schalten um, wie Eingabe und Ausgabe die Daten zeigen. Solange es noch keine Testdaten gibt, sagen die Spalten das.
 
-**Eingabedaten laden** (im Bearbeitungsmodus) füllt die Spalte Eingabe, ohne den Knoten selbst auszuführen: Es wartet auf das nächste echte Ereignis des Flows, führt nur die Schritte auf dem Weg zu diesem Knoten aus und hält davor an. Diese Schritte laufen wirklich, wie bei einem [Test](#einen-flow-testen).
+**Eingabedaten laden** (im Bearbeitungsmodus) füllt die Spalte Eingabe, ohne den Knoten selbst auszuführen: Es wartet auf das nächste echte Ereignis des Flows, führt nur die Schritte auf dem Weg zu diesem Knoten aus und hält davor an. Diese Schritte laufen wirklich, wie bei einem [Test](#einen-flow-testen). Gibt es schon Eingabedaten, lädt die Schaltfläche zum Neuladen neben ihrer Herkunft sie erneut.
 
 **Übernehmen** übernimmt die geänderten Einstellungen, **Abbrechen** verwirft sie. Übernommene Einstellungen gehören erst nach dem Speichern zum Flow.
 

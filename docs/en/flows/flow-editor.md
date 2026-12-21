@@ -67,7 +67,7 @@ To connect two nodes:
 
 ## Configuring Nodes
 
-Click on any node to open it. A large dialog shows three columns:
+Click on any node to open it. A large dialog shows three columns. Input and Output sit on a darker background at the sides; the settings sit in the middle on a raised card with the node's name, its description and the buttons:
 
 | Column       | Shows                                                                                                                        |
 | ------------ | ---------------------------------------------------------------------------------------------------------------------------- |
@@ -75,9 +75,9 @@ Click on any node to open it. A large dialog shows three columns:
 | **Settings** | The settings of the node                                                                                                     |
 | **Output**   | The data this step passed on in the latest test                                                                              |
 
-On a narrow screen the columns become tabs, and the dialog opens on **Settings**. **Tree** and **JSON** switch how Input and Output show the data. As long as there is no test data yet, the columns say so.
+On a narrow screen the columns become tabs, and the dialog opens on **Settings**. A trigger has no Input column or tab. **Tree** and **JSON** switch how Input and Output show the data. As long as there is no test data yet, the columns say so.
 
-**Load input data** (in edit mode) fills the Input column without running the node itself: it waits for the flow's next real event, runs only the steps on the way to this node and stops before it. Those steps really run, as in a [test](#testing-a-flow).
+**Load input data** (in edit mode) fills the Input column without running the node itself: it waits for the flow's next real event, runs only the steps on the way to this node and stops before it. Those steps really run, as in a [test](#testing-a-flow). Once there is input data, the reload button next to where it came from loads it again.
 
 **Apply** takes over the changed settings, **Cancel** discards them. Applied settings are part of the flow only once you save it.
 

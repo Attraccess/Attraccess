@@ -90,6 +90,7 @@ async function open(
 
 const inputColumn = () => screen.getByRole('region', { name: 'Input' });
 const outputColumn = () => screen.getByRole('region', { name: 'Output' });
+const settingsCard = () => document.querySelector<HTMLElement>('[data-cy="node-editor-settings"]') as HTMLElement;
 
 beforeEach(() => {
   setWide(true);
@@ -100,13 +101,16 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe('node dialog layout', () => {
-  it('shows Input, Settings and Output side by side from 1024px', async () => {
+  it('shows the data zones beside a raised settings card that holds the title and buttons from 1024px', async () => {
     await open();
-    expect(screen.getByRole('region', { name: 'Settings' })).toContainElement(
-      screen.getByRole('textbox', { name: 'Name' }),
-    );
-    expect(inputColumn()).toBeInTheDocument();
-    expect(outputColumn()).toBeInTheDocument();
+    const card = settingsCard();
+    expect(card).toContainElement(screen.getByRole('textbox', { name: 'Name' }));
+    expect(card).toContainElement(screen.getByRole('heading', { name: 'plugin.example.node' }));
+    expect(card).toContainElement(screen.getByRole('button', { name: 'Apply' }));
+    expect(card).toContainElement(screen.getByRole('button', { name: 'Cancel' }));
+    expect(within(inputColumn()).getByRole('heading', { name: 'Input' })).toBeInTheDocument();
+    expect(within(outputColumn()).getByRole('heading', { name: 'Output' })).toBeInTheDocument();
+    expect(card).not.toContainElement(inputColumn());
     expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
   });
 
@@ -119,9 +123,26 @@ describe('node dialog layout', () => {
     expect(screen.getByText('No data for this step yet.')).toBeInTheDocument();
   });
 
-  it('tells that a trigger has no input', async () => {
+  it('tells that a trigger has no input and shows no Input zone', async () => {
     await open({ isInput: true });
-    expect(within(inputColumn()).getByText('A trigger has no input.')).toBeInTheDocument();
+    expect(within(settingsCard()).getByText('A trigger has no input.')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Input' })).not.toBeInTheDocument();
+    expect(outputColumn()).toBeInTheDocument();
+  });
+
+  it('shows no Input tab for a trigger below 1024px', async () => {
+    setWide(false);
+    await open({ isInput: true });
+    expect(screen.queryByRole('tab', { name: 'Input' })).not.toBeInTheDocument();
+    expect(screen.getByText('A trigger has no input.')).toBeInTheDocument();
+  });
+
+  it('keeps the buttons outside the settings card below 1024px and names data tabs only by the tab', async () => {
+    setWide(false);
+    const user = await open();
+    expect(settingsCard()).not.toContainElement(screen.getByRole('button', { name: 'Apply' }));
+    await user.click(screen.getByRole('tab', { name: 'Output' }));
+    expect(screen.queryByRole('heading', { name: 'Output' })).not.toBeInTheDocument();
   });
 });
 
@@ -181,6 +202,12 @@ describe('run data', () => {
     expect(within(inputColumn()).getByText(/"my key": "value"/)).toBeInTheDocument();
     expect(within(inputColumn()).queryByText('my key')).not.toBeInTheDocument();
     expect(screen.getByText('Drag a value into a field or use “Insert value”.')).toBeInTheDocument();
+  });
+
+  it('reloads the input from the button next to its source line', async () => {
+    const user = await open({ runData });
+    await user.click(within(inputColumn()).getByRole('button', { name: 'Reload input data' }));
+    expect(mocks.flow.loadInputFor).toHaveBeenCalledWith('node');
   });
 
   it('puts the value path of a dragged key on the drag', async () => {
@@ -257,6 +284,7 @@ describe('view only', () => {
     expect(screen.getByRole('textbox', { name: 'Name' })).toBeDisabled();
     expect(screen.queryByRole('button', { name: 'Apply' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Close' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reload input data' })).not.toBeInTheDocument();
     expect(screen.queryByText('Drag a value into a field or use “Insert value”.')).not.toBeInTheDocument();
     expect(document.querySelector('[draggable="true"]')).toBeNull();
     cleanup();

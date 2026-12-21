@@ -1,14 +1,5 @@
 import { MeterSelector } from '../../../meters/MeterSelector';
-import {
-  Button,
-  Fieldset,
-  Form,
-  ModalBody,
-  ModalFooter,
-  ModalHeader,
-  ModalHeading,
-  useOverlayState,
-} from '@heroui/react';
+import { Button, Fieldset, Form, useOverlayState } from '@heroui/react';
 import { Property, PropertyInput } from './property-input/index';
 import { DevicePropertyInput } from './property-input/DevicePropertyInput';
 import { isValueValid, initializeValue } from './property-input/schema-values';
@@ -21,13 +12,7 @@ import { useResolveFlowNodeSchema } from '../../flowOwner';
 import { useNodeId, useNodesData } from '@xyflow/react';
 import { useFlowContext } from '../../context/flowContext';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  StandardModal,
-  TExists,
-  TFunction,
-  useTranslations,
-  useTranslationState,
-} from '@attraccess/plugins-frontend-ui';
+import { TExists, TFunction, useTranslations, useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { AdvancedSettings } from './AdvancedSettings';
 import { hasChangedAdvancedSetting, inputOverrides, splitAdvanced } from './advancedFields';
 import { fieldLabel } from './property-input/fieldLabel';
@@ -320,54 +305,44 @@ export function NodeEditor(props: Props) {
     </NodeInputDataContext.Provider>
   );
 
+  const footer = readOnly ? (
+    <Button variant="primary" onPress={onClose}>
+      {tView('nodeEditorView.footer.close')}
+    </Button>
+  ) : (
+    <>
+      <Button variant="ghost" onPress={onClose}>
+        {tView('nodeEditorView.footer.cancel')}
+      </Button>
+      <Button
+        variant="primary"
+        onPress={onSave}
+        isDisabled={
+          isResolvingSchema ||
+          hasSchemaError ||
+          !isValueValid(configProperty(resolvedSchema), data, true) ||
+          (isLinkOut && linkOutIncomplete(data as LinkOutData))
+        }
+      >
+        {tView('nodeEditorView.footer.apply')}
+      </Button>
+    </>
+  );
+
   return (
     <>
       {props.children(open)}
-      <StandardModal
-        size="full"
-        dialogProps={{ 'aria-label': nodeTitle, className: 'lg:max-w-6xl' }}
+      <NodeEditorLayout
         isOpen={isOpen}
         onOpenChange={(nextOpen) => (nextOpen ? setOpen(true) : onClose())}
-      >
-        <ModalHeader className="flex flex-col gap-1">
-          <ModalHeading className="text-lg font-semibold">{nodeTitle}</ModalHeading>
-          <p className="text-sm text-default-500">{nodeDescription}</p>
-        </ModalHeader>
-
-        <ModalBody>
-          <NodeEditorLayout
-            input={<NodeInputPanel nodeId={nodeId as string} isTrigger={isTriggerNodeSchema(schema)} />}
-            settings={settings}
-            output={<NodeOutputPanel nodeId={nodeId as string} />}
-          />
-        </ModalBody>
-
-        <ModalFooter className="flex flex-wrap gap-2 justify-end">
-          {readOnly ? (
-            <Button variant="primary" onPress={onClose}>
-              {tView('nodeEditorView.footer.close')}
-            </Button>
-          ) : (
-            <>
-              <Button variant="ghost" onPress={onClose}>
-                {tView('nodeEditorView.footer.cancel')}
-              </Button>
-              <Button
-                variant="primary"
-                onPress={onSave}
-                isDisabled={
-                  isResolvingSchema ||
-                  hasSchemaError ||
-                  !isValueValid(configProperty(resolvedSchema), data, true) ||
-                  (isLinkOut && linkOutIncomplete(data as LinkOutData))
-                }
-              >
-                {tView('nodeEditorView.footer.apply')}
-              </Button>
-            </>
-          )}
-        </ModalFooter>
-      </StandardModal>
+        title={nodeTitle}
+        description={nodeDescription}
+        isTrigger={isTriggerNodeSchema(schema)}
+        input={<NodeInputPanel nodeId={nodeId as string} />}
+        settings={settings}
+        output={<NodeOutputPanel nodeId={nodeId as string} />}
+        footer={footer}
+      />
     </>
   );
 }
