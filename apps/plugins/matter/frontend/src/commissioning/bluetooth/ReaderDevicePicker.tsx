@@ -53,6 +53,9 @@ export function ReaderDevicePicker({
   const [scanError, setScanError] = useState<string | null>(null);
   /** Counts the scans; a result whose number is not the newest is dropped. */
   const latestScan = useRef(0);
+  /** The choice now: a device picked while a scan ran is not replaced by that scan's preselection. */
+  const chosenNow = useRef(chosen);
+  chosenNow.current = chosen;
   const matches = (device: ReaderScanDevice) =>
     codeDiscriminator !== null && discriminatorMatches(device.discriminator, codeDiscriminator);
   /** Scans `id`; `preselect` lets a single device that fits the code become the choice (nothing is chosen). */
@@ -65,7 +68,8 @@ export function ReaderDevicePicker({
       if (mine !== latestScan.current) return;
       setDevices(found);
       const fitting = found.filter(matches);
-      if (preselect && fitting.length === 1) onChoose({ readerId: id, device: fitting[0] });
+      if (preselect && chosenNow.current === null && fitting.length === 1)
+        onChoose({ readerId: id, device: fitting[0] });
     } catch (error) {
       if (mine !== latestScan.current) return;
       setDevices([]);

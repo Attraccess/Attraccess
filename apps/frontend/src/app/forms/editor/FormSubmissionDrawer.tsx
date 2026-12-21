@@ -70,7 +70,8 @@ export function FormSubmissionDrawer({
       onOpenChange={(open) => !open && onClose()}
       contentProps={{ placement: 'right' }}
       dialogProps={{
-        className: 'w-full max-w-xl',
+        // StandardDrawer's md:max-w-2xl still caps it; HeroUI's own side-drawer width is a component style.
+        className: 'w-[36rem] max-w-full',
         // Spread: object literals do not accept data attributes as plain keys.
         ...{ 'data-cy': 'form-submission-drawer' },
       }}
@@ -115,7 +116,7 @@ export function FormSubmissionDrawer({
                 variant="secondary"
                 ref={previousRef}
                 isPending={pendingStep === 'previous'}
-                isDisabled={pendingStep === 'next' || (!isBusy && !canPrevious)}
+                isDisabled={pendingStep === 'next' || (isBusy ? pendingStep === null : !canPrevious)}
                 onPress={onPrevious}
                 data-cy="form-submission-previous"
               >
@@ -125,7 +126,7 @@ export function FormSubmissionDrawer({
                 variant="secondary"
                 ref={nextRef}
                 isPending={pendingStep === 'next'}
-                isDisabled={pendingStep === 'previous' || (!isBusy && !canNext)}
+                isDisabled={pendingStep === 'previous' || (isBusy ? pendingStep === null : !canNext)}
                 onPress={onNext}
                 data-cy="form-submission-next"
               >

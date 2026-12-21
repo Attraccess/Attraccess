@@ -559,6 +559,33 @@ describe('the reader path', () => {
     expect(chosenCard()).toBeNull();
   });
 
+  it('keeps a device picked while Search again runs, even when the new scan finds one that fits', async () => {
+    const OTHER = 'C0:FF:EE:00:00:09';
+    const twoFitting = {
+      devices: [
+        { address: DEVICE, addressType: 'random', rssi: -58, discriminator: fitting, vendorId: 1, productId: 2 },
+        { address: OTHER, addressType: 'random', rssi: -60, discriminator: fitting, vendorId: 1, productId: 2 },
+      ],
+    };
+    bluetooth.scanBleReader.mockResolvedValueOnce(twoFitting);
+    const user = await openBluetoothStep();
+    const other = await screen.findByTestId(`matter-reader-device-${OTHER}`, {}, SLOW);
+    // Two fit: nothing is chosen for the person.
+    expect(chosenCard()).toBeNull();
+    let finish: (value: unknown) => void = () => undefined;
+    bluetooth.scanBleReader.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    await user.click(screen.getByTestId('matter-reader-scan'));
+    await chooseCard(user, other);
+    finish({
+      devices: [
+        { address: DEVICE, addressType: 'random', rssi: -58, discriminator: fitting, vendorId: 1, productId: 2 },
+        { address: OTHER, addressType: 'random', rssi: -60, discriminator: 0x123, vendorId: 1, productId: 2 },
+      ],
+    });
+    await waitFor(() => expect(screen.getByTestId('matter-reader-scan')).not.toHaveAttribute('data-pending'), SLOW);
+    expect(chosenCard()).toHaveAttribute('data-cy', `matter-reader-device-${OTHER}`);
+  });
+
   it('keeps the found devices in view while Search again runs', async () => {
     const user = await openBluetoothStep();
     await findChosenCard();
