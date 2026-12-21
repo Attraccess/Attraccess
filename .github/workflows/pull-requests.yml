@@ -647,3 +647,32 @@ jobs:
 
             Image Digest: \`${{ steps.build-and-push.outputs.digest }}\``
             })
+
+  scan-server-image:
+    # Trivy scan of the preview image, only when the pull request changes what the image installs. Not gated and not
+    # required: a CVE published today must not block unrelated merges. The other images: image-scan.yml. Fork pull
+    # requests push no image, so there is nothing to scan.
+    needs: [containerize]
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Detect changes to what the image installs
+        id: changes
+        run: |
+          if git diff --quiet "$NX_AFFECTED_BASE"...HEAD -- Dockerfile .nvmrc package.json apps/api/package.json \
+              pnpm-lock.yaml pnpm-workspace.yaml patches scripts/ci/trivy-scan.sh .github/actions/docker-build-push; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Scan the server image
+        if: steps.changes.outputs.changed == 'true'
+        run: scripts/ci/trivy-scan.sh "ghcr.io/$GHCR_IMAGE_NAME:pr-${{ github.event.pull_request.number }}-${GITHUB_SHA:0:7}"

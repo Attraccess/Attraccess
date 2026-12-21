@@ -2,8 +2,17 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": ["config:recommended"],
   "docker-compose": {
-    "managerFilePatterns": ["/(^|/)docker-compose\\.yml$/", "/(^|/)services\\.docker-compose\\.yml$/"]
+    "managerFilePatterns": ["/(^|/)docker-compose\\.yml$/", "/(^|/)(services|coolify)\\.docker-compose\\.yml$/"]
   },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "The Trivy image of the CI scans",
+      "managerFilePatterns": ["/^scripts/ci/trivy-scan\\.sh$/"],
+      "matchStrings": ["TRIVY_IMAGE='(?<depName>[^:']+):(?<currentValue>[^@']+)@(?<currentDigest>sha256:[a-f0-9]+)'"],
+      "datasourceTemplate": "docker"
+    }
+  ],
   "toolSettings": {
     "nodeMaxMemory": 1536
   },
@@ -47,10 +56,25 @@
       "allowedVersions": "<23"
     },
     {
+      "description": "cAdvisor 0.56 and later need Docker 25 (API 1.44); balenaEngine is 20.10",
+      "matchDatasources": ["docker"],
+      "matchDepNames": ["gcr.io/cadvisor/cadvisor"],
+      "matchFileNames": ["docker-compose.balena.yml"],
+      "allowedVersions": "<0.56"
+    },
+    {
       "description": "Auto-merge patch-level Docker updates",
       "matchDatasources": ["docker"],
       "matchUpdateTypes": ["patch", "digest"],
       "automerge": true
+    },
+    {
+      "description": "Trivy's tags were hijacked in March 2026: wait a week and let a person merge",
+      "matchDatasources": ["docker"],
+      "matchDepNames": ["ghcr.io/aquasecurity/trivy"],
+      "groupName": "trivy",
+      "minimumReleaseAge": "7 days",
+      "automerge": false
     }
   ]
 }

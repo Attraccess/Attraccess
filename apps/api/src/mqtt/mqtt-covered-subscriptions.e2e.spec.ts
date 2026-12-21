@@ -23,7 +23,7 @@ const BROKERS = [
   {
     name: 'RabbitMQ',
     container: () =>
-      new GenericContainer('rabbitmq:4.3.4-management')
+      new GenericContainer('rabbitmq:4.4.2-management')
         .withEnvironment({ RABBITMQ_DEFAULT_USER: LOGIN.username, RABBITMQ_DEFAULT_PASS: LOGIN.password })
         .withCommand(['bash', '-c', 'rabbitmq-plugins enable --offline rabbitmq_mqtt; rabbitmq-server'])
         .withWaitStrategy(Wait.forLogMessage('Server startup complete')),

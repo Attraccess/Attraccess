@@ -1,0 +1,134 @@
+name: Image Scan
+
+# Trivy scans for critical and high CVEs that have a fix (scripts/ci/trivy-scan.sh).
+# - Pull requests that change one of the small images build and scan them. The server image is scanned by
+#   scan-server-image in pull-requests.yml, which already builds it.
+# - Every week: the same images built from main, the published server images, and the third-party images of the
+#   Coolify and balena stacks. The findings go to the repository's Security tab.
+# Not a required check: a CVE published today must not block unrelated merges.
+on:
+  pull_request:
+    paths:
+      - '.nvmrc'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - 'apps/matter-sidecar/**'
+      - 'apps/plugins/wago/cc100-runtime/Dockerfile'
+      - 'docker/backup/**'
+      - 'tools/config-ui/**'
+      - 'tools/hetzner-dns-updater/**'
+      - 'scripts/ci/trivy-scan.sh'
+      - '.github/workflows/image-scan.yml'
+  schedule:
+    # Monday noon, after the weekly nightly (02:00) has published.
+    - cron: '0 12 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  built:
+    name: Build and scan ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: matter-sidecar
+            file: apps/matter-sidecar/Dockerfile
+            context: .
+          # Built for amd64: the same Debian packages as the ARMv7 image, without emulation.
+          - name: wago-cc100-runtime
+            file: apps/plugins/wago/cc100-runtime/Dockerfile
+            context: .
+          - name: backup
+            file: docker/backup/Dockerfile
+            context: docker/backup
+          - name: config-ui
+            file: tools/config-ui/Dockerfile
+            context: tools/config-ui
+          - name: hetzner-dns-updater
+            file: tools/hetzner-dns-updater/Dockerfile
+            context: tools/hetzner-dns-updater
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@v4
+      - name: Build
+        run: docker buildx build --load -t "scan/${{ matrix.name }}" -f "${{ matrix.file }}" "${{ matrix.context }}"
+      - name: Scan
+        run: scripts/ci/trivy-scan.sh --local --sarif trivy.sarif "scan/${{ matrix.name }}"
+      - name: Upload the findings to code scanning
+        if: ${{ !cancelled() && github.event_name != 'pull_request' && hashFiles('trivy.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: trivy.sarif
+          category: trivy-${{ matrix.name }}
+
+  list-published:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      images: ${{ steps.list.outputs.images }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # The category names the repository, not the tag, so an update closes the alerts of the version before.
+      # Images we do not build are report-only: their fixes come from upstream, through Renovate. So is `latest`, which
+      # only changes with a release.
+      - name: List the published images
+        id: list
+        run: |
+          set -euo pipefail
+          images="$({
+            echo 'ghcr.io/attraccess/attraccess:nightly-latest gate'
+            echo 'ghcr.io/attraccess/attraccess:latest report'
+            sed -nE "s/^ +image: *'?([^\$' ]+)'?.*/\1 report/p" coolify.docker-compose.yml docker-compose.balena.yml
+          } | sed 's/@sha256:[a-f0-9]*//' | sort -u | jq -Rnc '[inputs | split(" ")
+            | { image: .[0], gate: (.[1] == "gate"), repository: (.[0] | sub(":[^:/]*$"; "")) }]
+            | group_by(.repository) | map(to_entries[] | .value + { category: "\(.value.repository)-\(.key)" })')"
+          jq . <<<"$images"
+          echo "images=$images" >> "$GITHUB_OUTPUT"
+
+  published:
+    name: Scan ${{ matrix.image }}
+    needs: [list-published]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        include: ${{ fromJSON(needs.list-published.outputs.images) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Scan
+        env:
+          IMAGE: ${{ matrix.image }}
+          GATE: ${{ matrix.gate }}
+        run: |
+          options=(--sarif trivy.sarif)
+          [[ "$GATE" == true ]] || options+=(--report-only)
+          scripts/ci/trivy-scan.sh "${options[@]}" "$IMAGE"
+      - name: Upload the findings to code scanning
+        if: ${{ !cancelled() && hashFiles('trivy.sarif') != '' }}
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: trivy.sarif
+          category: trivy-${{ matrix.category }}
