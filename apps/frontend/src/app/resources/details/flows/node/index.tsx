@@ -161,11 +161,7 @@ export function AttraccessNode(props: Props) {
     });
   }, [schema, t, tNodeExists]);
 
-  const isEditable = useMemo(() => {
-    if (previewMode) {
-      return false;
-    }
-
+  const hasSettings = useMemo(() => {
     if (schema.configSchema.dynamic === true) {
       return true;
     }
@@ -177,7 +173,9 @@ export function AttraccessNode(props: Props) {
     }
 
     return true;
-  }, [previewMode, schema]);
+  }, [schema]);
+  // Every node on the canvas opens its dialog, also one without settings: its Input and Output show the test data.
+  const canOpen = !previewMode;
 
   const previewRows = useNodePreviewRows({ schema, tNodeTranslations: t, resourceId, owner });
 
@@ -194,7 +192,7 @@ export function AttraccessNode(props: Props) {
         <div>
           <NodeToolbar isVisible={data?.forceToolbarVisible || undefined} position={data?.toolbarPosition}>
             <div className="flex flex-row gap-2">
-              {isEditable && (
+              {canOpen && (
                 <Button isIconOnly onPress={openEditor} aria-label={t('editNode')}>
                   <Edit2Icon size={12} />
                 </Button>
@@ -219,7 +217,7 @@ export function AttraccessNode(props: Props) {
             </div>
           </NodeToolbar>
           <div className="relative">
-            <Card className={cardClasses} onDoubleClick={isEditable ? openEditor : undefined}>
+            <Card className={cardClasses} onDoubleClick={canOpen ? openEditor : undefined}>
               <Card.Header className="flex flex-col gap-1">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center min-w-0">
@@ -256,7 +254,7 @@ export function AttraccessNode(props: Props) {
                     </Tooltip>
                   )}
                 </div>
-                {(previewMode || !isEditable) && nodeDescription && (
+                {(previewMode || !hasSettings) && nodeDescription && (
                   <span className="text-xs text-muted text-wrap">{nodeDescription}</span>
                 )}
               </Card.Header>

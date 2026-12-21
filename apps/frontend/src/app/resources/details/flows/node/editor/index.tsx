@@ -250,6 +250,15 @@ export function NodeEditor(props: Props) {
     );
   };
 
+  const hasNoSettings =
+    !isResolvingSchema &&
+    !hasSchemaError &&
+    !isLinkOut &&
+    main.length === 0 &&
+    advanced.length === 0 &&
+    overrides.length === 0 &&
+    !resolvedSchema.type.includes('.resource.metering.');
+
   const titleKey = 'nodes.' + resolvedSchema.type + '.title';
   const descriptionKey = 'nodes.' + resolvedSchema.type + '.description';
   const nodeTitle = tNodeExists?.(titleKey) ? t(titleKey) : (resolvedSchema.label ?? resolvedSchema.type);
@@ -287,6 +296,7 @@ export function NodeEditor(props: Props) {
           {isLinkOut && <LinkOutEditor tNodeTranslations={t} value={data as LinkOutData} onChange={onLinkOutChange} />}
           {main.map(renderProperty)}
         </Fieldset>
+        {hasNoSettings ? <p className="text-sm text-muted">{tView('nodeEditorView.settings.none')}</p> : null}
         {advanced.length > 0 || overrides.length > 0 ? (
           <AdvancedSettings
             defaultExpanded={hasChangedAdvancedSetting(advanced, currentData?.data ?? {})}

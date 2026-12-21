@@ -106,6 +106,18 @@ describe('AttraccessNode', () => {
     expect(screen.getByRole('button', { name: 'deleteNode.confirm' })).toBeInTheDocument();
   });
 
+  it('opens a node without settings, so its test data can be seen', () => {
+    render(<AttraccessNode schema={schema} tNodeTranslations={tStub} tNodeExists={() => true} />);
+
+    expect(screen.getByRole('button', { name: 'editNode' })).toBeInTheDocument();
+  });
+
+  it('offers no dialog in the catalog preview', () => {
+    render(<AttraccessNode schema={schema} previewMode tNodeTranslations={tStub} tNodeExists={() => true} />);
+
+    expect(screen.queryByRole('button', { name: 'editNode' })).not.toBeInTheDocument();
+  });
+
   it('names the reason a node is unsupported by the kind of flow', () => {
     const resourceOnly = { ...schema, supportedFlowScopes: ['resource'] } as ResourceFlowNodeSchemaDto;
     flowContext.owner = { kind: 'global', flowId: 3 };

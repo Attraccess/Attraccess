@@ -446,3 +446,20 @@ it('sets provider and device together, hides hidden settings and keeps arguments
   submit();
   expect(mocks.update).toHaveBeenCalledWith('node', saved);
 });
+
+describe('node without settings', () => {
+  it('opens and says the step has no settings', async () => {
+    vi.useRealTimers();
+    const trigger = {
+      type: 'input.resource.usage.started',
+      inputs: [],
+      outputs: ['output'],
+      configSchema: { properties: {} },
+    } as unknown as ResourceFlowNodeSchemaDto;
+    render(editor(trigger));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Open' }));
+
+    expect(screen.getByText('This step has no settings.')).toBeInTheDocument();
+  });
+});

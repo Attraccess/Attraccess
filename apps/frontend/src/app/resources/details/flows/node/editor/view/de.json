@@ -18,6 +18,9 @@
       "typeByHand": "Sie können Werte wie {{{example}}} auch von Hand eintippen.",
       "dragHint": "Ziehen Sie einen Wert in ein Feld oder nutzen Sie „Wert einfügen“."
     },
+    "settings": {
+      "none": "Dieser Schritt hat keine Einstellungen."
+    },
     "output": {
       "empty": "Wird nach einem Test angezeigt.",
       "failed": "Fehlgeschlagen: {{{error}}}"

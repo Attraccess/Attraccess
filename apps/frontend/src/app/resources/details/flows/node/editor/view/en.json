@@ -18,6 +18,9 @@
       "typeByHand": "You can also type values such as {{{example}}} by hand.",
       "dragHint": "Drag a value into a field or use “Insert value”."
     },
+    "settings": {
+      "none": "This step has no settings."
+    },
     "output": {
       "empty": "Shown after a test.",
       "failed": "Failed: {{{error}}}"
