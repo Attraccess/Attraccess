@@ -6,6 +6,7 @@ import { InsertValueButton } from '../../../insertValue/InsertValueButton';
 import { templateExpression } from '../../../insertValue/templatePath';
 import { useTemplateInsertion } from '../../../insertValue/useTemplateInsertion';
 import { DROP_TARGET_CLASS, useTemplatePathDrop } from '../../../insertValue/useTemplatePathDrop';
+import { useSettingsReadOnly } from './settingsReadOnlyContext';
 import { FieldLabelRow } from './FieldLabelRow';
 import type { Property } from './ScalarPropertyInputs';
 import { initializeValue } from './schema-values';
@@ -34,6 +35,7 @@ const FOCUSABLE = ['input:not([type="hidden"])', 'textarea', 'button'].map((tag)
 export function TemplatePropertyInput(props: Readonly<Props>) {
   const { schema, value, onChange, label, description, hideLabel, isRequired, tNodeTranslations: t, children } = props;
   const [wantsTemplate, setWantsTemplate] = useState(false);
+  const readOnly = useSettingsReadOnly();
   const isTemplate = wantsTemplate || isTemplateValue(value);
   const labelId = useId();
   const helpId = useId();
@@ -100,20 +102,23 @@ export function TemplatePropertyInput(props: Readonly<Props>) {
         onLabelClick={focusFirstInput}
         label={hideLabel ? undefined : label}
         isRequired={isRequired}
+        // View mode shows the value, fixed or expression, without the buttons that would change it.
         actions={
-          <>
-            <Button
-              type="button"
-              size="sm"
-              variant="ghost"
-              onPress={isTemplate ? switchToFixed : switchToTemplate}
-              aria-label={`${switchText}: ${label}`}
-            >
-              {isTemplate ? <SlidersHorizontalIcon size={14} /> : <BracesIcon size={14} />}
-              {switchText}
-            </Button>
-            <InsertValueButton fieldLabel={label} onInsert={insertExpression} focusField={focusField} />
-          </>
+          readOnly ? undefined : (
+            <>
+              <Button
+                type="button"
+                size="sm"
+                variant="ghost"
+                onPress={isTemplate ? switchToFixed : switchToTemplate}
+                aria-label={`${switchText}: ${label}`}
+              >
+                {isTemplate ? <SlidersHorizontalIcon size={14} /> : <BracesIcon size={14} />}
+                {switchText}
+              </Button>
+              <InsertValueButton fieldLabel={label} onInsert={insertExpression} focusField={focusField} />
+            </>
+          )
         }
       />
       {help ? (

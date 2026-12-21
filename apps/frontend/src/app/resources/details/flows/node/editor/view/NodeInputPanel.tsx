@@ -5,11 +5,10 @@ import { useTranslations, useTranslationState } from '@attraccess/plugins-fronte
 import { useFlowContext } from '../../../context/flowContext';
 import { useOptionalFlowEditSession } from '../../../editSession/flowEditSessionContext';
 import { useNodeRunData } from '../../../editSession/useNodeRunData';
-import { isTestActive } from '../../../editSession/testPhase';
-import { useNow } from '../../../editSession/useNow';
 import { LoadInputProgress } from './LoadInputProgress';
 import { RunDataPanel } from './RunDataPanel';
 import { runDataSourceLine } from './runDataSourceLine';
+import { useIsTestActive } from './useIsTestActive';
 import de from './de.json';
 import en from './en.json';
 
@@ -31,11 +30,11 @@ export function NodeInputPanel({ nodeId }: Readonly<Props>) {
   const [isRequesting, setIsRequesting] = useState(false);
   const test = session?.test;
   const loadingTest = test?.targetNodeId === nodeId ? test : null;
-  const now = useNow(Boolean(loadingTest && !loadingTest.finishedAt));
+  // Not a ticking clock: that would re-render the whole Input zone every second. The countdown ticks on its own.
+  const isLoadingThis = useIsTestActive(loadingTest);
 
   // "Load input data" tests the canvas, which only an edit session of this page can do.
   const canLoad = !readOnly && session !== undefined;
-  const isLoadingThis = loadingTest !== null && isTestActive(loadingTest, now);
   const hasPaths = runData?.input !== undefined && !runData.inputTruncated;
   const hasData = runData?.input !== undefined || Boolean(runData?.inputTruncated);
   const load = async () => {
@@ -73,7 +72,7 @@ export function NodeInputPanel({ nodeId }: Readonly<Props>) {
       // The test runs the steps before this one for real, and its card is hidden behind this dialog.
       notice={
         loadingTest && isLoadingThis && session ? (
-          <LoadInputProgress test={loadingTest} now={now} onStop={session.cancelTest} />
+          <LoadInputProgress test={loadingTest} onStop={session.cancelTest} />
         ) : null
       }
       empty={

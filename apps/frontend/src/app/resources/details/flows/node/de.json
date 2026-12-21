@@ -418,7 +418,8 @@
         },
         "config": {
           "path": {
-            "label": "Nutzlast-Pfad"
+            "label": "Wert aus den Daten",
+            "helpText": "Der Name des Werts in den Daten, den dieser Schritt vergleicht."
           },
           "comparisonOperator": {
             "label": "Operator",
@@ -432,10 +433,10 @@
             }
           },
           "comparisonValueIsPath": {
-            "label": "Vergleichs-Wert ist ein Nutzlast-Pfad"
+            "label": "Vergleichswert aus den Daten lesen"
           },
           "comparisonValue": {
-            "label": "Vergleichs-Wert"
+            "label": "Vergleichswert"
           }
         }
       },

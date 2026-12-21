@@ -24,6 +24,7 @@ import { ControlKindPropertyInput } from './control-kinds/ControlKindPropertyInp
 import { fieldLabel } from './fieldLabel';
 import { isHealthCheckName, parseDeviceHealthIdentifier } from './deviceHealthIdentifier';
 import { DeviceHealthIdentifierDisplay } from './DeviceHealthIdentifierDisplay';
+import { useSettingsReadOnly } from './settingsReadOnlyContext';
 
 export function ObjectPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
   const {
@@ -38,6 +39,8 @@ export function ObjectPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
     tNodeTranslations: t,
     tNodeExists,
   } = props;
+  // View mode shows the entries without the buttons that add or remove them.
+  const readOnly = useSettingsReadOnly();
   if (schema.additionalProperties) {
     let content;
     if (Object.entries((value ?? {}) as Record<string, unknown>)?.length === 0) {
@@ -72,20 +75,22 @@ export function ObjectPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
               >
                 <Input placeholder="Header value" />
               </TextField>
-              <Button
-                variant="danger-soft"
-                isIconOnly
-                aria-label={t('nodes.genericConfig.object.remove')}
-                onPress={() =>
-                  onChange(
-                    Object.fromEntries(
-                      Object.entries(value as Record<string, unknown>).filter(([k]) => k !== key),
-                    ) as TValue,
-                  )
-                }
-              >
-                <XIcon size={16} />
-              </Button>
+              {readOnly ? null : (
+                <Button
+                  variant="danger-soft"
+                  isIconOnly
+                  aria-label={t('nodes.genericConfig.object.remove')}
+                  onPress={() =>
+                    onChange(
+                      Object.fromEntries(
+                        Object.entries(value as Record<string, unknown>).filter(([k]) => k !== key),
+                      ) as TValue,
+                    )
+                  }
+                >
+                  <XIcon size={16} />
+                </Button>
+              )}
             </div>
           ))}
         </div>
@@ -97,10 +102,12 @@ export function ObjectPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
         {!hideLabel && <small>{label}</small>}
         {description && <Description className="whitespace-pre-wrap">{description}</Description>}
         {content}
-        <Button variant="secondary" onPress={() => onChange({ ...value, '': '' })}>
-          <PlusIcon size={16} />
-          {t('nodes.' + nodeType + '.config.' + name + '.add')}
-        </Button>
+        {readOnly ? null : (
+          <Button variant="secondary" onPress={() => onChange({ ...value, '': '' })}>
+            <PlusIcon size={16} />
+            {t('nodes.' + nodeType + '.config.' + name + '.add')}
+          </Button>
+        )}
       </div>
     );
   }
@@ -146,6 +153,8 @@ export function ArrayPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
   } = props;
   const arrayValue = (value as Array<unknown>) ?? [];
   const items = schema.items;
+  // View mode shows the entries without the buttons that add or remove them.
+  const readOnly = useSettingsReadOnly();
 
   // A node's own texts first; a node without them (a plugin's) gets the generic ones.
   const textOf = (suffix: 'add' | 'empty') => {
@@ -162,7 +171,10 @@ export function ArrayPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
     content = (
       <div className="flex flex-col w-full divide-y divide-default-200">
         {arrayValue.map((row, index) => (
-          <div key={index} className="grid grid-cols-[1fr_auto] gap-2 items-start py-2 first:pt-0 last:pb-0">
+          <div
+            key={index}
+            className={`grid ${readOnly ? 'grid-cols-1' : 'grid-cols-[1fr_auto]'} gap-2 items-start py-2 first:pt-0 last:pb-0`}
+          >
             <div className="flex flex-col gap-2 w-full">
               {items && items.type === 'object' && items.properties ? (
                 <>
@@ -206,19 +218,21 @@ export function ArrayPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
                 />
               ) : null}
             </div>
-            <div className="flex items-start">
-              <Button
-                variant="danger-soft"
-                isIconOnly
-                aria-label={t('nodes.genericConfig.array.remove', { index: index + 1 })}
-                onPress={() => {
-                  const copy = (arrayValue as Array<unknown>).filter((_, i) => i !== index);
-                  onChange(copy as TValue);
-                }}
-              >
-                <XIcon size={16} />
-              </Button>
-            </div>
+            {readOnly ? null : (
+              <div className="flex items-start">
+                <Button
+                  variant="danger-soft"
+                  isIconOnly
+                  aria-label={t('nodes.genericConfig.array.remove', { index: index + 1 })}
+                  onPress={() => {
+                    const copy = (arrayValue as Array<unknown>).filter((_, i) => i !== index);
+                    onChange(copy as TValue);
+                  }}
+                >
+                  <XIcon size={16} />
+                </Button>
+              </div>
+            )}
           </div>
         ))}
       </div>
@@ -235,10 +249,12 @@ export function ArrayPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
       {!hideLabel && <small>{label}</small>}
       {description && <Description className="whitespace-pre-wrap">{description}</Description>}
       {content}
-      <Button variant="secondary" onPress={handleAdd}>
-        <PlusIcon size={16} />
-        {addText}
-      </Button>
+      {readOnly ? null : (
+        <Button variant="secondary" onPress={handleAdd}>
+          <PlusIcon size={16} />
+          {addText}
+        </Button>
+      )}
     </div>
   );
 }

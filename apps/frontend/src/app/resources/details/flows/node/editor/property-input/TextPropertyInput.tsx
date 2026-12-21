@@ -4,6 +4,7 @@ import { InsertValueButton } from '../../../insertValue/InsertValueButton';
 import { templateExpression } from '../../../insertValue/templatePath';
 import { useTemplateInsertion } from '../../../insertValue/useTemplateInsertion';
 import { DROP_TARGET_CLASS, useTemplatePathDrop } from '../../../insertValue/useTemplatePathDrop';
+import { useSettingsReadOnly } from './settingsReadOnlyContext';
 import { FieldLabelRow } from './FieldLabelRow';
 import type { PropertyViewProps } from './ScalarPropertyInputs';
 
@@ -13,6 +14,7 @@ import type { PropertyViewProps } from './ScalarPropertyInputs';
  */
 export function TextPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
   const { schema, value, isRequired, hideLabel, label, description, onChange } = props;
+  const readOnly = useSettingsReadOnly();
   const text = value == null ? '' : String(value);
   const setText = useCallback((next: string) => onChange(next as TValue), [onChange]);
   const { inputRef, caretProps, insert, focusField } = useTemplateInsertion<HTMLInputElement & HTMLTextAreaElement>(
@@ -21,6 +23,8 @@ export function TextPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
   );
   const drop = useTemplatePathDrop((path) => insert(templateExpression(path)));
   const takesTemplate = schema.allowsTemplate === true;
+  // View mode shows the value, not the button that would change it.
+  const offersInsert = takesTemplate && !readOnly;
   const placeholder = hideLabel ? label : undefined;
 
   return (
@@ -36,7 +40,7 @@ export function TextPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
         label={hideLabel ? undefined : label}
         isRequired={isRequired}
         actions={
-          takesTemplate ? <InsertValueButton fieldLabel={label} onInsert={insert} focusField={focusField} /> : undefined
+          offersInsert ? <InsertValueButton fieldLabel={label} onInsert={insert} focusField={focusField} /> : undefined
         }
       />
       {description && <Description className="block whitespace-pre-wrap">{description}</Description>}

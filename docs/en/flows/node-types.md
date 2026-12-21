@@ -173,12 +173,12 @@ Type: `processing.wait`
 
 Type: `processing.if`
 
-| Setting                                | Description                                                   |
-| -------------------------------------- | ------------------------------------------------------------- |
-| **Payload Path** (`path`)              | Literal path into the input, such as `device.value`           |
-| **Operator** (`comparisonOperator`)    | `=`, `!=`, `>`, `<`, `>=`, `<=`                               |
-| **Comparison value**                   | Literal text, or a second path if the switch below is enabled |
-| **Comparison value is a payload path** | Default **off**                                               |
+| Setting                                     | Description                                                   |
+| ------------------------------------------- | ------------------------------------------------------------- |
+| **Value from the data** (`path`)            | Literal path into the input, such as `device.value`           |
+| **Operator** (`comparisonOperator`)         | `=`, `!=`, `>`, `<`, `>=`, `<=`                               |
+| **Comparison value**                        | Literal text, or a second path if the switch below is enabled |
+| **Read the comparison value from the data** | Default **off**                                               |
 
 Forwards unchanged payload through **True** (`output-true`) or **False** (`output-false`). Equality compares string representations; ordered comparisons convert both values to numbers. A missing path resolves to empty text; invalid numeric input becomes `NaN` and ordered comparisons are false. These fields do not render templates.
 

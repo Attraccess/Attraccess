@@ -18,6 +18,7 @@ import { hasChangedAdvancedSetting, inputOverrides, splitAdvanced } from './adva
 import { fieldLabel } from './property-input/fieldLabel';
 import { localizeProperty } from './property-input/control-kinds/localizeProperty';
 import { NodeInputDataContext } from '../../insertValue/NodeInputDataContext';
+import { SettingsReadOnlyContext } from './property-input/settingsReadOnlyContext';
 import { useOpenNodeInputData } from './useOpenNodeInputData';
 import { NodeEditorLayout } from './view/NodeEditorLayout';
 import { NodeInputPanel } from './view/NodeInputPanel';
@@ -254,54 +255,58 @@ export function NodeEditor(props: Props) {
 
   const settings = (
     <NodeInputDataContext.Provider value={inputData}>
-      <Form onSubmit={onFormSubmit} ref={formRef} className="flex flex-col gap-4">
-        {hasSchemaError ? (
-          <p role="alert" className="text-sm text-danger">
-            {t('nodes.genericConfig.refreshFailed')}
-          </p>
-        ) : null}
-        {hasSchemaError ? (
-          <Button type="button" variant="secondary" onPress={() => void resolveSchema(dataRef.current)}>
-            {t('nodes.genericConfig.retry')}
-          </Button>
-        ) : null}
-        {isResolvingSchema ? (
-          <p role="status" className="text-sm text-default-500">
-            {t('nodes.genericConfig.refreshing')}
-          </p>
-        ) : null}
-        {/* View mode shows the settings without letting them change. */}
-        <Fieldset disabled={readOnly} className="flex flex-col gap-4">
-          {resourceId !== undefined && resolvedSchema.type.includes('.resource.metering.') && (
-            <MeterSelector
-              resourceId={resourceId}
-              value={typeof data.meterId === 'number' ? data.meterId : undefined}
-              onChange={(id) => {
-                onInputChange('meterId', id);
-              }}
-            />
-          )}
-          {isLinkOut && <LinkOutEditor tNodeTranslations={t} value={data as LinkOutData} onChange={onLinkOutChange} />}
-          {main.map(renderProperty)}
-        </Fieldset>
-        {hasNoSettings ? <p className="text-sm text-muted">{tView('nodeEditorView.settings.none')}</p> : null}
-        {advanced.length > 0 || overrides.length > 0 ? (
-          <AdvancedSettings
-            defaultExpanded={hasChangedAdvancedSetting(advanced, currentData?.data ?? {})}
-            overrides={overrides.map(({ name, path }) => ({
-              label: fieldLabel(localizeProperty(properties[name], language), resolvedSchema.type, name, t),
-              path,
-            }))}
-          >
-            {advanced.length > 0 ? (
-              <Fieldset disabled={readOnly} className="flex flex-col gap-4">
-                {advanced.map(renderProperty)}
-              </Fieldset>
-            ) : null}
-          </AdvancedSettings>
-        ) : null}
-        <input hidden type="submit" />
-      </Form>
+      <SettingsReadOnlyContext.Provider value={readOnly}>
+        <Form onSubmit={onFormSubmit} ref={formRef} className="flex flex-col gap-4">
+          {hasSchemaError ? (
+            <p role="alert" className="text-sm text-danger">
+              {t('nodes.genericConfig.refreshFailed')}
+            </p>
+          ) : null}
+          {hasSchemaError ? (
+            <Button type="button" variant="secondary" onPress={() => void resolveSchema(dataRef.current)}>
+              {t('nodes.genericConfig.retry')}
+            </Button>
+          ) : null}
+          {isResolvingSchema ? (
+            <p role="status" className="text-sm text-default-500">
+              {t('nodes.genericConfig.refreshing')}
+            </p>
+          ) : null}
+          {/* View mode shows the settings without letting them change. */}
+          <Fieldset disabled={readOnly} className="flex flex-col gap-4">
+            {resourceId !== undefined && resolvedSchema.type.includes('.resource.metering.') && (
+              <MeterSelector
+                resourceId={resourceId}
+                value={typeof data.meterId === 'number' ? data.meterId : undefined}
+                onChange={(id) => {
+                  onInputChange('meterId', id);
+                }}
+              />
+            )}
+            {isLinkOut && (
+              <LinkOutEditor tNodeTranslations={t} value={data as LinkOutData} onChange={onLinkOutChange} />
+            )}
+            {main.map(renderProperty)}
+          </Fieldset>
+          {hasNoSettings ? <p className="text-sm text-muted">{tView('nodeEditorView.settings.none')}</p> : null}
+          {advanced.length > 0 || overrides.length > 0 ? (
+            <AdvancedSettings
+              defaultExpanded={hasChangedAdvancedSetting(advanced, currentData?.data ?? {})}
+              overrides={overrides.map(({ name, path }) => ({
+                label: fieldLabel(localizeProperty(properties[name], language), resolvedSchema.type, name, t),
+                path,
+              }))}
+            >
+              {advanced.length > 0 ? (
+                <Fieldset disabled={readOnly} className="flex flex-col gap-4">
+                  {advanced.map(renderProperty)}
+                </Fieldset>
+              ) : null}
+            </AdvancedSettings>
+          ) : null}
+          <input hidden type="submit" />
+        </Form>
+      </SettingsReadOnlyContext.Provider>
     </NodeInputDataContext.Provider>
   );
 

@@ -4,6 +4,7 @@ import { BracesIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { InsertValueMenu } from './InsertValueMenu';
 import { templateExpression } from './templatePath';
+import { useSettingsReadOnly } from '../node/editor/property-input/settingsReadOnlyContext';
 import de from './de.json';
 import en from './en.json';
 
@@ -19,10 +20,14 @@ interface Props {
 /** How long after a choice the closing popover may still hand the focus back to this button. */
 const RETURN_FOCUS_MS = 1000;
 
-/** "{ } Insert value": picks a value of the input data, the resource or a variable and inserts its expression. */
+/**
+ * "{ } Insert value": picks a value of the input data, the resource or a variable and inserts its expression. Not shown
+ * while the flow can only be viewed.
+ */
 export function InsertValueButton({ fieldLabel, onInsert, focusField }: Readonly<Props>) {
   const { t } = useTranslations({ en, de });
   const [isOpen, setIsOpen] = useState(false);
+  const readOnly = useSettingsReadOnly();
   // The popover returns the focus to this button once it has closed, after the field took it: pass it on to the field.
   const choseAt = useRef<number | null>(null);
   const passFocusOn = () => {
@@ -30,6 +35,7 @@ export function InsertValueButton({ fieldLabel, onInsert, focusField }: Readonly
     choseAt.current = null;
     if (chose !== null && performance.now() - chose < RETURN_FOCUS_MS) focusField?.();
   };
+  if (readOnly) return null;
   return (
     <Popover isOpen={isOpen} onOpenChange={setIsOpen}>
       <Button

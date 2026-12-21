@@ -103,12 +103,12 @@ Ein **Pfad** wählt einen Wert aus. Eine **Vorlage** erzeugt Text. Verwenden Sie
 
 | Einstellung                                 | Beispiel                                          | Bedeutung                                  |
 | ------------------------------------------- | ------------------------------------------------- | ------------------------------------------ |
-| **Wenn → Payload-Pfad**                     | `device.data.payload.temperature`                 | Temperatur direkt lesen                    |
+| **Wenn → Wert aus den Daten**               | `device.data.payload.temperature`                 | Temperatur direkt lesen                    |
 | **Payload setzen → Schlüssel**              | `reading.temperature`                             | Verschachteltes Feld schreiben             |
 | **Variablen lesen → Name in den Daten**     | `limits.temperature`                              | Gespeicherten Wert in dieses Feld kopieren |
 | **Gerät steuern → eine Eingabe der Aktion** | `Temperatur: {{device.data.payload.temperature}}` | Text aus den aktuellen Daten erzeugen      |
 
-Setzen Sie keine `{{ }}` um einen **Wenn**-Pfad. Der Vergleichswert ist entweder wörtlicher Text oder ein weiterer Payload-Pfad, je nach Schalter **Vergleichswert ist ein Payload-Pfad**. Er ist keine Vorlage.
+Setzen Sie keine `{{ }}` um einen **Wenn**-Pfad. Der Vergleichswert ist entweder wörtlicher Text oder ein weiterer Payload-Pfad, je nach Schalter **Vergleichswert aus den Daten lesen**. Er ist keine Vorlage.
 
 ### Vorlagensyntax
 
@@ -288,7 +288,7 @@ Mit `{{json someTextField}}` erhalten Sie beliebigen Text als JSON-Zeichenkette.
 1. Legen Sie unter **Variablen** eine Ressourcenvariable `targetTemperature` vom Typ **Zahl** mit dem Wert `40` an.
 2. Fügen Sie **Geräteereignis** mit dem Gerät „Laser-Status“ und seinem Ereignis „Status“ hinzu.
 3. Verbinden Sie **Variablen lesen**: Geltungsbereich **Ressource**, Schlüssel `targetTemperature`, **Name in den Daten** `limits.temperature`.
-4. Verbinden Sie **Wenn**: Payload-Pfad `device.data.payload.temperature`, Operator `>`, aktivieren Sie **Vergleichswert ist ein Payload-Pfad**, Vergleichswert `limits.temperature`.
+4. Verbinden Sie **Wenn**: **Wert aus den Daten** `device.data.payload.temperature`, Operator `>`, aktivieren Sie **Vergleichswert aus den Daten lesen**, Vergleichswert `limits.temperature`.
 5. Verbinden Sie **Wahr** mit **Gerät steuern** und einer Aktion mit Texteingabe, etwa einem [Webdienst](devices/http-devices.md#aktionen) oder einer [MQTT-Nachricht](devices/mqtt-devices.md#aktionen), die Sie angelegt haben. Wählen Sie für den Text **Wert aus dem Flow nutzen** und geben Sie `Laser bei {{device.data.payload.temperature}} °C, Grenze {{limits.temperature}} °C` ein.
 
 Beim Beispielwert `42` sendet der Wahr-Zweig `Laser bei 42 °C, Grenze 40 °C`. **Wenn** wandelt Werte für `>`, `<`, `>=`, `<=` in Zahlen um; Gleichheit und Ungleichheit vergleichen Zeichenketten.

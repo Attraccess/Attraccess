@@ -5,6 +5,8 @@ import { useNodeId, useNodesData } from '@xyflow/react';
 import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { FlowOwner, flowOwnerKey, resolveFlowNodePreview } from '../../flowOwner';
+import { parseDeviceHealthIdentifier } from '../editor/property-input/deviceHealthIdentifier';
+import { useDeviceHealthIdentifierText } from '../editor/property-input/useDeviceHealthIdentifierText';
 
 export interface Props {
   tNodeTranslations: TFunction;
@@ -66,6 +68,12 @@ export function useNodePreviewRows(props: Props): NodePreviewData {
     retry: false,
     placeholderData: undefined,
   });
+  // A check name a device flow set is shown as the device and its provider, as in the node's settings.
+  const deviceIdentifier = useDeviceHealthIdentifierText(
+    schema.type === ResourceFlowNodeType.OUTPUT_RESOURCE_HEALTH_SET
+      ? parseDeviceHealthIdentifier(nodeData?.data.identifier)
+      : null,
+  )?.value;
 
   return useMemo(() => {
     if (resolvePreview && (resolved.isError || !resolved.data)) {
@@ -80,6 +88,10 @@ export function useNodePreviewRows(props: Props): NodePreviewData {
       resolvePreview ? resolved.data?.configSchema : schema.configSchema,
       locale,
     );
+    if (deviceIdentifier !== undefined) {
+      const label = t('nodes.output.resource.health.set.preview.identifier');
+      return rows.map((row) => (row.label === label && 'value' in row ? { ...row, value: deviceIdentifier } : row));
+    }
     if (isMeterNode) {
       const meterId = nodeData?.data.meterId;
       const meter = meters?.find((candidate) => candidate.id === meterId);
@@ -91,7 +103,18 @@ export function useNodePreviewRows(props: Props): NodePreviewData {
       });
     }
     return rows;
-  }, [schema, t, nodeData, resolvePreview, resolved.data, resolved.isError, locale, isMeterNode, meters]);
+  }, [
+    schema,
+    t,
+    nodeData,
+    resolvePreview,
+    resolved.data,
+    resolved.isError,
+    locale,
+    isMeterNode,
+    meters,
+    deviceIdentifier,
+  ]);
 }
 
 const previewBuilders: Partial<Record<ResourceFlowNodeType, PreviewBuilder>> = {

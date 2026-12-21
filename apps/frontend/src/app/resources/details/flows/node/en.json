@@ -418,7 +418,8 @@
         },
         "config": {
           "path": {
-            "label": "Payload Path"
+            "label": "Value from the data",
+            "helpText": "The name of the value in the data that this step compares."
           },
           "comparisonOperator": {
             "label": "Operator",
@@ -432,7 +433,7 @@
             }
           },
           "comparisonValueIsPath": {
-            "label": "Comparison value is a payload path"
+            "label": "Read the comparison value from the data"
           },
           "comparisonValue": {
             "label": "Comparison value"

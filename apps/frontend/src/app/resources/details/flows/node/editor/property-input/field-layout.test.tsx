@@ -197,12 +197,14 @@ describe('field layout', () => {
     expect(textAfter(second.closest('.grid') as HTMLElement, second)).toBe('');
   });
 
-  it.each<[string, Property<unknown>]>([
-    ['a text', { type: 'string' }],
-    ['a text taking expressions', { type: 'string', allowsTemplate: true }],
-    ['a long text taking expressions', { type: 'string', stringVariant: 'multiline', allowsTemplate: true }],
-  ])('marks %s as required in its label', (_, schema) => {
-    const container = show(schema, '', true);
+  it.each<[string, Property<unknown>, unknown]>([
+    ['a text', { type: 'string' }, ''],
+    ['a text taking expressions', { type: 'string', allowsTemplate: true }, ''],
+    ['a long text taking expressions', { type: 'string', stringVariant: 'multiline', allowsTemplate: true }, ''],
+    ['a number taking expressions', { type: 'number', allowsTemplate: true }, 1],
+    ['an expression in a number field', { type: 'number', allowsTemplate: true }, '{{x}}'],
+  ])('marks %s as required in its label', (_, schema, value) => {
+    const container = show(schema, value, true);
     const label = container.querySelector('label') as Element;
     expect(label).toHaveTextContent('Field');
     expect(isMarkedRequired(label)).toBe(true);

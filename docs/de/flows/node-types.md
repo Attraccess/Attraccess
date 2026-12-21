@@ -171,12 +171,12 @@ Typ: `processing.wait`
 
 Typ: `processing.if`
 
-| Einstellung                             | Beschreibung                                                   |
-| --------------------------------------- | -------------------------------------------------------------- |
-| **Payload-Pfad** (`path`)               | Fester Pfad im Eingang, etwa `device.value`                    |
-| **Operator** (`comparisonOperator`)     | `=`, `!=`, `>`, `<`, `>=`, `<=`                                |
-| **Vergleichswert**                      | Wörtlicher Text oder ein zweiter Pfad bei aktiviertem Schalter |
-| **Vergleichswert ist ein Payload-Pfad** | Standard **aus**                                               |
+| Einstellung                            | Beschreibung                                                   |
+| -------------------------------------- | -------------------------------------------------------------- |
+| **Wert aus den Daten** (`path`)        | Fester Pfad im Eingang, etwa `device.value`                    |
+| **Operator** (`comparisonOperator`)    | `=`, `!=`, `>`, `<`, `>=`, `<=`                                |
+| **Vergleichswert**                     | Wörtlicher Text oder ein zweiter Pfad bei aktiviertem Schalter |
+| **Vergleichswert aus den Daten lesen** | Standard **aus**                                               |
 
 Gibt die unveränderte Payload über **Wahr** (`output-true`) oder **Falsch** (`output-false`) weiter. Gleichheit vergleicht Zeichenketten; geordnete Vergleiche wandeln beide Werte in Zahlen um. Fehlende Pfade ergeben leeren Text; ungültige Zahleneingaben werden `NaN`, geordnete Vergleiche damit falsch. Diese Felder rendern keine Vorlagen.
 

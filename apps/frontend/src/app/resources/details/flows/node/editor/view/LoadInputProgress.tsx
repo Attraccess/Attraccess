@@ -3,24 +3,25 @@ import type { FlowTestStateDto } from '@attraccess/react-query-client';
 import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { formatCountdown } from '../../../editSession/formatClockTime';
 import { testPhase } from '../../../editSession/testPhase';
+import { useNow } from '../../../editSession/useNow';
 import editSessionDe from '../../../editSession/de.json';
 import editSessionEn from '../../../editSession/en.json';
 
 interface Props {
   /** The "Load input data" test of this step. */
   test: FlowTestStateDto;
-  /** The current time in ms, ticking while the test is active. */
-  now: number;
   onStop: () => Promise<void>;
 }
 
 /**
  * In the node dialog while a "Load input data" test of this step waits or runs: that the steps before it run for
  * real, how long it still waits, and a way to stop it. The test card above the canvas says the same, but the dialog
- * covers it.
+ * covers it. Mounted while the test is active; ticks every second for the countdown.
  */
-export function LoadInputProgress({ test, now, onStop }: Readonly<Props>) {
+export function LoadInputProgress({ test, onStop }: Readonly<Props>) {
   const { t } = useTranslations({ en: editSessionEn, de: editSessionDe });
+  // Mounted only while the test is active: the countdown ticks here, not in the whole Input zone.
+  const now = useNow(true);
   const phase = testPhase(test, now);
   if (phase !== 'waiting' && phase !== 'running') return null;
 

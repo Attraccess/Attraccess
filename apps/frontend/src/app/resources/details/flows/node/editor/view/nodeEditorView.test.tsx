@@ -22,6 +22,8 @@ const mocks = vi.hoisted(() => ({
     owner: { kind: 'resource', resourceId: 1, flowId: 3 },
     readOnly: false,
   },
+  // The real modal, to check what names the dialog; the stand-in keeps the other tests free of its focus handling.
+  realModal: false,
 }));
 vi.mock('@xyflow/react', () => ({ useNodeId: () => 'node', useNodesData: () => mocks.current }));
 vi.mock('../../../context/flowContext', () => ({ useFlowContext: () => mocks.flow }));
@@ -31,17 +33,24 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   useResolveGlobalFlowNodeSchema: () => mocks.resolve,
   useResolveNodeSchema: () => mocks.resolve,
 }));
-vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
-  StandardModal: ({ isOpen, children }: { isOpen: boolean; children: React.ReactNode }) =>
-    isOpen ? <div>{children}</div> : null,
-}));
+vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>();
+  return {
+    ...actual,
+    StandardModal: (props: React.ComponentProps<typeof actual.StandardModal>) =>
+      mocks.realModal ? (
+        <actual.StandardModal {...props} />
+      ) : props.isOpen ? (
+        <div>{props.children as React.ReactNode}</div>
+      ) : null,
+  };
+});
 
-const schema = (isInput = false) =>
+const schema = (isInput = false, allowsTemplate = false) =>
   ({
     type: 'plugin.example.node',
     isInput,
-    configSchema: { properties: { name: { type: 'string', title: 'Name' } } },
+    configSchema: { properties: { name: { type: 'string', title: 'Name', allowsTemplate } } },
   }) as unknown as ResourceFlowNodeSchemaDto;
 
 const AT = '2026-12-20T14:05:00';
@@ -63,6 +72,8 @@ async function open(
     isInput?: boolean;
     test?: Partial<FlowTestStateDto>;
     isStartingTest?: boolean;
+    /** The "Name" setting takes expressions. */
+    allowsTemplate?: boolean;
   } = {},
 ) {
   const user = userEvent.setup();
@@ -78,7 +89,7 @@ async function open(
   render(
     <FlowEditSessionContext.Provider value={session}>
       <NodeRunDataContext.Provider value={byNode}>
-        <NodeEditor schema={schema(options.isInput)} tNodeTranslations={(key) => key}>
+        <NodeEditor schema={schema(options.isInput, options.allowsTemplate)} tNodeTranslations={(key) => key}>
           {(onOpen) => <button onClick={onOpen}>Open</button>}
         </NodeEditor>
       </NodeRunDataContext.Provider>
@@ -94,6 +105,7 @@ const settingsCard = () => document.querySelector<HTMLElement>('[data-cy="node-e
 
 beforeEach(() => {
   setWide(true);
+  mocks.realModal = false;
   mocks.flow.readOnly = false;
   mocks.flow.loadInputFor.mockClear();
   cancelTest.mockClear();
@@ -155,12 +167,66 @@ describe('node dialog layout', () => {
     expect(screen.getByText('A trigger has no input.')).toBeInTheDocument();
   });
 
+  it('opens on the Settings tab again after it was closed on another tab', async () => {
+    setWide(false);
+    const user = await open();
+    await user.click(screen.getByRole('tab', { name: 'Output' }));
+    expect(screen.getByRole('tab', { name: 'Output' })).toHaveAttribute('aria-selected', 'true');
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Open' }));
+    expect(screen.getByRole('tab', { name: 'Settings' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('textbox', { name: 'Name' })).toBeVisible();
+  });
+
+  it.each([
+    ['from 1024px', true],
+    ['below 1024px', false],
+  ])('is named by the title of the step %s', async (_width, wide) => {
+    setWide(wide);
+    mocks.realModal = true;
+    await open();
+    const dialog = await screen.findByRole('dialog', { name: 'plugin.example.node' });
+    expect(dialog).not.toHaveAttribute('aria-label');
+    expect(within(dialog).getByRole('heading', { name: 'plugin.example.node' })).toBeInTheDocument();
+  });
+
+  it('orders the columns Input, Settings, Output, with the Output beside the settings card', async () => {
+    await open({ runData: { source: 'test', status: 'completed', at: AT, input: { a: 1 }, output: { b: 2 } } });
+    const following = (node: Node, reference: Node) =>
+      (reference.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+    expect(following(settingsCard(), inputColumn())).toBe(true);
+    expect(following(outputColumn(), settingsCard())).toBe(true);
+    expect(settingsCard()).not.toContainElement(outputColumn());
+    expect(settingsCard()).not.toContainElement(inputColumn());
+  });
+
   it('keeps the buttons outside the settings card below 1024px and names data tabs only by the tab', async () => {
     setWide(false);
     const user = await open();
     expect(settingsCard()).not.toContainElement(screen.getByRole('button', { name: 'Apply' }));
     await user.click(screen.getByRole('tab', { name: 'Output' }));
+    expect(screen.getByText('Shown after a test.')).toBeVisible();
     expect(screen.queryByRole('heading', { name: 'Output' })).not.toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: 'Input' }));
+    expect(screen.getByText('No data for this step yet.')).toBeVisible();
+    expect(screen.queryByRole('heading', { name: 'Input' })).not.toBeInTheDocument();
+  });
+
+  it('shows the Tree/JSON toggle at the right above the data of the Input tab below 1024px', async () => {
+    setWide(false);
+    const user = await open({
+      runData: { source: 'test', status: 'completed', at: AT, input: { payload: { count: 2 } } },
+    });
+    await user.click(screen.getByRole('tab', { name: 'Input' }));
+    const panel = screen.getByRole('tabpanel', { name: 'Input' });
+    expect(within(panel).queryByRole('heading', { name: 'Input' })).not.toBeInTheDocument();
+    const json = within(panel).getByRole('radio', { name: 'JSON' });
+    expect(json.closest('.self-end')).not.toBeNull();
+    expect(within(panel).getByText('count')).toBeInTheDocument();
+    await user.click(json);
+    expect(within(panel).getByText(/"count": 2/)).toBeInTheDocument();
+    expect(within(panel).queryByText('count')).not.toBeInTheDocument();
   });
 });
 
@@ -310,5 +376,16 @@ describe('view only', () => {
     await open();
     expect(screen.queryByRole('button', { name: 'Load input data' })).not.toBeInTheDocument();
     expect(screen.queryByText(/by hand/)).not.toBeInTheDocument();
+  });
+
+  it('shows the value of a field taking expressions without "Insert value"', async () => {
+    mocks.flow.readOnly = true;
+    await open({ allowsTemplate: true });
+    expect(screen.getByRole('textbox', { name: 'Name' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: /Insert value/ })).not.toBeInTheDocument();
+    cleanup();
+    mocks.flow.readOnly = false;
+    await open({ allowsTemplate: true });
+    expect(screen.getByRole('button', { name: 'Insert value: Name' })).toBeInTheDocument();
   });
 });

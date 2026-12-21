@@ -1,5 +1,5 @@
 import { Code } from '@heroui/react';
-import { useMemo } from 'react';
+import { memo, useMemo } from 'react';
 import { RunDataTreeEntry } from './RunDataTreeEntry';
 import { RunDataTreeMore } from './RunDataTreeMore';
 import { runDataEntries, runDataSize } from './runDataEntries';
@@ -10,8 +10,11 @@ interface Props {
   draggablePaths: boolean;
 }
 
-/** Run data as a collapsible tree of keys and values; objects at the top level start expanded. */
-export function RunDataTree({ value, draggablePaths }: Readonly<Props>) {
+/**
+ * Run data as a collapsible tree of keys and values; objects at the top level start expanded. Memoised: a large tree
+ * does not re-render when only its zone does, e.g. while a test that loads the input is polled.
+ */
+export const RunDataTree = memo(function RunDataTree({ value, draggablePaths }: Readonly<Props>) {
   const entries = useMemo(() => (typeof value === 'object' && value !== null ? runDataEntries(value) : null), [value]);
   if (!entries) return <Code>{JSON.stringify(value)}</Code>;
   const total = runDataSize(value as object);
@@ -30,4 +33,4 @@ export function RunDataTree({ value, draggablePaths }: Readonly<Props>) {
       <RunDataTreeMore total={total} />
     </ul>
   );
-}
+});

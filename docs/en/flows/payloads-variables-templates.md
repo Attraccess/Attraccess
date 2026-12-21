@@ -103,12 +103,12 @@ A **path** selects a value. A **template** produces text. Use the form expected 
 
 | Setting                                     | Example                                            | Meaning                               |
 | ------------------------------------------- | -------------------------------------------------- | ------------------------------------- |
-| **If → Payload Path**                       | `device.data.payload.temperature`                  | Read the temperature directly         |
+| **If → Value from the data**                | `device.data.payload.temperature`                  | Read the temperature directly         |
 | **Set Payload → Key**                       | `reading.temperature`                              | Write a nested field                  |
 | **Get Variables → Name in the data**        | `limits.temperature`                               | Copy the stored value into this field |
 | **Control device → an input of the action** | `Temperature: {{device.data.payload.temperature}}` | Render text using the current data    |
 
-Do not put `{{ }}` around an **If** path. Its comparison value is either literal text or another payload path, depending on **Comparison value is a payload path**. It is not a template.
+Do not put `{{ }}` around an **If** path. Its comparison value is either literal text or another payload path, depending on **Read the comparison value from the data**. It is not a template.
 
 ### Template Syntax
 
@@ -288,7 +288,7 @@ Use `{{json someTextField}}` to preserve arbitrary text as a JSON string. Values
 1. In **Variables**, create a resource variable `targetTemperature` of type **Number**, value `40`.
 2. Add **Device event** with the device "Laser status" and its event "Status".
 3. Connect **Get Variables**: scope **Resource**, key `targetTemperature`, payload path `limits.temperature`.
-4. Connect **If**: payload path `device.data.payload.temperature`, operator `>`, enable **Comparison value is a payload path**, comparison value `limits.temperature`.
+4. Connect **If**: **Value from the data** `device.data.payload.temperature`, operator `>`, enable **Read the comparison value from the data**, comparison value `limits.temperature`.
 5. Connect **True** to **Control device** with an action that has a text input, for example a [web service](devices/http-devices.md#actions) or an [MQTT message](devices/mqtt-devices.md#actions) you defined. Choose **Use a value from the flow** for the text and enter `Laser at {{device.data.payload.temperature}} °C, limit {{limits.temperature}} °C`.
 
 With the example reading of `42`, the True branch sends `Laser at 42 °C, limit 40 °C`. **If** uses numeric conversion for `>`, `<`, `>=` and `<=`; equality and inequality compare string representations.
