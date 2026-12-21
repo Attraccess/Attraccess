@@ -49,7 +49,7 @@ export function TemplatePropertyInput(props: Readonly<Props>) {
   }, [isTemplate]);
 
   const expression = isTemplate && typeof value === 'string' ? value : '';
-  const { inputRef, caretProps, insert } = useTemplateInsertion<HTMLInputElement>(expression, onChange);
+  const { inputRef, caretProps, insert, focusField } = useTemplateInsertion<HTMLInputElement>(expression, onChange);
 
   const switchToTemplate = () => {
     wasSwitched.current = true;
@@ -105,7 +105,7 @@ export function TemplatePropertyInput(props: Readonly<Props>) {
               {isTemplate ? <SlidersHorizontalIcon size={14} /> : <BracesIcon size={14} />}
               {switchText}
             </Button>
-            <InsertValueButton fieldLabel={label} onInsert={insertExpression} />
+            <InsertValueButton fieldLabel={label} onInsert={insertExpression} focusField={focusField} />
           </>
         }
       />

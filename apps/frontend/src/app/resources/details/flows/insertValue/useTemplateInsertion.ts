@@ -37,7 +37,10 @@ export function useTemplateInsertion<T extends TextInput>(value: string, onChang
     [value, onChange],
   );
 
+  /** Focuses the field; the browser keeps its caret where it was. */
+  const focusField = useCallback(() => inputRef.current?.focus(), []);
+
   /** Spread on the field's input or text area, with `inputRef` as its ref. */
   const caretProps = { onSelect: rememberCaret, onBlur: rememberCaret, onKeyUp: rememberCaret };
-  return { inputRef, caretProps, insert };
+  return { inputRef, caretProps, insert, focusField };
 }

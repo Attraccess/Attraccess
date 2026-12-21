@@ -1,6 +1,6 @@
 // "Insert value" and dropped values: where the expression goes, and how a field with a fixed value takes one.
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useState } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -72,6 +72,19 @@ describe('insert value in a plain text', () => {
     await choose(user, /Username/);
     expect(onChange).toHaveBeenLastCalledWith('Hello {{user.username}}!');
     expect(field).toHaveValue('Hello {{user.username}}!');
+  });
+
+  it('gives the focus back to the field, with the caret after the insertion', async () => {
+    const { user } = show({ type: 'string', allowsTemplate: true }, 'Hello !');
+    const field = screen.getByRole('textbox', { name: 'Field' }) as HTMLInputElement;
+    await user.click(field);
+    field.setSelectionRange(6, 6);
+    fireEvent.select(field);
+    await choose(user, /Username/);
+    await waitFor(() => expect(field).toHaveFocus());
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(field).toHaveFocus();
+    expect(field.selectionStart).toBe('Hello {{user.username}}'.length);
   });
 
   it('appends the expression when the field never had a caret', async () => {

@@ -15,7 +15,10 @@ export function TextPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
   const { schema, value, isRequired, hideLabel, label, description, onChange } = props;
   const text = value == null ? '' : String(value);
   const setText = useCallback((next: string) => onChange(next as TValue), [onChange]);
-  const { inputRef, caretProps, insert } = useTemplateInsertion<HTMLInputElement & HTMLTextAreaElement>(text, setText);
+  const { inputRef, caretProps, insert, focusField } = useTemplateInsertion<HTMLInputElement & HTMLTextAreaElement>(
+    text,
+    setText,
+  );
   const drop = useTemplatePathDrop((path) => insert(templateExpression(path)));
   const takesTemplate = schema.allowsTemplate === true;
   const placeholder = hideLabel ? label : undefined;
@@ -30,7 +33,9 @@ export function TextPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
     >
       <FieldLabelRow
         label={hideLabel ? undefined : label}
-        actions={takesTemplate ? <InsertValueButton fieldLabel={label} onInsert={insert} /> : undefined}
+        actions={
+          takesTemplate ? <InsertValueButton fieldLabel={label} onInsert={insert} focusField={focusField} /> : undefined
+        }
       />
       {description && <Description className="block whitespace-pre-wrap">{description}</Description>}
       <div
