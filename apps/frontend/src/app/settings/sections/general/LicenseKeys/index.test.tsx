@@ -138,6 +138,33 @@ describe('LicenseKeys', () => {
     expect(within(rowOf(community.id)).getByRole('button', { name: /actions for/i })).toBeInTheDocument();
   });
 
+  it('shows a TEST key of `pnpm serve --license` as a development license that cannot be removed here', async () => {
+    const development: LicenseKeyDto = {
+      ...reservations,
+      id: 'eeeeeeeeeeee',
+      kind: 'development',
+      source: 'development',
+    };
+    stored = [community, development];
+    renderKeys();
+    await screen.findByText(development.id);
+
+    expect(rowOf(development.id)).toHaveTextContent('Development license');
+    expect(rowOf(development.id)).toHaveTextContent('Set by `pnpm serve --license`');
+    expect(within(rowOf(development.id)).queryByRole('button', { name: /actions for/i })).toBeNull();
+    expect(within(rowOf(community.id)).getByRole('button', { name: /actions for/i })).toBeInTheDocument();
+  });
+
+  it('calls a TEST key a development license in German too', async () => {
+    useTranslationState.getState().setLanguage('de');
+    stored = [{ ...reservations, id: 'eeeeeeeeeeee', kind: 'development', source: 'development' }];
+    renderKeys();
+    await screen.findByText('eeeeeeeeeeee');
+
+    expect(rowOf('eeeeeeeeeeee')).toHaveTextContent('Entwicklungslizenz');
+    expect(rowOf('eeeeeeeeeeee')).toHaveTextContent('Gesetzt mit `pnpm serve --license`');
+  });
+
   it('lists a key stored by hand and delivered by the license server as two rows', async () => {
     const managedTwin: LicenseKeyDto = { ...reservations, source: 'managed', licenseId: 'lid-1' };
     stored = [reservations, managedTwin];

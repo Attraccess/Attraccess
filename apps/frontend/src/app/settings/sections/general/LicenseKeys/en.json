@@ -13,12 +13,15 @@
   },
   "kind": {
     "nonProfit": "Community / non-profit",
-    "commercial": "Commercial"
+    "commercial": "Commercial",
+    "development": "Development license"
   },
   "source": {
     "managed": "Managed",
     "manual": "Manual",
-    "managedHint": "Managed by the license server. It cannot be removed here."
+    "managedHint": "Managed by the license server. It cannot be removed here.",
+    "development": "Development",
+    "developmentHint": "Set by `pnpm serve --license`. Only development builds accept it."
   },
   "limits": {
     "users": "Users",
