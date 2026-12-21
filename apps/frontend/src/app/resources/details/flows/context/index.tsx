@@ -251,7 +251,11 @@ export function FlowProvider({ children, owner }: Readonly<FlowProviderProps>) {
   return (
     <FlowContext.Provider value={value}>
       <FlowLogsProvider owner={owner} onLog={publishLiveLog}>
-        <NodeRunDataProvider flowId={owner.flowId} testRunId={editSession?.lastTest?.id ?? null}>
+        <NodeRunDataProvider
+          flowId={owner.flowId}
+          testRunId={editSession?.lastTest?.id ?? null}
+          testFinished={Boolean(editSession?.lastTest?.finishedAt)}
+        >
           {children}
         </NodeRunDataProvider>
       </FlowLogsProvider>

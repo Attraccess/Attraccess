@@ -156,6 +156,24 @@ describe('collectNodeRunData', () => {
     });
   });
 
+  it('drops what earlier tests showed once the newest test has finished', () => {
+    const first = [
+      started({ input: 1 }, { testRunId: 'test-1' }),
+      started({ input: 2 }, { testRunId: 'test-1', nodeId: 'door' }),
+      started({ input: 7 }, { flowRunId: 'run-7', nodeId: 'door' }),
+    ];
+    const shown = collectNodeRunData(first, 3, 'test-1');
+    const running = [...first, started({ input: 3 }, { testRunId: 'test-2' })];
+    const waiting = collectNodeRunData(running, 3, 'test-2', shown);
+    expect(runDataOf(waiting, 'door')).toMatchObject({ input: 2, source: 'test' });
+
+    // The new test finished without reaching the door: the door shows its recorded run, not the first test.
+    const finished = collectNodeRunData(running, 3, 'test-2', waiting, true);
+    expect(finished.earlierTests?.size).toBe(0);
+    expect(runDataOf(finished, 'lamp')).toMatchObject({ input: 3, source: 'test' });
+    expect(runDataOf(finished, 'door')).toMatchObject({ input: 7, source: 'recorded' });
+  });
+
   it('keeps what a test showed across a new test that got no data, but a recorded run never replaces it', () => {
     const logs = [started({ input: 1 }, { testRunId: 'test-1' })];
     const shown = collectNodeRunData(logs, 3, 'test-1');
