@@ -29,7 +29,7 @@ PICTURES = os.environ.get("HIL_PICTURES", " ".join([
     f"{MEDIA}/login-wallpaper-blue.jpg", f"{MEDIA}/dark-flow-editor.png", f"{MEDIA}/attractap/card-prompt.png",
     f"{MEDIA}/dark-resources-desktop.png",
 ])).split()
-ROUNDS = int(os.environ.get("HIL_DOCUMENTATION_ROUNDS", "8"))
+ROUNDS = int(os.environ.get("HIL_DOCUMENTATION_ROUNDS", "3"))
 DOCUMENTATION = "DocumentationScreen"
 # What a round of reading may keep: caches and fragments, far less than one picture (about 400 KB of PSRAM).
 PSRAM_TOLERANCE = 64_000

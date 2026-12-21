@@ -233,7 +233,9 @@
         background-color: var(--w98-navy);
         color: #ffffff;
 
-        & :is(.label, .description, [data-slot='label'], [data-slot='description'], svg) {
+        /* Indicators too: HeroUI tints them `text-muted`, which is unreadable on navy. */
+        & :is(.label, .description, [data-slot='label'], [data-slot='description'], svg),
+        & :is(.menu-item__indicator, .list-box-item__indicator) {
           color: inherit;
         }
       }

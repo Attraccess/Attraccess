@@ -90,10 +90,28 @@ idf_component_register(
 
 target_compile_definitions(${COMPONENT_LIB} PUBLIC
     ${ATTRACTAP_DEFINES}
-    FIRMWARE_VERSION="${ATTRACTAP_VERSION}"
     LOG_LEVEL=${ATTRACTAP_LOG_LEVEL}
     ATTRACTAP_BEEPER_DEFAULT=$<BOOL:${ATTRACTAP_BEEPER_DEFAULT}>
 )
+
+# Only the sources that name FIRMWARE_VERSION get it. The HIL OTA test builds a second image in the same build
+# directory that differs only in the version string: with the define on the whole component, that rebuilt every
+# source of the app; now it rebuilds these few and links. Generated sources (the Latin-1 fonts) do not exist yet here,
+# and do not name it.
+set(ATTRACTAP_VERSION_SRCS)
+foreach(source IN LISTS ATTRACTAP_SRCS)
+    if(NOT EXISTS "${source}")
+        continue()
+    endif()
+    file(STRINGS "${source}" uses_version REGEX "(^|[^_A-Za-z0-9])FIRMWARE_VERSION([^_A-Za-z0-9]|$)" LIMIT_COUNT 1)
+    if(uses_version)
+        list(APPEND ATTRACTAP_VERSION_SRCS "${source}")
+    endif()
+endforeach()
+if(ATTRACTAP_VERSION_SRCS)
+    set_property(SOURCE ${ATTRACTAP_VERSION_SRCS} APPEND PROPERTY
+        COMPILE_DEFINITIONS "FIRMWARE_VERSION=\"${ATTRACTAP_VERSION}\"")
+endif()
 
 # LVGL's canonical selector idiom `LV_PART_MAIN | LV_STATE_DEFAULT` ORs two
 # distinct enum types. GCC 14 (IDF v6) promotes this to

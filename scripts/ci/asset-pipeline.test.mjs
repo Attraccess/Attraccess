@@ -111,7 +111,9 @@ test('every main pipeline tests all deliverables and bundles artifacts built in 
       if (sharded) assert.deepEqual(sharded, shardNames(group), `${name}: ${job} runs every ${group} shard`);
     }
     assert.ok(jobs.plugins.steps.some((step) => step.uses === './.github/actions/setup-browser-tests'));
-    const uses = jobs.containerize.steps.map((step) => step.uses);
+    // The nightly builds its image before the gate (prebuild-image) and only copies it afterwards.
+    const imageJob = name === 'docker-nightly-latest' ? jobs['prebuild-image'] : jobs.containerize;
+    const uses = imageJob.steps.map((step) => step.uses);
     assert.ok(uses.includes('./.github/actions/download-attractap-firmware'));
     assert.ok(uses.includes('./.github/actions/download-companion'));
     assert.ok(!uses.includes('./.github/actions/build-attractap-firmware'));
@@ -175,17 +177,38 @@ test('nightly publishes plugins and the image from one gate and never moves nigh
   assert.ok(steps.indexOf(build) < steps.indexOf(publish), 'plugins build before they publish');
   assert.equal(build.env, undefined);
 
-  const image = jobs.containerize.steps.find((step) => step.uses === './.github/actions/docker-build-push');
-  for (const registry of ['ghcr.io/${{ env.GHCR_IMAGE_NAME }}', '${{ env.DOCKERHUB_IMAGE_NAME }}']) {
-    assert.ok(image.with.tags.includes(`${registry}:nightly-\${{ steps.vars.outputs.SHORT_SHA }}`), registry);
-  }
-  assert.match(image.with.labels, /org\.opencontainers\.image\.revision=\$\{\{ github\.sha \}\}/);
-  const promoteIndex = jobs.containerize.steps.findIndex((step) => /promote-nightly-image\.mjs/.test(step.run ?? ''));
-  assert.ok(jobs.containerize.steps.indexOf(image) < promoteIndex);
-  for (const step of jobs.containerize.steps.slice(0, promoteIndex)) {
+  // The image is built and pushed as a GHCR-only candidate while the readers run; after the gate containerize copies
+  // that very image to the nightly tags of both registries, and only then moves nightly-latest.
+  const prebuild = jobs['prebuild-image'];
+  assert.deepEqual(prebuild.needs, ['changes', 'build-companion', 'build-attractap-firmware']);
+  assert.equal(prebuild.if, "needs.changes.outputs.changed == 'true'");
+  const candidate = 'ghcr.io/${{ env.GHCR_IMAGE_NAME }}:nightly-candidate-${{ github.sha }}';
+  const imageBuild = prebuild.steps.find((step) => step.uses === './.github/actions/docker-build-push');
+  assert.equal(imageBuild.with.tags, candidate);
+  assert.equal(imageBuild.with.push, undefined, 'the candidate is pushed');
+  assert.equal(imageBuild.with['dockerhub-username'], undefined, 'the candidate stays on GHCR');
+  assert.equal(imageBuild.with['plugin-channel'], 'next');
+  assert.match(imageBuild.with.labels, /org\.opencontainers\.image\.revision=\$\{\{ github\.sha \}\}/);
+  assert.ok(!JSON.stringify(prebuild).includes('nightly-latest'));
+
+  const containerize = jobs.containerize.steps;
+  assert.ok(
+    !containerize.some((step) => step.uses === './.github/actions/docker-build-push'),
+    'containerize builds nothing',
+  );
+  const image = containerize.find((step) => step.id === 'image');
+  assert.equal(image.env.CANDIDATE, candidate);
+  assert.match(
+    image.run,
+    /imagetools create --tag "ghcr\.io\/\$GHCR_IMAGE_NAME:\$tag" --tag "\$DOCKERHUB_IMAGE_NAME:\$tag" "\$CANDIDATE"/,
+  );
+  assert.match(image.run, /tag="nightly-\$\{GITHUB_SHA:0:7\}"/);
+  const promoteIndex = containerize.findIndex((step) => /promote-nightly-image\.mjs/.test(step.run ?? ''));
+  assert.ok(containerize.indexOf(image) < promoteIndex);
+  for (const step of containerize.slice(0, promoteIndex)) {
     assert.ok(!JSON.stringify(step).includes('nightly-latest'), 'nightly-latest only moves after the revision check');
   }
-  assert.equal(jobs.containerize.steps[promoteIndex].env.IMAGE_DIGEST, `\${{ steps.${image.id}.outputs.digest }}`);
+  assert.equal(containerize[promoteIndex].env.IMAGE_DIGEST, '${{ steps.image.outputs.digest }}');
 });
 
 /** Runs a workflow `run` script with bash -e (GitHub's default shell) and fake commands from `bin` first on PATH. */
@@ -492,12 +515,27 @@ test('release checks the plugins next to the lab tests and publishes only after 
     hil.jobs.hil.env.HIL_WAIT_MINUTES,
     "${{ inputs.wait-minutes || vars.ATTRACTAP_LAB_WAIT_MINUTES || '30' }}",
   );
-  // Build (~15) + the longest wait + the tests (~65) must fit the job timeout.
-  assert.equal(hil.jobs.hil['timeout-minutes'], '${{ inputs.wait-minutes && 240 || 150 }}');
+  // The job starts with the image builds (~15 with a slow runner); those, the longest wait (160) and flashing and
+  // the tests (~40) must fit.
+  assert.equal(hil.jobs.hil['timeout-minutes'], '${{ inputs.wait-minutes && 215 || 90 }}');
   assert.match(input.description, /At most 160/);
-  assert.ok(15 + jobs['attractap-lab-hil'].with['wait-minutes'] + 65 <= 240);
+  assert.ok(15 + 160 + 40 <= 215);
+  assert.ok(15 + jobs['attractap-lab-hil'].with['wait-minutes'] + 40 <= 215);
   // The nightly keeps the default wait.
   assert.equal(workflow('docker-nightly-latest').jobs['attractap-lab-hil'].with?.['wait-minutes'], undefined);
+});
+
+test("the lab client keeps labgrid's own pyserial", () => {
+  // esptool (or anything else needing upstream pyserial) replaces pyserial-labgrid's `serial` package, whose RFC 2217
+  // client saves a network round trip per serial read: every reader and emulator command then takes longer.
+  const hil = workflow('attractap-lab-hil');
+  const install = hil.jobs.hil.steps.find((step) => step.name === 'Install the labgrid client');
+  assert.ok(install, 'the hil job installs the labgrid client');
+  assert.match(install.run, /labgrid @ \$LABGRID/);
+  assert.doesNotMatch(install.run, /esptool|pyserial/);
+  // esptool, espefuse and espsecure come from ESP-IDF's environment instead.
+  const run = hil.jobs.hil.steps.find((step) => step.name === 'Run hardware tests');
+  assert.match(run.run, /esp-idf\/export\.sh/);
 });
 
 test('deliverable workflows avoid overlapping automatic PR builds and require downloaded artifacts', () => {
@@ -650,9 +688,10 @@ test('ESP-IDF projects are scope:hardware, so toolchain-free CI runs skip them',
   );
 });
 
-test('the lab readers run once a night, while every push to main still fills the Nx cache', () => {
+test('the lab readers run once a week, while every push to main still fills the Nx cache', () => {
   const nightly = workflow('docker-nightly-latest');
   assert.deepEqual(Object.keys(nightly.on).sort(), ['schedule', 'workflow_dispatch']);
+  assert.deepEqual(nightly.on.schedule, [{ cron: '0 2 * * 1' }]);
   assert.deepEqual(nightly.jobs['attractap-lab-hil'].needs, ['changes']);
   assert.equal(nightly.jobs['attractap-lab-hil'].if, "needs.changes.outputs.changed == 'true'");
 
@@ -663,4 +702,45 @@ test('the lab readers run once a night, while every push to main still fills the
     assert.ok(!JSON.stringify(job).includes('publish'), `${name} must not publish`);
   }
   assert.deepEqual(Object.keys(cache.jobs).sort(), ['build', 'lint', 'test', 'typecheck']);
+});
+
+test('the lab hardware tests run one shard per reader on prebuilt images, and a failed image build fails them', () => {
+  const { jobs } = workflow('attractap-lab-hil');
+  const readers = jobs.hil.strategy.matrix.include;
+  const count = readers.length;
+  assert.deepEqual(
+    readers.map((reader) => reader.shard).sort(),
+    Array.from({ length: count }, (_, index) => `${index}/${count}`),
+    'every shard runs, on exactly one reader',
+  );
+  assert.equal(new Set(readers.map((reader) => reader.place)).size, count);
+  assert.equal(new Set(readers.map((reader) => reader['relay-offset'])).size, count, 'one relay port per reader');
+  const built = new Set(jobs.images.strategy.matrix.include.map((image) => image.name));
+  for (const reader of readers) {
+    const wanted = reader.images.replace(/^\{|\}$/g, '').split(',');
+    for (const name of wanted) assert.ok(built.has(name), `${reader.place} needs the ${name} image`);
+  }
+  assert.equal(jobs.hil.env.HIL_SHARD, '${{ matrix.shard }}');
+  // The hardware jobs start with the image builds and wait for their own images before they download them or ask
+  // for a reader; a failed image build fails that wait.
+  assert.equal(jobs.hil.needs, undefined, 'the hardware jobs set up while the images build');
+  const index = (predicate) => jobs.hil.steps.findIndex(predicate);
+  const wait = index((step) => step.name === 'Wait for the firmware images');
+  assert.ok(wait >= 0, 'the hardware jobs wait for their images');
+  assert.equal(jobs.hil.steps[wait].run, 'apps/attractap-lab/hil/wait-for-images.sh');
+  assert.equal(jobs.hil.steps[wait].env.IMAGES, '${{ matrix.images }}');
+  assert.equal(jobs.hil.steps[wait].env.GH_TOKEN, '${{ github.token }}');
+  const download = index((step) => step.uses?.startsWith('actions/download-artifact'));
+  assert.ok(wait < download && download < index((step) => step.name === 'Run hardware tests'));
+  assert.equal(jobs.hil.steps[download].with.path, '${{ env.HIL_IMAGES }}');
+  assert.deepEqual(jobs.result.needs, ['images', 'hil']);
+  // Reading the run's jobs needs actions: read, in this workflow and in every caller.
+  assert.equal(workflow('attractap-lab-hil').permissions.actions, 'read');
+  for (const caller of ['docker-nightly-latest', 'release']) {
+    assert.equal(workflow(caller).jobs['attractap-lab-hil'].permissions?.actions, 'read', caller);
+  }
+  // The image jobs set up only ESP-IDF, on the Python the setup action pins: the ESP-IDF cache key holds it.
+  const python = (steps) => steps.find((step) => step.uses?.startsWith('actions/setup-python'))?.with['python-version'];
+  assert.equal(python(jobs.images.steps), python(action('setup').runs.steps));
+  assert.ok(jobs.images.steps.some((step) => step.uses === './.github/actions/esp-idf-toolchain'));
 });

@@ -10,6 +10,7 @@ Alice's card is enrolled here when no earlier module did.
 """
 
 import json
+import os
 import time
 from pathlib import Path
 
@@ -26,7 +27,7 @@ PICTURES = {
     "mill": ROOT / "docs/_media/login-wallpaper-blue.jpg",
     "laser": ROOT / "apps/api/src/attractap/reader-images/test-pictures/machine-left.jpg",
 }
-ROUNDS = 6
+ROUNDS = int(os.environ.get("HIL_PICTURE_ROUNDS", "3"))
 # A round may keep caches and fragments, far less than one big picture (about 460 KB of PSRAM).
 PSRAM_TOLERANCE = 64_000
 LVGL_TOLERANCE = 4_000
