@@ -229,6 +229,8 @@ jobs:
           exclude="$(node scripts/ci/ci-nx-exclude.mjs build)"
           echo "Excluding: $exclude"
           pnpm nx run-many --target=build --parallel=5 --exclude="$exclude"
+      - name: No TEST license key in the production API build
+        run: node scripts/checks/verify-server-image.mjs --test-license-keys dist/apps/api
 
   test:
     # One runner per shard (scripts/ci/ci-test-projects.mjs, SHARDS): the large unit suites are split with their test
