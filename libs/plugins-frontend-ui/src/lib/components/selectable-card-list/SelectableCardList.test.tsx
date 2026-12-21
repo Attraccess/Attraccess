@@ -93,7 +93,7 @@ describe('SelectableCardList', () => {
     expect(option('Alpha')).toHaveAttribute('aria-selected', 'false');
   });
 
-  it('moves between cards with the arrow keys, selects with Space or Enter and leaves with Tab', async () => {
+  it('moves between cards with the arrow keys of a row, selects with Space or Enter and leaves with Tab', async () => {
     const onChange = vi.fn();
     render(
       <>
@@ -103,13 +103,13 @@ describe('SelectableCardList', () => {
     );
     await userEvent.tab();
     expect(option('Alpha')).toHaveFocus();
-    await userEvent.keyboard('{ArrowDown}');
+    await userEvent.keyboard('{ArrowRight}');
     expect(option('Bravo')).toHaveFocus();
     // Moving focus does not select.
     expect(onChange).not.toHaveBeenCalled();
     await userEvent.keyboard(' ');
     expect(onChange).toHaveBeenLastCalledWith('b');
-    await userEvent.keyboard('{ArrowUp}{Enter}');
+    await userEvent.keyboard('{ArrowLeft}{Enter}');
     expect(onChange).toHaveBeenLastCalledWith('a');
     expect(option('Alpha')).toHaveAttribute('aria-selected', 'true');
     await userEvent.tab();
@@ -143,6 +143,25 @@ describe('SelectableCardList', () => {
     await userEvent.click(option('Charlie'));
     expect(onChange).not.toHaveBeenCalled();
     expect(option('Charlie')).toHaveAttribute('aria-selected', 'false');
+  });
+
+  it('lays the cards out as a grid of as many columns as fit, one on a narrow screen', () => {
+    render(
+      <SelectableCardList
+        aria-label="Grid"
+        items={ITEMS}
+        getItemId={(item) => item.id}
+        renderItem={(item) => item.name}
+        selectionMode="single"
+        selectedId={null}
+        onSelectionChange={() => undefined}
+        minCardWidth="10rem"
+      />,
+    );
+    const list = screen.getByRole('listbox');
+    expect(list.className).toContain('grid');
+    expect(list.className).not.toContain('flex-col');
+    expect(list.style.gridTemplateColumns).toBe('repeat(auto-fill, minmax(min(100%, 10rem), 1fr))');
   });
 
   it('scrolls inside the given height', () => {

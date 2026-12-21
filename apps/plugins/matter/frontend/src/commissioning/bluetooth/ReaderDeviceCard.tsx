@@ -19,7 +19,7 @@ export function ReaderDeviceCard({
   const signal = signalOf(device.rssi);
   const SignalIcon = SIGNAL_ICONS[signal];
   return (
-    <div className="mt:flex mt:flex-col mt:gap-1">
+    <div className="mt:flex mt:min-w-0 mt:flex-col mt:gap-1 mt:break-words">
       <span className="mt:flex mt:flex-wrap mt:items-center mt:gap-2 mt:font-medium">
         {device.name ?? device.address}
         {matchesCode && (

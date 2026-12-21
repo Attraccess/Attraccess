@@ -19,8 +19,10 @@ interface SelectableCardListBaseProps<T> {
   getItemDataCy?: (item: T) => string | undefined;
   /** The list's `data-cy`. */
   'data-cy'?: string;
-  /** Scrolls the list inside this height (a CSS length, or pixels for a number). */
+  /** Scrolls the grid inside this height (a CSS length, or pixels for a number). */
   maxHeight?: number | string;
+  /** The narrowest a card gets (a CSS length, 14rem by default); the grid fits as many columns as that allows. */
+  minCardWidth?: string;
   className?: string;
 }
 
