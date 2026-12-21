@@ -11,14 +11,16 @@ export class DeviceWithoutTypeAndModel1797900000000 implements MigrationInterfac
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     for (const table of TABLES) {
-      await queryRunner.query(`UPDATE "${table}" SET "definition" = "definition" - 'type' - 'model'`);
+      await queryRunner.query(`UPDATE "${table}" SET "definition" = "definition" - 'type' - 'model'
+         WHERE jsonb_typeof("definition") = 'object' AND "definition" ?| ARRAY['type', 'model']`);
     }
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
     for (const table of TABLES) {
       await queryRunner.query(
-        `UPDATE "${table}" SET "definition" = jsonb_build_object('type', 'other', 'model', NULL) || "definition"`,
+        `UPDATE "${table}" SET "definition" = jsonb_build_object('type', 'other', 'model', NULL) || "definition"
+         WHERE jsonb_typeof("definition") = 'object'`,
       );
     }
   }

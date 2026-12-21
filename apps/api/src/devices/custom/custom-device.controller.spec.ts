@@ -29,7 +29,7 @@ describe('the controllers of HTTP and MQTT devices', () => {
     mqttServices.trials as never,
     discovery as never,
   );
-  const body = { name: 'Laser', definition: { type: 'plug' } } as never;
+  const body = { name: 'Laser', definition: { states: [] } } as never;
 
   beforeEach(() => jest.clearAllMocks());
 
@@ -42,8 +42,8 @@ describe('the controllers of HTTP and MQTT devices', () => {
       await controller.createOne(body, USER);
       await controller.updateOne('id', body, USER);
       await controller.testAction(body, USER);
-      expect(devices.create).toHaveBeenCalledWith('Laser', { type: 'plug' }, ACTOR);
-      expect(devices.update).toHaveBeenCalledWith('id', 'Laser', { type: 'plug' }, ACTOR);
+      expect(devices.create).toHaveBeenCalledWith('Laser', { states: [] }, ACTOR);
+      expect(devices.update).toHaveBeenCalledWith('id', 'Laser', { states: [] }, ACTOR);
       // Deleting goes through the device pages, like for every provider (`DELETE /devices/:provider/:deviceId`).
       expect(controller).not.toHaveProperty('deleteOne');
       expect(trials.action).toHaveBeenCalledWith(body, ACTOR);

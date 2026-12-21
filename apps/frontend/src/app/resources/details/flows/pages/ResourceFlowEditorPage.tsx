@@ -15,7 +15,7 @@ import { FlowEditor } from '../FlowEditor';
 import type { EditorState } from '../editorBridge';
 import { EditorModeDialogs } from '../simpleMode/EditorModeDialogs';
 import { SimpleFlowWizard } from '../simpleMode/SimpleFlowWizard';
-import { MissingNodeNoticeProvider } from '../useMissingNodeNotice';
+import { MissingNodeNoticeProvider } from '../MissingNodeNoticeProvider';
 import { useEditorModeSwitch } from '../simpleMode/useEditorModeSwitch';
 import { useSimpleModeTranslations } from '../simpleMode/useSimpleModeTranslations';
 import { ResourceFlowDetailsModal } from './ResourceFlowDetailsModal';

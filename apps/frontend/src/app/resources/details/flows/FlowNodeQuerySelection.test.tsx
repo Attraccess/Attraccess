@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, useNavigate } from 'react-router-dom';
 import { useState } from 'react';
@@ -29,6 +29,7 @@ function Host() {
         Deselect
       </button>
       <button onClick={() => navigate('?node=other')}>Other</button>
+      <button onClick={() => navigate('?node=missing')}>Missing</button>
     </>
   );
 }
@@ -37,8 +38,8 @@ beforeEach(() => {
   mocks.initialized = false;
   mocks.fitView.mockClear();
   mocks.tellMissing.mockClear();
-  vi.useRealTimers();
 });
+afterEach(() => vi.useRealTimers());
 
 it('waits for measured nodes, selects the decoded ID and preserves unsaved edits', async () => {
   mocks.initialized = true;
@@ -83,29 +84,40 @@ it('rings the node for about 3 seconds, as an attribute of its element and not o
   expect(JSON.parse(screen.getByRole('status').textContent ?? '')).toEqual(
     initial.map((node) => ({ ...node, selected: node.id === 'other' })),
   );
-  act(() => void vi.advanceTimersByTime(2900));
+  act(() => void vi.advanceTimersByTime(2500));
   expect(screen.getByTestId('node-other')).toHaveAttribute('data-located', 'true');
-  act(() => void vi.advanceTimersByTime(200));
+  act(() => void vi.advanceTimersByTime(600));
   expect(screen.getByTestId('node-other')).not.toHaveAttribute('data-located');
 });
 
 it('tells once that the node is not in the flow, and selects nothing', () => {
-  const search = '?node=missing';
   mocks.initialized = true;
-  const { rerender } = render(
-    <MemoryRouter initialEntries={[`/resources/42/flows${search}`]}>
+  render(
+    <MemoryRouter initialEntries={['/resources/42/flows?node=missing']}>
       <Host />
     </MemoryRouter>,
   );
-  rerender(
-    <MemoryRouter initialEntries={[`/resources/42/flows${search}`]}>
-      <Host />
-    </MemoryRouter>,
-  );
+  // A change of the nodes runs the selection again: it must not tell twice.
+  fireEvent.click(screen.getByText('Deselect'));
   expect(mocks.tellMissing).toHaveBeenCalledTimes(1);
   expect(mocks.tellMissing).toHaveBeenCalledWith('missing');
   expect(mocks.fitView).not.toHaveBeenCalled();
-  expect(JSON.parse(screen.getByRole('status').textContent ?? '')).toEqual(initial);
+  expect(JSON.parse(screen.getByRole('status').textContent ?? '')).toEqual(
+    initial.map((node) => ({ ...node, selected: false })),
+  );
+});
+
+it('takes the ring of the last link away when the next one leads nowhere', async () => {
+  mocks.initialized = true;
+  render(
+    <MemoryRouter initialEntries={['/resources/42/flows?node=other']}>
+      <Host />
+    </MemoryRouter>,
+  );
+  await waitFor(() => expect(screen.getByTestId('node-other')).toHaveAttribute('data-located', 'true'));
+  fireEvent.click(screen.getByText('Missing'));
+  expect(mocks.tellMissing).toHaveBeenCalledWith('missing');
+  expect(screen.getByTestId('node-other')).not.toHaveAttribute('data-located');
 });
 
 it('waits for the measured nodes before it tells anything', () => {

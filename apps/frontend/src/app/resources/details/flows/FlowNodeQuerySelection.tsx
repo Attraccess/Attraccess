@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { type Node, useNodesInitialized, useReactFlow } from '@xyflow/react';
-import { markLocated } from './located';
+import { markLocated } from './markLocated';
 import { useMissingNodeNotice } from './useMissingNodeNotice';
 
 /** The element React Flow draws for a node. */
@@ -33,13 +33,14 @@ export function FlowNodeQuerySelection({
     }
     if (!initialized || handled.current === nodeId) return;
     handled.current = nodeId;
+    unmark.current?.();
+    unmark.current = null;
     if (!nodes.some((node) => node.id === nodeId)) {
       tellMissing(nodeId);
       return;
     }
     setNodes((current) => current.map((node) => ({ ...node, selected: node.id === nodeId })));
     void fitView({ nodes: [{ id: nodeId }], duration: 300, maxZoom: 1 });
-    unmark.current?.();
     const element = elementOf(nodeId);
     unmark.current = element ? markLocated(element) : null;
   }, [nodeId, initialized, nodes, setNodes, fitView, tellMissing]);

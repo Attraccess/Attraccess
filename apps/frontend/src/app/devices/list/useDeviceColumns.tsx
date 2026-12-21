@@ -27,9 +27,7 @@ export function useDeviceColumns(): DataTableColumn<DeviceListItemDto>[] {
       cell: (device) => (
         <div className="flex items-center gap-2">
           <DeviceIcon />
-          <div className="min-w-32">
-            <span className="block font-medium wrap-anywhere">{deviceName(device, tShared)}</span>
-          </div>
+          <span className="min-w-32 font-medium wrap-anywhere">{deviceName(device, tShared)}</span>
         </div>
       ),
     },

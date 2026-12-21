@@ -289,7 +289,10 @@ html[data-vt='back']::view-transition-new(page) {
 [data-located='true'] {
   outline: 2px solid var(--accent);
   outline-offset: 4px;
-  border-radius: var(--radius-lg, 0.75rem);
+}
+/* The ring follows the corners of what it surrounds: a flow node is a HeroUI Card. */
+.react-flow__node[data-located='true'] {
+  border-radius: min(32px, var(--radius-3xl));
 }
 :is([data-motion='full'], [data-motion='calm']) [data-located='true'] {
   animation: motion-locate 3s ease-out 1 both;
