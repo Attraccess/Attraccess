@@ -20,12 +20,17 @@ const mocks = vi.hoisted(() => ({
   test: vi.fn(),
   navigate: vi.fn(),
   status: undefined as unknown,
+  loadFailed: false,
 }));
 
 vi.mock('@attraccess/react-query-client', () => ({
   useMqttServersGetAllKey: 'MqttServersGetAll',
   useMqttServersGetStatusKey: 'MqttServersGetStatus',
-  useMqttServersGetOneById: () => ({ data: server, isLoading: false, isError: false }),
+  useMqttServersGetOneById: () => ({
+    data: mocks.loadFailed ? undefined : server,
+    isLoading: false,
+    isError: mocks.loadFailed,
+  }),
   useMqttServersGetStatus: () => ({ data: mocks.status }),
   useMqttServersUpdateOne: () => ({ mutate: mocks.update, isPending: false }),
   useMqttServersTestConnection: () => ({ mutateAsync: mocks.test, isPending: false }),
@@ -62,14 +67,32 @@ describe('EditMqttServerPage', () => {
     mocks.test.mockReset().mockResolvedValue({ ok: true, failedStep: 'login', steps: [] });
     mocks.navigate.mockReset();
     mocks.status = {};
+    mocks.loadFailed = false;
   });
   afterEach(cleanup);
+
+  it('says so when the server cannot be loaded', () => {
+    mocks.loadFailed = true;
+    renderPage();
+    expect(document.querySelector('[data-cy="edit-mqtt-server-page-not-found"]')).toHaveTextContent(
+      'This MQTT server does not exist',
+    );
+  });
 
   it('shows the live status chip and the error in the header', () => {
     mocks.status = { '4': { state: 'error', since: '2026-12-20T10:00:00Z', lastError: 'ECONNREFUSED' } };
     renderPage();
     expect(document.querySelector('[data-cy="edit-mqtt-server-status-chip"]')).toHaveTextContent('Error');
     expect(screen.getByText('ECONNREFUSED')).toBeInTheDocument();
+  });
+
+  it('saves the host and name without surrounding spaces, as the test sends them', async () => {
+    renderPage();
+    const host = document.querySelector('[data-cy="edit-mqtt-server-form-host-input"]') as HTMLInputElement;
+    await userEvent.clear(host);
+    await userEvent.type(host, '  broker.local  ');
+    await press('Save');
+    expect(mocks.update.mock.calls[0][0].body).toMatchObject({ host: 'broker.local', name: 'Broker' });
   });
 
   it('keeps the saved password when none is typed, and clears it on request', async () => {

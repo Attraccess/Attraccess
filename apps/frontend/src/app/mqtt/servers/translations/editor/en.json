@@ -92,6 +92,7 @@
     "savedDesc": "The MQTT server has been successfully updated.",
     "failedToUpdate": "Failed to update MQTT server.",
     "errorGeneric": "Error",
+    "notFound": "This MQTT server does not exist or could not be loaded.",
     "fixPort": "Fix the port before testing or saving.",
     "savedSeparately": "This card saves on its own."
   },

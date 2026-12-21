@@ -1,4 +1,4 @@
-import { PageHeader } from '@attraccess/plugins-frontend-ui';
+import { AlertStatusIcon, PageHeader } from '@attraccess/plugins-frontend-ui';
 import {
   useMqttServersGetOneById,
   useMqttServersGetAllKey,
@@ -6,7 +6,7 @@ import {
   useMqttServersUpdateOne,
   type CreateMqttServerDto,
 } from '@attraccess/react-query-client';
-import { Spinner } from '@heroui/react';
+import { Alert, AlertContent, AlertDescription, Spinner } from '@heroui/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -97,7 +97,7 @@ export function EditMqttServerPage() {
     setShowErrors(true);
     if (!isFormValid) return;
     const { password, ...others } = values;
-    const body: CreateMqttServerDto = { ...others };
+    const body: CreateMqttServerDto = { ...others, name: others.name.trim(), host: others.host.trim() };
     // Omission keeps the saved secret; an explicit empty string clears it.
     if (clearPassword) body.password = '';
     else if (password) body.password = password;
@@ -118,7 +118,19 @@ export function EditMqttServerPage() {
     );
   }
 
-  if (isError || !server) return null;
+  if (isError || !server) {
+    return (
+      <div className="max-w-5xl mx-auto px-4 py-8 flex flex-col gap-6" data-cy="edit-mqtt-server-page-not-found">
+        <PageHeader noMargin title={t('edit.title')} onBack={() => navigate(LIST_PATH)} />
+        <Alert status="danger">
+          <AlertStatusIcon status="danger" />
+          <AlertContent>
+            <AlertDescription>{t('edit.notFound')}</AlertDescription>
+          </AlertContent>
+        </Alert>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-5xl mx-auto px-4 py-8 flex flex-col gap-6" data-cy="edit-mqtt-server-page">
