@@ -6,6 +6,7 @@ import { writeFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { pickFeatures } from './dev-serve-picker.mts';
+import { applyDevelopmentLicense, isLicenseFlag, type LicenseRequest, parseLicenseFlags } from './dev-license.mts';
 import {
   discoverPlugins,
   ensureMatterToken,
@@ -31,6 +32,8 @@ interface LaunchOptions {
   plugins: string[];
   /** False with `--no-picker`: `--tui` then starts without asking what to include. */
   picker: boolean;
+  /** The TEST license `--license*` asks for (scripts/dev/dev-license.mts); undefined keeps the stored one. */
+  license?: LicenseRequest;
   passthroughArgs: string[];
 }
 
@@ -77,6 +80,7 @@ export function parseArgs(argv: string[]): LaunchOptions {
   let matter = false;
   let picker = true;
   const plugins = new Set<string>();
+  const licenseFlags: string[] = [];
   const passthroughArgs: string[] = [];
   const args = argv.slice(2);
   let sawDelimiter = false;
@@ -109,6 +113,10 @@ export function parseArgs(argv: string[]): LaunchOptions {
       picker = false;
       continue;
     }
+    if (isLicenseFlag(arg)) {
+      licenseFlags.push(arg);
+      continue;
+    }
     const plugin = arg.match(/^--with-plugins?=(.*)$/);
     if (plugin) {
       const names = plugin[1].split(',').map((name) => name.trim());
@@ -130,10 +138,11 @@ export function parseArgs(argv: string[]): LaunchOptions {
       passthroughArgs.push(arg);
     }
   }
-  if (only === 'frontend' && (kiosk || attractap || matter || plugins.size > 0)) {
-    throw new Error('Asset, plugin and Matter flags require the API. Use --only=api or omit --only=frontend.');
+  if (only === 'frontend' && (kiosk || attractap || matter || plugins.size > 0 || licenseFlags.length > 0)) {
+    throw new Error('Asset, plugin, Matter and license flags require the API. Use --only=api or omit --only=frontend.');
   }
-  return { only, tui, kiosk, attractap, matter, plugins: [...plugins].sort(), picker, passthroughArgs };
+  const license = parseLicenseFlags(licenseFlags);
+  return { only, tui, kiosk, attractap, matter, plugins: [...plugins].sort(), picker, license, passthroughArgs };
 }
 
 export async function resolvePort(envName: string, defaultStart: number, label: string): Promise<number> {
@@ -269,6 +278,14 @@ export async function main() {
     // production license server. Set it in the environment or .env to connect on purpose.
     if (licenseServerOffByDefault(join(process.cwd(), '.env'), childEnv))
       childEnv[LICENSE_SERVER_ENABLED_ENV] = 'false';
+    // Before plugins are prepared and the API starts: license-gated plugins then load on the first boot.
+    if (options.license) {
+      await applyDevelopmentLicense(options.license, {
+        workspaceRoot: process.cwd(),
+        env: childEnv,
+        log: (line) => console.log(line),
+      });
+    }
   }
 
   // Default: streamed output (agent/CI friendly). --tui: nx interactive terminal UI.
