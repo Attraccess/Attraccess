@@ -490,7 +490,7 @@ export class MqttClientService implements OnModuleDestroy {
       client.on('error', (error) => {
         if (!active) return;
         this.logger.error(`MQTT connection error for server ${server.name} (${url}): ${error.message}`);
-        this.connectionStates.error(serverId, error.message || String(error));
+        this.connectionStates.error(serverId, error.message || String(error), client.connected);
         this.updateHealthyServerCount();
       });
 

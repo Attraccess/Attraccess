@@ -133,6 +133,15 @@ describe('MqttClientService connection state (ATT-530)', () => {
     expect(service.connectionState(1)).toMatchObject({ state: 'connected', lastError: null });
   });
 
+  it('does not bring back such an error when the connection later closes cleanly', async () => {
+    const pending = await hold();
+    connection.open();
+    await pending.done;
+    connection.emit('error', new Error('Publish refused'));
+    connection.close();
+    expect(service.connectionState(1)).toMatchObject({ state: 'connecting', lastError: null });
+  });
+
   it('turns to an error when the broker keeps closing without accepting, and back on a connect', async () => {
     const pending = await hold();
     for (let close = 1; close < CLOSES_BEFORE_ERROR; close++) {

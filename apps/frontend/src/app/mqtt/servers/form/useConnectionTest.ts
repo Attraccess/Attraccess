@@ -50,7 +50,8 @@ export function useConnectionTest({ values, serverId, clearPassword = false }: O
         caCert: values.useTls ? values.caCert : undefined,
         tlsServername: values.useTls ? values.tlsServername : undefined,
         username: values.username,
-        password: values.password,
+        // "Clear saved password" tests without one, as Save would store none.
+        password: clearPassword ? undefined : values.password,
         clientId: values.clientId,
       }),
       ...(serverId === undefined ? {} : { serverId, clearPassword }),

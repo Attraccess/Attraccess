@@ -25,7 +25,12 @@ export class MqttConnectionStateTracker {
     this.set(serverId, 'connected', null);
   }
 
-  error(serverId: number, message: string): void {
+  /**
+   * mqtt.js also reports errors that leave the connection up (a refused publish): those do not make the connection
+   * failing, so a later clean close is not shown with the old error.
+   */
+  error(serverId: number, message: string, stillConnected = false): void {
+    if (stillConnected) return;
     this.set(serverId, 'error', message);
   }
 

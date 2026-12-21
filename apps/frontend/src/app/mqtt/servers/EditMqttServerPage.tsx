@@ -100,6 +100,8 @@ export function EditMqttServerPage() {
   const patch = (change: Partial<MqttServerFormValues>) => setValues((previous) => ({ ...previous, ...change }));
 
   const handleSave = () => {
+    // Enter in a field while a save runs would send it twice.
+    if (update.isPending) return;
     setShowErrors(true);
     if (!isConnectionFormValid(values)) return;
     // Omission keeps the saved secret; an explicit empty string clears it.
