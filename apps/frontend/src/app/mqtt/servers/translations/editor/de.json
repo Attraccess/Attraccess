@@ -5,7 +5,7 @@
     "error": "Fehler",
     "notInUse": "Nicht in Benutzung",
     "retryingSince": "Versuch läuft seit {{time}}",
-    "unknown": "–",
+    "unknown": "Unbekannt",
     "ariaLabel": "Verbindungsstatus: {{state}}",
     "notInUseHint": "Niemand abonniert diesen Server, deshalb hält Attraccess keine Verbindung zu ihm."
   },
@@ -34,7 +34,7 @@
     "passwordPlaceholder": "••••••••",
     "newPassword": "Neues Passwort (optional)",
     "newPasswordPlaceholder": "Ersatzpasswort eingeben",
-    "passwordSaved": "Leer lassen, um das gespeicherte Passwort zu behalten, oder tippen, um es zu ersetzen. Gespeicherte Passwörter werden nie angezeigt.",
+    "passwordSaved": "Leer lassen, um das gespeicherte Passwort zu behalten, oder tippen, um es zu ersetzen. Gespeicherte Passwörter werden nie angezeigt. Nach einer Änderung der Adresse oder der TLS-Einstellungen geben Sie das Passwort ein, um diese zu testen.",
     "clearPassword": "Gespeichertes Passwort löschen",
     "clearPasswordDescription": "Entfernt das gespeicherte Passwort, sobald Sie den Server speichern. Deaktivieren Sie die Option, um stattdessen ein neues einzugeben.",
     "clientId": "Client-ID (optional)",
@@ -63,9 +63,10 @@
     "works": "Die Verbindung funktioniert",
     "worksDetail": "Alle Schritte waren in {{ms}} ms erfolgreich.",
     "fails": "Fehlgeschlagen bei {{step}}: {{message}}",
+    "failsWithoutMessage": "Fehlgeschlagen bei {{step}}",
     "unsaved": "Getestet wurden die Einstellungen aus dem Formular, nicht die gespeicherten.",
     "outdated": "Die Einstellungen wurden nach diesem Test geändert. Testen Sie erneut, um sie zu prüfen.",
-    "requestFailed": "Der Test konnte nicht ausgeführt werden: {{message}}",
+    "requestFailed": "Der Test konnte nicht ausgeführt werden",
     "stepNames": {
       "dns": "DNS-Auflösung",
       "tcp": "TCP-Verbindung",
@@ -92,9 +93,7 @@
     "savedDesc": "Der MQTT-Server wurde erfolgreich aktualisiert.",
     "failedToUpdate": "Der MQTT-Server konnte nicht aktualisiert werden.",
     "errorGeneric": "Fehler",
-    "notFound": "Dieser MQTT-Server existiert nicht oder konnte nicht geladen werden.",
-    "fixPort": "Korrigieren Sie den Port, bevor Sie testen oder speichern.",
-    "savedSeparately": "Diese Karte speichert für sich."
+    "notFound": "Dieser MQTT-Server existiert nicht oder konnte nicht geladen werden."
   },
   "wizard": {
     "title": "MQTT-Server hinzufügen",
@@ -103,7 +102,8 @@
       "login": "Anmeldung",
       "test": "Testen & speichern"
     },
-    "stepOf": "Schritt {{current}} von {{total}}",
+    "stepsLabel": "Schritte",
+    "stepHeading": "Schritt {{current}} von {{total}}: {{label}}",
     "next": "Weiter",
     "back": "Zurück",
     "cancel": "Abbrechen",
@@ -114,7 +114,6 @@
     "createdDesc": "Ein neuer MQTT-Server wurde erfolgreich erstellt.",
     "failedToCreate": "Der MQTT-Server konnte nicht erstellt werden.",
     "errorGeneric": "Fehler",
-    "testHint": "Ein fehlgeschlagener Test hindert Sie nicht am Speichern: Der Broker ist vielleicht erst später erreichbar.",
-    "rabbitHint": "Einstellungen eines RabbitMQ-Brokers erscheinen auf der Bearbeiten-Seite, sobald der Server existiert."
+    "testHint": "Ein fehlgeschlagener Test hindert Sie nicht am Speichern: Der Broker ist vielleicht erst später erreichbar."
   }
 }

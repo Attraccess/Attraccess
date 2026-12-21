@@ -1,12 +1,11 @@
-import { AlertStatusIcon, PageHeader } from '@attraccess/plugins-frontend-ui';
+import { Button, PageHeader, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import {
   useMqttServersGetOneById,
   useMqttServersGetAllKey,
   useMqttServersGetStatusKey,
   useMqttServersUpdateOne,
-  type CreateMqttServerDto,
 } from '@attraccess/react-query-client';
-import { Alert, AlertContent, AlertDescription, Spinner } from '@heroui/react';
+import { Form, Spinner } from '@heroui/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -22,18 +21,26 @@ import { ConnectionCard } from './form/ConnectionCard';
 import { EditorSection } from './form/EditorSection';
 import { LoginCard } from './form/LoginCard';
 import { TlsCard } from './form/TlsCard';
-import { EMPTY_SERVER_FORM, isValidPort, type MqttServerFormValues } from './form/serverForm';
+import {
+  EMPTY_SERVER_FORM,
+  isValidPort,
+  isConnectionFormValid,
+  LIST_PATH,
+  toServerBody,
+  type MqttServerFormValues,
+} from './form/serverForm';
 import { useConnectionTest } from './form/useConnectionTest';
 import { useEditorTranslations } from './form/useEditorTranslations';
 import { ScadaFeedSection } from './scada/ScadaFeedSection';
-import { MqttServerStatusChip, useStatusDetail } from './status/MqttServerStatusChip';
+import { MqttServerStatusChip } from './status/MqttServerStatusChip';
 import { useMqttServerStatuses } from './status/useMqttServerStatuses';
+import { useStatusDetail } from './status/useStatusDetail';
 import { ConnectionTestResult } from './test/ConnectionTestResult';
 
 const PREFIX = 'edit-mqtt-server-form';
-
-/** Where to go after a save: back to the server list, as before. */
-const LIST_PATH = '/devices/mqtt/servers';
+/** The header's Save button sits outside the form and submits it by this id. */
+const FORM_ID = 'edit-mqtt-server-form';
+const PAGE_CLASS = 'max-w-5xl mx-auto px-4 py-8 flex flex-col gap-6';
 
 export function EditMqttServerPage() {
   const { serverId } = useParams<{ serverId: string }>();
@@ -43,7 +50,7 @@ export function EditMqttServerPage() {
   const { success, error: showError } = useToastMessage();
   const queryClient = useQueryClient();
   const { hasPermission } = useAuth();
-  const statuses = useMqttServerStatuses();
+  const { statuses, isLoading: statusLoading } = useMqttServerStatuses();
   const status = statuses[String(id)];
   const statusDetail = useStatusDetail(status);
 
@@ -91,16 +98,13 @@ export function EditMqttServerPage() {
   });
 
   const patch = (change: Partial<MqttServerFormValues>) => setValues((previous) => ({ ...previous, ...change }));
-  const isFormValid = values.name.trim() !== '' && values.host.trim() !== '' && isValidPort(values.port);
 
   const handleSave = () => {
     setShowErrors(true);
-    if (!isFormValid) return;
-    const { password, ...others } = values;
-    const body: CreateMqttServerDto = { ...others, name: others.name.trim(), host: others.host.trim() };
+    if (!isConnectionFormValid(values)) return;
     // Omission keeps the saved secret; an explicit empty string clears it.
+    const body = toServerBody(values);
     if (clearPassword) body.password = '';
-    else if (password) body.password = password;
     update.mutate({ path: { id }, body });
   };
 
@@ -112,7 +116,7 @@ export function EditMqttServerPage() {
 
   if (isLoading) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-8 flex justify-center">
+      <div className={`${PAGE_CLASS} items-center`}>
         <Spinner color="accent" data-cy="edit-mqtt-server-page-loading-spinner" />
       </div>
     );
@@ -120,30 +124,26 @@ export function EditMqttServerPage() {
 
   if (isError || !server) {
     return (
-      <div className="max-w-5xl mx-auto px-4 py-8 flex flex-col gap-6" data-cy="edit-mqtt-server-page-not-found">
-        <PageHeader noMargin title={t('edit.title')} onBack={() => navigate(LIST_PATH)} />
-        <Alert status="danger">
-          <AlertStatusIcon status="danger" />
-          <AlertContent>
-            <AlertDescription>{t('edit.notFound')}</AlertDescription>
-          </AlertContent>
-        </Alert>
+      <div className={PAGE_CLASS} data-cy="edit-mqtt-server-page-not-found">
+        <PageHeader noMargin title={t('edit.title')} backTo={LIST_PATH} />
+        <StatusAlert status="danger">{t('edit.notFound')}</StatusAlert>
       </div>
     );
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-4 py-8 flex flex-col gap-6" data-cy="edit-mqtt-server-page">
+    <div className={PAGE_CLASS} data-cy="edit-mqtt-server-page">
       <PageHeader
         noMargin
         title={
+          // Below md the host's bar truncates only the name, so the chip stays visible.
           <span className="flex flex-wrap items-center gap-3">
-            {server.name}
-            <MqttServerStatusChip status={status} data-cy="edit-mqtt-server-status-chip" />
+            <span data-title-text>{server.name}</span>
+            {!statusLoading && <MqttServerStatusChip status={status} data-cy="edit-mqtt-server-status-chip" />}
           </span>
         }
         subtitle={statusDetail ? <span data-cy="edit-mqtt-server-status-detail">{statusDetail}</span> : undefined}
-        onBack={() => navigate(LIST_PATH)}
+        backTo={LIST_PATH}
         actions={[
           {
             key: 'test',
@@ -157,39 +157,64 @@ export function EditMqttServerPage() {
             key: 'save',
             label: t('edit.save'),
             variant: 'primary',
-            onPress: handleSave,
-            isPending: update.isPending,
             dataCy: `${PREFIX}-update-button`,
+            isPending: update.isPending,
+            renderTrigger: (triggerProps) => <Button {...triggerProps} type="submit" form={FORM_ID} />,
           },
         ]}
       />
 
-      <ConnectionTestResult test={test} isUnsavedForm data-cy="edit-mqtt-server-test-result" />
-
-      <ConnectionCard values={values} onChange={patch} showErrors={showErrors} dataCyPrefix={PREFIX} />
-      <LoginCard
-        values={values}
-        onChange={patch}
-        dataCyPrefix={PREFIX}
-        hasSavedPassword
-        clearPassword={clearPassword}
-        onClearPasswordChange={setClearPassword}
+      <ConnectionTestResult
+        result={test.result}
+        requestError={test.requestError}
+        isRunning={test.isRunning}
+        isOutdated={test.isOutdated}
+        isUnsavedForm
+        data-cy="edit-mqtt-server-test-result"
       />
-      <TlsCard values={values} onChange={patch} dataCyPrefix={PREFIX} />
 
-      <EditorSection id="advanced" title={t('sections.advanced')} data-cy={`${PREFIX}-advanced-section`}>
-        <AdvancedFields values={values} onChange={patch} dataCyPrefix={PREFIX} />
-      </EditorSection>
+      {/* Enter in a field saves, as before the makeover. The SCADA feed and the explorer stay outside: they are not
+          part of the server and have fields of their own. */}
+      <Form
+        id={FORM_ID}
+        validationBehavior="aria"
+        onSubmit={(event) => {
+          event.preventDefault();
+          handleSave();
+        }}
+        className="flex flex-col gap-6"
+        data-cy={PREFIX}
+      >
+        <ConnectionCard values={values} onChange={patch} showErrors={showErrors} dataCyPrefix={PREFIX} />
+        <LoginCard
+          values={values}
+          onChange={patch}
+          dataCyPrefix={PREFIX}
+          hasSavedPassword={server.hasPassword}
+          clearPassword={clearPassword}
+          onClearPasswordChange={setClearPassword}
+        />
+        <TlsCard values={values} onChange={patch} dataCyPrefix={PREFIX} />
+
+        <EditorSection id="advanced" title={t('sections.advanced')} data-cy={`${PREFIX}-advanced-section`}>
+          <AdvancedFields values={values} onChange={patch} dataCyPrefix={PREFIX} />
+        </EditorSection>
+      </Form>
 
       {hasPermission('resources.update') && (
         <EditorSection id="scada" title={t('sections.scada')} data-cy="edit-mqtt-server-scada-section">
-          <ScadaFeedSection mqttServerId={server.id} />
+          <ScadaFeedSection mqttServerId={server.id} embedded />
         </EditorSection>
       )}
 
       {hasPermission(MQTT_EXPLORER_PERMISSION) && (
-        <EditorSection id="explorer" title={t('sections.explorer')} data-cy="edit-mqtt-server-explorer-section">
-          <MqttMessageExplorer mqttServerId={server.id} />
+        <EditorSection
+          id="explorer"
+          title={t('sections.explorer')}
+          unmountWhenClosed
+          data-cy="edit-mqtt-server-explorer-section"
+        >
+          <MqttMessageExplorer mqttServerId={server.id} hideTitle />
         </EditorSection>
       )}
 

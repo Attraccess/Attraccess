@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
@@ -33,7 +33,7 @@ vi.mock('react-router-dom', async (importOriginal) => ({
 
 const passing = {
   ok: true,
-  failedStep: 'login',
+  failedStep: null,
   steps: [{ step: 'dns', status: 'ok', durationMs: 1, message: 'Resolved' }],
 };
 const failing = {
@@ -127,6 +127,67 @@ describe('CreateMqttServerPage wizard', () => {
     await press('Next');
     await press('Save anyway');
     expect(mocks.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('offers Save anyway when the test request itself failed', async () => {
+    mocks.test.mockRejectedValue(new Error('Forbidden'));
+    renderPage();
+    await fillAddress();
+    await press('Next');
+    await press('Next');
+    expect(await screen.findByText('The test could not be run')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+    await press('Save anyway');
+    expect(mocks.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores the answer of an earlier test that arrives after a later one', async () => {
+    let answerFirst: (result: unknown) => void = () => undefined;
+    mocks.test.mockImplementationOnce(() => new Promise((resolve) => (answerFirst = resolve)));
+    renderPage();
+    await fillAddress();
+    await press('Next');
+    await press('Next');
+    await waitFor(() => expect(mocks.test).toHaveBeenCalledTimes(1));
+
+    await press('Test again');
+    expect(await screen.findByText('Connection works')).toBeInTheDocument();
+    await act(async () => answerFirst(failing));
+    expect(screen.queryByText(/Failed at/)).toBeNull();
+    expect(screen.getByText('Connection works')).toBeInTheDocument();
+  });
+
+  it('moves on with Enter in a field, checking the step first', async () => {
+    renderPage();
+    await fillAddress('', 'mqtt.local');
+    await userEvent.type(screen.getByLabelText('Host'), '{Enter}');
+    expect(screen.getByText('Enter a name.')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Username (Optional)')).toBeNull();
+
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Broker' } });
+    await userEvent.type(screen.getByLabelText('Host'), '{Enter}');
+    expect(await screen.findByLabelText('Username (Optional)')).toBeInTheDocument();
+    expect(mocks.test).not.toHaveBeenCalled();
+
+    await userEvent.type(screen.getByLabelText('Username (Optional)'), 'user{Enter}');
+    await waitFor(() => expect(mocks.test).toHaveBeenCalledTimes(1));
+    expect(mocks.create).not.toHaveBeenCalled();
+  });
+
+  it('moves the focus to the heading of the new step', async () => {
+    renderPage();
+    expect(screen.getByRole('heading', { name: 'Step 1 of 3: Address' })).not.toHaveFocus();
+    await fillAddress();
+    await press('Next');
+    expect(screen.getByRole('heading', { name: 'Step 2 of 3: Login' })).toHaveFocus();
+    await press('Back');
+    expect(screen.getByRole('heading', { name: 'Step 1 of 3: Address' })).toHaveFocus();
+  });
+
+  it('lists the steps with the current one marked', async () => {
+    renderPage();
+    const steps = screen.getByRole('list', { name: 'Steps' });
+    expect(steps.querySelector('[aria-current="step"]')).toHaveTextContent('1. Address');
   });
 
   it('goes back a step with its entries kept', async () => {

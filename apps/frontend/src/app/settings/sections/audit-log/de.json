@@ -373,6 +373,7 @@
     "publishValuesAfterBirth": "Aktuelle Werte nach Births",
     "host": "Host",
     "port": "Port",
+    "managementPort": "Verwaltungsport",
     "usernameConfigured": "Benutzername hinterlegt",
     "passwordChanged": "Passwort geändert",
     "useTls": "TLS aktiviert",

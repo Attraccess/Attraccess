@@ -11,15 +11,26 @@ import { useState, type ReactNode } from 'react';
 export interface EditorSectionProps {
   id: string;
   title: string;
-  /** Rendered only while the section is open, so something live inside it (the message explorer) is not running closed. */
   children: ReactNode;
+  /**
+   * Renders the content only while the section is open, so something live inside it (the message explorer) does not
+   * run closed. Without it the content stays mounted, only hidden, so a draft and its unsaved-changes guard (the SCADA
+   * feed form, the advanced fields) survive collapsing.
+   */
+  unmountWhenClosed?: boolean;
   'data-cy'?: string;
 }
 
-/** A collapsed section of the MQTT server editor. Its content mounts when opened and unmounts when closed. */
-export function EditorSection({ id, title, children, 'data-cy': dataCy }: Readonly<EditorSectionProps>) {
+/** A collapsed section of the MQTT server editor, headed at the level of the editor's cards. */
+export function EditorSection({
+  id,
+  title,
+  children,
+  unmountWhenClosed = false,
+  'data-cy': dataCy,
+}: Readonly<EditorSectionProps>) {
   const [expanded, setExpanded] = useState<Set<string | number>>(new Set());
-  const isOpen = expanded.has(id);
+  const showContent = !unmountWhenClosed || expanded.has(id);
 
   return (
     <Accordion
@@ -29,11 +40,11 @@ export function EditorSection({ id, title, children, 'data-cy': dataCy }: Readon
       data-cy={dataCy}
     >
       <AccordionItem id={id}>
-        <AccordionHeading>
+        <AccordionHeading level={2}>
           <AccordionTrigger>{title}</AccordionTrigger>
         </AccordionHeading>
         <AccordionPanel>
-          <AccordionBody className="flex flex-col gap-4">{isOpen ? children : null}</AccordionBody>
+          <AccordionBody className="flex flex-col gap-4">{showContent ? children : null}</AccordionBody>
         </AccordionPanel>
       </AccordionItem>
     </Accordion>

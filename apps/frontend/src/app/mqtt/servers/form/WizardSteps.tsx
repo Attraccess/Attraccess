@@ -1,24 +1,23 @@
 import { Chip } from '@heroui/react';
 
+interface WizardStepsProps {
+  labels: string[];
+  current: number;
+  /** Names the list, such as "Steps"; the step heading below says which step this is. */
+  label: string;
+}
+
 /** The steps of a wizard in a row, the current one highlighted. Not clickable: the buttons below move. */
-export function WizardSteps({
-  labels,
-  current,
-  description,
-}: Readonly<{ labels: string[]; current: number; description: string }>) {
+export function WizardSteps({ labels, current, label }: Readonly<WizardStepsProps>) {
   return (
-    <nav aria-label={description} className="flex flex-wrap items-center gap-2" data-cy="mqtt-wizard-steps">
-      <span className="sr-only">{description}</span>
-      {labels.map((label, index) => (
-        <Chip
-          key={label}
-          color={index === current ? 'accent' : 'default'}
-          variant={index === current ? 'primary' : 'soft'}
-          aria-current={index === current ? 'step' : undefined}
-        >
-          {index + 1}. {label}
-        </Chip>
+    <ol aria-label={label} className="flex flex-wrap items-center gap-2" data-cy="mqtt-wizard-steps">
+      {labels.map((stepLabel, index) => (
+        <li key={stepLabel} aria-current={index === current ? 'step' : undefined}>
+          <Chip color={index === current ? 'accent' : 'default'} variant={index === current ? 'primary' : 'soft'}>
+            {index + 1}. {stepLabel}
+          </Chip>
+        </li>
       ))}
-    </nav>
+    </ol>
   );
 }

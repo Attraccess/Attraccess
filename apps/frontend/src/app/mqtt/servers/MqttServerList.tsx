@@ -14,7 +14,6 @@ import en from './translations/list/en.json';
 import de from './translations/list/de.json';
 import {
   MqttServer,
-  type MqttServerConnectionStatus,
   useMqttServersGetAll,
   useMqttServersDeleteOne,
   useMqttServersGetAllKey,
@@ -22,7 +21,8 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { PluginSlot } from '../../plugins/PluginSlot';
 import { MQTT_SERVER_LIST_ROW_SLOT, MqttServerSlotContext } from '../mqtt.slots';
-import { MqttServerStatusChip, STATUS_SEVERITY, useStatusDetail } from './status/MqttServerStatusChip';
+import { MqttServerStatusCell } from './status/MqttServerStatusCell';
+import { STATUS_SEVERITY } from './status/statusSeverity';
 import { useMqttServerStatuses } from './status/useMqttServerStatuses';
 import { devicesUsingServer, type ServerInUse } from './serverInUse';
 import { ServerInUseDialog } from './ServerInUseDialog';
@@ -33,7 +33,7 @@ export function MqttServerList() {
   const { success, error: showError } = useToastMessage();
   const queryClient = useQueryClient();
   const [refusal, setRefusal] = useState<ServerInUse | null>(null);
-  const statuses = useMqttServerStatuses();
+  const { statuses, isLoading: statusesLoading } = useMqttServerStatuses();
 
   const { data: servers = [], isLoading, error } = useMqttServersGetAll();
 
@@ -118,11 +118,14 @@ export function MqttServerList() {
       id: 'status',
       header: t('columnStatus'),
       sortable: true,
+      // An unknown state is empty, which the table sorts last in both directions.
       sortValue: (server) => {
         const status = statuses[String(server.id)];
-        return status ? STATUS_SEVERITY[status.state] : STATUS_SEVERITY.not_in_use + 1;
+        return status ? STATUS_SEVERITY[status.state] : null;
       },
-      cell: (server) => <StatusCell status={statuses[String(server.id)]} serverId={server.id} />,
+      cell: (server) => (
+        <MqttServerStatusCell status={statuses[String(server.id)]} serverId={server.id} isLoading={statusesLoading} />
+      ),
     },
     {
       id: 'actions',
@@ -175,19 +178,5 @@ export function MqttServerList() {
       />
       <ServerInUseDialog refusal={refusal} onClose={() => setRefusal(null)} />
     </>
-  );
-}
-
-function StatusCell({
-  status,
-  serverId,
-}: Readonly<{ status: MqttServerConnectionStatus | undefined; serverId: number }>) {
-  const detail = useStatusDetail(status);
-  if (!status) return null;
-  return (
-    <div className="flex flex-col items-start gap-1">
-      <MqttServerStatusChip status={status} data-cy={`mqtt-server-list-status-${serverId}`} />
-      {detail && <span className="text-xs text-muted break-words max-w-xs">{detail}</span>}
-    </div>
   );
 }

@@ -13,34 +13,53 @@ const server = {
   port: 1883,
   useTls: false,
   username: 'user',
+  hasPassword: true,
 };
+
+interface UpdateOptions {
+  onSuccess: () => void;
+  onError: (err: unknown) => void;
+}
 
 const mocks = vi.hoisted(() => ({
   update: vi.fn(),
   test: vi.fn(),
   navigate: vi.fn(),
+  success: vi.fn(),
+  error: vi.fn(),
   status: undefined as unknown,
   loadFailed: false,
+  server: undefined as Record<string, unknown> | undefined,
+  permissions: [] as string[],
+  updateOptions: undefined as undefined | UpdateOptions,
 }));
 
 vi.mock('@attraccess/react-query-client', () => ({
   useMqttServersGetAllKey: 'MqttServersGetAll',
   useMqttServersGetStatusKey: 'MqttServersGetStatus',
   useMqttServersGetOneById: () => ({
-    data: mocks.loadFailed ? undefined : server,
+    data: mocks.loadFailed ? undefined : (mocks.server ?? server),
     isLoading: false,
     isError: mocks.loadFailed,
   }),
-  useMqttServersGetStatus: () => ({ data: mocks.status }),
-  useMqttServersUpdateOne: () => ({ mutate: mocks.update, isPending: false }),
+  useMqttServersGetStatus: () => ({ data: mocks.status, isLoading: false }),
+  useMqttServersUpdateOne: (_key: unknown, options: UpdateOptions) => {
+    mocks.updateOptions = options;
+    return { mutate: mocks.update, isPending: false };
+  },
   useMqttServersTestConnection: () => ({ mutateAsync: mocks.test, isPending: false }),
 }));
 vi.mock('../../../components/toastProvider', () => ({
-  useToastMessage: () => ({ success: vi.fn(), error: vi.fn() }),
+  useToastMessage: () => ({ success: mocks.success, error: mocks.error }),
 }));
-vi.mock('../../../hooks/useAuth', () => ({ useAuth: () => ({ hasPermission: () => false }) }));
-vi.mock('./scada/ScadaFeedSection', () => ({ ScadaFeedSection: () => null }));
-vi.mock('../explorer/MqttMessageExplorer', () => ({ MqttMessageExplorer: () => null }));
+vi.mock('../../../hooks/useAuth', () => ({
+  useAuth: () => ({ hasPermission: (permission: string) => mocks.permissions.includes(permission) }),
+}));
+vi.mock('./scada/ScadaFeedSection', () => ({
+  ScadaFeedSection: () => <input aria-label="SCADA draft" data-testid="scada-feed" />,
+}));
+vi.mock('../explorer/MqttMessageExplorer', () => ({ MqttMessageExplorer: () => <span data-testid="explorer" /> }));
+vi.mock('../explorer/permission', () => ({ MQTT_EXPLORER_PERMISSION: 'mqtt.explorer' }));
 vi.mock('../../plugins/PluginSlot', () => ({ PluginSlot: () => <span data-testid="detail-slot" /> }));
 vi.mock('react-router-dom', async (importOriginal) => ({
   ...(await importOriginal<typeof import('react-router-dom')>()),
@@ -60,14 +79,24 @@ function renderPage() {
 }
 
 const press = (name: string) => userEvent.click(screen.getByRole('button', { name }));
+const passwordInput = () =>
+  document.querySelector('[data-cy="edit-mqtt-server-form-password-input"]') as HTMLInputElement;
+const clearCheckbox = () => screen.getByRole('checkbox', { name: /Clear saved password/ });
+const lastUpdateBody = () => mocks.update.mock.calls.at(-1)?.[0].body;
+const lastTestBody = () => mocks.test.mock.calls.at(-1)?.[0].body;
 
 describe('EditMqttServerPage', () => {
   beforeEach(() => {
     mocks.update.mockReset();
-    mocks.test.mockReset().mockResolvedValue({ ok: true, failedStep: 'login', steps: [] });
+    mocks.test.mockReset().mockResolvedValue({ ok: true, failedStep: null, steps: [] });
     mocks.navigate.mockReset();
+    mocks.success.mockReset();
+    mocks.error.mockReset();
     mocks.status = {};
     mocks.loadFailed = false;
+    mocks.server = undefined;
+    mocks.permissions = [];
+    mocks.updateOptions = undefined;
   });
   afterEach(cleanup);
 
@@ -79,11 +108,17 @@ describe('EditMqttServerPage', () => {
     );
   });
 
-  it('shows the live status chip and the error in the header', () => {
+  it('shows the live status chip and the error in the header, the name apart for truncation', () => {
     mocks.status = { '4': { state: 'error', since: '2026-12-20T10:00:00Z', lastError: 'ECONNREFUSED' } };
     renderPage();
     expect(document.querySelector('[data-cy="edit-mqtt-server-status-chip"]')).toHaveTextContent('Error');
     expect(screen.getByText('ECONNREFUSED')).toBeInTheDocument();
+    expect(document.querySelector('[data-title-text]')).toHaveTextContent(/^Broker$/);
+  });
+
+  it('shows an unknown status when the server is missing from the status answer', () => {
+    renderPage();
+    expect(document.querySelector('[data-cy="edit-mqtt-server-status-chip"]')).toHaveAttribute('data-state', 'unknown');
   });
 
   it('saves the host and name without surrounding spaces, as the test sends them', async () => {
@@ -92,19 +127,91 @@ describe('EditMqttServerPage', () => {
     await userEvent.clear(host);
     await userEvent.type(host, '  broker.local  ');
     await press('Save');
-    expect(mocks.update.mock.calls[0][0].body).toMatchObject({ host: 'broker.local', name: 'Broker' });
+    expect(lastUpdateBody()).toMatchObject({ host: 'broker.local', name: 'Broker' });
   });
 
-  it('keeps the saved password when none is typed, and clears it on request', async () => {
+  it('submits the form as Save: the header button belongs to it', async () => {
     renderPage();
-    await press('Save');
-    expect(mocks.update).toHaveBeenCalledTimes(1);
-    expect(mocks.update.mock.calls[0][0]).toMatchObject({ path: { id: 4 } });
-    expect(mocks.update.mock.calls[0][0].body).not.toHaveProperty('password');
+    const save = screen.getByRole('button', { name: 'Save' });
+    expect(save).toHaveAttribute('type', 'submit');
+    expect(save).toHaveAttribute('form', 'edit-mqtt-server-form');
+    expect(screen.getByRole('button', { name: 'Test connection' })).toHaveAttribute('type', 'button');
 
-    await userEvent.click(screen.getByRole('checkbox', { name: /Clear saved password/ }));
-    await press('Save');
-    expect(mocks.update.mock.calls[1][0].body.password).toBe('');
+    fireEvent.submit(document.getElementById('edit-mqtt-server-form') as HTMLFormElement);
+    expect(mocks.update).toHaveBeenCalledTimes(1);
+  });
+
+  describe('password', () => {
+    it('offers no saved password to keep or clear when the server has none', () => {
+      mocks.server = { ...server, hasPassword: false };
+      renderPage();
+      expect(screen.queryByRole('checkbox', { name: /Clear saved password/ })).not.toBeInTheDocument();
+      expect(screen.queryByText(/Leave empty to keep the saved password/)).not.toBeInTheDocument();
+    });
+
+    it('keeps the saved password when none is typed', async () => {
+      renderPage();
+      await press('Save');
+      expect(mocks.update.mock.calls[0][0]).toMatchObject({ path: { id: 4 } });
+      expect(lastUpdateBody()).not.toHaveProperty('password');
+    });
+
+    it('sends a typed password as typed', async () => {
+      renderPage();
+      await userEvent.type(passwordInput(), ' new secret ');
+      await press('Save');
+      expect(lastUpdateBody().password).toBe(' new secret ');
+    });
+
+    it('keeps the saved password when a typed one is erased again', async () => {
+      renderPage();
+      await userEvent.type(passwordInput(), 'typo');
+      await userEvent.clear(passwordInput());
+      await press('Save');
+      expect(lastUpdateBody()).not.toHaveProperty('password');
+    });
+
+    it('clears it on request, with the field disabled, and keeps it again once unticked', async () => {
+      renderPage();
+      await userEvent.type(passwordInput(), 'typed');
+      await userEvent.click(clearCheckbox());
+      expect(passwordInput()).toBeDisabled();
+      expect(passwordInput()).toHaveValue('');
+      await press('Save');
+      expect(lastUpdateBody().password).toBe('');
+
+      await userEvent.click(clearCheckbox());
+      expect(passwordInput()).not.toBeDisabled();
+      await press('Save');
+      expect(lastUpdateBody()).not.toHaveProperty('password');
+    });
+  });
+
+  describe('connection test request', () => {
+    it('leaves the password out and does not clear it when the field is empty', async () => {
+      renderPage();
+      await press('Test connection');
+      await waitFor(() => expect(mocks.test).toHaveBeenCalledTimes(1));
+      expect(lastTestBody()).toMatchObject({ host: 'mqtt.local', port: 1883, serverId: 4, clearPassword: false });
+      expect(lastTestBody()).not.toHaveProperty('password');
+    });
+
+    it('asks for no password once Clear saved password is ticked', async () => {
+      renderPage();
+      await userEvent.click(clearCheckbox());
+      await press('Test connection');
+      await waitFor(() => expect(mocks.test).toHaveBeenCalledTimes(1));
+      expect(lastTestBody()).toMatchObject({ clearPassword: true });
+      expect(lastTestBody()).not.toHaveProperty('password');
+    });
+
+    it('sends a typed password', async () => {
+      renderPage();
+      await userEvent.type(passwordInput(), 'typed');
+      await press('Test connection');
+      await waitFor(() => expect(mocks.test).toHaveBeenCalledTimes(1));
+      expect(lastTestBody()).toMatchObject({ password: 'typed', clearPassword: false });
+    });
   });
 
   it('blocks saving and testing with an invalid port', async () => {
@@ -121,17 +228,72 @@ describe('EditMqttServerPage', () => {
     renderPage();
     await press('Test connection');
     await waitFor(() => expect(mocks.test).toHaveBeenCalledTimes(1));
-    expect(mocks.test.mock.calls[0][0].body).toMatchObject({ host: 'mqtt.local', port: 1883, serverId: 4 });
     expect(await screen.findByText('Connection works')).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText('Host'), { target: { value: 'other.local' } });
     expect(await screen.findByText(/settings changed after this test/)).toBeInTheDocument();
   });
 
-  it('shows TLS fields only with TLS on and the advanced section collapsed', () => {
+  it('goes back to the list after a save', () => {
+    renderPage();
+    mocks.updateOptions?.onSuccess();
+    expect(mocks.success).toHaveBeenCalled();
+    expect(mocks.navigate).toHaveBeenCalledWith('/devices/mqtt/servers');
+  });
+
+  it("shows the server's message when it refuses the save", () => {
+    renderPage();
+    mocks.updateOptions?.onError({
+      status: 409,
+      message: 'Conflict',
+      body: { message: 'Another SCADA feed already publishes as this group' },
+    });
+    expect(mocks.error).toHaveBeenCalledWith(
+      expect.objectContaining({ description: 'Another SCADA feed already publishes as this group' }),
+    );
+    expect(mocks.navigate).not.toHaveBeenCalled();
+  });
+
+  it('shows the TLS fields once TLS is on, with the advanced section collapsed', async () => {
     renderPage();
     expect(screen.queryByLabelText('CA Certificate (Optional)')).toBeNull();
-    expect(screen.queryByLabelText('Client ID (Optional)')).toBeNull();
+    await userEvent.click(screen.getByRole('switch', { name: 'Use TLS/SSL' }));
+    expect(screen.getByLabelText('CA Certificate (Optional)')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Advanced' })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('textbox', { name: 'Client ID (Optional)' })).toBeNull();
     expect(screen.getByTestId('detail-slot')).toBeInTheDocument();
+  });
+
+  describe('SCADA feed and message explorer', () => {
+    it('are left out without their permissions', () => {
+      renderPage();
+      expect(screen.queryByRole('button', { name: 'SCADA feed' })).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Message explorer' })).toBeNull();
+    });
+
+    it('keep the SCADA feed mounted while collapsed, so its draft survives', async () => {
+      mocks.permissions = ['resources.update'];
+      renderPage();
+      const trigger = screen.getByRole('button', { name: 'SCADA feed' });
+      expect(screen.getByTestId('scada-feed')).toBeInTheDocument();
+
+      await userEvent.click(trigger);
+      await userEvent.type(screen.getByTestId('scada-feed'), 'draft');
+      await userEvent.click(trigger);
+      expect(trigger).toHaveAttribute('aria-expanded', 'false');
+      expect(screen.getByTestId('scada-feed')).toHaveValue('draft');
+    });
+
+    it('mounts the message explorer only while its section is open', async () => {
+      mocks.permissions = ['mqtt.explorer'];
+      renderPage();
+      const trigger = screen.getByRole('button', { name: 'Message explorer' });
+      expect(screen.queryByTestId('explorer')).toBeNull();
+
+      await userEvent.click(trigger);
+      expect(screen.getByTestId('explorer')).toBeInTheDocument();
+      await userEvent.click(trigger);
+      expect(screen.queryByTestId('explorer')).toBeNull();
+    });
   });
 });

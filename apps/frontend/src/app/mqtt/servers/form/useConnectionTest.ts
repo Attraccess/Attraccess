@@ -3,7 +3,7 @@ import {
   type MqttConnectionTestResult,
   type TestMqttConnectionDto,
 } from '@attraccess/react-query-client';
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { getApiErrorMessage } from '../../../../utils/apiError';
 import { connectionFingerprint, type MqttServerFormValues } from './serverForm';
 
@@ -24,6 +24,10 @@ interface Options {
   clearPassword?: boolean;
 }
 
+function withoutEmpty(fields: Record<string, string | undefined>): Record<string, string> {
+  return Object.fromEntries(Object.entries(fields).filter((entry): entry is [string, string] => !!entry[1]));
+}
+
 /** Runs the connection test against the form's current values and remembers which values it tested. */
 export function useConnectionTest({ values, serverId, clearPassword = false }: Options): ConnectionTestState {
   const mutation = useMqttServersTestConnection();
@@ -31,31 +35,35 @@ export function useConnectionTest({ values, serverId, clearPassword = false }: O
   const [requestError, setRequestError] = useState<string | null>(null);
   const [testedFingerprint, setTestedFingerprint] = useState<string | null>(null);
   const fingerprint = connectionFingerprint(values, clearPassword);
+  // Only the latest run may set the result: an earlier one that answers late would show settings no longer tested.
+  const latestRun = useRef(0);
 
   const run = useCallback(async () => {
+    const thisRun = ++latestRun.current;
     const body: TestMqttConnectionDto = {
       host: values.host.trim(),
       port: values.port,
       useTls: values.useTls,
-      ...(values.useTls
-        ? {
-            caCert: values.caCert || undefined,
-            tlsServername: values.tlsServername || undefined,
-            tlsInsecure: values.tlsInsecure,
-          }
-        : {}),
-      username: values.username || undefined,
-      password: values.password || undefined,
-      clientId: values.clientId || undefined,
+      ...(values.useTls ? { tlsInsecure: values.tlsInsecure } : {}),
+      // Empty optional fields are left out; without a typed password the API uses the saved one of `serverId`.
+      ...withoutEmpty({
+        caCert: values.useTls ? values.caCert : undefined,
+        tlsServername: values.useTls ? values.tlsServername : undefined,
+        username: values.username,
+        password: values.password,
+        clientId: values.clientId,
+      }),
       ...(serverId === undefined ? {} : { serverId, clearPassword }),
     };
     setRequestError(null);
     setTestedFingerprint(fingerprint);
     try {
       const response = (await mutation.mutateAsync({ body })) as MqttConnectionTestResult;
+      if (thisRun !== latestRun.current) return null;
       setResult(response);
       return response;
     } catch (err) {
+      if (thisRun !== latestRun.current) return null;
       setResult(null);
       setRequestError(getApiErrorMessage(err as Error));
       return null;

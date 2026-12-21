@@ -5,7 +5,7 @@
     "error": "Error",
     "notInUse": "Not in use",
     "retryingSince": "retrying since {{time}}",
-    "unknown": "–",
+    "unknown": "Unknown",
     "ariaLabel": "Connection status: {{state}}",
     "notInUseHint": "Nothing subscribes to this server, so Attraccess holds no connection to it."
   },
@@ -34,7 +34,7 @@
     "passwordPlaceholder": "••••••••",
     "newPassword": "New password (Optional)",
     "newPasswordPlaceholder": "Enter a replacement password",
-    "passwordSaved": "Leave empty to keep the saved password, or type to replace it. Saved passwords are never displayed.",
+    "passwordSaved": "Leave empty to keep the saved password, or type to replace it. Saved passwords are never displayed. After changing the address or TLS settings, type the password to test them.",
     "clearPassword": "Clear saved password",
     "clearPasswordDescription": "Removes the saved password when you save the server. Uncheck to enter a replacement instead.",
     "clientId": "Client ID (Optional)",
@@ -63,9 +63,10 @@
     "works": "Connection works",
     "worksDetail": "Every step passed in {{ms}} ms.",
     "fails": "Failed at {{step}}: {{message}}",
+    "failsWithoutMessage": "Failed at {{step}}",
     "unsaved": "The settings as they are in the form were tested, not the saved ones.",
     "outdated": "The settings changed after this test. Test again to check them.",
-    "requestFailed": "The test could not be run: {{message}}",
+    "requestFailed": "The test could not be run",
     "stepNames": {
       "dns": "DNS lookup",
       "tcp": "TCP connection",
@@ -92,9 +93,7 @@
     "savedDesc": "The MQTT server has been successfully updated.",
     "failedToUpdate": "Failed to update MQTT server.",
     "errorGeneric": "Error",
-    "notFound": "This MQTT server does not exist or could not be loaded.",
-    "fixPort": "Fix the port before testing or saving.",
-    "savedSeparately": "This card saves on its own."
+    "notFound": "This MQTT server does not exist or could not be loaded."
   },
   "wizard": {
     "title": "Add MQTT Server",
@@ -103,7 +102,8 @@
       "login": "Login",
       "test": "Test & save"
     },
-    "stepOf": "Step {{current}} of {{total}}",
+    "stepsLabel": "Steps",
+    "stepHeading": "Step {{current}} of {{total}}: {{label}}",
     "next": "Next",
     "back": "Back",
     "cancel": "Cancel",
@@ -114,7 +114,6 @@
     "createdDesc": "A new MQTT server has been successfully created.",
     "failedToCreate": "Failed to create MQTT server.",
     "errorGeneric": "Error",
-    "testHint": "A failed test does not stop you from saving: the broker may only be reachable later.",
-    "rabbitHint": "Settings of a RabbitMQ broker appear on the edit page once the server exists."
+    "testHint": "A failed test does not stop you from saving: the broker may only be reachable later."
   }
 }
