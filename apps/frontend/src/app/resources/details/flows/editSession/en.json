@@ -2,7 +2,13 @@
   "view": {
     "title": "View only",
     "description": "The flow is running. Choose “Edit” to change it: while you edit and stay on this page, the flow is paused.",
-    "edit": "Edit"
+    "edit": "Edit",
+    "replace": {
+      "title": "Replace your unsaved changes?",
+      "message": "Editing starts from the flow as it is saved now. Your unsaved changes on this page are replaced.",
+      "confirm": "Replace and edit",
+      "cancel": "Cancel"
+    }
   },
   "edit": {
     "title": "Flow paused while you edit",

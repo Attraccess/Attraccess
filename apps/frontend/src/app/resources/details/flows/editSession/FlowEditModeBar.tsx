@@ -65,16 +65,32 @@ export function FlowEditModeBar({ bridge, onDiscarded }: Readonly<Props>) {
         <StatusAlert status="accent" title={t('view.title')} data-cy="flow-edit-view-only">
           <span className="flex flex-wrap items-center gap-2">
             {t('view.description')}
-            <Button
-              size="sm"
-              variant="primary"
-              isPending={session.isEntering}
-              onPress={enter}
-              data-cy="flow-edit-start"
-            >
-              <PencilIcon size={14} />
-              {t('view.edit')}
-            </Button>
+            {/* Edit mode starts from the saved flow; unsaved changes left on the page (a lost lease) are replaced. */}
+            <ConfirmableButton
+              label={t('view.edit')}
+              status="warning"
+              confirm={{
+                title: t('view.replace.title'),
+                message: t('view.replace.message'),
+                confirmLabel: t('view.replace.confirm'),
+                cancelLabel: t('view.replace.cancel'),
+                'data-cy': 'flow-edit-replace-dialog',
+                confirmDataCy: 'flow-edit-replace',
+              }}
+              onConfirm={enter}
+              renderActivator={(open, { label }) => (
+                <Button
+                  size="sm"
+                  variant="primary"
+                  isPending={session.isEntering}
+                  onPress={() => (bridge.current?.isDirty ? open() : enter())}
+                  data-cy="flow-edit-start"
+                >
+                  <PencilIcon size={14} />
+                  {label}
+                </Button>
+              )}
+            />
           </span>
         </StatusAlert>
       ) : null}

@@ -2,7 +2,13 @@
   "view": {
     "title": "Nur ansehen",
     "description": "Der Flow läuft. Zum Ändern „Bearbeiten“ wählen: Solange Sie bearbeiten und auf dieser Seite sind, ist der Flow pausiert.",
-    "edit": "Bearbeiten"
+    "edit": "Bearbeiten",
+    "replace": {
+      "title": "Ungespeicherte Änderungen ersetzen?",
+      "message": "Die Bearbeitung beginnt mit dem Flow, wie er jetzt gespeichert ist. Ihre ungespeicherten Änderungen auf dieser Seite werden ersetzt.",
+      "confirm": "Ersetzen und bearbeiten",
+      "cancel": "Abbrechen"
+    }
   },
   "edit": {
     "title": "Flow pausiert, solange Sie bearbeiten",

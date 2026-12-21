@@ -174,6 +174,19 @@ describe('FlowEditModeBar', () => {
     expect(await screen.findByText('View only')).toBeInTheDocument();
   });
 
+  it('asks before Edit replaces unsaved changes left on the page with the saved flow', async () => {
+    const user = userEvent.setup();
+    state.dirty = true;
+    show();
+    await user.click(await screen.findByRole('button', { name: 'Edit' }));
+
+    expect(await screen.findByText('Replace your unsaved changes?')).toBeInTheDocument();
+    expect(api.enter).not.toHaveBeenCalled();
+    await user.click(screen.getByRole('button', { name: 'Replace and edit' }));
+    expect(await screen.findByText('Flow paused while you edit')).toBeInTheDocument();
+    expect(api.enter).toHaveBeenCalledOnce();
+  });
+
   it('shows who else edits the flow, without an Edit button', async () => {
     api.status.mockResolvedValue(lease(false, 'Ada Lovelace'));
     show();

@@ -113,15 +113,15 @@ describe('FlowTestCard', () => {
     expect(screen.queryByRole('button', { name: 'Stop test' })).toBeNull();
   });
 
-  it('takes a run that never reported its end as ended, a minute after the test stopped listening', () => {
+  it('keeps a long run (Wait steps) running, and takes it as ended only an hour after it started', () => {
     const claimed = { ...waiting, claimedAt: NOW.toISOString() };
     show(claimed);
     expect(screen.getByText('Test is running')).toBeInTheDocument();
 
-    act(() => vi.advanceTimersByTime(10 * 60_000 + 30_000));
+    act(() => vi.advanceTimersByTime(59 * 60_000));
     expect(screen.getByText('Test is running')).toBeInTheDocument();
 
-    act(() => vi.advanceTimersByTime(31_000));
+    act(() => vi.advanceTimersByTime(2 * 60_000));
     expect(screen.getByText(/^The test ended without a result\./)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Stop test' })).toBeNull();
     expect(screen.getByRole('button', { name: 'Test again' })).toBeInTheDocument();

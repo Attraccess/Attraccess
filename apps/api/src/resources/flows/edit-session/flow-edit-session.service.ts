@@ -13,7 +13,7 @@ import { MAX_TEST_EDGES, MAX_TEST_NODES } from '../dto/flow-edit-session.dto';
 import { nodesOnTheWayTo, startsRunsOnEvents } from './test-draft';
 
 /**
- * How long a flow stays paused after the editor's last renewal. The editor renews about every 20 s; a browser that
+ * How long a flow stays paused after the editor's last renewal. The editor renews about every 15 s; a browser that
  * throttles the timers of a background tab to one a minute still renews in time.
  */
 export const EDIT_LEASE_MS = 90_000;
@@ -141,9 +141,10 @@ export class FlowEditSessionService {
   /** "Save" ends edit mode: the saved version runs from now on. */
   public async endAfterSave(owner: FlowOwnerRef, flowId: number, userId: number): Promise<void> {
     const lease = await this.leases.read(flowId, new Date());
-    if (lease?.holder.userId !== userId) return;
+    if (lease && lease.holder.userId !== userId) return;
+    // Also an own lease that ran out: released, no late renewal can bring it back and pause the flow again.
     await this.leases.release(flowId, userId, new Date());
-    this.triggersChanged(owner);
+    if (lease) this.triggersChanged(owner);
   }
 
   /**

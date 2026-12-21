@@ -494,6 +494,20 @@ describe('Flow edit mode (PostgreSQL)', () => {
       ]);
     });
 
+    it('ends an own lease that ran out, so a late renewal cannot pause the flow again', async () => {
+      const now = new Date('2026-12-20T20:00:00Z');
+      fakeClock(now);
+      const a = instance();
+      await a.sessions.enter(owner(), flowId, ada);
+      jest.setSystemTime(new Date(now.getTime() + EDIT_LEASE_MS + 5_000));
+
+      await save(a.sessions, ada.id);
+
+      const refusal = await a.sessions.renew(owner(), flowId, ada.id).catch((error: unknown) => error);
+      expect((refusal as ConflictException).getResponse()).toMatchObject({ code: FlowEditRefusal.NotEditing });
+      expect(await a.leases.read(flowId, new Date())).toBeNull();
+    });
+
     it('lets a save without a user (scripts) through, and leaves the lease alone', async () => {
       const a = instance();
       await a.sessions.enter(owner(), flowId, ada);

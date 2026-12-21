@@ -10,7 +10,7 @@ import { FlowEditSessionService } from './flow-edit-session.service';
 const EDIT_MODE_DESCRIPTION =
   'While someone edits a flow it is paused for everyone: its saved version reacts to no event, and events in that time ' +
   'are dropped. This call starts edit mode (or extends the own lease); the editor then renews the lease about every ' +
-  '20 s with POST edit-session/renew. Without renewals the flow runs again about 90 s after the last one. Saving the ' +
+  '15 s with POST edit-session/renew. Without renewals the flow runs again about 90 s after the last one. Saving the ' +
   'canvas or leaving ends it at once. 409 FLOW_EDITED_BY_OTHER when someone else edits the flow; there is no take-over.';
 
 const RENEW_DESCRIPTION =

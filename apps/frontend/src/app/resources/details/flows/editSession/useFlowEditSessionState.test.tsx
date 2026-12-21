@@ -178,6 +178,20 @@ describe('useFlowEditSessionState heartbeat', () => {
     expect(api.enter).toHaveBeenCalledTimes(1);
   });
 
+  it('shows the flow view-only when the page comes back from the back/forward cache after leaving', async () => {
+    const { result } = await editingSession();
+    act(() => void window.dispatchEvent(new Event('pagehide')));
+    expect(api.leave).toHaveBeenCalledWith({ keepalive: true });
+
+    api.renew.mockRejectedValue(apiError('FLOW_NOT_IN_EDIT_MODE'));
+    const pageShow = Object.assign(new Event('pageshow'), { persisted: true });
+    act(() => void window.dispatchEvent(pageShow));
+
+    await waitFor(() => expect(result.current.mode).toBe('view'));
+    expect(api.renew).toHaveBeenCalledOnce();
+    expect(api.enter).toHaveBeenCalledTimes(1);
+  });
+
   it('waits for a renewal on its way before it leaves, so the renewal cannot pause the flow again', async () => {
     const { result } = await editingSession();
     let finishRenewal: (status: FlowEditSessionDto) => void = () => undefined;

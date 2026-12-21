@@ -219,8 +219,11 @@ export function useFlowEditSessionState(owner: FlowOwner, enabled = true): FlowE
     const timer = setInterval(renew, EDIT_HEARTBEAT_MS);
     // Back from the back/forward cache, or a tab in the background again in front: timers may have slept, and the
     // lease may be about to run out.
+    // Leaving the page released the lease (pagehide): the renewal is refused and the page shows the flow view-only.
     const onPageShow = (event: PageTransitionEvent) => {
-      if (event.persisted) renew();
+      if (!event.persisted) return;
+      heartbeatHeld.current = false;
+      renew();
     };
     const onVisibilityChange = () => {
       if (document.visibilityState === 'visible') renew();
