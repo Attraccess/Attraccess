@@ -66,6 +66,11 @@ export function CreateMqttServerPage() {
     }
   };
 
+  function goBack() {
+    if (step === 0) navigate(LIST_PATH);
+    else setStep(step - 1);
+  }
+
   const save = () => {
     const body: CreateMqttServerDto = { ...values, name: values.name.trim(), host: values.host.trim() };
     if (!body.password) delete body.password;
@@ -109,11 +114,7 @@ export function CreateMqttServerPage() {
       )}
 
       <div className="flex flex-wrap justify-between gap-3">
-        <Button
-          variant="secondary"
-          onPress={step === 0 ? () => navigate(LIST_PATH) : () => setStep(step - 1)}
-          data-cy={`${PREFIX}-back-button`}
-        >
+        <Button variant="secondary" onPress={goBack} data-cy={`${PREFIX}-back-button`}>
           {step === 0 ? t('wizard.cancel') : t('wizard.back')}
         </Button>
 
