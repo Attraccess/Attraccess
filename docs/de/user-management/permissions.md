@@ -27,29 +27,29 @@ Diese systemverwalteten Rollen sind vorinstalliert und können nicht gelöscht w
 
 ## Berechtigungsschlüssel
 
-| Kategorie | Schlüssel                      | Beschreibung                                                                                                    |
-| --------- | ------------------------------ | --------------------------------------------------------------------------------------------------------------- |
-| resources | `resources.read`               | Ressourcen anzeigen                                                                                             |
-| resources | `resources.create`             | Ressourcen anlegen                                                                                              |
-| resources | `resources.update`             | Ressourcen ändern, Flows bearbeiten, alle [Geräte](devices/overview.md#wer-was-darf) anlegen und verwenden      |
-| resources | `resources.delete`             | Ressourcen löschen                                                                                              |
-| resources | `resources.access.manage`      | Zugriff auf Ressourcen verwalten (Einweisungen)                                                                 |
-| resources | `resources.maintenance.manage` | Wartungen und Wartungsanfragen verwalten                                                                        |
-| resources | `resources.reports.export`     | Berichte zu Sitzungen und Betriebsdauer exportieren                                                             |
-| users     | `users.read`                   | Benutzer anzeigen                                                                                               |
-| users     | `users.create`                 | Benutzer anlegen                                                                                                |
-| users     | `users.update`                 | Benutzerkonten ändern                                                                                           |
-| users     | `users.delete`                 | Benutzer löschen                                                                                                |
-| users     | `users.roles.manage`           | Rollen zuweisen und entziehen                                                                                   |
-| users     | `users.api-tokens.manage`      | Persönliche API-Tokens anlegen, anzeigen, ändern und widerrufen                                                 |
-| users     | `users.rfid-cards.manage`      | RFID-Karten beliebiger Benutzer anzeigen, registrieren, aktivieren, deaktivieren und löschen                    |
-| users     | `users.two-factor.reset`       | Zwei-Faktor-Anmeldung wiederherstellen: Admin-Wiederherstellungscodes ausstellen und solche Anfragen genehmigen |
-| system    | `system.settings.manage`       | Systemkonfiguration ändern                                                                                      |
-| system    | `system.audit.read`            | Audit-Log lesen                                                                                                 |
-| system    | `system.sso.manage`            | SSO-Anbieter konfigurieren                                                                                      |
-| system    | `system.plugins.manage`        | Plugins installieren und konfigurieren                                                                          |
-| billing   | `billing.read`                 | Abrechnungsdaten anzeigen                                                                                       |
-| billing   | `billing.manage`               | Abrechnungskonfiguration und Transaktionen verwalten                                                            |
+| Kategorie | Schlüssel                      | Beschreibung                                                                                                                                                               |
+| --------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| resources | `resources.read`               | Ressourcen anzeigen                                                                                                                                                        |
+| resources | `resources.create`             | Ressourcen anlegen                                                                                                                                                         |
+| resources | `resources.update`             | Ressourcen ändern, Flows bearbeiten, alle [Geräte](devices/overview.md#wer-was-darf) anlegen und verwenden                                                                 |
+| resources | `resources.delete`             | Ressourcen löschen                                                                                                                                                         |
+| resources | `resources.access.manage`      | Zugriff auf Ressourcen verwalten (Einweisungen)                                                                                                                            |
+| resources | `resources.maintenance.manage` | Wartungen und Wartungsanfragen verwalten                                                                                                                                   |
+| resources | `resources.reports.export`     | Berichte zu Sitzungen und Betriebsdauer exportieren                                                                                                                        |
+| users     | `users.read`                   | Benutzer anzeigen                                                                                                                                                          |
+| users     | `users.create`                 | Benutzer anlegen                                                                                                                                                           |
+| users     | `users.update`                 | Benutzerkonten ändern. Passwort und E-Mail nur bei Benutzern mit [nicht mehr Berechtigungen als Sie](user-management/overview.md#benutzer-mit-mehr-berechtigungen-als-sie) |
+| users     | `users.delete`                 | Benutzer mit [nicht mehr Berechtigungen als Sie](user-management/overview.md#benutzer-mit-mehr-berechtigungen-als-sie) löschen                                             |
+| users     | `users.roles.manage`           | Rollen zuweisen und entziehen                                                                                                                                              |
+| users     | `users.api-tokens.manage`      | Persönliche API-Tokens anlegen, anzeigen, ändern und widerrufen                                                                                                            |
+| users     | `users.rfid-cards.manage`      | RFID-Karten beliebiger Benutzer anzeigen, registrieren, aktivieren, deaktivieren und löschen                                                                               |
+| users     | `users.two-factor.reset`       | Zwei-Faktor-Anmeldung wiederherstellen: Admin-Wiederherstellungscodes ausstellen und solche Anfragen genehmigen                                                            |
+| system    | `system.settings.manage`       | Systemkonfiguration ändern, einschließlich der Zwei-Faktor-Richtlinie                                                                                                      |
+| system    | `system.audit.read`            | Audit-Log lesen                                                                                                                                                            |
+| system    | `system.sso.manage`            | SSO-Anbieter konfigurieren                                                                                                                                                 |
+| system    | `system.plugins.manage`        | Plugins installieren und konfigurieren                                                                                                                                     |
+| billing   | `billing.read`                 | Abrechnungsdaten anzeigen                                                                                                                                                  |
+| billing   | `billing.manage`               | Abrechnungskonfiguration und Transaktionen verwalten                                                                                                                       |
 
 ## Plugin-Berechtigungen
 

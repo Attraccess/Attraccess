@@ -5,6 +5,7 @@ import { verifyKeyList, type KeyListVerification } from '@attraccess/license-ser
 import { AUDIT_RECORDER, AuditRecorder, SYSTEM_AUDIT_ACTOR } from '../audit/recorder/audit-event';
 import type { AppConfigType } from '../config/app.config';
 import { licenseKeyAuditEvent } from '../license/license-key-audit';
+import { acceptedLicensePublicKeys, type LicensePublicKeys } from '../license/test-licenses.gate';
 import { LICENSE_KEY_CHANGED_EVENT } from '../settings/constants';
 import { SettingsService } from '../settings/settings.service';
 
@@ -14,6 +15,18 @@ export type KeyListRejection = 'bad-signature' | 'wrong-instance' | 'not-newer' 
 export type KeyListOutcome =
   | { applied: true; added: number; removed: number; version: number }
   | { applied: false; reason: KeyListRejection | 'superseded' };
+
+/**
+ * Verifies a key list with the production key, and when that finds a bad signature, with the TEST key if `publicKeys`
+ * has one (development builds only, so that a license server run locally can sign lists with the TEST seed).
+ */
+export function verifyKeyListWith(token: string, publicKeys: LicensePublicKeys): KeyListVerification {
+  const verified = verifyKeyList(token, publicKeys.production);
+  if ('reason' in verified && verified.reason === 'bad-signature' && publicKeys.development) {
+    return verifyKeyList(token, publicKeys.development);
+  }
+  return verified;
+}
 
 /** Applies the signed key lists of the license server to the managed license keys. Manual keys are never touched. */
 @Injectable()
@@ -45,9 +58,9 @@ export class ManagedLicenseKeysService {
   }
 
   private async apply(token: string, instanceId: string, mayApply: () => boolean): Promise<KeyListOutcome> {
-    const publicKey = this.config.get<AppConfigType>('app')?.LICENSO_PUBLIC_KEY;
-    const verified: KeyListVerification = publicKey
-      ? verifyKeyList(token, publicKey)
+    const appConfig = this.config.get<AppConfigType>('app');
+    const verified: KeyListVerification = appConfig
+      ? verifyKeyListWith(token, acceptedLicensePublicKeys(appConfig))
       : { ok: false, reason: 'malformed' };
     if ('reason' in verified) {
       this.logger.warn(`Rejected a key list from the license server (${verified.reason}); nothing changed.`);

@@ -22,6 +22,7 @@ import {
   verifyAuthenticationResponse,
   type PublicKeyCredentialCreationOptionsJSON,
   type RegistrationResponseJSON,
+  type VerifiedAuthenticationResponse,
   generateRegistrationOptions,
   verifyRegistrationResponse,
 } from '@simplewebauthn/server';
@@ -230,29 +231,13 @@ export class PasskeyService {
       throw new UnauthorizedException('PasskeyUnknownCredential');
     }
 
-    const verification = await verifyAuthenticationResponse({
-      response,
-      expectedChallenge,
-      expectedOrigin,
-      expectedRPID: rpID,
-      requireUserVerification: false,
-      credential: {
-        id: passkey.credentialId,
-        publicKey: new Uint8Array(Buffer.from(passkey.publicKey, 'base64url')),
-        counter: passkey.counter,
-        transports: parseTransports(passkey.transports),
-      },
-    });
+    const verification = await this.verifyAssertion(response, passkey, expectedChallenge, { rpID, expectedOrigin });
 
     if (!verification.verified) {
       throw new UnauthorizedException('PasskeyAuthenticationFailed');
     }
 
-    await this.store.recordUse(passkey.id, {
-      counter: verification.authenticationInfo.newCounter,
-      backedUp: verification.authenticationInfo.credentialBackedUp,
-      usedAt: new Date(),
-    });
+    await this.recordUse(passkey.id, verification);
 
     const user = await this.store.findSignInUser(passkey.userId);
     if (!user) {
@@ -267,6 +252,37 @@ export class PasskeyService {
 
     this.logger.log(`User ${user.id} (${user.username}) proved passkey ${passkey.id}`);
     return user;
+  }
+
+  /** Checks the signature of an assertion against a stored passkey. The caller has consumed the challenge. */
+  async verifyAssertion(
+    response: AuthenticationResponseJSON,
+    passkey: PasskeyRecord,
+    expectedChallenge: string,
+    { rpID, expectedOrigin }: RelyingParty,
+  ): Promise<VerifiedAuthenticationResponse> {
+    return verifyAuthenticationResponse({
+      response,
+      expectedChallenge,
+      expectedOrigin,
+      expectedRPID: rpID,
+      requireUserVerification: false,
+      credential: {
+        id: passkey.credentialId,
+        publicKey: new Uint8Array(Buffer.from(passkey.publicKey, 'base64url')),
+        counter: passkey.counter,
+        transports: parseTransports(passkey.transports),
+      },
+    });
+  }
+
+  /** Stores the signature counter and backup state a verified assertion reported. */
+  async recordUse(passkeyId: number, { authenticationInfo }: VerifiedAuthenticationResponse): Promise<void> {
+    await this.store.recordUse(passkeyId, {
+      counter: authenticationInfo.newCounter,
+      backedUp: authenticationInfo.credentialBackedUp,
+      usedAt: new Date(),
+    });
   }
 
   async createRegistrationOptions(

@@ -9,13 +9,16 @@ import {
   UserIcon,
 } from 'lucide-react';
 import { ConfirmableButton, PageHeader, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { useSearchParams } from 'react-router-dom';
 import en from './en.json';
 import de from './de.json';
 import { UserAccountPluginSlot } from '../plugins/PluginSettingsSlots';
 import { UsernameForm } from './username';
 import { NameForm } from './name';
 import { EmailForm } from './email';
-import { SetPasswordForm } from '../user-management/details/components/setPasswordForm';
+import { ChangePasswordForm } from './password';
+import { IdentityCheckResultNotice } from './identity-check/IdentityCheckResultNotice';
+import { accountSectionRow } from './accountSections';
 import { useAuth } from '../../hooks/useAuth';
 import { TwoFactorCard } from './two-factor';
 import { PasskeysCard } from './passkeys';
@@ -37,6 +40,7 @@ export default function AccountPage() {
     de: { ...de, apiErrors: API_ERROR_TRANSLATIONS_DE },
   });
 
+  const [searchParams] = useSearchParams();
   const { user: me, hasPermission } = useAuth();
   const toast = useToastMessage();
   const canUseApiTokens = Boolean(me && hasPermission('users.api-tokens.manage'));
@@ -98,7 +102,7 @@ export default function AccountPage() {
               icon: <LockKeyholeIcon size={19} />,
               content: (
                 <div className="max-w-xl">
-                  <SetPasswordForm userId={me.id} username={me.username} />
+                  <ChangePasswordForm username={me.username} />
                 </div>
               ),
             },
@@ -207,7 +211,13 @@ export default function AccountPage() {
   return (
     <div>
       <PageHeader title={t('title')} subtitle={t('subtitle')} backTo="/" />
-      <SettingsDirectory groups={groups} searchLabel={t('search')} emptyMessage={t('noResults')} />
+      <IdentityCheckResultNotice />
+      <SettingsDirectory
+        groups={groups}
+        searchLabel={t('search')}
+        emptyMessage={t('noResults')}
+        initialOpenRow={accountSectionRow(searchParams.get('section'))}
+      />
       {me && (
         <div className="mx-auto mt-6 flex w-full max-w-3xl flex-col gap-6 empty:hidden">
           <UserAccountPluginSlot userId={me.id} />

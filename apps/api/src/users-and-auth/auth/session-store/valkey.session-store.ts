@@ -131,8 +131,16 @@ export class ValkeySessionStore implements SessionStore {
     );
   }
 
-  async revokeAllUserSessions(userId: number): Promise<number> {
-    return Number(await this.client.eval(REVOKE_USER_SCRIPT, 1, `${USER_SESSIONS_PREFIX}${userId}`, Date.now()));
+  async revokeAllUserSessions(userId: number, exceptSessionId?: string): Promise<number> {
+    return Number(
+      await this.client.eval(
+        REVOKE_USER_SCRIPT,
+        1,
+        `${USER_SESSIONS_PREFIX}${userId}`,
+        Date.now(),
+        exceptSessionId ?? '',
+      ),
+    );
   }
 
   async getLogoutSession(token: string): Promise<LogoutSession | null> {

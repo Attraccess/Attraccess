@@ -193,6 +193,28 @@ describe('PasskeyService', () => {
     });
   });
 
+  describe('verifyRegistration', () => {
+    const response = { id: 'cred-1', response: { clientDataJSON: clientDataFor('registration-challenge') } };
+    const stored = (userId: number | null) => ({
+      challenge: 'registration-challenge',
+      userId,
+      expiresAt: new Date(Date.now() + 60_000),
+    });
+
+    // Only the challenge ties this last step to the identity check that came before it.
+    it.each([
+      ['no challenge of a registration', null],
+      ['a sign-in challenge, which anyone can get', stored(null)],
+      ["another user's challenge", stored(43)],
+    ])('refuses %s', async (_name, challenge) => {
+      store.consumeChallenge.mockResolvedValue(challenge);
+      await expect(
+        service.verifyRegistration({ id: 42, username: 'sam' }, response as never, undefined, undefined, origin),
+      ).rejects.toThrow('PasskeyChallengeInvalid');
+      expect(store.register).not.toHaveBeenCalled();
+    });
+  });
+
   describe('sign-in audit', () => {
     const response = { id: 'cred-1', response: { clientDataJSON: clientDataFor('auth-challenge') } };
     const ip = '203.0.113.7';

@@ -13,12 +13,15 @@
   },
   "kind": {
     "nonProfit": "Community / Non-Profit",
-    "commercial": "Kommerziell"
+    "commercial": "Kommerziell",
+    "development": "Entwicklungslizenz"
   },
   "source": {
     "managed": "Verwaltet",
     "manual": "Manuell",
-    "managedHint": "Wird vom Lizenzserver verwaltet und kann hier nicht entfernt werden."
+    "managedHint": "Wird vom Lizenzserver verwaltet und kann hier nicht entfernt werden.",
+    "development": "Entwicklung",
+    "developmentHint": "Mit <command/> hinterlegt; entfernen Sie den Schlüssel mit <remove/>. Wird nur von Entwicklungs-Builds akzeptiert."
   },
   "limits": {
     "users": "Benutzer",

@@ -16,6 +16,7 @@ const state = vi.hoisted(() => ({
   save: vi.fn(),
   pick: vi.fn(),
   licenseOff: vi.fn(),
+  applyLicense: vi.fn(),
 }));
 vi.mock('node:child_process', () => ({
   spawn: state.spawn,
@@ -33,6 +34,10 @@ vi.mock('../lib/dev-serve-features.mts', async (original) => ({
   licenseServerOffByDefault: state.licenseOff,
 }));
 vi.mock('./dev-serve-picker.mts', () => ({ pickFeatures: state.pick }));
+vi.mock('./dev-license.mts', async (original) => ({
+  ...(await original<typeof import('./dev-license.mts')>()),
+  applyDevelopmentLicense: state.applyLicense,
+}));
 const NONE = { kiosk: false, attractap: false, matter: false, plugins: [] };
 let stdinIsTTY: boolean | undefined;
 let child: EventEmitter & {
@@ -100,9 +105,49 @@ describe('development server launcher', () => {
   ])('selects requested assets with %j', (flags, kiosk, attractap) => {
     expect(parseArgs(['node', 'script', ...flags])).toMatchObject({ kiosk, attractap });
   });
-  it('rejects asset, plugin and Matter preparation for a frontend-only launch', () => {
-    for (const flag of ['--with-kiosk', '--with-attractap', '--with-matter', '--with-plugin=wago'])
+  it('rejects asset, plugin, Matter and license flags for a frontend-only launch', () => {
+    for (const flag of [
+      '--with-kiosk',
+      '--with-attractap',
+      '--with-matter',
+      '--with-plugin=wago',
+      '--license=all',
+      '--license=none',
+    ])
       expect(() => parseArgs(['node', 'script', '--only=frontend', flag])).toThrow('require the API');
+  });
+  it('reads the license flags, and keeps the stored TEST key without --license', () => {
+    expect(parseArgs(['node', 'script']).license).toBeUndefined();
+    expect(
+      parseArgs([
+        'node',
+        'script',
+        '--license=wago,billing',
+        '--license-users=2',
+        '--license-resources=3',
+        '--license-expires-in=2m',
+        '--',
+        '--license=passed-through',
+      ]),
+    ).toMatchObject({
+      license: { preset: 'modules', modules: ['billing', 'wago'], users: 2, resources: 3, expiresInSeconds: 120 },
+      passthroughArgs: ['--license=passed-through'],
+    });
+    expect(parseArgs(['node', 'script', '--only=api', '--license=none']).license).toEqual({
+      preset: 'none',
+      modules: [],
+    });
+  });
+  it.each([
+    [['--license'], 'needs a value'],
+    [['--license-users=2'], 'needs --license'],
+    [['--license=none', '--license-resources=2'], 'cannot apply'],
+    [['--license=all', '--license-users=zero'], 'positive whole number'],
+    [['--license=all', '--license-expires-in=soon'], 'positive duration'],
+    [['--licence=all'], 'Unknown license flag: --licence=all'],
+    [['--license=all', '--license-user=2'], 'Unknown license flag: --license-user=2'],
+  ])('rejects the license flags %j', (flags, message) => {
+    expect(() => parseArgs(['node', 'script', ...flags])).toThrow(message);
   });
   it('collects plugins from repeated and comma-separated flags and turns the picker off', () => {
     expect(
@@ -362,6 +407,29 @@ describe('development server launcher', () => {
     vi.mocked(process.argv).splice(2, 1, '--only=frontend');
     await main();
     expect(state.spawnSync).not.toHaveBeenCalled();
+  });
+  it('stores the TEST license after preparing the database, before plugins are installed and the API starts', async () => {
+    const order: string[] = [];
+    state.spawnSync.mockImplementation(() => (order.push('database'), { status: 0 }));
+    state.applyLicense.mockImplementation(async () => void order.push('license'));
+    state.spawn.mockImplementation(() => (order.push('spawn'), child));
+    vi.spyOn(process, 'argv', 'get').mockReturnValue(['node', 'script', '--only=api', '--license=all']);
+    await main();
+    expect(order).toEqual(['database', 'license', 'spawn']);
+    expect(state.applyLicense).toHaveBeenCalledWith(
+      { preset: 'all', modules: [] },
+      expect.objectContaining({ workspaceRoot: process.cwd(), env: expect.any(Object) }),
+    );
+    state.applyLicense.mockClear();
+    vi.mocked(process.argv).splice(3, 1);
+    await main();
+    expect(state.applyLicense).not.toHaveBeenCalled();
+  });
+  it('starts nothing when the TEST license cannot be stored', async () => {
+    state.applyLicense.mockRejectedValue(new Error('Unknown license module: nope'));
+    vi.spyOn(process, 'argv', 'get').mockReturnValue(['node', 'script', '--license=nope']);
+    await expect(main()).rejects.toThrow('Unknown license module: nope');
+    expect(state.spawn).not.toHaveBeenCalled();
   });
   it('starts nothing when the development database cannot be prepared', async () => {
     state.spawnSync.mockReturnValue({ status: 1 });

@@ -46,7 +46,7 @@ export function KioskScreensaver({ enabled }: { enabled: boolean }) {
   // a button on the login form underneath. The window listeners above clear `active` and re-arm.
   return (
     <div
-      className="fixed inset-0 z-[100] flex flex-col items-center justify-center gap-6 bg-background text-accent"
+      className="fixed inset-x-0 bottom-0 top-[var(--development-license-banner-height,0px)] z-[100] flex flex-col items-center justify-center gap-6 bg-background text-accent"
       onPointerDown={(e) => e.preventDefault()}
     >
       <span className="text-sm tracking-wide text-muted">{t('lockedBy')}</span>
