@@ -31,7 +31,7 @@ export function ResourceIntroducersList({
 }: Readonly<ResourceIntroducersListProps>) {
   const { t } = useTranslations({ en, de });
 
-  const { data: allIntroducers, isLoading } = useResourceIntroducerNames(resourceId, { refresh: true });
+  const { data: allIntroducers, isLoading } = useResourceIntroducerNames(resourceId, { poll: true });
   const introducers = type ? allIntroducers?.filter((introducer) => introducer.role === type) : allIntroducers;
 
   if (isLoading) {
