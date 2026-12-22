@@ -10,6 +10,8 @@ interface CurrentPasswordFieldsProps {
   twoFactorCodeRequired: boolean;
   twoFactorCode: string;
   onTwoFactorCodeChange: (code: string) => void;
+  /** Marks the password as required, next to other fields that carry the mark. */
+  isRequired?: boolean;
   dataCyPrefix: string;
 }
 
@@ -24,6 +26,7 @@ export function CurrentPasswordFields(props: Readonly<CurrentPasswordFieldsProps
         value={props.currentPassword}
         onValueChange={props.onCurrentPasswordChange}
         autoComplete="current-password"
+        isRequired={props.isRequired}
         data-cy={`${props.dataCyPrefix}-current-password`}
       />
       {props.twoFactorCodeRequired && (

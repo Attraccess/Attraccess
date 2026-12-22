@@ -80,6 +80,7 @@ export function ChangePasswordForm({ username }: Readonly<ChangePasswordFormProp
         twoFactorCodeRequired={options.twoFactorCodeRequired}
         twoFactorCode={twoFactorCode}
         onTwoFactorCodeChange={setTwoFactorCode}
+        isRequired
         dataCyPrefix="change-password"
       />
       <PasswordField
