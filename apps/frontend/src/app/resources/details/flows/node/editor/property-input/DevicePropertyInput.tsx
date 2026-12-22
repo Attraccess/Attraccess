@@ -21,6 +21,8 @@ interface Props {
   deviceId: unknown;
   onChange: (device: { provider: string; deviceId: string }) => void;
   isRequired: boolean;
+  /** View-only: the device is shown but cannot be changed. */
+  isDisabled?: boolean;
   tNodeTranslations: TFunction;
 }
 
@@ -46,7 +48,7 @@ function groupByProvider(devices: readonly DeviceChoice[], nameOf: ProviderName)
 
 /** `controlKind: 'device'`: every device of every provider, grouped by provider and searchable by name and model. */
 export function DevicePropertyInput(props: Readonly<Props>) {
-  const { provider, deviceId, onChange, isRequired, tNodeTranslations: t } = props;
+  const { provider, deviceId, onChange, isRequired, isDisabled = false, tNodeTranslations: t } = props;
   const language = useTranslationState((state) => state.language);
   const schema = localizeProperty(props.schema, language);
   const { contains } = useFilter({ sensitivity: 'base' });
@@ -69,6 +71,7 @@ export function DevicePropertyInput(props: Readonly<Props>) {
       : null;
 
   const choose = (key: Key | null) => {
+    if (isDisabled) return;
     const device = devices.find((candidate) => keyOf(candidate) === key);
     if (device) onChange({ provider: device.provider, deviceId: device.deviceId });
   };
@@ -80,12 +83,14 @@ export function DevicePropertyInput(props: Readonly<Props>) {
       placeholder={t('nodes.genericConfig.device.placeholder')}
       value={selectedKey}
       onChange={(key) => choose(key as Key | null)}
-      isOpen={isOpen}
+      isOpen={isOpen && !isDisabled}
       onOpenChange={setIsOpen}
       isRequired={isRequired}
+      isDisabled={isDisabled}
       data-cy="flow-node-device-select"
     >
       <Label>{label}</Label>
+      <Description>{schema.description ?? t('nodes.genericConfig.device.hint')}</Description>
       <Autocomplete.Trigger>
         <Autocomplete.Value>
           {({ defaultChildren }) => {
@@ -95,7 +100,6 @@ export function DevicePropertyInput(props: Readonly<Props>) {
         </Autocomplete.Value>
         <Autocomplete.Indicator />
       </Autocomplete.Trigger>
-      <Description>{schema.description ?? t('nodes.genericConfig.device.hint')}</Description>
       <Autocomplete.Popover>
         <Autocomplete.Filter filter={contains}>
           <SearchField

@@ -103,12 +103,12 @@ A **path** selects a value. A **template** produces text. Use the form expected 
 
 | Setting                                     | Example                                            | Meaning                               |
 | ------------------------------------------- | -------------------------------------------------- | ------------------------------------- |
-| **If → Payload Path**                       | `device.data.payload.temperature`                  | Read the temperature directly         |
+| **If → Value from the data**                | `device.data.payload.temperature`                  | Read the temperature directly         |
 | **Set Payload → Key**                       | `reading.temperature`                              | Write a nested field                  |
-| **Get Variables → Payload path**            | `limits.temperature`                               | Copy the stored value into this field |
+| **Get Variables → Name in the data**        | `limits.temperature`                               | Copy the stored value into this field |
 | **Control device → an input of the action** | `Temperature: {{device.data.payload.temperature}}` | Render text using the current data    |
 
-Do not put `{{ }}` around an **If** path. Its comparison value is either literal text or another payload path, depending on **Comparison value is a payload path**. It is not a template.
+Do not put `{{ }}` around an **If** path. Its comparison value is either literal text or another payload path, depending on **Read the comparison value from the data**. It is not a template.
 
 ### Template Syntax
 
@@ -122,7 +122,7 @@ Template-enabled settings use [Handlebars expressions](https://handlebarsjs.com/
 | `{{device.data.payload.missing}}`     | Empty text                          |
 | `{{json device.data.payload}}`        | `{"temperature":42,"running":true}` |
 
-Nested values use dots. Literal keys containing dots use brackets: a variable whose key is `machine.mode` is read with `{{variables.resource.[machine.mode]}}`. A numeric form-answer path can be written as `{{formSubmissions.[12].answers.[34].value}}`.
+Nested values use dots. Keys containing dots or spaces use brackets: a variable whose key is `machine.mode` is read with `{{variables.resource.[machine.mode]}}`, and a device field named `outdoor temp` with `{{device.data.payload.[outdoor temp]}}`. A numeric form-answer path can be written as `{{formSubmissions.[12].answers.[34].value}}`.
 
 Handlebars supports [built-in helpers](https://handlebarsjs.com/guide/builtin-helpers.html), for example:
 
@@ -131,6 +131,16 @@ Handlebars supports [built-in helpers](https://handlebarsjs.com/guide/builtin-he
 ```
 
 Use **If** nodes for flow comparisons and branching. Templates render text; they do not evaluate JavaScript expressions such as `{{device.value > 40}}`.
+
+### Inserting Values
+
+You do not have to type templates. A setting that accepts them has **{ } Insert value** in the node dialog. It lists:
+
+- the data reaching the step, taken from the [latest test](flows/flow-editor.md#testing-a-flow) or from **Load input data**,
+- the triggering resource (`resource.*`),
+- the flow, resource and global variables.
+
+Pick a value and the editor inserts the matching template, such as `{{resource.name}}`, at the cursor. Keys with spaces or dots get brackets. You can also drag a value from the **Input** column of the dialog into the field. Settings that are not text, such as numbers or on/off switches, have a switch between a fixed value and a template.
 
 ### Escaping and JSON
 
@@ -278,7 +288,7 @@ Use `{{json someTextField}}` to preserve arbitrary text as a JSON string. Values
 1. In **Variables**, create a resource variable `targetTemperature` of type **Number**, value `40`.
 2. Add **Device event** with the device "Laser status" and its event "Status".
 3. Connect **Get Variables**: scope **Resource**, key `targetTemperature`, payload path `limits.temperature`.
-4. Connect **If**: payload path `device.data.payload.temperature`, operator `>`, enable **Comparison value is a payload path**, comparison value `limits.temperature`.
+4. Connect **If**: **Value from the data** `device.data.payload.temperature`, operator `>`, enable **Read the comparison value from the data**, comparison value `limits.temperature`.
 5. Connect **True** to **Control device** with an action that has a text input, for example a [web service](devices/http-devices.md#actions) or an [MQTT message](devices/mqtt-devices.md#actions) you defined. Choose **Use a value from the flow** for the text and enter `Laser at {{device.data.payload.temperature}} °C, limit {{limits.temperature}} °C`.
 
 With the example reading of `42`, the True branch sends `Laser at 42 °C, limit 40 °C`. **If** uses numeric conversion for `>`, `<`, `>=` and `<=`; equality and inequality compare string representations.

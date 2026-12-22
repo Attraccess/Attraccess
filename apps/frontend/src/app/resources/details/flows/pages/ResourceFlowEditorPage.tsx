@@ -20,6 +20,9 @@ import { useSimpleModeTranslations } from '../simpleMode/useSimpleModeTranslatio
 import { ResourceFlowDetailsModal } from './ResourceFlowDetailsModal';
 import { useRefreshResourceFlows } from './useRefreshResourceFlows';
 import { useResourceFlowsTranslations } from './useResourceFlowsTranslations';
+import { FlowEditSessionContext } from '../editSession/flowEditSessionContext';
+import { FlowEditModeBar } from '../editSession/FlowEditModeBar';
+import { useFlowEditSessionState } from '../editSession/useFlowEditSessionState';
 
 const isId = (value: number) => Number.isInteger(value) && value > 0;
 
@@ -63,6 +66,10 @@ export function ResourceFlowEditorPage() {
     refresh(flowId);
   }, [refresh, flowId]);
   const modeSwitch = useEditorModeSwitch({ owner, bridge, onChanged: onModeChanged });
+  const editSession = useFlowEditSessionState(owner, isId(resourceId) && isId(flowId));
+  // Discarded changes: the editor starts again from the saved flow.
+  const [editorKey, setEditorKey] = useState(0);
+  const discardEdits = useCallback(() => setEditorKey((key) => key + 1), []);
   const { mutate: setAdvanced } = update;
   const onNotFitting = useCallback(() => {
     setNotFittingFlowId(flowId);
@@ -97,43 +104,53 @@ export function ResourceFlowEditorPage() {
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-4" data-cy="resource-flow-editor">
-      <FlowEditorHeader
-        flow={flow}
-        backTo={listPath}
-        isSaving={update.isPending}
-        modeSwitch={
-          hasSimpleMode
-            ? {
-                isAdvanced: !isSimple,
-                isDisabled: modeSwitch.isBusy || update.isPending,
-                onChange: (isAdvanced) => modeSwitch.request(isAdvanced ? 'advanced' : 'simple'),
-              }
-            : undefined
-        }
-        onEnabledChange={(enabled) => update.mutate({ path: { resourceId, flowId }, body: { enabled } })}
-        onEditDetails={detailsModal.open}
-        dataCy="resource-flow"
-      />
-      <ResourceFlowDetailsModal
-        resourceId={resourceId}
-        isOpen={detailsModal.isOpen}
-        onOpenChange={detailsModal.setOpen}
-        flow={flow}
-      />
-      <div className="min-h-0 flex-1">
-        {isSimple ? (
-          <SimpleFlowWizard owner={owner} bridge={bridge} onNotFitting={onNotFitting} />
-        ) : (
-          <FlowEditor owner={owner} stopped={flow.stopped} bridge={bridge} />
-        )}
+    <FlowEditSessionContext.Provider value={editSession}>
+      <div className="flex h-full min-h-0 flex-col gap-4" data-cy="resource-flow-editor">
+        <FlowEditorHeader
+          flow={flow}
+          backTo={listPath}
+          isSaving={update.isPending}
+          modeSwitch={
+            hasSimpleMode
+              ? {
+                  isAdvanced: !isSimple,
+                  // Switching may save the flow, which only edit mode may.
+                  isDisabled: modeSwitch.isBusy || update.isPending || editSession.readOnly,
+                  onChange: (isAdvanced) => modeSwitch.request(isAdvanced ? 'advanced' : 'simple'),
+                }
+              : undefined
+          }
+          onEnabledChange={(enabled) => update.mutate({ path: { resourceId, flowId }, body: { enabled } })}
+          onEditDetails={detailsModal.open}
+          dataCy="resource-flow"
+        />
+        <ResourceFlowDetailsModal
+          resourceId={resourceId}
+          isOpen={detailsModal.isOpen}
+          onOpenChange={detailsModal.setOpen}
+          flow={flow}
+        />
+        <FlowEditModeBar bridge={bridge} onDiscarded={discardEdits} />
+        <div className="min-h-0 flex-1">
+          {isSimple ? (
+            // The wizard reads the saved flow once: it starts again when someone else saved the flow meanwhile.
+            <SimpleFlowWizard
+              key={`${editorKey}:${editSession.canvasRevision}`}
+              owner={owner}
+              bridge={bridge}
+              onNotFitting={onNotFitting}
+            />
+          ) : (
+            <FlowEditor key={editorKey} owner={owner} stopped={flow.stopped} bridge={bridge} />
+          )}
+        </div>
+        <EditorModeDialogs
+          owner={owner}
+          dialog={modeSwitch.dialog}
+          onConfirm={modeSwitch.confirm}
+          onCancel={modeSwitch.cancel}
+        />
       </div>
-      <EditorModeDialogs
-        owner={owner}
-        dialog={modeSwitch.dialog}
-        onConfirm={modeSwitch.confirm}
-        onCancel={modeSwitch.cancel}
-      />
-    </div>
+    </FlowEditSessionContext.Provider>
   );
 }

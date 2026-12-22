@@ -45,6 +45,11 @@ export interface FlowNodeRecord {
   updatedAt: Date;
   resourceId: number | null;
   flowId: number;
+  /**
+   * Set on a node of an unsaved canvas that a test in the flow editor runs: the id of that test. Such a node is not
+   * saved; its run follows the edges of the tested canvas and starts at most once.
+   */
+  testRunId?: string;
 }
 
 export interface FlowEdgeRecord {
@@ -94,4 +99,34 @@ export interface FlowResourceRecord {
   /** A door that only opens: it fires door unlocked, never locked or unlatched. */
   accessOnly: boolean;
   metadata: Record<string, unknown> | null;
+}
+
+/** Who edits a flow: while the lease lasts, the flow is paused and only this user may save or test it. */
+export interface FlowEditLeaseHolder {
+  userId: number;
+  displayName: string;
+}
+
+/** A test of the unsaved canvas, armed in the flow editor. Times are ISO strings. */
+export interface FlowTestState {
+  id: string;
+  startedAt: string;
+  /** The test listens for a trigger until then. */
+  expiresAt: string;
+  /** "Load input data": run only the nodes on the way to this node, and stop before it. Null for a whole test. */
+  targetNodeId: string | null;
+  /** When a trigger started the test's one run. */
+  claimedAt: string | null;
+  finishedAt: string | null;
+  /** Whether that run failed; null until it finished. */
+  failed: boolean | null;
+}
+
+/** The edit lease of a flow. Times are ISO strings. */
+export interface FlowEditLease {
+  holder: FlowEditLeaseHolder;
+  startedAt: string;
+  /** The flow runs again after this unless the editor renews the lease. */
+  expiresAt: string;
+  test: FlowTestState | null;
 }

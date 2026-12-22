@@ -22,6 +22,7 @@ const flowContext = vi.hoisted(() => ({
   owner: { kind: 'resource', resourceId: 1, flowId: 3 } as
     { kind: 'resource'; resourceId: number; flowId: number } | { kind: 'global'; flowId: number },
   resourceId: 1 as number | undefined,
+  readOnly: false,
 }));
 
 vi.mock('../context/flowContext', () => ({
@@ -84,6 +85,7 @@ describe('AttraccessNode', () => {
     vi.clearAllMocks();
     flowContext.owner = { kind: 'resource', resourceId: 1, flowId: 3 };
     flowContext.resourceId = 1;
+    flowContext.readOnly = false;
   });
 
   it('exposes the full title as a tooltip, as the card cuts long titles off', () => {
@@ -104,6 +106,34 @@ describe('AttraccessNode', () => {
 
     expect(screen.getByRole('button', { name: 'editNode' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'deleteNode.confirm' })).toBeInTheDocument();
+  });
+
+  it('opens a node without settings, so its test data can be seen', () => {
+    render(<AttraccessNode schema={schema} tNodeTranslations={tStub} tNodeExists={() => true} />);
+
+    expect(screen.getByRole('button', { name: 'editNode' })).toBeInTheDocument();
+  });
+
+  it('opens the step to look at it, not to edit it, on a view-only canvas', () => {
+    act(() => useTranslationState.getState().setLanguage('de'));
+    flowContext.readOnly = true;
+    render(<AttraccessNode schema={schema} tNodeTranslations={tStub} tNodeExists={() => true} />);
+
+    expect(screen.getByRole('button', { name: 'Schritt öffnen' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'editNode' })).toBeNull();
+    act(() => useTranslationState.getState().setLanguage('en'));
+  });
+
+  it('keeps a double-click for the node on a view-only canvas, where React Flow would zoom instead', () => {
+    const { container } = render(<AttraccessNode schema={schema} tNodeTranslations={tStub} tNodeExists={() => true} />);
+
+    expect(container.querySelector('.card')).toHaveClass('nopan');
+  });
+
+  it('offers no dialog in the catalog preview', () => {
+    render(<AttraccessNode schema={schema} previewMode tNodeTranslations={tStub} tNodeExists={() => true} />);
+
+    expect(screen.queryByRole('button', { name: 'editNode' })).not.toBeInTheDocument();
   });
 
   it('names the reason a node is unsupported by the kind of flow', () => {

@@ -126,6 +126,32 @@ describe('FlowResourceMonitor no-activity schedules', () => {
     expect(startFlow).toHaveBeenCalledTimes(12);
   });
 
+  it('does not fire a paused flow (being edited), and does not fire it at once when the editor is done', async () => {
+    const own = noActivityNode('own', 5, { resourceId: 10, flowId: 2 });
+    const { monitor, activity, startFlow, repository } = build([own], [], []);
+    activity.set(10, minutes(6));
+    await monitor.checkResourceActivity();
+    expect(startFlow).toHaveBeenCalledTimes(1);
+
+    // Someone edits the flow for a while, long enough for the node to be due.
+    repository.findInactivityTargets.mockResolvedValue([{ node: own, resourceId: 10, paused: true }]);
+    jest.setSystemTime(new Date(Date.now() + 6 * 60_000));
+    await monitor.checkResourceActivity();
+    expect(startFlow).toHaveBeenCalledTimes(1);
+
+    // Edited again right after it fired: when the editor leaves it waits for its time, as without the pause.
+    repository.findInactivityTargets.mockResolvedValue([{ node: own, resourceId: 10 }]);
+    await monitor.checkResourceActivity();
+    expect(startFlow).toHaveBeenCalledTimes(2);
+    repository.findInactivityTargets.mockResolvedValue([{ node: own, resourceId: 10, paused: true }]);
+    jest.setSystemTime(new Date(Date.now() + 60_000));
+    await monitor.checkResourceActivity();
+    repository.findInactivityTargets.mockResolvedValue([{ node: own, resourceId: 10 }]);
+    jest.setSystemTime(new Date(Date.now() + 60_000));
+    await monitor.checkResourceActivity();
+    expect(startFlow).toHaveBeenCalledTimes(2);
+  });
+
   it('only loads no-activity nodes of enabled global flows', async () => {
     const { monitor, repository } = build([], [], [10]);
     await monitor.checkResourceActivity();
@@ -202,6 +228,16 @@ describe('FlowResourceMonitor heartbeats', () => {
     await monitor.checkHealthHeartbeats();
 
     expect([...heartbeats.keys()]).toEqual([globalHeartbeatKey('hb', 7, 'bridge')]);
+  });
+
+  it("ignores the heartbeat node of a test's canvas: it runs once and watches nothing", async () => {
+    const tested = heartbeatNode('tested', 60, { resourceId: 7, flowId: 3, testRunId: 'test-1' });
+    const { monitor, heartbeats, health } = build([], [tested], []);
+    heartbeats.set(heartbeatKey(7, 'bridge'), secondsAgo(120));
+
+    await monitor.checkHealthHeartbeats();
+
+    expect(health.reportHealth).not.toHaveBeenCalled();
   });
 
   it('only loads heartbeat nodes of resource flows and enabled global flows', async () => {

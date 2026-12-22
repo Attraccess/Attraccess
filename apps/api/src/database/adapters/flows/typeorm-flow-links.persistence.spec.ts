@@ -6,6 +6,7 @@ import { legacyEngineTransactionScope } from '../common/legacy-engine-transactio
 import { unitOfWorkFor } from '../shared-unit-of-work';
 import { TypeOrmFlowGraphStore } from './typeorm-flow-graph.store';
 import { TypeOrmFlowTriggerStore } from './typeorm-flow-trigger.store';
+import { TypeOrmFlowEditLeaseStore } from './typeorm-flow-edit-lease.store';
 
 const LINK_IN = ResourceFlowNodeType.LINK_IN;
 const VARIABLE_CHANGED = ResourceFlowNodeType.INPUT_VARIABLE_CHANGED;
@@ -28,7 +29,7 @@ describe('flow link and flow trigger lookups (PostgreSQL)', () => {
 
   beforeAll(async () => {
     source = await createTestDataSource();
-    triggers = new TypeOrmFlowTriggerStore(source);
+    triggers = new TypeOrmFlowTriggerStore(source, new TypeOrmFlowEditLeaseStore(source));
     graph = new TypeOrmFlowGraphStore(source, unitOfWorkFor(source), { record: jest.fn() } as never);
     const resources = source.getRepository(Resource);
     const flows = source.getRepository(Flow);
@@ -101,12 +102,13 @@ describe('flow link and flow trigger lookups (PostgreSQL)', () => {
     it('finds a receive node with its flow, switched on or off', async () => {
       expect(await triggers.findLinkReceiver(laserMain.id, 'in-laser')).toEqual({
         node: expect.objectContaining({ id: 'in-laser', type: LINK_IN, flowId: laserMain.id, resourceId: laserId }),
-        flow: { id: laserMain.id, name: 'Main flow', enabled: true },
+        flow: { id: laserMain.id, name: 'Main flow', enabled: true, paused: false },
       });
       expect((await triggers.findLinkReceiver(laserOff.id, 'in-laser-off'))?.flow).toEqual({
         id: laserOff.id,
         name: 'Night mode',
         enabled: false,
+        paused: false,
       });
       expect((await triggers.findLinkReceiver(globalOn.id, 'in-global'))?.node.resourceId).toBeNull();
     });

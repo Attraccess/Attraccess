@@ -37,6 +37,15 @@ export interface FlowContextType {
   /** API validation errors by node id. */
   validationErrors: Record<string, NodeValidationError[]>;
   setValidationErrors: (errors: ReadonlyArray<NodeValidationError & { nodeId: string }>) => void;
+  /**
+   * True while the flow can only be viewed (nobody edits it here, or someone else edits it): the canvas allows no
+   * change, and node editors open read-only. False outside an edit session (the flow is editable).
+   */
+  readOnly: boolean;
+  /** Tests the unsaved canvas once (edit mode only); the next trigger event runs it. */
+  testFlow: () => Promise<void>;
+  /** "Load input data": tests the unsaved canvas up to this node and stops before it (edit mode only). */
+  loadInputFor: (nodeId: string) => Promise<void>;
 }
 
 export const FlowContext = createContext<FlowContextType | undefined>(undefined);

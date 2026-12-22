@@ -8,6 +8,7 @@ import { ResourceFlowChangedEvent } from './events/resource-flow-changed.event';
 import { FakeFlowGraphStore, FakeFlowResourceDirectory } from './fixtures/fake-flow-graph-store.test-fixture';
 import { flowsOfResource, NamedFlowsService } from './named-flows.service';
 import { ResourceFlowsService } from './resource-flows.service';
+import { noFlowEditSessions } from './edit-session/no-edit-mode.test-fixture';
 
 const testActor = { id: 7, authenticationMethod: 'session' as const };
 
@@ -18,7 +19,15 @@ const newService = (
   audit = { record: jest.fn().mockResolvedValue({}) },
 ) => {
   const service = new ResourceFlowsService(graph, resources, new DeviceFlowRig().schemas);
-  const flows = new NamedFlowsService(graph, service, audit as never, resources, events, {} as never);
+  const flows = new NamedFlowsService(
+    graph,
+    service,
+    audit as never,
+    resources,
+    events,
+    {} as never,
+    noFlowEditSessions(),
+  );
   const owner = flowsOfResource(1);
   return {
     graph,

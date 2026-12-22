@@ -66,6 +66,14 @@ export class ResourceFlowLog {
   flowId!: number;
 
   @ApiProperty({
+    description:
+      'Set on the entries of a test in the flow editor (an unsaved canvas run once, or "Load input data"): the id of that test',
+    required: false,
+    type: String,
+  })
+  testRunId?: string;
+
+  @ApiProperty({
     description: 'The name of the flow that this log belongs to, as it is now',
     example: 'Main flow',
     type: String,

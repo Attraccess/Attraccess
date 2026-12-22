@@ -7,6 +7,7 @@ import { toGraph } from '@attraccess/application-models';
 import { TestWrapper } from '../../../../../test-utils/wrappers';
 import type { EditorState } from '../editorBridge';
 import { SimpleFlowWizard } from './SimpleFlowWizard';
+import { FlowEditSessionContext, type FlowEditSessionContextType } from '../editSession/flowEditSessionContext';
 
 const OWNER = { kind: 'resource', resourceId: 5, flowId: 3 } as const;
 const state = vi.hoisted(() => ({ canvas: undefined as unknown, save: vi.fn(), isFetching: false }));
@@ -26,18 +27,23 @@ vi.mock('./SimpleFlowDeviceCard', async () => {
     SimpleFlowDeviceCard: ({
       device,
       isDuplicate,
+      isDisabled,
       onChange,
       onValidityChange,
     }: {
       device: { deviceId: string };
       isDuplicate: boolean;
+      isDisabled: boolean;
       onChange: (device: unknown) => void;
       onValidityChange: (isValid: boolean) => void;
     }) => {
       useEffect(() => onValidityChange(true));
       return (
         <div>
-          <p>device {device.deviceId || 'empty'}</p>
+          <p>
+            device {device.deviceId || 'empty'}
+            {isDisabled && ' (view only)'}
+          </p>
           {isDuplicate && <p>duplicate</p>}
           {device.deviceId === '' && <button onClick={() => onChange({ ...plug })}>pick the plug</button>}
         </div>
@@ -70,6 +76,28 @@ beforeEach(() => {
 });
 
 describe('SimpleFlowWizard', () => {
+  it('changes and saves nothing while the flow is view-only', () => {
+    render(
+      <TestWrapper
+        initialRoute="/"
+        routes={
+          <Route
+            path="/"
+            element={
+              <FlowEditSessionContext.Provider value={{ readOnly: true } as FlowEditSessionContextType}>
+                <SimpleFlowWizard owner={OWNER} bridge={bridge} onNotFitting={onNotFitting} />
+              </FlowEditSessionContext.Provider>
+            }
+          />
+        }
+      />,
+    );
+    expect(screen.getByText('device plug (view only)')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add device' })).toBeDisabled();
+    expect(screen.getByRole('checkbox')).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+  });
+
   it('does not save the same device and part twice', async () => {
     const user = userEvent.setup();
     show();

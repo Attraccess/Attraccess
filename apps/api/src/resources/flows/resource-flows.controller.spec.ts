@@ -14,6 +14,8 @@ import { NamedFlowsService } from './named-flows.service';
 import { ResourceFlowsController } from './resource-flows.controller';
 import { ResourceFlowsService } from './resource-flows.service';
 import { ResourceNamedFlowsController } from './resource-named-flows.controller';
+import { FlowEditSessionService } from './edit-session/flow-edit-session.service';
+import { noFlowEditSessions } from './edit-session/no-edit-mode.test-fixture';
 
 type Method = 'get' | 'post' | 'patch' | 'put' | 'delete';
 
@@ -38,6 +40,7 @@ describe('resource flow routes', () => {
   resources.addResource(7);
   resources.addResource(8);
   let app: INestApplication;
+  const executor = { findButtons: jest.fn(async (): Promise<object[]> => []) };
 
   beforeAll(async () => {
     const proxy = new Proxy({} as FakeFlowGraphStore, {
@@ -59,7 +62,8 @@ describe('resource flow routes', () => {
         { provide: AUDIT_RECORDER, useValue: { record: jest.fn().mockResolvedValue({}) } },
         { provide: EventEmitter2, useValue: new EventEmitter2() },
         { provide: EncryptionService, useValue: {} },
-        { provide: ResourceFlowsExecutorService, useValue: {} },
+        { provide: ResourceFlowsExecutorService, useValue: executor },
+        { provide: FlowEditSessionService, useValue: noFlowEditSessions() },
         { provide: ResourceListVisibilityService, useValue: { canSee: jest.fn(async () => true) } },
       ],
     })
@@ -119,6 +123,16 @@ describe('resource flow routes', () => {
       expect(graph.flows).toHaveLength(4);
     },
   );
+
+  it('offers the buttons the store lists for the resource', async () => {
+    executor.findButtons.mockResolvedValueOnce([
+      { id: 'n', type: 'input.button', data: { label: 'Saved' }, flowId: 1, resourceId: 7 },
+      { id: 'test-button', type: 'input.button', data: { label: 'Tested' }, flowId: 2, resourceId: 7 },
+    ]);
+    const { body } = await send('get', '/resources/7/flow/buttons').expect(200);
+    expect(body.map((button: { id: string }) => button.id)).toEqual(['n', 'test-button']);
+    expect(executor.findButtons).toHaveBeenCalledWith([7]);
+  });
 
   it('lists only the flows of the resource with their node counts and without internals', async () => {
     permissions.add('resources.update');

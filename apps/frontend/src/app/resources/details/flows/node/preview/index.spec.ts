@@ -69,7 +69,7 @@ describe('flow node previews', () => {
     ]);
     expect(rows({ target: 'user', userId: '{{user.id}}' })).toEqual([
       { label: 'Which session', value: 'The session of a user' },
-      { label: 'User id (templates allowed)', value: '{{user.id}}' },
+      { label: 'User id', value: '{{user.id}}' },
       { label: 'Notes', value: undefined },
     ]);
     expect(rows({ target: 'all' })[0]).toEqual({ label: 'Which session', value: 'All sessions' });

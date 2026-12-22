@@ -1,0 +1,11 @@
+{
+  "deviceHealthIdentifier": {
+    "value": "{{device}} ({{provider}})",
+    "unknownDevice": "Unbekanntes Gerät",
+    "setFromDevice": "Gesetzt aus dem Gerät „{{device}}“.",
+    "setFromUnknownDevice": "Gesetzt aus einem Gerät, das es nicht mehr gibt.",
+    "loading": "Gerät wird geladen …",
+    "setFromLoadingDevice": "Gesetzt aus einem Gerät.",
+    "setFromUnloadedDevice": "Gesetzt aus einem Gerät, das gerade nicht geladen werden kann."
+  }
+}

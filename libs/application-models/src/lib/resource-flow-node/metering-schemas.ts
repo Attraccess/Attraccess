@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 const MeteringTimeoutSecondsSchema = z.number().int().positive().max(600).default(30).meta({
+  advanced: true,
   helpText: 'Maximum time to wait for the branch to acknowledge or report, in seconds.',
 });
 
@@ -21,16 +22,17 @@ export const MeteringCollectNodeDataSchema = z.object({
     .max(1440)
     .default(1)
     .meta({ helpText: 'Read the meter at this interval, including outside sessions. 0 disables periodic collection.' }),
-  finalAttempts: z.number().int().min(1).max(10).default(3),
-  finalRetryDelaySeconds: z.number().int().min(0).max(120).default(5),
+  finalAttempts: z.number().int().min(1).max(10).default(3).meta({ advanced: true }),
+  finalRetryDelaySeconds: z.number().int().min(0).max(120).default(5).meta({ advanced: true }),
 });
 
 export const MeteringReadyNodeDataSchema = z.object({
   meterId: MeterIdSchema,
   baselineValue: z.string().optional().meta({
-    helpText: 'Current cumulative counter value (template). Leave empty if the start branch resets the counter.',
+    allowsTemplate: true,
+    helpText: 'Current total of the counter. Leave empty if the start branch resets the counter.',
   }),
-  source: z.string().optional(),
+  source: z.string().optional().meta({ allowsTemplate: true, advanced: true }),
 });
 
 export const MeteringReportNodeDataSchema = z.object({
@@ -42,11 +44,13 @@ export const MeteringReportNodeDataSchema = z.object({
   value: z
     .string()
     .min(1, 'Value is required')
-    .meta({ helpText: 'Non-negative measured value (template). No unit or conversion is applied.' }),
-  observedAt: z.string().optional(),
-  source: z.string().optional(),
+    .meta({ allowsTemplate: true, helpText: 'A number of zero or more. No unit is converted.' }),
+  observedAt: z.string().optional().meta({ allowsTemplate: true, advanced: true }),
+  source: z.string().optional().meta({ allowsTemplate: true, advanced: true }),
   usageId: z.string().optional().meta({
+    allowsTemplate: true,
+    advanced: true,
     helpText:
-      'Session the reading belongs to (template), for a meter measured per session when the flow does not run in a session lifecycle. Leave empty otherwise.',
+      'The session the reading belongs to, for a meter measured per session when the flow does not run for a session. Leave empty otherwise.',
   }),
 });

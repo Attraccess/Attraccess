@@ -28,6 +28,8 @@ You set a node up from top to bottom. Each choice decides what you can choose ne
 
 The name has up to 64 letters, digits, `_` or `-`, and does not start with a digit. `resource`, `variables`, `flowError` and words of the template language such as `this` and `true` are not allowed.
 
+Settings you rarely need are in the collapsed **Advanced** section of the [node dialog](flows/flow-editor.md#configuring-nodes): **Name of the result**, **On failure**, **Hysteresis**, **Minimum time between two starts**, **Also check the current value after an interruption**, **Also start for events missed while disconnected**, **Ignore a lost connection to the MQTT server** and **Also check the health found at a start of Attraccess**. The section opens by itself when one of them differs from its default.
+
 A flow with an incomplete node is saved, but the node is marked and fails when it runs; an incomplete trigger starts nothing. While a plugin is not running, a node keeps its settings and can still be saved.
 
 ## Device state changed

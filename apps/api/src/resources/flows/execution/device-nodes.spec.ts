@@ -4,6 +4,7 @@ import { FakeDeviceProvider } from '../../../devices/testing/fake-device-provide
 import { FlowLogRecorderService } from '../logs/flow-log-recorder.service';
 import { createFakeFlowTriggerStore, type FakeFlowNode } from './fixtures/fake-flow-trigger-store.test-fixture';
 import { ResourceFlowsExecutorService } from './resource-flows-executor.service';
+import { noFlowEditLeases } from '../edit-session/no-edit-mode.test-fixture';
 
 type Step = { type: T; data: object; after?: string };
 
@@ -53,6 +54,7 @@ describe('device nodes in a flow run', () => {
       } as never,
       {} as never,
       rig as never,
+      noFlowEditLeases(),
     );
     const [result] = (await executor.startFlow(nodes[0] as FlowNodeRecord, {
       payload: { order: 7, device: { value: 'from an earlier node' }, ...given },

@@ -7,6 +7,7 @@ import { FlowLogRecorderService } from '../../../resources/flows/logs/flow-log-r
 import type { MeteringRunContext } from '../../../resources/flows/node-executors';
 import { TEST_FLOW_ID } from '../../../test-utils/resource-flow.test-fixture';
 import { TypeOrmFlowTriggerStore } from '../flows/typeorm-flow-trigger.store';
+import { TypeOrmFlowEditLeaseStore } from '../flows/typeorm-flow-edit-lease.store';
 import { createFlowDefinedMeteringFixture } from './fixtures/flow-defined-meters.test-fixture';
 import { closeMeteringFixture, resetTestFixture } from './fixtures/setup.test-fixture';
 import { createUsageLifecycleFixture } from './fixtures/usage-lifecycle.test-fixture';
@@ -67,7 +68,7 @@ describe("billing a session from a device's energy counter", () => {
     devices.offer('fake', plug);
     await saveDeviceMeterFlow(scope);
     const executor = new ResourceFlowsExecutorService(
-      new TypeOrmFlowTriggerStore(scope.source),
+      new TypeOrmFlowTriggerStore(scope.source, new TypeOrmFlowEditLeaseStore(scope.source)),
       new FlowLogRecorderService(),
       {} as never,
       {} as never,
@@ -80,6 +81,7 @@ describe("billing a session from a device's energy counter", () => {
       } as never,
       {} as never,
       devices as never,
+      new TypeOrmFlowEditLeaseStore(scope.source),
     );
     executor.attachMetering(scope.metering);
     // The metering branches run on the real engine with the saved canvas.

@@ -102,7 +102,7 @@ describe('persisted resource introducer aggregation', () => {
         getActiveMaintenanceResourceIds: async () => new Set(),
         getMaintenanceManagedResourceIds: async () => new Set(),
       },
-      resourceFlowsService: { getNodesForResources: async () => new Map() },
+      resourceFlowsExecutorService: { findButtons: async () => [] },
       resourceUsageService: {
         getActiveSessions: async () =>
           new Map([[1, [{ user: { username: 'Occupant' }, startTime: new Date('2026-10-02T10:00:00Z') }]]]),

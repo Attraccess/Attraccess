@@ -1,5 +1,6 @@
 import type { ResourceType } from '@attraccess/application-models';
 import { MeteringRunContext } from '../node-executors';
+import type { FlowTestRun } from '../edit-session/test-draft';
 
 export interface FlowExecutionOptions {
   /** The user whose action started this run (start, stop, takeover, button press); none for a run a device or a timer started. */
@@ -23,6 +24,8 @@ export interface FlowExecutionOptions {
   linkOrigin?: Pick<FlowExecutionOptions, 'lifecycleAttemptId' | 'lifecycleCandidateCancellation' | 'metering'> & {
     resourceId: number | null;
   };
+  /** A test of an unsaved canvas: the nodes of its flow follow that canvas instead of the saved one. */
+  testRun?: FlowTestRun;
 }
 
 export interface UsageEventData {

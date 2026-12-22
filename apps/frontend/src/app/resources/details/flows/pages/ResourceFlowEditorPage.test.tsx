@@ -15,6 +15,37 @@ const state = vi.hoisted(() => ({
   resource: { type: 'machine' } as unknown,
 }));
 
+const api = vi.hoisted(() => ({
+  status: vi.fn(),
+  enter: vi.fn(),
+  renew: vi.fn(),
+  leave: vi.fn(),
+  startTest: vi.fn(),
+  cancelTest: vi.fn(),
+}));
+vi.mock('../editSession/flowEditSessionApi', () => ({
+  flowEditSessionApi: () => api,
+  flowEditSessionKey: () => ['edit-session'],
+}));
+const session = (isMine: boolean) => ({
+  lease: isMine
+    ? {
+        holder: { userId: 1, displayName: 'Me' },
+        startedAt: '2026-12-20T09:00:00.000Z',
+        expiresAt: '2026-12-20T09:01:00.000Z',
+        test: null,
+      }
+    : null,
+  isMine,
+  leaseMs: 60_000,
+});
+
+/** Edit mode, as after "Edit": the flow and its editor mode can be changed. */
+async function startEditing(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole('button', { name: 'Edit' }));
+  await screen.findByText('Flow paused while you edit');
+}
+
 vi.mock('../simpleMode/SimpleFlowWizard', () => ({
   SimpleFlowWizard: ({ onNotFitting }: { onNotFitting: () => void }) => (
     <div>
@@ -54,6 +85,10 @@ function show() {
 }
 
 beforeEach(() => {
+  vi.clearAllMocks();
+  api.status.mockResolvedValue(session(false));
+  api.enter.mockResolvedValue(session(true));
+  api.leave.mockResolvedValue(session(false));
   state.query = { data: FLOW, isError: false };
   state.update.mockClear();
   state.request.mockClear();
@@ -81,6 +116,21 @@ describe('ResourceFlowEditorPage', () => {
     expect(screen.queryByText('editor')).toBeNull();
   });
 
+  it('opens the flow view-only, and pauses it only once Edit is chosen', async () => {
+    state.query = { data: { ...FLOW, editorMode: 'simple', stopped: null }, isError: false };
+    const user = userEvent.setup();
+    show();
+
+    expect(await screen.findByText('View only')).toBeInTheDocument();
+    // Switching the editor mode may save the flow, which only edit mode may.
+    expect(screen.getByRole('switch', { name: 'Advanced' })).toBeDisabled();
+    expect(api.enter).not.toHaveBeenCalled();
+
+    await startEditing(user);
+    expect(api.enter).toHaveBeenCalledOnce();
+    expect(screen.getByRole('switch', { name: 'Advanced' })).toBeEnabled();
+  });
+
   describe('simple mode', () => {
     it('shows neither the wizard nor the canvas until the resource is known', () => {
       state.query = { data: { ...FLOW, editorMode: 'simple', stopped: null }, isError: false };
@@ -98,6 +148,7 @@ describe('ResourceFlowEditorPage', () => {
 
       expect(screen.getByText('wizard')).toBeInTheDocument();
       expect(screen.queryByText('editor')).toBeNull();
+      await startEditing(user);
       const advanced = screen.getByRole('switch', { name: 'Advanced' });
       expect(advanced).not.toBeChecked();
       await user.click(advanced);
@@ -110,6 +161,7 @@ describe('ResourceFlowEditorPage', () => {
       show();
 
       expect(screen.getByText('editor')).toBeInTheDocument();
+      await startEditing(user);
       await user.click(screen.getByRole('switch', { name: 'Advanced' }));
       expect(state.request).toHaveBeenCalledWith('simple');
     });

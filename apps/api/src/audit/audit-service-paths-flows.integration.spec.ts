@@ -30,6 +30,7 @@ import { ResourceHealthService } from '../resources/health/resource-health.servi
 import { setupAuditDatabase } from '../database/adapters/audit/audit.test-fixture';
 import { auditActorOf, AuditRecorder } from './recorder/audit-event';
 import { MqttServerUpdateChecks } from '../mqtt/mqtt-server-update-checks';
+import { noFlowEditLeases } from '../resources/flows/edit-session/no-edit-mode.test-fixture';
 
 /**
  * Changes that start outside an HTTP request — an MQTT message driving a flow, a plugin triggering a flow or calling
@@ -135,6 +136,7 @@ describe('audit recorded through flows, MQTT and the plugin context', () => {
       } as never,
       {} as never,
       {} as never,
+      noFlowEditLeases(),
     );
   }
 

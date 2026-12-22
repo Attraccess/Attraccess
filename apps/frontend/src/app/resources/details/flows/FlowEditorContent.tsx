@@ -10,6 +10,7 @@ import type { CheckedDocument } from './repair/flowDocument';
 import { RejectedFileRepair } from './repair/RejectedFileRepair';
 import { StoppedFlowRepair } from './repair/StoppedFlowRepair';
 import { UnsavedRepairBanner } from './repair/UnsavedRepairBanner';
+import { FlowTestCard } from './editSession/FlowTestCard';
 
 /** The canvas of a flow, or the repair screen for a stopped flow and for a file that cannot be imported. */
 export function FlowEditorContent({
@@ -88,6 +89,7 @@ export function FlowEditorContent({
       {!rejectedFile && (!stopped || repaired) && (
         <div className="flex h-full flex-col gap-2">
           {stopped && <UnsavedRepairBanner hasEdits={hasEdits} onBack={backToRepair} />}
+          <FlowTestCard />
           <div className="min-h-0 flex-1">
             <FlowEditorCanvas
               savedNodes={data.originalFlowData?.nodes}

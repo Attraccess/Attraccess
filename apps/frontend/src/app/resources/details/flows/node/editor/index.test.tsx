@@ -25,7 +25,7 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
   ...(await (() => ({
-    StandardDrawer: ({ isOpen, children }: { isOpen: boolean; children: React.ReactNode }) =>
+    StandardModal: ({ isOpen, children }: { isOpen: boolean; children: React.ReactNode }) =>
       isOpen ? <div>{children}</div> : null,
   }))()),
 }));
@@ -139,7 +139,7 @@ describe('dynamic node editor', () => {
     async function select(label: string, option: string, requestCount: number) {
       await user.click(screen.getByRole('button', { name: new RegExp(label) }));
       await user.click(await screen.findByRole('option', { name: option }));
-      expect(screen.getByText('editor.buttons.save')).toBeDisabled();
+      expect(screen.getByText('Apply')).toBeDisabled();
       submit();
       expect(mocks.update).not.toHaveBeenCalled();
       await waitFor(() => expect(mocks.resolveNodeSchema).toHaveBeenCalledTimes(requestCount));
@@ -158,12 +158,12 @@ describe('dynamic node editor', () => {
     await respond(2, commandSchema(true, ['set', 'pulse']));
     expect(await select('Operation', 'Pulse', 4)).toMatchObject({ operation: 'pulse' });
     await respond(3, commandSchema(true, ['set', 'pulse'], 'duration'));
-    expect(screen.getByText('editor.buttons.save')).toBeEnabled();
+    expect(screen.getByText('Apply')).toBeEnabled();
 
     expect(await select('Channel', 'Set-only output', 5)).toMatchObject({ channel: 'set-output', operation: 'pulse' });
     await respond(4, commandSchema(true, ['set'], undefined, 'new-revision'));
     expect(screen.getByText('nodes.genericConfig.selectAvailableOption')).toBeInTheDocument();
-    expect(screen.getByText('editor.buttons.save')).toBeDisabled();
+    expect(screen.getByText('Apply')).toBeDisabled();
     submit();
     expect(mocks.update).not.toHaveBeenCalled();
     expect(await select('Operation', 'Set', 6)).toMatchObject({ channel: 'set-output', operation: 'set' });
@@ -173,7 +173,7 @@ describe('dynamic node editor', () => {
     expect(screen.getByLabelText('Revision')).toHaveAttribute('readonly');
     expect(screen.getByLabelText('Revision')).toHaveValue('new-revision');
     expect(screen.queryByText('nodes.genericConfig.selectAvailableOption')).not.toBeInTheDocument();
-    await user.click(screen.getByText('editor.buttons.save'));
+    await user.click(screen.getByText('Apply'));
     expect(mocks.update).toHaveBeenCalledExactlyOnceWith('node', {
       command: 'first',
       controllerId: 2,
@@ -191,7 +191,7 @@ describe('dynamic node editor', () => {
       ...base,
       configSchema: { ...base.configSchema, required: ['missingChannel'] },
     });
-    expect(screen.getByText('editor.buttons.save')).toBeDisabled();
+    expect(screen.getByText('Apply')).toBeDisabled();
     submit();
     expect(mocks.update).not.toHaveBeenCalled();
   });
@@ -213,7 +213,7 @@ describe('dynamic node editor', () => {
     const timeout = screen.getByRole('textbox', { name: /Optional timeout/ });
     await user.clear(timeout);
     await user.tab();
-    await user.click(screen.getByText('editor.buttons.save'));
+    await user.click(screen.getByText('Apply'));
     expect(mocks.update).toHaveBeenCalledTimes(1);
     expect(mocks.update.mock.calls[0][1].timeout).toBeUndefined();
   });
@@ -257,7 +257,7 @@ describe('dynamic node editor', () => {
     await respond(0);
     fireEvent.change(screen.getByLabelText('Command'), { target: { value: 'second' } });
     submit();
-    expect(screen.getByText('editor.buttons.save')).toBeDisabled();
+    expect(screen.getByText('Apply')).toBeDisabled();
     expect(mocks.update).not.toHaveBeenCalled();
     await act(async () => vi.advanceTimersByTime(300));
     await respond(1, base, false);
@@ -273,7 +273,7 @@ describe('dynamic node editor', () => {
   it('ignores responses after close/reopen when an older resolution completes', async () => {
     render(editor());
     fireEvent.click(screen.getByText('Open'));
-    fireEvent.click(screen.getByText('editor.buttons.cancel'));
+    fireEvent.click(screen.getByText('Cancel'));
     fireEvent.click(screen.getByText('Open'));
     await respond(0, {
       ...base,
@@ -301,7 +301,7 @@ describe('dynamic node editor', () => {
     expect(screen.queryByLabelText('Stale')).not.toBeInTheDocument();
     submit();
     expect(mocks.update).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByText('editor.buttons.cancel'));
+    fireEvent.click(screen.getByText('Cancel'));
     await act(async () => vi.advanceTimersByTime(300));
     expect(mocks.resolveNodeSchema).toHaveBeenCalledTimes(2);
   });
@@ -445,4 +445,21 @@ it('sets provider and device together, hides hidden settings and keeps arguments
   expect(screen.queryByText(/provider/i)).toBeNull();
   submit();
   expect(mocks.update).toHaveBeenCalledWith('node', saved);
+});
+
+describe('node without settings', () => {
+  it('opens and says the step has no settings', async () => {
+    vi.useRealTimers();
+    const trigger = {
+      type: 'input.resource.usage.started',
+      inputs: [],
+      outputs: ['output'],
+      configSchema: { properties: {} },
+    } as unknown as ResourceFlowNodeSchemaDto;
+    render(editor(trigger));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Open' }));
+
+    expect(screen.getByText('This step has no settings.')).toBeInTheDocument();
+  });
 });

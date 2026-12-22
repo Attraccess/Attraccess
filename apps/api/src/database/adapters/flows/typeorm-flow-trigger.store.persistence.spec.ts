@@ -3,6 +3,7 @@ import { ResourceFlowNodeType, ResourceType, ResourceUsageAction } from '@attrac
 import { DataSource } from 'typeorm';
 import { closeTestDataSource, createTestDataSource } from '../../../test-utils/test-database';
 import { TypeOrmFlowTriggerStore } from './typeorm-flow-trigger.store';
+import { TypeOrmFlowEditLeaseStore } from './typeorm-flow-edit-lease.store';
 import { legacyEngineTransactionScope } from '../common/legacy-engine-transaction';
 
 // The trigger lookups run against a real PostgreSQL schema, so "disabled flows never run" is not only checked on fakes.
@@ -23,7 +24,7 @@ describe('TypeOrmFlowTriggerStore (PostgreSQL)', () => {
 
   beforeAll(async () => {
     source = await createTestDataSource();
-    store = new TypeOrmFlowTriggerStore(source);
+    store = new TypeOrmFlowTriggerStore(source, new TypeOrmFlowEditLeaseStore(source));
     const nodes = source.getRepository(ResourceFlowNode);
     const resources = source.getRepository(Resource);
     const flows = source.getRepository(Flow);
@@ -224,6 +225,20 @@ describe('TypeOrmFlowTriggerStore (PostgreSQL)', () => {
     expect(await store.findButton(laserId, 'laser-off-button')).toBeNull();
   });
 
+  it('lists the buttons of the enabled flows of the given resources, without other data than the label', async () => {
+    const nodes = source.getRepository(ResourceFlowNode);
+    await nodes.update({ id: 'laser-button' }, { data: { label: 'Fan', note: 'internal' } });
+    try {
+      expect(await store.findButtons([laserId, drillId])).toEqual([
+        expect.objectContaining({ id: 'laser-button', data: { label: 'Fan' }, resourceId: laserId }),
+      ]);
+      expect(await store.findButtons([drillId])).toEqual([]);
+      expect(await store.findButtons([])).toEqual([]);
+    } finally {
+      await nodes.update({ id: 'laser-button' }, { data: {} });
+    }
+  });
+
   it('pairs no-activity nodes with machines that have an active session', async () => {
     const noActivity = ResourceFlowNodeType.INPUT_RESOURCE_ACTIVITY_NO_ACTIVITY;
     const nodes = source.getRepository(ResourceFlowNode);
@@ -253,6 +268,16 @@ describe('TypeOrmFlowTriggerStore (PostgreSQL)', () => {
 
     const pairs = (await store.findInactivityTargets()).map((pair) => `${pair.node.id}:${pair.resourceId}`).sort();
     expect(pairs).toEqual([`idle-global:${laserId}`, `idle-laser:${laserId}`]);
+
+    // A flow someone edits stays in the list, marked, so its schedule survives the pause.
+    const flows = source.getRepository(Flow);
+    await flows.update({ id: laserFlowId }, { editLeaseUntil: new Date(Date.now() + 60_000) });
+    try {
+      const marked = (await store.findInactivityTargets()).map((pair) => `${pair.node.id}:${pair.paused}`).sort();
+      expect(marked).toEqual(['idle-global:false', 'idle-laser:true']);
+    } finally {
+      await flows.update({ id: laserFlowId }, { editLeaseUntil: null });
+    }
   });
 
   it('reads the resource a run acts on', async () => {

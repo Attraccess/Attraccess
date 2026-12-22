@@ -1,16 +1,26 @@
 import { Button, Card, Code, cn, Tooltip, TooltipContent, TooltipTrigger } from '@heroui/react';
 import { Handle, NodeToolbar, Position, useNodeId, NodeProps } from '@xyflow/react';
-import { Edit2Icon, Trash2Icon } from 'lucide-react';
+import { Edit2Icon, EyeIcon, Trash2Icon } from 'lucide-react';
 import { NodeEditor } from './editor/index';
 import { ResourceFlowLogType, ResourceFlowLog, ResourceFlowNodeSchemaDto } from '@attraccess/react-query-client';
 import { useFlowContext } from '../context/flowContext';
 import { schemaSupportsOwner } from '../flowOwner';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNodePreviewRows } from './preview/index';
-import { ConfirmableButton, TExists, TFunction, useTranslationState } from '@attraccess/plugins-frontend-ui';
+import {
+  ConfirmableButton,
+  TExists,
+  TFunction,
+  useTranslations,
+  useTranslationState,
+} from '@attraccess/plugins-frontend-ui';
 import { NodeValidationError, validationMessages } from './validationMessages';
 import { NodeNotice } from './NodeNotice';
 import { FailureEdgeNotice } from './FailureEdgeNotice';
+import { useNodeTestResult } from '../editSession/useNodeTestResult';
+import { NodeTestResultChip } from '../editSession/NodeTestResultChip';
+import viewDe from './editor/view/de.json';
+import viewEn from './editor/view/en.json';
 
 export interface Props {
   tNodeTranslations: TFunction;
@@ -69,7 +79,11 @@ export function AttraccessNode(props: Props) {
     [nodeId],
   );
 
-  const { addLiveLogReceiver, removeLiveLogReceiver, removeNode, resourceId, owner } = useFlowContext();
+  const { addLiveLogReceiver, removeLiveLogReceiver, removeNode, resourceId, owner, readOnly } = useFlowContext();
+  // The result of the newest test of this page marks the node until the next test.
+  // Only status and time: new log entries of other nodes, or this node's data, do not re-render the node.
+  const testResult = useNodeTestResult(previewMode ? null : nodeId);
+  const { t: tView } = useTranslations({ en: viewEn, de: viewDe });
   const supportedByOwner = schemaSupportsOwner(schema, owner);
   const unsupportedMessageKey =
     owner.kind === 'global' ? 'nodes.unsupportedInGlobalFlow' : 'nodes.unsupportedForResourceType';
@@ -99,7 +113,9 @@ export function AttraccessNode(props: Props) {
   );
 
   const cardClasses = useMemo(() => {
-    const baseClasses = 'bg-surface w-64 overflow-visible';
+    // `nopan` keeps a double-click for the node: React Flow marks only draggable nodes so, and on a view-only canvas
+    // its double-click zoom would take the event and the dialog would not open.
+    const baseClasses = 'nopan bg-surface w-64 overflow-visible';
 
     return cn(baseClasses, {
       'border-2 border-border': processingState === ProcessingState.IDLE && !isSelected,
@@ -107,10 +123,16 @@ export function AttraccessNode(props: Props) {
       'animate-pulse border-2 border-accent': processingState === ProcessingState.PROCESSING,
       'border-2 border-red-500': processingState === ProcessingState.FAILED,
       'border-2 border-green-500': processingState === ProcessingState.COMPLETED,
+      'border-2 border-success':
+        processingState === ProcessingState.IDLE && !isSelected && testResult?.status === 'completed',
+      'border-2 border-danger':
+        processingState === ProcessingState.IDLE && !isSelected && testResult?.status === 'failed',
+      'border-2 border-accent':
+        processingState === ProcessingState.IDLE && !isSelected && testResult?.status === 'stopped',
       'border-2 border-warning': hasValidationErrors,
       'opacity-60 grayscale border-dashed': !supportedByOwner,
     });
-  }, [processingState, supportedByOwner, isSelected, hasValidationErrors]);
+  }, [processingState, supportedByOwner, isSelected, hasValidationErrors, testResult?.status]);
 
   const targetHandlesWithStyles = useMemo((): { id: string; label?: string; style: React.CSSProperties }[] => {
     return schema.inputs.map((inputName, index) => {
@@ -150,11 +172,7 @@ export function AttraccessNode(props: Props) {
     });
   }, [schema, t, tNodeExists]);
 
-  const isEditable = useMemo(() => {
-    if (previewMode) {
-      return false;
-    }
-
+  const hasSettings = useMemo(() => {
     if (schema.configSchema.dynamic === true) {
       return true;
     }
@@ -166,7 +184,9 @@ export function AttraccessNode(props: Props) {
     }
 
     return true;
-  }, [previewMode, schema]);
+  }, [schema]);
+  // Every node on the canvas opens its dialog, also one without settings: its Input and Output show the test data.
+  const canOpen = !previewMode;
 
   const previewRows = useNodePreviewRows({ schema, tNodeTranslations: t, resourceId, owner });
 
@@ -183,12 +203,17 @@ export function AttraccessNode(props: Props) {
         <div>
           <NodeToolbar isVisible={data?.forceToolbarVisible || undefined} position={data?.toolbarPosition}>
             <div className="flex flex-row gap-2">
-              {isEditable && (
-                <Button isIconOnly onPress={openEditor} aria-label={t('editNode')}>
-                  <Edit2Icon size={12} />
+              {canOpen && (
+                // View-only, the dialog only shows the step: it is opened, not edited.
+                <Button
+                  isIconOnly
+                  onPress={openEditor}
+                  aria-label={readOnly ? tView('nodeEditorView.openStep') : t('editNode')}
+                >
+                  {readOnly ? <EyeIcon size={12} /> : <Edit2Icon size={12} />}
                 </Button>
               )}
-              {!previewMode && (
+              {!previewMode && !readOnly && (
                 <ConfirmableButton
                   label={t('deleteNode.confirm')}
                   status="error"
@@ -208,7 +233,7 @@ export function AttraccessNode(props: Props) {
             </div>
           </NodeToolbar>
           <div className="relative">
-            <Card className={cardClasses} onDoubleClick={isEditable ? openEditor : undefined}>
+            <Card className={cardClasses} onDoubleClick={canOpen ? openEditor : undefined}>
               <Card.Header className="flex flex-col gap-1">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center min-w-0">
@@ -216,6 +241,7 @@ export function AttraccessNode(props: Props) {
                       {nodeTitle}
                     </span>
                   </div>
+                  {testResult && <NodeTestResultChip result={testResult} />}
                   {!previewMode && (
                     <Tooltip>
                       <TooltipTrigger tabIndex={0}>
@@ -244,7 +270,7 @@ export function AttraccessNode(props: Props) {
                     </Tooltip>
                   )}
                 </div>
-                {(previewMode || !isEditable) && nodeDescription && (
+                {(previewMode || !hasSettings) && nodeDescription && (
                   <span className="text-xs text-muted text-wrap">{nodeDescription}</span>
                 )}
               </Card.Header>

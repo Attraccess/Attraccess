@@ -56,7 +56,8 @@ describe('template instead of a value', () => {
 
   it('offers no switch for a plain text, which takes an expression as it is', () => {
     show({ type: 'string', title: 'Text', allowsTemplate: true }, 'a');
-    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('button', { name: /nodes\.genericConfig\.template/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Insert value: Text' })).toBeInTheDocument();
   });
 
   it('accepts an expression only where the field allows one', () => {

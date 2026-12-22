@@ -1,5 +1,5 @@
 import { optionalUserDisplayName } from '@attraccess/shared';
-import { Inject, Injectable, ForbiddenException, NotFoundException, Logger } from '@nestjs/common';
+import { Inject, Injectable, ForbiddenException, NotFoundException, Logger, Optional } from '@nestjs/common';
 
 import {
   FlowNodeRecord,
@@ -11,9 +11,11 @@ import {
 import type { TransactionContext } from '../../../database/transaction-context';
 import { UNIT_OF_WORK, UnitOfWork } from '../../../database/unit-of-work';
 import { FLOW_BILLING_ITEM_STORE, FlowBillingItemStore } from '../flow-billing-item-store.port';
-import { FLOW_TRIGGER_STORE, FlowTriggerStore } from '../flow-trigger-store.port';
+import { FLOW_TRIGGER_STORE, type FlowButton, FlowTriggerStore } from '../flow-trigger-store.port';
 
-import { OnEvent } from '@nestjs/event-emitter';
+import { EventEmitter2, OnEvent } from '@nestjs/event-emitter';
+
+import { ResourceFlowChangedEvent } from '../events/resource-flow-changed.event';
 
 import { ResourceFlowVariablesService } from '../variables/resource-flow-variables.service';
 
@@ -45,7 +47,7 @@ import { FlowExecutionError } from '../errors/flow-execution.error';
 
 import { Cron, CronExpression } from '@nestjs/schedule';
 
-import { FlowExecutionEngine } from './flow-execution-engine';
+import { FlowExecutionEngine, settleFlowBranches } from './flow-execution-engine';
 
 import { FlowTriggerDispatcher } from './trigger-dispatcher';
 
@@ -56,6 +58,10 @@ import { DeviceNodesService } from '../../../devices/flow/device-nodes.service';
 import { buildNodeExecutorRegistry, meteringNodeExecutors, usageNodeExecutors } from './node-executor-registry';
 
 import { isGlobalFlowNode, triggerAppliesToResourceType } from './flow-node-queries';
+
+import { FLOW_EDIT_LEASE_STORE, type FlowEditLeaseStore } from '../edit-session/flow-edit-lease.port';
+
+import { FlowTestRuns } from '../edit-session/flow-test-runs';
 
 @Injectable()
 export class ResourceFlowsExecutorService {
@@ -73,7 +79,15 @@ export class ResourceFlowsExecutorService {
     flowTimer: FlowTimer,
     operatingIntervals: ResourceOperatingIntervalService,
     devices: DeviceNodesService,
+    @Inject(FLOW_EDIT_LEASE_STORE) leases: FlowEditLeaseStore,
+    @Optional() events?: EventEmitter2,
   ) {
+    // A claimed or finished test no longer offers its buttons: the resource page and readers fetch them again.
+    this.testRuns = new FlowTestRuns(leases, this.logger, ({ resourceId }) => {
+      if (resourceId !== null) {
+        events?.emit(ResourceFlowChangedEvent.EVENT_NAME, new ResourceFlowChangedEvent(resourceId));
+      }
+    });
     this.nodeExecutors = buildNodeExecutorRegistry({
       resourceActivity: this.resourceActivity,
       heartbeatLastSeen: this.heartbeatLastSeen,
@@ -136,6 +150,9 @@ export class ResourceFlowsExecutorService {
 
   protected readonly triggers: FlowTriggerDispatcher;
 
+  /** Tests in the flow editor; their trigger nodes (marked with `testRunId`) start a run of the tested canvas, once. */
+  protected readonly testRuns: FlowTestRuns;
+
   protected readonly monitor: FlowResourceMonitor;
 
   public async pressButton(resourceId: number, buttonId: string, executingUserId: number) {
@@ -157,6 +174,14 @@ export class ResourceFlowsExecutorService {
     await this.startFlow(button, { payload: { usageId: pressingSession.id } }, undefined, new Map(), {
       actorUserId: executingUserId,
     });
+  }
+
+  /**
+   * The buttons {@link pressButton} presses, for the resource page and readers: those of the enabled flows nobody edits
+   * and, in place of a paused flow's, those of a test that waits (see `FlowTriggerStore.findButtons`).
+   */
+  public findButtons(resourceIds: readonly number[]): Promise<FlowButton[]> {
+    return this.flowStore.findButtons(resourceIds);
   }
 
   public getHeartbeatLastSeen(resourceId: number, identifier: string): Date | undefined {
@@ -307,7 +332,37 @@ export class ResourceFlowsExecutorService {
     resourceContextCache: Map<number, FlowResourceContext> = new Map(),
     options: FlowExecutionOptions = {},
   ): Promise<NodeProcessingResult[]> {
-    return this.engine.startFlow(node, data, transactionManager, resourceContextCache, options);
+    const nodes = Array.isArray(node) ? node : [node];
+    const saved = nodes.filter((candidate) => !candidate.testRunId);
+    if (saved.length === nodes.length) {
+      return this.engine.startFlow(node, data, transactionManager, resourceContextCache, options);
+    }
+    // A test runs like a saved flow: same event, transaction and options, only its graph is the tested canvas.
+    const tests = await this.testRuns.claim(nodes);
+    const runs: Promise<NodeProcessingResult[]>[] = [];
+    if (saved.length > 0) {
+      runs.push(this.engine.startFlow(saved, data, transactionManager, resourceContextCache, options));
+    }
+    for (const { nodes: testNodes, testRun } of tests) {
+      runs.push(
+        this.engine
+          .startFlow(testNodes, structuredClone(data), transactionManager, resourceContextCache, {
+            ...options,
+            testRun,
+          })
+          .then(
+            async (results) => {
+              await this.testRuns.finish(testRun, false);
+              return results;
+            },
+            async (error) => {
+              await this.testRuns.finish(testRun, true);
+              throw error;
+            },
+          ),
+      );
+    }
+    return settleFlowBranches(runs);
   }
 
   public async triggerPluginFlows(

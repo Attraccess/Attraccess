@@ -6,6 +6,7 @@ import {
   UseGetFlowLogRecordingStatusKeyFn,
   UseGetGlobalFlowsLogRecordingStatusKeyFn,
   UseGetResourceFlowCanvasKeyFn,
+  UseGetResourceFlowEditSessionKeyFn,
   UseGetResourceFlowKeyFn,
   useDevicesGetFlowsKey,
   useListGlobalFlowsKey,
@@ -94,13 +95,14 @@ describe('refreshFlowCanvas', () => {
     return invalidateQueries.mock.calls.map(([{ queryKey }]) => queryKey);
   };
 
-  it('asks again for the canvas, the flow, the list of its kind and the flows of the devices', () => {
+  it('asks again for the canvas, the flow, the list of its kind, the flows of the devices and who edits it', () => {
     const path = { resourceId: 4, flowId: 3 };
     expect(refreshed(resource)).toEqual([
       UseGetResourceFlowCanvasKeyFn({ path }),
       UseGetResourceFlowKeyFn({ path }),
       [useListResourceFlowsKey],
       [useDevicesGetFlowsKey],
+      UseGetResourceFlowEditSessionKeyFn({ path }),
     ]);
     expect(refreshed(global)).toContainEqual([useListGlobalFlowsKey]);
     expect(refreshed(global)).not.toContainEqual([useListResourceFlowsKey]);

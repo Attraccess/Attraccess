@@ -9,7 +9,7 @@ export class FlowTriggerDispatcher {
   private pluginFlowLookupQueue: Promise<void> = Promise.resolve();
 
   constructor(
-    private readonly store: Pick<FlowTriggerStore, 'findPluginTriggerPage'>,
+    private readonly store: Pick<FlowTriggerStore, 'findPluginTriggerPage' | 'findTestTriggerNodes'>,
     private readonly startFlow: (
       nodes: FlowNodeRecord | FlowNodeRecord[],
       data: NodeProcessingResult,
@@ -34,15 +34,7 @@ export class FlowTriggerDispatcher {
 
     const pageSize = 100;
     const concurrency = 10;
-    let lastId: string | undefined;
-    for (;;) {
-      const nodes = await this.queuedPluginFlowLookup(() =>
-        this.store.findPluginTriggerPage(nodeType, lastId, pageSize),
-      );
-
-      if (nodes.length === 0) return;
-      lastId = nodes[nodes.length - 1].id;
-
+    const startMatching = async (nodes: FlowNodeRecord[]) => {
       for (let offset = 0; offset < nodes.length; offset += concurrency) {
         await Promise.allSettled(
           nodes.slice(offset, offset + concurrency).map(async (node) => {
@@ -63,9 +55,22 @@ export class FlowTriggerDispatcher {
           }),
         );
       }
+    };
 
-      if (nodes.length < pageSize) return;
+    let lastId: string | undefined;
+    for (;;) {
+      const nodes = await this.queuedPluginFlowLookup(() =>
+        this.store.findPluginTriggerPage(nodeType, lastId, pageSize),
+      );
+
+      if (nodes.length > 0) {
+        lastId = nodes[nodes.length - 1].id;
+        await startMatching(nodes);
+      }
+      if (nodes.length < pageSize) break;
     }
+    // A test of an unsaved canvas listens with the trigger nodes it holds.
+    await startMatching(await this.store.findTestTriggerNodes(nodeType));
   }
 
   private queuedPluginFlowLookup(lookup: () => Promise<FlowNodeRecord[]>): Promise<FlowNodeRecord[]> {

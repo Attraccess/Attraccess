@@ -13,6 +13,7 @@ import { usePtrStore } from '../../../../../stores/ptr.store';
 import { useToastMessage } from '../../../../../components/toastProvider';
 import { getApiErrorCode } from '../../../../../utils/apiError';
 import { useFlowContext } from '../context/index';
+import { useOptionalFlowEditSession } from '../editSession/flowEditSessionContext';
 import { useFlowCanvasQuery, useFlowNodeSchemasQuery, useSaveFlowCanvas } from '../flowOwner';
 import { useFlowImportExport } from '../flowImportExport';
 import de from '../de.json';
@@ -57,6 +58,7 @@ export function useFlowCanvasData({ onFileRejected }: { onFileRejected: (file: C
   const language = useTranslationState((state) => state.language);
   const { setPullToRefreshIsEnabled } = usePtrStore();
   const toast = useToastMessage();
+  const { onSaved, beforeSave, onSaveFailed } = useOptionalFlowEditSession() ?? {};
 
   useEffect(() => {
     setPullToRefreshIsEnabled(false);
@@ -89,7 +91,11 @@ export function useFlowCanvasData({ onFileRejected }: { onFileRejected: (file: C
     isError: saveFailed,
     isPending: isSaving,
   } = useSaveFlowCanvas(owner, {
+    // Saving ends edit mode on the server: the saved flow runs, and the page shows it view-only again.
+    onSuccess: onSaved,
     onError: (error) => {
+      // A 409 for a lease that is gone shows the flow view-only at once; the toast below says to edit again.
+      onSaveFailed?.(error);
       const rejected = (error.body as { nodes?: Array<{ nodeId: string; nodeType: string }> } | undefined)?.nodes;
       const code = getApiErrorCode(error);
       const refusal = `saveRefused.${code}`;
@@ -168,26 +174,32 @@ export function useFlowCanvasData({ onFileRejected }: { onFileRejected: (file: C
     [nodes, edges, originalFlowData?.nodes, originalFlowData?.edges],
   );
 
+  // The heartbeat stops before the save is sent, so a renewal cannot pause the flow again after it.
   const save = useCallback(
     ({ repairsStoppedFlow }: { repairsStoppedFlow: boolean }) => {
-      saveFlow({
+      const body = {
         nodes: nodes as ResourceFlowNodeDto[],
         edges: connectedEdges(nodes, edges) as ResourceFlowEdgeDto[],
         // The API refuses any other save of a stopped flow, so a canvas opened before the stop cannot end it.
         ...(repairsStoppedFlow && { repairsStoppedFlow }),
-      });
+      };
+      if (!beforeSave) saveFlow(body);
+      else void beforeSave().then(() => saveFlow(body));
     },
-    [nodes, edges, saveFlow],
+    [nodes, edges, saveFlow, beforeSave],
   );
 
   const saveAsync = useCallback(
-    ({ repairsStoppedFlow }: { repairsStoppedFlow: boolean }) =>
-      saveFlowAsync({
+    async ({ repairsStoppedFlow }: { repairsStoppedFlow: boolean }) => {
+      const body = {
         nodes: nodes as ResourceFlowNodeDto[],
         edges: connectedEdges(nodes, edges) as ResourceFlowEdgeDto[],
         ...(repairsStoppedFlow && { repairsStoppedFlow }),
-      }),
-    [nodes, edges, saveFlowAsync],
+      };
+      await beforeSave?.();
+      return saveFlowAsync(body);
+    },
+    [nodes, edges, saveFlowAsync, beforeSave],
   );
 
   return {

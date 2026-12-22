@@ -30,13 +30,14 @@ const schema: Property<unknown> = {
   ],
 };
 const onChange = vi.fn();
-const show = (provider?: string, deviceId?: string) =>
+const show = (provider?: string, deviceId?: string, isDisabled?: boolean) =>
   render(
     <DevicePropertyInput
       schema={schema}
       provider={provider}
       deviceId={deviceId}
       onChange={onChange}
+      isDisabled={isDisabled}
       isRequired
       tNodeTranslations={(key, options) => `${key}${options ? JSON.stringify(options) : ''}`}
     />,
@@ -44,6 +45,17 @@ const show = (provider?: string, deviceId?: string) =>
 const trigger = () => screen.getByRole('button', { name: /Device/ });
 
 describe('DevicePropertyInput', () => {
+  it('shows the device but lets nobody change it in view-only mode', async () => {
+    onChange.mockClear();
+    const user = userEvent.setup();
+    show('matter', '1', true);
+    expect(trigger()).toHaveAccessibleName('Fan · Matter Device');
+    expect(trigger()).toBeDisabled();
+    await user.click(trigger());
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it('names the chosen device with its provider', () => {
     show('matter', '1');
     expect(trigger()).toHaveAccessibleName('Fan · Matter Device');

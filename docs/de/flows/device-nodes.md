@@ -28,6 +28,8 @@ Sie richten einen Knoten von oben nach unten ein. Jede Auswahl bestimmt, was Sie
 
 Der Name hat bis zu 64 Buchstaben, Ziffern, `_` oder `-` und beginnt nicht mit einer Ziffer. `resource`, `variables`, `flowError` und Wörter der Vorlagensprache wie `this` und `true` sind nicht erlaubt.
 
+Selten benötigte Einstellungen stehen im eingeklappten Bereich **Erweitert** des [Knotendialogs](flows/flow-editor.md#knoten-konfigurieren): **Name des Ergebnisses**, **Bei Fehler**, **Hysterese**, **Mindestzeit zwischen zwei Starts**, **Auch den aktuellen Wert nach einer Unterbrechung prüfen**, **Auch bei Ereignissen starten, die während einer Trennung verpasst wurden**, **Verbindungsverlust zum MQTT-Server ignorieren** und **Auch den Zustand beim Start von Attraccess prüfen**. Der Bereich öffnet sich von selbst, wenn eine davon von ihrem Standardwert abweicht.
+
 Ein Flow mit einem unvollständigen Knoten lässt sich speichern. Der Knoten ist aber markiert und schlägt fehl, wenn er läuft; ein unvollständiger Auslöser startet nichts. Läuft ein Plugin gerade nicht, behält der Knoten seine Einstellungen und lässt sich trotzdem speichern.
 
 ## Gerätezustand geändert
