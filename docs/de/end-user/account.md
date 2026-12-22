@@ -26,20 +26,35 @@ Attraccess zeigt dann Ihren Namen statt Ihres Benutzernamens an (z. B. in Listen
 1. Navigieren Sie zu **Mein Konto**
 2. Öffnen Sie **Persönliche Daten** und finden Sie das Feld **E-Mail**
 3. Geben Sie Ihre neue E-Mail-Adresse ein
-4. Speichern Sie die Änderungen
-5. Möglicherweise müssen Sie die neue E-Mail-Adresse bestätigen
+4. [Bestätigen Sie, dass Sie es sind](#bestätigen-dass-sie-es-sind)
+5. Speichern Sie die Änderungen
+6. Möglicherweise müssen Sie die neue E-Mail-Adresse bestätigen
 
 ### Passwort ändern
 
 1. Navigieren Sie zu **Mein Konto**
 2. Öffnen Sie **Passwort** unter **Anmeldung und Zugriff**
-3. Geben Sie Ihr aktuelles Passwort ein
+3. Geben Sie Ihr aktuelles Passwort ein. Nutzen Sie die Zwei-Faktor-Authentifizierung, geben Sie auch den aktuellen Code aus Ihrer Authenticator-App ein
 4. Geben Sie Ihr neues Passwort ein
 5. Bestätigen Sie das neue Passwort
-6. Speichern Sie die Änderungen
+6. Klicken Sie auf **Passwort ändern**
+
+Ihre anderen Geräte werden abgemeldet; das Gerät, das Sie gerade nutzen, bleibt angemeldet. API-Tokens und verbundene KI-Apps (MCP) funktionieren weiterhin. Widerrufen Sie sie auf dieser Seite, wenn Sie ihnen nicht mehr vertrauen.
+
+Kennen Sie Ihr aktuelles Passwort nicht oder hat Ihr Konto noch keines, melden Sie sich ab und nutzen Sie **Passwort vergessen** auf der Anmeldeseite.
 
 > [!NOTE]
-> Wenn Sie sich über SSO angemeldet haben, können Sie Ihr Passwort möglicherweise nicht in Attraccess ändern. Ändern Sie es stattdessen bei Ihrem SSO-Anbieter.
+> Wenn Sie sich über SSO anmelden, können Sie Ihr Passwort nicht in Attraccess ändern. Ändern Sie es stattdessen bei Ihrem SSO-Anbieter.
+
+### Bestätigen, dass Sie es sind
+
+Bevor Sie Ihre E-Mail-Adresse ändern oder einen Passkey hinzufügen, fragt Attraccess nach, ob Sie es wirklich sind, auch wenn Sie angemeldet sind. Sie sehen nur die Möglichkeiten, die Ihr Konto nutzen kann:
+
+- **Aktuelles Passwort**, dazu der Code aus Ihrer Authenticator-App, wenn Sie die Zwei-Faktor-Authentifizierung nutzen. Wiederherstellungscodes werden hier nicht akzeptiert.
+- **Passkey**, wenn Sie bereits einen haben.
+- **Firmenanmeldung**, wenn Sie sich über SSO anmelden: Sie melden sich erneut bei Ihrem Anbieter an, kehren auf Ihre Kontoseite zurück und schließen die Änderung innerhalb von 10 Minuten ab. Verwenden Sie dasselbe Firmenkonto; ein anderes wird abgelehnt und ändert nichts.
+
+Jede Bestätigung gilt für eine Änderung. Falsche Passwörter und Codes zählen zur [Kontosperre](settings/security.md#drosselung-und-kontosperre). Hat Ihr Konto weder Passwort noch Passkey noch SSO, legen Sie zuerst über **Passwort vergessen** auf der Anmeldeseite ein Passwort fest.
 
 ### Datum und Uhrzeit
 

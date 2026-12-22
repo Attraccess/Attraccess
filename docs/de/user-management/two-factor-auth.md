@@ -25,6 +25,12 @@ TOTP generiert alle 30 Sekunden einen neuen sechsstelligen Code. Sie benötigen 
 
 Nach der Einrichtung schlägt Attraccess außerdem vor, einen Passkey als zweites Anmeldemittel hinzuzufügen. Das ist nur ein Hinweis.
 
+Mit aktivierter 2FA fragt Attraccess auch dann nach einem Code, wenn Sie Ihr Passwort ändern oder [mit Ihrem Passwort bestätigen](end-user/account.md#bestätigen-dass-sie-es-sind), dass Sie es sind. Dort funktionieren nur Codes aus der App, keine Wiederherstellungscodes.
+
+## Wer 2FA verwenden muss
+
+Ob 2FA freiwillig, für privilegierte Benutzer oder für alle vorgeschrieben ist, legt die Zwei-Faktor-Richtlinie fest. Lesen und Ändern erfordern die Berechtigung `system.settings.manage`. Jede Änderung steht im [Audit-Protokoll](settings/audit-log.md#änderungen-an-konten-und-der-zwei-faktor-richtlinie).
+
 ## Anmeldung mit 2FA
 
 Nach Eingabe von Benutzername und Passwort werden Sie nach dem TOTP-Code gefragt. Geben Sie den aktuellen sechsstelligen Code aus Ihrer Authenticator-App ein. Können Sie die App nicht verwenden, wählen Sie **Wiederherstellungscode verwenden**.
