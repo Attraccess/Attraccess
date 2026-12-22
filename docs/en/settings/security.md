@@ -123,8 +123,9 @@ Some requests make Attraccess send an email, for example **Forgot password**. Th
 | Change the own email address, request the account deletion email (both together)                      | 10 per hour                   | signed-in user                  |
 | Password reset emails                                                                                 | 5 per hour and 10 in 24 hours | receiving mailbox               |
 | Verification emails                                                                                   | 5 per hour and 10 in 24 hours | receiving mailbox               |
+| Project invitations, sent or resent                                                                   | 20 per hour, and 5 per hour   | inviting user, and invited user |
 
-- **Over a sender limit** the answer is `429 Too Many Requests` with a `Retry-After` header.
+- **Over a sender or project invitation limit** the answer is `429 Too Many Requests` with a `Retry-After` header.
 - **Over a mailbox limit**, password reset and resend still give their usual answer, but no email is sent and the newest link stays valid. Registration and changing an email address answer `429` and change nothing. The server log gets a warning without the address.
 - Only emails that were really sent count towards a mailbox. Using a reset or verification link starts the count of that mailbox again.
 - Users with the permission `users.update` are exempt from the mailbox limit when they change email addresses. Inviting users as an administrator is not limited.
