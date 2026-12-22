@@ -10,6 +10,7 @@ import { AttractapEventType } from '../../websocket.types';
 import { ResourceActionGuard } from '../resource-action.guard';
 import { ResourceUsageService } from '../../../../resources/usage/sessions/resource-usage.service';
 import { CardSessionService } from '../ui/card-session.service';
+import * as compiler from './documentation-compiler';
 import { DocumentationImagesService } from './documentation-images.service';
 import { AttractapDocumentationHandler } from './documentation.handler';
 
@@ -151,14 +152,15 @@ describe('AttractapDocumentationHandler', () => {
   });
 
   it('sends text the parser cannot manage to the phone, and tries it only once', async () => {
-    resource.documentationMarkdown = '[a]('.repeat(5_000);
+    // Null is the compiler's answer to text it gave up on.
+    const compile = jest.spyOn(compiler, 'compileDocumentationWithin').mockReturnValue(null);
     const webUrl = 'https://makerspace.test/resources/5/documentation';
     expect(await get()).toMatchObject({ kind: 'url', qrUrl: webUrl });
-    const start = Date.now();
     expect(await get()).toMatchObject({ kind: 'url', qrUrl: webUrl });
-    expect(Date.now() - start).toBeLessThan(500);
+    expect(compile).toHaveBeenCalledTimes(1);
     getUrl.mockResolvedValue(null);
     expect(await get()).toMatchObject({ error: 'NO_DOCUMENTATION' });
+    compile.mockRestore();
   });
 
   it('never sends more than the connection takes', async () => {

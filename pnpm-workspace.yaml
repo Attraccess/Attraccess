@@ -32,8 +32,8 @@ overrides:
   # sockjs 0.3.24 (latest, via webpack-dev-server 5) asks for uuid ^8; it only calls uuid.v4().
   'sockjs>uuid': ^11.1.1
   # sparkplug-payload 1.0.3 (latest; dev only, the SCADA tests' reference decoder) asks for protobufjs ^6, which has
-  # advisories. Its generated static code runs on protobufjs 7.
-  'sparkplug-payload>protobufjs': ^7.6.6
+  # advisories. Its generated static code runs on protobufjs 8.
+  'sparkplug-payload>protobufjs': ^8.8.1
   # @cyclonedx/cdxgen 12.9.2 (latest) pins body-parser 2.3.0 for its optional server mode.
   '@cyclonedx/cdxgen>body-parser': ^2.4.0
   # glob <14.0.6 has advisories; js-beautify, test-exclude, mjml-cli, workbox-build and cdxgen (all latest)
@@ -82,7 +82,6 @@ allowBuilds:
   '@nestjs/core': true
   '@swc/core': true
   bcrypt: true
-  better-sqlite3: true
   esbuild: true
   electron: true
   nx: true

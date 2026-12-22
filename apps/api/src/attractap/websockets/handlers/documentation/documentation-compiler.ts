@@ -52,8 +52,8 @@ export interface DocumentationCompilerOptions {
 }
 
 /**
- * {@link compileDocumentation}, given up after `timeoutMs`. The parser needs minutes for a few KB of some texts, e.g.
- * "[a](" over and over, and nothing else runs meanwhile. Null when the text is too much.
+ * {@link compileDocumentation}, given up after `timeoutMs`. A Markdown parser can backtrack for a very long time on a
+ * few KB of crafted text, and nothing else runs meanwhile. Null when the text is too much.
  */
 export function compileDocumentationWithin(
   timeoutMs: number,

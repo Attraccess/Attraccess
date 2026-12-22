@@ -167,10 +167,11 @@ describe('compileDocumentation', () => {
   });
 
   describe('text made to be too much', () => {
-    it('gives up on text the parser needs minutes for', () => {
+    it('gives up on text that takes longer than allowed', () => {
       const start = Date.now();
       const options = { appUrl: null, untitled: 'Info' };
-      expect(compileDocumentationWithin(300, '[a]('.repeat(5_000), options)).toBeNull();
+      // The parser needs about a second for this, far more than it gets here.
+      expect(compileDocumentationWithin(50, 'a_b*'.repeat(8_000), options)).toBeNull();
       expect(Date.now() - start).toBeLessThan(5_000);
       expect(compileDocumentationWithin(5_000, '# A', options)?.pages).toHaveLength(1);
     });

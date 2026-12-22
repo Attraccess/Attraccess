@@ -6,8 +6,8 @@ FROM node:${NODE_VERSION}-${NODE_VERSION_NAME} AS builder
 # System deps required for native Node modules and tooling
 # - python3/py3-pip: node-gyp and Python-based tooling
 # - python3-setuptools: provides the distutils shim on Python 3.12+ for
-#   node-gyp source builds of native modules (better-sqlite3, bcrypt) when no
-#   prebuilt binary matches the Node version
+#   node-gyp source builds of native modules (bcrypt, better-sqlite3 ship
+#   prebuilds) when no prebuilt binary matches the platform
 # - build-base (make, g++, etc.): compile native deps when prebuilds are unavailable
 # - libstdc++: runtime for some native modules (e.g., sharp)
 RUN apt-get update && apt-get install -y \
