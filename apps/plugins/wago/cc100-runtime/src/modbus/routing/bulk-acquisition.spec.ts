@@ -197,7 +197,7 @@ describe('acquisition of a meter fleet with disabled readings', () => {
 
     const { readings, ranges } = await sweep(snapshot);
 
-    expect(enabled).toHaveLength(11);
+    expect(enabled).toHaveLength(10);
     expect(readings.flatMap((reading) => reading.channels.map((channel) => channel.id)).sort()).toEqual(
       enabled.map((channel) => channel.id).sort(),
     );
@@ -212,16 +212,18 @@ describe('acquisition of a meter fleet with disabled readings', () => {
     expect(enabled.sort()).toEqual([...WAGO_879_3020_DEFAULT_ENABLED].sort());
   });
 
-  it('reads the default eleven 879-3020 readings in three requests per meter', async () => {
-    // 0x5002-0x5013 (phase voltages, frequency, current, phase currents and active power are contiguous),
-    // import energy 0x600c and export energy 0x6018. Blocks only merge contiguous registers.
+  it('reads the default ten 879-3020 readings in four requests per meter', async () => {
+    // 0x5002-0x5009 (phase voltages and frequency), 0x500c-0x5013 (phase currents and active power), import
+    // energy 0x600c and export energy 0x6018. Blocks only merge contiguous registers, and the total current
+    // at 0x500a is not enabled by default.
     expect((await sweep(meterFleet(1))).ranges).toEqual([
-      { unit: 1, start: 0x5002, end: 0x5014 },
+      { unit: 1, start: 0x5002, end: 0x500a },
+      { unit: 1, start: 0x500c, end: 0x5014 },
       { unit: 1, start: 0x600c, end: 0x600e },
       { unit: 1, start: 0x6018, end: 0x601a },
     ]);
     const fleet = await sweep(meterFleet(10));
-    expect(fleet.ranges).toHaveLength(30);
+    expect(fleet.ranges).toHaveLength(40);
     expect(new Set(fleet.ranges.map(({ unit }) => unit)).size).toBe(10);
   });
 

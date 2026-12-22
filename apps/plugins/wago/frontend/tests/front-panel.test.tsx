@@ -583,17 +583,19 @@ describe('meter readings', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Add Modbus device' }, { timeout: 10000 }));
     const dialog = await screen.findByRole('dialog');
     // The onboard output channel counts too.
-    expect(within(dialog).getByText('12 of 256 channels enabled on this controller')).toBeTruthy();
+    expect(within(dialog).getByText('11 of 256 channels enabled on this controller')).toBeTruthy();
     expect(within(dialog).getByRole('switch', { name: 'L2 voltage' })).toHaveProperty('checked', true);
+    // The total current register stayed at 0 A under load on hardware, so it is not a recommended reading.
+    expect(within(dialog).getByRole('switch', { name: 'Current' })).toHaveProperty('checked', false);
     const reactive = within(dialog).getByRole('switch', { name: 'Total reactive power' });
     expect(reactive).toHaveProperty('checked', false);
     fireEvent.click(reactive);
     expect(reactive).toHaveProperty('checked', true);
-    expect(within(dialog).getByText('13 of 256 channels enabled on this controller')).toBeTruthy();
+    expect(within(dialog).getByText('12 of 256 channels enabled on this controller')).toBeTruthy();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Enable section: Electrical measurements' }));
     expect(within(dialog).getByText('Electrical measurements (28 of 28 enabled)')).toBeTruthy();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Recommended readings only' }));
-    expect(within(dialog).getByText('12 of 256 channels enabled on this controller')).toBeTruthy();
+    expect(within(dialog).getByText('11 of 256 channels enabled on this controller')).toBeTruthy();
     fireEvent.click(within(dialog).getByRole('button', { name: 'Disable section: Electrical measurements' }));
     expect(within(dialog).getByText('Electrical measurements (0 of 28 enabled)')).toBeTruthy();
     fireEvent.click(within(dialog).getByRole('switch', { name: 'Active power' }));
@@ -617,15 +619,15 @@ describe('meter readings', () => {
     expect(voltage).toHaveProperty('checked', true);
     expect(voltage).toHaveProperty('disabled', true);
     act(() => useTranslationState.getState().setLanguage('de'));
-    expect(within(dialog).getByText('12 von 256 Kanälen auf diesem Controller aktiviert')).toBeTruthy();
+    expect(within(dialog).getByText('11 von 256 Kanälen auf diesem Controller aktiviert')).toBeTruthy();
     expect(within(dialog).getByText(/Aktualisieren Sie die CC100-Laufzeit, um Kanäle zu deaktivieren/)).toBeTruthy();
     act(() => useTranslationState.getState().setLanguage('en'));
     fireEvent.click(within(dialog).getByRole('button', { name: 'Done' }));
     fireEvent.click(screen.getByRole('button', { name: 'Apply to controller' }));
     await waitFor(() => expect(api.save).toHaveBeenCalled());
     const saved = api.save.mock.calls[0][1];
-    expect(saved.logicalChannels).toHaveLength(12);
-    expect(enabledChannels(saved)).toBe(12);
+    expect(saved.logicalChannels).toHaveLength(11);
+    expect(enabledChannels(saved)).toBe(11);
   });
 
   it('shows disabled readings as disabled instead of a missing value', async () => {

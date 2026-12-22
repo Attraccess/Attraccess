@@ -88,20 +88,22 @@ gültige Modbus-Ausnahme zurückgeben, werden isoliert, sodass verfügbare Messw
 ## Standard-Messwerte und weitere aktivieren
 
 Ein auf der Seite **Ein- & Ausgänge** hinzugefügtes Messgerät erhält einen Punkt und einen Kanal für alle 131 Werte, aber
-nur diese 11 Messwerte sind aktiviert:
+nur diese 10 Messwerte sind aktiviert:
 
 | Messwert                        | Messwert-ID                              | Adresse            |
 | ------------------------------- | ---------------------------------------- | ------------------ |
 | Spannung L1, L2, L3             | `voltage-l1`, `voltage-l2`, `voltage-l3` | `0x5002`–`0x5007`  |
 | Frequenz                        | `frequency`                              | `0x5008`           |
-| Strom (gesamt) und L1, L2, L3   | `current`, `current-l1`–`current-l3`     | `0x500a`–`0x5011`  |
+| Strom L1, L2, L3                | `current-l1`–`current-l3`                | `0x500c`–`0x5011`  |
 | Wirkleistung (gesamt)           | `active-power`                           | `0x5012`           |
 | Bezogene und gelieferte Energie | `import-energy`, `export-energy`         | `0x600c`, `0x6018` |
 
-Am einzigen getesteten Aufbau blieb der Gesamtstrom (`current`) mit angeschlossener Last bei 0 A; verwenden Sie die
-Phasenströme ([Testprotokoll](#test-am-vorführaufbau-dezember-2026)).
+Der Gesamtstrom (`current`) gehört nicht zu dieser Auswahl: Am einzigen getesteten Aufbau blieb er mit
+angeschlossener Last bei 0 A ([Testprotokoll](#test-am-vorführaufbau-dezember-2026)). Ein Messgerät, das mit
+einer früheren Version des WAGO-Plugins hinzugefügt wurde, behält ihn aktiviert; **Nur empfohlene Messwerte**
+schaltet ihn aus.
 
-Die übrigen 120 Kanäle werden mit `enabled: false` gespeichert. Der Controller fragt einen deaktivierten Kanal nicht ab,
+Die übrigen 121 Kanäle werden mit `enabled: false` gespeichert. Der Controller fragt einen deaktivierten Kanal nicht ab,
 veröffentlicht ihn nicht und steuert ihn nicht, und er zählt ihn nicht auf die Grenze von 256 aktivierten Kanälen. Ein
 deaktivierter Kanal behält seine ID, seinen Namen und seine Kalibrierung, sodass das spätere Aktivieren keine Flows
 verändert, die auf andere Kanäle verweisen. Die empfohlene Auswahl liegt im Plugin
@@ -110,12 +112,12 @@ Profilversion und eigene Kopien davon unverändert.
 
 Um Messwerte auszuwählen, öffnen Sie die Einstellungen des Messgeräts (Zahnradsymbol auf seiner Karte). Jedes Register hat einen
 Schalter, nach Bereich gruppiert. **Bereich aktivieren** und **Bereich deaktivieren** schalten einen ganzen Bereich um;
-**Nur empfohlene Messwerte** stellt die 11 Messwerte oben wieder her. Ein Messgerät mit einer eigenen Kopie der
+**Nur empfohlene Messwerte** stellt die 10 Messwerte oben wieder her. Ein Messgerät mit einer eigenen Kopie der
 Zuordnung hat stattdessen **Alle ungenutzten Messwerte deaktivieren**: Das deaktiviert jeden Messwert, den keine Freigabebedingung, keine
 Rückmeldung und kein Flow verwendet. Ein Messwert, den eine Freigabebedingung oder eine Rückmeldung verwendet, kann nicht
 ausgeschaltet werden; das Seitenpanel nennt den Ausgang, der ihn verwendet, und die Bereichs- und Sammelaktionen
 überspringen ihn. Das Seitenpanel zeigt, wie viele Kanäle der gesamte Controller aktiviert hätte, zum Beispiel
-„21 von 256 Kanälen auf diesem Controller aktiviert“. Speichern Sie, dann wenden Sie an. Eine Karte zeigt
+„20 von 256 Kanälen auf diesem Controller aktiviert“. Speichern Sie, dann wenden Sie an. Eine Karte zeigt
 **Deaktiviert** für einen Messwert, dessen Kanal deaktiviert ist, und **Nicht konfiguriert** für ein
 Register, das keinen Kanal hat.
 
@@ -127,14 +129,14 @@ Regeln:
 - Erneutes Speichern eines bestehenden Messgeräts fügt seine fehlenden Register hinzu. Bei einer Laufzeit, die
   `channel-enabled-v1` meldet, werden sie als deaktivierte Kanäle hinzugefügt. Bei einer älteren Laufzeit werden nur die fehlenden
   empfohlenen Messwerte hinzugefügt, und zwar aktiviert; bei einem Messgerät, das nur die ursprünglichen fünf
-  Kanäle hat, sind das die sechs anderen empfohlenen Messwerte, und die übrigen 120 Register erhalten gar
+  Kanäle hat, sind das die fünf anderen empfohlenen Messwerte, und die übrigen 121 Register erhalten gar
   keinen Kanal.
 - Nur Modbus-Messwertkanäle ohne Aktion können deaktiviert werden. Eine Freigabebedingung oder eine Rückmeldung kann
   keinen deaktivierten Kanal verwenden.
 - Das Deaktivieren eines Kanals, den Flows lesen, wird vor dem Anwenden als Flow-Auswirkung aufgeführt: Diese Flows sehen den
   Messwert als nicht verfügbar.
 - Deaktivierte Kanäle erfordern eine CC100-Laufzeit, die `channel-enabled-v1` meldet. Bei einer älteren Laufzeit
-  lehnt der Server das Veröffentlichen einer Konfiguration ab, die Kanäle deaktiviert, ein neues Messgerät erhält nur die 11
+  lehnt der Server das Veröffentlichen einer Konfiguration ab, die Kanäle deaktiviert, ein neues Messgerät erhält nur die 10
   empfohlenen Kanäle (keine deaktivierten), und die Schalter sind gesperrt, mit einem Hinweis, die
   CC100-Laufzeit zu aktualisieren. Ein Gerät, das auf einer solchen Laufzeit 256 Kanäle überschreiten würde, kann nicht gespeichert werden; aktualisieren Sie die
   Laufzeit, oder entfernen Sie Register oder Geräte. Solange der Controller-Status nicht geladen ist, weiß die Seite nicht,
@@ -161,18 +163,18 @@ die Anfrage.
 
 | Pro Messgerät           | Anfragen | Register | Bytes auf der Leitung | Leitungszeit inkl. Ruheintervallen |
 | ----------------------- | -------- | -------- | --------------------- | ---------------------------------- |
-| 11 empfohlene Messwerte | 3        | 22       | 83                    | etwa 0,12 s                        |
+| 10 empfohlene Messwerte | 4        | 20       | 92                    | etwa 0,14 s                        |
 | Alle 131 Messwerte      | 7        | 240      | 571                   | etwa 0,71 s                        |
 
 Jede Anfrage wartet außerdem auf die Antwort des Messgeräts. Bei einer angenommenen Antwortverzögerung von 25 ms pro Anfrage braucht ein
-Messgerät etwa 0,2 s mit den empfohlenen Messwerten und etwa 0,9 s mit der vollständigen Zuordnung. Zehn Messgeräte an
-einem Bus benötigen daher etwa 2 s Leitungs- und Antwortzeit pro Abfragerunde mit den empfohlenen
+Messgerät etwa 0,24 s mit den empfohlenen Messwerten und etwa 0,9 s mit der vollständigen Zuordnung. Zehn Messgeräte an
+einem Bus benötigen daher etwa 2,4 s Leitungs- und Antwortzeit pro Abfragerunde mit den empfohlenen
 Messwerten und etwa 9 s mit allen aktivierten Messwerten.
 
 Diese Zahlen umfassen nur die Leitungszeit und die angenommene Antwortverzögerung. Der größte Kostenfaktor ist darin nicht enthalten und
 wurde nicht gemessen: Die Laufzeit startet für jede RTU-Anfrage einen Python-Prozess und öffnet die serielle Schnittstelle
-(`cc100-runtime/src/modbus/transport/serial.ts`). Mit den empfohlenen Messwerten sind das 3 Prozessstarts
-pro Messgerät, also 30 pro Abfragerunde bei zehn Messgeräten. Auf dem CC100 kann eine Runde dadurch auch mit den empfohlenen Messwerten länger dauern als das
+(`cc100-runtime/src/modbus/transport/serial.ts`). Mit den empfohlenen Messwerten sind das 4 Prozessstarts
+pro Messgerät, also 40 pro Abfragerunde bei zehn Messgeräten. Auf dem CC100 kann eine Runde dadurch auch mit den empfohlenen Messwerten länger dauern als das
 Standard-Abfrageintervall von 5 s; wenn Messwerte verspätet eintreffen oder sich Runden überlappen,
 erhöhen Sie das Abfrageintervall. Die Zeile mit der vollständigen Zuordnung ist der günstigste Fall: Wenn eine zusammengefasste Anfrage eine Modbus-
 Ausnahme zurückgibt, liest die Laufzeit diesen Block erneut, Register für Register

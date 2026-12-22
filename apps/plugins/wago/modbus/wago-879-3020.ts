@@ -32,6 +32,7 @@ const information = (
 /**
  * Measurement IDs a new built-in 879-3020 meter enables; its other registers are added disabled. Kept
  * outside the profile so profile versions and custom copies (`duplicateProfile`) stay unchanged.
+ * The total `current` register (0x500A) is not in the set: it stayed at 0 A under load on the tested meter.
  */
 export const WAGO_879_3020_DEFAULT_ENABLED: readonly string[] = Object.freeze([
   'active-power',
@@ -44,7 +45,6 @@ export const WAGO_879_3020_DEFAULT_ENABLED: readonly string[] = Object.freeze([
   'current-l2',
   'current-l3',
   'frequency',
-  'current',
 ]);
 
 export function wago8793020Measurements(): ModbusMeasurement[] {

@@ -180,10 +180,10 @@ describe('configuration limits', () => {
     expect(configurationLimitViolations(channels(1, () => 'x'.repeat(256)))).toEqual([]);
   });
 
-  it('accepts ten built-in 879-3020 meters with 131 channels each and 11 enabled', () => {
-    const fleet = meterFleet(10, 11);
+  it('accepts ten built-in 879-3020 meters with 131 channels each and 10 enabled', () => {
+    const fleet = meterFleet(10);
     expect(fleet.logicalChannels).toHaveLength(10 * 131);
-    expect(fleet.logicalChannels.filter((channel) => !('enabled' in channel))).toHaveLength(110);
+    expect(fleet.logicalChannels.filter((channel) => !('enabled' in channel))).toHaveLength(100);
     expect(validateSnapshot(fleet)).toEqual([]);
     expect(configurationLimitViolations(fleet)).toEqual([]);
   });
@@ -352,7 +352,7 @@ describe('runtime configuration limits', () => {
         throw new Error('😀'.repeat(20_000));
       }
     }
-    const meters = meterFleet(10, 11);
+    const meters = meterFleet(10);
     const digital = (count: number, length: number, kind: 'input' | 'output'): Snapshot => {
       const value = channels(count, (index) => `${kind}-${index}-`.padEnd(length, '😀'));
       value.physicalPoints = value.physicalPoints.map((point) => ({ ...point, id: `${kind}-${point.id}` }));
@@ -367,7 +367,7 @@ describe('runtime configuration limits', () => {
     };
     const build = (length: number): Snapshot => {
       const outputs = digital(100, length, 'output');
-      const inputs = digital(MAX_ENABLED_CHANNELS - 110 - 100, length, 'input');
+      const inputs = digital(MAX_ENABLED_CHANNELS - 100 - 100, length, 'input');
       return {
         ...meters,
         physicalPoints: [...meters.physicalPoints, ...outputs.physicalPoints, ...inputs.physicalPoints],
@@ -400,7 +400,7 @@ describe('runtime configuration limits', () => {
     expect(Object.keys(published.outputs)).toHaveLength(100);
     expect(Object.keys(published.commandedOutputs)).toHaveLength(100);
     expect(published.manualOutputChannelIds).toHaveLength(100);
-    expect(Object.keys(published.inputs)).toHaveLength(MAX_ENABLED_CHANNELS - 110 - 100);
+    expect(Object.keys(published.inputs)).toHaveLength(MAX_ENABLED_CHANNELS - 100 - 100);
     // Meter readings never appear in the state message.
     expect(JSON.stringify(published)).not.toContain('meter-');
     expect(bytes(published)).toBeLessThanOrEqual(worstCaseStatusReportBytes(configuration));

@@ -84,20 +84,21 @@ valid Modbus exception are isolated so available measurements still publish.
 ## Default readings and enabling more
 
 A meter added on the **Inputs & outputs** front panel gets a point and a channel for all 131 values, but
-only these 11 readings are enabled:
+only these 10 readings are enabled:
 
-| Reading                        | Measurement ID                           | Address            |
-| ------------------------------ | ---------------------------------------- | ------------------ |
-| Voltage L1, L2, L3             | `voltage-l1`, `voltage-l2`, `voltage-l3` | `0x5002`–`0x5007`  |
-| Frequency                      | `frequency`                              | `0x5008`           |
-| Current (total) and L1, L2, L3 | `current`, `current-l1`–`current-l3`     | `0x500a`–`0x5011`  |
-| Active power (total)           | `active-power`                           | `0x5012`           |
-| Imported and exported energy   | `import-energy`, `export-energy`         | `0x600c`, `0x6018` |
+| Reading                      | Measurement ID                           | Address            |
+| ---------------------------- | ---------------------------------------- | ------------------ |
+| Voltage L1, L2, L3           | `voltage-l1`, `voltage-l2`, `voltage-l3` | `0x5002`–`0x5007`  |
+| Frequency                    | `frequency`                              | `0x5008`           |
+| Current L1, L2, L3           | `current-l1`–`current-l3`                | `0x500c`–`0x5011`  |
+| Active power (total)         | `active-power`                           | `0x5012`           |
+| Imported and exported energy | `import-energy`, `export-energy`         | `0x600c`, `0x6018` |
 
-On the one tested set, the total current (`current`) stayed at 0 A with a load connected; use the phase
-currents ([test record](#test-on-the-demo-set-december-2026)).
+The total current (`current`) is not in this set: it stayed at 0 A with a load connected on the one tested set
+([test record](#test-on-the-demo-set-december-2026)). A meter added with an earlier version of the WAGO plugin
+keeps it enabled; **Recommended readings only** switches it off.
 
-The other 120 channels are stored with `enabled: false`. The controller does not poll, publish or
+The other 121 channels are stored with `enabled: false`. The controller does not poll, publish or
 command a disabled channel, and it does not count it against the limit of 256 enabled channels. A
 disabled channel keeps its ID, name and calibration, so enabling it later does not change flows that
 reference other channels. The recommended set lives in the plugin
@@ -106,11 +107,11 @@ profile version and custom copies of it are unchanged.
 
 To choose readings, open the meter's settings (gear icon on its card). Each register has a switch,
 grouped by section. **Enable section** and **Disable section** switch a whole section;
-**Recommended readings only** restores the 11 readings above. A meter on a custom copy of the map has
+**Recommended readings only** restores the 10 readings above. A meter on a custom copy of the map has
 **Disable all unused readings** instead: it disables every reading that no guard, feedback or flow
 uses. A reading that a guard or feedback uses cannot be switched off; the drawer names the output that
 uses it, and the section and bulk actions skip it. The drawer shows how many channels the whole
-controller would have enabled, for example "21 of 256 channels enabled on this controller". Save, then
+controller would have enabled, for example "20 of 256 channels enabled on this controller". Save, then
 apply. A card shows **Disabled** for a reading whose channel is disabled and **Not configured** for a
 register that has no channel.
 
@@ -122,14 +123,14 @@ Rules:
 - Saving an existing meter again adds its missing registers. With a runtime that advertises
   `channel-enabled-v1` they are added as disabled channels. With an older runtime only the missing
   recommended readings are added, and they are enabled; for a meter that has only the original five
-  channels that is the six other recommended readings, and the other 120 registers get no channel at
+  channels that is the five other recommended readings, and the other 121 registers get no channel at
   all.
 - Only Modbus measurement channels without an action can be disabled. A guard or feedback cannot use
   a disabled channel.
 - Disabling a channel that flows read is listed as a flow impact before you apply: those flows see the
   reading as unavailable.
 - Disabled channels need a CC100 runtime that advertises `channel-enabled-v1`. With an older runtime
-  the server refuses to publish a configuration that disables channels, a new meter gets only the 11
+  the server refuses to publish a configuration that disables channels, a new meter gets only the 10
   recommended channels (no disabled ones), and the switches are locked with a note to update the
   CC100 runtime. A device that would exceed 256 channels on such a runtime cannot be saved; update the
   runtime, or remove registers or devices. Until the controller status has loaded, the page does not
@@ -156,18 +157,18 @@ the request.
 
 | Per meter               | Requests | Registers | Bytes on the wire | Wire time incl. silent intervals |
 | ----------------------- | -------- | --------- | ----------------- | -------------------------------- |
-| 11 recommended readings | 3        | 22        | 83                | about 0.12 s                     |
+| 10 recommended readings | 4        | 20        | 92                | about 0.14 s                     |
 | All 131 readings        | 7        | 240       | 571               | about 0.71 s                     |
 
 Each request also waits for the meter to answer. With an assumed turnaround of 25 ms per request, one
-meter takes about 0.2 s with the recommended readings and about 0.9 s with the full map. Ten meters on
-one bus therefore need about 2 s of wire and turnaround time per poll round with the recommended
+meter takes about 0.24 s with the recommended readings and about 0.9 s with the full map. Ten meters on
+one bus therefore need about 2.4 s of wire and turnaround time per poll round with the recommended
 readings and about 9 s with every reading enabled.
 
 These figures cover only wire time and the assumed turnaround. The largest cost is not in them and has
 not been measured: the runtime starts a Python process and opens the serial port for every RTU request
-(`cc100-runtime/src/modbus/transport/serial.ts`). With the recommended readings that is 3 process starts
-per meter, so 30 per poll round for ten meters. On the CC100 this may make a round longer than the
+(`cc100-runtime/src/modbus/transport/serial.ts`). With the recommended readings that is 4 process starts
+per meter, so 40 per poll round for ten meters. On the CC100 this may make a round longer than the
 default 5 s poll interval even with the recommended readings; if readings arrive late or rounds overlap,
 raise the poll interval. The full-map row is a best case: when a combined request returns a Modbus
 exception, the runtime reads that block again one register at a time
