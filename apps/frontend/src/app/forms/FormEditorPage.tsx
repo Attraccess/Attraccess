@@ -202,9 +202,9 @@ export function FormEditorPage() {
             confirm: {
               title: t('editor.deleteConfirmTitle', { formName }),
               // Every resource the form reaches, switched-off ones included: a delete removes it from all of them.
-              // After a failed refresh the list may be from before the last change of the scope.
+              // Until a refresh succeeds the list may be from before the last change of the scope.
               message:
-                !appliedResources || appliedResourcesQuery.isError
+                !appliedResources || appliedResourcesQuery.isFetching || appliedResourcesQuery.isError
                   ? t('editor.deleteConfirmDescriptionUnknown')
                   : appliedResources.length
                     ? t('editor.deleteConfirmDescription', { count: appliedResources.length })

@@ -48,7 +48,10 @@ export function SecuritySection() {
   const overridesError =
     overridesLoadError ??
     (overridesQuery.isError
-      ? { onRetry: () => void overridesQuery.refetch(), isRetrying: overridesQuery.isFetching }
+      ? {
+          onRetry: () => void overridesQuery.refetch(),
+          isRetrying: overridesQuery.isFetching || overridesQuery.isPaused,
+        }
       : null);
 
   // Loading only. Folding `!policy || !rateLimit` in here conflated "not arrived yet" with "arrived

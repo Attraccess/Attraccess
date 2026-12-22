@@ -371,9 +371,12 @@ it('shows that the applied resources could not be loaded, and the delete warning
   expect(within(dialog).queryByText(/does not apply to any resource/)).toBeNull();
 });
 
-it('does not claim in the delete warning what an outdated list of resources says', async () => {
+it.each([
+  { when: 'its refresh failed', query: failedQuery({ data: [] }) },
+  { when: 'it is refreshed', query: { data: [], isFetching: true } },
+])('does not quote the list of resources in the delete warning when $when', async ({ query }) => {
   state.form = saved;
-  state.resourcesFailure = failedQuery({ data: [] });
+  state.resourcesFailure = query;
   mount('/forms/11');
   fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));

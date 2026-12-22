@@ -2,6 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { useDeletePasswordPolicyOverride, useUpsertPasswordPolicyOverride } from '@attraccess/react-query-client';
 import { RoleOverridesModal } from './RoleOverridesModal';
 
 vi.mock('@attraccess/react-query-client', () => ({
@@ -14,12 +15,14 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
   useTranslations: () => ({ t: (key: string) => key }),
 }));
-vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: vi.fn() }) }));
+vi.mock('@tanstack/react-query', () => ({
+  useQueryClient: () => ({ invalidateQueries: vi.fn(), setQueryData: setList }),
+}));
 vi.mock('../../../../components/toastProvider', () => ({
   useToastMessage: () => ({ success: vi.fn(), error: vi.fn() }),
 }));
 
-const { upsert, remove } = vi.hoisted(() => ({ upsert: vi.fn(), remove: vi.fn() }));
+const { upsert, remove, setList } = vi.hoisted(() => ({ upsert: vi.fn(), remove: vi.fn(), setList: vi.fn() }));
 
 const GLOBAL_POLICY = {
   minLength: 12,
@@ -114,6 +117,39 @@ describe('RoleOverridesModal', () => {
     await userEvent.click(save);
     expect(upsert).not.toHaveBeenCalled();
     expect(remove).not.toHaveBeenCalled();
+  });
+
+  it('puts a saved or removed override into the list without waiting for a refetch', () => {
+    type Update = (current: object[] | undefined) => object[] | undefined;
+    render(
+      <RoleOverridesModal
+        role={'admin' as never}
+        existing={undefined}
+        globalPolicy={GLOBAL_POLICY}
+        onClose={vi.fn()}
+      />,
+    );
+    const listAfter = (current: object[] | undefined) => (setList.mock.lastCall?.[1] as Update)(current);
+    const vars = { path: { role: 'admin' } } as never;
+    const saved = { role: 'admin', minLength: 16 };
+
+    vi.mocked(useUpsertPasswordPolicyOverride).mock.lastCall?.[1]?.onSuccess?.(
+      saved as never,
+      vars,
+      undefined,
+      {} as never,
+    );
+    expect(listAfter([{ role: 'admin', minLength: 14 }])).toEqual([saved]);
+    // A list that never loaded stays unknown.
+    expect(listAfter(undefined)).toBeUndefined();
+
+    vi.mocked(useDeletePasswordPolicyOverride).mock.lastCall?.[1]?.onSuccess?.(
+      undefined as never,
+      vars,
+      undefined,
+      {} as never,
+    );
+    expect(listAfter([saved])).toEqual([]);
   });
 
   it('removes the override when every field is turned back to inherit', async () => {

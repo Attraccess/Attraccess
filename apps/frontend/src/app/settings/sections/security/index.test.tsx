@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   useGetAdminPasswordPolicy,
@@ -486,6 +486,8 @@ describe('SecuritySection', () => {
     it('shows no role while they load', () => {
       mockOverrides({ data: undefined, isLoading: true });
       render(<SecuritySection />);
+      const table = screen.getByTestId('policy-overrides-table');
+      expect(within(table).getByRole('progressbar')).toBeInTheDocument();
       expect(screen.queryByTestId('policy-override-row-admin')).not.toBeInTheDocument();
       expect(screen.getByTestId('policy-row-minLength')).toBeInTheDocument();
     });

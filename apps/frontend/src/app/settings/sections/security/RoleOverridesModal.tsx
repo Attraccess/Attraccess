@@ -81,11 +81,19 @@ export function RoleOverridesModal({ role, existing, globalPolicy, onClose }: Ro
     return value === null || Number.isInteger(value);
   });
 
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: UseListPasswordPolicyOverridesKeyFn() });
+  // Written to the list at once: until a refetch succeeds, the role would otherwise still read as before, and saving
+  // it again would drop what was just stored.
+  const applyToList = (role: PasswordPolicyRole, saved: PasswordPolicyOverrideDto | null) => {
+    queryClient.setQueryData<PasswordPolicyOverrideDto[]>(
+      UseListPasswordPolicyOverridesKeyFn(),
+      (current) => current && [...current.filter((row) => row.role !== role), ...(saved ? [saved] : [])],
+    );
+    void queryClient.invalidateQueries({ queryKey: UseListPasswordPolicyOverridesKeyFn() });
+  };
 
   const { mutate: upsert, isPending: isUpserting } = useUpsertPasswordPolicyOverride(undefined, {
-    onSuccess: (_data, vars) => {
-      invalidate();
+    onSuccess: (saved, vars) => {
+      applyToList(vars.path.role, saved);
       toast.success({
         title: t('overrides.saved.title'),
         description: t('overrides.saved.description', { role: t(`overrides.roles.${vars.path.role}`) }),
@@ -97,7 +105,7 @@ export function RoleOverridesModal({ role, existing, globalPolicy, onClose }: Ro
 
   const { mutate: remove, isPending: isRemoving } = useDeletePasswordPolicyOverride(undefined, {
     onSuccess: (_data, vars) => {
-      invalidate();
+      applyToList(vars.path.role, null);
       toast.success({
         title: t('overrides.removed.title'),
         description: t('overrides.removed.description', { role: t(`overrides.roles.${vars.path.role}`) }),
