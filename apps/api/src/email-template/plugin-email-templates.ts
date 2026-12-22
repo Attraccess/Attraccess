@@ -15,6 +15,8 @@ export interface RegisteredPluginEmailTemplate {
   body: string;
   /** Earlier shipped bodies: a stored body equal to one of them is replaced with `body`. */
   previousBodies: string[];
+  /** Earlier shipped subjects: a stored subject equal to one of them is replaced with `subject`. */
+  previousSubjects: string[];
   /** Earlier shipped translations per locale and key: a stored one equal to one of them moves to `translations`. */
   previousTranslations: Record<string, Record<string, string[]>>;
   translations: Record<string, Record<string, string>>;
@@ -66,6 +68,12 @@ function validate(pluginName: string, template: PluginEmailTemplate): void {
     (!Array.isArray(template.previousBodies) || template.previousBodies.some((entry) => typeof entry !== 'string'))
   ) {
     throw new Error(`${where}: previousBodies must be a list of strings.`);
+  }
+  if (
+    template.previousSubjects !== undefined &&
+    (!Array.isArray(template.previousSubjects) || template.previousSubjects.some((entry) => typeof entry !== 'string'))
+  ) {
+    throw new Error(`${where}: previousSubjects must be a list of strings.`);
   }
   if (
     template.previousTranslations !== undefined &&
@@ -132,6 +140,7 @@ export function registerPluginEmailTemplates(pluginName: string, templates: read
       subject: template.subject,
       body: template.body,
       previousBodies: [...(template.previousBodies ?? [])],
+      previousSubjects: [...(template.previousSubjects ?? [])],
       previousTranslations: Object.fromEntries(
         Object.entries(template.previousTranslations ?? {}).map(([locale, keys]) => [
           locale,

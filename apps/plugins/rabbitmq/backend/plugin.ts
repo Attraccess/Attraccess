@@ -18,6 +18,8 @@ import { RabbitmqCredentialProvisioningProvider } from './credentials/provider';
 import { RabbitmqCapabilitiesController } from './capabilities';
 import { RabbitmqConnectionsController, RabbitmqConnectionsService } from './connections/service';
 import { RabbitmqStatsController, RabbitmqStatsService } from './stats/service';
+import { RabbitmqSettingsController, RabbitmqSettingsService } from './settings/service';
+import { rabbitmqStorage } from './settings/storage';
 import { RABBITMQ_PERMISSIONS, RABBITMQ_VIEW_PERMISSION } from './permissions';
 
 // The host hands each plugin its PluginContext under this token. Recreate it
@@ -58,6 +60,7 @@ class RabbitmqPluginModule {}
 const plugin: PluginBackendModule = {
   // ATT-1003: the plugin's own view and manage keys (see ./permissions).
   permissions: RABBITMQ_PERMISSIONS,
+  storage: rabbitmqStorage,
   credentialProvisioningProvider(context: PluginContext): RabbitmqCredentialProvisioningProvider {
     return new RabbitmqCredentialProvisioningProvider(context);
   },
@@ -71,6 +74,7 @@ const plugin: PluginBackendModule = {
         RabbitmqUsersController,
         RabbitmqConnectionsController,
         RabbitmqStatsController,
+        RabbitmqSettingsController,
       ],
       providers: [
         { provide: PLUGIN_CONTEXT, useValue: context },
@@ -80,6 +84,7 @@ const plugin: PluginBackendModule = {
         RabbitmqUsersService,
         RabbitmqConnectionsService,
         RabbitmqStatsService,
+        RabbitmqSettingsService,
       ],
     };
   },

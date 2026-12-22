@@ -2,6 +2,7 @@ import { Test } from '@nestjs/testing';
 import { HttpException } from '@nestjs/common';
 import { RabbitmqUsersService } from './service';
 import { RabbitmqManagementClient } from '../management/client';
+import { memoryStorage } from '../settings/storage.test-fixture';
 
 describe('RabbitMQ user management', () => {
   const config = { username: 'management' };
@@ -14,7 +15,10 @@ describe('RabbitMQ user management', () => {
     const module = await Test.createTestingModule({
       providers: [
         RabbitmqUsersService,
-        { provide: Symbol.for('attraccess.plugin.context'), useValue: { getMqttServerConfig } },
+        {
+          provide: Symbol.for('attraccess.plugin.context'),
+          useValue: { getMqttServerConfig, storage: memoryStorage().storage },
+        },
         { provide: RabbitmqManagementClient, useValue: { request } },
       ],
     }).compile();
@@ -53,7 +57,7 @@ describe('RabbitMQ user management', () => {
       hashing_algorithm: 'rabbit_password_hashing_sha256',
     });
     await service.upsertUser(2, 'device/a', { tags: ['management'] });
-    expect(request).toHaveBeenLastCalledWith(config, 'PUT', '/users/device%2Fa', {
+    expect(request).toHaveBeenLastCalledWith({ ...config, managementPort: null }, 'PUT', '/users/device%2Fa', {
       tags: 'management',
       password_hash: 'stored-hash',
       hashing_algorithm: 'rabbit_password_hashing_sha256',
@@ -70,15 +74,21 @@ describe('RabbitMQ user management', () => {
       password: 'local-password',
       permissions: [{ vhost: '/', configure: '', write: '^device', read: '^device' }],
     });
-    expect(request).toHaveBeenNthCalledWith(2, config, 'PUT', '/users/device%2Fa', {
+    expect(request).toHaveBeenNthCalledWith(2, { ...config, managementPort: null }, 'PUT', '/users/device%2Fa', {
       tags: '',
       password: 'local-password',
     });
-    expect(request).toHaveBeenNthCalledWith(3, config, 'PUT', '/permissions/%2F/device%2Fa', {
-      configure: '',
-      write: '^device',
-      read: '^device',
-    });
+    expect(request).toHaveBeenNthCalledWith(
+      3,
+      { ...config, managementPort: null },
+      'PUT',
+      '/permissions/%2F/device%2Fa',
+      {
+        configure: '',
+        write: '^device',
+        read: '^device',
+      },
+    );
   });
   it('does not interpret broker failures as a missing user', async () => {
     const error = new HttpException('unavailable', 503);

@@ -1,6 +1,6 @@
 import { StandardModal } from '@attraccess/plugins-frontend-ui';
 import { ModalCloseTrigger, ModalHeader, ModalHeading } from '@heroui/react';
-import type { ReservationAction } from '../api';
+import type { AskedAction } from '../api';
 import { BookingForm } from '../booking/BookingForm';
 import { useReservationsTranslations } from '../i18n';
 import type { Availability, Reservation } from '../lib/types';
@@ -12,7 +12,7 @@ interface Props {
   isOpen: boolean;
   onOpenChange: (open: boolean) => void;
   onBooked: (reservation: Reservation) => void;
-  onAction: (action: ReservationAction, reservation: Reservation) => void;
+  onAction: (action: AskedAction, reservation: Reservation) => void;
   onChange: (reservation: Reservation) => void;
 }
 

@@ -161,7 +161,6 @@ export const mqtt = {
   serverName: text,
   host: (v: unknown) => typeof v === 'string' && v === safeAuditHost(v),
   port: count,
-  managementPort: count,
   usernameConfigured: flag,
   passwordChanged: flag,
   useTls: flag,

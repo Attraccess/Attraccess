@@ -184,6 +184,12 @@ export const changeReservation = (id: number, input: ChangeReservationInput) =>
 export type ReservationAction =
   'cancel' | 'end-early' | 'keep' | 'approve' | 'reject' | 'approve-change' | 'reject-change' | 'withdraw-change';
 
+/**
+ * The actions the booking lists offer, each asked in a confirmation dialog first. "keep" is not one: it answers the
+ * "Are you still coming?" question, which is already on screen.
+ */
+export type AskedAction = Exclude<ReservationAction, 'keep'>;
+
 type Actionable = Pick<Reservation, 'id' | 'changeCount' | 'change'>;
 
 /** Path and body per action. They say which version was looked at, so a newer one is never decided or ended unseen. */

@@ -38,6 +38,7 @@ from attractap_lab.workflow import claim, flash_reader, power_cycle, reader_powe
 
 from reader_reset import ReaderNotIdle, settle
 from reader_setup import SetupAttempts, cleanup, connect_wifi
+from shards import parse_shard, select_shard
 from support import Api, ReaderConsole, bluetooth_setup_closed
 import wire as wiretap
 
@@ -505,6 +506,9 @@ HIL_RERUNS = int(os.environ.get("HIL_RERUNS", "1"))
 
 
 def pytest_collection_modifyitems(config, items):
+    shard = parse_shard(os.environ.get("HIL_SHARD"))
+    if shard:
+        select_shard(config, items, shard)
     if HIL_RERUNS <= 0 or not config.pluginmanager.hasplugin("rerunfailures"):
         return
     for item in items:

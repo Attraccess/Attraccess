@@ -1,11 +1,15 @@
 import { HttpException } from '@nestjs/common';
 import { RabbitmqConnectionsService } from './service';
+import { memoryStorage } from '../settings/storage.test-fixture';
 
 describe('RabbitmqConnectionsService', () => {
   const config = { id: 4, username: 'monitor' };
   const getMqttServerConfig = jest.fn();
   const request = jest.fn();
-  const service = new RabbitmqConnectionsService({ getMqttServerConfig } as never, { request } as never);
+  const service = new RabbitmqConnectionsService(
+    { getMqttServerConfig, storage: memoryStorage().storage } as never,
+    { request } as never,
+  );
 
   beforeEach(() => {
     jest.resetAllMocks();
@@ -34,7 +38,11 @@ describe('RabbitmqConnectionsService', () => {
       { not: 'a connection' },
     ]);
     const result = await service.listConnections(4);
-    expect(request).toHaveBeenCalledWith(config, 'GET', expect.stringMatching(/^\/connections\?columns=/));
+    expect(request).toHaveBeenCalledWith(
+      { ...config, managementPort: null },
+      'GET',
+      expect.stringMatching(/^\/connections\?columns=/),
+    );
     expect(result.total).toBe(2);
     expect(result.connections.map((c) => c.name)).toEqual(['bare', '10.0.0.2:5000 -> 10.0.0.1:1883']);
     expect(result.connections[1]).toMatchObject({
@@ -98,7 +106,7 @@ describe('RabbitmqConnectionsService', () => {
     request.mockResolvedValue(null);
     await service.closeConnection(4, '10.0.0.2:5000 -> 10.0.0.1:1883', 'maintenance\r\nX-Evil: 1 ü');
     expect(request).toHaveBeenCalledWith(
-      config,
+      { ...config, managementPort: null },
       'DELETE',
       `/connections/${encodeURIComponent('10.0.0.2:5000 -> 10.0.0.1:1883')}`,
       undefined,
@@ -109,7 +117,7 @@ describe('RabbitmqConnectionsService', () => {
   it('keeps accented reasons readable and replaces what has no ASCII form', async () => {
     request.mockResolvedValue(null);
     await service.closeConnection(4, 'c', 'Gerät défekt – 日本');
-    expect(request).toHaveBeenCalledWith(config, 'DELETE', '/connections/c', undefined, {
+    expect(request).toHaveBeenCalledWith({ ...config, managementPort: null }, 'DELETE', '/connections/c', undefined, {
       'x-reason': 'Gerat defekt ? ??',
     });
   });
@@ -117,7 +125,13 @@ describe('RabbitmqConnectionsService', () => {
   it('ignores a repeated (array) reason instead of failing', async () => {
     request.mockResolvedValue(null);
     await service.closeConnection(4, 'c', ['a', 'b']);
-    expect(request).toHaveBeenCalledWith(config, 'DELETE', '/connections/c', undefined, {});
+    expect(request).toHaveBeenCalledWith(
+      { ...config, managementPort: null },
+      'DELETE',
+      '/connections/c',
+      undefined,
+      {},
+    );
   });
 
   it.each(['.', '..', ['a', 'b']])('rejects the connection name %j', async (name) => {
@@ -128,7 +142,13 @@ describe('RabbitmqConnectionsService', () => {
   it('omits X-Reason without a reason and rejects an empty name', async () => {
     request.mockResolvedValue(null);
     await service.closeConnection(4, 'c');
-    expect(request).toHaveBeenCalledWith(config, 'DELETE', '/connections/c', undefined, {});
+    expect(request).toHaveBeenCalledWith(
+      { ...config, managementPort: null },
+      'DELETE',
+      '/connections/c',
+      undefined,
+      {},
+    );
     await expect(service.closeConnection(4, '')).rejects.toMatchObject({ status: 400 });
   });
 });

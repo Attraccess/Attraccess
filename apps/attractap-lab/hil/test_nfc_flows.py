@@ -243,7 +243,9 @@ def test_card_life_cycle_per_type(profile, api, admin, reader, resource, emulato
     assert not pending(api, uid, "reset")
 
 
-@pytest.mark.parametrize("profile", list(PROFILE_USERS))
+# The DESFire cards' interrupted resets and enrollments are test_nfc_cards.py's (alice, EV3), and the recovery logic is
+# the server's (card-relay.spec.ts): here only the other card family, NTAG 424.
+@pytest.mark.parametrize("profile", ["bob"])
 def test_interrupted_reset_recovered_per_type(profile, api, admin, reader, resource, emulator, people, hooks):
     """The card takes the factory key and leaves; the next presentation finishes the reset."""
     user_id = people[PROFILE_USERS[profile]]
@@ -270,7 +272,7 @@ def test_interrupted_reset_recovered_per_type(profile, api, admin, reader, resou
     assert factory_keys(emulator, profile)
 
 
-@pytest.mark.parametrize("profile", list(PROFILE_USERS))
+@pytest.mark.parametrize("profile", ["bob"])
 def test_interrupted_enroll_recovered_per_type(profile, api, admin, reader, resource, emulator, people, hooks):
     """The card takes the new key and leaves; the next presentation records the enrollment."""
     user_id = people[PROFILE_USERS[profile]]
@@ -502,33 +504,25 @@ def screen_hooks(reader):
 @pytest.fixture(scope="module")
 def enrolled_alice(api, admin, reader, resource, emulator, people, screen_hooks):
     hooks = screen_hooks()
-    """Alice's EV3 card enrolled, with one genuine login recorded for the replay case."""
+    """Alice's EV3 card enrolled, and one genuine login."""
     make_factory(api, emulator, "alice")
     idle_reader(hooks)
     card = enroll_card(api, admin, reader, emulator, hooks, people["alice"], "alice")
-    emulator.command("trace.clear")
     assert authenticate(reader, emulator, hooks, "alice") == VERIFIED
-    trace = emulator.command("trace.get")
-    answers = {
-        "part1": next(e["response"] for e in trace if e["command"].startswith(EV2_FIRST[0])),
-        "part2": next(e["response"] for e in trace if e["command"].startswith(EV2_PART2[0])),
-    }
     idle_reader(hooks)
-    yield {"card": card, "answers": answers}
+    yield {"card": card}
     hooks = screen_hooks()
     idle_reader(hooks)
     if card in card_ids(api, admin, people["alice"]):
         reset_card(api, admin, reader, emulator, hooks, people["alice"], card, "alice")
 
 
+# Replayed, truncated and other forged answers are refused by the server's card conversation, which its specs prove
+# case by case (card-relay.spec.ts, card-conversation.spec.ts). Through the real reader and radio: one forged success
+# (the server decides, not the reader) and one answer larger than the PN532 buffer (the reader's own refusal).
 HOSTILE = {
-    "replayed-answers": lambda a: [apdu_rule(*EV2_FIRST, a["part1"]), apdu_rule(*EV2_PART2, a["part2"])],
-    "forged-success-for-part1": lambda a: [apdu_rule(*EV2_FIRST, "9100")],
-    "forged-success-without-proof": lambda a: [apdu_rule(*EV2_PART2, "9100")],
-    "truncated-part1": lambda a: [apdu_rule(*EV2_FIRST, "80bda6" + "91af")],
-    "truncated-part2": lambda a: [apdu_rule(*EV2_PART2, a["part2"][:20] + a["part2"][-4:])],
-    "oversized-part1": lambda a: [apdu_rule(*EV2_FIRST, "ab" * 100 + "91af")],
-    "oversized-part2": lambda a: [apdu_rule(*EV2_PART2, "cd" * 240 + "9100")],
+    "forged-success-without-proof": [apdu_rule(*EV2_PART2, "9100")],
+    "oversized-part1": [apdu_rule(*EV2_FIRST, "ab" * 100 + "91af")],
 }
 
 
@@ -542,7 +536,7 @@ def test_tampered_card_answers_never_log_in(case, api, admin, reader, resource, 
     mark = console.mark()
     # The reader drops an answer that does not fit its buffer at once, so a few short tries are enough.
     tries, window = (3, 5) if case.startswith("oversized") else (5, 9)
-    verdict = try_to_log_in(emulator, console, "alice", HOSTILE[case](enrolled_alice["answers"]), tries, window)
+    verdict = try_to_log_in(emulator, console, "alice", HOSTILE[case], tries, window)
     assert verdict != VERIFIED and "Card verified by the server" not in console.since(mark)
     if case.startswith("oversized"):
         # An answer longer than the PN532 buffer never reaches the server: the reader reports the
@@ -560,77 +554,10 @@ def test_tampered_card_answers_never_log_in(case, api, admin, reader, resource, 
     idle_reader(hooks)
 
 
-def test_clone_with_other_keys_and_fake_uid_are_denied(api, admin, reader, resource, emulator, people, hooks, enrolled_alice):
-    """Same UID but other keys fails the key proof; an unknown UID is not found; neither starts a session."""
-    idle_reader(hooks)
-    assert authenticate(reader, emulator, hooks, "mallory") == "CARD_AUTHENTICATION_FAILED"
-    assert not signed_in(hooks)
-    emulator.command("scenario", {"name": "unknown-uid"})
-    try:
-        assert authenticate(reader, emulator, hooks, "alice") == "CARD_NOT_FOUND"
-    finally:
-        emulator.command("behavior.clear")
-    assert not signed_in(hooks)
-    emulator.command("scenario", {"name": "wrong-key"})
-    try:
-        assert authenticate(reader, emulator, hooks, "alice") == "CARD_AUTHENTICATION_FAILED"
-    finally:
-        emulator.command("behavior.clear")
-    assert not signed_in(hooks)
-    assert card_ids(api, admin, people["alice"]) == [enrolled_alice["card"]]
-
-
-FORGED_CHANGE_KEY = lambda: [apdu_rule("90c4", 47, "9100")]  # noqa: E731 - a "done" for a key that was never written
-
-
-def test_forged_change_key_success_never_records_an_enrollment(api, admin, reader, resource, emulator, people, hooks):
-    """The card claims ChangeKey worked but keeps the factory key: the server proves the key and records nothing."""
-    make_factory(api, emulator, "carol")
-    idle_reader(hooks)
-    user_id, uid = people["carol"], uid_of(emulator, "carol")
-    emulator.command("overrides.set", {"rules": FORGED_CHANGE_KEY()})
-    try:
-        probe = reader["console"].mark()
-        present_armed(emulator, reader, hooks, lambda: arm_enroll(api, admin, reader, user_id), ENROLL_SCREEN_CLOSED,
-                      "carol", lambda: "Enroll new card error from server: ENROLL_NOT_CONFIRMED" in reader["console"].since(probe),
-                      window=10, tries=6)
-        assert "Enroll new card error from server: ENROLL_NOT_CONFIRMED" in reader["console"].since(probe)
-        assert card_ids(api, admin, user_id) == [] and stored_card(api, uid) is None
-        assert factory_keys(emulator, "carol"), "the forged answer must not have changed the card"
-        assert pending(api, uid, "enroll"), "the forged attempt keeps its recovery record"
-    finally:
-        emulator.command("remove")
-        emulator.command("behavior.clear")
-    # With honest answers the pending enrollment is replaced by a new attempt that works. It gets its
-    # own screen: on the Touch V1 the forged and the honest exchange do not fit into one.
-    idle_reader(hooks)
-    card = enroll_card(api, admin, reader, emulator, hooks, user_id, "carol")
-    assert stored_card(api, uid) is not None and stored_card(api, uid)[0] == card
-    assert not factory_keys(emulator, "carol") and not pending(api, uid, "enroll")
-    reset_card(api, admin, reader, emulator, hooks, user_id, card, "carol")
-
-
-def test_forged_change_key_success_never_removes_a_card_record(api, admin, reader, resource, emulator, people, hooks, enrolled_alice):
-    """The card claims it was reset but keeps its key: the record stays and the card still works."""
-    idle_reader(hooks)
-    alice, card = people["alice"], enrolled_alice["card"]
-    keys_before = key_versions(emulator, "alice")
-    emulator.command("overrides.set", {"rules": FORGED_CHANGE_KEY()})
-    try:
-        probe = reader["console"].mark()
-        present_armed(emulator, reader, hooks, lambda: arm_reset(api, admin, reader, card), RESET_SCREEN_CLOSED,
-                      "alice", lambda: "Reset nfc card error from server: RESET_NOT_CONFIRMED" in reader["console"].since(probe),
-                      window=10, tries=6)
-        assert "Reset nfc card error from server: RESET_NOT_CONFIRMED" in reader["console"].since(probe)
-        assert card in card_ids(api, admin, alice)
-        assert key_versions(emulator, "alice") == keys_before
-    finally:
-        emulator.command("remove")
-        emulator.command("behavior.clear")
-        cancel_armed_screen(hooks)
-    idle_reader(hooks)
-    assert authenticate(reader, emulator, hooks, "alice") == VERIFIED
-    idle_reader(hooks)
+# A copied UID with other keys, an unknown UID and a wrong key: test_nfc_cards.py (test_wrong_key_is_rejected,
+# test_unknown_uid_is_rejected) and the server's specs (card-relay.spec.ts). A card that claims a key change or a reset it
+# never made: the server proves the key first (card-relay.spec.ts, "enrolls only after the card proved the new random
+# key", "removes the record only after the card confirmed it").
 
 
 # --- supervision and mass introduction -------------------------------------------------------

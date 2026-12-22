@@ -120,6 +120,7 @@ def scratch_build(tmp_path):
         "def package_secure_images(build, out, name, variant):\n    return {'variant': variant}\n")
     run_sh = root / "apps/attractap-lab/hil/run.sh"
     shutil.copy(RUN_SH, run_sh)
+    shutil.copy(RUN_SH.with_name("build-images.sh"), run_sh.with_name("build-images.sh"))
     env = {"PATH": f"{bin_dir}:{os.environ['PATH']}", "EMULATOR_IMAGE": "/dev/null",
            "HIL_DATABASE_URL": "postgres://hil:hil@127.0.0.1:5432/hil"}
     return run_sh, env

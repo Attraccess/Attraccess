@@ -49,6 +49,21 @@ describe('MqttServerService change events', () => {
     expect((await store.findServer(1))?.password).toBe('enc:secret');
   });
 
+  it('keeps the stored encrypted password as it is when the update has none', async () => {
+    await store.updateServer(1, { password: 'enc:stored' });
+    const save = jest.spyOn(store, 'updateServer');
+    await service.update(1, { name: 'Renamed', host: 'new' } as never, ACTOR);
+    expect(save).toHaveBeenCalledWith(1, expect.objectContaining({ password: undefined }));
+    expect((await store.findServer(1))?.password).toBe('enc:stored');
+  });
+
+  it('clears the stored password for an empty one', async () => {
+    await store.updateServer(1, { password: 'enc:stored' });
+    await service.update(1, { password: '' } as never, ACTOR);
+    expect((await store.findServer(1))?.password).toBeNull();
+    expect(emit).toHaveBeenCalledWith(MqttServerChangedEvent.EVENT_NAME, new MqttServerChangedEvent(1));
+  });
+
   it('announces a new client id, which the SCADA feed connects with', async () => {
     await service.update(1, { clientId: 'workshop' }, ACTOR);
     expect(emit).toHaveBeenCalledWith(MqttServerChangedEvent.EVENT_NAME, new MqttServerChangedEvent(1));

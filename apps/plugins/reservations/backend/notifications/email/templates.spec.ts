@@ -94,7 +94,8 @@ describe('reservation email templates', () => {
   it.each(EMAIL_TEMPLATES.map((template) => [template.id, template] as const))(
     '%s: names the bodies it replaces, first the one that differs only in greeting by username',
     (_id, template) => {
-      expect(template.previousBodies).toHaveLength(template.id === 'maintenance-change-request' ? 3 : 1);
+      const reworded = ['maintenance-change-request', 'still-needed'].includes(template.id);
+      expect(template.previousBodies).toHaveLength(reworded ? 3 : 1);
       const [previous] = template.previousBodies ?? [];
       expect(template.previousBodies).not.toContain(template.body);
       expect(previous).toBe(template.body.replace('name=user.displayName}}', 'name=user.username}}'));
@@ -115,6 +116,67 @@ describe('reservation email templates', () => {
     expect(template?.previousBodies).toEqual(
       expect.arrayContaining([shipped, shipped?.replace('name=user.displayName}}', 'name=user.username}}')]),
     );
+  });
+
+  describe('still-needed asks "Are you still coming?" (ATT-1694)', () => {
+    const template = EMAIL_TEMPLATES.find(({ id }) => id === 'still-needed');
+    const OLD_BODY_EN =
+      'Your booking of <strong>{resource}</strong> for {when} starts within the next two days. Please tell us whether you still need it. If you do not answer, the booking stays.';
+    const OLD_BODY_DE =
+      'Ihre Reservierung von <strong>{resource}</strong> für {when} beginnt in den nächsten zwei Tagen. Bitte geben Sie uns Bescheid, ob Sie sie noch brauchen. Ohne Antwort bleibt die Reservierung bestehen.';
+    const shipped = (greeting: string) =>
+      template?.body
+        .replace(/\{\{t "body" "[^"]*"/, `{{t "body" "${OLD_BODY_EN}"`)
+        .replace(`{{t "button_keep" "Yes, I'm coming"}}`, '{{t "button_keep" "Keep booking"}}')
+        .replace('name=user.displayName}}', `name=${greeting}}}`);
+
+    it('ships the new question, confirm button and label in English and German', () => {
+      expect(template?.label).toEqual({
+        en: 'Reminder 48 h before: are you still coming?',
+        de: 'Erinnerung 48 Std. vorher: Kommen Sie noch?',
+      });
+      const mail = (lang: 'en' | 'de') => renderEmail(ops.stillNeeded({ ...m, lang }, r).email, lang);
+      expect(mail('en').subject).toBe('Are you still coming? Laser');
+      expect(mail('en').text).toContain('Are you still coming? Confirm that you still need it, or cancel it');
+      expect(mail('en').text).toContain("Yes, I'm coming");
+      expect(mail('en').text).not.toContain('Keep booking');
+      expect(mail('de').subject).toBe('Kommen Sie noch? Laser');
+      expect(mail('de').text).toContain('Kommen Sie noch? Bestätigen Sie, dass Sie sie noch brauchen');
+      expect(mail('de').text).toContain('Ja, ich komme');
+      expect(mail('de').hrefs).toEqual([
+        'https://app.test/reservations/7?action=keep',
+        'https://app.test/reservations/7?action=cancel',
+      ]);
+    });
+
+    it('moves an unedited installed body, with either greeting, to the new one', () => {
+      expect(shipped('user.displayName')).toContain('Keep booking');
+      expect(template?.previousBodies).toEqual(
+        expect.arrayContaining([shipped('user.displayName'), shipped('user.username')]),
+      );
+      expect(template?.previousBodies).not.toContain(template?.body);
+    });
+
+    it('moves an unedited installed subject and German texts, keeping the key of each', () => {
+      expect(template?.previousSubjects).toEqual([
+        '{{t "subject" "Do you still need {resource}?" resource=resource.name}}',
+      ]);
+      expect(template?.previousTranslations?.de).toMatchObject({
+        subject: expect.arrayContaining(['Brauchst du {resource} noch?', 'Brauchen Sie {resource} noch?']),
+        body: expect.arrayContaining([OLD_BODY_DE]),
+        button_keep: ['Reservierung behalten'],
+      });
+      expect(template?.translations.de).toMatchObject({
+        subject: 'Kommen Sie noch? {resource}',
+        button_keep: 'Ja, ich komme',
+        button_cancel: 'Reservierung stornieren',
+      });
+    });
+
+    it('declares no earlier subject for templates whose subject never changed', () => {
+      const others = EMAIL_TEMPLATES.filter(({ id }) => id !== 'still-needed');
+      for (const other of others) expect(other.previousSubjects).toBeUndefined();
+    });
   });
 
   it.each(EMAIL_TEMPLATES.map((template) => [template.id, template] as const))(
@@ -224,7 +286,7 @@ describe('reservation email templates', () => {
 });
 
 describe('formal German texts (ATT-1524)', () => {
-  const INFORMAL = /\b([Dd]u|[Dd]ein\w*|[Dd]ich|[Dd]ir)\b|Klicke|Bestätige|Öffne|Wähle/;
+  const INFORMAL = /\b([Dd]u|[Dd]ein\w*|[Dd]ich|[Dd]ir)\b|\b(Klicke|Bestätige|Öffne|Wähle)\b/;
 
   it('addresses the recipient formally in every shipped German text', () => {
     for (const template of EMAIL_TEMPLATES) {
@@ -249,7 +311,8 @@ describe('formal German texts (ATT-1524)', () => {
       }
     }
     const stillNeeded = EMAIL_TEMPLATES.find((template) => template.id === 'still-needed');
-    expect(stillNeeded?.previousTranslations?.de.subject).toHaveLength(1);
+    // The informal subject of before ATT-1524 and the formal one of before ATT-1694.
+    expect(stillNeeded?.previousTranslations?.de.subject).toHaveLength(2);
     // A mistyped template id would never apply.
     const ids = EMAIL_TEMPLATES.map((template) => template.id);
     for (const id of Object.keys(PREVIOUS_GERMAN_TEXTS)) expect(ids).toContain(id);

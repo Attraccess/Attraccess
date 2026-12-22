@@ -40,6 +40,8 @@ export interface Reservation {
   canCancel: boolean;
   canEndEarly: boolean;
   canKeep: boolean;
+  /** The 48 h reminder asked "Are you still coming?" and the holder has not answered yet. */
+  awaitsConfirmation: boolean;
   canDecide: boolean;
   canChange: boolean;
   /** The booking is running: only its end can change. */

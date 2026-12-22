@@ -65,6 +65,7 @@ export class FakeEmailTemplateStore implements EmailTemplateStore {
       body: string;
       variables: string[];
       previousBodies?: readonly string[];
+      previousSubjects?: readonly string[];
       previousTranslations?: PreviousTranslations;
     },
     translations: EmailTemplateTranslationRecord[],
@@ -78,7 +79,8 @@ export class FakeEmailTemplateStore implements EmailTemplateStore {
       return;
     }
     const body = template.previousBodies?.includes(existing.body) ? template.body : existing.body;
-    this.templates.set(template.type, { ...existing, body, variables: template.variables });
+    const subject = template.previousSubjects?.includes(existing.subject) ? template.subject : existing.subject;
+    this.templates.set(template.type, { ...existing, subject, body, variables: template.variables });
     for (const declared of translations) {
       const row = this.translations.find(
         (t) => t.templateType === template.type && t.locale === declared.locale && t.key === declared.key,

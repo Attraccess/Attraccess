@@ -1427,7 +1427,8 @@ await context.notifications.dispatch({
   überstehen also Neustarts und Plugin-Upgrades, und neue Standardtexte eines Plugin-Updates ersetzen die gespeicherten
   nicht. Nur die Variablenliste folgt der Deklaration. Eine Ausnahme: Listen Sie die Texte früherer Plugin-Versionen in
   `previousBodies` auf, dann ersetzt der Host einen gespeicherten Text, der einem davon noch genau gleicht, durch den
-  neuen `body`; ein von Admins geänderter Text bleibt. Übersetzungen funktionieren ebenso
+  neuen `body`; ein von Admins geänderter Text bleibt. Betreffzeilen funktionieren ebenso mit `previousSubjects`.
+  Übersetzungen funktionieren ebenso
   mit `previousTranslations`, einer Zuordnung von Sprache und Schlüssel zu den früher mitgelieferten Texten
   (`{ de: { greeting: ['Hallo du'] } }`): Eine gespeicherte Übersetzung, die einem davon noch genau gleicht, wird durch
   den deklarierten Text ersetzt, eine geänderte bleibt. **Standard wiederherstellen** im Editor stellt die aktuell

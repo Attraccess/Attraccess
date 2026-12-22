@@ -3,7 +3,7 @@ import { Link } from '@heroui/react';
 import { useReservationsTranslations } from '../i18n';
 import type { Reservation } from '../lib/types';
 import { useFormatters } from '../lib/useFormatters';
-import type { ReservationAction } from '../api';
+import type { AskedAction } from '../api';
 import { ChangeRequestInfo } from './ChangeRequestInfo';
 import { LoadError } from './LoadError';
 import { ReservationActionButtons } from './ReservationActionButtons';
@@ -19,7 +19,7 @@ interface Props {
   /** The query failed; shows the localised message with a retry button. */
   error?: unknown;
   onRetry?: () => void;
-  onAction: (action: ReservationAction, reservation: Reservation) => void;
+  onAction: (action: AskedAction, reservation: Reservation) => void;
   onChange: (reservation: Reservation) => void;
 }
 
@@ -71,7 +71,7 @@ export function ReservationsTable({
               {showUser && <span className="rv:text-sm rv:text-muted">{item.userName ?? '–'}</span>}
               {reason && <span className="rv:text-sm rv:text-muted">{t('table.reason', { reason })}</span>}
             </div>
-            <ReservationActionButtons reservation={item} onAction={onAction} onChange={onChange} showKeep />
+            <ReservationActionButtons reservation={item} onAction={onAction} onChange={onChange} />
           </li>
         );
       })}

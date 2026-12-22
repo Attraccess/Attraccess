@@ -8,6 +8,7 @@ import { browserTimeZone } from '../lib/time';
 import type { Reservation } from '../lib/types';
 import { useFormatters } from '../lib/useFormatters';
 import { useAvailabilityAhead, WEEK_DAYS } from '../lib/useAvailabilityAhead';
+import { ConfirmAttendancePrompts } from '../shared/ConfirmAttendancePrompts';
 import { LoadError } from '../shared/LoadError';
 import { OwnBookings } from '../shared/OwnBookings';
 import { TimezoneHint } from '../shared/TimezoneHint';
@@ -86,6 +87,11 @@ export function ReservationsCard({ resourceId }: Readonly<{ resourceId: number }
     >
       <div className="rv:flex rv:flex-col rv:gap-4">
         {availability.timezone !== browserTimeZone() && <TimezoneHint timezone={availability.timezone} />}
+        <ConfirmAttendancePrompts
+          reservations={ownBookings}
+          timezone={availability.timezone}
+          onCancel={(reservation) => actions.ask('cancel', reservation)}
+        />
         {ownBookings.length > 0 && (
           <section className="rv:flex rv:flex-col rv:gap-1">
             <h4 className="rv:text-sm rv:font-semibold">{t('card.ownBookings')}</h4>

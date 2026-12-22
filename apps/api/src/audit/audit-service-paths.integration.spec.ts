@@ -69,7 +69,7 @@ describe('audit recorded by the owning services, without the HTTP layer', () => 
     );
     const dto = { name: 'Workshop', host: 'mqtt.example', port: 1883 } as never;
 
-    await new MqttServerController(service).createOne(dto, req);
+    await new MqttServerController(service, {} as never, {} as never).createOne(dto, req);
     await service.create(dto, auditActorOf(req.user));
 
     const [http, direct] = await rows();
@@ -87,7 +87,6 @@ describe('audit recorded by the owning services, without the HTTP layer', () => 
           host: 'mqtt.example',
           passwordChanged: 0,
           port: 1883,
-          managementPort: 0,
           usernameConfigured: 0,
           useTls: 0,
           caCertConfigured: 0,

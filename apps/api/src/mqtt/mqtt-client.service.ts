@@ -18,6 +18,8 @@ import { MetricsService } from '../metrics/metrics.service';
 import { buildMqttConnectionSettings } from './mqtt-connection-options';
 
 import { MqttConnectionEvent } from './mqtt-connection.event';
+import type { MqttConnectionState } from './mqtt-connection-state';
+import { MqttConnectionStateTracker } from './mqtt-connection-state-tracker';
 
 import { MqttMessageEvent } from './mqtt-message.event';
 
@@ -53,6 +55,9 @@ export class MqttClientService implements OnModuleDestroy {
 
   /** The servers whose connection was announced as made. */
   protected readonly announcedConnections = new Set<number>();
+
+  /** What each server's connection attempt last did (ATT-530). */
+  protected readonly connectionStates = new MqttConnectionStateTracker();
 
   /** Servers whose change this service announces itself right now. */
   protected readonly announcingChange = new Set<number>();
@@ -123,8 +128,33 @@ export class MqttClientService implements OnModuleDestroy {
    */
   heldConnections(): Array<{ serverId: number; connected: boolean }> {
     return [...this.clients.entries()]
-      .filter(([serverId]) => (this.subscriptions.get(serverId)?.size ?? 0) > 0)
+      .filter(([serverId]) => this.isHeld(serverId))
       .map(([serverId, client]) => ({ serverId, connected: client.connected === true }));
+  }
+
+  /** A shared connection something listens on. */
+  private isHeld(serverId: number): boolean {
+    return this.clients.has(serverId) && (this.subscriptions.get(serverId)?.size ?? 0) > 0;
+  }
+
+  /**
+   * The state of this instance's shared connection to a server. Only a held connection, or one being opened now,
+   * is in use: nothing connects just to show a state.
+   */
+  connectionState(serverId: number): MqttConnectionState {
+    const inUse = this.isHeld(serverId) || this.connectionPromises.has(serverId);
+    return this.connectionStates.stateOf(serverId, inUse, this.clients.get(serverId)?.connected === true);
+  }
+
+  /** The states of the servers this instance has a connection or attempt for; the others are not in use. */
+  connectionStatesInUse(): Record<number, MqttConnectionState> {
+    const ids = new Set([...this.clients.keys(), ...this.connectionPromises.keys()]);
+    const states: Record<number, MqttConnectionState> = {};
+    for (const id of ids) {
+      const state = this.connectionState(id);
+      if (state.state !== 'not_in_use') states[id] = state;
+    }
+    return states;
   }
 
   isConnected(serverId: number): boolean {
@@ -159,6 +189,7 @@ export class MqttClientService implements OnModuleDestroy {
     this.updateHealthyServerCount();
     this.connectionPromises.delete(serverId);
     this.lastingConnections.delete(serverId);
+    this.connectionStates.forget(serverId);
     this.brokerSubscriptions.disconnected(serverId);
     this.announceConnection(serverId, false);
   }
@@ -413,6 +444,7 @@ export class MqttClientService implements OnModuleDestroy {
       }
 
       const client = mqtt.connect(url, options);
+      this.connectionStates.connecting(serverId);
       // Track ownership before the first CONNACK, including attempts allowed to
       // reconnect after their initial wait has timed out.
       this.clients.set(serverId, client);
@@ -424,7 +456,10 @@ export class MqttClientService implements OnModuleDestroy {
         active = false;
         clearTimeout(timeout);
         cancellations.delete(cancel);
-        if (this.clients.get(serverId) === client) this.clients.delete(serverId);
+        if (this.clients.get(serverId) === client) {
+          this.clients.delete(serverId);
+          this.connectionStates.forget(serverId);
+        }
         client.end(true);
         reject(new Error('MQTT connection was replaced'));
       };
@@ -445,6 +480,7 @@ export class MqttClientService implements OnModuleDestroy {
         if (!active) return;
         this.logger.log(`Connected to MQTT server ${server.name} (${url})`);
         this.clients.set(serverId, client);
+        this.connectionStates.connected(serverId);
         this.updateHealthyServerCount();
         this.announceConnection(serverId, true);
         void this.resubscribe(server, client);
@@ -454,6 +490,7 @@ export class MqttClientService implements OnModuleDestroy {
       client.on('error', (error) => {
         if (!active) return;
         this.logger.error(`MQTT connection error for server ${server.name} (${url}): ${error.message}`);
+        this.connectionStates.error(serverId, error.message || String(error), client.connected);
         this.updateHealthyServerCount();
       });
 
@@ -475,6 +512,8 @@ export class MqttClientService implements OnModuleDestroy {
 
       client.on('close', () => {
         if (!active) return;
+        // A broken connection reconnects; the tracker keeps an error that came with it.
+        this.connectionStates.closed(serverId);
         this.brokerSubscriptions.disconnected(serverId);
         this.announceConnection(serverId, false);
       });
@@ -483,6 +522,7 @@ export class MqttClientService implements OnModuleDestroy {
       const timeout = setTimeout(() => {
         if (!client.connected) {
           const errorMsg = `Timeout connecting to MQTT server ${server.name}`;
+          this.connectionStates.timedOut(serverId, errorMsg);
           reject(new Error(errorMsg));
           if (!this.lastingConnections.has(serverId)) {
             cancel();

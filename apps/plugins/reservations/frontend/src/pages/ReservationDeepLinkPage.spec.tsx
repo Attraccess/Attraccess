@@ -24,6 +24,13 @@ const mount = (url: string) =>
     </QueryClientProvider>,
   );
 
+const findPrompt = (id: number) =>
+  waitFor(() => {
+    const found = document.querySelector<HTMLElement>(`[data-cy="reservations-confirm-prompt-${id}"]`);
+    if (!found) throw new Error(`no prompt for ${id}`);
+    return found;
+  });
+
 describe('ReservationDeepLinkPage', () => {
   it('only reads on open and asks for confirmation before cancelling', async () => {
     const user = userEvent.setup();
@@ -41,15 +48,49 @@ describe('ReservationDeepLinkPage', () => {
     expect(await screen.findByText('my page')).toBeInTheDocument();
   });
 
-  it('asks before keeping and does nothing when the dialog is dismissed', async () => {
+  it('shows the question on action=keep without a dialog, and confirms only on "Yes, I\'m coming"', async () => {
     const user = userEvent.setup();
+    let kept = false;
     const calls = mockFetch({
-      'GET /7': reservationFixture(),
+      'GET /7': () => ({ body: reservationFixture({ awaitsConfirmation: !kept }) }),
       'GET /settings/global': { timezone: 'Europe/Berlin', defaultTimezone: 'UTC' },
+      'POST /7/keep': () => {
+        kept = true;
+        return { body: reservationFixture() };
+      },
     });
     mount('/reservations/7?action=keep');
-    expect(await screen.findByRole('alertdialog')).toHaveTextContent('Keep this booking?');
-    await user.click(screen.getByRole('button', { name: 'Back' }));
+    const question = await findPrompt(7);
+    expect(question).toHaveTextContent('Are you still coming?');
+    expect(question).toHaveTextContent(
+      /Your booking of Laser starts on .*Jun.* at 10:00 AM\. Confirm that you still need it/,
+    );
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(calls.filter((call) => call.method === 'POST')).toHaveLength(0);
+
+    await user.click(within(question).getByRole('button', { name: "Yes, I'm coming" }));
+    const done = await screen.findByRole('alertdialog');
+    expect(done).toHaveTextContent('See you then');
+    expect(calls.filter((call) => call.method === 'POST').map((call) => call.path)).toEqual(['/7/keep']);
+    expect(document.querySelector('[data-cy="reservations-confirm-prompt-7"]')).toBeNull();
+    // The answer was just given: the refetched booking awaits nothing, but that is no reason for the notice.
+    expect(document.querySelector('[data-cy="reservations-detail-not-awaiting"]')).toBeNull();
+    await user.click(within(done).getByRole('button', { name: 'Close' }));
+    expect(await screen.findByText('my page')).toBeInTheDocument();
+  });
+
+  it('shows the question without an action parameter too, and its cancel opens the usual confirmation', async () => {
+    const user = userEvent.setup();
+    const calls = mockFetch({
+      'GET /7': reservationFixture({ awaitsConfirmation: true }),
+      'GET /settings/global': { timezone: 'Europe/Berlin', defaultTimezone: 'UTC' },
+    });
+    mount('/reservations/7');
+    const question = await findPrompt(7);
+    // "Cancel booking" is offered once, in the question, not again among the page's actions.
+    expect(screen.getAllByRole('button', { name: 'Cancel booking' })).toHaveLength(1);
+    await user.click(within(question).getByRole('button', { name: 'Cancel booking' }));
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent('Cancel this booking?');
     expect(calls.filter((call) => call.method === 'POST')).toHaveLength(0);
   });
 
@@ -68,15 +109,37 @@ describe('ReservationDeepLinkPage', () => {
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 
-  it('warns only when the requested action is not possible for the booking', async () => {
+  it('says an open booking needs no confirmation when action=keep comes too late or after a change', async () => {
     mockFetch({
-      'GET /7': reservationFixture({ canKeep: false }),
+      'GET /7': reservationFixture({ awaitsConfirmation: false }),
       'GET /settings/global': { timezone: 'Europe/Berlin', defaultTimezone: 'UTC' },
     });
     mount('/reservations/7?action=keep');
-    expect(await screen.findByText('This booking can no longer be kept.')).toBeInTheDocument();
+    expect(
+      await screen.findByText('This booking needs no confirmation right now. It stays as it is.'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText('Are you still coming?')).not.toBeInTheDocument();
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
     expect(screen.getByText('Times in Europe/Berlin')).toBeInTheDocument();
+  });
+
+  it('warns that a booking that is over or cancelled is no longer active', async () => {
+    mockFetch({
+      'GET /7': reservationFixture({ status: 'cancelled', canCancel: false, canChange: false }),
+      'GET /settings/global': { timezone: 'Europe/Berlin', defaultTimezone: 'UTC' },
+    });
+    mount('/reservations/7?action=keep');
+    expect(await screen.findByText('This booking is no longer active.')).toBeInTheDocument();
+  });
+
+  it('warns when cancelling is no longer possible', async () => {
+    mockFetch({
+      'GET /7': reservationFixture({ canCancel: false }),
+      'GET /settings/global': { timezone: 'Europe/Berlin', defaultTimezone: 'UTC' },
+    });
+    mount('/reservations/7?action=cancel');
+    expect(await screen.findByText('This booking can no longer be cancelled.')).toBeInTheDocument();
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 
   it('never shows the warning next to the dialog of a possible action', async () => {

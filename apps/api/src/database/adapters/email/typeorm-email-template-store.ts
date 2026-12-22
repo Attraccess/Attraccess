@@ -83,6 +83,7 @@ export class TypeOrmEmailTemplateStore implements EmailTemplateStore {
     template: {
       type: string;
       previousBodies?: readonly string[];
+      previousSubjects?: readonly string[];
       previousTranslations?: PreviousTranslations;
     } & EmailTemplateDefaults,
     translations: EmailTemplateTranslationRecord[],
@@ -99,6 +100,10 @@ export class TypeOrmEmailTemplateStore implements EmailTemplateStore {
         // body keeps an admin edit made in the meantime.
         if (existing.body !== template.body && template.previousBodies?.includes(existing.body)) {
           await templates.update({ type, body: existing.body }, { body: template.body });
+        }
+        // The same for a subject nobody edited.
+        if (existing.subject !== template.subject && template.previousSubjects?.includes(existing.subject)) {
+          await templates.update({ type, subject: existing.subject }, { subject: template.subject });
         }
         // A translation the plugin shipped earlier and nobody edited moves to the declared one; the condition on
         // the stored value keeps an admin edit made in the meantime.

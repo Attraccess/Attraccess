@@ -77,6 +77,13 @@ overrides:
   # css-what <8.1.0 has GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942 and GHSA-9j36-46c5-8qff; css-select 5 and 6 and
   # svgo (all latest, via mjml/cheerio/juice and svgr) ask for 6 or 7. 8 only became ESM-only, which Node 26 can require().
   'css-what@<8.1.0': ^8.1.0
+  # plist <5.0.1 has GHSA-rwwr-mcmf-whxp; app-builder-lib, @electron/osx-sign and @electron/universal (all latest, via
+  # electron-builder) ask for 3. 5 kept parse/build but is ESM-only with named exports only: Node 26 can require() it, and
+  # the one default import (@electron/universal) is patched.
+  'plist@<5.0.1': ^5.0.1
+  # parse5 7.x has GHSA-wp8c-jm64-5g84; cheerio (latest, via mjml > juice) and jsdom 26 (jest-environment-jsdom) ask for 7.
+  # 8.0.0's only breaking change was becoming ESM-only, which Node 26 can require().
+  'parse5@>=7.0.0 <8.1.1': ^8.1.1
 
 allowBuilds:
   '@balena/compose-parser': true
@@ -115,6 +122,7 @@ patchedDependencies:
   # minimatch@10.2.6: backports the GHSA-g3hv-75wg-m249 fix (isaacs/minimatch@77a0f5c) and the GHSA-c859-jr93-m5j4 fix
   #   (11.0.8); the only fixed releases are minimatch 11, which nx/eslint cannot use. scripts/patches/minimatch-patch.test.mjs
   #   checks every locked 7-10 copy is patched.
+  # @electron/universal@3.0.6: imports plist as a namespace; plist 5 (see the override above) has no default export.
   # picomatch@4.0.7 / picomatch@2.3.2: backport the GHSA-fc5q-39xc-vjpf ReDoS fix (micromatch/picomatch#237 for v4,
   #   #246 for v2) until picomatch releases it; scripts/patches/picomatch-patch.test.mjs checks every locked copy is patched.
   ts-api-utils@2.5.0: patches/ts-api-utils@2.5.0.patch
@@ -131,6 +139,7 @@ patchedDependencies:
   node-gyp@13.1.0: patches/node-gyp@13.1.0.patch
   '@balena/compose-parser@1.1.0': patches/@balena__compose-parser@1.1.0.patch
   '@cyclonedx/cdxgen@12.9.2': patches/@cyclonedx__cdxgen@12.9.2.patch
+  '@electron/universal@3.0.6': patches/@electron__universal@3.0.6.patch
 
 auditConfig:
   ignoreGhsas:

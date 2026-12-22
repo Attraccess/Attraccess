@@ -65,6 +65,9 @@ function presentActions(
     canCancel: full && open && !running,
     canEndEarly: full && running,
     canKeep: mine && open && !reservation.keptAt,
+    // The 48 h reminder asked "still needed?" and the holder has not answered: the question stays until the start.
+    awaitsConfirmation:
+      mine && reservation.status === 'confirmed' && !!reservation.stillNeededSentAt && !reservation.keptAt && !started,
     canDecide: manager && pending && !started,
     // Free times are only shown of machines the person sees, so on a hidden one the booking cannot be changed.
     canChange: full && seesResource && open && enabled && !(pending && started),

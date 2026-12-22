@@ -34,6 +34,7 @@
     "frontend": "frontend/remoteEntry.js",
     "styles": "frontend/style.css",
     "permissions": [
+      "PLUGIN_STORAGE",
       "ACCESS_MQTT_SERVERS"
     ],
     "sdk": {

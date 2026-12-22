@@ -39,6 +39,15 @@ describe('plugin email template registry', () => {
     expect(getPluginEmailTemplate('plugin.demo.b')?.previousBodies).toEqual([]);
   });
 
+  it('keeps the earlier shipped subjects of a declaration, and none when it lists none', () => {
+    registerPluginEmailTemplates('demo', [
+      template({ previousSubjects: ['{{t "subject" "Old"}}'] }),
+      template({ id: 'b' }),
+    ]);
+    expect(getPluginEmailTemplate('plugin.demo.confirmed')?.previousSubjects).toEqual(['{{t "subject" "Old"}}']);
+    expect(getPluginEmailTemplate('plugin.demo.b')?.previousSubjects).toEqual([]);
+  });
+
   it('keeps the earlier shipped translations of a declaration, and none when it lists none', () => {
     registerPluginEmailTemplates('demo', [
       template({ previousTranslations: { de: { subject: ['Alt'] } } }),
@@ -76,6 +85,8 @@ describe('plugin email template registry', () => {
     ['a partial in the body', { body: '<mj-text>{{> footer}}</mj-text>' }, /partials and decorators/],
     ['previousBodies that is not a list', { previousBodies: 'old' as never }, /previousBodies/],
     ['previousBodies with a non-string entry', { previousBodies: [1] as never }, /previousBodies/],
+    ['previousSubjects that is not a list', { previousSubjects: 'old' as never }, /previousSubjects/],
+    ['previousSubjects with a non-string entry', { previousSubjects: [1] as never }, /previousSubjects/],
     ['previousTranslations that is not a map', { previousTranslations: 'old' as never }, /previousTranslations/],
     [
       'previousTranslations with a non-list entry',
