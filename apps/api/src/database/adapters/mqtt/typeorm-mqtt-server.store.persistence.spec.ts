@@ -18,7 +18,6 @@ describe('TypeOrmMqttServerStore on real PostgreSQL', () => {
     const created = await store.createServer({ name: 'Broker', host: 'b.invalid', port: 1883 });
     expect(created).toMatchObject({
       name: 'Broker',
-      managementPort: null,
       username: null,
       password: null,
       useTls: false,
@@ -31,10 +30,10 @@ describe('TypeOrmMqttServerStore on real PostgreSQL', () => {
   });
 
   it('applies only the given changes and reports a missing server as null', async () => {
-    const { id } = await store.createServer({ name: 'Broker', host: 'b.invalid', port: 1883, managementPort: 25671 });
-    const updated = await store.updateServer(id, { name: 'Renamed', managementPort: undefined });
-    expect(updated).toMatchObject({ name: 'Renamed', managementPort: 25671, port: 1883 });
-    expect((await store.updateServer(id, { managementPort: null }))?.managementPort).toBeNull();
+    const { id } = await store.createServer({ name: 'Broker', host: 'b.invalid', port: 1883, username: 'user' });
+    const updated = await store.updateServer(id, { name: 'Renamed', username: undefined });
+    expect(updated).toMatchObject({ name: 'Renamed', username: 'user', port: 1883 });
+    expect((await store.updateServer(id, { username: null }))?.username).toBeNull();
     expect(await store.updateServer(999, { name: 'x' })).toBeNull();
   });
 

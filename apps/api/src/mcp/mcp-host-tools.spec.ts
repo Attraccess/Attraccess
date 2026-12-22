@@ -143,6 +143,14 @@ describe('MCP tools of the real host OpenAPI document', () => {
     expect(tools.get('mqttServersGetAll')?.auth).toEqual({ all: ['resources.update'], any: [] });
   });
 
+  it('keeps the MQTT connection test out: a network probe that may send a saved password', () => {
+    const operation = Object.values(document.paths ?? {})
+      .flatMap((item) => Object.values(item) as Array<{ operationId?: string; 'x-mcp-exclude'?: { reason?: string } }>)
+      .find((candidate) => candidate?.operationId === 'mqttServersTestConnection');
+    expect(operation?.['x-mcp-exclude']?.reason).toEqual(expect.any(String));
+    expect(tools.has('mqttServersTestConnection')).toBe(false);
+  });
+
   it('still exposes ordinary reads, writes and the introducer operations', () => {
     for (const id of [
       'getAllResources',

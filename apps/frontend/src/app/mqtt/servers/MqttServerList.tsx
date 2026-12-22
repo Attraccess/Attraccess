@@ -21,6 +21,9 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { PluginSlot } from '../../plugins/PluginSlot';
 import { MQTT_SERVER_LIST_ROW_SLOT, MqttServerSlotContext } from '../mqtt.slots';
+import { MqttServerStatusCell } from './status/MqttServerStatusCell';
+import { STATUS_SEVERITY } from './status/statusSeverity';
+import { useMqttServerStatuses } from './status/useMqttServerStatuses';
 import { devicesUsingServer, type ServerInUse } from './serverInUse';
 import { ServerInUseDialog } from './ServerInUseDialog';
 
@@ -30,6 +33,7 @@ export function MqttServerList() {
   const { success, error: showError } = useToastMessage();
   const queryClient = useQueryClient();
   const [refusal, setRefusal] = useState<ServerInUse | null>(null);
+  const { statuses, isLoading: statusesLoading } = useMqttServerStatuses();
 
   const { data: servers = [], isLoading, error } = useMqttServersGetAll();
 
@@ -109,6 +113,19 @@ export function MqttServerList() {
       sortValue: (server) => `${server.host}:${server.port}`,
       cellClassName: 'whitespace-nowrap',
       cell: (server) => `${server.host}:${server.port}`,
+    },
+    {
+      id: 'status',
+      header: t('columnStatus'),
+      sortable: true,
+      // An unknown state is empty, which the table sorts last in both directions.
+      sortValue: (server) => {
+        const status = statuses[String(server.id)];
+        return status ? STATUS_SEVERITY[status.state] : null;
+      },
+      cell: (server) => (
+        <MqttServerStatusCell status={statuses[String(server.id)]} serverId={server.id} isLoading={statusesLoading} />
+      ),
     },
     {
       id: 'actions',

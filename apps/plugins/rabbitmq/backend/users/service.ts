@@ -1,4 +1,4 @@
-import type { MqttServerConnectionConfig, PluginContext } from '@attraccess/plugins-backend-sdk';
+import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { Auth, NotAnMcpTool } from '@attraccess/plugins-backend-sdk';
 import {
   Body,
@@ -10,12 +10,12 @@ import {
   Inject,
   Injectable,
   Param,
-  ParseIntPipe,
   Put,
   Query,
 } from '@nestjs/common';
+import { ParseMqttServerIdPipe } from '../management/mqtt-server-id.pipe';
 import { RabbitmqManagementClient } from '../management/client';
-import { requireMqttServerConfig } from '../management/config';
+import { requireMqttServerConfig, type RabbitmqServerConfig } from '../management/config';
 import { RABBITMQ_MANAGE_PERMISSION, RABBITMQ_VIEW_PERMISSION } from '../permissions';
 
 export const PLUGIN_CONTEXT = Symbol.for('attraccess.plugin.context');
@@ -224,7 +224,7 @@ export class RabbitmqUsersService {
   }
 
   private async putPermission(
-    config: MqttServerConnectionConfig,
+    config: RabbitmqServerConfig,
     username: string,
     permission: RabbitmqPermission | SetRabbitmqPermissionDto,
   ): Promise<void> {
@@ -241,7 +241,7 @@ export class RabbitmqUsersService {
   }
 
   // Reads one user; null when the broker doesn't know the name.
-  private async findUser(config: MqttServerConnectionConfig, username: string): Promise<RawUser | null> {
+  private async findUser(config: RabbitmqServerConfig, username: string): Promise<RawUser | null> {
     try {
       return await this.client.request<RawUser>(config, 'GET', `/users/${encodeURIComponent(username)}`);
     } catch (error) {
@@ -283,7 +283,7 @@ export class RabbitmqUsersController {
 
   @Auth(RABBITMQ_VIEW_PERMISSION)
   @Get('users/:mqttServerId')
-  list(@Param('mqttServerId', ParseIntPipe) mqttServerId: number): Promise<RabbitmqUserList> {
+  list(@Param('mqttServerId', ParseMqttServerIdPipe) mqttServerId: number): Promise<RabbitmqUserList> {
     return this.users.listUsers(mqttServerId);
   }
 
@@ -291,7 +291,7 @@ export class RabbitmqUsersController {
   @Put('users/:mqttServerId/:username')
   @NotAnMcpTool('Credential flow: sets a broker user password')
   upsert(
-    @Param('mqttServerId', ParseIntPipe) mqttServerId: number,
+    @Param('mqttServerId', ParseMqttServerIdPipe) mqttServerId: number,
     @Param('username') username: string,
     @Body() dto: UpsertRabbitmqUserDto,
   ): Promise<void> {
@@ -301,7 +301,7 @@ export class RabbitmqUsersController {
   @Auth(RABBITMQ_MANAGE_PERMISSION)
   @Delete('users/:mqttServerId/:username')
   remove(
-    @Param('mqttServerId', ParseIntPipe) mqttServerId: number,
+    @Param('mqttServerId', ParseMqttServerIdPipe) mqttServerId: number,
     @Param('username') username: string,
   ): Promise<void> {
     return this.users.deleteUser(mqttServerId, username);
@@ -310,7 +310,7 @@ export class RabbitmqUsersController {
   @Auth(RABBITMQ_MANAGE_PERMISSION)
   @Put('users/:mqttServerId/:username/permissions')
   setPermissions(
-    @Param('mqttServerId', ParseIntPipe) mqttServerId: number,
+    @Param('mqttServerId', ParseMqttServerIdPipe) mqttServerId: number,
     @Param('username') username: string,
     @Body() dto: SetRabbitmqPermissionDto,
   ): Promise<void> {
@@ -323,7 +323,7 @@ export class RabbitmqUsersController {
   @Auth(RABBITMQ_MANAGE_PERMISSION)
   @Delete('users/:mqttServerId/:username/permissions')
   clearPermissions(
-    @Param('mqttServerId', ParseIntPipe) mqttServerId: number,
+    @Param('mqttServerId', ParseMqttServerIdPipe) mqttServerId: number,
     @Param('username') username: string,
     @Query('vhost') vhost?: string,
   ): Promise<void> {

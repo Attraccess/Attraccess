@@ -8,9 +8,15 @@ export interface MqttConnectionSettings {
   tlsVerificationDisabled: boolean;
 }
 
+/** What a connection needs of a server: its address, login name and TLS settings. */
+export type MqttConnectionTarget = Pick<
+  MqttServerRecord,
+  'host' | 'port' | 'username' | 'useTls' | 'caCert' | 'tlsServername' | 'tlsInsecure'
+>;
+
 /** Host, TLS and credential handling shared by every connection opened for a configured server. */
 export function buildMqttConnectionSettings(
-  server: MqttServerRecord,
+  server: MqttConnectionTarget,
   password: string | null,
   overrides: Pick<mqtt.IClientOptions, 'clientId' | 'clean' | 'reconnectPeriod' | 'resubscribe'>,
 ): MqttConnectionSettings {

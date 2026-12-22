@@ -3,6 +3,7 @@ import type { MqttClient } from 'mqtt';
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { GenericContainer, StartedTestContainer, Wait } from 'testcontainers';
 import { RabbitmqCredentialProvisioningProvider } from './provider';
+import { memoryStorage } from '../settings/storage.test-fixture';
 
 jest.setTimeout(180_000);
 
@@ -38,6 +39,7 @@ describe('RabbitMQ credential provisioning isolation (e2e)', () => {
     controllerB = { identity: `controller-b-${Date.now()}`, username: `controller-b-${Date.now()}`, password: '' };
 
     const context = {
+      storage: memoryStorage().storage,
       getMqttServerConfig: jest.fn().mockResolvedValue({
         id: 1,
         name: 'RabbitMQ test broker',

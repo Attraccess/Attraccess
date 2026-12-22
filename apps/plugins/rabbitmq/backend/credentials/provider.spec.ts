@@ -1,10 +1,12 @@
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { HttpException, HttpStatus } from '@nestjs/common';
 import { RabbitmqCredentialProvisioningProvider, mqttFiltersToRegex } from './provider';
+import { memoryStorage } from '../settings/storage.test-fixture';
 
 describe('RabbitmqCredentialProvisioningProvider', () => {
   const context = {
     getMqttServerConfig: jest.fn().mockResolvedValue({ id: 4, username: 'admin' }),
+    storage: memoryStorage().storage,
   } as unknown as PluginContext;
 
   it('translates exact MQTT filters without widening another device namespace', () => {

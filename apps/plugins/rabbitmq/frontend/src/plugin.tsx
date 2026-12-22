@@ -10,6 +10,7 @@ import type {
   AttraccessFrontendPluginAuthData,
   PluginSlotContribution,
 } from '@attraccess/plugins-frontend-sdk';
+import { Spinner } from '@heroui/react';
 import type { IPluginStore } from 'react-pluggable';
 import { useDetection } from './detection/detection';
 import { RabbitmqListBadge } from './users/RabbitmqListBadge';
@@ -17,6 +18,8 @@ import { RabbitmqStatusPanel } from './detection/RabbitmqStatusPanel';
 import { RabbitmqUserPanel } from './users/RabbitmqUserPanel';
 import { RabbitmqConnectionsPanel } from './connections/RabbitmqConnectionsPanel';
 import { RabbitmqStatsPanel } from './stats/RabbitmqStatsPanel';
+import { RabbitmqNotDetectedCard } from './detection/RabbitmqNotDetectedCard';
+import { useRabbitmqTranslations } from './i18n';
 import { useCapabilities } from './capabilities';
 import { setRabbitmqAuthData, useCanViewBroker } from './access';
 
@@ -44,28 +47,46 @@ function RabbitmqDataPanels({ mqttServerId, canManage }: { mqttServerId: number;
   );
 }
 
-// Everything the plugin contributes to the MQTT server detail view: the
-// connection-status panel (ATT-521), users (ATT-522), connections (ATT-523),
-// and broker stats (ATT-524).
-// Returns null (no wrapper element) for non-RabbitMQ servers, and for users without `rabbitmq.broker.read`, so the
-// host layout is unchanged unless a RabbitMQ broker is positively detected and may be viewed.
+// Everything the plugin contributes to the MQTT server detail view: the connection-status panel (ATT-521), users
+// (ATT-522), connections (ATT-523), and broker stats (ATT-524). When no RabbitMQ broker is detected the slot says why
+// instead of staying empty (ATT-1695): the address it probed, the error, and the management port to correct.
+// Returns null (no wrapper element) for users without `rabbitmq.broker.read`.
 export function RabbitmqDetailSlot({ mqttServerId }: { mqttServerId: number }) {
   return useCanViewBroker() ? <RabbitmqDetailPanels mqttServerId={mqttServerId} /> : null;
 }
 
 function RabbitmqDetailPanels({ mqttServerId }: { mqttServerId: number }) {
-  const { result } = useDetection(mqttServerId);
-  const { canManage } = useCapabilities(result?.isRabbitMQ === true);
+  const { result, loading, error, refresh } = useDetection(mqttServerId);
+  const { canManage } = useCapabilities();
+  const { t } = useRabbitmqTranslations();
+
+  if (!result && loading) {
+    return (
+      <div className="rmq:flex rmq:w-full rmq:items-center rmq:gap-2" data-cy={`rabbitmq-detecting-${mqttServerId}`}>
+        <Spinner size="sm" />
+        <span className="rmq:text-sm rmq:text-default-500">{t('notDetected.detecting')}</span>
+      </div>
+    );
+  }
 
   if (!result?.isRabbitMQ) {
-    return null;
+    return (
+      <RabbitmqNotDetectedCard
+        mqttServerId={mqttServerId}
+        result={result}
+        loading={loading}
+        error={error}
+        canManage={canManage}
+        refresh={refresh}
+      />
+    );
   }
 
   // Keyed by server: switching servers remounts every panel, so none of them
   // ever shows the previous server's data.
   return (
     <div key={mqttServerId} className="rmq:flex rmq:flex-col rmq:gap-4 rmq:w-full">
-      <RabbitmqStatusPanel mqttServerId={mqttServerId} />
+      <RabbitmqStatusPanel mqttServerId={mqttServerId} canManage={canManage} />
       <RabbitmqUserPanel mqttServerId={mqttServerId} canManage={canManage} />
       {result.authOk && <RabbitmqDataPanels mqttServerId={mqttServerId} canManage={canManage} />}
     </div>
@@ -104,15 +125,13 @@ export default class RabbitmqPlugin implements AttraccessFrontendPlugin {
 
   // Contribute UI into the host's generic MQTT slots. Each contribution is
   // scoped to one server via the host-supplied `{ mqttServerId }` context and
-  // renders nothing unless that server is detected as RabbitMQ.
+  // shows the RabbitMQ status of that server.
   getSlotContributions(): PluginSlotContribution[] {
     const contributions: PluginSlotContribution<MqttServerSlotContext>[] = [
       {
         slotId: MQTT_SERVER_DETAIL_SLOT,
         key: 'rabbitmq-mqtt-detail',
-        // Status first, user management below it (ATT-522). The wrapper
-        // renders nothing unless the server is detected as RabbitMQ, so the
-        // detail view keeps its layout for other brokers.
+        // Status first, user management below it (ATT-522); a server without a detected broker gets the reason.
         render: (context) => <RabbitmqDetailSlot mqttServerId={context.mqttServerId} />,
       },
       {

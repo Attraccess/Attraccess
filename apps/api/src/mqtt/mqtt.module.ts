@@ -3,6 +3,8 @@ import { MqttPersistenceModule } from '../database/adapters/mqtt/mqtt-persistenc
 import { MQTT_CREDENTIAL_PROVISIONING_HOST_PROVIDER, MQTT_SERVER_HOST_PROVIDER } from '@attraccess/plugins-backend-sdk';
 import { MqttServerController } from './servers/mqtt-server.controller';
 import { MqttServerService } from './servers/mqtt-server.service';
+import { MqttConnectionTestService } from './servers/mqtt-connection-test.service';
+import { MqttServerStatusService } from './servers/mqtt-server-status.service';
 import { MqttClientService } from './mqtt-client.service';
 import { MqttServerHostProviderService } from './mqtt-server-host.provider';
 import { ConfigModule } from '@nestjs/config';
@@ -19,6 +21,8 @@ import { MqttServerUpdateChecks } from './mqtt-server-update-checks';
   controllers: [MqttServerController, MqttExplorerController],
   providers: [
     MqttServerService,
+    MqttConnectionTestService,
+    MqttServerStatusService,
     MqttServerUpdateChecks,
     MqttClientService,
     MqttServerHostProviderService,

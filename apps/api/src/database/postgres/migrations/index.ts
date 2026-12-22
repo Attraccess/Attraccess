@@ -40,6 +40,7 @@ import { GermanFormalEmailTranslations1797700000000 } from './1797700000000-germ
 import { EmailLayoutNotificationPreferences1797700000001 } from './1797700000001-email-layout-notification-preferences';
 import { OperationalAlerts1797800000000 } from './1797800000000-operational-alerts';
 import { SystemAlertEmailTemplate1797800000001 } from './1797800000001-system-alert-email-template';
+import { MqttServerDropManagementPort1797900000000 } from './1797900000000-mqtt-server-drop-management-port';
 
 /** The released PostgreSQL migration track, in order. Later schema changes are appended here as new migrations. */
 export const postgresMigrations = [
@@ -85,4 +86,5 @@ export const postgresMigrations = [
   EmailLayoutNotificationPreferences1797700000001,
   OperationalAlerts1797800000000,
   SystemAlertEmailTemplate1797800000001,
+  MqttServerDropManagementPort1797900000000,
 ];

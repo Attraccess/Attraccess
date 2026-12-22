@@ -27,7 +27,7 @@ import { KioskLayout } from '../kiosk/layout/KioskLayout';
 import { KioskResourcePage } from '../kiosk/resources/KioskResourcePage';
 import { mcpOAuthRoutes } from '../mcp-oauth/routes';
 import { MessagesPage } from '../messaging/index';
-import { EditMqttServerPage, MqttServersPage } from '../mqtt/index';
+import { CreateMqttServerPage, EditMqttServerPage, MqttServersPage } from '../mqtt/index';
 import usePluginState, { PluginManifestWithPlugin } from '../plugins/plugin.state';
 import { ProjectDetailsPage } from '../projects/details/index';
 import { ProjectTeamPage } from '../projects/details/team/index';
@@ -272,6 +272,11 @@ const coreRoutes: RouteConfig[] = [
   {
     path: '/devices/mqtt/servers',
     element: <MqttServersPage />,
+    authRequired: 'resources.update',
+  },
+  {
+    path: '/devices/mqtt/servers/new',
+    element: <CreateMqttServerPage />,
     authRequired: 'resources.update',
   },
   {

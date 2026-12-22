@@ -49,6 +49,8 @@ interface Entry {
   loading: boolean;
   error: string | null;
   inFlight: Promise<void> | null;
+  /** A refresh was asked for while a request ran (e.g. after saving a new port): it runs once that one ends. */
+  refreshQueued: boolean;
   expiresAt: number;
 }
 
@@ -56,7 +58,14 @@ interface Entry {
 // more eagerly than the server refreshes.
 const CACHE_TTL_MS = 60_000;
 
-const EMPTY_ENTRY: Entry = { result: null, loading: true, error: null, inFlight: null, expiresAt: 0 };
+const EMPTY_ENTRY: Entry = {
+  result: null,
+  loading: true,
+  error: null,
+  inFlight: null,
+  refreshQueued: false,
+  expiresAt: 0,
+};
 
 const store = new Map<number, Entry>();
 const subscribers = new Map<number, Set<() => void>>();
@@ -71,10 +80,12 @@ function notify(mqttServerId: number): void {
 
 // Kicks off a load for one server unless a fresh result or an in-flight request
 // already covers it. `refresh` bypasses the client cache (the backend probe
-// honours `?refresh=true`).
+// honours `?refresh=true`). A refresh asked for while a request runs may follow a
+// change that request did not see yet, so it is queued and runs once that one ends.
 function ensureLoaded(mqttServerId: number, refresh: boolean): void {
   const current = store.get(mqttServerId);
   if (current?.inFlight) {
+    if (refresh) current.refreshQueued = true;
     return;
   }
   if (!refresh && current?.result && current.expiresAt > now()) {
@@ -86,6 +97,7 @@ function ensureLoaded(mqttServerId: number, refresh: boolean): void {
     loading: true,
     error: null,
     inFlight: null,
+    refreshQueued: false,
     expiresAt: current?.expiresAt ?? 0,
   };
   entry.inFlight = fetchDetection(mqttServerId, refresh)
@@ -100,6 +112,10 @@ function ensureLoaded(mqttServerId: number, refresh: boolean): void {
     .finally(() => {
       entry.loading = false;
       entry.inFlight = null;
+      if (entry.refreshQueued) {
+        ensureLoaded(mqttServerId, true);
+        return;
+      }
       notify(mqttServerId);
     });
   store.set(mqttServerId, entry);

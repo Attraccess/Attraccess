@@ -4,7 +4,6 @@ export interface MqttServerRecord {
   name: string;
   host: string;
   port: number;
-  managementPort: number | null;
   username: string | null;
   password: string | null;
   clientId: string | null;
@@ -24,7 +23,6 @@ export interface NewMqttServer {
   name: string;
   host: string;
   port: number;
-  managementPort?: number | null;
   username?: string | null;
   password?: string | null;
   clientId?: string | null;

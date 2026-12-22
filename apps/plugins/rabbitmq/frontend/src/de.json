@@ -119,5 +119,23 @@
     "vhost": "Vhost",
     "type": "Typ",
     "queuesTruncated": "Die ersten {{shown}} von {{total}} Queues werden angezeigt."
+  },
+  "notDetected": {
+    "detecting": "Die RabbitMQ-Management-API wird gesucht …",
+    "reason": "Keine RabbitMQ-Management-API unter {{url}} gefunden: {{error}}",
+    "unknown": "Die RabbitMQ-Management-API konnte nicht geprüft werden.",
+    "again": "Erneut erkennen",
+    "docsPrefix": "Die Management-API benötigt das RabbitMQ-Management-Plugin.",
+    "docs": "Dokumentation des RabbitMQ-Plugins",
+    "docsUrl": "https://docs.attraccess.com/#/de/plugins/rabbitmq/overview"
+  },
+  "port": {
+    "label": "Management-Port (optional)",
+    "description": "Port der RabbitMQ-Management-API auf dem Broker-Host. Leer lassen für 15672 (15671 mit TLS). Nach dem Speichern wird der Broker erneut geprüft.",
+    "invalid": "Geben Sie eine ganze Zahl von 1 bis 65535 ein oder lassen Sie das Feld leer.",
+    "save": "Port speichern",
+    "loadError": "Der Management-Port konnte nicht geladen werden.",
+    "saveError": "Der Management-Port konnte nicht gespeichert werden.",
+    "saveHint": "Wird mit der eigenen Schaltfläche „Port speichern“ gespeichert, nicht mit „Speichern“ der Seite."
   }
 }
