@@ -40,6 +40,7 @@ export function PasskeysCard() {
   });
   const { showToast, apiError: showApiError } = useToastMessage();
   const identityCheck = useIdentityCheck();
+  const { reset: resetIdentityCheck } = identityCheck;
   const { data: passkeys, isLoading, refetch } = useListPasskeys();
 
   const [name, setName] = useState('');
@@ -78,7 +79,7 @@ export function PasskeysCard() {
       console.error('Failed to register passkey', error);
       showApiError({ error: error as ApiError, t, tExists, baseTranslationKey: 'apiErrors' });
     } finally {
-      identityCheck.reset();
+      resetIdentityCheck();
       setIsRegistering(false);
     }
   };
@@ -88,6 +89,8 @@ export function PasskeysCard() {
       try {
         await deletePasskey({ path: { id: passkey.id } });
         await refetch();
+        // The deleted passkey may have been the last one the check could ask for.
+        resetIdentityCheck();
         showToast({ title: t('success.deleted'), type: 'success' });
       } catch (error) {
         console.error('Failed to delete passkey', error);
@@ -95,7 +98,7 @@ export function PasskeysCard() {
         throw error;
       }
     },
-    [deletePasskey, refetch, showToast, t],
+    [deletePasskey, refetch, resetIdentityCheck, showToast, t],
   );
 
   const columns: DataTableColumn<Passkey>[] = [

@@ -138,6 +138,8 @@ it('lists last-use information and handles successful and failed deletion', asyn
   await remove(1, 'Laptop');
   await waitFor(() => expect(state.toast).toHaveBeenCalledWith({ title: 'success.deleted', type: 'success' }));
   expect(state.remove).toHaveBeenCalledWith({ path: { id: 1 } });
+  // Without this the page would still offer a passkey that is gone.
+  expect(state.refetchOptions).toHaveBeenCalledOnce();
   expect(state.refetch).toHaveBeenCalledOnce();
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   state.remove.mockRejectedValue(new Error('Unavailable'));

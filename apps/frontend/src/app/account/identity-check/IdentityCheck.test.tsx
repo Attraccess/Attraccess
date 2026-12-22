@@ -177,3 +177,14 @@ it('stays closed while the options load or cannot be loaded', () => {
   expect(screen.getByRole('alert')).toHaveTextContent('loadFailed');
   expect(ready()).toBe(false);
 });
+
+it('falls back to an offered method when the chosen one is gone, such as a deleted passkey', () => {
+  state.options = offers(['password', 'passkey']);
+  const view = render(<Form />);
+  fireEvent.click(screen.getByRole('option', { name: 'methods.passkey' }));
+  expect(body()).toEqual({ identityCheck: { method: 'passkey' } });
+  state.options = offers(['password']);
+  view.rerender(<Form />);
+  expect(body()).toEqual({ identityCheck: { method: 'password' } });
+  expect(passwordField()).toBeInTheDocument();
+});

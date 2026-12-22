@@ -28,7 +28,9 @@ export function useIdentityCheck(): IdentityCheckState {
   const [entered, setEntered] = useState<SelfIdentityCheckDto>();
 
   const firstMethod = options?.methods[0];
-  const check = entered ?? (firstMethod ? { method: firstMethod } : undefined);
+  // A method the server no longer offers, such as a passkey deleted since, does not stay chosen.
+  const chosen = entered && options?.methods.includes(entered.method) ? entered : undefined;
+  const check = chosen ?? (firstMethod ? { method: firstMethod } : undefined);
 
   return {
     options,
