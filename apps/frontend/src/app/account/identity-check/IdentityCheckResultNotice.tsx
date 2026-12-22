@@ -1,9 +1,8 @@
-import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { Alert, AlertContent, AlertDescription, AlertTitle, CloseButton } from '@heroui/react';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import API_ERROR_TRANSLATIONS_DE from '../../../global-translations/api-errors.de.json';
 import API_ERROR_TRANSLATIONS_EN from '../../../global-translations/api-errors.en.json';
+import { useOneTimeSearchParam } from '../../../hooks/useOneTimeSearchParam';
 import de from './de.json';
 import en from './en.json';
 
@@ -15,28 +14,15 @@ const RESULT_TRANSLATIONS = new Map([
 ]);
 
 /**
- * The account page after signing in at the provider again: says how it went, then removes the `identityCheck` query
- * parameter so a reload does not show it again. The parameter is only information; the server holds the confirmation.
+ * The account page after signing in at the provider again: says how it went. The `identityCheck` query parameter is
+ * only information; the server holds the confirmation.
  */
 export function IdentityCheckResultNotice() {
   const { t } = useTranslations({
     en: { ...en, api: API_ERROR_TRANSLATIONS_EN },
     de: { ...de, api: API_ERROR_TRANSLATIONS_DE },
   });
-  const [searchParams, setSearchParams] = useSearchParams();
-  const fromUrl = searchParams.get('identityCheck');
-  const [result, setResult] = useState(fromUrl);
-
-  useEffect(() => {
-    if (fromUrl === null) return;
-    setSearchParams(
-      (params) => {
-        params.delete('identityCheck');
-        return params;
-      },
-      { replace: true },
-    );
-  }, [fromUrl, setSearchParams]);
+  const [result, dismiss] = useOneTimeSearchParam('identityCheck');
 
   const translation = result === null ? undefined : RESULT_TRANSLATIONS.get(result);
   if (!translation) return null;
@@ -53,7 +39,7 @@ export function IdentityCheckResultNotice() {
           <AlertDescription>{t(`${translation}.description`)}</AlertDescription>
         </div>
       </AlertContent>
-      <CloseButton aria-label={t('dismiss')} onPress={() => setResult(null)} />
+      <CloseButton aria-label={t('dismiss')} onPress={dismiss} />
     </Alert>
   );
 }

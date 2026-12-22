@@ -6,6 +6,7 @@ import {
   SelfIdentityCheckRequirement,
   useGetIdentityCheckOptions,
 } from '@attraccess/react-query-client';
+import { isCurrentPasswordComplete } from './isCurrentPasswordComplete';
 
 export interface IdentityCheckState {
   /** What the server offers this user; undefined while it loads. */
@@ -54,7 +55,7 @@ function isIdentityCheckReady(
   if (options?.requirement !== SelfIdentityCheckRequirement.REQUIRED) return false;
   switch (check?.method) {
     case SelfIdentityCheckMethod.PASSWORD:
-      return Boolean(check.currentPassword) && (!options.twoFactorCodeRequired || Boolean(check.twoFactorCode));
+      return isCurrentPasswordComplete(check, options.twoFactorCodeRequired);
     case SelfIdentityCheckMethod.PASSKEY:
       return Boolean(check.passkeyResponse);
     case SelfIdentityCheckMethod.SSO:

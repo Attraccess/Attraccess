@@ -22,6 +22,7 @@ import {
 import { useToastMessage } from '../../../components/toastProvider';
 import API_ERROR_TRANSLATIONS_DE from '../../../global-translations/api-errors.de.json';
 import API_ERROR_TRANSLATIONS_EN from '../../../global-translations/api-errors.en.json';
+import { isPasskeyPromptDismissed } from '../../../utils/isPasskeyPromptDismissed';
 import { IdentityCheck } from '../identity-check/IdentityCheck';
 import { useIdentityCheck } from '../identity-check/useIdentityCheck';
 import en from './en.json';
@@ -72,10 +73,7 @@ export function PasskeysCard() {
       await refetch();
       showToast({ title: t('success.added'), type: 'success' });
     } catch (error) {
-      // The browser throws when the user dismisses the system prompt - that is not worth a toast
-      if (error instanceof Error && (error.name === 'NotAllowedError' || error.name === 'AbortError')) {
-        return;
-      }
+      if (isPasskeyPromptDismissed(error)) return;
       console.error('Failed to register passkey', error);
       showApiError({ error: error as ApiError, t, tExists, baseTranslationKey: 'apiErrors' });
     } finally {

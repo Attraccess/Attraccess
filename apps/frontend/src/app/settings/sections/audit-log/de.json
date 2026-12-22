@@ -306,6 +306,7 @@
     "flow": "Globaler Flow"
   },
   "fields": {
+    "twoFactorPolicy": "Zwei-Faktor-Richtlinie",
     "name": "Name",
     "type": "Typ",
     "enabled": "Aktiviert",
@@ -531,6 +532,20 @@
     "refusal": "Abgelehnt, weil"
   },
   "fieldValues": {
+    "twoFactorPolicy": {
+      "optional": "Optional",
+      "required_for_privileged": "Erforderlich für Admins",
+      "required_for_all": "Erforderlich für alle Nutzer"
+    },
+    "reason": {
+      "invalid_credentials": "Falsche Anmeldedaten",
+      "invalid_input": "Eingabe fehlt oder ist ungültig",
+      "account_locked": "Konto gesperrt",
+      "two_factor_required": "Zwei-Faktor-Code fehlt",
+      "two_factor_invalid": "Falscher Zwei-Faktor-Code",
+      "sso_mismatch": "Anderes SSO-Konto",
+      "sso_failed": "SSO-Anmeldung abgebrochen oder fehlgeschlagen"
+    },
     "actionOutcome": {
       "confirmed": "Vom Gerät bestätigt",
       "sent": "Gesendet",

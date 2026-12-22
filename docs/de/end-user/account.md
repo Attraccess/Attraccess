@@ -41,7 +41,7 @@ Attraccess zeigt dann Ihren Namen statt Ihres Benutzernamens an (z. B. in Listen
 
 Ihre anderen Geräte werden abgemeldet; das Gerät, das Sie gerade nutzen, bleibt angemeldet. API-Tokens und verbundene KI-Apps (MCP) funktionieren weiterhin. Widerrufen Sie sie auf dieser Seite, wenn Sie ihnen nicht mehr vertrauen.
 
-Kennen Sie Ihr aktuelles Passwort nicht oder hat Ihr Konto noch keines, melden Sie sich ab und nutzen Sie **Passwort vergessen** auf der Anmeldeseite.
+Kennen Sie Ihr aktuelles Passwort nicht oder hat Ihr Konto noch keines, melden Sie sich ab und nutzen Sie **Passwort vergessen?** auf der Anmeldeseite, oder bitten Sie einen Administrator, eines festzulegen.
 
 > [!NOTE]
 > Wenn Sie sich über SSO anmelden, können Sie Ihr Passwort nicht in Attraccess ändern. Ändern Sie es stattdessen bei Ihrem SSO-Anbieter.
@@ -52,9 +52,9 @@ Bevor Sie Ihre E-Mail-Adresse ändern oder einen Passkey hinzufügen, fragt Attr
 
 - **Aktuelles Passwort**, dazu der Code aus Ihrer Authenticator-App, wenn Sie die Zwei-Faktor-Authentifizierung nutzen. Wiederherstellungscodes werden hier nicht akzeptiert.
 - **Passkey**, wenn Sie bereits einen haben.
-- **Firmenanmeldung**, wenn Sie sich über SSO anmelden: Sie melden sich erneut bei Ihrem Anbieter an, kehren auf Ihre Kontoseite zurück und schließen die Änderung innerhalb von 10 Minuten ab. Verwenden Sie dasselbe Firmenkonto; ein anderes wird abgelehnt und ändert nichts.
+- **Firmenanmeldung**, wenn Sie sich über SSO anmelden: Sie melden sich erneut bei Ihrem Anbieter an, kehren auf Ihre Kontoseite zurück und nehmen die Änderung innerhalb von 10 Minuten vor. Vorher Eingegebenes bleibt nicht erhalten. Verwenden Sie dasselbe Firmenkonto; ein anderes wird abgelehnt und ändert nichts.
 
-Jede Bestätigung gilt für eine Änderung. Falsche Passwörter und Codes zählen zur [Kontosperre](settings/security.md#drosselung-und-kontosperre). Hat Ihr Konto weder Passwort noch Passkey noch SSO, legen Sie zuerst über **Passwort vergessen** auf der Anmeldeseite ein Passwort fest.
+Jede Bestätigung gilt für eine Änderung. Falsche Passwörter und Codes zählen zur [Kontosperre](settings/security.md#drosselung-und-kontosperre). Hat Ihr Konto weder Passwort noch Passkey noch SSO, legen Sie zuerst über **Passwort vergessen?** auf der Anmeldeseite ein Passwort fest, oder bitten Sie einen Administrator darum.
 
 ### Datum und Uhrzeit
 

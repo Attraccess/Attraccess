@@ -6,6 +6,7 @@ const state = vi.hoisted(() => ({
   options: undefined as object | undefined,
   isError: false,
   mutate: vi.fn(),
+  refetch: vi.fn(),
   success: vi.fn(),
   apiError: vi.fn(),
   callbacks: {} as { onSuccess: () => void; onError: (error: unknown) => void; onSettled: () => void },
@@ -43,7 +44,7 @@ vi.mock('../../../components/OneTimeCodeInput', () => ({
 }));
 vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/react-query-client')>()),
-  useGetIdentityCheckOptions: () => ({ data: state.options, isError: state.isError }),
+  useGetIdentityCheckOptions: () => ({ data: state.options, isError: state.isError, refetch: state.refetch }),
   useChangeMyPassword: (_key: unknown, callbacks: typeof state.callbacks) => {
     state.callbacks = callbacks;
     return { mutate: state.mutate, isPending: false };
@@ -96,6 +97,8 @@ it('asks for the authenticator code when the account uses one, and clears it aft
   type('new', 'next');
   type('confirmation', 'next');
   expect(save()).toBeDisabled();
+  type('code', '12345');
+  expect(save()).toBeDisabled();
   type('code', '123456');
   fireEvent.click(save());
   expect(state.mutate).toHaveBeenCalledWith({
@@ -107,6 +110,8 @@ it('asks for the authenticator code when the account uses one, and clears it aft
     state.callbacks.onSettled();
   });
   expect(state.apiError).toHaveBeenCalledWith(expect.objectContaining({ error: refusal }));
+  // Two-factor may have been turned on or off elsewhere, so the form asks again what it needs.
+  expect(state.refetch).toHaveBeenCalledTimes(1);
   expect(field('code')).toHaveValue('');
   expect(field('new')).toHaveValue('next');
 });

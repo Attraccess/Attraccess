@@ -8,6 +8,6 @@
     "description": "Your other devices were signed out."
   },
   "ssoHint": "You sign in with your company account. Change your password there.",
-  "noPasswordHint": "Your account has no password yet. Sign out and use \"Forgot password\" on the sign-in page to set one.",
+  "noPasswordHint": "Your account has no password yet. Sign out and use \"Forgot password?\" on the sign-in page to set one, or ask an administrator to set one.",
   "loadFailed": "Could not load your sign-in settings. Please reload the page."
 }

@@ -14,6 +14,7 @@ import API_ERROR_TRANSLATIONS_DE from '../../../global-translations/api-errors.d
 import API_ERROR_TRANSLATIONS_EN from '../../../global-translations/api-errors.en.json';
 import { extractPolicyErrors } from '../../../utils/policyErrors';
 import { CurrentPasswordFields } from '../identity-check/CurrentPasswordFields';
+import { isCurrentPasswordComplete } from '../identity-check/isCurrentPasswordComplete';
 import de from './de.json';
 import en from './en.json';
 
@@ -28,7 +29,7 @@ export function ChangePasswordForm({ username }: Readonly<ChangePasswordFormProp
     de: { ...de, apiErrors: API_ERROR_TRANSLATIONS_DE },
   });
   const toast = useToastMessage();
-  const { data: options, isError } = useGetIdentityCheckOptions();
+  const { data: options, isError, refetch } = useGetIdentityCheckOptions();
 
   const [currentPassword, setCurrentPassword] = useState('');
   const [twoFactorCode, setTwoFactorCode] = useState('');
@@ -47,8 +48,10 @@ export function ChangePasswordForm({ username }: Readonly<ChangePasswordFormProp
       const violations = extractPolicyErrors(error);
       setPolicyErrors(violations ?? []);
       if (!violations) toast.apiError({ error: error as ApiError, t, tExists, baseTranslationKey: 'apiErrors' });
+      // The refusal may come from a setting changed on another device, such as two-factor turned on.
+      void refetch();
     },
-    // An authenticator code works only once.
+    // The code changes every 30 seconds, so the next attempt needs a new one.
     onSettled: () => setTwoFactorCode(''),
   });
 
@@ -67,10 +70,9 @@ export function ChangePasswordForm({ username }: Readonly<ChangePasswordFormProp
   }
 
   const isComplete =
-    currentPassword.length > 0 &&
+    isCurrentPasswordComplete({ currentPassword, twoFactorCode }, options.twoFactorCodeRequired) &&
     password.length > 0 &&
-    password === confirmation &&
-    (!options.twoFactorCodeRequired || twoFactorCode.length > 0);
+    password === confirmation;
 
   return (
     <div className="flex flex-col gap-4">

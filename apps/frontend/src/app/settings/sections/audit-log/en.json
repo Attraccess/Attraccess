@@ -306,6 +306,7 @@
     "flow": "Global flow"
   },
   "fields": {
+    "twoFactorPolicy": "Two-factor policy",
     "name": "Name",
     "type": "Type",
     "enabled": "Enabled",
@@ -531,6 +532,20 @@
     "refusal": "Refused because"
   },
   "fieldValues": {
+    "twoFactorPolicy": {
+      "optional": "Optional",
+      "required_for_privileged": "Required for admins",
+      "required_for_all": "Required for all users"
+    },
+    "reason": {
+      "invalid_credentials": "Wrong credentials",
+      "invalid_input": "Input missing or invalid",
+      "account_locked": "Account locked",
+      "two_factor_required": "Two-factor code missing",
+      "two_factor_invalid": "Wrong two-factor code",
+      "sso_mismatch": "Different SSO account",
+      "sso_failed": "SSO sign-in cancelled or failed"
+    },
     "actionOutcome": {
       "confirmed": "Confirmed by the device",
       "sent": "Sent",

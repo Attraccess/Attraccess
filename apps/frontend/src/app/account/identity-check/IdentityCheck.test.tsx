@@ -17,7 +17,7 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   useTranslations: () => ({ t: (key: string) => key, tExists: () => true }),
 }));
 vi.mock('../../../api', () => ({ getBaseUrl: () => 'https://api.example' }));
-vi.mock('../../../components/toastProvider', () => ({ useToastMessage: () => ({ showToast: state.toast }) }));
+vi.mock('../../../components/toastProvider', () => ({ useToastMessage: () => ({ apiError: state.toast }) }));
 vi.mock('../../../components/OneTimeCodeInput', () => ({
   OneTimeCodeInput: (props: { value: string; onChange: (value: string) => void }) => (
     <input aria-label="code" value={props.value} onChange={(e) => props.onChange(e.target.value)} />
@@ -72,6 +72,9 @@ it('takes the password and the authenticator code, and forgets them after use', 
   render(<Form />);
   fireEvent.change(passwordField(), { target: { value: 'old' } });
   expect(ready()).toBe(false);
+  // A partial code would only cost one of the attempts before the lockout.
+  fireEvent.change(screen.getByLabelText('code'), { target: { value: '12345' } });
+  expect(ready()).toBe(false);
   fireEvent.change(screen.getByLabelText('code'), { target: { value: '123456' } });
   expect(ready()).toBe(true);
   expect(body()).toEqual({
@@ -105,7 +108,7 @@ it('confirms with a passkey', async () => {
   state.authenticate.mockResolvedValue({ id: 'credential' });
   render(<Form />);
   fireEvent.click(screen.getByRole('button', { name: 'passkey.button' }));
-  expect(await screen.findByText('passkey.confirmed')).toBeTruthy();
+  expect(await screen.findByText('passkey.confirmed')).toHaveFocus();
   expect(state.authenticate).toHaveBeenCalledWith({ optionsJSON: { challenge: 'challenge' } });
   expect(body()).toEqual({ identityCheck: { method: 'passkey', passkeyResponse: { id: 'credential' } } });
   expect(ready()).toBe(true);

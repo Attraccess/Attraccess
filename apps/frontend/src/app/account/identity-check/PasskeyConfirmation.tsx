@@ -3,8 +3,11 @@ import { KeyRound } from 'lucide-react';
 import { browserSupportsWebAuthn, startAuthentication } from '@simplewebauthn/browser';
 import type { PublicKeyCredentialRequestOptionsJSON } from '@simplewebauthn/browser';
 import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
-import { getIdentityCheckPasskeyOptions } from '@attraccess/react-query-client';
+import { type ApiError, getIdentityCheckPasskeyOptions } from '@attraccess/react-query-client';
 import { useToastMessage } from '../../../components/toastProvider';
+import API_ERROR_TRANSLATIONS_DE from '../../../global-translations/api-errors.de.json';
+import API_ERROR_TRANSLATIONS_EN from '../../../global-translations/api-errors.en.json';
+import { isPasskeyPromptDismissed } from '../../../utils/isPasskeyPromptDismissed';
 import de from './de.json';
 import en from './en.json';
 
@@ -14,13 +17,25 @@ interface PasskeyConfirmationProps {
   onConfirmed: (response: Record<string, unknown>) => void;
 }
 
+const focusOnMount = (element: HTMLElement | null) => element?.focus();
+
 /** Asks the browser for one of the user's own passkeys. */
 export function PasskeyConfirmation({ isConfirmed, onConfirmed }: Readonly<PasskeyConfirmationProps>) {
-  const { t } = useTranslations({ en, de });
-  const { showToast } = useToastMessage();
+  const { t, tExists } = useTranslations({
+    en: { ...en, apiErrors: { ...API_ERROR_TRANSLATIONS_EN, generic: { title: en.passkey.failed, description: '' } } },
+    de: { ...de, apiErrors: { ...API_ERROR_TRANSLATIONS_DE, generic: { title: de.passkey.failed, description: '' } } },
+  });
+  const toast = useToastMessage();
   const [isPending, setIsPending] = useState(false);
 
-  if (isConfirmed) return <p className="text-sm">{t('passkey.confirmed')}</p>;
+  if (isConfirmed) {
+    // Takes the focus of the button it replaces, so keyboard and screen reader users learn that they can go on.
+    return (
+      <p role="status" tabIndex={-1} ref={focusOnMount} className="text-sm">
+        {t('passkey.confirmed')}
+      </p>
+    );
+  }
   if (!browserSupportsWebAuthn()) return <p className="text-sm">{t('passkey.unsupported')}</p>;
 
   const confirm = async () => {
@@ -32,9 +47,8 @@ export function PasskeyConfirmation({ isConfirmed, onConfirmed }: Readonly<Passk
       });
       onConfirmed(response as unknown as Record<string, unknown>);
     } catch (error) {
-      // The browser throws when the user dismisses the system prompt - that is not worth a toast
-      if (error instanceof Error && (error.name === 'NotAllowedError' || error.name === 'AbortError')) return;
-      showToast({ title: t('passkey.failed'), type: 'error' });
+      if (isPasskeyPromptDismissed(error)) return;
+      toast.apiError({ error: error as ApiError, t, tExists, baseTranslationKey: 'apiErrors' });
     } finally {
       setIsPending(false);
     }
