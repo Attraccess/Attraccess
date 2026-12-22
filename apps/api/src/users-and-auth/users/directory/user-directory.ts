@@ -236,6 +236,9 @@ export class UserDirectory {
             isEmailVerified: false,
             emailVerificationToken: token,
             emailVerificationTokenExpiresAt: expiresAt,
+            // A reset link that is still out went to the old mailbox.
+            passwordResetToken: null,
+            passwordResetTokenExpiresAt: null,
           },
           scope,
         );

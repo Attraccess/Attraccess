@@ -15,7 +15,7 @@
     "emailLabel": "Email address",
     "button": "Resend verification email",
     "successTitle": "Link requested",
-    "successMessage": "If an account with that email exists and is not yet verified, a new verification link is on its way. Please check your inbox."
+    "successMessage": "If an account with that email exists and is not yet verified, a new verification link is on its way. Please check your inbox. After several requests, please wait a while and use the newest link you received."
   },
   "apiErrors": {
     "UserEmailInvalidVerificationTokenException": "Invalid verification token. Please request a new verification link.",

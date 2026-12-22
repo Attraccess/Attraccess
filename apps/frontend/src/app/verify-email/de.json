@@ -15,7 +15,7 @@
     "emailLabel": "E-Mail-Adresse",
     "button": "Verifizierungsmail erneut senden",
     "successTitle": "Link angefordert",
-    "successMessage": "Wenn ein Konto mit dieser E-Mail-Adresse existiert und noch nicht verifiziert ist, ist ein neuer Verifizierungslink unterwegs. Bitte überprüfen Sie Ihren Posteingang."
+    "successMessage": "Wenn ein Konto mit dieser E-Mail-Adresse existiert und noch nicht verifiziert ist, ist ein neuer Verifizierungslink unterwegs. Bitte überprüfen Sie Ihren Posteingang. Bitte warten Sie nach mehreren Anfragen eine Weile und verwenden Sie den neuesten Link, den Sie erhalten haben."
   },
   "apiErrors": {
     "UserEmailInvalidVerificationTokenException": "Ungültiger Verifizierungstoken. Bitte fordern Sie einen neuen Verifizierungslink an.",

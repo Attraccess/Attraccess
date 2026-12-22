@@ -138,7 +138,7 @@ export function VerifyEmail() {
         </Alert>
 
         {resendSuccess ? (
-          <Alert status="success" data-testid="resend-success-alert">
+          <Alert status="success" role="status" data-testid="resend-success-alert">
             <AlertContent>
               <AlertTitle>{t('resend.successTitle')}</AlertTitle>
               <AlertDescription>{t('resend.successMessage')}</AlertDescription>
@@ -147,7 +147,13 @@ export function VerifyEmail() {
         ) : (
           <div className="space-y-2">
             <p className="text-sm text-gray-600 dark:text-gray-400">{t('resend.prompt')}</p>
-            <TextField value={resendEmail} onChange={setResendEmail}>
+            <TextField
+              value={resendEmail}
+              onChange={(value) => {
+                setResendEmail(value);
+                setResendError(null);
+              }}
+            >
               <Label>{t('resend.emailLabel')}</Label>
               <Input type="email" data-testid="resend-email-input" />
             </TextField>
@@ -167,6 +173,7 @@ export function VerifyEmail() {
                 if (!isValidEmail(trimmed)) {
                   return;
                 }
+                setResendError(null);
                 resendVerification.mutate({ body: { email: trimmed } });
               }}
               isPending={resendVerification.isPending}

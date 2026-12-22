@@ -8,7 +8,7 @@ import { TokenHashService } from '../../encryption/token-hash.service';
 import { PasswordPolicyService } from '../password-policy/password-policy.service';
 import { PasswordPolicyViolationException } from '../password-policy/password-policy.errors';
 import { UserNotFoundException } from '../../exceptions/user.notFound.exception';
-import { MailRequestLimitService, type MailboxUnit } from '../rate-limiting/mail-request-limit.service';
+import { MailRequestLimitService } from '../rate-limiting/mail-request-limit.service';
 import { MailboxLimitReachedException } from '../rate-limiting/exceptions';
 import { BackgroundMailRequests, stackWithoutAddress } from './background-mail-requests';
 import { assertMailConfigured } from './email-send-error.util';
@@ -69,28 +69,22 @@ export class UserPasswordService {
     }
 
     const blockedUntil = await this.resetBlockedUntil(user.id);
-    let unit: MailboxUnit;
     try {
-      // Before the token is created: over the limit the newest link keeps working.
-      unit = this.mailLimits.takeMail('passwordReset', user.email);
+      // Counted before the token is created: over the limit the newest link keeps working.
+      await this.mailLimits.countMail('passwordReset', user.email, async () => {
+        // Email must not undo what an administrator just did: for 7 days after a two-factor recovery no reset link is
+        // sent, only a notice.
+        if (blockedUntil) {
+          await this.recoveryNotices.passwordResetBlocked(user, blockedUntil);
+          return;
+        }
+        const token = await this.authService.generatePasswordResetToken(user.email);
+        if (!token) throw new UserNotFoundException(user.id);
+        await this.emailService.sendPasswordResetEmail(user, token);
+        this.logger.debug(`Password reset e-mail sent to user ID: ${user.id}`);
+      });
     } catch (error) {
       if (error instanceof MailboxLimitReachedException) return;
-      throw error;
-    }
-
-    try {
-      // Email must not undo what an administrator just did: for 7 days after a two-factor recovery no reset link is
-      // sent, only a notice.
-      if (blockedUntil) {
-        await this.recoveryNotices.passwordResetBlocked(user, blockedUntil);
-        return;
-      }
-      const token = await this.authService.generatePasswordResetToken(user.email);
-      if (!token) throw new UserNotFoundException(user.id);
-      await this.emailService.sendPasswordResetEmail(user, token);
-      this.logger.debug(`Password reset e-mail sent to user ID: ${user.id}`);
-    } catch (error) {
-      this.mailLimits.giveBack(unit);
       this.logger.error(
         `Could not send the password reset email to user ID: ${user.id}`,
         stackWithoutAddress(error, user.email),

@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import React from 'react';
 import userEvent from '@testing-library/user-event';
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PasswordResetForm } from './passwordResetForm';
 import { TestWrapper } from '../../../test-utils/wrappers';
@@ -9,7 +9,7 @@ import { TestWrapper } from '../../../test-utils/wrappers';
 const state = vi.hoisted(() => ({ locale: 'en', pending: false }));
 const requestResetMock = vi.fn();
 const goBackMock = vi.fn();
-let resetOptions: { onSuccess: () => void; onError: (error: unknown) => void };
+let resetOptions: { onSuccess: () => void; onError: (error: unknown) => void; onSettled: () => void };
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
   ...(await (() => ({
@@ -98,14 +98,14 @@ describe('PasswordResetForm labels', () => {
   });
 
   it.each([
-    ['en', /If an account exists for this address/, 'Too many attempts', /wait 42 seconds/],
-    ['de', /Wenn zu dieser Adresse ein Konto existiert/, 'Zu viele Versuche', /warten Sie 42 Sekunden/],
+    ['en', /If an account with a password exists for this address/, 'Too many attempts', /wait 42 seconds/],
+    ['de', /Wenn zu dieser Adresse ein Konto mit Passwort existiert/, 'Zu viele Versuche', /warten Sie 42 Sekunden/],
   ] as const)('answers neutrally and translates the rate limit in %s', async (language, success, title, wait) => {
     state.locale = language;
     render(<PasswordResetForm onGoBack={goBackMock} />, { wrapper: TestWrapper });
 
     act(() => resetOptions.onSuccess());
-    expect(await screen.findByText(success)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent(success);
 
     act(() =>
       resetOptions.onError(
@@ -114,5 +114,31 @@ describe('PasswordResetForm labels', () => {
     );
     expect(await screen.findByText(title)).toBeInTheDocument();
     expect(screen.getByText(wait)).toBeInTheDocument();
+  });
+
+  it('can request again after an answer, but not by holding Enter', async () => {
+    render(<PasswordResetForm onGoBack={goBackMock} />, { wrapper: TestWrapper });
+    const user = userEvent.setup();
+    const input = screen.getByLabelText('Email address');
+    await user.type(input, 'maker@example.com{Enter}');
+    act(() => {
+      resetOptions.onSuccess();
+      resetOptions.onSettled();
+    });
+    expect(screen.getByRole('status')).toBeInTheDocument();
+
+    fireEvent.keyDown(input, { key: 'Enter', repeat: true });
+    expect(requestResetMock).toHaveBeenCalledTimes(1);
+
+    await user.type(input, '{Enter}');
+    expect(requestResetMock).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+  });
+
+  it('removes the answer when the address is edited', async () => {
+    render(<PasswordResetForm onGoBack={goBackMock} />, { wrapper: TestWrapper });
+    act(() => resetOptions.onSuccess());
+    await userEvent.type(screen.getByLabelText('Email address'), 'a');
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 });

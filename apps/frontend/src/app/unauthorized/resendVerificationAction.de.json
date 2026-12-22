@@ -4,6 +4,6 @@
   "button": "Verifizierungs-E-Mail erneut senden",
   "confirmationButton": "E-Mail erneut senden",
   "successTitle": "Link angefordert",
-  "successMessage": "Wenn ein Konto mit dieser E-Mail existiert und noch nicht verifiziert ist, ist ein neuer Verifizierungslink unterwegs.",
+  "successMessage": "Wenn ein Konto mit dieser E-Mail existiert und noch nicht verifiziert ist, ist ein neuer Verifizierungslink unterwegs. Bitte warten Sie nach mehreren Anfragen eine Weile und verwenden Sie den neuesten Link, den Sie erhalten haben.",
   "successMessageKnownAddress": "Wenn das Konto für {{email}} noch nicht aktiviert ist, ist ein neuer Aktivierungslink unterwegs. Bitte warten Sie nach mehreren Anfragen eine Weile und verwenden Sie den neuesten Link, den Sie erhalten haben."
 }

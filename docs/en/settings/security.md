@@ -129,6 +129,7 @@ Some requests make Attraccess send an email, for example **Forgot password**. Th
 - **Over a mailbox limit**, password reset and resend still give their usual answer, but no email is sent and the newest link stays valid. Registration and changing an email address answer `429` and change nothing. The server log gets a warning without the address.
 - Only emails that were really sent count towards a mailbox. Using a reset or verification link starts the count of that mailbox again.
 - Users with the permission `users.update` are exempt from the mailbox limit when they change email addresses. Inviting users as an administrator is not limited.
+- Requests refused by these limits write no [`AuthAudit` line](#auth-audit-log-format), so fail2ban does not count them.
 - The counters live in the memory of the API process. They reset on a restart, and several API instances count separately.
 
 Password reset and resend give everyone the same answer, whether or not an account exists, and answer before the email is sent. If sending fails, the person asking does not see it: check the server log and the [email settings](setup/smtp-email.md). Users who sign in through SSO get no reset email.

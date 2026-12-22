@@ -63,6 +63,17 @@ export class MailRequestLimitService {
     return result.taken;
   }
 
+  /** Counts one mail like {@link takeMail} and runs `send`; when that fails, the mail does not count. */
+  async countMail(kind: MailKind, email: string, send: () => Promise<void>): Promise<void> {
+    const unit = this.takeMail(kind, email);
+    try {
+      await send();
+    } catch (error) {
+      this.giveBack(unit);
+      throw error;
+    }
+  }
+
   /** The mail was not sent after all. */
   giveBack(unit: MailboxUnit): void {
     this.mailboxes.giveBack(unit);

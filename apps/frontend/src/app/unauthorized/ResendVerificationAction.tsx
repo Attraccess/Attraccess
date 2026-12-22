@@ -39,6 +39,7 @@ export function ResendVerificationAction({ email, onEmailChange }: Readonly<Rese
 
   const send = () => {
     if (!canSend || resend.isPending) return;
+    setSentTo(null);
     resend.mutate({ body: { email: trimmed } });
   };
 
@@ -52,6 +53,7 @@ export function ResendVerificationAction({ email, onEmailChange }: Readonly<Rese
             onChange={(value) => {
               onEmailChange(value);
               setError(null);
+              setSentTo(null);
             }}
           >
             <Label>{t('emailLabel')}</Label>
@@ -63,7 +65,8 @@ export function ResendVerificationAction({ email, onEmailChange }: Readonly<Rese
                 // Inside the login form Enter would sign in again instead of sending the mail.
                 if (event.key !== 'Enter') return;
                 event.preventDefault();
-                send();
+                // The answer comes fast: a held key would request one mail after the other.
+                if (!event.repeat) send();
               }}
             />
           </TextField>

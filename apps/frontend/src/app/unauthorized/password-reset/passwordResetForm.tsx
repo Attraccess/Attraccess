@@ -7,7 +7,7 @@ import { ApiError, useRequestPasswordReset } from '@attraccess/react-query-clien
 import API_ERROR_TRANSLATIONS_DE from '../../../global-translations/api-errors.de.json';
 import API_ERROR_TRANSLATIONS_EN from '../../../global-translations/api-errors.en.json';
 import { useToastMessage } from '../../../components/toastProvider';
-import { FieldError, TextField, Label, Input } from '@heroui/react';
+import { Alert, AlertContent, AlertDescription, AlertTitle, FieldError, TextField, Label, Input } from '@heroui/react';
 import { isValidEmail } from '../../../utils/email';
 
 interface PasswordResetFormProps {
@@ -25,6 +25,7 @@ export function PasswordResetForm({ onGoBack }: PasswordResetFormProps) {
   const isValid = isValidEmail(trimmed);
   // `isPending` only changes with the next render; a second Enter before that must not send another mail.
   const isSending = useRef(false);
+  const [isRequested, setIsRequested] = useState(false);
 
   const toast = useToastMessage();
 
@@ -35,17 +36,13 @@ export function PasswordResetForm({ onGoBack }: PasswordResetFormProps) {
     onError: (error) => {
       toast.apiError({ error: error as ApiError, t, tExists, baseTranslationKey: 'api' });
     },
-    onSuccess: () => {
-      toast.success({
-        title: t('success.title'),
-        description: t('success.description'),
-      });
-    },
+    onSuccess: () => setIsRequested(true),
   });
 
   const submit = () => {
     if (!isValid || isSending.current) return;
     isSending.current = true;
+    setIsRequested(false);
     requestPasswordReset({ body: { email: trimmed } });
   };
 
@@ -63,18 +60,36 @@ export function PasswordResetForm({ onGoBack }: PasswordResetFormProps) {
         </p>
       </div>
 
-      <TextField value={email} onChange={setEmail} isInvalid={trimmed.length > 0 && !isValid} validationBehavior="aria">
+      <TextField
+        value={email}
+        onChange={(value) => {
+          setEmail(value);
+          setIsRequested(false);
+        }}
+        isInvalid={trimmed.length > 0 && !isValid}
+        validationBehavior="aria"
+      >
         <Label>{t('emailLabel')}</Label>
         <Input
           type="email"
           autoComplete="email"
           data-cy="password-reset-form-email-input"
           onKeyDown={(event) => {
-            if (event.key === 'Enter') submit();
+            // The answer comes fast: a held key would request one mail after the other.
+            if (event.key === 'Enter' && !event.repeat) submit();
           }}
         />
         <FieldError data-cy="password-reset-form-invalid-email-error">{t('invalidEmail')}</FieldError>
       </TextField>
+
+      {isRequested && (
+        <Alert status="success" role="status" data-cy="password-reset-form-success-alert">
+          <AlertContent>
+            <AlertTitle>{t('success.title')}</AlertTitle>
+            <AlertDescription>{t('success.description')}</AlertDescription>
+          </AlertContent>
+        </Alert>
+      )}
 
       <Button
         variant="primary"

@@ -238,6 +238,21 @@ describe('RegistrationForm', () => {
 
       act(() => resend.options?.onSuccess?.());
       expect(screen.getByRole('status')).toHaveTextContent('If the account for jane@example.org is not activated yet');
+      expect(screen.getByRole('status')).toHaveTextContent('Link requested');
+
+      await user.click(screen.getByRole('button', { name: 'Resend email' }));
+      expect(screen.queryByRole('status')).toBeNull();
+    });
+
+    it('answers a resend neutrally in German', async () => {
+      const user = userEvent.setup();
+      await register(user);
+      locale.current = 'de';
+      act(() => resend.options?.onSuccess?.());
+      expect(screen.getByRole('status')).toHaveTextContent('Link angefordert');
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Wenn das Konto für jane@example.org noch nicht aktiviert ist',
+      );
     });
 
     it('announces a translated resend error', async () => {

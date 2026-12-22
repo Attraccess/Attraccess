@@ -78,14 +78,10 @@ export class UnverifiedEmailChangeService {
       try {
         if (user.email.trim().toLowerCase() === body.newEmail.trim().toLowerCase()) {
           // Nothing to change: the user wants the link again, so send a fresh one.
-          const unit = this.mailLimits.takeMail('verification', user.email);
-          try {
+          await this.mailLimits.countMail('verification', user.email, async () => {
             const token = await this.authService.generateEmailVerificationToken(user);
             await this.emailService.sendVerificationEmail(user, token);
-          } catch (error) {
-            this.mailLimits.giveBack(unit);
-            throw error;
-          }
+          });
           return;
         }
         await this.usersService.changeEmail(user.id, body.newEmail, { id: user.id });

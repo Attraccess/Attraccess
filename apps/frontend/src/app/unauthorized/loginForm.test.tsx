@@ -334,6 +334,9 @@ describe('LoginForm – resend verification email', () => {
     expect(document.querySelector('[data-cy="login-form-error-alert"]')).toContainElement(
       screen.getByTestId('resend-success-alert'),
     );
+
+    await user.type(input, 'x');
+    expect(screen.queryByTestId('resend-success-alert')).toBeNull();
   });
 
   it('shows the error alert alongside the resend section', () => {

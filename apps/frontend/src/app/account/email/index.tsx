@@ -31,7 +31,10 @@ export function EmailForm() {
       showSuccess({ title: t('messages.updated') });
     },
     onError: (rawError) => {
-      if (rawError instanceof ApiError && getApiErrorMessage(rawError) === 'TooManyAuthAttempts') {
+      if (
+        rawError instanceof ApiError &&
+        tExists(`api.${getApiErrorMessage(rawError)}`, { succeedIfKeyIsObject: true })
+      ) {
         showApiError({ error: rawError, t, tExists, baseTranslationKey: 'api' });
         return;
       }

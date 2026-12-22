@@ -1,4 +1,5 @@
 import { ForbiddenException } from '@nestjs/common';
+import { MailboxLimitReachedException } from '../rate-limiting/exceptions';
 import { RECOVERY_CHAIN_BLOCK_MS } from '../auth/two-factor-recovery/recovery-constants';
 import { UserPasswordService } from './user-password.service';
 
@@ -27,7 +28,7 @@ describe('UserPasswordService two-factor recovery rules (ATT-1471)', () => {
     markPasswordSetByAdmin: jest.fn().mockResolvedValue(undefined),
   };
   const notices = { passwordResetBlocked: jest.fn().mockResolvedValue(undefined) };
-  const mailLimits = { takeMail: jest.fn(), giveBack: jest.fn(), forget: jest.fn() };
+  const mailLimits = { countMail: jest.fn(), forget: jest.fn() };
   const service = new UserPasswordService(
     usersService as never,
     authService as never,
@@ -60,6 +61,7 @@ describe('UserPasswordService two-factor recovery rules (ATT-1471)', () => {
     tokenHash.hashToken.mockImplementation((token: string) => `hashed-${token}`);
     policy.validate.mockResolvedValue({ ok: true });
     recoveryStore.getUserState.mockResolvedValue(state(null));
+    mailLimits.countMail.mockImplementation((_kind, _email, send: () => Promise<void>) => send());
   });
 
   describe('requesting a reset link', () => {
@@ -110,7 +112,7 @@ describe('UserPasswordService two-factor recovery rules (ATT-1471)', () => {
       expect(authService.generatePasswordResetToken).not.toHaveBeenCalled();
       expect(emailService.sendPasswordResetEmail).not.toHaveBeenCalled();
       expect(notices.passwordResetBlocked).not.toHaveBeenCalled();
-      expect(mailLimits.takeMail).not.toHaveBeenCalled();
+      expect(mailLimits.countMail).not.toHaveBeenCalled();
     });
 
     it('counts the blocked notice like a reset mail', async () => {
@@ -118,7 +120,11 @@ describe('UserPasswordService two-factor recovery rules (ATT-1471)', () => {
 
       await requestReset('sam@example.test');
 
-      expect(mailLimits.takeMail).toHaveBeenCalledWith('passwordReset', 'sam@example.test');
+      expect(mailLimits.countMail).toHaveBeenCalledWith('passwordReset', 'sam@example.test', expect.any(Function));
+      notices.passwordResetBlocked.mockClear();
+      mailLimits.countMail.mockRejectedValue(new MailboxLimitReachedException(60));
+      await requestReset('sam@example.test');
+      expect(notices.passwordResetBlocked).not.toHaveBeenCalled();
     });
   });
 
@@ -170,6 +176,7 @@ describe('UserPasswordService two-factor recovery rules (ATT-1471)', () => {
       await expect(service.changePasswordViaResetToken(7, body)).rejects.toThrow('Invalid token');
 
       expect(recoveryStore.markPasswordResetByEmail).not.toHaveBeenCalled();
+      expect(mailLimits.forget).not.toHaveBeenCalled();
     });
   });
 

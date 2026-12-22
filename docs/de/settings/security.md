@@ -129,6 +129,7 @@ Manche Anfragen lassen Attraccess eine E-Mail senden, zum Beispiel **Passwort ve
 - **Über der Grenze eines Postfachs** antworten das Zurücksetzen des Passworts und das erneute Senden wie immer, es wird aber keine E-Mail gesendet, und der neueste Link bleibt gültig. Registrierung und Änderung einer E-Mail-Adresse antworten mit `429` und ändern nichts. Im Server-Log steht eine Warnung ohne die Adresse.
 - Für ein Postfach zählen nur E-Mails, die wirklich gesendet wurden. Wird ein Link zum Zurücksetzen oder Bestätigen benutzt, beginnt die Zählung dieses Postfachs von vorn.
 - Benutzer mit der Berechtigung `users.update` sind beim Ändern von E-Mail-Adressen von der Grenze pro Postfach ausgenommen. Einladungen von Benutzern durch Administratoren sind nicht begrenzt.
+- Für Anfragen, die wegen dieser Grenzen abgelehnt werden, entsteht keine [`AuthAudit`-Zeile](#format-des-anmelde-audit-logs). fail2ban zählt sie also nicht.
 - Die Zähler liegen im Arbeitsspeicher des API-Prozesses. Sie beginnen nach einem Neustart von vorn, und mehrere API-Instanzen zählen getrennt.
 
 Das Zurücksetzen des Passworts und das erneute Senden geben allen dieselbe Antwort, egal ob ein Konto existiert, und antworten vor dem Versand der E-Mail. Schlägt der Versand fehl, sieht die anfragende Person das nicht: Prüfen Sie das Server-Log und die [E-Mail-Einstellungen](setup/smtp-email.md). Benutzer, die sich über SSO anmelden, erhalten keine E-Mail zum Zurücksetzen.

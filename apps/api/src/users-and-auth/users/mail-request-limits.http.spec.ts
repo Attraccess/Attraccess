@@ -64,6 +64,7 @@ describe('mails that people can trigger (HTTP)', () => {
     jest.Mock
   >;
   let logged: string[];
+  let addCredential: jest.Mock;
   /** The signed-in user of the `me/*` routes. */
   let signedIn: { id: number; effectivePermissions?: Set<string> } | undefined;
 
@@ -76,6 +77,7 @@ describe('mails that people can trigger (HTTP)', () => {
       });
     }
     store = new InMemoryUserStore();
+    addCredential = jest.fn(async () => ({ id: 1 }));
     email = {
       assertSmtpConfigured: jest.fn().mockResolvedValue(undefined),
       sendPasswordResetEmail: jest.fn().mockResolvedValue(undefined),
@@ -122,7 +124,7 @@ describe('mails that people can trigger (HTTP)', () => {
         {
           provide: CREDENTIAL_STORE,
           useValue: {
-            add: jest.fn(async () => ({ id: 1 })),
+            add: addCredential,
             replaceLocalPassword: jest.fn(),
           },
         },
@@ -275,6 +277,37 @@ describe('mails that people can trigger (HTTP)', () => {
       await settled();
     });
 
+    it('still sends the mail to a disabled account', async () => {
+      seed({ isEmailVerified: verified, isDisabled: true });
+      await answer('jane@example.org');
+      await settled();
+      expect(email[mail]).toHaveBeenCalledTimes(1);
+    });
+
+    it('sends the mails of one address one after the other, so the newest link arrives last', async () => {
+      const user = seed({ isEmailVerified: verified });
+      let finishFirst: () => void;
+      const firstStarted = new Promise<void>((started) =>
+        email[mail].mockImplementationOnce(() => {
+          started();
+          return new Promise<void>((done) => (finishFirst = done));
+        }),
+      );
+      await answer('jane@example.org');
+      await firstStarted;
+      const first = stored(user.id)[token];
+
+      const lookups = jest.spyOn(store, 'findUser');
+      await answer('Jane@example.org');
+      expect(lookups).not.toHaveBeenCalled();
+      expect(stored(user.id)[token]).toBe(first);
+
+      finishFirst();
+      await settled();
+      expect(email[mail]).toHaveBeenCalledTimes(2);
+      expect(stored(user.id)[token]).toBe(`hashed:${email[mail].mock.calls[1][1]}`);
+    });
+
     it('gives everyone the same 400 while mail is not configured', async () => {
       seed({ isEmailVerified: verified });
       email.assertSmtpConfigured.mockRejectedValue(new Error('SMTP configuration not set'));
@@ -372,6 +405,60 @@ describe('mails that people can trigger (HTTP)', () => {
     expect(email.sendPasswordResetEmail).toHaveBeenCalledTimes(6);
   });
 
+  it('counts reset and verification mails separately', async () => {
+    const user = seed({ isEmailVerified: false });
+    for (let i = 0; i < 6; i += 1) await post('reset-password', { email: user.email });
+    await post('resend-verification-email', { email: user.email });
+    await settled();
+    expect(email.sendPasswordResetEmail).toHaveBeenCalledTimes(5);
+    expect(email.sendVerificationEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it('keeps the counts when a wrong token is used', async () => {
+    const user = seed({ isEmailVerified: false });
+    for (const route of ['reset-password', 'resend-verification-email']) {
+      for (let i = 0; i < 5; i += 1) await post(route, { email: user.email });
+    }
+    await settled();
+
+    const reset = await post(`${user.id}/change-password-by-token`, { token: 'wrong', password: PASSWORD });
+    expect(reset.status).toBe(403);
+    expect((await post('verify-email', { email: user.email, token: 'wrong' })).status).toBeGreaterThanOrEqual(400);
+    const invitation = { email: user.email, token: 'wrong', password: PASSWORD };
+    expect((await post('accept-invitation', invitation)).status).toBeGreaterThanOrEqual(400);
+
+    await post('reset-password', { email: user.email });
+    await post('resend-verification-email', { email: user.email });
+    await settled();
+    expect(email.sendPasswordResetEmail).toHaveBeenCalledTimes(5);
+    expect(email.sendVerificationEmail).toHaveBeenCalledTimes(5);
+  });
+
+  it('ends a reset link when the address changes: it went to the old mailbox', async () => {
+    const user = seed();
+    await post('reset-password', { email: user.email });
+    await settled();
+    const link = email.sendPasswordResetEmail.mock.calls[0][1];
+
+    signedIn = { id: user.id };
+    expect((await patchMyEmail('new@example.org')).status).toBe(200);
+
+    expect(stored(user.id).passwordResetToken).toBeNull();
+    const reset = await post(`${user.id}/change-password-by-token`, { token: link, password: PASSWORD });
+    expect(reset.status).toBe(403);
+  });
+
+  it('counts verification mails from zero after an invitation was accepted', async () => {
+    const user = seed({ isEmailVerified: false });
+    for (let i = 0; i < 5; i += 1) await post('resend-verification-email', { email: user.email });
+    await settled();
+    const token = email.sendVerificationEmail.mock.calls[4][1];
+    const accepted = await post('accept-invitation', { email: user.email, token, password: PASSWORD });
+    expect(accepted.status).toBeLessThan(300);
+
+    expect(() => app.get(MailRequestLimitService).takeMail('verification', user.email)).not.toThrow();
+  });
+
   it('counts verification mails from zero after the address was verified', async () => {
     const user = seed({ isEmailVerified: false });
     const resend = async () => {
@@ -380,7 +467,7 @@ describe('mails that people can trigger (HTTP)', () => {
     };
     for (let i = 0; i < 6; i += 1) await resend();
     const link = email.sendVerificationEmail.mock.calls[4][1];
-    expect((await post('verify-email', { email: user.email, token: link })).status).toBe(201);
+    expect((await post('verify-email', { email: 'JANE@example.org', token: link })).status).toBe(201);
 
     stored(user.id).isEmailVerified = false;
     await resend();
@@ -476,6 +563,45 @@ describe('mails that people can trigger (HTTP)', () => {
       email.sendVerificationEmail.mockResolvedValue(undefined);
       expect((await register()).status).toBe(201);
       expect(store.users).toHaveLength(1);
+    });
+
+    it('gives the mail back when the account cannot be stored', async () => {
+      addCredential.mockRejectedValue(new Error('write failed'));
+      for (let i = 0; i < 6; i += 1) expect((await register()).status).toBe(500);
+      addCredential.mockResolvedValue({ id: 1 });
+      expect((await register()).status).toBe(201);
+    });
+
+    it('gives the mail of an own email change back when sending or storing fails', async () => {
+      const user = seed();
+      signedIn = { id: user.id };
+      email.sendVerificationEmail.mockRejectedValue(smtpDown());
+      for (let i = 0; i < 3; i += 1) expect((await patchMyEmail('new@example.org')).status).toBe(503);
+      email.sendVerificationEmail.mockResolvedValue(undefined);
+      for (let i = 0; i < 3; i += 1) {
+        store.failNextUpdateWith = new Error('write failed');
+        expect((await patchMyEmail('new@example.org')).status).toBe(500);
+      }
+
+      // All 5 are still free.
+      for (let i = 0; i < 5; i += 1) app.get(MailRequestLimitService).takeMail('verification', 'new@example.org');
+    });
+
+    it('gives the mail back when the link to an unchanged address cannot be sent', async () => {
+      seed({ isEmailVerified: false });
+      const requestLink = () =>
+        post('change-unverified-email', { identifier: 'jane', password: PASSWORD, newEmail: 'jane@example.org' });
+      email.sendVerificationEmail.mockRejectedValue(smtpDown());
+      for (let i = 0; i < 6; i += 1) expect((await requestLink()).status).toBe(503);
+      email.sendVerificationEmail.mockResolvedValue(undefined);
+      expect((await requestLink()).status).toBe(200);
+    });
+
+    it('does not count an own email change to a taken address', async () => {
+      seed({ username: 'other', email: 'new@example.org' });
+      signedIn = { id: seed().id };
+      for (let i = 0; i < 6; i += 1) expect((await patchMyEmail('new@example.org')).status).toBe(400);
+      expect(() => app.get(MailRequestLimitService).takeMail('verification', 'new@example.org')).not.toThrow();
     });
 
     it('does not count a registration whose address is taken', async () => {

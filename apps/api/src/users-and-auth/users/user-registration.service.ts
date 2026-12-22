@@ -100,21 +100,15 @@ export class UserRegistrationService {
       return;
     }
 
-    let unit: MailboxUnit;
     try {
-      // Before the token is created: over the limit the newest link keeps working.
-      unit = this.mailLimits.takeMail('verification', user.email);
+      // Counted before the token is created: over the limit the newest link keeps working.
+      await this.mailLimits.countMail('verification', user.email, async () => {
+        const verificationToken = await this.authService.generateEmailVerificationToken(user);
+        await this.emailService.sendVerificationEmail(user, verificationToken);
+        this.logger.debug(`Verification email resent to user ID: ${user.id}`);
+      });
     } catch (error) {
       if (error instanceof MailboxLimitReachedException) return;
-      throw error;
-    }
-
-    try {
-      const verificationToken = await this.authService.generateEmailVerificationToken(user);
-      await this.emailService.sendVerificationEmail(user, verificationToken);
-      this.logger.debug(`Verification email resent to user ID: ${user.id}`);
-    } catch (error) {
-      this.mailLimits.giveBack(unit);
       this.logger.error(
         `Could not resend the verification email to user ID: ${user.id}`,
         stackWithoutAddress(error, user.email),
@@ -181,6 +175,7 @@ export class UserRegistrationService {
       );
       this.logger.debug(`User created with ID: ${user.id}`);
       // Only now is it sure that the address is free and gets a mail. Over the limit this throws and nothing is kept.
+      // `??=`: a database retry may run this again and must not count twice.
       unit ??= this.mailLimits.takeMail('verification', user.email);
 
       this.logger.debug(`Adding authentication details for user ID: ${user.id}, strategy: ${body.strategy}`);

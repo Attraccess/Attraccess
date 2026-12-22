@@ -22,7 +22,12 @@ const state = vi.hoisted(() => ({
 }));
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
-  ...(await (() => ({ useTranslations: () => ({ t: (key: string) => key }) }))()),
+  ...(await (() => ({
+    useTranslations: () => ({
+      t: (key: string) => key,
+      tExists: (key: string) => ['api.TooManyAuthAttempts', 'api.EmailSendFailed'].includes(key),
+    }),
+  }))()),
 }));
 vi.mock('../../components/toastProvider', () => ({
   useToastMessage: () => ({ success: state.success, error: state.error, apiError: state.apiError }),
@@ -93,9 +98,9 @@ describe.each([
     );
     expect(state.success).toHaveBeenCalledWith({ title: 'messages.updated' });
   });
-  it.runIf(email && !admin)('shows the translated rate limit message instead of the raw one', () => {
+  it.runIf(email && !admin).each(['TooManyAuthAttempts', 'EmailSendFailed'])('translates the refusal %s', (code) => {
     render(component);
-    const error = apiError('TooManyAuthAttempts');
+    const error = apiError(code);
     act(() => state.options.onError(error));
     expect(state.apiError).toHaveBeenCalledWith(expect.objectContaining({ error, baseTranslationKey: 'api' }));
     expect(state.error).not.toHaveBeenCalled();
