@@ -125,7 +125,7 @@ Ein angemeldeter Benutzer muss vor diesen Aenderungen am eigenen Konto erneut na
 - Eine Passwortaenderung beendet alle anderen Sitzungen des Benutzers. Ein Zuruecksetzen per Link oder durch einen Administrator beendet alle. API-Tokens und MCP-Zugaenge bleiben gueltig. Ein bereits geoeffneter Live-Datenstrom laeuft weiter, bis er getrennt wird.
 - Bei SSO-Benutzern fordert Attraccess beim Anbieter eine neue Anmeldung an (`prompt=login` bei OIDC, `ForceAuthn` bei SAML). **Der Anbieter entscheidet, ob er seine Anmeldeseite wirklich zeigt.** Ueberspringt er sie, belegt die Pruefung nur, dass der Browser dort noch angemeldet ist. Richten Sie Ihren Anbieter so ein, dass er diese Anforderungen beachtet.
 - Wurde der verknuepfte Anbieter geloescht oder ist SSO nicht mehr lizenziert, bestaetigt der Benutzer mit einem Passkey. Ohne Passkey ist die Aenderung ohne Pruefung erlaubt, weil nichts mehr zum Pruefen vorhanden ist.
-- Fehlgeschlagene Pruefungen stehen im [Audit-Log](settings/audit-log.md#änderungen-an-konten-und-der-zwei-faktor-richtlinie).
+- Fehlgeschlagene Pruefungen stehen im [Audit-Log](settings/audit-log.md#kontoänderungen-und-zwei-faktor-richtlinie).
 
 ### SSO-Kontoverknuepfung und Provisionierung
 

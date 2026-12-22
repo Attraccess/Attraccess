@@ -51,7 +51,7 @@ Wer das Audit-Protokoll lesen darf, sieht die maskierten Knoteneinstellungen und
 
 Beim Löschen eines Flows (globaler Flow oder Flow einer Ressource) werden der Flow sowie seine Knoten und Verbindungen so erfasst, wie sie vor dem Löschen waren. Das Löschen einer Ressource lässt deren Flows in der Datenbank, aber das Ereignis `resource.deleted` nennt, wie viele Flow-Knoten (`flowNodeCount`) und Verbindungen (`flowEdgeCount`) sie hatte. Werte, die ein laufender Flow in Flow-Variablen schreibt, werden nicht erfasst.
 
-## Änderungen an Konten und der Zwei-Faktor-Richtlinie
+## Kontoänderungen und Zwei-Faktor-Richtlinie
 
 Diese Ereignisse werden im Bereich **Identität und Zugang** erfasst:
 

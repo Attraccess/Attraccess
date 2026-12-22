@@ -29,7 +29,7 @@ Mit aktivierter 2FA fragt Attraccess auch dann nach einem Code, wenn Sie Ihr Pas
 
 ## Wer 2FA verwenden muss
 
-Ob 2FA freiwillig, für privilegierte Benutzer oder für alle vorgeschrieben ist, legt die Zwei-Faktor-Richtlinie fest. Lesen und Ändern erfordern die Berechtigung `system.settings.manage`. Jede Änderung steht im [Audit-Protokoll](settings/audit-log.md#änderungen-an-konten-und-der-zwei-faktor-richtlinie).
+Ob 2FA freiwillig, für privilegierte Benutzer oder für alle vorgeschrieben ist, legt die Zwei-Faktor-Richtlinie fest. Lesen und Ändern erfordern die Berechtigung `system.settings.manage`. Jede Änderung steht im [Audit-Protokoll](settings/audit-log.md#kontoänderungen-und-zwei-faktor-richtlinie).
 
 ## Anmeldung mit 2FA
 
