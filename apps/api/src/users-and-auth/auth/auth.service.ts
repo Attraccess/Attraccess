@@ -39,8 +39,8 @@ import { UserDisabledException } from './errors/userDisabled.exception';
 export interface ChangePasswordOptions {
   /** The session that stays signed in; without it every session of the user ends. */
   keepSessionId?: string;
-  /** Log a failed notification email instead of throwing: the password did change. */
-  tolerateEmailFailure?: boolean;
+  /** Runs once the password is replaced, before the sessions end: a failing session store must not hide the change. */
+  onReplaced?: () => Promise<void>;
 }
 
 export interface LocalPasswordAuthenticationOptions {
@@ -133,12 +133,13 @@ export class AuthService {
 
   /**
    * Replaces the password, voids a pending reset link and ends the user's sessions. API tokens and MCP grants stay
-   * valid. The notification email goes last, so a mail failure never leaves an old session signed in.
+   * valid. Run it inside the account's attempt lock, so no sign-in is still comparing the old password, and
+   * send {@link notifyPasswordChanged} after the lock: a slow mail server must not hold up the next sign-in.
    */
   async changePassword(
     user: NotificationRecipient,
     password: string,
-    { keepSessionId, tolerateEmailFailure = false }: ChangePasswordOptions = {},
+    { keepSessionId, onReplaced }: ChangePasswordOptions = {},
   ): Promise<void> {
     const isSSOUser = await this.usersService.isSSOUser(user.id);
     if (isSSOUser) {
@@ -151,18 +152,17 @@ export class AuthService {
     const { historySize } = await this.passwordPolicy.getPolicy();
     await this.credentials.replaceLocalPassword(user.id, passwordHash, { rememberPrevious: historySize });
 
-    await this.usersService.updateOne(user.id, { passwordResetToken: null, passwordResetTokenExpiresAt: null });
-    await this.sessionService.revokeAllUserSessions(user.id, keepSessionId);
-
     try {
-      await this.emailService.sendPasswordChangedEmail(user);
-    } catch (error) {
-      if (!tolerateEmailFailure) throw error;
-      this.logger.error(
-        `Could not send the password change notice to user ${user.id}`,
-        error instanceof Error ? error.stack : String(error),
-      );
+      await onReplaced?.();
+    } finally {
+      await this.usersService.updateOne(user.id, { passwordResetToken: null, passwordResetTokenExpiresAt: null });
+      await this.sessionService.revokeAllUserSessions(user.id, keepSessionId);
     }
+  }
+
+  /** Tells the user by email that their password changed. */
+  async notifyPasswordChanged(user: NotificationRecipient): Promise<void> {
+    await this.emailService.sendPasswordChangedEmail(user);
   }
 
   async generateEmailVerificationToken(user: { id: number }, manager?: TransactionContext): Promise<string> {

@@ -141,7 +141,9 @@ describe('UserAdministrationService', () => {
         deleteOne: jest.fn(),
         changeEmail: jest.fn().mockResolvedValue({ id: 7 }),
       };
-      const passwords = { setUserPassword: jest.fn() };
+      const passwords = {
+        setUserPassword: jest.fn(async (_id: number, _body: object, onReplaced: () => Promise<void>) => onReplaced()),
+      };
       const audit = { record: jest.fn().mockResolvedValue(undefined) };
       const rbac = { assertMayControlAccount: jest.fn().mockResolvedValue(undefined) };
       const service = new UserAdministrationService(
@@ -157,7 +159,7 @@ describe('UserAdministrationService', () => {
         email: () => service.changeEmail(7, 'next@example.com', actor, origin),
       };
       const writes = [usersService.deleteOne, usersService.changeEmail, passwords.setUserPassword];
-      return { changes, writes, audit, rbac };
+      return { changes, writes, audit, rbac, passwords };
     }
 
     it.each(['delete', 'password', 'email'] as const)('refuses %s without writing or auditing', async (change) => {
@@ -169,6 +171,16 @@ describe('UserAdministrationService', () => {
       expect(rbac.assertMayControlAccount).toHaveBeenCalledWith(actor, 7);
       for (const write of writes) expect(write).not.toHaveBeenCalled();
       expect(audit.record).not.toHaveBeenCalled();
+    });
+
+    it('audits a replaced password even when the request fails afterwards', async () => {
+      const { changes, audit, passwords } = setup();
+      passwords.setUserPassword.mockImplementation(async (_id, _body, onReplaced) => {
+        await onReplaced();
+        throw new Error('SMTP down');
+      });
+      await expect(changes.password()).rejects.toThrow('SMTP down');
+      expect(audit.record).toHaveBeenCalledTimes(1);
     });
 
     it.each(['delete', 'password', 'email'] as const)('performs and audits an allowed %s', async (change) => {

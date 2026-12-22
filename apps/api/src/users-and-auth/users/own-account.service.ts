@@ -22,10 +22,14 @@ export class OwnAccountService {
 
   /** Always needs the old password. The session in use stays signed in, every other one ends. */
   async changePassword(caller: IdentityCheckCaller, body: ChangeMyPasswordDto): Promise<void> {
-    await this.passwordCheck.run(caller.userId, body, caller.origin, (user) =>
-      this.passwordService.changeOwnPassword(user, body.password, caller.sessionId),
-    );
-    await this.recordUpdate(caller, 'password');
+    const user = await this.passwordCheck.run(caller.userId, body, caller.origin, async (account) => {
+      await this.passwordService.changeOwnPassword(account, body.password, {
+        keepSessionId: caller.sessionId,
+        onReplaced: () => this.recordUpdate(caller, 'password'),
+      });
+      return account;
+    });
+    this.passwordService.notifyOwnPasswordChanged(user);
   }
 
   async changeEmail(caller: IdentityCheckCaller, body: ChangeMyEmailDto): Promise<UserAccount> {

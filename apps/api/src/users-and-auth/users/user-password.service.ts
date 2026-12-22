@@ -1,7 +1,7 @@
 import { ForbiddenException, Inject, Injectable, Logger } from '@nestjs/common';
 import type { UserAccount } from '@attraccess/application-models';
 import { UsersService } from './users.service';
-import { AuthService } from '../auth/auth.service';
+import { AuthService, type ChangePasswordOptions } from '../auth/auth.service';
 import { EmailService } from '../../email/email.service';
 import { TokenHashService } from '../../encryption/token-hash.service';
 import { PasswordPolicyService } from '../password-policy/password-policy.service';
@@ -9,6 +9,7 @@ import { PasswordPolicyViolationException } from '../password-policy/password-po
 import { UserNotFoundException } from '../../exceptions/user.notFound.exception';
 import { ChangePasswordDto } from './dtos/changePassword.dto';
 import { SetUserPasswordDto } from './dtos/setUserPassword.dto';
+import { BruteForceProtectionService } from '../rate-limiting/brute-force.service';
 import { RecoveryNoticesService } from '../auth/two-factor-recovery/recovery-notices.service';
 import { RECOVERY_CHAIN_BLOCK_MS } from '../auth/two-factor-recovery/recovery-constants';
 import {
@@ -31,6 +32,7 @@ export class UserPasswordService {
     private readonly passwordPolicyService: PasswordPolicyService,
     @Inject(TWO_FACTOR_RECOVERY_STORE) private readonly recoveryStore: TwoFactorRecoveryStore,
     private readonly recoveryNotices: RecoveryNoticesService,
+    private readonly bruteForce: BruteForceProtectionService,
   ) {}
 
   /** The end of the 7 days after an administrator recovered the user's two-factor sign-in, or null. */
@@ -105,8 +107,8 @@ export class UserPasswordService {
 
     await this.assertPolicyAllows(user, body.password);
 
-    // Consume the token before changing the password: changePassword sends a notification email afterwards, and a
-    // failed send must not leave the link usable again.
+    // Consume the token before changing the password: a notification email goes out afterwards, and a failed send must
+    // not leave the link usable again.
     // The consumption is a single conditional write, so exactly one of any number of concurrent requests with the
     // same token gets to change the password.
     if (!(await this.usersService.consumePasswordResetToken(userId, user.passwordResetToken))) {
@@ -114,14 +116,17 @@ export class UserPasswordService {
       throw new ForbiddenException('Invalid token');
     }
 
-    // Recorded before the password changes: changePassword sends an email afterwards and a failed send must not
-    // leave a reset by email unrecorded, which would let an administrator recovery follow it without the 7-day wait.
+    // Recorded before the password changes: a notification email goes out afterwards and a failed send must not leave a
+    // reset by email unrecorded, which would let an administrator recovery follow it without the 7-day wait.
     await this.recoveryStore.markPasswordResetByEmail(userId, new Date());
-    await this.authService.changePassword(user, body.password);
+    await this.replaceAndNotify(user, body.password);
   }
 
-  /** Sets another user's password on behalf of an administrator, whose rights the caller has checked. */
-  public async setUserPassword(id: number, body: SetUserPasswordDto): Promise<void> {
+  /**
+   * Sets another user's password on behalf of an administrator, whose rights the caller has checked. `onReplaced` runs
+   * as soon as the password is replaced, also when ending the sessions or sending the email fails afterwards.
+   */
+  public async setUserPassword(id: number, body: SetUserPasswordDto, onReplaced?: () => Promise<void>): Promise<void> {
     const user = await this.usersService.findOne({ id });
     if (!user) {
       this.logger.debug(`User not found with ID: ${id}`);
@@ -130,18 +135,42 @@ export class UserPasswordService {
     await this.assertPolicyAllows(user, body.password);
 
     // A password an administrator set is no proof that the person is who they say (ATT-1471): for 7 days a two-factor
-    // recovery of this user needs the method in person. Recorded before the change: changePassword sends an email
-    // afterwards, and a failed send must not leave the password changed but unrecorded.
+    // recovery of this user needs the method in person. Recorded before the change: an email goes out afterwards,
+    // and a failed send must not leave the password changed but unrecorded.
     await this.recoveryStore.markPasswordSetByAdmin(id, new Date());
-    await this.authService.changePassword(user, body.password);
+    await this.replaceAndNotify(user, body.password, onReplaced);
 
     this.logger.debug(`Password successfully updated for user ID: ${id}`);
   }
 
-  /** Replaces the password of a user who has just proven the old one; `keepSessionId` stays signed in. */
-  public async changeOwnPassword(user: UserAccount, password: string, keepSessionId?: string): Promise<void> {
+  /**
+   * Replaces the password of a user who has just proven the old one. The caller holds the account's attempt lock and
+   * sends {@link notifyOwnPasswordChanged} after releasing it.
+   */
+  public async changeOwnPassword(user: UserAccount, password: string, options: ChangePasswordOptions): Promise<void> {
     await this.assertPolicyAllows(user, password);
-    await this.authService.changePassword(user, password, { keepSessionId, tolerateEmailFailure: true });
+    await this.authService.changePassword(user, password, options);
+  }
+
+  /** Sends the notice in the background: the password did change, so a slow or failing mail server is only logged. */
+  public notifyOwnPasswordChanged(user: UserAccount): void {
+    void this.authService
+      .notifyPasswordChanged(user)
+      .catch((error: Error) =>
+        this.logger.error(`Could not send the password change notice to user ${user.id}`, error.stack),
+      );
+  }
+
+  /**
+   * Replaces the password while no sign-in of the account is being checked: one that is still comparing the old
+   * password would otherwise open a session after the others have ended. A sign-in opens its session just after it
+   * released the lock; hashing the new password inside the lock leaves it the time to do so before the sessions end.
+   */
+  private async replaceAndNotify(user: UserAccount, password: string, onReplaced?: () => Promise<void>): Promise<void> {
+    await this.bruteForce.runAccountAttempt(user.id, () =>
+      this.authService.changePassword(user, password, { onReplaced }),
+    );
+    await this.authService.notifyPasswordChanged(user);
   }
 
   private async assertPolicyAllows(user: UserAccount, password: string): Promise<void> {

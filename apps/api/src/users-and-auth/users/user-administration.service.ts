@@ -28,8 +28,7 @@ export class UserAdministrationService {
 
   async setPassword(id: number, body: SetUserPasswordDto, actor: AuthenticatedUser, origin: AuditOrigin) {
     await this.rbacService.assertMayControlAccount(actor, id);
-    await this.passwordService.setUserPassword(id, body);
-    await this.record('user_updated', id, origin, 'password');
+    await this.passwordService.setUserPassword(id, body, () => this.record('user_updated', id, origin, 'password'));
   }
 
   async changeUsername(

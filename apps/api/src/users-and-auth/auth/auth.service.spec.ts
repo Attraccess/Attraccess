@@ -1,7 +1,7 @@
 import { registerAuthServiceFixture } from './auth.service.auth-service.test-fixture';
 import { UserEmailInvalidVerificationTokenException } from './auth.service';
 import { AuthenticationType, SSOProviderType } from '@attraccess/application-models';
-import { ForbiddenException, Logger } from '@nestjs/common';
+import { ForbiddenException } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { fakeTransactionScope } from '../../database/fake-transaction-scope.test-fixture';
 
@@ -316,7 +316,7 @@ describe('AuthService', () => {
   describe('changePassword', () => {
     const recipient = { id: 7, username: 'user', email: 'user@example.com', locale: 'en' };
 
-    it('replaces the password and archives the old one in a single store call, then notifies the user', async () => {
+    it('replaces the password and archives the old one in a single store call, then notifies on request', async () => {
       fixture.passwordPolicy.getPolicy.mockResolvedValue({ historySize: 5 });
 
       await fixture.authService.changePassword(recipient, 'new-secret');
@@ -325,11 +325,14 @@ describe('AuthService', () => {
       expect(fixture.credentials.replaceLocalPassword).toHaveBeenCalledWith(7, 'hashed-password', {
         rememberPrevious: 5,
       });
+      expect(fixture.emailService.sendPasswordChangedEmail).not.toHaveBeenCalled();
+      await fixture.authService.notifyPasswordChanged(recipient);
       expect(fixture.emailService.sendPasswordChangedEmail).toHaveBeenCalledWith(recipient);
     });
 
-    it('voids the reset link and ends the sessions before it sends the email', async () => {
-      await fixture.authService.changePassword(recipient, 'new-secret');
+    it('reports the replaced password, then voids the reset link and ends the sessions', async () => {
+      const onReplaced = jest.fn();
+      await fixture.authService.changePassword(recipient, 'new-secret', { onReplaced });
 
       expect(fixture.usersService.updateOne).toHaveBeenCalledWith(7, {
         passwordResetToken: null,
@@ -338,9 +341,9 @@ describe('AuthService', () => {
       expect(fixture.sessionService.revokeAllUserSessions).toHaveBeenCalledWith(7, undefined);
       const order = [
         fixture.credentials.replaceLocalPassword,
+        onReplaced,
         fixture.usersService.updateOne as jest.Mock,
         fixture.sessionService.revokeAllUserSessions,
-        fixture.emailService.sendPasswordChangedEmail,
       ].map((mock) => mock.mock.invocationCallOrder[0]);
       expect(order).toEqual([...order].sort((a, b) => a - b));
     });
@@ -350,24 +353,33 @@ describe('AuthService', () => {
       expect(fixture.sessionService.revokeAllUserSessions).toHaveBeenCalledWith(7, 'session-1');
     });
 
-    it('has ended the sessions when the email fails, and throws unless the failure is tolerated', async () => {
-      fixture.emailService.sendPasswordChangedEmail.mockRejectedValue(new Error('SMTP down'));
+    it('does not hide that the sessions could not be ended, after it reported the replaced password', async () => {
+      const onReplaced = jest.fn();
+      fixture.sessionService.revokeAllUserSessions.mockRejectedValue(new Error('store down'));
 
-      await expect(fixture.authService.changePassword(recipient, 'new-secret')).rejects.toThrow('SMTP down');
-      expect(fixture.sessionService.revokeAllUserSessions).toHaveBeenCalledTimes(1);
-
-      jest.spyOn(Logger.prototype, 'error').mockImplementationOnce(() => undefined);
-      await expect(
-        fixture.authService.changePassword(recipient, 'new-secret', { tolerateEmailFailure: true }),
-      ).resolves.toBeUndefined();
-      expect(fixture.sessionService.revokeAllUserSessions).toHaveBeenCalledTimes(2);
+      await expect(fixture.authService.changePassword(recipient, 'new-secret', { onReplaced })).rejects.toThrow(
+        'store down',
+      );
+      expect(onReplaced).toHaveBeenCalledTimes(1);
     });
 
-    it('sends no notification and changes nothing when the store fails', async () => {
+    it('ends the sessions even when the replaced password could not be reported', async () => {
+      const onReplaced = jest.fn().mockRejectedValue(new Error('audit down'));
+
+      await expect(fixture.authService.changePassword(recipient, 'new-secret', { onReplaced })).rejects.toThrow(
+        'audit down',
+      );
+      expect(fixture.sessionService.revokeAllUserSessions).toHaveBeenCalledWith(7, undefined);
+    });
+
+    it('changes and reports nothing when the store fails', async () => {
+      const onReplaced = jest.fn();
       fixture.credentials.replaceLocalPassword.mockRejectedValue(new Error('database failure'));
 
-      await expect(fixture.authService.changePassword(recipient, 'new-secret')).rejects.toThrow('database failure');
-      expect(fixture.emailService.sendPasswordChangedEmail).not.toHaveBeenCalled();
+      await expect(fixture.authService.changePassword(recipient, 'new-secret', { onReplaced })).rejects.toThrow(
+        'database failure',
+      );
+      expect(onReplaced).not.toHaveBeenCalled();
       expect(fixture.sessionService.revokeAllUserSessions).not.toHaveBeenCalled();
     });
 

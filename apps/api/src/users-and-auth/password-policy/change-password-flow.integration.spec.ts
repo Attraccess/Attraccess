@@ -18,7 +18,9 @@ describe('Password policy on remaining endpoints (integration)', () => {
     it('accepts a strong password and changes it', async () => {
       const { passwordService, changePassword } = await fixture.buildController({ zxcvbnScore: 4 });
       await passwordService.setUserPassword(42, { password: fixture.STRONG_PASSWORD });
-      expect(changePassword).toHaveBeenCalledWith(expect.objectContaining({ id: 42 }), fixture.STRONG_PASSWORD);
+      expect(changePassword).toHaveBeenCalledWith(expect.objectContaining({ id: 42 }), fixture.STRONG_PASSWORD, {
+        onReplaced: undefined,
+      });
     });
 
     it('blocks reuse when historySize > 0 and password matches current hash', async () => {
@@ -43,7 +45,9 @@ describe('Password policy on remaining endpoints (integration)', () => {
       });
       await passwordService.setUserPassword(42, { password: fixture.STRONG_PASSWORD });
       expect(policyStore.recordHistory).not.toHaveBeenCalled();
-      expect(changePassword).toHaveBeenCalledWith(expect.objectContaining({ id: 42 }), fixture.STRONG_PASSWORD);
+      expect(changePassword).toHaveBeenCalledWith(expect.objectContaining({ id: 42 }), fixture.STRONG_PASSWORD, {
+        onReplaced: undefined,
+      });
     });
   });
 
@@ -64,7 +68,9 @@ describe('Password policy on remaining endpoints (integration)', () => {
         password: fixture.STRONG_PASSWORD,
         token: 'reset-token-123',
       });
-      expect(changePassword).toHaveBeenCalledWith(expect.objectContaining({ id: 42 }), fixture.STRONG_PASSWORD);
+      expect(changePassword).toHaveBeenCalledWith(expect.objectContaining({ id: 42 }), fixture.STRONG_PASSWORD, {
+        onReplaced: undefined,
+      });
       expect(consumePasswordResetToken).toHaveBeenCalledWith(42, expect.any(String));
     });
 

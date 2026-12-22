@@ -17,6 +17,7 @@ import { DataSource } from 'typeorm';
 import { TypeOrmCredentialStore } from '../../database/adapters/auth/typeorm-credential.store';
 import { TypeOrmPasswordPolicyStore } from '../../database/adapters/auth/typeorm-password-policy.store';
 import { TypeOrmTwoFactorRecoveryStore } from '../../database/adapters/auth/typeorm-two-factor-recovery.store';
+import { BruteForceProtectionService } from '../rate-limiting/brute-force.service';
 import { RecoveryNoticesService } from '../auth/two-factor-recovery/recovery-notices.service';
 import { unitOfWorkFor } from '../../database/adapters/shared-unit-of-work';
 import { TransactionContextResolver } from '../../database/adapters/transaction-context';
@@ -112,6 +113,7 @@ function buildStack(db: DataSource) {
     passwordPolicy,
     recoveryStore,
     createMock<RecoveryNoticesService>(),
+    createMock<BruteForceProtectionService>({ runAccountAttempt: async (_userId, attempt) => attempt() }),
   );
   return { users, auth, passwords, emailService };
 }
