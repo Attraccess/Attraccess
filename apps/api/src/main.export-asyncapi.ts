@@ -5,6 +5,7 @@ import { AsyncApiDocumentBuilder, AsyncApiModule } from 'nestjs-asyncapi';
 import { CompanionGateway } from './companion/companion.gateway';
 import { CompanionGatewayService } from './companion/companion-gateway.service';
 import { CompanionAuthHandler } from './companion/companion-auth.handler';
+import { CompanionConnectionLimits } from './companion/companion-connection-limits';
 import { resolveAppVersion } from './config/app.config';
 import { writeFileSync, mkdirSync } from 'fs';
 import { join } from 'path';
@@ -15,6 +16,7 @@ import { join } from 'path';
     CompanionGateway,
     { provide: CompanionGatewayService, useValue: {} },
     { provide: CompanionAuthHandler, useValue: {} },
+    { provide: CompanionConnectionLimits, useValue: {} },
   ],
 })
 class AsyncApiExportModule {}

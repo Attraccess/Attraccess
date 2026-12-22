@@ -1,5 +1,6 @@
 /** The installed package a version dialog is opened for. */
 export interface VersionPlugin {
+  /** The npm package name, not the loaded plugin's name. */
   name: string;
   version: string;
 }
@@ -15,6 +16,7 @@ export interface FailedPlugin {
 
 /** Identifies a marketplace package whose detail page should be opened. */
 export interface MarketplaceDetailRequest {
+  /** The npm package name. */
   name: string;
   registryId: string;
 }

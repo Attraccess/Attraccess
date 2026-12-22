@@ -111,6 +111,29 @@ describe('AttractapDocumentationHandler', () => {
     expect(await get()).toMatchObject({ kind: 'url', qrUrl: webUrl });
   });
 
+  it.each([
+    ['http://wiki/manual', 'http://wiki/manual'],
+    ['HTTPS://Example.test/a', 'HTTPS://Example.test/a'],
+    ['  https://example.test/a ', 'https://example.test/a'],
+  ])('passes on the web address %j', async (documentationUrl, url) => {
+    Object.assign(resource, { documentationType: DocumentationType.URL, documentationUrl });
+    expect(await get()).toMatchObject({ kind: 'url', url, qrUrl: url });
+  });
+
+  it.each([
+    'javascript:void(0)',
+    'ftp://example.test',
+    'example.test',
+    'https:example.test',
+    'data:text/plain,http://example.test',
+  ])('gives the Attraccess page instead of the stored link %s', async (documentationUrl) => {
+    Object.assign(resource, { documentationType: DocumentationType.URL, documentationUrl });
+    const webUrl = 'https://makerspace.test/resources/5/documentation';
+    expect(await get()).toEqual({ kind: 'url', url: webUrl, webUrl, qrUrl: webUrl, resourceId: 5, requestId: 1 });
+    getUrl.mockResolvedValue(null);
+    expect(await get()).toEqual({ error: 'NO_DOCUMENTATION', resourceId: 5, requestId: 1 });
+  });
+
   it('offers no address of its own without a configured public one', async () => {
     getUrl.mockResolvedValue(null);
     expect(await get()).toMatchObject({ webUrl: null });

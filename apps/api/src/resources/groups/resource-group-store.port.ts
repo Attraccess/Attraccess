@@ -81,7 +81,8 @@ export interface ResourceGroupIntroducerStore {
   /** Grants on the group with their users. */
   list(groupId: number): Promise<ResourceIntroducerRecord[]>;
 
-  find(groupId: number, userId: number, type?: ResourceIntroducerType): Promise<ResourceIntroducerRecord | null>;
+  /** The user's grant of exactly this type. A user can hold one of each, so the type is never optional. */
+  find(groupId: number, userId: number, type: ResourceIntroducerType): Promise<ResourceIntroducerRecord | null>;
 
   insert(groupId: number, userId: number, type: ResourceIntroducerType): Promise<ResourceIntroducerRecord>;
 
