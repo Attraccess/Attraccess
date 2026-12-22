@@ -1,4 +1,5 @@
 import { errorEnvelopeSchema, type ErrorCode, type ErrorEnvelope } from '@attraccess/matter-contract';
+import type { ConnectionErrorCause } from '../../shared/connection-error';
 
 export type ClientErrorKind =
   'unavailable' | 'unauthorized' | 'incompatible' | 'timeout' | 'misconfigured' | 'aborted' | 'request';
@@ -12,6 +13,10 @@ export type ClientErrorInit = {
   outcome?: 'uncertain';
   details?: Record<string, unknown>;
   status?: number;
+  /** For the page, see `ConnectionErrorCause`. */
+  errorCause?: ConnectionErrorCause;
+  /** The technical part of the failure, such as `ECONNREFUSED`. May carry foreign text: scrub before showing it. */
+  technicalDetail?: string | null;
 };
 
 /** Base of every typed error the sidecar client throws. Messages never contain the token or the Authorization header. */
@@ -22,6 +27,8 @@ export class SidecarClientError extends Error {
   readonly outcome?: 'uncertain';
   readonly details?: Record<string, unknown>;
   readonly status?: number;
+  readonly errorCause?: ConnectionErrorCause;
+  readonly technicalDetail: string | null;
 
   constructor(
     readonly kind: ClientErrorKind,
@@ -36,6 +43,8 @@ export class SidecarClientError extends Error {
     this.outcome = init.outcome;
     this.details = init.details;
     this.status = init.status;
+    this.errorCause = init.errorCause;
+    this.technicalDetail = init.technicalDetail ?? null;
   }
 }
 
@@ -113,6 +122,8 @@ export function classifyNetworkError(
   if (NETWORK_CODES.has(code)) {
     return new SidecarUnavailableError(`The Matter sidecar is not reachable (${code}).${suffix}`, {
       code: 'network',
+      errorCause: 'unreachable',
+      technicalDetail: code,
       correlationId,
       ...uncertain,
     });
@@ -124,11 +135,13 @@ export function classifyNetworkError(
     return new SidecarMisconfiguredError(
       'The TLS connection to the Matter sidecar failed certificate verification. ' +
         'Check the URL host name and the CA certificate.',
-      { code: 'tls', correlationId },
+      { code: 'tls', errorCause: 'tls', technicalDetail: code || null, correlationId },
     );
   }
   return new SidecarUnavailableError(`The Matter sidecar is not reachable.${suffix}`, {
     code: 'network',
+    errorCause: 'unreachable',
+    technicalDetail: code || null,
     correlationId,
     ...uncertain,
   });
@@ -183,7 +196,16 @@ export function fromErrorEnvelope(error: ErrorEnvelope['error'], status?: number
   // The sidecar redacts codes itself; a code that still slipped into a message or detail is scrubbed here too.
   const message = redactSecrets(error.message);
   const details = error.details === undefined ? undefined : (redactValue(error.details) as Record<string, unknown>);
-  const init: ClientErrorInit = { code, correlationId, retryable, outcome, details, status };
+  const init: ClientErrorInit = {
+    code,
+    correlationId,
+    retryable,
+    outcome,
+    details,
+    status,
+    errorCause: 'sidecar',
+    technicalDetail: message,
+  };
   if (code === 'unauthorized') return new SidecarUnauthorizedError(message, init);
   if (code === 'incompatible_release' || code === 'unsupported_wire_version') {
     return new SidecarIncompatibleError(message, init);
@@ -198,6 +220,7 @@ export function fromErrorEnvelope(error: ErrorEnvelope['error'], status?: number
 export function protocolError(): SidecarClientError {
   return new SidecarUnavailableError('The Matter sidecar sent an event-stream message that violates the contract.', {
     code: 'invalid_response',
+    errorCause: 'stream_contract',
   });
 }
 
@@ -207,7 +230,11 @@ export function closedUnexpectedly(closeCode: number): SidecarClientError {
     closeCode === 1006
       ? 'The event stream to the Matter sidecar was cut off without a close frame.'
       : `The Matter sidecar closed the event stream (WebSocket close code ${closeCode}).`,
-    { code: 'network' },
+    {
+      code: 'network',
+      errorCause: closeCode === 1006 ? 'stream_cut_off' : 'stream_closed',
+      technicalDetail: `WebSocket ${closeCode}`,
+    },
   );
 }
 
@@ -215,6 +242,7 @@ export function closedUnexpectedly(closeCode: number): SidecarClientError {
 export function streamSilent(): SidecarClientError {
   return new SidecarUnavailableError('The event stream to the Matter sidecar stopped answering pings.', {
     code: 'network',
+    errorCause: 'stream_silent',
   });
 }
 
@@ -233,22 +261,40 @@ export function classifyHttpFailure(
   }
   if (envelope?.success) return fromErrorEnvelope(envelope.data.error, status);
   // Not a contract answer: a reverse proxy or something else is in the way. Its body is never echoed.
-  const init: ClientErrorInit = { status, correlationId: headerCorrelationId ?? null };
-  if (status === 401) return new SidecarUnauthorizedError('The Matter sidecar rejected the credential.', init);
-  if (status === 403) return new SidecarMisconfiguredError(`The request was refused (HTTP ${status}).`, init);
+  const init: ClientErrorInit = {
+    status,
+    correlationId: headerCorrelationId ?? null,
+    technicalDetail: `HTTP ${status}`,
+  };
+  if (status === 401) {
+    return new SidecarUnauthorizedError('The Matter sidecar rejected the credential.', {
+      ...init,
+      errorCause: 'http_unauthorized',
+    });
+  }
+  if (status === 403) {
+    return new SidecarMisconfiguredError(`The request was refused (HTTP ${status}).`, {
+      ...init,
+      errorCause: 'http_forbidden',
+    });
+  }
   if (status === 404 || status === 400) {
     return new SidecarMisconfiguredError(
       `The URL does not point at a Matter sidecar (HTTP ${status}). Check the path prefix.`,
-      init,
+      { ...init, errorCause: 'http_not_sidecar' },
     );
   }
   // A gateway error from a proxy may come after it forwarded the request: for a physical operation the effect is unknown.
   if (outcome === 'uncertain' && (status === 502 || status === 504)) {
     return new SidecarUnavailableError(`The Matter sidecar answered with HTTP ${status}. ${UNCERTAIN_HINT}`, {
       ...init,
+      errorCause: 'http_status',
       outcome,
       retryable: false,
     });
   }
-  return new SidecarUnavailableError(`The Matter sidecar answered with HTTP ${status}.`, init);
+  return new SidecarUnavailableError(`The Matter sidecar answered with HTTP ${status}.`, {
+    ...init,
+    errorCause: 'http_status',
+  });
 }

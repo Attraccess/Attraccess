@@ -65,8 +65,13 @@ function readLimited(res: IncomingMessage, limit: number): Promise<string> {
     res.on('data', (chunk: Buffer) => {
       size += chunk.length;
       if (size > limit) {
-        res.destroy();
-        reject(new SidecarRequestError('The Matter sidecar answered with an oversized response.'));
+        // Rejected first: destroying the response fails the request too, which would say "not reachable" instead.
+        setImmediate(() => res.destroy());
+        reject(
+          new SidecarRequestError('The Matter sidecar answered with an oversized response.', {
+            errorCause: 'response_too_large',
+          }),
+        );
         return;
       }
       chunks.push(chunk);
@@ -156,12 +161,14 @@ export class SidecarHttpClient {
     } catch {
       throw new SidecarRequestError('The Matter sidecar answered with something that is not JSON.', {
         code: 'invalid_response',
+        errorCause: 'response_not_json',
       });
     }
     const checked = operation.response.safeParse(json);
     if (!checked.success) {
       throw new SidecarRequestError('The Matter sidecar answered with a response that violates the contract.', {
         code: 'invalid_response',
+        errorCause: 'response_contract',
       });
     }
     return checked.data as OperationResponse<Id>;
@@ -254,6 +261,7 @@ export class SidecarHttpClient {
           reject(
             new SidecarTimeoutError(physical ? `The request timed out. ${UNCERTAIN_HINT}` : 'The request timed out.', {
               correlationId,
+              errorCause: 'timeout',
               ...(physical ? { outcome: 'uncertain' as const } : {}),
             }),
           ),

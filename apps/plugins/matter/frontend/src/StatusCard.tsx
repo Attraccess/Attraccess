@@ -4,7 +4,7 @@ import type { ConnectionStatus, SupportedCombination } from './api';
 import { connectionSeverity, hintKey } from './connectionStatus';
 import { Fact } from './Fact';
 import { TermExplanation } from './glossary/TermExplanation';
-import { useMatterTranslations } from './i18n';
+import { MATTER_COPY, useMatterTranslations } from './i18n';
 
 /** The lowest Attraccess version of the first supported combination, e.g. `2.0.0` for `^2.0.0`. */
 function minimumAttraccess(status: ConnectionStatus): string {
@@ -24,6 +24,35 @@ function Combination({ entry }: Readonly<{ entry: SupportedCombination | Record<
         matterJs: value('matterJs'),
       })}
     </li>
+  );
+}
+
+type LastErrorInfo = NonNullable<ConnectionStatus['lastError']>;
+
+/** The copy key of a known failure; null for one this page cannot name, such as from an older backend. */
+function errorKey({ cause, code }: LastErrorInfo): string | null {
+  const [group, key] = cause === 'sidecar' ? (['errorCode', code] as const) : (['errorCause', cause] as const);
+  return key !== undefined && Object.hasOwn(MATTER_COPY.en.status[group], key) ? `status.${group}.${key}` : null;
+}
+
+/** "Last error": what happened in the user's language, with the technical part below. Unknown: the message as it is. */
+function LastError({ error }: Readonly<{ error: LastErrorInfo }>) {
+  const { t } = useMatterTranslations();
+  const key = errorKey(error);
+  return (
+    <StatusAlert status="warning" title={t('status.lastError')} data-cy="matter-last-error">
+      <span className="mt:block mt:break-words">{key ? t(key) : error.message}</span>
+      {key && error.detail && (
+        <span className="mt:block mt:text-xs mt:break-words" data-cy="matter-last-error-detail">
+          {t('status.technicalDetail')}: {error.detail}
+        </span>
+      )}
+      {error.correlationId && (
+        <span className="mt:block mt:text-xs">
+          {t('status.correlationId')}: {error.correlationId}
+        </span>
+      )}
+    </StatusAlert>
   );
 }
 
@@ -81,16 +110,7 @@ export function StatusCard({
             {status.wireVersion}
           </Fact>
         </dl>
-        {error && (
-          <StatusAlert status="warning" title={t('status.lastError')} data-cy="matter-last-error">
-            {error.message}
-            {error.correlationId && (
-              <span className="mt:block mt:text-xs">
-                {t('status.correlationId')}: {error.correlationId}
-              </span>
-            )}
-          </StatusAlert>
-        )}
+        {error && <LastError error={error} />}
         {status.reason === 'incompatible' && (
           <div data-cy="matter-compatibility">
             {received && (

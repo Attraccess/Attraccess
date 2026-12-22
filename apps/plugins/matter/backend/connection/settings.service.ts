@@ -1,6 +1,7 @@
 import type { PluginAuditPrincipal, PluginContext } from '@attraccess/plugins-backend-sdk';
 import { Inject, Injectable, Optional } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
+import type { ConnectionErrorCause } from '../../shared/connection-error';
 import type { SidecarClientConfig } from '../client/rest-client';
 import { PLUGIN_CONTEXT } from '../plugin-context';
 import { matterStorage } from '../plugin-storage/access';
@@ -26,7 +27,15 @@ export type PublicSettings = {
 };
 
 export class MissingCredentialError extends Error {}
-export class CredentialUnreadableError extends Error {}
+export class CredentialUnreadableError extends Error {
+  constructor(
+    message: string,
+    readonly errorCause: ConnectionErrorCause = 'credential_unreadable',
+    readonly technicalDetail: string | null = null,
+  ) {
+    super(message);
+  }
+}
 /** The deployment provides the connection: the stored settings cannot be changed. */
 export class ManagedByDeploymentError extends Error {
   constructor() {
@@ -102,6 +111,8 @@ export class MatterSettingsService {
       if (this.deployment.client) return this.deployment.client;
       throw new CredentialUnreadableError(
         `The deployment's Matter sidecar settings are wrong: ${this.deployment.problem}`,
+        'deployment_settings',
+        this.deployment.problem,
       );
     }
     const row = await this.storage.tables.connection.get(CONNECTION_ROW_ID);
