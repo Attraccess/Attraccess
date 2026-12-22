@@ -1,5 +1,6 @@
 import { Request } from 'express';
 import type { SsoSamlConfigurationRecord } from '@attraccess/application-models';
+import type { SsoIdentityCheckBinding } from '../../identity-check/sso-identity-check-request';
 
 /** How long a started SAML sign-in stays answerable: the browser cookie and the AuthnRequest ID share it. */
 export const SAML_LOGIN_LIFETIME_MS = 10 * 60 * 1000;
@@ -18,6 +19,8 @@ export interface SamlLoginState {
   redirectTo: string;
   /** Epoch milliseconds after which the sign-in can no longer complete. */
   expiresAt: number;
+  /** Set when a signed-in user proves themselves again instead of signing in. */
+  identityCheck?: SsoIdentityCheckBinding;
 }
 
 /** Longest accepted `redirectTo`: it travels in the sign-in cookie, which browsers drop beyond about 4 KB. */

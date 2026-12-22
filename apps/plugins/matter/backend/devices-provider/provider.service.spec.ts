@@ -106,21 +106,12 @@ describe('the Matter devices', () => {
       expect(actions?.[0].timeoutSeconds).toBeGreaterThan(h.commands.settleBudgetMs() / 1000);
     });
 
-    const withAggregator = () => {
-      const [root, ...parts] = bridge().endpoints;
-      const aggregator = endpoint(1, [], { deviceTypes: [{ deviceTypeId: 0x000e, revision: 1 }] });
-      return { ...bridge(), endpoints: [root, aggregator, ...parts] };
-    };
-
-    it.each([
-      [withAggregator(), 'bridge'],
-      [doorLock(), 'lock'],
-      [meterPlug(), 'plug'],
-      [node('6', { endpoints: [endpoint(0, [0x28]), endpoint(1, [0x0402])] }), 'sensor'],
-      [node('6', { endpoints: [endpoint(0, [0x28])] }), 'other'],
-    ])('makes it a kind of device (%#)', async (device, type) => {
+    it('has no type and no model of its own: the device page shows what the device does', async () => {
+      const device = node('6', { endpoints: [endpoint(0, [0x28]), endpoint(1, [0x0402])] });
       h.fake.nodes = [device];
-      expect((await h.provider.describe(device.nodeId))?.type).toBe(type);
+      const description = await h.provider.describe(device.nodeId);
+      expect(description).not.toHaveProperty('type');
+      expect(description).not.toHaveProperty('model');
     });
   });
 

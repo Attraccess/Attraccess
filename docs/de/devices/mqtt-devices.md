@@ -17,15 +17,13 @@ Ist das Gerät angelegt, öffnet sich seine [Seite](devices/overview.md#die-seit
 
 ## Das Formular
 
-Das Formular hat sechs Karten: **Allgemein**, **MQTT-Server**, **Erreichbarkeit**, **Zustände**, **Ereignisse** und **Aktionen**. Ein neues Gerät tragen Sie darin auf der Seite zum Hinzufügen ein und speichern es mit **Gerät anlegen**. Ein bestehendes Gerät ändern Sie auf seiner Seite unter **Einstellungen**: Dort stehen dieselben Karten, zuerst **Allgemein** (Name, Art, Hersteller und Modell), mit einem gemeinsamen **Speichern**. Nicht gespeicherte Änderungen gehen beim Verlassen verloren, und Attraccess fragt vorher nach.
+Das Formular hat sechs Karten: **Allgemein**, **MQTT-Server**, **Erreichbarkeit**, **Zustände**, **Ereignisse** und **Aktionen**. Ein neues Gerät tragen Sie darin auf der Seite zum Hinzufügen ein und speichern es mit **Gerät anlegen**. Ein bestehendes Gerät ändern Sie auf seiner Seite unter **Einstellungen**: Dort stehen dieselben Karten, zuerst **Allgemein** (der Name), mit einem gemeinsamen **Speichern**. Nicht gespeicherte Änderungen gehen beim Verlassen verloren, und Attraccess fragt vorher nach.
 
 ### Allgemein
 
-| Feld                      | Bedeutung                                                         |
-| ------------------------- | ----------------------------------------------------------------- |
-| **Name**                  | Erscheint überall. Sie können ihn jederzeit ändern                |
-| **Art**                   | Bestimmt das Symbol und welche Geräte zuerst vorgeschlagen werden |
-| **Hersteller und Modell** | Freiwillig, nur für Sie                                           |
+| Feld     | Bedeutung                                          |
+| -------- | -------------------------------------------------- |
+| **Name** | Erscheint überall. Sie können ihn jederzeit ändern |
 
 ### MQTT-Server
 

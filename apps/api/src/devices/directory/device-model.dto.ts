@@ -1,7 +1,6 @@
 // What a provider says about a device, as the API passes it on.
 import {
   DEVICE_HEALTH_STATES,
-  DEVICE_TYPES,
   type DeviceAction,
   type DeviceArgument,
   type DeviceAttention,
@@ -286,12 +285,6 @@ export class DeviceSummaryDto {
 
   @ApiProperty({ description: 'The ID while the device is missing' })
   name!: string;
-
-  @ApiProperty({ enum: DEVICE_TYPES, enumName: 'DeviceType' })
-  type!: (typeof DEVICE_TYPES)[number];
-
-  @ApiProperty({ type: String, nullable: true, description: 'Maker and product, when known' })
-  model!: string | null;
 
   @ApiProperty({ type: DeviceHealthDto })
   health!: DeviceHealth;

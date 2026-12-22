@@ -11,7 +11,6 @@ const { runDeviceProviderContract } = require(resolve(sdkLib, 'plugin-devices-co
 const UNKNOWN_ID = '5f0f1d0e-6f0b-4a53-9a53-0a1b2c3d4e5f';
 
 const viaMqtt: MqttDeviceDefinitionInput = {
-  type: 'plug',
   serverId: BROKER,
   states: [
     {
@@ -28,7 +27,6 @@ const viaMqtt: MqttDeviceDefinitionInput = {
 };
 
 const viaHttp = (baseUrl: string): HttpDeviceDefinitionInput => ({
-  type: 'meter',
   connections: [{ id: 'web', baseUrl }],
   states: [
     {
@@ -153,7 +151,6 @@ describe('the providers of HTTP and MQTT devices', () => {
     await rig.httpStore.create(stale, {
       name: 'Stale',
       definition: {
-        type: 'plug',
         connections: [],
         states: [{ key: 'x', type: 'string' }],
         actions: [{ key: 'y' }],

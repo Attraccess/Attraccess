@@ -36,8 +36,6 @@ const lamp = {
   id: 'lamp',
   name: 'Lamp',
   definition: {
-    type: 'other',
-    model: null,
     discoveryId: null,
     serverId: 3,
     availability: null,

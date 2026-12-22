@@ -13,7 +13,6 @@ import type { StoredDevice } from '../device-store.port';
 import type { CustomDeviceActionTestDto, TestCustomDeviceActionDto } from '../dto/trial.dto';
 import type { ActionArguments } from '../model/action-arguments';
 import type { DefinitionIssue } from '../model/definition-issue';
-import { LOCK_GUARD } from '../model/description';
 import { readingOf } from '../model/state-value';
 import type { TrialDefinition } from './trial-definition';
 
@@ -57,15 +56,12 @@ export interface TrialDevices<Definition> {
 }
 
 /** What a kind of device brings to the trial of an action. */
-export interface TriedKind<
-  Definition extends { type: string; actions: readonly Action[] },
-  Action extends TriedAction,
-> {
+export interface TriedKind<Definition extends { actions: readonly Action[] }, Action extends TriedAction> {
   key: CustomDeviceProviderKey;
   devices: TrialDevices<Definition>;
   /** The definition cut down to the action with that key; null when there is none. */
   trialOfAction(given: Record<string, unknown>, key: string): TrialDefinition | null;
-  /** The action as the device page shows it (with the guard of a lock) of the one action of a cut definition. */
+  /** The action as the device page shows it of the one action of a cut definition. */
   describedAction(definition: Definition): DeviceAction;
   runAction(
     definition: Definition,
@@ -78,10 +74,7 @@ export interface TriedKind<
 }
 
 /** Tries a definition of one kind as it stands in the form, and an action of it; audits the action. */
-export class CustomDeviceActionTrial<
-  Definition extends { type: string; actions: readonly Action[] },
-  Action extends TriedAction,
-> {
+export class CustomDeviceActionTrial<Definition extends { actions: readonly Action[] }, Action extends TriedAction> {
   constructor(
     private readonly kind: TriedKind<Definition, Action>,
     private readonly audit: CustomDeviceAuditService,
@@ -97,9 +90,8 @@ export class CustomDeviceActionTrial<
     });
     const [action] = definition.actions;
     const described = kind.describedAction(definition);
-    // The same guard as on the device page: a lock is not operated without a confirmation. A saved lock stays one,
-    // whatever type the form says it has.
-    const guard = described.guard ?? (saved?.definition.type === 'lock' ? { text: LOCK_GUARD } : undefined);
+    // The same guard as on the device page, for an action that has one.
+    const guard = described.guard;
     if (guard && trial.confirmed !== true) throw actionNeedsConfirmation(guard);
     const given = argumentsOf(described, trial.arguments ?? {});
     const limited = { ...action, timeoutSeconds: action.timeoutSeconds ?? ACTION_LIMIT_SECONDS };

@@ -141,11 +141,16 @@ describe('user responses', () => {
         changeBillingFactor: jest.fn().mockResolvedValue(user),
       };
       const request = {
-        user: { id: 5, locale: 'en', effectivePermissions: new Set(['users.update']) },
+        user: { id: 1, locale: 'en', effectivePermissions: new Set(['users.update']) },
+        authSession: { id: 'session-1' },
         ip: '::1',
         headers: {},
       };
-      const profile = new UserProfileController(usersService as never, {} as never);
+      const profile = new UserProfileController(
+        usersService as never,
+        {} as never,
+        { changeEmail: jest.fn().mockResolvedValue(user) } as never,
+      );
       const admin = new UsersAdminController(usersService as never, administration as never);
       const registration = new UsersRegistrationController(
         {} as never,

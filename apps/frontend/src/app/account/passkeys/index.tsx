@@ -13,6 +13,7 @@ import {
   useDataTableQuery,
 } from '@attraccess/plugins-frontend-ui';
 import {
+  type ApiError,
   useDeletePasskey,
   useListPasskeys,
   type Passkey,
@@ -20,12 +21,28 @@ import {
   getPasskeyRegistrationOptions,
 } from '@attraccess/react-query-client';
 import { useToastMessage } from '../../../components/toastProvider';
+import API_ERROR_TRANSLATIONS_DE from '../../../global-translations/api-errors.de.json';
+import API_ERROR_TRANSLATIONS_EN from '../../../global-translations/api-errors.en.json';
+import { isPasskeyPromptDismissed } from '../../../utils/isPasskeyPromptDismissed';
+import { IdentityCheck } from '../identity-check/IdentityCheck';
+import { useIdentityCheck } from '../identity-check/useIdentityCheck';
 import en from './en.json';
 import de from './de.json';
 
 export function PasskeysCard() {
-  const { t } = useTranslations({ en, de });
-  const { showToast } = useToastMessage();
+  const { t, tExists } = useTranslations({
+    en: {
+      ...en,
+      apiErrors: { ...API_ERROR_TRANSLATIONS_EN, generic: { title: en.errors.addFailed, description: '' } },
+    },
+    de: {
+      ...de,
+      apiErrors: { ...API_ERROR_TRANSLATIONS_DE, generic: { title: de.errors.addFailed, description: '' } },
+    },
+  });
+  const { showToast, apiError: showApiError } = useToastMessage();
+  const identityCheck = useIdentityCheck();
+  const { reset: resetIdentityCheck } = identityCheck;
   const passkeysQuery = useListPasskeys();
   const { data: passkeys, refetch } = passkeysQuery;
   const { isLoading, error } = useDataTableQuery(passkeysQuery);
@@ -35,11 +52,14 @@ export function PasskeysCard() {
 
   const { mutateAsync: deletePasskey, isPending: isDeleting } = useDeletePasskey();
 
-  const handleRegister = useCallback(async () => {
+  const handleRegister = async () => {
     setIsRegistering(true);
 
     try {
-      const { options } = await getPasskeyRegistrationOptions({ throwOnError: true }).then(({ data }) => data);
+      const { options } = await getPasskeyRegistrationOptions({
+        body: identityCheck.body,
+        throwOnError: true,
+      }).then(({ data }) => data);
       const response = await startRegistration({
         optionsJSON: options as unknown as PublicKeyCredentialCreationOptionsJSON,
       });
@@ -56,22 +76,22 @@ export function PasskeysCard() {
       await refetch();
       showToast({ title: t('success.added'), type: 'success' });
     } catch (error) {
-      // The browser throws when the user dismisses the system prompt - that is not worth a toast
-      if (error instanceof Error && (error.name === 'NotAllowedError' || error.name === 'AbortError')) {
-        return;
-      }
+      if (isPasskeyPromptDismissed(error)) return;
       console.error('Failed to register passkey', error);
-      showToast({ title: t('errors.addFailed'), type: 'error' });
+      showApiError({ error: error as ApiError, t, tExists, baseTranslationKey: 'apiErrors' });
     } finally {
+      resetIdentityCheck();
       setIsRegistering(false);
     }
-  }, [name, refetch, showToast, t]);
+  };
 
   const handleDelete = useCallback(
     async (passkey: Passkey) => {
       try {
         await deletePasskey({ path: { id: passkey.id } });
         await refetch();
+        // The deleted passkey may have been the last one the check could ask for.
+        resetIdentityCheck();
         showToast({ title: t('success.deleted'), type: 'success' });
       } catch (error) {
         console.error('Failed to delete passkey', error);
@@ -79,7 +99,7 @@ export function PasskeysCard() {
         throw error;
       }
     },
-    [deletePasskey, refetch, showToast, t],
+    [deletePasskey, refetch, resetIdentityCheck, showToast, t],
   );
 
   const columns: DataTableColumn<Passkey>[] = [
@@ -160,10 +180,12 @@ export function PasskeysCard() {
         <Input placeholder={t('namePlaceholder')} data-cy="passkey-name-input" />
       </TextField>
 
+      <IdentityCheck state={identityCheck} section="passkeys" />
+
       <Button
         onPress={handleRegister}
         isPending={isRegistering}
-        isDisabled={isRegistering}
+        isDisabled={isRegistering || !identityCheck.isReady}
         data-cy="passkey-add-button"
       >
         <KeyRound size={16} />

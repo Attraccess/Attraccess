@@ -69,12 +69,8 @@ vi.mock('./mcp', async (importOriginal) => ({
 vi.mock('./mcp/McpGrantsCard', () => ({
   McpGrantsCard: ({ oauthEnabled }: { oauthEnabled: boolean }) => <div>Grants oauth:{String(oauthEnabled)}</div>,
 }));
-vi.mock('../user-management/details/components/setPasswordForm', () => ({
-  SetPasswordForm: ({ userId, username }: { userId: number; username: string }) => (
-    <div>
-      Password for {username} #{userId}
-    </div>
-  ),
+vi.mock('./password', () => ({
+  ChangePasswordForm: ({ username }: { username: string }) => <div>Password of {username}</div>,
 }));
 beforeEach(() => {
   vi.clearAllMocks();
@@ -85,9 +81,9 @@ beforeEach(() => {
   state.grantsFailure = undefined;
 });
 afterEach(cleanup);
-function open() {
+function open(path = '/account') {
   return render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={[path]}>
       <AccountPage />
     </MemoryRouter>,
   );
@@ -102,7 +98,7 @@ it('shows profile settings and gates account security tools on the current user 
   state.user = { id: 7, username: 'member', effectivePermissions: ['resources.view'] };
   const userView = open();
   fireEvent.click(screen.getByRole('button', { name: /topics.password.title/ }));
-  expect(screen.getByText('Password for member #7')).toBeTruthy();
+  expect(screen.getByText('Password of member')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: /topics.twoFactor.title/ }));
   expect(screen.getByText('Two-factor settings')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: /topics.passkeys.title/ }));
@@ -113,6 +109,21 @@ it('shows profile settings and gates account security tools on the current user 
   open();
   fireEvent.click(screen.getByRole('button', { name: /topics.tokens.title/ }));
   expect(screen.getByText('Token permissions: resources.view')).toBeTruthy();
+});
+it.each([
+  ['profile', 'Email form'],
+  ['password', 'Password of member'],
+  ['passkeys', 'Passkey settings'],
+])('opens the %s section a link points to', (section, content) => {
+  state.user = { id: 7, username: 'member', effectivePermissions: [] };
+  open(`/account?section=${section}`);
+  expect(screen.getByText(content)).toBeTruthy();
+});
+it('says how signing in at the provider went when the browser comes back', () => {
+  state.user = { id: 7, username: 'member', effectivePermissions: [] };
+  open('/account?section=profile&identityCheck=SsoConfirmationMismatch');
+  expect(screen.getByRole('alert')).toHaveTextContent('api.SsoConfirmationMismatch.title');
+  expect(screen.getByText('Email form')).toBeTruthy();
 });
 it('requires confirmation for deletion, allows cancellation and closes after a successful request', async () => {
   open();

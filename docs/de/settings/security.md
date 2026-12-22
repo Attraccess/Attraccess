@@ -95,7 +95,7 @@ Wird das Secret geändert, sind die gespeicherten Kartenschlüssel und Kopplungs
 
 ## Drosselung und Kontosperre
 
-Fehlgeschlagene Anmeldungen, Registrierungen, Passwort-Zuruecksetzungen, erneut angeforderte Bestaetigungs-E-Mails, das Aendern der E-Mail-Adresse eines unbestaetigten Kontos, SSO-Kontoverknuepfungen und SSO-Provisionierungsaufrufe werden pro IP gedrosselt. Wiederholte Login-Fehlversuche, falsche Passwoerter bei der SSO-Kontoverknuepfung und falsche Passwoerter beim Aendern der E-Mail-Adresse eines unbestaetigten Kontos sperren zusaetzlich das betroffene Konto. Werte sind unter **Einstellungen -> Drosselung & Kontosperre** einstellbar.
+Fehlgeschlagene Anmeldungen, Registrierungen, Passwort-Zuruecksetzungen, erneut angeforderte Bestaetigungs-E-Mails, das Aendern der E-Mail-Adresse eines unbestaetigten Kontos, SSO-Kontoverknuepfungen und SSO-Provisionierungsaufrufe werden pro IP gedrosselt. Wiederholte Login-Fehlversuche, falsche Passwoerter bei der SSO-Kontoverknuepfung, falsche Passwoerter beim Aendern der E-Mail-Adresse eines unbestaetigten Kontos und falsche Passwoerter oder Authenticator-Codes, wenn ein angemeldeter Benutzer [seine Identitaet bestaetigt](#identitaetspruefung-bei-kontoaenderungen), sperren zusaetzlich das betroffene Konto. Werte sind unter **Einstellungen -> Drosselung & Kontosperre** einstellbar.
 
 | Einstellung              | Standard | Beschreibung                                                                                  |
 | ------------------------ | -------- | --------------------------------------------------------------------------------------------- |
@@ -108,9 +108,24 @@ Fehlgeschlagene Anmeldungen, Registrierungen, Passwort-Zuruecksetzungen, erneut 
 Antworten bei Ausloesung:
 
 - **`429 Too Many Requests`** mit `Retry-After`-Header, wenn eine IP die Schwelle ueberschreitet.
-- **`423 Locked`** mit `Retry-After`-Header bei einem gesperrten Konto, sowohl beim Login als auch bei der SSO-Kontoverknuepfung.
+- **`423 Locked`** mit `Retry-After`-Header bei einem gesperrten Konto, beim Login, bei der SSO-Kontoverknuepfung und bei der Identitaetspruefung.
 
 Erfolgreicher Login, erfolgreiche SSO-Kontoverknuepfung oder Admin-Unlock entsperrt das Konto. Admin-Unlock erfolgt ueber die Benutzerverwaltung.
+
+### Identitaetspruefung bei Kontoaenderungen
+
+Ein angemeldeter Benutzer muss vor diesen Aenderungen am eigenen Konto erneut nachweisen, wer er ist:
+
+| Aenderung           | Akzeptierter Nachweis                                                                                                               |
+| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Passwort            | Immer das aktuelle Passwort, dazu der Authenticator-Code bei aktivierter Zwei-Faktor-Authentifizierung                              |
+| E-Mail-Adresse      | Aktuelles Passwort (plus Authenticator-Code), einer der eigenen Passkeys oder eine erneute Anmeldung beim verknuepften SSO-Anbieter |
+| Passkey hinzufuegen | Wie bei der E-Mail-Adresse                                                                                                          |
+
+- Eine Passwortaenderung beendet alle anderen Sitzungen des Benutzers. Ein Zuruecksetzen per Link oder durch einen Administrator beendet alle. API-Tokens und MCP-Zugaenge bleiben gueltig. Ein bereits geoeffneter Live-Datenstrom laeuft weiter, bis er getrennt wird.
+- Bei SSO-Benutzern fordert Attraccess beim Anbieter eine neue Anmeldung an (`prompt=login` bei OIDC, `ForceAuthn` bei SAML). **Der Anbieter entscheidet, ob er seine Anmeldeseite wirklich zeigt.** Ueberspringt er sie, belegt die Pruefung nur, dass der Browser dort noch angemeldet ist. Richten Sie Ihren Anbieter so ein, dass er diese Anforderungen beachtet.
+- Wurde der verknuepfte Anbieter geloescht oder ist SSO nicht mehr lizenziert, bestaetigt der Benutzer mit einem Passkey. Ohne Passkey ist die Aenderung ohne Pruefung erlaubt, weil nichts mehr zum Pruefen vorhanden ist.
+- Fehlgeschlagene Pruefungen stehen im [Audit-Log](settings/audit-log.md#kontoänderungen-und-zwei-faktor-richtlinie).
 
 ### SSO-Kontoverknuepfung und Provisionierung
 
@@ -134,7 +149,7 @@ Setzen Sie die Umgebungsvariable `TRUST_PROXY` auf die Anzahl vertrauenswuerdige
 > [!WARNING]
 > Vertrauen Sie nur so vielen Hops, wie tatsaechlich existieren. Vertraut `TRUST_PROXY` mehr Hops als Ihre reale Proxy-Kette, koennen Clients `X-Forwarded-For` faelschen, ihre scheinbare IP rotieren und das Rate-Limiting umgehen. Nicht gesetzt vertraut Attraccess keinen Weiterleitungs-Headern (sicherer Standard). Aenderungen werden nach einem Neustart wirksam.
 
-Dieselbe Client-IP gilt für die Begrenzungen der Anfragen zur [Attractap-Reader-Kopplung](attractap/pairing.md) (pro Adresse). Stellen Sie außerdem sicher, dass der Proxy den Header `Sec-WebSocket-Protocol` durchreicht, über den Reader ihre verschlüsselte Verbindung wählen.
+Dieselbe Client-IP gilt für die Begrenzungen der Anfragen zur [Attractap-Reader-Kopplung](attractap/pairing.md) (pro Adresse) und für die Begrenzungen für Verbindungen und Registrierungen von [Companion-PCs](devices/companion.md). Stellen Sie außerdem sicher, dass der Proxy den Header `Sec-WebSocket-Protocol` durchreicht, über den Reader ihre verschlüsselte Verbindung wählen.
 
 ## Netzwerkbeschränkung
 

@@ -7,14 +7,17 @@ import { afterEach, beforeEach, test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import {
   devOnlyPackages,
+  filesWithTestLicenseKeys,
   installedDevOnlyPackages,
   matterInImage,
   missingCommands,
   onnxruntimeProblems,
   requiredPackages,
   shippedLeftovers,
+  testLicenseKeyMaterial,
   transitiveOnlyPackages,
   unresolvablePackages,
+  verifyNoTestLicenseKeys,
 } from './verify-server-image.mjs';
 
 let directory;
@@ -168,4 +171,44 @@ test('fails when the onnxruntime layout changed or its core library is gone', ()
   assert.deepEqual(onnxruntimeProblems(join(directory, 'bin'), 'linux', 'x64'), [
     `missing: ${join(directory, 'bin/napi-v6/linux/x64/libonnxruntime.so.1')}`,
   ]);
+});
+
+test('finds the TEST license key or seed in built JavaScript and source maps, outside node_modules', () => {
+  const [publicKey, seed] = testLicenseKeyMaterial;
+  write('apps/api/main.js', `const keys = { development: '${publicKey}' };`);
+  write('apps/api/main.js.map', `{"sourcesContent":["${seed}"]}`);
+  write('apps/api/clean.js', 'module.exports = 1;');
+  write('apps/frontend/assets/index.mjs', `export const seed = '${seed}';`);
+  write('apps/api/README.md', publicKey);
+  write('apps/api/node_modules/some-package/index.js', publicKey);
+  assert.deepEqual(filesWithTestLicenseKeys(directory).sort(), [
+    join(directory, 'apps/api/main.js'),
+    join(directory, 'apps/api/main.js.map'),
+    join(directory, 'apps/frontend/assets/index.mjs'),
+  ]);
+  assert.deepEqual(filesWithTestLicenseKeys(join(directory, 'missing')), []);
+});
+
+test('the build check fails on a folder without the API bundle and on one with the TEST key', () => {
+  assert.throws(() => verifyNoTestLicenseKeys(join(directory, 'missing')), /No API build to check/);
+  assert.throws(() => verifyNoTestLicenseKeys(undefined), /no folder given/);
+  write('apps/api/main.js', 'module.exports = 1;');
+  verifyNoTestLicenseKeys(join(directory, 'apps/api'));
+  write('apps/api/main.js.map', `{"sourcesContent":["${testLicenseKeyMaterial[0]}"]}`);
+  assert.throws(
+    () => verifyNoTestLicenseKeys(join(directory, 'apps/api')),
+    /TEST license key or its seed is in the build/,
+  );
+});
+
+test('checks the committed TEST license key pair, not a stale copy', () => {
+  const root = fileURLToPath(new URL('../../', import.meta.url));
+  const publicKeyModule = readFileSync(
+    join(root, 'apps/api/src/license/test-only-worthless-license-public-key.ts'),
+    'utf8',
+  );
+  const seedModule = readFileSync(join(root, 'scripts/dev/test-license/test-only-worthless-license-seed.mjs'), 'utf8');
+  const [publicKey, seed] = testLicenseKeyMaterial;
+  assert.match(publicKeyModule, new RegExp(`TEST_ONLY_WORTHLESS_LICENSE_PUBLIC_KEY = '${publicKey}'`));
+  assert.match(seedModule, new RegExp(`TEST_ONLY_WORTHLESS_LICENSE_SEED = '${seed}'`));
 });

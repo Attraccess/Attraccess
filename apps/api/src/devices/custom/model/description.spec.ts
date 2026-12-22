@@ -23,41 +23,34 @@ const mqtt: MqttDeviceDefinitionInput = {
   ],
 };
 
-const httpActions = (type: 'lock' | 'plug') =>
-  httpDescriptionOf({
-    id: 'a',
-    name: 'Door',
-    definition: HttpDeviceDefinitionSchema.parse({ ...http, type }),
-  }).parts[0].actions;
-const mqttActions = (type: 'lock' | 'plug') =>
-  mqttDescriptionOf({
-    id: 'a',
-    name: 'Door',
-    definition: MqttDeviceDefinitionSchema.parse({ ...mqtt, type }),
-  }).parts[0].actions;
+const httpActions = () =>
+  httpDescriptionOf({ id: 'a', name: 'Door', definition: HttpDeviceDefinitionSchema.parse(http) }).parts[0].actions;
+const mqttActions = () =>
+  mqttDescriptionOf({ id: 'a', name: 'Door', definition: MqttDeviceDefinitionSchema.parse(mqtt) }).parts[0].actions;
 
 describe('the description of an HTTP or MQTT device', () => {
   it.each([
     ['HTTP', httpActions],
     ['MQTT', mqttActions],
-  ])('guards every action of a lock over %s, in English and German', (_kind, actionsOf) => {
-    const actions = actionsOf('lock');
-    expect(actions).toHaveLength(2);
-    for (const { guard } of actions) {
-      expect(guard?.text.en).toEqual(expect.stringContaining('lock'));
-      expect(guard?.text.de).toEqual(expect.stringContaining('Schloss'));
-    }
+  ])('guards no action over %s: nothing asks for a confirmation', (_kind, actionsOf) => {
+    expect(actionsOf().map(({ guard }) => guard)).toEqual([undefined, undefined]);
   });
 
   it.each([
-    ['HTTP', httpActions],
-    ['MQTT', mqttActions],
-  ])('guards no action of a plug over %s', (_kind, actionsOf) => {
-    expect(actionsOf('plug').map(({ guard }) => guard)).toEqual([undefined, undefined]);
+    ['HTTP', httpDescriptionOf({ id: 'a', name: 'Door', definition: HttpDeviceDefinitionSchema.parse(http) })],
+    ['MQTT', mqttDescriptionOf({ id: 'a', name: 'Door', definition: MqttDeviceDefinitionSchema.parse(mqtt) })],
+  ])('has no type and no model over %s', (_kind, description) => {
+    expect(description).not.toHaveProperty('type');
+    expect(description).not.toHaveProperty('model');
+  });
+
+  it('rejects a definition that still has a type or a model', () => {
+    expect(HttpDeviceDefinitionSchema.safeParse({ ...http, type: 'lock' }).success).toBe(false);
+    expect(MqttDeviceDefinitionSchema.safeParse({ ...mqtt, model: 'Acme' }).success).toBe(false);
   });
 
   it('lets an HTTP answer confirm, and only an MQTT reply, and has events for MQTT devices only', () => {
-    const [open] = httpActions('plug');
+    const [open] = httpActions();
     expect(open.confirms).toBe(true);
     const replying = MqttDeviceDefinitionSchema.parse({
       serverId: 1,

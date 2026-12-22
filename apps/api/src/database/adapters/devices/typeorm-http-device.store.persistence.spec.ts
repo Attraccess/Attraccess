@@ -6,7 +6,6 @@ import { closeTestDataSource, createTestDataSource } from '../../../test-utils/t
 import { TypeOrmHttpDeviceStore } from './typeorm-http-device.store';
 
 const definition = HttpDeviceDefinitionSchema.parse({
-  type: 'plug',
   connections: [{ id: 'web', baseUrl: 'http://10.0.0.5' }],
   states: [{ key: 'power', name: 'Power', type: 'number', source: { connectionId: 'web', path: '/' } }],
 });

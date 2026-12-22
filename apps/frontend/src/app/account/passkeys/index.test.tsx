@@ -15,6 +15,9 @@ const state = vi.hoisted(() => ({
   remove: vi.fn(),
   refetch: vi.fn(),
   toast: vi.fn(),
+  apiError: vi.fn(),
+  options: {} as object,
+  refetchOptions: vi.fn(),
 }));
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
@@ -25,12 +28,16 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
     DateTimeDisplay: ({ date }: { date: string }) => <span>{date}</span>,
   }))()),
 }));
-vi.mock('../../../components/toastProvider', () => ({ useToastMessage: () => ({ showToast: state.toast }) }));
+vi.mock('../../../components/toastProvider', () => ({
+  useToastMessage: () => ({ showToast: state.toast, apiError: state.apiError }),
+}));
 vi.mock('@simplewebauthn/browser', () => ({
   browserSupportsWebAuthn: () => state.supported,
   startRegistration: state.register,
 }));
-vi.mock('@attraccess/react-query-client', () => ({
+vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@attraccess/react-query-client')>()),
+  useGetIdentityCheckOptions: () => ({ data: state.options, isError: false, refetch: state.refetchOptions }),
   getPasskeyRegistrationOptions: state.getOptions,
   verifyPasskeyRegistration: state.verify,
   useListPasskeys: () => state.failure ?? { data: state.keys, isLoading: state.loading, refetch: state.refetch },
@@ -38,6 +45,7 @@ vi.mock('@attraccess/react-query-client', () => ({
 }));
 beforeEach(() => {
   vi.clearAllMocks();
+  state.options = { requirement: 'not_required', methods: [], twoFactorCodeRequired: false };
   state.supported = true;
   state.loading = false;
   state.failure = undefined;
@@ -89,7 +97,7 @@ it.each(['NotAllowedError', 'AbortError', 'NetworkError'])(
     await waitFor(() => expect(screen.getByRole('button', { name: 'actions.add' })).not.toBeDisabled());
     expect(state.verify).not.toHaveBeenCalled();
     if (name === 'NetworkError') {
-      expect(state.toast).toHaveBeenCalledWith({ title: 'errors.addFailed', type: 'error' });
+      expect(state.apiError).toHaveBeenCalledWith(expect.objectContaining({ baseTranslationKey: 'apiErrors' }));
       expect(errorLog).toHaveBeenCalled();
     } else {
       expect(state.toast).not.toHaveBeenCalled();
@@ -97,6 +105,23 @@ it.each(['NotAllowedError', 'AbortError', 'NetworkError'])(
     }
   },
 );
+it('asks for the identity check before it registers a passkey', async () => {
+  state.options = { requirement: 'required', methods: ['password'], twoFactorCodeRequired: false };
+  const { container } = render(<PasskeysCard />, { wrapper: MemoryRouter });
+  expect(screen.getByRole('button', { name: 'actions.add' })).toBeDisabled();
+  fireEvent.change(container.querySelector('input[autocomplete="current-password"]') as HTMLInputElement, {
+    target: { value: 'old' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'actions.add' }));
+  await waitFor(() => expect(state.verify).toHaveBeenCalledOnce());
+  expect(state.getOptions).toHaveBeenCalledWith({
+    body: { identityCheck: { method: 'password', currentPassword: 'old' } },
+    throwOnError: true,
+  });
+  // The proof works once, so the form asks again.
+  await waitFor(() => expect(screen.getByRole('button', { name: 'actions.add' })).toBeDisabled());
+  expect(state.refetchOptions).toHaveBeenCalled();
+});
 it('lists last-use information and handles successful and failed deletion', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
   state.keys = [
@@ -116,6 +141,8 @@ it('lists last-use information and handles successful and failed deletion', asyn
   await remove(1, 'Laptop');
   await waitFor(() => expect(state.toast).toHaveBeenCalledWith({ title: 'success.deleted', type: 'success' }));
   expect(state.remove).toHaveBeenCalledWith({ path: { id: 1 } });
+  // Without this the page would still offer a passkey that is gone.
+  expect(state.refetchOptions).toHaveBeenCalledOnce();
   expect(state.refetch).toHaveBeenCalledOnce();
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   state.remove.mockRejectedValue(new Error('Unavailable'));

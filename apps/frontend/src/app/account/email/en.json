@@ -2,9 +2,6 @@
   "messages": {
     "updated": "Verification email sent"
   },
-  "errors": {
-    "updateFailed": "Failed to update email"
-  },
   "email": {
     "currentLabel": "Current email",
     "newLabel": "New email"

@@ -46,6 +46,7 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import {
   changeStoredLicenseKeys,
   readManagedLicenseKeyState,
+  readDevelopmentLicenseKeySetting,
   readStoredLicenseKeys,
   writeManagedLicenseKeyState,
   type ManagedLicenseKeyState,
@@ -164,7 +165,12 @@ export class SettingsService {
 
   /** Drops the cached license keys, manual and managed, so the next read sees what another API node stored. */
   forgetCachedLicenseKeys(): void {
-    for (const key of [APP_KEYS.licenseKeys, APP_KEYS.licenseKey, APP_KEYS.managedLicenseKeys]) {
+    for (const key of [
+      APP_KEYS.licenseKeys,
+      APP_KEYS.licenseKey,
+      APP_KEYS.managedLicenseKeys,
+      APP_KEYS.developmentLicenseKeys,
+    ]) {
       this.settingsStore.forget(APP_PARENT, key);
     }
   }
@@ -172,6 +178,11 @@ export class SettingsService {
   /** The keys the license server manages (never touched by the manual key administration). */
   async getManagedLicenseKeyState(): Promise<ManagedLicenseKeyState | null> {
     return readManagedLicenseKeyState(this.settingsStore);
+  }
+
+  /** The TEST keys of `pnpm serve --license`; always empty in builds that do not accept TEST keys (test-licenses.gate.ts). */
+  async getDevelopmentLicenseKeys(): Promise<string[]> {
+    return readDevelopmentLicenseKeySetting(this.settingsStore);
   }
 
   async setManagedLicenseKeyState(state: ManagedLicenseKeyState | null): Promise<void> {

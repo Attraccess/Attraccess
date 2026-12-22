@@ -4,6 +4,7 @@ from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import stat
+import subprocess
 import threading
 from urllib.parse import parse_qs, urlsplit
 
@@ -144,3 +145,97 @@ def test_an_unreachable_switch_fails_without_the_password_in_the_message(tmp_pat
     err = capsys.readouterr().err
     assert err.startswith("reader-1: 127.0.0.1:9:")
     assert (tmp_path / "password").read_text().strip() not in err
+
+
+class FakeHub:
+    """uhubctl and sysfs for an RSH-A16-like hub: USB 2 hub 1-8.4 paired with USB 3 hub 2-4.4."""
+
+    def __init__(self, sysfs, usb3=True):
+        self.sysfs = sysfs
+        self.calls = []
+        self.power = {}
+        hubs = ["1-8", "1-8.4"] + (["2-4", "2-4.4"] if usb3 else [])
+        for hub in hubs:
+            (sysfs / hub).mkdir(parents=True)
+            (sysfs / hub / "bDeviceClass").write_text("09\n")
+        # An internal link: port 4 of 1-8 leads to the hub 1-8.4.
+
+    def plug(self, location, device_class):
+        (self.sysfs / location).mkdir()
+        (self.sysfs / location / "bDeviceClass").write_text(device_class + "\n")
+
+    def run(self, args, **kwargs):
+        self.calls.append(args[1:])
+        assert args[1] == "-e", "uhubctl must not pair the USB 3 side itself"
+        hub, port = args[3], int(args[5])
+        if "-a" in args:
+            self.power[(hub, port)] = args[args.index("-a") + 1] == "on"
+        state = "0100 power" if self.power.get((hub, port), True) else "0000 off"
+        return subprocess.CompletedProcess(args, 0, stdout=f"Current status for hub {hub}\n  Port {port}: {state}\n")
+
+
+@pytest.fixture
+def hub_lab(tmp_path, monkeypatch):
+    sysfs = tmp_path / "sys"
+    sysfs.mkdir()
+    monkeypatch.setattr(reader_switch, "SYSFS_USB", sysfs)
+    monkeypatch.setattr(reader_switch, "holder", lambda place, *args: "ci/runner")
+    switches = tmp_path / "switches.json"
+
+    def run(hub, spec, *args):
+        monkeypatch.setattr(reader_switch.subprocess, "run", hub.run)
+        switches.write_text(json.dumps({"reader-1": spec, "tasmota-reader": "127.0.0.1:9"}))
+        return reader_switch.main([*args, "--switches", str(switches),
+                                   "--password-file", str(tmp_path / "password"), "--uhubctl", "uhubctl"])
+
+    run.sysfs = sysfs
+    run.password_file = tmp_path / "password"
+    return run
+
+
+A16_PORT = {"hub": "1-8.4", "port": 4, "usb3Hub": "2-4.4"}
+
+
+def test_a_hub_port_is_switched_on_both_sides_by_exact_location(hub_lab, capsys):
+    hub = FakeHub(hub_lab.sysfs)
+    hub.plug("1-8.4.4", "ef")  # the reader
+    assert hub_lab(hub, A16_PORT, "off", "--place", "reader-1") == 0
+    assert hub.calls == [["-e", "-l", "2-4.4", "-p", "4", "-a", "off", "-r", "20"],
+                         ["-e", "-l", "1-8.4", "-p", "4", "-a", "off", "-r", "20"]]
+    assert hub_lab(hub, A16_PORT, "get", "--place", "reader-1") == 0
+    hub.calls.clear()
+    assert hub_lab(hub, A16_PORT, "on", "--place", "reader-1") == 0
+    assert hub.calls == [["-e", "-l", "1-8.4", "-p", "4", "-a", "on"], ["-e", "-l", "2-4.4", "-p", "4", "-a", "on"]]
+    assert capsys.readouterr().out == ("reader-1: hub port is off\n" * 2) + "reader-1: hub port is on\n"
+    assert not hub_lab.password_file.exists(), "hub ports need no switch password"
+
+
+def test_a_hub_linked_at_usb2_only_is_switched_on_its_usb2_side(hub_lab):
+    hub = FakeHub(hub_lab.sysfs, usb3=False)
+    assert hub_lab(hub, A16_PORT, "off", "--place", "reader-1") == 0
+    assert hub.calls == [["-e", "-l", "1-8.4", "-p", "4", "-a", "off", "-r", "20"]]
+
+
+def test_a_port_leading_to_another_hub_is_never_switched(hub_lab, capsys):
+    hub = FakeHub(hub_lab.sysfs)
+    assert hub_lab(hub, {"hub": "1-8", "port": 4}, "off", "--place", "reader-1") == 1
+    assert hub.calls == []
+    assert "internal link" in capsys.readouterr().err
+
+
+def test_a_missing_hub_or_bad_location_is_reported(hub_lab, capsys):
+    hub = FakeHub(hub_lab.sysfs)
+    assert hub_lab(hub, {"hub": "3-1", "port": 1}, "off", "--place", "reader-1") == 1
+    assert hub_lab(hub, {"hub": "1-8.4; reboot", "port": 1}, "off", "--place", "reader-1") == 1
+    assert hub_lab(hub, {"hub": "1-8.4", "port": 0}, "off", "--place", "reader-1") == 1
+    assert hub.calls == []
+    err = capsys.readouterr().err
+    assert "no hub at 3-1" in err and "invalid hub location" in err and "invalid hub port" in err
+
+
+def test_secure_skips_hub_ports(hub_lab, capsys):
+    hub = FakeHub(hub_lab.sysfs)
+    # Only the unreachable Tasmota switch is tried.
+    assert hub_lab(hub, A16_PORT, "secure") == 1
+    assert hub.calls == []
+    assert capsys.readouterr().err.startswith("tasmota-reader: ")

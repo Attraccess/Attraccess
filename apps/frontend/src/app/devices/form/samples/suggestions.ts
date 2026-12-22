@@ -111,14 +111,12 @@ export function hasSuggestions(samples: ServerSamples, source: SuggestionSource)
 }
 
 /**
- * What a field shows for its text: the suggestions that contain it (case ignored), or all of them when it already is
- * one, so that another one can be picked.
+ * What a field shows for its text: all suggestions while it is empty, else the ones that contain it (case ignored), also
+ * when it already is one: the list never depends on how good the match is.
  */
 export function shownSuggestions(suggestions: readonly Suggestion[], text: string): readonly Suggestion[] {
   const needle = text.trim().toLowerCase();
-  const isPicked = suggestions.some(({ value }) => value === text);
-  const shown =
-    needle === '' || isPicked ? suggestions : suggestions.filter(({ value }) => value.toLowerCase().includes(needle));
+  const shown = needle === '' ? suggestions : suggestions.filter(({ value }) => value.toLowerCase().includes(needle));
   return shown.length > MAX_SHOWN ? shown.slice(0, MAX_SHOWN) : shown;
 }
 
