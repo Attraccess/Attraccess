@@ -3,7 +3,7 @@
 > [!NOTE]
 > Nur verfügbar, wenn das Plugin **WAGO** installiert ist. Siehe [Plugins installieren](plugins/installing-plugins.md).
 
-**Das Release bleibt blockiert, bis geprüfte physische Nachweise und Nachweise von Testteilnehmern vorliegen.** Dieser Leitfaden unterstützt ATT-984 und ATT-985; er ist keine Ankündigung einer unterstützten Beta. Bestandene automatisierte Tests, ein verbundener Controller oder ein vollständiges Nachweisformular belegen den Ablauf für Bediener nicht.
+**Der vollständige Ablauf wurde nicht abgenommen.** Dieser Leitfaden beschreibt die Nachweise für einen Durchlauf an Hardware mit einer nicht technischen Testperson; ein solcher Durchlauf hat nicht stattgefunden. Er ist keine Ankündigung einer unterstützten Beta. Bestandene automatisierte Tests, ein verbundener Controller oder ein vollständiges Nachweisformular belegen den Ablauf für Bediener nicht.
 
 ## Vor jeder Hardware-Sitzung
 
@@ -58,10 +58,10 @@ node --test apps/plugins/wago/scripts/check-acceptance.test.mjs
 node apps/plugins/wago/scripts/check-acceptance.mjs /path/to/reviewed-evidence.json
 ```
 
-Der Prüfer verbindet sich nie mit Hardware, ändert nichts in Linear, signiert keine Artefakte und veröffentlicht nichts. Seine Tests verwenden synthetische Fixtures und sind kein Hardware-Nachweis für ATT-984. Ein erfolgreiches Ergebnis bedeutet, dass die erforderlichen Felder vorhanden sind, **nicht**, dass die Beobachtungen stimmen oder das Release freigegeben ist. Ein menschlicher Reviewer muss jedes verlinkte Artefakt prüfen, übereinstimmende Builds verifizieren und Hindernisse der Teilnehmer klären, bevor er das Gate freigibt.
+Der Prüfer verbindet sich nie mit Hardware, ändert nichts in Linear, signiert keine Artefakte und veröffentlicht nichts. Seine Tests verwenden synthetische Fixtures und sind kein Hardware-Nachweis. Ein erfolgreiches Ergebnis bedeutet, dass die erforderlichen Felder vorhanden sind, **nicht**, dass die Beobachtungen stimmen oder das Release freigegeben ist. Ein menschlicher Reviewer muss jedes verlinkte Artefakt prüfen, übereinstimmende Builds verifizieren und Hindernisse der Teilnehmer klären, bevor er das Gate freigibt.
 
 ## Veröffentlichungsgrenze
 
-ATT-985 bleibt durch die physische/nicht technische Abnahme und die Audit-Abdeckung ATT-983 blockiert. Hängen Sie die geprüften Nachweise an diese Tickets an. Veröffentlichen Sie nur die tatsächlich qualifizierten Kombinationen aus Gerät/Profil/Transport, kompatibles Frontend/Backend und per Prüfsumme verifizierte ARMv7-Laufzeitartefakte sowie Dokumentation, die gegen die getesteten Ansichten geprüft wurde. Die normale Installation durch Bediener muss das Laufzeit-Bundle über Paketierung oder visuellen Import bereitstellen, nicht über Server-Umgebungsvariablen oder Shell- bzw. Dateipfad-Anweisungen.
+Für ein unterstütztes Release fehlt weiterhin die physische und nicht technische Abnahme. Hängen Sie die geprüften Nachweise an das Release an. Veröffentlichen Sie als unterstützt nur die tatsächlich qualifizierten Kombinationen aus Gerät/Profil/Transport, kompatibles Frontend/Backend und per Prüfsumme verifizierte ARMv7-Laufzeitartefakte sowie Dokumentation, die gegen die getesteten Ansichten geprüft wurde. Die normale Installation durch Bediener muss das Laufzeit-Bundle über Paketierung oder visuellen Import bereitstellen, nicht über Server-Umgebungsvariablen oder Shell- bzw. Dateipfad-Anweisungen.
 
 Eine breitere Qualifizierung mit vier Baugruppen, Abrechnung, Telemetrie-Historie und Arbitrierung sind zurückgestellt. Sie dürfen nicht als bewiesene Fähigkeiten dieser ersten Ausbaustufe beworben werden.

@@ -217,9 +217,9 @@ Am 2026-09-26 antwortete das angeschlossene Messgerät (damals fälschlich als 8
 Lesevorgänge bestätigten den Messgerätecode `0x1112` (4PS / 879-3020), die Baudrateneinstellung `6`, die Paritätseinstellung `2` und
 das Standard-Datenformat `1`. Wiederholte Lesevorgänge über den produktiven Node/Python-
 Transport lieferten unter den angeschlossenen Leerlaufbedingungen etwa 232–233 V auf L1 und null Strom, Leistung und
-Energie. Das verifiziert Kommunikation und
-Dekodierung in diesem Aufbau; die Genauigkeit von Leistung/Energie unter Last und andere Baugruppen bleiben
-getrennte Hardware-Abnahmearbeit.
+Energie. Das verifizierte ausschließlich Kommunikation und
+Dekodierung in diesem Aufbau. Ein späterer Test mit Last ist unter
+[Test mit Last, November 2026](#test-mit-last-november-2026) festgehalten.
 
 Das Release mit seriellem Zugriff wurde anschließend über die geführte Inbetriebnahme installiert, und
 alle fünf benannten Kanäle wurden als Konfigurationsrevision 1 veröffentlicht. Nach der Behebung der
@@ -255,3 +255,40 @@ Das Timer-Register lieferte `0x0030`, passend zum 30-ms-Beispiel des Handbuchs.
 Das Profil dekodiert gepackte Dezimal-Timerziffern ausdrücklich vor der Skalierung;
 eine einfache Binärinterpretation würde fälschlich 48 ms anzeigen. Das verifiziert die
 Registerdarstellung, nicht das elektrische Timing des physischen S0-Ausgangs.
+
+## Test mit Last, November 2026
+
+Ein Testaufbau wurde mit angeschlossener Last ausgelesen. Die Laufzeitversionen sind die des Tests; diese
+Prüfungen wurden mit einer späteren Laufzeit nicht wiederholt.
+
+| Element                | Getestet                                                                                             |
+| ---------------------- | ---------------------------------------------------------------------------------------------------- |
+| Datum                  | 27. bis 29. November 2026                                                                            |
+| Controller             | WAGO CC100 `751-9301`, Firmware `04.09.01(31)`                                                       |
+| Laufzeit               | `0.3.12` bis `0.3.15`                                                                                |
+| Messgerät              | WAGO 879-3020 (4PS), Modbus-Adresse 1                                                                |
+| Serielle Einstellungen | 9600 Baud, **8N1** (Einstellung des Messgeräts; die Werkseinstellung laut Handbuch ist 8E1)          |
+| Last                   | Eine kleine dreiphasige Last, geschaltet über ein Schütz an DO1. **Ihre Leistung war nicht bekannt** |
+| Referenz               | Keine: weder ein Referenzmessgerät noch ein Vergleich mit dem Typenschild                            |
+
+| Prüfung                                   | Laufzeit           | Beobachtet                                                                                                                                                                                                                                                                                            |
+| ----------------------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Messwerte mit Last                        | `0.3.12`–`0.3.15`  | Etwa 120–155 W gesamt, 231–235 V, etwa 0,2 A je Phase, 50 Hz. 0 W bei ausgeschaltetem Schütz                                                                                                                                                                                                          |
+| Energiezähler                             | `0.3.12`           | 2114 auf 2117 Wh in 80 s bei 134 W (etwa 3 Wh nach dem Leistungswert des Messgeräts selbst zu erwarten). Der Zähler zählt in Schritten von 1 Wh, und das Messgerät wurde nur mit sich selbst verglichen; das ist keine Genauigkeitsprüfung                                                            |
+| Controller aus- und wieder eingeschaltet  | `0.3.12`           | Die Ausgänge blieben nach dem Start aus. Der Controller war etwa 4 Minuten nach dem Abschalten wieder online. Die Messwerte sind 12 Minuten nach dem Abschalten als aktuell aufgezeichnet; die Aufzeichnung beginnt dort, der Zeitpunkt ihrer Rückkehr ist daher nicht bekannt. Keine Reparatur nötig |
+| RS-485-Kabel getrennt und wieder gesteckt | `0.3.12`           | Jeder Messwert wurde innerhalb von Sekunden als fehlerhaft gekennzeichnet, und nach einem Neustart des Controllers bei weiterhin getrenntem Kabel wurden keine Werte angezeigt. Nach dem Wiederanstecken waren alle Messwerte in etwa 40 s ohne Neustart wieder aktuell                               |
+| Netzwerk getrennt und Broker gesperrt     | `0.3.13`, `0.3.14` | Mit `0.3.14` wurde der Controller nach 14–20 s als veraltet und 2–6 s nach Rückkehr der Verbindung als online angezeigt. Während der Trennung waren die letzten Werte als veraltet gekennzeichnet; die Leistung war beim nächsten Blick, 45–76 s nach Rückkehr der Verbindung, wieder aktuell         |
+
+Offene Punkte:
+
+- Genauigkeit von Leistung und Energie gegenüber einer bekannten Last oder einem Referenzmessgerät:
+  **nicht ausgeführt**.
+- Der Gesamtwert **Strom** zeigte einmal 0 A, während die Phasenströme etwa 0,19 A anzeigten. Das ließ sich
+  nicht reproduzieren.
+- Gelegentlich traten kurze `modbus_rtu_quarantined`-Fehler auf; die Messwerte erholten sich innerhalb von
+  Sekunden.
+- Nach der Korrektur einer falschen seriellen Einstellung kann es etwa 90 s dauern, bis sich das Messgerät
+  erholt.
+
+Dieser Test gilt nur für diesen einen Aufbau. Er qualifiziert weder den 879-3020 noch das Profil im
+Allgemeinen und sagt nichts über Firmware 32 aus.

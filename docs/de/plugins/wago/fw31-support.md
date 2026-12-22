@@ -17,7 +17,8 @@ akzeptiert.
 
 Hardwarestatus je Variante: Der `751-9402` ist auf FW31 und FW32 an Hardware getestet (Lesen
 eines Eingangs, Schreiben eines Ausgangs; RS-485/Modbus an X11 nicht an Hardware getestet). Der
-`751-9301` ist auf FW31 an Hardware qualifiziert; FW32 wurde auf ihm nicht an Hardware getestet.
+`751-9301` wurde auf FW31 an Hardware getestet
+([was getestet wurde](plugins/wago/production-support.md#hardwaretests)); FW32 wurde auf ihm nicht an Hardware getestet.
 Die Unterstützung von `751-9401` und `751-9403` beruht auf der Dokumentation
 von WAGO: Die Release Notes von FW30 und FW31 führen alle Varianten auf, und ein Firmware-Image dient
 allen. Diese beiden Varianten wurden nicht an Hardware getestet. Der `751-9402` betreibt seine

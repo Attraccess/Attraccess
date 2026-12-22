@@ -12,8 +12,8 @@ im Browser in Betrieb, benennen seine Ein- und Ausgänge, lesen Modbus-Zähler u
 > [!WARNING]
 > **Keine Sicherheitsfunktion.** Die WAGO-Integration steuert Ausgänge nur für betriebliche Zwecke. Sie ist nicht
 > sicherheitsbewertet, kein Not-Halt und kein Personenschutz. Lesen Sie die [Sicherheitsgrenze](plugins/wago/safety-boundary.md),
-> bevor Sie Anlagen anschließen. Der physische Einsatz ist bis
-> [ATT-984](https://linear.app/attraccess/issue/ATT-984/validate-the-four-wago-package-assemblies) unqualifiziert.
+> bevor Sie Anlagen anschließen. Die Integration ist nicht produktionsreif; an Hardware getestet sind nur die unter
+> [Produktivbetrieb und Kompatibilität](plugins/wago/production-support.md) aufgeführten Kombinationen.
 
 ## Voraussetzungen
 

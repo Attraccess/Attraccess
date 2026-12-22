@@ -9,7 +9,7 @@ Diese Seite ist das Bedrohungsmodell zur Produktionsabsicherung der WAGO-CC100-I
 was die Integration schützt, wo sich das Vertrauen ändert, was schiefgehen kann, welcher Code es heute verhindert und
 welche Lücken bleiben. Sie ist eine Eingabe für einen Penetrationstest und eine externe Prüfung der funktionalen
 Sicherheit (Safety-Review). **Keines von beidem wurde durchgeführt.** Das Bestehen dieses Modells ist weder eine
-Security- noch eine Safety-Zertifizierung, und der physische Einsatz bleibt bis ATT-984 unqualifiziert.
+Security- noch eine Safety-Zertifizierung, und die Integration ist nicht für den physischen Einsatz qualifiziert.
 
 Jede Lücke trägt genau eine Markierung:
 

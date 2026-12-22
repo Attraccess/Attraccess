@@ -8,7 +8,7 @@
 This page is the production-assurance threat model for the WAGO CC100 integration (ATT-988). It lists what the
 integration protects, where trust changes, what can go wrong, which code stops it today, and which gaps remain.
 It is an input for a penetration test and an external safety review. **Neither has been performed.** Passing
-this model is not a security or safety certification, and physical use stays unqualified until ATT-984.
+this model is not a security or safety certification, and the integration is not qualified for physical use.
 
 Every gap carries one tag:
 

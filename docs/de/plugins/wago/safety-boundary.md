@@ -5,8 +5,9 @@
 > [!NOTE]
 > Nur verfügbar, wenn das Plugin **WAGO** installiert ist. Siehe [Plugins installieren](plugins/installing-plugins.md).
 
-Die WAGO-Integration steuert Ausgänge für **betriebliche** Zwecke. Sie ist keine Sicherheitsfunktion, und kein Teil
-davon wurde auf physischer Hardware qualifiziert. Diese Seite ist die einzige Referenz für diese Grenze. Prüfer
+Die WAGO-Integration steuert Ausgänge für **betriebliche** Zwecke. Sie ist keine Sicherheitsfunktion, und sie ist nicht
+für den physischen Einsatz qualifiziert; was an Hardware getestet wurde, steht unter
+[Produktivbetrieb und Kompatibilität](plugins/wago/production-support.md#hardwaretests). Diese Seite ist die einzige Referenz für diese Grenze. Prüfer
 verwenden die folgende Checkliste, um zu bestätigen, dass jede Stelle, die die Grenze nennt, dasselbe aussagt, auf
 Englisch und auf Deutsch.
 
@@ -20,18 +21,16 @@ Englisch und auf Deutsch.
 3. **Nur betriebliche Steuerung.** Freigabebedingungen, Freigabeanforderungen, Rückmeldungs-Zeitlimits und
    Trennungsrichtlinien (`hold`, `immediate`, `watchdog`) verringern betriebliche Fehler. Sie machen einen Ausgang
    nicht sicher.
-4. **Der physische Einsatz ist bis ATT-984 unqualifiziert.** Die Aussage zur unterstützten Hardware, ein CC100
-   `751-9301`, `751-9401`, `751-9402` oder `751-9403` mit Firmware 31 oder 32, beruht allein auf Software-Fixtures
-   und einzelnen E/A-Prüfungen; die Aussage zu `751-9401`
-   und `751-9403` beruht auf der Dokumentation von WAGO. Die Laborübungen wurden noch nicht durchgeführt.
-   Die Hardware-Abnahme ist
-   [ATT-984](https://linear.app/attraccess/issue/ATT-984/validate-the-four-wago-package-assemblies).
+4. **Nicht für den physischen Einsatz qualifiziert.** Die Aussage zur unterstützten Hardware, ein CC100
+   `751-9301`, `751-9401`, `751-9402` oder `751-9403` mit Firmware 31 oder 32, beruht auf Software-Fixtures und den
+   einzelnen [Hardwaretests](plugins/wago/production-support.md#hardwaretests); die Aussage zu `751-9401` und `751-9403`
+   beruht auf der Dokumentation von WAGO. Die Laborübungen wurden noch nicht durchgeführt.
 5. **Ein Simulator ist keine Hardware.** Ergebnisse von Simulator, Fixtures und Zuverlässigkeits-Testumgebung sind als
    solche gekennzeichnet und sind nie ein Nachweis für einen physischen Controller.
 6. **Bereit ist nicht qualifiziert.** Containerstart, ein aktueller Heartbeat und eine übereinstimmende Konfiguration
    belegen den Softwarezustand. Die physische Qualifizierung ist ein eigener, menschlicher Schritt.
-7. **Modbus-Profile sind unqualifiziert.** Die eingebauten Profile sind Referenzen, bis isolierte Hardware-Nachweise
-   vorliegen.
+7. **Modbus-Profile sind unqualifiziert.** Die eingebauten Profile sind Referenzen. Der 879-3020 wurde an einem
+   Testaufbau ausgelesen; das qualifiziert das Profil nicht im Allgemeinen.
 8. **Die Installation ist destruktiv.** Die Inbetriebnahme ersetzt die Controller-Software und deaktiviert CODESYS
    dauerhaft. Attraccess erstellt keine Sicherungskopie dessen, was vorher auf dem Controller war, bewahrt es nicht und stellt
    es nicht wieder her.
@@ -52,7 +51,7 @@ der deutsche Text dieselbe Bedeutung hat (keine abgeschwächte). Die Einträge f
 | 1   | Nicht sicherheitsbewertet, kein Not-Halt und kein Personenschutz                         | [Überblick](plugins/wago/overview.md), [Inbetriebnahme](plugins/wago/cc100-commissioning.md#sicherheitsgrenze), [Laufzeit](plugins/wago/cc100-runtime.md#sicherheitsgrenze), `HARDWARE.md`, `cc100-runtime/manifest.json` (`safetyRated: false`), `package.json`-Beschreibung, `channels.en.json` / `channels.de.json` (`safetyHint`)                              |
 | 2   | Sicherheitsschaltungen bleiben unabhängig                                                | [Abnahmenachweis](plugins/wago/acceptance-evidence.md), [Laufzeit](plugins/wago/cc100-runtime.md#checkliste-zur-physischen-verifizierung)                                                                                                                                                                                                                          |
 | 3   | Freigabebedingungen, Freigabeanforderungen und Trennungsrichtlinien sind nur betrieblich | [Laufzeit](plugins/wago/cc100-runtime.md#brokerverlust), `channels.*.json` (`guardHint`, `safetyHint`), `presets.*.json` (`guarded-enable-request`)                                                                                                                                                                                                                |
-| 4   | Physischer Einsatz bis ATT-984 unqualifiziert                                            | [Überblick](plugins/wago/overview.md), [Inbetriebnahme](plugins/wago/cc100-commissioning.md), [Laufzeit](plugins/wago/cc100-runtime.md), [Produktivbetrieb und Kompatibilität](plugins/wago/production-support.md), `HARDWARE.md`, `manifest.json` (`releaseRequirement`), `commissioning.*.json` (`physicalQualification`), `managed-runtime.*.json` (`physical`) |
+| 4   | Nicht für den physischen Einsatz qualifiziert                                            | [Überblick](plugins/wago/overview.md), [Inbetriebnahme](plugins/wago/cc100-commissioning.md), [Laufzeit](plugins/wago/cc100-runtime.md), [Produktivbetrieb und Kompatibilität](plugins/wago/production-support.md), `HARDWARE.md`, `manifest.json` (`releaseRequirement`), `commissioning.*.json` (`physicalQualification`), `managed-runtime.*.json` (`physical`) |
 | 5   | Ein Simulator ist keine Hardware                                                         | `README.simulator.md`, [Bedrohungsmodell](plugins/wago/threat-model.md), [Produktivbetrieb und Kompatibilität](plugins/wago/production-support.md)                                                                                                                                                                                                                 |
 | 6   | Bereit ist nicht qualifiziert                                                            | [Inbetriebnahme](plugins/wago/cc100-commissioning.md), [FW31-Unterstützung](plugins/wago/fw31-support.md), [Rotation der Zugangsdaten](plugins/wago/credential-rotation.md), [Audit-Integration](plugins/wago/audit-integration.md)                                                                                                                                |
 | 7   | Modbus-Profile sind unqualifiziert                                                       | `HARDWARE.md`, [Messvertrag](plugins/wago/measurement-contract.md), `modbus.*.json` (`readonly`)                                                                                                                                                                                                                                                                   |
@@ -84,5 +83,5 @@ deutschen Frontend-Texte, `package.json`, `plugin.json` und `manifest.json`. Es 
 - **Paketbeschreibung.** `package.json` nannte das Plugin „Official ... integration“ ohne Grenze; sie nennt jetzt
   ausdrücklich nur betriebliche Steuerung und noch nicht für den physischen Einsatz qualifiziert.
 
-`plugin.json` enthält keine beschreibenden Aussagen und musste nicht geändert werden. `manifest.json` nennt bereits
-`safetyRated: false` und die ATT-984-Freigabeanforderung.
+`plugin.json` enthält keine beschreibenden Aussagen und musste nicht geändert werden. `manifest.json` nannte zum
+Zeitpunkt dieses Audits bereits `safetyRated: false` und eine Freigabeanforderung mit ATT-984.

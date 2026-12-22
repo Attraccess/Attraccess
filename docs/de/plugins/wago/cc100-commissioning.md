@@ -5,13 +5,13 @@
 > [!NOTE]
 > Nur verfügbar, wenn das Plugin **WAGO** installiert ist. Siehe [Plugins installieren](plugins/installing-plugins.md).
 
-> **In Arbeit.** Dies ist die Anleitung für Betreiber zur aktuellen Implementierung der geführten Inbetriebnahme. Sie ist kein Freigabeverfahren für die Hardware: [ATT-984](https://linear.app/attraccess/issue/ATT-984/validate-the-four-wago-package-assemblies) bleibt die Hardware-in-the-Loop-Freigabeschwelle. Halten Sie den Controller von Produktionsanlagen getrennt, bis dieser Nachweis vollständig vorliegt.
+> **In Arbeit.** Dies ist die Anleitung für Betreiber zur aktuellen Implementierung der geführten Inbetriebnahme. Sie ist kein Freigabeverfahren für die Hardware. Die Integration ist nicht produktionsreif: Halten Sie den Controller von Produktionsanlagen getrennt. Was an Hardware getestet wurde, steht unter [Produktivbetrieb und Kompatibilität](plugins/wago/production-support.md#hardwaretests).
 
 Verwenden Sie diese Anleitung, um einen WAGO CC100 `751-9301`, `751-9401`, `751-9402` oder `751-9403` (siehe [Unterstützte Controller-Varianten](#unterstützte-controller-varianten)) in eine lokale, vom Internet getrennte Attraccess-Installation in Betrieb zu nehmen. Der lokale Attraccess-Server und der Controller müssen sich im selben privaten Netzwerk befinden.
 
 ## Sicherheitsgrenze
 
-Die CC100-Laufzeit ist nicht sicherheitsbewertet. Sie ist kein Not-Halt, keine Personenschutzfunktion und kein Ersatz für zertifizierte Sicherheitsschaltkreise. Halten Sie Sicherheitsschaltkreise unabhängig vom Controller und prüfen Sie den physischen Aufbau gemäß ATT-984 vor der Freigabe.
+Die CC100-Laufzeit ist nicht sicherheitsbewertet. Sie ist kein Not-Halt, keine Personenschutzfunktion und kein Ersatz für zertifizierte Sicherheitsschaltkreise. Halten Sie Sicherheitsschaltkreise unabhängig vom Controller und lassen Sie den physischen Aufbau vor der Verwendung von einer Fachkraft prüfen.
 
 ## Was Attraccess tut und was nicht
 
@@ -32,7 +32,7 @@ Attraccess liest die Identität des Controllers nach der SSH-Anmeldung und bevor
 
 | Bestellnummer                  | Device-Tree-Modell                          | Erster `compatible`-Eintrag           | Onboard-E/A                                                                                                                    | Status in Attraccess                                                                                                                                                               |
 | ------------------------------ | ------------------------------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `751-9301`                     | `CC100-751-9301`                            | `wago,stm32mp151-cc100-751_9301-1011` | 8 DI (X12), 4 DO 0,5 A (X5), 2 AI 0-10 V (X14), 2 AO 0-10 V (X6), 2 RTD Pt1000/Ni1000 (X13), RS-485 (X11), 2 Ethernet, microSD | Unterstützt; auf Firmware 31 an Hardware qualifiziert; Firmware 32 nicht an Hardware getestet                                                                                      |
+| `751-9301`                     | `CC100-751-9301`                            | `wago,stm32mp151-cc100-751_9301-1011` | 8 DI (X12), 4 DO 0,5 A (X5), 2 AI 0-10 V (X14), 2 AO 0-10 V (X6), 2 RTD Pt1000/Ni1000 (X13), RS-485 (X11), 2 Ethernet, microSD | Unterstützt; mit Firmware 31 an Hardware getestet ([was getestet wurde](plugins/wago/production-support.md#hardwaretests)); Firmware 32 nicht an Hardware getestet                 |
 | `751-9401`                     | `CC100-751-9401`                            | `wago,stm32mp151-cc100-751_9301-1013` | Wie `751-9301`, zusätzlich CAN/CANopen an X8                                                                                   | Unterstützt auf Grundlage der WAGO-Dokumentation (gleiche DI/DO-Register); nicht an Hardware getestet                                                                              |
 | `751-9402`, `751-9402/000-001` | `CC100-751-9401` (Firmware-Fehler von WAGO) | `wago,stm32mp151-cc100-751_9301-1012` | 8 DI, 8 konfigurierbare DIO (X5), 2 AI, 2 AIO, 2 RTD, 2 RS-485 (X8, X11), TPM, USB-C                                           | Unterstützt; Lesen und Schreiben der E/A auf Firmware 31 und 32 an Hardware getestet; RS-485/Modbus an X11 nicht an Hardware getestet; X5-Ausgänge benötigen die X5-Feldversorgung |
 | `751-9403`                     | `CC100-751-9403`                            | `wago,stm32mp151-cc100-751_9301-1018` | 8 DI, 4 DO, kein AI, 2 AO, 2 RTD, RS-485, DALI (X14)                                                                           | Unterstützt auf Grundlage der WAGO-Dokumentation; nicht an Hardware getestet                                                                                                       |
@@ -108,7 +108,7 @@ Das Hinzufügen eines Schlüssels lässt vorhandene Passwörter bzw. den Standar
 
 ### Einschränkung der Konfigurationsbereitschaft
 
-Die vollständige No-Code-Konfigurationsstrecke wird von ATT-1058 verantwortet und muss im integrierten Build verifiziert werden. Die folgenden Endpunkte sind **ausschließlich Referenzen für die Entwicklerintegration** und erfordern `resources.update`; ihre Verwendung erfüllt ATT-984 nicht:
+Die vollständige No-Code-Konfigurationsstrecke wird von ATT-1058 verantwortet und muss im integrierten Build verifiziert werden. Die folgenden Endpunkte sind **ausschließlich Referenzen für die Entwicklerintegration** und erfordern `resources.update`; ihre Verwendung zählt nicht als Abnahmenachweis:
 
 1. Speichern Sie die vollständige gewünschte Konfiguration mit `POST /api/wago/controllers/:id/configuration/draft` und `{ "snapshot": { ... } }`. Ein über die Oberfläche gespeicherter Entwurf ist ebenfalls gültige Eingabe für die folgenden Schritte.
 2. Validieren Sie ihn mit `POST /api/wago/controllers/:id/configuration/validate`. Stoppen Sie und korrigieren Sie jeden zurückgegebenen Validierungsfehler.
@@ -262,4 +262,4 @@ Aktuelles Softwareverhalten und verbleibende Release-Grenzen:
 - Ein Containerstart ist kein Erfolgsnachweis. Erforderlich sind ein frischer dauerhafter Heartbeat sowie passende Prüfungen von Laufzeitbereitschaft und Konfiguration, danach die physische Qualifizierung.
 - Der aktuelle Laufzeit-Betrieb unterliegt weiterhin dem Image-Digest, dem Modell der minimalen Rechte und den Hardware-Verifizierungsnachweisen, die unter [WAGO-CC100-Docker-Laufzeit](plugins/wago/cc100-runtime.md) dokumentiert sind.
 
-Verwenden Sie diese Lücken nicht als Grund, Prüfungen von Hostschlüssel, Bundle-Prüfsumme/Manifest oder MQTT-Identität/Zugangsdaten zu umgehen. Eskalieren Sie sie über den Release-Prozess und hängen Sie Hardware-Nachweise an [ATT-984](https://linear.app/attraccess/issue/ATT-984/validate-the-four-wago-package-assemblies) an.
+Verwenden Sie diese Lücken nicht als Grund, Prüfungen von Hostschlüssel, Bundle-Prüfsumme/Manifest oder MQTT-Identität/Zugangsdaten zu umgehen. Eskalieren Sie sie über den Release-Prozess und halten Sie Hardware-Nachweise wie unter [Abnahmenachweise](plugins/wago/acceptance-evidence.md) beschrieben fest.

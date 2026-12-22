@@ -211,9 +211,9 @@ On 2026-09-26, the connected meter (then misidentified as 879-3000) responded at
 reads confirmed meter code `0x1112` (4PS / 879-3020), baud setting `6`, parity setting `2`, and
 standard data format `1`. Repeated reads through the production Node/Python
 transport returned approximately 232-233 V on L1 and zero current, power, and
-energy under the connected no-load conditions. This verifies communication and
-decoding on that setup; loaded power/energy accuracy and other assemblies remain
-separate hardware acceptance work.
+energy under the connected no-load conditions. This verified communication and
+decoding on that setup only. A later test with a load is recorded under
+[Test with a load, November 2026](#test-with-a-load-november-2026).
 
 The serial-enabled release was then installed through guided commissioning, and
 all five named channels were published as configuration revision 1. After fixing
@@ -249,3 +249,37 @@ The timer register returned `0x0030`, matching the manual's 30 ms example.
 The profile explicitly decodes packed decimal timer digits before scaling;
 plain binary interpretation would incorrectly show 48 ms. This verifies the
 register representation, not the electrical timing of the physical S0 output.
+
+## Test with a load, November 2026
+
+One test set was read with a load connected. The runtime versions are those of the
+test; these checks have not been repeated with a later runtime.
+
+| Item            | Tested                                                                               |
+| --------------- | ------------------------------------------------------------------------------------ |
+| Date            | 27 to 29 November 2026                                                               |
+| Controller      | WAGO CC100 `751-9301`, firmware `04.09.01(31)`                                       |
+| Runtime         | `0.3.12` to `0.3.15`                                                                 |
+| Meter           | WAGO 879-3020 (4PS), Modbus address 1                                                |
+| Serial settings | 9600 baud, **8N1** (the meter's setting; the factory default in the manual is 8E1)   |
+| Load            | A small three-phase load switched by a contactor on DO1. **Its power was not known** |
+| Reference       | None: no reference meter and no nameplate comparison                                 |
+
+| Check                                  | Runtime            | Observed                                                                                                                                                                                                                                                     |
+| -------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Readings with the load                 | `0.3.12`–`0.3.15`  | About 120–155 W total, 231–235 V, about 0.2 A per phase, 50 Hz. 0 W with the contactor off                                                                                                                                                                   |
+| Energy counter                         | `0.3.12`           | 2114 to 2117 Wh in 80 s at 134 W (about 3 Wh expected from the meter's own power value). The counter steps by 1 Wh and the meter was only compared with itself, so this is not an accuracy check                                                             |
+| Controller power cycle                 | `0.3.12`           | Outputs stayed off after boot. The controller was online again about 4 minutes after the power was cut. Meter readings are recorded as current 12 minutes after the cut; the record starts there, so the time of their return is not known. No repair needed |
+| RS-485 cable unplugged and reconnected | `0.3.12`           | Every meter reading was flagged as faulty within seconds, and after a controller restart with the cable still unplugged no values were shown. After reconnecting, all readings were current again in about 40 s without a restart                            |
+| Network cut and blocked broker         | `0.3.13`, `0.3.14` | With `0.3.14` the controller was shown as stale after 14–20 s and as online 2–6 s after the link returned. The last values were marked as stale while disconnected; the power reading was current again when next looked at, 45–76 s after the link returned |
+
+Open points:
+
+- Accuracy of power and energy against a known load or a reference meter: **not run**.
+- The total **Current** reading showed 0 A once while the phase currents showed about 0.19 A. It was not
+  reproduced.
+- Short `modbus_rtu_quarantined` faults occurred from time to time; readings recovered within seconds.
+- After a wrong serial setting is corrected, the meter can take about 90 s to recover.
+
+This test covers this one set. It does not qualify the 879-3020 or the profile in general, and it says
+nothing about firmware 32.

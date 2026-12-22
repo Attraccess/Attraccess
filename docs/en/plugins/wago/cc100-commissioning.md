@@ -5,13 +5,13 @@
 > [!NOTE]
 > Only available when the **WAGO** plugin is installed. See [Installing Plugins](plugins/installing-plugins.md).
 
-> **Work in progress.** This is the operator walkthrough for the current guided commissioning implementation. It is not a hardware release procedure: [ATT-984](https://linear.app/attraccess/issue/ATT-984/validate-the-four-wago-package-assemblies) remains the hardware-in-the-loop release gate. Keep the controller disconnected from production equipment until that evidence is complete.
+> **Work in progress.** This is the operator walkthrough for the current guided commissioning implementation. It is not a hardware release procedure. The integration is not production-ready: keep the controller disconnected from production equipment. [Production support](plugins/wago/production-support.md#hardware-tests) lists what has been tested on hardware.
 
 Use this guide to commission a WAGO CC100 `751-9301`, `751-9401`, `751-9402` or `751-9403` (see [Supported controller variants](#supported-controller-variants)) into an on-premises, air-gapped Attraccess installation. The local Attraccess server and controller must be on the same private network.
 
 ## Safety boundary
 
-The CC100 runtime is not safety rated. It is not an emergency stop, personnel-protection function, or replacement for certified safety circuits. Keep safety circuits independent of the controller and verify the physical assembly under ATT-984 before release.
+The CC100 runtime is not safety rated. It is not an emergency stop, personnel-protection function, or replacement for certified safety circuits. Keep safety circuits independent of the controller and have a qualified person verify the physical assembly before use.
 
 ## What Attraccess does and does not do
 
@@ -30,12 +30,12 @@ The server verifies the pinned host key and checks the bundled runtime release c
 
 Attraccess reads the controller's identity after the SSH login and before it changes anything: `/etc/os-release`, `/etc/REVISIONS`, and the device-tree `model` and `compatible` entries under `/sys/firmware/devicetree/base/`. The model string and the first `compatible` entry must form one of the known pairs below; any other combination is refused as an unrecognised model. The detected model is stored with the commissioning session, copied to the controller when it is claimed, and shown in the interface, for example "WAGO CC100 751-9403". Controllers commissioned before variant detection existed are recorded as `751-9301`.
 
-| Order number                   | Device-tree model                    | First `compatible` entry              | Onboard I/O                                                                                                                    | Status in Attraccess                                                                                                                                  |
-| ------------------------------ | ------------------------------------ | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `751-9301`                     | `CC100-751-9301`                     | `wago,stm32mp151-cc100-751_9301-1011` | 8 DI (X12), 4 DO 0.5 A (X5), 2 AI 0-10 V (X14), 2 AO 0-10 V (X6), 2 RTD Pt1000/Ni1000 (X13), RS-485 (X11), 2 Ethernet, microSD | Supported; hardware-qualified on firmware 31; firmware 32 not tested on hardware                                                                      |
-| `751-9401`                     | `CC100-751-9401`                     | `wago,stm32mp151-cc100-751_9301-1013` | As `751-9301`, plus CAN/CANopen on X8                                                                                          | Supported from WAGO documentation (same DI/DO registers); not tested on hardware                                                                      |
-| `751-9402`, `751-9402/000-001` | `CC100-751-9401` (WAGO firmware bug) | `wago,stm32mp151-cc100-751_9301-1012` | 8 DI, 8 configurable DIO (X5), 2 AI, 2 AIO, 2 RTD, 2 RS-485 (X8, X11), TPM, USB-C                                              | Supported; I/O read and write hardware-tested on firmware 31 and 32; RS-485/Modbus on X11 not tested on hardware; X5 outputs need the X5 field supply |
-| `751-9403`                     | `CC100-751-9403`                     | `wago,stm32mp151-cc100-751_9301-1018` | 8 DI, 4 DO, no AI, 2 AO, 2 RTD, RS-485, DALI (X14)                                                                             | Supported from WAGO documentation; not tested on hardware                                                                                             |
+| Order number                   | Device-tree model                    | First `compatible` entry              | Onboard I/O                                                                                                                    | Status in Attraccess                                                                                                                                      |
+| ------------------------------ | ------------------------------------ | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `751-9301`                     | `CC100-751-9301`                     | `wago,stm32mp151-cc100-751_9301-1011` | 8 DI (X12), 4 DO 0.5 A (X5), 2 AI 0-10 V (X14), 2 AO 0-10 V (X6), 2 RTD Pt1000/Ni1000 (X13), RS-485 (X11), 2 Ethernet, microSD | Supported; tested on hardware with firmware 31 ([what was tested](plugins/wago/production-support.md#hardware-tests)); firmware 32 not tested on hardware |
+| `751-9401`                     | `CC100-751-9401`                     | `wago,stm32mp151-cc100-751_9301-1013` | As `751-9301`, plus CAN/CANopen on X8                                                                                          | Supported from WAGO documentation (same DI/DO registers); not tested on hardware                                                                          |
+| `751-9402`, `751-9402/000-001` | `CC100-751-9401` (WAGO firmware bug) | `wago,stm32mp151-cc100-751_9301-1012` | 8 DI, 8 configurable DIO (X5), 2 AI, 2 AIO, 2 RTD, 2 RS-485 (X8, X11), TPM, USB-C                                              | Supported; I/O read and write hardware-tested on firmware 31 and 32; RS-485/Modbus on X11 not tested on hardware; X5 outputs need the X5 field supply     |
+| `751-9403`                     | `CC100-751-9403`                     | `wago,stm32mp151-cc100-751_9301-1018` | 8 DI, 4 DO, no AI, 2 AO, 2 RTD, RS-485, DALI (X14)                                                                             | Supported from WAGO documentation; not tested on hardware                                                                                                 |
 
 The `751-9402` firmware reports the `751-9401` model string; Attraccess tells the two apart by the `-1012` `compatible` entry. Only the `wago,` vendor prefix, `cc100` and this DEVCONF suffix of the `compatible` entry are compared; the entries in the table come from the FW28 and FW30 images. The `751-9412/000-001` "Secure CC100" uses a separate firmware line and is not supported. Any other model is refused.
 
@@ -107,7 +107,7 @@ Adding a key leaves existing passwords/default access unchanged and does **not**
 
 ### Configuration Readiness Limitation
 
-The complete no-code configuration journey is owned by ATT-1058 and must be verified in the integrated build. The following endpoints are **developer integration references only**, requiring `resources.update`; their use does not satisfy ATT-984:
+The complete no-code configuration journey is owned by ATT-1058 and must be verified in the integrated build. The following endpoints are **developer integration references only**, requiring `resources.update`; their use does not count as acceptance evidence:
 
 1. Save the complete Desired Configuration to `POST /api/wago/controllers/:id/configuration/draft` with `{ "snapshot": { ... } }`. A draft saved through the UI is also valid input to the following steps.
 2. Validate it with `POST /api/wago/controllers/:id/configuration/validate`. Stop and correct every returned validation error.
@@ -261,4 +261,4 @@ Current software behavior and remaining release limits:
 - Container start is not success evidence. Fresh permanent heartbeat and matching runtime readiness/configuration probes are required, followed by physical qualification.
 - The current runtime deployment remains subject to the image digest, least-privilege model, and hardware verification evidence documented in [WAGO CC100 Docker Runtime](plugins/wago/cc100-runtime.md).
 
-Do not use these gaps as reasons to bypass host-key, bundle checksum/manifest, or MQTT identity/credential checks. Escalate them through the release process and attach hardware evidence to [ATT-984](https://linear.app/attraccess/issue/ATT-984/validate-the-four-wago-package-assemblies).
+Do not use these gaps as reasons to bypass host-key, bundle checksum/manifest, or MQTT identity/credential checks. Escalate them through the release process and record hardware evidence as described in [Acceptance Evidence](plugins/wago/acceptance-evidence.md).

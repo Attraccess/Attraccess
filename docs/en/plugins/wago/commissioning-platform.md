@@ -9,7 +9,8 @@ or restore preexisting CODESYS applications, retained PLC data, other workloads,
 or their host settings. The [earlier preservation decision and vendor-source
 findings](plugins/wago/fw31-support.md) remain history. Tests use temporary files and fake
 device transports; **no physical I/O, firmware-reboot or management-hardening
-acceptance is claimed**. ATT-984 remains a release gate.
+acceptance is claimed** by these tests. What has been tested on hardware is listed under
+[production support](plugins/wago/production-support.md#hardware-tests).
 
 ## Guided delivery
 

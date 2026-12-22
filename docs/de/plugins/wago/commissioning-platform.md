@@ -9,7 +9,8 @@ remanente SPS-Daten (Retain-Daten), andere Workloads oder deren Host-Einstellung
 und stellt sie nicht wieder her. Die [frühere Entscheidung zur Bewahrung und die Befunde zur Herstellerquelle](plugins/wago/fw31-support.md)
 bleiben als Historie bestehen. Tests verwenden temporäre Dateien und simulierte
 Geräte-Transporte; **es wird keine Abnahme für physische E/A, Firmware-Neustart oder
-Management-Härtung behauptet**. ATT-984 bleibt ein Release-Gate.
+Management-Härtung** durch diese Tests **behauptet**. Was an Hardware getestet wurde, steht unter
+[Produktivbetrieb und Kompatibilität](plugins/wago/production-support.md#hardwaretests).
 
 ## Geführte Bereitstellung
 
