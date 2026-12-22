@@ -8,8 +8,8 @@ describe('OwnAccountService', () => {
     requestOrigin: undefined,
     origin: { actor: { id: 7, authenticationMethod: 'session' as const }, request: {} },
   };
-  const user = { id: 7 };
-  const users = { changeEmail: jest.fn() };
+  const user = { id: 7, email: 'next@example.com' };
+  const users = { findOne: jest.fn(), changeEmail: jest.fn() };
   const passwords = { changeOwnPassword: jest.fn() };
   const passwordCheck = { run: jest.fn() };
   const identityCheck = { assertConfirmed: jest.fn() };
@@ -26,6 +26,7 @@ describe('OwnAccountService', () => {
   beforeEach(() => {
     jest.resetAllMocks();
     passwordCheck.run.mockImplementation((_id, _proof, _origin, change) => change(user));
+    users.findOne.mockResolvedValue({ id: 7, email: 'before@example.com' });
     users.changeEmail.mockResolvedValue(user);
   });
 
@@ -48,6 +49,12 @@ describe('OwnAccountService', () => {
       expect.objectContaining({ action: 'identity.user_updated', details: { field: 'email' } }),
     );
     expect(JSON.stringify(audit.record.mock.calls)).not.toContain('next@example.com');
+  });
+
+  it('audits nothing when the address stays the same', async () => {
+    users.findOne.mockResolvedValue(user);
+    await expect(service.changeEmail(caller, { email: 'next@example.com' })).resolves.toBe(user);
+    expect(audit.record).not.toHaveBeenCalled();
   });
 
   it('changes and audits nothing when the check refuses', async () => {

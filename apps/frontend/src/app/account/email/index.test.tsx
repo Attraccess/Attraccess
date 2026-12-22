@@ -82,6 +82,13 @@ describe('EmailForm', () => {
     expect(screen.getAllByRole('textbox')[1]).toBeInTheDocument();
   });
 
+  it('cannot save the address the account already has', async () => {
+    const user = userEvent.setup();
+    render(<EmailForm />, { wrapper: QueryWrapper });
+    await user.type(screen.getAllByRole('textbox')[1], 'Current@example.com ');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+  });
+
   it('sends the password with the change, and cannot save without it', async () => {
     identity.options = { requirement: 'required', methods: ['password'], twoFactorCodeRequired: false };
     mutateAsync.mockResolvedValue(undefined);

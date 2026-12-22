@@ -30,8 +30,10 @@ export class OwnAccountService {
 
   async changeEmail(caller: IdentityCheckCaller, body: ChangeMyEmailDto): Promise<UserAccount> {
     await this.identityCheck.assertConfirmed(caller, body.identityCheck);
+    const before = await this.usersService.findOne({ id: caller.userId });
     const user = await this.usersService.changeEmail(caller.userId, body.email, { id: caller.userId });
-    await this.recordUpdate(caller, 'email');
+    // Saving the current address again changes nothing.
+    if (user.email !== before?.email) await this.recordUpdate(caller, 'email');
     return user;
   }
 

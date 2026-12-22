@@ -22,6 +22,7 @@ export function EmailForm() {
   const queryClient = useQueryClient();
   const trimmedEmail = email.trim();
   const isEmailValid = trimmedEmail.length > 0 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail);
+  const isUnchanged = trimmedEmail.toLowerCase() === me?.email?.toLowerCase();
   const toast = useToastMessage();
   const identityCheck = useIdentityCheck();
 
@@ -54,7 +55,7 @@ export function EmailForm() {
         status="warning"
         buttonProps={{ variant: 'primary' }}
         isPending={isPending}
-        isDisabled={!isEmailValid || !identityCheck.isReady || isPending}
+        isDisabled={!isEmailValid || isUnchanged || !identityCheck.isReady || isPending}
         confirm={{
           title: t('modal.title'),
           message: t('modal.warning'),
