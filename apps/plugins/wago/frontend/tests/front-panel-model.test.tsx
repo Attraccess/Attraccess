@@ -8,6 +8,7 @@ import { BUILTIN_MODBUS_PROFILES, duplicateProfile } from '../../modbus/model';
 import { WAGO_879_3020_DEFAULT_ENABLED } from '../../modbus/wago-879-3020';
 import { CHANNEL_ENABLED_CAPABILITY } from '../../shared/capabilities';
 import { CONFIGURATION_LIMIT_MESSAGES, MAX_ENABLED_CHANNELS } from '../../shared/configuration-limits';
+import serverMessagesDe from '../src/server-messages.de.json';
 import { bindModbusPoint, canDisableChannel } from '../src/configuration/modbus/modbus-editor';
 import {
   addDevice,
@@ -128,12 +129,45 @@ describe('front panel configuration', () => {
   it('keeps the recommended set inside the built-in 879-3020 map', () => {
     expect(meterProfile.id).toBe('wago-879-3020');
     expect(meterProfile.measurements).toHaveLength(131);
-    expect(WAGO_879_3020_DEFAULT_ENABLED).toHaveLength(10);
-    // The total current register stayed at 0 A under load on hardware (ATT-987).
-    expect(WAGO_879_3020_DEFAULT_ENABLED).not.toContain('current');
+    // Without `current`: the total current register stayed at 0 A under load on hardware (ATT-987).
+    expect([...WAGO_879_3020_DEFAULT_ENABLED].sort()).toEqual([
+      'active-power',
+      'current-l1',
+      'current-l2',
+      'current-l3',
+      'export-energy',
+      'frequency',
+      'import-energy',
+      'voltage-l1',
+      'voltage-l2',
+      'voltage-l3',
+    ]);
     for (const id of WAGO_879_3020_DEFAULT_ENABLED)
       expect(meterProfile.measurements.map((register) => register.id)).toContain(id);
     expect(JSON.stringify(duplicateProfile(meterProfile, 'copy'))).not.toContain('enabled');
+  });
+
+  it('names the number of recommended readings in the enabled-channel limit message', () => {
+    const count = WAGO_879_3020_DEFAULT_ENABLED.length;
+    expect(CONFIGURATION_LIMIT_MESSAGES.enabledChannels).toContain(`of which ${count} are enabled by default`);
+    expect(serverMessagesDe[CONFIGURATION_LIMIT_MESSAGES.enabledChannels]).toContain(
+      `von denen standardmäßig ${count} aktiviert sind`,
+    );
+  });
+
+  it('keeps the total current of a meter added before it left the recommended set', () => {
+    const added = addDevice(empty(), 'Laser meter', supported);
+    const device = required(added.configuration.snapshot.modbus?.devices[0]);
+    const save = (configuration: PanelConfiguration, name: string, disabledReadings?: Set<string>) =>
+      saveDevice(configuration, { ...device, name }, busConnection(configuration.snapshot), meterProfile, {
+        ...supported,
+        disabledReadings,
+      });
+    const earlier = [...WAGO_879_3020_DEFAULT_ENABLED, 'current'].sort();
+    const disabled = meterProfile.measurements.map((item) => item.id).filter((id) => !earlier.includes(id));
+    const existing = save(added.configuration, 'Laser meter', new Set(disabled));
+    expect(readings(existing, added.id).enabled).toEqual(earlier);
+    expect(readings(save(existing, 'Renamed'), added.id).enabled).toEqual(earlier);
   });
 
   it('adds a new meter with every register but only the recommended readings enabled', () => {

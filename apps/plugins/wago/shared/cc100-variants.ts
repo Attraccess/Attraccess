@@ -6,7 +6,7 @@
  * the DEVCONF code, and `model` names the order number (except on the 751-9402, whose firmware reports
  * `CC100-751-9401`, a WAGO bug on FW28 to FW32). The 751-9402/000-001 has the same device tree as the 751-9402.
  *
- * The 751-9301 and 751-9402 are qualified on hardware. 9401 and 9403 share the 9301's documented onboard registers; the
+ * The 751-9301 and 751-9402 have been tested on hardware (docs/en/plugins/wago/production-support.md). 9401 and 9403 share the 9301's documented onboard registers; the
  * 9402 runs its onboard I/O through a coprocessor that the runtime reaches through its shared memory (see HARDWARE.md).
  */
 export const CC100_MODELS = ['751-9301', '751-9401', '751-9402', '751-9403'] as const;
