@@ -41,9 +41,9 @@ function LastError({ error }: Readonly<{ error: LastErrorInfo }>) {
   const key = errorKey(error);
   return (
     <StatusAlert status="warning" title={t('status.lastError')} data-cy="matter-last-error">
-      <span className="mt:block mt:break-words">{key ? t(key) : error.message}</span>
+      <span className="mt:block mt:wrap-anywhere">{key ? t(key) : error.message}</span>
       {key && error.detail && (
-        <span className="mt:block mt:text-xs mt:break-words" data-cy="matter-last-error-detail">
+        <span className="mt:block mt:text-xs mt:wrap-anywhere" data-cy="matter-last-error-detail">
           {t('status.technicalDetail')}: {error.detail}
         </span>
       )}

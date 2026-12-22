@@ -56,7 +56,10 @@ export function GeneralCard({ device }: Readonly<GeneralCardProps>) {
             {failure !== null && (
               <div role="alert" data-cy="device-settings-name-error">
                 <StatusAlert status="danger" title={t('settings.renameError')}>
-                  {deviceErrorText(failure, t('settings.renameForbidden'), language)}
+                  {/* A provider's message may hold a long unbroken word, such as a URL: it must not leave a phone screen. */}
+                  <span className="wrap-anywhere">
+                    {deviceErrorText(failure, t('settings.renameForbidden'), language)}
+                  </span>
                 </StatusAlert>
               </div>
             )}
