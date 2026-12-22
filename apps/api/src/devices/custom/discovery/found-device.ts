@@ -1,7 +1,6 @@
 // Puts what belongs to one announced device together into one definition.
 import { MqttDeviceDefinitionSchema, type MqttDeviceDefinition } from '@attraccess/application-models';
 import { cutText } from '../cut-text';
-import type { Config } from './abbreviations';
 import type { AnnouncedEntity } from './announcement';
 import { availabilityOf, type AvailabilityResult } from './availability';
 import { converted } from './entities';
@@ -18,7 +17,6 @@ export interface FoundDevice {
   /** Everything it can be recognised by; the first one is stored. */
   ids: string[];
   name: string;
-  model: string | null;
   /** Null when nothing of it is supported. */
   definition: MqttDeviceDefinition | null;
   unsupported: UnsupportedEntity[];
@@ -71,30 +69,12 @@ function keyFor(entity: AnnouncedEntity, used: Set<string>): string {
   return key;
 }
 
-const TYPES: readonly (readonly [component: string, type: MqttDeviceDefinition['type']])[] = [
-  ['lock', 'lock'],
-  ['cover', 'cover'],
-  ['light', 'light'],
-  ['switch', 'plug'],
-  ['sensor', 'sensor'],
-  ['binary_sensor', 'sensor'],
-  ['button', 'button'],
-];
-
-const typeOf = (entities: readonly AnnouncedEntity[]) =>
-  TYPES.find(([component]) => entities.some((entity) => entity.component === component))?.[1] ?? 'other';
-
 const textOf = (value: unknown): string | null =>
   typeof value === 'string' && value.trim() !== '' ? value.trim() : null;
 
 /** The name of an entity; null when it only goes by the name of its device. */
 const entityName = ({ config, device }: AnnouncedEntity): string | null =>
   device === null ? null : textOf(config.name);
-
-function modelOf(device: Config | null): string | null {
-  const model = [textOf(device?.manufacturer), textOf(device?.model)].filter(Boolean).join(' ');
-  return model === '' ? null : cutText(model, 200);
-}
 
 export function foundDevice({ ids, entities: announced }: Group, serverId: number, language: Language): FoundDevice {
   const entities = [...announced].sort((a, b) => a.id.localeCompare(b.id));
@@ -121,11 +101,9 @@ export function foundDevice({ ids, entities: announced }: Group, serverId: numbe
   }
   const { availability, support } = availabilityOf(taken.map(({ config }) => config));
   const [discoveryId] = ids;
-  const found = { ids: [...ids], name, model: modelOf(device), unsupported, availability: support };
+  const found = { ids: [...ids], name, unsupported, availability: support };
   if (taken.length === 0) return { ...found, definition: null };
   const definition = MqttDeviceDefinitionSchema.safeParse({
-    type: typeOf(taken),
-    model: found.model,
     discoveryId,
     serverId,
     availability,

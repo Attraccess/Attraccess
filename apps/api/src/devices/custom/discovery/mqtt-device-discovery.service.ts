@@ -125,7 +125,7 @@ function answered(
   { id: serverId, name: serverName }: Pick<MqttServerRecord, 'id' | 'name'>,
   added: readonly MqttDeviceRecord[],
 ): DiscoveredDeviceDto {
-  const { ids, name, model, definition, unsupported, availability } = found;
+  const { ids, name, definition, unsupported, availability } = found;
   const isSame = ({ definition: own }: MqttDeviceRecord) =>
     ids.includes(own.discoveryId ?? '') && own.serverId === serverId;
   return {
@@ -134,7 +134,6 @@ function answered(
     serverId,
     serverName,
     name,
-    model,
     definition,
     unsupported: unsupported.map(({ reason, ...entity }) => ({ ...entity, reason: UNSUPPORTED[reason] })),
     notes: availability === 'partly' || availability === 'unsupported' ? [NOTES[availability]] : [],

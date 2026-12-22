@@ -2,7 +2,6 @@ import { z } from 'zod';
 import {
   checkUniqueKeys,
   CUSTOM_DEVICE_DEFAULT_ACTION_SECONDS,
-  CUSTOM_DEVICE_TYPES,
   CustomDeviceArgumentSchema,
   CustomDeviceKeySchema,
   CustomDeviceNameSchema,
@@ -108,8 +107,6 @@ export const HttpDeviceActionSchema = z
 
 export const HttpDeviceDefinitionSchema = z
   .object({
-    type: z.enum(CUSTOM_DEVICE_TYPES).default('other'),
-    model: z.string().max(200).nullable().default(null),
     connections: z.array(HttpDeviceConnectionSchema).max(100).default([]),
     states: z.array(HttpDeviceStateSchema).max(500).default([]),
     actions: z.array(HttpDeviceActionSchema).max(500).default([]),

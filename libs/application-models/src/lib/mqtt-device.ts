@@ -2,7 +2,6 @@ import { z } from 'zod';
 import {
   checkUniqueKeys,
   CUSTOM_DEVICE_DEFAULT_ACTION_SECONDS,
-  CUSTOM_DEVICE_TYPES,
   CustomDeviceArgumentSchema,
   CustomDeviceKeySchema,
   CustomDeviceNameSchema,
@@ -101,8 +100,6 @@ export const MqttDeviceAvailabilitySchema = z
 
 export const MqttDeviceDefinitionSchema = z
   .object({
-    type: z.enum(CUSTOM_DEVICE_TYPES).default('other'),
-    model: z.string().max(200).nullable().default(null),
     /** What the discovery search found it by; null for a device that was not found that way. */
     discoveryId: z.string().max(500).nullable().default(null),
     /** The MQTT server the device is on. */

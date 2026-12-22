@@ -90,6 +90,10 @@ const event = (key: string, connectionId: string) => ({
 });
 const online = (connectionId: string) => ({ connectionId, topic: 'lwt', path: null, online: 'on', offline: 'off' });
 
+/** What a later migration takes out of the strict schemas. */
+const withoutTypeAndModel = (definition: unknown) =>
+  Object.fromEntries(Object.entries(definition as Row).filter(([key]) => key !== 'type' && key !== 'model'));
+
 const base = { type: 'plug', model: null, discoveryId: null, availability: null, states: [], events: [], actions: [] };
 
 describe('HttpAndMqttDeviceTables1797600000000 (persistence)', () => {
@@ -169,8 +173,11 @@ describe('HttpAndMqttDeviceTables1797600000000 (persistence)', () => {
   const control = (deviceId: string, extra: Row = {}) => ({ provider: 'custom', deviceId, action: 'a', ...extra });
   /** Every moved row is a definition the API reads as one of its kind. */
   const expectKindShapes = async () => {
-    for (const { definition } of await table('http_device')) HttpDeviceDefinitionSchema.parse(definition);
-    for (const { definition } of await table('mqtt_device')) MqttDeviceDefinitionSchema.parse(definition);
+    // Type and model are in the definitions of this update's time; a later migration takes them out of the strict schemas.
+    for (const { definition } of await table('http_device'))
+      HttpDeviceDefinitionSchema.parse(withoutTypeAndModel(definition));
+    for (const { definition } of await table('mqtt_device'))
+      MqttDeviceDefinitionSchema.parse(withoutTypeAndModel(definition));
   };
 
   it('moves an HTTP device and an MQTT device to the tables of their kinds, with their flows', async () => {
@@ -330,8 +337,20 @@ describe('HttpAndMqttDeviceTables1797600000000 (persistence)', () => {
     await expectKindShapes();
     // A node that used what the row lost names an action the device page and the flow check report as missing.
     const described = new Map<string, DeviceDescription>([
-      [machine.id, httpDescriptionOf({ ...machine, definition: HttpDeviceDefinitionSchema.parse(machine.definition) })],
-      [twin.id, mqttDescriptionOf({ ...twin, definition: MqttDeviceDefinitionSchema.parse(twin.definition) })],
+      [
+        machine.id,
+        httpDescriptionOf({
+          ...machine,
+          definition: HttpDeviceDefinitionSchema.parse(withoutTypeAndModel(machine.definition)),
+        }),
+      ],
+      [
+        twin.id,
+        mqttDescriptionOf({
+          ...twin,
+          definition: MqttDeviceDefinitionSchema.parse(withoutTypeAndModel(twin.definition)),
+        }),
+      ],
     ]);
     const missing = Object.entries(await nodeData(flow)).map(([id, data]) => {
       const use = useOf({ id, type: 'output.device.control', data } as SavedDeviceNode);

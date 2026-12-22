@@ -21,22 +21,6 @@ export type CustomDeviceProviderKey = (typeof CUSTOM_DEVICE_PROVIDER_KEYS)[numbe
 export const isCustomDeviceProvider = (provider: string): provider is CustomDeviceProviderKey =>
   (CUSTOM_DEVICE_PROVIDER_KEYS as readonly string[]).includes(provider);
 
-export const CUSTOM_DEVICE_TYPES = [
-  'plug',
-  'light',
-  'lock',
-  'cover',
-  'valve',
-  'fan',
-  'sensor',
-  'meter',
-  'button',
-  'computer',
-  'controller',
-  'bridge',
-  'other',
-] as const;
-
 export const CUSTOM_DEVICE_DEFAULT_ACTION_SECONDS = 30;
 
 export const CustomDeviceKeySchema = z

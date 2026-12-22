@@ -63,7 +63,6 @@ export const companionDescription = (
 ): DeviceDescription => ({
   id: String(id),
   name,
-  type: 'computer',
   parts: [PART],
   health,
 });

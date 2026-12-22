@@ -15,8 +15,6 @@ export function mqttDraftOf({ name, definition: given, isSaved }: MqttDraftOrigi
   const definition = MqttDeviceDefinitionSchema.parse(given);
   return {
     name,
-    type: definition.type,
-    model: definition.model ?? '',
     discoveryId: definition.discoveryId,
     serverId: definition.serverId,
     availability: definition.availability && { ...definition.availability, path: definition.availability.path ?? '' },

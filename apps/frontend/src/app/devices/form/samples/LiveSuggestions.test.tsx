@@ -227,6 +227,11 @@ describe('the fields', () => {
     expect(topic).toHaveValue('tele/plug1/SENSOR');
     // A pick closes the list instead of showing every topic over the fields below.
     await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull());
+    // Even when the text is a suggestion, the list shows only what contains it.
+    await userEvent.click(topic);
+    await userEvent.keyboard('{ArrowDown}');
+    await waitFor(() => expect(options()).toEqual(['tele/plug1/SENSOR']));
+    await userEvent.keyboard('{Escape}');
     // ArrowDown opens a closed list on its first suggestion, which Enter takes.
     await userEvent.clear(topic);
     await userEvent.type(topic, 'stat{Escape}');

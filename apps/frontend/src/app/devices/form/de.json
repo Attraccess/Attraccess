@@ -21,10 +21,7 @@
   "unnamed": "Ohne Namen",
   "device": {
     "title": "Allgemein",
-    "name": "Name",
-    "type": "Art",
-    "typeHint": "Bestimmt das Symbol und welches Gerät zuerst vorgeschlagen wird.",
-    "model": "Hersteller und Modell"
+    "name": "Name"
   },
   "availability": {
     "title": "Erreichbarkeit",

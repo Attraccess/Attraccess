@@ -15,6 +15,7 @@ import { FlowEditor } from '../FlowEditor';
 import type { EditorState } from '../editorBridge';
 import { EditorModeDialogs } from '../simpleMode/EditorModeDialogs';
 import { SimpleFlowWizard } from '../simpleMode/SimpleFlowWizard';
+import { MissingNodeNoticeProvider } from '../MissingNodeNoticeProvider';
 import { useEditorModeSwitch } from '../simpleMode/useEditorModeSwitch';
 import { useSimpleModeTranslations } from '../simpleMode/useSimpleModeTranslations';
 import { ResourceFlowDetailsModal } from './ResourceFlowDetailsModal';
@@ -132,17 +133,19 @@ export function ResourceFlowEditorPage() {
         />
         <FlowEditModeBar bridge={bridge} onDiscarded={discardEdits} />
         <div className="min-h-0 flex-1">
-          {isSimple ? (
-            // The wizard reads the saved flow once: it starts again when someone else saved the flow meanwhile.
-            <SimpleFlowWizard
-              key={`${editorKey}:${editSession.canvasRevision}`}
-              owner={owner}
-              bridge={bridge}
-              onNotFitting={onNotFitting}
-            />
-          ) : (
-            <FlowEditor key={editorKey} owner={owner} stopped={flow.stopped} bridge={bridge} />
-          )}
+          <MissingNodeNoticeProvider>
+            {isSimple ? (
+              // The wizard reads the saved flow once: it starts again when someone else saved the flow meanwhile.
+              <SimpleFlowWizard
+                key={`${editorKey}:${editSession.canvasRevision}`}
+                owner={owner}
+                bridge={bridge}
+                onNotFitting={onNotFitting}
+              />
+            ) : (
+              <FlowEditor key={editorKey} owner={owner} stopped={flow.stopped} bridge={bridge} />
+            )}
+          </MissingNodeNoticeProvider>
         </div>
         <EditorModeDialogs
           owner={owner}
