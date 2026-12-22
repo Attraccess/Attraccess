@@ -8,7 +8,7 @@
     }
   },
   "error": {
-    "fetchReaders": "Attractap konnten nicht abgerufen werden",
+    "fetchReaders": "Attractaps konnten nicht abgerufen werden",
     "deleteReader": "Attractap konnte nicht gelöscht werden"
   },
   "table": {
