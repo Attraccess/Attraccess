@@ -69,6 +69,16 @@ describe('TEST license gate', () => {
     expect(acceptedLicensePublicKeys({ LICENSO_PUBLIC_KEY: 'prod' })).toEqual({ production: 'prod' });
   });
 
+  it('cleans dist/apps/api in every build, so a production build keeps no file of a development build', () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const config = require('../../webpack.config.js') as (env?: Record<string, unknown>) => {
+      output: { clean?: boolean };
+    };
+
+    expect(config({}).output.clean).toBe(true);
+    expect(config({ testLicenses: true }).output.clean).toBe(true);
+  });
+
   it('commits a TEST key pair whose halves belong together', async () => {
     const token = await licenseKey(TEST_SEED);
     const { verifyLicense } = await import('@licenso/client');

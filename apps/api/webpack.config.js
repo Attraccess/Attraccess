@@ -15,6 +15,10 @@ module.exports = (env = {}) => {
   return {
     output: {
       path: join(__dirname, '../../dist/apps/api'),
+      // The development and production builds share this folder. Without cleaning it, a production build after
+      // `pnpm serve` keeps the development build's main.js.map, which holds the TEST key (NxAppWebpackPlugin's
+      // `deleteOutputPath` no longer does anything).
+      clean: true,
     },
     plugins: [
       new NxAppWebpackPlugin({
@@ -29,7 +33,6 @@ module.exports = (env = {}) => {
         // Loaded only by the model's thread (src/attractap/reader-images/focus-worker.ts), which the bundle starts from
         // a string: no import shows it to the generated package.json.
         runtimeDependencies: ['onnxruntime-node'],
-        deleteOutputPath: true,
       }),
       new DefinePlugin({
         'process.env.ATTRACCESS_VERSION': JSON.stringify(apiPkg.version || '0.0.0'),
