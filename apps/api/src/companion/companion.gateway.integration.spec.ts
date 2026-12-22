@@ -317,6 +317,7 @@ describe('companion connections through the real gateway', () => {
   });
 
   it('closes an idle socket with 1008, but not a signed-in one', async () => {
+    const realNow = Date.now;
     // Sockets and bcrypt need the event loop.
     jest.useFakeTimers({ doNotFake: ['nextTick', 'setImmediate', 'clearImmediate', 'queueMicrotask'] });
     try {
@@ -324,9 +325,9 @@ describe('companion connections through the real gateway', () => {
       const pc = connect();
       await Promise.all([idle.opened, pc.opened]);
       pc.send('COMPANION_REGISTER');
-      const giveUpAt = process.hrtime.bigint() + 15_000_000_000n;
+      const giveUpAt = realNow() + 15_000;
       while (pc.received('COMPANION_REGISTER_RESPONSE').length === 0) {
-        if (process.hrtime.bigint() > giveUpAt) throw new Error('timed out waiting');
+        if (realNow() > giveUpAt) throw new Error('timed out waiting');
         await new Promise(setImmediate);
       }
       jest.advanceTimersByTime(30_000);
