@@ -151,7 +151,7 @@ export function PluginRow({ plugin, installed, onShowError, onShowDetails, onMan
               label: t('manageVersion'),
               icon: History,
               isHidden: !installed,
-              onPress: () => installed && onManageVersion({ name: installed.name, version: plugin.version }),
+              onPress: () => installed && onManageVersion(installed),
               'data-cy': `plugins-list-manage-version-button-${plugin.id}`,
             },
             {
