@@ -227,6 +227,34 @@ describe('acquisition of a meter fleet with disabled readings', () => {
     expect(new Set(fleet.ranges.map(({ unit }) => unit)).size).toBe(10);
   });
 
+  it('keeps reading a meter in whole blocks when planning a sweep takes time', async () => {
+    let clock = 0;
+    let planningMs = 0;
+    const now = jest.spyOn(Date, 'now').mockImplementation(() => (clock += planningMs));
+    try {
+      const request = jest.fn(async (_unit: number, pdu: Buffer) => Buffer.alloc(pdu.readUInt16BE(3) * 2));
+      const router = new ModbusDeviceRouter({ read: async () => 0, write: async () => undefined }, () => ({ request }));
+      const snapshot: Snapshot = meterFleet(1);
+      router.configure(snapshot);
+      const requests: number[] = [];
+      // A slow first sweep must not leave the readings with different due times for the next one.
+      for (const [at, planning] of [
+        [1_000_000, 1],
+        [1_005_005, 0],
+        [1_005_105, 0],
+      ]) {
+        clock = at;
+        planningMs = planning;
+        request.mockClear();
+        for await (const reading of acquireMeasurements(snapshot, router)) expect(reading.ok).toBe(true);
+        requests.push(request.mock.calls.length);
+      }
+      expect(requests).toEqual([4, 4, 0]);
+    } finally {
+      now.mockRestore();
+    }
+  });
+
   it('sends nothing on the bus for a meter whose readings are all disabled', async () => {
     const { readings, ranges } = await sweep(meterFleet(1, 0));
     expect(readings).toEqual([]);
