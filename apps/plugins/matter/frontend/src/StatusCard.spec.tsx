@@ -41,7 +41,7 @@ describe('the last error of the status card', () => {
       { cause: 'sidecar', code: 'unauthorized', detail: 'Send "Authorization: Bearer <token>".' },
       'de',
     );
-    expect(alert).toHaveTextContent('Der Matter-Sidecar hat die Zugangsdaten abgelehnt.');
+    expect(alert).toHaveTextContent('Der Matter-Sidecar hat das Token abgelehnt.');
     expect(alert).toHaveTextContent('Technisches Detail: Send "Authorization: Bearer <token>".');
   });
 
