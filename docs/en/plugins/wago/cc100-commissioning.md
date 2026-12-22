@@ -5,7 +5,7 @@
 > [!NOTE]
 > Only available when the **WAGO** plugin is installed. See [Installing Plugins](plugins/installing-plugins.md).
 
-> **Work in progress.** This is the operator walkthrough for the current guided commissioning implementation. It is not a hardware release procedure. The integration is not production-ready: keep the controller disconnected from production equipment. [Production support](plugins/wago/production-support.md#hardware-tests) lists what has been tested on hardware.
+> **Work in progress.** This is the operator walkthrough for the current guided commissioning implementation. It is not a hardware release procedure. The integration is not production-ready and not qualified for physical use: keep the controller disconnected from production equipment. [Production support](plugins/wago/production-support.md#hardware-tests) lists what has been tested on hardware.
 
 Use this guide to commission a WAGO CC100 `751-9301`, `751-9401`, `751-9402` or `751-9403` (see [Supported controller variants](#supported-controller-variants)) into an on-premises, air-gapped Attraccess installation. The local Attraccess server and controller must be on the same private network.
 

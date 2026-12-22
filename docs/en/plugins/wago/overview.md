@@ -11,8 +11,9 @@ an output, react to an input or an event).
 
 > [!WARNING]
 > **Not a safety function.** The WAGO integration controls outputs for operational purposes only. It is not safety
-> rated, not an emergency stop and not personnel protection. Read the [safety boundary](plugins/wago/safety-boundary.md)
-> before connecting any equipment. The integration is not production-ready; only the combinations listed under
+> rated, not an emergency stop and not personnel protection. Read the
+> [safety boundary](plugins/wago/safety-boundary.md) before connecting any equipment. The integration is not
+> production-ready and not qualified for physical use; only the combinations listed under
 > [production support](plugins/wago/production-support.md) have been tested on hardware.
 
 ## Prerequisites

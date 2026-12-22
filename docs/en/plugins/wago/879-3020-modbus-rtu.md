@@ -94,6 +94,9 @@ only these 11 readings are enabled:
 | Active power (total)           | `active-power`                           | `0x5012`           |
 | Imported and exported energy   | `import-energy`, `export-energy`         | `0x600c`, `0x6018` |
 
+On the one tested set, the total current (`current`) stayed at 0 A with a load connected; use the phase
+currents ([test record](#test-on-the-demo-set-december-2026)).
+
 The other 120 channels are stored with `enabled: false`. The controller does not poll, publish or
 command a disabled channel, and it does not count it against the limit of 256 enabled channels. A
 disabled channel keeps its ID, name and calibration, so enabling it later does not change flows that
@@ -265,20 +268,21 @@ test; these checks have not been repeated with a later runtime.
 | Load            | A small three-phase load switched by a contactor on DO1. **Its power was not known** |
 | Reference       | None: no reference meter and no nameplate comparison                                 |
 
-| Check                                  | Runtime            | Observed                                                                                                                                                                                                                                                     |
-| -------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Readings with the load                 | `0.3.12`–`0.3.15`  | About 120–155 W total, 231–235 V, about 0.2 A per phase, 50 Hz. 0 W with the contactor off                                                                                                                                                                   |
-| Energy counter                         | `0.3.12`           | 2114 to 2117 Wh in 80 s at 134 W (about 3 Wh expected from the meter's own power value). The counter steps by 1 Wh and the meter was only compared with itself, so this is not an accuracy check                                                             |
-| Controller power cycle                 | `0.3.12`           | Outputs stayed off after boot. The controller was online again about 4 minutes after the power was cut. Meter readings are recorded as current 12 minutes after the cut; the record starts there, so the time of their return is not known. No repair needed |
-| RS-485 cable unplugged and reconnected | `0.3.12`           | Every meter reading was flagged as faulty within seconds, and after a controller restart with the cable still unplugged no values were shown. After reconnecting, all readings were current again in about 40 s without a restart                            |
-| Network cut and blocked broker         | `0.3.13`, `0.3.14` | With `0.3.14` the controller was shown as stale after 14–20 s and as online 2–6 s after the link returned. The last values were marked as stale while disconnected; the power reading was current again when next looked at, 45–76 s after the link returned |
+| Check                                  | Runtime           | Observed                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| -------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Readings with the load                 | `0.3.12`–`0.3.15` | About 120–155 W total, 230–237 V, about 0.2 A per phase, 50 Hz; total current 0 A (see the open points). 0 W with the contactor off                                                                                                                                                                                                                                                                                                |
+| Energy counter                         | `0.3.12`          | 2114 to 2117 Wh in 80 s at 134 W (about 3 Wh expected from the meter's own power value). The counter steps by 1 Wh and the meter was only compared with itself, so this is not an accuracy check                                                                                                                                                                                                                                   |
+| Controller power cycle                 | `0.3.12`          | Outputs stayed off after boot. The controller was online again about 4 minutes after the power was cut. Meter readings are recorded as current 12 minutes after the cut; the record starts there, so the time of their return is not known. No repair needed                                                                                                                                                                       |
+| RS-485 cable unplugged and reconnected | `0.3.12`          | Every meter reading was flagged as faulty within seconds, and after a controller restart with the cable still unplugged no values were shown. After reconnecting, all readings were current again in about 40 s without a restart                                                                                                                                                                                                  |
+| Network cut and blocked broker         | `0.3.12`–`0.3.14` | With `0.3.14` the controller was shown as stale after 14–20 s and as online 2–6 s after the link returned. The last values were marked as stale while disconnected; the power reading was current again when next looked at, 45–76 s after the link returned. The outputs followed their disconnect settings with `0.3.14` (switch-off times not measured); with `0.3.12`, `hold` and `watchdog` outputs were switched off at once |
+| Expired and repeated commands          | `0.3.12`          | An expired command and one for an old configuration revision were rejected. A repeated command ID was answered as a duplicate and the output did not change                                                                                                                                                                                                                                                                        |
 
 Open points:
 
 - Accuracy of power and energy against a known load or a reference meter: **not run**, neither here nor in the
   [December test](#test-on-the-demo-set-december-2026).
-- The total **Current** reading showed 0 A once while the phase currents showed about 0.19 A. It was not
-  reproduced.
+- The total **Current** reading (register `0x500A`) showed 0 A in every logged sample with the load on, while
+  each phase current showed about 0.2 A.
 - Short `modbus_rtu_quarantined` faults occurred from time to time; readings recovered within seconds.
 - After a wrong serial setting is corrected, the meter can take about 90 s to recover.
 
@@ -300,16 +304,21 @@ Attraccess shows what the meter measures; the accuracy of the meter was not test
 | Load            | A water kettle drawing from all three phases, switched by a contactor on DO1. **Its rating plate was not recorded** |
 | Reference       | The meter's own display for imported energy. No reference meter and no rating plate comparison for power            |
 
-| Check                 | Observed                                                                                                                                                                                                                                   |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Load off              | 0 W and 0 A before and after the run                                                                                                                                                                                                       |
-| Load on               | 5.83–5.95 kW total, 228.9–230.8 V, 8.4–8.7 A on each of the three phases, 49.9–50.0 Hz                                                                                                                                                     |
-| Imported energy       | 2440 Wh before and 2930 Wh after about 5 minutes. The meter's display showed 2.44 kWh and 2.93 kWh. Over 296 s at full load the counter rose by 480 Wh, and the average shown power times that time is 482 Wh. Exported energy stayed 0 Wh |
-| Switching from the UI | DO1 was turned on and off with the device action; the controller confirmed both                                                                                                                                                            |
+| Check                     | Observed                                                                                                                                                                                                                                   |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Load off                  | 0 W and 0 A before and after the run                                                                                                                                                                                                       |
+| Load on                   | 5.83–5.95 kW total, 228.9–230.8 V, 8.4–8.7 A on each of the three phases, total current 0 A, 49.9–50.0 Hz                                                                                                                                  |
+| Imported energy           | 2440 Wh before and 2930 Wh after about 5 minutes. The meter's display showed 2.44 kWh and 2.93 kWh. Over 296 s at full load the counter rose by 480 Wh, and the average shown power times that time is 482 Wh. Exported energy stayed 0 Wh |
+| Switching from Attraccess | DO1 was turned on and off with the device action; the controller confirmed both                                                                                                                                                            |
 
-Result: the readings in Attraccess agreed with the meter's display and with each other. Open points:
+Result: the imported energy in Attraccess agreed with the meter's display, and the phase voltages, phase
+currents and total power are consistent with each other. The meter's display was compared for imported energy
+only. Open points:
 
+- The total **Current** reading (register `0x500A`) stayed at 0 A under load, as in November. Attraccess reads
+  the register without a fault; why it holds no value on this meter is not known. Use the L1, L2 and L3 current
+  readings.
 - Whether the shown power is right for this load: **not run** (no rating plate value, no reference meter).
 - A run of 30 minutes or more: **not run**; the kettle switches itself off.
-- Restart and connection loss were not repeated with runtime `0.4.1`; the November results are from the same
+- Restart and connection loss with runtime `0.4.1`: **not run**. The November results are from the same
   controller with runtime `0.3.12`–`0.3.14`.

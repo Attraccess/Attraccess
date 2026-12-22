@@ -5,7 +5,7 @@
 > [!NOTE]
 > Only available when the **WAGO** plugin is installed. See [Installing Plugins](plugins/installing-plugins.md).
 
-> **Engineering reference, not the supported operator installation path.** This guide records the manual runtime baseline at `9e0a1c47`. Its manual steps have not been validated on hardware. Do not use them to control equipment. Follow [Guided Commissioning](plugins/wago/cc100-commissioning.md) for the SSH-only UI path and [Acceptance Evidence](plugins/wago/acceptance-evidence.md) for release prerequisites. Manual shell, registry, JSON mapping and credential-copy steps below do not satisfy that gate.
+> **Engineering reference, not the supported operator installation path.** This guide records the manual runtime baseline at `9e0a1c47`. Its manual steps have not been validated on hardware. Do not use them to control equipment. Follow [Guided Commissioning](plugins/wago/cc100-commissioning.md) for the SSH-only UI path and [Acceptance Evidence](plugins/wago/acceptance-evidence.md) for release prerequisites. Manual shell, registry, JSON mapping and credential-copy steps below do not count as acceptance evidence. The integration is not production-ready and not qualified for physical use.
 
 ## Front panel configuration and live controls
 

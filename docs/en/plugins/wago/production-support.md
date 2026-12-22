@@ -5,10 +5,10 @@
 > [!NOTE]
 > Only available when the **WAGO** plugin is installed. See [Installing Plugins](plugins/installing-plugins.md).
 
-> **This integration is not production-ready.** Only what this page lists as tested on hardware has been observed on a
-> real controller. Nothing on it is a safety claim or a general hardware qualification. Read the
-> [safety boundary](plugins/wago/safety-boundary.md) first. A penetration test and an external safety review have **not**
-> been performed ([threat model](plugins/wago/threat-model.md)).
+> **This integration is not production-ready and not qualified for physical use.** Only what this page lists as
+> tested on hardware has been observed on a real controller. Nothing on it is a safety claim or a general hardware
+> qualification. Read the [safety boundary](plugins/wago/safety-boundary.md) first. A penetration test and an
+> external safety review have **not** been performed ([threat model](plugins/wago/threat-model.md)).
 
 This page states what has been tested, what to configure, what was measured, and what is not promised.
 
@@ -47,13 +47,15 @@ A managed runtime updates automatically after the server is updated. The install
 
 What has been observed on a real controller. A row covers only the combination it names.
 
-| Date                       | Combination                                                                           | Result                                                                                                                                                                                                    |
-| -------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| September and October 2026 | 879-3020 on a development CC100, no load                                              | Communication and decoding only ([record](plugins/wago/879-3020-modbus-rtu.md#development-device-evidence))                                                                                               |
-| 27 to 29 November 2026     | CC100 `751-9301`, firmware `04.09.01(31)`, runtime `0.3.12`–`0.3.15`, 879-3020 at 8N1 | Outputs, meter readings with a load of unknown power, controller restart, unplugged RS-485, network cut and blocked broker ([record](plugins/wago/879-3020-modbus-rtu.md#test-with-a-load-november-2026)) |
-| 22 December 2026           | CC100 `751-9301`, firmware `04.09.01(31)`, runtime `0.4.1`, 879-3020 at 8N1           | Three-phase kettle of about 5.9 kW switched on DO1; readings and imported energy agreed with the meter's display ([record](plugins/wago/879-3020-modbus-rtu.md#test-on-the-demo-set-december-2026))       |
+| Date                       | Combination                                                                                                 | Result                                                                                                                                                                                                               |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| September and October 2026 | 879-3020 on a development CC100, no load                                                                    | Communication and decoding only ([record](plugins/wago/879-3020-modbus-rtu.md#development-device-evidence))                                                                                                          |
+| 27 to 29 November 2026     | CC100 `751-9301`, firmware `04.09.01(31)`, runtime `0.3.12`–`0.3.15`, 879-3020 at 8N1                       | Outputs, meter readings with a load of unknown power, controller restart, unplugged RS-485, network cut and blocked broker ([record](plugins/wago/879-3020-modbus-rtu.md#test-with-a-load-november-2026))            |
+| 18 December 2026           | CC100 `751-9402`, firmware `04.09.01(31)` and `04.10.06(32)`, runtime `0.4.0`, nothing wired to the outputs | Commissioning, one input read and one output switched from Attraccess ([variants](plugins/wago/cc100-commissioning.md#supported-controller-variants))                                                                |
+| 22 December 2026           | CC100 `751-9301`, firmware `04.09.01(31)`, runtime `0.4.1`, 879-3020 at 8N1                                 | Three-phase kettle drawing about 5.9 kW, switched on DO1; imported energy agreed with the meter's display; total current read 0 A ([record](plugins/wago/879-3020-modbus-rtu.md#test-on-the-demo-set-december-2026)) |
 
-Not run: a comparison with a known load or reference meter, and a load run of 30 minutes or more.
+Not run: a comparison with a known load or reference meter, a load run of 30 minutes or more, and restart or
+connection loss with runtime `0.4.1`.
 
 ## Broker settings
 

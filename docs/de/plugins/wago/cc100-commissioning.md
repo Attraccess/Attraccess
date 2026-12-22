@@ -5,7 +5,7 @@
 > [!NOTE]
 > Nur verfügbar, wenn das Plugin **WAGO** installiert ist. Siehe [Plugins installieren](plugins/installing-plugins.md).
 
-> **In Arbeit.** Dies ist die Anleitung für Betreiber zur aktuellen Implementierung der geführten Inbetriebnahme. Sie ist kein Freigabeverfahren für die Hardware. Die Integration ist nicht produktionsreif: Halten Sie den Controller von Produktionsanlagen getrennt. Was an Hardware getestet wurde, steht unter [Produktivbetrieb und Kompatibilität](plugins/wago/production-support.md#hardwaretests).
+> **In Arbeit.** Dies ist die Anleitung für Betreiber zur aktuellen Implementierung der geführten Inbetriebnahme. Sie ist kein Freigabeverfahren für die Hardware. Die Integration ist nicht produktionsreif und nicht für den physischen Einsatz qualifiziert: Halten Sie den Controller von Produktionsanlagen getrennt. Was an Hardware getestet wurde, steht unter [Produktivbetrieb und Kompatibilität](plugins/wago/production-support.md#hardwaretests).
 
 Verwenden Sie diese Anleitung, um einen WAGO CC100 `751-9301`, `751-9401`, `751-9402` oder `751-9403` (siehe [Unterstützte Controller-Varianten](#unterstützte-controller-varianten)) in eine lokale, vom Internet getrennte Attraccess-Installation in Betrieb zu nehmen. Der lokale Attraccess-Server und der Controller müssen sich im selben privaten Netzwerk befinden.
 

@@ -5,7 +5,7 @@
 > [!NOTE]
 > Nur verfügbar, wenn das Plugin **WAGO** installiert ist. Siehe [Plugins installieren](plugins/installing-plugins.md).
 
-> **Technische Referenz, nicht der unterstützte Installationsweg für Betreiber.** Diese Anleitung hält die manuelle Laufzeit-Baseline bei `9e0a1c47` fest. Ihre manuellen Schritte wurden nicht auf Hardware validiert. Verwenden Sie sie nicht zur Steuerung von Anlagen. Folgen Sie der [Geführten Inbetriebnahme](plugins/wago/cc100-commissioning.md) für den reinen SSH-Weg über die Oberfläche und den [Abnahmenachweisen](plugins/wago/acceptance-evidence.md) für die Voraussetzungen der Freigabe. Die unten beschriebenen manuellen Schritte für Shell, Registry, JSON-Zuordnung und das Kopieren von Zugangsdaten erfüllen dieses Kriterium nicht.
+> **Technische Referenz, nicht der unterstützte Installationsweg für Betreiber.** Diese Anleitung hält die manuelle Laufzeit-Baseline bei `9e0a1c47` fest. Ihre manuellen Schritte wurden nicht auf Hardware validiert. Verwenden Sie sie nicht zur Steuerung von Anlagen. Folgen Sie der [Geführten Inbetriebnahme](plugins/wago/cc100-commissioning.md) für den reinen SSH-Weg über die Oberfläche und den [Abnahmenachweisen](plugins/wago/acceptance-evidence.md) für die Voraussetzungen der Freigabe. Die unten beschriebenen manuellen Schritte für Shell, Registry, JSON-Zuordnung und das Kopieren von Zugangsdaten zählen nicht als Abnahmenachweis. Die Integration ist nicht produktionsreif und nicht für den physischen Einsatz qualifiziert.
 
 ## Frontplatten-Konfiguration und Live-Steuerung
 

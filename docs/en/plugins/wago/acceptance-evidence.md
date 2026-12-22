@@ -58,10 +58,10 @@ node --test apps/plugins/wago/scripts/check-acceptance.test.mjs
 node apps/plugins/wago/scripts/check-acceptance.mjs /path/to/reviewed-evidence.json
 ```
 
-The checker never connects to hardware, changes Linear, signs artifacts or publishes anything. Its tests use synthetic fixtures and are not hardware evidence. A successful result means required fields are present, **not** that the observations are true or the release is authorized. A human reviewer must inspect every linked artifact, verify matching builds and resolve participant obstacles before approving the gate.
+The checker never connects to hardware, changes Linear, signs artifacts or publishes anything. Its tests use synthetic fixtures and are not hardware evidence. A successful result means required fields are present, **not** that the observations are true or the release is authorized. A human reviewer must inspect every linked artifact, verify matching builds and resolve participant obstacles before accepting the evidence.
 
 ## Publication Boundary
 
-A supported release still needs the physical and nontechnical acceptance. Attach the reviewed evidence to the release. Publish as supported only the device/profile/transport combinations actually qualified, compatible frontend/backend and checksum-checked ARMv7 runtime artifacts, and documentation checked against the tested screens. Normal operator installation must provide the runtime bundle through packaging or visual import, not server environment variables or shell/file-path instructions.
+A supported release still needs physical acceptance and acceptance by a nontechnical user. Attach the reviewed evidence to the release. Publish only the device/profile/transport combinations actually qualified, compatible frontend/backend and checksum-checked ARMv7 runtime artifacts, and documentation checked against the tested screens. Normal operator installation must provide the runtime bundle through packaging or visual import, not server environment variables or shell/file-path instructions.
 
 Broader four-assembly qualification, billing, telemetry history and arbitration are deferred. They must not be advertised as proven capabilities of this first slice.

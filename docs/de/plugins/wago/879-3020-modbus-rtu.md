@@ -98,6 +98,9 @@ nur diese 11 Messwerte sind aktiviert:
 | Wirkleistung (gesamt)           | `active-power`                           | `0x5012`           |
 | Bezogene und gelieferte Energie | `import-energy`, `export-energy`         | `0x600c`, `0x6018` |
 
+Am einzigen getesteten Aufbau blieb der Gesamtstrom (`current`) mit angeschlossener Last bei 0 A; verwenden Sie die
+Phasenströme ([Testprotokoll](#test-am-vorführaufbau-dezember-2026)).
+
 Die übrigen 120 Kanäle werden mit `enabled: false` gespeichert. Der Controller fragt einen deaktivierten Kanal nicht ab,
 veröffentlicht ihn nicht und steuert ihn nicht, und er zählt ihn nicht auf die Grenze von 256 aktivierten Kanälen. Ein
 deaktivierter Kanal behält seine ID, seinen Namen und seine Kalibrierung, sodass das spätere Aktivieren keine Flows
@@ -271,21 +274,22 @@ Prüfungen wurden mit einer späteren Laufzeit nicht wiederholt.
 | Last                   | Eine kleine dreiphasige Last, geschaltet über ein Schütz an DO1. **Ihre Leistung war nicht bekannt** |
 | Referenz               | Keine: weder ein Referenzmessgerät noch ein Vergleich mit dem Typenschild                            |
 
-| Prüfung                                   | Laufzeit           | Beobachtet                                                                                                                                                                                                                                                                                            |
-| ----------------------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Messwerte mit Last                        | `0.3.12`–`0.3.15`  | Etwa 120–155 W gesamt, 231–235 V, etwa 0,2 A je Phase, 50 Hz. 0 W bei ausgeschaltetem Schütz                                                                                                                                                                                                          |
-| Energiezähler                             | `0.3.12`           | 2114 auf 2117 Wh in 80 s bei 134 W (etwa 3 Wh nach dem Leistungswert des Messgeräts selbst zu erwarten). Der Zähler zählt in Schritten von 1 Wh, und das Messgerät wurde nur mit sich selbst verglichen; das ist keine Genauigkeitsprüfung                                                            |
-| Controller aus- und wieder eingeschaltet  | `0.3.12`           | Die Ausgänge blieben nach dem Start aus. Der Controller war etwa 4 Minuten nach dem Abschalten wieder online. Die Messwerte sind 12 Minuten nach dem Abschalten als aktuell aufgezeichnet; die Aufzeichnung beginnt dort, der Zeitpunkt ihrer Rückkehr ist daher nicht bekannt. Keine Reparatur nötig |
-| RS-485-Kabel getrennt und wieder gesteckt | `0.3.12`           | Jeder Messwert wurde innerhalb von Sekunden als fehlerhaft gekennzeichnet, und nach einem Neustart des Controllers bei weiterhin getrenntem Kabel wurden keine Werte angezeigt. Nach dem Wiederanstecken waren alle Messwerte in etwa 40 s ohne Neustart wieder aktuell                               |
-| Netzwerk getrennt und Broker gesperrt     | `0.3.13`, `0.3.14` | Mit `0.3.14` wurde der Controller nach 14–20 s als veraltet und 2–6 s nach Rückkehr der Verbindung als online angezeigt. Während der Trennung waren die letzten Werte als veraltet gekennzeichnet; die Leistung war beim nächsten Blick, 45–76 s nach Rückkehr der Verbindung, wieder aktuell         |
+| Prüfung                                   | Laufzeit          | Beobachtet                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| ----------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Messwerte mit Last                        | `0.3.12`–`0.3.15` | Etwa 120–155 W gesamt, 230–237 V, etwa 0,2 A je Phase, 50 Hz; Gesamtstrom 0 A (siehe offene Punkte). 0 W bei ausgeschaltetem Schütz                                                                                                                                                                                                                                                                                                                                                  |
+| Energiezähler                             | `0.3.12`          | 2114 auf 2117 Wh in 80 s bei 134 W (etwa 3 Wh nach dem Leistungswert des Messgeräts selbst zu erwarten). Der Zähler zählt in Schritten von 1 Wh, und das Messgerät wurde nur mit sich selbst verglichen; das ist keine Genauigkeitsprüfung                                                                                                                                                                                                                                           |
+| Controller aus- und wieder eingeschaltet  | `0.3.12`          | Die Ausgänge blieben nach dem Start aus. Der Controller war etwa 4 Minuten nach dem Abschalten wieder online. Die Messwerte sind 12 Minuten nach dem Abschalten als aktuell aufgezeichnet; die Aufzeichnung beginnt dort, der Zeitpunkt ihrer Rückkehr ist daher nicht bekannt. Keine Reparatur nötig                                                                                                                                                                                |
+| RS-485-Kabel getrennt und wieder gesteckt | `0.3.12`          | Jeder Messwert wurde innerhalb von Sekunden als fehlerhaft gekennzeichnet, und nach einem Neustart des Controllers bei weiterhin getrenntem Kabel wurden keine Werte angezeigt. Nach dem Wiederanstecken waren alle Messwerte in etwa 40 s ohne Neustart wieder aktuell                                                                                                                                                                                                              |
+| Netzwerk getrennt und Broker gesperrt     | `0.3.12`–`0.3.14` | Mit `0.3.14` wurde der Controller nach 14–20 s als veraltet und 2–6 s nach Rückkehr der Verbindung als online angezeigt. Während der Trennung waren die letzten Werte als veraltet gekennzeichnet; die Leistung war beim nächsten Blick, 45–76 s nach Rückkehr der Verbindung, wieder aktuell. Die Ausgänge folgten mit `0.3.14` ihren Einstellungen bei Verbindungsverlust (Abschaltzeiten nicht gemessen); mit `0.3.12` wurden `hold`- und `watchdog`-Ausgänge sofort abgeschaltet |
+| Abgelaufene und wiederholte Befehle       | `0.3.12`          | Ein abgelaufener Befehl und einer für eine alte Konfigurationsrevision wurden abgelehnt. Eine wiederholte Befehls-ID wurde als Duplikat beantwortet, und der Ausgang änderte sich nicht                                                                                                                                                                                                                                                                                              |
 
 Offene Punkte:
 
 - Genauigkeit von Leistung und Energie gegenüber einer bekannten Last oder einem Referenzmessgerät:
   **nicht ausgeführt**, weder hier noch beim
   [Test im Dezember](#test-am-vorführaufbau-dezember-2026).
-- Der Gesamtwert **Strom** zeigte einmal 0 A, während die Phasenströme etwa 0,19 A anzeigten. Das ließ sich
-  nicht reproduzieren.
+- Der Gesamtwert **Stromstärke** (Register `0x500A`) zeigte in jeder aufgezeichneten Messung mit eingeschalteter
+  Last 0 A, während jeder Phasenstrom etwa 0,2 A anzeigte.
 - Gelegentlich traten kurze `modbus_rtu_quarantined`-Fehler auf; die Messwerte erholten sich innerhalb von
   Sekunden.
 - Nach der Korrektur einer falschen seriellen Einstellung kann es etwa 90 s dauern, bis sich das Messgerät
@@ -310,18 +314,22 @@ getestet.
 | Last                   | Ein Wasserkocher an allen drei Phasen, geschaltet über ein Schütz an DO1. **Sein Typenschild wurde nicht festgehalten**           |
 | Referenz               | Die Anzeige des Messgeräts für die bezogene Energie. Kein Referenzmessgerät und kein Vergleich der Leistung mit einem Typenschild |
 
-| Prüfung                        | Beobachtet                                                                                                                                                                                                                                                          |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Last aus                       | 0 W und 0 A vor und nach dem Lauf                                                                                                                                                                                                                                   |
-| Last ein                       | 5,83–5,95 kW gesamt, 228,9–230,8 V, 8,4–8,7 A auf jeder der drei Phasen, 49,9–50,0 Hz                                                                                                                                                                               |
-| Bezogene Energie               | 2440 Wh vor und 2930 Wh nach etwa 5 Minuten. Die Anzeige des Messgeräts zeigte 2,44 kWh und 2,93 kWh. Über 296 s bei voller Last stieg der Zähler um 480 Wh, die angezeigte mittlere Leistung mal diese Zeit ergibt 482 Wh. Die eingespeiste Energie blieb bei 0 Wh |
-| Schalten aus der Weboberfläche | DO1 wurde mit der Geräteaktion ein- und ausgeschaltet; der Controller bestätigte beides                                                                                                                                                                             |
+| Prüfung                 | Beobachtet                                                                                                                                                                                                                                                          |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Last aus                | 0 W und 0 A vor und nach dem Lauf                                                                                                                                                                                                                                   |
+| Last ein                | 5,83–5,95 kW gesamt, 228,9–230,8 V, 8,4–8,7 A auf jeder der drei Phasen, Gesamtstrom 0 A, 49,9–50,0 Hz                                                                                                                                                              |
+| Bezogene Energie        | 2440 Wh vor und 2930 Wh nach etwa 5 Minuten. Die Anzeige des Messgeräts zeigte 2,44 kWh und 2,93 kWh. Über 296 s bei voller Last stieg der Zähler um 480 Wh, die angezeigte mittlere Leistung mal diese Zeit ergibt 482 Wh. Die eingespeiste Energie blieb bei 0 Wh |
+| Schalten aus Attraccess | DO1 wurde mit der Geräteaktion ein- und ausgeschaltet; der Controller bestätigte beides                                                                                                                                                                             |
 
-Ergebnis: Die Messwerte in Attraccess stimmten mit der Anzeige des Messgeräts und untereinander überein. Offene
-Punkte:
+Ergebnis: Die bezogene Energie in Attraccess stimmte mit der Anzeige des Messgeräts überein, und
+Phasenspannungen, Phasenströme und Gesamtleistung passen zueinander. Mit der Anzeige des Messgeräts wurde nur die
+bezogene Energie verglichen. Offene Punkte:
 
+- Der Gesamtwert **Stromstärke** (Register `0x500A`) blieb wie im November unter Last bei 0 A. Attraccess liest das
+  Register ohne Fehler; warum es bei diesem Messgerät keinen Wert enthält, ist nicht bekannt. Verwenden Sie die
+  Stromwerte L1, L2 und L3.
 - Ob die angezeigte Leistung für diese Last richtig ist: **nicht ausgeführt** (kein Wert vom Typenschild, kein
   Referenzmessgerät).
 - Ein Lauf von 30 Minuten oder länger: **nicht ausgeführt**; der Wasserkocher schaltet sich selbst ab.
-- Neustart und Verbindungsverlust wurden mit Laufzeit `0.4.1` nicht wiederholt; die Ergebnisse vom November
+- Neustart und Verbindungsverlust mit Laufzeit `0.4.1`: **nicht ausgeführt**. Die Ergebnisse vom November
   stammen vom selben Controller mit Laufzeit `0.3.12`–`0.3.14`.

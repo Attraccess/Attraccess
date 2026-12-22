@@ -5,10 +5,12 @@
 > [!NOTE]
 > Nur verfügbar, wenn das Plugin **WAGO** installiert ist. Siehe [Plugins installieren](plugins/installing-plugins.md).
 
-> **Diese Integration ist nicht produktionsreif.** An einem echten Controller wurde nur beobachtet, was diese Seite als
-> an Hardware getestet aufführt. Nichts auf ihr ist eine Sicherheitsaussage oder eine allgemeine
-> Hardware-Qualifizierung. Lesen Sie zuerst die [Sicherheitsgrenze](plugins/wago/safety-boundary.md). Ein Penetrationstest und eine externe Prüfung der funktionalen Sicherheit (Safety-Review) wurden **nicht**
-> durchgeführt ([Bedrohungsmodell](plugins/wago/threat-model.md)).
+> **Diese Integration ist nicht produktionsreif und nicht für den physischen Einsatz qualifiziert.** An einem echten
+> Controller wurde nur beobachtet, was diese Seite als an Hardware getestet aufführt. Nichts auf ihr ist eine
+> Sicherheitsaussage oder eine allgemeine Hardware-Qualifizierung. Lesen Sie zuerst die
+> [Sicherheitsgrenze](plugins/wago/safety-boundary.md). Ein Penetrationstest und eine externe Prüfung der
+> funktionalen Sicherheit (Safety-Review) wurden **nicht** durchgeführt
+> ([Bedrohungsmodell](plugins/wago/threat-model.md)).
 
 Diese Seite beschreibt, was getestet wurde, was zu konfigurieren ist, was gemessen wurde und was nicht zugesagt wird.
 
@@ -48,14 +50,15 @@ Eine verwaltete Laufzeit aktualisiert sich nach einem Server-Update automatisch.
 
 Was an einem echten Controller beobachtet wurde. Eine Zeile gilt nur für die darin genannte Kombination.
 
-| Datum                      | Kombination                                                                             | Ergebnis                                                                                                                                                                                                                             |
-| -------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| September und Oktober 2026 | 879-3020 an einem Entwicklungs-CC100, ohne Last                                         | Nur Kommunikation und Dekodierung ([Protokoll](plugins/wago/879-3020-modbus-rtu.md#nachweise-vom-entwicklungsgerät))                                                                                                                 |
-| 27. bis 29. November 2026  | CC100 `751-9301`, Firmware `04.09.01(31)`, Laufzeit `0.3.12`–`0.3.15`, 879-3020 mit 8N1 | Ausgänge, Messwerte mit einer Last unbekannter Leistung, Neustart des Controllers, getrenntes RS-485-Kabel, getrenntes Netzwerk und gesperrter Broker ([Protokoll](plugins/wago/879-3020-modbus-rtu.md#test-mit-last-november-2026)) |
-| 22. Dezember 2026          | CC100 `751-9301`, Firmware `04.09.01(31)`, Laufzeit `0.4.1`, 879-3020 mit 8N1           | Dreiphasiger Wasserkocher mit etwa 5,9 kW über DO1 geschaltet; Messwerte und bezogene Energie stimmten mit der Anzeige des Messgeräts überein ([Protokoll](plugins/wago/879-3020-modbus-rtu.md#test-am-vorführaufbau-dezember-2026)) |
+| Datum                      | Kombination                                                                                                          | Ergebnis                                                                                                                                                                                                                                                         |
+| -------------------------- | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| September und Oktober 2026 | 879-3020 an einem Entwicklungs-CC100, ohne Last                                                                      | Nur Kommunikation und Dekodierung ([Protokoll](plugins/wago/879-3020-modbus-rtu.md#nachweise-vom-entwicklungsgerät))                                                                                                                                             |
+| 27. bis 29. November 2026  | CC100 `751-9301`, Firmware `04.09.01(31)`, Laufzeit `0.3.12`–`0.3.15`, 879-3020 mit 8N1                              | Ausgänge, Messwerte mit einer Last unbekannter Leistung, Neustart des Controllers, getrenntes RS-485-Kabel, getrenntes Netzwerk und gesperrter Broker ([Protokoll](plugins/wago/879-3020-modbus-rtu.md#test-mit-last-november-2026))                             |
+| 18. Dezember 2026          | CC100 `751-9402`, Firmware `04.09.01(31)` und `04.10.06(32)`, Laufzeit `0.4.0`, nichts an die Ausgänge angeschlossen | Inbetriebnahme, ein Eingang gelesen und ein Ausgang aus Attraccess geschaltet ([Varianten](plugins/wago/cc100-commissioning.md#unterstützte-controller-varianten))                                                                                               |
+| 22. Dezember 2026          | CC100 `751-9301`, Firmware `04.09.01(31)`, Laufzeit `0.4.1`, 879-3020 mit 8N1                                        | Dreiphasiger Wasserkocher mit etwa 5,9 kW Leistungsaufnahme, über DO1 geschaltet; bezogene Energie stimmte mit der Anzeige des Messgeräts überein; Gesamtstrom zeigte 0 A ([Protokoll](plugins/wago/879-3020-modbus-rtu.md#test-am-vorführaufbau-dezember-2026)) |
 
-Nicht ausgeführt: ein Vergleich mit einer bekannten Last oder einem Referenzmessgerät und ein Lauf mit Last von
-30 Minuten oder länger.
+Nicht ausgeführt: ein Vergleich mit einer bekannten Last oder einem Referenzmessgerät, ein Lauf mit Last von
+30 Minuten oder länger sowie Neustart oder Verbindungsverlust mit Laufzeit `0.4.1`.
 
 ## Broker-Einstellungen
 
