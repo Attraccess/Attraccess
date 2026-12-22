@@ -12,6 +12,7 @@ const query = vi.hoisted(() => ({
   load: vi.fn(),
   listeners: new Set<() => void>(),
 }));
+vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ hasPermission: () => true }) }));
 // The buttons below the list have their own tests.
 vi.mock('../../app/resources/usage/components/IntroductionRequiredDisplay/AskForIntroductionButton', () => ({
   AskForIntroductionButton: () => null,
@@ -59,9 +60,11 @@ describe('introduction required tutor contacts', () => {
     render(<IntroductionRequiredDisplay resourceId={1} />);
     expect(screen.getByText('needsIntroduction')).toBeInTheDocument();
     for (let i = 1; i <= 30; i++) expect(screen.getByText(`Tutor ${i}`)).toBeInTheDocument();
-    expect(query.load).toHaveBeenCalledWith({ path: { resourceId: 1 } }, undefined, {
-      refetchInterval: 10000,
-    });
+    expect(query.load).toHaveBeenCalledWith(
+      { path: { resourceId: 1 } },
+      undefined,
+      expect.objectContaining({ refetchInterval: expect.any(Function) }),
+    );
     act(() => {
       query.rows = [{ userId: 50, username: 'New tutor', role: 'introducer' }];
       query.listeners.forEach((listener) => listener());

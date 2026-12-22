@@ -12,7 +12,7 @@ const state = vi.hoisted(() => ({
   onSuccess: undefined as undefined | ((result: { conversationId: number }) => void),
 }));
 vi.mock('react-router-dom', () => ({ useNavigate: () => state.navigate }));
-vi.mock('../../../../../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 1 } }) }));
+vi.mock('../../../../../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 1 }, hasPermission: () => true }) }));
 vi.mock('../../../../../components/toastProvider', () => ({ useToastMessage: () => ({ error: vi.fn() }) }));
 vi.mock('../../../../../components/ResourceIntroducersList', () => ({ ResourceIntroducersList: () => null }));
 vi.mock('@attraccess/react-query-client', () => ({
