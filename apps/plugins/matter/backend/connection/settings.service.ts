@@ -30,7 +30,7 @@ export class MissingCredentialError extends Error {}
 export class CredentialUnreadableError extends Error {
   constructor(
     message: string,
-    readonly errorCause: ConnectionErrorCause = 'credential_unreadable',
+    readonly errorCause: ConnectionErrorCause,
     readonly technicalDetail: string | null = null,
   ) {
     super(message);
@@ -124,7 +124,10 @@ export class MatterSettingsService {
         caCertificate: row.caCertificate,
       };
     } catch {
-      throw new CredentialUnreadableError('The stored credential cannot be decrypted. Enter it again.');
+      throw new CredentialUnreadableError(
+        'The stored credential cannot be decrypted. Enter it again.',
+        'credential_unreadable',
+      );
     }
   }
 

@@ -11,7 +11,7 @@ export default defineConfig({
       '@attraccess/react-query-client': fileURLToPath(
         new URL('../../scripts/react-query-client.test-stub.ts', import.meta.url),
       ),
-      // Only constantsParity.spec.ts: the page copies a few contract constants and the spec keeps them equal.
+      // Only specs: they keep the constants and error codes the page copies equal to the contract's.
       '@attraccess/matter-contract': fileURLToPath(
         new URL('../../../../libs/matter-contract/src/index.ts', import.meta.url),
       ),

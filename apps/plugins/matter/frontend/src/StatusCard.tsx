@@ -4,7 +4,7 @@ import type { ConnectionStatus, SupportedCombination } from './api';
 import { connectionSeverity, hintKey } from './connectionStatus';
 import { Fact } from './Fact';
 import { TermExplanation } from './glossary/TermExplanation';
-import { MATTER_COPY, useMatterTranslations } from './i18n';
+import { useMatterTranslations } from './i18n';
 
 /** The lowest Attraccess version of the first supported combination, e.g. `2.0.0` for `^2.0.0`. */
 function minimumAttraccess(status: ConnectionStatus): string {
@@ -29,20 +29,18 @@ function Combination({ entry }: Readonly<{ entry: SupportedCombination | Record<
 
 type LastErrorInfo = NonNullable<ConnectionStatus['lastError']>;
 
-/** The copy key of a known failure; null for one this page cannot name, such as from an older backend. */
-function errorKey({ cause, code }: LastErrorInfo): string | null {
-  const [group, key] = cause === 'sidecar' ? (['errorCode', code] as const) : (['errorCause', cause] as const);
-  return key !== undefined && Object.hasOwn(MATTER_COPY.en.status[group], key) ? `status.${group}.${key}` : null;
-}
-
-/** "Last error": what happened in the user's language, with the technical part below. Unknown: the message as it is. */
+/**
+ * "Last error": what happened in the user's language, with the technical part below. A failure this page cannot name,
+ * such as from an older backend, shows its message as it is.
+ */
 function LastError({ error }: Readonly<{ error: LastErrorInfo }>) {
-  const { t } = useMatterTranslations();
-  const key = errorKey(error);
+  const { t, tExists } = useMatterTranslations();
+  const key = error.cause === 'sidecar' ? `status.errorCode.${error.code}` : `status.errorCause.${error.cause}`;
+  const isKnown = tExists(key);
   return (
     <StatusAlert status="warning" title={t('status.lastError')} data-cy="matter-last-error">
-      <span className="mt:block mt:wrap-anywhere">{key ? t(key) : error.message}</span>
-      {key && error.detail && (
+      <span className="mt:block mt:wrap-anywhere">{isKnown ? t(key) : error.message}</span>
+      {isKnown && error.detail && (
         <span className="mt:block mt:text-xs mt:wrap-anywhere" data-cy="matter-last-error-detail">
           {t('status.technicalDetail')}: {error.detail}
         </span>

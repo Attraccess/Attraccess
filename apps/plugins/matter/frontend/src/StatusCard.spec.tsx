@@ -36,6 +36,12 @@ describe('the last error of the status card', () => {
     expect(alert).not.toHaveTextContent(MESSAGE);
   });
 
+  it('has no technical line for a cause without a technical part', () => {
+    const alert = show({ cause: 'stream_silent', detail: null });
+    expect(alert).toHaveTextContent('The event stream to the Matter sidecar stopped answering pings.');
+    expect(alert).not.toHaveTextContent('Technical detail');
+  });
+
   it('translates an error the sidecar sent by its code and shows its own message as the detail', () => {
     const alert = show(
       { cause: 'sidecar', code: 'unauthorized', detail: 'Send "Authorization: Bearer <token>".' },
