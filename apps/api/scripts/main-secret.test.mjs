@@ -1,0 +1,122 @@
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdtemp, rm, stat } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import pg from 'pg';
+import { matchesKeyCheckOfDatabase, writeKeyCheck } from './lib/convert-secrets.mjs';
+import {
+  createMainSecret,
+  decryptToken,
+  encryptToken,
+  ensureMainSecret,
+  mainKeyring,
+  readMainSecret,
+  readPreviousSecrets,
+} from './lib/main-secret.mjs';
+import { createTestDatabase, skipWithoutPostgres } from './lib/test-postgres.mjs';
+import { changeMainSecret, parseArgs } from './main-secret.mjs';
+
+const opts = { skip: skipWithoutPostgres };
+const SCRIPT = fileURLToPath(new URL('./main-secret.mjs', import.meta.url));
+
+async function folder(t) {
+  const directory = await mkdtemp(join(tmpdir(), 'main-secret-command-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  return join(directory, 'secrets');
+}
+
+/** An installation with a card key and an API token. */
+async function installation(t) {
+  const directory = await folder(t);
+  const secret = ensureMainSecret(directory);
+  const { db, url, drop } = await createTestDatabase('attraccess_main_secret_test');
+  t.after(drop);
+  await db.query(
+    'CREATE TABLE "setting" ("parent" text, "key" text, "value" text, "updatedAt" timestamptz, UNIQUE ("parent", "key"))',
+  );
+  await db.query('CREATE TABLE "nfc_card" ("id" integer PRIMARY KEY, "key" text)');
+  await db.query('CREATE TABLE "api_token" ("id" integer PRIMARY KEY, "revokedAt" timestamptz)');
+  await db.query('INSERT INTO "api_token" VALUES (1, NULL)');
+  await db.query('INSERT INTO "nfc_card" VALUES (1, $1)', [encryptToken(mainKeyring(secret).content, 'card key')]);
+  await writeKeyCheck(db, secret);
+  const card = async () => (await db.query('SELECT "key" FROM "nfc_card"')).rows[0].key;
+  return { directory, secret, db, url, card };
+}
+
+test('creates one owner-only secret, also when several callers race', async (t) => {
+  const directory = await folder(t);
+  const secret = ensureMainSecret(directory);
+  assert.match(secret, /^[A-Za-z0-9_-]{43}$/);
+  assert.equal(ensureMainSecret(directory), secret);
+  assert.equal((await stat(join(directory, 'main-secret'))).mode & 0o777, 0o600);
+});
+
+test('parses the command', () => {
+  assert.deepEqual(parseArgs(['--', 'show']), { command: 'show', dryRun: false });
+  assert.deepEqual(parseArgs(['change', '--dry-run']), { command: 'change', dryRun: true });
+  assert.throws(() => parseArgs([]), /Usage/);
+  assert.throws(() => parseArgs(['show', '--dry-run']), /unknown argument/);
+});
+
+test('shows the stored secret and nothing when there is none', async (t) => {
+  const directory = await folder(t);
+  const run = () =>
+    spawnSync(process.execPath, [SCRIPT, 'show'], {
+      env: { PATH: process.env.PATH, MAIN_SECRET_DIR: directory },
+      encoding: 'utf8',
+    });
+  const missing = run();
+  assert.equal(missing.status, 1);
+  assert.match(missing.stderr, /There is no main secret/);
+  assert.equal(readMainSecret(directory), null);
+  const secret = ensureMainSecret(directory);
+  assert.equal(run().stdout, `${secret}\n`);
+});
+
+test('changes the secret, keeps the previous one and never prints either', opts, async (t) => {
+  const { directory, secret, db, url, card } = await installation(t);
+  const run = (...args) =>
+    spawnSync(process.execPath, [SCRIPT, 'change', ...args], {
+      env: { PATH: process.env.PATH, MAIN_SECRET_DIR: directory, DATABASE_URL: url },
+      encoding: 'utf8',
+    });
+
+  const checked = run('--dry-run');
+  assert.equal(checked.status, 0, checked.stderr);
+  assert.match(checked.stdout, /Nothing was changed/);
+  assert.equal(readMainSecret(directory), secret);
+
+  const changed = run();
+  assert.equal(changed.status, 0, changed.stderr);
+  const next = readMainSecret(directory);
+  assert.notEqual(next, secret);
+  assert.ok(![secret, next].some((value) => (changed.stdout + changed.stderr).includes(value)));
+  assert.equal(decryptToken(mainKeyring(next).content, await card()), 'card key');
+  assert.deepEqual(readPreviousSecrets(directory), [{ kind: 'main', secret }]);
+  assert.ok(await matchesKeyCheckOfDatabase(db, next));
+  assert.notEqual((await db.query('SELECT "revokedAt" FROM "api_token"')).rows[0].revokedAt, null);
+});
+
+test('changes nothing when a value cannot be read, a server runs or the secret is foreign', opts, async (t) => {
+  const { directory, secret, db, url, card } = await installation(t);
+  const before = await card();
+
+  const server = new pg.Client({ connectionString: url, application_name: 'attraccess' });
+  await server.connect();
+  await assert.rejects(() => changeMainSecret(db, { directory }), /Stop every instance/);
+  await server.end();
+
+  await db.query('INSERT INTO "nfc_card" VALUES (2, $1)', [
+    encryptToken(mainKeyring(createMainSecret()).content, 'foreign'),
+  ]);
+  await assert.rejects(() => changeMainSecret(db, { directory }), /nfc_card\.key \(id 2\)/);
+  await assert.rejects(() => changeMainSecret(db, { directory, dryRun: true }), /nfc_card\.key \(id 2\)/);
+  assert.equal(readMainSecret(directory), secret);
+  assert.equal(await card(), before);
+
+  await writeKeyCheck(db, createMainSecret());
+  await assert.rejects(() => changeMainSecret(db, { directory }), /does not belong to this database/);
+});

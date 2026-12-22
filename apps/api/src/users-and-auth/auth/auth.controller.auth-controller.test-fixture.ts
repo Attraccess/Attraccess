@@ -19,10 +19,10 @@ const passportRequest = require('passport/lib/http/request') as {
 };
 /** A real ApprovedOriginsService that approves only the given Settings application URL. */
 export function approvedOriginsFor(appUrl: string): ApprovedOriginsService {
-  return new ApprovedOriginsService(
-    { get: () => ({}) } as unknown as ConfigService,
-    { getUrl: async () => appUrl, getPublicInternetUrl: async () => null } as unknown as SettingsService,
-  );
+  return new ApprovedOriginsService({
+    getUrl: async () => appUrl,
+    getPublicInternetUrl: async () => null,
+  } as unknown as SettingsService);
 }
 
 export function registerAuthControllerFixture() {

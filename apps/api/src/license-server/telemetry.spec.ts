@@ -1,3 +1,4 @@
+import { SERVER_SETTINGS_DEFAULTS, type ServerSettings, useServerSettings } from '../settings/server-settings';
 import { ConfigService } from '@nestjs/config';
 import { telemetryReportSchema } from '@attraccess/license-server-protocol';
 import { PluginService } from '../plugin-system/plugin.service';
@@ -94,15 +95,22 @@ describe('TelemetryReporter', () => {
       setSecretSetting: async () => undefined,
       forget: () => undefined,
     } as never);
-  const reporter = (env: Record<string, unknown> = {}) =>
-    new TelemetryReporter(
+  const reporter = (settings: Partial<ServerSettings> = {}) => {
+    useServerSettings({
+      ...SERVER_SETTINGS_DEFAULTS,
+      licenseServerEnabled: true,
+      telemetryEnabled: true,
+      ...settings,
+    });
+    return new TelemetryReporter(
       new ConfigService({
-        app: { LICENSE_SERVER_ENABLED: true, TELEMETRY_ENABLED: true, LICENSE_SERVER_URL: 'https://ls.test', ...env },
+        app: { LICENSE_SERVER_URL: 'https://ls.test' },
       }),
       client as never,
       { build } as never,
       state(),
     );
+  };
 
   beforeEach(() => {
     values = new Map();
@@ -130,8 +138,8 @@ describe('TelemetryReporter', () => {
   });
 
   it('sends nothing when telemetry or the license server is off, without even building a report', async () => {
-    await reporter({ TELEMETRY_ENABLED: false }).reportIfDue(credentials);
-    await reporter({ LICENSE_SERVER_ENABLED: false }).reportIfDue(credentials);
+    await reporter({ telemetryEnabled: false }).reportIfDue(credentials);
+    await reporter({ licenseServerEnabled: false }).reportIfDue(credentials);
     expect(client.telemetry).not.toHaveBeenCalled();
     expect(build).not.toHaveBeenCalled();
   });

@@ -15,6 +15,7 @@ import { PluginService } from '../plugin-system/plugin.service';
 import { clearPluginRestartRequired, markPluginRestartRequired } from '../plugin-system/runtime/restart-required';
 import { setupAuditDatabase } from '../database/adapters/audit/audit.test-fixture';
 import { SettingsController } from '../settings/settings.controller';
+import { SERVER_SETTINGS_DEFAULTS } from '../settings/server-settings';
 import { SettingsAdministrationService } from '../settings/settings-administration.service';
 import { projectAuditRow } from './recorder/audit-row';
 import { MqttServerUpdateChecks } from '../mqtt/mqtt-server-update-checks';
@@ -178,8 +179,20 @@ describe('administration lifecycle hooks', () => {
         user: secret,
         passConfigured: true,
       },
+      server: SERVER_SETTINGS_DEFAULTS,
     };
     const after = {
+      server: {
+        ...before.server,
+        frontendUrl: `https://user:${secret}@app.example/private`,
+        trustedOrigins: ['https://kiosk.example:8443', 'http://[::1]:4200'],
+        trustProxy: 'loopback, 10.0.0.0/8',
+        maxFileSizeBytes: 2048,
+        telemetryEnabled: false,
+        mcpOauthClients: JSON.stringify([
+          { client_id: 'desk', client_secret: secret, redirect_uris: ['https://desk.example/cb'] },
+        ]),
+      },
       app: { ...before.app, url: `https://user:${secret}@new.example/private?token=${secret}` },
       smtp: { ...before.smtp, port: 465, secure: true },
     };
@@ -206,6 +219,21 @@ describe('administration lifecycle hooks', () => {
         expect.objectContaining({
           details: { settingKey: 'app.url', before: 'https://old.example', after: 'https://new.example' },
         }),
+        expect.objectContaining({
+          details: { settingKey: 'server.frontendUrl', before: '', after: 'https://app.example' },
+        }),
+        expect.objectContaining({
+          details: {
+            settingKey: 'server.trustedOrigins',
+            before: '',
+            after: 'https://kiosk.example:8443,http://[::1]:4200',
+          },
+        }),
+        expect.objectContaining({
+          details: expect.objectContaining({ settingKey: 'server.trustProxy', after: 'loopback, 10.0.0.0/8' }),
+        }),
+        expect.objectContaining({ details: { settingKey: 'server.mcpOauthClients', before: '', after: 'desk' } }),
+        expect.objectContaining({ details: { settingKey: 'server.telemetryEnabled', before: '', after: 'false' } }),
         expect.objectContaining({ details: { settingKey: 'smtp.passwordChanged', before: 'false', after: 'true' } }),
         expect.objectContaining({
           action: 'settings.api_key.generated',

@@ -5,6 +5,8 @@ import { Test } from '@nestjs/testing';
 import { SettingsService } from './settings.service';
 import { SettingsStoreService } from './settings-store.service';
 import { SETUP_ACCOUNT_STATS } from './settings-rows.port';
+import { SERVER_SETTINGS_DEFAULTS } from './server-settings';
+import { ServerSettingsService } from './server-settings.service';
 import { SmtpSettingsService } from './smtp-settings.service';
 import {
   APP_PARENT,
@@ -54,12 +56,14 @@ describe('SettingsService', () => {
     accounts = { countAccounts: jest.fn(), countVerifiedAccounts: jest.fn() };
     invalidator = { refresh: jest.fn().mockResolvedValue(undefined) };
 
+    const serverSettings = { refresh: jest.fn(async () => SERVER_SETTINGS_DEFAULTS), update: jest.fn() };
     const moduleRef = await Test.createTestingModule({
       providers: [
         SettingsService,
         { provide: EventEmitter2, useValue: events },
         { provide: SettingsStoreService, useValue: store },
         { provide: SmtpSettingsService, useValue: smtpSettings },
+        { provide: ServerSettingsService, useValue: serverSettings },
         { provide: SETUP_ACCOUNT_STATS, useValue: accounts },
         { provide: METRICS_TOGGLE_INVALIDATOR, useValue: invalidator },
       ],

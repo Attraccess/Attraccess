@@ -5,19 +5,21 @@
 // ends all their sessions and records an audit event. The user redeems the code in the sign-in dialog, which turns
 // two-factor sign-in recovery start, so they can set up an authenticator app again.
 //
-// Usage: AUTH_SESSION_SECRET=... node recover-two-factor.mjs --user <username|id> --reason "<text>" [--db <url>]
+// Usage: node recover-two-factor.mjs --user <username|id> --reason "<text>" [--db <url>]
 //   Source checkout: pnpm nx run api:recover-two-factor -- --user alice --reason "Lost phone, verified in person"
 //   Docker image:    node /app/dist/apps/api/scripts/recover-two-factor.mjs --user alice --reason "..."
-// AUTH_SESSION_SECRET must be the API's own (the code is stored as an HMAC under a key derived from it). Without --db
-// the database is DATABASE_URL, like the API. With VALKEY_URL set the script also ends sessions kept in Valkey.
+// It reads the main secret of the installation from the same folder as the API (the code is stored as an HMAC under a
+// key derived from it). Without --db the database is DATABASE_URL, like the API. With VALKEY_URL set the script also ends sessions kept in Valkey.
 //
 // Plain Node only: the production image has no TypeScript sources, so nothing here may import a .ts file
-// (./lib/database-provider.mjs ships beside it). Dependencies are pg and (optional, dynamic) ioredis, which the
+// (./lib ships beside it). Dependencies are pg and (optional, dynamic) ioredis, which the
 // deployed API package ships.
-import { createHmac, hkdfSync, randomInt, randomUUID } from 'node:crypto';
+import { createHmac, randomInt, randomUUID } from 'node:crypto';
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { matchesKeyCheckOfDatabase } from './lib/convert-secrets.mjs';
 import { describeLocation, postgresProvider, resolveDatabaseProvider } from './lib/database-provider.mjs';
+import { deriveKey, LABELS, mainSecretDirectory, readMainSecret } from './lib/main-secret.mjs';
 
 export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 export const CODE_LENGTH = 10;
@@ -75,17 +77,9 @@ return count
 /** A refusal the operator can act on: nothing was changed. */
 export class RecoveryRefusedError extends Error {}
 
-/** The HMAC key of recovery codes: TokenHashService.getHashKey('recovery'). The secret is used as is, untrimmed. */
+/** The HMAC key of recovery codes: TokenHashService.getHashKey('recovery'). */
 export function recoveryHashKey(secret) {
-  return Buffer.from(
-    hkdfSync(
-      'sha256',
-      Buffer.from(secret, 'utf8'),
-      Buffer.from('attraccess.token-hash.salt', 'utf8'),
-      Buffer.from('attraccess|recovery-token-hash|sha256', 'utf8'),
-      32,
-    ),
-  );
+  return deriveKey(secret, LABELS.tokenHash('recovery'));
 }
 
 /** Same input rules as normalizeRecoveryCode of the API: no case, spaces or hyphens; null when it cannot be a code. */
@@ -207,7 +201,7 @@ export async function recoverTwoFactor(
   db,
   { user, reason, secret, provider = postgresProvider, now = new Date(), code = generateCode() },
 ) {
-  if (!secret) throw new RecoveryRefusedError('AUTH_SESSION_SECRET is required (use the API secret)');
+  if (!secret) throw new RecoveryRefusedError('The main secret of the installation is required');
   const cleanReason = validateReason(reason);
   const expiresAt = new Date(now.getTime() + CODE_VALID_MINUTES * 60_000);
   const codeHash = hashRecoveryCode(secret, code);
@@ -311,12 +305,20 @@ export async function revokeValkeySessions(
 async function main() {
   const provider = resolveDatabaseProvider(process.env);
   const { user, reason, databaseUrl } = parseArgs(process.argv.slice(2));
-  const secret = process.env.AUTH_SESSION_SECRET;
-  if (!secret) throw new RecoveryRefusedError('AUTH_SESSION_SECRET is required (use the API secret)');
+  const directory = mainSecretDirectory();
+  const secret = readMainSecret(directory);
+  if (!secret) {
+    throw new RecoveryRefusedError(
+      `There is no main secret in ${directory}. Run this where the API runs, with its STORAGE_ROOT.`,
+    );
+  }
   const { host, database } = describeLocation(databaseUrl);
   const db = await provider.open(databaseUrl);
   let result;
   try {
+    if (!(await matchesKeyCheckOfDatabase(db, secret))) {
+      throw new RecoveryRefusedError(`The main secret in ${directory} does not belong to this database.`);
+    }
     result = await recoverTwoFactor(db, { user, reason, secret, provider });
   } finally {
     await provider.close(db);

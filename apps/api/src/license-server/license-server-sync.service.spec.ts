@@ -26,7 +26,7 @@ describe('LicenseServerSyncService', () => {
   });
 
   it('makes no request and starts nothing when the license server is disabled', async () => {
-    const service = create({ LICENSE_SERVER_ENABLED: false });
+    const service = create({ licenseServerEnabled: false });
     service.onApplicationBootstrap();
     await flush(2 * LICENSE_SERVER_TIMING.syncIntervalMs);
     expect(client.register).not.toHaveBeenCalled();
@@ -305,6 +305,27 @@ describe('LicenseServerSyncService', () => {
   it('answers 503 for "Sync now" when no node leads', async () => {
     const service = create();
     await expect(service.syncNow()).rejects.toMatchObject({ status: 503 });
+  });
+
+  it('follows the setting while the server runs: nothing before the decision, nothing after it is turned off', async () => {
+    const service = create({ licenseServerEnabled: null, telemetryEnabled: null });
+    service.onApplicationBootstrap();
+    await flush(2 * LICENSE_SERVER_TIMING.syncIntervalMs);
+    expect(client.register).not.toHaveBeenCalled();
+
+    h.config();
+    service.followSettings();
+    await flush();
+    expect(client.register).toHaveBeenCalledTimes(1);
+    expect(client.listen).toHaveBeenCalledTimes(1);
+
+    h.config({ licenseServerEnabled: false });
+    service.followSettings();
+    await flush();
+    const syncs = client.sync.mock.calls.length;
+    await flush(3 * LICENSE_SERVER_TIMING.syncIntervalMs);
+    expect(client.sync).toHaveBeenCalledTimes(syncs);
+    expect(client.listen.mock.calls[0][3].aborted).toBe(true);
   });
 });
 

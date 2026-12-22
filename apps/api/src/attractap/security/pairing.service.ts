@@ -7,13 +7,11 @@ import {
   OnApplicationShutdown,
   Inject,
 } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { randomUUID } from 'crypto';
 import type { IncomingMessage } from 'http';
 import type { WebSocket } from 'ws';
 import { AUDIT_RECORDER, AuditRecorder } from '../../audit/recorder/audit-event';
-import type { AppConfigType } from '../../config/app.config';
 import { resolveClientAddress } from '../../device-enrollment/client-address';
 import {
   ENROLLMENT_CODE_ROTATION_MS,
@@ -44,6 +42,7 @@ import {
   roundsOf,
   validFirmware,
 } from './pairing-model';
+import { serverSettings } from '../../settings/server-settings';
 
 export type {
   Actor,
@@ -83,7 +82,6 @@ export class PairingService implements OnApplicationShutdown {
     private readonly events: EventEmitter2,
     private readonly limits: EnrollmentLimitsService,
     private readonly settings: SettingsService,
-    private readonly config: ConfigService,
   ) {
     // Not a provider of its own: it shares the bootstrap grants and runs only inside `approve`.
     this.approval = new PairingApproval(attractap, identity, registry, audit, events, this.grants);
@@ -106,8 +104,8 @@ export class PairingService implements OnApplicationShutdown {
    */
   public handleConnection(ws: WebSocket, request: IncomingMessage, admitted: Promise<void> = Promise.resolve()): void {
     const connectionId = randomUUID();
-    // The same validated TRUST_PROXY value the HTTP server uses (main.bootstrap).
-    const address = resolveClientAddress(request, this.config.get<AppConfigType>('app')?.TRUST_PROXY);
+    // The same trusted proxies the HTTP server uses (main.bootstrap).
+    const address = resolveClientAddress(request, serverSettings().trustProxy);
     let current: PairingRequest | null = null;
     let allowed = true;
     let queue: Promise<void> = admitted.catch(() => {

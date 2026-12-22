@@ -38,7 +38,7 @@ describe('SAML request preparation', () => {
       providers: [
         SSOSamlGuard,
         SamlLoginCookie,
-        { provide: ConfigService, useValue: { get: () => ({ AUTH_SESSION_SECRET: 'saml-guard-test-secret' }) } },
+        { provide: ConfigService, useValue: { get: () => ({ MAIN_SECRET: 'saml-guard-test-secret' }) } },
         { provide: SSOService, useValue: sso },
         { provide: SettingsService, useValue: settings },
         { provide: LicenseService, useValue: license },
@@ -176,7 +176,7 @@ describe('SAML request preparation', () => {
     });
 
     it('a cookie signed with another key', async () => {
-      const other = new SamlLoginCookie({ get: () => ({ AUTH_SESSION_SECRET: 'other' }) } as unknown as ConfigService);
+      const other = new SamlLoginCookie({ get: () => ({ MAIN_SECRET: 'other' }) } as unknown as ConfigService);
       const res = response();
       const state = other.start(res as never, 7, 'https://evil.example/');
       const [, value] = res.cookie.mock.calls[0];

@@ -1,4 +1,4 @@
-// The database provider of the operational scripts (dev seed, re-encryption) and the setup scripts.
+// The database provider of the operational scripts (dev seed, main secret) and the setup scripts.
 //
 // Plain Node only: the production image has no TypeScript sources and only ships this folder beside the script, so
 // nothing here may import a .ts file. The only dependency is the `pg` driver the deployed API package ships.

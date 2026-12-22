@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import sharp from 'sharp';
 import { FileStorageService } from '../common/services/file-storage.service';
-import { StorageEnvSchema } from '../config/storage.config';
+import { SERVER_SETTINGS_DEFAULTS } from '../settings/server-settings';
 import type { CreateProjectDto } from './dto/create.dto';
 import { ProjectAccessService } from './project-access.service';
 import { ProjectUsageService } from './project-usage.service';
@@ -53,7 +53,6 @@ describe('project logo upload (HTTP)', () => {
     const config = {
       get: () => ({
         root,
-        maxFileSize: StorageEnvSchema.parse(process.env).MAX_FILE_SIZE_BYTES,
         allowedMimeTypes: ['image/jpeg', 'image/png', 'image/webp'],
         cdn: { root: path.join(root, 'cdn'), serveRoot: '/cdn' },
       }),
@@ -129,8 +128,8 @@ describe('project logo upload (HTTP)', () => {
     expect(storedLogos()).toEqual([]);
   });
 
-  it('cuts off a file larger than MAX_FILE_SIZE_BYTES with 413', async () => {
-    const tooLarge = Buffer.alloc(StorageEnvSchema.parse(process.env).MAX_FILE_SIZE_BYTES + 1);
+  it('cuts off a file larger than the upload limit with 413', async () => {
+    const tooLarge = Buffer.alloc(SERVER_SETTINGS_DEFAULTS.maxFileSizeBytes + 1);
 
     await createProject().attach('logo', tooLarge, { filename: 'big.png', contentType: 'image/png' }).expect(413);
 

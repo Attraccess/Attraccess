@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { READER_UI_TIMING } from '@attraccess/plugins-backend-sdk';
 import { logDestinationsSchema, logLevelsSchema } from '../logging/logging.config';
 import { join } from 'path';
+import { loadMainSecret } from '../main-secret/main-secret';
 import { DEFAULT_STORAGE_ROOT } from './storage.config';
 import { parseDatabaseTypeValue } from '../database/backend/database-type';
 
@@ -78,13 +79,6 @@ export const AppEnvSchema = z
     LOG_LEVELS: logLevelsSchema,
     LOG_DESTINATIONS: logDestinationsSchema,
     LOG_FILE_PATH: z.string().optional(),
-    AUTH_SESSION_SECRET: z.string().min(1, { message: 'AUTH_SESSION_SECRET is required' }),
-    ATTRACCESS_URL: z.string().url().optional(),
-    ATTRACCESS_FRONTEND_URL: z.string().url().optional(),
-    ATTRACCESS_PUBLIC_INTERNET_URL: z.string().url().optional(),
-    ATTRACCESS_TRUSTED_ORIGINS: z.string().optional(),
-    /** Optional static MCP OAuth clients (JSON array of { client_id, client_name?, redirect_uris }); most clients register themselves. */
-    MCP_OAUTH_CLIENTS: z.string().optional(),
     VERSION: z.string().default(resolveAppVersion()),
     COMMIT_SHA: z.string().optional(),
     STATIC_FRONTEND_FILE_PATH: z.string().optional(),
@@ -98,10 +92,6 @@ export const AppEnvSchema = z
     PLUGIN_DIR: z.string().min(1).default(resolvePluginDir),
     RESTART_BY_EXIT: z.coerce.boolean().default(false),
     DISABLE_PLUGINS: z.coerce.boolean().default(false),
-    /** Turns off registration, license sync and telemetry: no request leaves this instance for the license server. */
-    LICENSE_SERVER_ENABLED: blankIsUnset(z.stringbool().default(true)),
-    /** Turns off the daily telemetry report only; the license sync keeps working. */
-    TELEMETRY_ENABLED: blankIsUnset(z.stringbool().default(true)),
     /** The license server's origin, http or https; a trailing slash is dropped. */
     LICENSE_SERVER_URL: blankIsUnset(
       z
@@ -112,7 +102,6 @@ export const AppEnvSchema = z
     SSL_GENERATE_SELF_SIGNED_CERTIFICATES: z.coerce.boolean().default(false),
     SSL_KEY_FILE: z.string().optional(),
     SSL_CERT_FILE: z.string().optional(),
-    TRUST_PROXY: z.string().optional(),
     /** Plugin pre-start / session-end hook timeout; the host caps it at 3 s. */
     READER_UI_HOOK_TIMEOUT_MS: z.coerce.number().int().positive().default(READER_UI_TIMING.hookDefaultTimeoutMs),
     /** Consecutive hook failures that open a plugin's circuit breaker. */
@@ -140,24 +129,22 @@ export const AppEnvSchema = z
 
 export type AppConfigType = z.infer<typeof AppEnvSchema> & {
   GLOBAL_PREFIX: string;
+  /** Created and stored by the server (see main-secret/). Empty until the startup conversion has run. Never log it. */
+  MAIN_SECRET: string;
   LICENSO_PUBLIC_KEY: string;
 };
 
 const appConfigFactory = (): AppConfigType => {
   try {
-    const ATTRACCESS_URL_ENV = process.env.ATTRACCESS_URL ?? process.env.VITE_ATTRACCESS_URL;
-    const ATTRACCESS_PUBLIC_INTERNET_URL_ENV = process.env.ATTRACCESS_PUBLIC_INTERNET_URL ?? ATTRACCESS_URL_ENV;
-
     const env = AppEnvSchema.parse({
       ...process.env,
-      ATTRACCESS_URL: ATTRACCESS_URL_ENV,
-      ATTRACCESS_PUBLIC_INTERNET_URL: ATTRACCESS_PUBLIC_INTERNET_URL_ENV,
       PLUGIN_DIR: resolvePluginDir(),
     });
 
     return {
       ...env,
       GLOBAL_PREFIX: 'api',
+      MAIN_SECRET: loadMainSecret(),
       LICENSO_PUBLIC_KEY: 'oPN_IZFgPiWDNcfHfXwVoDZ7DAm8JcezucY3EVy1wTI',
     };
   } catch (e) {

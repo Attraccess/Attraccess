@@ -209,7 +209,7 @@ describe('LicenseServerSyncService robustness', () => {
       expect(request).toHaveBeenCalledWith('leader-node', 'license-server.sync-now', {}, expect.any(Number));
 
       const off = fakeCluster();
-      h.create({ LICENSE_SERVER_ENABLED: false }, off.cluster).onAppUrlChanged();
+      h.create({ licenseServerEnabled: false }, off.cluster).onAppUrlChanged();
       await flush();
       expect(off.request).not.toHaveBeenCalled();
     });
@@ -228,8 +228,8 @@ describe('LicenseServerSyncService robustness', () => {
     expect(h.client.sync.mock.calls[0][2]).toMatchObject({ url: null });
   });
 
-  it('with TELEMETRY_ENABLED=false still registers, syncs and holds the stream, but sends no telemetry', async () => {
-    const env = { TELEMETRY_ENABLED: false };
+  it('with telemetry off still registers, syncs and holds the stream, but sends no telemetry', async () => {
+    const env = { telemetryEnabled: false };
     const reporter = new TelemetryReporter(h.config(env), h.client as never, { build: jest.fn() } as never, h.state());
     const service = await lead(h.create(env, undefined, { telemetry: reporter }));
     await flush(LICENSE_SERVER_TIMING.syncIntervalMs);

@@ -9,6 +9,7 @@ import request from 'supertest';
 import { request as httpRequest } from 'http';
 import { AddressInfo } from 'net';
 import { bootstrap } from './main.bootstrap';
+import { SERVER_SETTINGS_DEFAULTS, useServerSettings } from './settings/server-settings';
 import { SettingsService } from './settings/settings.service';
 import { PluginService } from './plugin-system/plugin.service';
 import { PluginModule } from './plugin-system/plugin.module';
@@ -81,16 +82,16 @@ describe('API bootstrap ordering and configuration', () => {
     PLUGIN_DIR: '/plugins',
     RESTART_BY_EXIT: true,
     DISABLE_PLUGINS: false,
-    ATTRACCESS_URL: 'https://access.example',
     SSL_GENERATE_SELF_SIGNED_CERTIFICATES: false,
-    TRUST_PROXY: '1',
     GLOBAL_PREFIX: 'api',
-    AUTH_SESSION_SECRET: 'test-session-secret',
+    MAIN_SECRET: 'test-session-secret',
     VERSION: 'test',
     PORT: 3999,
     NODE_ENV: 'test',
     LOG_LEVELS: ['error', 'warn', 'log'],
   };
+  const trustProxyFunction = () =>
+    app.set.mock.calls.find(([name]) => name === 'trust proxy')?.[1] as (address: string, hop: number) => boolean;
   const datasource = {
     isInitialized: false,
     initialize: jest.fn(),
@@ -137,7 +138,7 @@ describe('API bootstrap ordering and configuration', () => {
     delete process.env.SKIP_DATABASE_MIGRATIONS;
     appConfig.DISABLE_PLUGINS = false;
     appConfig.SSL_GENERATE_SELF_SIGNED_CERTIFICATES = false;
-    appConfig.TRUST_PROXY = '1';
+    useServerSettings(SERVER_SETTINGS_DEFAULTS);
     datasource.isInitialized = false;
     datasource.showMigrations.mockResolvedValue(true);
     datasource.runMigrations.mockResolvedValue([]);
@@ -328,7 +329,11 @@ describe('API bootstrap ordering and configuration', () => {
     expect(PluginModule.resetHostReferences).toHaveBeenCalled();
     expect(datasource.initialize).toHaveBeenCalled();
     expect(datasource.runMigrations).toHaveBeenCalled();
-    expect(app.set).toHaveBeenCalledWith('trust proxy', 1);
+    // Follows the setting while the server runs.
+    const trust = trustProxyFunction();
+    expect(trust('10.0.0.1', 0)).toBe(false);
+    useServerSettings({ ...SERVER_SETTINGS_DEFAULTS, trustProxy: '1' });
+    expect([trust('10.0.0.1', 0), trust('10.0.0.2', 1)]).toEqual([true, false]);
     // OAuth discovery documents stay at the origin root, outside the API prefix.
     expect(app.setGlobalPrefix).toHaveBeenCalledWith('api', {
       exclude: expect.arrayContaining(['.well-known/oauth-authorization-server']),
@@ -351,11 +356,11 @@ describe('API bootstrap ordering and configuration', () => {
     expect(PluginModule.attributeLifecycleHooks).not.toHaveBeenCalled();
     expect(result.restoreLifecycleHooks()).toBeUndefined();
     expect(PluginService.setLicenseSnapshot).not.toHaveBeenCalled();
-    expect(migrateDatabaseAtStartup).not.toHaveBeenCalled();
+    // It only compares the main secret then (see postgres-startup-migrations).
+    expect(migrateDatabaseAtStartup).toHaveBeenCalledTimes(1);
     expect(PluginMigrationService.runPendingUpMigrationsForAllPlugins).not.toHaveBeenCalled();
     expect(datasource.initialize).not.toHaveBeenCalled();
     expect(datasource.runMigrations).not.toHaveBeenCalled();
-    expect(settings.getUrl).not.toHaveBeenCalled();
     expect(migratePluginIdentities).not.toHaveBeenCalled();
     expect(loadRecordedLegacyIds).not.toHaveBeenCalled();
   });
@@ -372,7 +377,7 @@ describe('API bootstrap ordering and configuration', () => {
   });
   it('loads generated TLS files and trusts no proxy when the configured value is invalid', async () => {
     appConfig.SSL_GENERATE_SELF_SIGNED_CERTIFICATES = true;
-    appConfig.TRUST_PROXY = 'untrusted nonsense';
+    useServerSettings({ ...SERVER_SETTINGS_DEFAULTS, trustProxy: 'untrusted nonsense' });
     jest.mocked(existsSync).mockReturnValue(false);
     await bootstrap();
     expect(createCert).toHaveBeenCalledWith(
@@ -384,7 +389,7 @@ describe('API bootstrap ordering and configuration', () => {
       expect.anything(),
       expect.objectContaining({ httpsOptions: { cert: Buffer.from('certificate'), key: Buffer.from('certificate') } }),
     );
-    expect(app.set).toHaveBeenCalledWith('trust proxy', false);
+    expect(trustProxyFunction()('127.0.0.1', 0)).toBe(false);
   });
   it('records migration failures and stops boot before accepting requests', async () => {
     const error = new Error('migration failed');

@@ -52,6 +52,7 @@ import {
   type ManagedLicenseKeyState,
 } from './license-key-storage';
 import { SETUP_ACCOUNT_STATS, SetupAccountStats } from './settings-rows.port';
+import { ServerSettingsService } from './server-settings.service';
 import { SettingsStoreService } from './settings-store.service';
 
 import { SmtpSettingsInternal, SmtpSettingsService } from './smtp-settings.service';
@@ -115,6 +116,7 @@ export class SettingsService {
     protected readonly accounts: SetupAccountStats,
     protected readonly settingsStore: SettingsStoreService,
     protected readonly smtpSettingsService: SmtpSettingsService,
+    protected readonly serverSettingsService: ServerSettingsService,
     @Optional()
     @Inject(METRICS_TOGGLE_INVALIDATOR)
     protected readonly metricsToggleInvalidator: MetricsToggleInvalidator | null = null,
@@ -249,8 +251,12 @@ export class SettingsService {
   }
 
   async getSystemSettings(): Promise<SystemSettingsDto> {
-    const [app, smtp] = await Promise.all([this.getAppSettings(), this.smtpSettingsService.getSettings()]);
-    return { app, smtp };
+    const [app, smtp, server] = await Promise.all([
+      this.getAppSettings(),
+      this.smtpSettingsService.getSettings(),
+      this.serverSettingsService.refresh(),
+    ]);
+    return { app, smtp, server };
   }
 
   async updateSystemSettings(update: UpdateSystemSettingsDto): Promise<SystemSettingsDto> {
@@ -262,6 +268,9 @@ export class SettingsService {
       }
       if (update.smtp) {
         await this.updateSmtpSettings(update.smtp);
+      }
+      if (update.server) {
+        await this.serverSettingsService.update(update.server);
       }
     } finally {
       // Only after every setting of this request is stored (or failed): the event may restart the server.

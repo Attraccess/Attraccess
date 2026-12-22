@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict';
 import { createHmac, hkdfSync } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { spawnSync } from 'node:child_process';
+import { writeKeyCheck } from './lib/convert-secrets.mjs';
 import { postgresProvider } from './lib/database-provider.mjs';
+import { createMainSecret, ensureMainSecret } from './lib/main-secret.mjs';
 import { createTestDatabase, skipWithoutPostgres, TEST_DATABASE_URL } from './lib/test-postgres.mjs';
 import {
   generateCode,
@@ -20,7 +24,7 @@ import {
 } from './recover-two-factor.mjs';
 
 const opts = { skip: skipWithoutPostgres };
-const SECRET = 'api-session-secret-for-tests';
+const SECRET = createMainSecret();
 const REASON = 'Lost phone, identity checked at the desk';
 const SCRIPT = fileURLToPath(new URL('./recover-two-factor.mjs', import.meta.url));
 
@@ -30,8 +34,8 @@ function apiHash(secret, normalizedCode, context = 'recovery') {
     hkdfSync(
       'sha256',
       Buffer.from(secret, 'utf8'),
-      Buffer.from('attraccess.token-hash.salt', 'utf8'),
-      Buffer.from(`attraccess|${context}-token-hash|sha256`, 'utf8'),
+      Buffer.from('attraccess/main-secret', 'utf8'),
+      Buffer.from(`attraccess/v1/token-hash/${context}`, 'utf8'),
       32,
     ),
   );
@@ -120,7 +124,7 @@ test('the recovery hash context differs from the session hash context', () => {
 test('hashes the golden code to the value the API pins (token-hash.recovery-code.golden.spec.ts)', () => {
   // Same literals as the API spec: a change of either side's algorithm fails one of the two.
   const GOLDEN_SECRET = 'golden-auth-session-secret-ATT-1471';
-  const GOLDEN_HASH = 'p8Nz19EGiwmPCATOmU7IbuAO6UVKveQuHIE6jd9sFYA';
+  const GOLDEN_HASH = 'ERN2jhD0YDzzCt8YQxWlVjwRyZVFelQUrIqBn-cQMSk';
   assert.equal(hashRecoveryCode(GOLDEN_SECRET, 'ABCDEFGHJK'), GOLDEN_HASH);
   assert.equal(hashRecoveryCode(GOLDEN_SECRET, 'abcde-fghjk'), GOLDEN_HASH);
   assert.equal(hashRecoveryCode(GOLDEN_SECRET, ' ab cde-FGH jk '), GOLDEN_HASH);
@@ -319,10 +323,7 @@ test('requires a reason of 10 to 500 characters and the secret', opts, async (t)
   await assert.rejects(() => recover(db, 'alice', 'too short'), /10 to 500/);
   await assert.rejects(() => recover(db, 'alice', 'x'.repeat(501)), /10 to 500/);
   await assert.rejects(() => recover(db, 'alice', 'line one\nline two here'), /control characters/);
-  await assert.rejects(
-    () => recoverTwoFactor(db, { user: 'alice', reason: REASON, secret: '' }),
-    /AUTH_SESSION_SECRET/,
-  );
+  await assert.rejects(() => recoverTwoFactor(db, { user: 'alice', reason: REASON, secret: '' }), /main secret/);
   assert.equal((await all(db, `SELECT 1 FROM "two_factor_admin_code"`)).length, 0);
 });
 
@@ -387,10 +388,17 @@ test('ends Valkey sessions through the revoke script, and only warns when it can
 test('prints the code exactly once, without the secret, and exits 1 on a refusal', opts, async (t) => {
   const created = await database(t);
   await addUser(created.db);
+  const directory = await mkdtemp(join(tmpdir(), 'recover-2fa-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  ensureMainSecret(directory, SECRET);
+  await created.db.query(
+    'CREATE TABLE "setting" ("parent" text, "key" text, "value" text, "updatedAt" timestamptz, UNIQUE ("parent", "key"))',
+  );
+  await writeKeyCheck(created.db, SECRET);
   const env = {
     PATH: process.env.PATH,
     DATABASE_URL: created.url,
-    AUTH_SESSION_SECRET: SECRET,
+    MAIN_SECRET_DIR: directory,
   };
   const run = (args, extra = {}) =>
     spawnSync(process.execPath, [SCRIPT, ...args], { env: { ...env, ...extra }, encoding: 'utf8' });
@@ -412,7 +420,11 @@ test('prints the code exactly once, without the secret, and exits 1 on a refusal
   assert.equal(refused.status, 1);
   assert.match(refused.stderr, /No active user "nobody"/);
   assert.equal(refused.stdout, '');
-  assert.equal(run(['--user', 'alice', '--reason', REASON], { AUTH_SESSION_SECRET: '' }).status, 1);
+  const elsewhere = run(['--user', 'alice', '--reason', REASON], { MAIN_SECRET_DIR: join(directory, 'none') });
+  assert.match(elsewhere.stderr, /There is no main secret in/);
+  await writeKeyCheck(created.db, createMainSecret());
+  const foreign = run(['--user', 'alice', '--reason', REASON]);
+  assert.match(foreign.stderr, /does not belong to this database/);
   assert.equal(run(['--user', 'alice', '--reason', 'short']).status, 1);
   assert.ok(TEST_DATABASE_URL);
 });

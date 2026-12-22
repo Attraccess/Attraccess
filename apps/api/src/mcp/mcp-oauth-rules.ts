@@ -70,28 +70,28 @@ export function parseScope(scope: string | undefined): string[] {
 
 export type StaticOAuthClient = { clientId: string; clientName: string; redirectUris: string[] };
 
-/** `MCP_OAUTH_CLIENTS`: optional JSON array of `{ client_id, client_name?, redirect_uris }`. */
+/** The pre-registered clients from Settings: optional JSON array of `{ client_id, client_name?, redirect_uris }`. */
 export function parseStaticClients(raw: string | undefined): StaticOAuthClient[] {
   if (!raw?.trim()) return [];
   let parsed: unknown;
   try {
     parsed = JSON.parse(raw);
   } catch {
-    throw new Error('MCP_OAUTH_CLIENTS must be valid JSON');
+    throw new Error('The MCP clients must be valid JSON');
   }
-  if (!Array.isArray(parsed)) throw new Error('MCP_OAUTH_CLIENTS must be a JSON array');
+  if (!Array.isArray(parsed)) throw new Error('The MCP clients must be a JSON array');
   const ids = new Set<string>();
   return parsed.map((value) => {
     const client = (value ?? {}) as Record<string, unknown>;
     const clientId = client.client_id;
     if (typeof clientId !== 'string' || !/^[A-Za-z0-9._~-]{1,128}$/.test(clientId) || ids.has(clientId)) {
-      throw new Error('MCP_OAUTH_CLIENTS: invalid or duplicate client_id');
+      throw new Error('MCP clients: invalid or duplicate client_id');
     }
     ids.add(clientId);
     const redirectUris = client.redirect_uris;
     if (!Array.isArray(redirectUris) || redirectUris.length === 0 || !redirectUris.every(isAllowedRedirectUri)) {
       throw new Error(
-        `MCP_OAUTH_CLIENTS: client ${clientId} needs redirect_uris that are https or loopback http without a fragment`,
+        `MCP clients: client ${clientId} needs redirect_uris that are https or loopback http without a fragment`,
       );
     }
     const clientName =

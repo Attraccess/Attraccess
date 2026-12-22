@@ -120,6 +120,15 @@ export const SETTING_KEYS = [
   'smtp.userChanged',
   'smtp.passConfigured',
   'smtp.passwordChanged',
+  'server.frontendUrl',
+  'server.trustedOrigins',
+  'server.trustProxy',
+  'server.sessionCookieMaxAgeMs',
+  'server.maxFileSizeBytes',
+  'server.imageCacheMaxAgeDays',
+  'server.mcpOauthClients',
+  'server.licenseServerEnabled',
+  'server.telemetryEnabled',
   'audit.enabled',
   'audit.domains',
   'audit.plugin_domains_disabled',
@@ -516,6 +525,16 @@ function safeNetworkRestrictionValue(key: string, value: string): boolean {
   return false;
 }
 
+/** Audit values of the server settings that are not plain numbers. Long lists end in an ellipsis. */
+const SAFE_SERVER_VALUES: Readonly<Record<string, (value: string) => boolean>> = {
+  'server.frontendUrl': (value) => value === safeAuditOrigin(value),
+  'server.trustedOrigins': (value) => /^[0-9A-Za-z:/.,[\]-]*…?$/.test(value),
+  'server.trustProxy': (value) => /^[0-9A-Za-z:/., ]*…?$/.test(value),
+  'server.mcpOauthClients': (value) => /^[0-9A-Za-z._~,-]*…?$/.test(value),
+  'server.licenseServerEnabled': (value) => value === 'true' || value === 'false',
+  'server.telemetryEnabled': (value) => value === 'true' || value === 'false',
+};
+
 function safeSettingValue(key: string, value: unknown): boolean {
   if (typeof value !== 'string') return false;
   if (key === 'app.defaultLanguage') return value === 'en' || value === 'de';
@@ -527,6 +546,7 @@ function safeSettingValue(key: string, value: unknown): boolean {
   if (key.startsWith('networkRestriction.') && !key.endsWith('.enabled'))
     return safeNetworkRestrictionValue(key, value);
   if (value === '') return true;
+  if (Object.hasOwn(SAFE_SERVER_VALUES, key)) return SAFE_SERVER_VALUES[key](value);
   if (['app.url', 'app.publicInternetUrl'].includes(key)) return value === safeAuditOrigin(value);
   if (key === 'smtp.host') return value === safeAuditHost(value);
   if (key === 'smtp.from') return value === 'configured' || value === safeAuditSender(value);

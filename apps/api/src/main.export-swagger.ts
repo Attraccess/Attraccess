@@ -10,8 +10,6 @@ async function main() {
   logger.log('Bootstrapping');
 
   process.env.DISABLE_PLUGINS = 'true';
-  // A build step, never an instance: no license server connection, even if a lifecycle hook ever runs here.
-  process.env.LICENSE_SERVER_ENABLED = 'false';
   const main = await import('./main.bootstrap');
   const { app, swaggerDocumentFactory } = await main.bootstrap();
 

@@ -1,4 +1,4 @@
-// Shared CIDR matching: the TRUST_PROXY policy and the network restriction both match addresses against subnets.
+// Shared CIDR matching: the trusted proxies and the network restriction both match addresses against subnets.
 import { BlockList, isIP } from 'net';
 
 /** An IPv4-mapped IPv6 address (`::ffff:a.b.c.d`) is the IPv4 address it wraps; anything else is returned as is. */

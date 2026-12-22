@@ -8,7 +8,7 @@ import {
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { ApiBodyOptions } from '@nestjs/swagger';
-import { StorageEnvSchema } from '../../../config/storage.config';
+import { serverSettings } from '../../../settings/server-settings';
 import { FileUploadValidationError } from '../../../common/errors/file-upload-validation.error';
 
 /** The multipart field the image comes in. */
@@ -28,8 +28,11 @@ export const FORM_IMAGE_BODY: ApiBodyOptions = {
  * full of form fields is refused before any of it is kept (the public phone endpoints read it before they check the
  * token).
  */
-export const formImageUploadLimits = (maxBytes: number) => ({
-  fileSize: maxBytes,
+export const formImageUploadLimits = () => ({
+  /** Read for each request: a changed upload limit applies at once. */
+  get fileSize() {
+    return serverSettings().maxFileSizeBytes;
+  },
   files: 1,
   fields: 0,
   fieldSize: 1024,
@@ -44,8 +47,7 @@ export const formImageUploadLimits = (maxBytes: number) => ({
  * so it never fills the memory.
  */
 export function FormImageUploadInterceptor(): Type<NestInterceptor> {
-  const maxBytes = StorageEnvSchema.parse(process.env).MAX_FILE_SIZE_BYTES;
-  const Multer = FileInterceptor(FORM_IMAGE_FIELD, { limits: formImageUploadLimits(maxBytes) });
+  const Multer = FileInterceptor(FORM_IMAGE_FIELD, { limits: formImageUploadLimits() });
   class FormImageUpload implements NestInterceptor {
     private readonly multer = new Multer();
 
@@ -54,7 +56,9 @@ export function FormImageUploadInterceptor(): Type<NestInterceptor> {
         return await this.multer.intercept(context, next);
       } catch (error) {
         if (error instanceof PayloadTooLargeException) {
-          throw new FileUploadValidationError(`File size exceeds maximum allowed size of ${maxBytes} bytes`);
+          throw new FileUploadValidationError(
+            `File size exceeds maximum allowed size of ${serverSettings().maxFileSizeBytes} bytes`,
+          );
         }
         if (error instanceof BadRequestException) {
           throw new FileUploadValidationError(error.message);

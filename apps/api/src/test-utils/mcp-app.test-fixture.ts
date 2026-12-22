@@ -1,3 +1,5 @@
+import { APP_KEYS, APP_PARENT } from '../settings/constants';
+import { SettingsStoreService } from '../settings/settings-store.service';
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -33,11 +35,8 @@ export async function startMcpTestApp(publicUrl: string) {
 
 async function bootMcpTestApp(publicUrl: string, databaseEnv: ReturnType<typeof createTestDatabaseEnv>) {
   process.env.DISABLE_PLUGINS = 'true';
-  process.env.AUTH_SESSION_SECRET ??= 'mcp-integration-session-secret-0123456789';
   // A developer's .env may point at a real Valkey; these tests run without one.
   delete process.env.VALKEY_URL;
-  process.env.ATTRACCESS_URL = publicUrl;
-  process.env.ATTRACCESS_PUBLIC_INTERNET_URL = publicUrl;
   const { PluginModule } = await import('../plugin-system/plugin.module');
   const { PluginService } = await import('../plugin-system/plugin.service');
   PluginService.configure({ PLUGIN_DIR: '', RESTART_BY_EXIT: false });
@@ -51,8 +50,11 @@ async function bootMcpTestApp(publicUrl: string, databaseEnv: ReturnType<typeof 
   const app = moduleRef.createNestApplication<NestExpressApplication>({ logger: ['error', 'warn'] });
   const appConfig = app.get(ConfigService).get<AppConfigType>('app') as AppConfigType;
   const logger = new Logger('McpTestApp');
-  configureBootstrapHttp(app, appConfig, logger);
+  configureBootstrapHttp(app);
   configureBootstrapApi(app, appConfig, logger);
+  const store = app.get(SettingsStoreService);
+  await store.setPlainSetting(APP_PARENT, APP_KEYS.url, publicUrl);
+  await store.setPlainSetting(APP_PARENT, APP_KEYS.publicInternetUrl, publicUrl);
   await app.init();
   return new McpTestApp(app, databaseEnv);
 }

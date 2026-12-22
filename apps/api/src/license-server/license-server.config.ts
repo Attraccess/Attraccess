@@ -1,24 +1,26 @@
 import { ConfigService } from '@nestjs/config';
 import type { AppConfigType } from '../config/app.config';
+import { serverSettings } from '../settings/server-settings';
 
 export interface LicenseServerSettings {
-  /** False: nothing in this module makes a request or runs a timer. */
+  /** False: nothing in this module makes a request. */
   enabled: boolean;
   telemetryEnabled: boolean;
   url: string;
 }
 
 /**
- * The license server settings of the application configuration; its schema owns the defaults. Without a loaded
- * configuration (a test module without it) the license server stays off.
+ * Whether this installation may contact the license server (Settings → General) and where it is (`LICENSE_SERVER_URL`).
+ * While nobody has decided, in the first-time setup of a new installation, it counts as off.
  */
 export function licenseServerSettings(config: ConfigService): LicenseServerSettings {
   const app = config.get<AppConfigType>('app');
-  const enabled = app?.LICENSE_SERVER_ENABLED === true;
+  const { licenseServerEnabled, telemetryEnabled } = serverSettings();
+  const enabled = licenseServerEnabled === true && !!app?.LICENSE_SERVER_URL;
   return {
     enabled,
     // Telemetry travels over the license server connection: without it there is nothing to send.
-    telemetryEnabled: enabled && app?.TELEMETRY_ENABLED === true,
+    telemetryEnabled: enabled && telemetryEnabled === true,
     url: app?.LICENSE_SERVER_URL ?? '',
   };
 }

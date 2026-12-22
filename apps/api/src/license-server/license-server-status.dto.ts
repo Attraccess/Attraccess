@@ -5,11 +5,11 @@ export const LICENSE_SERVER_CONNECTIONS = ['disabled', 'registering', 'connected
 export type LicenseServerConnectionStatus = (typeof LICENSE_SERVER_CONNECTIONS)[number];
 
 export class LicenseServerStatusDto {
-  @ApiProperty({ description: 'LICENSE_SERVER_ENABLED. False: this instance makes no request to the license server.' })
+  @ApiProperty({ description: 'The setting. False: this instance makes no request to the license server.' })
   enabled!: boolean;
 
   @ApiProperty({
-    description: 'Whether the daily telemetry report is sent (TELEMETRY_ENABLED, and the license server on).',
+    description: 'Whether the daily telemetry report is sent (its setting, and the license server on).',
   })
   telemetryEnabled!: boolean;
 

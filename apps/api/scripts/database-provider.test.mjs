@@ -17,7 +17,7 @@ import { createTestDatabase, skipWithoutPostgres } from './lib/test-postgres.mjs
 
 const provider = path.resolve('apps/api/scripts/lib/database-provider.mjs');
 const seed = path.resolve('apps/api/scripts/seed-dev-user.mjs');
-const reencrypt = path.resolve('apps/api/scripts/reencrypt-card-keys.mjs');
+const mainSecret = path.resolve('apps/api/scripts/main-secret.mjs');
 const cleanEnv = (extra) => ({ PATH: process.env.PATH, ...extra });
 
 test('defaults to postgres, accepts it case-insensitively and rejects everything else by name', () => {
@@ -131,15 +131,13 @@ test('the provider CLI validates DATABASE_TYPE for the shell setup scripts', () 
   assert.match(bad.stderr, /Unsupported DATABASE_TYPE "oracle"/);
 });
 
-test('the seed and re-encryption commands refuse an unsupported DATABASE_TYPE before touching any database', () => {
+test('the seed and main secret commands refuse an unsupported DATABASE_TYPE before touching any database', () => {
   const env = cleanEnv({
     DATABASE_TYPE: 'oracle',
     DATABASE_URL: 'postgres://u:p@127.0.0.1:1/none',
-    OLD_AUTH_SESSION_SECRET: 'old',
-    NEW_AUTH_SESSION_SECRET: 'new',
   });
-  for (const script of [seed, reencrypt]) {
-    const result = spawnSync(process.execPath, [script], { env, encoding: 'utf8' });
+  for (const args of [[seed], [mainSecret, 'change']]) {
+    const result = spawnSync(process.execPath, args, { env, encoding: 'utf8' });
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /Unsupported DATABASE_TYPE "oracle"/);
   }
