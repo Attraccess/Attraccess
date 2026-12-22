@@ -28,6 +28,7 @@ Flows remember a device by its Matter node ID and a part by its endpoint number.
 - An action counts as **done** when the device reports the state you asked for. For a command that no value of the device shows, it is enough that the device accepted it.
 - A door lock may take up to 30 seconds. Without a clear answer the action has failed, although the device **may have acted**. Connect the output **Failed**, for example to notify somebody.
 - A command is **never sent twice**, not even after a timeout, a lost connection or a restart.
+- While a device cannot be reached, a step with **On failure** = **Fail flow** (the default, also for the devices picked in the simple editor) refuses the action that started the flow: at usage start, no session begins; at usage end, **the session is not ended** and keeps running. End it again once the device is reachable.
 - A jammed lock (reason `device_faulted`) and a lock that asks for a PIN (`pin_required`) refuse the command before anything is sent.
 - The commands appear in the [history of the device](plugins/matter/data-model.md#actuation-history).
 
