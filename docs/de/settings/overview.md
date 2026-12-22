@@ -27,7 +27,20 @@ Allgemeine Einstellungen fuer die Attraccess-Instanz:
 | **Standardsprache des Systems** | Deutsch oder Englisch als Ersatzsprache für übersetzte Inhalte. Eine unterstützte Benutzer- oder Browsersprache hat Vorrang. Attractap verwendet während einer Sitzung die unterstützte Sprache des Karteninhabers, sonst die Standardsprache. Auswahl bei der Ersteinrichtung; Administratoren können sie hier ändern. |
 
 > [!TIP]
-> Die meisten Einstellungen koennen auch ueber [Umgebungsvariablen](installation/environment-variables.md) konfiguriert werden. In der Oberflaeche geaenderte Einstellungen ueberschreiben die Standardwerte der Umgebungsvariablen.
+> Nur was Attraccess braucht, bevor es seine Datenbank öffnen kann, und einige technische Optionen sind [Umgebungsvariablen](installation/environment-variables.md). Alles andere stellen Sie hier ein; es gilt ohne Neustart.
+
+### Adresse, Uploads und Bild-Cache
+
+Ebenfalls unter **Allgemein**:
+
+| Einstellung                            | Standard | Beschreibung                                                                                                                                                                                                                                               |
+| -------------------------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Separate Adresse der Weboberfläche** | leer     | Nur wenn die Weboberfläche unter einer anderen Adresse als der Anwendungs-URL ausgeliefert wird. Sie ist eine [zugelassene Website](settings/security.md#zugelassene-websites); die SSO-Abmeldung und die Zustimmungsseite für MCP-Clients führen dorthin. |
+| **Maximale Upload-Größe (MB)**         | 10 MB    | Größtes Bild, das hochgeladen werden kann, höchstens 100 MB.                                                                                                                                                                                               |
+| **Bild-Cache (Tage)**                  | 7 Tage   | Wie lange Browser hochgeladene Ressourcenbilder behalten dürfen, bis zu 365 Tage.                                                                                                                                                                          |
+
+> [!WARNING]
+> **Eine Änderung der Anwendungs-URL hat Folgen.** Passkeys gehören zur Adresse und müssen neu registriert werden, SSO-Anbieter brauchen die neuen Callback-Adressen, und Lizenzen sind an die Adresse gebunden. Richten Sie zuerst die neue Adresse ein und ändern Sie sie danach hier.
 
 ## Lizenzschlüssel
 
@@ -50,7 +63,7 @@ Ein Schlüssel, der ungültig wird oder abläuft, gewährt nichts mehr und ist i
 
 ### Lizenzserver
 
-Neben den Schlüsseln zeigt die Karte **Lizenzserver** die Verbindung (**Wird registriert**, **Verbunden**, **Verbunden, stündliche Prüfung** oder **Nicht erreichbar**), die Zeit der letzten Synchronisierung, die Instanz-ID, die Version der Schlüsselliste und gegebenenfalls den letzten Fehler. **Jetzt synchronisieren** (mit derselben Berechtigung) fragt den Server sofort. Bei `LICENSE_SERVER_ENABLED=false` steht auf der Karte **Durch LICENSE_SERVER_ENABLED deaktiviert**. Die Karte zeigt außerdem, ob der tägliche Telemetriebericht gesendet wird (`TELEMETRY_ENABLED`), und verlinkt auf [was gesendet wird und wie man es abschaltet](installation/license-server.md). Solange der Server nicht erreichbar ist, funktioniert alles weiter.
+Neben den Schlüsseln zeigt die Karte **Lizenzserver** die Verbindung (**Wird registriert**, **Verbunden**, **Verbunden, stündliche Prüfung** oder **Nicht erreichbar**), die Zeit der letzten Synchronisierung, die Instanz-ID, die Version der Schlüsselliste und gegebenenfalls den letzten Fehler. **Jetzt synchronisieren** (mit derselben Berechtigung) fragt den Server sofort. Hier schalten Sie auch die Verbindung zum Lizenzserver und den täglichen Telemetriebericht ein und aus. Die Karte verlinkt auf [was gesendet wird und wie man es abschaltet](installation/license-server.md). Solange der Server nicht erreichbar ist, funktioniert alles weiter.
 
 ## Sichtbarkeit der Maschinenliste
 
@@ -145,7 +158,7 @@ Abhaengig von Ihrer Attraccess-Version und installierten Plugins koennen zusaetz
 
 - **Erscheinungsbild** -- Anpassung des Erscheinungsbilds der Anwendung. Siehe [Erscheinungsbild](setup/branding.md).
 - **E-Mail-Vorlagen** -- Benachrichtigungs-E-Mails anpassen. Siehe [E-Mail-Vorlagen](setup/email-templates.md).
-- **Sicherheit** -- Cookie- und Sitzungseinstellungen. Siehe [Sicherheit](settings/security.md).
+- **Sicherheit** -- Anmelde-Cookie, zugelassene Websites, vertrauenswürdige Proxys, MCP-Clients, Drosselung und Netzwerkbeschränkung. Siehe [Sicherheit](settings/security.md).
 
 ## Plugin-Bereiche
 
@@ -153,7 +166,7 @@ Plugins, die Geräte oder eine eigene Verwaltung anbieten, können dieser Seite 
 
 ## Siehe auch
 
-- [Umgebungsvariablen](installation/environment-variables.md) -- Alle Konfigurationsoptionen
+- [Umgebungsvariablen](installation/environment-variables.md) -- Technische Optionen außerhalb der Einstellungen
 - [Ersteinrichtung](setup/first-time-setup.md) -- Erstmalige Konfiguration
 - [E-Mail / SMTP](setup/smtp-email.md) -- E-Mail-Server einrichten
 - [Erscheinungsbild](setup/branding.md) -- Erscheinungsbild anpassen

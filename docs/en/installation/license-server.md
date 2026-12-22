@@ -5,7 +5,7 @@
 Attraccess instances can get their licenses online from the Attraccess license server. A new, extended or changed license arrives by itself, and a removed one leaves the instance the next time it connects. The same connection sends a daily telemetry report. Every instance keeps working fully offline.
 
 > [!IMPORTANT]
-> **Upgrading to a version with this feature starts the connection without anyone doing anything.** After the upgrade, the instance registers at `https://license.attraccess.com` in the background and sends one telemetry report per day. To prevent this, set the [environment variables](#opting-out) **before** you update (see [Updating](installation/updating.md#license-server-and-telemetry-after-an-upgrade)).
+> **Nothing is sent before you decide.** A new installation asks in its [setup wizard](setup/first-time-setup.md) whether to use the license server and to send telemetry (both are switched on in the form) and makes no request before that. **An existing installation stays connected after an update** unless it had switched the connection off: that choice is kept. An update from a version without this feature starts the connection by itself, see [Updating](installation/updating.md#license-server-and-telemetry-after-an-upgrade).
 
 ## How licenses arrive
 
@@ -93,13 +93,14 @@ The server answers a second report for the same day with "already received"; the
 
 ## Opting out
 
-| Variable                 | Default                          | Effect                                                                                                                                |
-| ------------------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `LICENSE_SERVER_ENABLED` | `true`                           | `false` turns off registration, sync, the event connection and telemetry. The instance makes no request to the license server at all. |
-| `TELEMETRY_ENABLED`      | `true`                           | `false` sends no telemetry. The license sync keeps working.                                                                           |
-| `LICENSE_SERVER_URL`     | `https://license.attraccess.com` | The address of the license server.                                                                                                    |
+Both switches are under **Settings → General**. A change applies without a restart, on other API instances within about a minute.
 
-Settings → General → License server says **Disabled by LICENSE_SERVER_ENABLED** when the license server is off, and whether telemetry is on or off.
+| Setting                           | Off means                                                                                                         |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| **Connect to the license server** | No registration, sync, event connection or telemetry. The instance makes no request to the license server at all. |
+| **Send telemetry**                | No telemetry. The license sync keeps working.                                                                     |
+
+The address of the license server is the environment variable `LICENSE_SERVER_URL` (default `https://license.attraccess.com`).
 
 > [!NOTE]
 > With the license server off, nothing removes a managed key that is already stored: it keeps granting its benefits until it expires. To have withdrawn licenses removed, turn the license server on until one sync has run.
@@ -114,5 +115,5 @@ A license key that expires while Attraccess runs stops granting its benefits rig
 - For companies, associations and others, the URL usually names an organization. **For hobbyists and sole traders the URL and IP address can be personal data under the GDPR.** The license server's operator is the controller of this data; mention it in your own privacy notice if that applies to you.
 - Telemetry contains counts, totals and install facts only, never email addresses, names, user IDs or free text.
 - **Retention: 24 months.** Reports are deleted automatically after that.
-- **Upgrading starts the connection by itself.** An instance that is updated to this version contacts the license server without anyone acting, unless it is switched off with the environment variables above before.
-- To stop it: set `TELEMETRY_ENABLED=false` (no telemetry, licenses still sync) or `LICENSE_SERVER_ENABLED=false` (no contact at all). To have the data stored for an instance deleted, contact the operator of the license server with the instance ID.
+- **An update from a version without the license server starts the connection by itself**, unless you switch it off for the first start (see [Updating](installation/updating.md#license-server-and-telemetry-after-an-upgrade)). A new installation asks first.
+- To stop it: switch off **Send telemetry** (no telemetry, licenses still sync) or **Connect to the license server** (no contact at all) under **Settings → General**. To have the data stored for an instance deleted, contact the operator of the license server with the instance ID.

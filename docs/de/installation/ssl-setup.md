@@ -99,6 +99,11 @@ services:
     restart: unless-stopped
 ```
 
+### Nach dem Einrichten des Proxys
+
+- Stellen Sie unter **Einstellungen → Allgemein** die **Anwendungs-URL** auf die `https`-Adresse (der Einrichtungsassistent trägt sie ein, wenn Sie Attraccess dort öffnen).
+- Stellen Sie unter **Einstellungen → Sicherheit** die **vertrauenswürdigen Proxys** ein, meist auf `1`. Siehe [Reverse Proxies und die echte Client-IP](settings/security.md#reverse-proxies-und-die-echte-client-ip).
+
 ## Option 2: Selbst-signierte Zertifikate
 
 Attraccess kann selbst-signierte Zertifikate automatisch erzeugen. Dies ist nur für Testumgebungen geeignet.
@@ -109,7 +114,7 @@ Setzen Sie in Ihrer `.env`:
 SSL_GENERATE_SELF_SIGNED_CERTIFICATES=true
 ```
 
-Die Zertifikate werden beim Start automatisch erzeugt und im Speicherverzeichnis abgelegt.
+Die Zertifikate werden beim Start automatisch erzeugt und im Speicherverzeichnis abgelegt. Sie gelten für den Hostnamen der **Anwendungs-URL** aus den Einstellungen und für `localhost`. Vor der Ersteinrichtung gibt es noch keine Adresse, das erste Zertifikat gilt daher nur für `localhost`: Starten Sie Attraccess nach der Einrichtung neu, um eines für Ihre Adresse zu erhalten.
 
 > [!WARNING]
 > Browser zeigen bei selbst-signierten Zertifikaten eine Warnung an. Verwenden Sie diese Option nicht in Produktionsumgebungen.

@@ -36,7 +36,7 @@ MCP clients that support the MCP authorization flow need no token. They find eve
 
 If the app is unknown or asks to return to an address it did not register, Attraccess shows an error page and never sends the browser to that address. Errors in the request of a self-registered app with an `https` redirect URI are shown on that page too; operator-registered apps and apps on this device (`localhost`) get the error back as an OAuth error redirect.
 
-Access tokens last 15 minutes. Refresh tokens rotate on every use and stop working after 7 days in total. If an already-used refresh token is presented again, the whole connection is revoked. Tokens are stored only as keyed hashes derived from `AUTH_SESSION_SECRET`, so changing that secret ends all OAuth connections, just like all sign-in sessions.
+Access tokens last 15 minutes. Refresh tokens rotate on every use and stop working after 7 days in total. If an already-used refresh token is presented again, the whole connection is revoked. Tokens are stored only as keyed hashes derived from the [main secret](settings/security.md#main-secret), so [changing it](settings/security.md#changing-the-main-secret) ends all OAuth connections, just like all sign-in sessions.
 
 A client can name the permissions it needs as a space-separated `scope`. Without a scope it asks for all your permissions. The consent page marks permissions you do not have. The permissions you select are what the connection gets, and the token response reports them as `scope`. If the approval is sent without a permission selection (an approve call with no body), the requested scope applies; if that exceeds your permissions, or you hold no permissions at all, the client receives `invalid_scope` and no access. At every request the client has the permissions that were granted **and** that you hold right now, so removing a role in Attraccess removes the access on the next call.
 
@@ -50,17 +50,23 @@ Under **Account → Advanced → AI clients (MCP)**, the list **Connected AI app
 
 ### Static clients
 
-Clients that cannot register themselves can be configured with the optional `MCP_OAUTH_CLIENTS` environment variable, a JSON array:
+Clients that cannot register themselves can be entered under **Settings → Security**, **MCP OAuth clients**, as a JSON array:
 
-```bash
-MCP_OAUTH_CLIENTS='[{"client_id":"my-agent","client_name":"My agent","redirect_uris":["http://localhost:8123/callback"]}]'
+```json
+[
+  {
+    "client_id": "my-agent",
+    "client_name": "My agent",
+    "redirect_uris": ["http://localhost:8123/callback"]
+  }
+]
 ```
 
-An invalid `MCP_OAUTH_CLIENTS` value is ignored with an error in the log; Attraccess still starts.
+`client_name` is optional. The redirect URIs must use `https`, or `http` on this device (`localhost`). An invalid value is refused when you save. A change applies without a restart; removing a client ends its connections.
 
 ### HTTPS requirement
 
-OAuth is available only when the public URL (Settings, or `ATTRACCESS_URL`) uses `https` or points at localhost. On a plain-HTTP LAN address Attraccess still starts and `/api/mcp` works with API tokens, but the OAuth endpoints answer `404` (error `oauth_disabled`) and a warning is logged at startup.
+OAuth is available only when the public URL (**Application URL** in Settings) uses `https` or points at localhost. On a plain-HTTP LAN address Attraccess still starts and `/api/mcp` works with API tokens, but the OAuth endpoints answer `404` (error `oauth_disabled`) and a warning is logged at startup.
 
 When a reverse proxy sits in front of Attraccess it must forward `/.well-known/*` and `/api/mcp` to the API and must not buffer `/api/mcp`.
 

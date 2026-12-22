@@ -4,15 +4,18 @@
 
 Attraccess hält seine Daten an zwei Orten. Ein Backup muss beide enthalten, zu ungefähr gleicher Zeit gesichert:
 
-| Was                                      | Wo                                                          | Inhalt                                                                                                      |
-| ---------------------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| **PostgreSQL-Datenbank** (`attraccess`)  | Der Dienst `postgres` Ihres Stacks (Volume `postgres-data`) | Alle Einstellungen, Benutzer, Ressourcen, Nutzung, Abrechnung, Audit-Log **und die Tabellen aller Plugins** |
-| **Storage-Verzeichnis** (`/app/storage`) | Das Volume `attraccess-storage`                             | `cdn/` (hochgeladene Dateien), `plugins/` (installierte Plugins), `cache/` (kann regeneriert werden)        |
+| Was                                      | Wo                                                          | Inhalt                                                                                                                                                                       |
+| ---------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **PostgreSQL-Datenbank** (`attraccess`)  | Der Dienst `postgres` Ihres Stacks (Volume `postgres-data`) | Alle Einstellungen, Benutzer, Ressourcen, Nutzung, Abrechnung, Audit-Log **und die Tabellen aller Plugins**                                                                  |
+| **Storage-Verzeichnis** (`/app/storage`) | Das Volume `attraccess-storage`                             | `secrets/` (das [Hauptgeheimnis](settings/security.md#hauptgeheimnis)), `cdn/` (hochgeladene Dateien), `plugins/` (installierte Plugins), `cache/` (kann regeneriert werden) |
+
+> [!IMPORTANT]
+> **Ein Backup nur der Datenbank reicht nicht.** Lizenzschlüssel, Zugangsdaten für SSO, MQTT und Zahlungen, Karten- und Reader-Schlüssel sowie Zwei-Faktor-Geheimnisse liegen verschlüsselt in der Datenbank. Das [Hauptgeheimnis](settings/security.md#hauptgeheimnis), das sie öffnet, ist die Datei `secrets/main-secret` im Storage-Verzeichnis. Stellen Sie die Datenbank ohne diese Datei wieder her, startet Attraccess nicht. Das gilt auch für Backup-Funktionen, die nur die Datenbank umfassen, etwa die eingebaute von Coolify.
 
 > [!NOTE]
 > Die Datenbank ist der wichtigste Teil. Ohne sie sind alle Konfigurationen und Daten verloren. Eine Kopie des Datenverzeichnisses eines laufenden PostgreSQL ist **kein** gültiges Backup: Verwenden Sie `pg_dump`, wie unten beschrieben.
 
-Bewahren Sie außerdem Ihre `.env`-Datei (sie enthält `AUTH_SESSION_SECRET` und das Datenbankpasswort) und die Daten weiterer Dienste Ihres Stacks (z. B. Mosquitto- oder Grafana-Volumes) sicher auf. Sie gehören nicht zum Storage-Volume.
+Bewahren Sie außerdem Ihre `.env`-Datei (sie enthält das Datenbankpasswort) und die Daten weiterer Dienste Ihres Stacks (z. B. Mosquitto- oder Grafana-Volumes) sicher auf. Sie gehören nicht zum Storage-Volume.
 
 ## Inhalt und Voraussetzungen eines Backups
 
@@ -20,7 +23,9 @@ Die Datenbank enthält die Kerndaten **und die Tabellen aller Plugins** samt Mig
 
 - Datenbank zusammen mit dem Ordner `plugins/` wiederherstellen und die Attraccess-Version starten, mit der das Backup erstellt wurde, oder eine neuere. Neuere Versionen aktualisieren die Datenbank beim Start; eine ältere Version kann eine von einer neueren migrierte Datenbank nicht öffnen.
 - Guthaben, Preis-Snapshots und Zählerwerte liegen als exakte Werte vor und kommen unverändert zurück.
-- Behalten Sie den `AUTH_SESSION_SECRET` aus der Zeit des Backups. Er schützt die gespeicherten Reader-Kopplungsschlüssel.
+- Stellen Sie Datenbank und Storage-Verzeichnis **aus demselben Backup** wieder her: Das Hauptgeheimnis in `secrets/` gehört zu dieser Datenbank. Attraccess prüft das bei jedem Start und ändert nichts, wenn beides nicht zusammenpasst.
+- Ein Datenbank-Backup von **vor der Umstellung auf das Hauptgeheimnis** können Sie in die neue Version einspielen: Attraccess stellt es beim nächsten Start erneut um. Dafür braucht es das alte Geheimnis, das es in `secrets/previous-secrets.json` aufbewahrt. Fehlt dieser Ordner, etwa weil Sie auch das Storage-Verzeichnis des alten Backups eingespielt haben, setzen Sie `AUTH_SESSION_SECRET` für einen Start noch einmal auf den alten Wert (siehe [Weniger Umgebungsvariablen](installation/updating.md#weniger-umgebungsvariablen)).
+- Wer das Storage-Backup und die Datenbank hat, kann die gespeicherten Zugangsdaten lesen. Bewahren Sie Backups verschlüsselt oder an einem geschützten Ort auf.
 - Ein 1.x-**SQLite**-Backup (`attraccess.sqlite`) wird nicht mit `pg_restore` eingespielt. Legen Sie die Datei als `attraccess.sqlite` in das Storage-Verzeichnis (ein Name mit Zeitstempel aus `sqlite-backup/` wird ignoriert) und starten Sie Attraccess 2.0 mit einer leeren PostgreSQL-Datenbank: Der Start importiert ihre Kerndaten (nicht die Plugin-Daten), siehe [Aktualisierung](installation/updating.md#umzug-von-sqlite-auf-postgresql).
 
 Backups von Attraccess 2.0 sind PostgreSQL-Backups. Dieselben Anforderungen (stabile Bezeichner, Zeitstempel, exakte Werte, Plugin-Daten und Migrationsstand) bilden den [Backup- und Restore-Vertrag](developer/adding-a-database-backend.md#backup-und-restore-vertrag), den jedes Datenbank-Backend einhalten muss.
@@ -38,7 +43,7 @@ mkdir -p backups
 docker compose exec -T postgres sh -c 'pg_dump -Fc -U "$POSTGRES_USER" attraccess' \
   > backups/attraccess-db-$(date +%Y%m%d).dump
 
-# Storage-Volume (Uploads, Plugins)
+# Storage-Volume (Hauptgeheimnis, Uploads, Plugins)
 docker run --rm \
   -v attraccess-storage:/data:ro \
   -v $(pwd)/backups:/backup \
@@ -99,7 +104,7 @@ docker compose start attraccess
 
 ## balena: restic-Sidecar
 
-Der balena-Stack (`docker-compose.balena.yml`) enthält einen Dienst `backup`. Er sichert jede Nacht die PostgreSQL-Datenbank (`pg_dump -Fc`), lädt den Dump zusammen mit den Volumes des Stacks (Proxy-Daten und Zertifikate, `attraccess-storage`, webhook-site, RabbitMQ, zigbee2mqtt, Prometheus, Grafana, config-ui) in ein verschlüsseltes [restic](https://restic.net)-Repository hoch und entfernt alte Snapshots.
+Dieser Abschnitt beschreibt das Backup eines balena-Geräts; die ganze Einrichtung zeigt [balena-Gerät einrichten](installation/balena-setup.md). Der balena-Stack (`docker-compose.balena.yml`) enthält einen Dienst `backup`. Er sichert jede Nacht die PostgreSQL-Datenbank (`pg_dump -Fc`), lädt den Dump zusammen mit den Volumes des Stacks (Proxy-Daten und Zertifikate, `attraccess-storage`, webhook-site, RabbitMQ, zigbee2mqtt, Prometheus, Grafana, config-ui) und dem Hauptgeheimnis des Geräts in ein verschlüsseltes [restic](https://restic.net)-Repository hoch und entfernt alte Snapshots.
 
 **Attraccess startet nicht ohne Backup-Einstellungen.** Bei jedem Start prüft der Dienst, ob seine Einstellungen vorhanden und gültig sind (`BACKUP_REPOSITORY`, `BACKUP_PASSWORD`, die Datenbank-URL, der Zeitplan, `BACKUP_MAX_AGE_HOURS`, `BACKUP_CONNECT_TIMEOUT_SECONDS`). Die Datenbank-URL (`DATABASE_URL` bzw. `BACKUP_DATABASE_URL`, falls gesetzt) muss eine `postgres://`- oder `postgresql://`-URL sein; `BACKUP_MAX_AGE_HOURS` und `BACKUP_CONNECT_TIMEOUT_SECONDS` müssen, falls gesetzt, ganze Zahlen größer als 0 sein. Erst dann lässt er den Dienst `attraccess` starten; bis dahin protokolliert dieser `waiting for the backup service`. Fehlt eine Einstellung oder ist sie ungültig, beendet sich der Dienst `backup` mit einem Fehler, der sie nennt, und wird neu gestartet, und der Alarm [`BackupNotConfigured`](monitoring/prometheus-grafana.md#backup-alarme) löst aus. Ein Gerät ohne Backup erscheint so als fehlerhafter Dienst, statt unbemerkt zu bleiben. Um bewusst ohne Backup zu arbeiten, setzen Sie `BACKUP_DISABLED=true`: Der Dienst protokolliert dann eine Warnung, Attraccess startet, und die Warnung `BackupsDisabled` löst aus.
 
@@ -149,19 +154,23 @@ balena-engine exec -it <backup-container> attraccess-backup snapshots
 
 3. Starten Sie die übrigen Dienste wieder.
 
-Für eine Wiederherstellung auf einem neuen Gerät starten Sie den Stack, setzen dieselben `BACKUP_*`-Variablen (auch `BACKUP_HOST`, falls Sie es gesetzt haben), stoppen die übrigen Dienste und führen die Wiederherstellung mit `--force` und der Snapshot-ID aus: Der erste Start von Attraccess hat die (leeren) Tabellen bereits angelegt, `--force` ersetzt sie. Tun Sie das, **bevor** das erste geplante Backup des neuen Geräts läuft (standardmäßig um 03:00 Uhr): Dieses Backup sichert die leere neue Installation und wird zu `latest`. Ist es schon gelaufen, wählen Sie den Snapshot des alten Geräts anhand seines Zeitpunkts in der Liste von `snapshots`.
+Für eine Wiederherstellung auf einem neuen Gerät starten Sie den Stack, setzen dieselben Variablen wie auf dem alten Gerät (`BACKUP_*`, auch `BACKUP_HOST`, falls Sie es gesetzt haben, und `ATTRACCESS_BASE_DOMAIN`), stoppen die übrigen Dienste und führen die Wiederherstellung mit `--force` und der Snapshot-ID aus: Der erste Start von Attraccess hat die (leeren) Tabellen bereits angelegt, `--force` ersetzt sie. Tun Sie das, **bevor** das erste geplante Backup des neuen Geräts läuft (standardmäßig um 03:00 Uhr): Dieses Backup sichert die leere neue Installation und wird zu `latest`. Ist es schon gelaufen, wählen Sie den Snapshot des alten Geräts anhand seines Zeitpunkts in der Liste von `snapshots`. Der Snapshot enthält das Hauptgeheimnis des alten Geräts. Starten Sie nach der Wiederherstellung **alle** Dienste neu, damit sie die dazugehörigen Passwörter übernehmen.
 
 ## Coolify
 
 Das Coolify-Template enthält einen PostgreSQL-Dienst. Nutzen Sie dafür die eigenen Datenbank-Backups von Coolify: Öffnen Sie die PostgreSQL-Ressource, wechseln Sie zu **Backups** und aktivieren Sie einen Zeitplan und ein S3-Ziel. Coolify legt `pg_dump`-Dateien ab, die Sie über dieselbe Seite oder mit dem oben gezeigten `pg_restore`-Befehl wiederherstellen.
 
-Das Coolify-Backup umfasst nur die Datenbank. Sichern Sie das Storage-Volume (`/app/storage`: Uploads und Plugins) getrennt, etwa mit dem `tar`-Befehl von oben auf dem Coolify-Host oder mit den Volume-Backup-Funktionen von Coolify.
+**Das Coolify-Backup umfasst nur die Datenbank und reicht allein nicht aus.** Sichern Sie zusätzlich das Storage-Volume (`/app/storage`: Hauptgeheimnis, Uploads und Plugins), etwa mit dem `tar`-Befehl von oben auf dem Coolify-Host oder mit den Volume-Backup-Funktionen von Coolify.
 
 Alternativ betreiben Sie denselben restic-Sidecar als zusätzlichen Dienst in Ihrem Coolify-Stack. Ein fertiges Image davon wird nicht veröffentlicht: Bauen Sie es aus dem Repository (`docker build -t attraccess-backup docker/backup` oder ein `build:`-Eintrag, der wie beim Dienst `backup` in `docker-compose.balena.yml` auf `docker/backup` zeigt), setzen Sie die oben genannten `BACKUP_*`-Variablen und `DATABASE_URL` und binden Sie die Volumes, die enthalten sein sollen, unterhalb von `/external-storage` ein. Andernfalls bleiben Sie bei den eigenen PostgreSQL-Backups von Coolify plus einer Sicherung des Storage-Volumes.
 
 ## Matter
 
-Ist das Matter-Plugin installiert, liegt die Matter-Fabric in der PostgreSQL-Datenbank. Die Datenbanksicherung deckt Matter also ab. Der Matter-Sidecar speichert nichts auf der Festplatte. Die Werte sind mit `AUTH_SESSION_SECRET` verschlüsselt: Ohne denselben Schlüssel lässt sich die Fabric nicht wiederherstellen. Siehe [Matter: Backup und Wiederherstellung](plugins/matter/backup-restore.md).
+Ist das Matter-Plugin installiert, liegt die Matter-Fabric in der PostgreSQL-Datenbank. Die Datenbanksicherung deckt Matter also ab. Der Matter-Sidecar speichert nichts auf der Festplatte. Die Werte sind mit einem Schlüssel aus dem [Hauptgeheimnis](settings/security.md#hauptgeheimnis) im Storage-Volume verschlüsselt: Ohne dieses lässt sich die Fabric nicht wiederherstellen. Siehe [Matter: Backup und Wiederherstellung](plugins/matter/backup-restore.md).
+
+## Mehrere API-Instanzen
+
+Alle API-Instanzen einer Installation brauchen dasselbe Hauptgeheimnis. Lassen Sie sie das Storage-Verzeichnis (`/app/storage`) gemeinsam nutzen oder mindestens den Ordner aus `MAIN_SECRET_DIR`, zum Beispiel auf einer Netzwerkfreigabe, und sichern Sie es einmal. Findet eine Instanz zu einer bestehenden Datenbank kein Hauptgeheimnis, hält sie mit einer Meldung an, statt ein neues anzulegen.
 
 ## Tipps
 

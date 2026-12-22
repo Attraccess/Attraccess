@@ -4,15 +4,18 @@
 
 Attraccess keeps its data in two places. A backup must contain both, taken at about the same time:
 
-| What                                   | Where                                                         | Contents                                                                                     |
-| -------------------------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| **PostgreSQL database** (`attraccess`) | The `postgres` service of your stack (volume `postgres-data`) | All settings, users, resources, usage, billing, audit log, **and the tables of all plugins** |
-| **Storage directory** (`/app/storage`) | The `attraccess-storage` volume                               | `cdn/` (uploaded files), `plugins/` (installed plugins), `cache/` (can be regenerated)       |
+| What                                   | Where                                                         | Contents                                                                                                                                                 |
+| -------------------------------------- | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **PostgreSQL database** (`attraccess`) | The `postgres` service of your stack (volume `postgres-data`) | All settings, users, resources, usage, billing, audit log, **and the tables of all plugins**                                                             |
+| **Storage directory** (`/app/storage`) | The `attraccess-storage` volume                               | `secrets/` (the [main secret](settings/security.md#main-secret)), `cdn/` (uploaded files), `plugins/` (installed plugins), `cache/` (can be regenerated) |
+
+> [!IMPORTANT]
+> **A database backup alone is not enough.** License keys, SSO, MQTT and payment credentials, card and reader keys and two-factor secrets are stored encrypted in the database. The [main secret](settings/security.md#main-secret) that opens them is the file `secrets/main-secret` in the storage directory. If you restore the database without it, Attraccess does not start. This also applies to backup functions that cover only the database, such as the built-in one of Coolify.
 
 > [!NOTE]
 > The database is the most important part. Without it, all configuration and data is lost. A copy of the data directory of a running PostgreSQL is **not** a valid backup: use `pg_dump`, as described below.
 
-Also keep your `.env` file (it holds `AUTH_SESSION_SECRET` and the database password) and the data of other services in your stack (for example Mosquitto or Grafana volumes) somewhere safe. They are not part of the storage volume.
+Also keep your `.env` file (it holds the database password) and the data of other services in your stack (for example Mosquitto or Grafana volumes) somewhere safe. They are not part of the storage volume.
 
 ## What a Backup Contains and Requires
 
@@ -20,7 +23,9 @@ The database holds the core data **and the tables of all plugins** together with
 
 - Restore the database together with the `plugins/` folder, and start the Attraccess version the backup was made with or a newer one. Newer versions upgrade the database on start; an older version cannot open a database that a newer one has migrated.
 - Balances, price snapshots and meter values are stored as exact values and come back unchanged.
-- Keep `AUTH_SESSION_SECRET` from the time of the backup. It protects the stored reader-pairing keys.
+- Restore the database and the storage directory **of the same backup**: the main secret in `secrets/` belongs to that database. Attraccess checks this on every start and changes nothing when they do not match.
+- A database backup from **before the change to the main secret** can be restored into the new version: Attraccess converts it again on the next start. It needs the old secret for that, which it keeps in `secrets/previous-secrets.json`. If that folder is gone, for example because you also restored the storage of the old backup, set `AUTH_SESSION_SECRET` to its old value once more for one start (see [Fewer environment variables](installation/updating.md#fewer-environment-variables)).
+- Whoever has the storage backup and the database can read the stored credentials. Keep backups encrypted or in a protected place.
 - A 1.x **SQLite** backup (`attraccess.sqlite`) is not restored with `pg_restore`. Put the file into the storage directory as `attraccess.sqlite` (a timestamped name from `sqlite-backup/` is ignored) and start Attraccess 2.0 against an empty PostgreSQL database: the start imports its core data (not the plugin data), see [Updating](installation/updating.md#moving-from-sqlite-to-postgresql).
 
 Backups of Attraccess 2.0 are PostgreSQL backups. The same requirements (stable identifiers, timestamps, exact values, plugin data and migration state) define the [backup and restore contract](developer/adding-a-database-backend.md#backup-and-restore-contract) that every database backend has to keep.
@@ -38,7 +43,7 @@ mkdir -p backups
 docker compose exec -T postgres sh -c 'pg_dump -Fc -U "$POSTGRES_USER" attraccess' \
   > backups/attraccess-db-$(date +%Y%m%d).dump
 
-# Storage volume (uploads, plugins)
+# Storage volume (main secret, uploads, plugins)
 docker run --rm \
   -v attraccess-storage:/data:ro \
   -v $(pwd)/backups:/backup \
@@ -99,7 +104,7 @@ docker compose start attraccess
 
 ## balena: restic sidecar
 
-The balena stack (`docker-compose.balena.yml`) contains a `backup` service. Every night it dumps the PostgreSQL database (`pg_dump -Fc`), then uploads the dump together with the volumes of the stack (proxy data and certificates, `attraccess-storage`, webhook-site, RabbitMQ, zigbee2mqtt, Prometheus, Grafana, config-ui) to an encrypted [restic](https://restic.net) repository and removes old snapshots.
+This section describes the backup of a balena device; [Set up a balena device](installation/balena-setup.md) shows the whole setup. The balena stack (`docker-compose.balena.yml`) contains a `backup` service. Every night it dumps the PostgreSQL database (`pg_dump -Fc`), then uploads the dump together with the volumes of the stack (proxy data and certificates, `attraccess-storage`, webhook-site, RabbitMQ, zigbee2mqtt, Prometheus, Grafana, config-ui) and the main secret of the device to an encrypted [restic](https://restic.net) repository and removes old snapshots.
 
 **Attraccess does not start without backup settings.** On every start the service checks that its settings are there and valid (`BACKUP_REPOSITORY`, `BACKUP_PASSWORD`, the database URL, the schedule, `BACKUP_MAX_AGE_HOURS`, `BACKUP_CONNECT_TIMEOUT_SECONDS`). The database URL (`DATABASE_URL`, or `BACKUP_DATABASE_URL` when set) must be a `postgres://` or `postgresql://` URL, and `BACKUP_MAX_AGE_HOURS` and `BACKUP_CONNECT_TIMEOUT_SECONDS`, if set, whole numbers above 0. Only then does it let the `attraccess` service start; until then that service logs `waiting for the backup service`. If a setting is missing or invalid, the `backup` service exits with an error that names it and is restarted, and the [`BackupNotConfigured`](monitoring/prometheus-grafana.md#backup-alerts) alert fires. A device without backups thus shows up as a failing service instead of going unnoticed. To run without backups on purpose, set `BACKUP_DISABLED=true`: the service then logs a warning, Attraccess starts, and the `BackupsDisabled` warning fires.
 
@@ -149,19 +154,23 @@ balena-engine exec -it <backup container> attraccess-backup snapshots
 
 3. Start the other services again.
 
-To restore onto a new device, bring the stack up, set the same `BACKUP_*` variables (including `BACKUP_HOST` if you set one), stop the other services and run the restore with `--force` and the snapshot id: the first start of Attraccess has already created the (empty) tables, which `--force` replaces. Do this **before** the first scheduled backup of the new device runs (by default at 03:00): that backup saves the empty new installation and becomes `latest`. If it has already run, pick the snapshot of the old device by its time in the `snapshots` list.
+To restore onto a new device, bring the stack up, set the same variables as on the old one (`BACKUP_*`, including `BACKUP_HOST` if you set one, and `ATTRACCESS_BASE_DOMAIN`), stop the other services and run the restore with `--force` and the snapshot id: the first start of Attraccess has already created the (empty) tables, which `--force` replaces. Do this **before** the first scheduled backup of the new device runs (by default at 03:00): that backup saves the empty new installation and becomes `latest`. If it has already run, pick the snapshot of the old device by its time in the `snapshots` list. The snapshot contains the main secret of the old device. After the restore, restart **all** services, so that they take over the passwords that belong to it.
 
 ## Coolify
 
 The Coolify template contains a PostgreSQL service. Use Coolify's own database backups for it: open the PostgreSQL resource, go to **Backups**, enable a schedule and an S3 destination. Coolify stores `pg_dump` files that you can restore through the same page, or with the `pg_restore` command above.
 
-Coolify's backup covers the database only. Back up the storage volume (`/app/storage`: uploads and plugins) separately, for example with the `tar` command above on the Coolify host, or with Coolify's volume backup features.
+**Coolify's backup covers the database only and is not enough on its own.** Back up the storage volume (`/app/storage`: main secret, uploads and plugins) as well, for example with the `tar` command above on the Coolify host, or with Coolify's volume backup features.
 
 Instead you can run the same restic sidecar as an additional service in your Coolify stack. No image of it is published: build it from the repository (`docker build -t attraccess-backup docker/backup`, or a `build:` entry pointing at `docker/backup` like the `backup` service in `docker-compose.balena.yml`), set the `BACKUP_*` variables above and `DATABASE_URL`, and mount the volumes you want to include below `/external-storage`. Otherwise stay with Coolify's own PostgreSQL backups plus a backup of the storage volume.
 
 ## Matter
 
-With the Matter plugin installed, the Matter fabric is stored in the PostgreSQL database, so the database backup covers Matter. The Matter sidecar keeps nothing on disk. The values are encrypted with `AUTH_SESSION_SECRET`: without the same key, the fabric cannot be restored. See [Matter: Backup and Restore](plugins/matter/backup-restore.md).
+With the Matter plugin installed, the Matter fabric is stored in the PostgreSQL database, so the database backup covers Matter. The Matter sidecar keeps nothing on disk. The values are encrypted with a key derived from the [main secret](settings/security.md#main-secret) in the storage volume: without it, the fabric cannot be restored. See [Matter: Backup and Restore](plugins/matter/backup-restore.md).
+
+## Several API instances
+
+All API instances of one installation need the same main secret. Let them share the storage directory (`/app/storage`), or at least the folder named by `MAIN_SECRET_DIR`, for example on a network share, and back it up once. An instance that finds no main secret for an existing database stops with a message instead of creating a new one.
 
 ## Tips
 

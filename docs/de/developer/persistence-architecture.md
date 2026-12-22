@@ -214,7 +214,7 @@ angelegt oder geändert wird:
   (`api:build-migration-datasource`) zu, sodass `api:migrations-run`, `api:migration-generate` und
   `api:migration-revert` die Spur des gewählten Backends bauen und ausführen. Ein zweites Backend trägt dort sein
   Verzeichnis und seinen `MigrationTrack` ein.
-- Der Dev-Seed (`api:seed-dev`) und `reencrypt-card-keys` nutzen einen Datenbank-Provider
+- Der Dev-Seed (`api:seed-dev`) und `main-secret` nutzen einen Datenbank-Provider
   (`apps/api/scripts/lib/database-provider.mjs`). `scripts/setup-dev-dependencies.sh`, `scripts/dev/setup-workspace.sh` und
   `scripts/dev/create-worktree.sh` prüfen zuerst `DATABASE_TYPE` (`scripts/dev/check-database-type.sh`).
 - Tests öffnen Datenbanken über `apps/api/src/test-utils/test-database.ts`, das die Verbindungsfabrik des Backends nutzt.

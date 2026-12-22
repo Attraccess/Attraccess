@@ -1,36 +1,40 @@
 # Environment Variables
 
-<!-- llms-description: Reference of all environment variables that configure Attraccess: required settings, application, logging, database, backup, storage, TLS, license server and telemetry. -->
+<!-- llms-description: Reference of all environment variables that configure Attraccess: the database connection, logging, backup, storage, TLS and plugins, and where settings that used to be variables are now. -->
 
-All configuration options for Attraccess that can be set via environment variables.
+Attraccess needs only the connection to its database, `DATABASE_URL`. All other variables on this page are optional. The address of the installation, sign-in and proxy options, upload limits, the license server and telemetry are [settings in the browser](#moved-to-settings), and Attraccess creates its [main secret](settings/security.md#main-secret) itself.
 
-## Required Settings
+## Required
 
-| Variable              | Description                                                                                                                                                  |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `AUTH_SESSION_SECRET` | Secret key for encrypting session data. It also protects the stored reader-pairing keys, so back it up together with the database. Use a random, long value. |
-| `ATTRACCESS_URL`      | The URL where users access Attraccess, e.g. `https://attraccess.your-domain.com`                                                                             |
+| Variable       | Description                                                                                                                     |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL` | Connection URL of the PostgreSQL database, e.g. `postgres://user:password@postgres:5432/attraccess`. See [Database](#database). |
 
 ## Application
 
-| Variable                         | Default                  | Description                                                                                                                                                                                                                                                                                                                                    |
-| -------------------------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ATTRACCESS_URL`                 | –                        | Main application URL. It is an [approved website](settings/security.md#approved-websites).                                                                                                                                                                                                                                                     |
-| `ATTRACCESS_PUBLIC_INTERNET_URL` | –                        | Public address, if it differs from `ATTRACCESS_URL`. It is an [approved website](settings/security.md#approved-websites). Payment callbacks (SumUp) use **Public Internet URL** under Settings → Application Settings instead.                                                                                                                 |
-| `ATTRACCESS_FRONTEND_URL`        | –                        | Address of a separately served frontend. It is an [approved website](settings/security.md#approved-websites) and is used for SSO logout returns.                                                                                                                                                                                               |
-| `ATTRACCESS_TRUSTED_ORIGINS`     | –                        | Comma-separated list of additional [approved websites](settings/security.md#approved-websites), as exact origins such as `https://portal.example.com`. No wildcards, no paths. Invalid entries are logged and skipped.                                                                                                                         |
-| `LOG_LEVELS`                     | `error,warn,log`         | Comma-separated log levels: `error`, `warn`, `log`, `debug`, `verbose`                                                                                                                                                                                                                                                                         |
-| `LOG_DESTINATIONS`               | `console`                | Comma-separated registered API log drivers: initially `console`, `file`. Names are trimmed, lowercased and deduplicated.                                                                                                                                                                                                                       |
-| `LOG_FILE_PATH`                  | `<STORAGE_ROOT>/api.log` | Optional override when selecting `file`; defaults to `api.log` at the storage root (`./storage` when `STORAGE_ROOT` is unset). Explicit overrides must be non-blank; ignored otherwise. Relative paths resolve against the API process working directory; absolute paths are accepted.                                                         |
-| `TZ`                             | –                        | The one time zone of the instance, e.g. `Europe/Berlin`: used for all emails, reservations (bookable hours, grid, calendar feeds, texts), reader clocks and the plugin auto-update window. When unset, the server's system time zone; UTC in the Docker image. Emails write dates by the user's date/time formatting locale or email language. |
-| `TRUST_PROXY`                    | –                        | Trusted reverse-proxy hops so auth rate limiting uses the real client IP. `1` = single proxy (nginx/Traefik/Caddy), `2` = CDN + proxy, or a comma-separated list of trusted proxy IPs/CIDRs (or `loopback`, `linklocal`, `uniquelocal`). Unset = trust no proxy.                                                                               |
+| Variable           | Default                  | Description                                                                                                                                                                                                                                                                                                                                    |
+| ------------------ | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `LOG_LEVELS`       | `error,warn,log`         | Comma-separated log levels: `error`, `warn`, `log`, `debug`, `verbose`                                                                                                                                                                                                                                                                         |
+| `LOG_DESTINATIONS` | `console`                | Comma-separated registered API log drivers: initially `console`, `file`. Names are trimmed, lowercased and deduplicated.                                                                                                                                                                                                                       |
+| `LOG_FILE_PATH`    | `<STORAGE_ROOT>/api.log` | Optional override when selecting `file`; defaults to `api.log` at the storage root (`./storage` when `STORAGE_ROOT` is unset). Explicit overrides must be non-blank; ignored otherwise. Relative paths resolve against the API process working directory; absolute paths are accepted.                                                         |
+| `TZ`               | –                        | The one time zone of the instance, e.g. `Europe/Berlin`: used for all emails, reservations (bookable hours, grid, calendar feeds, texts), reader clocks and the plugin auto-update window. When unset, the server's system time zone; UTC in the Docker image. Emails write dates by the user's date/time formatting locale or email language. |
 
-> [!NOTE]
-> `TRUST_PROXY` is **off by default**. Behind a reverse proxy, every request otherwise appears to come from the proxy IP, so auth rate limiting throttles all users together instead of the real attacker. Set it to match your proxy chain (usually `1`). Trusting more hops than actually exist lets clients spoof their IP — see [Security](settings/security.md#reverse-proxies-and-the-real-client-ip). Takes effect after a restart.
->
-> It also matters for [reader pairing](attractap/pairing.md): the limits on pairing requests per address use the same client IP. Without `TRUST_PROXY`, all readers behind the proxy share one limit.
->
-> The limits on connections and registrations of [Companion PCs](devices/companion.md) use the same client IP too. Without `TRUST_PROXY`, all PCs behind the proxy share one address and its limits.
+## Moved to Settings
+
+These variables no longer exist. Attraccess does not start while one of them is set and names all of them in one message, see [Fewer environment variables](installation/updating.md#fewer-environment-variables). An existing installation copies the values to Settings on its first start with the new version.
+
+| Earlier variable                              | Where it is now                                                                                             |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `AUTH_SESSION_SECRET`                         | Replaced by the [main secret](settings/security.md#main-secret), which Attraccess creates itself            |
+| `ATTRACCESS_URL`                              | **Settings → General**, **Application URL**                                                                 |
+| `ATTRACCESS_PUBLIC_INTERNET_URL`              | **Settings → General**, **Public Internet URL**                                                             |
+| `ATTRACCESS_FRONTEND_URL`                     | **Settings → General**, [separate frontend address](settings/overview.md#address-uploads-and-image-cache)   |
+| `MAX_FILE_SIZE_BYTES`, `CACHE_MAX_AGE_DAYS`   | **Settings → General**, [upload size and image cache](settings/overview.md#address-uploads-and-image-cache) |
+| `LICENSE_SERVER_ENABLED`, `TELEMETRY_ENABLED` | **Settings → General**, [license server and telemetry](installation/license-server.md#opting-out)           |
+| `ATTRACCESS_TRUSTED_ORIGINS`                  | **Settings → Security**, [approved websites](settings/security.md#approved-websites)                        |
+| `TRUST_PROXY`                                 | **Settings → Security**, [trusted proxies](settings/security.md#reverse-proxies-and-the-real-client-ip)     |
+| `SESSION_COOKIE_MAX_AGE`                      | **Settings → Security**, [age of the sign-in cookie](settings/security.md#session-configuration)            |
+| `MCP_OAUTH_CLIENTS`                           | **Settings → Security**, [MCP clients](developer/mcp.md#static-clients)                                     |
 
 ## API application logs
 
@@ -66,24 +70,7 @@ TLS is configured with `DATABASE_SSL` only. TLS parameters in `DATABASE_URL` (`s
 
 ### PostgreSQL on balena
 
-The balena stack (`docker-compose.balena.yml`) starts a `postgres` service with the user and database `attraccess`. balena cannot build values from other variables, so the stack reads the database settings from `.env.docker-compose`, which ships with the placeholder password `change-me`. **Replace it before the first start** (or before the upgrade that adds PostgreSQL): the `postgres` image fixes the password when it creates the `postgres-data` volume, and changing the variable later has no effect on an existing volume.
-
-Set **both** as balena device variables, with the same password (they override `.env.docker-compose`):
-
-| Variable            | Value                                                                                                    |
-| ------------------- | -------------------------------------------------------------------------------------------------------- |
-| `POSTGRES_PASSWORD` | A random password, letters and digits only (e.g. `openssl rand -hex 24`).                                |
-| `DATABASE_URL`      | `postgres://attraccess:<the same password>@postgres:5432/attraccess`, used by Attraccess and the backup. |
-
-To change the password later:
-
-1. Open a shell in the `postgres` container (balenaCloud dashboard terminal, or `balena ssh <device-uuid> postgres`) and set the new password:
-
-   ```bash
-   psql -U attraccess -d attraccess -c "ALTER USER attraccess WITH PASSWORD '<new password>'"
-   ```
-
-2. Set `POSTGRES_PASSWORD` and `DATABASE_URL` to the new password. balena restarts the services with the new values.
+The balena stack (`docker-compose.balena.yml`) starts a `postgres` service with the user and database `attraccess`. The device creates the database password itself and passes it to every service that needs it, so there is nothing to set. The optional variables `POSTGRES_PASSWORD` and `DATABASE_URL` override it. See [Set up a balena device](installation/balena-setup.md).
 
 See [Adding a Database Backend](developer/adding-a-database-backend.md) for the engine seam.
 
@@ -110,19 +97,18 @@ The balena stack contains a `backup` service that backs up the database and the 
 
 ## Storage
 
-| Variable              | Default        | Description                                    |
-| --------------------- | -------------- | ---------------------------------------------- |
-| `STORAGE_ROOT`        | `/app/storage` | Base directory for all persistent data         |
-| `MAX_FILE_SIZE_BYTES` | `10485760`     | Maximum file size for uploads (default: 10 MB) |
-| `CACHE_MAX_AGE_DAYS`  | `7`            | How long images stay in cache (days)           |
+| Variable          | Default                  | Description                                                                                                                                                                                                                            |
+| ----------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `STORAGE_ROOT`    | `/app/storage`           | Base directory for all persistent data                                                                                                                                                                                                 |
+| `MAIN_SECRET_DIR` | `<STORAGE_ROOT>/secrets` | Folder of the [main secret](settings/security.md#main-secret). Only set it to keep the secret apart from the other files. The folder must be persistent, writable by Attraccess, part of your backup, and shared by all API instances. |
 
-## License server and telemetry
+## License server
 
-| Variable                 | Default                          | Description                                                                                                                                                               |
-| ------------------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `LICENSE_SERVER_ENABLED` | `true`                           | `false` turns off registration, license sync and telemetry: no request is made to the license server. See [License server and telemetry](installation/license-server.md). |
-| `TELEMETRY_ENABLED`      | `true`                           | `false` sends no daily telemetry report; the license sync keeps working.                                                                                                  |
-| `LICENSE_SERVER_URL`     | `https://license.attraccess.com` | Address of the license server.                                                                                                                                            |
+| Variable             | Default                          | Description                    |
+| -------------------- | -------------------------------- | ------------------------------ |
+| `LICENSE_SERVER_URL` | `https://license.attraccess.com` | Address of the license server. |
+
+The connection and telemetry are switched on and off under **Settings → General**, see [License server and telemetry](installation/license-server.md#opting-out).
 
 ## License key and email
 
@@ -139,12 +125,10 @@ The license key and the email (SMTP) server are not environment variables. Enter
 > [!TIP]
 > For most setups, we recommend a [reverse proxy](installation/ssl-setup.md) for SSL instead of the built-in SSL support.
 
-## Session
+## Sessions and several instances
 
 | Variable                   | Default             | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | -------------------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `AUTH_SESSION_SECRET`      | –                   | **Required.** Secret key for session encryption                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| `SESSION_COOKIE_MAX_AGE`   | `604800000`         | Maximum session duration in milliseconds (default: 7 days)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `VALKEY_URL`               | –                   | Connection URL for a Valkey/Redis-compatible session store (e.g. `redis://valkey:6379`). When set, sessions are stored in Valkey with native TTL instead of PostgreSQL. **Required when more than one API instance runs**: Valkey then also coordinates the instances (mass introductions, supervision requests, reader routing). Falls back to PostgreSQL and a single instance when unset. Accepts any `ioredis`-compatible URL to a standalone server or one behind Sentinel, including `rediss://` (TLS) and ElastiCache; a sharded Redis/Valkey Cluster is not supported. |
 | `ATTRACCESS_INSTANCE_NAME` | `<hostname>:<PORT>` | Name of this API instance in the Valkey locks and heartbeats of machine starts and stops. Only used with `VALKEY_URL`. Must be unique among instances running at the same time and stay the same across restarts of the same instance; must not contain `\|`. See [Active Sessions on Shared Machines](flows/payloads-variables-templates.md#active-sessions-on-shared-machines).                                                                                                                                                                                              |
 
@@ -155,7 +139,7 @@ The license key and the email (SMTP) server are not environment variables. Enter
 > When `VALKEY_URL` is set, the API still starts when Valkey cannot be reached (for example while the Valkey container is still starting). It logs a warning, and a `Valkey connection error` line for each reconnect attempt, until Valkey is reachable. Sessions are not moved to PostgreSQL: until Valkey is back, sign-in, requests from signed-in users and API token requests are answered with `503 Service Unavailable`, while public pages keep working. Once Valkey is reachable again, signing in works again, and authorization cache invalidation and the locking of machine starts and stops across API instances resume on their own, without restarting the API.
 
 > [!NOTE]
-> Several API instances behind a load balancer need `VALKEY_URL`, all pointing at the same Valkey. Each instance then announces itself with a heartbeat (it counts as gone 15 s after its last one) and shares through Valkey: which instance holds which Attractap reader's websocket, which flow owns a reader's screen, running mass introductions, started on the web or at a reader (participants, join claims, wrong-code limits), pending supervision requests, and the live updates of both. Reader commands (arming a mass introduction, supervision, card enrollment or reset, resource list, UI, time zone and language pushes, disconnects, plugin BLE, pairing) reach the instance that holds the reader. While Valkey is unreachable, actions that need this shared state (starting, joining, approving or cancelling, arming a reader, pairing) answer `503 Service Unavailable`; there is no fallback to per-process state. A Valkey that stops answering counts as unreachable after 5 s, so requests answer `503` instead of hanging. A tap at a reader that needs no shared state keeps working, and everything recovers once Valkey is back. Restart all instances together when upgrading from an earlier version: older instances keep this state in their own process and do not share it. The coordination uses Lua scripts on several keys, so it needs a standalone Valkey (or one behind Sentinel), not a sharded cluster. The cluster messages carry reader commands and pairing approvals: keep Valkey on a private network with a password (and TLS where the network is shared).
+> Several API instances behind a load balancer need `VALKEY_URL`, all pointing at the same Valkey, and must share the storage directory, which holds the main secret. Each instance then announces itself with a heartbeat (it counts as gone 15 s after its last one) and shares through Valkey: which instance holds which Attractap reader's websocket, which flow owns a reader's screen, running mass introductions, started on the web or at a reader (participants, join claims, wrong-code limits), pending supervision requests, and the live updates of both. Reader commands (arming a mass introduction, supervision, card enrollment or reset, resource list, UI, time zone and language pushes, disconnects, plugin BLE, pairing) reach the instance that holds the reader. While Valkey is unreachable, actions that need this shared state (starting, joining, approving or cancelling, arming a reader, pairing) answer `503 Service Unavailable`; there is no fallback to per-process state. A Valkey that stops answering counts as unreachable after 5 s, so requests answer `503` instead of hanging. A tap at a reader that needs no shared state keeps working, and everything recovers once Valkey is back. Restart all instances together when upgrading from an earlier version: older instances keep this state in their own process and do not share it. The coordination uses Lua scripts on several keys, so it needs a standalone Valkey (or one behind Sentinel), not a sharded cluster. The cluster messages carry reader commands and pairing approvals: keep Valkey on a private network with a password (and TLS where the network is shared).
 
 ## Plugins
 
@@ -183,7 +167,7 @@ Used by the [Matter plugin](plugins/matter/overview.md) only. When `MATTER_SIDEC
 
 - **Docker Compose:** set `MATTER_SIDECAR_AUTH_TOKEN` in `.env`; the [compose examples](installation/docker-compose.md#matter-sidecar) pass it to both services.
 - **Coolify:** `coolify.docker-compose.yml` generates the token (`SERVICE_PASSWORD_64_MATTERSIDECAR`) and passes it to both services. Nothing to set.
-- **balena:** add `MATTER_SIDECAR_AUTH_TOKEN` as a device or fleet variable. `docker-compose.balena.yml` builds the sidecar from source and already sets the URL; to use another port, set `MATTER_SIDECAR_PORT` and `MATTER_SIDECAR_URL` as device variables.
+- **balena:** the device creates the token itself; `MATTER_SIDECAR_AUTH_TOKEN` is an optional override. `docker-compose.balena.yml` builds the sidecar from source and already sets the URL; to use another port, set `MATTER_SIDECAR_PORT` and `MATTER_SIDECAR_URL` as device variables.
 
 The sidecar runs on the host network (Linux only). Allow TCP 8581 from the Docker bridge networks, because Attraccess reaches it through the host gateway (for example `ufw allow in from 172.16.0.0/12 to any port 8581 proto tcp`), and block it from the internet and other untrusted networks; a default-deny firewall without that rule shows **Degraded** – **Unavailable**. See the [Matter operator guide](plugins/matter/operator.md#provided-by-the-deployment).
 

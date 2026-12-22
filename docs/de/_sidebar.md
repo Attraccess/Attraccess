@@ -8,6 +8,8 @@
 - **Installation**
   - [Docker Compose](installation/docker-compose.md)
   - [Portainer](installation/portainer.md)
+  - [balena-Gerät einrichten](installation/balena-setup.md)
+  - [balena-Gerät aktualisieren](installation/balena-update.md)
   - [Umgebungsvariablen](installation/environment-variables.md)
   - [Lizenzserver und Telemetrie](installation/license-server.md)
   - [SSL einrichten](installation/ssl-setup.md)

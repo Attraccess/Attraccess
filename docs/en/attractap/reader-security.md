@@ -37,7 +37,7 @@ Open **Settings → Reader security** (permission `system.settings.manage`).
 
 | Key              | Purpose                                                                                                                                                               |
 | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Signing key**  | Signs the firmware your readers accept. The server holds it, encrypted with a key derived from `AUTH_SESSION_SECRET`.                                                 |
+| **Signing key**  | Signs the firmware your readers accept. The server holds it, encrypted with a key derived from the [main secret](settings/security.md#main-secret).                   |
 | **Recovery key** | A spare that every secured reader also trusts. You download it once, keep it offline, and prove you have it. The server then deletes its own copy of the private key. |
 
 Both are RSA-3072 keys. The page only ever shows their fingerprints.
@@ -56,12 +56,12 @@ No reader can be secured before step 3 has passed. The server enforces this, not
 
 - **Download signing key backup** is available as soon as keys exist. It asks for a passphrase of at least
   12 characters (entered twice), just like the recovery key. Keep the file and its passphrase.
-- Also back up `AUTH_SESSION_SECRET` (without it the stored keys cannot be decrypted), the database, and
-  the recovery key file with its passphrase.
+- Also back up the storage directory (it holds the main secret, without which the stored keys cannot be
+  decrypted), the database, and the recovery key file with its passphrase.
 - Database backups taken before the recovery check still contain the recovery private key, encrypted
-  with `AUTH_SESSION_SECRET`. Protect them like the recovery file.
+  with the main secret. Protect them like the recovery file.
 
-> **Warning:** The server's signing key is lost when the database or `AUTH_SESSION_SECRET` is lost. If
+> **Warning:** The server's signing key is lost when the database or the main secret is lost. If
 > that happens and you also have neither a signing key backup nor the recovery key, secured readers can
 > never be updated again.
 
@@ -82,7 +82,7 @@ rm /dev/shm/recovery-key-plain.pem           # /dev/shm is in memory, so nothing
 **Restore** accepts a signing key backup or the recovery file, each with its passphrase, as downloaded
 from this page (unencrypted key files and the public device-lab keys are rejected). It is only available
 when this installation has no usable signing key (none, or one that can no longer be decrypted because
-`AUTH_SESSION_SECRET` changed), or when no reader is secured with the current one. When keys exist, a
+the main secret was lost), or when no reader is secured with the current one. When keys exist, a
 restore replaces the current signing key. If readers are secured with a key that can no longer be
 decrypted, only a key those readers trust is accepted (the signing key backup or the recovery file).
 
@@ -119,7 +119,7 @@ Also make sure that:
 
 - the reader has a reliable power supply for the whole run, and nobody unplugs it;
 - you have a **signing key backup** and the **recovery key** with their passphrases, plus backups of the
-  database and `AUTH_SESSION_SECRET` (see [Back up](#back-up)). Without them a secured reader may never be
+  database and the storage directory (see [Back up](#back-up)). Without them a secured reader may never be
   updated again.
 
 ### Steps

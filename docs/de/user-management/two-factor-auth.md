@@ -160,7 +160,7 @@ Aus einem Quellcode-Checkout:
 pnpm nx run api:recover-two-factor -- --user <username|id> --reason "<text>"
 ```
 
-Der Befehl braucht dieselben `DATABASE_URL` und `AUTH_SESSION_SECRET` wie die API (oder `--db`). Er:
+Der Befehl braucht dieselbe `DATABASE_URL` wie die API (oder `--db`) und dasselbe Speicherverzeichnis, in dem das [Hauptgeheimnis](settings/security.md#hauptgeheimnis) liegt. Im Container von Attraccess ist beides vorhanden. Er:
 
 - lehnt SSO-Benutzer und Benutzer ohne aktivierte Zwei-Faktor-Authentifizierung ab,
 - ignoriert die Regeln zu privilegierten Benutzern, dem eigenen Konto und den 7 Tagen, weil nur jemand mit Shell-Zugriff auf den Server ihn ausführen kann,

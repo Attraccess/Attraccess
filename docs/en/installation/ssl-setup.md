@@ -99,6 +99,11 @@ services:
     restart: unless-stopped
 ```
 
+### After setting up the proxy
+
+- Set the **Application URL** under **Settings → General** to the `https` address (the setup wizard fills it in when you open Attraccess there).
+- Set the **trusted proxies** under **Settings → Security**, usually to `1`. See [Reverse proxies and the real client IP](settings/security.md#reverse-proxies-and-the-real-client-ip).
+
 ## Option 2: Self-Signed Certificates
 
 Attraccess can automatically generate self-signed certificates. This is only suitable for test environments.
@@ -109,7 +114,7 @@ Set in your `.env`:
 SSL_GENERATE_SELF_SIGNED_CERTIFICATES=true
 ```
 
-Certificates are generated automatically at startup and stored in the storage directory.
+Certificates are generated automatically at startup and stored in the storage directory. They are issued for the host name of the **Application URL** in Settings, and for `localhost`. Before the first-time setup there is no address yet, so the first certificate is for `localhost` only: restart Attraccess after the setup to get one for your address.
 
 > [!WARNING]
 > Browsers will show a warning for self-signed certificates. Do not use this option in production environments.

@@ -21,10 +21,8 @@ mkdir attraccess && cd attraccess
 Create a file called `.env`:
 
 ```bash
-# Required settings
-AUTH_SESSION_SECRET=your-random-secure-key
+# Required
 POSTGRES_PASSWORD=your-database-password
-ATTRACCESS_URL=https://attraccess.your-domain.com
 
 # Optional
 LOG_LEVELS=error,warn,log
@@ -34,15 +32,9 @@ TZ=Europe/Berlin
 ```
 
 > [!TIP]
-> Generate a secure `AUTH_SESSION_SECRET` with:
->
-> ```bash
-> openssl rand -base64 32
-> ```
->
 > Use letters and digits for `POSTGRES_PASSWORD` (e.g. `openssl rand -hex 24`): it becomes part of the database URL.
 
-Attraccess stores its data in PostgreSQL. The image does not include a database, so the compose file below starts a `postgres` service next to it and passes the connection to Attraccess as `DATABASE_URL`.
+Attraccess stores its data in PostgreSQL. The image does not include a database, so the compose file below starts a `postgres` service next to it and passes the connection to Attraccess as `DATABASE_URL`. This is the only setting Attraccess needs here: it creates its [main secret](settings/security.md#main-secret) itself, in the `attraccess-storage` volume, and you enter the address and everything else in the browser.
 
 All available variables are documented at [Environment Variables](installation/environment-variables.md).
 
@@ -129,6 +121,8 @@ The application is available at `http://your-server:3000`.
 
 Open the application in your browser and follow the [Setup Wizard](setup/first-time-setup.md).
 
+Then set up a [backup](installation/backup-restore.md) of the database **and** the `attraccess-storage` volume. The volume holds the main secret, without which the stored credentials cannot be read.
+
 ## With Reverse Proxy (Recommended)
 
 For HTTPS, we recommend using a reverse proxy. Here is an example with Nginx Proxy Manager:
@@ -213,6 +207,8 @@ Configure a proxy host in Nginx Proxy Manager (port 81):
 - **Forward Hostname:** `attraccess`
 - **Forward Port:** `3000`
 - **SSL:** Enable Let's Encrypt certificate
+
+Open Attraccess at this address for the first-time setup. Afterwards, set the **trusted proxies** to `1` under **Settings → Security** (see [Reverse proxies and the real client IP](settings/security.md#reverse-proxies-and-the-real-client-ip)).
 
 Details on SSL configuration can be found at [SSL Setup](installation/ssl-setup.md).
 

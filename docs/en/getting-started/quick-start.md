@@ -28,8 +28,6 @@ services:
     volumes:
       - attraccess-storage:/app/storage
     environment:
-      - AUTH_SESSION_SECRET=please-change-this-value
-      - ATTRACCESS_URL=http://localhost:3000
       - DATABASE_URL=postgres://attraccess:please-change-this-password@postgres:5432/attraccess
     depends_on:
       postgres:
@@ -59,9 +57,9 @@ volumes:
 Attraccess stores its data in PostgreSQL, which is not part of the Attraccess image. The `postgres` service starts the database, and `DATABASE_URL` tells Attraccess how to reach it: without `DATABASE_URL` Attraccess does not start.
 
 > [!WARNING]
-> Make sure to change `AUTH_SESSION_SECRET` to a random, secure value. This key encrypts session data.
->
-> Also replace the database password, in `POSTGRES_PASSWORD` **and** in `DATABASE_URL` (use letters and digits, e.g. `openssl rand -hex 24`). PostgreSQL fixes the password when it creates the `postgres-data` volume on the first start; changing `POSTGRES_PASSWORD` later has no effect.
+> Replace the database password, in `POSTGRES_PASSWORD` **and** in `DATABASE_URL` (use letters and digits, e.g. `openssl rand -hex 24`). PostgreSQL fixes the password when it creates the `postgres-data` volume on the first start; changing `POSTGRES_PASSWORD` later has no effect.
+
+Everything else is set in the browser. On its first start, Attraccess creates its [main secret](settings/security.md#main-secret) in the `attraccess-storage` volume: back up this volume together with the database.
 
 ## 3. Start
 
@@ -79,7 +77,7 @@ http://localhost:3000
 
 Since no user account exists yet, you will be automatically redirected to the **Setup Wizard**. There you will configure:
 
-1. **Application Settings** – URL and license key
+1. **Application Settings** – URL, license key, license server and telemetry
 2. **Email Settings** – SMTP server for email delivery
 3. **Administrator Account** – Your first user account
 4. **Email Verification** – Check your inbox

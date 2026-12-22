@@ -255,14 +255,14 @@ Eine Seite mit Verbindung und Kompatibilität des Sidecars, dem **Speicherzustan
 Zustand, den vom Sidecar unterstützten Funktionsfamilien und, für Benutzer mit `thread.network.read`, einem
 Thread-Platzhalter. Eine Karte, die nicht in Ordnung ist, verlinkt auf den Tab, wo Sie es beheben können. Es ist der Tab **Systemzustand** des Bereichs Matter.
 
-| Speicherzustand            | Bedeutung                                                                                                       |
-| -------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| Speicher verbunden         | Matter läuft                                                                                                    |
-| Speicher wird verbunden    | Matter pausiert, während Attraccess seinen Speicher bereitstellt                                                |
-| Speicher getrennt          | Matter pausiert. Attraccess stellt den Speicher wieder bereit, sobald der Sidecar verbunden ist                 |
-| Von anderer Instanz belegt | Eine andere Attraccess-Instanz belegt den Speicher. Verwenden Sie je Installation einen eigenen Sidecar         |
-| Unsichere Verbindung       | Matter braucht TLS oder einen Sidecar auf demselben Rechner (Loopback)                                          |
-| Speicherfehler             | Matter konnte nicht aus dem Speicher starten. Prüfen Sie die Protokolle und ob `AUTH_SESSION_SECRET` gleich ist |
+| Speicherzustand            | Bedeutung                                                                                               |
+| -------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Speicher verbunden         | Matter läuft                                                                                            |
+| Speicher wird verbunden    | Matter pausiert, während Attraccess seinen Speicher bereitstellt                                        |
+| Speicher getrennt          | Matter pausiert. Attraccess stellt den Speicher wieder bereit, sobald der Sidecar verbunden ist         |
+| Von anderer Instanz belegt | Eine andere Attraccess-Instanz belegt den Speicher. Verwenden Sie je Installation einen eigenen Sidecar |
+| Unsichere Verbindung       | Matter braucht TLS oder einen Sidecar auf demselben Rechner (Loopback)                                  |
+| Speicherfehler             | Matter konnte nicht aus dem Speicher starten. Prüfen Sie die Protokolle                                 |
 
 ## Live-Updates
 

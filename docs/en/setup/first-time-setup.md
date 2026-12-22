@@ -8,14 +8,21 @@ When you start Attraccess for the first time and no user account exists yet, you
 
 <!-- TODO: Add screenshot of step 1 -->
 
-| Field                   | Description                                                                                                                                                                                                                        |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **URL**                 | The address where users access Attraccess (e.g. `https://attraccess.your-domain.com`). Automatically pre-filled with the current browser address.                                                                                  |
-| **Public Internet URL** | Optional. Only needed if external services (e.g. payment providers) reach Attraccess via a different URL than your users.                                                                                                          |
-| **License Key**         | Your Attraccess license key, including the special key for qualifying non-commercial use. See [Activation](getting-started/overview.md#activation). The wizard takes one key; add further keys later under **Settings → General**. |
+| Field                             | Description                                                                                                                                                                                                                        |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **URL**                           | The address where users access Attraccess (e.g. `https://attraccess.your-domain.com`). Automatically pre-filled with the current browser address.                                                                                  |
+| **Public Internet URL**           | Optional. Only needed if external services (e.g. payment providers) reach Attraccess via a different URL than your users.                                                                                                          |
+| **License Key**                   | Your Attraccess license key, including the special key for qualifying non-commercial use. See [Activation](getting-started/overview.md#activation). The wizard takes one key; add further keys later under **Settings → General**. |
+| **Connect to the license server** | Lets the license server deliver and extend licenses for this installation. Switched on in the form; switch it off to stay offline. See [License server and telemetry](installation/license-server.md).                             |
+| **Send telemetry**                | Sends one report per day with counts, totals and install facts. Switched on in the form; needs the license server. See [What is sent](installation/license-server.md#what-is-sent).                                                |
 
 > [!NOTE]
-> The URL is important for redirects after SSO login and for links in emails. Make sure it is correct.
+> The URL is important for redirects after SSO login and for links in emails. Make sure it is correct. Passkeys belong to this address: if it changes later, users have to register them again.
+
+A new installation makes no request to the license server before you complete this step. Both switches can be changed later under **Settings → General**.
+
+> [!TIP]
+> If Attraccess runs behind a reverse proxy, set the **trusted proxies** under **Settings → Security** right after the setup, so that Attraccess sees the addresses of your users and not the one of the proxy. See [Reverse proxies and the real client IP](settings/security.md#reverse-proxies-and-the-real-client-ip).
 
 ## Step 2: Email Settings
 

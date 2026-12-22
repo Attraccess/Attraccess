@@ -8,14 +8,21 @@ Wenn Sie Attraccess zum ersten Mal starten und noch kein Benutzerkonto existiert
 
 <!-- TODO: Screenshot des Schritts 1 einfügen -->
 
-| Feld                         | Beschreibung                                                                                                                                                                                                                                                                                 |
-| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **URL**                      | Die Adresse, unter der Benutzer auf Attraccess zugreifen (z.B. `https://attraccess.meine-domain.de`). Wird automatisch mit der aktuellen Browser-Adresse vorausgefüllt.                                                                                                                      |
-| **Öffentliche Internet-URL** | Optional. Nur nötig, wenn externe Dienste (z.B. Zahlungsanbieter) Attraccess über eine andere URL erreichen als Ihre Benutzer.                                                                                                                                                               |
-| **Lizenzschlüssel**          | Ihr Attraccess-Lizenzschlüssel, einschließlich des speziellen Schlüssels für zulässige nicht-kommerzielle Nutzung. Siehe [Aktivierung](getting-started/overview.md#aktivierung). Der Assistent nimmt einen Schlüssel an; weitere fügen Sie später unter **Einstellungen → Allgemein** hinzu. |
+| Feld                               | Beschreibung                                                                                                                                                                                                                                                                                 |
+| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **URL**                            | Die Adresse, unter der Benutzer auf Attraccess zugreifen (z.B. `https://attraccess.meine-domain.de`). Wird automatisch mit der aktuellen Browser-Adresse vorausgefüllt.                                                                                                                      |
+| **Öffentliche Internet-URL**       | Optional. Nur nötig, wenn externe Dienste (z.B. Zahlungsanbieter) Attraccess über eine andere URL erreichen als Ihre Benutzer.                                                                                                                                                               |
+| **Lizenzschlüssel**                | Ihr Attraccess-Lizenzschlüssel, einschließlich des speziellen Schlüssels für zulässige nicht-kommerzielle Nutzung. Siehe [Aktivierung](getting-started/overview.md#aktivierung). Der Assistent nimmt einen Schlüssel an; weitere fügen Sie später unter **Einstellungen → Allgemein** hinzu. |
+| **Mit dem Lizenzserver verbinden** | Der Lizenzserver liefert und verlängert die Lizenzen dieser Installation. Im Formular eingeschaltet; schalten Sie ihn aus, um offline zu bleiben. Siehe [Lizenzserver und Telemetrie](installation/license-server.md).                                                                       |
+| **Telemetrie senden**              | Sendet einen Bericht pro Tag mit Zahlen, Summen und Installationsangaben. Im Formular eingeschaltet; braucht den Lizenzserver. Siehe [Was gesendet wird](installation/license-server.md#was-gesendet-wird).                                                                                  |
 
 > [!NOTE]
-> Die URL ist wichtig für Weiterleitungen nach der SSO-Anmeldung und für Links in E-Mails. Stellen Sie sicher, dass sie korrekt ist.
+> Die URL ist wichtig für Weiterleitungen nach der SSO-Anmeldung und für Links in E-Mails. Stellen Sie sicher, dass sie korrekt ist. Passkeys gehören zu dieser Adresse: Ändert sie sich später, müssen die Benutzer sie neu registrieren.
+
+Eine neue Installation stellt keine Anfrage an den Lizenzserver, bevor Sie diesen Schritt abschließen. Beide Schalter können Sie später unter **Einstellungen → Allgemein** ändern.
+
+> [!TIP]
+> Läuft Attraccess hinter einem Reverse Proxy, stellen Sie direkt nach der Einrichtung unter **Einstellungen → Sicherheit** die **vertrauenswürdigen Proxys** ein. Dann sieht Attraccess die Adressen Ihrer Benutzer und nicht die des Proxys. Siehe [Reverse Proxies und die echte Client-IP](settings/security.md#reverse-proxies-und-die-echte-client-ip).
 
 ## Schritt 2: E-Mail-Einstellungen
 

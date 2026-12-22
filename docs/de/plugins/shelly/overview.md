@@ -51,8 +51,8 @@ danach gefragt.
 
 - Das Passwort wird vor dem Speichern am Gerät geprüft. Ein falsches Passwort wird abgelehnt; ein nicht erreichbares
   Gerät lässt sich erst freischalten, wenn es wieder antwortet.
-- Es wird verschlüsselt auf dem Server gespeichert (mit einem Schlüssel, der aus `AUTH_SESSION_SECRET` des Servers
-  abgeleitet wird), und es wird nie angezeigt, zurückgegeben oder exportiert. Es gibt ein Passwort pro Gerät für alle,
+- Es wird verschlüsselt auf dem Server gespeichert (mit einem Schlüssel aus dem
+  [Hauptgeheimnis](settings/security.md#hauptgeheimnis)), und es wird nie angezeigt, zurückgegeben oder exportiert. Es gibt ein Passwort pro Gerät für alle,
   die Ressourcen verwalten dürfen. Der Benutzername ist immer `admin`.
 - Ein geschütztes Gerät ohne hinterlegtes Passwort zeigt auf seinen Tabs **Firmware** und **Diagnose** und in
   **Shelly-MQTT** den Hinweis **Admin-Passwort nötig**. Hinterlegen Sie das Passwort unter **Einstellungen** →
@@ -61,7 +61,7 @@ danach gefragt.
   gespeichert und das Gerät ist freigeschaltet.
 - Lehnt das Gerät das hinterlegte Passwort ab (es wurde außerhalb von Attraccess geändert oder das Gerät
   zurückgesetzt), schlägt der Aufruf fehl, die Verbindungskarte zeigt **Passwort abgelehnt**, und dasselbe Formular erscheint wieder. Dasselbe passiert, wenn sich das Passwort nicht mehr
-  entschlüsseln lässt, zum Beispiel nachdem sich `AUTH_SESSION_SECRET` geändert hat.
+  entschlüsseln lässt.
 - Findet Attraccess ein Gerät ohne Authentifizierung (zum Beispiel nach einem Zurücksetzen), verwirft es das
   hinterlegte Passwort. Bekommt das Gerät wieder ein Passwort, zeigt es **Passwort fehlt**, bis Sie das neue hinterlegen.
 - Das hinterlegte Passwort wird nur so gesendet, wie es die Generation des Geräts erwartet (Gen1 Basic, ab Gen2

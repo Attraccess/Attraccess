@@ -30,7 +30,7 @@ The image is published together with the Matter plugin: each nightly or release 
 
 - **Docker Compose:** `MATTER_SIDECAR_AUTH_TOKEN` in `.env` (`openssl rand -base64 48`).
 - **Coolify:** generated as `SERVICE_PASSWORD_64_MATTERSIDECAR` and passed to both services; nothing to enter.
-- **balena:** add `MATTER_SIDECAR_AUTH_TOKEN` as a device or fleet variable (`openssl rand -base64 48`). balena passes it to both services.
+- **balena:** created on the device and passed to both services; nothing to enter. The device variable `MATTER_SIDECAR_AUTH_TOKEN` is an optional override (32 to 512 characters).
 
 **Without a token** the image's sidecar logs one line, `Matter sidecar idle: set MATTER_SIDECAR_AUTH_TOKEN …`, stays healthy and does nothing until the token is set and both services are restarted. Started without `MATTER_SIDECAR_IDLE_WITHOUT_TOKEN=true` (outside the image), it still refuses to start without a token.
 
@@ -218,7 +218,7 @@ To fix it, compare `received` with `supported`, then **upgrade or downgrade** At
 
 The **Health** tab of the **Matter** section under Settings shows device health counts and the storage state. A device's own page shows its health and its history. The states and entries are described in the [data model](plugins/matter/data-model.md#health-and-actuation-history).
 
-- **Matter is paused (`storage_unavailable`).** Check the storage state on the Health tab. _Held by another instance_: another Attraccess instance holds the storage. _Insecure connection_: use TLS or loopback. _Storage failed_: check the sidecar log, the database and that `AUTH_SESSION_SECRET` has not changed.
+- **Matter is paused (`storage_unavailable`).** Check the storage state on the Health tab. _Held by another instance_: another Attraccess instance holds the storage. _Insecure connection_: use TLS or loopback. _Storage failed_: check the sidecar log, the log of Attraccess and the database.
 - **Sleeping or offline.** `sleeping` is a battery or other intermittently connected device between check-ins; it is not offline. It counts as `unreachable` only once its silence window has passed, or when the sidecar sees a missed check-in or that the device left. For a long-idle lock that can take about 90 minutes.
 - **Stale.** The sidecar is connected to the device, but the device has not reported within its window. Check the device's network (Wi-Fi, Thread) and power.
 - **Gaps in the history.** A `history_gap` entry means the device no longer held some events when they could be read again, for example after a long outage. The entry names the event numbers that may have been missed. On a device shared with another ecosystem, a gap can also be that ecosystem's private events, which the device shows only to it (see [Data model](plugins/matter/data-model.md#recovery-after-missed-observation)).

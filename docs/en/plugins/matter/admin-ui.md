@@ -238,14 +238,14 @@ One page with the sidecar connection and compatibility, the **storage state**, t
 feature families the sidecar supports and, for users with `thread.network.read`, a Thread placeholder. A card that is not
 healthy links to the tab where you can fix it. This is the **Health** tab of the Matter section.
 
-| Storage state            | Meaning                                                                                                |
-| ------------------------ | ------------------------------------------------------------------------------------------------------ |
-| Storage attached         | Matter runs                                                                                            |
-| Attaching storage        | Matter is paused while Attraccess attaches its storage                                                 |
-| Storage detached         | Matter is paused. Attraccess attaches again once the sidecar is connected                              |
-| Held by another instance | Another Attraccess instance holds the storage. Use one sidecar per Attraccess installation             |
-| Insecure connection      | Matter needs TLS, or a sidecar on the same machine (loopback)                                          |
-| Storage failed           | Matter could not start from the storage. Check the logs and that `AUTH_SESSION_SECRET` has not changed |
+| Storage state            | Meaning                                                                                    |
+| ------------------------ | ------------------------------------------------------------------------------------------ |
+| Storage attached         | Matter runs                                                                                |
+| Attaching storage        | Matter is paused while Attraccess attaches its storage                                     |
+| Storage detached         | Matter is paused. Attraccess attaches again once the sidecar is connected                  |
+| Held by another instance | Another Attraccess instance holds the storage. Use one sidecar per Attraccess installation |
+| Insecure connection      | Matter needs TLS, or a sidecar on the same machine (loopback)                              |
+| Storage failed           | Matter could not start from the storage. Check the logs                                    |
 
 ## Live updates
 

@@ -30,7 +30,7 @@ Das Image erscheint zusammen mit dem Matter-Plugin: Jede Nightly und jedes Relea
 
 - **Docker Compose:** `MATTER_SIDECAR_AUTH_TOKEN` in `.env` (`openssl rand -base64 48`).
 - **Coolify:** wird als `SERVICE_PASSWORD_64_MATTERSIDECAR` erzeugt und an beide Dienste übergeben; nichts einzugeben.
-- **balena:** Legen Sie `MATTER_SIDECAR_AUTH_TOKEN` als Geräte- oder Flottenvariable an (`openssl rand -base64 48`). balena übergibt es an beide Dienste.
+- **balena:** wird auf dem Gerät erzeugt und an beide Dienste übergeben; nichts einzugeben. Mit der Gerätevariablen `MATTER_SIDECAR_AUTH_TOKEN` (32 bis 512 Zeichen) können Sie es überschreiben.
 
 **Ohne Token** schreibt der Sidecar des Images eine Zeile, `Matter sidecar idle: set MATTER_SIDECAR_AUTH_TOKEN …`, bleibt gesund und tut nichts, bis das Token gesetzt ist und beide Dienste neu gestartet sind. Ohne `MATTER_SIDECAR_IDLE_WITHOUT_TOKEN=true` (außerhalb des Images) startet er ohne Token weiterhin nicht.
 
@@ -218,7 +218,7 @@ So beheben Sie es: Vergleichen Sie `received` mit `supported` und bringen Sie At
 
 Der Tab **Systemzustand** des Bereichs **Matter** unter Einstellungen zeigt die Zahl der Geräte je Zustand und den Speicherzustand. Die eigene Seite eines Geräts zeigt seinen Zustand und seinen Verlauf. Die Zustände und Einträge beschreibt das [Datenmodell](plugins/matter/data-model.md#zustand-und-verlauf-der-geräte).
 
-- **Matter pausiert (`storage_unavailable`).** Prüfen Sie den Speicherzustand im Systemzustand. _Von anderer Instanz belegt_: Eine andere Attraccess-Instanz hält den Speicher. _Unsichere Verbindung_: Nutzen Sie TLS oder Loopback. _Speicherfehler_: Prüfen Sie das Sidecar-Log, die Datenbank und ob `AUTH_SESSION_SECRET` unverändert ist.
+- **Matter pausiert (`storage_unavailable`).** Prüfen Sie den Speicherzustand im Systemzustand. _Von anderer Instanz belegt_: Eine andere Attraccess-Instanz hält den Speicher. _Unsichere Verbindung_: Nutzen Sie TLS oder Loopback. _Speicherfehler_: Prüfen Sie das Sidecar-Log, das Log von Attraccess und die Datenbank.
 - **Schlafend oder offline.** `sleeping` ist ein Batteriegerät oder ein anderes zeitweise verbundenes Gerät zwischen zwei Check-ins; es ist nicht offline. Als `unreachable` gilt es erst, wenn sein Fenster der Funkstille abgelaufen ist oder der Sidecar einen verpassten Check-in oder das Verlassen des Geräts sieht. Bei einem Schloss mit langer Ruhezeit kann das etwa 90 Minuten dauern.
 - **Veraltet.** Der Sidecar ist mit dem Gerät verbunden, aber das Gerät hat sich nicht innerhalb seines Fensters gemeldet. Prüfen Sie das Netz des Geräts (WLAN, Thread) und seine Stromversorgung.
 - **Lücken im Verlauf.** Ein Eintrag `history_gap` bedeutet, dass das Gerät einige Ereignisse nicht mehr hatte, als sie wieder gelesen werden konnten, etwa nach einem langen Ausfall. Der Eintrag nennt die Ereignisnummern, die verpasst worden sein können. Bei einem Gerät, das mit einem anderen Ökosystem geteilt ist, kann eine Lücke auch aus dessen privaten Ereignissen bestehen, die das Gerät nur ihm zeigt (siehe [Datenmodell](plugins/matter/data-model.md#wiederherstellung-nach-unbeobachteter-zeit)).

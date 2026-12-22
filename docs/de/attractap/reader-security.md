@@ -38,7 +38,7 @@ Reader-Liste und Reader-Editor zeigen diese Chips:
 
 | Schlüssel                       | Zweck                                                                                                                                                                                                                |
 | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Signaturschlüssel**           | Signiert die Firmware, die Ihre Reader akzeptieren. Der Server speichert ihn verschlüsselt mit einem aus `AUTH_SESSION_SECRET` abgeleiteten Schlüssel.                                                               |
+| **Signaturschlüssel**           | Signiert die Firmware, die Ihre Reader akzeptieren. Der Server speichert ihn verschlüsselt mit einem Schlüssel aus dem [Hauptgeheimnis](settings/security.md#hauptgeheimnis).                                        |
 | **Wiederherstellungsschlüssel** | Ein Ersatz, dem jeder gesicherte Reader ebenfalls vertraut. Sie laden ihn einmal herunter, bewahren ihn offline auf und weisen nach, dass Sie ihn haben. Dann löscht der Server seine Kopie des privaten Schlüssels. |
 
 Beide sind RSA-3072-Schlüssel. Die Seite zeigt nur ihre Fingerabdrücke.
@@ -60,13 +60,13 @@ Vor Schritt 3 kann kein Reader gesichert werden. Das erzwingt der Server, nicht 
 - **Backup des Signaturschlüssels herunterladen** ist möglich, sobald Schlüssel existieren. Es verlangt
   eine Passphrase mit mindestens 12 Zeichen (zweimal eingeben), genau wie beim Wiederherstellungsschlüssel.
   Bewahren Sie Datei und Passphrase auf.
-- Sichern Sie außerdem `AUTH_SESSION_SECRET` (ohne ihn lassen sich die gespeicherten Schlüssel nicht
-  entschlüsseln), die Datenbank und die Wiederherstellungsdatei samt Passphrase.
+- Sichern Sie außerdem das Speicherverzeichnis (es enthält das Hauptgeheimnis, ohne das sich die
+  gespeicherten Schlüssel nicht entschlüsseln lassen), die Datenbank und die Wiederherstellungsdatei samt Passphrase.
 - Datenbank-Backups von vor der Prüfung enthalten noch den privaten Wiederherstellungsschlüssel,
-  verschlüsselt mit `AUTH_SESSION_SECRET`. Schützen Sie sie wie die Wiederherstellungsdatei.
+  verschlüsselt mit dem Hauptgeheimnis. Schützen Sie sie wie die Wiederherstellungsdatei.
 
 > **Warnung:** Der Signaturschlüssel des Servers geht verloren, wenn die Datenbank oder
-> `AUTH_SESSION_SECRET` verloren geht. Haben Sie dann weder ein Backup des Signaturschlüssels noch den
+> das Hauptgeheimnis verloren geht. Haben Sie dann weder ein Backup des Signaturschlüssels noch den
 > Wiederherstellungsschlüssel, können gesicherte Reader nie wieder aktualisiert werden.
 
 Die heruntergeladenen Dateien sind verschlüsselte PKCS#8-PEM-Dateien. `openssl` liest sie mit der
@@ -87,7 +87,7 @@ rm /dev/shm/recovery-key-plain.pem           # /dev/shm liegt im Arbeitsspeicher
 jeweils mit Passphrase, so wie sie von dieser Seite heruntergeladen wurden (unverschlüsselte
 Schlüsseldateien und die öffentlichen Laborschlüssel werden abgelehnt). Es ist nur möglich, wenn die
 Installation keinen nutzbaren Signaturschlüssel hat (keinen, oder einen, der sich nicht mehr
-entschlüsseln lässt, weil sich `AUTH_SESSION_SECRET` geändert hat) oder kein Reader mit dem aktuellen
+entschlüsseln lässt, weil das Hauptgeheimnis verloren ging) oder kein Reader mit dem aktuellen
 gesichert ist. Existieren schon Schlüssel, ersetzt die Wiederherstellung den aktuellen
 Signaturschlüssel. Sind Reader mit einem Schlüssel gesichert, der sich nicht mehr entschlüsseln lässt,
 wird nur ein Schlüssel angenommen, dem diese Reader vertrauen (das Backup des Signaturschlüssels oder
@@ -132,7 +132,7 @@ Stellen Sie außerdem sicher, dass
 
 - der Reader während des ganzen Ablaufs zuverlässig mit Strom versorgt ist und niemand ihn absteckt;
 - Sie ein **Backup des Signaturschlüssels** und den **Wiederherstellungsschlüssel** samt Passphrasen haben,
-  dazu Backups der Datenbank und von `AUTH_SESSION_SECRET` (siehe [Backup](#backup)). Ohne sie lässt sich
+  dazu Backups der Datenbank und des Speicherverzeichnisses (siehe [Backup](#backup)). Ohne sie lässt sich
   ein gesicherter Reader unter Umständen nie wieder aktualisieren.
 
 ### Ablauf

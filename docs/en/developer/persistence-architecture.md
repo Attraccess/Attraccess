@@ -204,7 +204,7 @@ is created or changed:
   `apps/api/migration-tracks.cjs` maps each database type to its track directory for the migration build
   (`api:build-migration-datasource`), so `api:migrations-run`, `api:migration-generate` and `api:migration-revert` build
   and run the track of the selected backend. A second backend adds its directory there and its `MigrationTrack`.
-- The dev seed (`api:seed-dev`) and `reencrypt-card-keys` use a database provider (`apps/api/scripts/lib/database-provider.mjs`).
+- The dev seed (`api:seed-dev`) and `main-secret` use a database provider (`apps/api/scripts/lib/database-provider.mjs`).
   `scripts/setup-dev-dependencies.sh`, `scripts/dev/setup-workspace.sh` and `scripts/dev/create-worktree.sh` validate
   `DATABASE_TYPE` first (`scripts/dev/check-database-type.sh`).
 - Tests open databases through `apps/api/src/test-utils/test-database.ts`, which uses the backend's connection factory.

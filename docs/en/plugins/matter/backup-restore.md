@@ -8,7 +8,7 @@
 Matter has **no backup of its own**. The Matter fabric is stored in the Attraccess PostgreSQL database, so the normal [Attraccess backup](installation/backup-restore.md) (`pg_dump`) covers Matter completely. The sidecar keeps nothing on disk, so there is nothing to back up there.
 
 > [!WARNING]
-> The Matter values in the database are encrypted with the host secret key, `AUTH_SESSION_SECRET`. **A backup is only usable with the same key.** If you lose it, or change it, the fabric cannot be read any more, and every device has to be factory-reset and commissioned again. Keep the key, for example with your `.env` file, in a safe place outside the server.
+> The Matter values in the database are encrypted with a key derived from the [main secret](settings/security.md#main-secret) of Attraccess, which is in the storage directory. **A backup is only usable with the main secret of the same installation.** Back up the database and the storage directory together. Without the main secret the fabric cannot be read any more, and every device has to be factory-reset and commissioned again.
 
 ## What is in the database backup
 
@@ -21,7 +21,7 @@ Attraccess has no device names of its own: a device's name is the NodeLabel stor
 
 ## Restore
 
-1. Restore the database as described in [Backup and Restore](installation/backup-restore.md), with the same `AUTH_SESSION_SECRET`.
+1. Restore the database and the storage directory as described in [Backup and Restore](installation/backup-restore.md).
 2. Start Attraccess. It connects to the sidecar and attaches the storage. The sidecar needs no data of its own, so a new, empty sidecar works too.
 3. Check **Devices → All devices** (filter **Comes from** = **Matter**) and **Settings → Matter**.
 
@@ -40,7 +40,7 @@ A backup is a snapshot in time:
 
 ## Moving to a new server
 
-Restore the database and set the same `AUTH_SESSION_SECRET`. Run a sidecar on the same network as the devices. If its address or token changed, enter the new ones under **Settings → Matter → Infrastructure**.
+Restore the database and the storage directory. Run a sidecar on the same network as the devices. If its address or token changed, enter the new ones under **Settings → Matter → Infrastructure**.
 
 ## Backups made by earlier releases
 

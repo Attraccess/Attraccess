@@ -25,9 +25,7 @@ services:
     volumes:
       - attraccess-storage:/app/storage
     environment:
-      - AUTH_SESSION_SECRET=ihr-zufaelliger-sicherer-schluessel
       - DATABASE_URL=postgres://attraccess:ihr-datenbankpasswort@postgres:5432/attraccess
-      - ATTRACCESS_URL=https://attraccess.ihre-domain.de
     depends_on:
       postgres:
         condition: service_healthy
@@ -55,15 +53,13 @@ volumes:
 
 ## 2. Umgebungsvariablen eintragen
 
-Alternativ zu den Inline-Variablen können Sie im Bereich **Environment variables** die Werte einzeln eingeben. Nötige Variablen:
+Alternativ zu den Inline-Variablen können Sie im Bereich **Environment variables** die Werte einzeln eingeben. Attraccess braucht eine Variable:
 
-| Variable              | Wert                                                                                                     |
-| --------------------- | -------------------------------------------------------------------------------------------------------- |
-| `AUTH_SESSION_SECRET` | Ein zufälliger, sicherer Schlüssel                                                                       |
-| `ATTRACCESS_URL`      | Die URL Ihrer Installation                                                                               |
-| `DATABASE_URL`        | `postgres://attraccess:<passwort>@postgres:5432/attraccess` (dasselbe Passwort wie im `postgres`-Dienst) |
+| Variable       | Wert                                                                                                     |
+| -------------- | -------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL` | `postgres://attraccess:<passwort>@postgres:5432/attraccess` (dasselbe Passwort wie im `postgres`-Dienst) |
 
-Weitere Variablen finden Sie unter [Umgebungsvariablen](installation/environment-variables.md).
+Die Adresse und alle weiteren Einstellungen tragen Sie im Browser ein. Weitere Variablen finden Sie unter [Umgebungsvariablen](installation/environment-variables.md).
 
 ## 3. Stack deployen
 
@@ -71,9 +67,12 @@ Klicken Sie auf **Deploy the stack**. Portainer lädt das Docker-Image und start
 
 ## 4. Ersteinrichtung
 
-Öffnen Sie `http://ihr-server:3000` im Browser und folgen Sie dem [Einrichtungsassistenten](setup/first-time-setup.md).
+Öffnen Sie `http://ihr-server:3000` im Browser und folgen Sie dem [Einrichtungsassistenten](setup/first-time-setup.md). Sichern Sie das Volume `attraccess-storage` zusammen mit der Datenbank: Dort liegt das [Hauptgeheimnis](settings/security.md#hauptgeheimnis) von Attraccess.
 
 ## Stack aktualisieren
+
+> [!IMPORTANT]
+> Eine Installation, deren Stack noch Variablen wie `AUTH_SESSION_SECRET` setzt, braucht für das Update zwei Starts: Lesen Sie vor dem Redeploy [Weniger Umgebungsvariablen](installation/updating.md#weniger-umgebungsvariablen).
 
 Um Attraccess zu aktualisieren:
 

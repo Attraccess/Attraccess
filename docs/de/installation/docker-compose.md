@@ -21,10 +21,8 @@ mkdir attraccess && cd attraccess
 Erstellen Sie eine Datei `.env`:
 
 ```bash
-# Pflichteinstellungen
-AUTH_SESSION_SECRET=ihr-zufaelliger-sicherer-schluessel
+# Pflicht
 POSTGRES_PASSWORD=ihr-datenbankpasswort
-ATTRACCESS_URL=https://attraccess.ihre-domain.de
 
 # Optional
 LOG_LEVELS=error,warn,log
@@ -34,15 +32,9 @@ TZ=Europe/Berlin
 ```
 
 > [!TIP]
-> Erzeugen Sie einen sicheren `AUTH_SESSION_SECRET` mit:
->
-> ```bash
-> openssl rand -base64 32
-> ```
->
 > Verwenden Sie für `POSTGRES_PASSWORD` nur Buchstaben und Ziffern (z.B. `openssl rand -hex 24`): Es wird Teil der Datenbank-URL.
 
-Attraccess speichert seine Daten in PostgreSQL. Das Image enthält keine Datenbank, deshalb startet die folgende Compose-Datei neben Attraccess einen `postgres`-Dienst und übergibt die Verbindung als `DATABASE_URL`.
+Attraccess speichert seine Daten in PostgreSQL. Das Image enthält keine Datenbank, deshalb startet die folgende Compose-Datei neben Attraccess einen `postgres`-Dienst und übergibt die Verbindung als `DATABASE_URL`. Mehr braucht Attraccess hier nicht: Sein [Hauptgeheimnis](settings/security.md#hauptgeheimnis) legt es selbst an, im Volume `attraccess-storage`, und die Adresse und alles Weitere tragen Sie im Browser ein.
 
 Alle verfügbaren Variablen finden Sie unter [Umgebungsvariablen](installation/environment-variables.md).
 
@@ -129,6 +121,8 @@ Die Anwendung ist verfügbar unter `http://ihr-server:3000`.
 
 Öffnen Sie die Anwendung im Browser und folgen Sie dem [Einrichtungsassistenten](setup/first-time-setup.md).
 
+Richten Sie danach ein [Backup](installation/backup-restore.md) der Datenbank **und** des Volumes `attraccess-storage` ein. Das Volume enthält das Hauptgeheimnis, ohne das sich die gespeicherten Zugangsdaten nicht lesen lassen.
+
 ## Mit Reverse Proxy (empfohlen)
 
 Für HTTPS empfehlen wir einen Reverse Proxy. Hier ein Beispiel mit Nginx Proxy Manager:
@@ -213,6 +207,8 @@ Konfigurieren Sie im Nginx Proxy Manager (Port 81) einen Proxy-Host:
 - **Forward Hostname:** `attraccess`
 - **Forward Port:** `3000`
 - **SSL:** Let's Encrypt Zertifikat aktivieren
+
+Öffnen Sie Attraccess für die Ersteinrichtung unter dieser Adresse. Stellen Sie danach unter **Einstellungen → Sicherheit** die **vertrauenswürdigen Proxys** auf `1` (siehe [Reverse Proxies und die echte Client-IP](settings/security.md#reverse-proxies-und-die-echte-client-ip)).
 
 Details zur SSL-Konfiguration finden Sie unter [SSL einrichten](installation/ssl-setup.md).
 

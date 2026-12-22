@@ -28,8 +28,6 @@ services:
     volumes:
       - attraccess-storage:/app/storage
     environment:
-      - AUTH_SESSION_SECRET=bitte-aendern-sie-diesen-wert
-      - ATTRACCESS_URL=http://localhost:3000
       - DATABASE_URL=postgres://attraccess:bitte-aendern-sie-dieses-passwort@postgres:5432/attraccess
     depends_on:
       postgres:
@@ -59,9 +57,9 @@ volumes:
 Attraccess speichert seine Daten in PostgreSQL, das nicht im Attraccess-Image enthalten ist. Der Dienst `postgres` startet die Datenbank, und `DATABASE_URL` teilt Attraccess mit, wie es sie erreicht: Ohne `DATABASE_URL` startet Attraccess nicht.
 
 > [!WARNING]
-> Ändern Sie `AUTH_SESSION_SECRET` unbedingt in einen zufälligen, sicheren Wert. Dieser Schlüssel verschlüsselt Sitzungsdaten.
->
-> Ersetzen Sie auch das Datenbankpasswort, in `POSTGRES_PASSWORD` **und** in `DATABASE_URL` (verwenden Sie Buchstaben und Ziffern, z. B. `openssl rand -hex 24`). PostgreSQL legt das Passwort fest, wenn es beim ersten Start das Volume `postgres-data` anlegt; eine spätere Änderung von `POSTGRES_PASSWORD` wirkt nicht mehr.
+> Ersetzen Sie das Datenbankpasswort, in `POSTGRES_PASSWORD` **und** in `DATABASE_URL` (verwenden Sie Buchstaben und Ziffern, z. B. `openssl rand -hex 24`). PostgreSQL legt das Passwort fest, wenn es beim ersten Start das Volume `postgres-data` anlegt; eine spätere Änderung von `POSTGRES_PASSWORD` wirkt nicht mehr.
+
+Alles Weitere stellen Sie im Browser ein. Beim ersten Start legt Attraccess sein [Hauptgeheimnis](settings/security.md#hauptgeheimnis) im Volume `attraccess-storage` an: Sichern Sie dieses Volume zusammen mit der Datenbank.
 
 ## 3. Starten
 
@@ -79,7 +77,7 @@ http://localhost:3000
 
 Da noch kein Benutzerkonto existiert, werden Sie automatisch zum **Einrichtungsassistenten** weitergeleitet. Dort konfigurieren Sie:
 
-1. **Anwendungseinstellungen** – URL und Lizenzschlüssel
+1. **Anwendungseinstellungen** – URL, Lizenzschlüssel, Lizenzserver und Telemetrie
 2. **E-Mail-Einstellungen** – SMTP-Server für E-Mail-Versand
 3. **Administrator-Konto** – Ihr erstes Benutzerkonto
 4. **E-Mail-Bestätigung** – Überprüfen Sie Ihr Postfach

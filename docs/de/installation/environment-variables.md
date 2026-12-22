@@ -1,36 +1,40 @@
 # Umgebungsvariablen
 
-<!-- llms-description: Referenz aller Umgebungsvariablen zur Konfiguration von Attraccess: Pflichteinstellungen, Anwendung, Logs, Datenbank, Backup, Speicher, TLS sowie Lizenzserver und Telemetrie. -->
+<!-- llms-description: Referenz aller Umgebungsvariablen zur Konfiguration von Attraccess: Datenbankverbindung, Logs, Backup, Speicher, TLS und Plugins, und wo frühere Variablen jetzt in den Einstellungen stehen. -->
 
-Alle Konfigurationsoptionen für Attraccess, die über Umgebungsvariablen gesetzt werden können.
+Attraccess braucht nur die Verbindung zu seiner Datenbank, `DATABASE_URL`. Alle anderen Variablen auf dieser Seite sind optional. Die Adresse der Installation, Anmelde- und Proxy-Optionen, Grenzen für Uploads, Lizenzserver und Telemetrie sind [Einstellungen im Browser](#in-die-einstellungen-umgezogen), und sein [Hauptgeheimnis](settings/security.md#hauptgeheimnis) legt Attraccess selbst an.
 
-## Pflichteinstellungen
+## Pflicht
 
-| Variable              | Beschreibung                                                                                                                                                                                                            |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `AUTH_SESSION_SECRET` | Geheimer Schlüssel für die Verschlüsselung von Sitzungsdaten. Er schützt auch die gespeicherten Schlüssel der Reader-Kopplung; sichern Sie ihn zusammen mit der Datenbank. Verwenden Sie einen zufälligen, langen Wert. |
-| `ATTRACCESS_URL`      | Die URL, unter der Benutzer auf Attraccess zugreifen, z.B. `https://attraccess.meine-domain.de`                                                                                                                         |
+| Variable       | Beschreibung                                                                                                                        |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL` | Verbindungs-URL der PostgreSQL-Datenbank, z. B. `postgres://user:password@postgres:5432/attraccess`. Siehe [Datenbank](#datenbank). |
 
 ## Anwendung
 
-| Variable                         | Standard                 | Beschreibung                                                                                                                                                                                                                                                                                                                                                                              |
-| -------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ATTRACCESS_URL`                 | –                        | Haupt-URL der Anwendung. Sie ist eine [freigegebene Website](settings/security.md#freigegebene-websites).                                                                                                                                                                                                                                                                                 |
-| `ATTRACCESS_PUBLIC_INTERNET_URL` | –                        | Öffentliche Adresse, falls sie sich von `ATTRACCESS_URL` unterscheidet. Sie ist eine [freigegebene Website](settings/security.md#freigegebene-websites). Zahlungs-Callbacks (SumUp) nutzen stattdessen **Öffentliche Internet-URL** unter Einstellungen → Anwendungseinstellungen.                                                                                                        |
-| `ATTRACCESS_FRONTEND_URL`        | –                        | Adresse eines separat ausgelieferten Frontends. Sie ist eine [freigegebene Website](settings/security.md#freigegebene-websites) und wird für Rücksprünge nach dem SSO-Logout verwendet.                                                                                                                                                                                                   |
-| `ATTRACCESS_TRUSTED_ORIGINS`     | –                        | Kommagetrennte Liste zusätzlicher [freigegebener Websites](settings/security.md#freigegebene-websites) als exakte Origins, z.B. `https://portal.example.com`. Keine Wildcards, keine Pfade. Ungültige Einträge werden protokolliert und übersprungen.                                                                                                                                     |
-| `LOG_LEVELS`                     | `error,warn,log`         | Kommagetrennte Protokollebenen: `error`, `warn`, `log`, `debug`, `verbose`                                                                                                                                                                                                                                                                                                                |
-| `LOG_DESTINATIONS`               | `console`                | Kommagetrennte registrierte Treiber für API-Logs: zunächst `console`, `file`. Namen werden getrimmt, kleingeschrieben und dedupliziert.                                                                                                                                                                                                                                                   |
-| `LOG_FILE_PATH`                  | `<STORAGE_ROOT>/api.log` | Optionale Pfadüberschreibung für `file`; standardmäßig `api.log` direkt im Speicherverzeichnis (`./storage`, wenn `STORAGE_ROOT` nicht gesetzt ist). Explizite Pfade dürfen nicht leer sein; andernfalls ignoriert. Relative Pfade beziehen sich auf das Arbeitsverzeichnis des API-Prozesses; absolute Pfade sind erlaubt.                                                               |
-| `TZ`                             | –                        | Die eine Zeitzone der Instanz, z.B. `Europe/Berlin`: gilt für alle E-Mails, Reservierungen (buchbare Zeiten, Raster, Kalender-Feeds, Texte), Reader-Uhren und das Zeitfenster für automatische Plugin-Updates. Ohne Angabe die Systemzeitzone des Servers; im Docker-Image UTC. E-Mails schreiben Datum und Uhrzeit nach dem Datums-/Zeit-Sprachcode des Nutzers oder der E-Mail-Sprache. |
-| `TRUST_PROXY`                    | –                        | Anzahl vertrauenswürdiger Reverse-Proxy-Hops, damit das Auth-Rate-Limiting die echte Client-IP verwendet. `1` = einzelner Proxy (nginx/Traefik/Caddy), `2` = CDN + Proxy, oder eine kommagetrennte Liste vertrauenswürdiger Proxy-IPs/CIDRs (bzw. `loopback`, `linklocal`, `uniquelocal`). Nicht gesetzt = keinem Proxy vertrauen.                                                        |
+| Variable           | Standard                 | Beschreibung                                                                                                                                                                                                                                                                                                                                                                              |
+| ------------------ | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `LOG_LEVELS`       | `error,warn,log`         | Kommagetrennte Protokollebenen: `error`, `warn`, `log`, `debug`, `verbose`                                                                                                                                                                                                                                                                                                                |
+| `LOG_DESTINATIONS` | `console`                | Kommagetrennte registrierte Treiber für API-Logs: zunächst `console`, `file`. Namen werden getrimmt, kleingeschrieben und dedupliziert.                                                                                                                                                                                                                                                   |
+| `LOG_FILE_PATH`    | `<STORAGE_ROOT>/api.log` | Optionale Pfadüberschreibung für `file`; standardmäßig `api.log` direkt im Speicherverzeichnis (`./storage`, wenn `STORAGE_ROOT` nicht gesetzt ist). Explizite Pfade dürfen nicht leer sein; andernfalls ignoriert. Relative Pfade beziehen sich auf das Arbeitsverzeichnis des API-Prozesses; absolute Pfade sind erlaubt.                                                               |
+| `TZ`               | –                        | Die eine Zeitzone der Instanz, z.B. `Europe/Berlin`: gilt für alle E-Mails, Reservierungen (buchbare Zeiten, Raster, Kalender-Feeds, Texte), Reader-Uhren und das Zeitfenster für automatische Plugin-Updates. Ohne Angabe die Systemzeitzone des Servers; im Docker-Image UTC. E-Mails schreiben Datum und Uhrzeit nach dem Datums-/Zeit-Sprachcode des Nutzers oder der E-Mail-Sprache. |
 
-> [!NOTE]
-> `TRUST_PROXY` ist **standardmäßig deaktiviert**. Hinter einem Reverse Proxy scheint sonst jede Anfrage von der Proxy-IP zu kommen, sodass das Auth-Rate-Limiting alle Benutzer gemeinsam drosselt statt des eigentlichen Angreifers. Setzen Sie den Wert passend zu Ihrer Proxy-Kette (meist `1`). Mehr Hops zu vertrauen als tatsächlich existieren, erlaubt Clients das Fälschen ihrer IP — siehe [Sicherheit](settings/security.md#reverse-proxies-und-die-echte-client-ip). Wird nach einem Neustart wirksam.
->
-> Auch für die [Reader-Kopplung](attractap/pairing.md) ist die Einstellung wichtig: Die Begrenzungen für Kopplungsanfragen pro Adresse nutzen dieselbe Client-IP. Ohne `TRUST_PROXY` teilen sich alle Reader hinter dem Proxy ein Limit.
->
-> Auch die Begrenzungen für Verbindungen und Registrierungen von [Companion-PCs](devices/companion.md) nutzen diese Client-IP. Ohne `TRUST_PROXY` teilen sich alle PCs hinter dem Proxy eine Adresse und deren Limits.
+## In die Einstellungen umgezogen
+
+Diese Variablen gibt es nicht mehr. Solange eine davon gesetzt ist, startet Attraccess nicht und nennt alle in einer Meldung, siehe [Weniger Umgebungsvariablen](installation/updating.md#weniger-umgebungsvariablen). Eine bestehende Installation übernimmt die Werte beim ersten Start mit der neuen Version in die Einstellungen.
+
+| Frühere Variable                              | Wo Sie sie jetzt finden                                                                                                  |
+| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `AUTH_SESSION_SECRET`                         | Ersetzt durch das [Hauptgeheimnis](settings/security.md#hauptgeheimnis), das Attraccess selbst anlegt                    |
+| `ATTRACCESS_URL`                              | **Einstellungen → Allgemein**, **Anwendungs-URL**                                                                        |
+| `ATTRACCESS_PUBLIC_INTERNET_URL`              | **Einstellungen → Allgemein**, **Öffentliche Internet-URL**                                                              |
+| `ATTRACCESS_FRONTEND_URL`                     | **Einstellungen → Allgemein**, [separate Adresse der Weboberfläche](settings/overview.md#adresse-uploads-und-bild-cache) |
+| `MAX_FILE_SIZE_BYTES`, `CACHE_MAX_AGE_DAYS`   | **Einstellungen → Allgemein**, [Upload-Größe und Bild-Cache](settings/overview.md#adresse-uploads-und-bild-cache)        |
+| `LICENSE_SERVER_ENABLED`, `TELEMETRY_ENABLED` | **Einstellungen → Allgemein**, [Lizenzserver und Telemetrie](installation/license-server.md#abschalten)                  |
+| `ATTRACCESS_TRUSTED_ORIGINS`                  | **Einstellungen → Sicherheit**, [zugelassene Websites](settings/security.md#zugelassene-websites)                        |
+| `TRUST_PROXY`                                 | **Einstellungen → Sicherheit**, [vertrauenswürdige Proxys](settings/security.md#reverse-proxies-und-die-echte-client-ip) |
+| `SESSION_COOKIE_MAX_AGE`                      | **Einstellungen → Sicherheit**, [Gültigkeit des Anmelde-Cookies](settings/security.md#sitzungskonfiguration)             |
+| `MCP_OAUTH_CLIENTS`                           | **Einstellungen → Sicherheit**, [MCP-Clients](developer/mcp.md#statische-clients)                                        |
 
 ## API-Anwendungslogs
 
@@ -66,24 +70,7 @@ TLS wird ausschließlich mit `DATABASE_SSL` eingestellt. TLS-Parameter in `DATAB
 
 ### PostgreSQL auf balena
 
-Der balena-Stack (`docker-compose.balena.yml`) startet einen Dienst `postgres` mit dem Benutzer und der Datenbank `attraccess`. balena kann Werte nicht aus anderen Variablen zusammensetzen, daher liest der Stack die Datenbankeinstellungen aus `.env.docker-compose`, die mit dem Platzhalter-Passwort `change-me` ausgeliefert wird. **Ersetzen Sie es vor dem ersten Start** (bzw. vor dem Upgrade, das PostgreSQL hinzufügt): Das `postgres`-Image legt das Passwort fest, wenn es das Volume `postgres-data` anlegt, und eine spätere Änderung der Variable wirkt auf ein bestehendes Volume nicht mehr.
-
-Setzen Sie **beide** als balena-Gerätevariablen, mit demselben Passwort (sie überschreiben `.env.docker-compose`):
-
-| Variable            | Wert                                                                                                         |
-| ------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `POSTGRES_PASSWORD` | Ein zufälliges Passwort, nur Buchstaben und Ziffern (z. B. `openssl rand -hex 24`).                          |
-| `DATABASE_URL`      | `postgres://attraccess:<dasselbe Passwort>@postgres:5432/attraccess`, genutzt von Attraccess und vom Backup. |
-
-So ändern Sie das Passwort später:
-
-1. Öffnen Sie eine Shell im Container `postgres` (Terminal im balenaCloud-Dashboard oder `balena ssh <geräte-uuid> postgres`) und setzen Sie das neue Passwort:
-
-   ```bash
-   psql -U attraccess -d attraccess -c "ALTER USER attraccess WITH PASSWORD '<neues Passwort>'"
-   ```
-
-2. Setzen Sie `POSTGRES_PASSWORD` und `DATABASE_URL` auf das neue Passwort. balena startet die Dienste mit den neuen Werten neu.
+Der balena-Stack (`docker-compose.balena.yml`) startet einen Dienst `postgres` mit dem Benutzer und der Datenbank `attraccess`. Das Gerät erzeugt das Datenbankpasswort selbst und gibt es an alle Dienste weiter, die es brauchen; Sie müssen nichts setzen. Die optionalen Variablen `POSTGRES_PASSWORD` und `DATABASE_URL` überschreiben es. Siehe [balena-Gerät einrichten](installation/balena-setup.md).
 
 Zur Engine-Naht siehe [Datenbank-Backend hinzufügen](developer/adding-a-database-backend.md).
 
@@ -110,19 +97,18 @@ Der balena-Stack enthält einen Dienst `backup`, der Datenbank und Volumes mit r
 
 ## Speicher
 
-| Variable              | Standard       | Beschreibung                                      |
-| --------------------- | -------------- | ------------------------------------------------- |
-| `STORAGE_ROOT`        | `/app/storage` | Basisverzeichnis für alle persistenten Daten      |
-| `MAX_FILE_SIZE_BYTES` | `10485760`     | Maximale Dateigröße für Uploads (Standard: 10 MB) |
-| `CACHE_MAX_AGE_DAYS`  | `7`            | Wie lange Bilder im Cache bleiben (Tage)          |
+| Variable          | Standard                 | Beschreibung                                                                                                                                                                                                                                                                                               |
+| ----------------- | ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `STORAGE_ROOT`    | `/app/storage`           | Basisverzeichnis für alle persistenten Daten                                                                                                                                                                                                                                                               |
+| `MAIN_SECRET_DIR` | `<STORAGE_ROOT>/secrets` | Ordner des [Hauptgeheimnisses](settings/security.md#hauptgeheimnis). Setzen Sie ihn nur, um das Geheimnis getrennt von den übrigen Dateien aufzubewahren. Der Ordner muss dauerhaft bestehen, für Attraccess beschreibbar sein, in Ihrem Backup enthalten sein und von allen API-Instanzen geteilt werden. |
 
-## Lizenzserver und Telemetrie
+## Lizenzserver
 
-| Variable                 | Standard                         | Beschreibung                                                                                                                                                                                       |
-| ------------------------ | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `LICENSE_SERVER_ENABLED` | `true`                           | `false` schaltet Registrierung, Lizenzsynchronisierung und Telemetrie ab: Es wird keine Anfrage an den Lizenzserver gestellt. Siehe [Lizenzserver und Telemetrie](installation/license-server.md). |
-| `TELEMETRY_ENABLED`      | `true`                           | `false` sendet keinen täglichen Telemetriebericht; die Lizenzsynchronisierung läuft weiter.                                                                                                        |
-| `LICENSE_SERVER_URL`     | `https://license.attraccess.com` | Adresse des Lizenzservers.                                                                                                                                                                         |
+| Variable             | Standard                         | Beschreibung               |
+| -------------------- | -------------------------------- | -------------------------- |
+| `LICENSE_SERVER_URL` | `https://license.attraccess.com` | Adresse des Lizenzservers. |
+
+Verbindung und Telemetrie schalten Sie unter **Einstellungen → Allgemein** ein und aus, siehe [Lizenzserver und Telemetrie](installation/license-server.md#abschalten).
 
 ## Lizenzschlüssel und E-Mail
 
@@ -139,12 +125,10 @@ Lizenzschlüssel und E-Mail-Server (SMTP) sind keine Umgebungsvariablen. Tragen 
 > [!TIP]
 > Für die meisten Setups empfehlen wir einen [Reverse Proxy](installation/ssl-setup.md) für SSL anstelle der eingebauten SSL-Unterstützung.
 
-## Sitzung
+## Sitzungen und mehrere Instanzen
 
 | Variable                   | Standard            | Beschreibung                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | -------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `AUTH_SESSION_SECRET`      | –                   | **Pflicht.** Geheimer Schlüssel für Sitzungsverschlüsselung                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| `SESSION_COOKIE_MAX_AGE`   | `604800000`         | Maximale Sitzungsdauer in Millisekunden (Standard: 7 Tage)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `VALKEY_URL`               | –                   | Verbindungs-URL für einen Valkey/Redis-kompatiblen Sitzungsspeicher (z. B. `redis://valkey:6379`). Wenn gesetzt, werden Sitzungen in Valkey mit nativem TTL gespeichert statt in PostgreSQL. **Erforderlich, sobald mehr als eine API-Instanz läuft**: Valkey koordiniert dann auch die Instanzen (Sammeleinweisungen, Aufsichtsanfragen, Leser-Routing). Ohne Konfiguration werden PostgreSQL und eine einzelne Instanz verwendet. Unterstützt jede `ioredis`-kompatible URL zu einem eigenständigen Server oder einem hinter Sentinel, inkl. `rediss://` (TLS) und ElastiCache; ein geshardeter Redis/Valkey Cluster wird nicht unterstützt. |
 | `ATTRACCESS_INSTANCE_NAME` | `<hostname>:<PORT>` | Name dieser API-Instanz in den Valkey-Sperren und Heartbeats von Starts und Enden an Maschinen. Nur mit `VALKEY_URL` wirksam. Muss unter gleichzeitig laufenden Instanzen eindeutig sein und bei Neustarts derselben Instanz gleich bleiben; darf kein `\|` enthalten. Siehe [Aktive Sitzungen auf gemeinsam genutzten Maschinen](flows/payloads-variables-templates.md#aktive-sitzungen-auf-gemeinsam-genutzten-maschinen).                                                                                                                                                                                                                   |
 
@@ -155,7 +139,7 @@ Lizenzschlüssel und E-Mail-Server (SMTP) sind keine Umgebungsvariablen. Tragen 
 > Ist `VALKEY_URL` gesetzt, startet die API auch dann, wenn Valkey nicht erreichbar ist (etwa während der Valkey-Container noch startet). Bis Valkey erreichbar ist, protokolliert sie eine Warnung und bei jedem Verbindungsversuch eine Zeile `Valkey connection error`. Sitzungen werden nicht nach PostgreSQL verlagert: Bis Valkey wieder erreichbar ist, werden Anmeldungen, Anfragen angemeldeter Benutzer und Anfragen mit API-Tokens mit `503 Service Unavailable` beantwortet; öffentliche Seiten funktionieren weiter. Sobald Valkey wieder erreichbar ist, funktioniert die Anmeldung wieder, und die Invalidierung des Berechtigungs-Caches sowie die Sperren für Starts und Enden von Maschinen über API-Instanzen hinweg laufen von selbst wieder an, ohne Neustart der API.
 
 > [!NOTE]
-> Mehrere API-Instanzen hinter einem Load Balancer brauchen `VALKEY_URL`, alle mit derselben Valkey-Instanz. Jede Instanz meldet sich dann mit einem Herzschlag (15 s nach dem letzten gilt sie als weg) und teilt über Valkey: welche Instanz die Websocket-Verbindung welches Attractap-Lesers hält, welcher Ablauf den Bildschirm eines Lesers belegt, laufende Sammeleinweisungen aus dem Web oder vom Leser (Teilnehmende, Beitritts-Sperren, Grenzen für falsche Codes), offene Aufsichtsanfragen und die Live-Updates beider. Leser-Befehle (Sammeleinweisung, Aufsicht, Karten-Einlernen oder -Zurücksetzen scharf schalten, Ressourcenliste, UI, Zeitzone und Sprache, Trennen, Plugin-BLE, Kopplung) erreichen die Instanz, die den Leser hält. Solange Valkey nicht erreichbar ist, beantworten Aktionen, die diesen geteilten Zustand brauchen (Starten, Beitreten, Genehmigen oder Abbrechen, Leser scharf schalten, Koppeln), `503 Service Unavailable`; es gibt keinen Rückfall auf Zustand im Prozess. Ein Valkey, das nicht mehr antwortet, gilt nach 5 s als nicht erreichbar; Anfragen antworten dann mit `503`, statt zu hängen. Ein Antippen am Leser, das keinen geteilten Zustand braucht, funktioniert weiter, und alles läuft wieder an, sobald Valkey zurück ist. Beim Update von einer früheren Version alle Instanzen zusammen neu starten: Ältere Instanzen halten diesen Zustand im eigenen Prozess und teilen ihn nicht. Die Koordination nutzt Lua-Skripte über mehrere Schlüssel und braucht deshalb eine eigenständige Valkey-Instanz (oder eine hinter Sentinel), keinen geshardeten Cluster. Die Cluster-Nachrichten tragen Leser-Befehle und Kopplungs-Freigaben: Valkey gehört in ein privates Netz und braucht ein Passwort (und TLS, wo das Netz geteilt ist).
+> Mehrere API-Instanzen hinter einem Load Balancer brauchen `VALKEY_URL`, alle mit derselben Valkey-Instanz, und müssen sich das Speicherverzeichnis teilen, in dem das Hauptgeheimnis liegt. Jede Instanz meldet sich dann mit einem Herzschlag (15 s nach dem letzten gilt sie als weg) und teilt über Valkey: welche Instanz die Websocket-Verbindung welches Attractap-Lesers hält, welcher Ablauf den Bildschirm eines Lesers belegt, laufende Sammeleinweisungen aus dem Web oder vom Leser (Teilnehmende, Beitritts-Sperren, Grenzen für falsche Codes), offene Aufsichtsanfragen und die Live-Updates beider. Leser-Befehle (Sammeleinweisung, Aufsicht, Karten-Einlernen oder -Zurücksetzen scharf schalten, Ressourcenliste, UI, Zeitzone und Sprache, Trennen, Plugin-BLE, Kopplung) erreichen die Instanz, die den Leser hält. Solange Valkey nicht erreichbar ist, beantworten Aktionen, die diesen geteilten Zustand brauchen (Starten, Beitreten, Genehmigen oder Abbrechen, Leser scharf schalten, Koppeln), `503 Service Unavailable`; es gibt keinen Rückfall auf Zustand im Prozess. Ein Valkey, das nicht mehr antwortet, gilt nach 5 s als nicht erreichbar; Anfragen antworten dann mit `503`, statt zu hängen. Ein Antippen am Leser, das keinen geteilten Zustand braucht, funktioniert weiter, und alles läuft wieder an, sobald Valkey zurück ist. Beim Update von einer früheren Version alle Instanzen zusammen neu starten: Ältere Instanzen halten diesen Zustand im eigenen Prozess und teilen ihn nicht. Die Koordination nutzt Lua-Skripte über mehrere Schlüssel und braucht deshalb eine eigenständige Valkey-Instanz (oder eine hinter Sentinel), keinen geshardeten Cluster. Die Cluster-Nachrichten tragen Leser-Befehle und Kopplungs-Freigaben: Valkey gehört in ein privates Netz und braucht ein Passwort (und TLS, wo das Netz geteilt ist).
 
 ## Plugins
 
@@ -183,7 +167,7 @@ Nur für das [Matter-Plugin](plugins/matter/overview.md). Sind `MATTER_SIDECAR_U
 
 - **Docker Compose:** Setzen Sie `MATTER_SIDECAR_AUTH_TOKEN` in `.env`; die [Compose-Beispiele](installation/docker-compose.md#matter-sidecar) übergeben es an beide Dienste.
 - **Coolify:** `coolify.docker-compose.yml` erzeugt das Token (`SERVICE_PASSWORD_64_MATTERSIDECAR`) und übergibt es an beide Dienste. Nichts zu setzen.
-- **balena:** Legen Sie `MATTER_SIDECAR_AUTH_TOKEN` als Geräte- oder Flottenvariable an. `docker-compose.balena.yml` baut den Sidecar aus dem Quellcode und setzt die URL bereits; für einen anderen Port setzen Sie `MATTER_SIDECAR_PORT` und `MATTER_SIDECAR_URL` als Gerätevariablen.
+- **balena:** Das Gerät erzeugt das Token selbst; mit `MATTER_SIDECAR_AUTH_TOKEN` können Sie es überschreiben. `docker-compose.balena.yml` baut den Sidecar aus dem Quellcode und setzt die URL bereits; für einen anderen Port setzen Sie `MATTER_SIDECAR_PORT` und `MATTER_SIDECAR_URL` als Gerätevariablen.
 
 Der Sidecar läuft im Host-Netzwerk (nur Linux). Erlauben Sie TCP 8581 aus den Docker-Bridge-Netzen, weil Attraccess ihn über das Host-Gateway erreicht (zum Beispiel `ufw allow in from 172.16.0.0/12 to any port 8581 proto tcp`), und sperren Sie ihn für das Internet und andere nicht vertrauenswürdige Netze; eine Firewall, die standardmäßig alles ablehnt, zeigt ohne diese Regel **Eingeschränkt** – **Nicht erreichbar**. Siehe die [Matter-Betriebsanleitung](plugins/matter/operator.md#von-der-installation-vorgegeben).
 

@@ -48,7 +48,7 @@ firmware checks and updates, and changing the password. You are not asked for it
 
 - The password is checked against the device before it is stored. A wrong password is refused, and an unreachable
   device cannot be unlocked until it answers again.
-- It is stored encrypted on the server (with a key derived from the server's `AUTH_SESSION_SECRET`) and is never
+- It is stored encrypted on the server (with a key derived from the [main secret](settings/security.md#main-secret)) and is never
   shown, returned or exported. There is one password per device, shared by everyone who can manage resources. The
   username is always `admin`.
 - A protected device without a stored password shows the notice **Admin password needed** on its **Firmware** and
@@ -57,7 +57,7 @@ firmware checks and updates, and changing the password. You are not asked for it
   has authentication (for example after a factory reset), nothing is stored and the device is unlocked.
 - If the device rejects the stored password (it was changed or the device was reset outside Attraccess), the call
   fails, the connection card shows **Password rejected** and the same form is shown again.
-  The same happens if the password can no longer be decrypted, for example after `AUTH_SESSION_SECRET` changed.
+  The same happens if the password can no longer be decrypted.
 - When Attraccess finds a device without authentication (for example after a factory reset), it forgets the stored
   password. If the device gets a password again, it shows **Password missing** until you store the new one.
 - The stored password is only sent the way its device generation expects it (Gen1 Basic, Gen2 and later Digest). If a

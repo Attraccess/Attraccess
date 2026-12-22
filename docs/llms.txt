@@ -15,10 +15,12 @@ The documentation pages are plain Markdown files. English pages live under https
 ## English: Installation
 - [Docker Compose](https://docs.attraccess.com/en/installation/docker-compose.md): Recommended production installation of Attraccess with Docker Compose, including project directory, environment variables and first start.
 - [Portainer](https://docs.attraccess.com/en/installation/portainer.md): Installs Attraccess as a stack in Portainer, including environment variables, deployment, first-time setup and stack updates.
-- [Environment Variables](https://docs.attraccess.com/en/installation/environment-variables.md): Reference of all environment variables that configure Attraccess: required settings, application, logging, database, backup, storage, TLS, license server and telemetry.
+- [Set up a balena device](https://docs.attraccess.com/en/installation/balena-setup.md): How to set up Attraccess on a balena device with only a domain and a backup target, find the passwords, choose DNS and certificate, replace a device, change the main secret and solve startup messages.
+- [Update a balena device](https://docs.attraccess.com/en/installation/balena-update.md): How to update an existing balena device to the version that creates its passwords itself - fresh backup first, two starts, which device and fleet variables to delete, and how to go back.
+- [Environment Variables](https://docs.attraccess.com/en/installation/environment-variables.md): Reference of all environment variables that configure Attraccess: the database connection, logging, backup, storage, TLS and plugins, and where settings that used to be variables are now.
 - [License server and telemetry](https://docs.attraccess.com/en/installation/license-server.md): How Attraccess receives, extends and removes licenses from the license server, exactly which data an instance sends and how to opt out.
 - [SSL Setup](https://docs.attraccess.com/en/installation/ssl-setup.md): How to serve Attraccess over HTTPS using a reverse proxy, self-signed or custom certificates, and what SSO requires.
-- [Updating](https://docs.attraccess.com/en/installation/updating.md): How to update Attraccess with Docker Compose, Docker or Portainer, what the update to 2.1 changes in flows, and how to move a 1.x installation from SQLite to PostgreSQL.
+- [Updating](https://docs.attraccess.com/en/installation/updating.md): How to update Attraccess with Docker, Portainer or Coolify, which environment variables to delete, what 2.1 changes in flows, and how to move from SQLite to PostgreSQL.
 - [Backup & Restore](https://docs.attraccess.com/en/installation/backup-restore.md): Explains what Attraccess data to back up (the PostgreSQL database and the storage volume), how to back it up with the balena sidecar, Coolify or pg_dump, and how to restore it.
 
 ## English: First-Time Setup
@@ -152,7 +154,7 @@ The documentation pages are plain Markdown files. English pages live under https
 
 ## English: System Settings
 - [Overview](https://docs.attraccess.com/en/settings/overview.md): Administrator overview of System Settings: application settings, machine list visibility, resource activity visibility, email and additional settings.
-- [Security](https://docs.attraccess.com/en/settings/security.md): Security settings for session cookies and authentication, including SameSite, session configuration, card keys and rate limiting, and the network restriction.
+- [Security](https://docs.attraccess.com/en/settings/security.md): Security settings for session cookies and authentication, including SameSite, session configuration, the main secret, rate limiting, trusted proxies, approved websites and the network restriction.
 - [Audit log](https://docs.attraccess.com/en/settings/audit-log.md): How to browse, filter, inspect and export the audit log of recorded activity and control recording and retention.
 - [System alerts](https://docs.attraccess.com/en/settings/system-alerts.md): How Attraccess tells the people who can fix it about persistent SSO, email and MQTT failures, and how the notification centre keeps every notification.
 
@@ -192,10 +194,12 @@ The documentation pages are plain Markdown files. English pages live under https
 ## Deutsch: Installation
 - [Docker Compose](https://docs.attraccess.com/de/installation/docker-compose.md): Empfohlene Produktivinstallation von Attraccess mit Docker Compose, inklusive Projektverzeichnis, Umgebungsvariablen und erstem Start.
 - [Portainer](https://docs.attraccess.com/de/installation/portainer.md): Installation von Attraccess als Stack in Portainer, inklusive Umgebungsvariablen, Deployment, Ersteinrichtung und Stack-Update.
-- [Umgebungsvariablen](https://docs.attraccess.com/de/installation/environment-variables.md): Referenz aller Umgebungsvariablen zur Konfiguration von Attraccess: Pflichteinstellungen, Anwendung, Logs, Datenbank, Backup, Speicher, TLS sowie Lizenzserver und Telemetrie.
+- [balena-Gerät einrichten](https://docs.attraccess.com/de/installation/balena-setup.md): So richten Sie Attraccess auf einem balena-Gerät ein: Variablen, Passwörter, DNS und Zertifikat, Gerät ersetzen, Hauptgeheimnis ändern und Startmeldungen beheben.
+- [balena-Gerät aktualisieren](https://docs.attraccess.com/de/installation/balena-update.md): So aktualisieren Sie ein bestehendes balena-Gerät, das seine Passwörter danach selbst erzeugt: Backup, zwei Starts, zu löschende Variablen und der Weg zurück.
+- [Umgebungsvariablen](https://docs.attraccess.com/de/installation/environment-variables.md): Referenz aller Umgebungsvariablen zur Konfiguration von Attraccess: Datenbankverbindung, Logs, Backup, Speicher, TLS und Plugins, und wo frühere Variablen jetzt in den Einstellungen stehen.
 - [Lizenzserver und Telemetrie](https://docs.attraccess.com/de/installation/license-server.md): Wie Attraccess Lizenzen vom Lizenzserver erhält, verlängert und entfernt, welche Daten genau gesendet werden und wie man das abschaltet.
 - [SSL einrichten](https://docs.attraccess.com/de/installation/ssl-setup.md): Wie Attraccess per HTTPS bereitgestellt wird: Reverse Proxy, selbst-signierte oder eigene Zertifikate und Anforderungen für SSO.
-- [Aktualisierung](https://docs.attraccess.com/de/installation/updating.md): So aktualisieren Sie Attraccess mit Docker Compose, Docker oder Portainer, was das Update auf 2.1 an Flows ändert und wie eine 1.x-Installation von SQLite auf PostgreSQL umzieht.
+- [Aktualisierung](https://docs.attraccess.com/de/installation/updating.md): So aktualisieren Sie Attraccess mit Docker, Portainer oder Coolify, welche Umgebungsvariablen Sie löschen, was 2.1 an Flows ändert und wie SQLite auf PostgreSQL umzieht.
 - [Backup & Wiederherstellung](https://docs.attraccess.com/de/installation/backup-restore.md): Erklärt, welche Attraccess-Daten gesichert werden (PostgreSQL-Datenbank und Storage-Volume), wie Sie mit dem balena-Sidecar, Coolify oder pg_dump sichern und wie Sie wiederherstellen.
 
 ## Deutsch: Ersteinrichtung
@@ -328,7 +332,7 @@ The documentation pages are plain Markdown files. English pages live under https
 
 ## Deutsch: Systemeinstellungen
 - [Überblick](https://docs.attraccess.com/de/settings/overview.md): Administratorübersicht der Systemeinstellungen: Anwendung, Sichtbarkeit der Maschinenliste, Sichtbarkeit der Ressourcennutzung, E-Mail und weitere Einstellungen.
-- [Sicherheit](https://docs.attraccess.com/de/settings/security.md): Sicherheitseinstellungen für Sitzungs-Cookies und Authentifizierung: SameSite, Sitzungskonfiguration, Kartenschlüssel, Rate-Limiting und Netzwerkbeschränkung.
+- [Sicherheit](https://docs.attraccess.com/de/settings/security.md): Sicherheitseinstellungen für Anmelde-Cookies und Authentifizierung: Sitzungen, Hauptgeheimnis, Rate-Limiting, vertrauenswürdige Proxys, zugelassene Websites und Netzwerkbeschränkung.
 - [Audit-Protokoll](https://docs.attraccess.com/de/settings/audit-log.md): Wie Sie das Audit-Protokoll durchsuchen, filtern, prüfen und exportieren sowie Aufzeichnung und Aufbewahrung steuern.
 - [Systemwarnungen](https://docs.attraccess.com/de/settings/system-alerts.md): Wie Attraccess die Personen, die es beheben können, über dauerhafte SSO-, E-Mail- und MQTT-Fehler informiert und wie die Benachrichtigungszentrale jede Benachrichtigung aufbewahrt.
 

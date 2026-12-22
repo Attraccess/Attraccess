@@ -168,8 +168,8 @@ durch Codes jagen, um einen passenden zu finden.
 
 Versuche sind begrenzt: drei pro Minute und Verbindung, zehn pro zehn Minuten und zwanzig
 wartende Anfragen pro Adresse, insgesamt 200 wartende Anfragen und fünf falsche Codes pro Admin
-und Minute. Damit die Grenzen pro Adresse hinter einem Reverse Proxy funktionieren, setzen Sie
-`TRUST_PROXY` (siehe unten).
+und Minute. Damit die Grenzen pro Adresse hinter einem Reverse Proxy funktionieren, tragen Sie
+die vertrauenswürdigen Proxys ein (siehe unten).
 
 ## Betrieb
 
@@ -177,12 +177,12 @@ und Minute. Damit die Grenzen pro Adresse hinter einem Reverse Proxy funktionier
 
 Die Identität der Installation (eine Zertifizierungsstelle für Reader und das Serverzertifikat)
 liegt in der Datenbank. Der private Schlüssel der Zertifizierungsstelle und der Serverschlüssel
-sind dort **verschlüsselt** gespeichert, mit einem aus `AUTH_SESSION_SECRET` abgeleiteten
-Schlüssel; die Zertifikate selbst sind nicht geheim. **Sichere Datenbank und
-`AUTH_SESSION_SECRET` gemeinsam.** Geht das Geheimnis verloren oder wird es geändert, ohne die
-gespeicherten Schlüssel umzuschlüsseln, können die Schlüssel nicht mehr entschlüsselt werden und
-alle Reader müssen neu gekoppelt werden. Um das Geheimnis zu wechseln, folgen Sie den Schritten in
-den [Sicherheitseinstellungen](settings/security.md); sie schlüsseln diese Schlüssel mit um.
+sind dort **verschlüsselt** gespeichert, mit einem Schlüssel aus dem
+[Hauptgeheimnis](settings/security.md#hauptgeheimnis); die Zertifikate selbst sind nicht geheim.
+**Sichern Sie die Datenbank und das Speicherverzeichnis mit dem Hauptgeheimnis gemeinsam.** Geht das
+Hauptgeheimnis verloren, können die Schlüssel nicht mehr entschlüsselt werden und alle Reader müssen
+neu gekoppelt werden. Beim [Ändern des Hauptgeheimnisses](settings/security.md#hauptgeheimnis-ändern)
+werden diese Schlüssel mit umgestellt: Gekoppelte Reader bleiben gekoppelt.
 
 ### Reverse-Proxys
 
@@ -197,7 +197,7 @@ fallen nie auf eine unverschlüsselte Verbindung zurück.
 Unbekannte `attractap-*`-Subprotokollversionen (z. B. `attractap-session.v2`) lehnt der Server
 beim WebSocket-Upgrade mit HTTP 400 ab.
 
-Setzen Sie [`TRUST_PROXY`](installation/environment-variables.md), damit die Begrenzungen der Kopplung
+Tragen Sie unter **Einstellungen → Sicherheit** die [vertrauenswürdigen Proxys](settings/security.md#reverse-proxies-und-die-echte-client-ip) ein, damit die Begrenzungen der Kopplung
 pro Adresse die echte Adresse des Readers sehen und nicht die des Proxys. Ohne diese Einstellung
 teilen sich alle Reader hinter dem Proxy ein Limit.
 

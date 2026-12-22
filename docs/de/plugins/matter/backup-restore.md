@@ -8,7 +8,7 @@
 Matter hat **keine eigene Sicherung**. Die Matter-Fabric liegt in der PostgreSQL-Datenbank von Attraccess, deshalb deckt die normale [Attraccess-Sicherung](installation/backup-restore.md) (`pg_dump`) Matter vollständig ab. Der Sidecar speichert nichts auf der Festplatte, dort gibt es also nichts zu sichern.
 
 > [!WARNING]
-> Die Matter-Werte in der Datenbank sind mit dem Geheimschlüssel des Hosts verschlüsselt, `AUTH_SESSION_SECRET`. **Eine Sicherung ist nur mit demselben Schlüssel verwendbar.** Geht er verloren oder ändern Sie ihn, lässt sich die Fabric nicht mehr lesen, und alle Geräte müssen auf Werkseinstellungen zurückgesetzt und neu in Betrieb genommen werden. Bewahren Sie den Schlüssel sicher außerhalb des Servers auf, zum Beispiel zusammen mit Ihrer `.env`-Datei.
+> Die Matter-Werte in der Datenbank sind mit einem Schlüssel aus dem [Hauptgeheimnis](settings/security.md#hauptgeheimnis) von Attraccess verschlüsselt, das im Speicherverzeichnis liegt. **Eine Sicherung ist nur mit dem Hauptgeheimnis derselben Installation verwendbar.** Sichern Sie die Datenbank und das Speicherverzeichnis zusammen. Ohne das Hauptgeheimnis lässt sich die Fabric nicht mehr lesen, und alle Geräte müssen auf Werkseinstellungen zurückgesetzt und neu in Betrieb genommen werden.
 
 ## Was in der Datenbanksicherung steckt
 
@@ -21,7 +21,7 @@ Eigene Gerätenamen hat Attraccess nicht: Der Name eines Geräts ist das auf dem
 
 ## Wiederherstellen
 
-1. Spielen Sie die Datenbank wie unter [Backup und Wiederherstellung](installation/backup-restore.md) beschrieben ein, mit demselben `AUTH_SESSION_SECRET`.
+1. Spielen Sie die Datenbank und das Speicherverzeichnis wie unter [Backup und Wiederherstellung](installation/backup-restore.md) beschrieben ein.
 2. Starten Sie Attraccess. Es verbindet sich mit dem Sidecar und hängt den Speicher an. Der Sidecar braucht keine eigenen Daten, ein neuer, leerer Sidecar funktioniert also auch.
 3. Prüfen Sie **Geräte → Alle Geräte** (Filter **Herkunft** = **Matter**) und **Einstellungen → Matter**.
 
@@ -40,7 +40,7 @@ Eine Sicherung ist eine Momentaufnahme:
 
 ## Umzug auf einen neuen Server
 
-Spielen Sie die Datenbank ein und setzen Sie dasselbe `AUTH_SESSION_SECRET`. Betreiben Sie einen Sidecar im selben Netzwerk wie die Geräte. Haben sich seine Adresse oder sein Token geändert, tragen Sie die neuen unter **Einstellungen → Matter → Infrastruktur** ein.
+Spielen Sie die Datenbank und das Speicherverzeichnis ein. Betreiben Sie einen Sidecar im selben Netzwerk wie die Geräte. Haben sich seine Adresse oder sein Token geändert, tragen Sie die neuen unter **Einstellungen → Matter → Infrastruktur** ein.
 
 ## Sicherungen früherer Releases
 

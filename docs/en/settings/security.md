@@ -1,6 +1,6 @@
 # Security Settings
 
-<!-- llms-description: Security settings for session cookies and authentication, including SameSite, session configuration, card keys and rate limiting, and the network restriction. -->
+<!-- llms-description: Security settings for session cookies and authentication, including SameSite, session configuration, the main secret, rate limiting, trusted proxies, approved websites and the network restriction. -->
 
 Attraccess provides several security-related settings for session cookies and authentication. These settings affect how users stay logged in and how the application handles cross-site requests.
 
@@ -31,67 +31,59 @@ The **Cookie SameSite** setting controls when the browser sends session cookies 
 
 ## Session Configuration
 
-Session security is controlled via environment variables:
+Under **Settings → Security** you set how long a browser keeps the sign-in cookie (**Sign-in cookie lifetime (days)**): 7 days by default, from 5 minutes (0.004 days) to 400 days. A change applies to new sign-ins, without a restart.
 
-| Variable                 | Default     | Description                                                                           |
-| ------------------------ | ----------- | ------------------------------------------------------------------------------------- |
-| `AUTH_SESSION_SECRET`    | --          | **Required.** Secret key for encrypting session data. Must be a secure, random value. |
-| `SESSION_COOKIE_MAX_AGE` | `604800000` | Maximum session duration in milliseconds (default: 7 days).                           |
+## Main secret
 
-> [!WARNING]
-> The `AUTH_SESSION_SECRET` must be a long, random string. A weak or predictable value compromises session security. Generate it with a tool like `openssl rand -hex 32`.
+Attraccess creates one random secret on its first start, the **main secret**. All other keys are derived from it: the key that encrypts stored credentials, the keys for tokens and sign-in cookies, and one key of its own for every plugin. You do not have to choose, enter or remember it.
 
-> [!TIP]
-> If you change the `AUTH_SESSION_SECRET`, all existing user sessions are invalidated and users must log in again.
+It is the file `main-secret` in the folder `secrets` of the storage directory (`/app/storage/secrets/` in the Docker image), readable only by Attraccess. `MAIN_SECRET_DIR` moves the folder, see [Environment Variables](installation/environment-variables.md#storage). The database holds only a check value that says which main secret it belongs to; the secret cannot be read from it.
 
-## Card keys, reader pairing keys and `AUTH_SESSION_SECRET`
-
-Attractap card keys are created and checked by the server only; tapping a card never exposes its key to a reader. (Enrolling and resetting cards is the exception, see [RFID Cards](attractap/rfid-cards.md#which-readers-may-enroll-and-reset-cards).) The server stores each key encrypted with a key derived from `AUTH_SESSION_SECRET`. The same applies to the reader pairing keys: the private keys of the certificate authority for readers and of the server certificate (see [Reader Pairing](attractap/pairing.md#backup)).
+What is encrypted with it: license keys, SSO provider secrets, two-factor secrets, MQTT, email and payment credentials, the login data of [HTTP devices](devices/http-devices.md#what-is-kept-secret), the secrets of plugins, the keys of [Attractap cards](attractap/rfid-cards.md) and the private keys for [reader pairing](attractap/pairing.md#backup) and [reader firmware](attractap/reader-security.md#back-up).
 
 > [!WARNING]
-> **Back up `AUTH_SESSION_SECRET` together with your database backups.** Without it the stored card keys and reader pairing keys cannot be read. Cards that were enrolled can then neither be used nor reset by Attraccess, and have to be erased with other tools. Paired readers cannot connect any more and have to be paired again.
+> **Back up the storage directory together with the database.** Without the main secret Attraccess does not start on an existing database, and none of the values above can be read: enrolled cards can neither be used nor reset by Attraccess, readers have to be paired again and all credentials entered again. See [Backup & Restore](installation/backup-restore.md).
 
-The switch **Allow UID-only cards (insecure)** under **Settings -> RFID card enrollment** is off by default. It lets cheap cards without encryption be used, which can be copied with cheap tools; see [UID-only cards](attractap/rfid-cards.md#uid-only-cards-insecure).
+To see the main secret, for example to keep a copy in a password manager:
 
-Changing the secret makes the stored card keys and reader pairing keys unreadable until they are re-encrypted. To rotate the secret deliberately:
+```bash
+docker compose exec attraccess node /app/dist/apps/api/scripts/main-secret.mjs show
+```
 
-1. Stop the API and back up the database (see [Backup & Restore](installation/backup-restore.md)). With Docker Compose: `docker compose stop attraccess`.
-2. Load both secrets into your shell. `read -rs` does not show what you type, so the secrets stay out of your shell history and out of the process list. Type each secret and press Enter:
+From a source installation: `pnpm nx run api:main-secret -- show`. Whoever knows the main secret and has a copy of the database can read everything stored in it, so treat it like a password.
 
-   ```bash
-   read -rs OLD_AUTH_SESSION_SECRET && export OLD_AUTH_SESSION_SECRET
-   read -rs NEW_AUTH_SESSION_SECRET && export NEW_AUTH_SESSION_SECRET
-   ```
+### Changing the main secret
 
-3. Check that every stored card key and reader pairing key can be read with the old secret. `--dry-run` reads every key and writes nothing. (The command is called `reencrypt-card-keys`, but it converts the reader pairing keys too.)
+You only need this when somebody may have seen the secret. All stored values are encrypted again in one transaction; paired readers and enrolled cards keep working.
 
-   **Docker Compose** (the command ships in the image; `-e NAME` without a value passes the variable from your shell):
-
-   ```bash
-   docker compose run --rm --no-deps -e OLD_AUTH_SESSION_SECRET -e NEW_AUTH_SESSION_SECRET \
-     attraccess node /app/dist/apps/api/scripts/reencrypt-card-keys.mjs --dry-run
-   ```
-
-   **Source installation** (run from the repository root with the same `DATABASE_URL`, and `DATABASE_SCHEMA` / `DATABASE_SSL` if you set them, as the API; the command reads them from the environment or `.env`):
+1. Stop every Attraccess instance and back up the database **and** the storage directory (see [Backup & Restore](installation/backup-restore.md)). With Docker Compose: `docker compose stop attraccess`.
+2. Check that every stored value can be read. This changes nothing:
 
    ```bash
-   pnpm nx run api:reencrypt-card-keys -- --dry-run
+   docker compose run --rm --no-deps attraccess \
+     node /app/dist/apps/api/scripts/main-secret.mjs change --dry-run
    ```
 
-   The command uses the database of `DATABASE_URL`, like the API. Add `--db <url>` to name another PostgreSQL database. Stop the API first and take a database backup (`pg_dump -Fc`).
+3. Run the same command without `--dry-run`. Attraccess creates the new secret itself.
+4. Start Attraccess (`docker compose up -d`) and make a new backup of the database and the storage directory.
 
-4. Run the same command without `--dry-run`. All keys are converted in one transaction; if one cannot be read with the old secret nothing is changed. The output lists how many card keys and reader pairing keys were converted.
-5. Set `AUTH_SESSION_SECRET` to the new value (for example in your `.env` file), clear the shell variables with `unset OLD_AUTH_SESSION_SECRET NEW_AUTH_SESSION_SECRET`, and start the API (`docker compose up -d`). Paired readers reconnect without being paired again.
+From a source installation, run `pnpm nx run api:main-secret -- change --dry-run` in the repository root, with the same `DATABASE_URL`, `STORAGE_ROOT` and `PLUGIN_DIR` as the API, then the same command without `--dry-run`. On a balena device, see [Changing the main secret](installation/balena-setup.md#changing-the-main-secret).
 
-> [!WARNING]
-> The command converts card keys and reader pairing keys only. `AUTH_SESSION_SECRET` protects everything Attraccess stores encrypted: also the license key, SSO provider secrets, two-factor secrets, MQTT and payment credentials, the login data of [HTTP devices](devices/http-devices.md#what-is-kept-secret). After you change it these values cannot be read any more. The API may then refuse to start because the license key is unreadable, and they have to be entered again. Only rotate the secret when you must, for example after it leaked.
+The command refuses to run while Attraccess is running on the database. If it is interrupted, the next start of Attraccess finishes the change. The replaced secret stays in `secrets/previous-secrets.json`, so that older database backups can still be restored.
+
+> [!NOTE]
+> Afterwards everyone has to sign in again. API tokens, connected MCP clients and two-factor recovery codes have to be created again.
+
+## UID-only cards
+
+The switch **Allow UID-only cards (insecure)** under **Settings -> RFID card enrollment** is off by default. It lets cheap cards without encryption be used, which can be copied with cheap tools; see [UID-only cards](attractap/rfid-cards.md#uid-only-cards-insecure). Keys of Attractap cards are created and checked by the server only; tapping a card never exposes its key to a reader. (Enrolling and resetting cards is the exception, see [RFID Cards](attractap/rfid-cards.md#which-readers-may-enroll-and-reset-cards).)
 
 ## Best Practices
 
 - Always use **HTTPS** in production. See [SSL Setup](installation/ssl-setup.md).
 - Keep the default **lax** Cookie SameSite setting unless you have a specific reason to change it.
-- Generate a strong `AUTH_SESSION_SECRET` during initial setup and store it securely.
-- Adjust `SESSION_COOKIE_MAX_AGE` based on your security requirements. Shorter durations are more secure but require users to log in more frequently.
+- Back up the storage directory with the [main secret](#main-secret) together with the database, and protect these backups.
+- Adjust the age of the sign-in cookie to your security requirements. Shorter durations are more secure but require users to log in more frequently.
 
 ## Auth Rate Limiting and Account Lockout
 
@@ -162,17 +154,17 @@ A signed-in user has to prove who they are again before these changes to their o
 
 Per-IP throttling only works if Attraccess sees the **real client IP**. When it runs behind a reverse proxy (nginx, Traefik, Caddy, a CDN, or the bundled Docker stack), the connection arrives from the proxy, so without configuration every request looks like it comes from the proxy IP. One abusive client would then rate-limit everyone, and the audit log shows the proxy IP for all users.
 
-Set the `TRUST_PROXY` environment variable to the number of trusted proxy hops between the client and Attraccess. The client IP is then taken from the `X-Forwarded-For` header added by your proxy:
+Enter the **trusted proxies** under **Settings → Security**: usually the number of trusted proxy hops between the client and Attraccess. The client IP is then taken from the `X-Forwarded-For` header added by your proxy. A change applies without a restart, on other API instances within about a minute.
 
-| Deployment                                 | `TRUST_PROXY`                                                                 |
+| Deployment                                 | Trusted proxies                                                               |
 | ------------------------------------------ | ----------------------------------------------------------------------------- |
-| No reverse proxy (direct)                  | unset (default)                                                               |
+| No reverse proxy (direct)                  | empty (default)                                                               |
 | Single reverse proxy (nginx/Traefik/Caddy) | `1`                                                                           |
 | CDN in front of a reverse proxy            | `2`                                                                           |
 | Specific trusted proxies only              | comma-separated IPs/CIDRs, e.g. `10.0.0.0/8, 172.16.0.0/12`, or `uniquelocal` |
 
 > [!WARNING]
-> Trust only as many hops as actually exist in your deployment. If `TRUST_PROXY` trusts more hops than your real proxy chain, clients can forge `X-Forwarded-For` to rotate their apparent IP and evade rate limiting entirely. When unset, Attraccess trusts no forwarding headers (safe default). Changes take effect after a restart.
+> **Trust only as many hops as actually exist in your deployment.** If you trust more hops than your real proxy chain has, or enter `true` (trust every proxy), clients can forge `X-Forwarded-For` to rotate their apparent IP and evade rate limiting entirely, and appear to be inside an [allowed network](#network-restriction). While the field is empty, Attraccess trusts no forwarding headers (safe default).
 
 The same client IP is used for the limits on [Attractap reader pairing](attractap/pairing.md) requests (per address) and on connections and registrations of [Companion PCs](devices/companion.md). Also make sure the proxy passes the `Sec-WebSocket-Protocol` header, which readers use to select their encrypted connection.
 
@@ -206,13 +198,13 @@ The card shows the address Attraccess detects for you and whether it is inside t
 
 ### Address source
 
-| Source                       | Behaviour                                                                                                                                                                                                                                                                                                                                                                         |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Client address** (default) | The address Attraccess resolves for the request. Behind a reverse proxy set `TRUST_PROXY` (see [Reverse proxies and the real client IP](#reverse-proxies-and-the-real-client-ip)); without it, every request looks like it comes from the proxy, which is usually a private address, so everyone would count as local. `X-Forwarded-For` is ignored while `TRUST_PROXY` is unset. |
-| **Request header**           | The address is read from a header, by default `X-Real-Ip`, which Traefik sets. If the header holds a comma-separated list, the **last** entry counts, the one your nearest proxy wrote. If the header is missing, empty or not an IP address, the caller counts as **outside**.                                                                                                   |
+| Source                       | Behaviour                                                                                                                                                                                                                                                                                                                                                                            |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Client address** (default) | The address Attraccess resolves for the request. Behind a reverse proxy set the trusted proxies (see [Reverse proxies and the real client IP](#reverse-proxies-and-the-real-client-ip)); without it, every request looks like it comes from the proxy, which is usually a private address, so everyone would count as local. `X-Forwarded-For` is ignored while no proxy is trusted. |
+| **Request header**           | The address is read from a header, by default `X-Real-Ip`, which Traefik sets. If the header holds a comma-separated list, the **last** entry counts, the one your nearest proxy wrote. If the header is missing, empty or not an IP address, the caller counts as **outside**.                                                                                                      |
 
 > [!WARNING]
-> **Header mode is only safe if Attraccess can be reached only through the proxy that overwrites the header.** If a client can reach Attraccess directly, or the proxy passes a header it received from the client on unchanged, the client can send `X-Real-Ip: 192.168.1.10` and appear to be local. Use **Client address** with `TRUST_PROXY` unless you control the network path.
+> **Header mode is only safe if Attraccess can be reached only through the proxy that overwrites the header.** If a client can reach Attraccess directly, or the proxy passes a header it received from the client on unchanged, the client can send `X-Real-Ip: 192.168.1.10` and appear to be local. Use **Client address** with the trusted proxies unless you control the network path.
 
 ### Example: Traefik
 
@@ -220,7 +212,7 @@ Either let Attraccess read the client address from the proxy, or read the header
 
 | Setup                        | Attraccess                                                                                                                   |
 | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Client address (recommended) | Set `TRUST_PROXY=1` for the Attraccess container and choose **Client address**.                                              |
+| Client address (recommended) | Set the trusted proxies to `1` and choose **Client address**.                                                                |
 | Request header               | Choose **Request header** with the header name `X-Real-Ip`, and make sure nothing but Traefik can reach the Attraccess port. |
 
 Add your LAN and VPN ranges to **Allowed networks**, for example `192.168.0.0/16`, and then switch the restriction on. Behind Traefik on the same Docker host the proxy itself connects from a private address; that is why the address source matters.
@@ -239,13 +231,14 @@ These addresses are approved automatically:
 
 - the address Attraccess is served from (the scheme and `Host` of the request; behind a proxy see the warning below)
 - the application URL and the public internet URL from **Settings** (a change applies immediately on the instance where it is saved, and within 60 seconds on other instances)
-- `ATTRACCESS_URL`, `ATTRACCESS_FRONTEND_URL` and `ATTRACCESS_PUBLIC_INTERNET_URL`
-- every entry in `ATTRACCESS_TRUSTED_ORIGINS`, an optional comma-separated list of exact origins (scheme, host and optional port; no wildcards, no paths), e.g. `ATTRACCESS_TRUSTED_ORIGINS=https://portal.example.com,https://kiosk.example.com`
+- the separate frontend address from **Settings → General**, if you entered one
+
+You can approve more websites under **Settings → Security**, as exact origins: scheme, host and optional port, no wildcards, no paths, e.g. `https://portal.example.com`.
 
 The literal origin `null` is never approved. Refused requests are logged as a warning by `CrossSiteWriteGuard`, without cookie or token values:
 
 ```text
-Refused POST /api/auth/session/local: origin_not_approved (origin=https://attraccess.example.com, served-as=http://attraccess.example.com, sec-fetch-site=same-origin). To approve a website, set ATTRACCESS_URL or add it to ATTRACCESS_TRUSTED_ORIGINS; behind a reverse proxy, set TRUST_PROXY.
+Refused POST /api/auth/session/local: origin_not_approved (origin=https://attraccess.example.com, served-as=http://attraccess.example.com, sec-fetch-site=same-origin). To approve a website, set it as the application URL (Settings → General) or add it to the approved websites (Settings → Security); behind a reverse proxy, set the trusted proxies there.
 ```
 
 The reason is `origin_not_approved`, `cross_site_request` (no `Origin`, but the browser marked the request as cross-site) or `cookie_without_origin` (a session cookie without an `Origin`). `served-as` is the address Attraccess thinks it was opened at. If it differs from `origin` only by `http`/`https`, see the reverse proxy warning below.
@@ -257,18 +250,32 @@ Not affected:
 - the routes other systems call on purpose: SAML assertion and logout, OIDC back-channel logout, SSO provisioning and the SumUp callback. They authenticate the caller themselves.
 
 > [!NOTE]
-> Writes that carry only an `x-api-key` header are still checked. A website calling with an API key from the browser must be listed in `ATTRACCESS_TRUSTED_ORIGINS`, or use a bearer token instead.
+> Writes that carry only an `x-api-key` header are still checked. A website calling with an API key from the browser must be one of the approved websites, or use a bearer token instead.
 
 > [!NOTE]
 > **Scripts that use the browser cookie** must send an approved `Origin` header on writes. Prefer a bearer token (for example an API token) instead.
 
 > [!WARNING]
-> **Reverse proxies (check before upgrading):** if your proxy rewrites the host name, or terminates TLS (the browser uses `https`, Attraccess sees `http`), every write from the browser is refused with `403`, including sign-in and first-time setup. Fix it in the server configuration, since a locked-out administrator cannot reach Settings:
+> **Reverse proxies:** if your proxy rewrites the host name, or terminates TLS (the browser uses `https`, Attraccess sees `http`), every write from the browser is refused with `403`, including sign-in, unless Attraccess knows the public address:
 >
-> - set `ATTRACCESS_URL` to the public address, e.g. `https://attraccess.example.com`, or
-> - set `TRUST_PROXY` and make sure the proxy sends `X-Forwarded-Proto`, plus `X-Forwarded-Host` if it rewrites the host name (nginx does not send `X-Forwarded-Host` by default).
+> - set the **Application URL** under **Settings → General** to the public address, e.g. `https://attraccess.example.com`, and
+> - set the [trusted proxies](#reverse-proxies-and-the-real-client-ip) and make sure the proxy sends `X-Forwarded-Proto`, plus `X-Forwarded-Host` if it rewrites the host name (nginx does not send `X-Forwarded-Host` by default).
 >
-> Setting the application URL in Settings works too, if you can still sign in.
+> The first-time setup also works through a proxy that only terminates TLS: while no user exists, Attraccess accepts its own host name with `http` and `https`. The address you save there is approved from then on.
+
+### Locked out after a change of address
+
+If the address of Attraccess changes before you entered the new one in Settings, the browser can no longer sign in at the new address. Sign in at the old address and change the **Application URL**. If the old address is gone, change it from a terminal that reaches Attraccess, with the account of an administrator:
+
+```bash
+# 1. Sign in; the answer contains "authToken". With two-factor authentication, add "twoFactorCode":"123456".
+curl -s http://your-server:3000/api/auth/session/local -H 'Content-Type: application/json' \
+  -d '{"username":"admin","password":"your-password","tokenLocation":"body"}'
+
+# 2. Set the new address
+curl -s -X PATCH http://your-server:3000/api/settings -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer <authToken>' -d '{"app":{"url":"https://new-address.example.com"}}'
+```
 
 ### Renewing a sign-in
 

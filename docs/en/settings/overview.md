@@ -27,7 +27,20 @@ General settings for the Attraccess instance:
 | **Default system language** | German or English as the fallback for translated content. A supported user preference or browser language takes precedence. Attractap uses the cardholder’s supported language during a session and the system fallback otherwise. Selected during first-time setup; administrators can change it here. |
 
 > [!TIP]
-> Most settings can also be configured via [environment variables](installation/environment-variables.md). Settings changed in the UI override environment variable defaults.
+> Only what Attraccess needs before it can open its database, and a few technical options, are [environment variables](installation/environment-variables.md). Everything else is set here and applies without a restart.
+
+### Address, uploads and image cache
+
+Also under **General**:
+
+| Setting                       | Default | Description                                                                                                                                                                                                            |
+| ----------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Separate frontend address** | empty   | Only if the web interface is served from another address than the application URL. It is an [approved website](settings/security.md#approved-websites), and SSO logout and the consent page of MCP clients lead there. |
+| **Maximum upload size (MB)**  | 10 MB   | Largest image that can be uploaded, at most 100 MB.                                                                                                                                                                    |
+| **Image cache (days)**        | 7 days  | How long browsers may keep uploaded resource images, up to 365 days.                                                                                                                                                   |
+
+> [!WARNING]
+> **Changing the Application URL has consequences.** Passkeys belong to the address and have to be registered again, SSO providers need the new callback addresses, and licenses are bound to the address. Set up the new address first, then change it here.
 
 ## License Keys
 
@@ -50,7 +63,7 @@ A key that becomes invalid or expires grants nothing and is marked in the list; 
 
 ### License server
 
-Next to the keys, the **License server** card shows the connection (**Registering**, **Connected**, **Connected, checking hourly** or **Unreachable**), the time of the last sync, the instance ID, the version of the key list and the last error, if any. **Sync now** (with the same permission) asks the server immediately. When `LICENSE_SERVER_ENABLED=false`, the card says **Disabled by LICENSE_SERVER_ENABLED**. The card also says whether the daily telemetry report is sent (`TELEMETRY_ENABLED`) and links to [what is sent and how to opt out](installation/license-server.md). Everything keeps working while the server is unreachable.
+Next to the keys, the **License server** card shows the connection (**Registering**, **Connected**, **Connected, checking hourly** or **Unreachable**), the time of the last sync, the instance ID, the version of the key list and the last error, if any. **Sync now** (with the same permission) asks the server immediately. Here you also switch the connection to the license server and the daily telemetry report on and off. The card links to [what is sent and how to opt out](installation/license-server.md). Everything keeps working while the server is unreachable.
 
 ## Machine List Visibility
 
@@ -145,7 +158,7 @@ Depending on your Attraccess version and installed plugins, additional settings 
 
 - **Branding** -- Customize the application appearance. See [Branding](setup/branding.md).
 - **Email Templates** -- Customize notification emails. See [Email Templates](setup/email-templates.md).
-- **Security** -- Cookie and session settings. See [Security](settings/security.md).
+- **Security** -- Sign-in cookie, approved websites, trusted proxies, MCP clients, rate limits and the network restriction. See [Security](settings/security.md).
 
 ## Plugin Sections
 
@@ -153,7 +166,7 @@ Plugins that offer devices or administration of their own can add a section to t
 
 ## See Also
 
-- [Environment Variables](installation/environment-variables.md) -- All configuration options
+- [Environment Variables](installation/environment-variables.md) -- Technical options outside the settings
 - [First-Time Setup](setup/first-time-setup.md) -- Initial configuration wizard
 - [Email / SMTP](setup/smtp-email.md) -- Email server setup
 - [Branding](setup/branding.md) -- Customize appearance

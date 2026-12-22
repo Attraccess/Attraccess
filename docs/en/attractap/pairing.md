@@ -153,7 +153,7 @@ through codes faster to find one that matches.
 
 Attempts are limited: three per minute per connection, ten per ten minutes and twenty waiting
 requests per address, 200 waiting requests in total, and five wrong codes per admin per minute.
-For the per-address limits to work behind a reverse proxy, set `TRUST_PROXY` (see below).
+For the per-address limits to work behind a reverse proxy, set the trusted proxies (see below).
 
 ## Operations
 
@@ -161,11 +161,11 @@ For the per-address limits to work behind a reverse proxy, set `TRUST_PROXY` (se
 
 The installation identity (a certificate authority for readers and the server certificate) is
 stored in the database. The CA private key and the server key are stored **encrypted** with a key
-derived from `AUTH_SESSION_SECRET`; the certificates themselves are not secret.
-**Back up the database and `AUTH_SESSION_SECRET` together.** If the secret is lost, or changed
-without converting the stored keys, the keys cannot be decrypted and every reader has to be paired
-again. To change the secret, follow the rotation steps in
-[Security settings](settings/security.md), which convert these keys too.
+derived from the [main secret](settings/security.md#main-secret); the certificates themselves are not secret.
+**Back up the database and the storage directory, which holds the main secret, together.** If the
+main secret is lost, the keys cannot be decrypted and every reader has to be paired again.
+[Changing the main secret](settings/security.md#changing-the-main-secret) converts these keys too:
+paired readers stay paired.
 
 ### Reverse proxies
 
@@ -180,7 +180,7 @@ They keep retrying and never fall back to an unencrypted connection.
 The server refuses unknown `attractap-*` subprotocol versions (for example `attractap-session.v2`)
 with HTTP 400 during the WebSocket upgrade.
 
-Set [`TRUST_PROXY`](installation/environment-variables.md) so that the pairing limits per address
+Set the [trusted proxies](settings/security.md#reverse-proxies-and-the-real-client-ip) under **Settings → Security** so that the pairing limits per address
 see the real address of the reader and not the proxy's. Without it, all readers behind the proxy
 share one limit.
 

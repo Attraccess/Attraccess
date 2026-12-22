@@ -36,7 +36,7 @@ MCP-Clients, die den MCP-Autorisierungsablauf unterstützen, brauchen keinen Tok
 
 Ist die App unbekannt oder möchte sie zu einer Adresse zurückkehren, die sie nicht registriert hat, zeigt Attraccess eine Fehlerseite und leitet den Browser nie an diese Adresse weiter. Fehler in der Anfrage einer selbst registrierten App mit `https`-Weiterleitungs-URI erscheinen ebenfalls auf dieser Seite. Vom Betreiber registrierte Apps und Apps auf diesem Gerät (`localhost`) erhalten den Fehler als OAuth-Fehlerweiterleitung zurück.
 
-Zugriffstoken gelten 15 Minuten. Refresh-Token werden bei jeder Nutzung rotiert und enden nach insgesamt 7 Tagen. Wird ein bereits benutzter Refresh-Token erneut vorgelegt, wird die gesamte Verbindung widerrufen. Token werden nur als Hashes mit einem aus `AUTH_SESSION_SECRET` abgeleiteten Schlüssel gespeichert. Ändern Sie dieses Geheimnis, enden daher alle OAuth-Verbindungen, genau wie alle Anmeldesitzungen.
+Zugriffstoken gelten 15 Minuten. Refresh-Token werden bei jeder Nutzung rotiert und enden nach insgesamt 7 Tagen. Wird ein bereits benutzter Refresh-Token erneut vorgelegt, wird die gesamte Verbindung widerrufen. Token werden nur als Hashes mit einem Schlüssel aus dem [Hauptgeheimnis](settings/security.md#hauptgeheimnis) gespeichert. [Ändern Sie es](settings/security.md#hauptgeheimnis-ändern), enden daher alle OAuth-Verbindungen, genau wie alle Anmeldesitzungen.
 
 Ein Client kann die benötigten Berechtigungen als durch Leerzeichen getrennten `scope` nennen. Ohne Scope fragt er alle Ihre Berechtigungen an. Die Zustimmungsseite markiert Berechtigungen, die Sie nicht haben. Die ausgewählten Berechtigungen sind das, was die Verbindung bekommt; die Token-Antwort meldet sie als `scope`. Wird die Zustimmung ohne Auswahl gesendet (ein Aufruf ohne Body), gilt der angefragte Scope. Übersteigt er Ihre Berechtigungen oder haben Sie gar keine Berechtigungen, erhält der Client `invalid_scope` und keinen Zugriff. Bei jeder Anfrage hat der Client die Berechtigungen, die gewährt wurden **und** die Sie gerade haben. Entfernen Sie in Attraccess eine Rolle, entfällt der Zugriff beim nächsten Aufruf.
 
@@ -50,17 +50,23 @@ Unter **Konto → Erweitert → KI-Clients (MCP)** zeigt die Liste **Verbundene 
 
 ### Statische Clients
 
-Clients, die sich nicht selbst registrieren können, lassen sich über die optionale Umgebungsvariable `MCP_OAUTH_CLIENTS` konfigurieren, ein JSON-Array:
+Clients, die sich nicht selbst registrieren können, tragen Sie unter **Einstellungen → Sicherheit**, **MCP-OAuth-Clients**, als JSON-Array ein:
 
-```bash
-MCP_OAUTH_CLIENTS='[{"client_id":"mein-agent","client_name":"Mein Agent","redirect_uris":["http://localhost:8123/callback"]}]'
+```json
+[
+  {
+    "client_id": "mein-agent",
+    "client_name": "Mein Agent",
+    "redirect_uris": ["http://localhost:8123/callback"]
+  }
+]
 ```
 
-Ein ungültiger Wert für `MCP_OAUTH_CLIENTS` wird mit einem Fehler im Log ignoriert; Attraccess startet trotzdem.
+`client_name` ist optional. Die Weiterleitungs-URIs müssen `https` verwenden, oder `http` auf diesem Gerät (`localhost`). Ein ungültiger Wert wird beim Speichern abgelehnt. Eine Änderung gilt ohne Neustart; entfernen Sie einen Client, enden seine Verbindungen.
 
 ### HTTPS-Voraussetzung
 
-OAuth gibt es nur, wenn die öffentliche URL (Einstellungen oder `ATTRACCESS_URL`) `https` nutzt oder auf localhost zeigt. Bei einer reinen HTTP-Adresse im LAN startet Attraccess trotzdem, und `/api/mcp` funktioniert mit API-Token. Die OAuth-Endpunkte antworten dann mit `404` (Fehler `oauth_disabled`), und beim Start wird eine Warnung protokolliert.
+OAuth gibt es nur, wenn die öffentliche URL (**Anwendungs-URL** in den Einstellungen) `https` nutzt oder auf localhost zeigt. Bei einer reinen HTTP-Adresse im LAN startet Attraccess trotzdem, und `/api/mcp` funktioniert mit API-Token. Die OAuth-Endpunkte antworten dann mit `404` (Fehler `oauth_disabled`), und beim Start wird eine Warnung protokolliert.
 
 Steht ein Reverse-Proxy vor Attraccess, muss er `/.well-known/*` und `/api/mcp` an die API weiterleiten und darf `/api/mcp` nicht puffern.
 

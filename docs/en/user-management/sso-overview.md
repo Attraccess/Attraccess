@@ -74,4 +74,4 @@ Both actions are available in the account menu and on authenticated kiosk screen
 
 Provider notifications end only matching SSO sessions. A session-specific notification preserves other devices, local sessions, API tokens, and other provider identities. A user-wide notification ends sessions for that provider identity only. Existing provisioning logout APIs retain their account-wide behavior.
 
-The configured application URL determines public API callbacks. For a frontend on a separate host, set `ATTRACCESS_FRONTEND_URL` to its trusted public URL; completed exchanges return to its root. Register the exact API URLs shown by the provider form. Client-supplied return destinations are not accepted.
+The configured application URL determines public API callbacks. For a frontend on a separate host, enter its trusted public URL as the [separate frontend address](settings/overview.md#address-uploads-and-image-cache) under **Settings → General**; completed exchanges return to its root. Register the exact API URLs shown by the provider form. Client-supplied return destinations are not accepted.
