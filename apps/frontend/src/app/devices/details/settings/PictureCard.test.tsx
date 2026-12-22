@@ -17,7 +17,8 @@ vi.mock('../../../../components/toastProvider', () => ({
   useToastMessage: () => ({ success: vi.fn(), error: vi.fn() }),
 }));
 
-const show = (...sources: DevicePictureDto['images'][number]['source'][]) =>
+type Source = DevicePictureDto['images'][number]['source'];
+const show = (...sources: string[]) =>
   render(
     <PictureCard
       device={{
@@ -28,7 +29,7 @@ const show = (...sources: DevicePictureDto['images'][number]['source'][]) =>
           product: null,
           logo: null,
           pending: false,
-          images: sources.map((source) => ({ source, url: `/cdn/${source}.webp` })),
+          images: sources.map((source) => ({ source: source as Source, url: `/cdn/${source}.webp` })),
         },
       }}
     />,
