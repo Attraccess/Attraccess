@@ -26,8 +26,14 @@ export const EXPIRED_SINCE_SECONDS = 60 * 60;
 /** Where the TEST keys are stored (APP_KEYS.developmentLicenseKeys in apps/api/src/settings/constants.ts). */
 export const DEVELOPMENT_LICENSE_SETTING = { parent: 'app', key: 'development_license_keys' } as const;
 
-/** The settings that hold manual and managed keys (APP_KEYS in apps/api/src/settings/constants.ts). */
-const OTHER_LICENSE_KEY_SETTINGS = ['license_keys', 'license_key', 'managed_license_keys'];
+/** The settings that hold manual and managed keys (APP_KEYS in apps/api/src/settings/constants.ts; the spec compares). */
+export const OTHER_LICENSE_KEY_SETTINGS = ['license_keys', 'license_key', 'managed_license_keys'];
+
+/** The stored application URL the API binds license keys to (APP_KEYS.url; the spec compares). */
+export const APP_URL_SETTING = { parent: 'app', key: 'backend_url' } as const;
+
+/** The longest `--license-expires-in`: ten years, so the expiry stays a valid date. */
+export const MAX_LICENSE_LIFETIME_SECONDS = 10 * 365 * 24 * 60 * 60;
 
 export type LicensePreset = 'all' | 'none' | 'expired' | 'modules';
 
@@ -53,9 +59,17 @@ export function licensoDeviceId(appUrl: string | null): string {
 
 const LICENSE_FLAG = /^--license(?:-users|-resources|-expires-in)?(?:=|$)/;
 
+/** The license flags, for error messages. */
+export const LICENSE_FLAG_NAMES = ['--license', '--license-users', '--license-resources', '--license-expires-in'];
+
 /** Whether `arg` is one of the `--license*` flags {@link parseLicenseFlags} reads. */
 export function isLicenseFlag(arg: string): boolean {
   return LICENSE_FLAG.test(arg);
+}
+
+/** Whether `arg` looks like a license flag (also misspelt, e.g. `--licence=all` or `--license-user=2`). */
+export function looksLikeLicenseFlag(arg: string): boolean {
+  return /^--licen[cs]e/.test(arg);
 }
 
 const UNIT_SECONDS: Record<string, number> = { s: 1, m: 60, h: 60 * 60, d: 24 * 60 * 60 };
@@ -64,8 +78,10 @@ const UNIT_SECONDS: Record<string, number> = { s: 1, m: 60, h: 60 * 60, d: 24 * 
 export function parseDuration(value: string): number {
   const match = value.match(/^(\d+)([smhd]?)$/);
   const seconds = match ? Number(match[1]) * UNIT_SECONDS[match[2] || 's'] : 0;
-  if (!Number.isSafeInteger(seconds) || seconds <= 0) {
-    throw new Error(`--license-expires-in needs a positive duration such as 90s, 2m, 12h or 30d, not "${value}".`);
+  if (!Number.isSafeInteger(seconds) || seconds <= 0 || seconds > MAX_LICENSE_LIFETIME_SECONDS) {
+    throw new Error(
+      `--license-expires-in needs a positive duration of at most 3650d, such as 90s, 2m, 12h or 30d, not "${value}".`,
+    );
   }
   return seconds;
 }
@@ -99,7 +115,9 @@ export function parseLicenseFlags(flags: string[]): LicenseRequest | undefined {
   const license = values.get('--license');
   const extras = [...values.keys()].filter((name) => name !== '--license');
   if (license === undefined) {
-    if (extras.length > 0) throw new Error(`${extras.join(', ')} needs --license (other than none).`);
+    if (extras.length > 0) {
+      throw new Error(`${extras.join(', ')} ${extras.length > 1 ? 'need' : 'needs'} --license (other than none).`);
+    }
     return undefined;
   }
   if (license === 'none' && extras.length > 0) {
@@ -156,7 +174,10 @@ export function resolveModules(request: LicenseRequest, known: string[]): string
   if (request.preset !== 'modules') return [...known];
   const unknown = request.modules.filter((name) => !known.includes(name));
   if (unknown.length > 0) {
-    throw new Error(`Unknown license module: ${unknown.join(', ')}. Known modules: ${known.join(', ')}.`);
+    throw new Error(
+      `Unknown license ${unknown.length > 1 ? 'modules' : 'module'}: ${unknown.join(', ')}. ` +
+        `Known modules: ${known.join(', ')}.`,
+    );
   }
   return request.modules;
 }
@@ -232,6 +253,7 @@ export interface ApplyOptions {
   openDatabase?: (env: NodeJS.ProcessEnv) => Promise<LicenseDatabase>;
   /** Runs the core migrations; true when they succeeded. */
   runMigrations?: (env: NodeJS.ProcessEnv) => boolean;
+  /** The time in the key's `lid`; the expiry always counts from the real clock, as Licenso signs it. */
   now?: Date;
 }
 
@@ -267,10 +289,16 @@ export async function applyDevelopmentLicense(request: LicenseRequest, options: 
       await database.writeSetting(parent, key, null);
       log('Development license: none (no TEST key stored).');
     } else {
-      const appUrl = await database.readSetting(parent, 'backend_url');
+      const appUrl = await database.readSetting(APP_URL_SETTING.parent, APP_URL_SETTING.key);
       const license = await signDevelopmentLicense(request, modules, appUrl, options.now);
       await database.writeSetting(parent, key, JSON.stringify([license.token]));
       log(describeLicense(license));
+      if (!appUrl) {
+        log(
+          'Warning: no application URL is stored yet, so the key is bound to device id "unknown". Once the setup ' +
+            'stores the URL, the key reads "Issued for another application URL": rerun with --license then.',
+        );
+      }
       if (request.preset === 'expired') {
         log(
           others.length > 0
@@ -280,7 +308,7 @@ export async function applyDevelopmentLicense(request: LicenseRequest, options: 
       }
     }
     if (others.length > 0) {
-      log('Note: this database also holds manual or managed license keys; they still apply.');
+      log('Note: this database also has manual or managed license key settings; any valid key there still applies.');
     }
   } finally {
     await database.close();

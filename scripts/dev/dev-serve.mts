@@ -6,7 +6,14 @@ import { writeFileSync, rmSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { pickFeatures } from './dev-serve-picker.mts';
-import { applyDevelopmentLicense, isLicenseFlag, type LicenseRequest, parseLicenseFlags } from './dev-license.mts';
+import {
+  applyDevelopmentLicense,
+  isLicenseFlag,
+  LICENSE_FLAG_NAMES,
+  type LicenseRequest,
+  looksLikeLicenseFlag,
+  parseLicenseFlags,
+} from './dev-license.mts';
 import {
   discoverPlugins,
   ensureMatterToken,
@@ -116,6 +123,9 @@ export function parseArgs(argv: string[]): LaunchOptions {
     if (isLicenseFlag(arg)) {
       licenseFlags.push(arg);
       continue;
+    }
+    if (looksLikeLicenseFlag(arg)) {
+      throw new Error(`Unknown license flag: ${arg}. The license flags are ${LICENSE_FLAG_NAMES.join(', ')}.`);
     }
     const plugin = arg.match(/^--with-plugins?=(.*)$/);
     if (plugin) {

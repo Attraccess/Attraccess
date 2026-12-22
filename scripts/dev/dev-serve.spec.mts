@@ -144,6 +144,8 @@ describe('development server launcher', () => {
     [['--license=none', '--license-resources=2'], 'cannot apply'],
     [['--license=all', '--license-users=zero'], 'positive whole number'],
     [['--license=all', '--license-expires-in=soon'], 'positive duration'],
+    [['--licence=all'], 'Unknown license flag: --licence=all'],
+    [['--license=all', '--license-user=2'], 'Unknown license flag: --license-user=2'],
   ])('rejects the license flags %j', (flags, message) => {
     expect(() => parseArgs(['node', 'script', ...flags])).toThrow(message);
   });

@@ -4,7 +4,9 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { verifyLicense } from '@licenso/client';
 import { buildLicensoDeviceId } from '../../libs/license-server-protocol/src/device-id.ts';
+import { APP_KEYS, APP_PARENT } from '../../apps/api/src/settings/constants.ts';
 import {
+  APP_URL_SETTING,
   applyDevelopmentLicense,
   CORE_LICENSE_MODULES,
   DEFAULT_LICENSE_LIFETIME_SECONDS,
@@ -12,6 +14,8 @@ import {
   DEVELOPMENT_LICENSE_SETTING,
   isLicenseFlag,
   knownLicenseModules,
+  looksLikeLicenseFlag,
+  OTHER_LICENSE_KEY_SETTINGS,
   type LicenseDatabase,
   licensoDeviceId,
   main,
@@ -70,7 +74,7 @@ describe('license flags', () => {
     [['--license-users'], '--license-users needs a value'],
     [['--license=a,,b'], 'empty module name'],
     [['--license-users=2'], 'needs --license'],
-    [['--license-expires-in=2m', '--license-resources=1'], 'needs --license'],
+    [['--license-expires-in=2m', '--license-resources=1'], 'need --license'],
     [['--license=none', '--license-users=2'], 'cannot apply'],
     [['--license=expired', '--license-expires-in=2m'], 'already expired'],
     [['--license=all', '--license-users=0'], 'positive whole number'],
@@ -78,6 +82,8 @@ describe('license flags', () => {
     [['--license=all', '--license-users=1.5'], 'positive whole number'],
     [['--license=all', '--license-expires-in=0'], 'positive duration'],
     [['--license=all', '--license-expires-in=2w'], 'positive duration'],
+    [['--license=all', '--license-expires-in=3651d'], 'at most 3650d'],
+    [['--license=all', '--license-expires-in=100000000d'], 'at most 3650d'],
   ])('rejects %j', (flags, message) => {
     expect(() => parseLicenseFlags(flags)).toThrow(message);
   });
@@ -129,6 +135,28 @@ describe('license modules', () => {
     expect(() => resolveModules({ preset: 'modules', modules: ['wago', 'nope'] }, known)).toThrow(
       'Unknown license module: nope. Known modules: billing, sso, wago.',
     );
+  });
+});
+
+describe('settings', () => {
+  it('uses the setting names the API reads', () => {
+    expect(DEVELOPMENT_LICENSE_SETTING).toEqual({ parent: APP_PARENT, key: APP_KEYS.developmentLicenseKeys });
+    expect(APP_URL_SETTING).toEqual({ parent: APP_PARENT, key: APP_KEYS.url });
+    expect(OTHER_LICENSE_KEY_SETTINGS).toEqual([
+      APP_KEYS.licenseKeys,
+      APP_KEYS.licenseKey,
+      APP_KEYS.managedLicenseKeys,
+    ]);
+  });
+
+  it('tells misspelt license flags from other arguments', () => {
+    expect(['--licence=all', '--license-user=2', '--license-expires=2m'].map(looksLikeLicenseFlag)).toEqual([
+      true,
+      true,
+      true,
+    ]);
+    expect(['--licence=all', '--license-user=2'].map(isLicenseFlag)).toEqual([false, false]);
+    expect(looksLikeLicenseFlag('--with-plugin=wago')).toBe(false);
   });
 });
 
@@ -222,8 +250,17 @@ describe('storing the TEST key', () => {
     expect(database.values.get('app/license_keys')).toBe('encrypted manual keys');
     expect(database.values.get('app/managed_license_keys')).toBe('encrypted managed keys');
     expect(lines[0]).toMatch(/^Development license .*modules wago; limits users 2;.*device id att\.example\.com\.$/);
-    expect(lines).toContain('Note: this database also holds manual or managed license keys; they still apply.');
+    expect(lines).toContain(
+      'Note: this database also has manual or managed license key settings; any valid key there still applies.',
+    );
+    expect(lines.some((line) => line.includes('device id "unknown"'))).toBe(false);
     expect(database.closed).toBe(1);
+  });
+
+  it('warns that a key signed before the app URL is stored stops matching once it is', async () => {
+    await applyDevelopmentLicense({ preset: 'all', modules: [] }, options(memoryDatabase()));
+    expect(lines[0]).toMatch(/device id unknown\.$/);
+    expect(lines[1]).toContain('bound to device id "unknown"');
   });
 
   it('removes the TEST key with --license=none', async () => {
@@ -235,13 +272,13 @@ describe('storing the TEST key', () => {
 
   it('warns that the API will refuse to start with only an expired TEST key', async () => {
     await applyDevelopmentLicense({ preset: 'expired', modules: [] }, options(memoryDatabase()));
-    expect(lines[1]).toContain('the API will refuse to start, as a production instance with only an expired key does');
+    expect(lines[2]).toContain('the API will refuse to start, as a production instance with only an expired key does');
     lines = [];
     await applyDevelopmentLicense(
       { preset: 'expired', modules: [] },
       options(memoryDatabase({ 'app/license_key': 'x' })),
     );
-    expect(lines[1]).toContain('starts only if another stored key is valid');
+    expect(lines[2]).toContain('starts only if another stored key is valid');
   });
 
   it('checks module names before it opens the database', async () => {
