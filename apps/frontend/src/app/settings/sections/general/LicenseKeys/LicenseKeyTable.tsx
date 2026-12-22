@@ -62,7 +62,10 @@ export function LicenseKeyTable({ licenseKeys, isLoading, error, onRemove }: Rea
               <I18nTransComponent
                 t={t}
                 i18nKey="source.developmentHint"
-                components={{ command: <code className="whitespace-nowrap">pnpm serve --license</code> }}
+                components={{
+                  command: <code className="whitespace-nowrap">pnpm serve --license</code>,
+                  remove: <code className="whitespace-nowrap">pnpm dev:license --license=none</code>,
+                }}
               />
             </span>
           )}

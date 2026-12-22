@@ -21,7 +21,7 @@
     "manual": "Manual",
     "managedHint": "Managed by the license server. It cannot be removed here.",
     "development": "Development",
-    "developmentHint": "Set by <command/>. Only development builds accept it."
+    "developmentHint": "Set by <command/>; remove it with <remove/>. Only development builds accept it."
   },
   "limits": {
     "users": "Users",

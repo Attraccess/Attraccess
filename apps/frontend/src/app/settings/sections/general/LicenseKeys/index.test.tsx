@@ -150,7 +150,10 @@ describe('LicenseKeys', () => {
     await screen.findByText(development.id);
 
     expect(rowOf(development.id)).toHaveTextContent('Development license');
-    expect(rowOf(development.id)).toHaveTextContent('Set by pnpm serve --license. Only development builds accept it.');
+    expect(rowOf(development.id)).toHaveTextContent(
+      'Set by pnpm serve --license; remove it with pnpm dev:license --license=none. Only development builds accept it.',
+    );
+    expect(within(rowOf(development.id)).getByText('pnpm dev:license --license=none').tagName).toBe('CODE');
     // The command is code that does not wrap, never Markdown backticks shown as they are.
     expect(within(rowOf(development.id)).getByText('pnpm serve --license').tagName).toBe('CODE');
     expect(rowOf(development.id).textContent).not.toContain('`');
@@ -166,7 +169,8 @@ describe('LicenseKeys', () => {
 
     expect(rowOf('eeeeeeeeeeee')).toHaveTextContent('Entwicklungslizenz');
     expect(rowOf('eeeeeeeeeeee')).toHaveTextContent(
-      'Gesetzt mit pnpm serve --license. Nur Entwicklungs-Builds akzeptieren sie.',
+      'Mit pnpm serve --license hinterlegt; entfernen Sie ihn mit pnpm dev:license --license=none. Wird nur von ' +
+        'Entwicklungs-Builds akzeptiert.',
     );
     expect(within(rowOf('eeeeeeeeeeee')).getByText('pnpm serve --license').tagName).toBe('CODE');
   });
