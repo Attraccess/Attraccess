@@ -336,6 +336,28 @@ describe('DataTable', () => {
       expect(onRetry).toHaveBeenCalledOnce();
     });
 
+    it('stays within the visible part of a table that is wider than the screen', () => {
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          constructor(private readonly measure: (entries: unknown[]) => void) {}
+          observe() {
+            this.measure([]);
+          }
+          unobserve = vi.fn();
+          disconnect = vi.fn();
+        },
+      );
+      const clientWidth = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(303);
+      renderTable('/', { rows: undefined, error, 'data-cy': 'machines' });
+
+      const message = document.querySelector('[data-cy="machines-load-error"]')?.parentElement;
+      expect(message).toHaveClass('sticky', 'left-0');
+      expect(message).toHaveStyle({ maxWidth: '303px' });
+      clientWidth.mockRestore();
+      vi.unstubAllGlobals();
+    });
+
     it('gives way to loading', () => {
       renderTable('/', { rows: undefined, error, isLoading: true, loadingLabel: 'Loading machines' });
       expect(screen.getByRole('progressbar', { name: 'Loading machines' })).toBeInTheDocument();
