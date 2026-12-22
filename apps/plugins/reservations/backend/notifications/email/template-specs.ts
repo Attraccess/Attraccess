@@ -26,8 +26,8 @@ export interface TemplateSpec {
    * recognise an installed body nobody edited (`previousBodies`), so it moves to the current one.
    */
   retired?: Readonly<Record<string, Paragraph>>;
-  /** Button labels an earlier release shipped (shipped together with `retired`), by button key. */
-  retiredButtons?: Readonly<Record<string, { en: string; de: string }>>;
+  /** Button labels (and links, if they changed) an earlier release shipped, by button key. */
+  retiredButtons?: Readonly<Record<string, { en: string; de: string; path?: string }>>;
   /** The subject an earlier release shipped, with the same placeholders as `subject`. */
   retiredSubject?: { en: string; de: string };
 }
@@ -386,6 +386,10 @@ export const TEMPLATE_SPECS = [
         '{actor} hat <strong>{resource}</strong> während der Reservierung von {holder} ({when}) gestartet.',
       ],
     ],
-    buttons: [{ key: 'button', en: 'Open reservations', de: 'Reservierungen öffnen', path: '/reservations/manage' }],
+    // The running booking itself: the old manage link now lands on the approvals, where it never is (ATT-1693).
+    buttons: [{ key: 'button', en: OPEN.en, de: OPEN.de, path: OPEN.path }],
+    retiredButtons: {
+      button: { en: 'Open reservations', de: 'Reservierungen öffnen', path: '/reservations/manage' },
+    },
   },
 ] as const satisfies readonly TemplateSpec[];

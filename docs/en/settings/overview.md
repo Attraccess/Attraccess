@@ -83,7 +83,7 @@ Activity visibility (below) is applied on top: a machine you cannot see never sh
 
 The official plugins follow the setting too. A machine that is only in hidden resource groups additionally stays hidden in plugins, as before.
 
-- **Reservations:** availability, new bookings, the reservation settings of a machine, the manager pages and calendar feeds leave a hidden machine out or answer "not found". Being allowed to manage a machine's reservations does not by itself make it visible. You keep **your own bookings** on a machine that became hidden: they stay under **My reservations** with the machine name, you can still open, cancel, confirm or end them early, and your calendar feeds keep them as long as their selection still covers the machine.
+- **Reservations:** availability, new bookings, the reservation settings of a machine, the managers' calendar and approvals and calendar feeds leave a hidden machine out or answer "not found". Being allowed to manage a machine's reservations does not by itself make it visible. You keep **your own bookings** on a machine that became hidden: they stay in the **Reservations** calendar with the machine name, you can still open, cancel, confirm or end them early, and your calendar feeds keep them as long as their selection still covers the machine.
 - **Status walls:** whoever sets up a wall can only select machines and resource groups they may see, and **all resources** needs someone whose machine list is not narrowed. A selected group shows all its machines, including ones that person may not see, and **all resources** also shows machines that are only in hidden resource groups.
 
 > [!WARNING]

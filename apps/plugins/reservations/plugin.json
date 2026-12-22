@@ -10,7 +10,7 @@
       "directory": "frontend",
       "entryPoint": "remoteEntry.js",
       "styles": "style.css",
-      "dashboardPaths": ["/reservations", "/reservations/manage"],
+      "dashboardPaths": ["/reservations"],
       "dashboardWidgets": ["reservations-upcoming"]
     }
   },

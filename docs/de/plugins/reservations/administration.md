@@ -70,9 +70,9 @@ verwenden immer die aktuellen Werte.
 **Verwaltende Rollen.** Verwaltende einer Ressource sind Nutzende mit der Berechtigung **Ressourcen verwalten** sowie
 die Wartenden und Einweisenden der Ressource oder ihrer Gruppe. Sie sehen alle Buchungen, genehmigen und lehnen ab,
 stornieren jede Buchung mit Begründung, beenden jede laufende Buchung vorzeitig und bearbeiten die
-Reservierungseinstellungen der Ressource. Der Seitenleisten-Eintrag **Reservierungen verwalten** zeigt ausstehende
-Genehmigungen und alle Buchungen mit Filtern. Wartende ohne die Berechtigung **Ressourcen verwalten** müssen die
-Seite unter Umständen einmal neu laden, bis der Eintrag erscheint.
+Reservierungseinstellungen der Ressource. Auf der Seite **Reservierungen** zeigt ihnen **Alle** die Buchungen ihrer
+Ressourcen im Kalender, und der Tab **Zu genehmigen** listet, was auf ihre Entscheidung wartet (siehe
+[Reservierungen nutzen](plugins/reservations/using-reservations.md#genehmigung)).
 
 ### Buchbare Zeiten
 

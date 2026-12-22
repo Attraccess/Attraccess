@@ -37,9 +37,9 @@ Ressource aktiviert. Bei Ressourcen ohne aktivierte Reservierungen ändert sich 
 
 ## Wo es erscheint
 
-- Ein kompakter Bereich **Diese Woche** auf der Detailseite der Ressource und eine Liste **Meine Reservierungen** für Mitglieder.
-- Eine Seite **Reservierungen verwalten** in der Seitenleiste für Verwaltende einer Ressource (Genehmigungen und alle
-  Buchungen).
+- Ein kompakter Bereich **Diese Woche** auf der Detailseite der Ressource.
+- Eine Seite **Reservierungen** in der Seitenleiste: ein Kalender (Tag, Woche, Monat) Ihrer Buchungen; Verwaltende
+  einer Ressource sehen dort auch alle Buchungen ihrer Ressourcen und einen Tab **Zu genehmigen**.
 - Eine Gruppe **Reservierungen** in den Ressourceneinstellungen.
 - Attractap-Reader mit Bildschirm, die Buchungshinweise zeigen und Rückfragen stellen (siehe
   [Reader-Anzeige](attractap/reader-ui.md)). An einem Attractap Touch ab Firmware 2.23.0 können Mitglieder dort auch

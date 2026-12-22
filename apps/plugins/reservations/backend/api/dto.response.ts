@@ -186,6 +186,20 @@ export class ManagedReservationListDto {
   pageSize!: number;
 }
 
+export class CalendarDto {
+  @ApiProperty({
+    type: () => [ReservationDto],
+    description: 'Bookings of any status overlapping the range, earliest first',
+  })
+  items!: ReservationDto[];
+
+  @ApiProperty({
+    type: Boolean,
+    description: 'More bookings overlap the range than one answer holds (1000 per source): ask for a shorter range',
+  })
+  truncated!: boolean;
+}
+
 export const BOOKABLE_HOURS_SCHEMA = {
   type: 'object',
   description: 'Weekday (sun..sat) to HH:mm ranges; every weekday empty means bookable 24/7',
