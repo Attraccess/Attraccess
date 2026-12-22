@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { useEffect } from 'react';
 import { act, cleanup, render, screen } from '@testing-library/react';
-import { ReactFlow, type NodeProps } from '@xyflow/react';
+import { NodeChangeset, ReactFlow, type NodeProps } from '@xyflow/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FlowProvider, useFlowContext, type FlowContextType } from './index';
 import { FlowEditSessionContext, type FlowEditSessionContextType } from '../editSession/flowEditSessionContext';
@@ -239,15 +239,15 @@ describe('in an edit session', () => {
     expect(context.readOnly).toBe(true);
     act(() => context.setNodes([{ id: 'one', type: 'trigger', position, data: {} }]));
 
-    act(() => context.onNodesChange([{ type: 'position', id: 'one', position: { x: 50, y: 50 } }]));
-    act(() => context.onNodesChange([{ type: 'remove', id: 'one' }]));
+    act(() => context.onNodesChange(new NodeChangeset([{ type: 'position', id: 'one', position: { x: 50, y: 50 } }])));
+    act(() => context.onNodesChange(new NodeChangeset([{ type: 'remove', id: 'one' }])));
     act(() => context.addNode({ id: 'two', type: 'action', position, data: {} }));
     act(() => context.removeNode('one'));
     act(() => context.onConnect({ source: 'one', target: 'one', sourceHandle: null, targetHandle: null }));
     expect(context.nodes).toEqual([{ id: 'one', type: 'trigger', position, data: {} }]);
     expect(context.edges).toEqual([]);
 
-    act(() => context.onNodesChange([{ type: 'select', id: 'one', selected: true }]));
+    act(() => context.onNodesChange(new NodeChangeset([{ type: 'select', id: 'one', selected: true }])));
     expect(context.nodes[0].selected).toBe(true);
   });
 

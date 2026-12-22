@@ -1,6 +1,6 @@
 // Prometheus metric definitions for resource flow execution instrumentation
 // FEATURE: Metrics — flow execution and per-node duration plus counters
-import { Counter, Histogram, Registry } from 'prom-client';
+import { Counter, Histogram, Registry } from '@prometheus-io/client';
 
 export interface FlowMetrics {
   executionDuration: Histogram<'trigger_type' | 'status'>;

@@ -4,7 +4,7 @@ import { Controller, INestApplication, Module, UseInterceptors } from '@nestjs/c
 import { APP_INTERCEPTOR, NestFactory } from '@nestjs/core';
 import { SubscribeMessage, WebSocketGateway } from '@nestjs/websockets';
 import { WsAdapter } from '@nestjs/platform-ws';
-import { Registry } from 'prom-client';
+import { Registry } from '@prometheus-io/client';
 import WebSocket from 'ws';
 import { WsMetricsInterceptor } from './ws.interceptor';
 import { WS_METRICS } from '../../definitions/tokens';

@@ -48,14 +48,21 @@ it('waits for measured nodes, selects the decoded ID and preserves unsaved edits
       <Host />
     </MemoryRouter>,
   );
-  await waitFor(() => expect(mocks.fitView).toHaveBeenCalledWith({ nodes: [{ id }], duration: 300, maxZoom: 1 }));
+  await waitFor(() =>
+    expect(mocks.fitView).toHaveBeenCalledWith({ padding: '4.545%', nodes: [{ id }], duration: 300, maxZoom: 1 }),
+  );
   expect(JSON.parse(screen.getByRole('status').textContent ?? '')).toEqual(
     initial.map((node) => ({ ...node, selected: node.id === id })),
   );
   fireEvent.click(screen.getByText('Deselect'));
   expect(mocks.fitView).toHaveBeenCalledTimes(1);
   fireEvent.click(screen.getByText('Other'));
-  expect(mocks.fitView).toHaveBeenLastCalledWith({ nodes: [{ id: 'other' }], duration: 300, maxZoom: 1 });
+  expect(mocks.fitView).toHaveBeenLastCalledWith({
+    padding: '4.545%',
+    nodes: [{ id: 'other' }],
+    duration: 300,
+    maxZoom: 1,
+  });
   expect(screen.getByTestId('node-other')).toHaveAttribute('data-located', 'true');
   expect(screen.getByTestId(`node-${id}`)).not.toHaveAttribute('data-located');
 });

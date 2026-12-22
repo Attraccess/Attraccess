@@ -1,17 +1,7 @@
 import { useCallback, useMemo, useState, useRef, ReactNode } from 'react';
 import { nanoid } from 'nanoid';
 import { buildClipboardData, parseClipboardData, buildPastedElements } from '../flowClipboard';
-import {
-  Node,
-  Edge,
-  addEdge,
-  Connection,
-  EdgeChange,
-  NodeChange,
-  applyNodeChanges,
-  applyEdgeChanges,
-  NodeTypes,
-} from '@xyflow/react';
+import { Node, Edge, addEdge, Connection, EdgeChangeset, NodeChangeset, NodeTypes } from '@xyflow/react';
 import {
   ResourceFlowEdgeDto,
   ResourceFlowLog,
@@ -51,16 +41,20 @@ export function FlowProvider({ children, owner }: Readonly<FlowProviderProps>) {
 
   // View-only: nodes can still be selected (to open them) and measured, but not moved, added or removed.
   const onNodesChange = useCallback(
-    (changes: NodeChange[]) => {
-      const allowed = readOnly ? changes.filter((change) => VIEW_ONLY_CHANGES.has(change.type)) : changes;
-      if (allowed.length) setNodes((nodes) => applyNodeChanges(allowed, nodes));
+    (changes: NodeChangeset) => {
+      const allowed = readOnly
+        ? new NodeChangeset(changes.toArray().filter((change) => VIEW_ONLY_CHANGES.has(change.type)))
+        : changes;
+      if (!allowed.isEmpty()) setNodes((nodes) => allowed.applyTo(nodes));
     },
     [readOnly],
   );
   const onEdgesChange = useCallback(
-    (changes: EdgeChange[]) => {
-      const allowed = readOnly ? changes.filter((change) => VIEW_ONLY_CHANGES.has(change.type)) : changes;
-      if (allowed.length) setEdges((edges) => applyEdgeChanges(allowed, edges));
+    (changes: EdgeChangeset) => {
+      const allowed = readOnly
+        ? new EdgeChangeset(changes.toArray().filter((change) => VIEW_ONLY_CHANGES.has(change.type)))
+        : changes;
+      if (!allowed.isEmpty()) setEdges((edges) => allowed.applyTo(edges));
     },
     [readOnly],
   );

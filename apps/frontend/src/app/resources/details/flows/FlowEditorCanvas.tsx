@@ -24,6 +24,7 @@ import { LogViewer } from './logViewer';
 import { VariablesModal } from './variablesModal';
 import { FlowNodeQuerySelection } from './FlowNodeQuerySelection';
 import { EdgeWithDeleteButton } from './edgeWithDeleteButton';
+import { FIT_VIEW_OPTIONS } from './canvas/fitViewOptions';
 import { useCanvasInteractionMode } from './canvas/useCanvasInteractionMode';
 import { useFlowKeyboardShortcuts } from './canvas/useFlowKeyboardShortcuts';
 import { useFlowLayoutActions } from './canvas/useFlowLayoutActions';
@@ -141,8 +142,11 @@ export function FlowEditorCanvas(props: Readonly<Props>) {
               selectionMode={SelectionMode.Partial}
               deleteKeyCode={readOnly ? null : DELETE_KEYS}
               multiSelectionKeyCode="Shift"
-              colorMode={resolvedTheme}
+              forceColorMode={resolvedTheme}
               fitView
+              fitViewOptions={FIT_VIEW_OPTIONS}
+              // Version 13 raises selected edges by default; version 12 did not.
+              elevateEdgesOnSelect={false}
               // ponytail: fixed floor, derive it from the graph bounding box if 0.02 ever bites.
               // React Flow's default minZoom of 0.5 clamps fitView on flows taller than the pane,
               // which then centres on the bounding box and parks the viewport in a gap between
@@ -152,7 +156,7 @@ export function FlowEditorCanvas(props: Readonly<Props>) {
               nodeTypes={flowNodeTypes}
               edgeTypes={edgeTypes}
             >
-              <Controls />
+              <Controls fitViewOptions={FIT_VIEW_OPTIONS} />
               <FlowNodeQuerySelection key={flowOwnerKey(owner)} nodes={nodes} setNodes={setNodes} />
               <Background variant={BackgroundVariant.Dots} gap={12} size={1} />
 

@@ -1,4 +1,4 @@
-import { Counter, Gauge, Registry } from 'prom-client';
+import { Counter, Gauge, Registry } from '@prometheus-io/client';
 import { CRASH_WATCHDOG_REASONS, POWER_ON_REASONS } from '../reset-report-metrics';
 export function createDevicesMetrics(registry: Registry) {
   const attractapDevicesConnected = new Gauge({

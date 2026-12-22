@@ -10,7 +10,7 @@ import type { DataSource } from 'typeorm';
 import { closeTestDataSource, createTestDataSource } from '../../../test-utils/test-database';
 import { registerPluginAuditDomains, resetPluginAuditRegistry } from '../../../plugin-system/audit/audit-registry';
 import { SettingsStoreService } from '../../../settings/settings-store.service';
-import { Registry } from 'prom-client';
+import { Registry } from '@prometheus-io/client';
 import { AuditMetrics, createAuditMetrics } from '../../../metrics/definitions/audit.metrics';
 import { AuditService } from '../../../audit/audit.service';
 import { createPostgresAuditService } from './postgres-audit-service.test-fixture';

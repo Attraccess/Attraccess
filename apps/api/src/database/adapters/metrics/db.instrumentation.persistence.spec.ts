@@ -1,4 +1,4 @@
-import { Registry } from 'prom-client';
+import { Registry } from '@prometheus-io/client';
 import type { DataSource } from 'typeorm';
 import { createDbMetrics } from '../../../metrics/definitions/db.metrics';
 import { MetricsToggleService } from '../../../metrics/settings/metrics-toggle.service';

@@ -1,4 +1,4 @@
-import type { Client } from './lib/requests/client/index.js';
+import type { Client } from './lib/requests/runtime.gen.js';
 
 /** The request an `ApiError` belongs to. */
 export interface ApiRequestOptions {

@@ -1,4 +1,4 @@
-import { Counter, Gauge, Histogram, Registry } from 'prom-client';
+import { Counter, Gauge, Histogram, Registry } from '@prometheus-io/client';
 export function createOperationsMetrics(registry: Registry) {
   const billingTransactionsTotal = new Counter({
     name: 'attraccess_billing_transactions_total',

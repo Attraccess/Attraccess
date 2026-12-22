@@ -1,6 +1,6 @@
 // Unit tests for DbMetricsInstrumentation patching QueryRunner to record query timings
 // FEATURE: Metrics — database query timing instrumentation
-import { Registry } from 'prom-client';
+import { Registry } from '@prometheus-io/client';
 import { DataSource, QueryRunner } from 'typeorm';
 import { createDbMetrics } from '../../../metrics/definitions/db.metrics';
 import { MetricsToggleService } from '../../../metrics/settings/metrics-toggle.service';

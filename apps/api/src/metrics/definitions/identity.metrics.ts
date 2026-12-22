@@ -1,4 +1,4 @@
-import { Counter, Gauge, Registry } from 'prom-client';
+import { Counter, Gauge, Registry } from '@prometheus-io/client';
 export function createIdentityMetrics(registry: Registry) {
   const authLoginTotal = new Counter({
     name: 'attraccess_auth_login_total',

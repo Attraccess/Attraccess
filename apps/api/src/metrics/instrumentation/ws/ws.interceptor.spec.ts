@@ -2,7 +2,7 @@
 // FEATURE: Metrics — WebSocket message timing instrumentation
 import { CallHandler, ExecutionContext } from '@nestjs/common';
 import { of, throwError } from 'rxjs';
-import { Registry } from 'prom-client';
+import { Registry } from '@prometheus-io/client';
 import { WsMetricsInterceptor } from './ws.interceptor';
 import { createWsMetrics } from '../../definitions/ws.metrics';
 import { MetricsToggleService } from '../../settings/metrics-toggle.service';

@@ -1,6 +1,6 @@
 import type { AuditEntry, AuditEntryDraft } from '@attraccess/application-models';
 import { Logger, ServiceUnavailableException } from '@nestjs/common';
-import { Registry } from 'prom-client';
+import { Registry } from '@prometheus-io/client';
 import { createAuditMetrics } from '../metrics/definitions/audit.metrics';
 import type { SettingsStoreService } from '../settings/settings-store.service';
 import {

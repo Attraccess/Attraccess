@@ -1,4 +1,4 @@
-import type { Client } from './lib/requests/client/index.js';
+import type { Client } from './lib/requests/runtime.gen.js';
 
 /**
  * The API answers a `null` result with an empty, untyped 200. The hey-api client turns that into `{}`, which reads as

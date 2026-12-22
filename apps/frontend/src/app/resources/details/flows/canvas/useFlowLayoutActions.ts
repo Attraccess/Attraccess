@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { Node, useReactFlow } from '@xyflow/react';
 import { nanoid } from 'nanoid';
 import { getLayoutedElements } from '../flowLayout';
+import { FIT_VIEW_OPTIONS } from './fitViewOptions';
 import { useFlowContext } from '../context/index';
 
 /** Toolbar actions that arrange the canvas: auto layout and adding a first node of a chosen type. */
@@ -21,7 +22,7 @@ export function useFlowLayoutActions() {
     const layouted = getLayoutedElements(nodes, edges, sourceHandles);
     setNodes([...layouted.nodes]);
     setEdges([...layouted.edges]);
-    fitView();
+    fitView(FIT_VIEW_OPTIONS);
   }, [nodes, edges, fitView, setNodes, setEdges, getInternalNode]);
 
   const addStartNode = useCallback(
@@ -38,7 +39,7 @@ export function useFlowLayoutActions() {
       };
       addNode(newNode);
 
-      fitView({ nodes: [newNode], duration: 1000, maxZoom: 0.9 });
+      fitView({ ...FIT_VIEW_OPTIONS, nodes: [newNode], duration: 1000, maxZoom: 0.9 });
     },
     [addNode, nodes, fitView],
   );
