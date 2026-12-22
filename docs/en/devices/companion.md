@@ -14,7 +14,7 @@ The Companion app runs on a PC and connects it to Attraccess. The PC is then a [
 3. Enter the address of your Attraccess server in the setup wizard. The PC registers itself and appears in the table **Registered Devices**.
 4. Open the menu in its row and choose **Rename** to give it a name you recognize.
 
-When you set up many PCs at once, up to 20 PCs per address register within 10 minutes, and up to 60 per hour in total. The others wait and try again by themselves.
+When you set up many PCs at once, up to 20 PCs with the same IP address register within 10 minutes, and up to 60 per hour in total. The others wait and try again by themselves. Leave the app running on them until setup is complete.
 
 A Mac with a Companion app installed from the earlier DMG does not update itself to the ZIP version. Install the ZIP once as in step 2 and replace the app in **Applications**; later updates install by themselves.
 
