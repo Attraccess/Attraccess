@@ -293,6 +293,11 @@ const BASELINE = new Map(
   ].map((className) => [className, 'HeroUI v2 utility; replace with a deliberate v3 token.']),
 );
 
+/** Classes a library reads as a marker, which are meant to emit no CSS; each with what it does. */
+const LIBRARY_MARKERS = new Map([
+  ['nopan', 'React Flow (noPanClassName): pointer and double-click events on it do not pan or zoom the canvas.'],
+]);
+
 async function createCompiler(): Promise<any> {
   const stylesEntry = fs.realpathSync(require.resolve('@heroui/styles')).replace(/\.js$/, '.css');
   return tailwind.compile(fs.readFileSync(stylesEntry, 'utf8'), {
@@ -381,7 +386,8 @@ describe('HeroUI utility classes emit CSS (ATT-858)', () => {
 
     const dead = new Map<string, string[]>();
     for (const [className, files] of occurrences) {
-      if (!custom.has(className) && !emitsCss(compiled, className)) dead.set(className, files);
+      if (custom.has(className) || LIBRARY_MARKERS.has(className)) continue;
+      if (!emitsCss(compiled, className)) dead.set(className, files);
     }
 
     const unbaselined = [...dead]
