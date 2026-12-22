@@ -232,6 +232,27 @@ describe('FileStorageService', () => {
     });
   });
 
+  describe('saveThumbnail', () => {
+    const picture = (width: number, height: number) =>
+      sharp({ create: { width, height, channels: 3, background: '#ffffff' } })
+        .png()
+        .toBuffer();
+
+    it('takes a 24 megapixel phone photo and stores it small', async () => {
+      await service.saveThumbnail(await picture(6000, 4000), 'thumbnails', 256);
+
+      const [, stored] = jest.mocked(fs.writeFile).mock.calls[0];
+      expect(await sharp(stored as Buffer).metadata()).toMatchObject({ format: 'webp', width: 256, height: 171 });
+    });
+
+    it('refuses a picture of more than 50 megapixels', async () => {
+      await expect(service.saveThumbnail(await picture(8001, 6250), 'thumbnails', 256)).rejects.toThrow(
+        FileUploadValidationError,
+      );
+      expect(fs.writeFile).not.toHaveBeenCalled();
+    });
+  });
+
   describe('deleteFile', () => {
     it('should delete an existing file', async () => {
       const subDirectory = 'resources/123';

@@ -141,13 +141,13 @@ export class FileStorageService implements OnModuleInit {
 
   /**
    * A small copy of a picture, at most `maxEdge` pixels on its longest side, as WebP (transparency kept) without any
-   * metadata. Takes the same input as {@link saveFile}.
+   * metadata. Takes the same formats as {@link saveFile}, but any phone photo: only the small copy is kept.
    */
   async saveThumbnail(input: Buffer, subDirectory: string, maxEdge: number): Promise<string> {
     const targetDir = this.resolveInStorage(subDirectory);
     const buffer = await imageProcessingSlot(async () => {
       try {
-        const source = openUploadedImage(input, MAX_STORED_IMAGE_PIXELS);
+        const source = openUploadedImage(input);
         if (!isAcceptedImageFormat((await source.metadata()).format)) {
           throw new FileUploadValidationError('The file is not a JPEG, PNG or WebP image.');
         }

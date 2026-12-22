@@ -77,6 +77,7 @@ const plug = {
   id: 'd-1',
   name: 'Plug',
   health: { state: 'reachable', reason: null, since: null },
+  picture: { provider: 'mqtt', product: null, logo: null, pending: false, images: [] },
   removable: true,
   renamable: true,
   attention: [],

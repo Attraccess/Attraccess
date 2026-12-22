@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { DevicePictureDto } from '@attraccess/react-query-client';
 import { PictureCard } from './PictureCard';
 
-const calls = vi.hoisted(() => ({ upload: vi.fn(), remove: vi.fn(), refresh: vi.fn() }));
+const calls = vi.hoisted(() => ({ upload: vi.fn(), remove: vi.fn(), refresh: vi.fn(), error: vi.fn() }));
 vi.mock('@attraccess/react-query-client', () => ({
   useDevicesUploadPicture: () => ({ mutateAsync: calls.upload, isPending: false }),
   useDevicesRemovePicture: () => ({ mutateAsync: calls.remove, isPending: false }),
@@ -14,23 +14,20 @@ vi.mock('../../../../api', () => ({ filenameToUrl: (url: string) => url }));
 vi.mock('../../shared/useRefreshDevices', () => ({ useRefreshDevices: () => calls.refresh }));
 vi.mock('../useDetailsTranslations', () => ({ useDetailsTranslations: () => ({ t: (key: string) => key }) }));
 vi.mock('../../../../components/toastProvider', () => ({
-  useToastMessage: () => ({ success: vi.fn(), error: vi.fn() }),
+  useToastMessage: () => ({ success: vi.fn(), error: calls.error }),
 }));
 
 type Source = DevicePictureDto['images'][number]['source'];
 const show = (...sources: string[]) =>
   render(
     <PictureCard
-      device={{
+      device={{ provider: 'mqtt', id: 'a' }}
+      picture={{
         provider: 'mqtt',
-        id: 'a',
-        picture: {
-          provider: 'mqtt',
-          product: null,
-          logo: null,
-          pending: false,
-          images: sources.map((source) => ({ source: source as Source, url: `/cdn/${source}.webp` })),
-        },
+        product: null,
+        logo: null,
+        pending: false,
+        images: sources.map((source) => ({ source: source as Source, url: `/cdn/${source}.webp` })),
       }}
     />,
   );
@@ -59,6 +56,25 @@ describe('PictureCard', () => {
     fireEvent.change(document.querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [file] } });
     await vi.waitFor(() => expect(calls.refresh).toHaveBeenCalled());
     expect(calls.upload).toHaveBeenCalledWith({ path: { provider: 'mqtt', deviceId: 'a' }, body: { file } });
+  });
+
+  it.each([
+    [413, 'picture.tooLarge'],
+    [400, 'picture.unusable'],
+    [502, 'The devices of this provider cannot be reached now.'],
+  ])('says why an upload answered with %s failed', async (status, reason) => {
+    calls.upload.mockRejectedValueOnce(
+      Object.assign(new Error('failed'), {
+        status,
+        body: { message: 'The devices of this provider cannot be reached now.' },
+      }),
+    );
+    show();
+    const file = new File(['x'], 'plug.png', { type: 'image/png' });
+    fireEvent.change(document.querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [file] } });
+    await vi.waitFor(() =>
+      expect(calls.error).toHaveBeenCalledWith({ title: 'picture.saveError', description: reason }),
+    );
   });
 
   it('removes an own picture only after it was confirmed', async () => {

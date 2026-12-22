@@ -46,6 +46,8 @@
     },
     "saved": "Picture saved",
     "saveError": "The picture could not be saved",
+    "tooLarge": "The file is too large. Choose a picture of at most {{maxSize}} MB.",
+    "unusable": "Choose a JPEG, PNG or WebP picture of at most 50 megapixels.",
     "removed": "Picture removed",
     "removeError": "The picture could not be removed",
     "removeTitle": "Remove this picture?",

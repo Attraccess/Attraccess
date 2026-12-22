@@ -13,21 +13,23 @@ import { useToastMessage } from '../../../../components/toastProvider';
 import { getApiErrorMessage } from '../../../../utils/apiError';
 import { DeviceThumbnail } from '../../shared/DeviceThumbnail';
 import { useRefreshDevices } from '../../shared/useRefreshDevices';
+import { MAX_FILE_SIZE } from '../../../../components/imageUpload';
 import { useDetailsTranslations } from '../useDetailsTranslations';
 
 interface PictureCardProps {
-  device: Pick<PluginDeviceDetails, 'provider' | 'id'> & Partial<Pick<DeviceDetailsDto, 'picture'>>;
+  device: Pick<PluginDeviceDetails, 'provider' | 'id'>;
+  picture: DeviceDetailsDto['picture'];
 }
 
 /** Where the shown picture comes from, as a translation key. */
-function sourceKey({ provider, picture }: PictureCardProps['device']): string {
-  const source = picture?.images[0]?.source;
-  if (!source) return picture?.pending ? 'pending' : 'none';
+function sourceKey({ device: { provider }, picture }: PictureCardProps): string {
+  const source = picture.images[0]?.source;
+  if (!source) return picture.pending ? 'pending' : 'none';
   return source === 'product' && provider === 'mqtt' ? 'zigbee2mqtt' : source;
 }
 
 /** "Picture": what stands for the device and where it comes from; an own picture can be uploaded for this device. */
-export function PictureCard({ device }: Readonly<PictureCardProps>) {
+export function PictureCard({ device, picture }: Readonly<PictureCardProps>) {
   const { t } = useDetailsTranslations();
   const toast = useToastMessage();
   const refresh = useRefreshDevices();
@@ -35,10 +37,16 @@ export function PictureCard({ device }: Readonly<PictureCardProps>) {
   const upload = useDevicesUploadPicture();
   const remove = useDevicesRemovePicture();
   const path = { provider: device.provider, deviceId: device.id };
-  const isOwn = device.picture?.images[0]?.source === 'upload';
+  const isOwn = picture.images[0]?.source === 'upload';
 
-  const failed = (title: string, error: unknown) =>
-    toast.error({ title, description: getApiErrorMessage(error as ApiError | Error) });
+  /** The server names a refused file only by an error class, so the reason is told by the status. */
+  const reason = (error: unknown) => {
+    const { status } = error as ApiError;
+    if (status === 413) return t('picture.tooLarge', { maxSize: MAX_FILE_SIZE / 1024 / 1024 });
+    if (status === 400) return t('picture.unusable');
+    return getApiErrorMessage(error as ApiError | Error);
+  };
+  const failed = (title: string, error: unknown) => toast.error({ title, description: reason(error) });
 
   const save = async (file: File) => {
     try {
@@ -69,10 +77,10 @@ export function PictureCard({ device }: Readonly<PictureCardProps>) {
           {t('picture.title')}
         </Card.Title>
       </Card.Header>
-      <Card.Content className="flex flex-wrap items-start gap-4">
-        <DeviceThumbnail picture={device.picture} size="lg" />
-        <div className="flex min-w-0 flex-1 flex-col gap-2 text-sm">
-          <p data-cy="device-picture-source">{t(`picture.source.${sourceKey(device)}`)}</p>
+      <Card.Content className="flex flex-row flex-wrap items-start gap-4">
+        <DeviceThumbnail picture={picture} size="lg" />
+        <div className="flex min-w-0 flex-1 basis-48 flex-col gap-2 text-sm">
+          <p data-cy="device-picture-source">{t(`picture.source.${sourceKey({ device, picture })}`)}</p>
           <p className="text-muted">{isOwn ? t('picture.ownHint') : t('picture.hint')}</p>
           <div className="flex flex-wrap gap-2">
             <input
