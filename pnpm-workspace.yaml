@@ -92,12 +92,8 @@ allowBuilds:
   '@scarf/scarf': false
   core-js: false
   cpu-features: false
-  docsify: false
-  electron-winstaller: false
   es5-ext: false
   less: false
-  lmdb: false
-  msgpackr-extract: false
   onnxruntime-node: false
   protobufjs: false
   ssh2: false
