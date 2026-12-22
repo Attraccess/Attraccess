@@ -3,6 +3,7 @@ import { Spinner } from '@heroui/react';
 import { Clock } from 'lucide-react';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useAuth } from '../../../../../hooks/useAuth';
+import { useResourceIntroducerNames } from '../../../../../hooks/useResourceIntroducerNames';
 import { ActiveSessionDisplay } from '../ActiveSessionDisplay';
 import { OtherUserSessionDisplay } from '../OtherUserSessionDisplay';
 import { ParallelSessionsDisplay } from '../ParallelSessionsDisplay';
@@ -11,7 +12,6 @@ import { RetrainingStatusBanner } from '../RetrainingStatusBanner';
 import { StartSessionControls } from '../StartSessionControls';
 import { FramedSessionContext } from '../SessionStatusCard/framedSessionContext';
 import {
-  useResourceIntroducersGetNames,
   useResourceUsageGetActiveSession,
   UseResourceUsageGetActiveSessionKeyFn,
   UseResourceUsageCanControlKeyFn,
@@ -105,9 +105,7 @@ export function ResourceUsageSession({
     undefined,
   );
 
-  const { data: introducers, isLoading: isLoadingIntroducers } = useResourceIntroducersGetNames({
-    path: { resourceId },
-  });
+  const { data: introducers, isLoading: isLoadingIntroducers } = useResourceIntroducerNames(resourceId);
 
   const { data: activeSessionResponse, isLoading: isLoadingSession } = useResourceUsageGetActiveSession(
     { path: { resourceId } },

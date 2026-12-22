@@ -8,12 +8,12 @@ import {
   Attractap,
   ResourceIntroducerType,
   ResourceUsage,
-  useResourceIntroducersGetNames,
   useGetReaders,
   useResourceUsageRequestSupervisedSession,
   RequestSupervisedSessionDto,
 } from '@attraccess/react-query-client';
 import { useAuth } from '../../../../../hooks/useAuth';
+import { useResourceIntroducerNames } from '../../../../../hooks/useResourceIntroducerNames';
 import { useToastMessage } from '../../../../../components/toastProvider';
 import { cardWritingBlocker, pairedReadersOnly } from '../../../../attractap/cardWriting';
 import API_ERROR_TRANSLATIONS_DE from '../../../../../global-translations/api-errors.de.json';
@@ -54,7 +54,7 @@ export function SupervisedStartModal({
   const [waitingAtReader, setWaitingAtReader] = useState<string | null>(null);
 
   // Only introducers may supervise, excluding the requester themselves.
-  const { data: candidates, isLoading: isLoadingCandidates } = useResourceIntroducersGetNames({ path: { resourceId } });
+  const { data: candidates, isLoading: isLoadingCandidates } = useResourceIntroducerNames(resourceId);
 
   const supervisors = useMemo(
     () =>
