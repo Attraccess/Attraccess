@@ -5,6 +5,9 @@ import { LicenseService } from '../license/license.service';
 /** `/info` is a liveness probe: the license lookup behind its flag may not hold it up for longer than this. */
 export const DEVELOPMENT_LICENSE_LOOKUP_TIMEOUT_MS = 2_000;
 
+/** While the development-license lookup keeps failing, it is logged at most this often. */
+export const DEVELOPMENT_LICENSE_WARNING_INTERVAL_MS = 60_000;
+
 export interface ApiInfo {
   name: string;
   status: string;
@@ -15,6 +18,7 @@ export interface ApiInfo {
 @Injectable()
 export class AppService {
   private readonly logger = new Logger(AppService.name);
+  private lastDevelopmentLicenseWarningAt = Number.NEGATIVE_INFINITY;
   private readonly balenaSDK: BalenaSDK | null = null;
   private readonly balenaDeviceId: string | null = null;
 
@@ -53,9 +57,14 @@ export class AppService {
     try {
       return await Promise.race([this.licenseService.usesDevelopmentLicense(), timeout]);
     } catch (error) {
-      this.logger.warn(
-        `Could not tell whether a development license is in use (${(error as Error)?.name ?? 'unknown error'}: ${(error as Error)?.message})`,
-      );
+      // `/info` is polled by every open tab and by probes: one line a minute is enough while the lookup keeps failing.
+      const now = Date.now();
+      if (now - this.lastDevelopmentLicenseWarningAt >= DEVELOPMENT_LICENSE_WARNING_INTERVAL_MS) {
+        this.lastDevelopmentLicenseWarningAt = now;
+        this.logger.warn(
+          `Could not tell whether a development license is in use (${(error as Error)?.name ?? 'unknown error'}: ${(error as Error)?.message})`,
+        );
+      }
       return false;
     } finally {
       clearTimeout(timer);

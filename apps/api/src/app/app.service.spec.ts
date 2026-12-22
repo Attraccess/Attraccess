@@ -1,13 +1,17 @@
 import { Logger } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { LicenseService } from '../license/license.service';
-import { AppService, DEVELOPMENT_LICENSE_LOOKUP_TIMEOUT_MS } from './app.service';
+import {
+  AppService,
+  DEVELOPMENT_LICENSE_LOOKUP_TIMEOUT_MS,
+  DEVELOPMENT_LICENSE_WARNING_INTERVAL_MS,
+} from './app.service';
 
 describe('AppService', () => {
   const usesDevelopmentLicense = jest.fn<Promise<boolean>, []>();
   let service: AppService;
 
-  beforeAll(async () => {
+  beforeEach(async () => {
     const app = await Test.createTestingModule({
       providers: [AppService, { provide: LicenseService, useValue: { usesDevelopmentLicense } }],
     }).compile();
@@ -59,6 +63,29 @@ describe('AppService', () => {
       const info = service.getInfo();
       await jest.advanceTimersByTimeAsync(DEVELOPMENT_LICENSE_LOOKUP_TIMEOUT_MS);
       await expect(info).resolves.toEqual({ name: 'Attraccess API', status: 'ok', developmentLicense: false });
+      expect(Logger.prototype.warn).toHaveBeenCalledWith(expect.stringContaining('timed out'));
+    });
+
+    it('uses an answer that arrives just before the limit, and leaves no timer behind', async () => {
+      jest.useFakeTimers();
+      usesDevelopmentLicense.mockReturnValue(
+        new Promise((resolve) => setTimeout(() => resolve(true), DEVELOPMENT_LICENSE_LOOKUP_TIMEOUT_MS - 1)),
+      );
+      const info = service.getInfo();
+      await jest.advanceTimersByTimeAsync(DEVELOPMENT_LICENSE_LOOKUP_TIMEOUT_MS - 1);
+      await expect(info).resolves.toMatchObject({ developmentLicense: true });
+      expect(jest.getTimerCount()).toBe(0);
+    });
+
+    it('logs a lookup that keeps failing at most once a minute, as every open tab polls /info', async () => {
+      jest.useFakeTimers();
+      usesDevelopmentLicense.mockRejectedValue(new Error('database down'));
+      await service.getInfo();
+      await service.getInfo();
+      expect(Logger.prototype.warn).toHaveBeenCalledTimes(1);
+      jest.advanceTimersByTime(DEVELOPMENT_LICENSE_WARNING_INTERVAL_MS);
+      await service.getInfo();
+      expect(Logger.prototype.warn).toHaveBeenCalledTimes(2);
     });
   });
 });
