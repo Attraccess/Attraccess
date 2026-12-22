@@ -41,6 +41,7 @@ export const CORE_SUBJECT_TYPES = [
   'project.invitation',
   'project.member',
   'identity.password_policy',
+  'identity.two_factor_policy',
   'identity.role',
   'identity.user',
   'flow',

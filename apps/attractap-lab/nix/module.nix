@@ -20,12 +20,15 @@ let
     exec /run/wrappers/bin/sudo -n ${readerWifiRoot} "$@"
   '';
   readerSwitch = cfg.readerSwitch;
-  readerSwitches = pkgs.writeText "attractap-reader-switches.json" (builtins.toJSON readerSwitch.switches);
+  hubPorts = lib.mapAttrs (_: port: { inherit (port) hub port usb3Hub; }) readerSwitch.hubPorts;
+  readerSwitches = pkgs.writeText "attractap-reader-switches.json" (builtins.toJSON (readerSwitch.switches // hubPorts));
+  hasReaderPower = readerSwitch.switches != { } || readerSwitch.hubPorts != { };
   # Runs as root through sudo, so the switches' password can stay root-only.
   readerSwitchRoot = pkgs.writeShellScript "attractap-lab-reader-switch-root" ''
     exec ${cfg.package}/bin/attractap-lab-reader-switch \
       --switches ${readerSwitches} \
       --password-file ${lib.escapeShellArg readerSwitch.passwordFile} \
+      --uhubctl ${pkgs.uhubctl}/bin/uhubctl \
       --coordinator ${lib.escapeShellArg cfg.coordinator.syncAddress} \
       --labgrid-client ${labgrid}/bin/labgrid-client "$@"
   '';
@@ -148,6 +151,27 @@ in {
         default = { };
         example = { attractap-touch-v2-1 = "attractap-touch-v2-1-power.fritz.box"; };
         description = "Tasmota USB power switches in readers' cables, keyed by place, with each switch's host name or address. Tag those places `power=switch`. The host generates the switches' web password and sets it on a switch that has none; only root can read it.";
+      };
+      hubPorts = mkOption {
+        type = types.attrsOf (types.submodule {
+          options = {
+            hub = mkOption {
+              type = types.strMatching "[0-9]+-[0-9]+(\\.[0-9]+)*";
+              example = "1-8.4";
+              description = "USB 2 side of the hub chip the reader's port belongs to, as uhubctl lists it (`uhubctl` on the host). It changes if the hub moves to another host port.";
+            };
+            port = mkOption { type = types.ints.between 1 14; example = 4; description = "The port on that hub chip."; };
+            usb3Hub = mkOption {
+              type = types.nullOr (types.strMatching "[0-9]+-[0-9]+(\\.[0-9]+)*");
+              default = null;
+              example = "2-4.4";
+              description = "USB 3 side of the same hub chip, for a USB 3 hub. The port keeps its power while either side has it on, so both are switched; leaving this out leaves the port powered whenever the hub is linked at USB 3.";
+            };
+          };
+        });
+        default = { };
+        example = { attractap-touch-v2-1 = { hub = "1-8.4"; port = 4; usb3Hub = "2-4.4"; }; };
+        description = "Ports of a USB hub with per-port power switching that readers are plugged into, keyed by place. Tag those places `power=switch`; a place has either a hub port or a switch.";
       };
       passwordFile = mkOption {
         type = types.str;
@@ -306,10 +330,13 @@ in {
     } ];
     systemd.tmpfiles.rules = [ "d ${dirOf readerWifi.credentialsFile} 0700 root root -" ];
   })
-  (mkIf (readerSwitch.switches != { }) {
+  (mkIf hasReaderPower {
     assertions = [ {
       assertion = cfg.coordinator.enable;
       message = "services.attractap-lab.readerSwitch needs the coordinator on the same host (it checks who holds a place).";
+    } {
+      assertion = lib.intersectLists (lib.attrNames readerSwitch.switches) (lib.attrNames readerSwitch.hubPorts) == [ ];
+      message = "services.attractap-lab.readerSwitch: a place has either a switch or a hub port, not both.";
     } ];
     # Lab users and the janitor switch readers but cannot read the password.
     # hiPrio, as for readerWifi.
@@ -320,6 +347,8 @@ in {
       commands = [ { command = "${readerSwitchRoot}"; options = [ "NOPASSWD" ]; } ];
     } ];
     systemd.tmpfiles.rules = [ "d ${dirOf readerSwitch.passwordFile} 0700 root root -" ];
+  })
+  (mkIf (readerSwitch.switches != { }) {
     # Locks a new or reset switch right away instead of at its first use. An
     # unreachable switch must not fail the deployment; switching reports it.
     systemd.services.attractap-lab-reader-switch-secure = {

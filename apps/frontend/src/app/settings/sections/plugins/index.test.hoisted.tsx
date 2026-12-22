@@ -23,6 +23,7 @@ const hoisted = vi.hoisted(() => ({
   deleteMutateMock: vi.fn(),
   dependencyPlan: undefined as unknown,
   dependencyPlanError: null as unknown,
+  dependencyPlanArgs: undefined as unknown,
   removalPlan: [] as unknown[],
   /** Set: GET /plugins/installed/:name/removal-plan fails with this error. */
   removalPlanError: null as unknown,
@@ -127,11 +128,10 @@ vi.mock('@attraccess/react-query-client', async () => {
         queryFn: () => fetchJson(`/api/plugins/installed/${encodeURIComponent(packageName)}/versions`),
         ...options,
       }),
-    usePluginControllerDependencyPlan: () => ({
-      data: hoisted.dependencyPlan,
-      error: hoisted.dependencyPlanError,
-      isFetching: false,
-    }),
+    usePluginControllerDependencyPlan: (args: unknown, _key: unknown, options?: { enabled?: boolean }) => {
+      if (options?.enabled !== false) hoisted.dependencyPlanArgs = args;
+      return { data: hoisted.dependencyPlan, error: hoisted.dependencyPlanError, isFetching: false };
+    },
     usePluginControllerRemovalPlan: (args: unknown, _key: unknown, options?: { enabled?: boolean }) => {
       hoisted.removalPlanArgs = args;
       // Like react-query: a disabled query has neither data nor an error.
@@ -260,6 +260,7 @@ export function resetTestFixture() {
   hoisted.deleteMutateMock.mockReset();
   hoisted.dependencyPlan = undefined;
   hoisted.dependencyPlanError = null;
+  hoisted.dependencyPlanArgs = undefined;
   hoisted.removalPlan = [];
   hoisted.removalPlanError = null;
   hoisted.removeGraphMock.mockReset();

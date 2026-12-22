@@ -51,6 +51,10 @@ Wenn ein Benutzer bereits ein lokales Konto hat und sich erstmals über SSO anme
 
 Ein bestehendes Konto mit derselben E-Mail-Adresse wird nie automatisch verknüpft. Das gilt für jede SSO-Anmeldung ohne Bindung an den jeweiligen Anbieter, für OIDC und SAML, unabhängig vom Zustand des bestehenden Kontos. Der Benutzer muss die Verknüpfung immer mit dem lokalen Passwort des Kontos bestätigen. Die Abfrage erlaubt 3 Passwortversuche, und jede Verknüpfungsanfrage ist nur einmal verwendbar; danach, oder nach 10 Minuten, meldet sich der Benutzer erneut per SSO an, um eine neue zu erhalten. Wiederholt falsche Passwörter zählen außerdem zur normalen Kontosperre. Jeder Benutzer kann mit höchstens einem SSO-Anbieter verknüpft sein. OIDC-E-Mail-Adressen, die der Identity Provider als nicht verifiziert markiert (`email_verified=false`), werden nie zur Verknüpfung verwendet; gehört eine solche Adresse bereits zu einem Konto, wird die Anmeldung abgelehnt (siehe [OIDC](user-management/sso-oidc.md)).
 
+## Kontoänderungen bestätigen
+
+Ändert ein SSO-Benutzer seine E-Mail-Adresse oder fügt er einen Passkey hinzu, schickt Attraccess ihn für eine neue Anmeldung zu seinem Anbieter und akzeptiert nur die Identität, mit der sein Konto verknüpft ist. Dafür werden die bereits registrierten Anmelde- und Callback-URLs verwendet; es ist nichts einzurichten. Dabei entstehen weder Sitzung noch Konto noch Verknüpfung, und Namen und Rollen ändern sich nicht. Die Grenzen beschreibt [Identitätsprüfung bei Kontoänderungen](settings/security.md#identitaetspruefung-bei-kontoaenderungen).
+
 ## Mehrere Anbieter
 
 Sie können mehrere SSO-Anbieter gleichzeitig konfigurieren. Benutzer sehen auf der Anmeldeseite Schaltflächen für jeden konfigurierten Anbieter.

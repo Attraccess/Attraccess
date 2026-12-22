@@ -83,7 +83,7 @@
       },
       "configurations": {
         "development": {
-          "args": ["node-env=development"]
+          "args": ["node-env=development", "--env=testLicenses"]
         }
       }
     },

@@ -28,7 +28,7 @@
   "validation": {
     "urlRequired": "URL ist erforderlich, wenn URL-Typ ausgewählt ist",
     "markdownRequired": "Markdown-Inhalt ist erforderlich, wenn Markdown-Typ ausgewählt ist",
-    "invalidUrl": "Bitte geben Sie eine gültige URL ein"
+    "invalidUrl": "Bitte geben Sie eine vollständige Webadresse ein, die mit http:// oder https:// beginnt"
   },
   "error": {
     "title": "Fehler beim Laden der Dokumentation",

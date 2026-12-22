@@ -51,6 +51,10 @@ If a user already has a local account and logs in via SSO for the first time, th
 
 An existing account with the same email address is never linked automatically. This applies to every SSO login without a binding for that provider, for both OIDC and SAML, and whatever the existing account looks like. The user always has to confirm the link with the account's local password. The linking prompt allows 3 password attempts, and each linking request can be used only once; afterwards, or after 10 minutes, the user signs in with SSO again to get a new one. Repeated wrong passwords also count toward the normal account lockout. Each user can be linked to at most one SSO provider. OIDC email addresses that the identity provider marks as unverified (`email_verified=false`) are never used for linking; if such an address already belongs to an account, the login is rejected (see [OIDC](user-management/sso-oidc.md)).
 
+## Confirming Account Changes
+
+When an SSO user changes their email address or adds a passkey, Attraccess sends them to their provider for a fresh login and accepts only the identity their account is linked to. This uses the login and callback URLs you already registered; nothing has to be configured. It creates no session, account or link and does not change names or roles. See [Identity check for account changes](settings/security.md#identity-check-for-account-changes) for its limits.
+
 ## Multiple Providers
 
 You can configure multiple SSO providers simultaneously. Users see buttons for each configured provider on the login page.

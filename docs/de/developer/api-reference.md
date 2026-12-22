@@ -50,6 +50,20 @@ Die API verwendet **Session-Cookies** zur Authentifizierung. Wenn Sie sich über
 > [!NOTE]
 > Im Vite-Entwicklungssetup leitet das Frontend alle `/api`-Anfragen an das Backend weiter, sodass Cookies nahtlos über denselben Ursprung funktionieren.
 
+### Konten ändern
+
+| Route                              | Wer                                  | Hinweise                                                                                                                                    |
+| ---------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `POST /api/users/me/password`      | Nur Sitzung                          | Body: `currentPassword`, `password` und bei aktivierter Zwei-Faktor-Authentifizierung `twoFactorCode`. Beendet alle anderen Sitzungen.      |
+| `PATCH /api/users/me/email`        | Nur Sitzung                          | Body: `email` und `identityCheck`.                                                                                                          |
+| `GET /api/users/me/identity-check` | Nur Sitzung                          | Womit sich der Benutzer ausweisen kann: `password`, `passkey` oder `sso`. Das Hinzufügen eines Passkeys verwendet dasselbe `identityCheck`. |
+| `POST /api/users/:id/password`     | `users.update`                       | Die eigene ID ergibt `400 ChangeOwnPasswordUseSelfEndpoint`.                                                                                |
+| `PATCH /api/users/:id/email`       | `users.update`, kein MCP-Werkzeug    | Die eigene ID ergibt `400 ChangeOwnEmailUseSelfEndpoint`.                                                                                   |
+| `DELETE /api/users/:id`            | `users.delete`                       |                                                                                                                                             |
+| `/api/auth/two-factor/policy`      | Sitzung und `system.settings.manage` | Liest (`GET`) und ändert (`POST`) die Zwei-Faktor-Richtlinie.                                                                               |
+
+Die drei Routen mit `:id` antworten mit `403 UserPermissionsExceedYourOwn`, wenn der Benutzer eine Berechtigung hat, die dem Aufrufer fehlt. Ein API-Token wird an seiner eigenen Berechtigungsliste gemessen: Nur mit `users.update` kann es kein Passwort eines Benutzers setzen, der `resources.read` hat. Fehlgeschlagene Identitätsprüfungen ergeben `403`, nie `401`; ein gesperrtes Konto ergibt `423` mit `Retry-After`.
+
 ## Wichtige API-Module
 
 | Modul         | Basispfad        | Beschreibung                                                              |

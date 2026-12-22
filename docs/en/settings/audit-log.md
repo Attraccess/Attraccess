@@ -51,6 +51,16 @@ Everyone who can read the audit log sees the masked node settings and variable v
 
 Deleting a flow, global or of a resource, records the flow and its nodes and connections as they were before deletion. Deleting a resource keeps its flows in the database, but the `resource.deleted` event notes how many flow nodes (`flowNodeCount`) and connections (`flowEdgeCount`) it had. Values that a running flow writes to flow variables are not recorded.
 
+## Account and two-factor policy changes
+
+These events are recorded in the **Identity and access** domain:
+
+| Event                                | Recorded when                                                                                                                                                                                                                   |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `identity.user_updated`              | A user's password or email address was changed, by an administrator or by the user. The details name the field, never the value.                                                                                                |
+| `identity.identity_check`            | A signed-in user failed to confirm who they are before a change of their own account. The details name the method (password, passkey or SSO) and the reason. Passed checks are covered by the event of the change they allowed. |
+| `identity.two_factor_policy_updated` | The two-factor policy was changed. The details hold the previous and the new policy.                                                                                                                                            |
+
 ## HTTP and MQTT devices
 
 Changes to [HTTP devices](devices/http-devices.md) and [MQTT devices](devices/mqtt-devices.md) are recorded in the **Administration** domain: `custom_device.created`, `custom_device.updated` and `custom_device.deleted` with the kind of the device (`http` or `mqtt`), its name and the number of its connections, states, events and actions, and `custom_device.action_tested` when somebody tried an action, with its name, the server or topic and the outcome. Login data and messages are never recorded. What flows do with devices is in the [log of the flow](flows/flow-editor.md#execution-logs), not here.

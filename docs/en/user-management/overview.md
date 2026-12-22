@@ -46,6 +46,19 @@ Disabling asks for a confirmation. Enable the user again with **Enable user** on
 
 Each change is recorded in the audit log as **User disabled** or **User enabled**.
 
+### Users With More Permissions Than You
+
+You can set the password, change the email address or delete a user only if you hold every [permission](user-management/permissions.md) that user has. Equal permissions are enough. A **User Manager** can therefore help ordinary users, but not an administrator. This also counts:
+
+- Permissions of [plugins that are not loaded](user-management/permissions.md#when-a-plugin-is-uninstalled-or-fails-to-load) at the moment, and all permissions of a disabled user.
+- For an API token or MCP access, only the permissions in its own scope. A token with only `users.update` cannot reset a user who holds `resources.read`.
+- The seeded **User Manager** role does not include `resources.read`. User Managers normally have it through the default **User** role; without it, they cannot change accounts that have it.
+
+Your own password and email address are changed on your [account page](end-user/account.md), not on your user page.
+
+> [!TIP]
+> Keep at least two administrators, or make sure email delivery works. A sole administrator who forgets the password can only use **Forgot password**; a User Manager cannot reset it.
+
 ### Login Methods
 
 Each user can have multiple login methods:

@@ -5,6 +5,7 @@ import { MetricsService } from '../../metrics/metrics.service';
 import { PasswordPolicyService } from '../password-policy/password-policy.service';
 import { UsersService } from '../users/users.service';
 import { AuthService } from './auth.service';
+import { SessionService } from './session.service';
 import { CREDENTIAL_STORE, type CredentialStore } from './credentials/credential-store.port';
 import { SSOService } from './sso/sso.service';
 
@@ -30,6 +31,8 @@ export function registerAuthServiceFixture() {
 
   let passwordPolicy: { getPolicy: jest.Mock };
 
+  let sessionService: { revokeAllUserSessions: jest.Mock };
+
   beforeEach(async () => {
     credentials = {
       findUserIdBySso: jest.fn(),
@@ -42,6 +45,7 @@ export function registerAuthServiceFixture() {
       remove: jest.fn(),
     };
     emailService = { sendVerificationEmail: jest.fn(), sendPasswordChangedEmail: jest.fn() };
+    sessionService = { revokeAllUserSessions: jest.fn().mockResolvedValue(0) };
     passwordPolicy = { getPolicy: jest.fn().mockResolvedValue({ historySize: 0 }) };
     const module: TestingModule = await Test.createTestingModule({
       imports: [],
@@ -76,6 +80,7 @@ export function registerAuthServiceFixture() {
           useValue: mockMetricsService,
         },
         { provide: PasswordPolicyService, useValue: passwordPolicy },
+        { provide: SessionService, useValue: sessionService },
       ],
     }).compile();
 
@@ -103,6 +108,9 @@ export function registerAuthServiceFixture() {
     },
     get passwordPolicy() {
       return passwordPolicy;
+    },
+    get sessionService() {
+      return sessionService;
     },
   };
 }

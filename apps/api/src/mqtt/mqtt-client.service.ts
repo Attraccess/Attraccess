@@ -29,6 +29,8 @@ import { MqttServerChangedEvent } from './mqtt-server-changed.event';
 
 import { BrokerSubscriptions } from './broker-subscriptions';
 
+import { ServerReloads, type LoadedServer } from './server-reloads';
+
 import { isServed, type SubscriptionQos, type TopicSubscription } from './subscription-plan';
 
 @Injectable()
@@ -76,8 +78,22 @@ export class MqttClientService implements OnModuleDestroy {
 
   protected readonly logger = new Logger(MqttClientService.name);
 
+  /** Edited servers whose new settings are being loaded. */
+  protected readonly serverReloads = new ServerReloads({
+    isUsed: (serverId) =>
+      !this.destroyed &&
+      (this.clients.has(serverId) || this.connectionPromises.has(serverId) || this.subscriptions.has(serverId)),
+    load: (serverId) => this.loadServer(serverId),
+    apply: async (serverId, loaded) => {
+      this.dropConnection(serverId);
+      if (loaded) await this.getOrCreateClient(serverId, true, loaded);
+    },
+    warn: (message) => this.logger.warn(message),
+  });
+
   async onModuleDestroy() {
     this.destroyed = true;
+    this.serverReloads.cancelAll();
     const tracked = new Set(this.connectionCancellations.keys());
     this.connectionCancellations.forEach((cancellations) => cancellations.forEach((cancel) => cancel()));
     this.connectionCancellations.clear();
@@ -101,24 +117,17 @@ export class MqttClientService implements OnModuleDestroy {
     } finally {
       this.announcingChange.delete(serverId);
     }
-    this.dropConnection(serverId);
-    await this.getOrCreateClient(serverId, true);
+    await this.serverReloads.duringRefresh(serverId, async () => {
+      this.dropConnection(serverId);
+      await this.getOrCreateClient(serverId, true);
+    });
   }
 
   /** An edited server: what uses the shared connection goes on with the new settings. A deleted one: it ends. */
   @OnEvent(MqttServerChangedEvent.EVENT_NAME)
   async onServerChanged({ serverId }: MqttServerChangedEvent): Promise<void> {
     if (this.announcingChange.has(serverId)) return;
-    if (!this.clients.has(serverId) && !this.connectionPromises.has(serverId) && !this.subscriptions.has(serverId)) {
-      return;
-    }
-    this.dropConnection(serverId);
-    try {
-      if (await this.mqttServers.findServer(serverId)) await this.getOrCreateClient(serverId, true);
-    } catch (error) {
-      // The client keeps trying on its own.
-      this.logger.warn(`MQTT server ${serverId} is not connected yet after its settings changed: ${error?.message}`);
-    }
+    await this.serverReloads.start(serverId);
   }
 
   /**
@@ -201,7 +210,12 @@ export class MqttClientService implements OnModuleDestroy {
     this.eventEmitter.emit(MqttConnectionEvent.EVENT_NAME, new MqttConnectionEvent(serverId, connected));
   }
 
-  protected async getOrCreateClient(serverId: number, keepTryingToConnect = false): Promise<MqttClient> {
+  /** `loaded`: what a new connection is made of, when it is there already. */
+  protected async getOrCreateClient(
+    serverId: number,
+    keepTryingToConnect = false,
+    loaded?: LoadedServer,
+  ): Promise<MqttClient> {
     if (this.destroyed) throw new Error('MQTT connections have stopped');
     // Counts for a connection somebody else is opening too.
     if (keepTryingToConnect) this.lastingConnections.add(serverId);
@@ -221,7 +235,9 @@ export class MqttClientService implements OnModuleDestroy {
     const version = this.connectionVersions.get(serverId) ?? 0;
     // An offline client still owns its identity and automatic reconnect loop.
     // Creating another client here makes the broker kick them off in turn.
-    const connectionPromise = existing ? this.waitForReconnect(serverId, existing) : this.createClient(serverId);
+    const connectionPromise = existing
+      ? this.waitForReconnect(serverId, existing)
+      : this.createClient(serverId, loaded);
     this.connectionPromises.set(serverId, connectionPromise);
 
     try {
@@ -418,14 +434,21 @@ export class MqttClientService implements OnModuleDestroy {
     }
   }
 
-  protected async createClient(serverId: number): Promise<MqttClient> {
-    const version = this.connectionVersions.get(serverId) ?? 0;
+  /** Everything from the database a connection needs; null for a server that does not exist. */
+  private async loadServer(serverId: number): Promise<LoadedServer | null> {
     const server = await this.mqttServers.findServer(serverId);
+    return server ? { server, password: await this.resolveServerPassword(server) } : null;
+  }
 
-    if (!server) {
+  protected async createClient(serverId: number, given?: LoadedServer): Promise<MqttClient> {
+    const version = this.connectionVersions.get(serverId) ?? 0;
+    // Given settings connect right away: nothing that can fail lies between dropping and connecting.
+    const loaded = given ?? (await this.loadServer(serverId));
+
+    if (!loaded) {
       throw new Error(`MQTT server with ID ${serverId} not found`);
     }
-    const password = await this.resolveServerPassword(server);
+    const { server, password } = loaded;
     if (this.destroyed || version !== (this.connectionVersions.get(serverId) ?? 0))
       throw new Error('MQTT connection was replaced');
 

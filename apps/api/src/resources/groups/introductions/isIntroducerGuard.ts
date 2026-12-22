@@ -9,6 +9,7 @@ import {
 import { Inject } from '@nestjs/common';
 import { RESOURCE_GROUP_INTRODUCER_STORE, type ResourceGroupIntroducerStore } from '../resource-group-store.port';
 import { AuthenticatedUser } from '@attraccess/plugins-backend-sdk';
+import { ResourceIntroducerType } from '@attraccess/application-models';
 
 @Injectable()
 export class IsResourceGroupIntroducerGuard implements CanActivate {
@@ -56,8 +57,8 @@ export class IsResourceGroupIntroducerGuard implements CanActivate {
     }
 
     try {
-      // Check if the user is an introducer for this resource group
-      const introducer = await this.introducerStore.find(groupId, user.id);
+      // Only introducers give introductions; a maintainer grant on the group does not count
+      const introducer = await this.introducerStore.find(groupId, user.id, ResourceIntroducerType.INTRODUCER);
 
       if (introducer) {
         return true;

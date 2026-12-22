@@ -182,4 +182,37 @@ describe('identity audit policy', () => {
     expect(nameUpdate('name')).toMatchObject({ action: 'identity.user_updated', details: { field: 'name' } });
     expect(nameUpdate('firstName')).toBeNull();
   });
+
+  it('projects a two-factor policy change with the old and the new policy', () => {
+    const event = (after: object) => ({
+      action: 'two_factor_policy_updated',
+      operationId: randomUUID(),
+      outcome: 'succeeded',
+      subjectType: 'identity.two_factor_policy',
+      details: { before: JSON.stringify({ twoFactorPolicy: 'optional' }), after: JSON.stringify(after) },
+    });
+    expect(projectIdentityAuditEvent(event({ twoFactorPolicy: 'required_for_all' }))).toMatchObject({
+      action: 'identity.two_factor_policy_updated',
+      subjectType: 'identity.two_factor_policy',
+      details: { after: JSON.stringify({ twoFactorPolicy: 'required_for_all' }) },
+    });
+    expect(projectIdentityAuditEvent(event({ twoFactorPolicy: 'anything else' }))).toBeNull();
+  });
+
+  it('projects a failed identity check with its method and reason, never with what was typed', () => {
+    const event = (details: object) => ({
+      action: 'identity_check',
+      operationId: randomUUID(),
+      outcome: 'failed',
+      subjectId: 7,
+      details: { method: 'password', reason: 'invalid_credentials', ...details },
+    });
+    expect(projectIdentityAuditEvent(event({}))).toMatchObject({
+      action: 'identity.identity_check',
+      outcome: 'failed',
+      details: { method: 'password', reason: 'invalid_credentials' },
+    });
+    expect(projectIdentityAuditEvent(event({ method: 'sso', reason: 'sso_mismatch', providerId: 1 }))).not.toBeNull();
+    expect(projectIdentityAuditEvent(event({ currentPassword: 'typed' }))).toBeNull();
+  });
 });

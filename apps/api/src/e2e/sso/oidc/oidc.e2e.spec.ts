@@ -1,5 +1,6 @@
 import { registerSsoOidcIntegrationE2eWithTestcontainersFixture } from './oidc.test-fixture';
-import { UserRoleSource } from '@attraccess/application-models';
+import { SSOProviderType, UserRoleSource } from '@attraccess/application-models';
+import { pendingSsoIdentityCheck } from '../../../users-and-auth/auth/identity-check/sso-identity-check-request';
 import { SSOOIDCStrategy } from '../../../users-and-auth/auth/sso/oidc/oidc.strategy';
 
 describe('SSO OIDC integration (e2e with testcontainers)', () => {
@@ -38,6 +39,34 @@ describe('SSO OIDC integration (e2e with testcontainers)', () => {
 
     // Same OIDC subject → same DB user
     expect(userFirst.id).toBe(userSecond.id);
+  });
+
+  it('answers an identity check with who signed in, without touching any account', async () => {
+    if (fixture.skipSuite) return;
+    const strategy = new SSOOIDCStrategy(
+      fixture.mockModuleRef,
+      fixture.oidcConfig,
+      fixture.CALLBACK_URL,
+      fixture.stateStore as never,
+    );
+    const usersBefore = await fixture.userRepo.find({ order: { id: 'ASC' } });
+
+    const check = { userId: 4711, sessionId: 'session-1', redirectTo: 'http://frontend.example.com/account' };
+    const { user, request, loginUrl } = await fixture.driveIdentityCheck(strategy, check);
+
+    expect(loginUrl.searchParams.get('prompt')).toBe('login');
+    expect(loginUrl.searchParams.has('max_age')).toBe(false);
+    expect(user).toEqual({ id: 4711 });
+    expect(pendingSsoIdentityCheck(request)).toMatchObject({
+      ...check,
+      identity: {
+        providerType: SSOProviderType.OIDC,
+        providerId: fixture.oidcConfig.ssoProviderId,
+        subject: expect.any(String),
+      },
+    });
+    expect(request).not.toHaveProperty('ssoSessionContext');
+    expect(await fixture.userRepo.find({ order: { id: 'ASC' } })).toEqual(usersBefore);
   });
 
   it('creates separate users for different OIDC providers (provider isolation)', async () => {

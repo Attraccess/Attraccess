@@ -8,6 +8,5 @@
     "passwordsDoNotMatch": "Passwords do not match",
     "passwordTooShort": "Password must be at least 8 characters"
   },
-  "passwordUpdated": "Password updated successfully",
-  "errorUpdatingPassword": "Error updating password"
+  "passwordUpdated": "Password updated successfully"
 }

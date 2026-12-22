@@ -15,11 +15,11 @@ import {
   Min,
   MinLength,
   ValidateIf,
-  IsUrl,
   Max,
 } from 'class-validator';
 import { ToBoolean, ToJson, ToNumber } from '../../common/request-transformers';
 import { FileUpload } from '../../common/types/file-upload.types';
+import { IsDocumentationUrl } from './documentation-url.decorator';
 
 export class CreateResourceDtoDocumentation {
   @ApiProperty({
@@ -52,13 +52,11 @@ export class CreateResourceDtoDocumentation {
   documentationMarkdown?: string;
 
   @ApiProperty({
-    description: 'URL to external documentation',
+    description: 'URL to external documentation (http or https)',
     required: false,
     example: 'https://example.com/documentation',
   })
-  @IsUrl()
-  @ValidateIf((o) => o.documentationType === DocumentationType.URL)
-  @IsOptional()
+  @IsDocumentationUrl()
   documentationUrl?: string;
 }
 
