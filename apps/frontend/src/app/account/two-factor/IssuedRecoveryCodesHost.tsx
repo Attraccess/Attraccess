@@ -1,5 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { useGetTwoFactorStatusKey } from '@attraccess/react-query-client';
+import { useGetIdentityCheckOptionsKey, useGetTwoFactorStatusKey } from '@attraccess/react-query-client';
 import { StatusDialog, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { reloadPage } from '../../../utils/reloadPage';
 import { RecoveryCodesDialog } from './RecoveryCodesDialog';
@@ -28,7 +28,9 @@ export function IssuedRecoveryCodesHost() {
             confirm();
             // The status refreshes only now: the gate would otherwise move on before the codes were saved. A completed
             // recovery ended this session, so there is no status to read; the user signs in again instead.
-            if (!issued.completed) void queryClient.invalidateQueries({ queryKey: [useGetTwoFactorStatusKey] });
+            if (issued.completed) return;
+            void queryClient.invalidateQueries({ queryKey: [useGetTwoFactorStatusKey] });
+            void queryClient.invalidateQueries({ queryKey: [useGetIdentityCheckOptionsKey] });
           }}
         />
       )}

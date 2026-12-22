@@ -155,6 +155,7 @@ async function buildController(opts: BuildOpts = {}) {
         provide: AuthService,
         useValue: {
           changePassword,
+          notifyPasswordChanged: jest.fn(async () => undefined),
           addAuthenticationDetails,
           verifyEmail,
           removeAuthenticationDetails: jest.fn(),
@@ -181,6 +182,7 @@ async function buildController(opts: BuildOpts = {}) {
           assertAccountAllowed: jest.fn().mockResolvedValue(undefined),
           recordFailure: jest.fn().mockResolvedValue(undefined),
           recordSuccess: jest.fn().mockResolvedValue(undefined),
+          runAccountAttempt: jest.fn((_userId: number, attempt: () => Promise<unknown>) => attempt()),
         },
       },
       { provide: AuthAuditLogger, useValue: { log: jest.fn() } },

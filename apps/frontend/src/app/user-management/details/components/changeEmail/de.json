@@ -2,9 +2,6 @@
   "messages": {
     "updated": "Bestätigungs-E-Mail gesendet"
   },
-  "errors": {
-    "updateFailed": "E-Mail konnte nicht aktualisiert werden"
-  },
   "email": {
     "label": "Neue E-Mail-Adresse",
     "privacyHint": "Die aktuelle E-Mail-Adresse wird zum Schutz der Privatsphäre dieses Benutzers nicht angezeigt."

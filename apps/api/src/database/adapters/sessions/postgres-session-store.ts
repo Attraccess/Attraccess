@@ -217,8 +217,14 @@ export class PostgresSessionStore implements SessionStore {
     return Number(rows[0].value);
   }
 
-  async revokeAllUserSessions(userId: number): Promise<number> {
-    const rows = await this.deleted('DELETE FROM "session" WHERE "userId" = $1 RETURNING "expiresAt"', [userId]);
+  async revokeAllUserSessions(userId: number, exceptSessionId?: string): Promise<number> {
+    const rows =
+      exceptSessionId === undefined
+        ? await this.deleted('DELETE FROM "session" WHERE "userId" = $1 RETURNING "expiresAt"', [userId])
+        : await this.deleted('DELETE FROM "session" WHERE "userId" = $1 AND "id" <> $2 RETURNING "expiresAt"', [
+            userId,
+            exceptSessionId,
+          ]);
     return rows.filter((row) => row.expiresAt > new Date()).length;
   }
 

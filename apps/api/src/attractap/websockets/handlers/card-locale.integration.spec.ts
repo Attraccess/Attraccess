@@ -58,7 +58,7 @@ describe('persisted web UI locale at card authentication', () => {
       undefined,
       undefined,
     );
-    const profile = new UserProfileController(usersService);
+    const profile = new UserProfileController(usersService, {} as never, {} as never);
     const attractapService: AttractapService = Object.assign(Object.create(AttractapService.prototype), {
       cardStore: new TypeOrmAttractapCardStore(cardRepository, source.getRepository(NFCCardPendingChange)),
       encryptionService: { decryptIfEncrypted: (value: string) => value },

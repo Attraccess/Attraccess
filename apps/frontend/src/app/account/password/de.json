@@ -1,0 +1,13 @@
+{
+  "newPassword": "Neues Passwort",
+  "confirmPassword": "Neues Passwort bestätigen",
+  "effects": "Ihre anderen Geräte werden abgemeldet. Dieses Gerät bleibt angemeldet. API-Tokens und verbundene KI-Apps funktionieren weiterhin.",
+  "save": "Passwort ändern",
+  "success": {
+    "title": "Passwort geändert",
+    "description": "Ihre anderen Geräte wurden abgemeldet."
+  },
+  "ssoHint": "Sie melden sich mit Ihrem Firmenkonto an. Ändern Sie Ihr Passwort dort.",
+  "noPasswordHint": "Ihr Konto hat noch kein Passwort. Melden Sie sich ab und legen Sie auf der Anmeldeseite über „Passwort vergessen?“ eines fest oder bitten Sie einen Administrator, eines festzulegen.",
+  "loadFailed": "Ihre Anmeldeeinstellungen konnten nicht geladen werden. Bitte laden Sie die Seite neu."
+}

@@ -58,8 +58,17 @@ local function index(token, values, expiry)
 end
 
 local count = 0
-for _,token in ipairs(redis.call('SMEMBERS', KEYS[1])) do count = count + remove(token) end
-redis.call('DEL', KEYS[1])
+local keep = ARGV[2] or ''
+local kept = false
+for _,token in ipairs(redis.call('SMEMBERS', KEYS[1])) do
+  if keep ~= '' and (redis.call('HGET', 'session:' .. token, 'lineageId') or token) == keep then
+    kept = true
+  else
+    count = count + remove(token)
+    redis.call('SREM', KEYS[1], token)
+  end
+end
+if not kept then redis.call('DEL', KEYS[1]) end
 return count
 `;
 
