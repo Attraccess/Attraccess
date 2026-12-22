@@ -257,7 +257,7 @@ export abstract class WagoCommissioningSessions extends WagoCommissioningService
         recover: async () => [...(await this.recoverSessions()), ...(await this.reconcileCompletedSessions())],
         register: () =>
           this.wago.registerCommissioningDiscoveryHandler((controller) => this.claimDiscovered(controller)),
-        replay: () => this.reconcileDiscovery(),
+        replay: (stopped) => this.reconcileDiscovery(stopped),
       },
       this.context.logger,
     );

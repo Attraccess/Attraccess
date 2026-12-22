@@ -260,6 +260,21 @@ describe('WAGO commissioning startup recovery', () => {
     expect((await h.stored(2))?.state).toBe('awaiting_delivery');
   });
 
+  it('ends a running replay after the claim in flight when the module is destroyed', async () => {
+    const h = await harness({ id: 1, hardwareId: 'cc100-busy', state: 'awaiting_discovery', enrollmentId: 7 }, waiting);
+    await h.announce(4, 'cc100-busy', 7);
+    await h.announce(5, 'cc100-free', 9);
+    let finish!: () => void;
+    h.wago.claim.mockReturnValueOnce(new Promise<void>((resolve) => (finish = resolve)));
+    await h.boot();
+    const destroyed = h.service.onModuleDestroy();
+    finish();
+    await destroyed;
+    expect(h.wago.claim.mock.calls.map(([id]) => id)).toEqual([4]);
+    expect((await h.stored(3))?.state).toBe('awaiting_discovery');
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
   it('does not wait for an operation of this process that holds the controller', async () => {
     const h = await harness(waiting);
     h.service['sessions'] = h.spied.commissioningSessions as never;

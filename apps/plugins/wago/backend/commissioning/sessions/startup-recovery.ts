@@ -17,7 +17,8 @@ interface StartupSteps {
   /** One pass over the saved sessions. Throws only when the pass cannot run at all. */
   recover: () => Promise<WagoStartupFailure[]>;
   register: () => void;
-  replay: () => Promise<WagoStartupFailure[]>;
+  /** Claims from saved discoveries, one after the other; ends early once `stopped` says so. */
+  replay: (stopped: () => boolean) => Promise<WagoStartupFailure[]>;
 }
 
 const RETRY_MS = 30_000;
@@ -94,12 +95,13 @@ export class WagoStartupRecovery {
   }
 
   private async replay(failures: WagoStartupFailure[]): Promise<void> {
+    const replay = () => this.steps.replay(() => this.stopped);
     const replayAll = async () => {
-      const failed = await this.steps.replay();
+      const failed = await replay();
       if (failed.length) throw failed[0].error;
     };
     try {
-      this.settle([...failures, ...(await this.steps.replay())]);
+      this.settle([...failures, ...(await replay())]);
     } catch (error) {
       this.settle([...failures, { retry: replayAll, error }]);
     }

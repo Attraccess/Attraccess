@@ -101,7 +101,7 @@ export abstract class WagoCommissioningServiceState {
     }
   >;
 
-  protected abstract reconcileDiscovery(): Promise<WagoStartupFailure[]>;
+  protected abstract reconcileDiscovery(stopped?: () => boolean): Promise<WagoStartupFailure[]>;
 
   abstract platform(
     id: number,

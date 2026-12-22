@@ -422,16 +422,18 @@ export abstract class WagoCommissioningPlatform extends WagoCommissioningSession
     );
   }
 
-  protected async reconcileDiscovery(): Promise<WagoStartupFailure[]> {
+  protected async reconcileDiscovery(stopped: () => boolean = () => false): Promise<WagoStartupFailure[]> {
     const failures: WagoStartupFailure[] = [];
-    for (let skip = 0; ; skip += 100) {
+    for (let skip = 0; !stopped(); skip += 100) {
       const page = await this.sessions.find({ orderBy: [{ field: 'id' }], limit: 100, offset: skip });
       for (const session of page) {
+        if (stopped()) break;
         if (session.state !== 'awaiting_discovery' || session.enrollmentId === null) continue;
         failures.push(...(await attemptStartupTask(() => this.replayDiscovery(session.id))));
       }
-      if (page.length < 100) return failures;
+      if (page.length < 100) break;
     }
+    return failures;
   }
 
   /** Claims the controller whose announcement was saved for this session, unless a claim is no longer due. */
