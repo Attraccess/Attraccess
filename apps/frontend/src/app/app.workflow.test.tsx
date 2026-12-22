@@ -320,6 +320,19 @@ it('shows the development-license banner above every page, signed in or not, whi
   expect(banner()).toBeInTheDocument();
 });
 
+it('puts bare pages in a scroll box of the visible height, so the banner cannot push their bottom out of reach', () => {
+  useAllRoutesMock.mockReturnValue([
+    { path: '/wall', element: <p>Wall display</p>, authRequired: false, noLayout: true },
+  ]);
+  state.initialized = true;
+  state.status = 'unauthenticated';
+  state.developmentLicense = true;
+  renderApp('/wall');
+
+  expect(screen.getByText('Development license: not valid for production use')).toBeInTheDocument();
+  expect(screen.getByText('Wall display').parentElement).toHaveClass('h-[var(--vvh,100dvh)]', 'overflow-y-auto');
+});
+
 it('shows no development-license banner while the API reports none', () => {
   state.initialized = true;
   state.authenticated = true;

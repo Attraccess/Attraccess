@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { Alert, AlertContent, AlertDescription, AlertTitle } from '@heroui/react';
 import { AlertStatusIcon, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useInfo } from '@attraccess/react-query-client';
@@ -16,7 +16,9 @@ export const DEVELOPMENT_LICENSE_BANNER_HEIGHT = '--development-license-banner-h
 
 /**
  * Shows every visitor, signed in or not, on every page that this instance runs on a development (TEST) license. It
- * cannot be dismissed: it stays as long as the API reports one, so running such a build in production hurts.
+ * cannot be dismissed: it stays as long as the API reports one, so running such a build in production hurts. A failed
+ * refetch keeps the last answer (react-query keeps `data`), so the banner does not flicker away during an outage; it
+ * goes only when the API says so.
  */
 export function DevelopmentLicenseBanner() {
   const { t } = useTranslations({ en, de });
@@ -28,7 +30,8 @@ export function DevelopmentLicenseBanner() {
   const shown = data?.developmentLicense === true;
   const ref = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+  // Before paint: the full-height layouts make room in the same frame the banner appears.
+  useLayoutEffect(() => {
     const banner = ref.current;
     if (!shown || !banner) return;
     const root = document.documentElement.style;
@@ -55,7 +58,7 @@ export function DevelopmentLicenseBanner() {
         <AlertStatusIcon status="danger" />
         <AlertContent>
           <AlertTitle>{t('title')}</AlertTitle>
-          <AlertDescription>{t('description')}</AlertDescription>
+          <AlertDescription className="line-clamp-2 sm:line-clamp-none">{t('description')}</AlertDescription>
         </AlertContent>
       </Alert>
     </div>

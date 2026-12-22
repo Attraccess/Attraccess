@@ -55,12 +55,19 @@ describe('DevelopmentLicenseBanner', () => {
   it.each([
     ['the API reports no development license', info(false)],
     ['the answer is still loading', {}],
-    ['the API cannot be reached', { isError: true }],
+    ['the API could not be reached before any answer', { isError: true }],
   ])('shows nothing while %s', (_case, result) => {
     hoisted.result = result;
     const { container } = render(<DevelopmentLicenseBanner />);
 
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it('keeps showing after a failed refetch, until the API says the development license is gone', () => {
+    hoisted.result = { ...info(true), isError: true };
+    render(<DevelopmentLicenseBanner />);
+
+    expect(screen.getByRole('alert')).toBeInTheDocument();
   });
 
   it('asks again every minute and on focus, so it follows a license that is added, removed or expires', () => {
@@ -75,12 +82,31 @@ describe('DevelopmentLicenseBanner', () => {
   });
 
   it('publishes its height while shown, so full-screen layouts make room for it, and takes it back', () => {
+    const height = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(69);
+    let resized: (() => void) | undefined;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          resized = callback;
+        }
+        observe = vi.fn();
+        disconnect = vi.fn();
+      },
+    );
     hoisted.result = info(true);
     const { rerender } = render(<DevelopmentLicenseBanner />);
-    expect(document.documentElement.style.getPropertyValue(DEVELOPMENT_LICENSE_BANNER_HEIGHT)).toMatch(/^\d+px$/);
+    expect(document.documentElement.style.getPropertyValue(DEVELOPMENT_LICENSE_BANNER_HEIGHT)).toBe('69px');
+
+    // The text wraps on a narrow screen: the observer publishes the new height.
+    height.mockReturnValue(133);
+    resized?.();
+    expect(document.documentElement.style.getPropertyValue(DEVELOPMENT_LICENSE_BANNER_HEIGHT)).toBe('133px');
 
     hoisted.result = info(false);
     rerender(<DevelopmentLicenseBanner />);
     expect(document.documentElement.style.getPropertyValue(DEVELOPMENT_LICENSE_BANNER_HEIGHT)).toBe('');
+    vi.unstubAllGlobals();
+    height.mockRestore();
   });
 });
