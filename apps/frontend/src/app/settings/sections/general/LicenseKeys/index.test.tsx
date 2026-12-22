@@ -169,7 +169,7 @@ describe('LicenseKeys', () => {
 
     expect(rowOf('eeeeeeeeeeee')).toHaveTextContent('Entwicklungslizenz');
     expect(rowOf('eeeeeeeeeeee')).toHaveTextContent(
-      'Mit pnpm serve --license hinterlegt; entfernen Sie ihn mit pnpm dev:license --license=none. Wird nur von ' +
+      'Mit pnpm serve --license hinterlegt; entfernen Sie den Schlüssel mit pnpm dev:license --license=none. Wird nur von ' +
         'Entwicklungs-Builds akzeptiert.',
     );
     expect(within(rowOf('eeeeeeeeeeee')).getByText('pnpm serve --license').tagName).toBe('CODE');

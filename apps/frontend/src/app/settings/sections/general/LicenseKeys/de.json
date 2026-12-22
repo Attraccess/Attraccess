@@ -21,7 +21,7 @@
     "manual": "Manuell",
     "managedHint": "Wird vom Lizenzserver verwaltet und kann hier nicht entfernt werden.",
     "development": "Entwicklung",
-    "developmentHint": "Mit <command/> hinterlegt; entfernen Sie ihn mit <remove/>. Wird nur von Entwicklungs-Builds akzeptiert."
+    "developmentHint": "Mit <command/> hinterlegt; entfernen Sie den Schlüssel mit <remove/>. Wird nur von Entwicklungs-Builds akzeptiert."
   },
   "limits": {
     "users": "Benutzer",
