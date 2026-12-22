@@ -380,7 +380,15 @@ export class LicenseService {
       return;
     }
     for (const key of states) {
-      if (!key.valid) this.logger.warn(`License key ${key.id} is not valid (${key.reason}) and grants nothing.`);
+      if (!key.valid) {
+        this.logger.warn(
+          `License key ${key.id} is not valid (${key.reason}) and grants nothing.` +
+            (key.source === 'development'
+              ? ' It is the TEST key of `pnpm serve --license`: rerun with --license=<…> for a new one, or remove it' +
+                ' with `pnpm dev:license --license=none`.'
+              : ''),
+        );
+      }
     }
     const merged = mergeLicenses(states);
     if (!merged.valid) {

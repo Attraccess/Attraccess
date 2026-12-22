@@ -64,18 +64,84 @@ describe('TEST license gate', () => {
     development: TEST_ONLY_WORTHLESS_LICENSE_PUBLIC_KEY,
   };
 
-  it('is off when the build defines nothing (Jest, ts-node, the other webpack configs)', () => {
+  it('is off when the build defines nothing (Jest, ts-node)', () => {
     expect(ACCEPTS_TEST_LICENSES).toBe(false);
     expect(acceptedLicensePublicKeys({ LICENSO_PUBLIC_KEY: 'prod' })).toEqual({ production: 'prod' });
   });
 
-  it('cleans dist/apps/api in every build, so a production build keeps no file of a development build', () => {
-    const config = require('../../webpack.config.js') as (env?: Record<string, unknown>) => {
-      output: { clean?: boolean };
-    };
+  describe('the gate constant as a build defines it', () => {
+    const gate = globalThis as { __ATTRACCESS_TEST_LICENSES__?: unknown };
+    afterEach(() => delete gate.__ATTRACCESS_TEST_LICENSES__);
 
-    expect(config({}).output.clean).toBe(true);
-    expect(config({ testLicenses: true }).output.clean).toBe(true);
+    function loadGate(value: unknown): typeof import('./test-licenses.gate') {
+      gate.__ATTRACCESS_TEST_LICENSES__ = value;
+      let loaded: typeof import('./test-licenses.gate') | undefined;
+      jest.isolateModules(() => {
+        loaded = require('./test-licenses.gate');
+      });
+      return loaded as typeof import('./test-licenses.gate');
+    }
+
+    it('true: also accepts the TEST key, loaded by the gated require', () => {
+      const on = loadGate(true);
+      expect(on.ACCEPTS_TEST_LICENSES).toBe(true);
+      expect(on.acceptedLicensePublicKeys({ LICENSO_PUBLIC_KEY: 'prod' })).toEqual({
+        production: 'prod',
+        development: TEST_ONLY_WORTHLESS_LICENSE_PUBLIC_KEY,
+      });
+    });
+
+    it.each([false, 'true', 1])('%j: off', (value) => {
+      const off = loadGate(value);
+      expect(off.ACCEPTS_TEST_LICENSES).toBe(false);
+      expect(off.acceptedLicensePublicKeys({ LICENSO_PUBLIC_KEY: 'prod' })).toEqual({ production: 'prod' });
+    });
+  });
+
+  describe('apps/api/webpack.config.js', () => {
+    type Plugin = { constructor: { name: string }; definitions?: Record<string, string> };
+    type Config = (env?: Record<string, unknown>) => { output: { clean?: unknown }; plugins: Plugin[] };
+    // NxAppWebpackPlugin reads the running Nx task; set it so the config also loads outside `nx test`.
+    const nxTask = { NX_TASK_TARGET_PROJECT: 'api', NX_TASK_TARGET_TARGET: 'build' };
+    let config: Config;
+    const saved: Record<string, string | undefined> = {};
+    beforeAll(() => {
+      for (const [name, value] of Object.entries(nxTask)) {
+        saved[name] = process.env[name];
+        process.env[name] = process.env[name] ?? value;
+      }
+      config = require('../../webpack.config.js') as Config;
+    });
+    afterAll(() => {
+      for (const [name, value] of Object.entries(saved)) {
+        if (value === undefined) delete process.env[name];
+        else process.env[name] = value;
+      }
+    });
+
+    const gateOf = (env: Record<string, unknown>) =>
+      config(env).plugins.find((plugin) => plugin.definitions && '__ATTRACCESS_TEST_LICENSES__' in plugin.definitions)
+        ?.definitions?.__ATTRACCESS_TEST_LICENSES__;
+    const ignoresKey = (env: Record<string, unknown>) =>
+      config(env).plugins.some((plugin) => plugin.constructor.name === 'IgnorePlugin');
+
+    it('turns the gate on only for --env=testLicenses, and keeps the TEST key out of every other build', () => {
+      expect([gateOf({}), ignoresKey({})]).toEqual(['false', true]);
+      expect([gateOf({ testLicenses: 'true' }), ignoresKey({ testLicenses: 'true' })]).toEqual(['false', true]);
+      expect([gateOf({ testLicenses: true }), ignoresKey({ testLicenses: true })]).toEqual(['true', false]);
+    });
+
+    it('cleans dist/apps/api in every build (but asyncapi.json), so a production build keeps no development file', () => {
+      for (const env of [{}, { testLicenses: true }]) {
+        expect(config(env).output.clean).toEqual({ keep: expect.any(RegExp) });
+        const { keep } = config(env).output.clean as { keep: RegExp };
+        expect([keep.test('asyncapi.json'), keep.test('main.js.map'), keep.test('main.js')]).toEqual([
+          true,
+          false,
+          false,
+        ]);
+      }
+    });
   });
 
   it('commits a TEST key pair whose halves belong together', async () => {

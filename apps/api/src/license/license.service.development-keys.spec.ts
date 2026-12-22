@@ -13,19 +13,12 @@ import { SettingsStoreService } from '../settings/settings-store.service';
 import { LicenseService } from './license.service';
 import { TEST_LICENSES_BUILD_WARNING } from './test-licenses.gate';
 
-// A development build: the gate is a build-time constant, so the spec swaps the module, as no runtime switch exists.
+// A development build: DefinePlugin replaces the gate constant at build time. Jest has no DefinePlugin, so the global
+// the gate reads is set before the real gate module loads (this factory runs on its first import), and the real gated
+// branch, with its `require` of the TEST key, runs.
 jest.mock('./test-licenses.gate', () => {
-  const actual = jest.requireActual('./test-licenses.gate');
-  const { TEST_ONLY_WORTHLESS_LICENSE_PUBLIC_KEY } = jest.requireActual('./test-only-worthless-license-public-key');
-  return {
-    ...actual,
-    ACCEPTS_TEST_LICENSES: true,
-    acceptedLicensePublicKeys: (config: AppConfigType) => ({
-      production: config.LICENSO_PUBLIC_KEY,
-      development: TEST_ONLY_WORTHLESS_LICENSE_PUBLIC_KEY,
-    }),
-    readDevelopmentLicenseKeys: (read: () => Promise<string[]>) => actual.readDevelopmentLicenseKeys(read, true),
-  };
+  (globalThis as { __ATTRACCESS_TEST_LICENSES__?: boolean }).__ATTRACCESS_TEST_LICENSES__ = true;
+  return jest.requireActual('./test-licenses.gate');
 });
 
 const TEST_SEED = readFileSync(
@@ -93,7 +86,7 @@ describe('a development build with TEST keys from `pnpm serve --license`', () =>
     await service([], [await licenseKey(TEST_SEED, { wago: true })]).verifyStoredKeysAtStartup();
     expect(warn).toHaveBeenCalledWith(TEST_LICENSES_BUILD_WARNING);
     expect(warn).toHaveBeenCalledWith(
-      expect.stringMatching(/^TEST license \w+ is active .*modules wago; limits users 2/),
+      expect.stringMatching(/^TEST license \w+ is active .*modules wago; limits users 2; expires \S+\.$/),
     );
   });
 

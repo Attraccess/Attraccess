@@ -180,7 +180,7 @@ export class SettingsService {
     return readManagedLicenseKeyState(this.settingsStore);
   }
 
-  /** The TEST keys of `pnpm serve --license`; read only through `readDevelopmentLicenseKeys` (test-licenses.gate.ts). */
+  /** The TEST keys of `pnpm serve --license`; always empty in builds that do not accept TEST keys (test-licenses.gate.ts). */
   async getDevelopmentLicenseKeys(): Promise<string[]> {
     return readDevelopmentLicenseKeySetting(this.settingsStore);
   }

@@ -17,8 +17,8 @@ module.exports = (env = {}) => {
       path: join(__dirname, '../../dist/apps/api'),
       // The development and production builds share this folder. Without cleaning it, a production build after
       // `pnpm serve` keeps the development build's main.js.map, which holds the TEST key (NxAppWebpackPlugin's
-      // `deleteOutputPath` no longer does anything).
-      clean: true,
+      // `deleteOutputPath` no longer does anything). api:export-asyncapi writes asyncapi.json into this folder, so it stays.
+      clean: { keep: /^asyncapi\.json$/ },
     },
     plugins: [
       new NxAppWebpackPlugin({
