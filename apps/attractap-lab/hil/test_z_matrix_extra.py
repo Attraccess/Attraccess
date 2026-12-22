@@ -209,11 +209,16 @@ def test_card_pulled_mid_exchange_leaves_no_login(api, admin, reader, resource, 
     idle_reader(hooks)
 
 
+# Taps timed per run, and how many of them must be free of an RF drop for the median to mean anything (three quarters).
+LATENCY_TAPS = 8
+LATENCY_MIN_CLEAN_TAPS = LATENCY_TAPS * 3 // 4
+
+
 def test_tap_latency_and_presence_probe(api, admin, reader, resource, laser, emulator, users, cards, hooks, wire, artifacts):
-    """Eight logins timed from presenting the card to the server's verdict, then the keyless presence probe."""
+    """A fixed number of logins timed from presenting the card to the server's verdict, then the keyless presence probe."""
     console = reader["console"]
     samples, retries = [], 0
-    for index in range(8):
+    for index in range(LATENCY_TAPS):
         idle_reader(hooks)
         emulator.command("remove")
         emulator.command("profiles.select", {"id": "alice"})
@@ -252,7 +257,7 @@ def test_tap_latency_and_presence_probe(api, admin, reader, resource, laser, emu
     }
     (artifacts / "tap-latency.json").write_text(json.dumps(summary, indent=1))
     print("tap latency", {key: value for key, value in summary.items() if key != "samples"})
-    assert len(clean) >= 10, f"too many RF drops to measure latency: {summary}"
+    assert len(clean) >= LATENCY_MIN_CLEAN_TAPS, f"too many RF drops to measure latency: {summary}"
     assert statistics.median(clean) < 4.0, summary
 
     # Presence probe: park a card the server does not know (the reader shows the error and then
