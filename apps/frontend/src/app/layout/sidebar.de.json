@@ -7,6 +7,7 @@
     "en": "Englisch",
     "de": "Deutsch"
   },
+  "appearance": "Erscheinungsbild",
   "account": "Konto",
   "design": "Darstellung ({{variant}})",
   "designVariants": {
