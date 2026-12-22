@@ -1,6 +1,6 @@
 {
   "title": "Allgemein",
-  "description": "Die URLs, unter denen diese Instanz erreichbar ist, ihre Lizenzschlüssel sowie wer die Maschinenliste und wer die Ressourcennutzung sehen darf.",
+  "description": "Die URLs, unter denen diese Instanz erreichbar ist, Bild-Uploads, ihre Lizenzschlüssel und die Verbindung zum Lizenzserver sowie wer die Maschinenliste und wer die Ressourcennutzung sehen darf.",
   "loading": "Einstellungen werden geladen...",
   "inputs": {
     "url": {
@@ -16,6 +16,27 @@
       "description": "Optionale URL für externe Callbacks (z. B. SumUp).",
       "errors": {
         "invalid": "Geben Sie eine vollständige URL an, inklusive http:// oder https://."
+      }
+    },
+    "frontendUrl": {
+      "label": "Separate Adresse der Weboberfläche",
+      "description": "Nur nötig, wenn die Weboberfläche unter einer anderen Adresse als der Anwendungs-URL ausgeliefert wird. Lassen Sie das Feld sonst leer. Änderungen auf dieser Seite gelten ohne Neustart; weitere Server-Instanzen übernehmen sie innerhalb von etwa einer Minute.",
+      "errors": {
+        "invalid": "Geben Sie eine vollständige URL an, inklusive http:// oder https://."
+      }
+    },
+    "maxFileSizeBytes": {
+      "label": "Maximale Upload-Größe (MB)",
+      "description": "Das größte Bild, das hochgeladen werden kann, höchstens 100 MB. Der Server hält jeden Upload während der Verarbeitung im Arbeitsspeicher.",
+      "errors": {
+        "invalid": "Geben Sie eine Größe von 0,001 bis 100 MB ein."
+      }
+    },
+    "imageCacheMaxAgeDays": {
+      "label": "Bild-Cache (Tage)",
+      "description": "Wie lange Browser hochgeladene Bilder behalten dürfen, bevor sie erneut danach fragen, höchstens 365 Tage. Bei 0 fragen sie jedes Mal.",
+      "errors": {
+        "invalid": "Geben Sie eine Zahl von 0 bis 365 ein."
       }
     },
     "defaultLanguage": {

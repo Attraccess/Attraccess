@@ -1,7 +1,7 @@
 {
   "title": "Reader security",
   "description": "Keys for securing Attractap readers over the air. Secured readers only accept updates signed by these keys.",
-  "warning": "The signing key is lost if you lose the database or AUTH_SESSION_SECRET and also every signing key backup. If the recovery key is lost as well, secured readers can never be updated again. Keep the recovery file and a signing key backup somewhere safe, apart from each other, together with their passphrases.",
+  "warning": "The signing key is lost if you lose the database or the main secret and also every signing key backup. If the recovery key is lost as well, secured readers can never be updated again. Keep the recovery file and a signing key backup somewhere safe, apart from each other, together with their passphrases.",
   "error": "That did not work",
   "loading": "Loading key status…",
   "loadFailed": "The key status could not be loaded.",
@@ -72,7 +72,7 @@
   },
   "whatToBackup": {
     "title": "What to back up",
-    "secret": "AUTH_SESSION_SECRET: without it the stored keys cannot be decrypted.",
+    "secret": "The main secret of this installation (the file main-secret in the folder secrets of the storage volume): without it the stored keys cannot be decrypted.",
     "database": "The database, which holds the encrypted signing key and the reader records.",
     "recovery": "The recovery key file and its passphrase.",
     "signingBackup": "A signing key backup and its passphrase."

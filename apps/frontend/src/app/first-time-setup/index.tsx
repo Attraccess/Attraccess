@@ -151,7 +151,13 @@ export function FirstTimeSetupPage() {
             </AccordionBody>
           </AccordionPanel>
         </AccordionItem>
-        <AccordionItem key="step-4" id="step-4" aria-label={t('steps.admin')}>
+        {/* Creating the admin closes the setup endpoint, so the license step has to store its choices first. */}
+        <AccordionItem
+          key="step-4"
+          id="step-4"
+          aria-label={t('steps.admin')}
+          isDisabled={!stepCompleted[2] && !stepCompleted[3]}
+        >
           <AccordionHeading>
             <AccordionTrigger>
               <span className="flex items-center gap-2">

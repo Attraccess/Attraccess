@@ -29,6 +29,7 @@ import { METRICS_TOGGLE_INVALIDATOR } from './metrics-toggle-invalidator.token';
 
 describe('SettingsService', () => {
   let service: SettingsService;
+  let serverSettings: { refresh: jest.Mock; update: jest.Mock };
   let events: { emit: jest.Mock };
   let store: {
     getPlainSetting: jest.Mock;
@@ -56,7 +57,7 @@ describe('SettingsService', () => {
     accounts = { countAccounts: jest.fn(), countVerifiedAccounts: jest.fn() };
     invalidator = { refresh: jest.fn().mockResolvedValue(undefined) };
 
-    const serverSettings = { refresh: jest.fn(async () => SERVER_SETTINGS_DEFAULTS), update: jest.fn() };
+    serverSettings = { refresh: jest.fn(async () => SERVER_SETTINGS_DEFAULTS), update: jest.fn() };
     const moduleRef = await Test.createTestingModule({
       providers: [
         SettingsService,
@@ -394,6 +395,26 @@ describe('SettingsService', () => {
       const status = await service.getFirstTimeSetupStatus();
 
       expect(status.stepsCompleted.smtp).toBe(true);
+    });
+
+    it('reports the license server choices while there is no user, and nothing afterwards', async () => {
+      serverSettings.refresh.mockResolvedValue({
+        ...SERVER_SETTINGS_DEFAULTS,
+        licenseServerEnabled: false,
+        telemetryEnabled: false,
+      });
+      smtpSettings.getSettings.mockResolvedValue({});
+      accounts.countAccounts.mockResolvedValue(0);
+      accounts.countVerifiedAccounts.mockResolvedValue(0);
+      expect(await service.getFirstTimeSetupStatus()).toMatchObject({
+        licenseServerEnabled: false,
+        telemetryEnabled: false,
+      });
+      accounts.countAccounts.mockResolvedValue(1);
+      expect(await service.getFirstTimeSetupStatus()).toMatchObject({
+        licenseServerEnabled: null,
+        telemetryEnabled: null,
+      });
     });
   });
 

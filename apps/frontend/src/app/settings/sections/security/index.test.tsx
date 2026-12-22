@@ -22,13 +22,17 @@ const feedback = vi.hoisted(() => ({
   error: vi.fn(),
 }));
 vi.mock('./networkRestriction/NetworkRestrictionCard', () => ({ NetworkRestrictionCard: () => null }));
-const network = vi.hoisted(() => ({
+vi.mock('./serverAccess/ServerAccessCard', () => ({ ServerAccessCard: () => null }));
+const group = vi.hoisted(() => () => ({
   isDirty: false,
   isSaving: false,
   isSaveDisabled: false,
   save: vi.fn(() => Promise.resolve()),
   discard: vi.fn(),
 }));
+const network = vi.hoisted(() => group());
+const serverAccess = vi.hoisted(() => group());
+vi.mock('./useServerAccessDrafts', () => ({ useServerAccessDrafts: () => serverAccess }));
 vi.mock('./useNetworkRestrictionDrafts', () => ({ useNetworkRestrictionDrafts: () => network }));
 vi.mock('@attraccess/react-query-client', () => ({
   TwoFactorPolicy: { OPTIONAL: 'optional', REQUIRED_FOR_PRIVILEGED: 'privileged', REQUIRED_FOR_ALL: 'all' },
@@ -101,8 +105,7 @@ const idle = (mutate: unknown) => ({ mutate, isPending: false });
 describe('SecuritySection', () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    network.isDirty = false;
-    network.isSaveDisabled = false;
+    for (const drafts of [network, serverAccess]) Object.assign(drafts, { isDirty: false, isSaveDisabled: false });
     vi.mocked(useGetAdminPasswordPolicy).mockReturnValue({
       data: POLICY,
       isLoading: false,
@@ -437,23 +440,29 @@ describe('SecuritySection', () => {
       expect(feedback.error).toHaveBeenLastCalledWith(expect.objectContaining({ title: errorTitle }));
     }
   });
-  it('saves and discards the network restriction through the one save bar', async () => {
-    // The card has no bar of its own: two sticky bars would stack, each discarding only half the edits.
-    network.isDirty = true;
+  it.each([
+    ['network restriction', network],
+    ['connections', serverAccess],
+  ])('saves and discards the %s through the one save bar', async (_name, drafts) => {
+    // The cards have no bar of their own: stacked sticky bars would each discard only part of the edits.
+    drafts.isDirty = true;
     const { container } = render(<SecuritySection />);
     expect(container.querySelectorAll('[data-slot="settings-save-bar"]')).toHaveLength(1);
 
     await userEvent.click(saveButton());
-    expect(network.save).toHaveBeenCalledTimes(1);
+    expect(drafts.save).toHaveBeenCalledTimes(1);
     expect(saveRateLimit).not.toHaveBeenCalled();
 
     await userEvent.click(screen.getByRole('button', { name: 'saveBar.discard' }));
-    expect(network.discard).toHaveBeenCalledTimes(1);
+    expect(drafts.discard).toHaveBeenCalledTimes(1);
   });
 
-  it('blocks Save while the network restriction is switched on without a range', () => {
-    network.isDirty = true;
-    network.isSaveDisabled = true;
+  it.each([
+    ['the network restriction is switched on without a range', network],
+    ['a connection setting is invalid', serverAccess],
+  ])('blocks Save while %s', (_name, drafts) => {
+    drafts.isDirty = true;
+    drafts.isSaveDisabled = true;
     render(<SecuritySection />);
     expect(saveButton()).toBeDisabled();
   });

@@ -442,5 +442,13 @@
   "SsoConfirmationNotSignedIn": {
     "title": "You are not signed in",
     "description": "Sign in first, then confirm who you are on your account page."
+  },
+  "FileUploadValidationError": {
+    "title": "Image not accepted",
+    "description": "The server did not accept the image. It may be larger than allowed, or not a readable JPEG, PNG or WebP image."
+  },
+  "File too large": {
+    "title": "File too large",
+    "description": "The file is larger than this server allows. Choose a smaller one."
   }
 }

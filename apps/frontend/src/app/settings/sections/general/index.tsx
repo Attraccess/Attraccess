@@ -13,15 +13,21 @@ import {
   UseGetSystemSettingsKeyFn,
   UseGetSystemLanguageKeyFn,
   UseGetLicenseInformationKeyFn,
+  UseGetLicenseServerStatusKeyFn,
   UseListLicenseKeysKeyFn,
+  UpdateServerSettingsDto,
   useUpdateResourceVisibilitySettings,
   useUpdateSystemSettings,
 } from '@attraccess/react-query-client';
 import { SettingsSection } from '../../components/SettingsSection';
 import { SettingsRow } from '../../components/SettingsRow';
 import { SettingsSaveBar } from '../../components/SettingsSaveBar';
+import { LicenseServerSwitches } from '../../components/LicenseServerSwitches';
+import { changedServerSettings } from '../../serverSettings';
 import { LicenseKeys } from './LicenseKeys';
 import { LicenseServer } from './LicenseServer';
+import { ServerFields } from './ServerFields';
+import { serverFieldProblems } from './serverFieldProblems';
 import { useToastMessage } from '../../../../components/toastProvider';
 import API_ERROR_TRANSLATIONS_DE from '../../../../global-translations/api-errors.de.json';
 import API_ERROR_TRANSLATIONS_EN from '../../../../global-translations/api-errors.en.json';
@@ -82,6 +88,7 @@ export function GeneralSection() {
   // the whole draft whenever the query object changes — overwrites edits the operator has not saved
   // yet as soon as a background refetch lands (ATT-868).
   const [draft, setDraft] = useState<Draft>({});
+  const [serverDraft, setServerDraft] = useState<UpdateServerSettingsDto>({});
   const [hasAttemptedSave, setHasAttemptedSave] = useState(false);
 
   // Same query/mutation contract as the old AppSettingsForm — only the presentation changed.
@@ -109,7 +116,9 @@ export function GeneralSection() {
       // Commercial keys are verified against the application URL, so a new one changes which of them are valid.
       queryClient.invalidateQueries({ queryKey: UseListLicenseKeysKeyFn() });
       queryClient.invalidateQueries({ queryKey: UseGetLicenseInformationKeyFn() });
+      queryClient.invalidateQueries({ queryKey: UseGetLicenseServerStatusKeyFn() });
       setDraft(withoutKeys(['url', 'publicInternetUrl', 'defaultLanguage']));
+      setServerDraft({});
     },
   });
   const { mutateAsync: saveVisibility, isPending: isSavingVisibility } = useUpdateResourceVisibilitySettings(
@@ -123,10 +132,18 @@ export function GeneralSection() {
   );
   const isSaving = isSavingSettings || isSavingVisibility;
 
-  const isSystemSettingsDirty =
-    url !== savedUrl || publicInternetUrl !== savedPublicUrl || defaultLanguage !== savedLanguage;
+  const isAppDirty = url !== savedUrl || publicInternetUrl !== savedPublicUrl || defaultLanguage !== savedLanguage;
   const isVisibilityDirty = activityVisibility !== savedActivityVisibility || listVisibility !== savedListVisibility;
-  const isDirty = isSystemSettingsDirty || isVisibilityDirty;
+  const savedServer = settings?.server;
+  const serverChanges = changedServerSettings(savedServer, {
+    ...serverDraft,
+    // `null` clears the stored address.
+    ...(serverDraft.frontendUrl === undefined ? {} : { frontendUrl: serverDraft.frontendUrl?.trim() || null }),
+  });
+  const isServerDirty = Object.keys(serverChanges).length > 0;
+  const serverProblems = savedServer ? serverFieldProblems({ ...savedServer, ...serverChanges }) : [];
+  const changeServer = (change: UpdateServerSettingsDto) => setServerDraft((current) => ({ ...current, ...change }));
+  const isDirty = isAppDirty || isServerDirty || isVisibilityDirty;
 
   const trimmedUrl = url.trim();
   const trimmedPublicUrl = publicInternetUrl.trim();
@@ -149,22 +166,25 @@ export function GeneralSection() {
     // Each store is written only when one of its fields changed, so a visibility-only edit is not
     // blocked by (or re-sends) the URLs.
     const saves: Promise<unknown>[] = [];
-    if (isSystemSettingsDirty) {
+    if (isAppDirty || isServerDirty) {
       // Errors stay hidden until the first save attempt — flagging a half-typed URL red on every
       // keystroke is noise, not help.
       setHasAttemptedSave(true);
-      if (urlError || publicUrlError) return;
+      if ((isAppDirty && (urlError || publicUrlError)) || serverProblems.length > 0) return;
       saves.push(
         saveSettings({
           body: {
-            app: {
-              url: trimmedUrl,
-              // `null`, not `undefined`: the write is gated on the key being present and
-              // `JSON.stringify` drops undefined, so emptying the field would be a no-op that still
-              // reports success.
-              publicInternetUrl: trimmedPublicUrl || null,
-              defaultLanguage,
-            },
+            ...(isAppDirty && {
+              app: {
+                url: trimmedUrl,
+                // `null`, not `undefined`: the write is gated on the key being present and
+                // `JSON.stringify` drops undefined, so emptying the field would be a no-op that still
+                // reports success.
+                publicInternetUrl: trimmedPublicUrl || null,
+                defaultLanguage,
+              },
+            }),
+            ...(isServerDirty && { server: serverChanges }),
           },
         }),
       );
@@ -272,6 +292,16 @@ export function GeneralSection() {
             </TextField>
           </SettingsRow>
 
+          {savedServer && (
+            <ServerFields
+              saved={savedServer}
+              draft={serverDraft}
+              problems={hasAttemptedSave ? serverProblems : []}
+              isDisabled={isSaving}
+              onChange={changeServer}
+            />
+          )}
+
           <SettingsRow
             stacked
             hintId="list-visibility-hint"
@@ -321,6 +351,14 @@ export function GeneralSection() {
 
         {/* Outside the form: the keys save on their own, and the dialog's submit must not save this page. */}
         <LicenseKeys />
+        {savedServer && (
+          <LicenseServerSwitches
+            licenseServerEnabled={serverDraft.licenseServerEnabled ?? savedServer.licenseServerEnabled ?? false}
+            telemetryEnabled={serverDraft.telemetryEnabled ?? savedServer.telemetryEnabled ?? false}
+            isDisabled={isSaving}
+            onChange={changeServer}
+          />
+        )}
         <LicenseServer />
       </div>
 
@@ -328,7 +366,10 @@ export function GeneralSection() {
         isDirty={isDirty}
         isSaving={isSaving}
         onSave={() => void handleSave()}
-        onDiscard={() => setDraft({})}
+        onDiscard={() => {
+          setDraft({});
+          setServerDraft({});
+        }}
       />
     </SettingsSection>
   );

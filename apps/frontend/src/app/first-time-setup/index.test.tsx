@@ -96,3 +96,11 @@ it('keeps verification visible when an in-progress setup completes on the server
   act(() => state.refresh());
   expect(screen.queryByText('Home')).toBeNull();
 });
+it('opens the administrator step only after the license step stored its choices', async () => {
+  show();
+  const adminStep = () => screen.getByRole('button', { name: 'steps.admin' });
+  expect(adminStep()).toBeDisabled();
+  fireEvent.click(screen.getByRole('button', { name: 'steps.license' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Save license' }));
+  expect(adminStep()).toBeEnabled();
+});

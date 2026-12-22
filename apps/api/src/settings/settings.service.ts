@@ -224,9 +224,10 @@ export class SettingsService {
   }
 
   async getFirstTimeSetupStatus(): Promise<FirstTimeSetupStatusDto> {
-    const [app, smtp, userCount, verifiedAdminCount] = await Promise.all([
+    const [app, smtp, server, userCount, verifiedAdminCount] = await Promise.all([
       this.getAppSettings(),
       this.smtpSettingsService.getSettings(),
+      this.serverSettingsService.refresh(),
       this.accounts.countAccounts(),
       this.accounts.countVerifiedAccounts(),
     ]);
@@ -247,6 +248,8 @@ export class SettingsService {
     return {
       available: userCount === 0 || (userCount === 1 && !adminEmailVerified),
       stepsCompleted,
+      licenseServerEnabled: userCount === 0 ? server.licenseServerEnabled : null,
+      telemetryEnabled: userCount === 0 ? server.telemetryEnabled : null,
     };
   }
 

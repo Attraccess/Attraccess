@@ -70,7 +70,7 @@ describe('LicenseServer', () => {
     useTranslationState.getState().setLanguage('en');
   });
 
-  it('shows the connection, the instance id, the key list version and the telemetry note with its docs link', async () => {
+  it('shows the connection, the instance id and the key list version', async () => {
     renderCard();
     expect(await screen.findByText('Connected')).toBeInTheDocument();
     expect(screen.getByText('inst-123')).toBeInTheDocument();
@@ -84,19 +84,6 @@ describe('LicenseServer', () => {
         minute: '2-digit',
       }).format(new Date(connected.lastSyncAt)),
     );
-    const note = screen.getByTestId('license-server-telemetry-note');
-    expect(note).toHaveTextContent('daily report');
-    expect(note).toHaveTextContent('TELEMETRY_ENABLED=false');
-    expect(screen.getByRole('link', { name: /opt out/i })).toHaveAttribute(
-      'href',
-      'https://docs.attraccess.com/#/en/installation/license-server',
-    );
-  });
-
-  it('says that telemetry is off', async () => {
-    api.status.mockResolvedValue({ ...connected, telemetryEnabled: false });
-    renderCard();
-    expect(await screen.findByTestId('license-server-telemetry-note')).toHaveTextContent('Telemetry is off');
   });
 
   it('shows Unreachable with the last error and keeps the last sync time', async () => {
@@ -137,12 +124,11 @@ describe('LicenseServer', () => {
     expect(screen.queryByText('The license server status could not be loaded.')).toBeNull();
   });
 
-  it('says it is disabled by LICENSE_SERVER_ENABLED and offers no sync or telemetry note', async () => {
+  it('says that the connection is switched off and offers no sync', async () => {
     api.status.mockResolvedValue({ ...connected, enabled: false, telemetryEnabled: false, connection: 'disabled' });
     renderCard();
-    expect(await screen.findByText(/Disabled by LICENSE_SERVER_ENABLED/)).toBeInTheDocument();
+    expect(await screen.findByText(/The connection is off/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Sync now' })).toBeNull();
-    expect(screen.queryByTestId('license-server-telemetry-note')).toBeNull();
   });
 
   it('syncs on request, shows the resulting status and refreshes the license keys for a new key list', async () => {
@@ -198,8 +184,6 @@ describe('LicenseServer', () => {
     renderCard();
     expect(await screen.findByText('Verbunden')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Jetzt synchronisieren' })).toBeInTheDocument();
-    expect(screen.getByTestId('license-server-telemetry-note')).toHaveTextContent('täglich');
-    expect(screen.getByTestId('license-server-telemetry-note')).toHaveTextContent('Reader');
   });
 
   it('translates the reason of the last error and keeps the detail next to it', async () => {

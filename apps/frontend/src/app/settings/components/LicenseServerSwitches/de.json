@@ -1,0 +1,12 @@
+{
+  "licenseServer": {
+    "label": "Mit dem Lizenzserver verbinden",
+    "hint": "Ruft die Lizenzen, die dieser Instanz zugewiesen sind, automatisch ab und verlängert sie. Dabei werden die URL und die Version dieser Instanz an den Lizenzserver gesendet. Ohne die Verbindung müssen Lizenzen als Schlüssel hinzugefügt werden."
+  },
+  "telemetry": {
+    "label": "Telemetrie senden",
+    "hint": "Sendet täglich einen Bericht mit Zahlen, Summen und Angaben zur Installation (Version, Installationsart, Anzahl der Benutzer, Ressourcen und Reader, installierte Plugins, Nutzungssummen und Lizenzstatus) an den Lizenzserver. Er enthält keine Namen oder E-Mail-Adressen, wird aber mit der URL dieser Instanz gespeichert. Benötigt die Verbindung zum Lizenzserver."
+  },
+  "docs": "Was gesendet wird",
+  "docsUrl": "https://docs.attraccess.com/#/de/installation/license-server"
+}

@@ -1,6 +1,6 @@
 {
   "title": "General",
-  "description": "The URLs this instance is reached at, its license keys, who can see the machine list, and who can see resource activity.",
+  "description": "The URLs this instance is reached at, image uploads, its license keys and license server connection, who can see the machine list, and who can see resource activity.",
   "loading": "Loading settings...",
   "inputs": {
     "url": {
@@ -16,6 +16,27 @@
       "description": "Optional URL used for external callbacks (e.g. SumUp).",
       "errors": {
         "invalid": "Enter a full URL, including http:// or https://."
+      }
+    },
+    "frontendUrl": {
+      "label": "Separate frontend address",
+      "description": "Only needed when the web interface is served from a different address than the application URL. Leave empty otherwise. Changes on this page apply without a restart; other server instances follow within about a minute.",
+      "errors": {
+        "invalid": "Enter a full URL, including http:// or https://."
+      }
+    },
+    "maxFileSizeBytes": {
+      "label": "Maximum upload size (MB)",
+      "description": "The largest image people can upload, up to 100 MB. The server holds each upload in memory while it processes it.",
+      "errors": {
+        "invalid": "Enter a size from 0.001 to 100 MB."
+      }
+    },
+    "imageCacheMaxAgeDays": {
+      "label": "Image cache (days)",
+      "description": "How long browsers may keep uploaded images before they ask for them again, up to 365 days. 0 makes them ask every time.",
+      "errors": {
+        "invalid": "Enter a number from 0 to 365."
       }
     },
     "defaultLanguage": {

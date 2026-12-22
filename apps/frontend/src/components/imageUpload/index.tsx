@@ -19,8 +19,6 @@ export interface ImageUploadProps extends Omit<HTMLAttributes<HTMLDivElement>, '
 
 export const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 
-export const MAX_FILE_SIZE = 10 * 1024 * 1024;
-
 export function ImageUpload({
   id,
   label,
@@ -84,13 +82,14 @@ export function ImageUpload({
         return false;
       }
 
-      // Check file size
-      const effectiveMax = autoScale?.maxBytes ?? MAX_FILE_SIZE;
-      if (file.size > effectiveMax) {
+      // Only a limit the caller sets: the server's own is a setting only administrators can read, so the server
+      // refuses a file that is too large for it.
+      const maxBytes = autoScale?.maxBytes;
+      if (maxBytes !== undefined && file.size > maxBytes) {
         error({
           title: t('fileTooLarge'),
           description: t('fileTooLargeDescription', {
-            maxSize: Math.round((effectiveMax / 1024 / 1024) * 10) / 10,
+            maxSize: Math.round((maxBytes / 1024 / 1024) * 10) / 10,
           }),
         });
         return false;
@@ -233,9 +232,7 @@ export function ImageUpload({
           <div className="text-center">
             <ImageIcon className="mx-auto h-12 w-12 text-gray-400" />
             <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">{t('dragAndDrop')}</p>
-            <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">
-              {t('acceptedFormats', { maxSize: (autoScale?.maxBytes ?? MAX_FILE_SIZE) / 1024 / 1024 })}
-            </p>
+            <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">{t('acceptedFormats')}</p>
           </div>
         )}
 

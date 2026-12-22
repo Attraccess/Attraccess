@@ -18,12 +18,14 @@ import { TwoFactorSettings } from './components/TwoFactorSettings';
 import { PasswordPreview } from './PasswordPreview';
 import { useSecurityDrafts } from './useSecurityDrafts';
 import { useNetworkRestrictionDrafts } from './useNetworkRestrictionDrafts';
+import { ServerAccessCard } from './serverAccess/ServerAccessCard';
+import { useServerAccessDrafts } from './useServerAccessDrafts';
 import en from './en.json';
 import de from './de.json';
 
 /**
  * Everything that decides who gets in and on what terms: sign-in throttling, the password policy,
- * the two-factor requirement and which domains may self-register.
+ * the two-factor requirement, which domains may self-register, and which websites, proxies and networks are accepted.
  *
  * These were four separate destinations — an inline form on `/users/security`, a whole page at
  * `/users/security/password-policy`, and two header modals — reached four different ways, none of
@@ -33,6 +35,7 @@ export function SecuritySection() {
   const { t } = useTranslations({ en, de });
   const drafts = useSecurityDrafts();
   const network = useNetworkRestrictionDrafts();
+  const serverAccess = useServerAccessDrafts();
   // Every query of the section starts here, above the early return, so all five go out in one
   // parallel round and the rows below get their data as props. Subscribing in the rows instead
   // delayed 2FA, the whitelist and the overrides until the gate opened, and refetched the policy
@@ -92,11 +95,14 @@ export function SecuritySection() {
         setPolicyDraft={drafts.setPolicyDraft}
       />
 
+      <ServerAccessCard drafts={serverAccess} />
+
       <NetworkRestrictionCard drafts={network} />
 
       <SecuritySaveBar
         drafts={drafts}
         network={network}
+        serverAccess={serverAccess}
         policy={policy}
         rateLimit={rateLimit}
         twoFactorPolicy={twoFactor?.policy}

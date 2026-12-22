@@ -11,7 +11,7 @@
   "uploading": "Uploading…",
   "uploadError": "The photo could not be uploaded. Try again.",
   "typeError": "Only JPEG, PNG or WebP photos can be added.",
-  "sizeError": "The photo is larger than {{maxSize}} MB and could not be made smaller.",
+  "refusedError": "The server did not accept the photo. It may be larger than allowed, or not a readable image.",
   "rateLimited": "Too many photos right now. Submit or cancel your open forms, or try again later.",
   "maxReached": {
     "one": "At most {{count}} photo is allowed here.",

@@ -39,4 +39,19 @@ export class FirstTimeSetupStatusDto {
     type: FirstTimeSetupStepsDto,
   })
   stepsCompleted!: FirstTimeSetupStepsDto;
+
+  @ApiProperty({
+    description:
+      'The choice already made in the setup about the license server. Null without one, and after the setup.',
+    type: Boolean,
+    nullable: true,
+  })
+  licenseServerEnabled!: boolean | null;
+
+  @ApiProperty({
+    description: 'The choice already made in the setup about telemetry. Null without one, and after the setup.',
+    type: Boolean,
+    nullable: true,
+  })
+  telemetryEnabled!: boolean | null;
 }
