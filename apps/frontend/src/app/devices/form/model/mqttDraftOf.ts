@@ -16,6 +16,7 @@ export function mqttDraftOf({ name, definition: given, isSaved }: MqttDraftOrigi
   return {
     name,
     discoveryId: definition.discoveryId,
+    picture: definition.picture,
     serverId: definition.serverId,
     availability: definition.availability && { ...definition.availability, path: definition.availability.path ?? '' },
     states: definition.states.map((item) => draftStateOf(item, { ...item.source }, isSaved)),

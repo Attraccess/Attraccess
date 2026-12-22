@@ -1,3 +1,4 @@
+import type { DevicePictureDto } from '@attraccess/react-query-client';
 import {
   Description,
   Label,
@@ -24,6 +25,7 @@ export interface DeviceChoice {
   providerName: string;
   deviceId: string;
   title: string;
+  picture?: DevicePictureDto;
 }
 
 export interface Property<TValue> {

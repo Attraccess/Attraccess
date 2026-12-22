@@ -28,5 +28,27 @@
     "renamed": "Gerät umbenannt",
     "renameError": "Das Gerät konnte nicht umbenannt werden",
     "fixedName": "Dieses Gerät lässt sich hier nicht umbenennen."
+  },
+  "picture": {
+    "title": "Bild",
+    "upload": "Bild hochladen",
+    "replace": "Bild ersetzen",
+    "remove": "Bild entfernen",
+    "ownHint": "Wird nur bei diesem Gerät angezeigt.",
+    "hint": "Ein hochgeladenes Bild wird nur bei diesem Gerät angezeigt.",
+    "source": {
+      "upload": "Ihr Bild",
+      "product": "Produktbild",
+      "zigbee2mqtt": "Produktbild von zigbee2mqtt.io",
+      "logo": "Logo",
+      "none": "Kein Bild bekannt",
+      "pending": "Das Bild wird geladen…"
+    },
+    "saved": "Bild gespeichert",
+    "saveError": "Das Bild konnte nicht gespeichert werden",
+    "removed": "Bild entfernt",
+    "removeError": "Das Bild konnte nicht entfernt werden",
+    "removeTitle": "Dieses Bild entfernen?",
+    "removeText": "Das Gerät zeigt dann wieder das Produktbild, das Logo oder das neutrale Symbol."
   }
 }

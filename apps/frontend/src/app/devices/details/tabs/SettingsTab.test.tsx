@@ -7,6 +7,7 @@ import { SettingsTab } from './SettingsTab';
 
 const state = vi.hoisted(() => ({ uis: [] as object[], refresh: vi.fn() }));
 vi.mock('../settings/GeneralCard', () => ({ GeneralCard: () => <div>general card</div> }));
+vi.mock('../settings/PictureCard', () => ({ PictureCard: () => <div>picture card</div> }));
 vi.mock('../../ui/useDeviceUis', () => ({ useDeviceUis: () => state.uis }));
 vi.mock('../../shared/useRefreshDevices', () => ({ useRefreshDevices: () => state.refresh }));
 
@@ -27,6 +28,7 @@ it('leaves out the General card for an HTTP device, whose form has the name', ()
   render(<SettingsTab device={device('http')} />);
   expect(screen.queryByText('general card')).not.toBeInTheDocument();
   expect(screen.getByText('the form')).toBeInTheDocument();
+  expect(screen.getByText('picture card')).toBeInTheDocument();
 });
 
 it('leaves it out for an MQTT device too, and shows its own form bare', () => {

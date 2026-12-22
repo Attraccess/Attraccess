@@ -39,6 +39,7 @@ const eventOf = ({ key, name, topic, qos, includeRetained, match }: DraftEvent):
 export const mqttDefinitionOf = (draft: MqttDeviceDraft): Json => ({
   ...commonDefinitionOf(draft, sourceOf, requestOf),
   discoveryId: draft.discoveryId,
+  ...(draft.picture && { picture: draft.picture }),
   serverId: draft.serverId,
   availability: draft.availability && availabilityOf(draft.availability),
   events: draft.events.map(eventOf),

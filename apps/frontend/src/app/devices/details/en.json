@@ -28,5 +28,27 @@
     "renamed": "Device renamed",
     "renameError": "The device could not be renamed",
     "fixedName": "This device cannot be renamed here."
+  },
+  "picture": {
+    "title": "Picture",
+    "upload": "Upload picture",
+    "replace": "Replace picture",
+    "remove": "Remove picture",
+    "ownHint": "Shown for this device only.",
+    "hint": "A picture you upload is shown for this device only.",
+    "source": {
+      "upload": "Your picture",
+      "product": "Product picture",
+      "zigbee2mqtt": "Product picture from zigbee2mqtt.io",
+      "logo": "Logo",
+      "none": "No picture known",
+      "pending": "The picture is being loaded…"
+    },
+    "saved": "Picture saved",
+    "saveError": "The picture could not be saved",
+    "removed": "Picture removed",
+    "removeError": "The picture could not be removed",
+    "removeTitle": "Remove this picture?",
+    "removeText": "The device then shows the product picture, the logo or the neutral icon again."
   }
 }

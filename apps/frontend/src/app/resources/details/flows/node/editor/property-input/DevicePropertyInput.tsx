@@ -11,6 +11,7 @@ import {
 } from '@heroui/react';
 import { useMemo, useState } from 'react';
 import { useTranslationState, type TFunction } from '@attraccess/plugins-frontend-ui';
+import { AwaitedDeviceThumbnail } from '../../../../../../devices/shared/AwaitedDeviceThumbnail';
 import { useProviderName } from '../../../../../../devices/shared/useProviderName';
 import { localizeProperty } from './control-kinds/localizeProperty';
 import type { DeviceChoice, Property } from './ScalarPropertyInputs';
@@ -94,7 +95,14 @@ export function DevicePropertyInput(props: Readonly<Props>) {
       <Autocomplete.Trigger>
         <Autocomplete.Value>
           {({ defaultChildren }) => {
-            if (selected) return `${selected.title} · ${nameOf(selected)}`;
+            if (selected) {
+              return (
+                <span className="flex min-w-0 items-center gap-2">
+                  <AwaitedDeviceThumbnail picture={selected.picture} deviceId={selected.deviceId} size="xs" />
+                  <span className="truncate">{`${selected.title} · ${nameOf(selected)}`}</span>
+                </span>
+              );
+            }
             return missing ?? defaultChildren;
           }}
         </Autocomplete.Value>
@@ -127,6 +135,7 @@ export function DevicePropertyInput(props: Readonly<Props>) {
                     id={keyOf(device)}
                     textValue={[device.title, nameOf(device)].filter(Boolean).join(' ')}
                   >
+                    <AwaitedDeviceThumbnail picture={device.picture} deviceId={device.deviceId} size="xs" />
                     <Label>{device.title}</Label>
                     <ListBox.ItemIndicator />
                   </ListBox.Item>
