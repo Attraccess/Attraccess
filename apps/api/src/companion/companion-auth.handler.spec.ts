@@ -1,17 +1,21 @@
 import { Test, TestingModule } from '@nestjs/testing';
+import { plainToInstance } from 'class-transformer';
+import { validate } from 'class-validator';
+import { HandshakeRefusedError } from '../attractap/security/handshake-limiter';
 import { CompanionAuthHandler } from './companion-auth.handler';
 import { CompanionService } from './companion.service';
 import { CompanionGatewayService } from './companion-gateway.service';
 import { CompanionConnection } from './companion-connection-limits';
-import { CompanionEventType, CompanionSocket } from './companion.types';
+import { CompanionAuthenticateDto, CompanionEventType, CompanionSocket } from './companion.types';
 
 const releaseSlot = jest.fn();
 const giveBack = jest.fn();
 const admitRegistration = jest.fn();
+const close = jest.fn();
 const connections: CompanionConnection[] = [];
 
 function makeSocket(): CompanionSocket {
-  const connection = new CompanionConnection({ on: jest.fn(), close: jest.fn() }, releaseSlot, admitRegistration);
+  const connection = new CompanionConnection({ on: jest.fn(), close }, releaseSlot, admitRegistration);
   connections.push(connection);
   return {
     id: 'test',
@@ -94,6 +98,134 @@ describe('CompanionAuthHandler', () => {
       await expect(handler.handleRegister(makeSocket())).rejects.toThrow('database down');
       expect(giveBack).toHaveBeenCalledTimes(1);
     });
+
+    it('closes with 1013 and gives the budget back when too many wait', async () => {
+      mockService.createDevice.mockRejectedValue(new HandshakeRefusedError('full'));
+      const socket = makeSocket();
+      await handler.handleRegister(socket);
+      expect(close).toHaveBeenCalledWith(1013, expect.any(String));
+      expect(giveBack).toHaveBeenCalledTimes(1);
+      expect(socket.sendEvent).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('one answer per connection', () => {
+    const device = { id: 5, name: 'Lab PC', tokenHash: 'hash', locked: false };
+
+    beforeEach(() => {
+      mockService.findById.mockReset().mockResolvedValue(device);
+      mockService.verifyToken.mockReset().mockResolvedValue(true);
+      mockGatewayService.getResourcesForDevice.mockResolvedValue([]);
+      mockService.getManifest.mockReturnValue(null);
+    });
+
+    it('checks no more tokens after a sign-in', async () => {
+      const socket = makeSocket();
+      await handler.handleAuthenticate(socket, { id: 5, token: 'abc' });
+      await handler.handleAuthenticate(socket, { id: 5, token: 'abc' });
+      expect(mockService.verifyToken).toHaveBeenCalledTimes(1);
+      expect(socket.sendEvent).toHaveBeenCalledTimes(1);
+      expect(releaseSlot).toHaveBeenCalledTimes(1);
+    });
+
+    it('looks no second PC up after an unknown one', async () => {
+      mockService.findById.mockResolvedValue(null);
+      const socket = makeSocket();
+      await handler.handleAuthenticate(socket, { id: 99, token: 'abc' });
+      await handler.handleAuthenticate(socket, { id: 99, token: 'abc' });
+      expect(mockService.findById).toHaveBeenCalledTimes(1);
+      expect(socket.sendEvent).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([2_147_483_648, -3_000_000_000])('refuses the id %d, which no PC can have, without a query', async (id) => {
+      const socket = makeSocket();
+      await handler.handleAuthenticate(socket, { id, token: 'abc' });
+      await handler.handleAuthenticate(socket, { id, token: 'abc' });
+      expect(mockService.findById).not.toHaveBeenCalled();
+      expect(socket.sendEvent).toHaveBeenCalledTimes(1);
+      expect(socket.sendEvent).toHaveBeenCalledWith(CompanionEventType.COMPANION_UNAUTHORIZED, expect.anything());
+    });
+
+    it('keeps the slot and the time limit after a failed sign-in', async () => {
+      jest.useFakeTimers();
+      try {
+        mockService.verifyToken.mockResolvedValue(false);
+        const socket = makeSocket();
+        jest.advanceTimersByTime(20_000);
+        await handler.handleAuthenticate(socket, { id: 5, token: 'wrong' });
+        expect(releaseSlot).not.toHaveBeenCalled();
+        jest.advanceTimersByTime(9_999);
+        expect(close).not.toHaveBeenCalled();
+        jest.advanceTimersByTime(1);
+        expect(close).toHaveBeenCalledWith(1008, expect.any(String));
+      } finally {
+        jest.useRealTimers();
+      }
+    });
+
+    it('does not count an error during the token check as a failed sign-in', async () => {
+      mockService.verifyToken.mockRejectedValueOnce(new Error('broken'));
+      const socket = makeSocket();
+      await expect(handler.handleAuthenticate(socket, { id: 5, token: 'abc' })).rejects.toThrow('broken');
+      expect(socket.sendEvent).not.toHaveBeenCalled();
+      await handler.handleAuthenticate(socket, { id: 5, token: 'abc' });
+      expect(socket.sendEvent).toHaveBeenCalledWith(CompanionEventType.COMPANION_AUTHENTICATED, expect.anything());
+    });
+
+    it('closes with 1013 and refuses nothing when too many wait', async () => {
+      mockService.verifyToken.mockRejectedValue(new HandshakeRefusedError('full'));
+      const socket = makeSocket();
+      await handler.handleAuthenticate(socket, { id: 5, token: 'abc' });
+      expect(close).toHaveBeenCalledWith(1013, expect.any(String));
+      expect(socket.sendEvent).not.toHaveBeenCalled();
+      expect(socket.connection.signInAnswered).toBe(false);
+    });
+
+    it('closes when something fails after the token check, and checks no other token', async () => {
+      mockService.touchLastConnection.mockRejectedValueOnce(new Error('database down'));
+      const socket = makeSocket();
+      await expect(handler.handleAuthenticate(socket, { id: 5, token: 'abc' })).rejects.toThrow('database down');
+      expect(close).toHaveBeenCalledWith(1011, expect.any(String));
+      await handler.handleAuthenticate(socket, { id: 5, token: 'abc' });
+      expect(mockService.verifyToken).toHaveBeenCalledTimes(1);
+      expect(socket.sendEvent).not.toHaveBeenCalled();
+    });
+
+    it('closes when a PC that just registered cannot be looked up', async () => {
+      mockService.createDevice.mockResolvedValue({ device, token: 'abc' });
+      mockService.findById.mockRejectedValue(new Error('database down'));
+      const socket = makeSocket();
+      await handler.handleRegister(socket);
+      await expect(handler.handleAuthenticate(socket, { id: 5, token: 'abc' })).rejects.toThrow('database down');
+      expect(close).toHaveBeenCalledWith(1011, expect.any(String));
+    });
+
+    it.each([true, false])('does nothing more when the socket closed during a token check (%s)', async (valid) => {
+      let finish = (_valid: boolean) => undefined as void;
+      mockService.verifyToken.mockReturnValue(new Promise<boolean>((resolve) => (finish = resolve)));
+      const socket = makeSocket();
+      const attempt = handler.handleAuthenticate(socket, { id: 5, token: 'abc' });
+      await new Promise(setImmediate);
+      expect(mockService.verifyToken).toHaveBeenCalledWith(device, 'abc', expect.any(AbortSignal));
+      socket.connection.closed();
+      finish(valid);
+      await attempt;
+      expect(mockService.touchLastConnection).not.toHaveBeenCalled();
+      expect(mockGatewayService.deviceConnected).not.toHaveBeenCalled();
+      expect(socket.sendEvent).not.toHaveBeenCalled();
+    });
+  });
+
+  it.each([
+    ['token', 128],
+    ['arch', 32],
+    ['appVersion', 64],
+    ['updateExtension', 16],
+  ])('accepts a %s of at most %d characters', async (field, max) => {
+    const errors = (length: number) =>
+      validate(plainToInstance(CompanionAuthenticateDto, { [field]: 'x'.repeat(length) }));
+    expect(await errors(max)).toHaveLength(0);
+    expect(await errors(max + 1)).toHaveLength(1);
   });
 
   describe('sign-in without credentials', () => {

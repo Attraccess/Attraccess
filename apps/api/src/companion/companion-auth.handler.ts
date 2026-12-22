@@ -5,6 +5,9 @@ import { CompanionService } from './companion.service';
 import { CompanionGatewayService } from './companion-gateway.service';
 import { CompanionAuthenticatePayload, CompanionEventType, CompanionSocket } from './companion.types';
 
+/** The largest id the database can hold. */
+const MAX_ID = 2_147_483_647;
+
 @Injectable()
 export class CompanionAuthHandler {
   private readonly logger = new Logger(CompanionAuthHandler.name);
@@ -21,8 +24,9 @@ export class CompanionAuthHandler {
     await socket.connection.attempt((signal) => this.registerNewDevice(socket, signal));
   }
 
+  /** One answer per connection. Apps sign in once, so repeated sign-ins must not keep the token checks busy. */
   public async handleAuthenticate(socket: CompanionSocket, payload: CompanionAuthenticatePayload): Promise<void> {
-    if (socket.connection.signInFailed) return;
+    if (socket.connection.signInAnswered) return;
     await socket.connection.attempt((signal) => this.authenticateExistingDevice(socket, payload, signal));
   }
 
@@ -47,7 +51,7 @@ export class CompanionAuthHandler {
     signal: AbortSignal,
   ): Promise<void> {
     const { id, token, platform, arch, appVersion } = payload;
-    if (!id || !token) return this.refuseSignIn(socket);
+    if (!id || id < 1 || id > MAX_ID || !token) return this.refuseSignIn(socket);
     this.logger.debug(`Authenticating companion device ${id}`);
 
     const device = await this.service.findById(id);
@@ -58,6 +62,8 @@ export class CompanionAuthHandler {
 
     const valid = await this.service.verifyToken(device, token, signal);
     signal.throwIfAborted();
+    // Before anything else can fail, so that no error leads to another token check.
+    socket.connection.signInAnswered = true;
     if (!valid) {
       this.logger.warn(`Invalid token for companion device ${id}`);
       return this.refuseSignIn(socket);
@@ -69,8 +75,8 @@ export class CompanionAuthHandler {
 
     const resources = await this.gatewayService.getResourcesForDevice(device.id);
     this.gatewayService.deviceConnected(socket, device);
-    socket.connection.signedIn();
     const locked = await this.lockedNow(socket, device);
+    socket.connection.signedIn();
     socket.sendEvent(CompanionEventType.COMPANION_AUTHENTICATED, {
       deviceId: device.id,
       name: device.name,
@@ -83,7 +89,7 @@ export class CompanionAuthHandler {
   }
 
   private refuseSignIn(socket: CompanionSocket): void {
-    socket.connection.signInFailed = true;
+    socket.connection.signInAnswered = true;
     socket.sendEvent(CompanionEventType.COMPANION_UNAUTHORIZED, { message: 'PLEASE_REREGISTER' });
   }
 

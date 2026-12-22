@@ -5,12 +5,12 @@ import type { CompanionConnection } from './companion-connection-limits';
 // ─── Client → Server DTOs ────────────────────────────────────────────────────
 
 export class CompanionAuthenticateDto {
-  @ApiProperty({ description: 'Stored device ID (omit on first run)', required: false })
+  @ApiProperty({ description: 'Stored device ID (a new PC sends COMPANION_REGISTER instead)', required: false })
   @IsOptional()
   @IsInt()
   id?: number;
 
-  @ApiProperty({ description: 'Stored device token (omit on first run)', required: false })
+  @ApiProperty({ description: 'Stored device token (a new PC sends COMPANION_REGISTER instead)', required: false })
   @IsOptional()
   @IsString()
   @MaxLength(128)

@@ -32,10 +32,11 @@ class Client {
   constructor(url: string, headers: Record<string, string> = {}) {
     this.socket = new WebSocket(url, { headers });
     this.socket.on('message', (raw) => this.messages.push(JSON.parse(raw.toString())));
-    this.socket.on('error', () => undefined);
     this.closed = new Promise((resolve) => this.socket.on('close', resolve));
     // 101 once open, otherwise the status of the refusal.
-    this.opened = new Promise((resolve) => {
+    this.opened = new Promise((resolve, reject) => {
+      // Without effect once it has opened or was refused.
+      this.socket.on('error', reject);
       this.socket.on('open', () => resolve(101));
       this.socket.on('unexpected-response', (_request, response) => {
         response.resume();
@@ -89,7 +90,10 @@ describe('companion connections through the real gateway', () => {
         CompanionConnectionLimits,
         { provide: COMPANION_DEVICE_STORE, useValue: store },
         // Every test client gets its address from X-Forwarded-For.
-        { provide: ConfigService, useValue: { get: () => ({ TRUST_PROXY: '1' }) } },
+        {
+          provide: ConfigService,
+          useValue: { get: (key: string) => (key === 'app' ? { TRUST_PROXY: '1' } : undefined) },
+        },
       ],
     }).compile();
     app = module.createNestApplication({ logger: false });
@@ -131,6 +135,9 @@ describe('companion connections through the real gateway', () => {
     const { data } = await client.next('COMPANION_REGISTER_RESPONSE');
     client.send('COMPANION_AUTHENTICATE', { ...data, platform: 'linux', arch: 'x64', appVersion: '2.0.3' });
     await client.next('COMPANION_AUTHENTICATED');
+    expect([...gatewayService.sockets.keys()]).toEqual([
+      expect.stringMatching(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/),
+    ]);
     expect(store.devices.size).toBe(1);
     expect(limits.unauthenticatedCount).toBe(0);
   });
@@ -142,6 +149,23 @@ describe('companion connections through the real gateway', () => {
     client.send('COMPANION_AUTHENTICATE');
     await client.next('COMPANION_UNAUTHORIZED');
     expect(store.devices.size).toBe(1);
+  });
+
+  it('creates at most one device for 200 registrations sent at once', async () => {
+    const client = await connected();
+    for (let i = 0; i < 200; i++) client.send('COMPANION_REGISTER');
+    expect(await client.closed).toBe(1008);
+    // Hashing takes turns: whatever the closed socket started is over after this.
+    await service.createDevice();
+    await service.createDevice();
+    expect(store.devices.size).toBeLessThanOrEqual(3);
+  });
+
+  it('closes a message in too many pieces', async () => {
+    const client = await connected();
+    for (let i = 0; i < 17; i++) client.socket.send('x', { fin: false });
+    expect(await client.closed).toBe(1008);
+    expect(app.get(CompanionGateway).server.options.maxBufferedChunks).toBe(256);
   });
 
   it('creates one device for 200 registrations and closes with 1008', async () => {
@@ -280,10 +304,16 @@ describe('companion connections through the real gateway', () => {
 
   it('closes at message 121 and does not handle it', async () => {
     const client = await connected();
-    for (let i = 0; i < 120; i++) client.socket.send('not json');
     client.send('COMPANION_REGISTER');
+    await client.next('COMPANION_REGISTER_RESPONSE');
+    const signals: string[] = [];
+    gatewayService.onSignal(({ kind }) => signals.push(kind));
+    for (let i = 0; i < 118; i++) client.socket.send('not json');
+    client.send('COMPANION_IDLE', { idleSeconds: 60 });
+    client.send('COMPANION_IDLE', { idleSeconds: 60 });
     expect(await client.closed).toBe(1008);
-    expect(store.devices.size).toBe(0);
+    await until(() => signals.includes('disconnected'));
+    expect(signals).toEqual(['idle', 'disconnected']);
   });
 
   it('closes an idle socket with 1008, but not a signed-in one', async () => {
@@ -294,7 +324,11 @@ describe('companion connections through the real gateway', () => {
       const pc = connect();
       await Promise.all([idle.opened, pc.opened]);
       pc.send('COMPANION_REGISTER');
-      while (pc.received('COMPANION_REGISTER_RESPONSE').length === 0) await new Promise(setImmediate);
+      const giveUpAt = process.hrtime.bigint() + 15_000_000_000n;
+      while (pc.received('COMPANION_REGISTER_RESPONSE').length === 0) {
+        if (process.hrtime.bigint() > giveUpAt) throw new Error('timed out waiting');
+        await new Promise(setImmediate);
+      }
       jest.advanceTimersByTime(30_000);
       expect(await idle.closed).toBe(1008);
       expect(pc.socket.readyState).toBe(WebSocket.OPEN);

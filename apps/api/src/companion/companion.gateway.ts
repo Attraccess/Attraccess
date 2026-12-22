@@ -21,7 +21,12 @@ import { Server, type WebSocket as WsClient } from 'ws';
 
 import { CompanionAuthHandler } from './companion-auth.handler';
 
-import { COMPANION_MAX_FRAME_BYTES, CompanionConnectionLimits } from './companion-connection-limits';
+import {
+  COMPANION_MAX_BUFFERED_CHUNKS,
+  COMPANION_MAX_FRAGMENTS,
+  COMPANION_MAX_FRAME_BYTES,
+  CompanionConnectionLimits,
+} from './companion-connection-limits';
 
 import { CompanionGatewayService } from './companion-gateway.service';
 
@@ -42,7 +47,12 @@ import {
 import { CompanionAuthenticated } from './companion-authenticated.decorator';
 
 @AsyncApi()
-@WebSocketGateway({ path: '/api/companion/websocket', maxPayload: COMPANION_MAX_FRAME_BYTES })
+@WebSocketGateway({
+  path: '/api/companion/websocket',
+  maxPayload: COMPANION_MAX_FRAME_BYTES,
+  maxFragments: COMPANION_MAX_FRAGMENTS,
+  maxBufferedChunks: COMPANION_MAX_BUFFERED_CHUNKS,
+})
 export class CompanionGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer()
   server: Server;
@@ -85,7 +95,9 @@ export class CompanionGateway implements OnGatewayInit, OnGatewayConnection, OnG
   }
 
   public handleDisconnect(client: CompanionSocket) {
-    this.logger.log(`Companion client disconnected: ${client.id}`);
+    const device = client.deviceId === null ? '' : ` (device ${client.deviceId})`;
+    const reason = client.connection.closeReason;
+    this.logger.log(`Companion client disconnected: ${client.id}${device}${reason ? `: ${reason}` : ''}`);
     client.connection.closed();
     this.gatewayService.socketClosed(client);
   }
