@@ -8,7 +8,9 @@ import protobuf from 'protobufjs';
  */
 const root = protobuf.Root.fromJSON({
   nested: {
+    // Tahu's schema is proto2. protobufjs reads JSON types as proto3 unless told, which drops zeroes, "seq": 0 included.
     Metric: {
+      edition: 'proto2',
       oneofs: {
         value: { oneof: ['intValue', 'longValue', 'floatValue', 'doubleValue', 'booleanValue', 'stringValue'] },
       },
@@ -27,6 +29,7 @@ const root = protobuf.Root.fromJSON({
       },
     },
     Payload: {
+      edition: 'proto2',
       fields: {
         timestamp: { type: 'uint64', id: 1 },
         metrics: { rule: 'repeated', type: 'Metric', id: 2 },
