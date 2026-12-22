@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef } from 'react';
 import {
   DataTable,
   type DataTableFilter,
@@ -11,7 +11,9 @@ import {
   PaginatedFormSubmissionsResponseDto,
   useFormsListSubmissions,
 } from '@attraccess/react-query-client';
+import { FormSubmissionDrawer } from './FormSubmissionDrawer';
 import { useFormSubmissionColumns } from './useFormSubmissionColumns';
+import { useSubmissionNavigation } from './useSubmissionNavigation';
 import en from '../en.json';
 import de from '../de.json';
 
@@ -20,6 +22,8 @@ const URL_PREFIX = 'submissions';
 const ALL = 'all';
 /** Not prefixed: the resource's forms tab links to `?tab=submissions&resourceId=<id>`. */
 const RESOURCE_PARAM = 'resourceId';
+/** A row's `data-cy`, also how the drawer finds the row to return focus to. */
+const rowDataCy = (submissionId: number) => `form-submission-row-${submissionId}`;
 
 interface FormSubmissionsPanelProps {
   formId: number;
@@ -35,16 +39,9 @@ function resourceIdOf(state: DataTableState): number | null {
 /** Submissions of a form across resources, newest first unless sorted, optionally of one resource. */
 export function FormSubmissionsPanel({ formId, resources }: Readonly<FormSubmissionsPanelProps>) {
   const { t } = useTranslations({ en, de });
+  const panelRef = useRef<HTMLDivElement>(null);
   const resourceFilter = { id: 'resource', urlKey: RESOURCE_PARAM, defaultValue: ALL };
-  const [expanded, setExpanded] = useState<ReadonlySet<number>>(new Set());
-  const toggle = (id: number) =>
-    setExpanded((current) => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  const columns = useFormSubmissionColumns({ expanded, onToggle: toggle });
+  const columns = useFormSubmissionColumns();
   // Prefixed: the editor keeps its own params (tab) in the address too.
   const { state, tableProps } = useServerTableQuery(useFormsListSubmissions<PaginatedFormSubmissionsResponseDto>, {
     columns,
@@ -60,6 +57,15 @@ export function FormSubmissionsPanel({ formId, resources }: Readonly<FormSubmiss
     errorMessage: { title: t('submissions.loadError') },
   });
   const resourceId = resourceIdOf(state);
+  const navigation = useSubmissionNavigation({
+    rows: tableProps.rows,
+    page: state.page,
+    setPage: state.setPage,
+    pageSize: PAGE_SIZE,
+    total: tableProps.totalItems,
+    isLoading: tableProps.isLoading || tableProps.isPlaceholderData,
+    isError: tableProps.error != null,
+  });
 
   const filters: DataTableFilter<FormSubmissionListItemDto>[] = [
     {
@@ -78,14 +84,31 @@ export function FormSubmissionsPanel({ formId, resources }: Readonly<FormSubmiss
   ];
 
   return (
-    <div className="flex flex-col gap-4" data-cy="form-submissions-panel">
+    <div ref={panelRef} className="flex flex-col gap-4" data-cy="form-submissions-panel">
       <DataTable<FormSubmissionListItemDto>
         {...tableProps}
         aria-label={t('submissions.tableLabel')}
         columns={columns}
-        dependencies={[expanded]}
         filters={filters}
         emptyMessage={t('submissions.empty')}
+        rowProps={(submission) => ({
+          onAction: () => navigation.open(submission),
+          'data-cy': rowDataCy(submission.id),
+        })}
+      />
+      <FormSubmissionDrawer
+        submission={navigation.submission}
+        onClose={navigation.close}
+        onPrevious={navigation.previous}
+        onNext={navigation.next}
+        canPrevious={navigation.canPrevious}
+        canNext={navigation.canNext}
+        isBusy={navigation.isBusy}
+        pendingStep={navigation.pendingStep}
+        returnFocusTo={(id) =>
+          panelRef.current?.querySelector<HTMLElement>(`[data-cy="${rowDataCy(id)}"]`) ??
+          panelRef.current?.querySelector<HTMLElement>('[role="grid"]')
+        }
       />
     </div>
   );

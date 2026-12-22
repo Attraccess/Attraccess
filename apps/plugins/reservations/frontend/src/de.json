@@ -1,8 +1,7 @@
 {
   "title": "Reservierungen",
   "sidebar": {
-    "my": "Meine Reservierungen",
-    "manage": "Reservierungen verwalten"
+    "reservations": "Reservierungen"
   },
   "slots": {
     "overview": "Diese Woche",
@@ -18,10 +17,7 @@
     "done": "Fertig",
     "retry": "Erneut versuchen",
     "loading": "Wird geladen",
-    "timesIn": "Zeiten in {{timezone}}",
-    "pagination": "Seiten",
-    "previousPage": "Vorherige Seite",
-    "nextPage": "Nächste Seite"
+    "timesIn": "Zeiten in {{timezone}}"
   },
   "weekdays": {
     "mon": "Montag",
@@ -238,8 +234,18 @@
   "keepFree": {
     "title": "Ihre Buchung läuft bis {{until}}. Behalten oder den Rest freigeben?",
     "body": "Sie haben die Ressource beendet, bevor Ihre Buchung abgelaufen ist. Möchten Sie den Rest der Buchung behalten oder für andere freigeben?",
-    "keep": "Behalten",
+    "keep": "Rest behalten",
     "free": "Rest freigeben"
+  },
+  "confirm": {
+    "title": "Kommen Sie noch?",
+    "body": "Ihre Buchung von {{resource}} beginnt {{start}}. Bestätigen Sie, dass Sie sie noch brauchen, oder stornieren Sie sie, damit andere die Zeit buchen können. Ohne Antwort bleibt die Buchung bestehen.",
+    "startToday": "heute um {{time}}",
+    "startOn": "am {{day}} um {{time}}",
+    "yes": "Ja, ich komme",
+    "cancel": "Buchung stornieren",
+    "doneTitle": "Bis dann",
+    "doneBody": "Ihre Buchung {{range}} bleibt bestehen."
   },
   "actions": {
     "reasonLabel": "Grund (optional)",
@@ -257,12 +263,6 @@
       "title": "Diese Buchung jetzt beenden?",
       "body": "Die restliche Zeit für {{resource}} (bis {{until}}) wird für alle frei. Das lässt sich nicht rückgängig machen.",
       "confirm": "Jetzt beenden"
-    },
-    "keep": {
-      "label": "Behalten",
-      "title": "Diese Buchung behalten?",
-      "body": "Die Buchung {{range}} für {{resource}} bleibt unverändert bestehen.",
-      "confirm": "Buchung behalten"
     },
     "approve": {
       "label": "Genehmigen",
@@ -299,40 +299,96 @@
       "confirm": "Änderung zurückziehen"
     }
   },
-  "table": {
-    "empty": "Keine Buchungen",
-    "loadFailed": "Buchungen konnten nicht geladen werden",
-    "reason": "Grund: {{reason}}"
+  "page": {
+    "title": "Reservierungen",
+    "subtitle": "Ihre Buchungen im Kalender",
+    "tabs": {
+      "calendar": "Kalender",
+      "approvals": "Zu genehmigen",
+      "approvalsCount": "Zu genehmigen ({{count}})"
+    }
   },
-  "my": {
-    "title": "Meine Reservierungen",
-    "subtitle": "Ihre kommenden und vergangenen Buchungen",
-    "upcoming": "Kommend",
-    "past": "Vergangen",
-    "manageLink": "Reservierungen verwalten"
-  },
-  "manage": {
-    "denied": "Sie verwalten keine Ressource, deshalb gibt es hier nichts anzuzeigen.",
-    "title": "Reservierungen verwalten",
-    "subtitle": "Anfragen genehmigen und alle Buchungen Ihrer Ressourcen im Blick behalten",
-    "pending": "Wartet auf Genehmigung",
-    "pendingHint": "Neue Buchungen und angefragte neue Zeiten genehmigen oder ablehnen; die buchende Person wird benachrichtigt.",
-    "all": "Alle Buchungen",
+  "calendar": {
+    "title": "Kalender",
+    "today": "Heute",
+    "me": "Sie",
+    "someone": "Jemand",
+    "resource": "Ressource",
+    "time": "Uhrzeit",
+    "openDay": "{{day}} anzeigen",
+    "more": "+{{count}} weitere",
+    "emptyPeriod": "Keine Buchungen in diesem Zeitraum.",
+    "loadFailed": "Der Kalender konnte nicht geladen werden",
+    "truncated": "Nicht alle Buchungen dieses Zeitraums passen in die Ansicht. Wählen Sie einen kürzeren Zeitraum oder eine Ressource.",
+    "previous": {
+      "day": "Vorheriger Tag",
+      "week": "Vorherige Woche",
+      "month": "Vorheriger Monat"
+    },
+    "next": {
+      "day": "Nächster Tag",
+      "week": "Nächste Woche",
+      "month": "Nächster Monat"
+    },
+    "views": {
+      "label": "Ansicht",
+      "day": "Tag",
+      "week": "Woche",
+      "month": "Monat"
+    },
+    "layouts": {
+      "label": "Darstellung",
+      "rows": "Zeilen je Ressource",
+      "single": "Ein Kalender"
+    },
+    "scope": {
+      "label": "Angezeigte Buchungen",
+      "mine": "Meine",
+      "all": "Alle"
+    },
     "filters": {
       "resource": "Ressource",
       "allResources": "Alle Ressourcen",
-      "searchResources": "Ressourcen suchen",
+      "chosenResource": "Gewählte Ressource (hier ohne Buchungen)",
       "status": "Status",
-      "allStatuses": "Alle Status",
-      "from": "Von",
-      "to": "Bis"
+      "active": "Angefragt und bestätigt",
+      "allStatuses": "Alle Status"
+    }
+  },
+  "approvals": {
+    "title": "Zu genehmigen",
+    "notice": {
+      "one": "{{count}} Anfrage wartet auf Ihre Genehmigung",
+      "many": "{{count}} Anfragen warten auf Ihre Genehmigung"
+    },
+    "open": "Zu genehmigen öffnen",
+    "empty": "Nichts wartet auf Ihre Genehmigung.",
+    "loadFailed": "Die Anfragen konnten nicht geladen werden",
+    "search": "Ressource oder Person suchen",
+    "previously": "Bisher: {{range}}",
+    "type": {
+      "new": "Neue Buchung",
+      "change": "Neue Zeit"
+    },
+    "columns": {
+      "resource": "Ressource",
+      "person": "Person",
+      "time": "Zeit",
+      "type": "Anfrage",
+      "requested": "Angefragt"
+    },
+    "filters": {
+      "resource": "Ressource",
+      "type": "Anfrage",
+      "allTypes": "Alle Anfragen"
     }
   },
   "detail": {
     "title": "Reservierung",
     "loadFailed": "Die Reservierung konnte nicht geladen werden",
     "holder": "Gebucht von {{name}}",
-    "cannotKeep": "Diese Buchung kann nicht mehr behalten werden.",
+    "notAwaiting": "Diese Buchung braucht gerade keine Bestätigung. Sie bleibt bestehen.",
+    "inactive": "Diese Buchung ist nicht mehr aktiv.",
     "cannotCancel": "Diese Buchung kann nicht mehr storniert werden."
   },
   "settings": {
@@ -482,7 +538,7 @@
     "description": "Ihre nächsten Buchungen",
     "empty": "Keine anstehenden Reservierungen.",
     "unknownResource": "Unbekannte Ressource",
-    "manage": "Verwalten",
+    "manage": "Zu genehmigen",
     "loadError": "Ihre Reservierungen konnten nicht geladen werden.",
     "next": "Als Nächstes",
     "now": "Jetzt",

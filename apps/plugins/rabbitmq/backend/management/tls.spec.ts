@@ -5,12 +5,15 @@ import { rootCertificates } from 'node:tls';
 import { RabbitmqManagementClient } from './client';
 import { RabbitmqDetectionService } from '../detection/service';
 import { RabbitmqCredentialProvisioningProvider } from '../credentials/provider';
+import { tablesOf } from '../settings/storage';
+import { memoryStorage } from '../settings/storage.test-fixture';
 
 jest.mock('node:https', () => ({ request: jest.fn() }));
 
 describe('RabbitMQ management TLS trust', () => {
   const pem = rootCertificates[0]; // Valid PEM fixture; no connections are opened.
   let config: MqttServerConnectionConfig;
+  let setManagementPort: (port: number | null | undefined) => Promise<void>;
   let fetchMock: jest.SpyInstance;
   let detection: RabbitmqDetectionService;
   let provider: RabbitmqCredentialProvisioningProvider;
@@ -35,7 +38,16 @@ describe('RabbitMQ management TLS trust', () => {
       caCert: pem,
       tlsServername: 'management.invalid',
     };
-    const context = { getMqttServerConfig: jest.fn(async () => config) } as unknown as PluginContext;
+    const context = {
+      getMqttServerConfig: jest.fn(async () => config),
+      storage: memoryStorage().storage,
+    } as unknown as PluginContext;
+    // The management port lives in the plugin's storage, not in the config of the core.
+    setManagementPort = async (port) => {
+      const { serverSettings } = tablesOf(context);
+      await serverSettings.delete({ mqttServerId: 4 });
+      if (port != null) await serverSettings.insert({ mqttServerId: 4, managementPort: port });
+    };
     detection = new RabbitmqDetectionService(context);
     provider = new RabbitmqCredentialProvisioningProvider(context);
     fetchMock = jest.spyOn(globalThis, 'fetch').mockRejectedValue(new Error('Unexpected HTTP request'));
@@ -78,7 +90,8 @@ describe('RabbitMQ management TLS trust', () => {
   it.each([undefined, null, 25671, 15672])(
     'uses the management port %s with identical verified trust for detection and provisioning',
     async (managementPort) => {
-      config = { ...config, port: 28883, managementPort };
+      config = { ...config, port: 28883 };
+      await setManagementPort(managementPort);
       expect((await detection.detect(4)).isRabbitMQ).toBe(true);
       const credential = await provider.provision({
         mqttServerId: 4,
@@ -107,7 +120,8 @@ describe('RabbitMQ management TLS trust', () => {
   );
 
   it('keeps system trust and default hostname verification when optional settings are absent', async () => {
-    config = { ...config, managementPort: 25671, caCert: undefined, tlsServername: undefined };
+    config = { ...config, caCert: undefined, tlsServername: undefined };
+    await setManagementPort(25671);
     await client.request(config, 'GET', '/overview');
     expect(httpsMock.mock.calls[0][1]).toMatchObject({ rejectUnauthorized: true });
     expect(httpsMock.mock.calls[0][1]).not.toHaveProperty('ca');
@@ -150,7 +164,8 @@ describe('RabbitMQ management TLS trust', () => {
     [{ tlsServername: 'https://management.invalid:15671' }, 'DNS hostname'],
     [{ tlsServername: '127.0.0.1' }, 'DNS hostname'],
   ])('rejects invalid trust options before either transport opens a connection: %j', async (overrides, message) => {
-    config = { ...config, managementPort: 25671, ...overrides };
+    config = { ...config, ...overrides };
+    await setManagementPort(25671);
     await expect(client.request(config, 'GET', '/overview')).rejects.toThrow(message);
     const result = await detection.detect(4);
     expect(result).toMatchObject({ reachable: false, isRabbitMQ: false });
@@ -169,9 +184,12 @@ describe('RabbitMQ management TLS trust', () => {
     ['ECONNREFUSED', 'connection refused'],
     ['UNEXPECTED_FAILURE', 'Check connectivity'],
   ])('reports %s safely and never falls back to HTTP', async (code, message) => {
-    config = { ...config, managementPort: 25671 };
+    // The client takes the port with the config; detection reads it from the plugin's storage.
+    await setManagementPort(25671);
     failureCode = code;
-    await expect(client.request(config, 'PUT', '/users/device', { password: 'secret' })).rejects.toThrow(message);
+    await expect(
+      client.request({ ...config, managementPort: 25671 }, 'PUT', '/users/device', { password: 'secret' }),
+    ).rejects.toThrow(message);
     const result = await detection.detect(4);
     expect(result).toMatchObject({ reachable: false, isRabbitMQ: false });
     expect(result.error).toContain(message);
@@ -208,10 +226,11 @@ describe('RabbitMQ management TLS trust', () => {
   it.each([undefined, null, 25672])(
     'uses management port %s for HTTP detection and management',
     async (managementPort) => {
-      config = { ...config, port: 28883, managementPort, useTls: false, caCert: undefined, tlsServername: undefined };
+      config = { ...config, port: 28883, useTls: false, caCert: undefined, tlsServername: undefined };
+      await setManagementPort(managementPort);
       fetchMock.mockImplementation(async () => new Response(responseBody, { status: 200 }));
       expect((await detection.detect(4)).isRabbitMQ).toBe(true);
-      await client.request(config, 'PUT', '/users/device', { tags: '' });
+      await client.request({ ...config, managementPort }, 'PUT', '/users/device', { tags: '' });
       expect(fetchMock).toHaveBeenCalledWith(
         `http://broker.invalid:${managementPort ?? 15672}/api/users/device`,
         expect.objectContaining({ method: 'PUT', body: '{"tags":""}' }),
@@ -230,7 +249,7 @@ describe('RabbitMQ management TLS trust', () => {
     expect((await detection.detect(4)).isRabbitMQ).toBe(true);
     expect((await detection.detect(4)).isRabbitMQ).toBe(true);
     expect(httpsMock).toHaveBeenCalledTimes(1);
-    config = { ...config, managementPort: 25671 };
+    await setManagementPort(25671);
     expect((await detection.detect(4)).isRabbitMQ).toBe(true);
     expect(httpsMock).toHaveBeenCalledTimes(2);
     expect(httpsMock.mock.calls[1][0]).toBe('https://broker.invalid:25671/api/overview');

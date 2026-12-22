@@ -26,7 +26,6 @@ export class FakeMqttServerStore implements MqttServerStore {
   async createServer(input: NewMqttServer): Promise<MqttServerRecord> {
     const now = new Date();
     const server = {
-      managementPort: null,
       username: null,
       password: null,
       clientId: null,

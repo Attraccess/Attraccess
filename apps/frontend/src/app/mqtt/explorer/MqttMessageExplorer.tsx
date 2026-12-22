@@ -37,6 +37,8 @@ export interface MqttMessageExplorerProps {
   topicSuggestions?: TopicSuggestions;
   /** Narrow layout, for a side panel. */
   compact?: boolean;
+  /** Inside a section that already names it: no title of its own. */
+  hideTitle?: boolean;
   /** Offers to use the topic of a received message. Has to be stable: every row gets it. */
   onUseTopic?: (message: ExplorerMessage) => void;
 }
@@ -290,6 +292,7 @@ export const MqttMessageExplorer = memo(function MqttMessageExplorer({
   mqttServerId,
   topicSuggestions,
   compact = false,
+  hideTitle = false,
   onUseTopic,
 }: MqttMessageExplorerProps) {
   const { t } = useTranslations({ en, de });
@@ -353,10 +356,12 @@ export const MqttMessageExplorer = memo(function MqttMessageExplorer({
           onUnavailable={onUnavailable}
         />
       )}
-      <div className="flex flex-row items-center gap-2">
-        <MessagesSquareIcon className="w-5 h-5 text-accent-soft-foreground" />
-        <h3 className="text-sm uppercase tracking-wide font-semibold">{t('title')}</h3>
-      </div>
+      {!hideTitle && (
+        <div className="flex flex-row items-center gap-2">
+          <MessagesSquareIcon className="w-5 h-5 text-accent-soft-foreground" />
+          <h3 className="text-sm uppercase tracking-wide font-semibold">{t('title')}</h3>
+        </div>
+      )}
       <div className="flex flex-col gap-4">
         <div className="flex flex-row flex-wrap items-end gap-2">
           <TextField value={filter} onChange={setFilter} isInvalid={filterInvalid} className="grow">

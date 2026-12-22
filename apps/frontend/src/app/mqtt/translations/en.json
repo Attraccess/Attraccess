@@ -1,7 +1,4 @@
 {
   "title": "MQTT Servers",
-  "addNewServer": "Add New Server",
-  "addNewMqttServer": "Add New MQTT Server",
-  "close": "Close",
-  "back": "Back"
+  "addNewServer": "Add New Server"
 }

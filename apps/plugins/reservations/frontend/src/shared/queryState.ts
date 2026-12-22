@@ -1,7 +1,7 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 
 /**
- * Loading, error and retry props for `ReservationsTable`; a retry shows the spinner again, not the
+ * Loading, error and retry props for a list; a retry shows the spinner again, not the
  * empty state. Pass the plugin timezone so the list waits for it instead of formatting in another zone.
  */
 export function listState(

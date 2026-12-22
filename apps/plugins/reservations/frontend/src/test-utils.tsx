@@ -76,6 +76,7 @@ export const reservationFixture = (extra: Record<string, unknown> = {}) => ({
   canCancel: true,
   canEndEarly: false,
   canKeep: true,
+  awaitsConfirmation: false,
   canDecide: false,
   canChange: true,
   endOnly: false,

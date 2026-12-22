@@ -10,6 +10,7 @@ import { Mutex } from 'async-mutex';
 import { randomBytes } from 'crypto';
 import { RabbitmqDetectionService } from '../detection/service';
 import { RabbitmqManagementClient } from '../management/client';
+import { loadMqttServerConfig, type RabbitmqServerConfig } from '../management/config';
 
 export interface RabbitmqPermissions {
   configure: string;
@@ -72,7 +73,7 @@ export class RabbitmqCredentialProvisioningProvider implements MqttCredentialPro
   protected readonly client = new RabbitmqManagementClient();
 
   protected readonly detection: RabbitmqDetectionService;
-  protected assertNotManagementUser(config: MqttServerConnectionConfig, username: string): void {
+  protected assertNotManagementUser(config: RabbitmqServerConfig, username: string): void {
     if (config.username === username) {
       throw new BadRequestException('Refusing to modify the MQTT server management identity.');
     }
@@ -118,8 +119,8 @@ export class RabbitmqCredentialProvisioningProvider implements MqttCredentialPro
     }
   }
 
-  protected async requireConfig(mqttServerId: number): Promise<MqttServerConnectionConfig> {
-    const config = await this.context.getMqttServerConfig(mqttServerId);
+  protected async requireConfig(mqttServerId: number): Promise<RabbitmqServerConfig> {
+    const config = await loadMqttServerConfig(this.context, mqttServerId);
     if (!config) {
       throw new BadRequestException('MQTT server not found.');
     }
@@ -138,7 +139,7 @@ export class RabbitmqCredentialProvisioningProvider implements MqttCredentialPro
   }
 
   protected async restorePermission<T>(
-    config: MqttServerConnectionConfig,
+    config: RabbitmqServerConfig,
     path: string,
     permissions: T | null,
   ): Promise<void> {
@@ -146,7 +147,7 @@ export class RabbitmqCredentialProvisioningProvider implements MqttCredentialPro
   }
 
   protected async restorePermissions(
-    config: MqttServerConnectionConfig,
+    config: RabbitmqServerConfig,
     vhost: string,
     username: string,
     permissions: RabbitmqPermissions | null,
@@ -164,7 +165,7 @@ export class RabbitmqCredentialProvisioningProvider implements MqttCredentialPro
     }
   }
 
-  protected async getOptional<T>(config: MqttServerConnectionConfig, path: string): Promise<T | null> {
+  protected async getOptional<T>(config: RabbitmqServerConfig, path: string): Promise<T | null> {
     try {
       return await this.client.request<T>(config, 'GET', path);
     } catch (error) {
@@ -176,7 +177,7 @@ export class RabbitmqCredentialProvisioningProvider implements MqttCredentialPro
   }
 
   protected async getTopicPermissions(
-    config: MqttServerConnectionConfig,
+    config: RabbitmqServerConfig,
     vhost: string,
     username: string,
   ): Promise<RabbitmqTopicPermissions | null> {
@@ -184,14 +185,14 @@ export class RabbitmqCredentialProvisioningProvider implements MqttCredentialPro
   }
 
   protected async getPermissions(
-    config: MqttServerConnectionConfig,
+    config: RabbitmqServerConfig,
     vhost: string,
     username: string,
   ): Promise<RabbitmqPermissions | null> {
     return this.getOptional(config, `/permissions/${vhost}/${username}`);
   }
 
-  protected async exists(config: MqttServerConnectionConfig, path: string): Promise<boolean> {
+  protected async exists(config: RabbitmqServerConfig, path: string): Promise<boolean> {
     try {
       await this.client.request(config, 'GET', path);
       return true;
@@ -203,12 +204,12 @@ export class RabbitmqCredentialProvisioningProvider implements MqttCredentialPro
     }
   }
 
-  protected async userExists(config: MqttServerConnectionConfig, username: string): Promise<boolean> {
+  protected async userExists(config: RabbitmqServerConfig, username: string): Promise<boolean> {
     return this.exists(config, `/users/${username}`);
   }
 
   protected async writePermissions(
-    config: MqttServerConnectionConfig,
+    config: RabbitmqServerConfig,
     request: MqttCredentialRequest,
     vhost: string,
     username: string,
@@ -228,7 +229,7 @@ export class RabbitmqCredentialProvisioningProvider implements MqttCredentialPro
 
   protected async writeCredentialLocked(
     request: MqttCredentialRequest,
-    config: MqttServerConnectionConfig,
+    config: RabbitmqServerConfig,
   ): Promise<ProvisionedMqttCredential> {
     const password = randomBytes(24).toString('base64url');
     const vhost = encodeURIComponent(request.vhost);

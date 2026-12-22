@@ -6,7 +6,7 @@
 # It ships the esbuild bundle (sidecar, health check) and a production install of exactly the pinned matter.js
 # packages, nothing else from the monorepo: no sources, no source maps, no dev dependencies, no secrets and no token.
 # The sidecar keeps nothing on disk (no volume). See docs/en/plugins/matter/operator.md.
-ARG NODE_VERSION=26.13.0
+ARG NODE_VERSION=26.15.1
 ARG NODE_VERSION_NAME=trixie
 
 # No `--platform=$BUILDPLATFORM` here: balena builds this file from docker-compose.balena.yml with the classic builder,
@@ -45,6 +45,13 @@ RUN npm install -g corepack@0.36.0 && corepack enable && \
 
 
 FROM node:${NODE_VERSION}-${NODE_VERSION_NAME}-slim
+
+# Debian security fixes published after the base image; npm goes because nothing runs it and its bundled packages
+# carry CVEs of their own.
+# CI passes the current week, so a cached layer does not keep old packages.
+ARG OS_PATCH_WEEK=
+RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/* && \
+    rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 ARG APP_UID=10001
 ARG APP_GID=10001

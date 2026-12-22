@@ -20,7 +20,8 @@ export function DeletedFormSubmissions({ formId }: Readonly<DeletedFormSubmissio
           <AlertDescription>{t('deleted.description')}</AlertDescription>
         </AlertContent>
       </Alert>
-      <FormSubmissionsPanel formId={formId} resources={[]} />
+      {/* Another deleted form starts with no submission open. */}
+      <FormSubmissionsPanel key={formId} formId={formId} resources={[]} />
     </div>
   );
 }

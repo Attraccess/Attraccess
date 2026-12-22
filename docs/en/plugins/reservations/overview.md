@@ -34,8 +34,9 @@ are not enabled, nothing changes.
 
 ## Where it appears
 
-- A compact **This week** section on the resource detail page and a **My reservations** list for members.
-- A **Manage reservations** page in the sidebar for resource managers (approvals and all bookings).
+- A compact **This week** section on the resource detail page.
+- A **Reservations** page in the sidebar: a calendar (day, week, month) of your bookings; resource managers also see
+  every booking of their resources and a **To approve** tab.
 - A **Reservations** group in the resource settings.
 - Attractap readers with a display, which show booking notes and ask follow-up questions (see
   [Reader Display](attractap/reader-ui.md)). On an Attractap Touch with firmware 2.23.0 or newer, members also

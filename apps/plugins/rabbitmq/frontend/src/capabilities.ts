@@ -13,11 +13,9 @@ export interface RabbitmqCapabilities {
 const api = createPluginApiClient('/api/rabbitmq/capabilities');
 
 // Fails closed: manage controls stay hidden until the backend says otherwise.
-// `enabled` keeps servers that are not RabbitMQ brokers from calling the plugin API at all.
-export function useCapabilities(enabled = true): RabbitmqCapabilities {
+export function useCapabilities(): RabbitmqCapabilities {
   const [capabilities, setCapabilities] = useState<RabbitmqCapabilities>({ canManage: false });
   useEffect(() => {
-    if (!enabled) return undefined;
     let active = true;
     api
       .request<RabbitmqCapabilities>('')
@@ -28,6 +26,6 @@ export function useCapabilities(enabled = true): RabbitmqCapabilities {
     return () => {
       active = false;
     };
-  }, [enabled]);
+  }, []);
   return capabilities;
 }

@@ -1,5 +1,9 @@
-ARG NODE_VERSION=26.13.0
+ARG NODE_VERSION=26.15.1
 FROM node:${NODE_VERSION}-alpine
+
+# Alpine security fixes published after the base image; nothing runs npm.
+RUN apk upgrade --no-cache && \
+    rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 # Create unprivileged user for runtime
 RUN addgroup -S appuser && adduser -S -G appuser -h /app appuser

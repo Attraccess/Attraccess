@@ -1,8 +1,7 @@
 {
   "title": "Reservations",
   "sidebar": {
-    "my": "My reservations",
-    "manage": "Manage reservations"
+    "reservations": "Reservations"
   },
   "slots": {
     "overview": "This week",
@@ -18,10 +17,7 @@
     "done": "Done",
     "retry": "Retry",
     "loading": "Loading",
-    "timesIn": "Times in {{timezone}}",
-    "pagination": "Pages",
-    "previousPage": "Previous page",
-    "nextPage": "Next page"
+    "timesIn": "Times in {{timezone}}"
   },
   "weekdays": {
     "mon": "Monday",
@@ -238,8 +234,18 @@
   "keepFree": {
     "title": "Your booking runs until {{until}}. Keep it or free the rest?",
     "body": "You stopped using the resource before your booking ended. Keep the rest of the booking, or release it for others?",
-    "keep": "Keep",
+    "keep": "Keep the rest",
     "free": "Free rest"
+  },
+  "confirm": {
+    "title": "Are you still coming?",
+    "body": "Your booking of {{resource}} starts {{start}}. Confirm that you still need it, or cancel it so others can book the time. If you do not answer, the booking stays.",
+    "startToday": "today at {{time}}",
+    "startOn": "on {{day}} at {{time}}",
+    "yes": "Yes, I'm coming",
+    "cancel": "Cancel booking",
+    "doneTitle": "See you then",
+    "doneBody": "Your booking {{range}} stays."
   },
   "actions": {
     "reasonLabel": "Reason (optional)",
@@ -257,12 +263,6 @@
       "title": "End this booking now?",
       "body": "The rest of the time for {{resource}} (until {{until}}) becomes free for everyone. This can't be undone.",
       "confirm": "End now"
-    },
-    "keep": {
-      "label": "Keep",
-      "title": "Keep this booking?",
-      "body": "The booking {{range}} for {{resource}} stays as it is.",
-      "confirm": "Keep booking"
     },
     "approve": {
       "label": "Approve",
@@ -299,40 +299,96 @@
       "confirm": "Withdraw change"
     }
   },
-  "table": {
-    "empty": "No bookings",
-    "loadFailed": "Bookings could not be loaded",
-    "reason": "Reason: {{reason}}"
+  "page": {
+    "title": "Reservations",
+    "subtitle": "Your bookings in a calendar",
+    "tabs": {
+      "calendar": "Calendar",
+      "approvals": "To approve",
+      "approvalsCount": "To approve ({{count}})"
+    }
   },
-  "my": {
-    "title": "My reservations",
-    "subtitle": "Your upcoming and past bookings",
-    "upcoming": "Upcoming",
-    "past": "Past",
-    "manageLink": "Manage reservations"
-  },
-  "manage": {
-    "denied": "You do not manage any resource, so there is nothing to show here.",
-    "title": "Manage reservations",
-    "subtitle": "Approve requests and oversee all bookings of your resources",
-    "pending": "Waiting for approval",
-    "pendingHint": "Approve or reject new bookings and requested new times; the holder is notified.",
-    "all": "All bookings",
+  "calendar": {
+    "title": "Calendar",
+    "today": "Today",
+    "me": "You",
+    "someone": "Someone",
+    "resource": "Resource",
+    "time": "Time",
+    "openDay": "Show {{day}}",
+    "more": "+{{count}} more",
+    "emptyPeriod": "No bookings in this period.",
+    "loadFailed": "The calendar could not be loaded",
+    "truncated": "Not every booking of this period fits. Choose a shorter period or a resource.",
+    "previous": {
+      "day": "Previous day",
+      "week": "Previous week",
+      "month": "Previous month"
+    },
+    "next": {
+      "day": "Next day",
+      "week": "Next week",
+      "month": "Next month"
+    },
+    "views": {
+      "label": "View",
+      "day": "Day",
+      "week": "Week",
+      "month": "Month"
+    },
+    "layouts": {
+      "label": "Layout",
+      "rows": "Row per resource",
+      "single": "One calendar"
+    },
+    "scope": {
+      "label": "Bookings shown",
+      "mine": "Mine",
+      "all": "All"
+    },
     "filters": {
       "resource": "Resource",
       "allResources": "All resources",
-      "searchResources": "Search resources",
+      "chosenResource": "Chosen resource (no bookings here)",
       "status": "Status",
-      "allStatuses": "All statuses",
-      "from": "From",
-      "to": "To"
+      "active": "Pending and confirmed",
+      "allStatuses": "All statuses"
+    }
+  },
+  "approvals": {
+    "title": "To approve",
+    "notice": {
+      "one": "{{count}} request waits for your approval",
+      "many": "{{count}} requests wait for your approval"
+    },
+    "open": "Open approvals",
+    "empty": "Nothing waits for your approval.",
+    "loadFailed": "The requests could not be loaded",
+    "search": "Search resource or person",
+    "previously": "Currently: {{range}}",
+    "type": {
+      "new": "New booking",
+      "change": "New time"
+    },
+    "columns": {
+      "resource": "Resource",
+      "person": "Person",
+      "time": "Time",
+      "type": "Request",
+      "requested": "Requested"
+    },
+    "filters": {
+      "resource": "Resource",
+      "type": "Request",
+      "allTypes": "All requests"
     }
   },
   "detail": {
     "title": "Reservation",
     "loadFailed": "The reservation could not be loaded",
     "holder": "Booked by {{name}}",
-    "cannotKeep": "This booking can no longer be kept.",
+    "notAwaiting": "This booking needs no confirmation right now. It stays as it is.",
+    "inactive": "This booking is no longer active.",
     "cannotCancel": "This booking can no longer be cancelled."
   },
   "settings": {
@@ -482,7 +538,7 @@
     "description": "Your next bookings",
     "empty": "No upcoming reservations.",
     "unknownResource": "Unknown resource",
-    "manage": "Manage",
+    "manage": "To approve",
     "loadError": "Your reservations could not be loaded.",
     "next": "Next",
     "now": "Now",

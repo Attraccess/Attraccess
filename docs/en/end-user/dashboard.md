@@ -91,7 +91,7 @@ Each widget is offered only to users who may open the page it stands for. Each b
 | **Balance**         | Your credit balance in the configured currency, in red when it is negative. Medium also shows your last 3 transactions.                                                                                                                                                                                                                                                         | **Small**, Medium        | Instances with the billing module                                |
 | **Reader health**   | How many of your paired readers have not connected for 24 hours, green when none. Medium also lists up to 3 of them, each opening its diagnostics.                                                                                                                                                                                                                              | **Small**, Medium        | Users who manage readers, on instances with the Attractap module |
 
-Plugins can add their own widgets, in a gallery group of their own. For example, the Reservations plugin offers **Upcoming reservations** (small, **medium**, large): your next booking with its start time, or your next 3 or 7 bookings, and **Manage** for people who manage reservations.
+Plugins can add their own widgets, in a gallery group of their own. For example, the Reservations plugin offers **Upcoming reservations** (small, **medium**, large): your next booking with its start time, or your next 3 or 7 bookings, and **To approve** for people who manage reservations.
 
 ## Tiles you can no longer use
 

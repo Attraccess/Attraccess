@@ -1,17 +1,7 @@
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { Auth } from '@attraccess/plugins-backend-sdk';
-import {
-  Controller,
-  Delete,
-  Get,
-  HttpException,
-  HttpStatus,
-  Inject,
-  Injectable,
-  Param,
-  ParseIntPipe,
-  Query,
-} from '@nestjs/common';
+import { Controller, Delete, Get, HttpException, HttpStatus, Inject, Injectable, Param, Query } from '@nestjs/common';
+import { ParseMqttServerIdPipe } from '../management/mqtt-server-id.pipe';
 import { list, num, rec, requireMqttServerConfig, str } from '../management/config';
 import { RabbitmqManagementClient } from '../management/client';
 import { RABBITMQ_MANAGE_PERMISSION, RABBITMQ_VIEW_PERMISSION } from '../permissions';
@@ -152,7 +142,7 @@ export class RabbitmqConnectionsController {
 
   @Auth(RABBITMQ_VIEW_PERMISSION)
   @Get('connections/:mqttServerId')
-  list(@Param('mqttServerId', ParseIntPipe) mqttServerId: number): Promise<RabbitmqConnectionList> {
+  list(@Param('mqttServerId', ParseMqttServerIdPipe) mqttServerId: number): Promise<RabbitmqConnectionList> {
     return this.connections.listConnections(mqttServerId);
   }
 
@@ -161,7 +151,7 @@ export class RabbitmqConnectionsController {
   @Auth(RABBITMQ_MANAGE_PERMISSION)
   @Delete('connections/:mqttServerId')
   close(
-    @Param('mqttServerId', ParseIntPipe) mqttServerId: number,
+    @Param('mqttServerId', ParseMqttServerIdPipe) mqttServerId: number,
     @Query('name') name: unknown,
     @Query('reason') reason?: unknown,
   ): Promise<void> {

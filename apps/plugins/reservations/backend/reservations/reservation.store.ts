@@ -24,10 +24,16 @@ export interface ManagedListFilter {
   status?: ReservationStatus;
   /** Bookings listed in addition to those of `status` (with `pending`: confirmed ones with an open change request). */
   alsoIds?: number[];
+  /** Only bookings of `status` that start after this (the `alsoIds` ones may have started). */
+  statusStartsAfter?: Date;
   from?: Date;
   to?: Date;
   skip: number;
   take: number;
+  /** Start order before `skip`/`take` apply. Default: latest first (the paged manager list). */
+  order?: 'asc' | 'desc';
+  /** Leave out the total count when the caller does not page (it costs a second query). */
+  withTotal?: boolean;
 }
 
 export interface TransitionGuards {
@@ -207,6 +213,11 @@ export class ReservationStore {
     );
   }
 
+  /** The user's bookings of any status that overlap [from, to), earliest first. */
+  listForUserInRange(userId: number, from: Date, to: Date, limit: number): Promise<ReservationRow[]> {
+    return this.find({ userId, endTime: { gt: from }, startTime: { lt: to } }, { limit });
+  }
+
   listForUser(
     userId: number,
     scope: 'upcoming' | 'past',
@@ -222,7 +233,14 @@ export class ReservationStore {
 
   async listManaged(filter: ManagedListFilter): Promise<{ items: ReservationRow[]; total: number }> {
     if (filter.resourceIds && filter.resourceIds.length === 0) return { items: [], total: 0 };
-    const status: ReservationWhere[] = filter.status ? [{ status: filter.status }] : [];
+    const status: ReservationWhere[] = filter.status
+      ? [
+          {
+            status: filter.status,
+            ...(filter.statusStartsAfter ? { startTime: { gt: filter.statusStartsAfter } } : {}),
+          },
+        ]
+      : [];
     if (status.length > 0 && filter.alsoIds?.length) status.push({ id: { in: filter.alsoIds } });
     const where: ReservationWhere = {
       and: [
@@ -237,11 +255,11 @@ export class ReservationStore {
     const [items, total] = await Promise.all([
       this.reservations.find({
         where,
-        orderBy: [{ field: 'startTime', direction: 'desc' }],
+        orderBy: [{ field: 'startTime', direction: filter.order ?? 'desc' }],
         limit: filter.take,
         offset: filter.skip,
       }) as Promise<ReservationRow[]>,
-      this.reservations.count(where),
+      filter.withTotal === false ? Promise.resolve(0) : this.reservations.count(where),
     ]);
     return { items, total };
   }

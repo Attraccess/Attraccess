@@ -830,7 +830,7 @@ await context.notifications.dispatch({
   plugin upgrades, and new defaults a plugin update ships do not replace the stored ones. Only the variable list
   follows the declaration. One exception: list the bodies earlier plugin versions shipped in `previousBodies`, and the
   host replaces a stored body that still equals one of them exactly with the new `body`; a body an admin edited stays.
-  Translations work the same way with `previousTranslations`, a map of locale and key to the earlier shipped texts
+  Subjects work the same way with `previousSubjects`. Translations work the same way with `previousTranslations`, a map of locale and key to the earlier shipped texts
   (`{ de: { greeting: ['Hallo du'] } }`): a stored translation that still equals one of them exactly moves to the
   declared text, an edited one stays.
   **Reset to default** in the editor restores the currently declared version with its shipped
@@ -2081,6 +2081,7 @@ plugins look and behave like core instead of carrying their own copies:
 | `ConfirmableButton`                                     | A button that asks for confirmation in a `StatusDialog` before it runs its action  |
 | `TableRowActions`, `TableActionsColumnHeader`           | A table row's actions: ⋮ menu in the last column, headed "Actions"                 |
 | `DataTable`, `useTableUrlState`, `useServerTableQuery`  | Every table: sortable headers, search, filters, paging, empty and error states     |
+| `SelectableCardList`                                    | Picking one or several items from a responsive grid of cards; no radio or checkbox |
 | `DeleteConfirmationModal`                               | **Deprecated**: use `ConfirmableButton`                                            |
 | `StandardModal`, `StandardDrawer`                       | Richer modals and drawers (forms, lists)                                           |
 | `Button`                                                | Buttons with a pending spinner                                                     |

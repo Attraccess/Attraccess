@@ -38,7 +38,6 @@ function mqttServerAuditDetails(server: MqttServerRecord, passwordChanged: boole
     host: safeAuditHost(server.host),
     passwordChanged: passwordChanged ? 1 : 0,
     port: server.port,
-    managementPort: server.managementPort ?? 0,
     usernameConfigured: server.username ? 1 : 0,
     useTls: server.useTls ? 1 : 0,
     caCertConfigured: server.caCert ? 1 : 0,
@@ -118,9 +117,11 @@ export class MqttServerService {
     const connectionChanged = connectionSettings(merged) !== connectionBefore;
     await this.updateChecks.assertAllowed(merged);
 
+    const { password } = updateMqttServerDto;
     const saved = await this.servers.updateServer(id, {
       ...definedFields(updateMqttServerDto),
-      password: merged.password ? this.encryptionService.encrypt(merged.password) : null,
+      // No password in the request: the stored value stays as it is. An empty one clears it.
+      password: password === undefined ? undefined : password ? this.encryptionService.encrypt(password) : null,
     });
     if (!saved) throw new NotFoundException(`MQTT server with ID ${id} not found`);
     // A rename or new publish defaults leaves open connections valid.

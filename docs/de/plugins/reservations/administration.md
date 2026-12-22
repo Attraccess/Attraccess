@@ -70,9 +70,9 @@ verwenden immer die aktuellen Werte.
 **Verwaltende Rollen.** Verwaltende einer Ressource sind Nutzende mit der Berechtigung **Ressourcen verwalten** sowie
 die Wartenden und Einweisenden der Ressource oder ihrer Gruppe. Sie sehen alle Buchungen, genehmigen und lehnen ab,
 stornieren jede Buchung mit Begründung, beenden jede laufende Buchung vorzeitig und bearbeiten die
-Reservierungseinstellungen der Ressource. Der Seitenleisten-Eintrag **Reservierungen verwalten** zeigt ausstehende
-Genehmigungen und alle Buchungen mit Filtern. Wartende ohne die Berechtigung **Ressourcen verwalten** müssen die
-Seite unter Umständen einmal neu laden, bis der Eintrag erscheint.
+Reservierungseinstellungen der Ressource. Auf der Seite **Reservierungen** zeigt ihnen **Alle** die Buchungen ihrer
+Ressourcen im Kalender, und der Tab **Zu genehmigen** listet, was auf ihre Entscheidung wartet (siehe
+[Reservierungen nutzen](plugins/reservations/using-reservations.md#genehmigung)).
 
 ### Buchbare Zeiten
 
@@ -133,7 +133,7 @@ reservations“ gekennzeichnet:
 | Gewünschte neue Zeit nicht übernommen                                                                                                                               | Die neue Zeit wurde abgelehnt, niemand entschied rechtzeitig, die Maschine hat Plätze verloren oder Reservierungen wurden abgeschaltet. Die Buchung bleibt, wie sie war. |
 | Reservierung selbst storniert / Laufende Reservierung selbst beendet                                                                                                | Die buchende Person hat die Buchung storniert oder beendet, in der Weboberfläche oder am Reader.                                                                         |
 | Nicht eingecheckt, Reservierung verfallen                                                                                                                           | Eine Buchung als Nichterscheinen freigegeben wurde.                                                                                                                      |
-| Erinnerung 48 Std. vorher: noch benötigt? / Erinnerung 24 Std. vorher                                                                                               | Die Erinnerungen vor einer Buchung.                                                                                                                                      |
+| Erinnerung 48 Std. vorher: Kommen Sie noch? / Erinnerung 24 Std. vorher                                                                                             | Die Erinnerungen vor einer Buchung.                                                                                                                                      |
 | Wartung betrifft eine gewünschte neue Zeit                                                                                                                          | Wartung eine neue Zeit überschneidet, die noch auf Genehmigung wartet. Die Anfrage kann trotzdem genehmigt werden.                                                       |
 | Wartung betrifft eine Reservierung / Ressource hat ein Problem / Ressource funktioniert wieder                                                                      | Wartung oder der Zustand der Ressource eine Buchung betrifft.                                                                                                            |
 | Bald reserviert (an die aktuelle Person) / Reservierung begonnen, Ressource noch belegt / Reservierung begonnen, bitte beenden                                      | Übergabe- und Überschreitungshinweise.                                                                                                                                   |

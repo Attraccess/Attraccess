@@ -42,7 +42,7 @@ const BROKERS: Broker[] = [
     name: 'RabbitMQ',
     checksCredentials: true,
     start: async () => {
-      const container = await new GenericContainer('rabbitmq:4.3.4-management')
+      const container = await new GenericContainer('rabbitmq:4.4.2-management')
         .withEnvironment({ RABBITMQ_DEFAULT_USER: ADMIN.username, RABBITMQ_DEFAULT_PASS: ADMIN.password })
         .withCommand(['bash', '-c', 'rabbitmq-plugins enable --offline rabbitmq_mqtt; rabbitmq-server'])
         .withExposedPorts(1883)

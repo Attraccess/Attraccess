@@ -1,6 +1,6 @@
 services:
   mqtt:
-    image: rabbitmq:4.4.0-management
+    image: rabbitmq:4.4.2-management
     command: /bin/bash -c "echo mqtt.sparkplug = true > /etc/rabbitmq/conf.d/90-attraccess-sparkplug.conf; rabbitmq-plugins enable --offline rabbitmq_mqtt; rabbitmq-server"
     environment:
       RABBITMQ_DEFAULT_USER: attraccess

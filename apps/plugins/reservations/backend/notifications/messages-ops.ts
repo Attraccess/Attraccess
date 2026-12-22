@@ -6,17 +6,17 @@ import type { MessageContext, Span } from './messages';
 
 const when = (m: MessageContext, r: Span) => formatRange(r.startTime, r.endTime, m);
 
-/** 48h before the start: "do you still need this?" with Keep / Cancel deep links (no tokens, no side effects). */
+/** 48h before the start: "are you still coming?" with confirm / cancel deep links (no tokens, no side effects). */
 export function stillNeeded(m: MessageContext, r: ReservationRow): NoticeText {
   const { lang, resourceName } = m;
   return {
     email: { template: 'still-needed', variables: bookingVariables(m, r) },
-    title: pick(lang, `Do you still need ${resourceName}?`, `Brauchen Sie ${resourceName} noch?`),
+    title: pick(lang, `Are you still coming? ${resourceName}`, `Kommen Sie noch? ${resourceName}`),
     lines: [
       pick(
         lang,
-        `Your booking of ${resourceName} for ${when(m, r)} starts within the next two days. Please tell us whether you still need it. If you do not answer, the booking stays.`,
-        `Ihre Reservierung von ${resourceName} für ${when(m, r)} beginnt in den nächsten zwei Tagen. Bitte geben Sie uns Bescheid, ob Sie sie noch brauchen. Ohne Antwort bleibt die Reservierung bestehen.`,
+        `Your booking of ${resourceName} for ${when(m, r)} starts within the next two days. Are you still coming? Confirm that you still need it, or cancel it so others can book the time. If you do not answer, the booking stays.`,
+        `Ihre Reservierung von ${resourceName} für ${when(m, r)} beginnt in den nächsten zwei Tagen. Kommen Sie noch? Bestätigen Sie, dass Sie sie noch brauchen, oder stornieren Sie sie, damit andere die Zeit buchen können. Ohne Antwort bleibt die Reservierung bestehen.`,
       ),
     ],
     path: ROUTES.reservation(r.id),
@@ -242,6 +242,6 @@ export function overrideForManagers(
         `${starterName} hat ${resourceName} während der Reservierung von ${holderName} (${when(m, r)}) gestartet.`,
       ),
     ],
-    path: ROUTES.manage,
+    path: ROUTES.reservation(r.id),
   };
 }

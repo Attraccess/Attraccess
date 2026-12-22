@@ -44,7 +44,8 @@ export interface EmailTemplateStore {
   ): Promise<void>;
   /**
    * Stores a plugin template and its shipped translations in one transaction when it is not stored yet; an existing
-   * template gets its variable list updated, its body replaced when it still equals one of `previousBodies`, and a
+   * template gets its variable list updated, its body replaced when it still equals one of `previousBodies`, its
+   * subject replaced when it still equals one of `previousSubjects`, and a
    * translation replaced by the declared one when it still equals one of `previousTranslations` (locale, key).
    * A concurrent seeding is a no-op instead of a conflict.
    */
@@ -52,6 +53,7 @@ export interface EmailTemplateStore {
     template: {
       type: string;
       previousBodies?: readonly string[];
+      previousSubjects?: readonly string[];
       previousTranslations?: PreviousTranslations;
     } & EmailTemplateDefaults,
     translations: EmailTemplateTranslationRecord[],

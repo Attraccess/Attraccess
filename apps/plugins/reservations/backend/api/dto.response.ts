@@ -139,6 +139,13 @@ export class ReservationDto {
   @ApiProperty({ type: Boolean, description: 'Holder may answer "keep this booking"' })
   canKeep!: boolean;
 
+  @ApiProperty({
+    type: Boolean,
+    description:
+      'The holder was asked by the 48 h reminder whether they still need the booking and has not answered yet. Clients show the "Are you still coming?" question while it is true; answering it is POST /{id}/keep (or cancelling the booking). Only ever true for the holder, for a confirmed booking that has not started',
+  })
+  awaitsConfirmation!: boolean;
+
   @ApiProperty({ type: Boolean, description: 'Manager may approve or reject' })
   canDecide!: boolean;
 
@@ -177,6 +184,20 @@ export class ManagedReservationListDto {
 
   @ApiProperty({ type: Number })
   pageSize!: number;
+}
+
+export class CalendarDto {
+  @ApiProperty({
+    type: () => [ReservationDto],
+    description: 'Bookings of any status overlapping the range, earliest first',
+  })
+  items!: ReservationDto[];
+
+  @ApiProperty({
+    type: Boolean,
+    description: 'More bookings overlap the range than one answer holds (1000 per source): ask for a shorter range',
+  })
+  truncated!: boolean;
 }
 
 export const BOOKABLE_HOURS_SCHEMA = {

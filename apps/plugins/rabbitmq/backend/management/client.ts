@@ -6,8 +6,8 @@
 // credentials, a request timeout, and translation of upstream failures into
 // HTTP exceptions whose messages tell the operator what actually went wrong
 // (unreachable broker, rejected credentials, missing management privileges, …).
-import type { MqttServerConnectionConfig } from '@attraccess/plugins-backend-sdk';
 import { HttpException, HttpStatus, Injectable } from '@nestjs/common';
+import type { RabbitmqServerConfig } from './config';
 import { describeManagementError, managementApiBase, managementRequest } from './transport';
 
 // Management operations are quick; a broker that takes longer than this is
@@ -30,7 +30,7 @@ const MISSING_PRIVILEGE_ERROR = 'not_authorised';
 export class RabbitmqManagementClient {
   // Builds the management API base URL from the generic MQTT config (same
   // convention as RabbitmqDetectionService).
-  managementApiBase(config: MqttServerConnectionConfig): string {
+  managementApiBase(config: RabbitmqServerConfig): string {
     return managementApiBase(config);
   }
 
@@ -38,7 +38,7 @@ export class RabbitmqManagementClient {
   // every variable segment already URL-encoded by the caller. Returns the
   // parsed JSON body (or null for empty responses, e.g. 201/204).
   async request<T>(
-    config: MqttServerConnectionConfig,
+    config: RabbitmqServerConfig,
     method: 'GET' | 'PUT' | 'DELETE',
     path: string,
     body?: unknown,

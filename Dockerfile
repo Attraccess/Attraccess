@@ -1,4 +1,4 @@
-ARG NODE_VERSION=26.13.0
+ARG NODE_VERSION=26.15.1
 ARG NODE_VERSION_NAME=trixie
 
 FROM node:${NODE_VERSION}-${NODE_VERSION_NAME} AS builder
@@ -64,6 +64,10 @@ RUN case "$(uname -m)" in aarch64|arm64) ort_arch=arm64 ;; *) ort_arch=x64 ;; es
         ! -name libonnxruntime.so.1 ! -name onnxruntime_binding.node -exec rm -rf {} + ; \
     done
 
+# TypeScript 7 comes in as an optional peer (mjml, typeorm). Its native compiler never runs in the server and carries
+# the CVEs of the Go release it was built with.
+RUN rm -rf /app/deploy/api/node_modules/.pnpm/@typescript+typescript-*
+
 
 # esp-coredump and the ESP GDB binaries for server-side coredump symbolication. A stage of its own, because
 # the slim runtime has no curl; the full image uses the same Debian release, so the venv works in the runtime.
@@ -108,7 +112,11 @@ WORKDIR /app
 # - openssh-client: the WAGO plugin spawns ssh, ssh-agent, ssh-add, ssh-keygen and ssh-keyscan
 # - ca-certificates: the system trust store the full image had (Node's --use-system-ca, Python)
 # - tzdata: compose files set TZ
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# The upgrade picks up Debian security fixes published after the base image. npm goes: nothing runs it (the API
+# downloads plugins itself), and its bundled packages carry CVEs of their own.
+# CI passes the current week, so a cached layer does not keep old packages.
+ARG OS_PATCH_WEEK=
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
     ca-certificates \
     libstdc++6 \
     gosu \
@@ -116,7 +124,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     python3 \
     python3-venv \
     tzdata \
-    && rm -rf /var/lib/apt/lists/*
+    && rm -rf /var/lib/apt/lists/* \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 COPY --from=esp-tools /opt/venv /opt/venv
 COPY --from=esp-tools /opt/esp-gdb /opt/esp-gdb

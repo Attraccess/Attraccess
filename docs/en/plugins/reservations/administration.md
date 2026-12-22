@@ -67,9 +67,9 @@ always use the current values.
 
 **Manager roles.** Managers of a resource are users with the **Manage Resources** permission plus the maintainers
 and introducers of the resource or its group. They see all bookings, approve and reject, cancel any booking with a
-reason, end any running booking early and edit the resource's reservation settings. The sidebar entry **Manage
-reservations** lists pending approvals and all bookings with filters. Maintainers without the **Manage Resources**
-permission may have to reload the page once before the entry appears.
+reason, end any running booking early and edit the resource's reservation settings. On the **Reservations** page,
+**All** shows the bookings of their resources in the calendar, and the **To approve** tab lists what waits for their
+decision (see [Using Reservations](plugins/reservations/using-reservations.md#approval)).
 
 ### Bookable hours
 
@@ -130,7 +130,7 @@ reservations":
 | Requested new time not accepted                                                                                                        | The new time was rejected, nobody decided in time, the machine lost slots, or reservations were switched off. The booking stays as it was. |
 | Booking cancelled by the holder / Running booking ended by the holder                                                                  | The holder cancelled or ended the booking, on the web or at a reader.                                                                      |
 | Not checked in, booking released                                                                                                       | A booking was released as a no-show.                                                                                                       |
-| Reminder 48 h before: still needed? / Reminder 24 h before                                                                             | The reminders before a booking.                                                                                                            |
+| Reminder 48 h before: are you still coming? / Reminder 24 h before                                                                     | The reminders before a booking.                                                                                                            |
 | Maintenance affects a requested new time                                                                                               | Maintenance overlaps a new time that waits for approval. The request can still be approved.                                                |
 | Maintenance affects a booking / Resource has a problem / Resource works again                                                          | Maintenance or the health of the resource affects a booking.                                                                               |
 | Reserved soon (to the current user) / Booking started, resource still in use / Booking started, please finish                          | Handover and overrun notices.                                                                                                              |

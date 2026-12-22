@@ -11,7 +11,6 @@ import type {
   IcalFeed,
   IcalFeedSecret,
   IcalSelection,
-  ManagedReservationList,
   NamedEntity,
   Reservation,
   ReservationStatus,
@@ -128,16 +127,20 @@ export const getBookingDay = ({ resourceId, ...query }: BookingDayQuery, signal?
 export const listMine = (scope: 'upcoming' | 'past', status?: ReservationStatus) =>
   request<Reservation[]>('/mine', { query: { scope, status } });
 
-export interface ManageFilter {
-  resourceId?: number;
-  status?: ReservationStatus;
-  from?: string;
-  to?: string;
-  page: number;
+export type CalendarScope = 'mine' | 'all';
+
+export interface CalendarAnswer {
+  items: Reservation[];
+  /** More bookings overlap the range than one answer holds. */
+  truncated: boolean;
 }
 
-export const listManaged = (filter: ManageFilter) =>
-  request<ManagedReservationList>('/manage', { query: { ...filter } });
+export const getCalendar = (scope: CalendarScope, from: string, to: string, signal?: AbortSignal) =>
+  request<CalendarAnswer>('/calendar', { query: { scope, from, to }, signal });
+
+/** Pending bookings and open time changes of the managed resources, earliest first. */
+export const listAwaitingDecision = (signal?: AbortSignal) =>
+  request<Reservation[]>('/manage/awaiting-decision', { signal });
 
 let manageAccessInFlight: Promise<{ isManager: boolean }> | null = null;
 
@@ -183,6 +186,12 @@ export const changeReservation = (id: number, input: ChangeReservationInput) =>
 
 export type ReservationAction =
   'cancel' | 'end-early' | 'keep' | 'approve' | 'reject' | 'approve-change' | 'reject-change' | 'withdraw-change';
+
+/**
+ * The actions the booking lists offer, each asked in a confirmation dialog first. "keep" is not one: it answers the
+ * "Are you still coming?" question, which is already on screen.
+ */
+export type AskedAction = Exclude<ReservationAction, 'keep'>;
 
 type Actionable = Pick<Reservation, 'id' | 'changeCount' | 'change'>;
 

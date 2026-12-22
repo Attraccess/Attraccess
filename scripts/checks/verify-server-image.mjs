@@ -11,6 +11,8 @@ const hostBundled = new Set(['@attraccess/plugins-backend-sdk']);
 export const devOnlyPackages = [
   '@nestjs/schematics',
   '@nestjs/testing',
+  '@typescript/typescript-linux-arm64',
+  '@typescript/typescript-linux-x64',
   'identity-obj-proxy',
   'swagger-typescript-api',
 ];

@@ -1,0 +1,119 @@
+{
+  "status": {
+    "connected": "Connected",
+    "connecting": "Connecting…",
+    "error": "Error",
+    "notInUse": "Not in use",
+    "retryingSince": "retrying since {{time}}",
+    "unknown": "Unknown",
+    "ariaLabel": "Connection status: {{state}}",
+    "notInUseHint": "Nothing subscribes to this server, so Attraccess holds no connection to it."
+  },
+  "sections": {
+    "connection": "Connection",
+    "login": "Login",
+    "tls": "TLS",
+    "advanced": "Advanced",
+    "scada": "SCADA feed",
+    "explorer": "Message explorer"
+  },
+  "fields": {
+    "name": "Name",
+    "namePlaceholder": "My MQTT Server",
+    "nameRequired": "Enter a name.",
+    "host": "Host",
+    "hostPlaceholder": "mqtt.example.com",
+    "hostRequired": "Enter the host name or IP address.",
+    "port": "Port",
+    "portPlaceholder": "1883",
+    "portInvalid": "Enter a whole number from 1 to 65535.",
+    "useTls": "Use TLS/SSL",
+    "username": "Username (Optional)",
+    "usernamePlaceholder": "mqtt_user",
+    "password": "Password (Optional)",
+    "passwordPlaceholder": "••••••••",
+    "newPassword": "New password (Optional)",
+    "newPasswordPlaceholder": "Enter a replacement password",
+    "passwordSaved": "Leave empty to keep the saved password, or type to replace it. Saved passwords are never displayed. After changing the address or TLS settings, type the password to test them.",
+    "clearPassword": "Clear saved password",
+    "clearPasswordDescription": "Removes the saved password when you save the server. Uncheck to enter a replacement instead.",
+    "clientId": "Client ID (Optional)",
+    "clientIdPlaceholder": "attraccess-client",
+    "publishQos": "Default publish QoS",
+    "publishRetain": "Retain published messages by default",
+    "subscribeQos": "Default subscription QoS",
+    "qosOption": {
+      "0": "0 - At most once (fire and forget)",
+      "1": "1 - At least once (acknowledged)",
+      "2": "2 - Exactly once (two-phase handshake)"
+    },
+    "caCert": "CA Certificate (Optional)",
+    "caCertPlaceholder": "-----BEGIN CERTIFICATE-----\n...\n-----END CERTIFICATE-----",
+    "caCertDescription": "PEM-encoded CA certificate used to verify the broker. Needed for brokers with a private or self-signed certificate.",
+    "tlsServername": "Certificate Hostname (Optional)",
+    "tlsServernamePlaceholder": "mqtt.example.com",
+    "tlsServernameDescription": "Hostname to verify the certificate against. Use this when connecting by IP but the certificate was issued for a hostname.",
+    "tlsInsecure": "Skip certificate verification",
+    "tlsInsecureWarningTitle": "Unsafe configuration",
+    "tlsInsecureWarning": "Certificate verification is disabled for this server. The connection is encrypted but not protected against man-in-the-middle attacks. Only use this on a trusted network."
+  },
+  "test": {
+    "button": "Test connection",
+    "running": "Testing the connection…",
+    "works": "Connection works",
+    "worksDetail": "Every step passed in {{ms}} ms.",
+    "fails": "Failed at {{step}}: {{message}}",
+    "failsWithoutMessage": "Failed at {{step}}",
+    "unsaved": "The settings as they are in the form were tested, not the saved ones.",
+    "outdated": "The settings changed after this test. Test again to check them.",
+    "requestFailed": "The test could not be run",
+    "stepNames": {
+      "dns": "DNS lookup",
+      "tcp": "TCP connection",
+      "tls": "TLS handshake",
+      "login": "login"
+    },
+    "stepShort": {
+      "dns": "DNS",
+      "tcp": "TCP",
+      "tls": "TLS",
+      "login": "Login"
+    },
+    "stepStatus": {
+      "ok": "passed",
+      "failed": "failed",
+      "skipped": "skipped",
+      "not_run": "not run"
+    }
+  },
+  "edit": {
+    "title": "Edit MQTT Server",
+    "save": "Save",
+    "saved": "MQTT Server Updated",
+    "savedDesc": "The MQTT server has been successfully updated.",
+    "failedToUpdate": "Failed to update MQTT server.",
+    "errorGeneric": "Error",
+    "notFound": "This MQTT server does not exist or could not be loaded."
+  },
+  "wizard": {
+    "title": "Add MQTT Server",
+    "steps": {
+      "address": "Address",
+      "login": "Login",
+      "test": "Test & save"
+    },
+    "stepsLabel": "Steps",
+    "stepHeading": "Step {{current}} of {{total}}: {{label}}",
+    "next": "Next",
+    "back": "Back",
+    "cancel": "Cancel",
+    "testAgain": "Test again",
+    "save": "Save",
+    "saveAnyway": "Save anyway",
+    "created": "MQTT Server Created",
+    "createdDesc": "A new MQTT server has been successfully created.",
+    "failedToCreate": "Failed to create MQTT server.",
+    "errorGeneric": "Error",
+    "testHint": "A failed test does not stop you from saving: the broker may only be reachable later."
+  }
+}

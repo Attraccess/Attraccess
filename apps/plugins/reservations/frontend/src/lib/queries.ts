@@ -1,6 +1,6 @@
 import { createPluginApiClient } from '@attraccess/plugins-frontend-sdk';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback, useMemo } from 'react';
+import { useCallback } from 'react';
 import {
   getAvailability,
   getBookingDay,
@@ -12,11 +12,12 @@ import {
   getPendingDecision,
   getReservation,
   listFeeds,
-  listManaged,
+  getCalendar,
+  listAwaitingDecision,
   listMine,
   type BookingDayQuery,
   type BookingMonthQuery,
-  type ManageFilter,
+  type CalendarScope,
 } from '../api';
 import { browserTimeZone } from './time';
 import type { ReservationStatus } from './types';
@@ -36,7 +37,8 @@ export const keys = {
   bookingDay: (query: BookingDayQuery | null) => [ROOT_KEY, 'booking-day', query],
   pending: (resourceId: number) => [ROOT_KEY, 'pending-decision', resourceId],
   mine: (scope: string, status?: string) => [ROOT_KEY, 'mine', scope, status ?? 'all'],
-  managed: (filter: ManageFilter) => [ROOT_KEY, 'managed', filter],
+  calendar: (scope: CalendarScope, from: string, to: string) => [ROOT_KEY, 'calendar', scope, from, to],
+  awaitingDecision: () => [ROOT_KEY, 'awaiting-decision'],
   reservation: (id: number) => [ROOT_KEY, 'reservation', id],
   feeds: () => [ROOT_KEY, 'feeds'],
   managerAccess: (resourceId: number) => [ROOT_KEY, 'manager-access', resourceId],
@@ -135,13 +137,25 @@ export function useMyReservations(scope: 'upcoming' | 'past', status?: Reservati
   return useQuery({ queryKey: keys.mine(scope, status), queryFn: () => listMine(scope, status), retry: false });
 }
 
-export function useManagedReservations(filter: ManageFilter) {
-  const stable = useMemo(() => filter, [filter]);
+/** The bookings of a calendar period; the last period stays visible while the next one loads. */
+export function useCalendar(scope: CalendarScope, from: Date, to: Date) {
+  const fromIso = from.toISOString();
+  const toIso = to.toISOString();
   return useQuery({
-    queryKey: keys.managed(stable),
-    queryFn: () => listManaged(stable),
+    queryKey: keys.calendar(scope, fromIso, toIso),
+    queryFn: ({ signal }) => getCalendar(scope, fromIso, toIso, signal),
     retry: false,
-    placeholderData: (previous) => previous,
+    placeholderData: keepPreviousData,
+  });
+}
+
+/** What waits for a manager's decision; only fetched for managers. */
+export function useAwaitingDecision(enabled: boolean) {
+  return useQuery({
+    queryKey: keys.awaitingDecision(),
+    queryFn: ({ signal }) => listAwaitingDecision(signal),
+    enabled,
+    retry: false,
   });
 }
 

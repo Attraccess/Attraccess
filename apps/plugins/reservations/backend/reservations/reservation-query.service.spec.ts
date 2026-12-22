@@ -179,6 +179,91 @@ describe('ReservationQueryService', () => {
     expect((await h.queries.listManaged(principal(50), { page: 1, status: 'cancelled' })).total).toBe(0);
   });
 
+  describe('calendar', () => {
+    it('validates the range', async () => {
+      await expect(h.queries.calendar(alice, 'mine', range[1], range[0])).rejects.toMatchObject({
+        code: 'INVALID_RANGE',
+      });
+      await expect(h.queries.calendar(alice, 'mine', range[0], at('2026-09-01T00:00:00'))).rejects.toMatchObject({
+        code: 'RANGE_TOO_LARGE',
+      });
+    });
+
+    it('lists my bookings of any status overlapping the range, earliest first', async () => {
+      await h.enable(2);
+      const late = await h.reservations.create(alice, { resourceId: 2, ...slot(14, 15) });
+      const early = await h.reservations.create(alice, { resourceId: 1, ...slot(8, 9) });
+      const cancelled = await h.reservations.create(alice, { resourceId: 1, ...slot(10, 11) });
+      await h.reservations.cancel(alice, cancelled.id);
+      await h.reservations.create(alice, { resourceId: 1, ...slot(8, 9, '2026-06-09') });
+      await h.reservations.create(bob, { resourceId: 1, ...slot(12, 13) });
+      const answer = await h.queries.calendar(alice, 'mine', ...range);
+      expect(answer.truncated).toBe(false);
+      expect(answer.items.map((r) => r.id)).toEqual([early.id, cancelled.id, late.id]);
+    });
+
+    it('adds the managed resources for scope all, without duplicates, and refuses non-managers', async () => {
+      await h.enable(2);
+      const own = await h.reservations.create(manager, { resourceId: 2, ...slot(7, 8) });
+      const ownManaged = await h.reservations.create(manager, { resourceId: 1, ...slot(16, 17) });
+      const alices = await h.reservations.create(alice, { resourceId: 1, ...slot(8, 9) });
+      await h.reservations.create(alice, { resourceId: 2, ...slot(9, 10) });
+      const answer = await h.queries.calendar(manager, 'all', ...range);
+      expect(answer.items.map((r) => r.id)).toEqual([own.id, alices.id, ownManaged.id]);
+      expect(answer.items[1]).toMatchObject({ userName: 'user10' });
+      await expect(h.queries.calendar(bob, 'all', ...range)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+    });
+  });
+
+  it('lists what awaits a decision: pending bookings and open time changes, earliest first', async () => {
+    await h.enable(1, { approvalRequired: true });
+    await h.enable(2, { approvalRequired: true });
+    const later = await h.reservations.create(alice, { resourceId: 1, ...slot(14, 15) });
+    const moved = await h.reservations.create(bob, { resourceId: 1, ...slot(8, 9) });
+    await h.reservations.approve(manager, moved.id);
+    await h.changes.change(bob, moved.id, { startTime: slot(10, 11).startTime, endTime: slot(10, 11).endTime });
+    const decided = await h.reservations.create(alice, { resourceId: 1, ...slot(16, 17) });
+    await h.reservations.approve(manager, decided.id);
+    await h.reservations.create(alice, { resourceId: 2, ...slot(8, 9) });
+    expect((await h.queries.awaitingDecision(manager)).map((r) => r.id)).toEqual([moved.id, later.id]);
+    await expect(h.queries.awaitingDecision(bob)).rejects.toMatchObject({ code: 'FORBIDDEN' });
+  });
+
+  it('leaves out pending bookings that already started, but keeps a running booking asking for a new end', async () => {
+    await h.enable(1, { approvalRequired: true });
+    await h.enable(2, { approvalRequired: true });
+    h.makeManager(99, 2);
+    const started = await h.reservations.create(alice, { resourceId: 1, ...slot(9, 10) });
+    const running = await h.reservations.create(bob, { resourceId: 2, ...slot(9, 12) });
+    await h.reservations.approve(manager, running.id);
+    const next = await h.reservations.create(alice, { resourceId: 1, ...slot(14, 15) });
+    h.setNow(at('2026-06-02T09:30:00'));
+    await h.changes.change(bob, running.id, { startTime: slot(9, 13).startTime, endTime: slot(9, 13).endTime });
+    const ids = (await h.queries.awaitingDecision(manager)).map((r) => r.id);
+    expect(ids).toEqual([running.id, next.id]);
+    expect(ids).not.toContain(started.id);
+  });
+
+  it('asks the store for the earliest bookings first, so a cut-off list keeps the soonest', async () => {
+    await h.enable(1, { approvalRequired: true });
+    const first = await h.reservations.create(alice, { resourceId: 1, ...slot(8, 9) });
+    const second = await h.reservations.create(alice, { resourceId: 1, ...slot(10, 11) });
+    await h.reservations.create(alice, { resourceId: 1, ...slot(12, 13) });
+    const { items } = await h.store.listManaged({
+      resourceIds: [1],
+      status: 'pending',
+      skip: 0,
+      take: 2,
+      order: 'asc',
+      withTotal: false,
+    });
+    expect(items.map((r) => r.id)).toEqual([first.id, second.id]);
+    const spy = jest.spyOn(h.store, 'listManaged');
+    await h.queries.awaitingDecision(manager);
+    await h.queries.calendar(manager, 'all', ...range);
+    expect(spy.mock.calls.map(([filter]) => filter.order)).toEqual(['asc', 'asc']);
+  });
+
   it('answers 404 for resources the caller cannot see, like unknown ones', async () => {
     h.state.hidden.add(1);
     await expect(h.queries.availability(bob, 1, ...range)).rejects.toMatchObject({ code: 'RESOURCE_NOT_FOUND' });

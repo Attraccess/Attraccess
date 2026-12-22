@@ -1,13 +1,33 @@
 import type { MqttServerConnectionConfig, PluginContext } from '@attraccess/plugins-backend-sdk';
 import { HttpException, HttpStatus } from '@nestjs/common';
+import { tablesOf } from '../settings/storage';
 
-// Resolves the MQTT server's connection config (ACCESS_MQTT_SERVERS gates the
-// call; the core decrypts the credentials) or answers 404 for an unknown server.
-export async function requireMqttServerConfig(
-  context: Pick<PluginContext, 'getMqttServerConfig'>,
+/** The connection config of the core plus the management port this plugin keeps for the server. */
+export type RabbitmqServerConfig = MqttServerConnectionConfig & {
+  /** 1-65535; null uses the default of the management API. */
+  readonly managementPort?: number | null;
+};
+
+type ConfigContext = Pick<PluginContext, 'getMqttServerConfig' | 'storage'>;
+
+// The MQTT server's connection config (ACCESS_MQTT_SERVERS gates the call; the core decrypts the credentials), with
+// the management port from the plugin's own storage; null for an unknown server.
+export async function loadMqttServerConfig(
+  context: ConfigContext,
   mqttServerId: number,
-): Promise<MqttServerConnectionConfig> {
+): Promise<RabbitmqServerConfig | null> {
   const config = await context.getMqttServerConfig(mqttServerId);
+  if (!config) return null;
+  const settings = await tablesOf(context).serverSettings.findOne({ where: { mqttServerId } });
+  return { ...config, managementPort: settings?.managementPort ?? null };
+}
+
+// The same, or 404 for an unknown server.
+export async function requireMqttServerConfig(
+  context: ConfigContext,
+  mqttServerId: number,
+): Promise<RabbitmqServerConfig> {
+  const config = await loadMqttServerConfig(context, mqttServerId);
   if (!config) {
     throw new HttpException('MQTT server not found.', HttpStatus.NOT_FOUND);
   }

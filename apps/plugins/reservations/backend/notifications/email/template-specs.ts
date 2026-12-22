@@ -26,6 +26,10 @@ export interface TemplateSpec {
    * recognise an installed body nobody edited (`previousBodies`), so it moves to the current one.
    */
   retired?: Readonly<Record<string, Paragraph>>;
+  /** Button labels (and links, if they changed) an earlier release shipped, by button key. */
+  retiredButtons?: Readonly<Record<string, { en: string; de: string; path?: string }>>;
+  /** The subject an earlier release shipped, with the same placeholders as `subject`. */
+  retiredSubject?: { en: string; de: string };
 }
 
 const OPEN: Button = {
@@ -187,20 +191,25 @@ export const TEMPLATE_SPECS = [
   },
   {
     id: 'still-needed',
-    label: { en: 'Reminder 48 h before: still needed?', de: 'Erinnerung 48 Std. vorher: noch benötigt?' },
-    subject: { en: 'Do you still need {resource}?', de: 'Brauchen Sie {resource} noch?' },
+    label: {
+      en: 'Reminder 48 h before: are you still coming?',
+      de: 'Erinnerung 48 Std. vorher: Kommen Sie noch?',
+    },
+    // Only {resource}: an installed English subject an admin edited keeps its placeholders, and the German subject
+    // still moves on (previousTranslations), so a new placeholder would stay unfilled there.
+    subject: { en: 'Are you still coming? {resource}', de: 'Kommen Sie noch? {resource}' },
     paragraphs: [
       [
         'body',
-        'Your booking of <strong>{resource}</strong> for {when} starts within the next two days. Please tell us whether you still need it. If you do not answer, the booking stays.',
-        'Ihre Reservierung von <strong>{resource}</strong> für {when} beginnt in den nächsten zwei Tagen. Bitte geben Sie uns Bescheid, ob Sie sie noch brauchen. Ohne Antwort bleibt die Reservierung bestehen.',
+        'Your booking of <strong>{resource}</strong> for {when} starts within the next two days. Are you still coming? Confirm that you still need it, or cancel it so others can book the time. If you do not answer, the booking stays.',
+        'Ihre Reservierung von <strong>{resource}</strong> für {when} beginnt in den nächsten zwei Tagen. Kommen Sie noch? Bestätigen Sie, dass Sie sie noch brauchen, oder stornieren Sie sie, damit andere die Zeit buchen können. Ohne Antwort bleibt die Reservierung bestehen.',
       ],
     ],
     buttons: [
       {
         key: 'button_keep',
-        en: 'Keep booking',
-        de: 'Reservierung behalten',
+        en: "Yes, I'm coming",
+        de: 'Ja, ich komme',
         path: '/reservations/{{reservation.id}}?action=keep',
       },
       {
@@ -210,6 +219,16 @@ export const TEMPLATE_SPECS = [
         path: '/reservations/{{reservation.id}}?action=cancel',
       },
     ],
+    // ATT-1694: the "still needed?" wording before it asked "Are you still coming?".
+    retired: {
+      body: [
+        'body',
+        'Your booking of <strong>{resource}</strong> for {when} starts within the next two days. Please tell us whether you still need it. If you do not answer, the booking stays.',
+        'Ihre Reservierung von <strong>{resource}</strong> für {when} beginnt in den nächsten zwei Tagen. Bitte geben Sie uns Bescheid, ob Sie sie noch brauchen. Ohne Antwort bleibt die Reservierung bestehen.',
+      ],
+    },
+    retiredButtons: { button_keep: { en: 'Keep booking', de: 'Reservierung behalten' } },
+    retiredSubject: { en: 'Do you still need {resource}?', de: 'Brauchen Sie {resource} noch?' },
   },
   {
     id: 'reminder-24h',
@@ -367,6 +386,10 @@ export const TEMPLATE_SPECS = [
         '{actor} hat <strong>{resource}</strong> während der Reservierung von {holder} ({when}) gestartet.',
       ],
     ],
-    buttons: [{ key: 'button', en: 'Open reservations', de: 'Reservierungen öffnen', path: '/reservations/manage' }],
+    // The running booking itself: the old manage link now lands on the approvals, where it never is (ATT-1693).
+    buttons: [{ key: 'button', en: OPEN.en, de: OPEN.de, path: OPEN.path }],
+    retiredButtons: {
+      button: { en: 'Open reservations', de: 'Reservierungen öffnen', path: '/reservations/manage' },
+    },
   },
 ] as const satisfies readonly TemplateSpec[];

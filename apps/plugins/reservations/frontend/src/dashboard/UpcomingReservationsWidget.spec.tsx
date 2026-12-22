@@ -49,7 +49,7 @@ describe('UpcomingReservationsWidget', () => {
     expect(container.querySelectorAll('[data-cy="reservations-widget-item"]')).toHaveLength(3);
   });
 
-  it('shows the next booking with a relative start on the small size, without Manage', async () => {
+  it('shows the next booking with a relative start on the small size, without the approvals link', async () => {
     mockFetch({ ...timezone, 'GET /mine': bookings(3), 'GET /manage/access': { isManager: true } });
     const { container } = renderWithProviders(<UpcomingReservationsWidget size="small" isPreview={false} />);
 
@@ -57,7 +57,7 @@ describe('UpcomingReservationsWidget', () => {
     expect(screen.getByText('Next')).toBeInTheDocument();
     expect(screen.getByText('in 2 hr.')).toBeInTheDocument();
     expect(container.querySelectorAll('[data-cy="reservations-widget-item"]')).toHaveLength(1);
-    expect(screen.queryByRole('link', { name: 'Manage' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'To approve' })).not.toBeInTheDocument();
   });
 
   it('shows a date instead of a relative start for bookings more than a day away', async () => {
@@ -78,7 +78,7 @@ describe('UpcomingReservationsWidget', () => {
     ['medium', 3],
     ['large', 7],
   ] as const)(
-    'lists the next bookings on the %s size, marks unconfirmed ones and offers Manage to managers',
+    'lists the next bookings on the %s size, marks unconfirmed ones and offers the approvals to managers',
     async (size, count) => {
       mockFetch({ ...timezone, 'GET /mine': bookings(9), 'GET /manage/access': { isManager: true } });
       const { container } = renderWithProviders(<UpcomingReservationsWidget size={size} isPreview={false} />);
@@ -88,16 +88,19 @@ describe('UpcomingReservationsWidget', () => {
       expect(screen.getByRole('link', { name: /^Laser 1/ })).toHaveAttribute('href', '/reservations/1');
       expect(screen.queryByText(`Laser ${count + 1}`)).not.toBeInTheDocument();
       expect(screen.getAllByText('Waiting for approval')).toHaveLength(1);
-      expect(await screen.findByRole('link', { name: 'Manage' })).toHaveAttribute('href', '/reservations/manage');
+      expect(await screen.findByRole('link', { name: 'To approve' })).toHaveAttribute(
+        'href',
+        '/reservations/approvals',
+      );
       expect(screen.queryByRole('link', { name: 'My reservations' })).not.toBeInTheDocument();
     },
   );
 
-  it('shows the empty state and no Manage link without manage access', async () => {
+  it('shows the empty state and no approvals link without manage access', async () => {
     mockFetch({ ...timezone, 'GET /mine': [], 'GET /manage/access': { isManager: false } });
     renderWithProviders(<UpcomingReservationsWidget />);
 
     expect(await screen.findByText('No upcoming reservations.')).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Manage' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'To approve' })).not.toBeInTheDocument();
   });
 });

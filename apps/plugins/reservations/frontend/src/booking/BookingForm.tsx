@@ -2,7 +2,7 @@ import { Button, StatusAlert, StatusDialog, TableDataLoadingIndicator } from '@a
 import { ModalBody, ModalFooter } from '@heroui/react';
 import { useMutation } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
-import { createReservation, ReservationsApiError, type ReservationAction } from '../api';
+import { createReservation, ReservationsApiError, type AskedAction } from '../api';
 import { useReservationsTranslations } from '../i18n';
 import { wantedAt, type WantedTime } from '../lib/bookingTime';
 import { describeCode, describeError } from '../lib/errors';
@@ -31,7 +31,7 @@ interface Props {
   onBooked: (reservation: Reservation) => void;
   onClose: () => void;
   /** What can be done with the own bookings listed when the limit is reached. */
-  onAction: (action: ReservationAction, reservation: Reservation) => void;
+  onAction: (action: AskedAction, reservation: Reservation) => void;
   onChange: (reservation: Reservation) => void;
 }
 

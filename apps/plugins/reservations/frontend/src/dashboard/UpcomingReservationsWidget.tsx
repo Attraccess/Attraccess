@@ -106,7 +106,7 @@ export function UpcomingReservationsWidget({ size = 'medium' }: Partial<Dashboar
     <div className="rv:flex rv:min-w-0 rv:flex-col rv:gap-2" data-cy="reservations-widget">
       {renderList()}
       {size !== 'small' && isManager && (
-        <Link href="/reservations/manage" className="rv:text-sm" data-cy="reservations-widget-manage">
+        <Link href="/reservations/approvals" className="rv:text-sm" data-cy="reservations-widget-manage">
           {t('dashboard.manage')}
         </Link>
       )}

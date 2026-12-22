@@ -40,6 +40,8 @@ export interface Reservation {
   canCancel: boolean;
   canEndEarly: boolean;
   canKeep: boolean;
+  /** The 48 h reminder asked "Are you still coming?" and the holder has not answered yet. */
+  awaitsConfirmation: boolean;
   canDecide: boolean;
   canChange: boolean;
   /** The booking is running: only its end can change. */
@@ -144,13 +146,6 @@ export interface Availability {
   maintenance: MaintenanceSpan[];
   /** Effective session limit: how many bookings may overlap; 1 for exclusive resources. */
   slots: number;
-}
-
-export interface ManagedReservationList {
-  items: Reservation[];
-  total: number;
-  page: number;
-  pageSize: number;
 }
 
 export interface ResourceSettings {

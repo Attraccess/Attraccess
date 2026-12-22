@@ -2,7 +2,8 @@
 //
 // Slots: resource.overview (bookings section, keep-or-free question), resource.settings, user.account.
 // Dashboard widget: reservations-upcoming (the user's next bookings).
-// Routes: /reservations (my bookings), /reservations/manage, /reservations/:id (mail deep link).
+// Routes: /reservations (calendar), /reservations/approvals (managers), /reservations/manage (old link: redirects),
+// /reservations/:id (mail deep link).
 import './styles.css';
 import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import { CalendarCheckIcon, CalendarClockIcon, CalendarDaysIcon } from 'lucide-react';
@@ -21,7 +22,8 @@ import {
   type RouteConfig,
 } from '@attraccess/plugins-frontend-sdk';
 import type { PluginStore } from 'react-pluggable';
-import { getManageAccess, resetManageAccess } from './api';
+import { Navigate } from 'react-router-dom';
+import { resetManageAccess } from './api';
 import { UpcomingReservationsWidget } from './dashboard/UpcomingReservationsWidget';
 import de from './de.json';
 import en from './en.json';
@@ -29,9 +31,8 @@ import { IcalFeeds } from './ical/IcalFeeds';
 import { KeepFreeWatcher } from './overview/KeepFreeWatcher';
 import { ReservationsCard } from './overview/ReservationsCard';
 import { useReservationsSection } from './overview/useReservationsSection';
-import { ManagePage } from './pages/ManagePage';
-import { MyReservationsPage } from './pages/MyReservationsPage';
 import { ReservationDeepLinkPage } from './pages/ReservationDeepLinkPage';
+import { ReservationsPage } from './pages/ReservationsPage';
 import { ResourceSettingsForm } from './settings/ResourceSettingsForm';
 import { settingsItems } from './settings/settingsItems';
 
@@ -40,14 +41,8 @@ import { settingsItems } from './settings/settingsItems';
 const labels = () => (useTranslationState.getState().language === 'de' ? de : en);
 
 export default class ReservationsPlugin implements AttraccessFrontendPlugin {
-  // Users who manage reservations: resources.update holders at once, maintainers/introducers
-  // once `GET /manage/access` has answered.
   pluginStore!: PluginStore;
-  private isManager = false;
-  /** Bumped on every auth change, so an answer for an earlier session cannot win. */
-  private authGeneration = 0;
   private authUserId: number | undefined;
-  private readonly sidebarListeners = new Set<() => void>();
 
   getPluginName(): string {
     return 'reservations-plugin@0.3.0';
@@ -70,36 +65,10 @@ export default class ReservationsPlugin implements AttraccessFrontendPlugin {
   }
 
   onApiAuthStateChange(authData: null | AttraccessFrontendPluginAuthData): void {
-    const user = authData?.user as { id?: number; effectivePermissions?: string[] } | null | undefined;
+    // A new user never receives the previous user's answer to "do I manage anything?".
+    const user = authData?.user as { id?: number } | null | undefined;
     if (user?.id !== this.authUserId) resetManageAccess();
     this.authUserId = user?.id;
-    const generation = ++this.authGeneration;
-    const direct = user?.effectivePermissions?.includes('resources.update') ?? false;
-    if (!user || direct) {
-      this.setManager(direct);
-      return;
-    }
-    // Repeated notifications while a probe runs share its request (see getManageAccess).
-    void getManageAccess()
-      .then(
-        ({ isManager }) => isManager,
-        () => false,
-      )
-      .then((isManager) => {
-        if (generation === this.authGeneration) this.setManager(isManager);
-      });
-  }
-
-  /** The host reads the sidebar items again when this changes (it re-reads them on login but not after an async check). */
-  onSidebarItemsChange(listener: () => void): () => void {
-    this.sidebarListeners.add(listener);
-    return () => this.sidebarListeners.delete(listener);
-  }
-
-  private setManager(value: boolean): void {
-    if (value === this.isManager) return;
-    this.isManager = value;
-    this.sidebarListeners.forEach((listener) => listener());
   }
 
   onApiEndpointChange(_endpoint: string): void {
@@ -110,25 +79,23 @@ export default class ReservationsPlugin implements AttraccessFrontendPlugin {
     // Specific paths first; `/reservations/:id` is the mail deep link (needs a session; the host
     // shows its normal login for anonymous visitors and renders the page afterwards).
     return [
-      { path: '/reservations', authRequired: true, element: <MyReservationsPage /> },
-      { path: '/reservations/manage', authRequired: true, element: <ManagePage /> },
+      { path: '/reservations', authRequired: true, element: <ReservationsPage tab="calendar" /> },
+      { path: '/reservations/approvals', authRequired: true, element: <ReservationsPage tab="approvals" /> },
+      // The former manager page; mails and bookmarks may still point here.
+      { path: '/reservations/manage', authRequired: true, element: <Navigate to="/reservations/approvals" replace /> },
       { path: '/reservations/:id', authRequired: true, element: <ReservationDeepLinkPage /> },
     ];
   }
 
   getSidebarItems(): PluginSidebarItem[] {
-    const text = labels().sidebar;
-    const items: PluginSidebarItem[] = [
-      { label: text.my, path: '/reservations', icon: <CalendarClockIcon className="rv:w-5 rv:h-5" /> },
+    // One entry for everyone; managers find the approvals as a tab of the same page.
+    return [
+      {
+        label: labels().sidebar.reservations,
+        path: '/reservations',
+        icon: <CalendarClockIcon className="rv:w-5 rv:h-5" />,
+      },
     ];
-    if (this.isManager) {
-      items.push({
-        label: text.manage,
-        path: '/reservations/manage',
-        icon: <CalendarCheckIcon className="rv:size-4" />,
-      });
-    }
-    return items;
   }
 
   getDashboardWidgets(): PluginDashboardWidget[] {

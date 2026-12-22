@@ -78,7 +78,7 @@ describe('KeepFreeWatcher', () => {
     );
   });
 
-  it('keeps the booking when the dialog is closed with Keep', async () => {
+  it('keeps the booking when the dialog is closed with Keep the rest', async () => {
     const user = userEvent.setup();
     const calls = mockFetch({
       'GET /resources/3/availability': availability({ reservations: [running()] }),
@@ -87,7 +87,7 @@ describe('KeepFreeWatcher', () => {
     });
     renderWithProviders(<KeepFreeWatcher resourceId={3} />);
     await screen.findByRole('alertdialog');
-    await user.click(screen.getByRole('button', { name: 'Keep' }));
+    await user.click(screen.getByRole('button', { name: 'Keep the rest' }));
     await waitFor(() => expect(calls.some((call) => call.method === 'POST' && call.path === '/7/keep')).toBe(true));
   });
 
@@ -106,7 +106,7 @@ describe('KeepFreeWatcher', () => {
     });
     renderWithProviders(<KeepFreeWatcher resourceId={3} />);
     await screen.findByRole('alertdialog');
-    await user.click(screen.getByRole('button', { name: 'Keep' }));
+    await user.click(screen.getByRole('button', { name: 'Keep the rest' }));
     await waitFor(() => expect(answered).toBe(true));
     expect(await screen.findByRole('alertdialog')).toHaveTextContent(/Keep it or free the rest\?/);
   });

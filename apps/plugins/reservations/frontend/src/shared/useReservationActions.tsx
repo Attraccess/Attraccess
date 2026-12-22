@@ -2,7 +2,7 @@ import { StatusDialog } from '@attraccess/plugins-frontend-ui';
 import { Label, TextArea, TextField } from '@heroui/react';
 import { useMutation } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
-import { reservationAction, type ReservationAction } from '../api';
+import { reservationAction, type AskedAction } from '../api';
 import type { ChangeOutcome } from '../booking/ChangeBookingForm';
 import { ChangeBookingModal } from '../booking/ChangeBookingModal';
 import { useReservationsTranslations } from '../i18n';
@@ -12,7 +12,7 @@ import type { Reservation } from '../lib/types';
 import { useFormatters } from '../lib/useFormatters';
 
 interface Pending {
-  action: ReservationAction;
+  action: AskedAction;
   reservation: Reservation;
 }
 
@@ -21,12 +21,11 @@ interface Changed {
   outcome: ChangeOutcome;
 }
 
-const WITH_REASON = new Set<ReservationAction>(['approve', 'reject', 'approve-change', 'reject-change']);
+const WITH_REASON = new Set<AskedAction>(['approve', 'reject', 'approve-change', 'reject-change']);
 /** Mails show the text of an approval as a comment; everything else is a reason. */
-const WITH_COMMENT = new Set<ReservationAction>(['approve', 'approve-change']);
+const WITH_COMMENT = new Set<AskedAction>(['approve', 'approve-change']);
 
-const STATUS: Record<ReservationAction, 'info' | 'warning' | 'error'> = {
-  keep: 'info',
+const STATUS: Record<AskedAction, 'info' | 'warning' | 'error'> = {
   approve: 'info',
   'approve-change': 'info',
   reject: 'warning',
@@ -41,7 +40,7 @@ const STATUS: Record<ReservationAction, 'info' | 'warning' | 'error'> = {
  * before the user confirms in a StatusDialog; failures show a localised error dialog.
  */
 export function useReservationActions(
-  options: { timezone?: string | null; onDone?: (action: ReservationAction) => void } = {},
+  options: { timezone?: string | null; onDone?: (action: AskedAction) => void } = {},
 ) {
   const { t } = useReservationsTranslations();
   const format = useFormatters(options.timezone);
@@ -67,7 +66,7 @@ export function useReservationActions(
     },
   });
 
-  const ask = (action: ReservationAction, reservation: Reservation) => {
+  const ask = (action: AskedAction, reservation: Reservation) => {
     setReason('');
     setPending({ action, reservation });
   };
