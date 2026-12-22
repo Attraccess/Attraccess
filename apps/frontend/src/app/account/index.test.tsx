@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import AccountPage from './index';
+import { failedQuery } from '../../test-utils/failedQuery';
 const state = vi.hoisted(() => ({
   user: undefined as undefined | { id: number; username: string; effectivePermissions?: string[] },
   permission: false,
@@ -11,7 +12,7 @@ const state = vi.hoisted(() => ({
   options: {} as { onSuccess: () => void; onError: (error: unknown) => void },
   mcp: undefined as undefined | { url: string; oauthEnabled: boolean },
   grants: [] as { id: string }[],
-  grantsFailed: false,
+  grantsFailure: undefined as undefined | object,
 }));
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
@@ -30,8 +31,7 @@ vi.mock('../../components/toastProvider', () => ({
 }));
 vi.mock('@attraccess/react-query-client', () => ({
   useGetMcpConnectionInfo: () => ({ data: state.mcp }),
-  useListMcpOAuthGrants: () =>
-    state.grantsFailed ? { isError: true, error: new Error('down') } : { data: state.grants },
+  useListMcpOAuthGrants: () => state.grantsFailure ?? { data: state.grants },
   useRequestDeleteAccount: (_mutationKey: unknown, options: typeof state.options) => {
     state.options = options;
     return {
@@ -82,7 +82,7 @@ beforeEach(() => {
   state.permission = false;
   state.mcp = undefined;
   state.grants = [];
-  state.grantsFailed = false;
+  state.grantsFailure = undefined;
 });
 afterEach(cleanup);
 function open() {
@@ -182,7 +182,7 @@ it('keeps the MCP topic for revoking connected apps when this address offers no 
 it('keeps the MCP topic when the connected apps cannot be loaded, so old grants stay revocable', () => {
   state.user = { id: 7, username: 'member', effectivePermissions: [] };
   state.mcp = { url: 'http://192.168.1.50:3000/api/mcp', oauthEnabled: false };
-  state.grantsFailed = true;
+  state.grantsFailure = failedQuery();
   open();
 
   fireEvent.click(screen.getByRole('button', { name: /topics.mcp.title/ }));
