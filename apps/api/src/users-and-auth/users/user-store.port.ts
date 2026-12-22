@@ -43,7 +43,7 @@ export interface DeleteAccountRequest {
   requestedAt: Date;
 }
 
-/** What an email change replaced, to put back when the confirmation mail cannot be sent. */
+/** What an email change puts back when the confirmation mail cannot be sent. A pending password reset stays ended. */
 export interface EmailChangeSnapshot {
   email: string;
   isEmailVerified: boolean;

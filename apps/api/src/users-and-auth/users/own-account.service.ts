@@ -1,4 +1,5 @@
 import type { UserAccount } from '@attraccess/application-models';
+import type { AuthenticatedUser } from '@attraccess/plugins-backend-sdk';
 import { Inject, Injectable } from '@nestjs/common';
 import { identityAuditEvent } from '../../audit/policies/identity';
 import { AUDIT_RECORDER, AuditRecorder } from '../../audit/recorder/audit-event';
@@ -32,13 +33,18 @@ export class OwnAccountService {
     this.passwordService.notifyOwnPasswordChanged(user);
   }
 
-  async changeEmail(caller: IdentityCheckCaller, body: ChangeMyEmailDto): Promise<UserAccount> {
+  /** `user` is the caller with their permissions: `users.update` lifts the limit of mails to one mailbox. */
+  async changeEmail(
+    caller: IdentityCheckCaller,
+    body: ChangeMyEmailDto,
+    user: Pick<AuthenticatedUser, 'id' | 'effectivePermissions'>,
+  ): Promise<UserAccount> {
     await this.identityCheck.assertConfirmed(caller, body.identityCheck);
     const before = await this.usersService.findOne({ id: caller.userId });
-    const user = await this.usersService.changeEmail(caller.userId, body.email, { id: caller.userId });
+    const changed = await this.usersService.changeEmail(caller.userId, body.email, user);
     // Saving the current address again changes nothing.
-    if (user.email !== before?.email) await this.recordUpdate(caller, 'email');
-    return user;
+    if (changed.email !== before?.email) await this.recordUpdate(caller, 'email');
+    return changed;
   }
 
   private async recordUpdate(caller: IdentityCheckCaller, field: 'email' | 'password'): Promise<void> {

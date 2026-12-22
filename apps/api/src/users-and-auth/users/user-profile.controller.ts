@@ -3,6 +3,7 @@ import { Body, Controller, Get, HttpCode, Patch, Post, Req, UseInterceptors } fr
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { AuthenticatedRequest, AuthenticatedUser, SessionAuth } from '@attraccess/plugins-backend-sdk';
 import { AuthRateLimitInterceptor } from '../rate-limiting/auth-rate-limit.interceptor';
+import { LimitMailRequests } from '../rate-limiting/mail-request-limit.guard';
 import { AuthRateLimit } from '../rate-limiting/rate-limit.decorator';
 import { UsersService } from './users.service';
 import { UserAdministrationService } from './user-administration.service';
@@ -65,6 +66,7 @@ export class UserProfileController {
     };
   }
 
+  @LimitMailRequests('ownAccount')
   @SessionAuth()
   @Post('me/delete-request')
   @ApiOperation({ summary: 'Request account deletion email', operationId: 'requestDeleteAccount' })
@@ -72,6 +74,7 @@ export class UserProfileController {
     status: 200,
     description: 'Delete account confirmation email sent.',
   })
+  @ApiResponse({ status: 429, description: 'Too many requests.' })
   async requestDeleteAccount(@Req() request: AuthenticatedRequest): Promise<void> {
     try {
       await this.usersService.requestSelfDeletion(request.user.id);
@@ -138,6 +141,7 @@ export class UserProfileController {
     await this.ownAccount.changePassword(identityCheckCallerOf(request), body);
   }
 
+  @LimitMailRequests('ownAccount')
   @SessionAuth()
   @Patch('me/email')
   @UseInterceptors(RetryAfterInterceptor)
@@ -149,9 +153,10 @@ export class UserProfileController {
     description: 'NoLocalPassword: the account has no sign-in method, set a password first.',
   })
   @ApiResponse({ status: 423, description: 'AccountLocked: too many failed identity checks.' })
+  @ApiResponse({ status: 429, description: 'Too many requests, or too many verification emails to this address.' })
   async changeMyEmail(@Req() request: SessionAuthenticatedRequest, @Body() body: ChangeMyEmailDto): Promise<UserDto> {
     try {
-      return toUserAccountDto(await this.ownAccount.changeEmail(identityCheckCallerOf(request), body));
+      return toUserAccountDto(await this.ownAccount.changeEmail(identityCheckCallerOf(request), body, request.user));
     } catch (error) {
       throw mapEmailSendError(error);
     }
