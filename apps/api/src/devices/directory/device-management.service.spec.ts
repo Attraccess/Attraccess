@@ -153,7 +153,7 @@ describe('the device management service', () => {
     const rename = (of: typeof device) => service.rename(of, 'New', actor, none);
     await expect(rename({ ...device, deviceId: 'nope' })).rejects.toMatchObject({
       status: 404,
-      response: { text: { de: 'Dieses Gerät gibt es nicht.' } },
+      response: { message: 'There is no such device.', text: { de: 'Dieses Gerät gibt es nicht.' } },
     });
     jest.spyOn(provider, 'describe').mockRejectedValue(new Error('down'));
     await expect(rename(device)).rejects.toMatchObject({

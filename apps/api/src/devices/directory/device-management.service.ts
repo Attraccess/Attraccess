@@ -101,8 +101,8 @@ export class DeviceManagementService {
       error: 'Bad Gateway',
       message: 'The devices of this provider cannot be reached now.',
       text: {
-        en: 'The devices of this provider cannot be reached now.',
-        de: 'Die Geräte dieses Anbieters sind gerade nicht erreichbar.',
+        en: 'The devices cannot be read at the moment.',
+        de: 'Die Geräte können im Moment nicht gelesen werden.',
       },
     });
   }

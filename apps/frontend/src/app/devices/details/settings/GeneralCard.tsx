@@ -1,9 +1,10 @@
 import type { PluginDeviceDetails } from '@attraccess/plugins-frontend-sdk';
-import { useDevicesRename } from '@attraccess/react-query-client';
+import { useDevicesRename, type ApiError } from '@attraccess/react-query-client';
 import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { Card, Input, Label, TextField } from '@heroui/react';
-import { useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { useToastMessage } from '../../../../components/toastProvider';
+import { getApiErrorCode } from '../../../../utils/apiError';
 import { deviceErrorText } from '../../shared/deviceErrorText';
 import { useRefreshDevices } from '../../shared/useRefreshDevices';
 import { useDetailsTranslations } from '../useDetailsTranslations';
@@ -21,6 +22,16 @@ export function GeneralCard({ device }: Readonly<GeneralCardProps>) {
   const { mutateAsync, isPending } = useDevicesRename();
   // Why the last save failed. It stays until the name is edited or saved again.
   const [failure, setFailure] = useState<unknown>(null);
+  const failureId = useId();
+  // A device may take many seconds to refuse, and the user may have left the tab by then.
+  const isShown = useRef(false);
+  useEffect(() => {
+    isShown.current = true;
+    return () => {
+      isShown.current = false;
+    };
+  }, []);
+  const reasonOf = (error: unknown) => deviceErrorText(error, t('settings.renameForbidden'), language);
   const isChanged = name.trim() !== '' && name.trim() !== device.name;
 
   const edit = (value: string) => {
@@ -35,7 +46,10 @@ export function GeneralCard({ device }: Readonly<GeneralCardProps>) {
       toast.success({ title: t('settings.renamed') });
       void refresh();
     } catch (error) {
-      setFailure(error);
+      if (isShown.current) setFailure(error);
+      else toast.error({ title: t('settings.renameError'), description: reasonOf(error) });
+      // The name may have reached the device after all, and the user is told to check it.
+      if (getApiErrorCode(error as ApiError | Error) === 'timeout') void refresh();
     }
   };
 
@@ -49,17 +63,23 @@ export function GeneralCard({ device }: Readonly<GeneralCardProps>) {
       <Card.Content className="flex flex-col gap-4">
         {device.renamable ? (
           <>
-            <TextField variant="secondary" value={name} onChange={edit} maxLength={200} data-cy="device-settings-name">
+            <TextField
+              variant="secondary"
+              value={name}
+              onChange={edit}
+              maxLength={200}
+              isDisabled={isPending}
+              aria-describedby={failure === null ? undefined : failureId}
+              data-cy="device-settings-name"
+            >
               <Label>{t('settings.name')}</Label>
               <Input variant="secondary" autoComplete="off" />
             </TextField>
             {failure !== null && (
-              <div role="alert" data-cy="device-settings-name-error">
+              <div id={failureId} role="alert" data-cy="device-settings-name-error">
                 <StatusAlert status="danger" title={t('settings.renameError')}>
                   {/* A provider's message may hold a long unbroken word, such as a URL: it must not leave a phone screen. */}
-                  <span className="wrap-anywhere">
-                    {deviceErrorText(failure, t('settings.renameForbidden'), language)}
-                  </span>
+                  <span className="wrap-anywhere">{reasonOf(failure)}</span>
                 </StatusAlert>
               </div>
             )}
