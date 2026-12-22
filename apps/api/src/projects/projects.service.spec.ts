@@ -550,7 +550,10 @@ describe('ProjectsService', () => {
         }
         for (let i = 0; i < 15; i += 1) await fixture.service.createProjectInvitation(2, 3, 100 + i);
 
-        await expect(fixture.service.createProjectInvitation(2, 3, 200)).rejects.toMatchObject(refusal);
+        // Refused for the inviter, so the invited user is not counted either.
+        for (let i = 0; i < 5; i += 1) {
+          await expect(fixture.service.createProjectInvitation(2, 3, 200)).rejects.toMatchObject(refusal);
+        }
         await expect(fixture.service.createProjectInvitation(6, 3, 200)).resolves.toBeDefined();
       });
 
