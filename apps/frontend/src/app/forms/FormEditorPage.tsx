@@ -28,16 +28,11 @@ import {
   toEditableForm,
 } from './editor/formPayloads';
 import { NotFound } from '../not-found';
-import { DEFAULT_RETRIES } from '../../api/queryClient';
 import { useFormsTranslations } from './useFormsTranslations';
 
 type EditorTab = 'form' | 'submissions';
 
 const statusOf = (error: unknown) => (error as { status?: number } | null)?.status;
-
-/** A missing or deleted form stays missing; other failures are retried as usual. */
-const retryFormLookup = (failureCount: number, error: unknown) =>
-  statusOf(error) !== 404 && failureCount < DEFAULT_RETRIES;
 
 /** The form a create starts from: `?scope=resource&resourceId=N` preselects the resource it was opened from. */
 function initialForm(searchParams: URLSearchParams): EditableForm {
@@ -66,11 +61,9 @@ export function FormEditorPage() {
     error: formError,
   } = useFormsGetOne({ path: { formId: numericFormId } }, undefined, {
     enabled: !isCreateMode && isValidFormId,
-    retry: retryFormLookup,
   });
   const appliedResourcesQuery = useFormsListResources({ path: { formId: numericFormId } }, undefined, {
     enabled: !isCreateMode && isValidFormId,
-    retry: retryFormLookup,
   });
   const { data: appliedResources } = appliedResourcesQuery;
   const appliedResourcesState = useDataTableQuery(appliedResourcesQuery, { resetKey: numericFormId });
@@ -79,7 +72,7 @@ export function FormEditorPage() {
   const { data: deletedFormSubmissions, isLoading: isLoadingDeletedForm } = useFormsListSubmissions(
     { path: { formId: numericFormId }, query: { page: 1, limit: 1 } },
     undefined,
-    { enabled: isFormMissing && isValidFormId, retry: retryFormLookup },
+    { enabled: isFormMissing && isValidFormId },
   );
 
   const formName = formResponse?.name ?? '';
@@ -209,11 +202,13 @@ export function FormEditorPage() {
             confirm: {
               title: t('editor.deleteConfirmTitle', { formName }),
               // Every resource the form reaches, switched-off ones included: a delete removes it from all of them.
-              message: !appliedResources
-                ? t('editor.deleteConfirmDescriptionUnknown')
-                : appliedResources.length
-                  ? t('editor.deleteConfirmDescription', { count: appliedResources.length })
-                  : t('editor.deleteConfirmDescriptionNone'),
+              // After a failed refresh the list may be from before the last change of the scope.
+              message:
+                !appliedResources || appliedResourcesQuery.isError
+                  ? t('editor.deleteConfirmDescriptionUnknown')
+                  : appliedResources.length
+                    ? t('editor.deleteConfirmDescription', { count: appliedResources.length })
+                    : t('editor.deleteConfirmDescriptionNone'),
               cancelLabel: t('editor.deleteCancel'),
               'data-cy': 'form-editor-delete-dialog',
               confirmDataCy: 'form-editor-delete-confirm',

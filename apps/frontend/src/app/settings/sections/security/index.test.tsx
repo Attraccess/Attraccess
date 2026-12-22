@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   useGetAdminPasswordPolicy,
   useListPasswordPolicyOverrides,
@@ -459,22 +459,35 @@ describe('SecuritySection', () => {
     expect(saveButton()).toBeDisabled();
   });
 
-  it('shows no role as inheriting when the overrides cannot be loaded', () => {
-    const failure = failedQuery();
-    vi.mocked(useListPasswordPolicyOverrides).mockReturnValue(
-      failure as unknown as ReturnType<typeof useListPasswordPolicyOverrides>,
-    );
+  describe('role overrides that are not known', () => {
+    type OverridesQuery = ReturnType<typeof useListPasswordPolicyOverrides>;
+    const mockOverrides = (query: object) =>
+      vi.mocked(useListPasswordPolicyOverrides).mockReturnValue(query as unknown as OverridesQuery);
 
-    render(<SecuritySection />);
+    afterEach(() => mockOverrides({ data: [] }));
 
-    expect(screen.getByText('Could not load the entries')).toBeInTheDocument();
-    expect(screen.queryByTestId('policy-override-row-admin')).not.toBeInTheDocument();
-    expect(screen.queryByText('overrides.statusInherits')).not.toBeInTheDocument();
-    expect(screen.getByTestId('policy-row-minLength')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-    expect(failure.refetch).toHaveBeenCalled();
-    vi.mocked(useListPasswordPolicyOverrides).mockReturnValue({ data: [] } as unknown as ReturnType<
-      typeof useListPasswordPolicyOverrides
-    >);
+    it.each([
+      { when: 'the first load failed', data: undefined },
+      { when: 'a refresh failed', data: [] },
+    ])('shows no role as inheriting and offers a retry when $when', ({ data }) => {
+      const failure = failedQuery({ data });
+      mockOverrides(failure);
+
+      render(<SecuritySection />);
+
+      expect(screen.getByText('Could not load the entries')).toBeInTheDocument();
+      expect(screen.queryByTestId('policy-override-row-admin')).not.toBeInTheDocument();
+      expect(screen.queryByText('overrides.statusInherits')).not.toBeInTheDocument();
+      expect(screen.getByTestId('policy-row-minLength')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+      expect(failure.refetch).toHaveBeenCalled();
+    });
+
+    it('shows no role while they load', () => {
+      mockOverrides({ data: undefined, isLoading: true });
+      render(<SecuritySection />);
+      expect(screen.queryByTestId('policy-override-row-admin')).not.toBeInTheDocument();
+      expect(screen.getByTestId('policy-row-minLength')).toBeInTheDocument();
+    });
   });
 });

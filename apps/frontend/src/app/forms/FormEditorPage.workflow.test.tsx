@@ -144,6 +144,7 @@ const applied = (resourceId: number, resourceName: string, disabled = false) => 
 it('validates blank field labels then creates a resource form for the resource it was opened from', async () => {
   mount('/forms/new?scope=resource&resourceId=7');
   expect(screen.getByRole('button', { name: 'Save form' })).toBeDisabled();
+  expect(document.querySelector('[data-cy="form-editor-applies-to"]')).toBeNull();
   fireEvent.change(screen.getByRole('textbox', { name: /Form name/ }), { target: { value: 'Safety' } });
   fireEvent.click(screen.getByRole('button', { name: 'Add field' }));
   fireEvent.click(screen.getByRole('button', { name: 'Save form' }));
@@ -363,6 +364,17 @@ it('shows that the applied resources could not be loaded, and the delete warning
   fireEvent.click(within(section).getByRole('button', { name: 'Retry' }));
   expect(failure.refetch).toHaveBeenCalled();
 
+  fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+  const dialog = await screen.findByRole('alertdialog');
+  expect(within(dialog).getByText(/removed from every resource it applies to/)).toBeTruthy();
+  expect(within(dialog).queryByText(/does not apply to any resource/)).toBeNull();
+});
+
+it('does not claim in the delete warning what an outdated list of resources says', async () => {
+  state.form = saved;
+  state.resourcesFailure = failedQuery({ data: [] });
+  mount('/forms/11');
   fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
   fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
   const dialog = await screen.findByRole('alertdialog');

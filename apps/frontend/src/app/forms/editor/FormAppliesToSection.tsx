@@ -1,14 +1,12 @@
 import { Chip } from '@heroui/react';
-import { DataTable, DataTableColumn, useTranslations, type DataTableErrorState } from '@attraccess/plugins-frontend-ui';
+import { DataTable, DataTableColumn, useTranslations, type DataTableQueryState } from '@attraccess/plugins-frontend-ui';
 import type { FormAppliedResourceDto } from '@attraccess/react-query-client';
 import en from '../en.json';
 import de from '../de.json';
 
-export interface FormAppliesToSectionProps {
+export interface FormAppliesToSectionProps extends DataTableQueryState {
   /** `undefined` while loading or after a failed load. */
   resources: FormAppliedResourceDto[] | undefined;
-  isLoading: boolean;
-  error: DataTableErrorState | null;
 }
 
 /** The resources a saved form reaches by its scope, with their switch-off and override state. */

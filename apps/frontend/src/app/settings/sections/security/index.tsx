@@ -42,7 +42,14 @@ export function SecuritySection() {
   const { data: twoFactor } = useGetTwoFactorPolicy();
   const { data: savedDomains, isLoading: isDomainsLoading } = useGetLocalSignupDomainWhitelist();
   const overridesQuery = useListPasswordPolicyOverrides();
-  const overridesState = useDataTableQuery(overridesQuery);
+  const { isLoading: areOverridesLoading, error: overridesLoadError } = useDataTableQuery(overridesQuery);
+  // A failed refresh counts as unknown too: an override saved just before would still read as "inherits", and the
+  // editor would save its fields over it.
+  const overridesError =
+    overridesLoadError ??
+    (overridesQuery.isError
+      ? { onRetry: () => void overridesQuery.refetch(), isRetrying: overridesQuery.isFetching }
+      : null);
 
   // Loading only. Folding `!policy || !rateLimit` in here conflated "not arrived yet" with "arrived
   // empty": on error `isLoading` goes false while the data stays undefined, so the spinner became
@@ -89,7 +96,7 @@ export function SecuritySection() {
       <PasswordPolicySettings
         policy={policy}
         overrides={overridesQuery.data}
-        overridesState={overridesState}
+        overridesState={{ isLoading: areOverridesLoading, error: overridesError }}
         policyDraft={drafts.policyDraft}
         setPolicyDraft={drafts.setPolicyDraft}
       />

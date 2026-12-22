@@ -26,7 +26,7 @@ interface OverrideRow {
 interface PasswordPolicyOverridesProps extends DataTableQueryState {
   /** The stored global policy; the section loads it. */
   policy: PasswordPolicyDto;
-  /** The stored per-role overrides; the section loads them. `undefined` while loading or after a failed load. */
+  /** The stored per-role overrides; the section loads them. `undefined` while loading or after a failed load; outdated while `error` is set. */
   overrides: PasswordPolicyOverrideDto[] | undefined;
 }
 
@@ -36,7 +36,7 @@ export function PasswordPolicyOverrides({ policy, overrides, isLoading, error }:
   const overridesByRole = useMemo(() => new Map((overrides ?? []).map((row) => [row.role, row])), [overrides]);
 
   // No role rows on unknown data: they would read as "inherits" and open the editor without the stored override.
-  const rows: OverrideRow[] = (overrides ? OVERRIDE_ROLES : []).map((role) => {
+  const rows: OverrideRow[] = (overrides && !error ? OVERRIDE_ROLES : []).map((role) => {
     const row = overridesByRole.get(role);
     const count = row ? POLICY_FIELD_KEYS.filter((key) => row[key as keyof typeof row] !== null).length : 0;
     return { role, count };
