@@ -1,6 +1,7 @@
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { Reflector } from '@nestjs/core';
-import { EffectivePermissionsGuard } from '@attraccess/plugins-backend-sdk';
+import { GUARDS_METADATA } from '@nestjs/common/constants';
+import { EffectivePermissionsGuard, SessionOnlyGuard } from '@attraccess/plugins-backend-sdk';
 import { TwoFactorController } from './two-factor.controller';
 import { TwoFactorPolicy } from './two-factor.dto';
 
@@ -16,6 +17,7 @@ describe('TwoFactorController policy', () => {
       );
     expect(() => canActivate('users.update', 'users.read')).toThrow('Insufficient permissions');
     expect(canActivate('system.settings.manage')).toBe(true);
+    expect(Reflect.getMetadata(GUARDS_METADATA, TwoFactorController.prototype[route])).toContain(SessionOnlyGuard);
   });
 
   it('hands the change on with who made it', async () => {

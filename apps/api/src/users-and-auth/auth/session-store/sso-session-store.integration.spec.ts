@@ -438,6 +438,15 @@ for (const backend of ['PostgreSQL', 'Valkey'] as const) {
       expect(await store.takeLogoutState('expired')).toBeNull();
     });
 
+    it('hands out ephemeral state once, and never after it expired', async () => {
+      await store.putEphemeralState('proof', 'confirmed', Date.now() + 60000);
+      expect(await store.takeLogoutState('proof')).toBe('confirmed');
+      expect(await store.takeLogoutState('proof')).toBeNull();
+      expect(await store.putEphemeralState('short-proof', 'confirmed', Date.now() + 300)).toBe(true);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      expect(await store.takeLogoutState('short-proof')).toBeNull();
+    });
+
     it('keeps ephemeral state: insert-if-absent, readable without consuming, counters that expire', async () => {
       const expiresAt = Date.now() + 60000;
       expect(await store.getEphemeralState('eph')).toBeNull();
@@ -501,6 +510,19 @@ for (const backend of ['PostgreSQL', 'Valkey'] as const) {
       expect(await store.revokeSsoSessionsOnce(selector, receipt)).toEqual({ fresh: false, count: 0 });
       expect(await store.validateSession('later-login')).not.toBeNull();
       expect(await store.validateSession('unrelated')).not.toBeNull();
+    });
+
+    it('keeps the current session of an existing Valkey user whose sessions carry no lineage', async () => {
+      if (!client) return;
+      for (const token of ['legacy-kept', 'legacy-other']) {
+        await create(token);
+        await client.hdel(`session:${hash.hashToken(token)}`, 'lineageId');
+        await client.del(`session_lineage:${hash.hashToken(token)}`);
+      }
+      const id = (await store.authenticateSession('legacy-kept'))?.session.id as string;
+      expect(await store.revokeAllUserSessions(7, id)).toBe(1);
+      expect(await store.validateSession('legacy-kept')).not.toBeNull();
+      expect(await store.validateSession('legacy-other')).toBeNull();
     });
 
     it('keeps captured logout handles usable for existing Valkey sessions without lineage metadata', async () => {
