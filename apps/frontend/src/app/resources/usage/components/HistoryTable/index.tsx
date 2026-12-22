@@ -1,5 +1,11 @@
 import { useCallback, useMemo } from 'react';
-import { DataTable, type DataTableFilter, useServerTableQuery, useTranslations } from '@attraccess/plugins-frontend-ui';
+import {
+  DataTable,
+  type DataTableFilter,
+  useServerTableQuery,
+  useTranslations,
+  useDataTableQuery,
+} from '@attraccess/plugins-frontend-ui';
 import { historyTableColumns } from './historyTableColumns';
 import {
   useResourceUsageGetHistory,
@@ -146,7 +152,9 @@ export const HistoryTable = ({
     },
   });
 
-  const { data: resource } = useGetOneResourceById({ path: { id: resourceId } });
+  const resourceQuery = useGetOneResourceById({ path: { id: resourceId } });
+  const { data: resource } = resourceQuery;
+  const resourceState = useDataTableQuery(resourceQuery, { title: t('errorLoadingHistory'), resetKey: resourceId });
   // Cells read the running times of the page's sessions, loaded below once the rows are known.
   const columnsFor = (showUser: boolean) =>
     resource
@@ -212,7 +220,8 @@ export const HistoryTable = ({
     return <div className="text-center py-4 text-red-500">{t('errorLoadingHistory')}</div>;
   }
 
-  const columns = columnsFor(showAllUsers);
+  // The columns depend on the resource's type; without it one column holds the loading or error state.
+  const columns = resource ? columnsFor(showAllUsers) : [{ id: 'resource', header: null, isRowHeader: true }];
 
   return (
     <DataTable<ResourceUsage>
@@ -222,7 +231,8 @@ export const HistoryTable = ({
       columns={columns}
       rowProps={(session) => ({ onAction: () => onSessionClick(session) })}
       filters={filters}
-      isLoading={tableProps.isLoading || !resource}
+      isLoading={tableProps.isLoading || (!resource && !resourceState.error)}
+      error={resourceState.error ?? tableProps.error}
       dependencies={[operatingDurationForPage, updatingSessionIds, resolveProjectId]}
     />
   );

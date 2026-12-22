@@ -323,4 +323,36 @@ describe('DataTable', () => {
     expect(rowNames()).toEqual(['Printer 2', 'Printer 10']);
     expect(url()).toBe('');
   });
+
+  describe('load error', () => {
+    const error = { onRetry: vi.fn() };
+
+    it('renders with the default title and calls onRetry from its button', async () => {
+      const onRetry = vi.fn();
+      renderTable('/', { rows: undefined, error: { onRetry }, emptyMessage: 'Nothing here' });
+      expect(screen.getByText('Could not load the entries')).toBeInTheDocument();
+      expect(screen.queryByText('Nothing here')).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+      expect(onRetry).toHaveBeenCalledOnce();
+    });
+
+    it('gives way to loading', () => {
+      renderTable('/', { rows: undefined, error, isLoading: true, loadingLabel: 'Loading machines' });
+      expect(screen.getByRole('progressbar', { name: 'Loading machines' })).toBeInTheDocument();
+      expect(screen.queryByText('Could not load the entries')).not.toBeInTheDocument();
+    });
+
+    it('is hidden while there are rows', () => {
+      renderTable('/', { error });
+      expect(rowNames()).toHaveLength(4);
+      expect(screen.queryByText('Could not load the entries')).not.toBeInTheDocument();
+    });
+
+    it('beats the empty and the no-match states', () => {
+      renderTable('/?q=printer', { rows: [], error, emptyMessage: 'Nothing here' });
+      expect(screen.getByText('Could not load the entries')).toBeInTheDocument();
+      expect(screen.queryByText('No entries match your search')).not.toBeInTheDocument();
+      expect(screen.queryByText('Nothing here')).not.toBeInTheDocument();
+    });
+  });
 });

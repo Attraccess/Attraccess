@@ -5,9 +5,11 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { FormEditorPage } from './FormEditorPage';
 import type { FormFieldEditor } from './components/FormFieldEditor';
+import { failedQuery } from '../../test-utils/failedQuery';
 const state = vi.hoisted(() => ({
   form: undefined as unknown,
   resources: undefined as unknown,
+  resourcesFailure: undefined as object | undefined,
   submissions: { data: [], total: 0, page: 1, limit: 20 } as unknown,
   submissionsQuery: vi.fn(),
   loading: false,
@@ -34,7 +36,7 @@ vi.mock('../../components/toastProvider', () => ({
 vi.mock('@attraccess/react-query-client', async (original) => ({
   ...(await original<typeof import('@attraccess/react-query-client')>()),
   useFormsGetOne: () => ({ data: state.form, isLoading: state.loading }),
-  useFormsListResources: () => ({ data: state.resources }),
+  useFormsListResources: () => state.resourcesFailure ?? { data: state.resources },
   useFormsListSubmissions: (...args: unknown[]) => {
     state.submissionsQuery(...args);
     return { data: state.submissions, isLoading: false, isError: false };
@@ -71,6 +73,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   state.form = undefined;
   state.resources = undefined;
+  state.resourcesFailure = undefined;
   state.submissions = { data: [], total: 0, page: 1, limit: 20 };
   state.loading = false;
   state.callbacks = {};
@@ -346,4 +349,23 @@ it('forwards mutation errors to the API error presenter and shows edit loading',
   for (const name of ['create', 'update', 'remove']) state.callbacks[name].onError(error);
   expect(state.apiError).toHaveBeenCalledTimes(3);
   expect(state.apiError).toHaveBeenLastCalledWith(expect.objectContaining({ error, baseTranslationKey: 'api' }));
+});
+
+it('shows that the applied resources could not be loaded, and the delete warning claims nothing', async () => {
+  const failure = failedQuery();
+  state.form = saved;
+  state.resourcesFailure = failure;
+  mount('/forms/11');
+  const section = document.querySelector('[data-cy="form-editor-applies-to"]') as HTMLElement;
+  expect(within(section).getByRole('heading', { name: 'Applies to' })).toBeTruthy();
+  expect(within(section).getByText('Could not load the entries')).toBeTruthy();
+  expect(within(section).queryByText('This form does not apply to any resource yet.')).toBeNull();
+  fireEvent.click(within(section).getByRole('button', { name: 'Retry' }));
+  expect(failure.refetch).toHaveBeenCalled();
+
+  fireEvent.click(screen.getByRole('button', { name: 'More actions' }));
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Delete' }));
+  const dialog = await screen.findByRole('alertdialog');
+  expect(within(dialog).getByText(/removed from every resource it applies to/)).toBeTruthy();
+  expect(within(dialog).queryByText(/does not apply to any resource/)).toBeNull();
 });

@@ -1,11 +1,16 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { HistoryModalLoader } from './HistoryModalLoader';
-const state = vi.hoisted(() => ({ resource: vi.fn(), group: vi.fn() }));
+import { failedQuery } from '../../../test-utils/failedQuery';
+const state = vi.hoisted(() => ({
+  resource: vi.fn(),
+  group: vi.fn(),
+  resourceFailure: undefined as object | undefined,
+}));
 vi.mock('@attraccess/react-query-client', () => ({
   useResourceIntroductionsGetHistory: (...args: unknown[]) => {
     state.resource(...args);
-    return { data: ['resource event'], isLoading: false };
+    return state.resourceFailure ?? { data: ['resource event'], isLoading: false };
   },
   useResourceGroupIntroductionsGetHistory: (...args: unknown[]) => {
     state.group(...args);
@@ -16,11 +21,13 @@ vi.mock('../../../components/IntroductionsManagement/history', () => ({
   IntroductionHistoryModal: ({
     history,
     isLoading,
+    error,
     isOpen,
     onClose,
   }: {
     history: unknown[];
     isLoading: boolean;
+    error: { onRetry?: () => void } | null;
     isOpen: boolean;
     onClose: () => void;
   }) =>
@@ -28,6 +35,7 @@ vi.mock('../../../components/IntroductionsManagement/history', () => ({
       <div>
         <output>{JSON.stringify({ history, isLoading })}</output>
         <button onClick={onClose}>Close history</button>
+        {error && <button onClick={error.onRetry}>Retry history</button>}
       </div>
     ) : null,
 }));
@@ -58,4 +66,13 @@ it.each([
   expect(state.resource).toHaveBeenCalledWith({ path: { resourceId: 8, userId } }, undefined, { enabled: false });
   expect(state.group).toHaveBeenCalledWith({ path: { groupId: 8, userId } }, undefined, { enabled: false });
   if (!isOpen) expect(screen.queryByRole('status')).toBeNull();
+});
+
+it('hands the load error and its retry to the history table', () => {
+  const failure = failedQuery();
+  state.resourceFailure = failure;
+  render(<HistoryModalLoader target={{ type: 'resource', id: 7 }} userId={3} isOpen onClose={vi.fn()} />);
+  fireEvent.click(screen.getByText('Retry history'));
+  expect(failure.refetch).toHaveBeenCalled();
+  state.resourceFailure = undefined;
 });

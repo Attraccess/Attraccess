@@ -42,7 +42,8 @@
       "form": "Formular",
       "submissions": "Einreichungen"
     },
-    "deleteConfirmDescriptionNone": "Das Formular gilt für keine Ressource. Seine Einreichungen bleiben erhalten und in der Nutzungshistorie sichtbar."
+    "deleteConfirmDescriptionNone": "Das Formular gilt für keine Ressource. Seine Einreichungen bleiben erhalten und in der Nutzungshistorie sichtbar.",
+    "deleteConfirmDescriptionUnknown": "Das Formular wird von allen Ressourcen entfernt, für die es gilt. Seine Einreichungen bleiben erhalten und in der Nutzungshistorie sichtbar."
   },
   "fields": {
     "label": "Beschriftung",
@@ -153,7 +154,8 @@
       "projectSwitch": "Bei Projektwechsel (Aufteilung)",
       "projectReassign": "Bei Projektänderung (ganze Sitzung)"
     },
-    "switchedOff": "{{count}} ausgeschaltet"
+    "switchedOff": "{{count}} ausgeschaltet",
+    "heading": "Gilt für"
   },
   "submissions": {
     "tableLabel": "Einreichungen",

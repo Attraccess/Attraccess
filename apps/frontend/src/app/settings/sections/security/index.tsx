@@ -1,5 +1,5 @@
 import { Spinner } from '@heroui/react';
-import { useTranslations } from '@attraccess/plugins-frontend-ui';
+import { useTranslations, useDataTableQuery } from '@attraccess/plugins-frontend-ui';
 import {
   useGetAdminPasswordPolicy,
   useListPasswordPolicyOverrides,
@@ -41,7 +41,8 @@ export function SecuritySection() {
   const { data: rateLimit, isLoading: isRateLimitLoading } = useGetAuthRateLimitSettings();
   const { data: twoFactor } = useGetTwoFactorPolicy();
   const { data: savedDomains, isLoading: isDomainsLoading } = useGetLocalSignupDomainWhitelist();
-  const { data: overrides = [] } = useListPasswordPolicyOverrides();
+  const overridesQuery = useListPasswordPolicyOverrides();
+  const overridesState = useDataTableQuery(overridesQuery);
 
   // Loading only. Folding `!policy || !rateLimit` in here conflated "not arrived yet" with "arrived
   // empty": on error `isLoading` goes false while the data stays undefined, so the spinner became
@@ -87,7 +88,8 @@ export function SecuritySection() {
 
       <PasswordPolicySettings
         policy={policy}
-        overrides={overrides}
+        overrides={overridesQuery.data}
+        overridesState={overridesState}
         policyDraft={drafts.policyDraft}
         setPolicyDraft={drafts.setPolicyDraft}
       />

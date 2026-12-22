@@ -1,4 +1,4 @@
-import { PageHeader, TabsListContainer } from '@attraccess/plugins-frontend-ui';
+import { PageHeader, TabsListContainer, useDataTableQuery } from '@attraccess/plugins-frontend-ui';
 import { Spinner, Tab, TabList, TabPanel, Tabs } from '@heroui/react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
@@ -68,10 +68,12 @@ export function FormEditorPage() {
     enabled: !isCreateMode && isValidFormId,
     retry: retryFormLookup,
   });
-  const { data: appliedResources } = useFormsListResources({ path: { formId: numericFormId } }, undefined, {
+  const appliedResourcesQuery = useFormsListResources({ path: { formId: numericFormId } }, undefined, {
     enabled: !isCreateMode && isValidFormId,
     retry: retryFormLookup,
   });
+  const { data: appliedResources } = appliedResourcesQuery;
+  const appliedResourcesState = useDataTableQuery(appliedResourcesQuery, { resetKey: numericFormId });
   // The API answers 404 for a deleted form but still lists its submissions; an unknown id has neither.
   const isFormMissing = !isCreateMode && statusOf(formError) === 404;
   const { data: deletedFormSubmissions, isLoading: isLoadingDeletedForm } = useFormsListSubmissions(
@@ -184,7 +186,7 @@ export function FormEditorPage() {
     <FormEditorBody
       form={form}
       setForm={setForm}
-      appliedResources={isCreateMode ? undefined : appliedResources}
+      appliesTo={isCreateMode ? undefined : { resources: appliedResources, ...appliedResourcesState }}
       hasUnsavedChanges={hasUnsavedChanges}
       isSaving={createForm.isPending || updateForm.isPending}
       onSave={handleSave}
@@ -207,9 +209,11 @@ export function FormEditorPage() {
             confirm: {
               title: t('editor.deleteConfirmTitle', { formName }),
               // Every resource the form reaches, switched-off ones included: a delete removes it from all of them.
-              message: appliedResources?.length
-                ? t('editor.deleteConfirmDescription', { count: appliedResources.length })
-                : t('editor.deleteConfirmDescriptionNone'),
+              message: !appliedResources
+                ? t('editor.deleteConfirmDescriptionUnknown')
+                : appliedResources.length
+                  ? t('editor.deleteConfirmDescription', { count: appliedResources.length })
+                  : t('editor.deleteConfirmDescriptionNone'),
               cancelLabel: t('editor.deleteCancel'),
               'data-cy': 'form-editor-delete-dialog',
               confirmDataCy: 'form-editor-delete-confirm',

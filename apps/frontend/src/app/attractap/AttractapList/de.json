@@ -41,5 +41,6 @@
   "connected": "Verbunden",
   "disconnected": "Nicht verbunden",
   "pairFirst": "Koppeln Sie den neuen Reader in der Liste „Nicht gekoppelt“, bevor Sie ihn einrichten.",
-  "bleBridge": "Bluetooth-Bridge"
+  "bleBridge": "Bluetooth-Bridge",
+  "refreshError": "Die Reader konnten nicht erneut gelesen werden. Die Werte sind nicht aktuell."
 }

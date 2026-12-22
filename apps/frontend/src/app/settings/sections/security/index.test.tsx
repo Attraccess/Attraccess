@@ -15,6 +15,7 @@ import {
 import { SecuritySection } from './index';
 import userEvent from '@testing-library/user-event';
 
+import { failedQuery } from '../../../../test-utils/failedQuery';
 const feedback = vi.hoisted(() => ({
   invalidate: vi.fn(() => Promise.resolve()),
   cache: vi.fn(),
@@ -456,5 +457,24 @@ describe('SecuritySection', () => {
     network.isSaveDisabled = true;
     render(<SecuritySection />);
     expect(saveButton()).toBeDisabled();
+  });
+
+  it('shows no role as inheriting when the overrides cannot be loaded', () => {
+    const failure = failedQuery();
+    vi.mocked(useListPasswordPolicyOverrides).mockReturnValue(
+      failure as unknown as ReturnType<typeof useListPasswordPolicyOverrides>,
+    );
+
+    render(<SecuritySection />);
+
+    expect(screen.getByText('Could not load the entries')).toBeInTheDocument();
+    expect(screen.queryByTestId('policy-override-row-admin')).not.toBeInTheDocument();
+    expect(screen.queryByText('overrides.statusInherits')).not.toBeInTheDocument();
+    expect(screen.getByTestId('policy-row-minLength')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(failure.refetch).toHaveBeenCalled();
+    vi.mocked(useListPasswordPolicyOverrides).mockReturnValue({ data: [] } as unknown as ReturnType<
+      typeof useListPasswordPolicyOverrides
+    >);
   });
 });

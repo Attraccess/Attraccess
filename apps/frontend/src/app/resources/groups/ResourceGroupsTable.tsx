@@ -4,6 +4,7 @@ import {
   Button,
   DataTable,
   DataTableColumn,
+  type DataTableErrorState,
   type DataTableFilter,
   TableRowActions,
   useTranslations,
@@ -14,7 +15,10 @@ import de from './de.json';
 import { GROUP_FILTERS, matchesGroupFilter } from './groupsFilter';
 
 interface ResourceGroupsTableProps {
+  /** Empty while `isLoading` or `error` is set. */
   groups: ResourceGroup[];
+  isLoading: boolean;
+  error: DataTableErrorState | null;
   assignedIds: ReadonlySet<number>;
   pendingGroupIds: ReadonlySet<number>;
   resourceName: string;
@@ -29,10 +33,9 @@ export function ResourceGroupsTable(props: Readonly<ResourceGroupsTableProps>) {
   const { groups, assignedIds, pendingGroupIds, resourceName, emptyMessage, onToggle } = props;
   const { t } = useTranslations({ de, en });
   const assignedCount = groups.filter((group) => assignedIds.has(group.id)).length;
-  const counts: Record<string, number | undefined> = {
-    assigned: assignedCount,
-    available: groups.length - assignedCount,
-  };
+  // Unknown until both lists are there: no "0" on the options then.
+  const counts: Record<string, number | undefined> =
+    props.isLoading || props.error ? {} : { assigned: assignedCount, available: groups.length - assignedCount };
   const filters: DataTableFilter<ResourceGroup>[] = [
     {
       id: 'assignment',
@@ -130,6 +133,8 @@ export function ResourceGroupsTable(props: Readonly<ResourceGroupsTableProps>) {
       aria-label={t('table.ariaLabel')}
       columns={columns}
       rows={groups}
+      isLoading={props.isLoading}
+      error={props.error}
       search={{ placeholder: t('search.placeholder') }}
       filters={filters}
       toolbar={props.toolbar}

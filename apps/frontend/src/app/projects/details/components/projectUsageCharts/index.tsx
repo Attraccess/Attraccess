@@ -14,7 +14,14 @@ import {
 } from 'recharts';
 import { dbCurrencyToUserCurrency } from '@attraccess/shared';
 import { useMemo, useCallback, useEffect, useState } from 'react';
-import { EmptyState, useDateTimeFormatter, useNumberFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
+import {
+  EmptyState,
+  useDateTimeFormatter,
+  useNumberFormatter,
+  useTranslations,
+  useDataTableQuery,
+  DataTableLoadError,
+} from '@attraccess/plugins-frontend-ui';
 import { useGetProjectUsageStats } from '@attraccess/react-query-client';
 import en from './en.json';
 import de from './de.json';
@@ -52,7 +59,9 @@ export function ProjectUsageCharts({ projectId }: ProjectUsageChartsProps) {
   const formatNumber = useNumberFormatter();
   const formatHours = useNumberFormatter(HOURS_FORMAT);
   const formatDate = useDateTimeFormatter({ showTime: false });
-  const { data, isLoading } = useGetProjectUsageStats({ path: { id: projectId } });
+  const statsQuery = useGetProjectUsageStats({ path: { id: projectId } });
+  const { data } = statsQuery;
+  const { isLoading, error } = useDataTableQuery(statsQuery, { resetKey: projectId });
   const [canRenderCharts, setCanRenderCharts] = useState(false);
 
   useEffect(() => {
@@ -177,7 +186,9 @@ export function ProjectUsageCharts({ projectId }: ProjectUsageChartsProps) {
           </div>
         </Card.Header>
         <Card.Content className="h-[320px]">
-          {isLoading ? (
+          {error ? (
+            <DataTableLoadError error={error} dataCy="project-usage-time-series" />
+          ) : isLoading ? (
             <Skeleton className="w-full h-full" />
           ) : chartData.length === 0 ? (
             <EmptyState message={t('charts.timeSeries.empty')} />
@@ -253,7 +264,9 @@ export function ProjectUsageCharts({ projectId }: ProjectUsageChartsProps) {
           </div>
         </Card.Header>
         <Card.Content className="flex flex-col gap-4">
-          {isLoading ? (
+          {error ? (
+            <DataTableLoadError error={error} dataCy="project-usage-top-resources" />
+          ) : isLoading ? (
             <>
               <Skeleton className="h-6 w-full" />
               <Skeleton className="h-6 w-full" />

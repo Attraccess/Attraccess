@@ -138,10 +138,22 @@ it('reports a failed revoke and keeps the list as it is', async () => {
   expect(state.refetch).not.toHaveBeenCalled();
 });
 
-it('reports a list that cannot be loaded', async () => {
+it.each([true, false])('shows a list that cannot be loaded, with a retry and no toast (OAuth %s)', async (oauth) => {
+  state.grants = undefined;
   state.error = true;
-  render(<McpGrantsCard oauthEnabled />, { wrapper: MemoryRouter });
-  await waitFor(() => expect(state.toast).toHaveBeenCalledWith({ title: 'grants.errors.loadFailed', type: 'error' }));
+  render(<McpGrantsCard oauthEnabled={oauth} />, { wrapper: MemoryRouter });
+  expect(screen.getByText('grants.errors.loadFailed')).toBeTruthy();
+  expect(screen.queryByText('grants.empty')).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(state.refetch).toHaveBeenCalled();
+  expect(state.toast).not.toHaveBeenCalled();
+});
+
+it('warns when a refresh failed, also for an empty list without OAuth', () => {
+  state.grants = [];
+  state.error = true;
+  render(<McpGrantsCard oauthEnabled={false} />, { wrapper: MemoryRouter });
+  expect(screen.getByText('grants.refreshError')).toBeTruthy();
 });
 
 it('ships matching English and German strings', () => {

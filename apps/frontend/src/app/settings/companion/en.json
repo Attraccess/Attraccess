@@ -85,5 +85,6 @@
     "message": "Are you sure you want to delete <bold>{{name}}</bold>? Its token will be revoked and any active connection will be terminated.",
     "confirm": "Delete",
     "cancel": "Cancel"
-  }
+  },
+  "refreshError": "The devices could not be read again. The values are not current."
 }

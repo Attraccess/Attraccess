@@ -46,5 +46,6 @@
     "loadFailed": "API-Token konnten nicht geladen werden",
     "createFailed": "API-Token konnte nicht erstellt werden",
     "revokeFailed": "API-Token konnte nicht widerrufen werden"
-  }
+  },
+  "refreshError": "Die Token konnten nicht erneut gelesen werden. Die Werte sind nicht aktuell."
 }

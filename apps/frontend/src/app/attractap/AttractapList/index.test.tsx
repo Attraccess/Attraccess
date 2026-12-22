@@ -6,6 +6,7 @@ import { useGetLicenseInformation } from '@attraccess/react-query-client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AttractapList } from './index';
 
+import { failedQuery } from '../../../test-utils/failedQuery';
 const data = vi.hoisted(() => ({
   readers: [] as unknown[],
   toPair: [] as unknown[],
@@ -17,6 +18,7 @@ const data = vi.hoisted(() => ({
   deleteOptions: undefined as undefined | { onSuccess?: () => void; onError?: (error: unknown) => void },
   invalidateQueries: vi.fn(),
   activeConversion: null as unknown,
+  readersFailure: undefined as object | undefined,
   /** Every module query the page sent, by hook name. */
   queried: vi.fn(),
 }));
@@ -29,7 +31,7 @@ vi.mock('@attraccess/react-query-client', () => ({
   },
   useGetReaders: () => {
     data.queried('readers');
-    return { data: data.readers, error: null };
+    return data.readersFailure ?? { data: data.readers, error: null };
   },
   useGetReadersToPair: () => {
     data.queried('readersToPair');
@@ -328,5 +330,36 @@ describe('AttractapList row actions', () => {
     expect(data.invalidateQueries).toHaveBeenCalledWith({ queryKey: ['readers-to-pair'] });
     act(() => data.deleteOptions?.onError?.(new Error('Gone')));
     expect(data.toast.error).toHaveBeenCalledWith({ title: 'deleteReader', description: 'Gone' });
+  });
+});
+
+describe('AttractapList load failure', () => {
+  beforeEach(() => {
+    data.readersFailure = undefined;
+    data.toast.error.mockClear();
+    data.toast.licenseRefusal.mockClear();
+    mockLicense(['attractap']);
+  });
+
+  it('shows the error with a retry in both tables, without a toast', async () => {
+    const failure = failedQuery();
+    data.readersFailure = failure;
+    render(<AttractapList />);
+    expect(screen.getAllByText('fetchReaders')).toHaveLength(2);
+    expect(screen.queryByTestId('empty-state')).toBeNull();
+    await userEvent.click(screen.getAllByRole('button', { name: 'Retry' })[0]);
+    expect(failure.refetch).toHaveBeenCalled();
+    expect(data.toast.error).not.toHaveBeenCalled();
+    // A license refusal is still explained in a toast.
+    expect(data.toast.licenseRefusal).toHaveBeenCalledWith(failure.error);
+    data.readersFailure = undefined;
+  });
+
+  it('warns once when a refresh of an empty list failed', () => {
+    data.readersFailure = failedQuery({ data: [] });
+    render(<AttractapList />);
+    expect(screen.getAllByText('refreshError')).toHaveLength(1);
+    expect(screen.queryByText('fetchReaders')).toBeNull();
+    data.readersFailure = undefined;
   });
 });

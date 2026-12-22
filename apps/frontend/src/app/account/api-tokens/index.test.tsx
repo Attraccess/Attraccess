@@ -7,7 +7,7 @@ import { ApiTokensCard } from './index';
 const state = vi.hoisted(() => ({
   loading: false,
   error: false,
-  total: 0,
+  total: 0 as number | undefined,
   tokens: [] as {
     id: number;
     name: string;
@@ -60,7 +60,7 @@ vi.mock('@attraccess/react-query-client', () => ({
   useListApiTokens: (params: unknown) => {
     state.query(params);
     return {
-      data: { data: state.tokens, total: state.total },
+      data: state.total === undefined ? undefined : { data: state.tokens, total: state.total },
       isPending: state.loading,
       isError: state.error,
       refetch: state.refetch,
@@ -90,16 +90,31 @@ function open(permissions = ['resources.view']) {
     </MemoryRouter>,
   );
 }
-it('shows loading, empty results and list failures', () => {
+it('shows loading', () => {
   state.loading = true;
   const view = open();
   expect(view.container.querySelector('.skeleton')).toBeTruthy();
   view.unmount();
-  state.loading = false;
+});
+it('shows that the tokens could not be loaded, with a retry, and no toast', () => {
   state.error = true;
+  state.total = undefined;
   open();
-  expect(screen.getByText('empty')).toBeTruthy();
-  expect(state.toast).toHaveBeenCalledWith({ title: 'errors.loadFailed', type: 'error' });
+  expect(screen.getByText('errors.loadFailed')).toBeTruthy();
+  expect(screen.queryByText('empty')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(state.refetch).toHaveBeenCalled();
+  expect(state.toast).not.toHaveBeenCalled();
+  expect(screen.getByLabelText('nameLabel')).toBeTruthy();
+});
+it('keeps the tokens after a failed refresh and says that they are not current', () => {
+  state.error = true;
+  state.total = 1;
+  state.tokens = [{ id: 1, name: 'CI', permissionKeys: [], lastUsedAt: null, expiresAt: null }];
+  open();
+  expect(screen.getByText('CI')).toBeTruthy();
+  expect(screen.getByText('refreshError')).toBeTruthy();
+  expect(screen.queryByText('errors.loadFailed')).toBeNull();
 });
 it('creates a scoped token, exposes its secret once and copies it', async () => {
   open();

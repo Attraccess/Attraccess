@@ -8,7 +8,13 @@ import { WebSerialConsole } from '../HardwareSetup/WebSerialConsole/index';
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { PageAction, PageHeader, useTranslations } from '@attraccess/plugins-frontend-ui';
+import {
+  PageAction,
+  PageHeader,
+  useTranslations,
+  useDataTableQuery,
+  StatusAlert,
+} from '@attraccess/plugins-frontend-ui';
 import {
   useDeleteReader,
   useGetActiveSecureConversion,
@@ -34,9 +40,11 @@ export function AttractapReadersPage() {
 
   const { data: firmwares } = useGetFirmwares();
 
-  const { data: allReaders, error: readersError } = useGetReaders({}, undefined, {
+  const readersQuery = useGetReaders({}, undefined, {
     refetchInterval: 5000,
   });
+  const { data: allReaders, error: readersError } = readersQuery;
+  const readersState = useDataTableQuery(readersQuery, { title: t('error.fetchReaders') });
 
   // The installation runs at most one "Secure this reader" conversion; its reader gets a step chip.
   const { hasPermission } = useAuth();
@@ -83,14 +91,10 @@ export function AttractapReadersPage() {
     );
   }, [editReaderParam, allReaders, setSearchParams]);
 
+  // The tables say that the readers could not be loaded; only a license refusal is explained in a toast too.
   useEffect(() => {
-    if (readersError && !toast.licenseRefusal(readersError)) {
-      toast.error({
-        title: t('error.fetchReaders'),
-        description: (readersError as Error).message,
-      });
-    }
-  }, [readersError, t, toast]);
+    if (readersError) toast.licenseRefusal(readersError);
+  }, [readersError, toast]);
 
   const now = useNow();
 
@@ -158,11 +162,13 @@ export function AttractapReadersPage() {
 
       <div className="flex flex-col gap-4">
         <ReadersToPair readers={readersToPair ?? []} onPaired={setOpenedReaderEditor} />
+        {readersError && allReaders && <StatusAlert status="warning" title={t('refreshError')} />}
         {(['active', 'stale'] as const).map((kind) => (
           <AttractapReadersTable
             key={kind}
             kind={kind}
             readers={kind === 'active' ? activeReaders : staleReaders}
+            {...readersState}
             firmwares={firmwares}
             conversion={conversion}
             showEmptyHint={kind === 'active' && noPairedReaders}

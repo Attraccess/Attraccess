@@ -354,16 +354,15 @@ it.each([
 it.each([
   { kind: 'network error', error: new Error('Network down') },
   { kind: '403 without a license code', error: Object.assign(new Error('Forbidden'), { status: 403, body: {} }) },
-])('keeps the load error toast for failures that are not license refusals ($kind)', ({ error }) => {
+])('shows other load failures in the table instead of a toast or an empty list ($kind)', ({ error }) => {
   state.cardsError = error;
   render(
     <MemoryRouter>
       <RfidCardList />
     </MemoryRouter>,
   );
-  expect(state.toastError).toHaveBeenCalledWith({
-    title: 'Could not load RFID cards',
-    description: error.message,
-  });
+  expect(screen.getByText('Could not load RFID cards')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
+  expect(state.toastError).not.toHaveBeenCalled();
   expect(state.licenseToast).not.toHaveBeenCalled();
 });

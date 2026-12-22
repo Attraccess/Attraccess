@@ -18,5 +18,6 @@
     "actions": {
       "deleteReader": "Löschen"
     }
-  }
+  },
+  "refreshError": "Die Lesegeräte konnten nicht erneut gelesen werden. Die Werte sind nicht aktuell."
 }

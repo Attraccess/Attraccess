@@ -5,10 +5,15 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { EmailTemplatesPage } from './EmailTemplatesPage';
 
-const state = vi.hoisted(() => ({ templates: [] as Record<string, unknown>[], language: 'en' }));
+import { failedQuery } from '../../test-utils/failedQuery';
+const state = vi.hoisted(() => ({
+  templates: [] as Record<string, unknown>[],
+  failure: undefined as object | undefined,
+  language: 'en',
+}));
 
 vi.mock('@attraccess/react-query-client', () => ({
-  useEmailTemplateControllerFindAll: () => ({ data: state.templates }),
+  useEmailTemplateControllerFindAll: () => state.failure ?? { data: state.templates },
 }));
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
@@ -82,4 +87,14 @@ describe('EmailTemplatesPage', () => {
     renderPage();
     expect(rows()[0]).toHaveTextContent('Bestätigt');
   });
+});
+
+it('shows that the templates could not be loaded, with a retry', async () => {
+  const failure = failedQuery();
+  state.failure = failure;
+  render(<EmailTemplatesPage />, { wrapper: MemoryRouter });
+  expect(screen.getByText('Could not load the entries')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(failure.refetch).toHaveBeenCalled();
+  state.failure = undefined;
 });

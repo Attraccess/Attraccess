@@ -8,5 +8,7 @@ export { sortRows } from './sortRows';
 export { filterRows } from './filterRows';
 export { useDebouncedQuery, SEARCH_DEBOUNCE_MS } from './useDebouncedQuery';
 export * from './useServerTableQuery';
+export * from './useDataTableQuery';
+export { DataTableLoadError } from './DataTableLoadError';
 export { DataTableCell } from './DataTableCell';
 export { dataTableRowProps } from './dataTableRowProps';

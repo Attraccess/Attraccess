@@ -2134,6 +2134,24 @@ Selektor, der weitere Werte liest, mit `useCallback` stabil, sonst ändern sich
 die Zeilen bei jedem Rendern. Jede Prop der Tabelle lässt sich nach dem Spread
 überschreiben, etwa `emptyMessage`.
 
+Eine Tabelle, deren Zeilen Sie selbst halten, bekommt denselben Fehlerzustand
+von `useDataTableQuery(query, { title, resetKey })`: Der Hook nimmt das Ergebnis
+der Abfrage und liefert `isLoading` und `error` für `DataTable`. Der Fehler und
+seine Schaltfläche zum Wiederholen bleiben stehen, während ein neuer Versuch
+oder Poll läuft, und verschwinden, sobald Daten da sind oder sich `resetKey`
+(wonach die Abfrage fragt) ändert. Solange Daten angezeigt werden, ist `error`
+null; dass eine Aktualisierung fehlschlug, sagen Sie selbst, etwa mit einem
+`StatusAlert` als Warnung. `DataTableLoadError` zeigt denselben Fehler
+außerhalb einer Tabelle. Beides gibt es seit Attraccess 2.1.0; geben Sie diese
+Version als Minimum an.
+
+```tsx
+const query = useListServers<Server[]>();
+const state = useDataTableQuery(query);
+
+<DataTable {...state} aria-label={t('servers')} columns={columns} rows={query.data} />;
+```
+
 Die Exporte `StandardModal` und `StandardDrawer` aus
 `@attraccess/plugins-frontend-sdk` sind **veraltet** (Re-Exports der obigen
 Komponenten); importieren Sie sie aus `@attraccess/plugins-frontend-ui`.

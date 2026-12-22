@@ -41,5 +41,6 @@
     "loadFailed": "Could not load API tokens",
     "createFailed": "Could not create API token",
     "revokeFailed": "Could not revoke API token"
-  }
+  },
+  "refreshError": "The tokens could not be read again. The values are not current."
 }

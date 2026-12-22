@@ -10,6 +10,7 @@ import {
   DateTimeDisplay,
   TableRowActions,
   useTranslations,
+  useDataTableQuery,
 } from '@attraccess/plugins-frontend-ui';
 import {
   useDeletePasskey,
@@ -25,7 +26,9 @@ import de from './de.json';
 export function PasskeysCard() {
   const { t } = useTranslations({ en, de });
   const { showToast } = useToastMessage();
-  const { data: passkeys, isLoading, refetch } = useListPasskeys();
+  const passkeysQuery = useListPasskeys();
+  const { data: passkeys, refetch } = passkeysQuery;
+  const { isLoading, error } = useDataTableQuery(passkeysQuery);
 
   const [name, setName] = useState('');
   const [isRegistering, setIsRegistering] = useState(false);
@@ -143,6 +146,7 @@ export function PasskeysCard() {
         aria-label={t('title')}
         columns={columns}
         rows={passkeys}
+        error={error}
         search
         urlPrefix="passkeys"
         dependencies={[isDeleting]}

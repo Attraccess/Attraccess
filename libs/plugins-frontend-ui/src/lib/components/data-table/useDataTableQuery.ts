@@ -1,0 +1,55 @@
+// Turns a query result into the loading and error props of a table whose rows come from that query
+// FEATURE: a failed table says so, with a retry, instead of showing an empty list
+import type { DataTableErrorState } from './types';
+import { useKeptQueryError } from './useKeptQueryError';
+
+/** The parts of a TanStack Query result the hook reads. */
+export interface DataTableQueryResult {
+  data?: unknown;
+  error?: unknown;
+  isError?: boolean;
+  isLoading?: boolean;
+  isFetching?: boolean;
+  fetchStatus?: 'fetching' | 'paused' | 'idle';
+  refetch?: () => unknown;
+}
+
+export interface UseDataTableQueryOptions extends Pick<DataTableErrorState, 'title' | 'description'> {
+  /**
+   * What the query asks for, e.g. its path params. A kept error is dropped when it changes, so the error of one
+   * user, resource or form does not stand in for the next one's. Compared as JSON.
+   */
+  resetKey?: unknown;
+}
+
+export interface DataTableQueryState {
+  isLoading: boolean;
+  error: DataTableErrorState | null;
+}
+
+/**
+ * `DataTable`'s `isLoading` and `error` for a client table: `<DataTable {...useDataTableQuery(query)} rows={query.data} />`.
+ *
+ * The error is set while the query has no data of its own, and stays (with `isRetrying`) while a retry or poll fetches
+ * again, although TanStack Query v5 then reports the query as pending without an error. With data, `error` is null:
+ * show a failed refresh yourself, e.g. with a warning `StatusAlert` for `query.isError && query.data !== undefined`.
+ * A server-paged table uses `useServerTableQuery` instead.
+ */
+export function useDataTableQuery(
+  query: DataTableQueryResult,
+  { resetKey, title, description }: UseDataTableQueryOptions = {},
+): DataTableQueryState {
+  const hasData = query.data !== undefined;
+  const failure = query.error ?? (query.isError ? true : null);
+  const keptError = useKeptQueryError(failure, hasData, JSON.stringify(resetKey ?? null));
+  const hasError = keptError != null && !hasData;
+  // Offline, a first load is paused: neither loading nor failed, but not an empty list either.
+  const isPaused = !hasData && query.fetchStatus === 'paused';
+
+  return {
+    isLoading: !hasError && (!!query.isLoading || isPaused),
+    error: hasError
+      ? { title, description, onRetry: () => void query.refetch?.(), isRetrying: !!query.isFetching }
+      : null,
+  };
+}

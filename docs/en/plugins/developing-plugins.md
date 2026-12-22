@@ -2370,6 +2370,22 @@ The rows default to the response's `data` and the total to its `total`;
 other values stable with `useCallback`, or the rows change on every render. Any
 table prop can be overridden after the spread, such as `emptyMessage`.
 
+A table whose rows you hold yourself gets the same error state from
+`useDataTableQuery(query, { title, resetKey })`: it takes the query's result and
+returns `isLoading` and `error` for `DataTable`. The error and its retry stay
+while a retry or poll fetches again, and go away once data arrives or
+`resetKey` (what the query asks for) changes. With data on screen `error` is
+null, so say yourself that a refresh failed, for example with a warning
+`StatusAlert`. `DataTableLoadError` shows the same error outside a table. Both
+exist since Attraccess 2.1.0; declare that as the minimum.
+
+```tsx
+const query = useListServers<Server[]>();
+const state = useDataTableQuery(query);
+
+<DataTable {...state} aria-label={t('servers')} columns={columns} rows={query.data} />;
+```
+
 The `StandardModal` and `StandardDrawer` exports of
 `@attraccess/plugins-frontend-sdk` are **deprecated** re-exports of the
 components above; import them from `@attraccess/plugins-frontend-ui` instead.

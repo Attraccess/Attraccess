@@ -1,9 +1,9 @@
 import { LocaleDateField } from '../../../components/localeDateField';
 import { Input, Label, Skeleton, TextField } from '@heroui/react';
 import { Copy, KeyRound, X } from 'lucide-react';
-import { Button, DataTable, useServerTableQuery, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { Button, DataTable, useServerTableQuery, useTranslations, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { PermissionPicker } from '../../../components/permissionPicker/index';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useToastMessage } from '../../../components/toastProvider';
 import { useRbacCatalogTranslations } from '../../../hooks/useRbacCatalogTranslations';
 import {
@@ -61,17 +61,19 @@ export function ApiTokensCard({ availablePermissions }: { availablePermissions: 
     prefix: 'tokens',
     pageSize: PAGE_SIZE,
     search: true,
+    errorMessage: { title: t('errors.loadFailed') },
   });
   const { page, setPage } = table;
-  const { data: tokenPage, isPending: isLoadingTokens, isError: isTokenListError, refetch: refetchTokens } = tokenList;
+  const { data: tokenPage, refetch: refetchTokens } = tokenList;
+  const isRefreshFailed = tokenList.isError && tokenPage !== undefined && !tokenList.isPlaceholderData;
+  // Only the first load replaces the card: a retry or another search must not hide the form or a just-created secret.
+  const [isCardShown, setIsCardShown] = useState(false);
+  const isFirstLoad = !isCardShown && tokenList.isPending && !tableProps.error;
+  if (!isCardShown && !isFirstLoad) setIsCardShown(true);
   const availablePermissionDetails = useMemo(
     () => (allPermissions ?? []).filter((permission) => availablePermissions.includes(permission.key)),
     [allPermissions, availablePermissions],
   );
-
-  useEffect(() => {
-    if (isTokenListError) showToast({ title: t('errors.loadFailed'), type: 'error' });
-  }, [isTokenListError, showToast, t]);
 
   const createToken = async () => {
     if (!expiryValid) return;
@@ -114,7 +116,7 @@ export function ApiTokensCard({ availablePermissions }: { availablePermissions: 
     showToast({ title: t('success.copied'), type: 'success' });
   };
 
-  if (isLoadingTokens) return <Skeleton className="w-full h-10" />;
+  if (isFirstLoad) return <Skeleton className="w-full h-10" />;
 
   return (
     <div className="flex flex-col gap-4" data-cy="api-tokens-card">
@@ -139,14 +141,14 @@ export function ApiTokensCard({ availablePermissions }: { availablePermissions: 
         </div>
       )}
 
+      {isRefreshFailed && <StatusAlert status="warning" title={t('refreshError')} />}
+
       <DataTable<ApiToken>
         {...tableProps}
         aria-label={t('title')}
         data-cy="api-tokens-table"
         columns={columns}
         search={{ placeholder: t('searchPlaceholder') }}
-        // A failed list shows a toast; the table keeps its rows or its empty message.
-        error={null}
         emptyMessage={t('empty')}
       />
 
