@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
 import en from './en.json';
@@ -7,7 +7,8 @@ import { ApiError, useRequestPasswordReset } from '@attraccess/react-query-clien
 import API_ERROR_TRANSLATIONS_DE from '../../../global-translations/api-errors.de.json';
 import API_ERROR_TRANSLATIONS_EN from '../../../global-translations/api-errors.en.json';
 import { useToastMessage } from '../../../components/toastProvider';
-import { TextField, Label, Input } from '@heroui/react';
+import { FieldError, TextField, Label, Input } from '@heroui/react';
+import { isValidEmail } from '../../../utils/email';
 
 interface PasswordResetFormProps {
   onGoBack: () => void;
@@ -20,10 +21,17 @@ export function PasswordResetForm({ onGoBack }: PasswordResetFormProps) {
   });
 
   const [email, setEmail] = useState('');
+  const trimmed = email.trim();
+  const isValid = isValidEmail(trimmed);
+  // `isPending` only changes with the next render; a second Enter before that must not send another mail.
+  const isSending = useRef(false);
 
   const toast = useToastMessage();
 
   const { mutate: requestPasswordReset, isPending } = useRequestPasswordReset(undefined, {
+    onSettled: () => {
+      isSending.current = false;
+    },
     onError: (error) => {
       toast.apiError({ error: error as ApiError, t, tExists, baseTranslationKey: 'api' });
     },
@@ -34,6 +42,12 @@ export function PasswordResetForm({ onGoBack }: PasswordResetFormProps) {
       });
     },
   });
+
+  const submit = () => {
+    if (!isValid || isSending.current) return;
+    isSending.current = true;
+    requestPasswordReset({ body: { email: trimmed } });
+  };
 
   const arrowRight = <ArrowRight className="group-hover:translate-x-1 transition-transform" />;
 
@@ -49,17 +63,25 @@ export function PasswordResetForm({ onGoBack }: PasswordResetFormProps) {
         </p>
       </div>
 
-      <TextField value={email} onChange={setEmail}>
+      <TextField value={email} onChange={setEmail} isInvalid={trimmed.length > 0 && !isValid} validationBehavior="aria">
         <Label>{t('emailLabel')}</Label>
-        <Input data-cy="password-reset-form-email-input" />
+        <Input
+          type="email"
+          autoComplete="email"
+          data-cy="password-reset-form-email-input"
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') submit();
+          }}
+        />
+        <FieldError data-cy="password-reset-form-invalid-email-error">{t('invalidEmail')}</FieldError>
       </TextField>
 
       <Button
         variant="primary"
-        onPress={() => requestPasswordReset({ body: { email } })}
+        onPress={submit}
         className="w-full"
         isPending={isPending}
-        isDisabled={isPending}
+        isDisabled={!isValid || isPending}
         data-cy="password-reset-form-submit-button"
       >
         {t('mainButton')}

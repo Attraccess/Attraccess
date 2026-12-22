@@ -80,7 +80,8 @@ export function ResendVerificationAction({ email, onEmailChange }: Readonly<Rese
       {sentTo !== null && (
         <Alert status="success" role="status" data-testid="resend-success-alert">
           <AlertContent>
-            <AlertTitle>{t('successTitle')}</AlertTitle>
+            {/* Inside the red login error its title color would win. */}
+            <AlertTitle className="text-success-soft-foreground">{t('successTitle')}</AlertTitle>
             <AlertDescription>
               {hasField ? t('successMessage') : t('successMessageKnownAddress', { email: sentTo })}
             </AlertDescription>

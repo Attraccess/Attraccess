@@ -288,7 +288,7 @@ describe('VerifyEmail', () => {
     },
   );
 
-  it('offers no verify retry for an incomplete link and keeps a failed resend error visible', async () => {
+  it('offers no verify retry for an incomplete link and keeps a failed resend error next to it', async () => {
     const user = userEvent.setup();
     renderWithRoute('/verify-email');
 
@@ -301,7 +301,11 @@ describe('VerifyEmail', () => {
     await user.type(screen.getByTestId('resend-email-input'), 'a');
 
     expect(screen.getByText(en.apiErrors.unexpectedError)).toBeInTheDocument();
-    expect(screen.queryByText(en.apiErrors.invalidLink)).toBeNull();
+    expect(screen.getByText(en.apiErrors.invalidLink)).toBeInTheDocument();
+
+    act(() => resendOnSuccess?.());
+    expect(screen.getByText(en.resend.successTitle)).toBeInTheDocument();
+    expect(screen.queryByText(en.apiErrors.unexpectedError)).toBeNull();
   });
 
   it('shows Try Again and Back to sign in buttons on error', async () => {

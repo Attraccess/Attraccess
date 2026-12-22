@@ -78,6 +78,26 @@ describe('PasswordResetForm labels', () => {
   });
 
   it.each([
+    ['en', 'Email address', 'Send password reset link', 'Enter a valid email address.'],
+    ['de', 'E-Mail-Adresse', 'Passwort-Reset-Link senden', 'Geben Sie eine gültige E-Mail-Adresse ein.'],
+  ] as const)('sends nothing before the address is valid in %s', async (language, label, submitLabel, message) => {
+    state.locale = language;
+    render(<PasswordResetForm onGoBack={goBackMock} />, { wrapper: TestWrapper });
+    const user = userEvent.setup();
+    const input = screen.getByLabelText(label);
+    expect(screen.getByRole('button', { name: submitLabel })).toBeDisabled();
+    expect(screen.queryByText(message)).not.toBeInTheDocument();
+
+    await user.type(input, 'maker@{Enter}');
+    expect(screen.getByText(message)).toBeInTheDocument();
+    expect(requestResetMock).not.toHaveBeenCalled();
+
+    await user.type(input, 'example.com {Enter}{Enter}');
+    expect(screen.queryByText(message)).not.toBeInTheDocument();
+    expect(requestResetMock).toHaveBeenCalledExactlyOnceWith({ body: { email: 'maker@example.com' } });
+  });
+
+  it.each([
     ['en', /If an account exists for this address/, 'Too many attempts', /wait 42 seconds/],
     ['de', /Wenn zu dieser Adresse ein Konto existiert/, 'Zu viele Versuche', /warten Sie 42 Sekunden/],
   ] as const)('answers neutrally and translates the rate limit in %s', async (language, success, title, wait) => {

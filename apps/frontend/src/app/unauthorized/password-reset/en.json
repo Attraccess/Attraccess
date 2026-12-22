@@ -6,5 +6,6 @@
     "title": "Password reset requested",
     "description": "If an account exists for this address and you sign in with a password, you will receive an email with a link. Please also check your spam folder."
   },
-  "emailLabel": "Email address"
+  "emailLabel": "Email address",
+  "invalidEmail": "Enter a valid email address."
 }

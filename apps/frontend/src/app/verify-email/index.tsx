@@ -18,6 +18,7 @@ export function VerifyEmail() {
   const [error, setError] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
   const [resendEmail, setResendEmail] = useState('');
+  const [resendError, setResendError] = useState<string | null>(null);
   const [resendSuccess, setResendSuccess] = useState(false);
   const { t, tExists } = useTranslations({ en, de });
 
@@ -50,6 +51,7 @@ export function VerifyEmail() {
 
   const resendVerification = useResendVerificationEmail(undefined, {
     onSuccess: () => {
+      setResendError(null);
       setResendSuccess(true);
     },
     onError: (error) => {
@@ -61,7 +63,7 @@ export function VerifyEmail() {
         fallbackKey: 'unexpectedError',
       });
       const translation = t(key, { error: errorMessage, retryAfterSeconds: getRetryAfterSeconds(error as ApiError) });
-      setError(translation);
+      setResendError(translation);
     },
   });
 
@@ -96,8 +98,7 @@ export function VerifyEmail() {
         cancelled = true;
       };
     } else {
-      // This effect reruns on every render; keep a resend error that is already showing.
-      setError((current) => current ?? t('apiErrors.invalidLink'));
+      setError(t('apiErrors.invalidLink'));
     }
   }, [activateEmail, token, email, t]);
 
@@ -150,6 +151,14 @@ export function VerifyEmail() {
               <Label>{t('resend.emailLabel')}</Label>
               <Input type="email" data-testid="resend-email-input" />
             </TextField>
+            {resendError && (
+              <Alert status="danger" role="alert" data-testid="resend-error-alert">
+                <AlertContent>
+                  <AlertTitle>{t('error.errorTitle')}</AlertTitle>
+                  <AlertDescription>{resendError}</AlertDescription>
+                </AlertContent>
+              </Alert>
+            )}
             <Button
               variant="secondary"
               className="w-full"

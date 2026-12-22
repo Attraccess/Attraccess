@@ -6,5 +6,6 @@
     "title": "Passwort-Zurücksetzung angefordert",
     "description": "Wenn zu dieser Adresse ein Konto existiert und Sie sich mit einem Passwort anmelden, erhalten Sie eine E-Mail mit einem Link. Bitte prüfen Sie auch Ihren Spam-Ordner."
   },
-  "emailLabel": "E-Mail-Adresse"
+  "emailLabel": "E-Mail-Adresse",
+  "invalidEmail": "Geben Sie eine gültige E-Mail-Adresse ein."
 }
