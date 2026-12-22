@@ -123,7 +123,8 @@ license), start the dev servers with a TEST license. Never patch, mock or skip l
 
 The key is signed with the committed, public TEST key pair for the stored application URL and replaces only the
 previous TEST key; manual and managed keys are never touched. Only development builds (`api:build:development`, which
-`pnpm serve` runs) accept TEST keys; released images and packages reject them, whatever environment is set. QA of
+`pnpm serve` runs) accept TEST keys; released images and packages reject them, whatever environment is set. While a
+valid TEST key is in use, every page shows every visitor a red "Development license" banner that cannot be dismissed. QA of
 released images uses short-lived real licenses issued by hand. After changing the application URL in Settings, rerun
 with `--license` (the key is bound to the URL).
 
