@@ -29,7 +29,7 @@ import en from './documentationEditor.en.json';
 import de from './documentationEditor.de.json';
 import { useQueryClient } from '@tanstack/react-query';
 import { DocumentationDraft } from './documentationDraft';
-import { isHttpUrl } from '../../../utils/isHttpUrl';
+import { isDocumentationUrl } from './isDocumentationUrl';
 
 /** The documentation form (type, markdown or URL) of one loaded resource. */
 interface DocumentationEditorFormProps {
@@ -87,7 +87,7 @@ export function DocumentationEditorForm({
       errors.url = t('validation.urlRequired');
     }
 
-    if (documentationType === DocumentationType.URL && trimmedUrl && !isHttpUrl(trimmedUrl)) {
+    if (documentationType === DocumentationType.URL && trimmedUrl && !isDocumentationUrl(trimmedUrl)) {
       errors.url = t('validation.invalidUrl');
     }
 

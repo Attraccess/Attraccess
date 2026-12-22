@@ -100,10 +100,19 @@ it('validates URL content and saves only the selected documentation format', () 
   state.resource = { name: 'Laser', documentationType: 'markdown', documentationMarkdown: '# Old' };
   open();
   fireEvent.click(screen.getByRole('radio', { name: 'documentationType.url' }));
-  save();
-  expect(screen.getByText('validation.urlRequired')).toBeTruthy();
-  // eslint-disable-next-line no-script-url -- The kind of link that must be refused.
-  for (const value of ['invalid', 'example.test/manual', 'ftp://example.test', 'javascript:void(0)']) {
+  for (const value of ['', '   ']) {
+    fireEvent.change(screen.getByRole('textbox'), { target: { value } });
+    save();
+    expect(screen.getByText('validation.urlRequired')).toBeTruthy();
+  }
+  for (const value of [
+    'invalid',
+    'example.test/manual',
+    'https:example.test',
+    'ftp://example.test',
+    // eslint-disable-next-line no-script-url -- The kind of link that must be refused.
+    'javascript:void(0)',
+  ]) {
     fireEvent.change(screen.getByRole('textbox'), { target: { value } });
     save();
     expect(screen.getByText('validation.invalidUrl')).toBeTruthy();
@@ -133,7 +142,7 @@ it.each([
 ])('saves with the footer button once a refused $type value is corrected', ({ type, bad, error, good }) => {
   state.resource = { name: 'Laser', documentationType: type };
   open();
-  const footerSave = screen.getAllByRole('button', { name: 'actions.save' })[1];
+  const footerSave = document.querySelector('[data-cy="documentation-editor-footer-save-button"]') as HTMLElement;
   if (bad) fireEvent.change(screen.getByRole('textbox'), { target: { value: bad } });
   fireEvent.click(footerSave);
   expect(screen.getByText(error)).toBeTruthy();

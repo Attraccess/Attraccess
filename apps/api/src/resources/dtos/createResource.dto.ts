@@ -15,12 +15,11 @@ import {
   Min,
   MinLength,
   ValidateIf,
-  IsUrl,
   Max,
 } from 'class-validator';
 import { ToBoolean, ToJson, ToNumber } from '../../common/request-transformers';
 import { FileUpload } from '../../common/types/file-upload.types';
-import { DOCUMENTATION_URL_OPTIONS } from './documentation-url-options';
+import { IsDocumentationUrl } from './documentation-url.decorator';
 
 export class CreateResourceDtoDocumentation {
   @ApiProperty({
@@ -57,10 +56,7 @@ export class CreateResourceDtoDocumentation {
     required: false,
     example: 'https://example.com/documentation',
   })
-  @IsUrl(DOCUMENTATION_URL_OPTIONS)
-  // An empty string clears the link, unless the same request asks for URL documentation.
-  @ValidateIf((o, value) => value !== '' || o.documentationType === DocumentationType.URL)
-  @IsOptional()
+  @IsDocumentationUrl()
   documentationUrl?: string;
 }
 

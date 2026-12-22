@@ -8,7 +8,7 @@ import en from './documentationModal.en.json';
 import de from './documentationModal.de.json';
 import { useAuth } from '../../../hooks/useAuth';
 import { Markdown } from '../../../components/markdown';
-import { isHttpUrl } from '../../../utils/isHttpUrl';
+import { isDocumentationUrl } from './isDocumentationUrl';
 
 interface DocumentationModalProps {
   resourceId: number;
@@ -50,7 +50,7 @@ function DocumentationModalComponent({ resourceId, children }: Readonly<Document
   }, [navigate, resourceId]);
 
   const handleOpenInNewTab = useCallback(() => {
-    if (resource?.documentationType === 'url' && isHttpUrl(resource.documentationUrl ?? '')) {
+    if (resource?.documentationType === 'url' && isDocumentationUrl(resource.documentationUrl ?? '')) {
       window.open(resource.documentationUrl, '_blank', 'noopener');
     } else if (resource?.documentationType === 'markdown') {
       window.open(`/resources/${resourceId}/documentation`, '_blank', 'noopener');
@@ -61,7 +61,9 @@ function DocumentationModalComponent({ resourceId, children }: Readonly<Document
 
   const canUpdateResources = hasPermission('resources.update');
   const hasInvalidLink =
-    resource?.documentationType === 'url' && !!resource.documentationUrl && !isHttpUrl(resource.documentationUrl);
+    resource?.documentationType === 'url' &&
+    !!resource.documentationUrl &&
+    !isDocumentationUrl(resource.documentationUrl);
 
   const renderDocumentationContent = useCallback(() => {
     if (isLoading || isFetching) {

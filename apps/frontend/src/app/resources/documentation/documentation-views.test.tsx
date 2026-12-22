@@ -119,6 +119,17 @@ it('shows a message instead of a stored link that is not a web address', () => {
   expect(view.container.querySelector('iframe')).toBeNull();
   expect(screen.getByRole('button', { name: 'actions.edit' })).toBeTruthy();
 });
+it('ignores a stored link that is not a web address while the documentation is markdown', () => {
+  state.resource = {
+    name: 'Lathe',
+    documentationType: 'markdown',
+    documentationMarkdown: '# Safety first',
+    documentationUrl: 'ftp://example.test',
+  };
+  show();
+  expect(screen.getByRole('heading', { name: 'Safety first' })).toBeTruthy();
+  expect(screen.queryByText('invalidLink')).toBeNull();
+});
 it('shows the empty documentation state', () => {
   state.resource = { name: 'Lathe' };
   show();

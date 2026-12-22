@@ -15,6 +15,8 @@ const VALID = [
 const INVALID = [
   'example.com',
   '//ex.com',
+  'https:example.com/a',
+  'http:wiki/x',
   'ftp://x.com',
   'about:blank',
   'data:text/html,x',

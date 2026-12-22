@@ -108,11 +108,17 @@ describe('DocumentationModal', () => {
   });
 
   it.each([
-    ['url', 'https://example.test/manual'],
-    ['markdown', '/resources/1/documentation'],
-  ])('opens %s documentation in a new tab without access to this window', async (documentationType, target) => {
+    ['url', 'https://example.test/manual', 'https://example.test/manual'],
+    // Switching to markdown keeps the stored link, which then no longer matters.
+    ['markdown', 'ftp://example.test', '/resources/1/documentation'],
+  ])('opens %s documentation in a new tab without access to this window', async (type, documentationUrl, target) => {
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
-    hoisted.resource = { ...hoisted.resource, documentationType, documentationMarkdown: '# Safety' };
+    hoisted.resource = {
+      ...hoisted.resource,
+      documentationType: type,
+      documentationMarkdown: '# Safety',
+      documentationUrl,
+    };
     await openModal();
 
     fireEvent.click(screen.getByRole('button', { name: 'actions.openInNewTab' }));
