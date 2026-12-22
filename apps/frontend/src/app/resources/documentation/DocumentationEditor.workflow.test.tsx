@@ -127,6 +127,23 @@ it('validates URL content and saves only the selected documentation format', () 
   });
   expect(screen.getByRole('status').textContent).toBe('/resources/7');
 });
+it.each([
+  { type: 'url', bad: 'ftp://example.test', error: 'validation.invalidUrl', good: 'https://example.test/manual' },
+  { type: 'markdown', bad: '', error: 'validation.markdownRequired', good: '# Safety' },
+])('saves with the footer button once a refused $type value is corrected', ({ type, bad, error, good }) => {
+  state.resource = { name: 'Laser', documentationType: type };
+  open();
+  const footerSave = screen.getAllByRole('button', { name: 'actions.save' })[1];
+  if (bad) fireEvent.change(screen.getByRole('textbox'), { target: { value: bad } });
+  fireEvent.click(footerSave);
+  expect(screen.getByText(error)).toBeTruthy();
+  expect(state.mutate).not.toHaveBeenCalled();
+
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: good } });
+  fireEvent.click(footerSave);
+  expect(screen.queryByText(error)).toBeNull();
+  expect(state.mutate).toHaveBeenCalledOnce();
+});
 it('validates markdown, previews its rendered content and retains the draft after a save failure', () => {
   open();
   fireEvent.click(screen.getByRole('radio', { name: 'documentationType.markdown' }));

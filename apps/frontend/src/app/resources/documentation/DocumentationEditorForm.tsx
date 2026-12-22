@@ -141,7 +141,9 @@ export function DocumentationEditorForm({
         ]}
       />
 
-      <Form onSubmit={handleSubmit} className="gap-8" data-cy="documentation-editor-form">
+      {/* "aria" keeps the browser from blocking the submit while a field still shows the error of the last attempt;
+          with the default "native", a corrected value could not be saved with the footer button or Enter. */}
+      <Form validationBehavior="aria" onSubmit={handleSubmit} className="gap-8" data-cy="documentation-editor-form">
         <section className="w-full flex flex-col gap-4 pt-6 border-t border-default-200 first:pt-0 first:border-t-0">
           <h3 className="text-sm uppercase tracking-wide font-semibold text-default-700">{t('sections.type')}</h3>
           <RadioGroup
