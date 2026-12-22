@@ -24,8 +24,9 @@ interface Props {
 export function PluginRow({ plugin, installed, onShowError, onShowDetails, onManageVersion, onDelete }: Props) {
   const { t } = usePluginsTranslations();
   // Only a plugin installed from a registry has marketplace details; the row opens them like the ⋮ Details item.
+  // Details and versions belong to the npm package, whose name can differ from the loaded plugin's.
   const showDetails = installed
-    ? () => onShowDetails({ name: plugin.name, registryId: installed.registryId ?? 'npm' })
+    ? () => onShowDetails({ name: installed.name, registryId: installed.registryId ?? 'npm' })
     : undefined;
   return (
     // The id is per plugin directory: a refused 1.x copy and a valid 2.0 copy of the same name are both listed, and
@@ -150,7 +151,7 @@ export function PluginRow({ plugin, installed, onShowError, onShowDetails, onMan
               label: t('manageVersion'),
               icon: History,
               isHidden: !installed,
-              onPress: () => onManageVersion({ name: plugin.name, version: plugin.version }),
+              onPress: () => installed && onManageVersion({ name: installed.name, version: plugin.version }),
               'data-cy': `plugins-list-manage-version-button-${plugin.id}`,
             },
             {
