@@ -1,0 +1,162 @@
+import type { DevicePictureRequest, DeviceProvider } from '@attraccess/plugins-backend-sdk';
+import { readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import sharp from 'sharp';
+import { DeviceProviderRegistry } from '../provider-registry.service';
+import { testPictures } from './device-picture.test-fixture';
+
+const HOUR = 60 * 60 * 1000;
+
+describe('DevicePictureService', () => {
+  let png: Buffer;
+  let registry: DeviceProviderRegistry;
+  let pictures: ReturnType<typeof testPictures>;
+  const asked: string[] = [];
+  let answer: (request: DevicePictureRequest) => Promise<unknown>;
+
+  beforeAll(async () => {
+    png = await sharp({ create: { width: 600, height: 300, channels: 4, background: '#ff000080' } })
+      .png()
+      .toBuffer();
+  });
+
+  const register = (key: string, version = '1.0.0') =>
+    registry.register(
+      key,
+      {
+        picture: (request: DevicePictureRequest) => {
+          asked.push(`${key}:${request.kind}:${request.key}`);
+          return answer(request);
+        },
+      } as unknown as DeviceProvider,
+      'a-plugin',
+      version,
+    );
+
+  beforeEach(() => {
+    asked.length = 0;
+    answer = async () => png;
+    registry = new DeviceProviderRegistry();
+    pictures = testPictures(registry);
+  });
+  afterEach(() => jest.useRealTimers());
+
+  const device = (more: object = {}) => ({
+    provider: 'shop',
+    deviceId: '1',
+    picture: { product: 'saw', logo: 'acme' },
+    ...more,
+  });
+  const look = (subject = device()) => pictures.service.view(subject);
+  const lookAgain = async (subject = device()) => {
+    await look(subject);
+    await pictures.service.settled();
+    return look(subject);
+  };
+  const sources = (view: { images: { source: string }[] }) => view.images.map(({ source }) => source);
+
+  it('answers at once, fetches in the background and keeps a small copy', async () => {
+    register('shop');
+    expect(await look()).toMatchObject({ images: [], pending: true });
+    await pictures.service.settled();
+    const view = await look();
+    expect(view.pending).toBe(false);
+    expect(sources(view)).toEqual(['product', 'logo']);
+    const [name] = readdirSync(join(pictures.root, 'device-pictures', 'shared'));
+    const stored = await sharp(join(pictures.root, 'device-pictures', 'shared', name)).metadata();
+    expect([stored.width, stored.height, stored.hasAlpha]).toEqual([256, 128, true]);
+  });
+
+  it('asks once per picture, however many devices show it', async () => {
+    register('shop');
+    await pictures.service.views([device(), device({ deviceId: '2' })]);
+    await pictures.service.settled();
+    await lookAgain(device({ deviceId: '3' }));
+    expect(asked.sort()).toEqual(['shop:logo:acme', 'shop:product:saw']);
+  });
+
+  it('does not wait for a provider that never answers, and shows the logo of another meanwhile', async () => {
+    register('shop');
+    answer = ({ kind }) => (kind === 'logo' ? Promise.resolve(png) : new Promise(() => undefined));
+    await look();
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    const view = await look();
+    expect(sources(view)).toEqual(['logo']);
+    expect(view.pending).toBe(true);
+  });
+
+  it.each([
+    ['throws', async () => Promise.reject(new Error('broken'))],
+    ['hands over something else', async () => 'not a picture'],
+    ['hands over garbage', async () => Buffer.from('not a picture')],
+  ])('shows no picture and waits an hour when the provider %s', async (_name, broken) => {
+    register('shop');
+    answer = broken;
+    expect(await lookAgain()).toMatchObject({ images: [], pending: false });
+    const [row] = pictures.store.rows.values();
+    expect(row.status).toBe('error');
+    expect(row.retryAt?.getTime()).toBeGreaterThan(Date.now() + HOUR - 10_000);
+    expect(asked).toHaveLength(2);
+  });
+
+  it('remembers that there is no picture, for a week', async () => {
+    register('shop');
+    answer = async () => null;
+    await lookAgain();
+    await lookAgain();
+    expect(asked).toHaveLength(2);
+    for (const row of pictures.store.rows.values()) row.retryAt = new Date(Date.now() - 1);
+    await lookAgain();
+    expect(asked).toHaveLength(4);
+  });
+
+  it('asks a new version of the plugin again and keeps the old picture until it answers', async () => {
+    const registration = register('shop');
+    const before = await lookAgain();
+    registration.unregister();
+    register('shop', '2.0.0');
+    answer = async () => Promise.reject(new Error('not yet'));
+    const view = await lookAgain();
+    expect(view.images).toEqual(before.images);
+    expect(asked).toHaveLength(4);
+  });
+
+  it('downloads nothing while the setting is off, and keeps what it has', async () => {
+    register('mqtt', '');
+    const subject = { provider: 'mqtt', deviceId: '1', picture: { product: 'ZNCZ02LM', logo: 'zigbee2mqtt' } };
+    pictures.downloads.allowed = false;
+    expect(sources(await lookAgain(subject))).toEqual(['logo']);
+    expect(asked).toEqual(['mqtt:logo:zigbee2mqtt']);
+    pictures.downloads.allowed = true;
+    expect(sources(await lookAgain(subject))).toEqual(['product', 'logo']);
+    pictures.downloads.allowed = false;
+    expect(sources(await look(subject))).toEqual(['product', 'logo']);
+  });
+
+  it('puts an uploaded picture first, for that device only, until it is removed', async () => {
+    register('shop');
+    const file = { buffer: png, mimetype: 'image/png', originalname: 'a.png', size: png.length };
+    await pictures.service.upload(device(), file as never);
+    await pictures.service.upload(device(), file as never);
+    expect(sources(await lookAgain())).toEqual(['upload', 'product', 'logo']);
+    expect(sources(await look(device({ deviceId: '2' })))).toEqual(['product', 'logo']);
+    expect(readdirSync(join(pictures.root, 'device-pictures', 'uploads'))).toHaveLength(1);
+    expect(await pictures.service.removeUpload(device())).toBe(true);
+    expect(await pictures.service.removeUpload(device())).toBe(false);
+    expect(readdirSync(join(pictures.root, 'device-pictures', 'uploads'))).toHaveLength(0);
+    expect(sources(await look())).toEqual(['product', 'logo']);
+  });
+
+  it('ignores names it cannot use, and a provider without pictures', async () => {
+    registry.register('shop', {} as DeviceProvider);
+    const view = await lookAgain(device({ picture: { product: 7, logo: 'x'.repeat(201) } }));
+    expect(view).toEqual({ provider: 'shop', product: null, logo: null, images: [], pending: false });
+    expect(await look()).toMatchObject({ images: [], pending: false });
+  });
+
+  it('shows no picture instead of failing when the store does', async () => {
+    register('shop');
+    jest.spyOn(pictures.store, 'entries').mockRejectedValue(new Error('no database'));
+    expect(await look()).toMatchObject({ images: [], pending: false });
+  });
+});

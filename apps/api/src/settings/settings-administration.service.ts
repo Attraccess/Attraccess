@@ -13,6 +13,8 @@ import { AUDIT_RECORDER, AuditActor, AuditRecorder } from '../audit/recorder/aud
 
 import { AuditSettingsDto } from './dto/audit-settings.dto';
 
+import { DevicePictureSettingsDto } from './dto/device-picture-settings.dto';
+
 import { AuthRateLimitSettingsDto } from './dto/auth-rate-limit-settings.dto';
 
 import { GenerateMetricsApiKeyResponseDto } from './dto/generate-metrics-api-key-response.dto';
@@ -97,6 +99,16 @@ export class SettingsAdministrationService {
     // Record credential rotation without retaining either credential value.
     if (body.app?.licenseKey !== undefined) await this.recordSetting(actor, 'app.licenseKeyChanged', 'false', 'true');
     if (body.smtp?.pass !== undefined) await this.recordSetting(actor, 'smtp.passwordChanged', 'false', 'true');
+    return after;
+  }
+
+  async updateDevicePictureSettings(
+    body: DevicePictureSettingsDto,
+    actor: AuditActor,
+  ): Promise<DevicePictureSettingsDto> {
+    const before = await this.settingsService.getDevicePictureSettings();
+    const after = await this.settingsService.updateDevicePictureSettings(body);
+    await this.recordChanges(actor, 'devices', before, after);
     return after;
   }
 

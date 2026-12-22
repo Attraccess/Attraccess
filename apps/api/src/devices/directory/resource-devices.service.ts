@@ -27,10 +27,13 @@ export class ResourceDevicesService {
       usesByDevice(uses).map(async (entry) => ({ ...entry, found: await this.lookup.find(entry.device) })),
     );
     await this.view.look(used.filter(({ found }) => found.description).map(viewOf));
-    return { devices: used.map((entry) => this.device(entry)) };
+    const pictures = await this.present.pictures(
+      used.map(({ device, found }) => ({ device, description: found.description })),
+    );
+    return { devices: used.map((entry, index) => ({ ...this.device(entry), picture: pictures[index] })) };
   }
 
-  private device({ device, uses, found: { description, missing } }: UsedDevice): ResourceDeviceDto {
+  private device({ device, uses, found: { description, missing } }: UsedDevice): Omit<ResourceDeviceDto, 'picture'> {
     const nodes = uses.map((use): ResourceDeviceNodeDto => {
       const { id, type, flow } = use.node;
       return {

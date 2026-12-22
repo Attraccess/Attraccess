@@ -13,6 +13,8 @@ export interface RegisteredProvider {
   provider: DeviceProvider;
   /** The plugin that registered it; null for Attraccess itself. */
   owner: string | null;
+  /** The plugin's version; empty for Attraccess itself. */
+  version: string;
   ready: boolean;
   /** Why it is not ready, when it said so. */
   notReady: DeviceText | null;
@@ -40,9 +42,14 @@ export class DeviceProviderRegistry {
   private readonly providers = new Map<string, RegisteredProvider>();
   private readonly listeners = new Set<(change: ProviderChange) => void>();
 
-  register(key: string, provider: DeviceProvider, owner: string | null = null): DeviceProviderRegistration {
+  register(
+    key: string,
+    provider: DeviceProvider,
+    owner: string | null = null,
+    version = '',
+  ): DeviceProviderRegistration {
     if (this.providers.has(key)) throw new Error(`The device provider "${key}" is already registered.`);
-    const entry: RegisteredProvider = { key, provider, owner, ready: false, notReady: null };
+    const entry: RegisteredProvider = { key, provider, owner, version, ready: false, notReady: null };
     this.providers.set(key, entry);
     this.notify({ kind: 'registered', key });
     const isCurrent = () => this.providers.get(key) === entry;

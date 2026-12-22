@@ -36,23 +36,25 @@ export class DeviceDirectoryService {
       flowsOf(uses.get(deviceKeyOf(device)) ?? []).map(({ nodes: _nodes, ...flow }) => flow);
     const there = new Set(found.map(({ device }) => deviceKeyOf(device)));
     const reasons = new Map(providers.map((entry) => [entry.provider.key, missingFrom(entry)]));
+    const gone = used.filter(({ device }) => !there.has(deviceKeyOf(device))).map(({ device }) => device);
+    const pictures = await this.present.pictures([...found, ...gone.map((device) => ({ device, description: null }))]);
     return {
       providers: providers.map(({ provider }) => provider),
       devices: [
-        ...found.map(({ device, description }): DeviceListItemDto => ({
+        ...found.map(({ device, description }, index): DeviceListItemDto => ({
           ...this.present.summary(device, description),
+          picture: pictures[index],
           missing: null,
           flows: flows(device),
           values: this.present.values(device, description),
         })),
-        ...used
-          .filter(({ device }) => !there.has(deviceKeyOf(device)))
-          .map(({ device }): DeviceListItemDto => ({
-            ...this.present.summary(device, null),
-            missing: reasons.get(device.provider) ?? 'provider_missing',
-            flows: flows(device),
-            values: [],
-          })),
+        ...gone.map((device, index): DeviceListItemDto => ({
+          ...this.present.summary(device, null),
+          picture: pictures[found.length + index],
+          missing: reasons.get(device.provider) ?? 'provider_missing',
+          flows: flows(device),
+          values: [],
+        })),
       ],
     };
   }
@@ -65,8 +67,10 @@ export class DeviceDirectoryService {
     ]);
     if (!description && missing !== 'provider_unavailable' && flows.length === 0) return null;
     if (description) await this.view.look([{ ...device, focus: 'all' }]);
+    const [picture] = await this.present.pictures([{ device, description }]);
     return {
       ...this.present.summary(device, description),
+      picture,
       missing,
       parts: description ? this.present.parts(device, description) : [],
       flows,

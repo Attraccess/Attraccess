@@ -453,4 +453,47 @@ describe('MqttDeviceDiscoveryService', () => {
       expect(device.notes[0].en).toContain('cannot be taken over');
     });
   });
+
+  describe('pictures', () => {
+    const plug = (more: object = {}) =>
+      announce('homeassistant/switch/plug/config', {
+        uniq_id: 'plug',
+        cmd_t: 'zigbee2mqtt/plug/set',
+        stat_t: 'zigbee2mqtt/plug',
+        o: { name: 'Zigbee2MQTT' },
+        dev: { ids: 'plug', name: 'Plug', mf: 'Xiaomi', mdl: 'Mi smart plug', mdl_id: 'ZNCZ02LM', ...more },
+      });
+    const recognised = { product: 'ZNCZ02LM', logo: 'zigbee2mqtt' };
+
+    it('names them for a found device and hands them over with what would be added', async () => {
+      plug();
+      const [device] = await discover();
+      expect(device.picture).toMatchObject({ provider: 'mqtt', ...recognised });
+      expect(device.definition?.picture).toEqual(recognised);
+      await rig.pictures.service.settled();
+    });
+
+    it('looks up devices that were added before, without changing anything else', async () => {
+      const id = await rig.addMqtt({ serverId: BROKER, discoveryId: 'plug' });
+      plug();
+      await rig.pictureLookup.lookUp(BROKER);
+      expect((await rig.mqttDevices.record(id))?.definition).toMatchObject({
+        picture: recognised,
+        discoveryId: 'plug',
+      });
+      expect(rig.recorded.map(({ action }) => action)).toEqual(['custom_device.created']);
+    });
+
+    it('updates added devices with every search, also with a prefix of their own', async () => {
+      const id = await rig.addMqtt({ serverId: BROKER, discoveryId: 'other' });
+      announce('mine/sensor/other/config', {
+        uniq_id: 'other',
+        stat_t: 'a',
+        dev: { ids: 'other', mf: 'Tasmota' },
+      });
+      await discover({ prefix: 'mine' });
+      expect((await rig.mqttDevices.record(id))?.definition.picture).toEqual({ logo: 'tasmota' });
+      await rig.pictures.service.settled();
+    });
+  });
 });

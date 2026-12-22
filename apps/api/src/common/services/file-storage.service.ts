@@ -139,6 +139,41 @@ export class FileStorageService implements OnModuleInit {
     return secureFilename;
   }
 
+  /**
+   * A small copy of a picture, at most `maxEdge` pixels on its longest side, as WebP (transparency kept) without any
+   * metadata. Takes the same input as {@link saveFile}.
+   */
+  async saveThumbnail(input: Buffer, subDirectory: string, maxEdge: number): Promise<string> {
+    const targetDir = this.resolveInStorage(subDirectory);
+    const buffer = await imageProcessingSlot(async () => {
+      try {
+        const source = openUploadedImage(input, MAX_STORED_IMAGE_PIXELS);
+        if (!isAcceptedImageFormat((await source.metadata()).format)) {
+          throw new FileUploadValidationError('The file is not a JPEG, PNG or WebP image.');
+        }
+        return await source
+          .rotate()
+          .resize({ width: maxEdge, height: maxEdge, fit: 'inside', withoutEnlargement: true })
+          .webp()
+          .timeout({ seconds: IMAGE_ENCODE_TIMEOUT_SECONDS })
+          .toBuffer();
+      } catch (error) {
+        if (error instanceof FileUploadValidationError) throw error;
+        throw new FileUploadValidationError('The file is not a readable JPEG, PNG or WebP image.');
+      }
+    });
+    const filename = this.generateUniqueFilename('.webp');
+    await fs.mkdir(targetDir, { recursive: true, mode: 0o755 });
+    await fs.writeFile(this.resolveInStorage(subDirectory, filename), buffer, { mode: 0o644 });
+    return filename;
+  }
+
+  /** An uploaded file, checked like {@link saveFile} checks it, stored as a thumbnail. */
+  async saveUploadedThumbnail(file: FileUpload, subDirectory: string, maxEdge: number): Promise<string> {
+    await this.validateFile(file);
+    return this.saveThumbnail(file.buffer, subDirectory, maxEdge);
+  }
+
   async deleteFile(subDirectory: string, filename: string): Promise<void> {
     const filePath = this.resolveInStorage(subDirectory, filename);
 

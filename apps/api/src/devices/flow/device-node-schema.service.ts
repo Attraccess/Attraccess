@@ -5,6 +5,8 @@ import { MAIN_DEVICE_PART } from '@attraccess/plugins-backend-sdk';
 import { Injectable } from '@nestjs/common';
 import { within } from '../model/deadline';
 import { partOf, stateOf } from '../model/device-model';
+import type { DevicePictureDto } from '../pictures/device-picture.dto';
+import { DevicePictureService } from '../pictures/device-picture.service';
 import {
   actionKeyOf,
   conditionChoices,
@@ -75,6 +77,7 @@ export type DeviceChoice = {
   providerName: string;
   deviceId: string;
   title: string;
+  picture: DevicePictureDto;
 };
 
 /** The devices of one provider; null when it did not answer. */
@@ -130,7 +133,10 @@ const partChoices = (parts: readonly DevicePart[]) => parts.map(({ key, name }) 
 export class DeviceNodeSchemaService {
   private readonly lists = new Map<string, Listed>();
 
-  constructor(private readonly registry: DeviceProviderRegistry) {
+  constructor(
+    private readonly registry: DeviceProviderRegistry,
+    private readonly pictures: DevicePictureService,
+  ) {
     // Also told when an HTTP or MQTT device was saved or deleted, so a new one is offered at once.
     registry.onChange(({ key }) => this.lists.delete(key));
   }
@@ -156,10 +162,17 @@ export class DeviceNodeSchemaService {
         providerName: provider.name,
         deviceId: device.id,
         title: device.name,
+        keys: device.picture,
       })),
     );
     devices.sort((a, b) => a.title.localeCompare(b.title) || a.providerName.localeCompare(b.providerName));
-    return { devices, unavailable: providers.filter((_, index) => lists[index] === null) };
+    const pictures = await this.pictures.views(
+      devices.map(({ provider, deviceId, keys }) => ({ provider, deviceId, picture: keys })),
+    );
+    return {
+      devices: devices.map(({ keys: _keys, ...device }, index) => ({ ...device, picture: pictures[index] })),
+      unavailable: providers.filter((_, index) => lists[index] === null),
+    };
   }
 
   private async find(device: DeviceRef | null): Promise<Found> {

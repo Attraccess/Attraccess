@@ -1,3 +1,4 @@
+import { DevicePictureDto } from '../pictures/device-picture.dto';
 // What a provider says about a device, as the API passes it on.
 import {
   DEVICE_HEALTH_STATES,
@@ -297,4 +298,7 @@ export class DeviceSummaryDto {
 
   @ApiProperty({ type: DeviceAttentionDto, isArray: true })
   attention!: readonly DeviceAttention[];
+
+  @ApiProperty({ type: DevicePictureDto })
+  picture!: DevicePictureDto;
 }

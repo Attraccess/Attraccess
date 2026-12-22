@@ -34,6 +34,8 @@ import {
   RESOURCE_LIST_VISIBILITY_VALUES,
   ResourceListVisibility,
   ResourceActivityVisibility,
+  DEVICES_KEYS,
+  DEVICES_PARENT,
 } from './constants';
 
 import { SmtpSettingsDto, SmtpServiceType } from './dto/smtp-settings.dto';
@@ -61,6 +63,7 @@ import { AppSettingsDto } from './dto/app-settings.dto';
 import { FirstTimeSetupStatusDto, FirstTimeSetupStepsDto } from './dto/first-time-setup-status.dto';
 
 import { SystemSettingsDto } from './dto/system-settings.dto';
+import { DevicePictureSettingsDto } from './dto/device-picture-settings.dto';
 
 import { UpdateAppSettingsDto } from './dto/update-app-settings.dto';
 
@@ -246,6 +249,22 @@ export class SettingsService {
       available: userCount === 0 || (userCount === 1 && !adminEmailVerified),
       stepsCompleted,
     };
+  }
+
+  /** Read past this node's cache: the switch has to take effect on every API instance at once. */
+  async getDevicePictureSettings(): Promise<DevicePictureSettingsDto> {
+    this.settingsStore.forget(DEVICES_PARENT, DEVICES_KEYS.downloadProductPictures);
+    const stored = await this.settingsStore.getPlainSetting(DEVICES_PARENT, DEVICES_KEYS.downloadProductPictures);
+    return { downloadProductPictures: stored !== 'false' };
+  }
+
+  async updateDevicePictureSettings(update: DevicePictureSettingsDto): Promise<DevicePictureSettingsDto> {
+    await this.settingsStore.setPlainSetting(
+      DEVICES_PARENT,
+      DEVICES_KEYS.downloadProductPictures,
+      String(update.downloadProductPictures),
+    );
+    return this.getDevicePictureSettings();
   }
 
   async getSystemSettings(): Promise<SystemSettingsDto> {

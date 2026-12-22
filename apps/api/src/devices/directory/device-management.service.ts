@@ -17,6 +17,7 @@ import {
 } from '@nestjs/common';
 import { AUDIT_RECORDER, type AuditActor, type AuditRecorder } from '../../audit/recorder/audit-event';
 import { auditSubjectKeyId } from '../../audit/policies/administration';
+import { auditedLine } from '../audited-line';
 import { HttpDeviceService } from '../custom/http-device.service';
 import { MqttDeviceService } from '../custom/mqtt-device.service';
 import { actionNeedsConfirmation } from '../errors';
@@ -25,17 +26,11 @@ import { DeviceReadService } from '../flow/device-read.service';
 import { argumentValues, InvalidArgumentError } from '../model/arguments';
 import { partOf, stateOf } from '../model/device-model';
 import type { DeviceRef } from '../model/node-config';
+import { DevicePictureService } from '../pictures/device-picture.service';
 import { DeviceProviderRegistry, DeviceProviderUnavailableError } from '../provider-registry.service';
 import type { DeviceActionRunDto, DeviceStateReadDto, RunDeviceActionDto } from './device-management.dto';
 import { DeviceLookupService } from './device-lookup.service';
 import { DeviceViewService } from './device-view.service';
-
-/** The audit log takes one line of at most 256 characters. */
-const line = (text: string): string => {
-  // eslint-disable-next-line no-control-regex
-  const plain = text.replace(/[\x00-\x1f]+/g, ' ');
-  return plain.length <= 256 ? plain : `${plain.slice(0, 253)}...`;
-};
 
 /**
  * The arguments of a test for the audit log: only those the action declares, and of a text only that it was given, so
@@ -46,7 +41,7 @@ export function auditedArguments(action: DeviceAction, given: Readonly<Record<st
     if (!Object.hasOwn(given, key)) return [];
     return [[key, type === 'text' ? '…' : given[key]] as const];
   });
-  return line(JSON.stringify(Object.fromEntries(told)));
+  return auditedLine(JSON.stringify(Object.fromEntries(told)));
 }
 
 /** The arguments of a test as the action takes them. One that does not fit is a 400, and nothing is sent. */
@@ -81,6 +76,7 @@ export class DeviceManagementService {
     private readonly view: DeviceViewService,
     private readonly httpDevices: HttpDeviceService,
     private readonly mqttDevices: MqttDeviceService,
+    private readonly pictures: DevicePictureService,
     @Inject(AUDIT_RECORDER) private readonly audit: AuditRecorder,
   ) {}
 
@@ -118,11 +114,11 @@ export class DeviceManagementService {
       subject: { type: 'device', id: auditSubjectKeyId(`${device.provider}/${device.deviceId}`) },
       outcome: result.outcome === 'confirmed' || result.outcome === 'sent' ? 'succeeded' : 'failed',
       details: {
-        provider: line(device.provider),
-        deviceId: line(device.deviceId),
-        deviceName: line(description.name),
-        partKey: line(body.part),
-        actionName: line(action.name.en),
+        provider: auditedLine(device.provider),
+        deviceId: auditedLine(device.deviceId),
+        deviceName: auditedLine(description.name),
+        partKey: auditedLine(body.part),
+        actionName: auditedLine(action.name.en),
         arguments: auditedArguments(action, values),
         actionOutcome: result.outcome,
       },
@@ -168,7 +164,7 @@ export class DeviceManagementService {
     if (isCustomDeviceProvider(device.provider))
       await this.customDevices(device.provider).rename(device.deviceId, name, actor);
     else await this.viaProvider(device, (provider) => provider.rename?.(device.deviceId, name));
-    await this.record('device.renamed', device, name, actor, { previousName: line(description.name) });
+    await this.record('device.renamed', device, name, actor, { previousName: auditedLine(description.name) });
   }
 
   async remove(device: DeviceRef, actor: AuditActor, held: ReadonlySet<string>): Promise<void> {
@@ -177,10 +173,12 @@ export class DeviceManagementService {
     if (!description.removable) throw new ConflictException('This device cannot be deleted here.');
     // HTTP and MQTT devices record their own deletion.
     if (isCustomDeviceProvider(device.provider)) {
-      return this.customDevices(device.provider).remove(device.deviceId, actor);
+      await this.customDevices(device.provider).remove(device.deviceId, actor);
+    } else {
+      await this.viaProvider(device, (provider) => provider.remove?.(device.deviceId));
+      await this.record('device.deleted', device, description.name, actor, {});
     }
-    await this.viaProvider(device, (provider) => provider.remove?.(device.deviceId));
-    await this.record('device.deleted', device, description.name, actor, {});
+    await this.pictures.removeUpload(device);
   }
 
   private async viaProvider(
@@ -211,7 +209,12 @@ export class DeviceManagementService {
       action,
       actor,
       subject: { type: 'device', id: auditSubjectKeyId(`${provider}/${deviceId}`) },
-      details: { provider: line(provider), deviceId: line(deviceId), deviceName: line(name), ...more },
+      details: {
+        provider: auditedLine(provider),
+        deviceId: auditedLine(deviceId),
+        deviceName: auditedLine(name),
+        ...more,
+      },
     });
   }
 }

@@ -1,13 +1,17 @@
 import { Module } from '@nestjs/common';
+import { FileStorageModule } from '../common/modules/file-storage.module';
 import { DevicesPersistenceModule } from '../database/adapters/devices/devices-persistence.module';
 import { LiveTopicsModule } from '../live-updates/live-topics.module';
 import { MqttPersistenceModule } from '../database/adapters/mqtt/mqtt-persistence.module';
 import { MqttModule } from '../mqtt/mqtt.module';
 import { ResourceListVisibilityModule } from '../resources/visibility/resource-list-visibility.module';
+import { SettingsModule } from '../settings/settings.module';
+import { SettingsService } from '../settings/settings.service';
 import { HttpDeviceActionsService } from './custom/actions/http-device-actions.service';
 import { MqttDeviceActionsService } from './custom/actions/mqtt-device-actions.service';
 import { CustomDeviceAuditService } from './custom/custom-device-audit.service';
 import { MqttDeviceDiscoveryService } from './custom/discovery/mqtt-device-discovery.service';
+import { MqttDevicePictureLookupService } from './custom/discovery/mqtt-device-picture-lookup.service';
 import { HttpDeviceController } from './custom/http-device.controller';
 import { HttpDeviceProvider } from './custom/http-device.provider';
 import { HttpDeviceService } from './custom/http-device.service';
@@ -28,6 +32,9 @@ import { DevicePresenterService } from './directory/device-presenter.service';
 import { DeviceViewService } from './directory/device-view.service';
 import { ResourceDevicesController } from './directory/resource-devices.controller';
 import { ResourceDevicesService } from './directory/resource-devices.service';
+import { DevicePictureController } from './pictures/device-picture.controller';
+import { DevicePictureUploadService } from './pictures/device-picture-upload.service';
+import { DevicePictureService, PICTURE_DOWNLOADS, type PictureDownloads } from './pictures/device-picture.service';
 import { DeviceEvaluatorService } from './device-evaluator.service';
 import { DeviceWatchService } from './device-watch.service';
 import { DeviceControlService } from './flow/device-control.service';
@@ -48,9 +55,17 @@ import { DeviceProviderRegistry } from './provider-registry.service';
     MqttModule,
     ResourceListVisibilityModule,
     LiveTopicsModule,
+    FileStorageModule,
+    SettingsModule,
   ],
   // Before the directory: `devices/http/:id` is no `devices/:provider/:deviceId`.
-  controllers: [HttpDeviceController, MqttDeviceController, DeviceDirectoryController, ResourceDevicesController],
+  controllers: [
+    HttpDeviceController,
+    MqttDeviceController,
+    DevicePictureController,
+    DeviceDirectoryController,
+    ResourceDevicesController,
+  ],
   providers: [
     DeviceProviderRegistry,
     DeviceWatchService,
@@ -75,6 +90,16 @@ import { DeviceProviderRegistry } from './provider-registry.service';
     HttpDeviceTrialService,
     MqttDeviceTrialService,
     MqttDeviceDiscoveryService,
+    MqttDevicePictureLookupService,
+    DevicePictureService,
+    DevicePictureUploadService,
+    {
+      provide: PICTURE_DOWNLOADS,
+      useFactory: (settings: SettingsService): PictureDownloads => ({
+        enabled: async () => (await settings.getDevicePictureSettings()).downloadProductPictures,
+      }),
+      inject: [SettingsService],
+    },
     HttpDeviceProvider,
     MqttDeviceProvider,
     HttpPollsService,

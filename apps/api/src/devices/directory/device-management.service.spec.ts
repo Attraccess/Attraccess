@@ -72,6 +72,7 @@ describe('the device management service', () => {
       new DeviceViewService(watch),
       {} as never,
       {} as never,
+      testPictures(registry).service,
       audit as never,
     );
   });

@@ -37,6 +37,11 @@ export class FakeDeviceStore<Definition> implements DeviceStore<Definition> {
 export class FakeHttpDeviceStore extends FakeDeviceStore<HttpDeviceDefinition> implements HttpDeviceStore {}
 
 export class FakeMqttDeviceStore extends FakeDeviceStore<MqttDeviceDefinition> implements MqttDeviceStore {
+  async setPicture(id: string, picture: NonNullable<MqttDeviceDefinition['picture']>): Promise<void> {
+    const device = this.devices.get(id);
+    if (device) device.definition.picture = picture;
+  }
+
   async findOnServer(serverId: number): Promise<Pick<MqttDeviceRecord, 'id' | 'name'>[]> {
     return [...this.devices.values()]
       .filter(({ definition }) => definition.serverId === serverId)

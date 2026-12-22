@@ -67,7 +67,7 @@ describe('the device directory', () => {
         ),
     };
     const lookup = new DeviceLookupService(registry);
-    const presenter = new DevicePresenterService(lookup, watch, view);
+    const presenter = new DevicePresenterService(lookup, watch, view, testPictures(registry).service);
     // Deleting and renaming are not tried here: device-management.service.spec.ts does.
     directory = new DeviceDirectoryController(new DeviceDirectoryService(lookup, view, presenter, flows), {} as never);
     tile = new ResourceDevicesController(new ResourceDevicesService(lookup, view, presenter, flows));

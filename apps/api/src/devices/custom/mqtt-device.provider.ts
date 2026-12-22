@@ -7,11 +7,14 @@ import {
   type DeviceDescription,
   type DeviceObservation,
   type DeviceObserver,
+  type DevicePictureRequest,
   type DeviceProvider,
   type DeviceReading,
 } from '@attraccess/plugins-backend-sdk';
 import { Injectable, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { GONE } from '../errors';
+import { bundledLogo } from '../pictures/logos';
+import { zigbee2mqttPicture } from '../pictures/zigbee2mqtt-picture';
 import { DeviceProviderRegistry } from '../provider-registry.service';
 import { MqttDeviceActionsService } from './actions/mqtt-device-actions.service';
 import { CustomDeviceRegistration } from './custom-device-registration';
@@ -65,6 +68,11 @@ export class MqttDeviceProvider implements DeviceProvider, OnModuleInit, OnModul
 
   observe(deviceId: string, observer: DeviceObserver): DeviceObservation {
     return this.registration.observe(deviceId, observer);
+  }
+
+  /** The logos Attraccess ships, and Zigbee2MQTT's picture of a model. */
+  async picture({ kind, key, signal }: DevicePictureRequest): Promise<Uint8Array | null> {
+    return kind === 'logo' ? bundledLogo(key) : zigbee2mqttPicture(key, signal);
   }
 
   /** An MQTT device is told its values by the server, so there is nothing to ask for. */

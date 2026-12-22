@@ -1,5 +1,6 @@
 // Puts what belongs to one announced device together into one definition.
 import { MqttDeviceDefinitionSchema, type MqttDeviceDefinition } from '@attraccess/application-models';
+import type { DevicePictureKeys } from '@attraccess/plugins-backend-sdk';
 import { cutText } from '../cut-text';
 import type { AnnouncedEntity } from './announcement';
 import { availabilityOf, type AvailabilityResult } from './availability';
@@ -17,13 +18,15 @@ export interface FoundDevice {
   /** Everything it can be recognised by; the first one is stored. */
   ids: string[];
   name: string;
+  /** The pictures it is recognised to stand for; null when it is not recognised. */
+  picture: DevicePictureKeys | null;
   /** Null when nothing of it is supported. */
   definition: MqttDeviceDefinition | null;
   unsupported: UnsupportedEntity[];
   availability: AvailabilityResult['support'];
 }
 
-interface Group {
+export interface Group {
   ids: Set<string>;
   entities: AnnouncedEntity[];
 }
@@ -76,7 +79,12 @@ const textOf = (value: unknown): string | null =>
 const entityName = ({ config, device }: AnnouncedEntity): string | null =>
   device === null ? null : textOf(config.name);
 
-export function foundDevice({ ids, entities: announced }: Group, serverId: number, language: Language): FoundDevice {
+export function foundDevice(
+  { ids, entities: announced }: Group,
+  serverId: number,
+  language: Language,
+  picture: DevicePictureKeys | null = null,
+): FoundDevice {
   const entities = [...announced].sort((a, b) => a.id.localeCompare(b.id));
   const device = entities.find((entity) => entity.device !== null)?.device ?? null;
   const name = cutText(textOf(device?.name) ?? textOf(entities[0].config.name) ?? entities[0].objectId, 200);
@@ -101,7 +109,7 @@ export function foundDevice({ ids, entities: announced }: Group, serverId: numbe
   }
   const { availability, support } = availabilityOf(taken.map(({ config }) => config));
   const [discoveryId] = ids;
-  const found = { ids: [...ids], name, unsupported, availability: support };
+  const found = { ids: [...ids], name, unsupported, availability: support, picture };
   if (taken.length === 0) return { ...found, definition: null };
   const definition = MqttDeviceDefinitionSchema.safeParse({
     discoveryId,
@@ -109,6 +117,7 @@ export function foundDevice({ ids, entities: announced }: Group, serverId: numbe
     availability,
     states,
     actions,
+    ...(picture && { picture }),
   });
   if (definition.success) return { ...found, definition: definition.data };
   // Something in it is out of all proportion, such as a topic without an end.
