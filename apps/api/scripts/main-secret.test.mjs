@@ -1,12 +1,13 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
-import { matchesKeyCheckOfDatabase, writeKeyCheck } from './lib/convert-secrets.mjs';
+import { collectPluginIds, matchesKeyCheckOfDatabase, writeKeyCheck } from './lib/convert-secrets.mjs';
 import {
   createMainSecret,
   decryptToken,
@@ -16,7 +17,7 @@ import {
   readMainSecret,
   readPreviousSecrets,
 } from './lib/main-secret.mjs';
-import { createTestDatabase, skipWithoutPostgres } from './lib/test-postgres.mjs';
+import { coverageEnvironment, createTestDatabase, skipWithoutPostgres } from './lib/test-postgres.mjs';
 import { changeAtNextStart, changeMainSecret, parseArgs } from './main-secret.mjs';
 
 const opts = { skip: skipWithoutPostgres };
@@ -71,6 +72,25 @@ test('on a balena device the change waits for the next start, and so do the serv
   await assert.rejects(changeAtNextStart(db, { directory, services }), /restart all services first/);
 });
 
+test('finds the ids of installed, renamed and npm plugins in the plugin folder', async (t) => {
+  const directory = await folder(t);
+  await mkdir(join(directory, 'folder-name'), { recursive: true });
+  await mkdir(join(directory, 'broken'));
+  await writeFile(join(directory, 'folder-name', 'plugin.json'), JSON.stringify({ name: 'manifest-name' }));
+  await writeFile(join(directory, 'folder-name', 'package.json'), JSON.stringify({ name: '@example/package-name' }));
+  await writeFile(join(directory, 'broken', 'plugin.json'), '{');
+  await writeFile(join(directory, '.npm-plugin-state.json'), JSON.stringify([{ name: 'npm-name' }, null]));
+  const emptyDatabase = { query: async () => ({ rows: [] }) };
+  const idOf = (name) => createHash('sha256').update(name).digest('base64url').slice(0, 21);
+
+  const ids = await collectPluginIds(emptyDatabase, directory);
+
+  for (const name of ['folder-name', 'broken', 'manifest-name', '@example/package-name', 'npm-name']) {
+    assert.ok(ids.includes(idOf(name)), name);
+  }
+  assert.ok(!(await collectPluginIds(emptyDatabase, join(directory, 'missing'))).includes(idOf('folder-name')));
+});
+
 test('parses the command', () => {
   assert.deepEqual(parseArgs(['--', 'show']), { command: 'show', dryRun: false });
   assert.deepEqual(parseArgs(['change', '--dry-run']), { command: 'change', dryRun: true });
@@ -82,7 +102,7 @@ test('shows the stored secret and nothing when there is none', async (t) => {
   const directory = await folder(t);
   const run = () =>
     spawnSync(process.execPath, [SCRIPT, 'show'], {
-      env: { PATH: process.env.PATH, MAIN_SECRET_DIR: directory },
+      env: { ...coverageEnvironment, PATH: process.env.PATH, MAIN_SECRET_DIR: directory },
       encoding: 'utf8',
     });
   const missing = run();
@@ -97,7 +117,7 @@ test('changes the secret, keeps the previous one and never prints either', opts,
   const { directory, secret, db, url, card } = await installation(t);
   const run = (...args) =>
     spawnSync(process.execPath, [SCRIPT, 'change', ...args], {
-      env: { PATH: process.env.PATH, MAIN_SECRET_DIR: directory, DATABASE_URL: url },
+      env: { ...coverageEnvironment, PATH: process.env.PATH, MAIN_SECRET_DIR: directory, DATABASE_URL: url },
       encoding: 'utf8',
     });
 

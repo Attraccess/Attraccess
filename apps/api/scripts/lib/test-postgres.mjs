@@ -7,6 +7,11 @@ export const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL?.trim() || undefi
 /** Pass to node:test: the PostgreSQL tests are skipped (loudly) when no admin connection is configured. */
 export const skipWithoutPostgres = TEST_DATABASE_URL ? false : 'TEST_DATABASE_URL is not set';
 
+/** For the environment of a script a test starts: its coverage counts too when the CRAP score run measures it. */
+export const coverageEnvironment = Object.fromEntries(
+  ['NODE_OPTIONS', 'CRAP_NODE_MANIFEST'].filter((name) => process.env[name]).map((name) => [name, process.env[name]]),
+);
+
 function withDatabase(url, name) {
   const parsed = new URL(url);
   parsed.pathname = `/${name}`;
