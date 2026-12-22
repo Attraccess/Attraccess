@@ -73,6 +73,8 @@ export class AttractapDocumentationHandler {
       const webUrl = appUrl ? `${appUrl}/resources/${resourceId}/documentation` : null;
       if (resource.documentationType === DocumentationType.URL) {
         const url = (resource.documentationUrl ?? '').trim();
+        // A link stored before links were checked is not passed on; its page on the web explains the problem.
+        if (!/^https?:\/\//i.test(url)) return this.onThePhoneOnly(webUrl);
         return { kind: 'url', url, webUrl, qrUrl: url.length <= MAX_QR_LENGTH ? url : webUrl };
       }
       const { document, version } = this.compile(resource.documentationMarkdown ?? '', appUrl);
@@ -120,7 +122,7 @@ export class AttractapDocumentationHandler {
     );
   }
 
-  /** Text that is too much for the reader: the QR code of its page on the web. */
+  /** Documentation the reader cannot show or pass on: the QR code of its page on the web. */
   private onThePhoneOnly(webUrl: string | null): Record<string, unknown> {
     return webUrl ? { kind: 'url', url: webUrl, webUrl, qrUrl: webUrl } : { error: 'NO_DOCUMENTATION' };
   }

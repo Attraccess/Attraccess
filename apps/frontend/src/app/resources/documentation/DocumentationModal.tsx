@@ -8,6 +8,7 @@ import en from './documentationModal.en.json';
 import de from './documentationModal.de.json';
 import { useAuth } from '../../../hooks/useAuth';
 import { Markdown } from '../../../components/markdown';
+import { isHttpUrl } from '../../../utils/isHttpUrl';
 
 interface DocumentationModalProps {
   resourceId: number;
@@ -49,16 +50,18 @@ function DocumentationModalComponent({ resourceId, children }: Readonly<Document
   }, [navigate, resourceId]);
 
   const handleOpenInNewTab = useCallback(() => {
-    if (resource?.documentationType === 'url' && resource?.documentationUrl) {
-      window.open(resource.documentationUrl, '_blank');
+    if (resource?.documentationType === 'url' && isHttpUrl(resource.documentationUrl ?? '')) {
+      window.open(resource.documentationUrl, '_blank', 'noopener');
     } else if (resource?.documentationType === 'markdown') {
-      window.open(`/resources/${resourceId}/documentation`, '_blank');
+      window.open(`/resources/${resourceId}/documentation`, '_blank', 'noopener');
     }
   }, [resource, resourceId]);
 
   const { hasPermission } = useAuth();
 
   const canUpdateResources = hasPermission('resources.update');
+  const hasInvalidLink =
+    resource?.documentationType === 'url' && !!resource.documentationUrl && !isHttpUrl(resource.documentationUrl);
 
   const renderDocumentationContent = useCallback(() => {
     if (isLoading || isFetching) {
@@ -90,6 +93,9 @@ function DocumentationModalComponent({ resourceId, children }: Readonly<Document
     }
 
     if (resource.documentationType === 'url' && resource.documentationUrl) {
+      if (hasInvalidLink) {
+        return <p className="text-center text-default-400 p-4">{t('invalidLink')}</p>;
+      }
       return (
         <iframe
           src={resource.documentationUrl}
@@ -101,7 +107,7 @@ function DocumentationModalComponent({ resourceId, children }: Readonly<Document
     }
 
     return <p className="text-center text-default-400 p-4">{t('noDocumentation')}</p>;
-  }, [isLoading, isFetching, isError, error, resource, refetch, t]);
+  }, [isLoading, isFetching, isError, error, resource, hasInvalidLink, refetch, t]);
 
   return (
     <>
@@ -148,15 +154,17 @@ function DocumentationModalComponent({ resourceId, children }: Readonly<Document
                   {isFullscreen ? <Minimize size={16} /> : <Maximize size={16} />}
                 </Button>
 
-                <Button
-                  variant="secondary"
-                  isIconOnly
-                  onPress={handleOpenInNewTab}
-                  aria-label={t('actions.openInNewTab')}
-                  data-cy="documentation-modal-open-in-new-tab-button"
-                >
-                  <ExternalLink size={16} />
-                </Button>
+                {!hasInvalidLink && (
+                  <Button
+                    variant="secondary"
+                    isIconOnly
+                    onPress={handleOpenInNewTab}
+                    aria-label={t('actions.openInNewTab')}
+                    data-cy="documentation-modal-open-in-new-tab-button"
+                  >
+                    <ExternalLink size={16} />
+                  </Button>
+                )}
 
                 {resource?.documentationType === 'url' && (
                   <Button

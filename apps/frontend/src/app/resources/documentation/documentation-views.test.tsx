@@ -101,14 +101,23 @@ it('renders markdown and restricts editing while allowing refresh', () => {
   expect(state.refetch).toHaveBeenCalledOnce();
 });
 it('embeds URL documentation, displays fetching state and navigates to edit', () => {
-  state.resource = { name: 'Lathe', documentationType: 'url', documentationUrl: 'about:blank' };
+  state.resource = { name: 'Lathe', documentationType: 'url', documentationUrl: 'https://example.test/manual' };
   state.canEdit = true;
   state.fetching = true;
   const view = show();
-  expect(screen.getByTitle('Lathe Documentation')).toHaveAttribute('src', 'about:blank');
+  expect(screen.getByTitle('Lathe Documentation')).toHaveAttribute('src', 'https://example.test/manual');
   expect(view.container.querySelector('[data-cy="documentation-view-fetching-spinner"]')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'actions.edit' }));
   expect(screen.getByText('/resources/7/documentation/edit')).toBeTruthy();
+});
+it('shows a message instead of a stored link that is not a web address', () => {
+  // eslint-disable-next-line no-script-url -- The kind of link that must be refused.
+  state.resource = { name: 'Lathe', documentationType: 'url', documentationUrl: 'javascript:void(0)' };
+  state.canEdit = true;
+  const view = show();
+  expect(screen.getByText('invalidLink')).toBeTruthy();
+  expect(view.container.querySelector('iframe')).toBeNull();
+  expect(screen.getByRole('button', { name: 'actions.edit' })).toBeTruthy();
 });
 it('shows the empty documentation state', () => {
   state.resource = { name: 'Lathe' };

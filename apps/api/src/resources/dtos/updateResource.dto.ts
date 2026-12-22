@@ -8,6 +8,7 @@ import { ApiProperty } from '@nestjs/swagger';
 import { IsBoolean, IsEnum, IsInt, IsObject, IsOptional, IsString, Max, Min, ValidateIf, IsUrl } from 'class-validator';
 import { ToBoolean, ToJson, ToNumber } from '../../common/request-transformers';
 import { FileUpload } from '../../common/types/file-upload.types';
+import { DOCUMENTATION_URL_OPTIONS } from './documentation-url-options';
 
 export class UpdateResourceDtoDocumentation {
   @ApiProperty({
@@ -51,12 +52,13 @@ export class UpdateResourceDtoDocumentation {
   documentationMarkdown?: string;
 
   @ApiProperty({
-    description: 'URL to external documentation',
+    description: 'URL to external documentation (http or https)',
     required: false,
     example: 'https://example.com/documentation',
   })
-  @IsUrl()
-  @ValidateIf((o) => o.documentationType === DocumentationType.URL)
+  @IsUrl(DOCUMENTATION_URL_OPTIONS)
+  // An empty string clears the link, unless the same request asks for URL documentation.
+  @ValidateIf((o, value) => value !== '' || o.documentationType === DocumentationType.URL)
   @IsOptional()
   documentationUrl?: string;
 }

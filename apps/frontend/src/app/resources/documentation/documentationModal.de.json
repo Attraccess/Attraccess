@@ -1,6 +1,7 @@
 {
   "title": "Dokumentation",
   "noDocumentation": "Keine Dokumentation für diese Ressource verfügbar.",
+  "invalidLink": "Sie können diesen Dokumentationslink nicht öffnen, weil er keine Webadresse (http oder https) ist.",
   "actions": {
     "edit": "Dokumentation bearbeiten",
     "fullscreen": "Vollbild",

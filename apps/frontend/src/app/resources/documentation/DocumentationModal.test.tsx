@@ -6,6 +6,7 @@ import { TestWrapper } from '../../../test-utils/wrappers';
 
 const hoisted = vi.hoisted(() => ({
   resource: undefined as Record<string, unknown> | undefined,
+  canEdit: false,
 }));
 
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
@@ -30,7 +31,7 @@ vi.mock('@attraccess/react-query-client', () => ({
 }));
 
 vi.mock('../../../hooks/useAuth', () => ({
-  useAuth: () => ({ hasPermission: () => false }),
+  useAuth: () => ({ hasPermission: () => hoisted.canEdit }),
 }));
 
 // ponytail: fireEvent instead of userEvent — userEvent waits for HeroUI modal
@@ -51,11 +52,12 @@ const openModal = async () => {
 };
 
 beforeEach(() => {
+  hoisted.canEdit = false;
   hoisted.resource = {
     id: 1,
     name: 'Lathe',
     documentationType: 'url',
-    documentationUrl: 'about:blank',
+    documentationUrl: 'https://example.test/manual',
   };
 });
 
@@ -69,7 +71,7 @@ describe('DocumentationModal', () => {
 
     const iframe = document.querySelector('iframe');
     expect(iframe).toBeInTheDocument();
-    expect(iframe).toHaveAttribute('src', 'about:blank');
+    expect(iframe).toHaveAttribute('src', 'https://example.test/manual');
   });
 
   it('opens wide (not narrow) by default so websites are readable', async () => {
@@ -91,5 +93,29 @@ describe('DocumentationModal', () => {
 
     const dialog = document.querySelector('.modal__dialog');
     expect(dialog).not.toHaveClass('sm:w-[72rem]');
+  });
+
+  it('shows a message instead of a stored link that is not a web address', async () => {
+    // eslint-disable-next-line no-script-url -- The kind of link that must be refused.
+    hoisted.resource = { ...hoisted.resource, documentationUrl: 'javascript:void(0)' };
+    hoisted.canEdit = true;
+    await openModal();
+
+    expect(screen.getByText('invalidLink')).toBeInTheDocument();
+    expect(document.querySelector('iframe')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'actions.openInNewTab' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'actions.edit' })).toBeInTheDocument();
+  });
+
+  it.each([
+    ['url', 'https://example.test/manual'],
+    ['markdown', '/resources/1/documentation'],
+  ])('opens %s documentation in a new tab without access to this window', async (documentationType, target) => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    hoisted.resource = { ...hoisted.resource, documentationType, documentationMarkdown: '# Safety' };
+    await openModal();
+
+    fireEvent.click(screen.getByRole('button', { name: 'actions.openInNewTab' }));
+    expect(open).toHaveBeenCalledExactlyOnceWith(target, '_blank', 'noopener');
   });
 });

@@ -102,11 +102,14 @@ it('validates URL content and saves only the selected documentation format', () 
   fireEvent.click(screen.getByRole('radio', { name: 'documentationType.url' }));
   save();
   expect(screen.getByText('validation.urlRequired')).toBeTruthy();
-  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'invalid' } });
-  save();
-  expect(screen.getByText('validation.invalidUrl')).toBeTruthy();
+  // eslint-disable-next-line no-script-url -- The kind of link that must be refused.
+  for (const value of ['invalid', 'example.test/manual', 'ftp://example.test', 'javascript:void(0)']) {
+    fireEvent.change(screen.getByRole('textbox'), { target: { value } });
+    save();
+    expect(screen.getByText('validation.invalidUrl')).toBeTruthy();
+  }
   expect(state.mutate).not.toHaveBeenCalled();
-  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'https://example.test/manual' } });
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: '  https://example.test/manual ' } });
   fireEvent.submit(document.querySelector('form')!);
   expect(state.mutate).toHaveBeenCalledWith({
     path: { id: 7 },

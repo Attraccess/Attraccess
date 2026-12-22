@@ -110,6 +110,14 @@ describe('AttractapDocumentationHandler', () => {
     expect(await get()).toMatchObject({ kind: 'url', qrUrl: webUrl });
   });
 
+  it('gives the Attraccess page instead of a stored link that is not a web address', async () => {
+    Object.assign(resource, { documentationType: DocumentationType.URL, documentationUrl: 'javascript:void(0)' });
+    const webUrl = 'https://makerspace.test/resources/5/documentation';
+    expect(await get()).toEqual({ kind: 'url', url: webUrl, webUrl, qrUrl: webUrl, resourceId: 5, requestId: 1 });
+    getUrl.mockResolvedValue(null);
+    expect(await get()).toEqual({ error: 'NO_DOCUMENTATION', resourceId: 5, requestId: 1 });
+  });
+
   it('offers no address of its own without a configured public one', async () => {
     getUrl.mockResolvedValue(null);
     expect(await get()).toMatchObject({ webUrl: null });
