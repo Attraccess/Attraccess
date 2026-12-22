@@ -112,8 +112,7 @@ export abstract class WagoCommissioningProgress extends WagoCommissioningTranspo
 
   private async reconcileCompletedSession({ id, hardwareId }: WagoCommissioningSession): Promise<void> {
     // Nothing to retire: do not take a lease that another operation may need.
-    const superseded = { and: [{ hardwareId }, { state: { notIn: ['completed', 'revoked'] } }] };
-    if (!(await this.sessions.count(superseded))) return;
+    if (!(await this.sessions.count({ hardwareId, state: { notIn: ['completed', 'revoked'] } }))) return;
     await this.withControllerLock(
       id,
       async () => {
