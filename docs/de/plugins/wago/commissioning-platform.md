@@ -8,8 +8,8 @@ Workloads können aufhören zu funktionieren oder gelöscht werden. Attraccess b
 remanente SPS-Daten (Retain-Daten), andere Workloads oder deren Host-Einstellungen nicht auf, erstellt keine Sicherungskopie davon
 und stellt sie nicht wieder her. Die [frühere Entscheidung zur Bewahrung und die Befunde zur Herstellerquelle](plugins/wago/fw31-support.md)
 bleiben als Historie bestehen. Tests verwenden temporäre Dateien und simulierte
-Geräte-Transporte; **es wird keine Abnahme für physische E/A, Firmware-Neustart oder
-Management-Härtung** durch diese Tests **behauptet**. Was an Hardware getestet wurde, steht unter
+Geräte-Transporte; diese Tests sind **keine Abnahme für physische E/A, Firmware-Neustart oder
+Management-Härtung**. Was an Hardware getestet wurde, steht unter
 [Produktivbetrieb und Kompatibilität](plugins/wago/production-support.md#hardwaretests).
 
 ## Geführte Bereitstellung

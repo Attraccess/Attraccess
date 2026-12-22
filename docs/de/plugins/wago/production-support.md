@@ -5,8 +5,8 @@
 > [!NOTE]
 > Nur verfügbar, wenn das Plugin **WAGO** installiert ist. Siehe [Plugins installieren](plugins/installing-plugins.md).
 
-> **Diese Integration ist nicht produktionsreif und nicht für den physischen Einsatz qualifiziert.** An einem echten
-> Controller wurde nur beobachtet, was diese Seite als an Hardware getestet aufführt. Nichts auf ihr ist eine
+> **Diese Integration ist nicht produktionsreif und nicht für den physischen Einsatz qualifiziert.** Betrachten Sie nur
+> das als an einem echten Controller getestet, was diese Seite als an Hardware getestet aufführt. Nichts auf ihr ist eine
 > Sicherheitsaussage oder eine allgemeine Hardware-Qualifizierung. Lesen Sie zuerst die
 > [Sicherheitsgrenze](plugins/wago/safety-boundary.md). Ein Penetrationstest und eine externe Prüfung der
 > funktionalen Sicherheit (Safety-Review) wurden **nicht** durchgeführt
@@ -29,11 +29,11 @@ Diese Seite beschreibt, was getestet wurde, was zu konfigurieren ist, was gemess
 
 ### Modbus-Profile
 
-| Profil                                                                                                                                                          | Status                                                                                                                                                                                                                                                                                                                          |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **WAGO 879-3020 (4PS) — Modbus RTU** (`wago-879-3020`)                                                                                                          | Nur lesende Messwerterfassung; vollständige lesbare Registerzuordnung; Verbindungseinstellungen unter [879-3020 über RS-485](plugins/wago/879-3020-modbus-rtu.md). An einem Testaufbau ausgelesen ([Protokoll](plugins/wago/879-3020-modbus-rtu.md#test-mit-last-november-2026)); Genauigkeit nicht geprüft; nicht qualifiziert |
-| **WAGO 879-3000 — Modbus RTU** (`wago-879-3000`)                                                                                                                | Integriertes Legacy-Profil; nur lesende Messwerterfassung; bleibt ladbar. Nicht hardware-qualifiziert                                                                                                                                                                                                                           |
-| **WAGO 879-3000 — UNQUALIFIED / map unverified** (`wago-879-3000-unverified`) und **WAGO 879-1300 — UNQUALIFIED / map unverified** (`wago-879-1300-unverified`) | Legacy-Referenzen mit nicht verifizierter Registerzuordnung, im Editor entsprechend benannt; bleiben ladbar                                                                                                                                                                                                                     |
+| Profil                                                                                                                                                          | Status                                                                                                                                                                                                                                                                             |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **WAGO 879-3020 (4PS) — Modbus RTU** (`wago-879-3020`)                                                                                                          | Nur lesende Messwerterfassung; vollständige lesbare Registerzuordnung; Verbindungseinstellungen unter [879-3020 über RS-485](plugins/wago/879-3020-modbus-rtu.md). An einem Testaufbau ausgelesen ([Hardwaretests](#hardwaretests)); Genauigkeit nicht geprüft; nicht qualifiziert |
+| **WAGO 879-3000 — Modbus RTU** (`wago-879-3000`)                                                                                                                | Integriertes Legacy-Profil; nur lesende Messwerterfassung; bleibt ladbar. Nicht hardware-qualifiziert                                                                                                                                                                              |
+| **WAGO 879-3000 — UNQUALIFIED / map unverified** (`wago-879-3000-unverified`) und **WAGO 879-1300 — UNQUALIFIED / map unverified** (`wago-879-1300-unverified`) | Legacy-Referenzen mit nicht verifizierter Registerzuordnung, im Editor entsprechend benannt; bleiben ladbar                                                                                                                                                                        |
 
 ### Gemischte Versionen
 
@@ -52,13 +52,14 @@ Was an einem echten Controller beobachtet wurde. Eine Zeile gilt nur für die da
 
 | Datum                      | Kombination                                                                                                          | Ergebnis                                                                                                                                                                                                                                                         |
 | -------------------------- | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| September und Oktober 2026 | 879-3020 an einem Entwicklungs-CC100, ohne Last                                                                      | Nur Kommunikation und Dekodierung ([Protokoll](plugins/wago/879-3020-modbus-rtu.md#nachweise-vom-entwicklungsgerät))                                                                                                                                             |
+| September und Oktober 2026 | 879-3020 mit 8N1 an einem Entwicklungs-CC100 mit Firmware 31, ohne Last; Laufzeitversion nicht festgehalten          | Nur Kommunikation und Dekodierung ([Protokoll](plugins/wago/879-3020-modbus-rtu.md#nachweise-vom-entwicklungsgerät))                                                                                                                                             |
 | 27. bis 29. November 2026  | CC100 `751-9301`, Firmware `04.09.01(31)`, Laufzeit `0.3.12`–`0.3.15`, 879-3020 mit 8N1                              | Ausgänge, Messwerte mit einer Last unbekannter Leistung, Neustart des Controllers, getrenntes RS-485-Kabel, getrenntes Netzwerk und gesperrter Broker ([Protokoll](plugins/wago/879-3020-modbus-rtu.md#test-mit-last-november-2026))                             |
 | 18. Dezember 2026          | CC100 `751-9402`, Firmware `04.09.01(31)` und `04.10.06(32)`, Laufzeit `0.4.0`, nichts an die Ausgänge angeschlossen | Inbetriebnahme, ein Eingang gelesen und ein Ausgang aus Attraccess geschaltet ([Varianten](plugins/wago/cc100-commissioning.md#unterstützte-controller-varianten))                                                                                               |
 | 22. Dezember 2026          | CC100 `751-9301`, Firmware `04.09.01(31)`, Laufzeit `0.4.1`, 879-3020 mit 8N1                                        | Dreiphasiger Wasserkocher mit etwa 5,9 kW Leistungsaufnahme, über DO1 geschaltet; bezogene Energie stimmte mit der Anzeige des Messgeräts überein; Gesamtstrom zeigte 0 A ([Protokoll](plugins/wago/879-3020-modbus-rtu.md#test-am-vorführaufbau-dezember-2026)) |
 
 Nicht ausgeführt: ein Vergleich mit einer bekannten Last oder einem Referenzmessgerät, ein Lauf mit Last von
-30 Minuten oder länger sowie Neustart oder Verbindungsverlust mit Laufzeit `0.4.1`.
+30 Minuten oder länger sowie Neustart oder Verbindungsverlust mit Laufzeit `0.4.1`. Laufzeit `0.4.2` wurde noch nicht
+an Hardware ausgeführt.
 
 ## Broker-Einstellungen
 
@@ -119,11 +120,11 @@ Die Aussage zu zehn Messgeräten ist **nur berechnet und in automatisierten Test
 zeigen, dass der Editor, der Server und die Laufzeit diese Konfiguration akzeptieren und dass die Laufzeit nur aktivierte
 Kanäle liest. Die [berechnete Buszeit](plugins/wago/879-3020-modbus-rtu.md#buszeit-für-zehn-messgeräte) bei 9600 Baud beträgt
 etwa 2,4 s pro Abfragerunde mit den empfohlenen Messwerten. Diese Zahl umfasst nur die Leitungszeit plus eine angenommene
-Antwortverzögerung des Messgeräts von 25 ms pro Anfrage. Der größte Kostenfaktor ist nicht gemessen: Die Laufzeit startet
-für jede RTU-Anfrage einen Python-Prozess und öffnet die serielle Schnittstelle, das sind bei zehn Messgeräten mit den
-empfohlenen Messwerten 40 Prozessstarts pro Abfragerunde. Auf dem CC100 kann eine Runde dadurch länger dauern als das
-Standard-Abfrageintervall von 5 s, sodass das Abfrageintervall möglicherweise erhöht werden muss. Nicht verifiziert: die
-Prozessstartzeit auf dem CC100, die RS-485-Lasteinheiten (Unit Loads) von zehn Messgeräten an einem CC100-Segment, die Antwortverzögerung des
+Antwortverzögerung des Messgeräts von 25 ms pro Anfrage. In der Praxis dauert eine Anfrage deutlich länger: Beim Test im
+Dezember 2026 mit einem Messgerät folgten die Anfragen im Abstand von etwa 0,6 bis 0,8 s aufeinander. In diesem Tempo
+dauern die 40 Anfragen von zehn Messgeräten rund eine halbe Minute pro Runde (hochgerechnet, nicht getestet). Stellen Sie
+das Abfrageintervall für zehn Messgeräte daher auf 30 s oder mehr. Nicht verifiziert: eine Abfragerunde mit mehr als einem
+Messgerät, die RS-485-Lasteinheiten (Unit Loads) von zehn Messgeräten an einem CC100-Segment, die Antwortverzögerung des
 Messgeräts und welche Baudraten die RS-485-Schnittstelle des CC100 über die auf dem Entwicklungsgerät verwendeten 9600 Baud
 hinaus unterstützt.
 

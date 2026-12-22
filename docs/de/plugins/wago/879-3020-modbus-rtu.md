@@ -90,18 +90,27 @@ gültige Modbus-Ausnahme zurückgeben, werden isoliert, sodass verfügbare Messw
 Ein auf der Seite **Ein- & Ausgänge** hinzugefügtes Messgerät erhält einen Punkt und einen Kanal für alle 131 Werte, aber
 nur diese 10 Messwerte sind aktiviert:
 
-| Messwert                        | Messwert-ID                              | Adresse            |
-| ------------------------------- | ---------------------------------------- | ------------------ |
-| Spannung L1, L2, L3             | `voltage-l1`, `voltage-l2`, `voltage-l3` | `0x5002`–`0x5007`  |
-| Frequenz                        | `frequency`                              | `0x5008`           |
-| Strom L1, L2, L3                | `current-l1`–`current-l3`                | `0x500c`–`0x5011`  |
-| Wirkleistung (gesamt)           | `active-power`                           | `0x5012`           |
-| Bezogene und gelieferte Energie | `import-energy`, `export-energy`         | `0x600c`, `0x6018` |
+| Messwert                          | Messwert-ID                              | Adresse            |
+| --------------------------------- | ---------------------------------------- | ------------------ |
+| Spannung L1, L2, L3               | `voltage-l1`, `voltage-l2`, `voltage-l3` | `0x5002`–`0x5007`  |
+| Frequenz                          | `frequency`                              | `0x5008`           |
+| Stromstärke L1, L2, L3            | `current-l1`–`current-l3`                | `0x500c`–`0x5011`  |
+| Wirkleistung (gesamt)             | `active-power`                           | `0x5012`           |
+| Bezogene und eingespeiste Energie | `import-energy`, `export-energy`         | `0x600c`, `0x6018` |
 
-Der Gesamtstrom (`current`) gehört nicht zu dieser Auswahl: Am einzigen getesteten Aufbau blieb er mit
-angeschlossener Last bei 0 A ([Testprotokoll](#test-am-vorführaufbau-dezember-2026)). Ein Messgerät, das mit
-einer früheren Version des WAGO-Plugins hinzugefügt wurde, behält ihn aktiviert; **Nur empfohlene Messwerte**
-schaltet ihn aus.
+Der Gesamtstrom (angezeigt als **Stromstärke**, `0x500a`) gehört nicht zu dieser Auswahl: Am einzigen getesteten
+Aufbau blieb er mit angeschlossener Last bei 0 A ([Testprotokoll](#test-am-vorführaufbau-dezember-2026)).
+Verwenden Sie stattdessen **Stromstärke L1**, **Stromstärke L2** und **Stromstärke L3**.
+
+Ein Messgerät, das mit einer früheren Version des WAGO-Plugins hinzugefügt wurde, behält den Gesamtstrom
+aktiviert. So schalten Sie ihn aus:
+
+1. Stellen Sie Flows, Freigabebedingungen und Rückmeldungen, die ihn verwenden, auf die Phasenströme um.
+2. Öffnen Sie die Einstellungen des Messgeräts und schalten Sie **Stromstärke** aus.
+3. Wählen Sie **Fertig** und dann **Auf Controller anwenden**.
+
+**Nur empfohlene Messwerte** schaltet ihn ebenfalls aus, setzt aber das ganze Messgerät auf die 10 Messwerte oben
+zurück. Andere Messwerte, die Sie aktiviert haben, werden dann ebenfalls ausgeschaltet.
 
 Die übrigen 121 Kanäle werden mit `enabled: false` gespeichert. Der Controller fragt einen deaktivierten Kanal nicht ab,
 veröffentlicht ihn nicht und steuert ihn nicht, und er zählt ihn nicht auf die Grenze von 256 aktivierten Kanälen. Ein
@@ -117,7 +126,7 @@ Zuordnung hat stattdessen **Alle ungenutzten Messwerte deaktivieren**: Das deakt
 Rückmeldung und kein Flow verwendet. Ein Messwert, den eine Freigabebedingung oder eine Rückmeldung verwendet, kann nicht
 ausgeschaltet werden; das Seitenpanel nennt den Ausgang, der ihn verwendet, und die Bereichs- und Sammelaktionen
 überspringen ihn. Das Seitenpanel zeigt, wie viele Kanäle der gesamte Controller aktiviert hätte, zum Beispiel
-„20 von 256 Kanälen auf diesem Controller aktiviert“. Speichern Sie, dann wenden Sie an. Eine Karte zeigt
+„20 von 256 Kanälen auf diesem Controller aktiviert“. Wählen Sie **Fertig** und dann **Auf Controller anwenden**. Eine Karte zeigt
 **Deaktiviert** für einen Messwert, dessen Kanal deaktiviert ist, und **Nicht konfiguriert** für ein
 Register, das keinen Kanal hat.
 
@@ -171,12 +180,15 @@ Messgerät etwa 0,24 s mit den empfohlenen Messwerten und etwa 0,9 s mit der vol
 einem Bus benötigen daher etwa 2,4 s Leitungs- und Antwortzeit pro Abfragerunde mit den empfohlenen
 Messwerten und etwa 9 s mit allen aktivierten Messwerten.
 
-Diese Zahlen umfassen nur die Leitungszeit und die angenommene Antwortverzögerung. Der größte Kostenfaktor ist darin nicht enthalten und
-wurde nicht gemessen: Die Laufzeit startet für jede RTU-Anfrage einen Python-Prozess und öffnet die serielle Schnittstelle
-(`cc100-runtime/src/modbus/transport/serial.ts`). Mit den empfohlenen Messwerten sind das 4 Prozessstarts
-pro Messgerät, also 40 pro Abfragerunde bei zehn Messgeräten. Auf dem CC100 kann eine Runde dadurch auch mit den empfohlenen Messwerten länger dauern als das
-Standard-Abfrageintervall von 5 s; wenn Messwerte verspätet eintreffen oder sich Runden überlappen,
-erhöhen Sie das Abfrageintervall. Die Zeile mit der vollständigen Zuordnung ist der günstigste Fall: Wenn eine zusammengefasste Anfrage eine Modbus-
+Diese Zahlen umfassen nur die Leitungszeit und die angenommene Antwortverzögerung. In der Praxis dauert eine
+Anfrage deutlich länger, wahrscheinlich weil die Laufzeit für jede RTU-Anfrage einen Python-Prozess startet und die serielle
+Schnittstelle öffnet (`cc100-runtime/src/modbus/transport/serial.ts`). Beim
+[Test im Dezember 2026](#test-am-vorführaufbau-dezember-2026) mit einem Messgerät folgten die Anfragen im Abstand von
+etwa 0,6 bis 0,8 s aufeinander, einschließlich der Zeit zum Veröffentlichen der Werte. In diesem Tempo dauern die
+4 Anfragen eines Messgeräts etwa 3 s und die 40 Anfragen von zehn Messgeräten rund eine halbe Minute. Der Wert für zehn
+Messgeräte ist aus einem Messgerät hochgerechnet und **nicht getestet**. Eine neue Runde beginnt erst, wenn die vorherige
+beendet ist; Messwerte treffen dann seltener ein als im Standard-Abfrageintervall von 5 s. Stellen Sie für zehn
+Messgeräte **Abfrageintervall (Sekunden)** auf 30 oder mehr. Die Zeile mit der vollständigen Zuordnung ist der günstigste Fall: Wenn eine zusammengefasste Anfrage eine Modbus-
 Ausnahme zurückgibt, liest die Laufzeit diesen Block erneut, Register für Register
 (`cc100-runtime/src/modbus/routing/adapter.ts`), was pro
 Register eine Anfrage und einen Prozessstart zusätzlich bedeutet. Aktivieren Sie nur die Messwerte, die Sie verwenden, bevor Sie die vollständige Zuordnung auf vielen Messgeräten aktivieren. Die Grenze für aktivierte Kanäle (256, integrierte E/A-Kanäle eingeschlossen) erlaubt zehn Messgeräte mit je bis zu 25
@@ -219,7 +231,7 @@ selbst. Fehlerhafte oder alte Messwerte werden nicht als aktuelle Messwerte darg
 ## Nachweise vom Entwicklungsgerät
 
 Am 2026-09-26 antwortete das angeschlossene Messgerät (damals fälschlich als 879-3000 identifiziert) unter Adresse 1 / 9600 / 8N1. FC03-
-Lesevorgänge bestätigten den Messgerätecode `0x1112` (4PS / 879-3020), die Baudrateneinstellung `6`, die Paritätseinstellung `2` und
+Lesevorgänge bestätigten den Zählertypcode `0x1112` (4PS / 879-3020), die Baudrateneinstellung `6`, die Paritätseinstellung `2` und
 das Standard-Datenformat `1`. Wiederholte Lesevorgänge über den produktiven Node/Python-
 Transport lieferten unter den angeschlossenen Leerlaufbedingungen etwa 232–233 V auf L1 und null Strom, Leistung und
 Energie. Das verifizierte ausschließlich Kommunikation und
@@ -252,7 +264,7 @@ Die erweiterte Zuordnung wurde auf demselben Entwicklungs-Controller als Revisio
 Alle 131 dokumentierten Werte lieferten aktuelle Messwerte ohne Lesefehler, und Quellzeitstempel und Sequenz jedes
 Kanals schritten über wiederholte Beobachtungen voran.
 L1/L2/L3 meldeten etwa 235–237 V, Frequenz 50 Hz, Phasenströme und
-Leistung null und bezogene Wirkenergie 697 Wh. Der Messgerätecode war `0x1112`, Adresse
+Leistung null und bezogene Wirkenergie 697 Wh. Der Zählertypcode war `0x1112`, Adresse
 1, Baudratencode 6, Paritätscode 2 und Standard-Float-Datenformatcode 1. Die bestehende
 integrierte E/A und die ursprünglichen fünf Messwert-Identitäten blieben erhalten.
 
@@ -263,8 +275,9 @@ Registerdarstellung, nicht das elektrische Timing des physischen S0-Ausgangs.
 
 ## Test mit Last, November 2026
 
-Ein Testaufbau wurde mit angeschlossener Last ausgelesen. Die Laufzeitversionen sind die des Tests; diese
-Prüfungen wurden mit einer späteren Laufzeit nicht wiederholt.
+Ein Testaufbau wurde mit angeschlossener Last ausgelesen. Die Laufzeitversionen sind die des Tests. Nur
+die Messwerte und der Energiezähler wurden mit einer späteren Laufzeit erneut geprüft, beim
+[Test im Dezember](#test-am-vorführaufbau-dezember-2026); die übrigen Prüfungen wurden nicht wiederholt.
 
 | Element                | Getestet                                                                                             |
 | ---------------------- | ---------------------------------------------------------------------------------------------------- |
@@ -276,17 +289,33 @@ Prüfungen wurden mit einer späteren Laufzeit nicht wiederholt.
 | Last                   | Eine kleine dreiphasige Last, geschaltet über ein Schütz an DO1. **Ihre Leistung war nicht bekannt** |
 | Referenz               | Keine: weder ein Referenzmessgerät noch ein Vergleich mit dem Typenschild                            |
 
-| Prüfung                                   | Laufzeit          | Beobachtet                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| ----------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Messwerte mit Last                        | `0.3.12`–`0.3.15` | Etwa 120–155 W gesamt, 230–237 V, etwa 0,2 A je Phase, 50 Hz; Gesamtstrom 0 A (siehe offene Punkte). 0 W bei ausgeschaltetem Schütz                                                                                                                                                                                                                                                                                                                                                  |
-| Energiezähler                             | `0.3.12`          | 2114 auf 2117 Wh in 80 s bei 134 W (etwa 3 Wh nach dem Leistungswert des Messgeräts selbst zu erwarten). Der Zähler zählt in Schritten von 1 Wh, und das Messgerät wurde nur mit sich selbst verglichen; das ist keine Genauigkeitsprüfung                                                                                                                                                                                                                                           |
-| Controller aus- und wieder eingeschaltet  | `0.3.12`          | Die Ausgänge blieben nach dem Start aus. Der Controller war etwa 4 Minuten nach dem Abschalten wieder online. Die Messwerte sind 12 Minuten nach dem Abschalten als aktuell aufgezeichnet; die Aufzeichnung beginnt dort, der Zeitpunkt ihrer Rückkehr ist daher nicht bekannt. Keine Reparatur nötig                                                                                                                                                                                |
-| RS-485-Kabel getrennt und wieder gesteckt | `0.3.12`          | Jeder Messwert wurde innerhalb von Sekunden als fehlerhaft gekennzeichnet, und nach einem Neustart des Controllers bei weiterhin getrenntem Kabel wurden keine Werte angezeigt. Nach dem Wiederanstecken waren alle Messwerte in etwa 40 s ohne Neustart wieder aktuell                                                                                                                                                                                                              |
-| Netzwerk getrennt und Broker gesperrt     | `0.3.12`–`0.3.14` | Mit `0.3.14` wurde der Controller nach 14–20 s als veraltet und 2–6 s nach Rückkehr der Verbindung als online angezeigt. Während der Trennung waren die letzten Werte als veraltet gekennzeichnet; die Leistung war beim nächsten Blick, 45–76 s nach Rückkehr der Verbindung, wieder aktuell. Die Ausgänge folgten mit `0.3.14` ihren Einstellungen bei Verbindungsverlust (Abschaltzeiten nicht gemessen); mit `0.3.12` wurden `hold`- und `watchdog`-Ausgänge sofort abgeschaltet |
-| Abgelaufene und wiederholte Befehle       | `0.3.12`          | Ein abgelaufener Befehl und einer für eine alte Konfigurationsrevision wurden abgelehnt. Eine wiederholte Befehls-ID wurde als Duplikat beantwortet, und der Ausgang änderte sich nicht                                                                                                                                                                                                                                                                                              |
+| Prüfung                                   | Laufzeit          | Beobachtet                                                                                                                                                                                                                                                                                            |
+| ----------------------------------------- | ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Messwerte mit Last                        | `0.3.12`–`0.3.15` | Etwa 120–155 W gesamt, 230–237 V, etwa 0,2 A je Phase, 50 Hz; Gesamtstrom 0 A (siehe offene Punkte). 0 W bei ausgeschaltetem Schütz                                                                                                                                                                   |
+| Energiezähler                             | `0.3.12`          | 2114 auf 2117 Wh in 80 s bei 134 W (etwa 3 Wh nach dem Leistungswert des Messgeräts selbst zu erwarten). Der Zähler zählt in Schritten von 1 Wh, und das Messgerät wurde nur mit sich selbst verglichen; das ist keine Genauigkeitsprüfung                                                            |
+| Controller aus- und wieder eingeschaltet  | `0.3.12`          | Die Ausgänge blieben nach dem Start aus. Der Controller war etwa 4 Minuten nach dem Abschalten wieder online. Die Messwerte sind 12 Minuten nach dem Abschalten als aktuell aufgezeichnet; die Aufzeichnung beginnt dort, der Zeitpunkt ihrer Rückkehr ist daher nicht bekannt. Keine Reparatur nötig |
+| RS-485-Kabel getrennt und wieder gesteckt | `0.3.12`          | Jeder Messwert wurde innerhalb von Sekunden als fehlerhaft gekennzeichnet, und nach einem Neustart des Controllers bei weiterhin getrenntem Kabel wurden keine Werte angezeigt. Nach dem Wiederanstecken waren alle Messwerte in etwa 40 s ohne Neustart wieder aktuell                               |
+| Netzwerk getrennt und Broker gesperrt     | `0.3.12`–`0.3.14` | Während der Trennung als veraltet angezeigt, danach ohne Reparatur wieder online (Einzelheiten unten)                                                                                                                                                                                                 |
+| Abgelaufene und wiederholte Befehle       | `0.3.12`          | Ein abgelaufener Befehl und einer für eine alte Konfigurationsrevision wurden abgelehnt. Eine wiederholte Befehls-ID wurde als Duplikat beantwortet, und der Ausgang änderte sich nicht                                                                                                               |
+
+Einzelheiten zum getrennten Netzwerk und zum gesperrten Broker:
+
+- Mit `0.3.14` wurde der Controller nach 14–20 s als veraltet und 2–6 s nach Rückkehr der Verbindung als online
+  angezeigt.
+- Während der Trennung waren die letzten Werte als veraltet gekennzeichnet. Nach Rückkehr der Verbindung war die
+  Leistung bei einer Prüfung nach 20 s noch veraltet, bei den anderen nach 45–76 s wieder aktuell.
+- Mit `0.3.14` folgten die Ausgänge ihren Einstellungen bei Verbindungsverlust; die Abschaltzeiten wurden nicht
+  gemessen.
+- Mit `0.3.12` wurden `hold`- und `watchdog`-Ausgänge entgegen ihren Einstellungen etwa 10 s nach der Trennung
+  abgeschaltet.
 
 Offene Punkte:
 
+- Am 29. November blieb die Laufzeit (`0.3.15`) einmal für etwa 165 s stehen, während der Controller erreichbar
+  blieb. Die Ursache ist nicht bekannt. Die Werte wurden als veraltet angezeigt, und die Laufzeit kam ohne
+  Reparatur zurück. Ein Ausgang, der 120 s nach dem Verbindungsverlust hätte abschalten sollen (`watchdog`), war
+  nach dem Neustart noch eingeschaltet. Das wurde danach behoben; die Korrektur ist durch automatisierte Tests
+  abgedeckt und **nicht an Hardware geprüft**.
 - Genauigkeit von Leistung und Energie gegenüber einer bekannten Last oder einem Referenzmessgerät:
   **nicht ausgeführt**, weder hier noch beim
   [Test im Dezember](#test-am-vorführaufbau-dezember-2026).
@@ -311,7 +340,7 @@ getestet.
 | Datum                  | 22. Dezember 2026                                                                                                                 |
 | Controller             | WAGO CC100 `751-9301`, Firmware `04.09.01(31)`                                                                                    |
 | Laufzeit               | `0.4.1`                                                                                                                           |
-| Messgerät              | WAGO 879-3020 (Zählercode `0x1112`), Modbus-Adresse 1                                                                             |
+| Messgerät              | WAGO 879-3020 (Zählertypcode `0x1112`), Modbus-Adresse 1                                                                          |
 | Serielle Einstellungen | 9600 Baud, **8N1**                                                                                                                |
 | Last                   | Ein Wasserkocher an allen drei Phasen, geschaltet über ein Schütz an DO1. **Sein Typenschild wurde nicht festgehalten**           |
 | Referenz               | Die Anzeige des Messgeräts für die bezogene Energie. Kein Referenzmessgerät und kein Vergleich der Leistung mit einem Typenschild |
@@ -330,8 +359,11 @@ bezogene Energie verglichen. Offene Punkte:
 - Der Gesamtwert **Stromstärke** (Register `0x500A`) blieb wie im November unter Last bei 0 A. Attraccess liest das
   Register ohne Fehler; warum es bei diesem Messgerät keinen Wert enthält, ist nicht bekannt. Verwenden Sie die
   Stromwerte L1, L2 und L3.
-- Ob die angezeigte Leistung für diese Last richtig ist: **nicht ausgeführt** (kein Wert vom Typenschild, kein
+- Prüfung der angezeigten Leistung für diese Last: **nicht ausgeführt** (kein Wert vom Typenschild, kein
   Referenzmessgerät).
+- Etwa vier Minuten nach Beginn des Laufs las die Laufzeit das Messgerät in mehr und kleineren Anfragen aus. Die
+  Werte wurden weiterhin etwa alle 5 s aktualisiert, aber der Bus war stärker belegt. Laufzeit `0.4.2` hält die
+  Anfragen zusammen; das ist durch einen automatisierten Test abgedeckt und **nicht an Hardware geprüft**.
 - Ein Lauf von 30 Minuten oder länger: **nicht ausgeführt**; der Wasserkocher schaltet sich selbst ab.
 - Neustart und Verbindungsverlust mit Laufzeit `0.4.1`: **nicht ausgeführt**. Die Ergebnisse vom November
   stammen vom selben Controller mit Laufzeit `0.3.12`–`0.3.14`.

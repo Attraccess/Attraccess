@@ -210,9 +210,10 @@ Appendix A3.1 specifies unit 1, 9600 baud and 8E1 as the factory settings;
 always match the actual meter. The previous 879-3000 and unverified
 879-3000/879-1300 catalog entries have been removed. Custom profiles remain available.
 
-Remaining acceptance includes loaded power/energy accuracy, physical disconnect
-and fault scenarios, other meter models, and TCP hardware. Development-device
-reads and integrated software checks do not establish those broader claims.
+One 879-3020 has been read under load, and its RS-485 cable has been unplugged and
+reconnected (`docs/en/plugins/wago/879-3020-modbus-rtu.md`). Still open: power and
+energy accuracy, other meters and meter models, and TCP hardware. One tested set and
+integrated software checks do not establish those broader claims.
 
 Tests: `backend/configuration/modbus-configuration.spec.ts` validates persisted models/bindings;
 `cc100-runtime/src/modbus/modbus.spec.ts` contains actual loopback TCP fixtures,

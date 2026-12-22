@@ -14,7 +14,7 @@ im Browser in Betrieb, benennen seine Ein- und Ausgänge, lesen Modbus-Zähler u
 > sicherheitsbewertet, kein Not-Halt und kein Personenschutz. Lesen Sie die
 > [Sicherheitsgrenze](plugins/wago/safety-boundary.md), bevor Sie Anlagen anschließen. Die Integration ist nicht
 > produktionsreif und nicht für den physischen Einsatz qualifiziert; an Hardware getestet sind nur die unter
-> [Produktivbetrieb und Kompatibilität](plugins/wago/production-support.md) aufgeführten Kombinationen.
+> [Produktivbetrieb und Kompatibilität](plugins/wago/production-support.md#hardwaretests) aufgeführten Kombinationen.
 
 ## Voraussetzungen
 

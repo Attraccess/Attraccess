@@ -62,6 +62,6 @@ The checker never connects to hardware, changes Linear, signs artifacts or publi
 
 ## Publication Boundary
 
-A supported release still needs physical acceptance and acceptance by a nontechnical user. Attach the reviewed evidence to the release. Publish only the device/profile/transport combinations actually qualified, compatible frontend/backend and checksum-checked ARMv7 runtime artifacts, and documentation checked against the tested screens. Normal operator installation must provide the runtime bundle through packaging or visual import, not server environment variables or shell/file-path instructions.
+A supported release still needs physical acceptance and acceptance by a nontechnical user. Keep the reviewed evidence with the internal release record; do not publish it, because it names participants, hardware IDs and recordings. Publish only the device/profile/transport combinations actually qualified, compatible frontend/backend and checksum-checked ARMv7 runtime artifacts, and documentation checked against the tested screens. Normal operator installation must provide the runtime bundle through packaging or visual import, not server environment variables or shell/file-path instructions.
 
 Broader four-assembly qualification, billing, telemetry history and arbitration are deferred. They must not be advertised as proven capabilities of this first slice.

@@ -11,7 +11,7 @@ Use this guide to commission a WAGO CC100 `751-9301`, `751-9401`, `751-9402` or 
 
 ## Safety boundary
 
-The CC100 runtime is not safety rated. It is not an emergency stop, personnel-protection function, or replacement for certified safety circuits. Keep safety circuits independent of the controller and have a qualified person verify the physical assembly before use.
+The CC100 runtime is not safety rated. It is not an emergency stop, personnel-protection function, or replacement for certified safety circuits. Keep safety circuits independent of the controller and have a qualified person verify the physical assembly before any test. That check does not qualify the integration for physical use.
 
 ## What Attraccess does and does not do
 

@@ -5,8 +5,8 @@
 > [!NOTE]
 > Only available when the **WAGO** plugin is installed. See [Installing Plugins](plugins/installing-plugins.md).
 
-> **This integration is not production-ready and not qualified for physical use.** Only what this page lists as
-> tested on hardware has been observed on a real controller. Nothing on it is a safety claim or a general hardware
+> **This integration is not production-ready and not qualified for physical use.** Treat only what this page
+> lists as tested on hardware as tested on a real controller. Nothing on it is a safety claim or a general hardware
 > qualification. Read the [safety boundary](plugins/wago/safety-boundary.md) first. A penetration test and an
 > external safety review have **not** been performed ([threat model](plugins/wago/threat-model.md)).
 
@@ -27,11 +27,11 @@ This page states what has been tested, what to configure, what was measured, and
 
 ### Modbus profiles
 
-| Profile                                                                                                                                                         | Status                                                                                                                                                                                                                                                                                |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **WAGO 879-3020 (4PS) — Modbus RTU** (`wago-879-3020`)                                                                                                          | Read-only measurements; complete readable register map; connection settings in [879-3020 over RS-485](plugins/wago/879-3020-modbus-rtu.md). Read on one test set ([record](plugins/wago/879-3020-modbus-rtu.md#test-with-a-load-november-2026)); accuracy not verified; not qualified |
-| **WAGO 879-3000 — Modbus RTU** (`wago-879-3000`)                                                                                                                | Built-in legacy profile; read-only measurements; kept loadable. Not hardware-qualified                                                                                                                                                                                                |
-| **WAGO 879-3000 — UNQUALIFIED / map unverified** (`wago-879-3000-unverified`) and **WAGO 879-1300 — UNQUALIFIED / map unverified** (`wago-879-1300-unverified`) | Legacy references with an unverified register map, named so in the editor; kept loadable                                                                                                                                                                                              |
+| Profile                                                                                                                                                         | Status                                                                                                                                                                                                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **WAGO 879-3020 (4PS) — Modbus RTU** (`wago-879-3020`)                                                                                                          | Read-only measurements; complete readable register map; connection settings in [879-3020 over RS-485](plugins/wago/879-3020-modbus-rtu.md). Read on one test set ([hardware tests](#hardware-tests)); accuracy not verified; not qualified |
+| **WAGO 879-3000 — Modbus RTU** (`wago-879-3000`)                                                                                                                | Built-in legacy profile; read-only measurements; kept loadable. Not hardware-qualified                                                                                                                                                     |
+| **WAGO 879-3000 — UNQUALIFIED / map unverified** (`wago-879-3000-unverified`) and **WAGO 879-1300 — UNQUALIFIED / map unverified** (`wago-879-1300-unverified`) | Legacy references with an unverified register map, named so in the editor; kept loadable                                                                                                                                                   |
 
 ### Mixed versions
 
@@ -49,13 +49,13 @@ What has been observed on a real controller. A row covers only the combination i
 
 | Date                       | Combination                                                                                                 | Result                                                                                                                                                                                                               |
 | -------------------------- | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| September and October 2026 | 879-3020 on a development CC100, no load                                                                    | Communication and decoding only ([record](plugins/wago/879-3020-modbus-rtu.md#development-device-evidence))                                                                                                          |
+| September and October 2026 | 879-3020 at 8N1 on a development CC100 with firmware 31, no load; runtime version not recorded              | Communication and decoding only ([record](plugins/wago/879-3020-modbus-rtu.md#development-device-evidence))                                                                                                          |
 | 27 to 29 November 2026     | CC100 `751-9301`, firmware `04.09.01(31)`, runtime `0.3.12`–`0.3.15`, 879-3020 at 8N1                       | Outputs, meter readings with a load of unknown power, controller restart, unplugged RS-485, network cut and blocked broker ([record](plugins/wago/879-3020-modbus-rtu.md#test-with-a-load-november-2026))            |
 | 18 December 2026           | CC100 `751-9402`, firmware `04.09.01(31)` and `04.10.06(32)`, runtime `0.4.0`, nothing wired to the outputs | Commissioning, one input read and one output switched from Attraccess ([variants](plugins/wago/cc100-commissioning.md#supported-controller-variants))                                                                |
 | 22 December 2026           | CC100 `751-9301`, firmware `04.09.01(31)`, runtime `0.4.1`, 879-3020 at 8N1                                 | Three-phase kettle drawing about 5.9 kW, switched on DO1; imported energy agreed with the meter's display; total current read 0 A ([record](plugins/wago/879-3020-modbus-rtu.md#test-on-the-demo-set-december-2026)) |
 
 Not run: a comparison with a known load or reference meter, a load run of 30 minutes or more, and restart or
-connection loss with runtime `0.4.1`.
+connection loss with runtime `0.4.1`. Runtime `0.4.2` has not been run on hardware.
 
 ## Broker settings
 
@@ -112,10 +112,9 @@ The 10-meter statement is **calculated and checked in automated tests only, not 
 editor, the server and the runtime accept that configuration and that the runtime reads only enabled channels, and the
 [calculated bus time](plugins/wago/879-3020-modbus-rtu.md#bus-time-for-ten-meters) at 9600 baud is about 2.4 s per poll round
 with the recommended readings. That figure covers only wire time plus an assumed 25 ms meter turnaround per request.
-The largest cost is unmeasured: the runtime starts a Python process and opens the serial port for every RTU request,
-which is 40 process starts per poll round for ten meters with the recommended readings. On the CC100 this may make a
-round longer than the default 5 s poll interval, so the poll interval may need raising. Not verified: the process
-start time on the CC100, the RS-485 unit load of ten meters on one CC100 segment, the meter's response turnaround, and
+In practice a request takes much longer: in the December 2026 test with one meter, requests followed each other at about
+0.6 to 0.8 s. At that rate the 40 requests of ten meters take roughly half a minute per round (extrapolated, not tested),
+so set the poll interval to 30 s or more for ten meters. Not verified: a poll round with more than one meter, the RS-485 unit load of ten meters on one CC100 segment, the meter's response turnaround, and
 which baud rates the CC100 RS-485 port supports beyond the 9600 baud used on the development device.
 
 ## Measured limits

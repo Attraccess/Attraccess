@@ -341,8 +341,9 @@ recovery cannot be proved. Retained MQTT samples, the old boot's stream, loaded
 images alone, and recompressed identical images cannot establish update success.
 
 These are software/isolated-fixture guarantees. No bench controller was available
-for this implementation, so physical FW31 cutover, reboot, I/O and recovery
-qualification remain explicitly **unverified**, independently of software status.
+when this was implemented. Single checks have run on hardware since then
+([hardware tests](plugins/wago/production-support.md#hardware-tests)), but physical FW31 cutover,
+reboot, I/O and recovery are still **not qualified**, independently of software status.
 The remote bootstrap-restoration action is not a local recovery route. No local
 root recovery route has yet been qualified for FW31 when both managed SSH and the
 server are unavailable. Before shipment, identify the supported physical/vendor
@@ -359,7 +360,7 @@ The last failed supervisor observation is retained in `/etc/attraccess-wago/supe
 
 Both paths use `/etc/attraccess-wago/runtime.env` on the **controller host**. Docker reads it through `--env-file`; it is not mounted into the container. Runtime state is `/var/lib/attraccess-wago/state.json` **inside the container**, backed by the host directory for guided commissioning or by the named volume for the manual example. Both the host environment file and runtime state can contain credentials. A local Attraccess backup is not proof that either device-side file or SSH recovery access has been backed up. Verify recoverability before credential changes and keep secrets out of support evidence.
 
-The runtime runs on a WAGO CC100 `751-9301`, `751-9401`, `751-9402` or `751-9403` with WAGO Linux firmware and Docker. The `751-9301`, `751-9401` and `751-9403` share the onboard digital input and output registers; the `751-9402` reaches the same channels through its I/O coprocessor (`/dev/ONBOARD_IO`). One hardware profile drives all four. It does not use CODESYS and does not accept uploaded controller code. Its current protocol version is `1.0.0`; runtime version is `0.1.0`.
+The runtime runs on a WAGO CC100 `751-9301`, `751-9401`, `751-9402` or `751-9403` with WAGO Linux firmware and Docker. The `751-9301`, `751-9401` and `751-9403` share the onboard digital input and output registers; the `751-9402` reaches the same channels through its I/O coprocessor (`/dev/ONBOARD_IO`). One hardware profile drives all four. It does not use CODESYS and does not accept uploaded controller code. Its current protocol version is `1.0.0`; the current runtime version is listed under [tested compatibility](plugins/wago/production-support.md#tested-compatibility).
 
 ## Safety boundary
 
@@ -442,15 +443,15 @@ WAGO documents these relevant host paths:
 - Calibration data: `/etc/calib`
 - RS-485: `/dev/serial` (`/dev/ttySTM1`) on the `751-9301`, `751-9401` and `751-9403`; its serial mode is RS-485 only
 
-The current image instantiates only the onboard I/O adapter. It can read or write the file paths supplied through `WAGO_IO_PATHS`, but does not read `/etc/calib` or implement calibration transforms. Its RS-485 and Modbus TCP adapter classes are not selected by the entry point, so RS-485 and Modbus deployment are not available in this artifact. The listed paths are WAGO host documentation and an input to future hardware validation, not a claim of current runtime support.
+The image at the baseline `9e0a1c47` instantiates only the onboard I/O adapter. It can read or write the file paths supplied through `WAGO_IO_PATHS`, but does not read `/etc/calib` or implement calibration transforms, and RS-485 and Modbus are not available in it. Current runtimes no longer accept `WAGO_IO_PATHS`; with the hardware profile that guided commissioning sets, they also read and write Modbus devices over RS-485 and TCP. The listed paths are WAGO host documentation and an input to future hardware validation, not a claim of current runtime support.
 
-The current release manifest declares `privileged: false`, UID `10001`, all capabilities dropped and an explicit device and bind-mount list. The manual `docker run --privileged` commands in this engineering reference record the historical baseline at `9e0a1c47` and are not the supported installation path. The exact production device and bind-mount list is not yet validated on hardware.
+The current release manifest declares `privileged: false`, UID `10001`, all capabilities dropped and an explicit device and bind-mount list. The manual `docker run --privileged` commands in this engineering reference record the historical baseline at `9e0a1c47` and are not the supported installation path. Guided commissioning has run with this device and bind-mount list on the tested controllers, but the list has not been validated as the minimum.
 
 Until then, do not claim a validated least-privilege deployment. The intended replacement model is:
 
 - Bind only the specific configured sysfs/IIO files required for the controller's onboard I/O, read-only for inputs and read-write only for output files. These expose the physical I/O paths used by the adapter.
 - Add a read-only `/etc/calib` mount only after a runtime release reads it to implement analog or Pt1000 calibration. This preserves WAGO's production calibration without allowing modification.
-- Add only `--device /dev/serial` after a runtime release selects its RS-485 Modbus RTU adapter. This limits serial access to the documented CC100 interface rather than exposing `/dev`.
+- Add only `--device /dev/serial` for the RS-485 Modbus RTU adapter. This limits serial access to the documented CC100 interface rather than exposing `/dev`.
 - Mount a named volume only at `/var/lib/attraccess-wago` so accepted configuration and command de-duplication survive replacement or reboot.
 - Do not mount the Docker socket, host root filesystem, or an unrestricted `/dev` directory. The runtime exposes no inbound network service and currently needs only outbound MQTT.
 
@@ -633,12 +634,12 @@ Validate the returned image digest, heartbeat, retained configuration, and physi
 
 ## Physical verification checklist
 
-This checklist has not been completed. Record evidence for each item as described in [Acceptance Evidence](plugins/wago/acceptance-evidence.md); passing it is required before the integration is described as production-ready.
+This checklist has not been completed. Record evidence for each item as described in [Acceptance Evidence](plugins/wago/acceptance-evidence.md); passing it is required before a supported release.
 
 - Confirm controller order number (`751-9301`, `751-9401`, `751-9402` or `751-9403`), installed firmware, Docker activation, ARMv7 image digest, and persistent restart behaviour.
-- Confirm the `879-3000` and `879-1300` assemblies have the intended power, wiring, Modbus settings, address map, readings, rollover handling, and fault reporting once a runtime release selects the Modbus adapters.
+- Confirm the `879-3000` and `879-1300` assemblies have the intended power, wiring, Modbus settings, address map, readings, rollover handling, and fault reporting.
 - Confirm each configured onboard digital path against the target firmware's sysfs layout. Validate analog/Pt1000 paths and `/etc/calib` only when the runtime implements calibration.
-- Confirm `/dev/serial` is the RS-485 interface and that no unrelated serial or device access is granted when RS-485 support is implemented.
+- Confirm `/dev/serial` is the RS-485 interface and that no unrelated serial or device access is granted.
 - Confirm the final container device list and bind mounts are minimal and document the reason for each one; remove `--privileged` before release.
 - Exercise discovery, claim, credential rotation and revocation once the image implements them.
 - Exercise Desired/Reported Configuration acceptance, rejection, reconnect, controller reboot, duplicate commands, pulses, guards, feedback, measurements, faults, and disconnect policies.

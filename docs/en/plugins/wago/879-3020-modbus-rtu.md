@@ -94,9 +94,18 @@ only these 10 readings are enabled:
 | Active power (total)         | `active-power`                           | `0x5012`           |
 | Imported and exported energy | `import-energy`, `export-energy`         | `0x600c`, `0x6018` |
 
-The total current (`current`) is not in this set: it stayed at 0 A with a load connected on the one tested set
-([test record](#test-on-the-demo-set-december-2026)). A meter added with an earlier version of the WAGO plugin
-keeps it enabled; **Recommended readings only** switches it off.
+The total current (shown as **Current**, `0x500a`) is not in this set: it stayed at 0 A with a load connected on
+the one tested set ([test record](#test-on-the-demo-set-december-2026)). Use **L1 current**, **L2 current** and
+**L3 current** instead.
+
+A meter added with an earlier version of the WAGO plugin keeps the total current enabled. To switch it off:
+
+1. Change flows, guards and feedback that use it to the phase currents.
+2. Open the meter's settings and turn off **Current**.
+3. Select **Done**, then **Apply to controller**.
+
+**Recommended readings only** also switches it off, but it resets the whole meter to the 10 readings above. Other
+readings you enabled are then switched off too.
 
 The other 121 channels are stored with `enabled: false`. The controller does not poll, publish or
 command a disabled channel, and it does not count it against the limit of 256 enabled channels. A
@@ -111,8 +120,8 @@ grouped by section. **Enable section** and **Disable section** switch a whole se
 **Disable all unused readings** instead: it disables every reading that no guard, feedback or flow
 uses. A reading that a guard or feedback uses cannot be switched off; the drawer names the output that
 uses it, and the section and bulk actions skip it. The drawer shows how many channels the whole
-controller would have enabled, for example "20 of 256 channels enabled on this controller". Save, then
-apply. A card shows **Disabled** for a reading whose channel is disabled and **Not configured** for a
+controller would have enabled, for example "20 of 256 channels enabled on this controller". Select **Done**,
+then **Apply to controller**. A card shows **Disabled** for a reading whose channel is disabled and **Not configured** for a
 register that has no channel.
 
 Rules:
@@ -165,12 +174,15 @@ meter takes about 0.24 s with the recommended readings and about 0.9 s with the 
 one bus therefore need about 2.4 s of wire and turnaround time per poll round with the recommended
 readings and about 9 s with every reading enabled.
 
-These figures cover only wire time and the assumed turnaround. The largest cost is not in them and has
-not been measured: the runtime starts a Python process and opens the serial port for every RTU request
-(`cc100-runtime/src/modbus/transport/serial.ts`). With the recommended readings that is 4 process starts
-per meter, so 40 per poll round for ten meters. On the CC100 this may make a round longer than the
-default 5 s poll interval even with the recommended readings; if readings arrive late or rounds overlap,
-raise the poll interval. The full-map row is a best case: when a combined request returns a Modbus
+These figures cover only wire time and the assumed turnaround. In practice a request takes much longer,
+probably because the runtime starts a Python process and opens the serial port for every RTU request
+(`cc100-runtime/src/modbus/transport/serial.ts`). In the
+[December 2026 test](#test-on-the-demo-set-december-2026) with one meter, requests followed each other at
+about 0.6 to 0.8 s, including the time to publish the values. At that rate the 4 requests of one meter take
+about 3 s, and the 40 requests of ten meters roughly half a minute. The figure for ten meters is extrapolated
+from one meter and **not tested**. A new round starts only when the previous one has ended, so readings then
+arrive less often than the default 5 s poll interval. For ten meters, set **Read every (seconds)** to 30 or
+more. The full-map row is a best case: when a combined request returns a Modbus
 exception, the runtime reads that block again one register at a time
 (`cc100-runtime/src/modbus/routing/adapter.ts`), which adds a request, and a process start, per
 register. Enable only the readings you use before enabling the full map on many meters. The enabled-channel limit (256, onboard I/O channels included) allows ten meters with up to 25
@@ -257,7 +269,8 @@ register representation, not the electrical timing of the physical S0 output.
 ## Test with a load, November 2026
 
 One test set was read with a load connected. The runtime versions are those of the
-test; these checks have not been repeated with a later runtime.
+test. Only the readings and the energy counter have been checked again with a later runtime, in the
+[December test](#test-on-the-demo-set-december-2026); the other checks have not been repeated.
 
 | Item            | Tested                                                                               |
 | --------------- | ------------------------------------------------------------------------------------ |
@@ -269,17 +282,29 @@ test; these checks have not been repeated with a later runtime.
 | Load            | A small three-phase load switched by a contactor on DO1. **Its power was not known** |
 | Reference       | None: no reference meter and no nameplate comparison                                 |
 
-| Check                                  | Runtime           | Observed                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| -------------------------------------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Readings with the load                 | `0.3.12`–`0.3.15` | About 120–155 W total, 230–237 V, about 0.2 A per phase, 50 Hz; total current 0 A (see the open points). 0 W with the contactor off                                                                                                                                                                                                                                                                                                |
-| Energy counter                         | `0.3.12`          | 2114 to 2117 Wh in 80 s at 134 W (about 3 Wh expected from the meter's own power value). The counter steps by 1 Wh and the meter was only compared with itself, so this is not an accuracy check                                                                                                                                                                                                                                   |
-| Controller power cycle                 | `0.3.12`          | Outputs stayed off after boot. The controller was online again about 4 minutes after the power was cut. Meter readings are recorded as current 12 minutes after the cut; the record starts there, so the time of their return is not known. No repair needed                                                                                                                                                                       |
-| RS-485 cable unplugged and reconnected | `0.3.12`          | Every meter reading was flagged as faulty within seconds, and after a controller restart with the cable still unplugged no values were shown. After reconnecting, all readings were current again in about 40 s without a restart                                                                                                                                                                                                  |
-| Network cut and blocked broker         | `0.3.12`–`0.3.14` | With `0.3.14` the controller was shown as stale after 14–20 s and as online 2–6 s after the link returned. The last values were marked as stale while disconnected; the power reading was current again when next looked at, 45–76 s after the link returned. The outputs followed their disconnect settings with `0.3.14` (switch-off times not measured); with `0.3.12`, `hold` and `watchdog` outputs were switched off at once |
-| Expired and repeated commands          | `0.3.12`          | An expired command and one for an old configuration revision were rejected. A repeated command ID was answered as a duplicate and the output did not change                                                                                                                                                                                                                                                                        |
+| Check                                  | Runtime           | Observed                                                                                                                                                                                                                                                     |
+| -------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Readings with the load                 | `0.3.12`–`0.3.15` | About 120–155 W total, 230–237 V, about 0.2 A per phase, 50 Hz; total current 0 A (see the open points). 0 W with the contactor off                                                                                                                          |
+| Energy counter                         | `0.3.12`          | 2114 to 2117 Wh in 80 s at 134 W (about 3 Wh expected from the meter's own power value). The counter steps by 1 Wh and the meter was only compared with itself, so this is not an accuracy check                                                             |
+| Controller power cycle                 | `0.3.12`          | Outputs stayed off after boot. The controller was online again about 4 minutes after the power was cut. Meter readings are recorded as current 12 minutes after the cut; the record starts there, so the time of their return is not known. No repair needed |
+| RS-485 cable unplugged and reconnected | `0.3.12`          | Every meter reading was flagged as faulty within seconds, and after a controller restart with the cable still unplugged no values were shown. After reconnecting, all readings were current again in about 40 s without a restart                            |
+| Network cut and blocked broker         | `0.3.12`–`0.3.14` | Stale while disconnected, online again without repair (details below)                                                                                                                                                                                        |
+| Expired and repeated commands          | `0.3.12`          | An expired command and one for an old configuration revision were rejected. A repeated command ID was answered as a duplicate and the output did not change                                                                                                  |
+
+Details of the network cut and the blocked broker:
+
+- With `0.3.14` the controller was shown as stale after 14–20 s and as online 2–6 s after the link returned.
+- The last values were marked as stale while disconnected. After the link returned, the power reading was still
+  stale in one check after 20 s, and current in the other checks after 45–76 s.
+- With `0.3.14` the outputs followed their disconnect settings; the switch-off times were not measured.
+- With `0.3.12`, `hold` and `watchdog` outputs were switched off about 10 s after the cut, against their settings.
 
 Open points:
 
+- On 29 November the runtime (`0.3.15`) stopped once for about 165 s while the controller stayed reachable. The
+  cause is not known. Values were shown as stale and the runtime came back without repair. An output that should
+  have switched off 120 s after the connection was lost (`watchdog`) was still on after the restart. This was
+  fixed afterwards; the fix is covered by automated tests and **not verified on hardware**.
 - Accuracy of power and energy against a known load or a reference meter: **not run**, neither here nor in the
   [December test](#test-on-the-demo-set-december-2026).
 - The total **Current** reading (register `0x500A`) showed 0 A in every logged sample with the load on, while
@@ -319,7 +344,10 @@ only. Open points:
 - The total **Current** reading (register `0x500A`) stayed at 0 A under load, as in November. Attraccess reads
   the register without a fault; why it holds no value on this meter is not known. Use the L1, L2 and L3 current
   readings.
-- Whether the shown power is right for this load: **not run** (no rating plate value, no reference meter).
+- Check of the shown power against this load: **not run** (no rating plate value, no reference meter).
+- About four minutes into the run, the runtime began to read the meter in more and smaller requests. Values still
+  refreshed about every 5 s, but the bus was busier. Runtime `0.4.2` keeps the requests together; this is covered
+  by an automated test and **not verified on hardware**.
 - A run of 30 minutes or more: **not run**; the kettle switches itself off.
 - Restart and connection loss with runtime `0.4.1`: **not run**. The November results are from the same
   controller with runtime `0.3.12`–`0.3.14`.

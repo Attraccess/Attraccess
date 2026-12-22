@@ -11,7 +11,7 @@ Verwenden Sie diese Anleitung, um einen WAGO CC100 `751-9301`, `751-9401`, `751-
 
 ## Sicherheitsgrenze
 
-Die CC100-Laufzeit ist nicht sicherheitsbewertet. Sie ist kein Not-Halt, keine Personenschutzfunktion und kein Ersatz für zertifizierte Sicherheitsschaltkreise. Halten Sie Sicherheitsschaltkreise unabhängig vom Controller und lassen Sie den physischen Aufbau vor der Verwendung von einer Fachkraft prüfen.
+Die CC100-Laufzeit ist nicht sicherheitsbewertet. Sie ist kein Not-Halt, keine Personenschutzfunktion und kein Ersatz für zertifizierte Sicherheitsschaltkreise. Halten Sie Sicherheitsschaltkreise unabhängig vom Controller und lassen Sie den physischen Aufbau vor jedem Test von einer Fachkraft prüfen. Diese Prüfung qualifiziert die Integration nicht für den physischen Einsatz.
 
 ## Was Attraccess tut und was nicht
 

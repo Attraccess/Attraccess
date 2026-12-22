@@ -269,8 +269,10 @@ evidence. The 751-9401 and 751-9403 rely on the same documentation and their
 device trees (see [Variants](#variants)); neither has been tested on hardware. The
 751-9402 evidence is listed in [its section](#751-9402-io-coprocessor). Tests use temporary files and synthetic register bytes only.
 
-On a `751-9301` (FW31, runtime 0.3.x, November 2026), reboot, disconnect policies and
-duplicate commands were exercised once. Pulse completion/retry and guards/feedback remain
-to be exercised on isolated test loads. Confirm minimum persistent permissions and
-exclusive ownership, and record image digest and hardware evidence before a release
-claims them.
+On a `751-9301` (FW31, runtime 0.3.x, November 2026), reboot, duplicate commands and the
+disconnect policies during a network cut and a broker block were exercised once. When the
+runtime itself stopped for about 165 s, an output with a 120 s watchdog was still on after
+the restart; the fix is covered by automated tests only. The watchdog deadline across a
+runtime stop, pulse completion/retry and guards/feedback remain to be exercised on isolated
+test loads. Confirm minimum persistent permissions and exclusive ownership, and record image
+digest and hardware evidence before a supported release.
