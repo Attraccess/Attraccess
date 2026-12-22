@@ -105,7 +105,8 @@ export async function checkLogin(name, { baseUrl, user, password }) {
 export const RABBITMQ_SCRIPT = `#!/bin/sh
 # Written by the setup service of the balena stack.
 login() { printf '%s\\n' "$RABBITMQ_DEFAULT_PASS" | rabbitmqctl -q "$@" "$RABBITMQ_DEFAULT_USER" >/dev/null 2>&1; }
-rabbitmqctl -q await_startup --timeout 600 >/dev/null 2>&1 || exit 0
+# await_startup fails at once while the node is not there yet.
+until rabbitmqctl -q await_startup --timeout 600 >/dev/null 2>&1; do sleep 2; done
 login authenticate_user && exit 0
 if ! rabbitmqctl -q list_users 2>/dev/null | cut -f 1 | grep -qxF "$RABBITMQ_DEFAULT_USER"; then
   echo "setup: RabbitMQ has no user $RABBITMQ_DEFAULT_USER any more. None was created; the logins of your devices stay as they are."

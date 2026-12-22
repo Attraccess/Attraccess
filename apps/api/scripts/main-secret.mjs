@@ -64,7 +64,8 @@ export async function changeMainSecret(
   { directory, pluginDirectory, dryRun = false, secret = createMainSecret() },
 ) {
   const current = storedSecret(directory);
-  await assertNoServerRuns(db);
+  // A check only reads, so it may run beside the server.
+  if (!dryRun) await assertNoServerRuns(db);
   if (!(await matchesKeyCheckOfDatabase(db, current))) {
     throw new MainSecretRefusedError(`The main secret in ${directory} does not belong to this database.`);
   }

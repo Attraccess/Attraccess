@@ -367,3 +367,30 @@ for good in '0 3 * * *' '*/5 * * * *' '0,30 6-18 * * 1-5' '15 2 1 jan mon'; do
   printf '%s\n' "$out" | grep -qF "backups enabled: schedule '$good'" || die "schedule '$good' must be accepted, got: $out"
 done
 pass "an invalid BACKUP_SCHEDULE is rejected, valid ones are accepted"
+
+# 11. The balena stack: the setup service hands DATABASE_URL over in a file (docker/setup/README.md).
+export SERVICE_SECRETS_DIR="$work/services"
+mkdir -p "$SERVICE_SECRETS_DIR/backup" "$SERVICE_SECRETS_DIR/grafana" "$work/state/before-update"
+out="$(env -u DATABASE_URL -u BACKUP_DATABASE_URL timeout 3 "$lib/entrypoint.sh" run 2>&1 || true)"
+printf '%s\n' "$out" | grep -q 'waiting for the setup service' || die "the start must wait for the setup service, got: $out"
+printf "export DATABASE_URL='%s'\n" "$(url_for "$db_src")" >"$SERVICE_SECRETS_DIR/backup/env"
+printf '' | sha256sum >"$SERVICE_SECRETS_DIR/backup/inputs"
+out="$(env -u DATABASE_URL -u BACKUP_DATABASE_URL -u POSTGRES_DB -u POSTGRES_USER -u POSTGRES_PASSWORD timeout 5 "$lib/entrypoint.sh" run 2>&1 || true)"
+printf '%s\n' "$out" | grep -q 'backups enabled' || die "the start must use the values of the setup service, got: $out"
+pass "the start waits for the setup service and uses its values"
+
+# 12. The dump from before an update goes once a backup holds the converted database, and not earlier.
+echo dump >"$work/state/before-update/attraccess.dump"
+env -u DATABASE_URL -u BACKUP_DATABASE_URL sh "$lib/backup.sh" >"$work/update.log" 2>&1 || { cat "$work/update.log"; die "backup with the values of the setup service failed"; }
+[ -f "$work/state/before-update/attraccess.dump" ] || die "the dump must stay while the database is not converted"
+psql -X -q -v ON_ERROR_STOP=1 -d "$(admin_url_for "$db_src")" -c 'CREATE TABLE setting (parent text, key text, value text)' \
+  -c "INSERT INTO setting VALUES ('system', 'main_secret_check', 'x')"
+env -u DATABASE_URL -u BACKUP_DATABASE_URL sh "$lib/backup.sh" >"$work/update.log" 2>&1 || { cat "$work/update.log"; die "backup of the converted database failed"; }
+[ ! -e "$work/state/before-update" ] || die "the dump must be removed after a backup of the converted database"
+pass "the dump from before an update is removed by the first backup of the converted database"
+
+# 13. After a restore every service waits until the setup service has applied the restored main secret.
+echo hash >"$SERVICE_SECRETS_DIR/grafana/inputs"
+env -u DATABASE_URL -u BACKUP_DATABASE_URL sh "$lib/restore.sh" --force >"$work/restore-setup.log" 2>&1 || { cat "$work/restore-setup.log"; die "restore with the values of the setup service failed"; }
+[ ! -e "$SERVICE_SECRETS_DIR/grafana/inputs" ] && [ ! -e "$SERVICE_SECRETS_DIR/backup/inputs" ] || die "a restore must make the services wait for the setup service"
+pass "a restore makes the services wait for the setup service"
