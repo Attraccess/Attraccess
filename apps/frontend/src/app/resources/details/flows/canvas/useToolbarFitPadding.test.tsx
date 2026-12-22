@@ -13,20 +13,29 @@ const flow = vi.hoisted(() => ({
 vi.mock('@xyflow/react', () => ({ useReactFlow: () => flow, getViewportForBounds: flow.viewportFor }));
 
 let height = 0;
+let width = 800;
 let resize: () => void;
 const originalObserver = global.ResizeObserver;
 beforeEach(() => {
   flow.fitView.mockClear();
   flow.viewportFor.mockReturnValue({ x: 1, y: 2, zoom: 0.5 });
   vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(() => height);
+  width = 800;
   vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockReturnValue(15);
-  // jsdom has no offsetParent at all.
-  Object.defineProperty(HTMLElement.prototype, 'offsetParent', {
-    configurable: true,
-    get(this: HTMLElement) {
-      return this.parentElement;
-    },
-  });
+  // jsdom has no offsetParent at all, and no canvas size to spy on.
+  const stubs = {
+    offsetParent: (el: HTMLElement) => el.parentElement,
+    clientWidth: () => width,
+    clientHeight: () => 600,
+  };
+  for (const [name, stub] of Object.entries(stubs)) {
+    Object.defineProperty(HTMLElement.prototype, name, {
+      configurable: true,
+      get(this: HTMLElement) {
+        return stub(this);
+      },
+    });
+  }
   global.ResizeObserver = class {
     constructor(callback: ResizeObserverCallback) {
       resize = () => callback([], this);
@@ -38,7 +47,8 @@ beforeEach(() => {
 });
 afterEach(() => {
   vi.restoreAllMocks();
-  Reflect.deleteProperty(HTMLElement.prototype, 'offsetParent');
+  for (const name of ['offsetParent', 'clientWidth', 'clientHeight'])
+    Reflect.deleteProperty(HTMLElement.prototype, name);
   global.ResizeObserver = originalObserver;
 });
 
@@ -72,7 +82,10 @@ it('fits an untouched view again when the toolbar grows', () => {
   height = 40;
   render(<Toolbar />);
   height = 90;
+  width = 500;
   flow.getViewport.mockReturnValue({ x: 1, y: 2, zoom: 0.5 });
   act(() => resize());
   expect(flow.fitView).toHaveBeenCalledWith({ padding: padding(117) });
+  // The view was fitted to the canvas as it was then, before edit mode made it narrower.
+  expect(flow.viewportFor).toHaveBeenCalledWith(undefined, 800, 600, 0.02, 2, padding(67));
 });
