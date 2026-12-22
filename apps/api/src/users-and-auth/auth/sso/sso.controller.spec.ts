@@ -12,6 +12,9 @@ import {
   UnauthorizedException,
   ForbiddenException,
 } from '@nestjs/common';
+import { EXCEPTION_FILTERS_METADATA } from '@nestjs/common/constants';
+import { SsoIdentityCheckExceptionFilter } from '../identity-check/sso-identity-check.exception-filter';
+import { SSOController } from './sso.controller';
 import { markSsoIdentityCheck } from '../identity-check/sso-identity-check-request';
 import { AuthService } from './../auth.service';
 import { UsersService } from './../../users/users.service';
@@ -24,6 +27,14 @@ import { UpdateSSOProviderDto } from './dto/update-sso-provider.dto';
 
 describe('SsoController', () => {
   const fixture = registerSsoControllerFixture();
+
+  it.each(['oidcLoginCallback', 'samlLoginCallback'] as const)(
+    '%s brings a failed identity check back to the account page',
+    (route) => {
+      const filters = Reflect.getMetadata(EXCEPTION_FILTERS_METADATA, SSOController.prototype[route]);
+      expect(filters).toContain(SsoIdentityCheckExceptionFilter);
+    },
+  );
 
   it('should be defined', () => {
     expect(fixture.controller).toBeDefined();

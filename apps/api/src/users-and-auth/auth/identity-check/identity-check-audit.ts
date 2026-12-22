@@ -12,6 +12,7 @@ export const failedIdentityCheckEvent = (
     | 'account_locked'
     | 'two_factor_required'
     | 'two_factor_invalid'
-    | 'sso_mismatch',
+    | 'sso_mismatch'
+    | 'sso_failed',
   details: AuditDetails = {},
 ) => identityAuditEvent('identity_check', origin, { id: userId }, { method, reason, ...details }, 'failed');

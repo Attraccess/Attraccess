@@ -1,11 +1,10 @@
 import { AuthenticationType, type SSOProviderType } from '@attraccess/application-models';
 import { ForbiddenException, Inject, Injectable, Logger } from '@nestjs/common';
 import type { Request, Response } from 'express';
-import { AUDIT_RECORDER, AuditRecorder } from '../../../audit/recorder/audit-event';
+import { AUDIT_RECORDER, AuditRecorder, auditOriginOf } from '../../../audit/recorder/audit-event';
 import { AUTH_COOKIE_NAME } from '../../../common/services/cookie-config.service';
 import { ApprovedOriginsService } from '../../../common/security/approved-origins.service';
 import { SettingsService } from '../../../settings/settings.service';
-import { resolveIp } from '../../rate-limiting/login.rate-limit.guard';
 import { AuthService } from '../auth.service';
 import { SESSION_STORE, type SessionStore } from '../session-store/session-store';
 import { SessionService } from '../session.service';
@@ -69,19 +68,7 @@ export class SsoConfirmationService {
       }));
     if (!isOwnIdentity) {
       this.logger.warn(`SSO identity check of user ${userId} was answered with a different SSO account`);
-      const origin = {
-        actor: { id: userId, authenticationMethod: 'session' as const },
-        request: { ipAddress: resolveIp(request), userAgent: request.headers['user-agent'] },
-      };
-      await this.audit.record(
-        failedIdentityCheckEvent(
-          userId,
-          origin,
-          'sso',
-          'sso_mismatch',
-          identity ? { providerId: identity.providerId } : {},
-        ),
-      );
+      await this.recordFailure(check, request, 'sso_mismatch');
       return this.returnToAccount(check, request, response, 'SsoConfirmationMismatch');
     }
 
@@ -90,6 +77,28 @@ export class SsoConfirmationService {
     await this.store.takeLogoutState(key);
     await this.store.putEphemeralState(key, 'confirmed', Date.now() + SSO_CONFIRMATION_TTL_MS);
     return this.returnToAccount(check, request, response, 'confirmed');
+  }
+
+  /** Ends a round trip that brought no identity: the provider refused, the user cancelled or the answer is invalid. */
+  async fail(check: PendingSsoIdentityCheck, request: Request, response: Response): Promise<void> {
+    await this.recordFailure(check, request, 'sso_failed');
+    return this.returnToAccount(check, request, response, 'SsoConfirmationFailed');
+  }
+
+  private async recordFailure(
+    { userId, identity }: PendingSsoIdentityCheck,
+    request: Request,
+    reason: 'sso_mismatch' | 'sso_failed',
+  ): Promise<void> {
+    // A SAML answer is a cross-site POST without the session cookie: the signed state names the user.
+    const origin = auditOriginOf({
+      user: { id: userId, authenticationMethod: 'session' },
+      ip: request.ip,
+      headers: request.headers,
+    });
+    await this.audit.record(
+      failedIdentityCheckEvent(userId, origin, 'sso', reason, identity ? { providerId: identity.providerId } : {}),
+    );
   }
 
   /** Sends the browser back to the approved page it came from, or the account page, with the result. */

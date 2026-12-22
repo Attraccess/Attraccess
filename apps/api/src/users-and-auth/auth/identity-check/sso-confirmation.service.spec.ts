@@ -118,6 +118,25 @@ describe('SsoConfirmationService', () => {
     expect(JSON.stringify(audit.record.mock.calls)).not.toContain('person');
   });
 
+  it('records a round trip that brought no identity and returns with the refusal', async () => {
+    const response = { redirect: jest.fn() };
+    await service.fail({ ...check, identity: undefined }, request(), response as never);
+    expect(response.redirect).toHaveBeenCalledWith(
+      `${APP}/account?section=profile&identityCheck=SsoConfirmationFailed`,
+    );
+    await expect(service.isConfirmed(7, 'session-1')).resolves.toBe(false);
+    expect(audit.record.mock.calls).toEqual([
+      [
+        expect.objectContaining({
+          action: 'identity.identity_check',
+          outcome: 'failed',
+          subject: { type: 'identity.user', id: 7 },
+          details: { method: 'sso', reason: 'sso_failed' },
+        }),
+      ],
+    ]);
+  });
+
   it('returns to the account page instead of a foreign website', async () => {
     await expect(finish({ redirectTo: 'https://other.example/account' })).resolves.toBe(
       `${APP}/account?identityCheck=confirmed`,

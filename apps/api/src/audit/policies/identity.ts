@@ -59,6 +59,7 @@ export const identityFields: Record<string, (value: unknown) => boolean> = {
     'unknown_user',
     'dependency_failure',
     'sso_mismatch',
+    'sso_failed',
   ),
   providerId: positive,
   method: oneOf('in_person', 'card_tap', 'server_cli', 'password', 'passkey', 'sso'),

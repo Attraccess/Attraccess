@@ -259,6 +259,17 @@ describe('SSOOIDCGuard', () => {
       });
     });
 
+    it('sets up the process-wide strategy last, so another request cannot replace its provider meanwhile', async () => {
+      confirmation.begin.mockImplementation(async () => {
+        await Promise.resolve();
+        expect(SSOOIDCStrategy).not.toHaveBeenCalled();
+        return { userId: 7, sessionId: 'session-1' };
+      });
+      await guard.canActivate(createContext({ url }));
+      expect(confirmation.begin).toHaveBeenCalled();
+      expect(SSOOIDCStrategy).toHaveBeenCalledTimes(1);
+    });
+
     it('does not start when nobody is signed in', async () => {
       confirmation.begin.mockRejectedValue(new ForbiddenException('SsoConfirmationNotSignedIn'));
       const req: Record<string, unknown> = { url };
