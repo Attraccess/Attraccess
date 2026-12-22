@@ -17,8 +17,8 @@ const paddingBelow = (top: number): FitViewOptions['padding'] =>
 /**
  * Fit view options that keep cards clear of the toolbar, which wraps to as many rows as the canvas needs: put
  * `toolbarRef` on the toolbar and pass `fitViewOptions` to everything that fits the view. A view nobody moved since it
- * was fitted is fitted again when the toolbar's height changes, e.g. once a button that loads late appears, or when
- * edit mode makes the canvas narrower.
+ * was fitted is fitted again when the toolbar's height or the canvas size changes, e.g. once a button that loads late
+ * appears, or when edit mode or the MQTT explorer makes the canvas narrower.
  */
 export function useToolbarFitPadding() {
   // The room at the top, and the canvas size the view was fitted to.
@@ -53,7 +53,7 @@ export function useToolbarFitPadding() {
   useEffect(() => {
     const before = fittedSize.current;
     fittedSize.current = { top, width, height };
-    if (!before.top || !top || before.top === top || getNodes().length === 0) return;
+    if (!before.top || !top || getNodes().length === 0) return;
     const fitted = getViewportForBounds(
       getNodesBounds(getNodes()),
       before.width,

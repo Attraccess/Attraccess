@@ -89,3 +89,13 @@ it('fits an untouched view again when the toolbar grows', () => {
   // The view was fitted to the canvas as it was then, before edit mode made it narrower.
   expect(flow.viewportFor).toHaveBeenCalledWith(undefined, 800, 600, 0.02, 2, padding(67));
 });
+
+it('fits an untouched view again when only the canvas width changes', () => {
+  height = 40;
+  render(<Toolbar />);
+  width = 500;
+  flow.getViewport.mockReturnValue({ x: 1, y: 2, zoom: 0.5 });
+  act(() => resize());
+  expect(flow.fitView).toHaveBeenCalledWith({ padding: padding(67) });
+  expect(flow.viewportFor).toHaveBeenCalledWith(undefined, 800, 600, 0.02, 2, padding(67));
+});
