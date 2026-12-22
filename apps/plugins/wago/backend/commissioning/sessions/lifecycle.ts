@@ -162,7 +162,8 @@ export abstract class WagoCommissioningProgress extends WagoCommissioningTranspo
             // The replay of saved discoveries has already passed an interrupted claim by.
             retry: async () => {
               await failure.retry();
-              if (candidate.state === 'awaiting_claim') await this.replayDiscovery(candidate.id);
+              if (candidate.state === 'awaiting_claim' && !this.startup?.stopped)
+                await this.replayDiscovery(candidate.id);
             },
           });
       }

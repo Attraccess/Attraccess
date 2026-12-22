@@ -461,4 +461,62 @@ describe('WAGO commissioning startup recovery', () => {
     expect(h.wago.revokeEnrollmentById).not.toHaveBeenCalled();
     expect(jest.getTimerCount()).toBe(0);
   });
+
+  it('still revokes the credential of an interrupted delivery that an inspection saved before the retry', async () => {
+    const h = await harness(interrupted);
+    h.wago.revokeEnrollmentById.mockRejectedValueOnce(new Error('unlabelled-secret'));
+    await h.boot();
+    jest.advanceTimersByTime(1);
+    await h.storage.tables.commissioningSessions.update({ id: 1 }, { updatedAt: new Date().toISOString() });
+    await jest.advanceTimersByTimeAsync(RETRY);
+    expect(await h.stored(1)).toMatchObject({ state: 'delivery_failed', enrollmentId: null });
+  });
+
+  it('leaves a delivery alone that began while the failed startup waited for its retry', async () => {
+    const h = await harness({ ...interrupted, state: 'awaiting_delivery' });
+    h.spied.commissioningSessions.find.mockRejectedValueOnce(new Error('unavailable'));
+    await h.boot();
+    jest.advanceTimersByTime(1);
+    const live = { state: 'delivering' as const, updatedAt: new Date().toISOString() };
+    await h.storage.tables.commissioningSessions.update({ id: 1 }, live);
+    await jest.advanceTimersByTimeAsync(RETRY);
+    expect(h.wago.registerCommissioningDiscoveryHandler).toHaveBeenCalledTimes(1);
+    expect(await h.stored(1)).toMatchObject({ ...live, enrollmentId: 7 });
+  });
+
+  it('ends the first pass after the session in hand when the module is destroyed', async () => {
+    const h = await harness(interrupted, { ...interrupted, id: 2, hostKeyFingerprint: FREE_KEY, enrollmentId: 8 });
+    let finish!: () => void;
+    h.wago.revokeEnrollmentById.mockReturnValueOnce(new Promise<void>((resolve) => (finish = resolve)));
+    const booted = h.boot();
+    await jest.advanceTimersByTimeAsync(0);
+    const destroyed = h.service.onModuleDestroy();
+    finish();
+    await destroyed;
+    await booted;
+    expect((await h.stored(2))?.state).toBe('delivering');
+    expect(h.wago.registerCommissioningDiscoveryHandler).not.toHaveBeenCalled();
+  });
+
+  it('starts no claim after a retried recovery when the module is destroyed meanwhile', async () => {
+    const h = await harness({ ...interrupted, state: 'awaiting_claim' });
+    await h.announce(4, 'cc100-busy', 7);
+    await h.hold();
+    await h.boot();
+    await h.release();
+    const update = h.spied.commissioningSessions.update.getMockImplementation() as never as (
+      ...args: unknown[]
+    ) => Promise<never>;
+    let finish!: () => void;
+    h.spied.commissioningSessions.update.mockImplementationOnce(async (...args: unknown[]) => {
+      await new Promise<void>((resolve) => (finish = resolve));
+      return update(...args);
+    });
+    await jest.advanceTimersByTimeAsync(RETRY);
+    const destroyed = h.service.onModuleDestroy();
+    finish();
+    await destroyed;
+    expect((await h.stored(1))?.state).toBe('awaiting_discovery');
+    expect(h.wago.claim).not.toHaveBeenCalled();
+  });
 });
