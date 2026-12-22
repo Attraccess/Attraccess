@@ -16,6 +16,7 @@ export const identityPolicies = {
   two_factor_setup_started: [],
   two_factor_enabled: [],
   two_factor_disabled: [],
+  two_factor_policy_updated: ['before', 'after'],
   two_factor_admin_reset: ['method', 'recoveryReason', 'approverId', 'readerId', 'cardId', 'refusal'],
   two_factor_admin_reset_requested: ['method', 'recoveryReason', 'readerId', 'cardId', 'refusal'],
   two_factor_admin_reset_approved: ['note', 'refusal'],
@@ -23,6 +24,8 @@ export const identityPolicies = {
   two_factor_recovery_completed: [],
   two_factor_recovery_codes_generated: [],
   two_factor_recovery_code_used: [],
+  // Someone signed in could not prove who they are again before a change of their own account.
+  identity_check: ['method', 'reason', 'providerId'],
   passkey_created: [],
   passkey_renamed: [],
   passkey_deleted: [],
@@ -55,9 +58,11 @@ export const identityFields: Record<string, (value: unknown) => boolean> = {
     'invalid_input',
     'unknown_user',
     'dependency_failure',
+    'sso_mismatch',
+    'sso_failed',
   ),
   providerId: positive,
-  method: oneOf('in_person', 'card_tap', 'server_cli'),
+  method: oneOf('in_person', 'card_tap', 'server_cli', 'password', 'passkey', 'sso'),
   // Free text of the administrator, fitted to the details limit by the caller (`fitAuditText`).
   recoveryReason: (value) => printable(value, 600),
   note: (value) => printable(value, 600),
@@ -138,6 +143,7 @@ export const policySnapshotFields: Record<string, (value: unknown) => boolean> =
   checkHIBP: nullable((value) => typeof value === 'boolean'),
   checkCommonPasswords: nullable((value) => typeof value === 'boolean'),
   minZxcvbnScore: nullable(integerBetween(0, 4)),
+  twoFactorPolicy: oneOf('optional', 'required_for_privileged', 'required_for_all'),
   historySize: nullable(integerBetween(0, 50)),
   rotationDays: nullable(integerBetween(0, 3650)),
 };
@@ -152,7 +158,7 @@ export interface IdentityAuditInput {
   actorId?: number;
   authenticationMethod?: AuthenticationMethod;
   apiTokenId?: number;
-  subjectType?: 'identity.user' | 'identity.role' | 'identity.password_policy';
+  subjectType?: 'identity.user' | 'identity.role' | 'identity.password_policy' | 'identity.two_factor_policy';
   subjectId?: number;
   details: Record<string, unknown>;
   request?: { ipAddress?: string; userAgent?: string };
@@ -225,7 +231,9 @@ export function projectIdentityAuditEvent(input: unknown): ProjectedIdentityAudi
     const apiTokenId = event.apiTokenId;
     if (
       event.subjectType !== undefined &&
-      !['identity.user', 'identity.role', 'identity.password_policy'].includes(event.subjectType as string)
+      !['identity.user', 'identity.role', 'identity.password_policy', 'identity.two_factor_policy'].includes(
+        event.subjectType as string,
+      )
     )
       return null;
     if (event.subjectId !== undefined && !positive(event.subjectId)) return null;

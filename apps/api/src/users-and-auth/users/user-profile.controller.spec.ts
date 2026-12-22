@@ -1,7 +1,9 @@
 import { RequestMethod } from '@nestjs/common';
-import { METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
+import { SessionOnlyGuard } from '@attraccess/plugins-backend-sdk';
+import { GUARDS_METADATA, INTERCEPTORS_METADATA, METHOD_METADATA, PATH_METADATA } from '@nestjs/common/constants';
 import { instanceToPlain } from 'class-transformer';
 import { AUTH_RATE_LIMIT_METADATA, AUTH_RATE_LIMIT_OPTIONS_METADATA } from '../rate-limiting/rate-limit.decorator';
+import { RetryAfterInterceptor } from '../rate-limiting/retry-after.interceptor';
 import { UserProfileController } from './user-profile.controller';
 import { toUserAccountDto } from './dtos/user.dto';
 import { aUserRecord } from './fakes/in-memory-user-store.test-fixture';
@@ -31,9 +33,18 @@ describe('UserProfileController', () => {
     });
   });
 
+  it.each(['changeMyPassword', 'changeMyEmail'] as const)(
+    '%s takes only a session, and a locked account learns when to retry',
+    (route) => {
+      const handler = UserProfileController.prototype[route];
+      expect(Reflect.getMetadata(GUARDS_METADATA, handler)).toContain(SessionOnlyGuard);
+      expect(Reflect.getMetadata(INTERCEPTORS_METADATA, handler)).toContain(RetryAfterInterceptor);
+    },
+  );
+
   it('returns persisted canonical preferences for the authenticated user', async () => {
     const updateDateTimePreferences = jest.fn().mockResolvedValue({ dateTimeLocale: 'en-GB' });
-    const controller = new UserProfileController({ updateDateTimePreferences } as never);
+    const controller = new UserProfileController({ updateDateTimePreferences } as never, {} as never, {} as never);
     const request = { user: { id: 42, locale: 'de', dateTimeLocale: null } } as never;
     const response = await controller.updateMyDateTimePreferences(request, { dateTimeLocale: ' en-gb ' });
     expect(updateDateTimePreferences).toHaveBeenCalledWith(42, { dateTimeLocale: ' en-gb ' });
@@ -45,7 +56,7 @@ describe('UserProfileController', () => {
   });
 
   it('includes email only in the current user response', async () => {
-    const controller = new UserProfileController({} as never);
+    const controller = new UserProfileController({} as never, {} as never, {} as never);
     const currentUser = await controller.getCurrent({
       user: {
         id: 1,

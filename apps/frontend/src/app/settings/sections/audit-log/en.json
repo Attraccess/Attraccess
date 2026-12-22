@@ -164,6 +164,8 @@
     "identity.role_created": "Role created",
     "identity.role_updated": "Role updated",
     "identity.role_deleted": "Role deleted",
+    "identity.two_factor_policy_updated": "Two-factor policy updated",
+    "identity.identity_check": "Identity check before an account change",
     "identity.password_policy_updated": "Password policy updated",
     "identity.password_policy_override_updated": "Role password policy updated",
     "identity.password_policy_override_deleted": "Role password policy removed",
@@ -280,6 +282,7 @@
     "project.invitation": "Project invitation",
     "identity.user": "User",
     "identity.role": "Role",
+    "identity.two_factor_policy": "Two-factor policy",
     "identity.password_policy": "Password policy",
     "identity.session": "Session",
     "identity.passkey": "Passkey",
@@ -305,6 +308,7 @@
     "flow": "Global flow"
   },
   "fields": {
+    "twoFactorPolicy": "Two-factor policy",
     "name": "Name",
     "type": "Type",
     "enabled": "Enabled",
@@ -530,6 +534,20 @@
     "refusal": "Refused because"
   },
   "fieldValues": {
+    "twoFactorPolicy": {
+      "optional": "Optional",
+      "required_for_privileged": "Required for admins",
+      "required_for_all": "Required for all users"
+    },
+    "reason": {
+      "invalid_credentials": "Wrong credentials",
+      "invalid_input": "Input missing or invalid",
+      "account_locked": "Account locked",
+      "two_factor_required": "Two-factor code missing",
+      "two_factor_invalid": "Wrong two-factor code",
+      "sso_mismatch": "Different SSO account",
+      "sso_failed": "SSO sign-in cancelled or failed"
+    },
     "actionOutcome": {
       "confirmed": "Confirmed by the device",
       "sent": "Sent",
@@ -562,7 +580,10 @@
     "method": {
       "in_person": "In person",
       "card_tap": "Card tap",
-      "server_cli": "Server script"
+      "server_cli": "Server script",
+      "password": "Password",
+      "passkey": "Passkey",
+      "sso": "Single sign-on"
     },
     "refusal": {
       "self": "Own account",

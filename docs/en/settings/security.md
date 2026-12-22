@@ -95,7 +95,7 @@ Changing the secret makes the stored card keys and reader pairing keys unreadabl
 
 ## Auth Rate Limiting and Account Lockout
 
-Failed authentication attempts on login, registration, password reset, verification email resend, changing the email address of an unverified account, SSO account linking, and SSO provisioning endpoints are throttled per IP. Repeated login failures, wrong SSO account-link passwords and wrong passwords when changing an unverified email address additionally lock the affected account. Settings are admin-tunable from **Settings -> Auth rate limiting**.
+Failed authentication attempts on login, registration, password reset, verification email resend, changing the email address of an unverified account, SSO account linking, and SSO provisioning endpoints are throttled per IP. Repeated login failures, wrong SSO account-link passwords, wrong passwords when changing an unverified email address, and wrong passwords or authenticator codes when a signed-in user [confirms who they are](#identity-check-for-account-changes) additionally lock the affected account. Settings are admin-tunable from **Settings -> Auth rate limiting**.
 
 | Setting                  | Default | Description                                                                   |
 | ------------------------ | ------- | ----------------------------------------------------------------------------- |
@@ -108,9 +108,24 @@ Failed authentication attempts on login, registration, password reset, verificat
 Rate limit triggers:
 
 - **`429 Too Many Requests`** with a `Retry-After` header is returned when an IP exceeds the threshold.
-- **`423 Locked`** with a `Retry-After` header is returned for a locked account on subsequent login and SSO account-link attempts.
+- **`423 Locked`** with a `Retry-After` header is returned for a locked account on subsequent login, SSO account-link and identity-check attempts.
 
 A successful login, a successful SSO account link, or an admin unlock clears the lockout. Admin unlock is available via the user management UI.
+
+### Identity check for account changes
+
+A signed-in user has to prove who they are again before these changes to their own account:
+
+| Change                | Accepted proof                                                                                                  |
+| --------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Password              | Always the current password, plus the authenticator code if two-factor authentication is enabled                |
+| Email address         | Current password (plus authenticator code), one of the user's passkeys, or a new sign-in at the linked provider |
+| Registering a passkey | The same as for the email address                                                                               |
+
+- Changing the password ends every other session of the user. A reset by link or by an administrator ends all of them. API tokens and MCP grants stay valid. A live update stream that is already open runs until it disconnects.
+- For SSO users, Attraccess asks the provider for a fresh login (`prompt=login` for OIDC, `ForceAuthn` for SAML). **The provider decides whether it really shows its login screen.** If it skips it, the check only proves that the browser is still signed in there. Configure your provider to respect these requests.
+- If the linked provider was deleted or SSO is no longer licensed, the user confirms with a passkey. Without one, the change is allowed without a check, because nothing is left to check against.
+- Failed checks are recorded in the [audit log](settings/audit-log.md#account-and-two-factor-policy-changes).
 
 ### SSO account linking and provisioning
 
@@ -134,7 +149,7 @@ Set the `TRUST_PROXY` environment variable to the number of trusted proxy hops b
 > [!WARNING]
 > Trust only as many hops as actually exist in your deployment. If `TRUST_PROXY` trusts more hops than your real proxy chain, clients can forge `X-Forwarded-For` to rotate their apparent IP and evade rate limiting entirely. When unset, Attraccess trusts no forwarding headers (safe default). Changes take effect after a restart.
 
-The same client IP is used for the limits on [Attractap reader pairing](attractap/pairing.md) requests (per address). Also make sure the proxy passes the `Sec-WebSocket-Protocol` header, which readers use to select their encrypted connection.
+The same client IP is used for the limits on [Attractap reader pairing](attractap/pairing.md) requests (per address) and on connections and registrations of [Companion PCs](devices/companion.md). Also make sure the proxy passes the `Sec-WebSocket-Protocol` header, which readers use to select their encrypted connection.
 
 ## Network restriction
 

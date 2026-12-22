@@ -1,4 +1,6 @@
+import { GUARDS_METADATA } from '@nestjs/common/constants';
 import { AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
+import { IsResourceGroupIntroducerGuard } from './isIntroducerGuard';
 import { ResourceGroupsIntroductionsController } from './resourceGroups.introductions.controller';
 import { ResourceGroupsIntroductionsService } from './resourceGroups.introductions.service';
 
@@ -11,6 +13,11 @@ describe('ResourceGroupsIntroductionsController', () => {
     controller = new ResourceGroupsIntroductionsController(
       resourceGroupsIntroductionsService as ResourceGroupsIntroductionsService,
     );
+  });
+
+  it.each(['getMany', 'getHistory', 'grant', 'revoke'] as const)('checks the introducer role on %s', (action) => {
+    const handler = ResourceGroupsIntroductionsController.prototype[action];
+    expect(Reflect.getMetadata(GUARDS_METADATA, handler)).toContain(IsResourceGroupIntroducerGuard);
   });
 
   it.each(['grant', 'revoke'] as const)('delegates the authenticated user on introduction %s', async (action) => {

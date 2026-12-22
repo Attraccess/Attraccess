@@ -14,6 +14,7 @@ import {
   InvalidSSOProviderTypeException,
   SSOProviderNotFoundException,
 } from '../errors';
+import { SsoConfirmationService } from '../../identity-check/sso-confirmation.service';
 import { SamlLoginCookie } from './saml-login-cookie';
 import { SAML_LOGIN_LIFETIME_MS, SamlLoginState, SSOSamlRequest } from './saml.types';
 
@@ -22,6 +23,7 @@ describe('SAML request preparation', () => {
   const settings = { getUrl: jest.fn() };
   const license = { verifyLicense: jest.fn() };
   const inc = jest.fn();
+  const confirmation = { begin: jest.fn() };
   let guard: SSOSamlGuard;
   const configuration = { entryPoint: 'https://idp.example/saml' };
   const loginUrl = `/api/auth/sso/${SSOProviderType.SAML}/7/login`;
@@ -41,6 +43,7 @@ describe('SAML request preparation', () => {
         { provide: SettingsService, useValue: settings },
         { provide: LicenseService, useValue: license },
         { provide: MetricsService, useValue: { authSsoLoginFailuresTotal: { inc } } },
+        { provide: SsoConfirmationService, useValue: confirmation },
       ],
     }).compile();
     guard = module.get(SSOSamlGuard);

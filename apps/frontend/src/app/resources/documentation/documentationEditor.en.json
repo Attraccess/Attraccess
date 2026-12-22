@@ -28,7 +28,7 @@
   "validation": {
     "urlRequired": "URL is required when URL type is selected",
     "markdownRequired": "Markdown content is required when Markdown type is selected",
-    "invalidUrl": "Please enter a valid URL"
+    "invalidUrl": "Please enter a full web address that starts with http:// or https://"
   },
   "error": {
     "title": "Error Loading Documentation",

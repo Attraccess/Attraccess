@@ -100,13 +100,25 @@ it('validates URL content and saves only the selected documentation format', () 
   state.resource = { name: 'Laser', documentationType: 'markdown', documentationMarkdown: '# Old' };
   open();
   fireEvent.click(screen.getByRole('radio', { name: 'documentationType.url' }));
-  save();
-  expect(screen.getByText('validation.urlRequired')).toBeTruthy();
-  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'invalid' } });
-  save();
-  expect(screen.getByText('validation.invalidUrl')).toBeTruthy();
+  for (const value of ['', '   ']) {
+    fireEvent.change(screen.getByRole('textbox'), { target: { value } });
+    save();
+    expect(screen.getByText('validation.urlRequired')).toBeTruthy();
+  }
+  for (const value of [
+    'invalid',
+    'example.test/manual',
+    'https:example.test',
+    'ftp://example.test',
+    // eslint-disable-next-line no-script-url -- The kind of link that must be refused.
+    'javascript:void(0)',
+  ]) {
+    fireEvent.change(screen.getByRole('textbox'), { target: { value } });
+    save();
+    expect(screen.getByText('validation.invalidUrl')).toBeTruthy();
+  }
   expect(state.mutate).not.toHaveBeenCalled();
-  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'https://example.test/manual' } });
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: '  https://example.test/manual ' } });
   fireEvent.submit(document.querySelector('form')!);
   expect(state.mutate).toHaveBeenCalledWith({
     path: { id: 7 },
@@ -123,6 +135,23 @@ it('validates URL content and saves only the selected documentation format', () 
     description: 'notifications.saveSuccess.description',
   });
   expect(screen.getByRole('status').textContent).toBe('/resources/7');
+});
+it.each([
+  { type: 'url', bad: 'ftp://example.test', error: 'validation.invalidUrl', good: 'https://example.test/manual' },
+  { type: 'markdown', bad: '', error: 'validation.markdownRequired', good: '# Safety' },
+])('saves with the footer button once a refused $type value is corrected', ({ type, bad, error, good }) => {
+  state.resource = { name: 'Laser', documentationType: type };
+  open();
+  const footerSave = document.querySelector('[data-cy="documentation-editor-footer-save-button"]') as HTMLElement;
+  if (bad) fireEvent.change(screen.getByRole('textbox'), { target: { value: bad } });
+  fireEvent.click(footerSave);
+  expect(screen.getByText(error)).toBeTruthy();
+  expect(state.mutate).not.toHaveBeenCalled();
+
+  fireEvent.change(screen.getByRole('textbox'), { target: { value: good } });
+  fireEvent.click(footerSave);
+  expect(screen.queryByText(error)).toBeNull();
+  expect(state.mutate).toHaveBeenCalledOnce();
 });
 it('validates markdown, previews its rendered content and retains the draft after a save failure', () => {
   open();

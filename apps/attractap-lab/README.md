@@ -127,10 +127,9 @@ map. Set `places = null` to manage them with labgrid's CLI instead. For separate
 hosts, enable only the needed role and set `exporter.coordinatorAddress` and
 `exporter.hostname` to reachable private addresses.
 
-For unattended power recovery, select a supported switch or per-port USB hub
-and add its native labgrid power resource/driver to the same reader group.
-`uhubctl` is installed; use `extraUdevRules` for narrowly scoped permissions
-required by the actual hub. No power hardware is assumed in the example.
+For unattended power recovery, plug the reader into a hub port with per-port
+power switching or put a USB power switch in its cable, and declare it under
+`readerSwitch` (see Reader power). No power hardware is assumed in the example.
 
 ## NFC card emulator
 
@@ -181,7 +180,7 @@ The lab can switch a reader's power. The place's `power` tag says how:
 | `power` tag | Reader              | Switched by                                          | Driver              |
 | ----------- | ------------------- | ---------------------------------------------------- | ------------------- |
 | `button`    | Touch V1            | The NFC emulator, pressing the reader's power button | `ReaderPowerDriver` |
-| `switch`    | Touch V2            | The lab host, with a USB power switch in the cable   | `SwitchPowerDriver` |
+| `switch`    | Touch V2            | The lab host, through a hub port or a USB switch     | `SwitchPowerDriver` |
 | `always-on` | Any, without wiring | Nothing; USB powers the reader                       | none                |
 
 ```nix
@@ -247,11 +246,41 @@ watches it for 15 s after the reset (`POWER_CUT_WATCH_SECONDS`), pressing the
 button again whenever it is off. Once the new image has lit the screen, the
 chip keeps the power on.
 
-### USB power switch (Touch V2)
+### Switched hub port (Touch V2)
 
 The Touch V2 has no power button, but its CH32 I/O expander can lock up after
 an ESP32 reset and hold I2C SCL low until the reader loses power for about
-10 s. Parking then fails (see Reader parking). Put a USB power switch running
+10 s. Parking then fails (see Reader parking). The simplest fix is a USB hub
+that really cuts each port's power under software control, such as the
+RSHTECH RSH-A16 with Realtek chips (`0bda:5411` and `0bda:0411` in `lsusb`;
+batches with VIA chips only cut the data lines). Keep the port's own button on:
+the host switches only ports whose button is pressed in.
+
+Such hubs are built from several 4-port hub chips chained together, and a USB 3
+hub is a USB 2 and a USB 3 hub on the bus. The port keeps its power while either
+side has it on. Find the reader's port in `uhubctl` on the host (the reader's
+serial number is listed behind it) and the USB 3 hub at the matching location
+on the other bus, then declare both and tag the place `power=switch`:
+
+```nix
+services.attractap-lab.readerSwitch.hubPorts.attractap-touch-v2-1 = {
+  hub = "1-8.4";     # USB 2 side, as uhubctl lists it
+  port = 4;
+  usb3Hub = "2-4.4"; # USB 3 side, for a USB 3 hub
+};
+```
+
+`attractap-lab-reader-switch` switches both sides with `uhubctl -e` by these
+exact locations: uhubctl's own pairing of the sides can pick a USB 3 hub chip
+with the same ID at another location, and on the RSH-A16 it cut an internal
+link instead. It refuses a port with a hub behind it, because cutting an
+internal link can hang the whole hub. When the hub is linked at USB 2 only, the
+USB 3 side is missing and the USB 2 side alone switches the port. The
+locations change when the hub moves to another host port.
+
+### USB power switch (Touch V2)
+
+Without a switched hub port, put a USB power switch running
 [Tasmota](https://tasmota.github.io/) between the hub and the reader's cable,
 on the readers' Wi-Fi, and tag the place `power=switch`. The lab uses a
 Sinilink XY-WFUSB, flashed over its UART pads with the `XY-WFUSB` template.
@@ -288,17 +317,13 @@ power.off()    # switches it off, then waits for the reader's port to disappear
 power.cycle()  # off, 10 s (power.delay), on, then waits for the port
 ```
 
-`attractap-lab-reader-switch get|secure` works without a claim. A switch that
+`attractap-lab-reader-switch get|secure` works without a claim (`secure` skips
+hub ports). A switch that
 answers with another password (reset or replaced) is reported, never
 overwritten: reset its web password (`WebPassword "` in its console, over its
 UART), and the host sets its own again. For native `labgrid-client power` on
 such a place, list `SwitchPowerDriver: {}` instead of `ReaderPowerDriver` in a
 copy of `example-emulator-env.yaml`.
-
-`attractap-touch-v2-1` was tagged `power=always-on` before its switch was
-installed. A lab host deployment must retag it `power=switch` and declare its
-switch (in the host's configuration, outside this repository), or nothing
-switches it and the janitor cannot power-cycle it.
 
 ## Reader Wi-Fi without revealing the secret
 

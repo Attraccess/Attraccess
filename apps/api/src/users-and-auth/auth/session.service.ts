@@ -93,8 +93,9 @@ export class SessionService implements OnModuleInit {
     this.logger.log('Revoked session');
   }
 
-  async revokeAllUserSessions(userId: number): Promise<void> {
-    const activeCount = await this.store.revokeAllUserSessions(userId);
+  /** Ends every session of the user, or every other one when `exceptSessionId` names the session to keep. */
+  async revokeAllUserSessions(userId: number, exceptSessionId?: string): Promise<void> {
+    const activeCount = await this.store.revokeAllUserSessions(userId, exceptSessionId);
     if (activeCount > 0) this.metricsService.authActiveSessions.dec(activeCount);
     this.logger.log(`Revoked sessions for user ${userId}`);
   }

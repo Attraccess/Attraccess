@@ -56,6 +56,9 @@ import { mapEmailSendError } from './email-send-error.util';
  */
 const PUBLIC_USER_SORT_FIELDS: ReadonlySet<UserSortField> = new Set<UserSortField>(['id', 'name']);
 
+const PERMISSIONS_EXCEED =
+  'Missing users.update, or UserPermissionsExceedYourOwn: the user has permissions you do not have.';
+
 @ApiTags('Users')
 @Controller('users')
 @UseInterceptors(AuthRateLimitInterceptor)
@@ -113,14 +116,14 @@ export class UsersAdminController {
   })
   @ApiResponse({
     status: 403,
-    description: 'Forbidden - User does not have permission to delete users.',
+    description: 'Missing users.delete, or UserPermissionsExceedYourOwn: the user has permissions you do not have.',
   })
   async deleteOne(@Param('id', ParseIntPipe) id: number, @Req() request: AuthenticatedRequest): Promise<void> {
     if (request.user.id === id) {
       throw new BadRequestException('DeleteAccountUseSelfEndpoint');
     }
 
-    await this.administration.deleteUser(id, auditOriginOf(request));
+    await this.administration.deleteUser(id, request.user, auditOriginOf(request));
   }
 
   @Get()
@@ -193,8 +196,12 @@ export class UsersAdminController {
   }
 
   @Post(':id/password')
-  @Auth()
-  @ApiOperation({ summary: "Set a user's password directly", operationId: 'setUserPassword' })
+  @Auth('users.update')
+  @ApiOperation({
+    summary: "Set another user's password directly",
+    description: 'Ends all sessions of the user. Their API tokens and connected AI apps keep working.',
+    operationId: 'setUserPassword',
+  })
   @ApiResponse({
     status: 200,
     description: 'The password has been successfully updated.',
@@ -207,8 +214,9 @@ export class UsersAdminController {
   })
   @ApiResponse({
     status: 400,
-    description: 'Invalid input data.',
+    description: 'Invalid input data, or ChangeOwnPasswordUseSelfEndpoint: use POST /users/me/password for yourself.',
   })
+  @ApiResponse({ status: 403, description: PERMISSIONS_EXCEED })
   @ApiResponse({
     status: 404,
     description: 'User not found.',
@@ -219,6 +227,9 @@ export class UsersAdminController {
     @Body() body: SetUserPasswordDto,
     @Req() request: AuthenticatedRequest,
   ): Promise<{ message: string }> {
+    if (request.user.id === id) {
+      throw new BadRequestException('ChangeOwnPasswordUseSelfEndpoint');
+    }
     await this.administration.setPassword(id, body, request.user, auditOriginOf(request));
     return { message: 'Password updated successfully' };
   }
@@ -254,11 +265,20 @@ export class UsersAdminController {
   @Auth('users.update')
   @ApiOperation({ summary: "Admin: Change a user's email address", operationId: 'changeUserEmail' })
   @ApiResponse({ status: 200, description: 'Email changed.', type: UserDto })
+  @ApiResponse({
+    status: 400,
+    description: 'Invalid input data, or ChangeOwnEmailUseSelfEndpoint: use PATCH /users/me/email for yourself.',
+  })
+  @ApiResponse({ status: 403, description: PERMISSIONS_EXCEED })
+  @NotAnMcpTool('Credential flow: moves the address that resets the password of another user')
   async changeUserEmail(
     @Param('id', ParseIntPipe) id: number,
     @Body() body: ChangeEmailDto,
     @Req() request: AuthenticatedRequest,
   ): Promise<UserDto> {
+    if (request.user.id === id) {
+      throw new BadRequestException('ChangeOwnEmailUseSelfEndpoint');
+    }
     try {
       return toUserAccountDto(
         await this.administration.changeEmail(id, body.email, request.user, auditOriginOf(request)),

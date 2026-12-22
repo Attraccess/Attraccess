@@ -4,6 +4,7 @@ import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import { identityAuditEvent } from '../../audit/policies/identity';
 import { AUDIT_RECORDER, AuditOrigin, AuditRecorder } from '../../audit/recorder/audit-event';
 import { SessionService } from '../auth/session.service';
+import { RbacService } from '../rbac/rbac.service';
 import { SetUserPasswordDto } from './dtos/setUserPassword.dto';
 import { UserPasswordService } from './user-password.service';
 import { UsersService } from './users.service';
@@ -16,16 +17,18 @@ export class UserAdministrationService {
     private readonly passwordService: UserPasswordService,
     @Inject(AUDIT_RECORDER) private readonly audit: AuditRecorder,
     private readonly sessionService: SessionService,
+    private readonly rbacService: RbacService,
   ) {}
 
-  async deleteUser(id: number, origin: AuditOrigin): Promise<void> {
+  async deleteUser(id: number, actor: AuthenticatedUser, origin: AuditOrigin): Promise<void> {
+    await this.rbacService.assertMayControlAccount(actor, id);
     await this.usersService.deleteOne(id);
     await this.record('user_deleted', id, origin);
   }
 
   async setPassword(id: number, body: SetUserPasswordDto, actor: AuthenticatedUser, origin: AuditOrigin) {
-    await this.passwordService.setUserPassword(id, body, actor);
-    await this.record('user_updated', id, origin, 'password');
+    await this.rbacService.assertMayControlAccount(actor, id);
+    await this.passwordService.setUserPassword(id, body, () => this.record('user_updated', id, origin, 'password'));
   }
 
   async changeUsername(
@@ -50,6 +53,7 @@ export class UserAdministrationService {
   }
 
   async changeEmail(id: number, email: string, actor: AuthenticatedUser, origin: AuditOrigin): Promise<UserAccount> {
+    await this.rbacService.assertMayControlAccount(actor, id);
     const user = await this.usersService.changeEmail(id, email, actor);
     await this.record('user_updated', id, origin, 'email');
     return user;

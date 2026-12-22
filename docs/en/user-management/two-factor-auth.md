@@ -25,6 +25,12 @@ TOTP generates a new six-digit code every 30 seconds. You need an authenticator 
 
 After setup, Attraccess also suggests adding a passkey as a second credential. This is only a hint.
 
+With 2FA enabled, Attraccess also asks for a code when you change your password, and when you [confirm with your password](end-user/account.md#confirm-that-it-is-you) that it is you. Only codes from the app work there, not recovery codes.
+
+## Who Must Use 2FA
+
+Whether 2FA is optional, required for privileged users or required for everyone is set by the two-factor policy. Reading and changing it needs the permission `system.settings.manage`. Each change is recorded in the [audit log](settings/audit-log.md#account-and-two-factor-policy-changes).
+
 ## Logging In with 2FA
 
 After entering your username and password, you will be asked for the TOTP code. Enter the current six-digit code from your authenticator app. If you cannot use the app, choose **Use a recovery code instead**.

@@ -28,16 +28,7 @@ import API_ERROR_TRANSLATIONS_DE from '../../../../global-translations/api-error
 import API_ERROR_TRANSLATIONS_EN from '../../../../global-translations/api-errors.en.json';
 import en from './en.json';
 import de from './de.json';
-
-/** Mirrors the API's `@IsUrl()`: a full absolute URL, scheme included. */
-const isAbsoluteUrl = (value: string) => {
-  try {
-    const { protocol } = new URL(value);
-    return protocol === 'http:' || protocol === 'https:';
-  } catch {
-    return false;
-  }
-};
+import { isHttpUrl } from '../../../../utils/isHttpUrl';
 
 const ACTIVITY_VISIBILITY_MODES = [ResourceActivityVisibility.ALL, ResourceActivityVisibility.INTRODUCED];
 const LIST_VISIBILITY_MODES = [ResourceListVisibility.AUTHENTICATED, ResourceListVisibility.PERMITTED_ONLY];
@@ -148,11 +139,11 @@ export function GeneralSection() {
   // string to an operator running the UI in English.
   const urlError = !trimmedUrl
     ? t('inputs.url.errors.required')
-    : !isAbsoluteUrl(trimmedUrl)
+    : !isHttpUrl(trimmedUrl)
       ? t('inputs.url.errors.invalid')
       : null;
   const publicUrlError =
-    trimmedPublicUrl && !isAbsoluteUrl(trimmedPublicUrl) ? t('inputs.publicInternetUrl.errors.invalid') : null;
+    trimmedPublicUrl && !isHttpUrl(trimmedPublicUrl) ? t('inputs.publicInternetUrl.errors.invalid') : null;
 
   const handleSave = async () => {
     if (isSaving) return;
