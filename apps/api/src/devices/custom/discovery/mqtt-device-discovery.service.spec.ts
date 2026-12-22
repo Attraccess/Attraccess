@@ -60,13 +60,11 @@ describe('MqttDeviceDiscoveryService', () => {
       serverId: BROKER,
       serverName: 'Workshop broker',
       name: 'Laser plug',
-      model: 'Tasmota Sonoff',
       notes: [],
       alreadyAdded: [],
       unsupported: [{ name: 'Heating', component: 'climate', reason: UNSUPPORTED.component }],
     });
     expect(device.definition).toMatchObject({
-      type: 'plug',
       discoveryId: 'DC4F22',
       serverId: BROKER,
       availability: { topic: 'tele/plug/LWT', path: null, online: 'Online', offline: 'Offline' },
@@ -363,7 +361,6 @@ describe('MqttDeviceDiscoveryService', () => {
         set_pos_tpl: '{"position": {{ value }} }',
         stat_clsd: 'zu',
       });
-      expect(definition?.type).toBe('cover');
       expect(definition?.states).toMatchObject([
         { type: 'enum', options: expect.arrayContaining([expect.objectContaining({ value: 'closed', match: 'zu' })]) },
         { key: 'thing_position', type: 'number', unit: '%' },
@@ -396,7 +393,6 @@ describe('MqttDeviceDiscoveryService', () => {
 
     it('lock', async () => {
       const { definition } = await found('lock', { cmd_t: 'l/set', stat_t: 'l', pl_open: 'OPEN', stat_jam: 'STUCK' });
-      expect(definition?.type).toBe('lock');
       expect(definition?.states[0].options).toContainEqual({ value: 'jammed', name: 'Jammed', match: 'STUCK' });
       expect(definition?.actions.map(({ key }) => key)).toEqual(['thing_lock', 'thing_unlock', 'thing_open']);
       expect(reasons(await found('lock', { cmd_t: 'l/set', cod_form: '^\\d{4}$' }))).toEqual(['code']);

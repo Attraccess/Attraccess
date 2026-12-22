@@ -417,7 +417,7 @@ describe('dynamic node editor', () => {
 });
 
 it('sets provider and device together, hides hidden settings and keeps arguments the device no longer describes', async () => {
-  const device = { provider: 'matter', providerName: 'Matter', type: 'lamp', model: null };
+  const device = { provider: 'matter', providerName: 'Matter' };
   const schema = {
     type: 'output.device.control',
     configSchema: {

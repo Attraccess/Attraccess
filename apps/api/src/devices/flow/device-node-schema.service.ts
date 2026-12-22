@@ -75,8 +75,6 @@ export type DeviceChoice = {
   providerName: string;
   deviceId: string;
   title: string;
-  type: string;
-  model: string | null;
 };
 
 /** The devices of one provider; null when it did not answer. */
@@ -158,8 +156,6 @@ export class DeviceNodeSchemaService {
         providerName: provider.name,
         deviceId: device.id,
         title: device.name,
-        type: device.type,
-        model: device.model ?? null,
       })),
     );
     devices.sort((a, b) => a.title.localeCompare(b.title) || a.providerName.localeCompare(b.providerName));

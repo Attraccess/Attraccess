@@ -71,14 +71,12 @@ const actionDefinitionOf = <Request>(
   timeoutSeconds,
 });
 
-/** What every device sends: its type, model, states and actions, each kind with its own sources and requests. */
+/** What every device sends: its states and actions, each kind with its own sources and requests. */
 export const commonDefinitionOf = <Source, Request>(
-  { type, model, states, actions }: DraftDevice<Source, Request>,
+  { states, actions }: DraftDevice<Source, Request>,
   sourceOf: (source: Source) => Json,
   requestOf: (request: Request) => Json,
 ): Json => ({
-  type,
-  model: orNull(model),
   states: states.map((state) => stateDefinitionOf(state, sourceOf)),
   actions: actions.map((action) => actionDefinitionOf(action, requestOf)),
 });

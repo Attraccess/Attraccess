@@ -12,9 +12,6 @@ export interface PluginDeviceDetails {
   /** Unique in the provider. */
   id: string;
   name: string;
-  /** `plug`, `light`, `lock`, ... (the backend's `DeviceType`). */
-  type: string;
-  model: string | null;
   /** The provider lets the page offer Delete / a name field. */
   removable: boolean;
   renamable: boolean;

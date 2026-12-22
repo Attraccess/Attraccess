@@ -13,6 +13,7 @@ import { useOptionalFlowEditSession } from '../editSession/flowEditSessionContex
 import { SimpleFlowDeviceCard } from './SimpleFlowDeviceCard';
 import { SimpleFlowSharedMachineWarning } from './SimpleFlowSharedMachineWarning';
 import { SimpleFlowValidationAlert } from './SimpleFlowValidationAlert';
+import { useLocatedCard } from './useLocatedCard';
 import { useSimpleModeTranslations } from './useSimpleModeTranslations';
 
 interface Row {
@@ -91,6 +92,8 @@ export function SimpleFlowWizard({ owner, bridge, onNotFitting }: Readonly<Props
     setRows(reading.config.devices.length > 0 ? reading.config.devices.map((device) => newRow(device)) : [newRow()]);
     setHealthMonitoring(reading.config.healthMonitoring);
   }, [reading, isFetching, onNotFitting]);
+
+  const cardRef = useLocatedCard(reading?.removed.length === 0 ? canvas : undefined, rows);
 
   const chosen = useMemo(() => (rows ?? []).filter(isChosen), [rows]);
   const devices = useMemo(() => chosen.map(({ device }) => device), [chosen]);
@@ -171,21 +174,22 @@ export function SimpleFlowWizard({ owner, bridge, onNotFitting }: Readonly<Props
           which the shared node-editor fields show without a switch of their own. */}
       <fieldset disabled={readOnly} className="contents">
         {rows.map((row) => (
-          <SimpleFlowDeviceCard
-            key={row.rowId}
-            owner={owner}
-            device={row.device}
-            isDuplicate={duplicates.has(row.rowId)}
-            onChange={(device) => update(row.rowId, { device })}
-            onValidityChange={(isValid) => update(row.rowId, { isValid })}
-            isDisabled={readOnly}
-            onRemove={() =>
-              setRows((current) => {
-                const rest = (current ?? []).filter(({ rowId }) => rowId !== row.rowId);
-                return rest.length > 0 ? rest : [newRow()];
-              })
-            }
-          />
+          <div key={row.rowId} ref={cardRef(row.rowId)} className="rounded-xl">
+            <SimpleFlowDeviceCard
+              owner={owner}
+              device={row.device}
+              isDuplicate={duplicates.has(row.rowId)}
+              onChange={(device) => update(row.rowId, { device })}
+              onValidityChange={(isValid) => update(row.rowId, { isValid })}
+              isDisabled={readOnly}
+              onRemove={() =>
+                setRows((current) => {
+                  const rest = (current ?? []).filter(({ rowId }) => rowId !== row.rowId);
+                  return rest.length > 0 ? rest : [newRow()];
+                })
+              }
+            />
+          </div>
         ))}
         <div>
           <Button

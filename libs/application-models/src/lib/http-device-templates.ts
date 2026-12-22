@@ -107,7 +107,6 @@ const switchHttp = template(
       },
     ];
     return {
-      type: 'plug',
       states: text('statePath') ? states : [],
       actions: [
         { key: 'on', name: t(NAMES.switchOn), request: request(text('method'), text('onPath')) },

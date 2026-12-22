@@ -1,4 +1,4 @@
-import type { CUSTOM_DEVICE_TYPES, CustomDeviceArgument, CustomDeviceStateValue } from '@attraccess/application-models';
+import type { CustomDeviceArgument, CustomDeviceStateValue } from '@attraccess/application-models';
 
 // What the drafts of HTTP and MQTT devices share: the device as it stands in the form, plus what only the form needs to
 // know. Numbers may be missing while somebody types, and what does not fit the chosen type is kept, so switching back
@@ -77,14 +77,12 @@ export interface DraftAction<Request> extends DraftKeyed {
 /** What every device of the form has. */
 export interface DraftDevice<Source, Request> {
   name: string;
-  type: (typeof CUSTOM_DEVICE_TYPES)[number];
-  model: string;
   states: DraftState<Source>[];
   actions: DraftAction<Request>[];
 }
 
 /** The fields of the General card. */
-export type DraftGeneral = Pick<DraftDevice<unknown, unknown>, 'name' | 'type' | 'model'>;
+export type DraftGeneral = Pick<DraftDevice<unknown, unknown>, 'name'>;
 
 /** Changes a draft of one kind; its sections get it with the draft. */
 export type DraftChange<Draft> = (change: (draft: Draft) => Draft) => void;

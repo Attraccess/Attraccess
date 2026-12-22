@@ -131,9 +131,7 @@ describe('field layout', () => {
           controlKind: 'device',
           title: 'Field',
           description: HELP,
-          devices: [
-            { provider: 'shelly', providerName: 'Shelly', deviceId: '1', title: 'Lamp', type: 'plug', model: null },
-          ],
+          devices: [{ provider: 'shelly', providerName: 'Shelly', deviceId: '1', title: 'Lamp' }],
         }}
         provider="shelly"
         deviceId="1"

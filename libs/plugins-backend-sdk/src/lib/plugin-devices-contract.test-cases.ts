@@ -74,7 +74,7 @@ export function runDeviceProviderContract(
     it('describes the same device in the list and alone, with unique keys and both languages', async () => {
       const device = await describeDevice();
       const listed = (await harness.provider.list()).find(({ id }) => id === harness.deviceId);
-      expect(listed).toMatchObject({ id: device.id, name: device.name, type: device.type });
+      expect(listed).toMatchObject({ id: device.id, name: device.name });
       expect(device.parts.length).toBeGreaterThan(0);
       const unique = (keys: string[]) => expect(new Set(keys).size).toBe(keys.length);
       unique(device.parts.map(({ key }) => key));

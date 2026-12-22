@@ -7,7 +7,6 @@ import { TypeOrmMqttDeviceStore } from './typeorm-mqtt-device.store';
 
 const on = (serverId: number) =>
   MqttDeviceDefinitionSchema.parse({
-    type: 'plug',
     serverId,
     states: [{ key: 'power', name: 'Power', type: 'number', source: { topic: 'laser/power' } }],
   });

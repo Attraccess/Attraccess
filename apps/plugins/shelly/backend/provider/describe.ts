@@ -5,7 +5,6 @@ import type {
   DeviceHealth,
   DevicePart,
   DeviceStateReading,
-  DeviceType,
 } from '@attraccess/plugins-backend-sdk';
 import { deviceReading, unavailableReading } from '@attraccess/plugins-backend-sdk';
 import type { IdentifiedDevice } from '../devices/registry/service';
@@ -22,19 +21,6 @@ const describePart = (component: ShellyComponent): DevicePart => ({
   events: component.events.map(describeEvent),
   actions: component.actions.map(describeAction),
 });
-
-/** What the device mostly is, by the first of these kinds it has. */
-const TYPES: readonly (readonly [pattern: RegExp, type: DeviceType])[] = [
-  [/^cover$/, 'cover'],
-  [/^(light|rgb|rgbw|cct|rgbcct)$/, 'light'],
-  [/^switch$/, 'plug'],
-  [/^(pm1|em.*|meter)$/, 'meter'],
-  [/^input$/, 'button'],
-  [/^temperature$/, 'sensor'],
-];
-
-const typeOf = (components: readonly ShellyComponent[]): DeviceType =>
-  TYPES.find(([pattern]) => components.some(({ kind }) => pattern.test(kind)))?.[1] ?? 'other';
 
 /** The Settings section of the device page where the admin password is stored. */
 const passwordSection = (hardwareId: string) => `/devices/shelly/${hardwareId}/settings`;
@@ -70,8 +56,6 @@ export function describeDevice(device: IdentifiedDevice, health: DeviceHealth): 
   return {
     id: device.hardwareId,
     name: device.name,
-    type: typeOf(device.components),
-    model: device.model ? `Shelly ${device.model}` : 'Shelly',
     parts: device.components.map(describePart),
     health,
     removable: true,
