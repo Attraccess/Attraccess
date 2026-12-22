@@ -275,7 +275,8 @@ test; these checks have not been repeated with a later runtime.
 
 Open points:
 
-- Accuracy of power and energy against a known load or a reference meter: **not run**.
+- Accuracy of power and energy against a known load or a reference meter: **not run**, neither here nor in the
+  [December test](#test-on-the-demo-set-december-2026).
 - The total **Current** reading showed 0 A once while the phase currents showed about 0.19 A. It was not
   reproduced.
 - Short `modbus_rtu_quarantined` faults occurred from time to time; readings recovered within seconds.
@@ -283,3 +284,32 @@ Open points:
 
 This test covers this one set. It does not qualify the 879-3020 or the profile in general, and it says
 nothing about firmware 32.
+
+## Test on the demo set, December 2026
+
+The same controller as in November, commissioned anew, was read with a larger load. The goal was to see that
+Attraccess shows what the meter measures; the accuracy of the meter was not tested.
+
+| Item            | Tested                                                                                                              |
+| --------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Date            | 22 December 2026                                                                                                    |
+| Controller      | WAGO CC100 `751-9301`, firmware `04.09.01(31)`                                                                      |
+| Runtime         | `0.4.1`                                                                                                             |
+| Meter           | WAGO 879-3020 (meter code `0x1112`), Modbus address 1                                                               |
+| Serial settings | 9600 baud, **8N1**                                                                                                  |
+| Load            | A water kettle drawing from all three phases, switched by a contactor on DO1. **Its rating plate was not recorded** |
+| Reference       | The meter's own display for imported energy. No reference meter and no rating plate comparison for power            |
+
+| Check                 | Observed                                                                                                                                                                                                                                   |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Load off              | 0 W and 0 A before and after the run                                                                                                                                                                                                       |
+| Load on               | 5.83–5.95 kW total, 228.9–230.8 V, 8.4–8.7 A on each of the three phases, 49.9–50.0 Hz                                                                                                                                                     |
+| Imported energy       | 2440 Wh before and 2930 Wh after about 5 minutes. The meter's display showed 2.44 kWh and 2.93 kWh. Over 296 s at full load the counter rose by 480 Wh, and the average shown power times that time is 482 Wh. Exported energy stayed 0 Wh |
+| Switching from the UI | DO1 was turned on and off with the device action; the controller confirmed both                                                                                                                                                            |
+
+Result: the readings in Attraccess agreed with the meter's display and with each other. Open points:
+
+- Whether the shown power is right for this load: **not run** (no rating plate value, no reference meter).
+- A run of 30 minutes or more: **not run**; the kettle switches itself off.
+- Restart and connection loss were not repeated with runtime `0.4.1`; the November results are from the same
+  controller with runtime `0.3.12`–`0.3.14`.

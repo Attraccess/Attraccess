@@ -51,8 +51,9 @@ What has been observed on a real controller. A row covers only the combination i
 | -------------------------- | ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | September and October 2026 | 879-3020 on a development CC100, no load                                              | Communication and decoding only ([record](plugins/wago/879-3020-modbus-rtu.md#development-device-evidence))                                                                                               |
 | 27 to 29 November 2026     | CC100 `751-9301`, firmware `04.09.01(31)`, runtime `0.3.12`–`0.3.15`, 879-3020 at 8N1 | Outputs, meter readings with a load of unknown power, controller restart, unplugged RS-485, network cut and blocked broker ([record](plugins/wago/879-3020-modbus-rtu.md#test-with-a-load-november-2026)) |
+| 22 December 2026           | CC100 `751-9301`, firmware `04.09.01(31)`, runtime `0.4.1`, 879-3020 at 8N1           | Three-phase kettle of about 5.9 kW switched on DO1; readings and imported energy agreed with the meter's display ([record](plugins/wago/879-3020-modbus-rtu.md#test-on-the-demo-set-december-2026))       |
 
-Not run: a comparison with a known load or reference meter.
+Not run: a comparison with a known load or reference meter, and a load run of 30 minutes or more.
 
 ## Broker settings
 

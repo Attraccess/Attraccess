@@ -52,8 +52,10 @@ Was an einem echten Controller beobachtet wurde. Eine Zeile gilt nur für die da
 | -------------------------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | September und Oktober 2026 | 879-3020 an einem Entwicklungs-CC100, ohne Last                                         | Nur Kommunikation und Dekodierung ([Protokoll](plugins/wago/879-3020-modbus-rtu.md#nachweise-vom-entwicklungsgerät))                                                                                                                 |
 | 27. bis 29. November 2026  | CC100 `751-9301`, Firmware `04.09.01(31)`, Laufzeit `0.3.12`–`0.3.15`, 879-3020 mit 8N1 | Ausgänge, Messwerte mit einer Last unbekannter Leistung, Neustart des Controllers, getrenntes RS-485-Kabel, getrenntes Netzwerk und gesperrter Broker ([Protokoll](plugins/wago/879-3020-modbus-rtu.md#test-mit-last-november-2026)) |
+| 22. Dezember 2026          | CC100 `751-9301`, Firmware `04.09.01(31)`, Laufzeit `0.4.1`, 879-3020 mit 8N1           | Dreiphasiger Wasserkocher mit etwa 5,9 kW über DO1 geschaltet; Messwerte und bezogene Energie stimmten mit der Anzeige des Messgeräts überein ([Protokoll](plugins/wago/879-3020-modbus-rtu.md#test-am-vorführaufbau-dezember-2026)) |
 
-Nicht ausgeführt: ein Vergleich mit einer bekannten Last oder einem Referenzmessgerät.
+Nicht ausgeführt: ein Vergleich mit einer bekannten Last oder einem Referenzmessgerät und ein Lauf mit Last von
+30 Minuten oder länger.
 
 ## Broker-Einstellungen
 

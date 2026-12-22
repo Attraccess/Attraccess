@@ -282,7 +282,8 @@ Prüfungen wurden mit einer späteren Laufzeit nicht wiederholt.
 Offene Punkte:
 
 - Genauigkeit von Leistung und Energie gegenüber einer bekannten Last oder einem Referenzmessgerät:
-  **nicht ausgeführt**.
+  **nicht ausgeführt**, weder hier noch beim
+  [Test im Dezember](#test-am-vorführaufbau-dezember-2026).
 - Der Gesamtwert **Strom** zeigte einmal 0 A, während die Phasenströme etwa 0,19 A anzeigten. Das ließ sich
   nicht reproduzieren.
 - Gelegentlich traten kurze `modbus_rtu_quarantined`-Fehler auf; die Messwerte erholten sich innerhalb von
@@ -292,3 +293,35 @@ Offene Punkte:
 
 Dieser Test gilt nur für diesen einen Aufbau. Er qualifiziert weder den 879-3020 noch das Profil im
 Allgemeinen und sagt nichts über Firmware 32 aus.
+
+## Test am Vorführaufbau, Dezember 2026
+
+Derselbe Controller wie im November wurde neu in Betrieb genommen und mit einer größeren Last ausgelesen. Ziel
+war zu sehen, dass Attraccess anzeigt, was das Messgerät misst; die Genauigkeit des Messgeräts wurde nicht
+getestet.
+
+| Element                | Getestet                                                                                                                          |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Datum                  | 22. Dezember 2026                                                                                                                 |
+| Controller             | WAGO CC100 `751-9301`, Firmware `04.09.01(31)`                                                                                    |
+| Laufzeit               | `0.4.1`                                                                                                                           |
+| Messgerät              | WAGO 879-3020 (Zählercode `0x1112`), Modbus-Adresse 1                                                                             |
+| Serielle Einstellungen | 9600 Baud, **8N1**                                                                                                                |
+| Last                   | Ein Wasserkocher an allen drei Phasen, geschaltet über ein Schütz an DO1. **Sein Typenschild wurde nicht festgehalten**           |
+| Referenz               | Die Anzeige des Messgeräts für die bezogene Energie. Kein Referenzmessgerät und kein Vergleich der Leistung mit einem Typenschild |
+
+| Prüfung                        | Beobachtet                                                                                                                                                                                                                                                          |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Last aus                       | 0 W und 0 A vor und nach dem Lauf                                                                                                                                                                                                                                   |
+| Last ein                       | 5,83–5,95 kW gesamt, 228,9–230,8 V, 8,4–8,7 A auf jeder der drei Phasen, 49,9–50,0 Hz                                                                                                                                                                               |
+| Bezogene Energie               | 2440 Wh vor und 2930 Wh nach etwa 5 Minuten. Die Anzeige des Messgeräts zeigte 2,44 kWh und 2,93 kWh. Über 296 s bei voller Last stieg der Zähler um 480 Wh, die angezeigte mittlere Leistung mal diese Zeit ergibt 482 Wh. Die eingespeiste Energie blieb bei 0 Wh |
+| Schalten aus der Weboberfläche | DO1 wurde mit der Geräteaktion ein- und ausgeschaltet; der Controller bestätigte beides                                                                                                                                                                             |
+
+Ergebnis: Die Messwerte in Attraccess stimmten mit der Anzeige des Messgeräts und untereinander überein. Offene
+Punkte:
+
+- Ob die angezeigte Leistung für diese Last richtig ist: **nicht ausgeführt** (kein Wert vom Typenschild, kein
+  Referenzmessgerät).
+- Ein Lauf von 30 Minuten oder länger: **nicht ausgeführt**; der Wasserkocher schaltet sich selbst ab.
+- Neustart und Verbindungsverlust wurden mit Laufzeit `0.4.1` nicht wiederholt; die Ergebnisse vom November
+  stammen vom selben Controller mit Laufzeit `0.3.12`–`0.3.14`.
