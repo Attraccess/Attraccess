@@ -1,61 +1,74 @@
 // Reloads an edited server's settings, and goes on trying while they cannot be loaded (ATT-1674). The connection is
-// only replaced once the lookup answered, so a failing database never leaves a server without one.
+// only replaced once the lookup answered, so an edit during a database failure never leaves a server without one.
 import type { MqttServerRecord } from '@attraccess/application-models';
 
-/** What a connection to a server is made of. */
-export interface ConnectionTarget {
+/** Everything from the database a connection needs. */
+export interface LoadedServer {
   server: MqttServerRecord;
   password: string | null;
 }
 
-/** As long as mqtt.js waits between its own attempts. */
+/** The same as the `reconnectPeriod` of the shared connections. */
 export const RELOAD_RETRY_MS = 5000;
 
 interface Reload {
   /** The wait before the next attempt. */
   timer?: ReturnType<typeof setTimeout>;
+  /** The latest attempt: what an earlier one still finds out is ignored. */
+  attempt: number;
   /** Refreshes running for the server: they replace the connection themselves. */
-  holds: number;
-  failed: boolean;
+  refreshes: number;
+  /** A failed refresh ended the connection, which was the sign that something uses the server. */
+  isRefreshOwed: boolean;
+  hasWarned: boolean;
 }
 
-interface Context<Settings> {
+interface Context {
   /** Whether anything still needs a connection to the server. */
   isUsed(serverId: number): boolean;
-  load(serverId: number): Promise<Settings>;
-  apply(serverId: number, settings: Settings): Promise<void>;
+  /** Null for a server that does not exist. */
+  load(serverId: number): Promise<LoadedServer | null>;
+  /** Replaces the connection, or ends it when the server is gone. */
+  apply(serverId: number, loaded: LoadedServer | null): Promise<void>;
   warn(message: string): void;
 }
 
-export class ServerReloads<Settings> {
+export class ServerReloads {
   /** At most one per server: a newer change takes over. */
   private readonly pending = new Map<number, Reload>();
 
-  constructor(private readonly context: Context<Settings>) {}
+  constructor(private readonly context: Context) {}
 
   /** Resolves after the first attempt. */
   start(serverId: number): Promise<void> {
     this.cancel(serverId);
-    const reload: Reload = { holds: 0, failed: false };
+    const reload: Reload = { attempt: 0, refreshes: 0, isRefreshOwed: false, hasWarned: false };
     this.pending.set(serverId, reload);
     return this.attempt(serverId, reload);
   }
 
-  /**
-   * Keeps a pending reload from replacing a connection that is being refreshed. Call the result with whether the
-   * refresh succeeded: then the reload is done, otherwise it goes on.
-   */
-  hold(serverId: number): (succeeded: boolean) => void {
+  /** Runs a refresh of the connection. A pending reload waits for it: it is done if that succeeds, else it goes on. */
+  async duringRefresh(serverId: number, refresh: () => Promise<void>): Promise<void> {
     const reload = this.pending.get(serverId);
-    if (!reload) return () => undefined;
-    reload.holds++;
+    if (!reload) return refresh();
+    reload.refreshes++;
+    // What a lookup running now finds is older than what the refresh loads.
+    reload.attempt++;
     clearTimeout(reload.timer);
-    return (succeeded) => {
-      reload.holds--;
-      if (this.pending.get(serverId) !== reload) return;
-      if (succeeded) this.cancel(serverId);
-      else if (reload.holds === 0) this.schedule(serverId, reload);
-    };
+    let succeeded = false;
+    try {
+      await refresh();
+      succeeded = true;
+    } finally {
+      reload.refreshes--;
+      if (this.pending.get(serverId) === reload) {
+        if (succeeded) this.cancel(serverId);
+        else {
+          reload.isRefreshOwed = true;
+          if (reload.refreshes === 0) this.schedule(serverId, reload);
+        }
+      }
+    }
   }
 
   cancelAll(): void {
@@ -68,37 +81,38 @@ export class ServerReloads<Settings> {
   }
 
   private schedule(serverId: number, reload: Reload): void {
-    clearTimeout(reload.timer);
     reload.timer = setTimeout(() => void this.attempt(serverId, reload), RELOAD_RETRY_MS);
   }
 
-  /** Whether this reload was replaced, cancelled or held while it waited. */
-  private isStale(serverId: number, reload: Reload): boolean {
-    return this.pending.get(serverId) !== reload || reload.holds > 0;
+  private isNeeded(serverId: number, reload: Reload): boolean {
+    return reload.isRefreshOwed || this.context.isUsed(serverId);
   }
 
   private async attempt(serverId: number, reload: Reload): Promise<void> {
-    if (this.isStale(serverId, reload)) return;
-    if (!this.context.isUsed(serverId)) return this.cancel(serverId);
-    let settings: Settings;
+    if (!this.isNeeded(serverId, reload)) return this.cancel(serverId);
+    const attempt = ++reload.attempt;
+    const isOvertaken = () => this.pending.get(serverId) !== reload || reload.attempt !== attempt;
+    let loaded: LoadedServer | null;
     try {
-      settings = await this.context.load(serverId);
+      loaded = await this.context.load(serverId);
     } catch (error) {
-      if (this.isStale(serverId, reload)) return;
-      if (!reload.failed) {
+      if (isOvertaken()) return;
+      if (!reload.hasWarned) {
         this.context.warn(
-          `Looking up MQTT server ${serverId} after its settings changed failed, retrying every ` +
+          `The changed settings of MQTT server ${serverId} could not be loaded, retrying every ` +
             `${RELOAD_RETRY_MS / 1000} s: ${(error as Error)?.message}`,
         );
       }
-      reload.failed = true;
+      reload.hasWarned = true;
       this.schedule(serverId, reload);
       return;
     }
-    if (this.isStale(serverId, reload)) return;
-    this.pending.delete(serverId);
+    if (isOvertaken()) return;
+    this.cancel(serverId);
+    // The last use can have ended during the lookup.
+    if (!this.isNeeded(serverId, reload)) return;
     try {
-      await this.context.apply(serverId, settings);
+      await this.context.apply(serverId, loaded);
     } catch (error) {
       this.context.warn(
         `MQTT server ${serverId} is not connected yet after its settings changed: ${(error as Error)?.message}`,

@@ -59,7 +59,7 @@ describe('the shared connection to an MQTT server', () => {
       store,
       events,
       {
-        isEncrypted: (value: string) => value.startsWith('enc:') || !value.startsWith('plain:'),
+        isEncrypted: (value: string) => !value.startsWith('plain:'),
         encrypt: (value: string) => `enc:${value}`,
         decrypt: (value: string) => value,
       } as never,
@@ -221,9 +221,32 @@ describe('the shared connection to an MQTT server', () => {
       await jest.advanceTimersByTimeAsync(RELOAD_RETRY_MS);
       await settled();
     };
+    /** The next lookup answers, or fails, only when told to. */
+    const slowLookup = () => {
+      let answer!: (server: MqttServerRecord | null) => void;
+      let fail!: (error: Error) => void;
+      find.mockReturnValueOnce(
+        new Promise<MqttServerRecord | null>((resolve, reject) => {
+          answer = resolve;
+          fail = reject;
+        }),
+      );
+      return { answer, fail };
+    };
+    const stored = () => ({ ...(store.servers.get(1) as MqttServerRecord) });
+    const refreshTimesOut = async () => {
+      opens = false;
+      const refreshed = expect(service.refreshConnection(1)).rejects.toThrow('Timeout connecting');
+      await settled();
+      await jest.advanceTimersByTimeAsync(10_000);
+      await refreshed;
+    };
     const expectReplaced = () => {
       expect(hosts()).toEqual(['mqtt://old:1883', 'mqtt://new:1883']);
       expect(connections[0].end).toHaveBeenCalledWith(true);
+      // Both have the same client id: together the broker would kick them off in turn.
+      const [, connectedAt] = jest.mocked(mqtt.connect).mock.invocationCallOrder;
+      expect(connections[0].end.mock.invocationCallOrder[0]).toBeLessThan(connectedAt);
       expect(connections[1].subscribe).toHaveBeenCalledWith('devices/#', { qos: 1 }, expect.any(Function));
       expect(jest.getTimerCount()).toBe(0);
     };
@@ -242,6 +265,8 @@ describe('the shared connection to an MQTT server', () => {
     it('goes on until the lookup works, and warns once', async () => {
       await edited({ failures: 4 });
       for (let i = 0; i < 3; i++) await retried();
+      expect(service.heldConnections()).toEqual([{ serverId: 1, connected: true }]);
+      expect(connections[0].end).not.toHaveBeenCalled();
       expect(connections).toHaveLength(1);
       await retried();
       expectReplaced();
@@ -264,6 +289,7 @@ describe('the shared connection to an MQTT server', () => {
       expect(connections[0].end).not.toHaveBeenCalled();
       await retried();
       expect(storing).toHaveBeenCalledTimes(2);
+      expect(jest.mocked(mqtt.connect).mock.calls[1][1]).toEqual(expect.objectContaining({ password: 'plain:secret' }));
       expectReplaced();
     });
 
@@ -300,15 +326,24 @@ describe('the shared connection to an MQTT server', () => {
 
     it('ignores what an older lookup answers late', async () => {
       await service.subscribe(1, 'devices/#', 1);
-      let answer = (_server: MqttServerRecord) => undefined as void;
-      const stale = { ...(store.servers.get(1) as MqttServerRecord), host: 'stale' };
-      find.mockReturnValueOnce(new Promise<MqttServerRecord>((resolve) => (answer = resolve)));
+      const { answer } = slowLookup();
       await changed();
       await store.updateServer(1, { host: 'new' });
       await changed();
-      answer(stale);
+      answer({ ...stored(), host: 'stale' });
       await changed();
-      expect(hosts()).not.toContain('mqtt://stale:1883');
+      expect(hosts()).toEqual(['mqtt://old:1883', 'mqtt://new:1883', 'mqtt://new:1883']);
+    });
+
+    it('replaces an attempt that is still looking up the old settings', async () => {
+      const old = stored();
+      const { answer } = slowLookup();
+      const attempt = expect(service.connect(1)).rejects.toThrow('MQTT connection was replaced');
+      await store.updateServer(1, { host: 'new' });
+      await changed();
+      answer(old);
+      await attempt;
+      expect(hosts()).toEqual(['mqtt://new:1883']);
     });
 
     it('does not replace what a refresh replaced', async () => {
@@ -316,6 +351,10 @@ describe('the shared connection to an MQTT server', () => {
       await service.refreshConnection(1);
       await retried();
       expectReplaced();
+      // Nor what a later one leaves to the client's own reconnect loop.
+      await refreshTimesOut();
+      await jest.advanceTimersByTimeAsync(30_000);
+      expect(connections).toHaveLength(3);
     });
 
     it('waits for a refresh that is still connecting', async () => {
@@ -337,6 +376,106 @@ describe('the shared connection to an MQTT server', () => {
       expect(connections).toHaveLength(1);
       await retried();
       expectReplaced();
+    });
+
+    it('goes on after a refresh failed for a connection without subscriptions', async () => {
+      await service.connect(1);
+      jest.useFakeTimers({ doNotFake: ['setImmediate'] });
+      find.mockRejectedValueOnce(down).mockRejectedValueOnce(down);
+      await edit();
+      await expect(service.refreshConnection(1)).rejects.toThrow('database is down');
+      await retried();
+      expect(connections).toHaveLength(2);
+      expect(service.isConnected(1)).toBe(true);
+    });
+
+    it('replaces a refresh that timed out once, and leaves later ones to their client', async () => {
+      await edited();
+      await refreshTimesOut();
+      expect(connections).toHaveLength(2);
+      await jest.advanceTimersByTimeAsync(30_000);
+      expect(connections).toHaveLength(3);
+      await refreshTimesOut();
+      await jest.advanceTimersByTimeAsync(30_000);
+      expect(connections).toHaveLength(4);
+    });
+
+    it('goes on for an edit made during a refresh that then succeeds with older settings', async () => {
+      await edited();
+      opens = false;
+      const refreshed = service.refreshConnection(1);
+      await settled();
+      await store.updateServer(1, { host: 'newest' });
+      find.mockRejectedValueOnce(down);
+      await edit();
+      opens = true;
+      connections[1].open();
+      await refreshed;
+      await retried();
+      expect(hosts()).toEqual(['mqtt://old:1883', 'mqtt://new:1883', 'mqtt://newest:1883']);
+    });
+
+    describe('and is still running', () => {
+      const lookingUp = async () => {
+        await edited({ failures: 0 });
+        const lookup = slowLookup();
+        const before = connections.length;
+        const old = { ...stored(), host: 'stale' };
+        await edit();
+        return { ...lookup, before, old };
+      };
+
+      it('lets a refresh that succeeds meanwhile replace the connection', async () => {
+        const { answer, before, old } = await lookingUp();
+        opens = false;
+        const refreshed = service.refreshConnection(1);
+        await settled();
+        answer(old);
+        await settled();
+        connections[before].open();
+        await refreshed;
+        await retried();
+        expect(connections).toHaveLength(before + 1);
+        expect(jest.getTimerCount()).toBe(0);
+      });
+
+      it('looks up again after a refresh that failed meanwhile', async () => {
+        const { answer, before, old } = await lookingUp();
+        find.mockRejectedValueOnce(down);
+        await expect(service.refreshConnection(1)).rejects.toThrow('database is down');
+        answer(old);
+        await settled();
+        expect(connections).toHaveLength(before);
+        await retried();
+        expect(hosts().slice(before)).toEqual(['mqtt://new:1883']);
+        expect(jest.getTimerCount()).toBe(0);
+      });
+
+      it.each(['answers', 'fails'])('stops on shutdown, also when it %s later', async (how) => {
+        const { answer, fail, before, old } = await lookingUp();
+        await service.onModuleDestroy();
+        if (how === 'answers') answer(old);
+        else fail(down);
+        await settled();
+        find.mockRejectedValue(down);
+        await edit();
+        expect(jest.getTimerCount()).toBe(0);
+        expect(connections).toHaveLength(before);
+      });
+
+      it('opens nothing when the last use ended meanwhile', async () => {
+        opens = false;
+        jest.useFakeTimers({ doNotFake: ['setImmediate'] });
+        const attempt = expect(service.connect(1, false)).rejects.toThrow('Timeout connecting');
+        await settled();
+        const { answer } = slowLookup();
+        await edit();
+        await jest.advanceTimersByTimeAsync(10_000);
+        await attempt;
+        answer(stored());
+        await settled();
+        expect(connections).toHaveLength(1);
+      });
     });
 
     it('leaves no timer behind on shutdown', async () => {
