@@ -18,6 +18,9 @@ export interface SeenEvent {
 /** The events the page keeps. */
 export const SEEN_EVENTS = 10;
 
+/** How soon the device is asked again while its picture is being fetched; live updates do not carry it. */
+const PICTURE_ASK_EVERY_MS = 2_000;
+
 /** Values and health pushed by the server, put into the loaded device. */
 const withValues = (device: DeviceDetailsDto, update: Extract<DeviceLiveUpdate, { eventType: 'values' }>) => {
   const readings = new Map(update.readings.map(({ part, state, reading }) => [`${part}/${state}`, reading]));
@@ -37,7 +40,7 @@ const withValues = (device: DeviceDetailsDto, update: Extract<DeviceLiveUpdate, 
 /**
  * The device of the page and what it reports while the page is open and visible: values and health go into the loaded
  * device at once, events are kept for the page. The device is asked again every few seconds while live updates are not
- * connected; a hidden browser tab neither observes the device nor asks.
+ * connected, or while its picture is being fetched; a hidden browser tab neither observes the device nor asks.
  */
 export function useDeviceLive(provider: string, deviceId: string) {
   const queryClient = useQueryClient();
@@ -50,7 +53,10 @@ export function useDeviceLive(provider: string, deviceId: string) {
   const isLiveRef = useRef(false);
 
   const query = useDevicesGetOne({ path: { provider, deviceId } }, undefined, {
-    refetchInterval: (current) => (isLiveRef.current ? false : refreshInterval(current)),
+    refetchInterval: (current) => {
+      if (current.state.data?.picture.pending) return PICTURE_ASK_EVERY_MS;
+      return isLiveRef.current ? false : refreshInterval(current);
+    },
     retry: (failures, failure) => !isNotFoundError(failure) && failures < 2,
   });
   const isGone = isNotFoundError(query.error);

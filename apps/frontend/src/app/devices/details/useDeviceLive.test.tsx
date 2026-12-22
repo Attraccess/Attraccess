@@ -13,7 +13,7 @@ interface LiveOptions {
   onUnavailable: () => void;
 }
 interface QueryOptions {
-  refetchInterval: (query: { state: { dataUpdateCount: number } }) => number | false;
+  refetchInterval: (query: { state: { dataUpdateCount: number; data?: DeviceDetailsDto } }) => number | false;
   retry: (failures: number, error: unknown) => boolean;
 }
 const live = vi.hoisted(() => ({
@@ -36,6 +36,7 @@ vi.mock('@attraccess/react-query-client', async (original) => ({
 
 const device = {
   health: { state: 'online' },
+  picture: { pending: false },
   parts: [{ key: 'main', states: [{ key: 'power', reading: { available: true, value: 1 } }] }],
 } as unknown as DeviceDetailsDto;
 const values = (value: number) =>
@@ -106,6 +107,16 @@ it('asks again only while it is not live, and again once the connection is gone'
   act(() => live.options.onUnavailable());
   expect(hook.result.current.isLive).toBe(false);
   expect(live.query.refetchInterval(later)).toBe(15_000);
+});
+
+it('asks again while the picture of the device is being fetched, also when live', () => {
+  setup();
+  const fetching = (pending: boolean) => ({
+    state: { dataUpdateCount: 9, data: { ...device, picture: { pending } } as unknown as DeviceDetailsDto },
+  });
+  act(() => live.options.onReconnect());
+  expect(live.query.refetchInterval(fetching(true))).toBe(2_000);
+  expect(live.query.refetchInterval(fetching(false))).toBe(false);
 });
 
 it('starts with no events and not live when the page shows another device', () => {

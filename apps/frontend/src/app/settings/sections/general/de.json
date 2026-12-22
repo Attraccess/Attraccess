@@ -1,6 +1,6 @@
 {
   "title": "Allgemein",
-  "description": "Die URLs, unter denen diese Instanz erreichbar ist, ihre Lizenzschlüssel sowie wer die Maschinenliste und wer die Ressourcennutzung sehen darf.",
+  "description": "Die URLs, unter denen diese Instanz erreichbar ist, ihre Lizenzschlüssel wer die Maschinenliste und wer die Ressourcennutzung sehen darf sowie ob Gerätebilder heruntergeladen werden.",
   "loading": "Einstellungen werden geladen...",
   "inputs": {
     "url": {
