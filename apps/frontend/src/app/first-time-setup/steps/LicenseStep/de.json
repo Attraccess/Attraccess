@@ -9,15 +9,10 @@
     }
   },
   "actions": {
-    "save": "Lizenz speichern",
-    "skip": "Ohne Lizenzschlüssel fortfahren"
+    "save": "Lizenz speichern"
   },
   "success": {
     "title": "Lizenz gespeichert",
     "description": "Ihr Lizenzschlüssel wurde übernommen."
-  },
-  "skipped": {
-    "title": "Auswahl gespeichert",
-    "description": "Sie können später in den Einstellungen einen Lizenzschlüssel hinzufügen."
   }
 }

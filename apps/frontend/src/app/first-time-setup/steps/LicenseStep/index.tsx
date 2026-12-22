@@ -5,7 +5,6 @@ import { Button, PageHeader, PasswordInput, useTranslations } from '@attraccess/
 import { useQueryClient } from '@tanstack/react-query';
 import {
   ApiError,
-  UpdateSystemSettingsDto,
   useApplyFirstTimeSetupSettings,
   useGetFirstTimeSetupStatus,
   UseGetFirstTimeSetupStatusKeyFn,
@@ -24,8 +23,8 @@ export type LicenseStepProps = {
 };
 
 /**
- * The license key (optional) and whether this instance contacts the license server and sends telemetry. A new instance
- * contacts it only once both choices are stored, so saving a key and continuing without one both send them.
+ * The license key, and whether this instance contacts the license server and sends telemetry. A new instance contacts it
+ * only once both choices are stored, so they are saved together with the key.
  */
 export function LicenseStep({ onSuccess }: LicenseStepProps) {
   const { t, tExists } = useTranslations({
@@ -46,9 +45,8 @@ export function LicenseStep({ onSuccess }: LicenseStepProps) {
 
   const mutateConfig = useMemo(
     () => ({
-      onSuccess(_data: unknown, { body }: { body: UpdateSystemSettingsDto }) {
-        const message = body.app ? 'success' : 'skipped';
-        toast.success({ title: t(`${message}.title`), description: t(`${message}.description`) });
+      onSuccess() {
+        toast.success({ title: t('success.title'), description: t('success.description') });
         queryClient.invalidateQueries({ queryKey: UseGetSystemSettingsKeyFn() });
         queryClient.invalidateQueries({ queryKey: UseGetFirstTimeSetupStatusKeyFn() });
         setLicenseKey('');
@@ -118,9 +116,6 @@ export function LicenseStep({ onSuccess }: LicenseStepProps) {
       </div>
       <Button variant="primary" onPress={handleSubmit} isPending={isPending} isDisabled={!licenseKey.trim()}>
         {t('actions.save')}
-      </Button>
-      <Button variant="secondary" onPress={() => saveSettings({ body: { server } })} isDisabled={isPending}>
-        {t('actions.skip')}
       </Button>
     </div>
   );

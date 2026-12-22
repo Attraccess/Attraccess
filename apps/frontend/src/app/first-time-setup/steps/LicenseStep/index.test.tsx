@@ -35,7 +35,10 @@ const show = (onSuccess?: () => void) => render(<LicenseStep onSuccess={onSucces
 const licenseServer = () => screen.getByRole('switch', { name: 'Connect to the license server' });
 const telemetry = () => screen.getByRole('switch', { name: 'Send telemetry' });
 const typeKey = () => userEvent.type(screen.getByLabelText(/License Key/), ' key-1 ');
-const skip = () => userEvent.click(screen.getByRole('button', { name: 'Continue without a license key' }));
+const save = async () => {
+  await typeKey();
+  await userEvent.click(screen.getByRole('button', { name: 'Save license' }));
+};
 
 describe('LicenseStep', () => {
   beforeEach(() => {
@@ -53,8 +56,7 @@ describe('LicenseStep', () => {
     expect(screen.getByText(/daily report of counts/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Save license' })).toBeDisabled();
 
-    await typeKey();
-    await userEvent.click(screen.getByRole('button', { name: 'Save license' }));
+    await save();
     expect(state.save).toHaveBeenCalledExactlyOnceWith({
       body: { app: { licenseKey: 'key-1' }, server: { licenseServerEnabled: true, telemetryEnabled: true } },
     });
@@ -67,29 +69,18 @@ describe('LicenseStep', () => {
     show();
     expect(licenseServer()).toBeChecked();
     expect(telemetry()).not.toBeChecked();
-    await skip();
+    await save();
     expect(state.save).toHaveBeenCalledExactlyOnceWith({
-      body: { server: { licenseServerEnabled: true, telemetryEnabled: false } },
+      body: { app: { licenseKey: 'key-1' }, server: { licenseServerEnabled: true, telemetryEnabled: false } },
     });
-  });
-
-  it('sends both choices when continuing without a license key', async () => {
-    const onSuccess = vi.fn();
-    show(onSuccess);
-    await skip();
-    expect(state.save).toHaveBeenCalledExactlyOnceWith({
-      body: { server: { licenseServerEnabled: true, telemetryEnabled: true } },
-    });
-    expect(onSuccess).toHaveBeenCalledOnce();
-    expect(state.toast.success).toHaveBeenCalledWith(expect.objectContaining({ title: 'Choices saved' }));
   });
 
   it('sends the telemetry opt-out', async () => {
     show();
     await userEvent.click(telemetry());
-    await skip();
+    await save();
     expect(state.save).toHaveBeenCalledWith({
-      body: { server: { licenseServerEnabled: true, telemetryEnabled: false } },
+      body: { app: { licenseKey: 'key-1' }, server: { licenseServerEnabled: true, telemetryEnabled: false } },
     });
   });
 
@@ -98,8 +89,7 @@ describe('LicenseStep', () => {
     await userEvent.click(licenseServer());
     expect(telemetry()).toBeDisabled();
     expect(telemetry()).not.toBeChecked();
-    await typeKey();
-    await userEvent.click(screen.getByRole('button', { name: 'Save license' }));
+    await save();
     expect(state.save).toHaveBeenCalledWith({
       body: { app: { licenseKey: 'key-1' }, server: { licenseServerEnabled: false, telemetryEnabled: false } },
     });
@@ -110,20 +100,15 @@ describe('LicenseStep', () => {
     state.save.mockReturnValue(error);
     const onSuccess = vi.fn();
     show(onSuccess);
-    await skip();
+    await save();
     expect(state.toast.apiError).toHaveBeenCalledWith(expect.objectContaining({ error }));
     expect(onSuccess).not.toHaveBeenCalled();
   });
 
-  it('locks the choices and the skip button while saving', () => {
+  it('locks the choices while saving', () => {
     state.isPending = true;
     show();
-    for (const control of [
-      licenseServer(),
-      telemetry(),
-      screen.getByRole('button', { name: 'Continue without a license key' }),
-    ]) {
-      expect(control).toBeDisabled();
-    }
+    expect(licenseServer()).toBeDisabled();
+    expect(telemetry()).toBeDisabled();
   });
 });

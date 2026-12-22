@@ -9,15 +9,10 @@
     }
   },
   "actions": {
-    "save": "Save license",
-    "skip": "Continue without a license key"
+    "save": "Save license"
   },
   "success": {
     "title": "License saved",
     "description": "Your license key has been applied."
-  },
-  "skipped": {
-    "title": "Choices saved",
-    "description": "You can add a license key later in the settings."
   }
 }
