@@ -385,4 +385,35 @@ describe('OidcCookieStateStore', () => {
       expect((result.ctx as { nonce?: string }).nonce).toBe('n');
     });
   });
+
+  describe('takeIdentityCheck()', () => {
+    const identityCheck = { userId: 7, sessionId: 'session-1' };
+    const callback = (cookieValue: string | undefined, state: string) => {
+      const { req, res } = fixture.makeReqRes(cookieValue ? { [OIDC_STATE_COOKIE_NAME]: cookieValue } : {});
+      return { req: Object.assign(req, { query: { state } }), res };
+    };
+
+    it('returns the check once the cookie belongs to the callback, and withdraws the cookie', async () => {
+      const appState = { redirectTo: '/account', identityCheck };
+      const { handle, cookieValue } = await fixture.storeAndCaptureCookieValue(fixture.store, {}, appState);
+      const { req, res } = callback(cookieValue, handle);
+      expect(fixture.store.takeIdentityCheck(req, res)).toEqual({ ...identityCheck, redirectTo: '/account' });
+      expect(res.clearCookie).toHaveBeenCalledWith(OIDC_STATE_COOKIE_NAME, { path: '/' });
+    });
+
+    it('ignores sign-ins, other callbacks, altered cookies and requests without a cookie', async () => {
+      const signIn = await fixture.storeAndCaptureCookieValue(fixture.store, {}, { redirectTo: '/' });
+      const check = await fixture.storeAndCaptureCookieValue(fixture.store, {}, { identityCheck });
+      for (const [cookieValue, state] of [
+        [signIn.cookieValue, signIn.handle],
+        [check.cookieValue, 'another-state'],
+        [`${check.cookieValue}x`, check.handle],
+        [undefined, check.handle],
+      ] as const) {
+        const { req, res } = callback(cookieValue, state);
+        expect(fixture.store.takeIdentityCheck(req, res)).toBeNull();
+        expect(res.clearCookie).not.toHaveBeenCalled();
+      }
+    });
+  });
 });

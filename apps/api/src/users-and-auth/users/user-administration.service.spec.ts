@@ -1,3 +1,4 @@
+import { ForbiddenException } from '@nestjs/common';
 import { UserAdministrationService } from './user-administration.service';
 
 describe('UserAdministrationService', () => {
@@ -7,7 +8,13 @@ describe('UserAdministrationService', () => {
     const updated = { id: 7, firstName: 'Ada', lastName: null };
     const usersService = { changeName: jest.fn().mockResolvedValue(updated) };
     const audit = { record: jest.fn().mockResolvedValue(undefined) };
-    const service = new UserAdministrationService(usersService as never, {} as never, audit as never, {} as never);
+    const service = new UserAdministrationService(
+      usersService as never,
+      {} as never,
+      audit as never,
+      {} as never,
+      {} as never,
+    );
 
     await expect(service.changeName(7, { firstName: 'Ada', lastName: null }, origin)).resolves.toBe(updated);
 
@@ -25,7 +32,13 @@ describe('UserAdministrationService', () => {
   it('does not audit a refused change', async () => {
     const usersService = { changeName: jest.fn().mockRejectedValue(new Error('SSO_NAME_CHANGE_FORBIDDEN')) };
     const audit = { record: jest.fn() };
-    const service = new UserAdministrationService(usersService as never, {} as never, audit as never, {} as never);
+    const service = new UserAdministrationService(
+      usersService as never,
+      {} as never,
+      audit as never,
+      {} as never,
+      {} as never,
+    );
 
     await expect(service.changeName(7, { firstName: 'Ada', lastName: null }, origin)).rejects.toThrow(
       'SSO_NAME_CHANGE_FORBIDDEN',
@@ -43,6 +56,7 @@ describe('UserAdministrationService', () => {
         {} as never,
         audit as never,
         sessions as never,
+        {} as never,
       );
       return { service, usersService, audit, sessions };
     }
@@ -116,6 +130,52 @@ describe('UserAdministrationService', () => {
       await expect(service.setDisabled(7, true, { id: 1 }, origin)).rejects.toThrow('last administrator');
       expect(sessions.revokeAllUserSessions).not.toHaveBeenCalled();
       expect(audit.record).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('accounts with more permissions than the actor', () => {
+    const actor = { id: 1, authenticationMethod: 'session' } as never;
+
+    function setup() {
+      const usersService = {
+        deleteOne: jest.fn(),
+        changeEmail: jest.fn().mockResolvedValue({ id: 7 }),
+      };
+      const passwords = { setUserPassword: jest.fn() };
+      const audit = { record: jest.fn().mockResolvedValue(undefined) };
+      const rbac = { assertMayControlAccount: jest.fn().mockResolvedValue(undefined) };
+      const service = new UserAdministrationService(
+        usersService as never,
+        passwords as never,
+        audit as never,
+        {} as never,
+        rbac as never,
+      );
+      const changes = {
+        delete: () => service.deleteUser(7, actor, origin),
+        password: () => service.setPassword(7, { password: 'next' }, actor, origin),
+        email: () => service.changeEmail(7, 'next@example.com', actor, origin),
+      };
+      const writes = [usersService.deleteOne, usersService.changeEmail, passwords.setUserPassword];
+      return { changes, writes, audit, rbac };
+    }
+
+    it.each(['delete', 'password', 'email'] as const)('refuses %s without writing or auditing', async (change) => {
+      const { changes, writes, audit, rbac } = setup();
+      rbac.assertMayControlAccount.mockRejectedValue(new ForbiddenException('UserPermissionsExceedYourOwn'));
+
+      await expect(changes[change]()).rejects.toThrow('UserPermissionsExceedYourOwn');
+
+      expect(rbac.assertMayControlAccount).toHaveBeenCalledWith(actor, 7);
+      for (const write of writes) expect(write).not.toHaveBeenCalled();
+      expect(audit.record).not.toHaveBeenCalled();
+    });
+
+    it.each(['delete', 'password', 'email'] as const)('performs and audits an allowed %s', async (change) => {
+      const { changes, writes, audit } = setup();
+      await changes[change]();
+      expect(writes.filter((write) => write.mock.calls.length > 0)).toHaveLength(1);
+      expect(audit.record).toHaveBeenCalledTimes(1);
     });
   });
 });

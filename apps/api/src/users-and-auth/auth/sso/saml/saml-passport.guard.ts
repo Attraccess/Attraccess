@@ -9,6 +9,8 @@ import {
   isSsoFailureMetricRecorded,
   recordSsoLoginFailure,
 } from '../sso-metrics';
+import { SsoIdentityCheckFailedException } from '../../identity-check/sso-identity-check.exception-filter';
+import { pendingSsoIdentityCheck } from '../../identity-check/sso-identity-check-request';
 import { SamlLoginCookie } from './saml-login-cookie';
 import { SamlResponseCheck } from './saml-response-check';
 import { SSOSamlRequest } from './saml.types';
@@ -39,6 +41,14 @@ export class SSOSamlPassportGuard extends AuthGuard('sso-saml') {
       // The identity provider was never asked, so the sign-in cookie SSOSamlGuard just set names nothing.
       const response = http.getResponse<Response | undefined>();
       if (typeof response?.getHeader === 'function') this.loginCookie.withdraw(response);
+    }
+
+    const identityCheck = pendingSsoIdentityCheck(request);
+    if (identityCheck && (err || !user)) {
+      this.logger.warn(
+        `SSO identity check of user ${identityCheck.userId} failed: ${(err as Error | null)?.message ?? 'refused by the provider'}`,
+      );
+      throw new SsoIdentityCheckFailedException(identityCheck);
     }
 
     if (phase === 'callback' && SamlResponseCheck.isRefused(request, err)) {

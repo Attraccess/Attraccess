@@ -155,10 +155,9 @@ describe('UserPasswordService two-factor recovery rules (ATT-1471)', () => {
 
   describe('setting a password', () => {
     const body = { password: 'Correct-Horse-9!battery' };
-    const admin = { id: 1, effectivePermissions: new Set(['users.update']) };
 
     it('limits a recovery to the method in person for 7 days after an administrator set the password', async () => {
-      await service.setUserPassword(7, body as never, admin as never);
+      await service.setUserPassword(7, body as never);
 
       expect(recoveryStore.markPasswordSetByAdmin).toHaveBeenCalledWith(7, expect.any(Date));
     });
@@ -166,7 +165,7 @@ describe('UserPasswordService two-factor recovery rules (ATT-1471)', () => {
     it('records it even when the password-changed email fails afterwards', async () => {
       authService.changePassword.mockRejectedValue(new Error('SMTP down'));
 
-      await expect(service.setUserPassword(7, body as never, admin as never)).rejects.toThrow('SMTP down');
+      await expect(service.setUserPassword(7, body as never)).rejects.toThrow('SMTP down');
 
       expect(recoveryStore.markPasswordSetByAdmin).toHaveBeenCalledWith(7, expect.any(Date));
     });
@@ -174,13 +173,13 @@ describe('UserPasswordService two-factor recovery rules (ATT-1471)', () => {
     it('still lets an administrator set a password during the 7 days after a recovery', async () => {
       recoveryStore.getUserState.mockResolvedValue(state(new Date(Date.now() - DAY)));
 
-      await service.setUserPassword(7, body as never, admin as never);
+      await service.setUserPassword(7, body as never);
 
       expect(authService.changePassword).toHaveBeenCalledWith(expect.objectContaining({ id: 7 }), body.password);
     });
 
     it('does not limit anything when users change their own password', async () => {
-      await service.setUserPassword(7, body as never, { id: 7 } as never);
+      await service.changeOwnPassword(user as never, body.password, 'session-1');
 
       expect(recoveryStore.markPasswordSetByAdmin).not.toHaveBeenCalled();
     });
@@ -188,7 +187,7 @@ describe('UserPasswordService two-factor recovery rules (ATT-1471)', () => {
     it('does not record a password that was not set', async () => {
       policy.validate.mockResolvedValue({ ok: false, errors: [] });
 
-      await expect(service.setUserPassword(7, body as never, admin as never)).rejects.toThrow();
+      await expect(service.setUserPassword(7, body as never)).rejects.toThrow();
 
       expect(recoveryStore.markPasswordSetByAdmin).not.toHaveBeenCalled();
     });

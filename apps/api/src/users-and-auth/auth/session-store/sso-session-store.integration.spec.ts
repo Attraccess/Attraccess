@@ -395,6 +395,27 @@ for (const backend of ['PostgreSQL', 'Valkey'] as const) {
       },
     );
 
+    it('keeps one session, also after it was refreshed, and counts only the ended ones', async () => {
+      await create('kept');
+      const id = (await store.authenticateSession('kept'))?.session.id as string;
+      expect(await store.rotateSession('kept', hash.hashToken('kept-refreshed'), new Date(Date.now() + 60000))).toBe(
+        true,
+      );
+      expect((await store.authenticateSession('kept-refreshed'))?.session.id).toBe(id);
+      await create('phone');
+      await create('tablet', oidc);
+
+      expect(await store.revokeAllUserSessions(7, id)).toBe(2);
+
+      expect(await store.validateSession('kept-refreshed')).not.toBeNull();
+      for (const token of ['kept', 'phone', 'tablet']) expect(await store.validateSession(token)).toBeNull();
+      // The kept session stays listed, so a later "sign out everywhere" still finds it.
+      expect(await store.getUserSessions(7)).toHaveLength(1);
+      expect(await store.revokeAllUserSessions(7, id)).toBe(0);
+      expect(await store.revokeAllUserSessions(7)).toBe(1);
+      expect(await store.validateSession('kept-refreshed')).toBeNull();
+    });
+
     it('returns actual counts for concurrent duplicate revocations and omits private context from session responses', async () => {
       await create('live', oidc);
       const publicSessions = await store.getUserSessions(7);

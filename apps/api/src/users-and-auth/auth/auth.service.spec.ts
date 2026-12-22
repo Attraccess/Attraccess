@@ -1,7 +1,7 @@
 import { registerAuthServiceFixture } from './auth.service.auth-service.test-fixture';
 import { UserEmailInvalidVerificationTokenException } from './auth.service';
 import { AuthenticationType, SSOProviderType } from '@attraccess/application-models';
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, Logger } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import { fakeTransactionScope } from '../../database/fake-transaction-scope.test-fixture';
 
@@ -328,11 +328,47 @@ describe('AuthService', () => {
       expect(fixture.emailService.sendPasswordChangedEmail).toHaveBeenCalledWith(recipient);
     });
 
+    it('voids the reset link and ends the sessions before it sends the email', async () => {
+      await fixture.authService.changePassword(recipient, 'new-secret');
+
+      expect(fixture.usersService.updateOne).toHaveBeenCalledWith(7, {
+        passwordResetToken: null,
+        passwordResetTokenExpiresAt: null,
+      });
+      expect(fixture.sessionService.revokeAllUserSessions).toHaveBeenCalledWith(7, undefined);
+      const order = [
+        fixture.credentials.replaceLocalPassword,
+        fixture.usersService.updateOne as jest.Mock,
+        fixture.sessionService.revokeAllUserSessions,
+        fixture.emailService.sendPasswordChangedEmail,
+      ].map((mock) => mock.mock.invocationCallOrder[0]);
+      expect(order).toEqual([...order].sort((a, b) => a - b));
+    });
+
+    it('keeps only the session it is told to keep', async () => {
+      await fixture.authService.changePassword(recipient, 'new-secret', { keepSessionId: 'session-1' });
+      expect(fixture.sessionService.revokeAllUserSessions).toHaveBeenCalledWith(7, 'session-1');
+    });
+
+    it('has ended the sessions when the email fails, and throws unless the failure is tolerated', async () => {
+      fixture.emailService.sendPasswordChangedEmail.mockRejectedValue(new Error('SMTP down'));
+
+      await expect(fixture.authService.changePassword(recipient, 'new-secret')).rejects.toThrow('SMTP down');
+      expect(fixture.sessionService.revokeAllUserSessions).toHaveBeenCalledTimes(1);
+
+      jest.spyOn(Logger.prototype, 'error').mockImplementationOnce(() => undefined);
+      await expect(
+        fixture.authService.changePassword(recipient, 'new-secret', { tolerateEmailFailure: true }),
+      ).resolves.toBeUndefined();
+      expect(fixture.sessionService.revokeAllUserSessions).toHaveBeenCalledTimes(2);
+    });
+
     it('sends no notification and changes nothing when the store fails', async () => {
       fixture.credentials.replaceLocalPassword.mockRejectedValue(new Error('database failure'));
 
       await expect(fixture.authService.changePassword(recipient, 'new-secret')).rejects.toThrow('database failure');
       expect(fixture.emailService.sendPasswordChangedEmail).not.toHaveBeenCalled();
+      expect(fixture.sessionService.revokeAllUserSessions).not.toHaveBeenCalled();
     });
 
     it('refuses the password change of an SSO user', async () => {

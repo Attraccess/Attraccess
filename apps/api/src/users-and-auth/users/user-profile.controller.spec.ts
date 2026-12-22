@@ -33,7 +33,7 @@ describe('UserProfileController', () => {
 
   it('returns persisted canonical preferences for the authenticated user', async () => {
     const updateDateTimePreferences = jest.fn().mockResolvedValue({ dateTimeLocale: 'en-GB' });
-    const controller = new UserProfileController({ updateDateTimePreferences } as never);
+    const controller = new UserProfileController({ updateDateTimePreferences } as never, {} as never, {} as never);
     const request = { user: { id: 42, locale: 'de', dateTimeLocale: null } } as never;
     const response = await controller.updateMyDateTimePreferences(request, { dateTimeLocale: ' en-gb ' });
     expect(updateDateTimePreferences).toHaveBeenCalledWith(42, { dateTimeLocale: ' en-gb ' });
@@ -45,7 +45,7 @@ describe('UserProfileController', () => {
   });
 
   it('includes email only in the current user response', async () => {
-    const controller = new UserProfileController({} as never);
+    const controller = new UserProfileController({} as never, {} as never, {} as never);
     const currentUser = await controller.getCurrent({
       user: {
         id: 1,

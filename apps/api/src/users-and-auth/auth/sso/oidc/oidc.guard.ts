@@ -21,6 +21,12 @@ import { LicenseRefusedException } from '../../../../license/license-refused.exc
 import { OidcCookieStateStore } from './oidc-cookie-state-store';
 import { MetricsService } from '../../../../metrics/metrics.service';
 import { recordSsoLoginFailure } from '../sso-metrics';
+import {
+  SSO_IDENTITY_CHECK_PURPOSE,
+  SSO_PURPOSE_PARAM,
+  markSsoIdentityCheck,
+} from '../../identity-check/sso-identity-check-request';
+import { SsoConfirmationService } from '../../identity-check/sso-confirmation.service';
 
 @Injectable()
 export class SSOOIDCGuard implements CanActivate {
@@ -33,6 +39,7 @@ export class SSOOIDCGuard implements CanActivate {
     private licenseService: LicenseService,
     private stateStore: OidcCookieStateStore,
     private metricsService: MetricsService,
+    private confirmation: SsoConfirmationService,
   ) {}
 
   async canActivate(context: ExecutionContext) {
@@ -118,7 +125,14 @@ export class SSOOIDCGuard implements CanActivate {
     (req as Record<string, unknown>)[SSO_OIDC_CALLBACK_URL_REQUEST_KEY] = callbackURL.toString();
     // For login: pass redirectTo in state so it survives the IdP round-trip (OIDC spec)
     if (!isCallbackRoute) {
-      (req as Record<string, unknown>)[SSO_OIDC_STATE_REQUEST_KEY] = { redirectTo };
+      const isIdentityCheck = requestURL.searchParams.get(SSO_PURPOSE_PARAM) === SSO_IDENTITY_CHECK_PURPOSE;
+      (req as Record<string, unknown>)[SSO_OIDC_STATE_REQUEST_KEY] = {
+        redirectTo,
+        ...(isIdentityCheck ? { identityCheck: await this.confirmation.begin(req, ssoType, providerId) } : {}),
+      };
+    } else {
+      const identityCheck = this.stateStore.takeIdentityCheck(req, context.switchToHttp().getResponse());
+      if (identityCheck) markSsoIdentityCheck(req, identityCheck);
     }
     this.logger.debug(`OIDC Guard activation for ${routeAction} successful`);
     return true;

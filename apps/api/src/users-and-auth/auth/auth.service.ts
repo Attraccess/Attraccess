@@ -19,6 +19,8 @@ import { MetricsService } from '../../metrics/metrics.service';
 
 import { UsersService } from '../users/users.service';
 
+import { SessionService } from './session.service';
+
 import { PasswordPolicyService } from '../password-policy/password-policy.service';
 
 import { CREDENTIAL_STORE, CredentialStore } from './credentials/credential-store.port';
@@ -33,6 +35,13 @@ import { LocalLoginForSSOForbiddenException } from './errors/localLoginForSSOFor
 import { UserEmailNotVerifiedException } from './errors/userEmailNotVerified.exception';
 
 import { UserDisabledException } from './errors/userDisabled.exception';
+
+export interface ChangePasswordOptions {
+  /** The session that stays signed in; without it every session of the user ends. */
+  keepSessionId?: string;
+  /** Log a failed notification email instead of throwing: the password did change. */
+  tolerateEmailFailure?: boolean;
+}
 
 export interface LocalPasswordAuthenticationOptions {
   password: string;
@@ -75,6 +84,7 @@ export class AuthService {
     protected readonly tokenHashService: TokenHashService,
     protected readonly metricsService: MetricsService,
     protected readonly passwordPolicy: PasswordPolicyService,
+    protected readonly sessionService: SessionService,
   ) {
     this.logger.debug('AuthService initialized');
   }
@@ -116,7 +126,20 @@ export class AuthService {
     return token;
   }
 
-  async changePassword(user: NotificationRecipient, password: string): Promise<void> {
+  /** Whether the user can prove themselves with a local password. */
+  async hasLocalPassword(userId: number): Promise<boolean> {
+    return Boolean(await this.credentials.findLocalPasswordHash(userId));
+  }
+
+  /**
+   * Replaces the password, voids a pending reset link and ends the user's sessions. API tokens and MCP grants stay
+   * valid. The notification email goes last, so a mail failure never leaves an old session signed in.
+   */
+  async changePassword(
+    user: NotificationRecipient,
+    password: string,
+    { keepSessionId, tolerateEmailFailure = false }: ChangePasswordOptions = {},
+  ): Promise<void> {
     const isSSOUser = await this.usersService.isSSOUser(user.id);
     if (isSSOUser) {
       throw new ForbiddenException('You cannot change the password of an SSO user');
@@ -128,8 +151,18 @@ export class AuthService {
     const { historySize } = await this.passwordPolicy.getPolicy();
     await this.credentials.replaceLocalPassword(user.id, passwordHash, { rememberPrevious: historySize });
 
-    // Notify user about password change
-    await this.emailService.sendPasswordChangedEmail(user);
+    await this.usersService.updateOne(user.id, { passwordResetToken: null, passwordResetTokenExpiresAt: null });
+    await this.sessionService.revokeAllUserSessions(user.id, keepSessionId);
+
+    try {
+      await this.emailService.sendPasswordChangedEmail(user);
+    } catch (error) {
+      if (!tolerateEmailFailure) throw error;
+      this.logger.error(
+        `Could not send the password change notice to user ${user.id}`,
+        error instanceof Error ? error.stack : String(error),
+      );
+    }
   }
 
   async generateEmailVerificationToken(user: { id: number }, manager?: TransactionContext): Promise<string> {

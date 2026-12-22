@@ -12,6 +12,7 @@ import { TokenHashService } from '../../../encryption/token-hash.service';
 import type { LicenseService } from '../../../license/license.service';
 import { MetricsService } from '../../../metrics/metrics.service';
 import { AuthService } from '../../../users-and-auth/auth/auth.service';
+import { SessionService } from '../../../users-and-auth/auth/session.service';
 import { PasswordPolicyService } from '../../../users-and-auth/password-policy/password-policy.service';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { TypeOrmRbacStore } from '../../../database/adapters/users/typeorm-rbac.store';
@@ -88,6 +89,7 @@ export function createOidcTestServices(dataSource: DataSource) {
     tokenHashService,
     mockMetricsService,
     { getPolicy: async () => ({ historySize: 0 }) } as unknown as PasswordPolicyService,
+    { revokeAllUserSessions: async () => 0 } as unknown as SessionService,
   );
 
   const verifier = new OidcTokenVerifier();

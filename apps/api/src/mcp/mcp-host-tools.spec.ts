@@ -26,6 +26,7 @@ const FORMERLY_DENIED = [
   'approveMcpOAuthRequest',
   'changePasswordViaResetToken',
   'changeUnverifiedEmail',
+  'changeUserEmail',
   'checkRecoveryKey',
   'confirmDeleteAccount',
   'consumeLogoutResult',
@@ -137,6 +138,10 @@ describe('MCP tools of the real host OpenAPI document', () => {
       ),
     );
     expect(FORMERLY_DENIED.filter((id) => !ids.has(id))).toEqual([]);
+  });
+
+  it('still offers deleting a user, which refuses accounts with more permissions', () => {
+    expect(tools.get('deleteUser')?.auth).toEqual({ all: ['users.delete'], any: [] });
   });
 
   it('carries a class-level requirement to the tools of that controller', () => {

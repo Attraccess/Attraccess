@@ -5,7 +5,14 @@ import { toSsoProviderResponse } from './dto/sso-provider-response.dto';
 import { AuthenticationType, SSOProviderType } from '@attraccess/application-models';
 import { CreateSSOProviderDto } from './dto/create-sso-provider.dto';
 import { AuthenticatedRequest } from '@attraccess/plugins-backend-sdk';
-import { NotFoundException, BadRequestException, UnauthorizedException, ForbiddenException } from '@nestjs/common';
+import {
+  Logger,
+  NotFoundException,
+  BadRequestException,
+  UnauthorizedException,
+  ForbiddenException,
+} from '@nestjs/common';
+import { markSsoIdentityCheck } from '../identity-check/sso-identity-check-request';
 import { AuthService } from './../auth.service';
 import { UsersService } from './../../users/users.service';
 import { SessionService } from './../session.service';
@@ -879,6 +886,66 @@ describe('SsoController', () => {
         expect.arrayContaining([expect.objectContaining({ roleKey: 'billing-manager' })]),
         SSOProviderType.SAML,
         2,
+      );
+    });
+  });
+
+  describe('answers to an identity check', () => {
+    const identityCheck = {
+      userId: 7,
+      sessionId: 'session-1',
+      redirectTo: 'https://app.example/account?section=profile',
+    };
+    const run = async (type: SSOProviderType, isOwnIdentity: boolean) => {
+      const identity = { providerType: type, providerId: 1, subject: 'person' };
+      const request = {
+        user: { id: 7 },
+        headers: {},
+        cookies: {},
+        protocol: 'https',
+      } as unknown as AuthenticatedRequest;
+      markSsoIdentityCheck(request as never, { ...identityCheck, identity });
+      const response = { redirect: jest.fn(), cookie: jest.fn() };
+      const authService = fixture.module.get(AuthService);
+      (authService.validateAuthenticationDetails as jest.Mock).mockResolvedValue(isOwnIdentity);
+      if (type === SSOProviderType.OIDC) {
+        await fixture.controller.oidcLoginCallback(request, undefined, response as never, '1');
+      } else await fixture.controller.samlLoginCallback(request, response as never, '1');
+
+      expect(authService.validateAuthenticationDetails).toHaveBeenCalledWith(7, {
+        type: AuthenticationType.SSO,
+        details: identity,
+      });
+      const sessions = fixture.module.get(SessionService);
+      expect(sessions.createSession).not.toHaveBeenCalled();
+      expect(sessions.createSsoSession).not.toHaveBeenCalled();
+      expect(fixture.cookieConfigService.setAuthCookie).not.toHaveBeenCalled();
+      expect(authService.addAuthenticationDetails).not.toHaveBeenCalled();
+      return new URL(response.redirect.mock.calls[0][0]);
+    };
+    beforeEach(() => fixture.sessionStore.putEphemeralState.mockReset());
+
+    it.each([SSOProviderType.OIDC, SSOProviderType.SAML])(
+      '%s: remembers the own identity, without a sign-in',
+      async (type) => {
+        const target = await run(type, true);
+        expect(target.origin + target.pathname).toBe('https://app.example/account');
+        expect(Object.fromEntries(target.searchParams)).toEqual({ section: 'profile', identityCheck: 'confirmed' });
+        expect(fixture.sessionStore.putEphemeralState).toHaveBeenCalledTimes(1);
+      },
+    );
+
+    it.each([SSOProviderType.OIDC, SSOProviderType.SAML])('%s: refuses a different identity', async (type) => {
+      jest.spyOn(Logger.prototype, 'warn').mockImplementationOnce(() => undefined);
+      const target = await run(type, false);
+      expect(target.searchParams.get('identityCheck')).toBe('SsoConfirmationMismatch');
+      expect(fixture.sessionStore.putEphemeralState).not.toHaveBeenCalled();
+      expect(fixture.identityAudit.record).toHaveBeenCalledWith(
+        expect.objectContaining({
+          action: 'identity.identity_check',
+          outcome: 'failed',
+          details: { method: 'sso', reason: 'sso_mismatch', providerId: 1 },
+        }),
       );
     });
   });

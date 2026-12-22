@@ -30,6 +30,7 @@ import { EmailService } from '../../email/email.service';
 import { TokenHashService } from '../../encryption/token-hash.service';
 import { LicenseService } from '../../license/license.service';
 import { MetricsService } from '../../metrics/metrics.service';
+import { SessionService } from '../auth/session.service';
 import { AuthService, UserEmailInvalidVerificationTokenException } from '../auth/auth.service';
 import { HibpClient } from '../password-policy/hibp.client';
 import { PasswordPolicyViolationException } from '../password-policy/password-policy.errors';
@@ -93,6 +94,7 @@ function buildStack(db: DataSource) {
     tokenHash,
     createMock<MetricsService>(),
     passwordPolicy,
+    createMock<SessionService>({ revokeAllUserSessions: async () => 0 }),
   );
   const recoveryStore = new TypeOrmTwoFactorRecoveryStore(
     db,

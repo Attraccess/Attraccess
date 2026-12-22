@@ -39,6 +39,8 @@ import { EncryptionService } from '../../../../encryption/encryption.service';
 
 import { PassportStrategy } from '@nestjs/passport';
 
+import { pendingSsoIdentityCheck } from '../../identity-check/sso-identity-check-request';
+
 export type StrategyCtor = new (...args: unknown[]) => Strategy;
 
 export type SamlOptionsCallback = (error: Error | null, samlOptions?: PassportSamlConfig) => void;
@@ -118,6 +120,13 @@ export class SSOSamlStrategy extends PassportStrategy(MultiSamlStrategy as unkno
         'No NameID found in SAML assertion',
         new BadRequestException('No NameID found in SAML assertion'),
       );
+
+    const identityCheck = pendingSsoIdentityCheck(req);
+    if (identityCheck) {
+      // Only reports who answered. No account is resolved, created, linked or synchronized.
+      identityCheck.identity = { providerType: SSOProviderType.SAML, providerId, subject: samlUserId };
+      return { id: identityCheck.userId } as AuthenticatedSessionUser;
+    }
 
     (req as SsoSessionRequest).ssoSessionContext = buildSamlSessionContext(profile, providerId, samlUserId);
 
@@ -334,6 +343,8 @@ export class SSOSamlStrategy extends PassportStrategy(MultiSamlStrategy as unkno
 
     return {
       ...SSOSamlStrategy.buildProviderConfig(moduleRef, requestOptions, logger),
+      // An identity check asks the provider to have the user log in again.
+      ...(requestOptions.loginState?.identityCheck ? { forceAuthn: true } : {}),
       validateInResponseTo: ValidateInResponseTo.always,
       rejectReplayedAssertions: true,
       requestIdExpirationPeriodMs: SAML_LOGIN_LIFETIME_MS,
