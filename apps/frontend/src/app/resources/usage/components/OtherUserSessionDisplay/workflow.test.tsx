@@ -57,7 +57,8 @@ vi.mock('../../../../../hooks/useNetworkRestriction', () => ({
   useNetworkRestriction: () => ({ isRestricted: (action: string) => state.restricted.has(action) }),
 }));
 vi.mock('../../../../../hooks/useAuth', () => ({
-  useAuth: () => ({ user: { id: 1 }, hasPermission: () => state.update }),
+  // The introducer names, which show who introduces, need resources.read.
+  useAuth: () => ({ user: { id: 1 }, hasPermission: (key: string) => key === 'resources.read' || state.update }),
 }));
 vi.mock('../../../../../components/toastProvider', () => ({
   useToastMessage: () => ({ success: state.success, error: state.error, apiError: state.apiError }),
