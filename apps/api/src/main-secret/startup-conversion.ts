@@ -27,6 +27,7 @@ import {
   rememberPreviousSecret,
   writeSecretFile,
 } from '../../scripts/lib/main-secret.mjs';
+import { originOfUrl } from '../common/security/trusted-origins';
 import { APP_KEYS, APP_PARENT } from '../settings/constants';
 import { SERVER_KEYS, SERVER_PARENT, type ServerSettings, storedServerSetting } from '../settings/server-settings';
 import { resolvePluginDir } from '../config/app.config';
@@ -77,8 +78,6 @@ export interface PreparedSecret {
   finish(): Promise<void>;
 }
 
-const READY: PreparedSecret = { finish: async () => undefined };
-
 /**
  * Before the migrations: finds out which secret the data belongs to and stops when it is missing or wrong. After them
  * (`finish`): moves an installation of an earlier version to its main secret, once. The key check in the database is
@@ -93,7 +92,7 @@ export async function prepareMainSecret(client: Client, env: NodeJS.ProcessEnv =
   const previous = readPreviousSecrets(directory);
   if (keyCheck !== null) {
     if (!stored) throw new MainSecretError(missingMainSecret(directory));
-    if (matchesKeyCheck(stored, keyCheck)) return READY;
+    if (matchesKeyCheck(stored, keyCheck)) return { finish: () => storeBaseDomain(client, env, false) };
     const older = previous.find(({ kind, secret }) => kind === 'main' && matchesKeyCheck(secret, keyCheck));
     if (!older) throw new MainSecretError(mismatchedMainSecret(directory));
     // The secret was changed on purpose, and this is the state from before (a restored backup, or an interrupted change).
@@ -210,6 +209,7 @@ async function convert(
         pluginIds: await collectPluginIds(client, resolvePluginDir(env)),
       });
       await storeMovedSettings(client, moved, users > 0);
+      await storeBaseDomain(client, env, users === 0);
       await writeKeyCheck(client, secret);
       if (users > 0 && Object.keys(values).length > 0) {
         writeSecretFile(directory, PREVIOUS_SETTINGS_FILE, `${JSON.stringify(values, null, 2)}\n`);
@@ -300,6 +300,25 @@ async function storeMovedSettings(client: Client, moved: MovedSettings, existing
     ServerSettings[keyof ServerSettings],
   ][]) {
     if (value !== undefined) await storeSetting(client, SERVER_PARENT, SERVER_KEYS[name], storedServerSetting(value));
+  }
+}
+
+/**
+ * ATTRACCESS_BASE_DOMAIN names a device that serves Attraccess under this name through its own reverse proxy (the balena
+ * stack). It becomes the address in Settings while there is none; a new installation also trusts that one proxy.
+ */
+async function storeBaseDomain(client: Client, env: NodeJS.ProcessEnv, fresh: boolean): Promise<void> {
+  if (!isSet(env.ATTRACCESS_BASE_DOMAIN)) return;
+  const origin = originOfUrl(`https://${env.ATTRACCESS_BASE_DOMAIN.trim().toLowerCase()}`);
+  if (!origin) {
+    logger.warn('ATTRACCESS_BASE_DOMAIN is not a host name and was not stored as the address.');
+    return;
+  }
+  if (!(await settingValue(client, APP_PARENT, APP_KEYS.url))) {
+    await storeSetting(client, APP_PARENT, APP_KEYS.url, origin);
+  }
+  if (fresh && (await settingValue(client, SERVER_PARENT, SERVER_KEYS.trustProxy)) === null) {
+    await storeSetting(client, SERVER_PARENT, SERVER_KEYS.trustProxy, '1');
   }
 }
 

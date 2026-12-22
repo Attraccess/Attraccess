@@ -36,7 +36,14 @@ describe('the main secret at startup', () => {
     client.on('error', () => undefined);
     await client.connect();
     storage = mkdtempSync(join(tmpdir(), 'main-secret-'));
-    for (const name of [...REMOVED_VARIABLES, 'VITE_ATTRACCESS_URL', 'SKIP_DATABASE_MIGRATIONS', 'MAIN_SECRET_DIR']) {
+    for (const name of [
+      ...REMOVED_VARIABLES,
+      'VITE_ATTRACCESS_URL',
+      'SKIP_DATABASE_MIGRATIONS',
+      'MAIN_SECRET_DIR',
+      'ATTRACCESS_BASE_DOMAIN',
+      'ATTRACCESS_LEFTOVER_VARIABLES',
+    ]) {
       delete process.env[name];
     }
     process.env.DATABASE_URL = database.location;
@@ -214,6 +221,36 @@ describe('the main secret at startup', () => {
     delete process.env.TRUST_PROXY;
     await migrateDatabaseAtStartup();
     expect(await setting('server', 'trust_proxy')).toBe('1');
+  });
+
+  it('names leftover variables of the other balena services in the same message', async () => {
+    process.env.AUTH_SESSION_SECRET = OLD_SECRET;
+    process.env.ATTRACCESS_LEFTOVER_VARIABLES = 'POSTGRES_PASSWORD,CONFIG_UI_PASSWORD';
+    await expect(migrateDatabaseAtStartup()).rejects.toMatchObject({
+      variables: ['AUTH_SESSION_SECRET', 'POSTGRES_PASSWORD', 'CONFIG_UI_PASSWORD'],
+    });
+  });
+
+  it('uses the base domain of a device as the address while Settings has none', async () => {
+    process.env.ATTRACCESS_BASE_DOMAIN = 'Makerspace.example.org';
+    await migrateDatabaseAtStartup();
+    expect(await setting('app', 'backend_url')).toBe('https://makerspace.example.org');
+    expect(await setting('server', 'trust_proxy')).toBe('1');
+
+    await client.query(
+      `UPDATE setting SET value = 'https://other.example.org' WHERE parent = 'app' AND key = 'backend_url'`,
+    );
+    await migrateDatabaseAtStartup();
+    expect(await setting('app', 'backend_url')).toBe('https://other.example.org');
+  });
+
+  it('does not change the trusted proxies of an existing installation for a base domain', async () => {
+    await earlierInstallation();
+    process.env.ATTRACCESS_BASE_DOMAIN = 'makerspace.example.org';
+    process.env.AUTH_SESSION_SECRET = OLD_SECRET;
+    await expect(migrateDatabaseAtStartup()).rejects.toThrow('AUTH_SESSION_SECRET');
+    expect(await setting('app', 'backend_url')).toBe('https://makerspace.example.org');
+    expect(await setting('server', 'trust_proxy')).toBeNull();
   });
 
   it('converts a restored earlier backup again without any variable, opt-outs included', async () => {

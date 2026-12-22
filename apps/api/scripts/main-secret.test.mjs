@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtemp, rm, stat } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -17,7 +17,7 @@ import {
   readPreviousSecrets,
 } from './lib/main-secret.mjs';
 import { createTestDatabase, skipWithoutPostgres } from './lib/test-postgres.mjs';
-import { changeMainSecret, parseArgs } from './main-secret.mjs';
+import { changeAtNextStart, changeMainSecret, parseArgs } from './main-secret.mjs';
 
 const opts = { skip: skipWithoutPostgres };
 const SCRIPT = fileURLToPath(new URL('./main-secret.mjs', import.meta.url));
@@ -52,6 +52,23 @@ test('creates one owner-only secret, also when several callers race', async (t) 
   assert.match(secret, /^[A-Za-z0-9_-]{43}$/);
   assert.equal(ensureMainSecret(directory), secret);
   assert.equal((await stat(join(directory, 'main-secret'))).mode & 0o777, 0o600);
+});
+
+test('on a balena device the change waits for the next start, and so do the services', opts, async (t) => {
+  const { directory, secret, db, card } = await installation(t);
+  const services = join(directory, '..', 'services');
+  await mkdir(join(services, 'postgres'), { recursive: true });
+  await writeFile(join(services, 'postgres', 'inputs'), 'hash');
+  await writeFile(join(services, 'postgres', 'env'), 'values');
+  const before = await card();
+
+  await changeAtNextStart(db, { directory, services });
+
+  assert.notEqual(readMainSecret(directory), secret);
+  assert.deepEqual(readPreviousSecrets(directory), [{ kind: 'main', secret }]);
+  assert.deepEqual(await readdir(join(services, 'postgres')), ['env']);
+  assert.equal(await card(), before);
+  await assert.rejects(changeAtNextStart(db, { directory, services }), /restart all services first/);
 });
 
 test('parses the command', () => {

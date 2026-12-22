@@ -75,4 +75,7 @@ if [ -d "$DATA_DIR" ]; then
   restic restore "$snapshot" --host "$RESTIC_HOST" --target / --include "$DATA_DIR" ||
     fail "restoring the volumes failed (the database is already restored). Fix the cause and run the restore again with --force"
 fi
-log "restore SUCCEEDED - start the other services again"
+# The restored files bring the main secret and the logins of the time of the backup: let every service of the balena
+# stack wait until the setup service has applied them to this device.
+rm -f "$SERVICE_SECRETS_DIR"/*/inputs
+log "restore SUCCEEDED - now restart ALL services (on a balena device also setup, postgres and backup)"

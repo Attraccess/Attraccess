@@ -21,6 +21,10 @@ exit_on_signals
 configure_restic || fail "BACKUP_REPOSITORY is not set"
 connect_database
 wait_for_postgres
+# The setup service of the balena stack kept a dump from before an update (docker/setup/README.md). It is no longer needed
+# once a backup holds the converted database, so this is checked before the dump below.
+converted=$(PGOPTIONS="-c search_path=${DATABASE_SCHEMA:-public}" psql -X -A -t -d "$PG_URL" -c \
+  "SELECT count(*) FROM setting WHERE parent = 'system' AND key = 'main_secret_check'" 2>/dev/null) || converted=0
 log "dumping the database"
 remove_dump
 pg_dump --format=custom --no-owner --dbname="$PG_URL" --file="$DUMP_FILE.partial"
@@ -47,6 +51,11 @@ remove_dump
 # The snapshot is saved: it is the last successful backup, also if the retention step below fails (that run still
 # counts as failed, so BackupFailed fires, but BackupTooOld does not while snapshots keep arriving).
 set_state last_success "$(date +%s)"
+
+if [ "$converted" = 1 ] && [ -d "$STATE_DIR/before-update" ]; then
+  rm -rf "$STATE_DIR/before-update"
+  log "removed the dump from before the update: this backup replaces it"
+fi
 
 log "applying the retention policy"
 restic forget --prune --host "$RESTIC_HOST" --tag attraccess \

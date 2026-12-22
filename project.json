@@ -47,7 +47,7 @@
       "outputs": ["{workspaceRoot}/coverage/root/test"],
       "options": {
         "commands": [
-          "node scripts/crap-score/node-test.mjs . coverage/root/test/node scripts/*.test.mjs scripts/*/*.test.mjs apps/attractap/firmware/tools/check-version.test.mjs monitoring/grafana/*.test.mjs tools/eslint-rules/*.test.mjs apps/plugins/scripts/*.test.mjs tools/hetzner-dns-updater/*.test.mjs",
+          "node scripts/crap-score/node-test.mjs . coverage/root/test/node scripts/*.test.mjs scripts/*/*.test.mjs apps/attractap/firmware/tools/check-version.test.mjs monitoring/grafana/*.test.mjs tools/eslint-rules/*.test.mjs apps/plugins/scripts/*.test.mjs docker/setup/*.test.mjs",
           "vitest run --config scripts/vitest.config.mts"
         ],
         "parallel": false

@@ -1,9 +1,41 @@
 version: '2.4'
 
 services:
+  # Runs first: creates the main secret of the device, derives the password of every service from it, sets them in the
+  # running servers and in the database, and updates devices of earlier releases (docker/setup/README.md).
+  # Every other service with a password waits for it: its start command hashes the device variables it depends on and
+  # compares them with /service-secrets/<service>/inputs, so it never starts with values of other variables. A variable
+  # set for one service only (instead of the device or the fleet) therefore keeps that service waiting. The commands
+  # contain no dollar sign: balena does not interpolate, and its parser would fill it in on the machine that pushes.
+  # A new device needs ATTRACCESS_BASE_DOMAIN and the backup settings (see the backup service); everything else is
+  # optional: https://docs.attraccess.com/#/en/installation/balena-setup
+  setup:
+    build:
+      context: .
+      dockerfile: docker/setup/Dockerfile
+    restart: unless-stopped
+    volumes:
+      - main-secret:/main-secret
+      - service-secrets:/service-secrets
+      - postgres-data:/volumes/postgres
+      - attraccess-storage:/volumes/attraccess
+      - grafana-data:/volumes/grafana
+      - proxy-data:/volumes/proxy
+      - zigbee2mqtt:/volumes/zigbee2mqtt
+      - backup-state:/volumes/backup-state
+    env_file:
+      - .env.docker-compose
+
   proxy:
     image: 'jc21/nginx-proxy-manager:2.17.1'
     restart: unless-stopped
+    entrypoint: ['/bin/sh', '-c']
+    command:
+      - >
+        trap 'exit 0' TERM INT;
+        until env | grep -E '^(INITIAL_ADMIN_EMAIL|INITIAL_ADMIN_PASSWORD)=.' | LC_ALL=C sort | sha256sum | cmp -s - /service-secrets/proxy/inputs; do sleep 1 & wait; done;
+        . /service-secrets/proxy/env;
+        exec /init
     ports:
       - '80:80' # HTTP
       - '81:81' # Proxy Manager Admin
@@ -15,11 +47,14 @@ services:
     volumes:
       - proxy-data:/data
       - proxy-letsencrypt:/etc/letsencrypt
-    environment:
-      - INITIAL_ADMIN_EMAIL=admin@attraccess.org
-      - INITIAL_ADMIN_PASSWORD=password
+      - service-secrets:/service-secrets:ro
+    # The proxy host of config-ui, which runs on the host network.
+    extra_hosts:
+      - 'host.docker.internal:host-gateway'
     env_file:
       - .env.docker-compose
+    depends_on:
+      - setup
 
   valkey:
     image: valkey/valkey:9.2.2-alpine
@@ -35,12 +70,9 @@ services:
       timeout: 3s
       retries: 3
 
-  # PostgreSQL: the only database of Attraccess. Not published, only the other services of the app reach it.
-  # Balena does not interpolate ${VAR} from device variables, so the credentials come from .env.docker-compose
-  # (POSTGRES_USER / POSTGRES_PASSWORD / POSTGRES_DB and DATABASE_URL for the API). Set POSTGRES_PASSWORD and
-  # DATABASE_URL (with the same password) as balena device variables (they override the file) BEFORE the first
-  # start: the password is fixed when the data volume is initialised. The settings below suit small devices
-  # (Raspberry Pi class, 1-2 GB RAM).
+  # PostgreSQL: the only database of Attraccess. Not published, only the other services of the app reach it. The setup
+  # service provides the password (POSTGRES_PASSWORD as a device variable overrides it). The settings below suit small
+  # devices (Raspberry Pi class, 1-2 GB RAM).
   postgres:
     image: 'postgres:18.7-alpine'
     restart: unless-stopped
@@ -48,22 +80,15 @@ services:
       - '5432'
     volumes:
       - postgres-data:/var/lib/postgresql
+      - service-secrets:/service-secrets:ro
+    entrypoint: ['/bin/sh', '-c']
     command:
-      - postgres
-      - '-c'
-      - shared_buffers=64MB
-      - '-c'
-      - effective_cache_size=192MB
-      - '-c'
-      - work_mem=4MB
-      - '-c'
-      - maintenance_work_mem=32MB
-      - '-c'
-      - max_connections=50
-      - '-c'
-      - max_wal_size=512MB
-      - '-c'
-      - wal_compression=on
+      - >
+        trap 'exit 0' TERM INT;
+        until env | grep -E '^(DATABASE_URL|POSTGRES_PASSWORD)=.' | LC_ALL=C sort | sha256sum | cmp -s - /service-secrets/postgres/inputs; do sleep 1 & wait; done;
+        . /service-secrets/postgres/env;
+        exec docker-entrypoint.sh postgres -c shared_buffers=64MB -c effective_cache_size=192MB -c work_mem=4MB
+        -c maintenance_work_mem=32MB -c max_connections=50 -c max_wal_size=512MB -c wal_compression=on
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1']
       interval: 10s
@@ -72,6 +97,8 @@ services:
       start_period: 20s
     env_file:
       - .env.docker-compose
+    depends_on:
+      - setup
 
   attraccess:
     restart: unless-stopped
@@ -82,12 +109,18 @@ services:
       - '3000'
     volumes:
       - attraccess-storage:/app/storage
+      - main-secret:/main-secret
+      # Writable for `main-secret.mjs change`; the server itself runs as a user that cannot open it.
+      - service-secrets:/service-secrets
       - backup-status:/backup-status:ro
     environment:
+      - MAIN_SECRET_DIR=/main-secret
+      - SERVICE_SECRETS_DIR=/service-secrets
+      # Read by the operator commands in a terminal, which does not have the variables of the start command below.
+      - ATTRACCESS_ENV_FILE=/service-secrets/attraccess/env
       - VALKEY_URL=redis://valkey:6379
       # Matter sidecar connection, used by the Matter plugin once it is installed (docs/en/plugins/matter/operator.md).
-      # The token comes from the MATTER_SIDECAR_AUTH_TOKEN device or fleet variable (not service-specific, so balena
-      # injects it here and into matter-sidecar). Without it the plugin uses its own settings page and the sidecar idles.
+      # The setup service provides the token to both sides.
       # On another port, set MATTER_SIDECAR_URL and MATTER_SIDECAR_PORT as device variables (balena does not interpolate).
       - MATTER_SIDECAR_URL=https://host.docker.internal:8581
     extra_hosts:
@@ -111,6 +144,14 @@ services:
           done;
           [ -s /backup-status/status ] || echo 'attraccess: waiting for the backup service - it has no valid backup settings yet. The log of the backup service names the missing or invalid setting. Fix it, or set BACKUP_DISABLED=true to run without backups. Docs: https://docs.attraccess.com/#/en/installation/backup-restore?id=balena-restic-sidecar';
         done;
+        until env | grep -E '^(ATTRACCESS_BASE_DOMAIN|CONFIG_UI_PASSWORD|DATABASE_URL|GF_SECURITY_ADMIN_PASSWORD|GRAFANA_ADMIN_PASSWORD|INITIAL_ADMIN_PASSWORD|MATTER_SIDECAR_AUTH_TOKEN|POSTGRES_DB|POSTGRES_PASSWORD|POSTGRES_USER|RABBITMQ_DEFAULT_PASS)=.' | LC_ALL=C sort | sha256sum | cmp -s - /service-secrets/attraccess/inputs; do
+          for wait_step in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15; do
+            env | grep -E '^(ATTRACCESS_BASE_DOMAIN|CONFIG_UI_PASSWORD|DATABASE_URL|GF_SECURITY_ADMIN_PASSWORD|GRAFANA_ADMIN_PASSWORD|INITIAL_ADMIN_PASSWORD|MATTER_SIDECAR_AUTH_TOKEN|POSTGRES_DB|POSTGRES_PASSWORD|POSTGRES_USER|RABBITMQ_DEFAULT_PASS)=.' | LC_ALL=C sort | sha256sum | cmp -s - /service-secrets/attraccess/inputs && break;
+            sleep 2 & wait;
+          done;
+          echo 'attraccess: waiting for the setup service - its log names what is missing. Docs: https://docs.attraccess.com/#/en/installation/balena-setup';
+        done;
+        . /service-secrets/attraccess/env;
         if grep -qx disabled /backup-status/status; then echo 'attraccess: WARNING - backups are disabled (BACKUP_DISABLED=true).'; fi;
         exec /entrypoint.sh node dist/apps/api/main.js
     # Balena only supports the short-form depends_on (service_started); the
@@ -118,6 +159,7 @@ services:
     # retries the PostgreSQL and Valkey connections at startup, and
     # restart: unless-stopped covers startup races. The backup gate is the status file above.
     depends_on:
+      - setup
       - postgres
       - valkey
       - backup
@@ -126,8 +168,7 @@ services:
   # attraccess service. Stateless: no volume. Without the plugin it runs no Matter networking and attraccess does not
   # depend on it. Host networking: Matter needs mDNS and IPv6 UDP on the LAN. It listens on port 8581 on every host
   # interface with HTTPS (certificate derived from the token) and the token: keep that port off the internet.
-  # Set MATTER_SIDECAR_AUTH_TOKEN (openssl rand -base64 48) as a device or fleet variable; until then it logs that it
-  # is idle and Attraccess runs without Matter.
+  # The setup service provides the token (MATTER_SIDECAR_AUTH_TOKEN as a device or fleet variable overrides it).
   matter-sidecar:
     build:
       context: .
@@ -138,6 +179,17 @@ services:
       - MATTER_SIDECAR_BIND_HOST=0.0.0.0
       - MATTER_SIDECAR_ALLOWED_HOSTS=host.docker.internal
       - MATTER_SIDECAR_PORT=8581
+    volumes:
+      - service-secrets:/service-secrets:ro
+    entrypoint: ['/bin/sh', '-c']
+    command:
+      - >
+        trap 'exit 0' TERM INT;
+        until env | grep -E '^(MATTER_SIDECAR_AUTH_TOKEN)=.' | LC_ALL=C sort | sha256sum | cmp -s - /service-secrets/matter-sidecar/inputs; do sleep 1 & wait; done;
+        . /service-secrets/matter-sidecar/env;
+        exec node /app/main.js
+    depends_on:
+      - setup
     healthcheck:
       # Liveness only: /health/ready stays 503 until the plugin attaches its storage.
       test: ['CMD', 'node', '/app/healthcheck.js']
@@ -205,7 +257,16 @@ services:
     image: rabbitmq:4.4.2-management
     hostname: rabbitmq
     restart: unless-stopped
-    command: '/bin/bash -c "echo mqtt.sparkplug = true > /etc/rabbitmq/conf.d/90-attraccess-sparkplug.conf; rabbitmq-plugins enable --offline rabbitmq_mqtt rabbitmq_web_mqtt rabbitmq_amqp1_0; rabbitmq-server"'
+    entrypoint: ['/bin/sh', '-c']
+    command:
+      - >
+        trap 'exit 0' TERM INT;
+        until env | grep -E '^(RABBITMQ_DEFAULT_PASS)=.' | LC_ALL=C sort | sha256sum | cmp -s - /service-secrets/rabbitmq/inputs; do sleep 1 & wait; done;
+        . /service-secrets/rabbitmq/env;
+        echo mqtt.sparkplug = true > /etc/rabbitmq/conf.d/90-attraccess-sparkplug.conf;
+        rabbitmq-plugins enable --offline rabbitmq_mqtt rabbitmq_web_mqtt rabbitmq_amqp1_0;
+        sh /service-secrets/rabbitmq/keep-password.sh &
+        exec docker-entrypoint.sh rabbitmq-server
     expose:
       - '15672' # RabbitMQ Management UI
       - '5672' # RabbitMQ AMQP
@@ -216,10 +277,11 @@ services:
       - '15675:15675' # MQTT WebSocket direct (bypassing proxy)
     environment:
       RABBITMQ_HOST: '%'
-      RABBITMQ_DEFAULT_USER: attraccess
-      RABBITMQ_DEFAULT_PASS: password
     volumes:
       - rabbitmq_data:/var/lib/rabbitmq
+      - service-secrets:/service-secrets:ro
+    depends_on:
+      - setup
     healthcheck:
       test:
         - CMD
@@ -237,28 +299,21 @@ services:
       - '8080'
     volumes:
       - zigbee2mqtt:/app/data
+      - service-secrets:/service-secrets:ro
+    entrypoint: ['/bin/sh', '-c']
+    command:
+      - >
+        trap 'exit 0' TERM INT;
+        until env | grep -E '^(RABBITMQ_DEFAULT_PASS)=.' | LC_ALL=C sort | sha256sum | cmp -s - /service-secrets/zigbee2mqtt/inputs; do sleep 1 & wait; done;
+        . /service-secrets/zigbee2mqtt/env;
+        exec docker-entrypoint.sh /sbin/tini -- node index.js
     env_file:
       - .env.docker-compose
+    depends_on:
+      - setup
 
-  hetzner-dns-updater:
-    build:
-      context: ./tools/hetzner-dns-updater
-      dockerfile: Dockerfile
-    restart: unless-stopped
-    # Note: host networking is required to reliably read the machine's LAN IP on Linux hosts
-    # Docker Desktop for Mac does not support host networking; if running on macOS, consider
-    # passing the LAN IP via env var HETZNER_FORCE_IP or running this on a Linux host.
-    network_mode: host
-    #environment:
-    #- HETZNER_DNS_UPDATER_ENABLED=${HETZNER_DNS_UPDATER_ENABLED}
-    #- HETZNER_API_TOKEN=${HETZNER_API_TOKEN}
-    #- HETZNER_ZONE_ID=${HETZNER_ZONE_ID}
-    #- HETZNER_RECORD_NAME=${HETZNER_RECORD_NAME}
-    #- HETZNER_TTL=${HETZNER_TTL:-300}
-    #- HETZNER_FORCE_IP=${HETZNER_FORCE_IP}
-    env_file:
-      - .env.docker-compose
-
+  # Settings pages for DNS and Prometheus, the Hetzner DNS records, and the proxy hosts and certificate of
+  # ATTRACCESS_BASE_DOMAIN. `attraccess-passwords` in its terminal prints the logins of the device.
   config-ui:
     build:
       context: ./tools/config-ui
@@ -275,8 +330,12 @@ services:
     volumes:
       - config-ui-data:/data
       - prometheus-config:/etc/prometheus
+      - main-secret:/main-secret:ro
+      - service-secrets:/service-secrets:ro
     env_file:
       - .env.docker-compose
+    depends_on:
+      - setup
 
   node-exporter:
     image: prom/node-exporter:v1.13.1
@@ -337,12 +396,16 @@ services:
     restart: unless-stopped
     expose:
       - '3001'
+    entrypoint: ['/bin/sh', '-c']
+    command:
+      - >
+        trap 'exit 0' TERM INT;
+        until env | grep -E '^(ATTRACCESS_BASE_DOMAIN|GF_SECURITY_ADMIN_PASSWORD|GF_SECURITY_ADMIN_USER|GF_SERVER_ROOT_URL)=.' | LC_ALL=C sort | sha256sum | cmp -s - /service-secrets/grafana/inputs; do sleep 1 & wait; done;
+        . /service-secrets/grafana/env;
+        exec /run.sh
     environment:
-      # Balena does not support ${VAR:-default} syntax (ATT-593). Defaults are
-      # hardcoded here; override by setting GF_SECURITY_ADMIN_USER /
-      # GF_SECURITY_ADMIN_PASSWORD as balena device or fleet variables.
-      - GF_SECURITY_ADMIN_USER=admin
-      - GF_SECURITY_ADMIN_PASSWORD=attraccess
+      # The setup service provides the login and the address; GF_SECURITY_ADMIN_USER, GF_SECURITY_ADMIN_PASSWORD and
+      # GF_SERVER_ROOT_URL as device or fleet variables override them.
       - GF_SERVER_HTTP_PORT=3001
       # PUSHOVER_API_TOKEN and PUSHOVER_USER_KEY are read from Balena device/fleet
       # variables (auto-injected) — set them at the device level, not service-
@@ -351,7 +414,9 @@ services:
       - grafana-provisioning:/etc/grafana/provisioning:ro
       - grafana-dashboards:/var/lib/grafana/dashboards:ro
       - grafana-data:/var/lib/grafana
+      - service-secrets:/service-secrets:ro
     depends_on:
+      - setup
       - monitoring-init
 
   grafana-contactpoints-cleanup:
@@ -359,14 +424,20 @@ services:
       context: .
       dockerfile: Dockerfile
     restart: 'no'
-    entrypoint: ['node', '/app/share/monitoring/grafana/cleanup-legacy-pushover.mjs']
+    entrypoint: ['/bin/sh', '-c']
+    command:
+      - >
+        trap 'exit 0' TERM INT;
+        until env | grep -E '^(ATTRACCESS_BASE_DOMAIN|GF_SECURITY_ADMIN_PASSWORD|GF_SECURITY_ADMIN_USER|GF_SERVER_ROOT_URL)=.' | LC_ALL=C sort | sha256sum | cmp -s - /service-secrets/grafana/inputs; do sleep 1 & wait; done;
+        . /service-secrets/grafana/env;
+        exec node /app/share/monitoring/grafana/cleanup-legacy-pushover.mjs
+    volumes:
+      - service-secrets:/service-secrets:ro
     environment:
       - GRAFANA_URL=http://grafana:3001
-      # Keep defaults/overrides consistent with the grafana service above.
-      - GF_SECURITY_ADMIN_USER=admin
-      - GF_SECURITY_ADMIN_PASSWORD=attraccess
       # PUSHOVER_* are auto-injected from device/fleet variables (ATT-593).
     depends_on:
+      - setup
       - grafana
 
   # Scheduled restic backups of the database (pg_dump) and of the volumes below (docker/backup/README.md).
@@ -379,7 +450,9 @@ services:
   # One repository per device: BACKUP_REPOSITORY as a fleet variable would share it; then set BACKUP_HOST per device.
   # Restore (stop the other services first): `docker compose run --rm backup restore [snapshot]`, on a balena device
   # `balena-engine exec -it <backup container> attraccess-backup restore [snapshot]`.
-  # The volumes are mounted writable only because `restore` writes them back; a backup run only reads them.
+  # The volumes are mounted writable only because `restore` writes them back; a backup run only reads them. main-secret is
+  # one of them: without it the stored credentials of a restored database cannot be read. service-secrets is not backed
+  # up: it holds what is in use on this device (`restore` makes the setup service apply the restored main secret).
   backup:
     build:
       context: ./docker/backup
@@ -398,12 +471,17 @@ services:
       - prometheus-data:/external-storage/prometheus
       - grafana-data:/external-storage/grafana
       - config-ui-data:/external-storage/config-ui
+      - main-secret:/external-storage/main-secret
+      - service-secrets:/service-secrets
     depends_on:
+      - setup
       - postgres
     env_file:
       - .env.docker-compose
 
 volumes:
+  main-secret:
+  service-secrets:
   postgres-data:
   backup-state:
   backup-status:

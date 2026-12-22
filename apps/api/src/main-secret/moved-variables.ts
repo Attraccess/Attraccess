@@ -113,7 +113,9 @@ export const UPDATE_DOCS_URL = 'https://docs.attraccess.com/#/en/installation/up
 
 /** Stops the start while a removed variable is still set, with all of them in one message. */
 export function refuseRemovedVariables(env: Env = process.env): void {
-  const left = REMOVED_VARIABLES.filter((name) => isSet(env[name]));
+  // The setup service of the balena stack names variables of its other services that are no longer needed.
+  const ofOtherServices = (env.ATTRACCESS_LEFTOVER_VARIABLES ?? '').split(',').filter((name) => /^[A-Z_]+$/.test(name));
+  const left = [...REMOVED_VARIABLES.filter((name) => isSet(env[name])), ...ofOtherServices];
   if (left.length === 0) return;
   throw new RemovedVariablesError(left);
 }

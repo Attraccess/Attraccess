@@ -4,6 +4,8 @@
 // nothing here may import a .ts file. The only dependency is the `pg` driver the deployed API package ships.
 // PostgreSQL is the only runtime database: DATABASE_TYPE may be unset or `postgres`, and DATABASE_URL names it.
 
+import { existsSync, readFileSync } from 'node:fs';
+
 export const DEFAULT_DATABASE_TYPE = 'postgres';
 
 /** Only a plain identifier is echoed: a misplaced connection string must not reach logs. */
@@ -53,6 +55,18 @@ export function resolveSsl(env = process.env) {
     throw new Error(`DATABASE_SSL must be one of ${SSL_MODES.join(', ')} (value not shown).`);
   }
   return SSL_OPTIONS[mode];
+}
+
+/**
+ * ATTRACCESS_ENV_FILE: values the start command of the server reads from a file (`export NAME='value'` lines). A
+ * terminal in the container does not have them, so the operator commands read the same file.
+ */
+export function loadEnvironmentFile(env = process.env) {
+  const file = env.ATTRACCESS_ENV_FILE?.trim();
+  if (!file || !existsSync(file)) return;
+  for (const [, name, value] of readFileSync(file, 'utf8').matchAll(/^export ([A-Z_]+)='((?:[^']|'\\'')*)'$/gm)) {
+    env[name] = value.replaceAll("'\\''", "'");
+  }
 }
 
 /** Host and database name of a connection URL, without credentials. */

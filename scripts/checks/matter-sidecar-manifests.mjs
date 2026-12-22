@@ -25,7 +25,7 @@ const mapsHostGateway = (service) =>
 
 /**
  * The problems of one rendered manifest. `tokenFromDeployment`: the manifest takes the token from the deployment
- * (a device variable on balena), so the sidecar service must not set it at all.
+ * (the setup service on balena), so the sidecar service must not set it at all.
  */
 export function matterSidecarProblems(services, { tokenFromDeployment = false } = {}) {
   const problems = [];
@@ -45,13 +45,19 @@ export function matterSidecarProblems(services, { tokenFromDeployment = false } 
     problems.push(`${SIDECAR} needs a memory limit`);
   if (sidecar.restart !== 'unless-stopped') problems.push(`${SIDECAR} must use restart: unless-stopped`);
   if ((sidecar.ports ?? []).length > 0) problems.push(`${SIDECAR} must not publish ports (it uses the host network)`);
-  if ((sidecar.volumes ?? []).length > 0) problems.push(`${SIDECAR} is stateless and must not mount volumes`);
-  if (dependencies(sidecar).length > 0) problems.push(`${SIDECAR} must not depend on other services`);
+  // balena: the setup service hands the token over in a read-only volume.
+  const volumes = (sidecar.volumes ?? []).filter(
+    (volume) => !(tokenFromDeployment && String(volume) === 'service-secrets:/service-secrets:ro'),
+  );
+  if (volumes.length > 0) problems.push(`${SIDECAR} is stateless and must not mount volumes`);
+  if (dependencies(sidecar).some((name) => !(tokenFromDeployment && name === 'setup'))) {
+    problems.push(`${SIDECAR} must not depend on other services`);
+  }
   const token = sidecar.environment?.MATTER_SIDECAR_AUTH_TOKEN;
   if (tokenFromDeployment ? token !== undefined : token === undefined) {
     problems.push(
       tokenFromDeployment
-        ? `${SIDECAR} must take MATTER_SIDECAR_AUTH_TOKEN from the device variables, not set it`
+        ? `${SIDECAR} must take MATTER_SIDECAR_AUTH_TOKEN from the setup service, not set it`
         : `${SIDECAR} must pass MATTER_SIDECAR_AUTH_TOKEN`,
     );
   } else if (token) {

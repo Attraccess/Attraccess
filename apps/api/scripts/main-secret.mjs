@@ -7,10 +7,12 @@
 //   Docker image:    node /app/dist/apps/api/scripts/main-secret.mjs show
 //   Source checkout: pnpm nx run api:main-secret -- show
 // `change` needs every API instance stopped and a database backup. It re-encrypts all data in one transaction, like the
-// conversion at startup. If it is interrupted, the next start of the API finishes it.
+// conversion at startup. If it is interrupted, the next start of the API finishes it. On a balena device (with
+// SERVICE_SECRETS_DIR) it runs while the server runs: the next start of all services moves the data.
 //
 // Plain Node only: the production image ships this folder without TypeScript sources.
-import { realpathSync } from 'node:fs';
+import { existsSync, readdirSync, realpathSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   collectPluginIds,
@@ -21,7 +23,7 @@ import {
   verifyReadable,
   writeKeyCheck,
 } from './lib/convert-secrets.mjs';
-import { describeLocation, resolveDatabaseProvider } from './lib/database-provider.mjs';
+import { describeLocation, loadEnvironmentFile, resolveDatabaseProvider } from './lib/database-provider.mjs';
 import {
   createMainSecret,
   mainKeyring,
@@ -97,6 +99,22 @@ export async function changeMainSecret(
   }
 }
 
+/**
+ * A balena device: only the files change now. The next start moves the data, and the setup service gives every service
+ * its new password; without their `inputs` files the services wait for it (docker/setup/README.md).
+ */
+export async function changeAtNextStart(db, { directory, services, secret = createMainSecret() }) {
+  const current = storedSecret(directory);
+  if (!(await matchesKeyCheckOfDatabase(db, current))) {
+    throw new MainSecretRefusedError(
+      `The main secret in ${directory} does not belong to this database. After a change, restart all services first.`,
+    );
+  }
+  rememberPreviousSecret(directory, { kind: 'main', secret: current });
+  for (const service of readdirSync(services)) rmSync(join(services, service, 'inputs'), { force: true });
+  replaceMainSecret(directory, secret);
+}
+
 export function parseArgs(argv) {
   const [command, ...options] = argv.filter((arg) => arg !== '--');
   if (command !== 'show' && command !== 'change') throw new Error('Usage: main-secret.mjs show | change [--dry-run]');
@@ -106,6 +124,7 @@ export function parseArgs(argv) {
 }
 
 async function main() {
+  loadEnvironmentFile();
   const { command, dryRun } = parseArgs(process.argv.slice(2));
   const directory = mainSecretDirectory();
   if (command === 'show') {
@@ -116,7 +135,16 @@ async function main() {
   const url = provider.defaultLocation(process.env);
   const { host, database } = describeLocation(url);
   const db = await provider.open(url);
+  const services = process.env.SERVICE_SECRETS_DIR?.trim();
   try {
+    if (!dryRun && services && existsSync(services)) {
+      await changeAtNextStart(db, { directory, services });
+      console.log(
+        'The main secret was changed. Restart all services of the device now: the next start moves the data.',
+      );
+      console.log('Passwords of the tools on the device change too; "attraccess-passwords" in config-ui shows them.');
+      return;
+    }
     const count = await changeMainSecret(db, { directory, pluginDirectory: process.env.PLUGIN_DIR, dryRun });
     if (dryRun) {
       console.log(`Checked ${database} on ${host}: every stored value can be read. Nothing was changed.`);

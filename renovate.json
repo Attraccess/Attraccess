@@ -45,7 +45,7 @@
       "description": "Node base image version is owned by .nvmrc, not Renovate",
       "matchDatasources": ["docker"],
       "matchDepNames": ["node"],
-      "matchFileNames": ["Dockerfile", "tools/config-ui/Dockerfile", "tools/hetzner-dns-updater/Dockerfile"],
+      "matchFileNames": ["Dockerfile", "docker/setup/Dockerfile", "tools/config-ui/Dockerfile"],
       "enabled": false
     },
     {

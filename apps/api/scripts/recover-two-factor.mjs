@@ -18,7 +18,12 @@ import { createHmac, randomInt, randomUUID } from 'node:crypto';
 import { realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { matchesKeyCheckOfDatabase } from './lib/convert-secrets.mjs';
-import { describeLocation, postgresProvider, resolveDatabaseProvider } from './lib/database-provider.mjs';
+import {
+  describeLocation,
+  loadEnvironmentFile,
+  postgresProvider,
+  resolveDatabaseProvider,
+} from './lib/database-provider.mjs';
 import { deriveKey, LABELS, mainSecretDirectory, readMainSecret } from './lib/main-secret.mjs';
 
 export const CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -303,6 +308,7 @@ export async function revokeValkeySessions(
 }
 
 async function main() {
+  loadEnvironmentFile();
   const provider = resolveDatabaseProvider(process.env);
   const { user, reason, databaseUrl } = parseArgs(process.argv.slice(2));
   const directory = mainSecretDirectory();
