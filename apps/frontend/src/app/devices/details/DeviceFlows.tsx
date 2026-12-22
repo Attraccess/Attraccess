@@ -39,18 +39,21 @@ export function DeviceFlows({ flows, parts }: Readonly<DeviceFlowsProps>) {
           {flows.map((flow) => (
             <li key={flow.id}>
               <FlowLink flow={flow} />
-              <ul className="flex flex-wrap gap-x-3 text-sm">
-                {namedOnce(flow.nodes, nameOf).map(({ node, name }) => (
-                  <li key={node.id}>
-                    <Link
-                      to={`${flowEditorPath({ resourceId: flow.resourceId, flowId: flow.id })}?node=${encodeURIComponent(node.id)}`}
-                      className="text-muted hover:underline wrap-anywhere"
-                    >
-                      {name}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
+              <div className="flex items-baseline gap-x-3 text-sm">
+                <span className="shrink-0 text-muted">{t('uses')}</span>
+                <ul className="flex min-w-0 flex-wrap gap-x-3">
+                  {namedOnce(flow.nodes, nameOf).map(({ node, name }) => (
+                    <li key={node.id}>
+                      <Link
+                        to={`${flowEditorPath({ resourceId: flow.resourceId, flowId: flow.id })}?node=${encodeURIComponent(node.id)}`}
+                        className="text-accent hover:underline wrap-anywhere"
+                      >
+                        {name}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </li>
           ))}
         </ul>

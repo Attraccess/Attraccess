@@ -220,7 +220,7 @@ describe('SessionService', () => {
     it('should decrement metric by active count', async () => {
       store.revokeAllUserSessions.mockResolvedValue(3);
       await service.revokeAllUserSessions(1);
-      expect(store.revokeAllUserSessions).toHaveBeenCalledWith(1);
+      expect(store.revokeAllUserSessions).toHaveBeenCalledWith(1, undefined);
       expect(metrics.authActiveSessions.dec).toHaveBeenCalledWith(3);
     });
 

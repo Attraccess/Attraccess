@@ -1,0 +1,32 @@
+{
+  "title": "Confirm it's you",
+  "description": "This change affects how you sign in, so please confirm who you are first.",
+  "methodLabel": "How to confirm",
+  "methods": {
+    "password": "Current password",
+    "passkey": "Passkey",
+    "sso": "Company sign-in"
+  },
+  "password": {
+    "label": "Current password",
+    "codeLabel": "Code from your authenticator app"
+  },
+  "passkey": {
+    "button": "Confirm with a passkey",
+    "confirmed": "Confirmed with your passkey. You can now make the change.",
+    "unsupported": "This browser does not support passkeys. Use a browser or device that has your passkey.",
+    "failed": "Could not confirm with a passkey"
+  },
+  "sso": {
+    "hint": "You leave this page to sign in again and then come back. What you entered here is not kept, so enter it after you return.",
+    "button": "Sign in again with {{provider}}",
+    "confirmed": "Confirmed. You can now make the change."
+  },
+  "ssoReturned": {
+    "title": "You confirmed who you are",
+    "description": "Enter your change now and save it within 10 minutes."
+  },
+  "noLocalPassword": "Your account has no password yet. Sign out and use \"Forgot password?\" on the sign-in page to set one, or ask an administrator to set one. Then come back.",
+  "loadFailed": "Could not load how you can confirm who you are. Please reload the page.",
+  "dismiss": "Dismiss"
+}

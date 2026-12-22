@@ -6,6 +6,7 @@ import { SSOOIDCStrategy, SSO_OIDC_CALLBACK_URL_REQUEST_KEY, SSO_OIDC_STATE_REQU
 import { SettingsService } from '../../../../settings/settings.service';
 import { SSOService } from '../sso.service';
 import { LicenseError, LicenseService } from '../../../../license/license.service';
+import { pendingSsoIdentityCheck } from '../../identity-check/sso-identity-check-request';
 import { OidcCookieStateStore } from './oidc-cookie-state-store';
 import { ModuleRef } from '@nestjs/core';
 import type { SsoProviderRecord } from '@attraccess/application-models';
@@ -53,11 +54,15 @@ describe('SSOOIDCGuard', () => {
 
   function createContext(req: Record<string, unknown>): ExecutionContext {
     return {
-      switchToHttp: () => ({ getRequest: () => req }),
+      switchToHttp: () => ({ getRequest: () => req, getResponse: () => ({}) }),
     } as unknown as ExecutionContext;
   }
 
+  const confirmation = { begin: jest.fn() };
+  const takeIdentityCheck = jest.fn();
+
   beforeEach(async () => {
+    confirmation.begin.mockReset();
     (SSOOIDCStrategy as jest.Mock).mockClear();
 
     settingsService = {
@@ -71,7 +76,8 @@ describe('SSOOIDCGuard', () => {
     };
 
     mockModuleRef = {} as ModuleRef;
-    mockStateStore = {} as OidcCookieStateStore;
+    takeIdentityCheck.mockReset().mockReturnValue(null);
+    mockStateStore = { takeIdentityCheck } as unknown as OidcCookieStateStore;
     metricsService = {
       authSsoLoginFailuresTotal: { inc: jest.fn() } as never,
     };
@@ -83,6 +89,7 @@ describe('SSOOIDCGuard', () => {
       licenseService as unknown as LicenseService,
       mockStateStore,
       metricsService as unknown as MetricsService,
+      confirmation as never,
     );
   });
 
@@ -234,5 +241,52 @@ describe('SSOOIDCGuard', () => {
     await guard.canActivate(createContext(req2));
 
     expect(SSOOIDCStrategy).toHaveBeenCalledTimes(2);
+  });
+
+  describe('identity checks', () => {
+    const url = '/api/auth/sso/OIDC/1/login?redirectTo=/account&purpose=identity-check';
+
+    it('binds the state to the signed-in user and session', async () => {
+      confirmation.begin.mockResolvedValue({ userId: 7, sessionId: 'session-1' });
+      const req: Record<string, unknown> = { url };
+
+      await guard.canActivate(createContext(req));
+
+      expect(confirmation.begin).toHaveBeenCalledWith(req, 'OIDC', 1);
+      expect(req[SSO_OIDC_STATE_REQUEST_KEY]).toEqual({
+        redirectTo: '/account',
+        identityCheck: { userId: 7, sessionId: 'session-1' },
+      });
+    });
+
+    it('sets up the process-wide strategy last, so another request cannot replace its provider meanwhile', async () => {
+      confirmation.begin.mockImplementation(async () => {
+        await Promise.resolve();
+        expect(SSOOIDCStrategy).not.toHaveBeenCalled();
+        return { userId: 7, sessionId: 'session-1' };
+      });
+      await guard.canActivate(createContext({ url }));
+      expect(confirmation.begin).toHaveBeenCalled();
+      expect(SSOOIDCStrategy).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not start when nobody is signed in', async () => {
+      confirmation.begin.mockRejectedValue(new ForbiddenException('SsoConfirmationNotSignedIn'));
+      const req: Record<string, unknown> = { url };
+      await expect(guard.canActivate(createContext(req))).rejects.toThrow('SsoConfirmationNotSignedIn');
+      expect(req[SSO_OIDC_STATE_REQUEST_KEY]).toBeUndefined();
+    });
+
+    it('marks a callback only from the verified state', async () => {
+      const check = { userId: 7, sessionId: 'session-1', redirectTo: '/account' };
+      takeIdentityCheck.mockReturnValueOnce(check).mockReturnValueOnce(null);
+      const answered = { url: '/api/auth/sso/OIDC/1/callback?state=a' };
+      await guard.canActivate(createContext(answered));
+      expect(pendingSsoIdentityCheck(answered)).toEqual(check);
+
+      const signIn = { url: '/api/auth/sso/OIDC/1/callback?state=a&purpose=identity-check' };
+      await guard.canActivate(createContext(signIn));
+      expect(pendingSsoIdentityCheck(signIn)).toBeUndefined();
+    });
   });
 });

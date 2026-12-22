@@ -8,6 +8,7 @@ import type {
   SsoProviderRecord,
 } from '@attraccess/application-models';
 import { AuthenticationType, SSOProviderType } from '@attraccess/application-models';
+import { markSsoIdentityCheck, type PendingSsoIdentityCheck } from '../../identity-check/sso-identity-check-request';
 import { SSOOIDCStrategy, SSO_OIDC_CALLBACK_URL_REQUEST_KEY } from './oidc.strategy';
 
 describe('SSOOIDCStrategy - claim path resolution', () => {
@@ -886,6 +887,27 @@ describe('OIDC Passport callback authentication context', () => {
       undefined,
       undefined,
     );
+
+    // An identity check only reports who answered: no account is resolved, created, linked or signed in.
+    jest.mocked(strategy.validateProfile).mockClear();
+    const check: PendingSsoIdentityCheck = { userId: 7, sessionId: 'session-1' };
+    const checkRequest = {};
+    markSsoIdentityCheck(checkRequest as never, check);
+    await strategy.validate(
+      checkRequest as never,
+      config.issuer,
+      { id: 'subject' } as Profile,
+      { id: 'subject' } as Profile,
+      {},
+      'legacy-token',
+    );
+    expect(check.identity).toEqual({
+      providerType: SSOProviderType.OIDC,
+      providerId: config.ssoProviderId,
+      subject: 'subject',
+    });
+    expect(strategy.validateProfile).not.toHaveBeenCalled();
+    expect(checkRequest).not.toHaveProperty('ssoSessionContext');
   });
 });
 

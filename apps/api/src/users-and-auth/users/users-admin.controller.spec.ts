@@ -4,6 +4,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { ForbiddenException } from '@nestjs/common';
 import { UsersAdminController } from './users-admin.controller';
 import { UsersService } from './users.service';
+import { RbacService } from '../rbac/rbac.service';
 import { SessionService } from '../auth/session.service';
 import { validate } from 'class-validator';
 import { plainToInstance } from 'class-transformer';
@@ -79,6 +80,7 @@ describe('UsersAdminController', () => {
           },
         },
         { provide: AuthAuditLogger, useValue: { log: jest.fn() } },
+        { provide: RbacService, useValue: { assertMayControlAccount: jest.fn().mockResolvedValue(undefined) } },
       ],
     }).compile();
 
@@ -399,6 +401,36 @@ describe('UsersAdminController', () => {
         0,
       );
       expect(await validate(plainToInstance(SetUserDisabledDto, {}))).not.toHaveLength(0);
+    });
+  });
+
+  describe('your own id', () => {
+    it.each(['session', 'api-token', 'mcp-oauth'])('is refused for password and email (%s)', async (method) => {
+      const request = {
+        user: { id: 7, authenticationMethod: method, effectivePermissions: new Set(['users.update']) },
+        headers: {},
+      } as unknown as AuthenticatedRequest;
+
+      await expect(controller.setUserPassword(7, { password: 'next' }, request)).rejects.toMatchObject({
+        status: 400,
+        message: 'ChangeOwnPasswordUseSelfEndpoint',
+      });
+      await expect(controller.changeUserEmail(7, { email: 'next@example.com' }, request)).rejects.toMatchObject({
+        status: 400,
+        message: 'ChangeOwnEmailUseSelfEndpoint',
+      });
+      expect(usersService.changeEmail).not.toHaveBeenCalled();
+    });
+
+    it('needs users.update to set a password at all', () => {
+      const context = new ExecutionContextHost(
+        [{ user: { id: 1, effectivePermissions: new Set(['users.read']) } }],
+        UsersAdminController,
+        UsersAdminController.prototype.setUserPassword,
+      );
+      expect(() => new EffectivePermissionsGuard(new Reflector()).canActivate(context)).toThrow(
+        'Insufficient permissions',
+      );
     });
   });
 });

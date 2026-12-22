@@ -58,9 +58,6 @@ export class DiscoveredDeviceDto {
   @ApiProperty()
   name!: string;
 
-  @ApiProperty({ type: String, nullable: true, description: 'Maker and product' })
-  model!: string | null;
-
   @ApiProperty({
     ...DEFINITION,
     nullable: true,

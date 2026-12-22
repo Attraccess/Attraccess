@@ -1,5 +1,6 @@
 import { Alert, AlertContent, AlertDescription, AlertTitle, Input, Label, Skeleton, TextField } from '@heroui/react';
 import { OneTimeCodeInput } from '../../../components/OneTimeCodeInput';
+import { useQueryClient } from '@tanstack/react-query';
 import { QRCode } from 'react-qrcode-logo';
 import { useCallback, useMemo, useState } from 'react';
 import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
@@ -9,6 +10,7 @@ import { useIssuedRecoveryCodesStore } from './useIssuedRecoveryCodesStore';
 import {
   TwoFactorSetupResponseDto,
   useDisableTwoFactor,
+  useGetIdentityCheckOptionsKey,
   useGetTwoFactorStatus,
   useSetupTwoFactor,
   useVerifyTwoFactor,
@@ -20,6 +22,7 @@ import de from './de.json';
 export function TwoFactorCard() {
   const { t } = useTranslations({ en, de });
   const { showToast } = useToastMessage();
+  const queryClient = useQueryClient();
   const { data: status, isLoading, refetch } = useGetTwoFactorStatus();
 
   const [setupData, setSetupData] = useState<TwoFactorSetupResponseDto | null>(null);
@@ -36,8 +39,10 @@ export function TwoFactorCard() {
   const { mutateAsync: disableTwoFactor, isPending: isDisabling } = useDisableTwoFactor();
 
   const refreshStatus = useCallback(async () => {
+    // Other forms on the page ask for the authenticator code only while two-factor is on.
+    void queryClient.invalidateQueries({ queryKey: [useGetIdentityCheckOptionsKey] });
     await refetch();
-  }, [refetch]);
+  }, [queryClient, refetch]);
 
   const handleStartSetup = useCallback(async () => {
     try {

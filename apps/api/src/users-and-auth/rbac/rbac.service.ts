@@ -122,6 +122,35 @@ export class RbacService {
     return ceiling;
   }
 
+  /**
+   * Refuses control over an account that holds any permission the actor lacks (setting its password or email, deleting
+   * it), so nobody can take over an account stronger than their own. Dormant plugin permissions count on both sides
+   * and a token or MCP grant is measured by its own scope. Only a signed-in session may act on its own account here:
+   * a token could otherwise take over its owner. The refusal never names the missing permissions.
+   */
+  async assertMayControlAccount(
+    actor: {
+      id: number;
+      effectivePermissions?: Set<string>;
+      authenticationMethod?: string;
+      permissionScope?: readonly string[];
+    },
+    targetId: number,
+  ): Promise<void> {
+    if (actor.id === targetId) {
+      if (actor.authenticationMethod === 'session') return;
+      throw new ForbiddenException('UserPermissionsExceedYourOwn');
+    }
+    const [actorCeiling, targetPermissions] = await Promise.all([
+      this.getGrantCeiling(actor),
+      this.getEffectivePermissions(targetId, true),
+    ]);
+    const targetCeiling = await this.getGrantCeiling({ id: targetId, effectivePermissions: targetPermissions });
+    if ([...targetCeiling].some((key) => !actorCeiling.has(key))) {
+      throw new ForbiddenException('UserPermissionsExceedYourOwn');
+    }
+  }
+
   async getEffectivePermissions(userId: number, bypassCache = false): Promise<Set<string>> {
     const entry = this.permissionsCache.get(userId);
     if (!bypassCache && entry && Date.now() - entry.ts < this.CACHE_TTL_MS) return new Set(entry.permissions);

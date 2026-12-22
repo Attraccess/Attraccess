@@ -12,8 +12,8 @@ const itemsOf = (value: unknown): Item[] =>
 const connectionOf = ({ source, request }: Item): unknown =>
   (source as Item | undefined)?.connectionId ?? (request as Item | undefined)?.connectionId;
 
-const HTTP_FIELDS = ['type', 'model', 'connections', 'states', 'actions'];
-const MQTT_FIELDS = ['type', 'model', 'discoveryId', 'serverId', 'availability', 'states', 'events', 'actions'];
+const HTTP_FIELDS = ['connections', 'states', 'actions'];
+const MQTT_FIELDS = ['discoveryId', 'serverId', 'availability', 'states', 'events', 'actions'];
 
 /** What the form has beyond the fields of the kind: it stays in the cut definition, so the kind's schema rejects it. */
 const foreignOf = (given: Item, fields: string[]): Item =>
@@ -35,8 +35,6 @@ export function httpTrialDefinition(given: Item, { list, key }: HttpTried): Tria
     list === 'connections' ? index : connections.findIndex(({ id }) => id === (connectionOf(items[index]) ?? ''));
   const definition = {
     ...foreignOf(given, HTTP_FIELDS),
-    // The type decides whether an action needs a confirmation: a lock's does.
-    ...(given.type === undefined ? {} : { type: given.type }),
     connections: connection < 0 ? [] : [connections[connection]],
     ...(list === 'connections' ? {} : { [list]: [items[index]] }),
   };
@@ -60,7 +58,6 @@ export function mqttTrialDefinition(given: Item, tried: MqttTried | null): Trial
   return {
     definition: {
       ...foreignOf(given, MQTT_FIELDS),
-      ...(given.type === undefined ? {} : { type: given.type }),
       serverId: given.serverId,
       ...(tried === null ? {} : { [tried.list]: [itemsOf(given[tried.list])[index]] }),
     },

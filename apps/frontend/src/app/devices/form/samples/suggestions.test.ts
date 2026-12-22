@@ -38,14 +38,22 @@ describe('the topics seen', () => {
     expect(values(topicSuggestions(samples))).toEqual(['a', 'c', 'b']);
   });
 
-  it('are shown filtered by what was typed, case ignored, but all of them once one is picked', () => {
+  it('are shown filtered by what was typed, case ignored, also when it is one of them', () => {
     const all = topicSuggestions(
       seen(message('tele/plug1/SENSOR', '{}'), message('stat/plug1/POWER', 'ON'), message('zigbee/remote', '{}')),
     );
     expect(values([...shownSuggestions(all, 'PLUG')])).toEqual(['stat/plug1/POWER', 'tele/plug1/SENSOR']);
     expect(values([...shownSuggestions(all, '')])).toHaveLength(3);
-    expect(values([...shownSuggestions(all, 'zigbee/remote')])).toHaveLength(3);
+    expect(values([...shownSuggestions(all, 'zigbee/remote')])).toEqual(['zigbee/remote']);
+    expect(values([...shownSuggestions(all, 'stat/plug1/POWER')])).toEqual(['stat/plug1/POWER']);
     expect(shownSuggestions(all, 'nothing like it')).toEqual([]);
+  });
+
+  it('keep longer topics that contain the picked one', () => {
+    const all = topicSuggestions(
+      seen(message('foo/bar/state', '1'), message('foo/bar/state/x', '2'), message('o', '3')),
+    );
+    expect(values([...shownSuggestions(all, 'foo/bar/state')])).toEqual(['foo/bar/state/x', 'foo/bar/state']);
   });
 
   it('are shown at most 50 at a time', () => {

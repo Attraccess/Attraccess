@@ -11,7 +11,6 @@ import { runDeviceProviderContract } from './plugin-devices-contract.test-cases'
 const LAMP: DeviceDescription = {
   id: 'lamp',
   name: 'Lamp',
-  type: 'light',
   parts: [
     {
       key: 'main',

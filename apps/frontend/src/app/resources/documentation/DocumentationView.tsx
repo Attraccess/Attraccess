@@ -8,6 +8,7 @@ import en from './documentationModal.en.json';
 import de from './documentationModal.de.json';
 import { useAuth } from '../../../hooks/useAuth';
 import { Markdown } from '../../../components/markdown';
+import { isDocumentationUrl } from './isDocumentationUrl';
 import { isNotFoundError } from '../../../api/isNotFoundError';
 
 function DocumentationViewComponent() {
@@ -140,14 +141,18 @@ function DocumentationViewComponent() {
             <Markdown>{resource.documentationMarkdown}</Markdown>
           )}
 
-          {resource.documentationType === 'url' && resource.documentationUrl && (
-            <iframe
-              src={resource.documentationUrl}
-              className="w-full h-[calc(100vh-300px)] min-h-[500px] border-0"
-              title={`${resource.name} Documentation`}
-              sandbox="allow-scripts allow-same-origin allow-forms"
-            />
-          )}
+          {resource.documentationType === 'url' &&
+            resource.documentationUrl &&
+            (isDocumentationUrl(resource.documentationUrl) ? (
+              <iframe
+                src={resource.documentationUrl}
+                className="w-full h-[calc(100vh-300px)] min-h-[500px] border-0"
+                title={`${resource.name} Documentation`}
+                sandbox="allow-scripts allow-same-origin allow-forms"
+              />
+            ) : (
+              <p className="text-center text-default-400 p-4">{t('invalidLink')}</p>
+            ))}
         </Card.Content>
       </Card>
     </div>

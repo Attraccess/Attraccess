@@ -16,7 +16,6 @@ import {
   UseFilters,
   UseGuards,
 } from '@nestjs/common';
-
 import {
   ApiTags,
   ApiBadGatewayResponse,
@@ -27,11 +26,8 @@ import {
   ApiQuery,
   ApiResponse,
 } from '@nestjs/swagger';
-
 import { CookieConfigService } from '../../../common/services/cookie-config.service';
-
 import { LicenseModuleType } from '../../../license/license.service';
-
 import { RequiresLicense, SkipLicenseCheck } from '../../../license/require-license.decorator';
 import { MetricsService } from '../../../metrics/metrics.service';
 import { SsoProviderResponseDto, toSsoProviderResponse } from './dto/sso-provider-response.dto';
@@ -41,39 +37,26 @@ import { Request, Response } from 'express';
 import { SSOProvisioningPermissionsDto, SSOProvisioningUserDto } from './dto/sso-provisioning.dto';
 import { LinkUserToExternalAccountRequestDto } from './dto/link-user-to-external-account-request.dto';
 import { CreateSSOProviderDto } from './dto/create-sso-provider.dto';
-
 import { UpdateSSOProviderDto } from './dto/update-sso-provider.dto';
-
 import { extractProvisioningToken, optionalProviderId, parseProviderId } from './sso-request';
 import { withoutSignInParams } from './sso-redirect-target';
-
 import { CreateSessionResponse } from '../auth.types';
-
 import { AccountLinkingExceptionFilter } from './oidc/account-linking.exception-filter';
-
+import { SsoIdentityCheckExceptionFilter } from '../identity-check/sso-identity-check.exception-filter';
+import { pendingSsoIdentityCheck } from '../identity-check/sso-identity-check-request';
+import { SsoConfirmationService } from '../identity-check/sso-confirmation.service';
 import { SSOOIDCPassportGuard } from './oidc/oidc-passport.guard';
-
 import { SSOOIDCGuard } from './oidc/oidc.guard';
-
 import { SSOSamlPassportGuard } from './saml/saml-passport.guard';
-
 import { SSOSamlGuard } from './saml/saml.guard';
-
 import { SsoAccountLinkService } from './account-linking/sso-account-link.service';
-
 import { discoveryPathSegment, discoveryUrl, requestDiscoveryJson } from './providers/discovery-client';
-
 import { SsoProviderAdministrationService } from './providers/provider-administration.service';
-
 import { ApiProvisioningRoute } from './provisioning/provisioning-route.decorator';
-
 import { SsoProvisioningService, SsoProvisioningTarget } from './provisioning/sso-provisioning.service';
-
 import { SsoLoginService } from './sso-login.service';
 import { toSessionUser } from '../session-user';
-
 import { SsoIpThrottleService } from './sso-ip-throttle.service';
-
 import type { RateLimitScope } from '../../rate-limiting/brute-force-policy';
 import { resolveIp, setRetryAfter } from '../../rate-limiting/login.rate-limit.guard';
 import { LICENSE_REFUSAL_RESPONSE_DESCRIPTION } from '../../../license/license-refused.exception';
@@ -82,6 +65,11 @@ const CLIENT_SECRET = 'SSO client secret';
 const PROVISIONING_SECRET = 'SSO provisioning secret';
 const DISCOVERY_BAD_GATEWAY =
   'Discovery URL could not be reached, has an untrusted TLS certificate, answered with a non-success status or returned an invalid response';
+const PURPOSE_QUERY = {
+  name: 'purpose',
+  required: false,
+  description: 'identity-check: confirms the signed-in user for a change of their account instead of signing in.',
+};
 
 @ApiTags('Authentication')
 @Controller('auth/sso')
@@ -92,6 +80,7 @@ export class SSOController {
     private readonly provisioning: SsoProvisioningService,
     private readonly accountLinks: SsoAccountLinkService,
     private readonly login: SsoLoginService,
+    private readonly confirmation: SsoConfirmationService,
     private readonly cookieConfigService: CookieConfigService,
     private readonly metricsService: MetricsService,
     private readonly ipThrottle: SsoIpThrottleService,
@@ -434,6 +423,7 @@ export class SSOController {
     type: 'string',
     description: 'The ID of the SSO provider',
   })
+  @ApiQuery(PURPOSE_QUERY)
   @UseGuards(SSOOIDCGuard, SSOOIDCPassportGuard)
   async loginWithOidc(): Promise<HttpStatus.OK> {
     return HttpStatus.OK;
@@ -468,13 +458,15 @@ export class SSOController {
     required: true,
   })
   @UseGuards(SSOOIDCGuard, SSOOIDCPassportGuard)
-  @UseFilters(AccountLinkingExceptionFilter)
+  @UseFilters(AccountLinkingExceptionFilter, SsoIdentityCheckExceptionFilter)
   async oidcLoginCallback(
     @Req() request: AuthenticatedRequest,
     @Query('redirectTo') redirectToQuery: string | undefined,
     @Res({ passthrough: true }) response: Response,
     @Param('providerId') providerId?: string,
   ): Promise<CreateSessionResponse | void> {
+    const identityCheck = pendingSsoIdentityCheck(request);
+    if (identityCheck) return this.confirmation.finish(identityCheck, request as unknown as Request, response);
     const redirectTo = await this.login.oidcRedirect(request, redirectToQuery);
     return this.finalizeLogin(request, response, redirectTo, optionalProviderId(providerId), SSOProviderType.OIDC);
   }
@@ -500,6 +492,7 @@ export class SSOController {
     type: 'string',
     description: 'The ID of the SSO provider',
   })
+  @ApiQuery(PURPOSE_QUERY)
   @UseGuards(SSOSamlGuard, SSOSamlPassportGuard)
   async loginWithSaml(): Promise<HttpStatus.OK> {
     return HttpStatus.OK;
@@ -519,12 +512,14 @@ export class SSOController {
     description: 'The ID of the SSO provider',
   })
   @UseGuards(SSOSamlGuard, SSOSamlPassportGuard)
-  @UseFilters(AccountLinkingExceptionFilter)
+  @UseFilters(AccountLinkingExceptionFilter, SsoIdentityCheckExceptionFilter)
   async samlLoginCallback(
     @Req() request: AuthenticatedRequest,
     @Res({ passthrough: true }) response: Response,
     @Param('providerId') providerId?: string,
   ): Promise<CreateSessionResponse | void> {
+    const identityCheck = pendingSsoIdentityCheck(request);
+    if (identityCheck) return this.confirmation.finish(identityCheck, request as unknown as Request, response);
     // Only the address remembered in this browser's verified sign-in cookie; RelayState is an opaque handle.
     const target = await this.login.samlRedirect(request);
     return this.finalizeLogin(request, response, target, optionalProviderId(providerId), SSOProviderType.SAML);

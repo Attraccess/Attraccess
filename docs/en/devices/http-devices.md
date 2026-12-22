@@ -17,15 +17,13 @@ When the device is created, its [device page](devices/overview.md#the-device-pag
 
 ## The form
 
-The form has four cards: **General**, **Connection**, **States** and **Actions**. An HTTP device has no events and cannot report itself whether it is online. A new device is entered in the cards on the add page and saved with **Create device**. A device that exists is changed on its page under **Settings**: there the same cards follow, **General** (name, type, model) first, with one **Save**. Changes you have not saved are lost when you leave, and Attraccess asks before.
+The form has four cards: **General**, **Connection**, **States** and **Actions**. An HTTP device has no events and cannot report itself whether it is online. A new device is entered in the cards on the add page and saved with **Create device**. A device that exists is changed on its page under **Settings**: there the same cards follow, **General** (the name) first, with one **Save**. Changes you have not saved are lost when you leave, and Attraccess asks before.
 
 ### General
 
-| Field                      | Meaning                                                |
-| -------------------------- | ------------------------------------------------------ |
-| **Name**                   | Shown everywhere. You can change it at any time        |
-| **Type**                   | Decides the icon and which devices are suggested first |
-| **Manufacturer and model** | Optional, only for you                                 |
+| Field    | Meaning                                         |
+| -------- | ----------------------------------------------- |
+| **Name** | Shown everywhere. You can change it at any time |
 
 ### Connection
 
@@ -107,7 +105,7 @@ Every state, action and input has a **Key** under **More settings**. Flows find 
 
 A relay box answers `GET /api/status` with `{"relay": {"on": true, "watts": 12.5}}` and switches with `POST /api/relay`. It wants an access token.
 
-1. **Add device** → **HTTP device** → **Something else** → **Start empty**, name it, type **Plug or switch**.
+1. **Add device** → **HTTP device** → **Something else** → **Start empty**, name it.
 2. In **Connection**, enter `http://192.168.1.30`, login **Access token**, and the token. Click **Test connection**.
 3. **Add state** "On": path `/api/status`, **Where the value is** `relay.on`, kind **On or off**. Click **Read now**.
 4. **Add state** "Power": the same path, `relay.watts`, kind **Number**, unit `W`. Both states use one request.

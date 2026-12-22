@@ -2,11 +2,13 @@ import React, { HTMLAttributes, useCallback, useMemo, useState } from 'react';
 import { cn } from '@heroui/react';
 import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useToastMessage } from '../../../../../components/toastProvider';
-import { useSetUserPassword } from '@attraccess/react-query-client';
+import { type ApiError, useSetUserPassword } from '@attraccess/react-query-client';
 import { PasswordField } from '../../../../../components/PasswordField';
 import { PolicyError } from '@attraccess/shared';
 import { extractPolicyErrors } from '../../../../../utils/policyErrors';
 
+import API_ERROR_TRANSLATIONS_DE from '../../../../../global-translations/api-errors.de.json';
+import API_ERROR_TRANSLATIONS_EN from '../../../../../global-translations/api-errors.en.json';
 import en from './en.json';
 import de from './de.json';
 
@@ -22,8 +24,11 @@ export const SetPasswordForm: React.FC<SetPasswordFormProps & Omit<HTMLAttribute
   email,
   ...divProps
 }) => {
-  const { t } = useTranslations({ en, de });
-  const { showToast } = useToastMessage();
+  const { t, tExists } = useTranslations({
+    en: { ...en, apiErrors: API_ERROR_TRANSLATIONS_EN },
+    de: { ...de, apiErrors: API_ERROR_TRANSLATIONS_DE },
+  });
+  const { showToast, apiError: showApiError } = useToastMessage();
 
   const [password, setPassword] = useState<string>('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -46,10 +51,7 @@ export const SetPasswordForm: React.FC<SetPasswordFormProps & Omit<HTMLAttribute
         return;
       }
       setServerErrors([]);
-      showToast({
-        title: t('errorUpdatingPassword'),
-        type: 'error',
-      });
+      showApiError({ error: error as ApiError, t, tExists, baseTranslationKey: 'apiErrors' });
     },
   });
 

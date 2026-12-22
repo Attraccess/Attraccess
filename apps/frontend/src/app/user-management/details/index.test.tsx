@@ -333,3 +333,17 @@ it('shows a Disabled chip in the header of a disabled user only', () => {
   show();
   expect(screen.queryByText('disabledChip')).toBeNull();
 });
+
+it('links to the account page instead of offering the password and email editors on the own account', () => {
+  const view = show();
+  expect(screen.getByText('Password editor')).toBeTruthy();
+  expect(screen.getByText('Email editor')).toBeTruthy();
+  view.unmount();
+  state.me = 7;
+  show();
+  expect(screen.queryByText('Password editor')).toBeNull();
+  expect(screen.queryByText('Email editor')).toBeNull();
+  expect(screen.getAllByRole('link').map((link) => link.getAttribute('href'))).toEqual(
+    expect.arrayContaining(['/account?section=profile', '/account?section=password']),
+  );
+});

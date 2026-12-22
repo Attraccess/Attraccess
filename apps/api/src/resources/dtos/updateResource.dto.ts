@@ -5,9 +5,10 @@ import {
   SupervisionMode,
 } from '@attraccess/application-models';
 import { ApiProperty } from '@nestjs/swagger';
-import { IsBoolean, IsEnum, IsInt, IsObject, IsOptional, IsString, Max, Min, ValidateIf, IsUrl } from 'class-validator';
+import { IsBoolean, IsEnum, IsInt, IsObject, IsOptional, IsString, Max, Min, ValidateIf } from 'class-validator';
 import { ToBoolean, ToJson, ToNumber } from '../../common/request-transformers';
 import { FileUpload } from '../../common/types/file-upload.types';
+import { IsDocumentationUrl } from './documentation-url.decorator';
 
 export class UpdateResourceDtoDocumentation {
   @ApiProperty({
@@ -51,13 +52,11 @@ export class UpdateResourceDtoDocumentation {
   documentationMarkdown?: string;
 
   @ApiProperty({
-    description: 'URL to external documentation',
+    description: 'URL to external documentation (http or https)',
     required: false,
     example: 'https://example.com/documentation',
   })
-  @IsUrl()
-  @ValidateIf((o) => o.documentationType === DocumentationType.URL)
-  @IsOptional()
+  @IsDocumentationUrl()
   documentationUrl?: string;
 }
 

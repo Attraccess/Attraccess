@@ -7,10 +7,10 @@ import { useMemo } from 'react';
  * ten times a second, and the Settings tab and the plugin tabs, which get only this, need not render again for them.
  */
 export function usePluginDevice(device: DeviceDetailsDto): PluginDeviceDetails {
-  const { provider, id, name, type, model, removable, renamable } = device;
+  const { provider, id, name, removable, renamable } = device;
   const { state, reason, since } = device.health;
   return useMemo(
-    () => ({ provider, id, name, type, model, removable, renamable, health: { state, reason, since } }),
-    [provider, id, name, type, model, removable, renamable, state, reason, since],
+    () => ({ provider, id, name, removable, renamable, health: { state, reason, since } }),
+    [provider, id, name, removable, renamable, state, reason, since],
   );
 }

@@ -10,6 +10,7 @@ import { ApiError, createSessionWithPasskey, getPasskeyAuthenticationOptions } f
 import API_ERROR_TRANSLATIONS_DE from '../../global-translations/api-errors.de.json';
 import API_ERROR_TRANSLATIONS_EN from '../../global-translations/api-errors.en.json';
 import { getTranslationKeyForApiError } from '../../utils/apiError';
+import { isPasskeyPromptDismissed } from '../../utils/isPasskeyPromptDismissed';
 import en from './passkeyLogin.en.json';
 import de from './passkeyLogin.de.json';
 
@@ -49,10 +50,7 @@ export function PasskeyLogin() {
 
       await restoreAuthentication(queryClient);
     } catch (caught) {
-      // The browser throws when the user dismisses the system prompt - that is not worth an alert
-      if (caught instanceof Error && (caught.name === 'NotAllowedError' || caught.name === 'AbortError')) {
-        return;
-      }
+      if (isPasskeyPromptDismissed(caught)) return;
       const { key } = getTranslationKeyForApiError({
         error: caught as ApiError,
         t,

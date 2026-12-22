@@ -95,8 +95,6 @@ const tasmotaPlug = template(
     const topic = text('topic');
     const [command, state] = [`cmnd/${topic}/POWER`, `stat/${topic}/POWER`];
     return {
-      type: 'plug',
-      model: 'Tasmota',
       availability: { topic: `tele/${topic}/LWT`, online: 'Online', offline: 'Offline' },
       states: [
         { key: 'on', name: t(NAMES.on), source: fromTopic(state), type: 'boolean', onValue: 'ON', offValue: 'OFF' },
@@ -151,7 +149,6 @@ const zigbee = ({ text, flag }: CustomDeviceTemplateReader) => {
   const topic = `${withoutTrailingSlash(text('baseTopic'))}/${text('friendlyName')}`;
   return {
     topic,
-    model: 'Zigbee2MQTT',
     availability: flag('availability')
       ? { topic: `${topic}/availability`, path: 'state', online: 'online', offline: 'offline' }
       : null,
@@ -167,7 +164,6 @@ const zigbeePlug = template(
     const source = fromTopic(topic);
     return {
       ...device,
-      type: 'plug',
       states: [
         { key: 'on', name: t(NAMES.on), source, path: 'state', type: 'boolean', onValue: 'ON', offValue: 'OFF' },
         ...measurements(source, { power: 'power', energy: 'energy', voltage: 'voltage', current: 'current' }, t),
@@ -216,7 +212,6 @@ const zigbeeSensor = template(
     const measured = ZIGBEE_SENSORS[values.text('measures')] ?? ZIGBEE_SENSORS.climate;
     return {
       ...device,
-      type: 'sensor',
       states: [
         ...measured(source, t),
         { key: 'battery', name: t(NAMES.battery), source, path: 'battery', type: 'number', unit: '%' },
@@ -266,7 +261,6 @@ const switchMqtt = template(
       },
     ];
     return {
-      type: 'plug',
       states: text('stateTopic') ? states : [],
       actions: [
         publish('on', t(NAMES.switchOn), text('commandTopic'), on),
@@ -333,8 +327,6 @@ const esphome = template(
     }
     const command = topic('switch', relay, 'command');
     return {
-      type: relay ? 'plug' : 'sensor',
-      model: 'ESPHome',
       availability: { topic: `${prefix}/status`, online: 'online', offline: 'offline' },
       states,
       actions: relay

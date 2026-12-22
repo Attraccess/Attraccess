@@ -101,7 +101,7 @@ describe('templates of HTTP devices and of MQTT devices', () => {
       actions: [{ request: { payload: 'ON' } }, { request: { payload: 'OFF' } }],
     });
     const sensor = build('esphome-mqtt', { serverId: 1, prefix: 'laser', powerId: 'power' });
-    expect(sensor).toMatchObject({ type: 'sensor', actions: [], states: [{ key: 'power' }] });
+    expect(sensor).toMatchObject({ actions: [], states: [{ key: 'power' }] });
   });
 });
 

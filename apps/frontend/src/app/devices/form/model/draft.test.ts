@@ -18,8 +18,6 @@ import { renamed } from './renamed';
 import { withArgument } from './withArgument';
 
 const mqttDefinition = MqttDeviceDefinitionSchema.parse({
-  type: 'plug',
-  model: 'Maker 1',
   discoveryId: 'found',
   serverId: 3,
   availability: { topic: 'plug/lwt', path: null, online: 'Online', offline: 'Offline' },
@@ -47,8 +45,6 @@ const mqttDefinition = MqttDeviceDefinitionSchema.parse({
 });
 
 const httpDefinition = HttpDeviceDefinitionSchema.parse({
-  type: 'plug',
-  model: 'Maker 2',
   connections: [
     {
       id: 'http',

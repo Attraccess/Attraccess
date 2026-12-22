@@ -395,6 +395,27 @@ for (const backend of ['PostgreSQL', 'Valkey'] as const) {
       },
     );
 
+    it('keeps one session, also after it was refreshed, and counts only the ended ones', async () => {
+      await create('kept');
+      const id = (await store.authenticateSession('kept'))?.session.id as string;
+      expect(await store.rotateSession('kept', hash.hashToken('kept-refreshed'), new Date(Date.now() + 60000))).toBe(
+        true,
+      );
+      expect((await store.authenticateSession('kept-refreshed'))?.session.id).toBe(id);
+      await create('phone');
+      await create('tablet', oidc);
+
+      expect(await store.revokeAllUserSessions(7, id)).toBe(2);
+
+      expect(await store.validateSession('kept-refreshed')).not.toBeNull();
+      for (const token of ['kept', 'phone', 'tablet']) expect(await store.validateSession(token)).toBeNull();
+      // The kept session stays listed, so a later "sign out everywhere" still finds it.
+      expect(await store.getUserSessions(7)).toHaveLength(1);
+      expect(await store.revokeAllUserSessions(7, id)).toBe(0);
+      expect(await store.revokeAllUserSessions(7)).toBe(1);
+      expect(await store.validateSession('kept-refreshed')).toBeNull();
+    });
+
     it('returns actual counts for concurrent duplicate revocations and omits private context from session responses', async () => {
       await create('live', oidc);
       const publicSessions = await store.getUserSessions(7);
@@ -415,6 +436,15 @@ for (const backend of ['PostgreSQL', 'Valkey'] as const) {
       expect(results.filter((value) => value === 'target')).toHaveLength(1);
       expect(await store.putLogoutState('expired', 'target', Date.now() - 1000)).toBe(false);
       expect(await store.takeLogoutState('expired')).toBeNull();
+    });
+
+    it('hands out ephemeral state once, and never after it expired', async () => {
+      await store.putEphemeralState('proof', 'confirmed', Date.now() + 60000);
+      expect(await store.takeLogoutState('proof')).toBe('confirmed');
+      expect(await store.takeLogoutState('proof')).toBeNull();
+      expect(await store.putEphemeralState('short-proof', 'confirmed', Date.now() + 300)).toBe(true);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      expect(await store.takeLogoutState('short-proof')).toBeNull();
     });
 
     it('keeps ephemeral state: insert-if-absent, readable without consuming, counters that expire', async () => {
@@ -480,6 +510,19 @@ for (const backend of ['PostgreSQL', 'Valkey'] as const) {
       expect(await store.revokeSsoSessionsOnce(selector, receipt)).toEqual({ fresh: false, count: 0 });
       expect(await store.validateSession('later-login')).not.toBeNull();
       expect(await store.validateSession('unrelated')).not.toBeNull();
+    });
+
+    it('keeps the current session of an existing Valkey user whose sessions carry no lineage', async () => {
+      if (!client) return;
+      for (const token of ['legacy-kept', 'legacy-other']) {
+        await create(token);
+        await client.hdel(`session:${hash.hashToken(token)}`, 'lineageId');
+        await client.del(`session_lineage:${hash.hashToken(token)}`);
+      }
+      const id = (await store.authenticateSession('legacy-kept'))?.session.id as string;
+      expect(await store.revokeAllUserSessions(7, id)).toBe(1);
+      expect(await store.validateSession('legacy-kept')).not.toBeNull();
+      expect(await store.validateSession('legacy-other')).toBeNull();
     });
 
     it('keeps captured logout handles usable for existing Valkey sessions without lineage metadata', async () => {

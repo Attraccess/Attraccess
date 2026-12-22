@@ -170,6 +170,19 @@ export function describeSessionStoreConformance(fixture: PortBackendFixture): vo
         expect(await activeTokens()).toEqual([]);
       });
 
+      it('ends every session but the one to keep while single revocations race it', async () => {
+        for (const name of ['kept', 'a', 'b']) await storeA.createSession(stored(name), userId, undefined, inAnHour());
+        const id = (await storeA.authenticateSession(raw('kept')))?.session.id;
+
+        const [others, single] = await Promise.all([
+          storeA.revokeAllUserSessions(userId, id),
+          storeB.revokeSession(raw('a')),
+        ]);
+
+        expect(others + Number(single)).toBe(2);
+        expect(await activeTokens()).toEqual([stored('kept')]);
+      });
+
       it('does not count an already expired session as active when revoking it', async () => {
         await storeA.createSession(stored('old'), userId, undefined, new Date(Date.now() - 1000));
         expect(await storeB.revokeSession(raw('old'))).toBe(false);
