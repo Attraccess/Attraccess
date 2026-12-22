@@ -3,6 +3,7 @@ import { deviceReading, type DeviceProvider } from '@attraccess/plugins-backend-
 import { NotFoundException } from '@nestjs/common';
 import { DeviceWatchService } from '../device-watch.service';
 import { DeviceProviderRegistry } from '../provider-registry.service';
+import { testPictures } from '../pictures/device-picture.test-fixture';
 import { FakeDeviceProvider, plugDescription } from '../testing/fake-device-provider.test-fixture';
 import { DeviceDirectoryController } from './device-directory.controller';
 import { DeviceDirectoryService } from './device-directory.service';

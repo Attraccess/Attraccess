@@ -10,6 +10,7 @@ import { DeviceWatchService } from '../device-watch.service';
 import { DeviceControlService } from '../flow/device-control.service';
 import { DeviceReadService } from '../flow/device-read.service';
 import { DeviceProviderRegistry, DeviceProviderUnavailableError } from '../provider-registry.service';
+import { testPictures } from '../pictures/device-picture.test-fixture';
 import { FakeDeviceProvider, plugDescription } from '../testing/fake-device-provider.test-fixture';
 import { DeviceLookupService } from './device-lookup.service';
 import { auditedArguments, DeviceManagementService } from './device-management.service';
@@ -312,6 +313,7 @@ describe('the device management service with HTTP and MQTT devices', () => {
       new DeviceViewService(watch),
       rig.httpDevices,
       rig.mqttDevices,
+      rig.pictures.service,
       audit as never,
     );
   });
