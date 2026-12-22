@@ -164,6 +164,8 @@
     "identity.role_created": "Role created",
     "identity.role_updated": "Role updated",
     "identity.role_deleted": "Role deleted",
+    "identity.two_factor_policy_updated": "Two-factor policy updated",
+    "identity.identity_check": "Identity check before an account change",
     "identity.password_policy_updated": "Password policy updated",
     "identity.password_policy_override_updated": "Role password policy updated",
     "identity.password_policy_override_deleted": "Role password policy removed",
@@ -278,6 +280,7 @@
     "project.invitation": "Project invitation",
     "identity.user": "User",
     "identity.role": "Role",
+    "identity.two_factor_policy": "Two-factor policy",
     "identity.password_policy": "Password policy",
     "identity.session": "Session",
     "identity.passkey": "Passkey",
@@ -560,7 +563,10 @@
     "method": {
       "in_person": "In person",
       "card_tap": "Card tap",
-      "server_cli": "Server script"
+      "server_cli": "Server script",
+      "password": "Password",
+      "passkey": "Passkey",
+      "sso": "Single sign-on"
     },
     "refusal": {
       "self": "Own account",

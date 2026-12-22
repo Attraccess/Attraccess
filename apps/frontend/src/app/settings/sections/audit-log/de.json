@@ -164,6 +164,8 @@
     "identity.role_created": "Rolle erstellt",
     "identity.role_updated": "Rolle geändert",
     "identity.role_deleted": "Rolle gelöscht",
+    "identity.two_factor_policy_updated": "Zwei-Faktor-Richtlinie geändert",
+    "identity.identity_check": "Identitätsprüfung vor einer Kontoänderung",
     "identity.password_policy_updated": "Passwortrichtlinie geändert",
     "identity.password_policy_override_updated": "Passwortrichtlinie für Rolle geändert",
     "identity.password_policy_override_deleted": "Passwortrichtlinie für Rolle entfernt",
@@ -278,6 +280,7 @@
     "project.invitation": "Projekteinladung",
     "identity.user": "Benutzer",
     "identity.role": "Rolle",
+    "identity.two_factor_policy": "Zwei-Faktor-Richtlinie",
     "identity.password_policy": "Passwortrichtlinie",
     "identity.session": "Sitzung",
     "identity.passkey": "Passkey",
@@ -560,7 +563,10 @@
     "method": {
       "in_person": "Persönlich",
       "card_tap": "Karte an einem Attractap",
-      "server_cli": "Server-Skript"
+      "server_cli": "Server-Skript",
+      "password": "Passwort",
+      "passkey": "Passkey",
+      "sso": "Single Sign-on"
     },
     "refusal": {
       "self": "Eigenes Konto",

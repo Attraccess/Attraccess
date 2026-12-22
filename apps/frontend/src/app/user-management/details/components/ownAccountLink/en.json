@@ -1,0 +1,10 @@
+{
+  "profile": {
+    "hint": "This is your own account. You change your email address on your account page.",
+    "link": "Change my email address"
+  },
+  "password": {
+    "hint": "This is your own account. You change your password on your account page.",
+    "link": "Change my password"
+  }
+}

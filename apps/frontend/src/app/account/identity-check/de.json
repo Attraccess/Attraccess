@@ -1,0 +1,32 @@
+{
+  "title": "Bestätigen Sie, dass Sie es sind",
+  "description": "Diese Änderung betrifft Ihre Anmeldung. Bitte bestätigen Sie deshalb zuerst, wer Sie sind.",
+  "methodLabel": "Art der Bestätigung",
+  "methods": {
+    "password": "Aktuelles Passwort",
+    "passkey": "Passkey",
+    "sso": "Firmenanmeldung"
+  },
+  "password": {
+    "label": "Aktuelles Passwort",
+    "codeLabel": "Code aus Ihrer Authenticator-App"
+  },
+  "passkey": {
+    "button": "Mit einem Passkey bestätigen",
+    "confirmed": "Mit Ihrem Passkey bestätigt. Sie können die Änderung jetzt vornehmen.",
+    "unsupported": "Dieser Browser unterstützt keine Passkeys.",
+    "failed": "Bestätigung mit einem Passkey nicht möglich"
+  },
+  "sso": {
+    "hint": "Sie verlassen diese Seite, melden sich erneut an und kehren dann zurück, um die Änderung abzuschließen.",
+    "button": "Erneut mit {{provider}} anmelden",
+    "confirmed": "Bestätigt. Sie können die Änderung jetzt vornehmen."
+  },
+  "ssoReturned": {
+    "title": "Sie haben bestätigt, wer Sie sind",
+    "description": "Schließen Sie Ihre Änderung innerhalb von 10 Minuten ab."
+  },
+  "noLocalPassword": "Ihr Konto hat noch kein Passwort. Melden Sie sich ab, legen Sie auf der Anmeldeseite über „Passwort vergessen“ eines fest und kommen Sie dann zurück.",
+  "loadFailed": "Es konnte nicht geladen werden, wie Sie sich bestätigen können. Bitte laden Sie die Seite neu.",
+  "dismiss": "Schließen"
+}

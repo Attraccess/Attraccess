@@ -394,5 +394,49 @@
   "FLOW_TEST_TARGET_UNREACHABLE": {
     "title": "Keine Eingabedaten möglich",
     "description": "Zu diesem Schritt führt nichts, er bekommt also keine Eingabedaten. Verbinden Sie ihn mit einem Auslöser."
+  },
+  "UserPermissionsExceedYourOwn": {
+    "title": "Für dieses Konto nicht erlaubt",
+    "description": "Dieser Benutzer hat Berechtigungen, die Sie nicht haben. Deshalb können Sie weder Passwort noch E-Mail-Adresse ändern oder das Konto löschen. Wenden Sie sich an eine Person, die mindestens dieselben Berechtigungen hat."
+  },
+  "ChangeOwnPasswordUseSelfEndpoint": {
+    "title": "Das ist Ihr eigenes Konto",
+    "description": "Ändern Sie Ihr Passwort auf Ihrer Kontoseite."
+  },
+  "ChangeOwnEmailUseSelfEndpoint": {
+    "title": "Das ist Ihr eigenes Konto",
+    "description": "Ändern Sie Ihre E-Mail-Adresse auf Ihrer Kontoseite."
+  },
+  "CurrentPasswordInvalid": {
+    "title": "Aktuelles Passwort ist falsch",
+    "description": "Bitte prüfen Sie Ihr aktuelles Passwort und versuchen Sie es erneut."
+  },
+  "NoLocalPassword": {
+    "title": "Ihr Konto hat noch kein Passwort",
+    "description": "Melden Sie sich ab, legen Sie auf der Anmeldeseite über „Passwort vergessen“ eines fest und versuchen Sie es dann erneut."
+  },
+  "IdentityCheckRequired": {
+    "title": "Bitte bestätigen Sie, wer Sie sind",
+    "description": "Für diese Änderung müssen Sie bestätigen, dass Sie es wirklich sind."
+  },
+  "PasskeyConfirmationFailed": {
+    "title": "Passkey nicht akzeptiert",
+    "description": "Bitte bestätigen Sie erneut mit einem Ihrer eigenen Passkeys."
+  },
+  "SsoConfirmationRequired": {
+    "title": "Bitte melden Sie sich erneut an",
+    "description": "Ihre Bestätigung ist abgelaufen oder wurde bereits verwendet. Melden Sie sich erneut mit Ihrem Firmenkonto an."
+  },
+  "SsoConfirmationMismatch": {
+    "title": "Anderes Firmenkonto",
+    "description": "Sie haben sich mit einem Firmenkonto angemeldet, das nicht mit diesem Benutzer verknüpft ist. Es wurde nichts geändert."
+  },
+  "SsoConfirmationFailed": {
+    "title": "Bestätigung nicht abgeschlossen",
+    "description": "Die Anmeldung mit Ihrem Firmenkonto wurde abgebrochen oder ist fehlgeschlagen. Es wurde nichts geändert."
+  },
+  "SsoConfirmationNotSignedIn": {
+    "title": "Sie sind nicht angemeldet",
+    "description": "Melden Sie sich zuerst an und bestätigen Sie dann auf Ihrer Kontoseite, wer Sie sind."
   }
 }
