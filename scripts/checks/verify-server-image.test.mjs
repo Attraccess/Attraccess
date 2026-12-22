@@ -17,6 +17,7 @@ import {
   testLicenseKeyMaterial,
   transitiveOnlyPackages,
   unresolvablePackages,
+  verifyNoTestLicenseKeys,
 } from './verify-server-image.mjs';
 
 let directory;
@@ -186,6 +187,18 @@ test('finds the TEST license key or seed in built JavaScript and source maps, ou
     join(directory, 'apps/frontend/assets/index.mjs'),
   ]);
   assert.deepEqual(filesWithTestLicenseKeys(join(directory, 'missing')), []);
+});
+
+test('the build check fails on a folder without the API bundle and on one with the TEST key', () => {
+  assert.throws(() => verifyNoTestLicenseKeys(join(directory, 'missing')), /No API build to check/);
+  assert.throws(() => verifyNoTestLicenseKeys(undefined), /no folder given/);
+  write('apps/api/main.js', 'module.exports = 1;');
+  verifyNoTestLicenseKeys(join(directory, 'apps/api'));
+  write('apps/api/main.js.map', `{"sourcesContent":["${testLicenseKeyMaterial[0]}"]}`);
+  assert.throws(
+    () => verifyNoTestLicenseKeys(join(directory, 'apps/api')),
+    /TEST license key or its seed is in the build/,
+  );
 });
 
 test('checks the committed TEST license key pair, not a stale copy', () => {

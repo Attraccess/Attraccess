@@ -278,8 +278,16 @@ export function main(apiDirectory = '/app/dist/apps/api') {
   process.stdout.write('Server image verified.\n');
 }
 
-/** CI runs this part alone on the production build (`--test-license-keys dist/apps/api`), before any image exists. */
+/**
+ * CI runs this part alone on the production build (`--test-license-keys dist/apps/api`), before any image exists. A
+ * folder without the API bundle fails: a check that scanned nothing must not pass.
+ */
 export function verifyNoTestLicenseKeys(directory) {
+  if (!directory || !fs.existsSync(path.join(directory, 'main.js'))) {
+    throw new Error(
+      `No API build to check for the TEST license key: ${directory ?? '(no folder given)'}/main.js is missing`,
+    );
+  }
   assertNone(
     'The TEST license key or its seed is in the build (only development builds may accept TEST keys)',
     filesWithTestLicenseKeys(directory),
@@ -290,5 +298,5 @@ export function verifyNoTestLicenseKeys(directory) {
 if (import.meta.main) {
   const only = process.argv.indexOf('--test-license-keys');
   if (only === -1) main();
-  else verifyNoTestLicenseKeys(process.argv[only + 1] ?? '/app/dist');
+  else verifyNoTestLicenseKeys(process.argv[only + 1]);
 }
