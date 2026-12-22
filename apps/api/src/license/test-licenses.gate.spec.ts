@@ -70,7 +70,6 @@ describe('TEST license gate', () => {
   });
 
   it('cleans dist/apps/api in every build, so a production build keeps no file of a development build', () => {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const config = require('../../webpack.config.js') as (env?: Record<string, unknown>) => {
       output: { clean?: boolean };
     };
