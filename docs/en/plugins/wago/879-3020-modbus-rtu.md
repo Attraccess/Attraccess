@@ -181,8 +181,8 @@ probably because the runtime starts a Python process and opens the serial port f
 about 0.6 to 0.8 s, including the time to publish the values. At that rate the 4 requests of one meter take
 about 3 s, and the 40 requests of ten meters roughly half a minute. The figure for ten meters is extrapolated
 from one meter and **not tested**. A new round starts only when the previous one has ended, so readings then
-arrive less often than the default 5 s poll interval. For ten meters, set **Read every (seconds)** to 30 or
-more. The full-map row is a best case: when a combined request returns a Modbus
+arrive less often than the default 5 s poll interval. For ten meters, set **Read every (seconds)** to a
+value from 30 to 60; above 90 s, readings are shown as stale between two polls. The full-map row is a best case: when a combined request returns a Modbus
 exception, the runtime reads that block again one register at a time
 (`cc100-runtime/src/modbus/routing/adapter.ts`), which adds a request, and a process start, per
 register. Enable only the readings you use before enabling the full map on many meters. The enabled-channel limit (256, onboard I/O channels included) allows ten meters with up to 25
@@ -302,9 +302,11 @@ Details of the network cut and the blocked broker:
 Open points:
 
 - On 29 November the runtime (`0.3.15`) stopped once for about 165 s while the controller stayed reachable. The
-  cause is not known. Values were shown as stale and the runtime came back without repair. An output that should
-  have switched off 120 s after the connection was lost (`watchdog`) was still on after the restart. This was
-  fixed afterwards; the fix is covered by automated tests and **not verified on hardware**.
+  cause is not known. Values were shown as stale and the runtime came back without repair. An output with a
+  120 s `watchdog` was still on after the restart. Later runtimes save the start of the outage when they are stopped
+  in an orderly way, and when they start again they switch such an output off if its time is up. While no runtime is running, the
+  output stays on, and after a crash the 120 s count from the restart. This is covered by automated tests and **not verified on
+  hardware**.
 - Accuracy of power and energy against a known load or a reference meter: **not run**, neither here nor in the
   [December test](#test-on-the-demo-set-december-2026).
 - The total **Current** reading (register `0x500A`) showed 0 A in every logged sample with the load on, while
@@ -346,7 +348,7 @@ only. Open points:
   readings.
 - Check of the shown power against this load: **not run** (no rating plate value, no reference meter).
 - About four minutes into the run, the runtime began to read the meter in more and smaller requests. Values still
-  refreshed about every 5 s, but the bus was busier. Runtime `0.4.2` keeps the requests together; this is covered
+  refreshed about every 5 s, but the bus was busier. Runtime `0.4.2` removes the cause; this is covered
   by an automated test and **not verified on hardware**.
 - A run of 30 minutes or more: **not run**; the kettle switches itself off.
 - Restart and connection loss with runtime `0.4.1`: **not run**. The November results are from the same

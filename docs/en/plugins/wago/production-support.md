@@ -114,7 +114,7 @@ editor, the server and the runtime accept that configuration and that the runtim
 with the recommended readings. That figure covers only wire time plus an assumed 25 ms meter turnaround per request.
 In practice a request takes much longer: in the December 2026 test with one meter, requests followed each other at about
 0.6 to 0.8 s. At that rate the 40 requests of ten meters take roughly half a minute per round (extrapolated, not tested),
-so set the poll interval to 30 s or more for ten meters. Not verified: a poll round with more than one meter, the RS-485 unit load of ten meters on one CC100 segment, the meter's response turnaround, and
+so set the poll interval to between 30 and 60 s for ten meters. Not verified: a poll round with more than one meter, the RS-485 unit load of ten meters on one CC100 segment, the meter's response turnaround, and
 which baud rates the CC100 RS-485 port supports beyond the 9600 baud used on the development device.
 
 ## Measured limits

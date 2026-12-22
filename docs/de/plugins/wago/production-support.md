@@ -123,7 +123,7 @@ etwa 2,4 s pro Abfragerunde mit den empfohlenen Messwerten. Diese Zahl umfasst n
 Antwortverzögerung des Messgeräts von 25 ms pro Anfrage. In der Praxis dauert eine Anfrage deutlich länger: Beim Test im
 Dezember 2026 mit einem Messgerät folgten die Anfragen im Abstand von etwa 0,6 bis 0,8 s aufeinander. In diesem Tempo
 dauern die 40 Anfragen von zehn Messgeräten rund eine halbe Minute pro Runde (hochgerechnet, nicht getestet). Stellen Sie
-das Abfrageintervall für zehn Messgeräte daher auf 30 s oder mehr. Nicht verifiziert: eine Abfragerunde mit mehr als einem
+das Abfrageintervall für zehn Messgeräte daher auf 30 bis 60 s. Nicht verifiziert: eine Abfragerunde mit mehr als einem
 Messgerät, die RS-485-Lasteinheiten (Unit Loads) von zehn Messgeräten an einem CC100-Segment, die Antwortverzögerung des
 Messgeräts und welche Baudraten die RS-485-Schnittstelle des CC100 über die auf dem Entwicklungsgerät verwendeten 9600 Baud
 hinaus unterstützt.

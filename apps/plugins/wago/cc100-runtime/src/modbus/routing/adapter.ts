@@ -380,7 +380,8 @@ export class ModbusDeviceRouter implements DeviceAdapter {
       this.outputSamples.clear();
       // Names, polling intervals and profile/revision versions are not physical source identity.
       for (const key of this.counters.keys()) if (!sources.has(key)) this.counters.delete(key);
-      for (const key of this.due.keys()) if (!key.startsWith('onboard:') && !sources.has(key)) this.due.delete(key);
+      // Every reading is due at once, so one that was just enabled shares its request block with the others.
+      for (const key of this.due.keys()) if (!key.startsWith('onboard:')) this.due.delete(key);
     };
   }
 

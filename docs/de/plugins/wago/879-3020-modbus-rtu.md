@@ -188,7 +188,7 @@ etwa 0,6 bis 0,8 s aufeinander, einschließlich der Zeit zum Veröffentlichen de
 4 Anfragen eines Messgeräts etwa 3 s und die 40 Anfragen von zehn Messgeräten rund eine halbe Minute. Der Wert für zehn
 Messgeräte ist aus einem Messgerät hochgerechnet und **nicht getestet**. Eine neue Runde beginnt erst, wenn die vorherige
 beendet ist; Messwerte treffen dann seltener ein als im Standard-Abfrageintervall von 5 s. Stellen Sie für zehn
-Messgeräte **Abfrageintervall (Sekunden)** auf 30 oder mehr. Die Zeile mit der vollständigen Zuordnung ist der günstigste Fall: Wenn eine zusammengefasste Anfrage eine Modbus-
+Messgeräte **Abfrageintervall (Sekunden)** auf einen Wert von 30 bis 60; über 90 s gelten Messwerte zwischen zwei Abfragen als veraltet. Die Zeile mit der vollständigen Zuordnung ist der günstigste Fall: Wenn eine zusammengefasste Anfrage eine Modbus-
 Ausnahme zurückgibt, liest die Laufzeit diesen Block erneut, Register für Register
 (`cc100-runtime/src/modbus/routing/adapter.ts`), was pro
 Register eine Anfrage und einen Prozessstart zusätzlich bedeutet. Aktivieren Sie nur die Messwerte, die Sie verwenden, bevor Sie die vollständige Zuordnung auf vielen Messgeräten aktivieren. Die Grenze für aktivierte Kanäle (256, integrierte E/A-Kanäle eingeschlossen) erlaubt zehn Messgeräte mit je bis zu 25
@@ -256,7 +256,7 @@ Nach dem verwalteten Laufzeit-Update stellte die Änderung der Parität von even
 unter Quarantäne gestellten Bus wieder her, ohne die CC100-Laufzeit neu zu starten. Alle fünf Messwert-
 Zeitstempel und Sequenzen schritten voran, ohne Lesefehler und mit einem online befindlichen Controller.
 Die Weboberfläche zeigte etwa 237 V, 0 A, 0 W, 697 Wh bezogene Energie
-und 0 Wh gelieferte Energie. Das Diagnose-Backend löscht einen Messwert-Lesefehler jetzt
+und 0 Wh eingespeiste Energie. Das Diagnose-Backend löscht einen Messwert-Lesefehler jetzt
 erst nach einer neueren erfolgreichen Erfassung, sodass alte Timeout-Flags wiederhergestellte Messwerte nicht
 mehr verdecken.
 
@@ -313,9 +313,11 @@ Offene Punkte:
 
 - Am 29. November blieb die Laufzeit (`0.3.15`) einmal für etwa 165 s stehen, während der Controller erreichbar
   blieb. Die Ursache ist nicht bekannt. Die Werte wurden als veraltet angezeigt, und die Laufzeit kam ohne
-  Reparatur zurück. Ein Ausgang, der 120 s nach dem Verbindungsverlust hätte abschalten sollen (`watchdog`), war
-  nach dem Neustart noch eingeschaltet. Das wurde danach behoben; die Korrektur ist durch automatisierte Tests
-  abgedeckt und **nicht an Hardware geprüft**.
+  Reparatur zurück. Ein Ausgang mit einer `watchdog`-Frist von 120 s war nach dem Neustart noch eingeschaltet.
+  Spätere Laufzeiten speichern den Beginn des Ausfalls, wenn sie ordnungsgemäß angehalten werden, und schalten einen
+  solchen Ausgang beim nächsten Start ab, wenn seine Frist abgelaufen ist. Solange keine Laufzeit läuft, bleibt der Ausgang eingeschaltet, und
+  nach einem Absturz zählen die 120 s ab dem Neustart. Das ist durch automatisierte Tests abgedeckt
+  und **nicht an Hardware geprüft**.
 - Genauigkeit von Leistung und Energie gegenüber einer bekannten Last oder einem Referenzmessgerät:
   **nicht ausgeführt**, weder hier noch beim
   [Test im Dezember](#test-am-vorführaufbau-dezember-2026).
@@ -362,8 +364,8 @@ bezogene Energie verglichen. Offene Punkte:
 - Prüfung der angezeigten Leistung für diese Last: **nicht ausgeführt** (kein Wert vom Typenschild, kein
   Referenzmessgerät).
 - Etwa vier Minuten nach Beginn des Laufs las die Laufzeit das Messgerät in mehr und kleineren Anfragen aus. Die
-  Werte wurden weiterhin etwa alle 5 s aktualisiert, aber der Bus war stärker belegt. Laufzeit `0.4.2` hält die
-  Anfragen zusammen; das ist durch einen automatisierten Test abgedeckt und **nicht an Hardware geprüft**.
+  Werte wurden weiterhin etwa alle 5 s aktualisiert, aber der Bus war stärker belegt. Laufzeit `0.4.2` behebt die
+  Ursache; das ist durch einen automatisierten Test abgedeckt und **nicht an Hardware geprüft**.
 - Ein Lauf von 30 Minuten oder länger: **nicht ausgeführt**; der Wasserkocher schaltet sich selbst ab.
 - Neustart und Verbindungsverlust mit Laufzeit `0.4.1`: **nicht ausgeführt**. Die Ergebnisse vom November
   stammen vom selben Controller mit Laufzeit `0.3.12`–`0.3.14`.
