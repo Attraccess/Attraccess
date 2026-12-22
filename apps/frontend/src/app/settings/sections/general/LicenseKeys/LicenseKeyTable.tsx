@@ -4,6 +4,7 @@ import {
   DataTable,
   DataTableColumn,
   DataTableErrorState,
+  I18nTransComponent,
   TableRowActions,
   useTranslations,
 } from '@attraccess/plugins-frontend-ui';
@@ -13,6 +14,13 @@ import { LicenseKeyStatus } from './LicenseKeyStatus';
 import { limitValue } from './licenseKeyText';
 import en from './en.json';
 import de from './de.json';
+
+/** Managed and development keys stand out from the ones entered by hand. */
+function sourceColor(source: LicenseKeyDto['source']) {
+  if (source === 'managed') return 'accent';
+  if (source === 'development') return 'warning';
+  return 'default';
+}
 
 interface LicenseKeyTableProps {
   /** In the order the keys were added; undefined while loading or after a failed load. */
@@ -39,14 +47,26 @@ export function LicenseKeyTable({ licenseKeys, isLoading, error, onRemove }: Rea
         <div className="flex flex-col">
           <span className="flex flex-wrap items-center gap-2">
             {t(`kind.${licenseKey.kind}`)}
-            <Chip size="sm" variant="soft" color={licenseKey.source === 'managed' ? 'accent' : 'default'}>
-              {t(licenseKey.source === 'managed' ? 'source.managed' : 'source.manual')}
+            <Chip size="sm" variant="soft" color={sourceColor(licenseKey.source)}>
+              {t(`source.${licenseKey.source}`)}
             </Chip>
           </span>
           <span className="font-mono text-xs text-muted">{licenseKey.id}</span>
           {licenseKey.source === 'managed' && (
             <span className="text-xs text-muted" data-cy={`license-key-managed-${licenseKey.id}`}>
               {t('source.managedHint')}
+            </span>
+          )}
+          {licenseKey.source === 'development' && (
+            <span className="text-xs text-muted" data-cy={`license-key-development-${licenseKey.id}`}>
+              <I18nTransComponent
+                t={t}
+                i18nKey="source.developmentHint"
+                components={{
+                  command: <code className="whitespace-nowrap">pnpm serve --license</code>,
+                  remove: <code className="whitespace-nowrap">pnpm dev:license --license=none</code>,
+                }}
+              />
             </span>
           )}
           {licenseKey.valid && (
@@ -96,9 +116,10 @@ export function LicenseKeyTable({ licenseKeys, isLoading, error, onRemove }: Rea
       id: 'actions',
       header: null,
       isActions: true,
-      // A managed key has no action: the license server removes it (the hint sits in the first column).
+      // A managed key has no action: the license server removes it; a development key goes with
+      // `pnpm serve --license=none` (the hints sit in the first column).
       cell: (licenseKey) =>
-        licenseKey.source === 'managed' ? null : (
+        licenseKey.source === 'managed' || licenseKey.source === 'development' ? null : (
           <TableRowActions
             itemName={`${t(`kind.${licenseKey.kind}`)} ${licenseKey.id}`}
             actions={[

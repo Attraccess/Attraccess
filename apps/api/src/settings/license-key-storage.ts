@@ -1,3 +1,4 @@
+import { ACCEPTS_TEST_LICENSES } from '../license/test-licenses.gate';
 import { APP_KEYS, APP_PARENT } from './constants';
 import type { SettingsStoreService } from './settings-store.service';
 
@@ -90,4 +91,25 @@ export async function writeManagedLicenseKeyState(
 export async function readAllStoredLicenseKeys(store: SettingsStoreService): Promise<string[]> {
   const [manual, managed] = await Promise.all([readStoredLicenseKeys(store), readManagedLicenseKeyState(store)]);
   return [...manual, ...(managed?.keys.map((entry) => entry.key) ?? [])];
+}
+
+/**
+ * The TEST keys `pnpm serve --license` stored. Builds that do not accept TEST keys never read the setting (the gate of
+ * license/test-licenses.gate.ts sits here, so no caller can skip it). A value that is not a list of strings counts as no
+ * keys.
+ */
+export async function readDevelopmentLicenseKeySetting(
+  store: SettingsStoreService,
+  acceptsTestLicenses: boolean = ACCEPTS_TEST_LICENSES,
+): Promise<string[]> {
+  if (!acceptsTestLicenses) return [];
+  const value = await store.getPlainSetting(APP_PARENT, APP_KEYS.developmentLicenseKeys);
+  if (!value) return [];
+  try {
+    const parsed: unknown = JSON.parse(value);
+    if (Array.isArray(parsed)) return parsed.filter((key): key is string => typeof key === 'string' && key !== '');
+  } catch {
+    // Not JSON: no keys.
+  }
+  return [];
 }

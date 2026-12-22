@@ -4,3 +4,12 @@
 *       @jappyjan
 # openapi-tools.ts holds the rules that decide which API operations AI clients may call. Changes need a security review.
 /apps/api/src/mcp/openapi-tools.ts @jappyjan
+# TEST licenses (ATT-1696): the build-time gate that lets only development builds accept keys signed with the committed
+# public TEST key, the key pair itself, the build settings that set the gate, and the image check that keeps the key out
+# of released images. A change here can make released builds accept TEST keys.
+/apps/api/src/license/test-licenses.gate.ts @jappyjan
+/apps/api/src/license/test-only-worthless-license-public-key.ts @jappyjan
+/scripts/dev/test-license/ @jappyjan
+/apps/api/webpack.config.js @jappyjan
+/apps/api/project.json @jappyjan
+/scripts/checks/verify-server-image.mjs @jappyjan

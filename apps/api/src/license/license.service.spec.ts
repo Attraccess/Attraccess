@@ -19,6 +19,7 @@ describe('LicenseService', () => {
   let settingsServiceGetLicenseKeysMock: jest.Mock;
   let managedStateMock: jest.Mock;
   let settingsServiceGetBackendUrlMock: jest.Mock;
+  let developmentKeysMock: jest.Mock;
 
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
@@ -36,6 +37,7 @@ describe('LicenseService', () => {
             getLicenseKeys: (settingsServiceGetLicenseKeysMock = jest.fn()),
             getManagedLicenseKeyState: (managedStateMock = jest.fn().mockResolvedValue(null)),
             getUrl: (settingsServiceGetBackendUrlMock = jest.fn().mockResolvedValue(null)),
+            getDevelopmentLicenseKeys: (developmentKeysMock = jest.fn().mockResolvedValue(['test-key'])),
           },
         },
       ],
@@ -54,6 +56,21 @@ describe('LicenseService', () => {
   const baseAppConfig = {
     LICENSO_PUBLIC_KEY: 'public-key',
   } as AppConfigType;
+
+  it('never reads the TEST keys of `pnpm serve --license` outside development builds', async () => {
+    configServiceGetMock.mockReturnValue({ ...baseAppConfig });
+    settingsServiceGetLicenseKeysMock.mockResolvedValue([NON_PROFIT_KEY]);
+    const warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+
+    const states = await service.getLicenseKeyStates();
+    await service.verifyStoredKeysAtStartup();
+
+    expect(states.map((state) => state.source)).toEqual(['manual']);
+    await expect(service.usesDevelopmentLicense()).resolves.toBe(false);
+    expect(developmentKeysMock).not.toHaveBeenCalled();
+    expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('Development build'));
+    warn.mockRestore();
+  });
 
   it('throws LicenseError when app config is missing', async () => {
     configServiceGetMock.mockReturnValue(undefined);
