@@ -6,9 +6,9 @@
   "main": "./src/index.js",
   "types": "./src/index.d.ts",
   "dependencies": {
-    "@nx/devkit": "24.0.6",
+    "@nx/devkit": "24.1.1",
     "tslib": "^2.3.0",
-    "@nx/nest": "24.0.6"
+    "@nx/nest": "24.1.1"
   },
   "generators": "./generators.json"
 }

@@ -345,7 +345,7 @@ export class SumUpService {
 
     try {
       const checkout = await this.externalCallTimer.time('sumup', 'checkout', () =>
-        sumUp.readers.createCheckout(merchantCode, readerId, {
+        sumUp.readers.checkouts.create(merchantCode, readerId, {
           description: 'Attraccess Top-up',
           total_amount: {
             currency,

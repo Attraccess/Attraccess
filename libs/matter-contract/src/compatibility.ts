@@ -37,7 +37,7 @@ export const COMPATIBILITY_TABLE: readonly SupportedCombination[] = [
     attraccess: '^2.1.0-beta.0',
     plugin: '0.5.4-alpha.0',
     sidecar: '0.5.4-alpha.0',
-    matterJs: '0.18.0',
+    matterJs: '0.18.2',
   },
 ];
 

@@ -39,7 +39,7 @@ const entry = {
   attraccess: '^2.0.0',
   plugin: '0.5.1-alpha.0',
   sidecar: '0.5.1-alpha.0',
-  matterJs: '0.18.0',
+  matterJs: '0.18.2',
 };
 const baseStatus: ConnectionStatus = {
   state: 'not_configured',
@@ -120,7 +120,7 @@ describe('MatterPage', () => {
         state: 'connected',
         sidecar: {
           sidecar: '0.5.1-alpha.0',
-          matterJs: '0.18.0',
+          matterJs: '0.18.2',
           wireVersion: 1,
           build: { version: '0.5.1-alpha.0+abc' },
         },
@@ -129,7 +129,7 @@ describe('MatterPage', () => {
     );
     expect(await screen.findByText('Connected')).toBeInTheDocument();
     expect(screen.getByText('0.5.1-alpha.0')).toBeInTheDocument();
-    expect(screen.getByText('0.18.0')).toBeInTheDocument();
+    expect(screen.getByText('0.18.2')).toBeInTheDocument();
     // Explained once in the status card; the settings form below only has its "?" button.
     expect(document.querySelectorAll('[data-cy="matter-term-sidecar-short"]')).toHaveLength(1);
     expect(byCy('matter-term-sidecar-short')).toHaveTextContent('The sidecar is a small separate service');
@@ -175,7 +175,7 @@ describe('MatterPage', () => {
           message: 'Not a supported combination.',
           correlationId: null,
           details: {
-            received: { attraccess: '2.0.0', plugin: '0.5.1-alpha.0', sidecar: '9.9.9', matterJs: '0.18.0' },
+            received: { attraccess: '2.0.0', plugin: '0.5.1-alpha.0', sidecar: '9.9.9', matterJs: '0.18.2' },
           },
         },
       },

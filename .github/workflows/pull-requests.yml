@@ -200,7 +200,7 @@ jobs:
       - name: Check formatting
         if: ${{ !cancelled() }}
         run: pnpm format:check
-      # Blocking, all severities, prod and dev: only GHSAs listed (with a reason) under auditConfig.ignoreGhsas in
+      # Blocking, all severities, prod and dev: only GHSAs listed (with a reason) under audit.ignore in
       # pnpm-workspace.yaml may stay open. Last, and also after a failed step: a newly published advisory must not
       # hide the change's own lint and typecheck results, nor they the advisory.
       - name: Audit dependencies
