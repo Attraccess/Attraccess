@@ -1,13 +1,12 @@
 import { existsSync } from 'node:fs';
 import type { DataSource } from 'typeorm';
-import { decryptToken, type Keyring } from '../../scripts/lib/main-secret.mjs';
-import { resolveDatabasePath } from '../config/storage-path';
-import { createSqliteSource } from '../database/sqlite/sqlite-source';
+import { decryptToken, type Keyring } from '../../../scripts/lib/main-secret.mjs';
+import { resolveDatabasePath } from '../../config/storage-path';
+import type { PendingSqlite } from '../../main-secret/startup-conversion';
+import { createSqliteSource } from './sqlite-source';
 
 const TOKEN = /^v1\.[A-Za-z0-9_-]{39,}$/;
 const quote = (name: string) => `"${name.replaceAll('"', '""')}"`;
-
-export type SqliteState = 'none' | 'plain' | 'readable' | 'unreadable';
 
 const opens = (keyring: Keyring, token: string): boolean => {
   try {
@@ -22,7 +21,7 @@ const opens = (keyring: Keyring, token: string): boolean => {
  * Whether the given secrets open the encrypted values of a SQLite installation that still has to be imported. The
  * import rewrites that file, so a missing or wrong secret has to be found before. Only reads.
  */
-export async function inspectPendingSqlite(keyrings: Keyring[], file = resolveDatabasePath()): Promise<SqliteState> {
+export async function inspectPendingSqlite(keyrings: Keyring[], file = resolveDatabasePath()): Promise<PendingSqlite> {
   if (!existsSync(file)) return 'none';
   const source = createSqliteSource(file, { readonly: true, fileMustExist: true } as object);
   await source.initialize();
@@ -33,8 +32,8 @@ export async function inspectPendingSqlite(keyrings: Keyring[], file = resolveDa
   }
 }
 
-async function inspect(source: DataSource, keyrings: Keyring[]): Promise<SqliteState> {
-  let state: SqliteState = 'plain';
+async function inspect(source: DataSource, keyrings: Keyring[]): Promise<PendingSqlite> {
+  let state: PendingSqlite = 'plain';
   const tables: { name: string }[] = await source.query(
     `SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%' AND name <> 'audit_log'`,
   );

@@ -1,8 +1,8 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { encryptToken, sessionSecretKeyring } from '../../scripts/lib/main-secret.mjs';
-import { createSqliteSource } from '../database/sqlite/sqlite-source';
+import { encryptToken, sessionSecretKeyring } from '../../../scripts/lib/main-secret.mjs';
+import { createSqliteSource } from './sqlite-source';
 import { inspectPendingSqlite } from './sqlite-precheck';
 
 describe('inspectPendingSqlite', () => {

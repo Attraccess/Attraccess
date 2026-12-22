@@ -40,9 +40,12 @@ import {
   readMovedSettings,
   UPDATE_DOCS_URL,
 } from './moved-variables';
-import { inspectPendingSqlite } from './sqlite-precheck';
 
 const logger = new Logger('MainSecret');
+
+/** Whether an earlier SQLite installation still has to be imported, and whether the known secrets open its data. */
+export type PendingSqlite = 'none' | 'plain' | 'readable' | 'unreadable';
+type InspectPendingSqlite = (keyrings: Keyring[]) => Promise<PendingSqlite>;
 
 /** The values of the moved variables at the conversion, so a restored older backup is converted with them again. */
 const PREVIOUS_SETTINGS_FILE = 'previous-settings.json';
@@ -85,7 +88,11 @@ export interface PreparedSecret {
  *
  * The caller holds the migration lock, so instances that start together take turns.
  */
-export async function prepareMainSecret(client: Client, env: NodeJS.ProcessEnv = process.env): Promise<PreparedSecret> {
+export async function prepareMainSecret(
+  client: Client,
+  inspectPendingSqlite: InspectPendingSqlite,
+  env: NodeJS.ProcessEnv = process.env,
+): Promise<PreparedSecret> {
   const directory = mainSecretDirectory(env);
   const stored = readMainSecret(directory);
   const keyCheck = await readKeyCheck(client);
@@ -98,11 +105,12 @@ export async function prepareMainSecret(client: Client, env: NodeJS.ProcessEnv =
     // The secret was changed on purpose, and this is the state from before (a restored backup, or an interrupted change).
     return { finish: () => moveToStoredSecret(client, env, stored, older) };
   }
-  return prepareConversion(client, env, directory, stored, previous);
+  return prepareConversion(client, inspectPendingSqlite, env, directory, stored, previous);
 }
 
 async function prepareConversion(
   client: Client,
+  inspectPendingSqlite: InspectPendingSqlite,
   env: NodeJS.ProcessEnv,
   directory: string,
   stored: string | null,

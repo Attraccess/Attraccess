@@ -4,6 +4,7 @@ import type { DataSource, DataSourceOptions } from 'typeorm';
 import { useEphemeralMainSecret } from '../../main-secret/main-secret';
 import { refuseRemovedVariables } from '../../main-secret/moved-variables';
 import { checkMainSecret, prepareMainSecret } from '../../main-secret/startup-conversion';
+import { inspectPendingSqlite } from '../sqlite/sqlite-precheck';
 import { resolveDatabaseBackend } from '../backend/resolve-database-backend';
 import { acquireAdvisoryLock, POSTGRES_MIGRATION_LOCK_KEY } from './postgres-advisory-lock';
 import { parsePostgresConfig, redactDatabaseUrl, sslOption, type PostgresConfig } from './postgres-config';
@@ -70,7 +71,7 @@ export async function migrateDatabaseAtStartup(): Promise<void> {
   );
   try {
     await withClient(config, async (client) => {
-      const prepared = await prepareMainSecret(client);
+      const prepared = await prepareMainSecret(client, inspectPendingSqlite);
       await runMigrations();
       await prepared.finish();
     });
