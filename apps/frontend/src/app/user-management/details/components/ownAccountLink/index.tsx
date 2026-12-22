@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom';
+import { Link } from '@heroui/react';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { type AccountSection, accountSectionPath } from '../../../../account/accountSections';
 import de from './de.json';
@@ -15,7 +15,7 @@ export function OwnAccountLink({ section }: Readonly<OwnAccountLinkProps>) {
   return (
     <div className="flex flex-col items-start gap-1 text-sm">
       <p className="text-muted">{t(`${section}.hint`)}</p>
-      <Link to={accountSectionPath(section)} className="link" data-cy={`own-account-link-${section}`}>
+      <Link href={accountSectionPath(section)} data-cy={`own-account-link-${section}`}>
         {t(`${section}.link`)}
       </Link>
     </div>

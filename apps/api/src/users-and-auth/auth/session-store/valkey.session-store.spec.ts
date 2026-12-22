@@ -53,7 +53,10 @@ describe('ValkeySessionStore', () => {
     client.eval.mockResolvedValueOnce(1).mockResolvedValueOnce(0);
     expect(await store.revokeAllUserSessions(7)).toBe(1);
     expect(await store.revokeAllUserSessions(7)).toBe(0);
-    expect(client.eval).toHaveBeenCalledWith(expect.any(String), 1, 'user_sessions:7', now.getTime());
+    expect(client.eval).toHaveBeenCalledWith(expect.any(String), 1, 'user_sessions:7', now.getTime(), '');
+    client.eval.mockResolvedValueOnce(1);
+    expect(await store.revokeAllUserSessions(7, 'kept')).toBe(1);
+    expect(client.eval).toHaveBeenLastCalledWith(expect.any(String), 1, 'user_sessions:7', now.getTime(), 'kept');
   });
   it('validates hashed tokens, removes expired entries, and loads the matching user', async () => {
     client.hgetall
