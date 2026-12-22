@@ -15,6 +15,7 @@ import {
   UseGetLicenseInformationKeyFn,
   UseGetLicenseServerStatusKeyFn,
   UseListLicenseKeysKeyFn,
+  SystemSettingsDto,
   UpdateServerSettingsDto,
   useUpdateResourceVisibilitySettings,
   useUpdateSystemSettings,
@@ -67,6 +68,27 @@ const activityVisibilityHintKey = (isError: boolean, mode: ResourceActivityVisib
   return 'inputs.activityVisibility.description';
 };
 
+/** The stored application settings, with what the form shows while there are none. */
+const savedAppValues = (settings: SystemSettingsDto | undefined) => ({
+  savedUrl: settings?.app.url ?? '',
+  savedPublicUrl: settings?.app.publicInternetUrl ?? '',
+  savedLanguage: settings?.app.defaultLanguage ?? 'de',
+});
+
+/** The draft as it is sent: `null` clears the stored address. */
+const withTrimmedFrontendUrl = (draft: UpdateServerSettingsDto): UpdateServerSettingsDto =>
+  draft.frontendUrl === undefined ? draft : { ...draft, frontendUrl: draft.frontendUrl?.trim() || null };
+
+/** The messages for the two addresses, or `null`: the application URL is required, the public one is not. */
+const urlErrors = (t: (key: string) => string, url: string, publicUrl: string) => {
+  const required = url ? null : t('inputs.url.errors.required');
+  const invalid = isHttpUrl(url) ? null : t('inputs.url.errors.invalid');
+  return {
+    urlError: required ?? invalid,
+    publicUrlError: publicUrl && !isHttpUrl(publicUrl) ? t('inputs.publicInternetUrl.errors.invalid') : null,
+  };
+};
+
 export function GeneralSection() {
   const { t, tExists } = useTranslations({
     en: { ...en, api: API_ERROR_TRANSLATIONS_EN },
@@ -92,12 +114,10 @@ export function GeneralSection() {
   const [hasAttemptedSave, setHasAttemptedSave] = useState(false);
 
   // Same query/mutation contract as the old AppSettingsForm — only the presentation changed.
-  const savedUrl = settings?.app.url ?? '';
-  const savedPublicUrl = settings?.app.publicInternetUrl ?? '';
+  const { savedUrl, savedPublicUrl, savedLanguage } = savedAppValues(settings);
 
   const url = draft.url ?? savedUrl;
   const publicInternetUrl = draft.publicInternetUrl ?? savedPublicUrl;
-  const savedLanguage = settings?.app.defaultLanguage ?? 'de';
   const defaultLanguage = draft.defaultLanguage ?? savedLanguage;
   const savedActivityVisibility = visibilitySettings?.activityVisibility;
   const activityVisibility = draft.activityVisibility ?? savedActivityVisibility;
@@ -135,11 +155,7 @@ export function GeneralSection() {
   const isAppDirty = url !== savedUrl || publicInternetUrl !== savedPublicUrl || defaultLanguage !== savedLanguage;
   const isVisibilityDirty = activityVisibility !== savedActivityVisibility || listVisibility !== savedListVisibility;
   const savedServer = settings?.server;
-  const serverChanges = changedServerSettings(savedServer, {
-    ...serverDraft,
-    // `null` clears the stored address.
-    ...(serverDraft.frontendUrl === undefined ? {} : { frontendUrl: serverDraft.frontendUrl?.trim() || null }),
-  });
+  const serverChanges = changedServerSettings(savedServer, withTrimmedFrontendUrl(serverDraft));
   const isServerDirty = Object.keys(serverChanges).length > 0;
   const serverProblems = savedServer ? serverFieldProblems({ ...savedServer, ...serverChanges }) : [];
   const changeServer = (change: UpdateServerSettingsDto) => setServerDraft((current) => ({ ...current, ...change }));
@@ -153,13 +169,7 @@ export function GeneralSection() {
   // calls `e.preventDefault()` and blanks `title`), so nothing would be shown unless a `<FieldError>`
   // has text to render. Native messages also follow the *browser* locale, which would hand a German
   // string to an operator running the UI in English.
-  const urlError = !trimmedUrl
-    ? t('inputs.url.errors.required')
-    : !isHttpUrl(trimmedUrl)
-      ? t('inputs.url.errors.invalid')
-      : null;
-  const publicUrlError =
-    trimmedPublicUrl && !isHttpUrl(trimmedPublicUrl) ? t('inputs.publicInternetUrl.errors.invalid') : null;
+  const { urlError, publicUrlError } = urlErrors(t, trimmedUrl, trimmedPublicUrl);
 
   const handleSave = async () => {
     if (isSaving) return;
