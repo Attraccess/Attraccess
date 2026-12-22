@@ -107,10 +107,14 @@ export function ResourceUsageSession({
 
   const { data: introducers, isLoading: isLoadingIntroducers } = useResourceIntroducerNames(resourceId);
 
-  const { data: activeSessionResponse, isLoading: isLoadingSession } = useResourceUsageGetActiveSession(
-    { path: { resourceId } },
-    undefined,
-  );
+  const {
+    data: activeSessionResponse,
+    isLoading: isSessionPending,
+    isFetched: isSessionFetched,
+  } = useResourceUsageGetActiveSession({ path: { resourceId } }, undefined);
+  // Only the first load counts: a refused read (users without resources.read) reads as loading again whenever it is
+  // repeated on window focus or live reconnect, and the spinner would remount the card and close its drawers.
+  const isLoadingSession = isSessionPending && !isSessionFetched;
 
   const activeSession = useMemo(() => activeSessionResponse?.usage, [activeSessionResponse]);
 

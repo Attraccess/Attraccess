@@ -60,6 +60,7 @@ async function open(supervisionMode = SupervisionMode.SUPERVISION_ALLOWED) {
       </MemoryRouter>
     </QueryClientProvider>,
   );
+  return queryClient;
 }
 
 /** Lets a stretch of time pass, long enough for retries and the 10-second refresh. */
@@ -100,6 +101,21 @@ describe('ResourceUsageSession introducer names', () => {
     expect(network.namesRequests).toBe(0);
     expect(notice).toBeInTheDocument();
     expect(askButton()).not.toBeInTheDocument();
+  });
+
+  it('keeps the content mounted when a window focus or live reconnect repeats the refused reads', async () => {
+    const queryClient = await open();
+    await pass(1000);
+    const notice = screen.getByText('You need an introduction first');
+
+    await act(async () => {
+      void queryClient.invalidateQueries();
+    });
+    await pass(50);
+
+    expect(notice).toBeInTheDocument();
+    await pass(1000);
+    expect(notice).toBeInTheDocument();
   });
 
   it('asks once when the server refuses with 403 and keeps the content mounted', async () => {
