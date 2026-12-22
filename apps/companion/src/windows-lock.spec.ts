@@ -1,5 +1,5 @@
 // jest.mock is hoisted before imports — keep it here.
-/* eslint-disable import/first */
+/* eslint-disable import-x/first */
 jest.mock('child_process', () => ({ execFile: jest.fn() }));
 
 import { execFile } from 'child_process';

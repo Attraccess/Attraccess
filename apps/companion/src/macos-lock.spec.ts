@@ -1,6 +1,6 @@
 // jest.mock calls are hoisted by ts-jest before any module loads,
 // so placing them before the imports they depend on is correct here.
-/* eslint-disable import/first */
+/* eslint-disable import-x/first */
 jest.mock('electron', () => ({
   systemPreferences: {
     isTrustedAccessibilityClient: jest.fn().mockReturnValue(true),

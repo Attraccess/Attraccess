@@ -343,15 +343,14 @@ export class SumUpService {
       this.logger.debug('setting returl_url for sumup checkout', { returnUrl });
     }
 
+    // SDK 0.2.6 no longer types `minor_unit`. It is still sent, so the request stays what SumUp has been getting.
+    const totalAmount = { currency, value: amount, minor_unit: minorUnit };
+
     try {
       const checkout = await this.externalCallTimer.time('sumup', 'checkout', () =>
         sumUp.readers.checkouts.create(merchantCode, readerId, {
           description: 'Attraccess Top-up',
-          total_amount: {
-            currency,
-            value: amount,
-            minor_unit: minorUnit,
-          },
+          total_amount: totalAmount,
           ...(returnUrl ? { return_url: returnUrl } : {}),
         }),
       );
