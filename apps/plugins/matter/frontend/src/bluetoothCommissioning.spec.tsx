@@ -180,22 +180,14 @@ async function openBluetoothStep(code = MANUAL_11) {
 /** Waits that cover a loaded machine (the whole Nx run in parallel); the defaults are 1 s. */
 const SLOW = { timeout: 5_000 };
 
-/**
- * Chooses the device through its row menu and waits until the picker shows it. On a loaded machine the menu's opening
- * animation can swallow the first press on its item, so the choice is tried again (choosing is idempotent).
- */
-async function chooseFromRowMenu(user: ReturnType<typeof userEvent.setup>, row: HTMLElement, address = DEVICE) {
-  for (let attempt = 1; ; attempt++) {
-    await user.click(within(row).getByRole('button'));
-    await user.click(await screen.findByTestId(`matter-reader-device-choose-${address}`, {}, SLOW));
-    try {
-      await within(row).findByTestId('matter-reader-device-chosen', {}, { timeout: 2_000 });
-      await waitFor(() => expect(screen.queryByRole('menu')).not.toBeInTheDocument(), SLOW);
-      return;
-    } catch (error) {
-      if (attempt === 3) throw error;
-    }
-  }
+/** The card the picker shows as chosen: the list's selected option. */
+const chosenCard = () => document.querySelector('[data-cy="matter-reader-devices"] [aria-selected="true"]');
+const findChosenCard = () => waitFor(() => expect(chosenCard()).not.toBeNull(), SLOW);
+
+/** Chooses a device by clicking its card and waits until the picker shows it as selected. */
+async function chooseCard(user: ReturnType<typeof userEvent.setup>, card: HTMLElement) {
+  await user.click(card);
+  await waitFor(() => expect(card).toHaveAttribute('aria-selected', 'true'), SLOW);
 }
 
 /**
@@ -478,8 +470,11 @@ describe('the reader path', () => {
     await waitFor(() => expect(bluetooth.scanBleReader).toHaveBeenCalledWith(1), SLOW);
     const row = await screen.findByTestId(`matter-reader-device-${DEVICE}`, {}, SLOW);
     expect(within(row).getByTestId('matter-reader-device-match')).toHaveTextContent('Matches the code');
-    expect(within(row).getByTestId('matter-reader-device-chosen')).toBeInTheDocument();
+    expect(row).toHaveAttribute('aria-selected', 'true');
     expect(row).toHaveTextContent('Strong');
+    expect(row).toHaveTextContent('Found by Workshop');
+    expect(screen.queryByRole('radio', { name: /C0:FF/ })).not.toBeInTheDocument();
+    expect(within(screen.getByTestId('matter-reader-devices')).queryByRole('checkbox')).not.toBeInTheDocument();
     const other = screen.getByTestId('matter-reader-device-C0:FF:EE:00:00:02');
     expect(within(other).queryByTestId('matter-reader-device-match')).not.toBeInTheDocument();
     expect(other).toHaveTextContent('Medium');
@@ -526,7 +521,7 @@ describe('the reader path', () => {
     const user = await openBluetoothStep();
     const row = await screen.findByTestId(`matter-reader-device-${DEVICE}`, {}, SLOW);
     expect(screen.queryByTestId('matter-reader-mismatch')).not.toBeInTheDocument();
-    await chooseFromRowMenu(user, row);
+    await chooseCard(user, row);
     expect(await screen.findByTestId('matter-reader-mismatch')).toHaveTextContent(
       'This does not look like the device the code belongs to.',
     );
@@ -551,11 +546,63 @@ describe('the reader path', () => {
     expect(screen.getByTestId('matter-bluetooth-carrier')).toHaveTextContent('Connects through an Attractap reader.');
     expect(bluetooth.scanBleReader).not.toHaveBeenCalled();
     await user.click(within(screen.getByTestId('matter-reader-1')).getByRole('radio'));
-    expect(await screen.findByTestId('matter-reader-device-chosen', {}, SLOW)).toBeInTheDocument();
-    bluetooth.scanBleReader.mockResolvedValueOnce({ devices: [] });
+    await findChosenCard();
+    // The other reader finds the same device, but not fitting the code: the choice is dropped, not carried over.
+    bluetooth.scanBleReader.mockResolvedValueOnce({
+      devices: [{ address: DEVICE, addressType: 'random', rssi: -58, discriminator: 0x123, vendorId: 1, productId: 2 }],
+    });
     await user.click(within(screen.getByTestId('matter-reader-3')).getByRole('radio'));
     await waitFor(() => expect(bluetooth.scanBleReader).toHaveBeenCalledWith(3), SLOW);
-    expect(screen.queryByTestId('matter-reader-device-chosen')).not.toBeInTheDocument();
+    const card = await screen.findByTestId(`matter-reader-device-${DEVICE}`, {}, SLOW);
+    expect(card).toHaveTextContent('Found by Hall');
+    expect(card).toHaveAttribute('aria-selected', 'false');
+    expect(chosenCard()).toBeNull();
+  });
+
+  it('keeps a device picked while Search again runs, even when the new scan finds one that fits', async () => {
+    const OTHER = 'C0:FF:EE:00:00:09';
+    const twoFitting = {
+      devices: [
+        { address: DEVICE, addressType: 'random', rssi: -58, discriminator: fitting, vendorId: 1, productId: 2 },
+        { address: OTHER, addressType: 'random', rssi: -60, discriminator: fitting, vendorId: 1, productId: 2 },
+      ],
+    };
+    bluetooth.scanBleReader.mockResolvedValueOnce(twoFitting);
+    const user = await openBluetoothStep();
+    const other = await screen.findByTestId(`matter-reader-device-${OTHER}`, {}, SLOW);
+    // Two fit: nothing is chosen for the person.
+    expect(chosenCard()).toBeNull();
+    let finish: (value: unknown) => void = () => undefined;
+    bluetooth.scanBleReader.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    await user.click(screen.getByTestId('matter-reader-scan'));
+    await chooseCard(user, other);
+    finish({
+      devices: [
+        { address: DEVICE, addressType: 'random', rssi: -58, discriminator: fitting, vendorId: 1, productId: 2 },
+        { address: OTHER, addressType: 'random', rssi: -60, discriminator: 0x123, vendorId: 1, productId: 2 },
+      ],
+    });
+    await waitFor(() => expect(screen.getByTestId('matter-reader-scan')).not.toHaveAttribute('data-pending'), SLOW);
+    expect(chosenCard()).toHaveAttribute('data-cy', `matter-reader-device-${OTHER}`);
+  });
+
+  it('keeps the found devices in view while Search again runs', async () => {
+    const user = await openBluetoothStep();
+    await findChosenCard();
+    const card = chosenCard();
+    let finish: (value: unknown) => void = () => undefined;
+    bluetooth.scanBleReader.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+    await user.click(screen.getByTestId('matter-reader-scan'));
+    await waitFor(() => expect(screen.getByTestId('matter-reader-scan')).toHaveAttribute('data-pending', 'true'));
+    expect(card).toBeInTheDocument();
+    expect(card).toHaveAttribute('aria-selected', 'true');
+    finish({
+      devices: [
+        { address: DEVICE, addressType: 'random', rssi: -58, discriminator: fitting, vendorId: 1, productId: 2 },
+      ],
+    });
+    await waitFor(() => expect(screen.getByTestId('matter-reader-scan')).not.toHaveAttribute('data-pending'), SLOW);
+    expect(chosenCard()).toHaveAttribute('data-cy', `matter-reader-device-${DEVICE}`);
   });
 
   it('marks the device that fits a QR code by its full discriminator', async () => {
@@ -579,10 +626,44 @@ describe('the reader path', () => {
     expect(
       within(screen.getByTestId('matter-reader-device-C0:FF:EE:00:00:03')).queryByTestId('matter-reader-device-match'),
     ).not.toBeInTheDocument();
-    expect(await within(row).findByTestId('matter-reader-device-chosen')).toBeInTheDocument();
+    await waitFor(() => expect(row).toHaveAttribute('aria-selected', 'true'), SLOW);
   });
 
-  it('picks a device by pressing its row', async () => {
+  it('lists the devices strongest first, unknown last, and scrolls a long list inside a fixed height', async () => {
+    const device = (n: number, rssi?: number, name?: string) => ({
+      address: `C0:FF:EE:01:00:${String(n).padStart(2, '0')}`,
+      addressType: 'random',
+      ...(rssi === undefined ? {} : { rssi }),
+      ...(name ? { name } : {}),
+      discriminator: 0x123,
+      vendorId: 1,
+      productId: 2,
+    });
+    const found = [
+      device(1),
+      device(2, -90),
+      device(3, -50, 'Zeta'),
+      device(4, -50, 'Alpha'),
+      ...Array.from({ length: 8 }, (_, i) => device(10 + i, -70 - i)),
+    ];
+    bluetooth.scanBleReader.mockResolvedValue({ devices: found });
+    await openBluetoothStep();
+    const list = await screen.findByTestId('matter-reader-devices', {}, SLOW);
+    const order = within(list)
+      .getAllByRole('option')
+      .map((card) => card.getAttribute('data-cy'));
+    expect(order[0]).toBe('matter-reader-device-C0:FF:EE:01:00:04');
+    expect(order[1]).toBe('matter-reader-device-C0:FF:EE:01:00:03');
+    expect(order.at(-1)).toBe('matter-reader-device-C0:FF:EE:01:00:01');
+    expect(order).toHaveLength(12);
+    // The device without a signal value says so in words.
+    expect(within(list).getAllByRole('option').at(-1)).toHaveTextContent('Signal: Unknown');
+    // A visible caption names the grid.
+    expect(screen.getByRole('listbox', { name: 'Devices near the reader' })).toBe(list);
+    expect(list.style.maxHeight).toBe('min(36rem, 60dvh)');
+  });
+
+  it('picks a device by clicking its card', async () => {
     bluetooth.scanBleReader.mockResolvedValue({
       devices: [{ address: DEVICE, addressType: 'random', rssi: -90, discriminator: 0x123, vendorId: 1, productId: 2 }],
     });
@@ -590,7 +671,7 @@ describe('the reader path', () => {
     const row = await screen.findByTestId(`matter-reader-device-${DEVICE}`, {}, SLOW);
     expect(row).toHaveTextContent('Weak');
     await user.click(within(row).getByText(DEVICE));
-    expect(await within(row).findByTestId('matter-reader-device-chosen', {}, SLOW)).toBeInTheDocument();
+    await waitFor(() => expect(row).toHaveAttribute('aria-selected', 'true'), SLOW);
   });
 
   it('shows only the newest scan', async () => {
@@ -616,7 +697,7 @@ describe('the reader path', () => {
     });
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(screen.queryByTestId(`matter-reader-device-${DEVICE}`)).not.toBeInTheDocument();
-    expect(screen.queryByTestId('matter-reader-device-chosen')).not.toBeInTheDocument();
+    expect(chosenCard()).toBeNull();
   });
 
   it('says what is wrong with the Wi-Fi name and password', async () => {
@@ -653,7 +734,7 @@ describe('the reader path', () => {
     );
     const user = await enterCode(MANUAL_11);
     await screen.findByTestId('matter-bluetooth-step', {}, SLOW);
-    await screen.findByTestId('matter-reader-device-chosen', {}, SLOW);
+    await findChosenCard();
     await fillWifi(user);
     commissioning.getSession.mockResolvedValue(wifiFailed);
     await user.click(screen.getByTestId('matter-bluetooth-start'));
@@ -668,7 +749,7 @@ describe('the reader path', () => {
 
   it('forgets the Wi-Fi name when the page is left, so the next person signing in on this tab starts empty', async () => {
     const user = await openBluetoothStep();
-    await screen.findByTestId('matter-reader-device-chosen', {}, SLOW);
+    await findChosenCard();
     await fillWifi(user);
     await user.click(screen.getByTestId('matter-bluetooth-start'));
     await waitFor(() => expect(commissioning.startCommissioning).toHaveBeenCalledTimes(2), SLOW);

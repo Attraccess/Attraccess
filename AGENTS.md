@@ -127,6 +127,12 @@ dropdown whose value lives in the URL with sort, search and page; a yes/no filte
 switch. A filter editor too rich for a dropdown is a `kind: 'custom'` filter. The `toolbar` slot is only for other
 controls, such as a create button.
 
+Choosing one or more items (pick a device, a reader, an option to act on) is a `SelectableCardList` from
+`@attraccess/plugins-frontend-ui` (`selectionMode` `single` or `multiple`): a responsive grid of cards, not a `DataTable`
+with row actions or a radio/checkbox column, and not a single-column list. A card is selected by a click anywhere on it,
+and the selection shows as the card's border, with no radio or checkbox. Tables stay for lists of items you open or
+manage.
+
 Structure: a component reads its own data or takes a small explicit props interface; never type props or helpers
 with `ReturnType<typeof useX>` (lint rejects it). Keep a `use*State` hook only for state several components share, next
 to its owner with a one-line JSDoc naming them. One component or hook per file, named after its export.

@@ -130,7 +130,7 @@ When a resource is no longer in the new scope, its overrides for this form are r
 
 ## Viewing Submissions
 
-The **Submissions** tab of a form lists all its submissions, newest first, with date, user, resource and action. Expand a row to see the answers. Photos appear as thumbnails; click one to see it full size. Filter by resource to see the answers given on one resource. From a resource's **Settings** → **Forms**, **Submissions** in the **⋮** menu of a form's row opens this list already filtered to that resource.
+The **Submissions** tab of a form lists all its submissions, newest first, with date, user, resource and action. Click a row to open the submission in a side panel with its answers. Photos appear as thumbnails; click one to see it full size. **Previous** and **Next** in the panel go through the submissions in the order of the list, across pages. Filter by resource to see the answers given on one resource. From a resource's **Settings** → **Forms**, **Submissions** in the **⋮** menu of a form's row opens this list already filtered to that resource.
 
 ## Deleting a Form
 

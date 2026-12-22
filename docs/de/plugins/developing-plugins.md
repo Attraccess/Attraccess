@@ -1832,6 +1832,7 @@ Plugins wie der Kern aussehen und sich verhalten, statt eigene Kopien mitzubring
 | `ConfirmableButton`                                     | Button, der vor seiner Aktion in einem `StatusDialog` um Bestätigung bittet       |
 | `TableRowActions`, `TableActionsColumnHeader`           | Aktionen einer Tabellenzeile: ⋮-Menü in der letzten Spalte „Aktionen“             |
 | `DataTable`, `useTableUrlState`, `useServerTableQuery`  | Jede Tabelle: sortierbare Spalten, Suche, Filter, Seiten, Leer- und Fehlerzustand |
+| `SelectableCardList`                                    | Elemente aus einem Raster von Karten auswählen, ohne Radio oder Checkbox          |
 | `DeleteConfirmationModal`                               | **Veraltet**: nutzen Sie `ConfirmableButton`                                      |
 | `StandardModal`, `StandardDrawer`                       | Umfangreichere Modals und Drawer (Formulare, Listen)                              |
 | `Button`                                                | Buttons mit Ladeanzeige                                                           |

@@ -330,8 +330,8 @@ it('lists submissions filtered to the resource it was opened for, with their ans
   expect(screen.getAllByText('Laser A').length).toBeGreaterThan(0);
   expect(screen.getByText('End')).toBeTruthy();
   expect(screen.queryByText('Goggles worn?')).toBeNull();
-  fireEvent.click(screen.getByRole('button', { name: 'Show answers' }));
-  expect(screen.getByText('Goggles worn?')).toBeTruthy();
+  await userEvent.click(screen.getByText('End'));
+  expect(await screen.findByText('Goggles worn?')).toBeTruthy();
   expect(screen.getByText('yes')).toBeTruthy();
   // A yes/no answer reads as in the usage history, not as the stored "false".
   expect(screen.getByText('No')).toBeTruthy();

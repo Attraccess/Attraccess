@@ -243,6 +243,8 @@ export function FormEditorPage() {
           </TabPanel>
           <TabPanel id="submissions" className="pt-4">
             <FormSubmissionsPanel
+              // Another form starts with no submission open.
+              key={numericFormId}
               formId={numericFormId}
               resources={(appliedResources ?? []).map((resource) => ({
                 id: resource.resourceId,
