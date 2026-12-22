@@ -7,6 +7,7 @@ import { PLUGIN_CONTEXT, PluginContext } from '@attraccess/plugins-backend-sdk';
 import { type WagoStorage } from '../storage';
 
 import { WagoCommissioningSession } from './sessions/session.entity';
+import { type WagoStartupFailure, type WagoStartupRecovery } from './sessions/startup-recovery';
 
 import { WagoService } from '../controllers/service';
 
@@ -59,6 +60,8 @@ export abstract class WagoCommissioningServiceState {
 
   protected management!: WagoManagementService;
 
+  protected startup?: WagoStartupRecovery;
+
   protected readonly operationContext = new AsyncLocalStorage<CommissioningOperationGuard>();
 
   protected readonly controllerLocks = new Map<string, Promise<void>>();
@@ -98,7 +101,7 @@ export abstract class WagoCommissioningServiceState {
     }
   >;
 
-  protected abstract reconcileDiscovery(): Promise<void>;
+  protected abstract reconcileDiscovery(): Promise<WagoStartupFailure[]>;
 
   abstract platform(
     id: number,
@@ -192,7 +195,11 @@ export abstract class WagoCommissioningServiceState {
 
   protected abstract recoverWhileAudited(id: number, input: DeliveryInput): Promise<CommissioningSessionResponse>;
 
-  protected abstract withControllerLock<T>(id: number, operation: () => Promise<T>): Promise<T>;
+  protected abstract withControllerLock<T>(
+    id: number,
+    operation: () => Promise<T>,
+    options?: { wait: boolean },
+  ): Promise<T>;
 
   abstract revoke(id: number): Promise<CommissioningSessionResponse>;
 
@@ -213,12 +220,15 @@ export abstract class WagoCommissioningServiceState {
     options?: WagoRemovalOptions,
   ): Promise<void>;
 
-  abstract claimDiscovered(controller: {
-    id: number;
-    hardwareId: string;
-    mqttServerId: number | null;
-    enrollmentId: number | null;
-  }): Promise<void>;
+  abstract claimDiscovered(
+    controller: {
+      id: number;
+      hardwareId: string;
+      mqttServerId: number | null;
+      enrollmentId: number | null;
+    },
+    options?: { wait: boolean },
+  ): Promise<void>;
 
   protected abstract inspect(
     host: string,
@@ -290,11 +300,17 @@ export abstract class WagoCommissioningServiceState {
 
   protected abstract invalidateVerifier(session: WagoCommissioningSession): Promise<void>;
 
-  protected abstract recoverSessions(): Promise<void>;
+  protected abstract recoverSessions(): Promise<WagoStartupFailure[]>;
 
-  protected abstract reconcileCompletedSessions(): Promise<void>;
+  protected abstract reconcileCompletedSessions(): Promise<WagoStartupFailure[]>;
 
-  protected abstract retireSupersededSessions(hardwareId: string, completedSessionId: number): Promise<void>;
+  protected abstract replayDiscovery(sessionId: number): Promise<void>;
+
+  protected abstract retireSupersededSessions(
+    hardwareId: string,
+    completedSessionId: number,
+    eligible?: (session: WagoCommissioningSession) => boolean,
+  ): Promise<void>;
 
   protected abstract toResponse(session: WagoCommissioningSession): Promise<CommissioningSessionResponse>;
 

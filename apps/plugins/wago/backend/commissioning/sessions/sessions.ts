@@ -37,6 +37,8 @@ import { runtimeBundleStreamReceiver } from '../../runtime/install';
 
 import { WagoCommissioningServiceState } from '../state';
 
+import { WagoStartupRecovery } from './startup-recovery';
+
 export abstract class WagoCommissioningSessions extends WagoCommissioningServiceState {
   async verification(id: number) {
     const session = await this.sessions.get(id);
@@ -249,15 +251,20 @@ export abstract class WagoCommissioningSessions extends WagoCommissioningService
       verifyNewKeyConnection: (target, username, privateKey, nonce, limits) =>
         this.verifyManagementKey(target, username, privateKey, nonce, limits),
     });
-    try {
-      await this.recoverSessions();
-      await this.reconcileCompletedSessions();
-      this.wago.registerCommissioningDiscoveryHandler((controller) => this.claimDiscovered(controller));
-      void this.reconcileDiscovery().catch(() =>
-        this.context.logger?.warn('Saved commissioning discovery requires attention.'),
-      );
-    } catch {
-      this.context.logger?.warn('WAGO commissioning recovery failed; automatic discovery claim is disabled.');
-    }
+    await this.startup?.stop();
+    this.startup = new WagoStartupRecovery(
+      {
+        recover: async () => [...(await this.recoverSessions()), ...(await this.reconcileCompletedSessions())],
+        register: () =>
+          this.wago.registerCommissioningDiscoveryHandler((controller) => this.claimDiscovered(controller)),
+        replay: () => this.reconcileDiscovery(),
+      },
+      this.context.logger,
+    );
+    await this.startup.start();
+  }
+
+  async onModuleDestroy(): Promise<void> {
+    await this.startup?.stop();
   }
 }

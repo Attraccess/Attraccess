@@ -235,6 +235,8 @@ Wird Attraccess während der Veröffentlichung des Claims neu gestartet, belegt 
 
 Eine unterbrochene Installation wird nach einem Neustart als fehlgeschlagene Übertragung angezeigt. Verwenden Sie die vorhandene Bereinigungsaktion, falls ein Installations- oder Vorbereitungsjournal verbleibt, und versuchen Sie es dann erneut. Es gibt keine separate Koordinator-Wiederherstellungsaktion.
 
+Nach einem Neustart hält ein Controller, der beschäftigt ist oder eine nicht abgeschlossene Netzwerkänderung hat, die automatische Registrierung der anderen nicht auf. Attraccess wiederholt seine Start-Wiederherstellung im Hintergrund; ein zweiter Neustart ist nicht nötig.
+
 Die Bereinigung wartet bis zu 310 Sekunden, bis der laufende Laufzeit-Monitor seine
 Sicherheitsprüfung abgeschlossen und die Transaktionssperre des Controllers freigegeben hat. Eine
 funktionierende SSH-Anmeldung bedeutet nicht, dass diese Sperre verfügbar ist. Lassen Sie den Bereinigungsdialog geöffnet,

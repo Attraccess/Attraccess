@@ -14,6 +14,7 @@ import { commissioningCheckpoints, type CommissioningCheckpoint } from '../deliv
 import { WagoCommissioningTransport } from '../delivery/transport';
 
 import { isPlaceholderHostKey } from '../delivery/host-identity';
+import { attemptStartupTask, type WagoStartupFailure } from './startup-recovery';
 
 export abstract class WagoCommissioningProgress extends WagoCommissioningTransport {
   protected async withDeliveryLock<T>(id: number, operation: () => Promise<T>): Promise<T> {
@@ -53,7 +54,11 @@ export abstract class WagoCommissioningProgress extends WagoCommissioningTranspo
     };
   }
 
-  protected async retireSupersededSessions(hardwareId: string, completedSessionId: number): Promise<void> {
+  protected async retireSupersededSessions(
+    hardwareId: string,
+    completedSessionId: number,
+    eligible: (session: WagoCommissioningSession) => boolean = () => true,
+  ): Promise<void> {
     for (let skip = 0; ; skip += 100) {
       const sessions = await this.sessions.find({
         where: { hardwareId },
@@ -61,7 +66,8 @@ export abstract class WagoCommissioningProgress extends WagoCommissioningTranspo
         limit: 100,
         offset: skip,
       });
-      await Promise.all(
+      // Every revocation finishes before the caller's lease is released, also when one of them fails.
+      const results = await Promise.allSettled(
         sessions
           .filter(
             (session) =>
@@ -70,7 +76,8 @@ export abstract class WagoCommissioningProgress extends WagoCommissioningTranspo
           .map((session) =>
             this.withDeliveryLock(session.id, async () => {
               const current = await this.sessions.get(session.id);
-              if (!current || current.state === 'completed' || current.state === 'revoked') return;
+              if (!current || current.state === 'completed' || current.state === 'revoked' || !eligible(current))
+                return;
               await this.revokeSessionEnrollment(current);
               current.state = 'revoked';
               current.pairingCode = null;
@@ -78,14 +85,18 @@ export abstract class WagoCommissioningProgress extends WagoCommissioningTranspo
               current.progressStep = 'Superseded by completed commissioning';
               current.progressDetail = 'A newer commissioning session claimed this controller.';
               await this.save(current, 'superseded_by_completed_session');
+              this.startup?.wrote(current);
             }),
           ),
       );
+      const failed = results.find((result) => result.status === 'rejected');
+      if (failed) throw failed.reason;
       if (sessions.length < 100) break;
     }
   }
 
-  protected async reconcileCompletedSessions(): Promise<void> {
+  protected async reconcileCompletedSessions(): Promise<WagoStartupFailure[]> {
+    const failures: WagoStartupFailure[] = [];
     for (let skip = 0; ; skip += 100) {
       const page = await this.sessions.find({
         where: { state: 'completed' },
@@ -93,95 +104,124 @@ export abstract class WagoCommissioningProgress extends WagoCommissioningTranspo
         limit: 100,
         offset: skip,
       });
-      for (const session of page) {
-        if (session.state === 'completed')
-          await this.withControllerLock(session.id, () =>
-            this.retireSupersededSessions(session.hardwareId, session.id),
-          );
-      }
-      if (page.length < 100) break;
+      for (const session of page)
+        failures.push(...(await attemptStartupTask(() => this.reconcileCompletedSession(session))));
+      if (page.length < 100) return failures;
     }
   }
 
-  protected async recoverSessions(): Promise<void> {
-    let recoveryFailed = false;
+  private async reconcileCompletedSession({ id, hardwareId }: WagoCommissioningSession): Promise<void> {
+    // Nothing to retire: do not take a lease that another operation may need.
+    const superseded = { and: [{ hardwareId }, { state: { notIn: ['completed', 'revoked'] } }] };
+    if (!(await this.sessions.count(superseded))) return;
+    await this.withControllerLock(
+      id,
+      async () => {
+        if ((await this.sessions.get(id))?.state !== 'completed') return;
+        await this.retireSupersededSessions(hardwareId, id, (session) => this.startup?.untouched(session) ?? true);
+      },
+      { wait: false },
+    );
+  }
+
+  protected async recoverSessions(): Promise<WagoStartupFailure[]> {
+    const failures: WagoStartupFailure[] = [];
     // Page the entire stable ID ordering: changing states must not skip rows.
     for (let skip = 0; ; skip += 100) {
       const page = await this.sessions.find({ orderBy: [{ field: 'id' }], limit: 100, offset: skip });
       for (const candidate of page) {
         // An enrolled session needs no startup mutation. A background managed
-        // check can legitimately hold its lease; do not disable discovery for it.
+        // check can legitimately hold its lease; do not retry for it.
         if (
           ['completed', 'awaiting_verification', 'claim_interrupted'].includes(candidate.state) &&
           !candidate.pairingCode &&
           !(candidate.dockerProvisionToken && ['starting', 'recovering'].includes(candidate.dockerProvisionState ?? ''))
         )
           continue;
-        try {
-          await this.withControllerLock(candidate.id, async () => {
-            const session = await this.sessions.get(candidate.id);
-            if (!session || session.state === 'recovery_revocation_pending') return;
-            if (
-              session.dockerProvisionToken &&
-              ['starting', 'recovering'].includes(session.dockerProvisionState ?? '')
-            ) {
-              session.dockerProvisionState = 'recovery_required';
-              session.failureReason =
-                'Controller preparation was interrupted. Clean up the retained attempt before retrying.';
-              await this.save(session, 'controller_preparation_interrupted');
-            }
-            if (
-              ['completed', 'awaiting_verification', 'claim_interrupted'].includes(session.state) &&
-              !session.pairingCode
-            )
-              return;
-            if (session.state === 'revoked' && !session.pairingCode) {
-              await this.revokeSessionEnrollment(session);
-              return;
-            }
-            try {
-              this.decryptVerifier(session);
-            } catch {
-              await this.invalidateVerifier(session);
-              return;
-            }
-            if (session.state === 'awaiting_claim') {
-              const controller =
-                session.enrollmentId === null
-                  ? null
-                  : await openWagoStorage(this.context).controllers.findOne({
-                      where: {
-                        hardwareId: session.hardwareId,
-                        mqttServerId: session.mqttServerId,
-                        enrollmentId: session.enrollmentId,
-                      },
-                    });
-              // A persisted claim may already have reached the device. Do not reinstall
-              // or rotate its permanent identity merely because the API restarted.
-              session.state = controller?.trustState === 'claimed' ? 'claim_interrupted' : 'awaiting_discovery';
-              session.progressStep = 'Claim interrupted; recovery required';
-              session.progressDetail =
-                'Permanent credentials may or may not have reached the runtime. Do not retry installation; recover the saved runtime and remove its controller registration before creating a new session.';
-              await this.save(session, 'claim_reconciled_after_restart');
-            }
-            if (session.state === 'delivering') {
-              session.state = 'delivery_failed';
-              session.progressStep = 'Delivery interrupted';
-              session.progressDetail =
-                'Clean up the retained preparation or runtime installation before retrying with explicit SSH credentials.';
-              session.failureReason = 'Commissioning was interrupted.';
-              await this.save(session, 'delivery_interrupted');
-              await this.revokeSessionEnrollment(session);
-            }
+        // Still invalidate later plaintext sessions when one broker is unavailable.
+        for (const failure of await attemptStartupTask(() => this.recoverSession(candidate.id)))
+          failures.push({
+            error: failure.error,
+            // The replay of saved discoveries has already passed this session by.
+            retry: async () => {
+              await failure.retry();
+              await this.replayDiscovery(candidate.id);
+            },
           });
-        } catch {
-          // Still invalidate later plaintext sessions when one broker is unavailable.
-          recoveryFailed = true;
-        }
       }
-      if (page.length < 100) break;
+      if (page.length < 100) return failures;
     }
-    if (recoveryFailed) throw new ConflictException('Commissioning recovery requires credential revocation.');
+  }
+
+  private async recoverSession(id: number): Promise<void> {
+    await this.withControllerLock(
+      id,
+      () =>
+        this.withDeliveryLock(id, async () => {
+          const session = await this.sessions.get(id);
+          if (!session || this.startup?.untouched(session) === false) return;
+          try {
+            await this.recoverLockedSession(session);
+          } finally {
+            this.startup?.wrote(session);
+          }
+        }),
+      { wait: false },
+    );
+  }
+
+  private async recoverLockedSession(session: WagoCommissioningSession): Promise<void> {
+    if (session.state === 'recovery_revocation_pending') return;
+    if (session.dockerProvisionToken && ['starting', 'recovering'].includes(session.dockerProvisionState ?? '')) {
+      session.dockerProvisionState = 'recovery_required';
+      session.failureReason = 'Controller preparation was interrupted. Clean up the retained attempt before retrying.';
+      await this.save(session, 'controller_preparation_interrupted');
+    }
+    if (['completed', 'awaiting_verification', 'claim_interrupted'].includes(session.state) && !session.pairingCode)
+      return;
+    if (session.state === 'revoked' && !session.pairingCode) {
+      await this.revokeSessionEnrollment(session);
+      return;
+    }
+    try {
+      this.decryptVerifier(session);
+    } catch {
+      await this.invalidateVerifier(session);
+      return;
+    }
+    if (session.state === 'awaiting_claim') {
+      const controller =
+        session.enrollmentId === null
+          ? null
+          : await openWagoStorage(this.context).controllers.findOne({
+              where: {
+                hardwareId: session.hardwareId,
+                mqttServerId: session.mqttServerId,
+                enrollmentId: session.enrollmentId,
+              },
+            });
+      // A persisted claim may already have reached the device. Do not reinstall
+      // or rotate its permanent identity merely because the API restarted.
+      session.state = controller?.trustState === 'claimed' ? 'claim_interrupted' : 'awaiting_discovery';
+      session.progressStep = 'Claim interrupted; recovery required';
+      session.progressDetail =
+        'Permanent credentials may or may not have reached the runtime. Do not retry installation; recover the saved runtime and remove its controller registration before creating a new session.';
+      await this.save(session, 'claim_reconciled_after_restart');
+    }
+    if (session.state === 'delivering') {
+      session.state = 'delivery_failed';
+      session.progressStep = 'Delivery interrupted';
+      session.progressDetail =
+        'Clean up the retained preparation or runtime installation before retrying with explicit SSH credentials.';
+      session.failureReason = 'Commissioning was interrupted.';
+      await this.save(session, 'delivery_interrupted');
+      this.startup?.owedRevocations.add(session.id);
+      await this.revokeSessionEnrollment(session);
+      this.startup?.owedRevocations.delete(session.id);
+    } else if (this.startup?.owedRevocations.has(session.id)) {
+      await this.revokeSessionEnrollment(session);
+      this.startup.owedRevocations.delete(session.id);
+    }
   }
 
   protected async invalidateVerifier(session: WagoCommissioningSession): Promise<void> {

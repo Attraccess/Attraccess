@@ -234,6 +234,8 @@ If Attraccess restarts during claim publication, a saved `claimed` controller re
 
 An interrupted installation is shown as a failed delivery after restart. Use the existing cleanup action if an installation or preparation journal remains, then retry. There is no separate coordinator-recovery action.
 
+After a restart, a controller that is busy or has an unfinished network change does not hold back automatic claiming of the others. Attraccess retries its startup recovery in the background; no second restart is needed.
+
 Cleanup waits up to 310 seconds for the running runtime monitor to finish its
 safety check and release the controller transaction lock. A working SSH login
 does not imply that this lock is available. Leave the cleanup dialog open while
