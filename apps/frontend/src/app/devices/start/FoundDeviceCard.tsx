@@ -4,7 +4,6 @@ import { Button, Card, Disclosure } from '@heroui/react';
 import { PlusIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { devicePath } from '../shared/devicePaths';
-import { useSharedTranslations } from '../shared/useSharedTranslations';
 import { useStartTranslations } from './useStartTranslations';
 
 interface FoundDeviceCardProps {
@@ -22,8 +21,7 @@ const ownIdOf = ({ discoveryId, serverId }: DiscoveredDeviceDto): string =>
 /** A device that was found, with where, what it is, what of it can be used and what cannot. */
 export function FoundDeviceCard({ device, onAdd }: Readonly<FoundDeviceCardProps>) {
   const { t, language } = useStartTranslations();
-  const { t: tShared } = useSharedTranslations();
-  const { name, model, definition, unsupported, notes, alreadyAdded, serverName } = device;
+  const { name, definition, unsupported, notes, alreadyAdded, serverName } = device;
   const ownId = ownIdOf(device);
   return (
     <Card className="gap-2 p-4" data-cy="device-found">
@@ -38,11 +36,6 @@ export function FoundDeviceCard({ device, onAdd }: Readonly<FoundDeviceCardProps
           <p className="text-muted" data-cy="device-found-server">
             {t('find.onServer', { name: serverName })}
           </p>
-          {(model || definition) && (
-            <p className="text-muted" data-cy="device-found-type">
-              {[model, definition && tShared(`types.${definition.type}`)].filter(Boolean).join(' · ')}
-            </p>
-          )}
           <p>
             {definition
               ? t('find.offers', {

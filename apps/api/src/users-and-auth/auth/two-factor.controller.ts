@@ -83,7 +83,7 @@ export class TwoFactorController {
     await this.twoFactorService.disable(request.user, body.code, auditOriginOf(request));
   }
 
-  @SessionAuth('users.update')
+  @SessionAuth('system.settings.manage')
   @Get('policy')
   @ApiOperation({ summary: 'Get the configured 2FA policy', operationId: 'getTwoFactorPolicy' })
   @ApiResponse({
@@ -96,7 +96,7 @@ export class TwoFactorController {
     return { policy };
   }
 
-  @SessionAuth('users.update')
+  @SessionAuth('system.settings.manage')
   @Post('policy')
   @ApiOperation({ summary: 'Set the configured 2FA policy', operationId: 'setTwoFactorPolicy' })
   @ApiResponse({
@@ -104,8 +104,8 @@ export class TwoFactorController {
     description: 'The configured 2FA policy has been updated',
     type: TwoFactorPolicyDto,
   })
-  async setPolicy(@Body() body: TwoFactorPolicyDto): Promise<TwoFactorPolicyDto> {
-    await this.twoFactorService.setPolicy(body.policy);
+  async setPolicy(@Req() request: AuthenticatedRequest, @Body() body: TwoFactorPolicyDto): Promise<TwoFactorPolicyDto> {
+    await this.twoFactorService.setPolicy(body.policy, auditOriginOf(request));
     return { policy: body.policy };
   }
 }

@@ -17,15 +17,13 @@ Ist das Gerät angelegt, öffnet sich seine [Seite](devices/overview.md#die-seit
 
 ## Das Formular
 
-Das Formular hat vier Karten: **Allgemein**, **Verbindung**, **Zustände** und **Aktionen**. Ein HTTP-Gerät hat keine Ereignisse und kann nicht selbst melden, ob es online ist. Ein neues Gerät tragen Sie darin auf der Seite zum Hinzufügen ein und speichern es mit **Gerät anlegen**. Ein bestehendes Gerät ändern Sie auf seiner Seite unter **Einstellungen**: Dort stehen dieselben Karten, zuerst **Allgemein** (Name, Art, Hersteller und Modell), mit einem gemeinsamen **Speichern**. Nicht gespeicherte Änderungen gehen beim Verlassen verloren, und Attraccess fragt vorher nach.
+Das Formular hat vier Karten: **Allgemein**, **Verbindung**, **Zustände** und **Aktionen**. Ein HTTP-Gerät hat keine Ereignisse und kann nicht selbst melden, ob es online ist. Ein neues Gerät tragen Sie darin auf der Seite zum Hinzufügen ein und speichern es mit **Gerät anlegen**. Ein bestehendes Gerät ändern Sie auf seiner Seite unter **Einstellungen**: Dort stehen dieselben Karten, zuerst **Allgemein** (der Name), mit einem gemeinsamen **Speichern**. Nicht gespeicherte Änderungen gehen beim Verlassen verloren, und Attraccess fragt vorher nach.
 
 ### Allgemein
 
-| Feld                      | Bedeutung                                                         |
-| ------------------------- | ----------------------------------------------------------------- |
-| **Name**                  | Erscheint überall. Sie können ihn jederzeit ändern                |
-| **Art**                   | Bestimmt das Symbol und welche Geräte zuerst vorgeschlagen werden |
-| **Hersteller und Modell** | Freiwillig, nur für Sie                                           |
+| Feld     | Bedeutung                                          |
+| -------- | -------------------------------------------------- |
+| **Name** | Erscheint überall. Sie können ihn jederzeit ändern |
 
 ### Verbindung
 
@@ -107,7 +105,7 @@ Jeder Zustand, jede Aktion und jede Eingabe hat unter **Weitere Einstellungen** 
 
 Ein Relaiskasten antwortet auf `GET /api/status` mit `{"relay": {"on": true, "watts": 12.5}}` und schaltet mit `POST /api/relay`. Er verlangt einen Zugriffstoken.
 
-1. **Gerät hinzufügen** → **HTTP-Gerät** → **Etwas anderes** → **Leer anfangen**, Namen vergeben, Art **Steckdose oder Schalter**.
+1. **Gerät hinzufügen** → **HTTP-Gerät** → **Etwas anderes** → **Leer anfangen**, Namen vergeben.
 2. Unter **Verbindung** `http://192.168.1.30` eintragen, Anmeldung **Zugriffstoken** und den Token. Klicken Sie auf **Verbindung testen**.
 3. **Zustand hinzufügen** „Eingeschaltet“: Pfad `/api/status`, **Wo der Wert steht** `relay.on`, Art **Ein oder aus**. Klicken Sie auf **Jetzt auslesen**.
 4. **Zustand hinzufügen** „Leistung“: derselbe Pfad, `relay.watts`, Art **Zahl**, Einheit `W`. Beide Zustände nutzen eine gemeinsame Anfrage.

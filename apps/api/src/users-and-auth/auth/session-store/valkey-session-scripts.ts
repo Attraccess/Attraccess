@@ -66,12 +66,22 @@ if redis.call('HGET', key, 'ssoContext') ~= ARGV[2] then return 0 end
 redis.call('HSET', key, 'ssoContext', ARGV[3])
 return 1
 `;
+// ARGV[2] is the id of a session to keep, or empty: its lineage, or its token hash when it has no lineage.
 export const REVOKE_USER_SCRIPT =
   SESSION_SCRIPT_COMMON +
   `
 local count = 0
-for _,token in ipairs(redis.call('SMEMBERS', KEYS[1])) do count = count + remove(token) end
-redis.call('DEL', KEYS[1])
+local keep = ARGV[2] or ''
+local kept = false
+for _,token in ipairs(redis.call('SMEMBERS', KEYS[1])) do
+  if keep ~= '' and (redis.call('HGET', 'session:' .. token, 'lineageId') or token) == keep then
+    kept = true
+  else
+    count = count + remove(token)
+    redis.call('SREM', KEYS[1], token)
+  end
+end
+if not kept then redis.call('DEL', KEYS[1]) end
 return count
 `;
 

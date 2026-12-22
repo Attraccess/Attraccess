@@ -28,24 +28,6 @@ export interface DeviceHealth {
   since: string | null;
 }
 
-/** Picks the icon of a device. `other` for everything without a matching one. */
-export const DEVICE_TYPES = [
-  'plug',
-  'light',
-  'lock',
-  'cover',
-  'valve',
-  'fan',
-  'sensor',
-  'meter',
-  'button',
-  'computer',
-  'controller',
-  'bridge',
-  'other',
-] as const;
-export type DeviceType = (typeof DEVICE_TYPES)[number];
-
 /** One choice of an enum state, a choice argument or an event filter. */
 export interface DeviceOption {
   value: string;
@@ -160,9 +142,6 @@ export interface DeviceDescription {
   /** Stable and unique in the provider: saved flow nodes refer to it. Never an address that can change. */
   id: string;
   name: string;
-  type: DeviceType;
-  /** Maker and product, when known. */
-  model?: string | null;
   parts: readonly DevicePart[];
   health: DeviceHealth;
   /** `remove` works: the device page offers Delete. */

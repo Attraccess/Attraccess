@@ -1,9 +1,11 @@
 import { Test } from '@nestjs/testing';
-import { BadRequestException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, Logger, UnauthorizedException } from '@nestjs/common';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
 import { MetricsService } from '../../../metrics/metrics.service';
 import { SSOOIDCPassportGuard } from './oidc/oidc-passport.guard';
 import { SSOSamlPassportGuard } from './saml/saml-passport.guard';
+import { SsoIdentityCheckFailedException } from '../identity-check/sso-identity-check.exception-filter';
+import { markSsoIdentityCheck } from '../identity-check/sso-identity-check-request';
 import { markSsoFailureMetricRecorded } from './sso-metrics';
 import { SamlLoginCookie } from './saml/saml-login-cookie';
 
@@ -58,4 +60,27 @@ describe.each([
     expect(() => guard.handleRequest(error, null, null, context)).toThrow(error);
     expect(inc).not.toHaveBeenCalled();
   });
+
+  it.each([new UnauthorizedException(), null])(
+    'sends a failed identity check back instead of failing a sign-in',
+    (error) => {
+      const request = {};
+      const check = { userId: 7, sessionId: 'session-1', redirectTo: '/account' };
+      markSsoIdentityCheck(request as never, check);
+      const checkContext = new ExecutionContextHost([request, {}]);
+      jest.spyOn(Logger.prototype, 'warn').mockImplementationOnce(() => undefined);
+
+      const thrown = (() => {
+        try {
+          return guard.handleRequest(error, null, null, checkContext);
+        } catch (e) {
+          return e;
+        }
+      })();
+
+      expect(thrown).toBeInstanceOf(SsoIdentityCheckFailedException);
+      expect((thrown as SsoIdentityCheckFailedException).check).toBe(check);
+      expect(inc).not.toHaveBeenCalled();
+    },
+  );
 });

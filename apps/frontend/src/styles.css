@@ -29,6 +29,9 @@ body,
    while that bar is not shown (desktop, signed out, tab bar behind the on-screen keyboard); each adds the safe-area
    inset itself. */
 :root {
+  /* The height full-screen layouts fill: the visible viewport (viewport-height.ts) less the development-license
+     banner above them (DevelopmentLicenseBanner), which publishes its height while it is shown. */
+  --vvh: calc(100dvh - var(--development-license-banner-height, 0px));
   --mobile-tab-bar-height: calc(3.5rem + env(safe-area-inset-bottom, 0px));
   --mobile-tab-bar-offset: 0px;
   --mobile-app-bar-offset: 0px;

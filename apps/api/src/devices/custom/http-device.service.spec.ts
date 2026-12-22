@@ -78,7 +78,7 @@ describe('HttpDeviceService', () => {
   it('answers a device without a kind, and with the shape of an HTTP device', async () => {
     const device = await save(withSecrets('pa55'));
     expect(Object.keys(device).sort()).toEqual(['createdAt', 'definition', 'id', 'name', 'storedSecrets', 'updatedAt']);
-    expect(Object.keys(device.definition).sort()).toEqual(['actions', 'connections', 'model', 'states', 'type']);
+    expect(Object.keys(device.definition).sort()).toEqual(['actions', 'connections', 'states']);
   });
 
   it('keeps what is stored for a secret sent as null, also after connections moved', async () => {

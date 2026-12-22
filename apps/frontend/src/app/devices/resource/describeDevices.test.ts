@@ -24,8 +24,6 @@ const device = (patch: object = {}): ResourceDeviceDto =>
     providerName: 'Shelly',
     id: 'a/b',
     name: 'Plug',
-    type: 'plug',
-    model: null,
     health: { state: 'reachable', reason: null, since: null },
     attention: [],
     removable: false,

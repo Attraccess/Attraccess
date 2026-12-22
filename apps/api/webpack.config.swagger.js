@@ -21,6 +21,8 @@ module.exports = {
     }),
     new DefinePlugin({
       'process.env.ATTRACCESS_VERSION': JSON.stringify(apiPkg.version || '0.0.0'),
+      // Off, as in every build but `api:build:development` (see webpack.config.js): the test license key stays out.
+      __ATTRACCESS_TEST_LICENSES__: 'false',
     }),
   ],
 };

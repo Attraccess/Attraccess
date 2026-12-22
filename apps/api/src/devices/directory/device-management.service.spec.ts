@@ -321,10 +321,9 @@ describe('the device management service with HTTP and MQTT devices', () => {
     await web.stop();
   });
 
-  const httpDevice = (type: 'plug' | 'lock' = 'plug') =>
+  const httpDevice = () =>
     rig.addHttp(
       {
-        type,
         connections: [{ id: 'web', baseUrl: web.url }],
         actions: [{ key: 'open', name: 'Open', request: { connectionId: 'web', path: '/open' } }],
       },
@@ -353,24 +352,11 @@ describe('the device management service with HTTP and MQTT devices', () => {
     expect(await rig.httpDevices.record(deviceId)).not.toBeNull();
   });
 
-  it('runs an action of an HTTP lock only once it was confirmed', async () => {
-    const deviceId = await httpDevice('lock');
+  it('runs an action of an HTTP device without asking for a confirmation, even one that was a lock', async () => {
+    const deviceId = await httpDevice();
     const body = { part: 'main', action: 'open', arguments: {} };
-    await expect(service.runAction({ provider: 'http', deviceId }, body, actor, none)).rejects.toMatchObject({
-      status: 400,
-      response: {
-        code: 'DEVICE_ACTION_NEEDS_CONFIRMATION',
-        text: { en: expect.stringContaining('lock'), de: expect.stringContaining('Schloss') },
-      },
-    });
-    expect(web.requests).toEqual([]);
-    const confirmed = await service.runAction(
-      { provider: 'http', deviceId },
-      { ...body, confirmed: true },
-      actor,
-      none,
-    );
-    expect(confirmed.outcome).toBe('confirmed');
+    const result = await service.runAction({ provider: 'http', deviceId }, body, actor, none);
+    expect(result.outcome).toBe('confirmed');
     expect(web.requests.map(({ url }) => url)).toEqual(['/open']);
   });
 });

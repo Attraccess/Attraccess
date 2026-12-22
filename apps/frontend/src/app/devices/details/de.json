@@ -1,7 +1,5 @@
 {
   "fallbackTitle": "Gerät",
-  "subtitle": "{{provider}} · {{type}}",
-  "subtitleWithModel": "{{provider}} · {{model}} · {{type}}",
   "loading": "Gerät wird geladen…",
   "notFound": "Dieses Gerät gibt es nicht",
   "notFoundText": "Vielleicht wurde es gelöscht, oder sein Plugin kennt es nicht mehr.",
@@ -12,6 +10,7 @@
   "attentionLink": "Ansehen",
   "nothing": "Dieses Gerät bietet im Moment keine Zustände, Ereignisse oder Aktionen an. Flows können verwenden, ob es erreichbar ist.",
   "flows": "Verwendet von Flows",
+  "uses": "Verwendet:",
   "noFlows": "Kein Flow verwendet dieses Gerät.",
   "node": "Knoten",
   "health": "Status",

@@ -21,7 +21,7 @@ function AutoLogoffBar({ fraction }: { fraction: number }) {
       value={Math.max(0, Math.min(1, fraction)) * 100}
       color="danger"
       // gap-0: drop the grid gap left by the (absent) label row so the bar sits flush at top.
-      className="fixed top-0 left-0 right-0 z-50 gap-0"
+      className="fixed top-[var(--development-license-banner-height,0px)] left-0 right-0 z-50 gap-0"
     >
       <ProgressBar.Track className="rounded-none">
         {/* duration-1000 linear matches the 1s tick so the fill drains continuously, not in jumps. */}
@@ -63,10 +63,10 @@ export function KioskLayout({ children }: PropsWithChildren) {
     // (e.g. the windowed resource panel) is clipped with nowhere to scroll.
     // The sticky header reserves its own height so wrapped logout controls
     // cannot overlap longer resource pages. The content centers in the remaining space.
-    <div className="h-screen overflow-y-auto bg-background">
+    <div className="h-[var(--vvh,100dvh)] overflow-y-auto bg-background">
       {/* Blanks the login screen after inactivity; auto-logoff covers the authenticated case. */}
       <KioskScreensaver enabled={!isAuthenticated && !logoutPending} />
-      <div className="min-h-screen flex flex-col">
+      <div className="min-h-full flex flex-col">
         {autoLogoffSeconds && remaining !== null && <AutoLogoffBar fraction={remaining / autoLogoffSeconds} />}
         {(isAuthenticated || logoutPending) && (
           <div className="sticky top-0 z-40 flex items-start justify-between gap-4 bg-background p-3">

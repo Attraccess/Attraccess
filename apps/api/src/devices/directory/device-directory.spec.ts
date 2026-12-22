@@ -100,8 +100,6 @@ describe('the device directory', () => {
         providerName: 'Fake',
         id: 'plug',
         name: 'Laser plug',
-        type: 'plug',
-        model: null,
         removable: false,
         renamable: false,
         health: { state: 'reachable' },
@@ -142,6 +140,16 @@ describe('the device directory', () => {
       },
     );
 
+    it('ignores a type and a model that a plugin built for an older SDK still sends', async () => {
+      provider.devices.set('plug', { ...plugDescription(), type: 'lock', model: 'Acme 1' } as never);
+
+      const [device] = (await directory.getAll()).devices;
+
+      expect(device).toMatchObject({ provider: 'fake', id: 'plug', name: 'Laser plug', missing: null });
+      expect(device).not.toHaveProperty('type');
+      expect(device).not.toHaveProperty('model');
+    });
+
     it('shows what a device does before what only concerns it as a whole', async () => {
       const description = plugDescription();
       const [main] = description.parts;
@@ -180,7 +188,7 @@ describe('the device directory', () => {
         ['broken', '2', 'provider_unavailable'],
         ['fake', 'removed', 'device_missing'],
       ]);
-      expect(devices[1]).toMatchObject({ name: '1', type: 'other', health: { state: 'unknown' }, flows: [laser] });
+      expect(devices[1]).toMatchObject({ name: '1', health: { state: 'unknown' }, flows: [laser] });
     });
 
     it('lists the devices of a provider that is not ready', async () => {

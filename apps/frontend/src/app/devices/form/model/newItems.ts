@@ -25,7 +25,7 @@ export function markedEmpty<Draft extends object>(draft: Draft): Draft {
 export const isEmptyDraft = (draft: object): boolean => emptyDrafts.has(draft);
 
 /** The General card of a new device. */
-export const NEW_GENERAL: DraftGeneral = { name: '', type: 'other', model: '' };
+export const NEW_GENERAL: DraftGeneral = { name: '' };
 
 /** The name and key of a new state, event, action or input. */
 export const newKeyed = (taken: readonly DraftKeyed[], fallback: string): DraftKeyed => ({

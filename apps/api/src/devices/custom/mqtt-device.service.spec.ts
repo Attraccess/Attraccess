@@ -40,10 +40,8 @@ describe('MqttDeviceService', () => {
       'availability',
       'discoveryId',
       'events',
-      'model',
       'serverId',
       'states',
-      'type',
     ]);
     expect(await rig.mqttDevices.get(device.id)).toEqual(device);
   });

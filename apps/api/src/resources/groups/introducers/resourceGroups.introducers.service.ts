@@ -110,7 +110,7 @@ export class ResourceGroupsIntroducersService {
   public async getByResourceGroupIdAndUserId(
     groupId: number,
     userId: number,
-    type?: ResourceIntroducerType,
+    type: ResourceIntroducerType,
   ): Promise<ResourceIntroducerRecord | null> {
     return await this.store.find(groupId, userId, type);
   }

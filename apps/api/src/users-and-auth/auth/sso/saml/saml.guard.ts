@@ -22,6 +22,12 @@ import { SAML_REDIRECT_TO_MAX_LENGTH, SamlLoginState, SSOSamlRequest } from './s
 import { SamlLoginCookie } from './saml-login-cookie';
 import { MetricsService } from '../../../../metrics/metrics.service';
 import { recordSsoLoginFailure } from '../sso-metrics';
+import {
+  SSO_IDENTITY_CHECK_PURPOSE,
+  SSO_PURPOSE_PARAM,
+  markSsoIdentityCheck,
+} from '../../identity-check/sso-identity-check-request';
+import { SsoConfirmationService } from '../../identity-check/sso-confirmation.service';
 
 /** True when the URL's query carries a SAML protocol message, which passport-saml would act on. */
 const carriesSamlMessage = (url: URL) => url.searchParams.has('SAMLRequest') || url.searchParams.has('SAMLResponse');
@@ -36,6 +42,7 @@ export class SSOSamlGuard implements CanActivate {
     private readonly licenseService: LicenseService,
     private readonly metricsService: MetricsService,
     private readonly loginCookie: SamlLoginCookie,
+    private readonly confirmation: SsoConfirmationService,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -89,7 +96,10 @@ export class SSOSamlGuard implements CanActivate {
 
     const loginState = isCallback
       ? this.verifyAnsweredLogin(req, answeredLogin, providerId)
-      : this.startLogin(req, res, providerId, requestURL, url);
+      : await this.startLogin(req, res, providerId, requestURL, url);
+    if (isCallback && loginState.identityCheck) {
+      markSsoIdentityCheck(req, { ...loginState.identityCheck, redirectTo: loginState.redirectTo });
+    }
 
     const samlRequest = req as SSOSamlRequest;
     samlRequest.ssoSamlOptions = {
@@ -107,7 +117,13 @@ export class SSOSamlGuard implements CanActivate {
   }
 
   /** Starts a sign-in bound to this browser; the IdP gets an opaque RelayState handle, never the redirect address. */
-  private startLogin(req: Request, res: Response, providerId: number, requestURL: URL, appUrl: string): SamlLoginState {
+  private async startLogin(
+    req: Request,
+    res: Response,
+    providerId: number,
+    requestURL: URL,
+    appUrl: string,
+  ): Promise<SamlLoginState> {
     if (carriesSamlMessage(requestURL)) {
       // passport-saml would process the message instead of starting a sign-in.
       this.logger.warn('Refusing a SAML login start that carries a SAML message in its query');
@@ -125,7 +141,11 @@ export class SSOSamlGuard implements CanActivate {
       throw new BadRequestException('Invalid redirectTo parameter');
     }
 
-    const state = this.loginCookie.start(res, providerId, redirectTo);
+    const isIdentityCheck = requestURL.searchParams.get(SSO_PURPOSE_PARAM) === SSO_IDENTITY_CHECK_PURPOSE;
+    const identityCheck = isIdentityCheck
+      ? await this.confirmation.begin(req, SSOProviderType.SAML, providerId)
+      : undefined;
+    const state = this.loginCookie.start(res, providerId, redirectTo, identityCheck);
     // passport-saml sends req.query.RelayState. Express 5 parses req.query anew on each read, so the handle is set
     // as the request's own property.
     Object.defineProperty(req, 'query', {

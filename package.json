@@ -4,6 +4,7 @@
   "license": "SEE LICENSE IN LICENSE.md",
   "scripts": {
     "serve": "node --experimental-strip-types scripts/dev/dev-serve.mts",
+    "dev:license": "node --experimental-strip-types scripts/dev/dev-license.mts",
     "seed:dev": "nx run api:seed-dev",
     "lint:strict": "nx affected -t lint -- --max-warnings=0",
     "lint:files": "nx run @attraccess/source:lint-files",

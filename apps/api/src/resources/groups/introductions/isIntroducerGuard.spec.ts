@@ -1,4 +1,5 @@
 import { BadRequestException, type ExecutionContext, UnauthorizedException } from '@nestjs/common';
+import { ResourceIntroducerType } from '@attraccess/application-models';
 import { IsResourceGroupIntroducerGuard } from './isIntroducerGuard';
 const repository = { find: jest.fn() };
 const guard = new IsResourceGroupIntroducerGuard(repository as never);
@@ -21,7 +22,7 @@ it('requires a numeric group and checks introductions for exactly that user and 
   await expect(guard.canActivate(context(user, 'not-a-number'))).rejects.toBeInstanceOf(BadRequestException);
   repository.find.mockResolvedValueOnce({ id: 1 }).mockResolvedValueOnce(null);
   await expect(guard.canActivate(context(user, '3'))).resolves.toBe(true);
-  expect(repository.find).toHaveBeenLastCalledWith(3, 7);
+  expect(repository.find).toHaveBeenLastCalledWith(3, 7, ResourceIntroducerType.INTRODUCER);
   await expect(guard.canActivate(context(user, '4'))).resolves.toBe(false);
 });
 it('fails closed when introduction lookup is unavailable', async () => {

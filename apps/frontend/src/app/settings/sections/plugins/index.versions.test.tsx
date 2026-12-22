@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
 import { screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 // Register the shared API mocks before loading the component's feature modules.
 import { chooseRowAction, hoisted, makePlugin, renderWithQuery } from './index.test.hoisted';
@@ -195,5 +195,143 @@ describe('PluginsSection update checks and version replacement', () => {
     expect(current.closest('section')).toHaveTextContent('1.2.4');
     expect(current.closest('section')).not.toHaveTextContent('1.2.3');
     expect(await screen.findByRole('textbox', { name: 'Requested version or channel' })).toHaveValue('1.2.4');
+  });
+});
+
+// A constructed state: npm installs write the package name into plugin.json, so both names are normally equal.
+describe('PluginsSection row actions when the plugin name differs from the npm package name', () => {
+  const PACKAGE = '@attraccess/plugin-matter';
+  const ENCODED = encodeURIComponent(PACKAGE);
+  const installed = {
+    name: PACKAGE,
+    version: '1.2.4',
+    installPath: 'npm-matter',
+    registryId: 'private',
+    registryUrl: 'https://packages.example.test',
+    classification: 'official',
+    classificationReason: 'Marketplace package',
+    requestedSpec: '~1.2.0',
+    updateOverride: 'patch',
+  };
+  const details = {
+    name: PACKAGE,
+    version: '1.2.4',
+    displayName: 'Matter package details',
+    permissions: [],
+    registry: { id: 'private', name: 'Private', url: 'https://packages.example.test' },
+    classification: 'official',
+    installable: true,
+  };
+
+  function installMatter() {
+    hoisted.plugins = [makePlugin({ name: 'matter', pluginDirectory: 'npm-matter', status: 'loaded' })];
+    hoisted.apiMock.mockImplementation((url: string) => {
+      const data = url.endsWith('/api/plugins/installed')
+        ? [installed]
+        : url.endsWith(`/installed/${ENCODED}/versions`)
+          ? [
+              {
+                version: '1.3.0',
+                direction: 'newer',
+                compatible: true,
+                permissionAdditions: [],
+                permissionRemovals: [],
+                semverImpact: 'minor',
+                dependencies: [{ name: '@attraccess/plugin-core', version: '^1', required: true }],
+              },
+            ]
+          : url.includes(`/marketplace/${ENCODED}?`)
+            ? details
+            : [];
+      return Promise.resolve({ ok: true, json: async () => data });
+    });
+    hoisted.dependencyPlan = { root: PACKAGE, token: 'matter-plan', plugins: [] };
+    hoisted.updateInstalledPackagePolicyMock.mockResolvedValue(installed);
+  }
+
+  it('shows and saves the update settings of the installed npm package', async () => {
+    installMatter();
+    const user = userEvent.setup();
+    renderWithQuery(<PluginsSection />);
+
+    await chooseRowAction(user, 'plugin-1', 'Manage version');
+
+    expect(await screen.findByRole('heading', { name: `Manage ${PACKAGE} version` })).toBeInTheDocument();
+    const current = screen.getByRole('heading', { name: 'Current version' }).closest('section');
+    expect(current).toHaveTextContent('1.2.4');
+    expect(current).toHaveTextContent('~1.2.0');
+    expect(screen.getByRole('textbox', { name: 'Requested version or channel' })).toHaveValue('~1.2.0');
+
+    await user.click(screen.getByRole('button', { name: 'Save update settings' }));
+    expect(hoisted.updateInstalledPackagePolicyMock).toHaveBeenCalledWith({
+      path: { packageName: PACKAGE },
+      body: { requestedSpec: '~1.2.0', updateOverride: 'patch' },
+    });
+    expect(hoisted.apiMock).toHaveBeenCalledWith(`/api/plugins/installed/${ENCODED}/versions`);
+    expect(hoisted.apiMock).not.toHaveBeenCalledWith('/api/plugins/installed/matter/versions');
+  });
+
+  it('plans and replaces the version of the installed npm package', async () => {
+    installMatter();
+    const user = userEvent.setup();
+    renderWithQuery(<PluginsSection />);
+
+    await chooseRowAction(user, 'plugin-1', 'Manage version');
+    await user.click(await screen.findByRole('radio', { name: /^1\.3\.0 / }));
+    expect(hoisted.dependencyPlanArgs).toEqual({
+      path: { packageName: PACKAGE },
+      query: { spec: '1.3.0', registryId: 'private' },
+    });
+    await user.click(screen.getByRole('button', { name: 'Update to 1.3.0' }));
+
+    await waitFor(() =>
+      expect(hoisted.replaceInstalledPackageMock).toHaveBeenCalledWith(
+        expect.objectContaining({ path: { packageName: PACKAGE, version: '1.3.0' } }),
+      ),
+    );
+  });
+
+  it.each([
+    ['the Details menu item', (user: UserEvent) => chooseRowAction(user, 'plugin-1', 'Details')],
+    ['a row click', async (user: UserEvent) => user.click(await screen.findByText('matter'))],
+  ])('shows the installed npm package from %s', async (_entry, open) => {
+    installMatter();
+    const user = userEvent.setup();
+    renderWithQuery(<PluginsSection />);
+    // The row offers details only once the npm record has loaded.
+    await waitFor(() => expect(screen.getByText('https://packages.example.test', { selector: 'td' })).toBeVisible());
+
+    await open(user);
+
+    expect(await screen.findByText('Matter package details')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Install' })).not.toBeInTheDocument();
+    expect(hoisted.apiMock).toHaveBeenCalledWith(`/api/plugins/marketplace/${ENCODED}?registryId=private`);
+
+    await user.click(screen.getByRole('button', { name: 'Manage version' }));
+    expect(await screen.findByRole('heading', { name: `Manage ${PACKAGE} version` })).toBeInTheDocument();
+  });
+
+  it('offers neither action for a ZIP copy that shares the npm package name', async () => {
+    installMatter();
+    hoisted.plugins = [
+      ...hoisted.plugins,
+      makePlugin({ id: 'plugin-zip', name: PACKAGE, pluginDirectory: 'matter-zip' }),
+    ];
+    const user = userEvent.setup();
+    renderWithQuery(<PluginsSection />);
+    await waitFor(() => expect(screen.getByText('https://packages.example.test', { selector: 'td' })).toBeVisible());
+
+    const zipActions = document.querySelector('[data-cy="plugins-list-actions-button-plugin-zip"]') as HTMLElement;
+    const npmRow = screen.getByText('matter').closest('tr') as HTMLElement;
+    expect(npmRow).toHaveClass('cursor-pointer');
+    expect(zipActions.closest('tr')).not.toHaveClass('cursor-pointer');
+    await user.click(screen.getByText(PACKAGE));
+    expect(hoisted.apiMock).not.toHaveBeenCalledWith(expect.stringContaining('/marketplace/'));
+
+    await user.click(zipActions);
+
+    expect(await screen.findByRole('menuitem', { name: 'Remove plugin' })).toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Details' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('menuitem', { name: 'Manage version' })).not.toBeInTheDocument();
   });
 });

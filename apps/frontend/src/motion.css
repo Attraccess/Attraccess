@@ -282,3 +282,32 @@ html[data-vt='back']::view-transition-new(page) {
   transition: none !important;
   animation: none !important;
 }
+
+/* A thing a link led to (ATT-1689): a ring around it for about 3 s. The code sets data-located and takes it away again,
+   so the ring is static by itself. With motion (Full, Calm) it also pulses once and fades; without (Off, or the system
+   asks for less) it stays as it is until it goes. */
+[data-located='true'] {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+/* The ring follows the corners of what it surrounds: a flow node is a HeroUI Card. */
+.react-flow__node[data-located='true'] {
+  border-radius: min(32px, var(--radius-3xl));
+}
+:is([data-motion='full'], [data-motion='calm']) [data-located='true'] {
+  animation: motion-locate 3s ease-out 1 both;
+}
+@keyframes motion-locate {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--accent) 45%, transparent);
+  }
+  20% {
+    box-shadow: 0 0 0 12px transparent;
+  }
+  65% {
+    outline-color: var(--accent);
+  }
+  100% {
+    outline-color: transparent;
+  }
+}
