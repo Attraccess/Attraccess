@@ -28,7 +28,7 @@ Flows merken sich ein Gerät über seine Matter-Node-ID und ein Teil über seine
 - Eine Aktion gilt als **erledigt**, wenn das Gerät den gewünschten Zustand meldet. Bei einem Befehl, den kein Wert des Geräts zeigt, genügt es, dass das Gerät ihn angenommen hat.
 - Ein Türschloss kann bis zu 30 Sekunden brauchen. Ohne klare Antwort ist die Aktion fehlgeschlagen, obwohl das Gerät **vielleicht geschaltet hat**. Verbinden Sie den Ausgang **Fehlgeschlagen**, zum Beispiel mit einer Benachrichtigung.
 - Ein Befehl wird **nie zweimal gesendet**, auch nicht nach einer Zeitüberschreitung, einer verlorenen Verbindung oder einem Neustart.
-- Solange ein Gerät nicht erreichbar ist, lehnt ein Schritt mit **Bei Fehler** = **Flow abbrechen** (Voreinstellung, auch für die im einfachen Editor gewählten Geräte) die Aktion ab, die den Flow gestartet hat: Beim Nutzungsstart beginnt keine Sitzung; beim Nutzungsende **wird die Sitzung nicht beendet** und läuft weiter. Beenden Sie sie erneut, sobald das Gerät erreichbar ist.
+- Solange ein Gerät nicht erreichbar ist, lehnt ein Schritt mit **Bei Fehler** = **Flow abbrechen** (Voreinstellung, auch für die im einfachen Modus gewählten Geräte) die Aktion ab, die den Flow gestartet hat: Beim Nutzungsstart beginnt keine Sitzung; beim Nutzungsende **wird die Sitzung nicht beendet** und läuft weiter. Beenden Sie sie erneut, sobald das Gerät erreichbar ist.
 - Ein verklemmtes Schloss (Grund `device_faulted`) und ein Schloss, das eine PIN verlangt (`pin_required`), lehnen den Befehl ab, bevor etwas gesendet wird.
 - Die Befehle stehen im [Verlauf des Geräts](plugins/matter/data-model.md#verlauf).
 
