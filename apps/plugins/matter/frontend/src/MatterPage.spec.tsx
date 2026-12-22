@@ -185,7 +185,7 @@ describe('MatterPage', () => {
       await screen.findByText(/Upgrade or downgrade Attraccess, the Matter plugin or the sidecar/),
     ).toBeInTheDocument();
     expect(screen.getByText(/sidecar 9\.9\.9/)).toBeInTheDocument();
-    expect(screen.getByText(/sidecar 0\.5\.1-alpha\.0, matter\.js 0\.18\.0/)).toBeInTheDocument();
+    expect(screen.getByText(/sidecar 0\.5\.1-alpha\.0, matter\.js 0\.18\.2/)).toBeInTheDocument();
     // The table lists repository versions; the note keeps a published `0.5.1` from looking like the mismatch.
     expect(screen.getByText(/compared by major\.minor\.patch/)).toBeInTheDocument();
   });
