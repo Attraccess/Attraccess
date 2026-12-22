@@ -132,10 +132,10 @@ says so instead of showing an empty history. It also appears below **Details** w
 
 **Settings** has the core's **General** card with the **name** (the device's NodeLabel, at most 32 bytes; umlauts and
 other non-ASCII letters count as two or more) and the Matter card **Fabric and sharing**. The name field is offered where
-the device allows writing its label. The new name is written to the device, so renaming needs a device
-that is reachable: otherwise the card says why the name was not saved, and you can save again once the device is back.
-After a time-out, check the name before you try again, since the write may still have arrived. **Delete** in the header (it needs `matter.devices.commission` and `resources.update`) removes the
-device from the fabric like **Remove from fabric** below.
+the device allows writing its label. The new name is written to the device, so renaming needs a device that is
+reachable: otherwise the card says why the name was not saved, and you can save again once the device is back. After a
+time-out, check the name before you try again, since the write may still have arrived. **Delete** in the header (it needs
+`matter.devices.commission` and `resources.update`) removes the device from the fabric like **Remove from fabric** below.
 
 ### Removing and sharing
 

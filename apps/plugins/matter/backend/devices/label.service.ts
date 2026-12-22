@@ -4,7 +4,7 @@ import type { PluginAuditPrincipal } from '@attraccess/plugins-backend-sdk';
 import { Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { SidecarClientError } from '../client/errors';
 import { MatterConnectionService } from '../connection/connection.service';
-import { conflict, sidecarFailure } from '../fabric/errors';
+import { conflict, errorBody, sidecarFailure } from '../fabric/errors';
 import { DeviceAuditService } from './audit.service';
 import { MatterChangeBus } from './change-bus';
 import { MatterDeviceReadService } from './live.service';
@@ -16,27 +16,22 @@ const DEVICE_TIMEOUT_MS = 15_000;
 function labelFailure(error: SidecarClientError) {
   if (error.code === 'label_not_writable') {
     return conflict('label_not_writable', 'This part of the device has no name that can be written.', {
-      en: 'This part of the device has no name that can be written.',
-      de: 'Dieses Teil des Geräts hat keinen Namen, der sich ändern lässt.',
+      de: 'Dieses Teil des Geräts hat keinen Namen, der geändert werden kann.',
     });
   }
   if (error.code === 'not_found') {
-    return new NotFoundException({
-      code: 'not_found',
-      message: 'There is no such device or part in the fabric.',
-      text: {
-        en: 'There is no such device or part in the fabric.',
+    return new NotFoundException(
+      errorBody('not_found', 'There is no such device or part in the fabric.', {
         de: 'Dieses Gerät oder Teil gibt es in der Fabric nicht.',
-      },
-    });
+      }),
+    );
   }
   if (error.code === 'label_rejected') {
     return conflict(
       'label_rejected',
       'The device refused this name. It may be too long or contain characters the device does not accept.',
       {
-        en: 'The device refused this name. It may be too long or contain characters the device does not accept.',
-        de: 'Das Gerät hat diesen Namen abgelehnt. Er ist vielleicht zu lang oder enthält Zeichen, die das Gerät nicht annimmt.',
+        de: 'Das Gerät hat diesen Namen abgelehnt. Vielleicht ist er zu lang oder enthält Zeichen, die das Gerät nicht annimmt.',
       },
     );
   }
@@ -49,7 +44,6 @@ function labelFailure(error: SidecarClientError) {
   if (error.code === 'timeout') {
     // The write may still have reached the device: nothing here may say that the name did not change.
     return conflict('timeout', 'The device did not answer in time. Check its name before trying again.', {
-      en: 'The device did not answer in time. Check its name before trying again.',
       de: 'Das Gerät hat nicht rechtzeitig geantwortet. Prüfen Sie seinen Namen, bevor Sie es erneut versuchen.',
     });
   }

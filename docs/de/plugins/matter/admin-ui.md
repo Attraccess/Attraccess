@@ -138,9 +138,10 @@ gelesen; ist das nicht lesbar, sagt die Seite das, statt einen leeren Verlauf zu
 
 **Einstellungen** hat die Karte **Allgemein** von Attraccess mit dem **Namen** (das NodeLabel des Geräts, höchstens 32
 Bytes; Umlaute und andere Sonderzeichen zählen als zwei oder mehr Bytes) und die Matter-Karte **Fabric und Freigabe**. Das
-Namensfeld gibt es, wo das Gerät das Schreiben seiner Bezeichnung erlaubt. Der neue Name wird auf das Gerät geschrieben. Umbenennen geht daher nur, solange das Gerät erreichbar ist: Sonst nennt
-die Karte den Grund, und Sie können erneut speichern, sobald das Gerät wieder da ist. Prüfen Sie nach einer
-Zeitüberschreitung zuerst den Namen, denn das Schreiben kann trotzdem angekommen sein.
+Namensfeld gibt es, wo das Gerät das Schreiben seiner Bezeichnung erlaubt. Der neue Name wird auf das Gerät
+geschrieben. Umbenennen geht daher nur, solange das Gerät erreichbar ist: Sonst nennt die Karte den Grund, und Sie können
+erneut speichern, sobald das Gerät wieder da ist. Prüfen Sie nach einer Zeitüberschreitung zuerst den Namen, denn das
+Schreiben kann trotzdem angekommen sein.
 **Löschen** in der Kopfzeile (braucht `matter.devices.commission` und `resources.update`) entfernt das Gerät aus der Fabric wie **Aus der Fabric entfernen** weiter unten.
 
 ### Entfernen und teilen

@@ -58,7 +58,7 @@ const NOT_READY: Record<Interruption, DeviceText> = {
 /** The only way a name from the device page fails `labelSchema`. */
 const NAME_TOO_LONG: DeviceText = {
   en: `The name is too long for the device: at most ${MAX_NODE_LABEL_BYTES} bytes (umlauts and other non-ASCII letters count as two or more).`,
-  de: `Der Name ist zu lang für das Gerät: höchstens ${MAX_NODE_LABEL_BYTES} Bytes (Umlaute und andere Nicht-ASCII-Zeichen zählen doppelt oder mehr).`,
+  de: `Der Name ist zu lang für das Gerät: höchstens ${MAX_NODE_LABEL_BYTES} Bytes (Umlaute und andere Sonderzeichen zählen als zwei oder mehr Bytes).`,
 };
 
 @Injectable()
