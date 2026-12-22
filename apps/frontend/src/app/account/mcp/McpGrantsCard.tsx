@@ -57,7 +57,7 @@ export function McpGrantsCard({ oauthEnabled }: McpGrantsCardProps) {
         <div className="text-sm font-medium">{t('grants.title')}</div>
         <div className="text-sm text-default-500">{t('grants.description')}</div>
       </div>
-      {isRefreshFailed && <StatusAlert status="warning" role="status" title={t('grants.refreshError')} />}
+      {isRefreshFailed && <StatusAlert status="warning" role="alert" title={t('grants.refreshError')} />}
       <DataTable
         error={error}
         aria-label={t('grants.title')}

@@ -141,7 +141,7 @@ export function ApiTokensCard({ availablePermissions }: { availablePermissions: 
         </div>
       )}
 
-      {isRefreshFailed && <StatusAlert status="warning" role="status" title={t('refreshError')} />}
+      {isRefreshFailed && <StatusAlert status="warning" role="alert" title={t('refreshError')} />}
 
       <DataTable<ApiToken>
         {...tableProps}

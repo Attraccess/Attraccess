@@ -235,6 +235,26 @@ describe('useServerTableQuery', () => {
     expect(screen.getByRole('button', { name: /Retry/ })).toHaveAttribute('data-pending', 'true');
   });
 
+  it('keeps the error, with a pending retry, while the retry waits for the network', () => {
+    const page = () => (
+      <MemoryRouter>
+        <Machines />
+      </MemoryRouter>
+    );
+    query.result = { data: undefined, isLoading: false, isError: true, isFetching: false, error: new Error('x') };
+    const view = render(page());
+    query.result = {
+      data: undefined,
+      isLoading: false,
+      isError: false,
+      isFetching: false,
+      isPaused: true,
+      error: null,
+    };
+    view.rerender(page());
+    expect(screen.getByRole('button', { name: /Retry/ })).toHaveAttribute('data-pending', 'true');
+  });
+
   it('keeps the error and its pending retry while the retry runs, instead of a spinner or another page’s rows', async () => {
     const failed: QueryState = {
       data: undefined,

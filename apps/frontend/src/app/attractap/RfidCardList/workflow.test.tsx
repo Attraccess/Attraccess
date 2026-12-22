@@ -383,6 +383,6 @@ it('keeps the cards after a failed refresh and warns that the list may be out of
     </MemoryRouter>,
   );
   expect(screen.getByText('AA-BB')).toBeTruthy();
-  expect(screen.getByRole('status')).toHaveTextContent('The RFID cards could not be reloaded.');
+  expect(screen.getByRole('alert')).toHaveTextContent('The RFID cards could not be reloaded.');
   expect(screen.queryByText('Could not load RFID cards')).toBeNull();
 });

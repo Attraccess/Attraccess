@@ -307,7 +307,7 @@ function NfcCardsTable({ userId }: { userId?: number }) {
 
       {cardsError && cards && (
         <div className="mb-4">
-          <StatusAlert status="warning" role="status" title={t('refreshError')} />
+          <StatusAlert status="warning" role="alert" title={t('refreshError')} />
         </div>
       )}
 

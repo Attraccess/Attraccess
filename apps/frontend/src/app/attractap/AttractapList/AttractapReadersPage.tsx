@@ -162,7 +162,7 @@ export function AttractapReadersPage() {
 
       <div className="flex flex-col gap-4">
         <ReadersToPair readers={readersToPair ?? []} onPaired={setOpenedReaderEditor} />
-        {readersError && allReaders && <StatusAlert status="warning" role="status" title={t('refreshError')} />}
+        {readersError && allReaders && <StatusAlert status="warning" role="alert" title={t('refreshError')} />}
         {(['active', 'stale'] as const).map((kind) => (
           <AttractapReadersTable
             key={kind}

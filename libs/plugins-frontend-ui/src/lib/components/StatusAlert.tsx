@@ -11,8 +11,8 @@ interface StatusAlertProps {
   status: 'default' | 'accent' | 'success' | 'warning' | 'danger';
   title?: ReactNode;
   children?: ReactNode;
-  /** Announces an alert that appears on its own to screen readers: `alert` at once, `status` when they are idle. */
-  role?: 'alert' | 'status';
+  /** `alert` announces it to screen readers when it appears, for a failure that no toast reports. */
+  role?: 'alert';
   'data-cy'?: string;
 }
 

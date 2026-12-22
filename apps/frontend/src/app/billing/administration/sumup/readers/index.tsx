@@ -122,7 +122,7 @@ export function SumUpReadersCard(props: Omit<CardProps, 'children'>) {
       </Card.Header>
 
       <Card.Content className="flex flex-col gap-4">
-        {readersQuery.isError && readers && <StatusAlert status="warning" role="status" title={t('refreshError')} />}
+        {readersQuery.isError && readers && <StatusAlert status="warning" role="alert" title={t('refreshError')} />}
         <DataTable
           {...readersState}
           aria-label={t('table.ariaLabel')}
