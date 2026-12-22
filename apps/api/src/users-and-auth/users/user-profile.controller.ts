@@ -1,5 +1,5 @@
 import { resolveDateTimePreferences } from '@attraccess/shared';
-import { Body, Controller, Get, Patch, Post, Req, UseInterceptors } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Patch, Post, Req, UseInterceptors } from '@nestjs/common';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { AuthenticatedRequest, AuthenticatedUser, SessionAuth } from '@attraccess/plugins-backend-sdk';
 import { AuthRateLimitInterceptor } from '../rate-limiting/auth-rate-limit.interceptor';
@@ -9,7 +9,12 @@ import { UserAdministrationService } from './user-administration.service';
 import { auditOriginOf } from '../../audit/recorder/audit-event';
 import { ChangeUsernameDto } from './dtos/changeUsername.dto';
 import { ChangeNameDto } from './dtos/changeName.dto';
-import { ChangeEmailDto } from './dtos/changeEmail.dto';
+import { ChangeMyEmailDto } from './dtos/changeMyEmail.dto';
+import { ChangeMyPasswordDto } from './dtos/changeMyPassword.dto';
+import { OwnAccountService } from './own-account.service';
+import { RetryAfterInterceptor } from '../rate-limiting/retry-after.interceptor';
+import { identityCheckCallerOf } from '../auth/identity-check/identity-check-caller';
+import type { SessionAuthenticatedRequest } from '../auth/session-request';
 import { DeleteAccountConfirmDto } from './dtos/deleteAccountConfirm.dto';
 import { UpdateLocaleDto } from './dtos/updateLocale.dto';
 import { mapEmailSendError } from './email-send-error.util';
@@ -24,6 +29,7 @@ export class UserProfileController {
   constructor(
     private readonly usersService: UsersService,
     private readonly administration: UserAdministrationService,
+    private readonly ownAccount: OwnAccountService,
   ) {}
 
   @SessionAuth()
@@ -107,12 +113,45 @@ export class UserProfileController {
   }
 
   @SessionAuth()
+  @Post('me/password')
+  @HttpCode(204)
+  @UseInterceptors(RetryAfterInterceptor)
+  @ApiOperation({
+    summary: 'Change the password of the current user',
+    description:
+      'Needs the current password, and the authenticator code when two-factor authentication is enabled. Ends every ' +
+      'other session of the user; this one, API tokens and connected AI apps keep working.',
+    operationId: 'changeMyPassword',
+  })
+  @ApiResponse({ status: 204, description: 'Password changed.' })
+  @ApiResponse({ status: 400, description: 'Invalid input data, or the new password breaks the password policy.' })
+  @ApiResponse({
+    status: 403,
+    description: 'CurrentPasswordInvalid, TwoFactorRequired or TwoFactorInvalidCode, or an SSO user.',
+  })
+  @ApiResponse({ status: 409, description: 'NoLocalPassword: request a password reset by email instead.' })
+  @ApiResponse({ status: 423, description: 'AccountLocked: too many failed attempts.' })
+  async changeMyPassword(
+    @Req() request: SessionAuthenticatedRequest,
+    @Body() body: ChangeMyPasswordDto,
+  ): Promise<void> {
+    await this.ownAccount.changePassword(identityCheckCallerOf(request), body);
+  }
+
+  @SessionAuth()
   @Patch('me/email')
-  @ApiOperation({ summary: 'Change current user email address', operationId: 'changeMyEmail' })
+  @UseInterceptors(RetryAfterInterceptor)
+  @ApiOperation({ summary: 'Change current user email address; needs an identity check', operationId: 'changeMyEmail' })
   @ApiResponse({ status: 200, description: 'Email changed.', type: UserDto })
-  async changeMyEmail(@Req() request: AuthenticatedRequest, @Body() body: ChangeEmailDto): Promise<UserDto> {
+  @ApiResponse({ status: 403, description: 'The identity check is missing or failed.' })
+  @ApiResponse({
+    status: 409,
+    description: 'NoLocalPassword: the account has no sign-in method, set a password first.',
+  })
+  @ApiResponse({ status: 423, description: 'AccountLocked: too many failed identity checks.' })
+  async changeMyEmail(@Req() request: SessionAuthenticatedRequest, @Body() body: ChangeMyEmailDto): Promise<UserDto> {
     try {
-      return toUserAccountDto(await this.usersService.changeEmail(request.user.id, body.email, request.user));
+      return toUserAccountDto(await this.ownAccount.changeEmail(identityCheckCallerOf(request), body));
     } catch (error) {
       throw mapEmailSendError(error);
     }

@@ -1,4 +1,5 @@
 import { NotFoundException } from '@nestjs/common';
+import type { CompanionDeviceRecord } from '@attraccess/application-models';
 import { CompanionService } from './companion.service';
 import { FakeCompanionDeviceStore } from './fake-companion-device.store';
 
@@ -45,6 +46,48 @@ describe('CompanionService', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     store = new FakeCompanionDeviceStore();
+  });
+
+  describe('hashing', () => {
+    const bcrypt = jest.requireMock('bcrypt') as { compare: jest.Mock; hash: jest.Mock };
+    const device = { tokenHash: 'hash' } as CompanionDeviceRecord;
+
+    it('checks two tokens at once, the others in order, without those that left', async () => {
+      const finish: Array<() => void> = [];
+      const started: string[] = [];
+      bcrypt.compare.mockImplementation((token: string) => {
+        started.push(token);
+        return new Promise((resolve) => finish.push(() => resolve(true)));
+      });
+      const svc = makeService();
+      const left = new AbortController();
+      const checks = ['a', 'b'].map((token) => svc.verifyToken(device, token));
+      const leaver = svc.verifyToken(device, 'c', left.signal);
+      checks.push(...['d', 'e'].map((token) => svc.verifyToken(device, token)));
+      await new Promise(setImmediate);
+      expect(started).toEqual(['a', 'b']);
+
+      left.abort();
+      await expect(leaver).rejects.toThrow();
+      finish[0]();
+      await new Promise(setImmediate);
+      expect(started).toEqual(['a', 'b', 'd']);
+      finish[1]();
+      await new Promise(setImmediate);
+      finish.slice(2).forEach((done) => done());
+      await expect(Promise.all(checks)).resolves.toEqual([true, true, true, true]);
+      expect(started).toEqual(['a', 'b', 'd', 'e']);
+    });
+
+    it('stores no device when the socket closed during hashing', async () => {
+      const closed = new AbortController();
+      bcrypt.hash.mockImplementation(async () => {
+        closed.abort();
+        return 'hash';
+      });
+      await expect(makeService().createDevice(closed.signal)).rejects.toThrow();
+      expect(store.devices.size).toBe(0);
+    });
   });
 
   describe('getManifest', () => {

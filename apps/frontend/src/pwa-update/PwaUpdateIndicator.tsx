@@ -27,11 +27,15 @@ const ARROW_KEYS = 'ArrowUp ArrowDown ArrowLeft ArrowRight';
 function anchor(corner: Corner): React.CSSProperties {
   const [vertical, horizontal] = corner.split('-');
   const sideInset = (side: string) => `calc(${INSET} + env(safe-area-inset-${side}))`;
-  // Bottom corners sit above the mobile tab bar, top corners below the top bar and its back button. Both variables
-  // are zero without a bar.
+  // Bottom corners sit above the mobile tab bar, top corners below the development-license banner (whose height
+  // already holds the top safe area), the top bar and its back button. The variables are zero without them.
   const bar = vertical === 'bottom' ? '--mobile-tab-bar-offset' : '--mobile-app-bar-offset';
+  const edge =
+    vertical === 'top'
+      ? `calc(${INSET} + max(env(safe-area-inset-top), var(--development-license-banner-height, 0px)))`
+      : sideInset(vertical);
   return {
-    [vertical]: `calc(${sideInset(vertical)} + var(${bar}, 0px))`,
+    [vertical]: `calc(${edge} + var(${bar}, 0px))`,
     [horizontal]: sideInset(horizontal),
   };
 }

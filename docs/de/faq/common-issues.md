@@ -60,7 +60,7 @@ Diese Seite listet häufig auftretende Probleme und deren Lösungen auf.
 3. Prüfen Sie Ihre E-Mails auf einen Link zum Zurücksetzen
 4. Legen Sie ein neues Passwort fest
 
-Wenn Sie die E-Mail zum Zurücksetzen nicht erhalten, wenden Sie sich an Ihren Administrator. Dieser kann Ihr Passwort für Sie zurücksetzen.
+Wenn Sie die E-Mail zum Zurücksetzen nicht erhalten, wenden Sie sich an Ihren Administrator. Er kann ein neues Passwort für Sie setzen, wenn er mindestens dieselben Berechtigungen hat wie Sie. Sind Sie der einzige Administrator, muss der E-Mail-Versand funktionieren; siehe [E-Mails werden nicht gesendet](#e-mails-werden-nicht-gesendet).
 
 ## RFID-Karte wird nicht erkannt
 

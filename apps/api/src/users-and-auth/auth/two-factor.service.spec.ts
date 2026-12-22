@@ -176,7 +176,7 @@ describe('TwoFactorService enrollment and login', () => {
     expect(settingRows.findValue).toHaveBeenCalledWith('auth', 'two_factor_policy');
     settingRows.findValue.mockResolvedValueOnce('nonsense');
     await expect(service.getPolicy()).resolves.toBe(TwoFactorPolicy.OPTIONAL);
-    await service.setPolicy(TwoFactorPolicy.REQUIRED_FOR_PRIVILEGED);
+    await service.setPolicy(TwoFactorPolicy.REQUIRED_FOR_PRIVILEGED, {} as never);
     expect(settingRows.upsertValue).toHaveBeenCalledWith('auth', 'two_factor_policy', 'required_for_privileged');
   });
 
@@ -364,6 +364,50 @@ describe('TwoFactorService enrollment and login', () => {
       await expect(service.enable(user, '000000', origin)).rejects.toThrow('TwoFactorInvalidCode');
       expect(totp.replaceSecret).not.toHaveBeenCalled();
       expect(recoveryStore.setRecoveryPending).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('changing the policy', () => {
+    it('audits the old and the new policy', async () => {
+      settingRows.findValue.mockResolvedValue(TwoFactorPolicy.OPTIONAL);
+      await service.setPolicy(TwoFactorPolicy.REQUIRED_FOR_ALL, origin);
+      const [event] = audit.record.mock.calls[0];
+      expect(event).toMatchObject({
+        action: 'identity.two_factor_policy_updated',
+        actor: origin.actor,
+        subject: { type: 'identity.two_factor_policy' },
+        details: {
+          before: JSON.stringify({ twoFactorPolicy: 'optional' }),
+          after: JSON.stringify({ twoFactorPolicy: 'required_for_all' }),
+        },
+      });
+    });
+
+    it('audits nothing when the policy stays the same', async () => {
+      settingRows.findValue.mockResolvedValue(TwoFactorPolicy.REQUIRED_FOR_ALL);
+      await service.setPolicy(TwoFactorPolicy.REQUIRED_FOR_ALL, origin);
+      expect(audit.record).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('checking the code of someone signed in', () => {
+    it('needs no code without an authenticator app', async () => {
+      totp.find.mockResolvedValue(null);
+      await expect(service.checkCode(7, undefined)).resolves.toBe('not_enabled');
+      totp.find.mockResolvedValue(enrollment());
+      await expect(service.checkCode(7, undefined)).resolves.toBe('not_enabled');
+    });
+
+    it('accepts authenticator codes only, never a recovery code', async () => {
+      totp.find.mockResolvedValue(enrollment({ enabledAt: new Date() }));
+      await expect(service.checkCode(7, undefined)).resolves.toBe('missing');
+      await expect(service.checkCode(7, ' ')).resolves.toBe('missing');
+      await expect(service.checkCode(7, '123 456')).resolves.toBe('valid');
+      await expect(service.checkCode(7, NEW_CODES[0])).resolves.toBe('invalid');
+      otp.verify.mockResolvedValueOnce({ valid: false });
+      await expect(service.checkCode(7, '000000')).resolves.toBe('invalid');
+      expect(recoveryCodes.consume).not.toHaveBeenCalled();
+      expect(recoveryStore.consumeAdminCode).not.toHaveBeenCalled();
     });
   });
 });

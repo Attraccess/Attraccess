@@ -39,7 +39,10 @@ interface ReviewedPublicRoute {
  */
 const REVIEWED_PUBLIC_ROUTES: Record<string, ReviewedPublicRoute> = {
   'AppController.getLogo': { reason: 'branding image shown on the sign-in page', credential: 'none' },
-  'AppController.getInfo': { reason: 'static name and status only', credential: 'none' },
+  'AppController.getInfo': {
+    reason: 'name, status and whether a development license is in use (shown to everyone as a banner)',
+    credential: 'none',
+  },
   'AttractapFirmwareController.downloadFirmwareBinary': {
     reason: 'firmware binary for the web flasher; no user data',
     credential: 'none',

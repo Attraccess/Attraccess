@@ -84,6 +84,10 @@ overrides:
   # parse5 7.x has GHSA-wp8c-jm64-5g84; cheerio (latest, via mjml > juice) and jsdom 26 (jest-environment-jsdom) ask for 7.
   # 8.0.0's only breaking change was becoming ESM-only, which Node 26 can require().
   'parse5@>=7.0.0 <8.1.1': ^8.1.1
+  # domutils <4.1.0 has GHSA-42h4-gpjh-8xhf and others; htmlparser2 7-10 and css-select 5/6 (via mjml, cheerio, svgo and
+  # htmlnano) ask for 2 or 3. 4 is ESM-only, which Node 26 can require(), and lost one group of exports (see
+  # patchedDependencies).
+  'domutils@<4.1.0': ^4.1.0
 
 allowBuilds:
   '@balena/compose-parser': true
@@ -125,6 +129,8 @@ patchedDependencies:
   # @electron/universal@3.0.6: imports plist as a namespace; plist 5 (see the override above) has no default export.
   # picomatch@4.0.7 / picomatch@2.3.2: backport the GHSA-fc5q-39xc-vjpf ReDoS fix (micromatch/picomatch#237 for v4,
   #   #246 for v2) until picomatch releases it; scripts/patches/picomatch-patch.test.mjs checks every locked copy is patched.
+  # domutils@4.1.2: re-exports domhandler's isTag, hasChildren and the other node checks, as domutils 3 did; css-select
+  #   calls them on domutils. scripts/patches/domutils-patch.test.mjs checks this.
   ts-api-utils@2.5.0: patches/ts-api-utils@2.5.0.patch
   typescript@7.0.2: patches/typescript@7.0.2.patch
   '@swc-node/register@1.12.1': patches/@swc-node__register@1.12.1.patch
@@ -140,6 +146,7 @@ patchedDependencies:
   '@balena/compose-parser@1.1.0': patches/@balena__compose-parser@1.1.0.patch
   '@cyclonedx/cdxgen@12.9.2': patches/@cyclonedx__cdxgen@12.9.2.patch
   '@electron/universal@3.0.6': patches/@electron__universal@3.0.6.patch
+  domutils@4.1.2: patches/domutils@4.1.2.patch
 
 auditConfig:
   ignoreGhsas:

@@ -3,6 +3,7 @@ import { CompanionPersistenceModule } from '../database/adapters/companion/compa
 import { CompanionService } from './companion.service';
 import { CompanionGatewayService } from './companion-gateway.service';
 import { CompanionAuthHandler } from './companion-auth.handler';
+import { CompanionConnectionLimits } from './companion-connection-limits';
 import { CompanionGateway } from './companion.gateway';
 import { CompanionDeviceProvider } from './devices/companion-device.provider';
 import { CompanionController, CompanionDownloadController } from './companion.controller';
@@ -15,6 +16,7 @@ import { ResourceListVisibilityModule } from '../resources/visibility/resource-l
     CompanionService,
     CompanionGatewayService,
     CompanionAuthHandler,
+    CompanionConnectionLimits,
     CompanionGateway,
     CompanionDeviceProvider,
   ],

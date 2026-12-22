@@ -6,7 +6,11 @@ import { execFileSync } from 'child_process';
 import { GenericContainer, StartedTestContainer, Wait } from 'testcontainers';
 import type { DataSource, Repository } from 'typeorm';
 import { closeTestDataSource, createTestDataSource } from '../../../test-utils/test-database';
-import { SSOOIDCStrategy } from '../../../users-and-auth/auth/sso/oidc/oidc.strategy';
+import {
+  markSsoIdentityCheck,
+  type PendingSsoIdentityCheck,
+} from '../../../users-and-auth/auth/identity-check/sso-identity-check-request';
+import { SSOOIDCStrategy, SSO_OIDC_STATE_REQUEST_KEY } from '../../../users-and-auth/auth/sso/oidc/oidc.strategy';
 import { RbacService } from '../../../users-and-auth/rbac/rbac.service';
 import { createOidcTestServices } from './services.test-fixture';
 import { TestOidcStateStore } from './state.test-fixture';
@@ -162,6 +166,21 @@ export function registerSsoOidcIntegrationE2eWithTestcontainersFixture() {
    *  3. Call strategy.authenticate() in "callback" mode → exchanges code, validates JWT.
    */
   async function driveOidcFlow(strategy: SSOOIDCStrategy): Promise<User> {
+    const { user, request } = await driveRoundTrip(strategy);
+    const logoutContext = (request as unknown as SsoSessionRequest).ssoSessionContext;
+    expect(logoutContext).toMatchObject({ protocol: 'OIDC', issuer: oidcBaseUrl });
+    if (logoutContext?.protocol !== 'OIDC') throw new Error('Verified OIDC logout context was not captured');
+    expect(logoutContext.subject).toBeTruthy();
+    expect(logoutContext.idTokenEncrypted).toMatch(/^v1\./);
+    return user;
+  }
+
+  /** The same flow for an identity check: the guard's state goes in, and the callback is marked as a check. */
+  async function driveIdentityCheck(strategy: SSOOIDCStrategy, check: PendingSsoIdentityCheck) {
+    return driveRoundTrip(strategy, check);
+  }
+
+  async function driveRoundTrip(strategy: SSOOIDCStrategy, check?: PendingSsoIdentityCheck) {
     // ── Step 1: login initiation ───────────────────────────────────────────
     let capturedRedirectUrl: string | null = null;
 
@@ -172,6 +191,7 @@ export function registerSsoOidcIntegrationE2eWithTestcontainersFixture() {
       cookies: {},
       headers: {},
       res: { redirect: jest.fn(), cookie: jest.fn(), clearCookie: jest.fn() },
+      ...(check && { [SSO_OIDC_STATE_REQUEST_KEY]: { redirectTo: check.redirectTo, identityCheck: check } }),
     };
 
     await new Promise<void>((resolve, reject) => {
@@ -203,6 +223,8 @@ export function registerSsoOidcIntegrationE2eWithTestcontainersFixture() {
       res: { redirect: jest.fn(), cookie: jest.fn(), clearCookie: jest.fn() },
     };
 
+    if (check) markSsoIdentityCheck(mockCallbackReq as never, check);
+
     const user = await new Promise<User>((resolve, reject) => {
       (strategy as unknown as Record<string, unknown>).success = (user: User) => resolve(user);
       (strategy as unknown as Record<string, unknown>).fail = (info: unknown) =>
@@ -210,12 +232,7 @@ export function registerSsoOidcIntegrationE2eWithTestcontainersFixture() {
       (strategy as unknown as Record<string, unknown>).error = reject;
       strategy.authenticate(mockCallbackReq as never, {} as never);
     });
-    const logoutContext = (mockCallbackReq as unknown as SsoSessionRequest).ssoSessionContext;
-    expect(logoutContext).toMatchObject({ protocol: 'OIDC', issuer: oidcBaseUrl });
-    if (logoutContext?.protocol !== 'OIDC') throw new Error('Verified OIDC logout context was not captured');
-    expect(logoutContext.subject).toBeTruthy();
-    expect(logoutContext.idTokenEncrypted).toMatch(/^v1\./);
-    return user;
+    return { user, request: mockCallbackReq, loginUrl: new URL(capturedRedirectUrl) };
   }
   return {
     get CALLBACK_URL() {
@@ -241,6 +258,9 @@ export function registerSsoOidcIntegrationE2eWithTestcontainersFixture() {
     },
     get oidcConfig() {
       return oidcConfig;
+    },
+    get driveIdentityCheck() {
+      return driveIdentityCheck;
     },
     get driveOidcFlow() {
       return driveOidcFlow;

@@ -104,6 +104,30 @@ Pin a port (strict — fails on collision):
 
 Solo `pnpm nx serve api` is **not** wrapped. Prefer `pnpm serve --only=api`.
 
+## Licensed features — use TEST licenses, never work around the check
+
+To QA anything behind a license (modules, plugin modules such as `wago` or `reservations`, usage limits, expiry, no
+license), start the dev servers with a TEST license. Never patch, mock or skip license checks to get there.
+
+- `pnpm serve --license=all` — every core module and every module a plugin declares
+- `pnpm serve --license=billing,wago` — exactly these modules (an unknown name fails and lists the known ones)
+- `pnpm serve --license=expired` — all modules, expired an hour ago: unless another stored key (e.g. the community
+  key) is valid, the API refuses to start, as a production instance with only an expired key does
+- `pnpm serve --license=none` — removes the TEST key (the API starts unlicensed unless other keys are stored)
+- `--license-users=N`, `--license-resources=N` set usage limits; `--license-expires-in=<N>[s|m|h|d]` sets the lifetime
+  (default 30d), for example `2m` to watch a key expire at runtime. Gated calls then refuse at once; gated plugins
+  unload (API restart) only while another stored key is still valid, for example the community key, since a restart
+  with no valid key would hit the startup refusal
+- Without `--license` the stored TEST key stays as it is. `pnpm dev:license --license=...` does the same without
+  starting servers (the way out after `--license=expired`).
+
+The key is signed with the committed, public TEST key pair for the stored application URL and replaces only the
+previous TEST key; manual and managed keys are never touched. Only development builds (`api:build:development`, which
+`pnpm serve` runs) accept TEST keys; released images and packages reject them, whatever environment is set. While a
+valid TEST key is in use, every page shows every visitor a red "Development license" banner that cannot be dismissed. QA of
+released images uses short-lived real licenses issued by hand. After changing the application URL in Settings, rerun
+with `--license` (the key is bound to the URL).
+
 # For Frontend Work
 
 We use HeroUI, use it. Use as little tailwind/custom css as possible.

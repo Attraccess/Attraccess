@@ -183,6 +183,36 @@ export function matterInImage({ modulesDirectories = [], pluginDirectories = [] 
   return found;
 }
 
+// The committed TEST license key pair (public and worthless): the public key (apps/api/src/license/
+// test-only-worthless-license-public-key.ts) and the seed (scripts/dev/test-license/test-only-worthless-license-seed.mjs).
+// Only development builds of the API may contain them; verify-server-image.test.mjs keeps these copies in step.
+export const testLicenseKeyMaterial = [
+  'RyudBAghCeF_A7M5Lx40iRq3sEuQ5R4CnDOLUMhbedY',
+  'Q2EyaifTGZyNtj2l7rBEr89A5u1taJpBw9zIYtA_wbE',
+];
+
+/**
+ * Every built JavaScript file (and source map) under `directory` that contains the TEST license key or its seed: an
+ * image with one of them would accept TEST-signed license keys. node_modules folders are skipped, as only our own
+ * bundles can carry them.
+ */
+export function filesWithTestLicenseKeys(directory = '/app/dist', needles = testLicenseKeyMaterial) {
+  const found = [];
+  const visit = (folder) => {
+    for (const entry of fs.readdirSync(folder, { withFileTypes: true })) {
+      const file = path.join(folder, entry.name);
+      if (entry.isDirectory()) {
+        if (entry.name !== 'node_modules') visit(file);
+      } else if (entry.isFile() && /\.(c|m)?js(\.map)?$/.test(entry.name)) {
+        const content = fs.readFileSync(file, 'utf8');
+        if (needles.some((needle) => content.includes(needle))) found.push(file);
+      }
+    }
+  };
+  if (fs.existsSync(directory)) visit(directory);
+  return found;
+}
+
 function assertNone(problem, found) {
   if (found.length) throw new Error(`${problem}: ${found.join(', ')}`);
 }
@@ -229,6 +259,10 @@ export function main(apiDirectory = '/app/dist/apps/api') {
   );
   assertNone('Removed build output or tools are back', shippedLeftovers());
   assertNone(
+    'The TEST license key or its seed is in the image (only development builds may accept TEST keys)',
+    filesWithTestLicenseKeys(),
+  );
+  assertNone(
     'matter.js or the Matter plugin is in the core image (they ship as the plugin and the matter-sidecar image)',
     matterInImage({
       modulesDirectories: [path.join(apiDirectory, 'node_modules')],
@@ -246,6 +280,25 @@ export function main(apiDirectory = '/app/dist/apps/api') {
   process.stdout.write('Server image verified.\n');
 }
 
+/**
+ * CI runs this part alone on the production build (`--test-license-keys dist/apps/api`), before any image exists. A
+ * folder without the API bundle fails: a check that scanned nothing must not pass.
+ */
+export function verifyNoTestLicenseKeys(directory) {
+  if (!directory || !fs.existsSync(path.join(directory, 'main.js'))) {
+    throw new Error(
+      `No API build to check for the TEST license key: ${directory ?? '(no folder given)'}/main.js is missing`,
+    );
+  }
+  assertNone(
+    'The TEST license key or its seed is in the build (only development builds may accept TEST keys)',
+    filesWithTestLicenseKeys(directory),
+  );
+  process.stdout.write(`No TEST license key in ${directory}.\n`);
+}
+
 if (import.meta.main) {
-  main();
+  const only = process.argv.indexOf('--test-license-keys');
+  if (only === -1) main();
+  else verifyNoTestLicenseKeys(process.argv[only + 1]);
 }

@@ -35,7 +35,7 @@ Sie benötigen die Berechtigung **Ressourcen verwalten**, um Dokumentationen hin
 ### URL-Dokumentation
 
 1. Wählen Sie **URL** als Typ
-2. Geben Sie die vollständige URL zur externen Dokumentation ein
+2. Geben Sie die vollständige URL zur externen Dokumentation ein. Sie muss mit `http://` oder `https://` beginnen; interne Adressen wie `http://wiki/manual` funktionieren ebenfalls. Läuft Attraccess selbst über HTTPS, verwenden Sie eine `https://`-Adresse: Browser zeigen `http://`-Seiten innerhalb einer HTTPS-Seite nicht an
 3. Klicken Sie auf **Speichern**
 
 <!-- TODO: Screenshot des URL-Dokumentationsformulars einfügen -->

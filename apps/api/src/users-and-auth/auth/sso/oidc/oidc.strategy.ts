@@ -32,6 +32,8 @@ import { resolveOidcNameClaims } from '../sso-name-claims';
 
 import { PassportStrategy } from '@nestjs/passport';
 
+import { pendingSsoIdentityCheck } from '../../identity-check/sso-identity-check-request';
+
 /** Request key set by SSOOIDCGuard so the strategy uses the per-request callback URL (current settings, no restart needed). */
 export const SSO_OIDC_CALLBACK_URL_REQUEST_KEY = '_ssoOidcCallbackUrl';
 
@@ -91,7 +93,11 @@ export class SSOOIDCStrategy extends PassportStrategy(Strategy, 'sso-oidc', 10) 
     }
     const opts = { ...options };
     if (dynamicCallback) opts.callbackURL = dynamicCallback;
-    if (this.isOIDCAppState(stateFromGuard)) opts.state = stateFromGuard;
+    if (this.isOIDCAppState(stateFromGuard)) {
+      opts.state = stateFromGuard;
+      // Ask for a fresh login. Without max_age: the library would then refuse answers that carry no auth_time.
+      if (stateFromGuard.identityCheck) opts.prompt = 'login';
+    }
     super.authenticate(req, opts);
   }
 
@@ -149,6 +155,17 @@ export class SSOOIDCStrategy extends PassportStrategy(Strategy, 'sso-oidc', 10) 
       this.logger.warn('OIDC ID token could not be verified; central logout unavailable for this session');
       delete req.ssoSessionContext;
       claims = undefined;
+    }
+    const identityCheck = pendingSsoIdentityCheck(req);
+    if (identityCheck) {
+      // Only reports who answered. No account is resolved, created, linked or synchronized.
+      delete req.ssoSessionContext;
+      identityCheck.identity = {
+        providerType: SSOProviderType.OIDC,
+        providerId: this.config.ssoProviderId,
+        subject: profile.id,
+      };
+      return { id: identityCheck.userId } as AuthenticatedSessionUser;
     }
     const user = await this.validateProfile(issuer, profile, context, claims, userinfo);
     if (req.ssoSessionContext && !refreshToken) this.reportMissingRefreshToken();

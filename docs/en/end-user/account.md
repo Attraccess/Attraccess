@@ -26,20 +26,35 @@ Attraccess then shows your name instead of your username (for example in lists, 
 1. Navigate to **My Account**
 2. Open **Personal details** and find the **Email** field
 3. Enter your new email address
-4. Save the changes
-5. You may need to verify the new email address
+4. [Confirm that it is you](#confirm-that-it-is-you)
+5. Save the changes
+6. You may need to verify the new email address
 
 ### Change Password
 
 1. Navigate to **My Account**
 2. Open **Password** under **Sign-in and access**
-3. Enter your current password
+3. Enter your current password. If you use two-factor authentication, also enter the current code from your authenticator app
 4. Enter your new password
 5. Confirm the new password
-6. Save the changes
+6. Click **Change password**
+
+Your other devices are signed out; the device you are using stays signed in. API tokens and connected AI apps (MCP) keep working. Revoke them on this page if you no longer trust them.
+
+If you do not know your current password, or your account has none yet, sign out and use **Forgot password?** on the login page, or ask an administrator to set one.
 
 > [!NOTE]
-> If you logged in via SSO, you may not be able to change your password in Attraccess. Change it through your SSO provider instead.
+> If you log in via SSO, you cannot change your password in Attraccess. Change it at your SSO provider instead.
+
+### Confirm that it is you
+
+Before you change your email address or add a passkey, Attraccess asks you to confirm who you are, even though you are signed in. You see only the ways your account can use:
+
+- **Current password**, plus the code from your authenticator app if you use two-factor authentication. Recovery codes are not accepted here.
+- **Passkey**, if you already have one.
+- **Company sign-in**, if you log in via SSO: you sign in at your provider again, come back to your account page and make the change within 10 minutes. What you entered before you left is not kept. Sign in with the same company account; a different one is refused and changes nothing.
+
+Each confirmation works for one change. Wrong passwords and codes count toward the [account lockout](settings/security.md#auth-rate-limiting-and-account-lockout). If your account has neither a password, a passkey nor SSO, set a password first with **Forgot password?** on the login page, or ask an administrator to set one.
 
 ### Date and Time
 

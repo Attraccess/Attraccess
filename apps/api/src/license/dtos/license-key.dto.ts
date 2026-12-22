@@ -1,18 +1,28 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
-import { COMMERCIAL_LICENSE_KIND, LicenseKeyKind, LicenseKeySource, NON_PROFIT_LICENSE_KIND } from '../license.service';
+import {
+  COMMERCIAL_LICENSE_KIND,
+  DEVELOPMENT_LICENSE_KIND,
+  LicenseKeyKind,
+  LicenseKeySource,
+  NON_PROFIT_LICENSE_KIND,
+} from '../license.service';
 
 export class LicenseKeyDto {
   @ApiProperty({ description: 'Non-secret fingerprint of the key, used to remove it', example: '9f2c1a4b7d03' })
   id!: string;
 
-  @ApiProperty({ enum: [NON_PROFIT_LICENSE_KIND, COMMERCIAL_LICENSE_KIND] })
+  @ApiProperty({
+    enum: [NON_PROFIT_LICENSE_KIND, COMMERCIAL_LICENSE_KIND, DEVELOPMENT_LICENSE_KIND],
+    description: '`development`: signed with the public TEST key, which only development builds accept.',
+  })
   kind!: LicenseKeyKind;
 
   @ApiProperty({
-    enum: ['manual', 'managed'],
-    description: 'Manual keys were entered by an administrator. Managed keys come from the license server.',
+    enum: ['manual', 'managed', 'development'],
+    description:
+      'Manual keys were entered by an administrator. Managed keys come from the license server. Development keys were set by `pnpm serve --license` (development builds only).',
   })
   source!: LicenseKeySource;
 

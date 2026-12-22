@@ -510,4 +510,74 @@ describe('RbacService', () => {
       );
     });
   });
+
+  describe('assertMayControlAccount', () => {
+    const actor = (id: number, ...keys: string[]) => ({
+      id,
+      effectivePermissions: new Set(keys),
+      authenticationMethod: 'session',
+    });
+    const holdings = (active: Record<number, string[]>, dormant: Record<number, string[]> = {}) => {
+      fixture.store.permissionKeysOf.mockImplementation(async (id: number) => active[id] ?? []);
+      fixture.store.dormantPermissionKeysOf.mockImplementation(async (id: number) => dormant[id] ?? []);
+    };
+
+    it.each([
+      ['fewer', ['users.update']],
+      ['the same', ['users.update', 'users.read']],
+      ['no', []],
+    ])('allows an account with %s permissions', async (_name, target) => {
+      holdings({ 7: target });
+      await expect(
+        fixture.service.assertMayControlAccount(actor(1, 'users.update', 'users.read'), 7),
+      ).resolves.toBeUndefined();
+    });
+
+    it('refuses an account with any permission the actor lacks, without naming it', async () => {
+      holdings({ 7: ['users.update', 'system.settings.manage'] });
+      const error = await fixture.service
+        .assertMayControlAccount(actor(1, 'users.update', 'users.read'), 7)
+        .catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(ForbiddenException);
+      expect(JSON.stringify((error as ForbiddenException).getResponse())).toContain('UserPermissionsExceedYourOwn');
+      expect(JSON.stringify((error as ForbiddenException).getResponse())).not.toContain('system.settings.manage');
+    });
+
+    it('counts permissions of plugins that are not loaded, on both sides', async () => {
+      holdings({ 7: [] }, { 7: ['acme.widgets.manage'] });
+      await expect(fixture.service.assertMayControlAccount(actor(1, 'users.update'), 7)).rejects.toThrow(
+        'UserPermissionsExceedYourOwn',
+      );
+      holdings({ 7: [] }, { 7: ['acme.widgets.manage'], 1: ['acme.widgets.manage'] });
+      await expect(fixture.service.assertMayControlAccount(actor(1, 'users.update'), 7)).resolves.toBeUndefined();
+    });
+
+    it('measures a token by its own scope, not by the permissions of its owner', async () => {
+      holdings({ 1: ['users.update', 'resources.read'], 7: ['resources.read'] }, { 1: ['acme.widgets.manage'] });
+      const token = {
+        ...actor(1, 'users.update'),
+        authenticationMethod: 'api-token',
+        permissionScope: ['users.update'],
+      };
+      await expect(fixture.service.assertMayControlAccount(token, 7)).rejects.toThrow('UserPermissionsExceedYourOwn');
+    });
+
+    it('does not trust a cached permission set of the target', async () => {
+      holdings({ 7: [] });
+      await fixture.service.getEffectivePermissions(7);
+      holdings({ 7: ['system.settings.manage'] });
+      await expect(fixture.service.assertMayControlAccount(actor(1, 'users.update'), 7)).rejects.toThrow(
+        'UserPermissionsExceedYourOwn',
+      );
+    });
+
+    it('lets only a signed-in session act on its own account', async () => {
+      await expect(fixture.service.assertMayControlAccount(actor(1), 1)).resolves.toBeUndefined();
+      for (const authenticationMethod of ['api-token', 'mcp-oauth', undefined]) {
+        await expect(
+          fixture.service.assertMayControlAccount({ ...actor(1, 'users.update'), authenticationMethod }, 1),
+        ).rejects.toThrow('UserPermissionsExceedYourOwn');
+      }
+    });
+  });
 });

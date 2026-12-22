@@ -1,5 +1,5 @@
 import { Controller, Get, Header, Post, StreamableFile } from '@nestjs/common';
-import { AppService } from './app.service';
+import { AppService, type ApiInfo } from './app.service';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { Auth, NotAnMcpTool } from '@attraccess/plugins-backend-sdk';
 import { readFileSync } from 'fs';
@@ -28,10 +28,18 @@ export class AppController {
       properties: {
         name: { type: 'string', example: 'Attraccess API' },
         status: { type: 'string', example: 'ok' },
+        developmentLicense: {
+          type: 'boolean',
+          example: false,
+          description:
+            'True while a development (TEST) license counts in the license of this instance, which only development ' +
+            'builds accept. Every page then shows a banner that it is not valid for production use.',
+        },
       },
+      required: ['name', 'status', 'developmentLicense'],
     },
   })
-  getInfo() {
+  getInfo(): Promise<ApiInfo> {
     return this.appService.getInfo();
   }
 
