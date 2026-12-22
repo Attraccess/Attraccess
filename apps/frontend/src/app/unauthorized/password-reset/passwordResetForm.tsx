@@ -3,7 +3,9 @@ import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
 import en from './en.json';
 import de from './de.json';
-import { useRequestPasswordReset } from '@attraccess/react-query-client';
+import { ApiError, useRequestPasswordReset } from '@attraccess/react-query-client';
+import API_ERROR_TRANSLATIONS_DE from '../../../global-translations/api-errors.de.json';
+import API_ERROR_TRANSLATIONS_EN from '../../../global-translations/api-errors.en.json';
 import { useToastMessage } from '../../../components/toastProvider';
 import { TextField, Label, Input } from '@heroui/react';
 
@@ -12,9 +14,9 @@ interface PasswordResetFormProps {
 }
 
 export function PasswordResetForm({ onGoBack }: PasswordResetFormProps) {
-  const { t } = useTranslations({
-    en,
-    de,
+  const { t, tExists } = useTranslations({
+    en: { ...en, api: API_ERROR_TRANSLATIONS_EN },
+    de: { ...de, api: API_ERROR_TRANSLATIONS_DE },
   });
 
   const [email, setEmail] = useState('');
@@ -23,10 +25,7 @@ export function PasswordResetForm({ onGoBack }: PasswordResetFormProps) {
 
   const { mutate: requestPasswordReset, isPending } = useRequestPasswordReset(undefined, {
     onError: (error) => {
-      toast.error({
-        title: t('error.title'),
-        description: (error as Error).message,
-      });
+      toast.apiError({ error: error as ApiError, t, tExists, baseTranslationKey: 'api' });
     },
     onSuccess: () => {
       toast.success({

@@ -17,6 +17,7 @@ const state = vi.hoisted(() => ({
   invalidate: vi.fn(),
   success: vi.fn(),
   error: vi.fn(),
+  apiError: vi.fn(),
   options: {} as { onSuccess: () => void; onError: (error: unknown) => void },
 }));
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
@@ -24,7 +25,7 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await (() => ({ useTranslations: () => ({ t: (key: string) => key }) }))()),
 }));
 vi.mock('../../components/toastProvider', () => ({
-  useToastMessage: () => ({ success: state.success, error: state.error }),
+  useToastMessage: () => ({ success: state.success, error: state.error, apiError: state.apiError }),
 }));
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: state.invalidate }) }));
 vi.mock('@attraccess/react-query-client', async (importOriginal) => {
@@ -91,6 +92,13 @@ describe.each([
         : [[{ queryKey: [useGetCurrentKey] }]],
     );
     expect(state.success).toHaveBeenCalledWith({ title: 'messages.updated' });
+  });
+  it.runIf(email && !admin)('shows the translated rate limit message instead of the raw one', () => {
+    render(component);
+    const error = apiError('TooManyAuthAttempts');
+    act(() => state.options.onError(error));
+    expect(state.apiError).toHaveBeenCalledWith(expect.objectContaining({ error, baseTranslationKey: 'api' }));
+    expect(state.error).not.toHaveBeenCalled();
   });
   it('shows server validation, transport and fallback errors without treating them as success', () => {
     render(component);

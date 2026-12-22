@@ -7,6 +7,7 @@ import { AuthService } from '../auth/auth.service';
 import { UnknownUserOrPasswordException } from '../auth/errors/unknownUserOrPassword.exception';
 import { TwoFactorService } from '../auth/two-factor.service';
 import { BruteForceProtectionService } from '../rate-limiting/brute-force.service';
+import { MailRequestLimitService } from '../rate-limiting/mail-request-limit.service';
 import { ChangeUnverifiedEmailDto } from './dtos/changeUnverifiedEmail.dto';
 import { mapEmailSendError } from './email-send-error.util';
 import { SignupDomainService } from './signup-domain.service';
@@ -28,6 +29,7 @@ export class UnverifiedEmailChangeService {
     private readonly bruteForce: BruteForceProtectionService,
     private readonly twoFactorService: TwoFactorService,
     @Inject(AUDIT_RECORDER) private readonly audit: AuditRecorder,
+    private readonly mailLimits: MailRequestLimitService,
   ) {}
 
   public async changeUnverifiedEmail(body: ChangeUnverifiedEmailDto, request?: AuditOrigin['request']): Promise<void> {
@@ -76,8 +78,14 @@ export class UnverifiedEmailChangeService {
       try {
         if (user.email.trim().toLowerCase() === body.newEmail.trim().toLowerCase()) {
           // Nothing to change: the user wants the link again, so send a fresh one.
-          const token = await this.authService.generateEmailVerificationToken(user);
-          await this.emailService.sendVerificationEmail(user, token);
+          const unit = this.mailLimits.takeMail('verification', user.email);
+          try {
+            const token = await this.authService.generateEmailVerificationToken(user);
+            await this.emailService.sendVerificationEmail(user, token);
+          } catch (error) {
+            this.mailLimits.giveBack(unit);
+            throw error;
+          }
           return;
         }
         await this.usersService.changeEmail(user.id, body.newEmail, { id: user.id });

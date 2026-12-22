@@ -237,7 +237,7 @@ describe('RegistrationForm', () => {
       expect(resend.mutate).toHaveBeenCalledWith({ body: { email: 'jane@example.org' } });
 
       act(() => resend.options?.onSuccess?.());
-      expect(screen.getByRole('status')).toHaveTextContent('We sent a new activation link to jane@example.org.');
+      expect(screen.getByRole('status')).toHaveTextContent('If the account for jane@example.org is not activated yet');
     });
 
     it('announces a translated resend error', async () => {

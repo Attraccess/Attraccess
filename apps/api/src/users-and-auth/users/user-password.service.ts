@@ -8,6 +8,10 @@ import { TokenHashService } from '../../encryption/token-hash.service';
 import { PasswordPolicyService } from '../password-policy/password-policy.service';
 import { PasswordPolicyViolationException } from '../password-policy/password-policy.errors';
 import { UserNotFoundException } from '../../exceptions/user.notFound.exception';
+import { MailRequestLimitService, type MailboxUnit } from '../rate-limiting/mail-request-limit.service';
+import { MailboxLimitReachedException } from '../rate-limiting/exceptions';
+import { BackgroundMailRequests, stackWithoutAddress } from './background-mail-requests';
+import { assertMailConfigured } from './email-send-error.util';
 import { ChangePasswordDto } from './dtos/changePassword.dto';
 import { SetUserPasswordDto } from './dtos/setUserPassword.dto';
 import { RecoveryNoticesService } from '../auth/two-factor-recovery/recovery-notices.service';
@@ -23,6 +27,7 @@ import {
 @Injectable()
 export class UserPasswordService {
   private readonly logger = new Logger(UserPasswordService.name);
+  readonly mailRequests = new BackgroundMailRequests(this.logger);
 
   constructor(
     private readonly usersService: UsersService,
@@ -32,6 +37,7 @@ export class UserPasswordService {
     private readonly passwordPolicyService: PasswordPolicyService,
     @Inject(TWO_FACTOR_RECOVERY_STORE) private readonly recoveryStore: TwoFactorRecoveryStore,
     private readonly recoveryNotices: RecoveryNoticesService,
+    private readonly mailLimits: MailRequestLimitService,
   ) {}
 
   /** The end of the 7 days after an administrator recovered the user's two-factor sign-in, or null. */
@@ -42,36 +48,54 @@ export class UserPasswordService {
     return until > new Date() ? until : null;
   }
 
+  /**
+   * Answers everyone the same, whatever the account behind the address: everything that depends on it happens after
+   * the answer. Only missing mail settings are refused.
+   */
   public async requestPasswordReset(email: string): Promise<void> {
-    this.logger.debug(`Resetting password for: ${email}`);
+    await assertMailConfigured(this.emailService);
+    this.mailRequests.start('Password reset request', email, () => this.sendPasswordReset(email));
+  }
 
+  private async sendPasswordReset(email: string): Promise<void> {
     const user = await this.usersService.findOne({ email });
     if (!user) {
-      this.logger.debug(`No user found with email: ${email}`);
+      this.logger.debug('Password reset requested for an unknown address');
+      return;
+    }
+    if (await this.usersService.isSSOUser(user.id)) {
+      this.logger.debug(`Password reset requested for SSO user ID: ${user.id}, nothing to reset here`);
       return;
     }
 
-    // Email must not undo what an administrator just did: for 7 days after a two-factor recovery no reset link is
-    // sent. The answer to the request stays the same, so it reveals nothing about the account.
     const blockedUntil = await this.resetBlockedUntil(user.id);
-    if (blockedUntil && !(await this.usersService.isSSOUser(user.id))) {
-      await this.recoveryNotices.passwordResetBlocked(user, blockedUntil);
-      return;
+    let unit: MailboxUnit;
+    try {
+      // Before the token is created: over the limit the newest link keeps working.
+      unit = this.mailLimits.takeMail('passwordReset', user.email);
+    } catch (error) {
+      if (error instanceof MailboxLimitReachedException) return;
+      throw error;
     }
 
-    const token = await this.authService.generatePasswordResetToken(email);
-    if (!token) {
-      this.logger.debug(`No user found with email: ${email}`);
-      return;
+    try {
+      // Email must not undo what an administrator just did: for 7 days after a two-factor recovery no reset link is
+      // sent, only a notice.
+      if (blockedUntil) {
+        await this.recoveryNotices.passwordResetBlocked(user, blockedUntil);
+        return;
+      }
+      const token = await this.authService.generatePasswordResetToken(user.email);
+      if (!token) throw new UserNotFoundException(user.id);
+      await this.emailService.sendPasswordResetEmail(user, token);
+      this.logger.debug(`Password reset e-mail sent to user ID: ${user.id}`);
+    } catch (error) {
+      this.mailLimits.giveBack(unit);
+      this.logger.error(
+        `Could not send the password reset email to user ID: ${user.id}`,
+        stackWithoutAddress(error, user.email),
+      );
     }
-
-    const isSSOUser = await this.usersService.isSSOUser(user.id);
-    if (isSSOUser) {
-      throw new ForbiddenException('You cannot reset the password of an SSO user');
-    }
-
-    await this.emailService.sendPasswordResetEmail(user, token);
-    this.logger.debug(`Password reset e-mail sent to: ${email}`);
   }
 
   public async changePasswordViaResetToken(userId: number, body: ChangePasswordDto): Promise<void> {
@@ -125,6 +149,7 @@ export class UserPasswordService {
     // Recorded before the password changes: changePassword sends an email afterwards and a failed send must not
     // leave a reset by email unrecorded, which would let an administrator recovery follow it without the 7-day wait.
     await this.recoveryStore.markPasswordResetByEmail(userId, new Date());
+    this.mailLimits.forget('passwordReset', user.email);
     await this.authService.changePassword(user, body.password);
   }
 

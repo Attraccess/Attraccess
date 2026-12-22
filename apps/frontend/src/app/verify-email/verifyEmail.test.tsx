@@ -40,7 +40,8 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
                 value && typeof value === 'object' ? (value as Record<string, unknown>)[part] : undefined,
               translations,
             );
-        const t = (key: string) => lookup(key) ?? key;
+        const t = (key: string, data: Record<string, unknown> = {}) =>
+          String(lookup(key) ?? key).replace(/{{(\w+)}}/g, (_match, name: string) => String(data[name]));
         const tExists = (key: string) => lookup(key) !== undefined;
         return { t, tExists };
       },
@@ -68,13 +69,6 @@ vi.mock('@attraccess/react-query-client', () => ({
   },
   useGetCurrentKey: 'useGetCurrentKey',
   ApiError: class ApiError extends Error {},
-}));
-
-vi.mock('../../utils/apiError', () => ({
-  getTranslationKeyForApiError: ({ fallbackKey }: { fallbackKey: string }) => ({
-    key: `apiErrors.${fallbackKey}`,
-    errorMessage: 'error',
-  }),
 }));
 
 function renderWithRoute(initialEntry: string, strict = false) {
@@ -260,6 +254,20 @@ describe('VerifyEmail', () => {
       expect(screen.getByTestId('resend-success-alert')).toBeInTheDocument();
       expect(screen.getByText(en.resend.successTitle)).toBeInTheDocument();
     });
+  });
+
+  it.each([
+    ['en', 'Too many attempts. Please wait 42 seconds before trying again.'],
+    ['de', 'Zu viele Versuche. Bitte warten Sie 42 Sekunden, bevor Sie es erneut versuchen.'],
+  ] as const)('translates the rate limit of a resend in %s', async (language, message) => {
+    locale.current = language;
+    renderWithRoute('/verify-email');
+    await screen.findByTestId('resend-verification-button');
+
+    const error = Object.assign(new Error('x'), { body: { message: 'TooManyAuthAttempts', retryAfterSeconds: 42 } });
+    act(() => resendOnError?.(error));
+
+    expect(screen.getByText(message)).toBeInTheDocument();
   });
 
   it('does not call verifyEmail when URL has no params', () => {

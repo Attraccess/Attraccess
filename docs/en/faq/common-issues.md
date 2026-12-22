@@ -24,12 +24,14 @@ This page lists frequently encountered problems and their solutions.
 
 **Possible causes and solutions:**
 
-| Cause                  | Solution                                                                                       |
-| ---------------------- | ---------------------------------------------------------------------------------------------- |
-| SMTP not configured    | Configure your SMTP settings in the admin panel. See [Email / SMTP](setup/smtp-email.md).      |
-| Wrong SMTP credentials | Verify the SMTP host, port, username, and password are correct.                                |
-| Firewall blocking      | Make sure your server can reach the SMTP server on the configured port (typically 587 or 465). |
-| Emails in spam         | Check the recipient's spam/junk folder.                                                        |
+| Cause                  | Solution                                                                                                                                                                                                                                                     |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| SMTP not configured    | Configure your SMTP settings in the admin panel. See [Email / SMTP](setup/smtp-email.md).                                                                                                                                                                    |
+| Wrong SMTP credentials | Verify the SMTP host, port, username, and password are correct.                                                                                                                                                                                              |
+| Firewall blocking      | Make sure your server can reach the SMTP server on the configured port (typically 587 or 465).                                                                                                                                                               |
+| Emails in spam         | Check the recipient's spam/junk folder.                                                                                                                                                                                                                      |
+| Requested too often    | After 5 emails per hour (10 in 24 hours) to one address, no more password reset or verification emails are sent for a while. The newest link stays valid. See [limits on requests that send email](settings/security.md#limits-on-requests-that-send-email). |
+| User signs in with SSO | SSO users get no password reset email. They change their password at the identity provider.                                                                                                                                                                  |
 
 > [!TIP]
 > For testing, you can use [Mailpit](https://mailpit.axllent.org/) as a local email testing tool to verify that Attraccess is sending emails correctly.
@@ -59,6 +61,8 @@ This page lists frequently encountered problems and their solutions.
 2. Enter your email address
 3. Check your email for a reset link
 4. Set a new password
+
+The page shows the same message for every address. If you asked several times, no more emails are sent for a while; use the newest link you received. If you sign in with SSO, you get no reset email.
 
 If you do not receive the reset email, contact your administrator. They can reset your password for you.
 

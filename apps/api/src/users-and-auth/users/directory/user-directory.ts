@@ -32,6 +32,7 @@ import { EmailService } from '../../../email/email.service';
 import type { TransactionContext } from '../../../database/transaction-context';
 import { isUniqueViolation } from '../../../database/persistence-errors';
 import { UNIT_OF_WORK, type UnitOfWork } from '../../../database/unit-of-work';
+import { MailRequestLimitService } from '../../rate-limiting/mail-request-limit.service';
 import { USER_STORE, type UserStore } from '../user-store.port';
 
 /** Listing and searching users, and changes to an existing account's identity. */
@@ -44,6 +45,7 @@ export class UserDirectory {
     private readonly accounts: UserAccounts,
     private readonly emailService: EmailService,
     @Inject(UNIT_OF_WORK) private readonly uow: UnitOfWork,
+    private readonly mailLimits: MailRequestLimitService,
   ) {}
 
   /** Resolve the identifier accepted by local login without ambiguous username/email queries. */
@@ -214,6 +216,9 @@ export class UserDirectory {
       throw new BadRequestException('Email already exists');
     }
 
+    // Throws over the limit, before anything is written. Whoever may change any address anyway is not limited.
+    const unit = canUpdateUsers ? undefined : this.mailLimits.takeMail('verification', normalizedEmail);
+
     const token = randomBytes(16).toString('base64url').slice(0, 21);
     const expiresAt = addDays(new Date(), 3);
 
@@ -250,13 +255,17 @@ export class UserDirectory {
         return changed;
       });
     } catch (error) {
+      if (unit) this.mailLimits.giveBack(unit);
       if (isUniqueViolation(error)) {
         throw new BadRequestException('Email already exists');
       }
       throw error;
     }
 
-    if (send.failure) throw send.failure.error;
+    if (send.failure) {
+      if (unit) this.mailLimits.giveBack(unit);
+      throw send.failure.error;
+    }
     return updated;
   }
 

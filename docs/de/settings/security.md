@@ -112,6 +112,29 @@ Antworten bei Ausloesung:
 
 Erfolgreicher Login, erfolgreiche SSO-Kontoverknuepfung oder Admin-Unlock entsperrt das Konto. Admin-Unlock erfolgt ueber die Benutzerverwaltung.
 
+### Grenzen für Anfragen, die E-Mails auslösen
+
+Manche Anfragen lassen Attraccess eine E-Mail senden, zum Beispiel **Passwort vergessen**. Sie haben eigene Grenzen, damit niemand ein Postfach überfluten kann. Gezählt wird **jede** Anfrage, auch erfolgreiche. Die Grenzen sind fest: Die Einstellungen oben ändern sie nicht.
+
+| Anfragen                                                                                                            | Grenze                            | Gezählt pro                  |
+| ------------------------------------------------------------------------------------------------------------------- | --------------------------------- | ---------------------------- |
+| Passwort zurücksetzen, Bestätigungs-E-Mail erneut senden, Adresse eines unbestätigten Kontos ändern (alle zusammen) | 30 in 15 Minuten                  | Client-IP (IPv6: `/64`-Netz) |
+| Registrierung                                                                                                       | 60 pro Stunde                     | Client-IP (IPv6: `/64`-Netz) |
+| Eigene E-Mail-Adresse ändern, E-Mail zur Kontolöschung anfordern (beide zusammen)                                   | 10 pro Stunde                     | angemeldetem Benutzer        |
+| E-Mails zum Zurücksetzen des Passworts                                                                              | 5 pro Stunde und 10 in 24 Stunden | empfangendem Postfach        |
+| Bestätigungs-E-Mails                                                                                                | 5 pro Stunde und 10 in 24 Stunden | empfangendem Postfach        |
+
+- **Über der Grenze für Absender** lautet die Antwort `429 Too Many Requests` mit `Retry-After`-Header.
+- **Über der Grenze eines Postfachs** antworten das Zurücksetzen des Passworts und das erneute Senden wie immer, es wird aber keine E-Mail gesendet, und der neueste Link bleibt gültig. Registrierung und Änderung einer E-Mail-Adresse antworten mit `429` und ändern nichts. Im Server-Log steht eine Warnung ohne die Adresse.
+- Für ein Postfach zählen nur E-Mails, die wirklich gesendet wurden. Wird ein Link zum Zurücksetzen oder Bestätigen benutzt, beginnt die Zählung dieses Postfachs von vorn.
+- Benutzer mit der Berechtigung `users.update` sind beim Ändern von E-Mail-Adressen von der Grenze pro Postfach ausgenommen. Einladungen von Benutzern durch Administratoren sind nicht begrenzt.
+- Die Zähler liegen im Arbeitsspeicher des API-Prozesses. Sie beginnen nach einem Neustart von vorn, und mehrere API-Instanzen zählen getrennt.
+
+Das Zurücksetzen des Passworts und das erneute Senden geben allen dieselbe Antwort, egal ob ein Konto existiert, und antworten vor dem Versand der E-Mail. Schlägt der Versand fehl, sieht die anfragende Person das nicht: Prüfen Sie das Server-Log und die [E-Mail-Einstellungen](setup/smtp-email.md). Benutzer, die sich über SSO anmelden, erhalten keine E-Mail zum Zurücksetzen.
+
+> [!IMPORTANT]
+> Setzen Sie hinter einem Reverse Proxy `TRUST_PROXY` (siehe unten). Sonst teilen sich alle Besucher eine Client-IP und damit eine Grenze, zum Beispiel 60 Registrierungen pro Stunde für alle zusammen.
+
 ### SSO-Kontoverknuepfung und Provisionierung
 
 - **SSO-Kontoverknuepfung** (die Passwortabfrage, wenn eine SSO-Anmeldung zu einem bestehenden lokalen Konto passt) wird pro IP und Zielkonto gedrosselt. Falsche Passwoerter zaehlen zur selben Kontosperre wie fehlgeschlagene Logins, ein Wechsel zwischen beiden bringt also keine zusaetzlichen Versuche. Eine erfolgreiche Verknuepfung setzt die Zaehler zurueck.

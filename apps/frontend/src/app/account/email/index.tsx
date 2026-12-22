@@ -6,16 +6,22 @@ import { useToastMessage } from '../../../components/toastProvider';
 import { ConfirmableButton, useTranslations } from '@attraccess/plugins-frontend-ui';
 import en from './en.json';
 import de from './de.json';
+import API_ERROR_TRANSLATIONS_DE from '../../../global-translations/api-errors.de.json';
+import API_ERROR_TRANSLATIONS_EN from '../../../global-translations/api-errors.en.json';
+import { getApiErrorMessage } from '../../../utils/apiError';
 
 export function EmailForm() {
-  const { t } = useTranslations({ en, de });
+  const { t, tExists } = useTranslations({
+    en: { ...en, api: API_ERROR_TRANSLATIONS_EN },
+    de: { ...de, api: API_ERROR_TRANSLATIONS_DE },
+  });
 
   const { data: me, isLoading: isLoadingMe } = useGetCurrent();
   const [email, setEmail] = useState('');
   const queryClient = useQueryClient();
   const trimmedEmail = email.trim();
   const isEmailValid = trimmedEmail.length > 0 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail);
-  const { success: showSuccess, error: showError } = useToastMessage();
+  const { success: showSuccess, error: showError, apiError: showApiError } = useToastMessage();
 
   const { mutateAsync, isPending } = useChangeMyEmail(undefined, {
     onSuccess: () => {
@@ -25,6 +31,10 @@ export function EmailForm() {
       showSuccess({ title: t('messages.updated') });
     },
     onError: (rawError) => {
+      if (rawError instanceof ApiError && getApiErrorMessage(rawError) === 'TooManyAuthAttempts') {
+        showApiError({ error: rawError, t, tExists, baseTranslationKey: 'api' });
+        return;
+      }
       let messageToDisplay = t('errors.updateFailed');
       if (rawError instanceof ApiError) {
         const body = rawError.body as { message?: string | string[] } | undefined;

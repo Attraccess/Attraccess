@@ -3,6 +3,7 @@ import type { Request } from 'express';
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { AuthRateLimitInterceptor } from '../rate-limiting/auth-rate-limit.interceptor';
 import { AuthRateLimit } from '../rate-limiting/rate-limit.decorator';
+import { LimitMailRequests } from '../rate-limiting/mail-request-limit.guard';
 import { Auth } from '@attraccess/plugins-backend-sdk';
 import { BooleanDto } from '../../types/boolean.dto';
 import { CreateUserDto } from './dtos/createUser.dto';
@@ -58,6 +59,7 @@ export class UsersRegistrationController {
   }
 
   @Post()
+  @LimitMailRequests('registration')
   @AuthRateLimit('register')
   @ApiOperation({ summary: 'Create a new user', operationId: 'createOneUser' })
   @ApiResponse({
@@ -72,6 +74,10 @@ export class UsersRegistrationController {
   @ApiResponse({
     status: 403,
     description: `First-time setup is already complete (only relevant when overwriteFirstTimeAdmin is true), or ${LICENSE_REFUSAL_RESPONSE_DESCRIPTION}.`,
+  })
+  @ApiResponse({
+    status: 429,
+    description: 'Too many attempts or registrations, or too many verification emails to this address.',
   })
   @ApiResponse({
     status: 503,
@@ -117,11 +123,13 @@ export class UsersRegistrationController {
   }
 
   @Post('resend-verification-email')
+  @LimitMailRequests('linkRequest')
   @AuthRateLimit('verification_email_resend')
   @ApiOperation({ summary: 'Resend the email verification link', operationId: 'resendVerificationEmail' })
   @ApiResponse({
     status: 200,
-    description: 'If the email exists and is not yet verified, a new verification email will be sent.',
+    description:
+      'Always the same answer. A new verification email is sent if the email belongs to an unverified account that did not get too many already.',
     schema: {
       type: 'object',
       properties: {
@@ -131,8 +139,9 @@ export class UsersRegistrationController {
   })
   @ApiResponse({
     status: 400,
-    description: 'Invalid input data.',
+    description: 'Invalid input data, or email is not configured on this server.',
   })
+  @ApiResponse({ status: 429, description: 'Too many attempts or requests.' })
   async resendVerificationEmail(@Body() body: ResendVerificationEmailDto) {
     await this.registrationService.resendVerificationEmail(body.email);
     return { message: 'OK' };
@@ -142,6 +151,7 @@ export class UsersRegistrationController {
   @HttpCode(200)
   // A success must not wipe the IP's failures: one own unverified account would otherwise reset them at will.
   @AuthRateLimit('unverified_email_change', { clearFailuresOnSuccess: false })
+  @LimitMailRequests('linkRequest')
   @ApiOperation({
     summary: 'Change the email address of an account that has not been verified yet',
     operationId: 'changeUnverifiedEmail',
@@ -166,7 +176,10 @@ export class UsersRegistrationController {
     description:
       'The account is already verified or protected by two-factor authentication, or the domain of the new email is not allowed.',
   })
-  @ApiResponse({ status: 429, description: 'Too many attempts.' })
+  @ApiResponse({
+    status: 429,
+    description: 'Too many attempts or requests, or too many verification emails to this address.',
+  })
   @ApiResponse({ status: 503, description: 'The verification email could not be sent.' })
   async changeUnverifiedEmail(@Body() body: ChangeUnverifiedEmailDto, @Req() req: Request) {
     const userAgent = req.headers['user-agent'];
@@ -190,16 +203,19 @@ export class UsersRegistrationController {
   }
 
   @Post('reset-password')
+  @LimitMailRequests('linkRequest')
   @AuthRateLimit('password_reset_request')
   @ApiOperation({ summary: 'Request a password reset', operationId: 'requestPasswordReset' })
   @ApiResponse({
     status: 200,
-    description: 'OK',
+    description:
+      'Always the same answer. A reset email is sent if the email belongs to an account with a local password that did not get too many already.',
   })
   @ApiResponse({
     status: 400,
-    description: 'Invalid input data.',
+    description: 'Invalid input data, or email is not configured on this server.',
   })
+  @ApiResponse({ status: 429, description: 'Too many attempts or requests.' })
   async requestPasswordReset(@Body() body: ResetPasswordDto) {
     await this.passwordService.requestPasswordReset(body.email);
     return { message: 'OK' };

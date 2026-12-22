@@ -3,7 +3,9 @@ import { Body, Controller, Get, Patch, Post, Req, UseInterceptors } from '@nestj
 import { ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { AuthenticatedRequest, AuthenticatedUser, SessionAuth } from '@attraccess/plugins-backend-sdk';
 import { AuthRateLimitInterceptor } from '../rate-limiting/auth-rate-limit.interceptor';
+import { LimitMailRequests } from '../rate-limiting/mail-request-limit.guard';
 import { AuthRateLimit } from '../rate-limiting/rate-limit.decorator';
+import { RetryAfterInterceptor } from '../rate-limiting/retry-after.interceptor';
 import { UsersService } from './users.service';
 import { UserAdministrationService } from './user-administration.service';
 import { auditOriginOf } from '../../audit/recorder/audit-event';
@@ -59,6 +61,7 @@ export class UserProfileController {
     };
   }
 
+  @LimitMailRequests('ownAccount')
   @SessionAuth()
   @Post('me/delete-request')
   @ApiOperation({ summary: 'Request account deletion email', operationId: 'requestDeleteAccount' })
@@ -66,6 +69,7 @@ export class UserProfileController {
     status: 200,
     description: 'Delete account confirmation email sent.',
   })
+  @ApiResponse({ status: 429, description: 'Too many requests.' })
   async requestDeleteAccount(@Req() request: AuthenticatedRequest): Promise<void> {
     try {
       await this.usersService.requestSelfDeletion(request.user.id);
@@ -106,10 +110,13 @@ export class UserProfileController {
     return toUserAccountDto(await this.administration.changeName(request.user.id, body, auditOriginOf(request)));
   }
 
+  @LimitMailRequests('ownAccount')
   @SessionAuth()
+  @UseInterceptors(RetryAfterInterceptor)
   @Patch('me/email')
   @ApiOperation({ summary: 'Change current user email address', operationId: 'changeMyEmail' })
   @ApiResponse({ status: 200, description: 'Email changed.', type: UserDto })
+  @ApiResponse({ status: 429, description: 'Too many requests, or too many verification emails to this address.' })
   async changeMyEmail(@Req() request: AuthenticatedRequest, @Body() body: ChangeEmailDto): Promise<UserDto> {
     try {
       return toUserAccountDto(await this.usersService.changeEmail(request.user.id, body.email, request.user));

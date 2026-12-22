@@ -121,6 +121,8 @@ import { AuthRateLimitInterceptor } from './rate-limiting/auth-rate-limit.interc
 
 import { BruteForceProtectionService } from './rate-limiting/brute-force.service';
 
+import { MailRequestLimitService } from './rate-limiting/mail-request-limit.service';
+
 import { LoginRateLimitGuard } from './rate-limiting/login.rate-limit.guard';
 
 import type { Redis } from 'ioredis';
@@ -238,6 +240,7 @@ export const sessionStoreProvider = {
     AuthAuditLogger,
     AuthRateLimitInterceptor,
     LoginRateLimitGuard,
+    MailRequestLimitService,
     {
       provide: SSOOIDCStrategy,
       useFactory: async (moduleRef: ModuleRef, settingsService: SettingsService, stateStore: OidcCookieStateStore) => {

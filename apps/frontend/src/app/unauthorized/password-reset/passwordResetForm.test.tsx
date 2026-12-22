@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import React from 'react';
 import userEvent from '@testing-library/user-event';
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PasswordResetForm } from './passwordResetForm';
 import { TestWrapper } from '../../../test-utils/wrappers';
@@ -9,26 +9,32 @@ import { TestWrapper } from '../../../test-utils/wrappers';
 const state = vi.hoisted(() => ({ locale: 'en', pending: false }));
 const requestResetMock = vi.fn();
 const goBackMock = vi.fn();
+let resetOptions: { onSuccess: () => void; onError: (error: unknown) => void };
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
   ...(await (() => ({
     useTranslations: (locales: Record<string, Record<string, unknown>>) => {
       const translations = locales[state.locale];
-      const t = (key: string) =>
+      const lookUp = (key: string) =>
         key
           .split('.')
           .reduce<unknown>(
             (value, part) =>
               value && typeof value === 'object' ? (value as Record<string, unknown>)[part] : undefined,
             translations,
-          ) ?? key;
-      return { t };
+          );
+      const t = (key: string, data: Record<string, unknown> = {}) =>
+        String(lookUp(key) ?? key).replace(/{{(\w+)}}/g, (_match, name: string) => String(data[name]));
+      return { t, tExists: (key: string) => lookUp(key) !== undefined };
     },
   }))()),
 }));
 
 vi.mock('@attraccess/react-query-client', () => ({
-  useRequestPasswordReset: () => ({ mutate: requestResetMock, isPending: state.pending }),
+  useRequestPasswordReset: (_key: unknown, options: typeof resetOptions) => {
+    resetOptions = options;
+    return { mutate: requestResetMock, isPending: state.pending };
+  },
 }));
 
 describe('PasswordResetForm labels', () => {
@@ -69,5 +75,24 @@ describe('PasswordResetForm labels', () => {
 
     const button = screen.getByRole('button', { name: submitLabel });
     expect(button).toBeDisabled();
+  });
+
+  it.each([
+    ['en', /If an account exists for this address/, 'Too many attempts', /wait 42 seconds/],
+    ['de', /Wenn zu dieser Adresse ein Konto existiert/, 'Zu viele Versuche', /warten Sie 42 Sekunden/],
+  ] as const)('answers neutrally and translates the rate limit in %s', async (language, success, title, wait) => {
+    state.locale = language;
+    render(<PasswordResetForm onGoBack={goBackMock} />, { wrapper: TestWrapper });
+
+    act(() => resetOptions.onSuccess());
+    expect(await screen.findByText(success)).toBeInTheDocument();
+
+    act(() =>
+      resetOptions.onError(
+        Object.assign(new Error('x'), { body: { message: 'TooManyAuthAttempts', retryAfterSeconds: 42 } }),
+      ),
+    );
+    expect(await screen.findByText(title)).toBeInTheDocument();
+    expect(screen.getByText(wait)).toBeInTheDocument();
   });
 });

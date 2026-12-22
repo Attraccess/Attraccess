@@ -18,7 +18,7 @@ describe('UserPasswordService two-factor recovery rules (ATT-1471)', () => {
     consumePasswordResetToken: jest.fn(),
   };
   const authService = { generatePasswordResetToken: jest.fn(), changePassword: jest.fn() };
-  const emailService = { sendPasswordResetEmail: jest.fn() };
+  const emailService = { sendPasswordResetEmail: jest.fn(), assertSmtpConfigured: jest.fn() };
   const tokenHash = { hashToken: jest.fn((token: string) => `hashed-${token}`) };
   const policy = { validate: jest.fn(), resolveRole: jest.fn() };
   const recoveryStore = {
@@ -27,6 +27,7 @@ describe('UserPasswordService two-factor recovery rules (ATT-1471)', () => {
     markPasswordSetByAdmin: jest.fn().mockResolvedValue(undefined),
   };
   const notices = { passwordResetBlocked: jest.fn().mockResolvedValue(undefined) };
+  const mailLimits = { takeMail: jest.fn(), giveBack: jest.fn(), forget: jest.fn() };
   const service = new UserPasswordService(
     usersService as never,
     authService as never,
@@ -35,7 +36,13 @@ describe('UserPasswordService two-factor recovery rules (ATT-1471)', () => {
     policy as never,
     recoveryStore as never,
     notices as never,
+    mailLimits as never,
   );
+  /** The request is answered first; this waits for the work behind it. */
+  const requestReset = async (email: string) => {
+    await service.requestPasswordReset(email);
+    await service.mailRequests.settled();
+  };
   const state = (adminCodeIssuedAt: Date | null) => ({
     passwordResetByEmailAt: null,
     passwordSetByAdminAt: null,
@@ -57,7 +64,7 @@ describe('UserPasswordService two-factor recovery rules (ATT-1471)', () => {
 
   describe('requesting a reset link', () => {
     it('sends the link when no administrator recovery is recent', async () => {
-      await service.requestPasswordReset('sam@example.test');
+      await requestReset('sam@example.test');
 
       expect(emailService.sendPasswordResetEmail).toHaveBeenCalledWith(expect.objectContaining({ id: 7 }), 'raw-token');
       expect(notices.passwordResetBlocked).not.toHaveBeenCalled();
@@ -66,7 +73,7 @@ describe('UserPasswordService two-factor recovery rules (ATT-1471)', () => {
     it('sends the link again once the 7 days are over', async () => {
       recoveryStore.getUserState.mockResolvedValue(state(new Date(Date.now() - RECOVERY_CHAIN_BLOCK_MS - 1000)));
 
-      await service.requestPasswordReset('sam@example.test');
+      await requestReset('sam@example.test');
 
       expect(emailService.sendPasswordResetEmail).toHaveBeenCalled();
     });
@@ -75,7 +82,7 @@ describe('UserPasswordService two-factor recovery rules (ATT-1471)', () => {
       const issuedAt = new Date(Date.now() - 2 * DAY);
       recoveryStore.getUserState.mockResolvedValue(state(issuedAt));
 
-      await expect(service.requestPasswordReset('sam@example.test')).resolves.toBeUndefined();
+      await expect(requestReset('sam@example.test')).resolves.toBeUndefined();
 
       expect(authService.generatePasswordResetToken).not.toHaveBeenCalled();
       expect(emailService.sendPasswordResetEmail).not.toHaveBeenCalled();
@@ -88,18 +95,30 @@ describe('UserPasswordService two-factor recovery rules (ATT-1471)', () => {
     it('answers the same for an unknown address, without asking about recoveries', async () => {
       usersService.findOne.mockResolvedValue(null);
 
-      await expect(service.requestPasswordReset('nobody@example.test')).resolves.toBeUndefined();
+      await expect(requestReset('nobody@example.test')).resolves.toBeUndefined();
 
       expect(recoveryStore.getUserState).not.toHaveBeenCalled();
       expect(notices.passwordResetBlocked).not.toHaveBeenCalled();
     });
 
-    it('leaves an SSO user to the usual refusal instead of the blocked notice', async () => {
+    it('answers the same for an SSO user: no token, no mail and no blocked notice', async () => {
       recoveryStore.getUserState.mockResolvedValue(state(new Date()));
       usersService.isSSOUser.mockResolvedValue(true);
 
-      await expect(service.requestPasswordReset('sam@example.test')).rejects.toThrow(ForbiddenException);
+      await expect(requestReset('sam@example.test')).resolves.toBeUndefined();
+
+      expect(authService.generatePasswordResetToken).not.toHaveBeenCalled();
+      expect(emailService.sendPasswordResetEmail).not.toHaveBeenCalled();
       expect(notices.passwordResetBlocked).not.toHaveBeenCalled();
+      expect(mailLimits.takeMail).not.toHaveBeenCalled();
+    });
+
+    it('counts the blocked notice like a reset mail', async () => {
+      recoveryStore.getUserState.mockResolvedValue(state(new Date()));
+
+      await requestReset('sam@example.test');
+
+      expect(mailLimits.takeMail).toHaveBeenCalledWith('passwordReset', 'sam@example.test');
     });
   });
 
@@ -132,6 +151,7 @@ describe('UserPasswordService two-factor recovery rules (ATT-1471)', () => {
 
       expect(authService.changePassword).toHaveBeenCalledWith(expect.objectContaining({ id: 7 }), body.password);
       expect(recoveryStore.markPasswordResetByEmail).toHaveBeenCalledWith(7, expect.any(Date));
+      expect(mailLimits.forget).toHaveBeenCalledWith('passwordReset', 'sam@example.test');
     });
 
     it('records it even when the password-changed email fails afterwards', async () => {

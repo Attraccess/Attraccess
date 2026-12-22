@@ -14,12 +14,13 @@
     "prompt": "Neuen Verifizierungslink benötigt? Geben Sie Ihre E-Mail-Adresse ein und wir senden Ihnen einen neuen.",
     "emailLabel": "E-Mail-Adresse",
     "button": "Verifizierungsmail erneut senden",
-    "successTitle": "E-Mail gesendet!",
-    "successMessage": "Wenn ein Konto mit dieser E-Mail-Adresse existiert und noch nicht verifiziert ist, wurde ein neuer Verifizierungslink gesendet. Bitte überprüfen Sie Ihren Posteingang."
+    "successTitle": "Link angefordert",
+    "successMessage": "Wenn ein Konto mit dieser E-Mail-Adresse existiert und noch nicht verifiziert ist, ist ein neuer Verifizierungslink unterwegs. Bitte überprüfen Sie Ihren Posteingang."
   },
   "apiErrors": {
     "UserEmailInvalidVerificationTokenException": "Ungültiger Verifizierungstoken. Bitte fordern Sie einen neuen Verifizierungslink an.",
     "UserEmailVerificationTokenExpiredException": "Ihr Verifizierungslink ist abgelaufen. Bitte fordern Sie unten einen neuen an.",
+    "TooManyAuthAttempts": "Zu viele Versuche. Bitte warten Sie {{retryAfterSeconds}} Sekunden, bevor Sie es erneut versuchen.",
     "invalidLink": "Ungültiger Verifizierungslink. Bitte fordern Sie einen neuen an.",
     "unexpectedError": "Ein unerwarteter Fehler ist aufgetreten"
   }

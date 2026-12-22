@@ -3,7 +3,7 @@
   "emailLabel": "Email address",
   "button": "Resend verification email",
   "confirmationButton": "Resend email",
-  "successTitle": "Email sent!",
-  "successMessage": "If an account with that email exists and is not yet verified, a new verification link has been sent.",
-  "successMessageKnownAddress": "We sent a new activation link to {{email}}."
+  "successTitle": "Link requested",
+  "successMessage": "If an account with that email exists and is not yet verified, a new verification link is on its way.",
+  "successMessageKnownAddress": "If the account for {{email}} is not activated yet, a new activation link is on its way. After several requests, please wait a while and use the newest link you received."
 }

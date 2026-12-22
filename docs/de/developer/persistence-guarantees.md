@@ -127,7 +127,9 @@ Prozesslokale Annahmen, die ein zweites Replikat brechen würde:
   Prozesses erreichen (Sammeleinweisungen und Aufsicht sind geteilt, siehe unten).
 - Die MQTT-Verbindungen und der Plugin-Event-Bus.
 - Ein Companion-PC ist nur von der Instanz aus erreichbar, mit der er verbunden ist.
-- Rate-Limit-Zustand ohne Valkey; mit Valkey ist er geteilt.
+- Rate-Limit-Zustand, etwa von Anmeldung, Anfragen mit E-Mail-Versand, Nachrichten und MCP. Er liegt im Arbeitsspeicher
+  des Prozesses, auch mit Valkey. Nur das Anfragelimit der API-Tokens und die Zählung falscher Codes bei der
+  Leser-Kopplung sind über Valkey geteilt.
 
 Was PostgreSQL für eine geteilte Datenbank bereits liefert: die atomaren Guthaben- und Nutzungs-Integritätsgarantien
 (Constraints, Trigger, Advisory Locks), Einzelgewinner bei Unique-Schlüsseln und atomare Sitzungs- und Token-Rotation.
@@ -173,7 +175,7 @@ des einen Prozesses, wie bisher.
 
 Weiter je Prozess: der blockierte Aufsichtsaufruf der anfragenden Person und eine über eine andere Instanz geleitete
 Plugin-BLE-Verbindung (beide schlagen sauber fehl, wenn diese Instanz wegfällt; sie werden nicht verschoben), die
-Metrik-Messwerte, Rate Limits ohne Valkey, Zeitgeber und die übrigen Live-Themen. Pub/Sub ist ohne Zustellgarantie:
+Metrik-Messwerte, die meisten Rate Limits (siehe oben), Zeitgeber und die übrigen Live-Themen. Pub/Sub ist ohne Zustellgarantie:
 Eine Nachricht, die während eines Wiederverbindens veröffentlicht wird, geht verloren; wichtige Ergebnisse
 (Aufsichtsergebnisse, Abläufe) liegen deshalb zusätzlich in Valkey und werden nach der Frist nachgeschlagen. Ein
 widerrufener oder neu gekoppelter Leser-Schlüssel verlässt sich ebenfalls nicht auf seine Nachricht: Jede Instanz
