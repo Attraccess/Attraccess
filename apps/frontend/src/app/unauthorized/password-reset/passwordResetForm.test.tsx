@@ -135,10 +135,17 @@ describe('PasswordResetForm labels', () => {
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
-  it('removes the answer when the address is edited', async () => {
+  it('shows the answer only next to the address it was given for', async () => {
     render(<PasswordResetForm onGoBack={goBackMock} />, { wrapper: TestWrapper });
+    const user = userEvent.setup();
+    const input = screen.getByLabelText('Email address');
+    await user.type(input, 'maker@example.com{Enter}');
     act(() => resetOptions.onSuccess());
-    await userEvent.type(screen.getByLabelText('Email address'), 'a');
+    expect(screen.getByRole('status')).toBeInTheDocument();
+
+    await user.type(input, 'x');
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    act(() => resetOptions.onSuccess());
     expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 });

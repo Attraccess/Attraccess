@@ -128,8 +128,8 @@ Prozesslokale Annahmen, die ein zweites Replikat brechen würde:
 - Die MQTT-Verbindungen und der Plugin-Event-Bus.
 - Ein Companion-PC ist nur von der Instanz aus erreichbar, mit der er verbunden ist.
 - Rate-Limit-Zustand, etwa von Anmeldung, Anfragen mit E-Mail-Versand, Nachrichten und MCP. Er liegt im Arbeitsspeicher
-  des Prozesses, auch mit Valkey. Über Valkey geteilt sind nur das Anfragelimit der API-Tokens, die Zählung
-  falscher Codes bei der Leser-Kopplung und die Passwortversuche je SSO-Kontoverknüpfung. Eine Kontosperre steht in der
+  des Prozesses, auch mit Valkey. Über Valkey geteilt sind nur das Anfragelimit der API-Tokens, die Zählung falscher
+  Codes bei der Leser-Kopplung und bei Sammeleinweisungen und die Passwortversuche je SSO-Kontoverknüpfung. Eine Kontosperre steht in der
   Datenbank.
 
 Was PostgreSQL für eine geteilte Datenbank bereits liefert: die atomaren Guthaben- und Nutzungs-Integritätsgarantien

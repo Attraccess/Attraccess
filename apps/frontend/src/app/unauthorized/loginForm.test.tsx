@@ -337,6 +337,9 @@ describe('LoginForm – resend verification email', () => {
 
     await user.type(input, 'x');
     expect(screen.queryByTestId('resend-success-alert')).toBeNull();
+    // A late answer belongs to the address that was sent, not to the edited one.
+    act(() => resendOnSuccess?.());
+    expect(screen.queryByTestId('resend-success-alert')).toBeNull();
   });
 
   it('shows the error alert alongside the resend section', () => {

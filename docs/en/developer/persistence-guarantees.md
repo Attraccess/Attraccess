@@ -121,8 +121,8 @@ Process-local assumptions that a second replica would break:
 - The MQTT client connections and plugin event bus.
 - A Companion PC can only be reached from the instance it is connected to.
 - Rate-limit state, for example of sign-in, requests that send email, messages and MCP. It lives in process memory, also
-  with Valkey. Shared through Valkey are only the request limit of API tokens, the wrong-code count of reader pairing and
-  the password attempts per SSO account link. An account lockout is stored in the database.
+  with Valkey. Shared through Valkey are only the request limit of API tokens, the wrong-code counts of reader pairing
+  and mass introductions, and the password attempts per SSO account link. An account lockout is stored in the database.
 
 What PostgreSQL already provides for a shared database: the atomic balance and usage-integrity guarantees
 (constraints, triggers, advisory locks), single-winner claims on unique keys and atomic session and token rotation.

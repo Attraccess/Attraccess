@@ -248,6 +248,7 @@ describe('RegistrationForm', () => {
       const user = userEvent.setup();
       await register(user);
       locale.current = 'de';
+      await user.click(screen.getByTestId('resend-verification-button'));
       act(() => resend.options?.onSuccess?.());
       expect(screen.getByRole('status')).toHaveTextContent('Link angefordert');
       expect(screen.getByRole('status')).toHaveTextContent(

@@ -25,7 +25,9 @@ export function PasswordResetForm({ onGoBack }: PasswordResetFormProps) {
   const isValid = isValidEmail(trimmed);
   // `isPending` only changes with the next render; a second Enter before that must not send another mail.
   const isSending = useRef(false);
-  const [isRequested, setIsRequested] = useState(false);
+  const [requestedFor, setRequestedFor] = useState('');
+  // The address can be edited while the request runs: its answer must not show next to another one.
+  const [sentTo, setSentTo] = useState<string | null>(null);
 
   const toast = useToastMessage();
 
@@ -36,13 +38,14 @@ export function PasswordResetForm({ onGoBack }: PasswordResetFormProps) {
     onError: (error) => {
       toast.apiError({ error: error as ApiError, t, tExists, baseTranslationKey: 'api' });
     },
-    onSuccess: () => setIsRequested(true),
+    onSuccess: () => setSentTo(requestedFor),
   });
 
   const submit = () => {
     if (!isValid || isSending.current) return;
     isSending.current = true;
-    setIsRequested(false);
+    setRequestedFor(trimmed);
+    setSentTo(null);
     requestPasswordReset({ body: { email: trimmed } });
   };
 
@@ -64,7 +67,7 @@ export function PasswordResetForm({ onGoBack }: PasswordResetFormProps) {
         value={email}
         onChange={(value) => {
           setEmail(value);
-          setIsRequested(false);
+          setSentTo(null);
         }}
         isInvalid={trimmed.length > 0 && !isValid}
         validationBehavior="aria"
@@ -82,7 +85,7 @@ export function PasswordResetForm({ onGoBack }: PasswordResetFormProps) {
         <FieldError data-cy="password-reset-form-invalid-email-error">{t('invalidEmail')}</FieldError>
       </TextField>
 
-      {isRequested && (
+      {sentTo === trimmed && (
         <Alert status="success" role="status" data-cy="password-reset-form-success-alert">
           <AlertContent>
             <AlertTitle>{t('success.title')}</AlertTitle>

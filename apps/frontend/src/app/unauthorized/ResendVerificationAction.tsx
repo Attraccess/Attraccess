@@ -20,6 +20,8 @@ export function ResendVerificationAction({ email, onEmailChange }: Readonly<Rese
     en: { ...en, api: API_ERROR_TRANSLATIONS_EN },
     de: { ...de, api: API_ERROR_TRANSLATIONS_DE },
   });
+  const [requestedFor, setRequestedFor] = useState('');
+  // The address can be edited while the request runs: its answer must not show next to another one.
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [error, setError] = useState<ApiErrorNotice | null>(null);
   const hasField = onEmailChange !== undefined;
@@ -29,7 +31,7 @@ export function ResendVerificationAction({ email, onEmailChange }: Readonly<Rese
   const resend = useResendVerificationEmail(undefined, {
     onSuccess: () => {
       setError(null);
-      setSentTo(trimmed);
+      setSentTo(requestedFor);
     },
     onError: (mutationError) => {
       setSentTo(null);
@@ -39,6 +41,7 @@ export function ResendVerificationAction({ email, onEmailChange }: Readonly<Rese
 
   const send = () => {
     if (!canSend || resend.isPending) return;
+    setRequestedFor(trimmed);
     setSentTo(null);
     resend.mutate({ body: { email: trimmed } });
   };
@@ -80,7 +83,7 @@ export function ResendVerificationAction({ email, onEmailChange }: Readonly<Rese
           </AlertContent>
         </Alert>
       )}
-      {sentTo !== null && (
+      {sentTo === trimmed && (
         <Alert status="success" role="status" data-testid="resend-success-alert">
           <AlertContent>
             {/* Inside the red login error its title color would win. */}
