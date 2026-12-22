@@ -2,6 +2,7 @@
 import { INestApplication } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test } from '@nestjs/testing';
+import * as bcrypt from 'bcrypt';
 import { AddressInfo } from 'net';
 import { WebSocket } from 'ws';
 import { createWsAdapter } from '../common/text-frame-ws-adapter';
@@ -12,6 +13,12 @@ import { CompanionGatewayService } from './companion-gateway.service';
 import { CompanionGateway } from './companion.gateway';
 import { CompanionService } from './companion.service';
 import { FakeCompanionDeviceStore } from './fake-companion-device.store';
+
+// Real hashes, but cheap ones: these tests are about the connections, also on a busy machine.
+jest.mock('bcrypt', () => {
+  const actual = jest.requireActual<typeof bcrypt>('bcrypt');
+  return { ...actual, genSalt: jest.fn(() => actual.genSalt(4)) };
+});
 
 type Message = { event: string; data: { id?: number; token?: string } };
 
@@ -296,17 +303,25 @@ describe('companion connections through the real gateway', () => {
     }
   });
 
-  it('creates no device for a socket that closed while it waited, and leaves nothing behind', async () => {
+  it('creates no device for sockets that closed while they waited, and leaves nothing behind', async () => {
+    let finishHashing = (_salt: string) => undefined as void;
+    const salt = new Promise<string>((resolve) => (finishHashing = resolve));
+    const genSalt = bcrypt.genSalt as unknown as jest.Mock;
+    genSalt.mockClear();
+    genSalt.mockReturnValueOnce(salt).mockReturnValueOnce(salt);
+
     const waiting = await openMany(10);
     for (const client of waiting) client.send('COMPANION_REGISTER');
-    await until(() => store.devices.size > 0);
+    await until(() => genSalt.mock.calls.length === 2);
     waiting.forEach((client) => client.socket.terminate());
     await until(() => gatewayService.sockets.size === 0);
-    const created = store.devices.size;
-    expect(created).toBeLessThan(10);
-    // Hashing goes on for others: the waiting ones left the queue. One insert may already have been under way.
+    finishHashing(bcrypt.genSaltSync(4));
+
+    // Its turn comes after the ones that left.
     await service.createDevice();
-    expect(store.devices.size).toBeLessThanOrEqual(created + 1);
+    expect(genSalt).toHaveBeenCalledTimes(3);
+    expect(store.devices.size).toBe(1);
     expect(limits.unauthenticatedCount).toBe(0);
+    expect(limits.trackedAddresses).toBe(0);
   });
 });
