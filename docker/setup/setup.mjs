@@ -1,6 +1,5 @@
 // The setup of a balena device, on every start (README.md): main secret, passwords, updates of earlier releases.
 // Every step may run again: after a power loss the next start finds the same main secret and finishes the rest.
-import { createHash } from 'node:crypto';
 import { chownSync, mkdirSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import {
@@ -10,6 +9,7 @@ import {
   readPreviousSecrets,
   rememberPreviousSecret,
 } from '../../apps/api/scripts/lib/main-secret.mjs';
+import { fingerprint, matchesFingerprint } from './lib/fingerprint.mjs';
 import {
   devicePaths,
   inspectDevice,
@@ -58,7 +58,6 @@ import {
 const env = process.env;
 const paths = devicePaths(env);
 const log = (message) => console.log(`setup: ${message}`);
-const fingerprint = (value) => createHash('sha256').update(value).digest('hex');
 
 /** What this start works with, decided before anything changes. */
 function prepare() {
@@ -106,7 +105,7 @@ function leftoverVariables(state, updating) {
   if (!updating) {
     return Object.fromEntries(
       Object.entries(state?.leftover ?? {}).filter(
-        ([name, value]) => read(env, name) && fingerprint(read(env, name)) === value,
+        ([name, value]) => read(env, name) && matchesFingerprint(read(env, name), value),
       ),
     );
   }

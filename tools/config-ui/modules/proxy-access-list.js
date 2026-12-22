@@ -6,7 +6,15 @@ const { saveState } = require('./proxy-state');
 const NAME = 'Attraccess tools';
 const USERNAME = 'admin';
 
-const hash = (password) => crypto.createHash('sha256').update(password).digest('hex');
+// Only tells whether the password changed. Slow and salted, because an operator may have chosen a weak one.
+function hash(password, salt = crypto.randomBytes(16).toString('hex')) {
+  return `${salt}:${crypto.scryptSync(password, salt, 32).toString('hex')}`;
+}
+
+function matches(password, stored) {
+  const [salt] = String(stored).split(':');
+  return hash(password, salt) === stored;
+}
 
 async function create({ client, state, log }, password) {
   state.accessList = { status: 'pending' };
@@ -52,7 +60,7 @@ async function findOwn({ client, state }) {
 async function setUpAccessList(context, password, needed) {
   const own = await findOwn(context);
   if (!own) return needed ? create(context, password) : undefined;
-  if (context.state.accessList.passwordHash !== hash(password)) await updatePassword(context, own, password);
+  if (!matches(password, context.state.accessList.passwordHash)) await updatePassword(context, own, password);
   return own.id;
 }
 
