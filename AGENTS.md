@@ -115,7 +115,9 @@ license), start the dev servers with a TEST license. Never patch, mock or skip l
   with only an expired key does
 - `pnpm serve --license=none` — removes the TEST key (the API starts unlicensed unless other keys are stored)
 - `--license-users=N`, `--license-resources=N` set usage limits; `--license-expires-in=<N>[s|m|h|d]` sets the lifetime
-  (default 30d), for example `2m` to watch a key expire at runtime
+  (default 30d), for example `2m` to watch a key expire at runtime. Gated calls then refuse at once; gated plugins
+  unload (API restart) only while another stored key is still valid, for example the community key, since a restart
+  with no valid key would hit the startup refusal
 - Without `--license` the stored TEST key stays as it is. `pnpm dev:license --license=...` does the same without
   starting servers (the way out after `--license=expired`).
 
