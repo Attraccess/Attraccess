@@ -45,6 +45,7 @@ import { hasRequiredPermissions } from './routes/routeAccess';
 import { AccessDenied } from './unauthorized/accessDenied';
 import usePluginState from './plugins/plugin.state';
 import { useFocusPageHeading } from '../utils/page-transitions/useFocusPageHeading';
+import { DevelopmentLicenseBanner } from '../components/DevelopmentLicenseBanner';
 
 export function useIsTouchDevice() {
   const [isTouch, setIsTouch] = useState(() =>
@@ -240,8 +241,10 @@ export function AppLayout(props: PropsWithChildren) {
     <RouterProvider navigate={navigate}>
       <I18nProvider locale={language}>
         <ToastProvider>
+          {/* Above every route, signed in or not: in the flow, and the full-height layouts below make room for it. */}
+          <DevelopmentLicenseBanner />
           {(!isAuthenticated || needsTwoFactorSetup) && !isBarePluginPage && (
-            <div className="fixed top-[calc(1rem+env(safe-area-inset-top))] right-[calc(1rem+env(safe-area-inset-right))] z-30 flex gap-1">
+            <div className="fixed top-[calc(1rem+env(safe-area-inset-top)+var(--development-license-banner-height,0px))] right-[calc(1rem+env(safe-area-inset-right))] z-30 flex gap-1">
               {!isKiosk && <InstallAppButton />}
               <ThemeToggle />
             </div>

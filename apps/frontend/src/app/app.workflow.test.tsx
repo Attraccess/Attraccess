@@ -18,6 +18,7 @@ const state = vi.hoisted(() => ({
   sync: vi.fn(),
   add: vi.fn(),
   remove: vi.fn(),
+  developmentLicense: false,
 }));
 vi.mock('../hooks/useAuth', () => ({
   useAuth: () => ({
@@ -45,6 +46,7 @@ vi.mock('../stores/ptr.store', () => ({ usePtrStore: () => ({ pullToRefreshIsEna
 vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: state.invalidate }) }));
 vi.mock('@attraccess/react-query-client', () => ({
   client: { setConfig: () => undefined, interceptors: { request: { use: () => 0 } } },
+  useInfo: () => ({ data: { name: 'Attraccess API', status: 'ok', developmentLicense: state.developmentLicense } }),
 }));
 const useAllRoutesMock = vi.hoisted(() => vi.fn());
 vi.mock('./routes', () => ({ useAllRoutes: useAllRoutesMock }));
@@ -102,6 +104,7 @@ beforeEach(() => {
   state.fetching = false;
   state.touch = false;
   state.ptr = true;
+  state.developmentLicense = false;
   useAllRoutesMock.mockReturnValue([{ path: '/', element: <p>Home route</p>, authRequired: false }]);
   vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
     matches: state.touch,
@@ -291,4 +294,36 @@ it('shows the sign-in page for an unauthenticated user on an auth-required route
   renderApp();
   expect(screen.getByText('Sign in')).toBeInTheDocument();
   expect(screen.queryByText('Home route')).toBeNull();
+});
+
+it('shows the development-license banner above every page, signed in or not, while the API reports one', () => {
+  useAllRoutesMock.mockReturnValue([{ path: '/', element: <p>Home route</p>, authRequired: true }]);
+  state.developmentLicense = true;
+  const banner = () => screen.getByText('Development license: not valid for production use');
+
+  const boot = renderApp();
+  expect(screen.getByText('Starting app')).toBeInTheDocument();
+  expect(banner()).toBeInTheDocument();
+  boot.unmount();
+
+  state.initialized = true;
+  state.status = 'unauthenticated';
+  const signIn = renderApp();
+  expect(screen.getByText('Sign in')).toBeInTheDocument();
+  expect(banner()).toBeInTheDocument();
+  signIn.unmount();
+
+  state.status = 'authenticated';
+  state.authenticated = true;
+  renderApp();
+  expect(screen.getByText('Home route')).toBeInTheDocument();
+  expect(banner()).toBeInTheDocument();
+});
+
+it('shows no development-license banner while the API reports none', () => {
+  state.initialized = true;
+  state.authenticated = true;
+  renderApp();
+  expect(screen.getByText('Home route')).toBeInTheDocument();
+  expect(screen.queryByText(/Development license/)).toBeNull();
 });
