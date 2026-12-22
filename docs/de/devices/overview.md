@@ -24,6 +24,23 @@ Jedes Gerät eines Plugins wird auf denselben Seiten von Attraccess hinzugefügt
 
 Ein MQTT-Server ist kein Gerät. Er ist der Weg zu den Geräten: Richten Sie ihn einmal unter [MQTT-Server](mqtt/server-setup.md) ein und nutzen Sie ihn für beliebig viele Geräte.
 
+## Bilder der Geräte
+
+Jedes Gerät hat neben seinem Namen ein kleines Bild: in der Liste, auf seiner Seite, in der Kachel **Geräte** einer Ressource, bei den Geräten, die eine Suche gefunden hat, und in der Geräteauswahl eines Flow-Knotens. Attraccess zeigt das erste davon, das es hat:
+
+1. **Ihr eigenes Bild**, für dieses Gerät hochgeladen.
+2. Das **Produktbild**: MQTT-Geräte aus Zigbee2MQTT bekommen das Bild ihres Modells von [zigbee2mqtt.io](https://www.zigbee2mqtt.io), beim WAGO-Controller CC100 ist das Bild eingebaut, und Plugins können eigene mitbringen.
+3. Das **Logo** der Marke oder des Projekts: Shelly, Tasmota, ESPHome oder Zigbee2MQTT.
+4. Ein neutrales Gerätesymbol. Matter-Geräte, HTTP-Geräte, Companion-PCs, CESentry-Schlösser und Geräte, die Attraccess nicht erkennt, zeigen es.
+
+**Eigenes Bild:** Öffnen Sie das Gerät → **Einstellungen** → Karte **Bild** → **Bild hochladen** (JPEG, PNG oder WebP). Es gilt nur für dieses Gerät. **Bild ersetzen** tauscht es aus, **Bild entfernen** kehrt zum Produktbild, Logo oder Symbol zurück. Wird das Gerät gelöscht, wird auch Ihr Bild gelöscht.
+
+**Was erkannt wird:** Attraccess liest das aus der [Ankündigung](devices/mqtt-devices.md#geräte-suchen) eines Geräts, und die Vorlagen für Tasmota, ESPHome und Zigbee2MQTT setzen das Logo. Aus Namen oder Topics wird nichts erraten. MQTT-Geräte, die Sie früher aus einer Suche hinzugefügt haben, werden erneut nachgeschlagen, sobald ihr MQTT-Server verbunden ist; wenn Ihr Topic-Präfix nicht `homeassistant` ist, genügt eine Suche mit Ihrem Präfix.
+
+**Downloads von zigbee2mqtt.io:** Attraccess lädt jedes Modell einmal, behält das Bild und liefert es selbst aus. Ihr Browser spricht also nie mit dieser Website, und gespeicherte Bilder funktionieren auch ohne Internet. Die Website sieht die IP-Adresse Ihres Servers und die angefragten Modelle, auch von Geräten, die nur bei einer Suche gefunden wurden. Sie schalten das unter **Einstellungen** → **Allgemein** → **Gerätebilder** → **Produktbilder herunterladen** ab (Berechtigung **Systemeinstellungen verwalten**). Dann wird nichts angefragt; bereits vorhandene Bilder bleiben.
+
+Ein Bild, das noch fehlt, wird im Hintergrund geholt und erscheint von selbst. Logos und Produktbilder gehören ihren Inhabern.
+
 ## Begriffe
 
 | Begriff            | Bedeutung                                                                                                                                                                                                                                                                                                                                                     |

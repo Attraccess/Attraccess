@@ -67,6 +67,8 @@ What somebody does on the [device page](devices/overview.md#the-device-page) of 
 
 A test run counts as succeeded when the device confirmed it or it was sent and cannot be confirmed; every other outcome counts as failed. A guarded action that was not confirmed is refused before anything is sent and is not recorded as a run. **Read now** and looking at a device are not recorded. For an HTTP or MQTT device, the `custom_device.*` events above are recorded as well.
 
+An own [picture of a device](devices/overview.md#pictures-of-devices) is recorded in the same domain as `device.picture_uploaded` (Device picture uploaded) and `device.picture_removed` (Device picture removed), with source, device ID and name. Switching **Download product pictures** is recorded as a change of the settings.
+
 ## Export
 
 **Export CSV** downloads all retained events matching the applied filters, including pages you have not opened. It includes stable identifiers, event/outcome, timestamps, operation IDs, and recorded details. Changing a filter without applying it does not change the export. Spreadsheet formula-like text is escaped so it is treated as data.

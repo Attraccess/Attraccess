@@ -24,6 +24,23 @@ Every device of a plugin is added, viewed, tested and edited on the same pages o
 
 An MQTT server is not a device. It is the way to reach devices: set it up once under [MQTT Servers](devices/mqtt/server-setup.md) and use it for as many devices as you like.
 
+## Pictures of devices
+
+Every device has a small picture next to its name: in the list, on its page, in the **Devices** tile of a resource, at the devices a search found and in the device choice of a flow node. Attraccess shows the first of these that it has:
+
+1. **Your own picture**, uploaded for this device.
+2. The **product picture**: MQTT devices from Zigbee2MQTT get the picture of their model from [zigbee2mqtt.io](https://www.zigbee2mqtt.io), the WAGO CC100 controller has its picture built in, and plugins can bring their own.
+3. The **logo** of the brand or project: Shelly, Tasmota, ESPHome or Zigbee2MQTT.
+4. A neutral device icon. Matter devices, HTTP devices, Companion PCs, CESentry locks and devices that Attraccess does not recognize show it.
+
+**Your own picture:** open the device → **Settings** → card **Picture** → **Upload picture** (JPEG, PNG or WebP). It applies to this device only. **Replace picture** exchanges it, **Remove picture** goes back to the product picture, the logo or the icon. Deleting the device deletes your picture.
+
+**What is recognized:** Attraccess reads this from the [announcement](devices/mqtt-devices.md#find-devices) of a device, and the templates for Tasmota, ESPHome and Zigbee2MQTT set the logo. It guesses nothing from names or topics. MQTT devices that you added from a search before are looked up again when their MQTT server is connected; if your topic prefix is not `homeassistant`, one search with your prefix does it.
+
+**Downloads from zigbee2mqtt.io:** Attraccess loads each model once, keeps the picture and serves it itself, so your browser never talks to that site and stored pictures also work without internet. The site sees the IP address of your server and the models it asks for, also of devices that were only found in a search. Switch this off under **Settings** → **General** → **Device pictures** → **Download product pictures** (permission **Manage System Settings**). Nothing is requested then; pictures that are already there stay.
+
+A picture that is not there yet is fetched in the background and appears by itself. The logos and product pictures belong to their owners.
+
 ## Terms
 
 | Term       | Meaning                                                                                                                                                                                                                                                                      |

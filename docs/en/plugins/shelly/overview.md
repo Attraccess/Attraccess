@@ -41,6 +41,8 @@ Shelly has no sidebar item and no page of its own. Shelly devices are in the lis
 The card **Shelly connection** shows, for a device with authentication, whether Attraccess has its admin password:
 **Password stored**, **Password missing** or **Password rejected**.
 
+Shelly devices show the Shelly logo as their [picture](devices/overview.md#pictures-of-devices). Attraccess ships no product photos of Shelly devices; you can upload your own for each device. The logo belongs to its owner.
+
 ## Admin passwords
 
 Attraccess stores each protected device's admin password once and uses it for every call that needs it: device info,

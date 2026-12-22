@@ -43,6 +43,8 @@ Shelly hat keinen Eintrag in der Seitenleiste und keine eigene Seite. Shelly-Ger
 Die Karte **Shelly-Verbindung** zeigt bei einem Gerät mit Authentifizierung, ob Attraccess sein Admin-Passwort hat:
 **Passwort hinterlegt**, **Passwort fehlt** oder **Passwort abgelehnt**.
 
+Shelly-Geräte zeigen als [Bild](devices/overview.md#bilder-der-geräte) das Shelly-Logo. Attraccess liefert keine Produktfotos von Shelly-Geräten mit; Sie können für jedes Gerät ein eigenes hochladen. Das Logo gehört seinem Inhaber.
+
 ## Admin-Passwörter
 
 Attraccess speichert das Admin-Passwort eines geschützten Geräts einmal und verwendet es für jeden Aufruf, der es

@@ -141,6 +141,8 @@ Das Ergebnis ist ein gewöhnliches MQTT-Gerät, das Sie ändern können. Später
 
 **Nicht unterstützt:** andere Arten von Entitäten, Werte, die Home Assistant mit einem längeren Template berechnet, Lichtfarben, Weißtöne und Effekte, die Neigung von Lamellen, Schlösser, die einen Code verlangen, Ein/Aus-Sensoren, die nach einer Zeit selbst zurückschalten, und Nachrichten, die kein Text sind. Meldet ein Gerät seinen Online-Status auf mehreren Topics, wird nur ein Teil übernommen. Die Liste zeigt, was fehlt und warum.
 
+Gefundene Geräte zeigen ein [Bild](devices/overview.md#bilder-der-geräte), wenn Attraccess sie erkennt: das Produktbild bei Geräten aus Zigbee2MQTT, sonst das Logo von Zigbee2MQTT, Tasmota oder ESPHome.
+
 ## Beispiele
 
 ### Tasmota-Steckdose
