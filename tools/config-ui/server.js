@@ -151,6 +151,7 @@ async function handleRequest(req, res) {
     '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
     '/dns.js': ['dns.js', 'text/javascript; charset=utf-8'],
     '/prometheus.js': ['prometheus.js', 'text/javascript; charset=utf-8'],
+    '/domain.js': ['domain.js', 'text/javascript; charset=utf-8'],
   };
   if (method === 'GET' && Object.hasOwn(assets, pathname)) {
     const [file, contentType] = assets[pathname];
@@ -191,11 +192,13 @@ function main() {
   const dnsmasqModule = require('./modules/dnsmasq');
   const prometheusModule = require('./modules/prometheus');
 
-  dnsmasqModule.init();
-  prometheusModule.init();
+  const hetznerModule = require('./modules/hetzner');
+  const proxyModule = require('./modules/proxy');
 
-  registerModule(dnsmasqModule);
-  registerModule(prometheusModule);
+  for (const mod of [dnsmasqModule, prometheusModule, hetznerModule, proxyModule]) {
+    mod.init();
+    registerModule(mod);
+  }
 
   const server = http.createServer((req, res) => {
     handleRequest(req, res).catch((err) => {

@@ -11,6 +11,8 @@ jest.mock('./modules/prometheus', () => ({
   init: jest.fn(),
   handleRequest: jest.fn(),
 }));
+jest.mock('./modules/hetzner', () => ({ id: 'hetzner', label: 'Hetzner', init: jest.fn(), handleRequest: jest.fn() }));
+jest.mock('./modules/proxy', () => ({ id: 'proxy', label: 'Proxy', init: jest.fn(), handleRequest: jest.fn() }));
 
 const dns = require('./modules/dnsmasq');
 let listener;
@@ -78,6 +80,7 @@ test.each([
   ['/app.js', 'text/javascript; charset=utf-8'],
   ['/dns.js', 'text/javascript; charset=utf-8'],
   ['/prometheus.js', 'text/javascript; charset=utf-8'],
+  ['/domain.js', 'text/javascript; charset=utf-8'],
 ])('serves authenticated asset %s with its content type', async (url, contentType) => {
   expect((await request(url, '')).status).toBe(401);
   const response = await request(`${url}?fresh=1`);
@@ -98,6 +101,8 @@ test('lists registered modules', async () => {
   expect(JSON.parse(response.body)).toEqual([
     { id: 'dnsmasq', label: 'DNS' },
     { id: 'prometheus', label: 'Metrics' },
+    { id: 'hetzner', label: 'Hetzner' },
+    { id: 'proxy', label: 'Proxy' },
   ]);
 });
 test.each(['/unknown', '/api/unknown/dnsmasq', '/api/modules/missing', '/api/modules/dnsmasq/unknown'])(
