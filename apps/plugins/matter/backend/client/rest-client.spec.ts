@@ -87,9 +87,27 @@ describe('SidecarHttpClient', () => {
     fake = await FakeSidecar.start();
     fake.restOverride = () => undefined; // never answers
     const started = Date.now();
-    await expect(client({}, 100).version()).rejects.toBeInstanceOf(SidecarTimeoutError);
+    const failure = await client({}, 100)
+      .version()
+      .catch((error) => error);
+    expect(failure).toBeInstanceOf(SidecarTimeoutError);
+    expect(failure).toMatchObject({ errorCause: 'timeout' });
     expect(Date.now() - started).toBeLessThan(3_000);
     expect(fake.requests).toHaveLength(1);
+  });
+
+  it('treats an oversized answer to a physical operation as a lost answer: the effect is uncertain', async () => {
+    fake = await FakeSidecar.start();
+    fake.restOverride = (_req, res) => void res.writeHead(200).end('x'.repeat(3_000_000));
+    const options = { correlationId: CORRELATION_ID };
+    const lost = { kind: 'unavailable', code: 'network', errorCause: 'response_too_large', ...options };
+    const write = { ...options, params: { nodeId: '5' }, body: { endpointId: 0, label: 'Lamp' } };
+    await expect(client().call('nodes.label.write', write)).rejects.toMatchObject({
+      ...lost,
+      outcome: 'uncertain',
+      retryable: false,
+    });
+    await expect(client().capabilities(options)).rejects.toMatchObject({ ...lost, outcome: undefined });
   });
 
   it('honours caller cancellation and client shutdown', async () => {
