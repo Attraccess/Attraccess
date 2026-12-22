@@ -28,6 +28,7 @@ import { EncryptionService } from '../../encryption/encryption.service';
 import { FlowSaveRefusal } from './flow-save-refusal';
 import { stoppedCanvas } from './repair/stopped-canvas';
 import { ResourceFlowResponse, ResourceFlowsService, ValidationError } from './resource-flows.service';
+import { FlowEditSessionService } from './edit-session/flow-edit-session.service';
 
 export const GLOBAL_FLOWS: FlowOwnerRef = { scope: 'global' };
 export const flowsOfResource = (resourceId: number): FlowOwnerRef => ({ scope: 'resource', resourceId });
@@ -81,6 +82,7 @@ export class NamedFlowsService {
     @Inject(FLOW_RESOURCE_DIRECTORY) private readonly resources: FlowResourceDirectory,
     private readonly eventEmitter: EventEmitter2,
     private readonly encryption: EncryptionService,
+    private readonly editSessions: FlowEditSessionService,
   ) {}
 
   /**
@@ -343,11 +345,15 @@ export class NamedFlowsService {
     canSeeResource: (resourceId: number) => Promise<boolean> = async () => false,
   ): Promise<ResourceFlowResponseDto> {
     const flow = await this.get(owner, flowId);
+    // While someone edits the flow, only they save it.
+    if (actor.id !== null) await this.editSessions.assertMaySave(flowId, actor.id);
     this.assertMayReplace(flow, flowData);
-    this.canvasRules.assertNodesSupportScope(flowData.nodes, owner.scope);
-    this.canvasRules.assertUniqueIds(flowData.nodes, flowData.edges);
-    this.canvasRules.assertEdgesReferenceNodes(flowData.nodes, flowData.edges);
-    await this.canvasRules.assertLinkTargets(owner, flowId, flowData.nodes, canSeeResource);
+    // The same rules as a test of the canvas; a repair must not trade one flow that cannot run for another. Foreign
+    // ids are refused by `replaceCanvas`, atomically with the write.
+    await this.canvasRules.assertCanvasRules(owner, flowId, flowData, canSeeResource, {
+      refuseUnknownTypes: !!flow.stopped,
+      refuseForeignIds: false,
+    });
 
     const validationContext = this.validationContext(owner);
     const validationErrors: ValidationError[] = [];
@@ -373,6 +379,8 @@ export class NamedFlowsService {
     if (!result) throw new NotFoundException(`Flow with ID ${flowId} not found`);
 
     this.flowsChanged(owner);
+    // Saving ends edit mode: the saved version runs again.
+    if (actor.id !== null) await this.editSessions.endAfterSave(owner, flowId, actor.id);
 
     return {
       nodes: result.saved.nodes,
@@ -382,7 +390,7 @@ export class NamedFlowsService {
   }
 
   /** The only copy of a stopped flow's old canvas goes with a save, so the save must say that it is the repair. */
-  private assertMayReplace({ id, stopped }: FlowRecord, { nodes, repairsStoppedFlow }: ResourceFlowSaveDto): void {
+  private assertMayReplace({ id, stopped }: FlowRecord, { repairsStoppedFlow }: ResourceFlowSaveDto): void {
     if (stopped && !repairsStoppedFlow) {
       throw new ConflictException({
         message:
@@ -393,8 +401,6 @@ export class NamedFlowsService {
         code: FlowSaveRefusal.Stopped,
       });
     }
-    this.canvasRules.assertNoReplacedNodes(nodes);
-    if (stopped) this.canvasRules.assertKnownNodeTypes(nodes);
   }
 
   /** Undefined when nothing changed. */

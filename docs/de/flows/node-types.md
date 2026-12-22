@@ -10,9 +10,11 @@ Lesen Sie zuerst [Payloads, Variablen & Vorlagen](flows/payloads-variables-templ
 
 Felder mit Vorlagenunterstützung bieten auch `add`, `subtract`, `multiply` und `divide`. Syntax und Beispiele finden Sie unter [Arithmetik und Einheitenumrechnung](flows/payloads-variables-templates.md#arithmetik-und-einheitenumrechnung).
 
+Im [Knotendialog](flows/flow-editor.md#knoten-konfigurieren) stehen selten benötigte Einstellungen, etwa **Bei Fehler**, Kennungen und Zeitlimits, im eingeklappten Bereich **Erweitert**; er öffnet sich von selbst, wenn eine davon von ihrem Standardwert abweicht. Einstellungen, die ein Wert der eingehenden Daten ersetzen kann (unten: „`<Pfad>` kann sie überschreiben“), nennt der Kasten **Werte aus den eingehenden Daten**.
+
 ## Eingabe-Knoten (Trigger)
 
-Trigger starten einen Durchlauf und geben ihre Ereignisdaten über **Ausgang** weiter.
+Trigger starten einen Durchlauf und geben ihre Ereignisdaten über **Ausgang** weiter. Sie haben keine Eingabe: Ihr Dialog zeigt nur die Einstellungen und die Ausgabe, und es gibt kein **Eingabedaten laden**.
 
 ### Button
 
@@ -169,12 +171,12 @@ Typ: `processing.wait`
 
 Typ: `processing.if`
 
-| Einstellung                             | Beschreibung                                                   |
-| --------------------------------------- | -------------------------------------------------------------- |
-| **Payload-Pfad** (`path`)               | Fester Pfad im Eingang, etwa `device.value`                    |
-| **Operator** (`comparisonOperator`)     | `=`, `!=`, `>`, `<`, `>=`, `<=`                                |
-| **Vergleichswert**                      | Wörtlicher Text oder ein zweiter Pfad bei aktiviertem Schalter |
-| **Vergleichswert ist ein Payload-Pfad** | Standard **aus**                                               |
+| Einstellung                            | Beschreibung                                                   |
+| -------------------------------------- | -------------------------------------------------------------- |
+| **Wert aus den Daten** (`path`)        | Fester Pfad im Eingang, etwa `device.value`                    |
+| **Operator** (`comparisonOperator`)    | `=`, `!=`, `>`, `<`, `>=`, `<=`                                |
+| **Vergleichswert**                     | Wörtlicher Text oder ein zweiter Pfad bei aktiviertem Schalter |
+| **Vergleichswert aus den Daten lesen** | Standard **aus**                                               |
 
 Gibt die unveränderte Payload über **Wahr** (`output-true`) oder **Falsch** (`output-false`) weiter. Gleichheit vergleicht Zeichenketten; geordnete Vergleiche wandeln beide Werte in Zahlen um. Fehlende Pfade ergeben leeren Text; ungültige Zahleneingaben werden `NaN`, geordnete Vergleiche damit falsch. Diese Felder rendern keine Vorlagen.
 
@@ -200,7 +202,7 @@ Beispiel: Ressourcenschlüssel `lastReading`, Wert `{{json device.value}}` speic
 
 Typ: `processing.variables.get`
 
-Konfigurieren Sie mindestens eine **Variable** mit **Schlüsselvorlage**, festem **Geltungsbereich** und festem **Payload-Pfad**. Kopiert den gespeicherten Wert mit seinem ursprünglichen Typ an den Pfad. Erhält andere Felder und gibt über **Ausgang** weiter.
+Konfigurieren Sie mindestens eine **Variable** mit **Schlüsselvorlage**, festem **Geltungsbereich** und festem **Name in den Daten**. Kopiert den gespeicherten Wert mit seinem ursprünglichen Typ an den Pfad. Erhält andere Felder und gibt über **Ausgang** weiter.
 
 Beispiel: Ressourcenschlüssel `targetTemperature` → `limits.temperature`. Eine fehlende Variable ergibt ein undefiniertes Feld und eine Serverwarnung; sie stoppt den Flow nicht.
 
@@ -354,7 +356,7 @@ Typ: `output.resource.health.set`
 | **Status**  | Fest `healthy` oder `unhealthy`; `health.status` kann ihn überschreiben |
 | **Grund**   | Optionale Vorlage; `health.reason` kann ihn überschreiben               |
 
-Overrides müssen nicht leere Zeichenketten sein; ungültiger Status führt zum Fehler. Kennungen, die mit `plugin:` beginnen, gehören Plugins: eine Meldung dafür wird ignoriert und protokolliert. Bei gesunden Meldungen wird der Grund gelöscht. Gibt die unveränderte Payload über **Ausgang** weiter. Beispiel: **Payload setzen** mit Schlüssel `health.status`, Wert `unhealthy`, und Schlüssel `health.reason`, Wert `{{device.deviceName}} ist {{device.health}}`, dann hier verbinden.
+Overrides müssen nicht leere Zeichenketten sein; ungültiger Status führt zum Fehler. Kennungen, die mit `plugin:` beginnen, gehören Plugins: eine Meldung dafür wird ignoriert und protokolliert. Eine Kennung `device:<provider>:<device>`, wie sie der [einfache Modus](flows/simple-mode.md) für den Zustand eines Geräts setzt, zeigt der Editor mit dem Namen des Geräts an. Bei gesunden Meldungen wird der Grund gelöscht. Gibt die unveränderte Payload über **Ausgang** weiter. Beispiel: **Payload setzen** mit Schlüssel `health.status`, Wert `unhealthy`, und Schlüssel `health.reason`, Wert `{{device.deviceName}} ist {{device.health}}`, dann hier verbinden.
 
 ### Messung bereit
 

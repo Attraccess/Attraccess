@@ -96,30 +96,32 @@ export const notice = (status: 'info' | 'warning', title: DeviceText, descriptio
   ...described(title, description),
 });
 
-/** What a later node most likely takes from the result of each kind. */
-const RESULT_EXAMPLES: Readonly<Record<DeviceNodeKind, string>> = {
-  changed: 'value',
-  event: 'event',
-  health: 'health',
-  read: 'value',
-  wait: 'outcome',
-  control: 'outcome',
+/** What later steps find under the result name of each kind. */
+const RESULT_TEXTS: Readonly<Record<DeviceNodeKind, DeviceText>> = {
+  changed: { en: 'the new value', de: 'den neuen Wert' },
+  event: { en: 'the event', de: 'das Ereignis' },
+  health: { en: 'the new health', de: 'den neuen Zustand' },
+  read: { en: 'the value read', de: 'den gelesenen Wert' },
+  wait: { en: 'the outcome of the wait', de: 'das Ergebnis des Wartens' },
+  control: { en: 'the outcome of the action', de: 'das Ergebnis der Aktion' },
 };
 
 export const labelProperty = (kind: DeviceNodeKind): Property => ({
   type: 'string',
   default: DEFAULT_LABEL,
+  advanced: true,
   ...described(
     { en: 'Name of the result', de: 'Name des Ergebnisses' },
     {
-      en: `Later nodes find the result under this name, for example {{device.${RESULT_EXAMPLES[kind]}}}. Use different names when a flow works with several devices.`,
-      de: `Spätere Knoten finden das Ergebnis unter diesem Namen, zum Beispiel {{device.${RESULT_EXAMPLES[kind]}}}. Verschiedene Namen nutzen, wenn ein Flow mit mehreren Geräten arbeitet.`,
+      en: `Later steps find ${RESULT_TEXTS[kind].en} under this name. Use different names when a flow works with several devices.`,
+      de: `Spätere Schritte finden ${RESULT_TEXTS[kind].de} unter diesem Namen. Verwenden Sie verschiedene Namen, wenn ein Flow mit mehreren Geräten arbeitet.`,
     },
   ),
 });
 
 export const failureBehaviorProperty = (): Property => ({
   type: 'string',
+  advanced: true,
   ...titled({ en: 'On failure', de: 'Bei Fehler' }),
   oneOf: [
     { const: 'fail-flow', ...titled({ en: 'Fail flow', de: 'Flow abbrechen' }) },
@@ -193,6 +195,7 @@ export function startFields(config: Config, state: DeviceState): Fields {
     required.push('limit');
     properties.hysteresis = {
       type: 'number',
+      advanced: true,
       minimum: 0,
       default: 0,
       ...described(
@@ -207,6 +210,7 @@ export function startFields(config: Config, state: DeviceState): Fields {
   }
   properties.minimumInterval = {
     type: 'integer',
+    advanced: true,
     controlKind: 'duration',
     minimum: 0,
     default: 0,
@@ -221,6 +225,7 @@ export function startFields(config: Config, state: DeviceState): Fields {
   properties.checkCurrent = {
     type: 'boolean',
     default: false,
+    advanced: true,
     ...described(
       {
         en: 'Also check the current value after an interruption',
@@ -337,6 +342,7 @@ export function filterFields(event: DeviceEvent): Record<string, Property> {
 
 export const includeMissedProperty = (): Property => ({
   type: 'boolean',
+  advanced: true,
   default: false,
   ...described(
     {
@@ -353,6 +359,7 @@ export const includeMissedProperty = (): Property => ({
 const ignoreConnectionLossProperty = (): Property => ({
   type: 'boolean',
   default: false,
+  advanced: true,
   ...described(
     {
       en: 'Ignore a lost connection to the MQTT server',
@@ -398,6 +405,7 @@ export function healthFields(config: Config): Fields {
   properties.checkCurrent = {
     type: 'boolean',
     default: false,
+    advanced: true,
     ...described(
       {
         en: 'Also check the health found at a start of Attraccess',

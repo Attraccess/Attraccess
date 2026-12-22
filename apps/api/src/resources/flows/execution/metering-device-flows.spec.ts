@@ -6,6 +6,7 @@ import type { MeteringReport, MeteringRunContext } from '../node-executors/node-
 import { FlowLogRecorderService } from '../logs/flow-log-recorder.service';
 import { createFakeFlowTriggerStore, type FakeFlowEdge } from './fixtures/fake-flow-trigger-store.test-fixture';
 import { ResourceFlowsExecutorService } from './resource-flows-executor.service';
+import { noFlowEditLeases } from '../edit-session/no-edit-mode.test-fixture';
 
 const T = ResourceFlowNodeType;
 const METER = 1;
@@ -43,6 +44,7 @@ function createExecutor(nodes: FlowNode[], edges: FlowEdge[], devices: DeviceFlo
     } as never,
     {} as never,
     devices as never,
+    noFlowEditLeases(),
   );
   executor.attachMetering({ report: jest.fn() } as never);
   return executor;

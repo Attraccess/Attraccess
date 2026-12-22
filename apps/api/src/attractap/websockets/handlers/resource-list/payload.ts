@@ -1,5 +1,4 @@
 import {
-  ResourceFlowNodeType,
   ResourceHealthStatus,
   ResourceIntroducerType,
   ResourceType,
@@ -28,7 +27,7 @@ export interface ResourceListServiceResourceListPayloadContext {
   resourceHealthService: ResourceListService['resourceHealthService'];
   resourceUsageService: ResourceListService['resourceUsageService'];
   resourceMaintenanceService: ResourceListService['resourceMaintenanceService'];
-  resourceFlowsService: ResourceListService['resourceFlowsService'];
+  resourceFlowsExecutorService: ResourceListService['resourceFlowsExecutorService'];
   buildHealthReason: ResourceListService['buildHealthReason'];
   usersService: ResourceListService['usersService'];
   readerTimeZone: ResourceListService['readerTimeZone'];
@@ -224,15 +223,14 @@ export async function sendResourceListToSockets(
   const resources = listedReaderResources(reader.resources);
 
   const resourceIds = resources.map((resource) => resource.id);
-  const [introducersByResourceId, healthMap, activeSessionMap, activeMaintenanceIds, flowButtonMap] = await Promise.all(
-    [
-      context.resourceIntroducersService.getManyForResources(resourceIds, ResourceIntroducerType.INTRODUCER),
-      context.resourceHealthService.listForResources(resourceIds),
-      context.resourceUsageService.getActiveSessions(resourceIds),
-      context.resourceMaintenanceService.getActiveMaintenanceResourceIds(resourceIds),
-      context.resourceFlowsService.getNodesForResources(resourceIds, ResourceFlowNodeType.INPUT_BUTTON),
-    ],
-  );
+  const [introducersByResourceId, healthMap, activeSessionMap, activeMaintenanceIds, flowButtons] = await Promise.all([
+    context.resourceIntroducersService.getManyForResources(resourceIds, ResourceIntroducerType.INTRODUCER),
+    context.resourceHealthService.listForResources(resourceIds),
+    context.resourceUsageService.getActiveSessions(resourceIds),
+    context.resourceMaintenanceService.getActiveMaintenanceResourceIds(resourceIds),
+    // The buttons a press finds: also those of a test waiting in the flow editor, in place of its paused flow's.
+    context.resourceFlowsExecutorService.findButtons(resourceIds),
+  ]);
 
   const requestId = onlyIfResourceMatches?.requestId;
   const resourceListPayload = {
@@ -247,7 +245,7 @@ export async function sendResourceListToSockets(
       // Newest session; personalised below to the authenticated user's own session when they have one.
       const activeUsageSession = activeSessions[activeSessions.length - 1] ?? null;
       const capacity = getSessionCapacity(resource, activeSessions.length);
-      const flowNodes = flowButtonMap.get(resource.id) ?? [];
+      const flowNodes = flowButtons.filter((button) => button.resourceId === resource.id);
       const isUnderMaintenance = activeMaintenanceIds.has(resource.id);
 
       return {

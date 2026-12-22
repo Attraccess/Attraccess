@@ -111,6 +111,15 @@ export interface FlowGraphStore {
   loadEnabledResourceCanvases(resourceId: number): Promise<FlowWithCanvas[]>;
 
   /**
+   * Those of the given node and edge ids that a flow other than `flowId` owns (the ids are global). For a canvas that
+   * is not saved, such as a test's; `replaceCanvas` checks the same atomically.
+   */
+  findIdsOwnedElsewhere(
+    flowId: number,
+    ids: { nodeIds: string[]; edgeIds: string[] },
+  ): Promise<{ nodeIds: string[]; edgeIds: string[] }>;
+
+  /**
    * Replaces the canvas of a flow; a stopped flow can run again after it. Throws {@link FlowCanvasIdConflictError} (and changes nothing) when a node or edge
    * id belongs to another flow. Returns the canvas that was replaced and the one that was saved, or null when the
    * flow no longer exists.

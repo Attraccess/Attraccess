@@ -42,6 +42,13 @@ describe('ResourceFlowsExecutorService.runFlow', () => {
     });
   });
 
+  it('lists the buttons the store would press, for the resource page and readers', async () => {
+    const button = { id: 'b', type: ResourceFlowNodeType.INPUT_BUTTON, data: { label: 'Go' }, resourceId: 1 };
+    scope.flowStore.findButtons.mockResolvedValueOnce([button as never]);
+    await expect(scope.service.findButtons([1, 2])).resolves.toEqual([button]);
+    expect(scope.flowStore.findButtons).toHaveBeenCalledWith([1, 2]);
+  });
+
   it.each([
     [new Error(''), 'Error'],
     ['failure text', 'failure text'],

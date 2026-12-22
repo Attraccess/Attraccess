@@ -35,6 +35,8 @@ import { DeviceNodeFailure } from '../../../devices/errors';
 import { resolveNodeFailurePolicy } from './node-failure-policy';
 
 import { randomBytes } from 'crypto';
+import { testRunIdOf, testRunOf } from '../edit-session/test-draft';
+import { receiversToRun } from './link-receivers';
 
 /** Lifecycle-fatal errors outrank ordinary ones, so a branch failing first cannot mask them. */
 function flowErrorRank(error: unknown): number {
@@ -92,11 +94,17 @@ export class FlowExecutionEngine {
 
     // Edges and targets must belong to the same flow; another flow's nodes (e.g. a disabled one) never run.
     // A result without a handle continues on the default output only, never on `failure` or another branch.
-    const edgesFromThisNode = await this.flowStore.findOutgoingEdges(
-      node,
-      resultOfPreviousNode.outputHandle ?? DEFAULT_OUTPUT_HANDLE,
-      transactionManager,
-    );
+    const handle = resultOfPreviousNode.outputHandle ?? DEFAULT_OUTPUT_HANDLE;
+    const testRun = testRunOf(node, options);
+    const edgesFromThisNode = testRun
+      ? testRun.edges.filter(
+          (edge) =>
+            edge.source === node.id &&
+            (edge.sourceHandle ?? DEFAULT_OUTPUT_HANDLE) === handle &&
+            // "Load input data" runs only what leads to its node.
+            (!testRun.onTheWay || testRun.onTheWay.has(edge.target) || edge.target === testRun.targetNodeId),
+        )
+      : await this.flowStore.findOutgoingEdges(node, handle, transactionManager);
 
     if (edgesFromThisNode.length === 0) {
       this.logger.debug(
@@ -111,7 +119,9 @@ export class FlowExecutionEngine {
 
     // Execute each edge individually instead of deduplicating target nodes
     const edgePromises = edgesFromThisNode.map(async (edge) => {
-      const targetNode = await this.flowStore.findNodeOnCanvasOf(node, edge.target, transactionManager);
+      const targetNode = testRun
+        ? (testRun.nodes.get(edge.target) ?? null)
+        : await this.flowStore.findNodeOnCanvasOf(node, edge.target, transactionManager);
 
       if (!targetNode) {
         this.logger.warn(`Target node ${edge.target} not found for edge from node ${node.id}`);
@@ -166,6 +176,10 @@ export class FlowExecutionEngine {
 
     const startTime = Date.now();
     const runResourceId = this.context.resolveRunResourceId(node, options);
+    const testRun = testRunOf(node, options);
+    if (testRun?.targetNodeId === node.id) {
+      return this.stopBeforeTarget(flowRunId, node, resultOfPreviousNode, runResourceId, options, transactionManager);
+    }
 
     let responseOfNode: NodeProcessingResult = { payload: {} };
     let dispatchStarted = false;
@@ -187,6 +201,7 @@ export class FlowExecutionEngine {
         flowId: node.flowId,
         type: ResourceFlowLogType.NODE_PROCESSING_STARTED,
         payload: () => ({ input }),
+        testRunId: testRunIdOf(options),
       });
 
       dispatchStarted = true;
@@ -212,6 +227,7 @@ export class FlowExecutionEngine {
         flowId: node.flowId,
         type: ResourceFlowLogType.NODE_PROCESSING_COMPLETED,
         payload: () => ({ output: responseOfNode.payload }),
+        testRunId: testRunIdOf(options),
       });
     } catch (error) {
       const processingTime = Date.now() - startTime;
@@ -231,6 +247,7 @@ export class FlowExecutionEngine {
         flowId: node.flowId,
         type: ResourceFlowLogType.NODE_PROCESSING_FAILED,
         payload: () => ({ error: errorMessage, failureKind, failureBehavior: failureBehavior ?? 'fail-flow' }),
+        testRunId: testRunIdOf(options),
       });
 
       if (!failureBehavior || failureBehavior === 'fail-flow') {
@@ -257,6 +274,37 @@ export class FlowExecutionEngine {
       resourceContextCache,
       options,
     );
+  }
+
+  /**
+   * "Load input data" reached its node: the node does not run. Its input is recorded, as when it would start, and the
+   * run ends on this way.
+   */
+  private async stopBeforeTarget(
+    flowRunId: string,
+    node: FlowNodeRecord,
+    resultOfPreviousNode: NodeProcessingResult,
+    runResourceId: number | null,
+    options: FlowExecutionOptions,
+    transactionManager?: TransactionContext,
+  ): Promise<NodeProcessingResult[]> {
+    const input = await this.context.withResourceContext(
+      runResourceId,
+      node.flowId,
+      resultOfPreviousNode.payload,
+      transactionManager,
+    );
+    this.flowLogs.record({
+      flowRunId,
+      nodeId: node.id,
+      resourceId: node.resourceId,
+      flowId: node.flowId,
+      type: ResourceFlowLogType.NODE_PROCESSING_STARTED,
+      // The flag first: a long input is cut off at the end of the log entry, and the flag must survive the cut.
+      payload: () => ({ stoppedBeforeNode: true, input }),
+      testRunId: testRunIdOf(options),
+    });
+    return [resultOfPreviousNode];
   }
 
   protected async dispatchNode(
@@ -314,10 +362,24 @@ export class FlowExecutionEngine {
     throw new Error(`No executor found for flow node type: ${node.type}`);
   }
 
+  /** A warning on the send node of a "Send to flow" step. */
+  private warnSender(flowRunId: string, sender: FlowNodeRecord, options: FlowExecutionOptions, warning: string): void {
+    this.flowLogs.record({
+      flowRunId,
+      nodeId: sender.id,
+      resourceId: sender.resourceId,
+      flowId: sender.flowId,
+      type: ResourceFlowLogType.NODE_WARNING,
+      payload: () => ({ warning }),
+      testRunId: testRunIdOf(options),
+    });
+  }
+
   /**
    * "Send to flow": continues this run at the receive nodes the send node targets, each with its own copy of the
    * payload, in the same run and transaction. Every target is checked before any starts, so a switched-off flow fails
-   * the run without a part of it having run. Receivers run side by side like the branches of one node.
+   * the run without a part of it having run; a paused flow (being edited) is left out with a warning. Receivers run
+   * side by side like the branches of one node.
    */
   protected async sendToLinks(
     flowRunId: string,
@@ -329,6 +391,12 @@ export class FlowExecutionEngine {
     resourceContextCache: Map<number, FlowResourceContext> | undefined,
     options: FlowExecutionOptions,
   ): Promise<void> {
+    const warn = (warning: string) => this.warnSender(flowRunId, sender, options, warning);
+    if (options.testRun?.targetNodeId) {
+      // "Load input data" stays in the tested flow: what other flows would do is no step on the way to its node.
+      warn('Loading input data does not continue into other flows');
+      return;
+    }
     const hops = options.linkHops ?? 0;
     if (hops >= MAX_LINK_HOPS) {
       throw new FlowExecutionError(
@@ -352,14 +420,7 @@ export class FlowExecutionEngine {
       receivers = await this.flowStore.findLinkReceiversByName(runResourceId, name, transactionManager);
       await this.assertNoneStopped({ resourceId: runResourceId, name }, transactionManager);
       if (receivers.length === 0) {
-        this.flowLogs.record({
-          flowRunId,
-          nodeId: sender.id,
-          resourceId: sender.resourceId,
-          flowId: sender.flowId,
-          type: ResourceFlowLogType.NODE_WARNING,
-          payload: () => ({ warning: `No receiver named "${name}" in the flows of resource ${runResourceId}` }),
-        });
+        warn(`No receiver named "${name}" in the flows of resource ${runResourceId}`);
         return;
       }
     } else {
@@ -386,11 +447,8 @@ export class FlowExecutionEngine {
       );
     }
 
-    const switchedOff = receivers.filter(({ flow }) => !flow.enabled);
-    if (switchedOff.length > 0) {
-      const names = [...new Set(switchedOff.map(({ flow }) => `"${flow.name}"`))].join(', ');
-      throw new FlowExecutionError(`Cannot send to ${names}: the flow is switched off`);
-    }
+    receivers = receiversToRun(receivers, options, warn);
+    if (receivers.length === 0) return;
 
     const budget = this.assertLinkBudget(options, receivers.length);
     budget.started += receivers.length;
@@ -410,7 +468,10 @@ export class FlowExecutionEngine {
       linkOrigin: origin,
     };
     await settleFlowBranches(
-      receivers.map(({ node }) => {
+      receivers.map(({ node: savedNode }) => {
+        // A receiver in the flow under test is the one on the tested canvas.
+        const node =
+          (options.testRun?.flowId === savedNode.flowId && options.testRun.nodes.get(savedNode.id)) || savedNode;
         const receiverResourceId = this.context.resolveRunResourceId(node, hopOptions);
         const payload = structuredClone(input) as Record<string, unknown>;
         // A global flow sending into another resource's flow: the receiver acts on that resource, not with the
@@ -494,7 +555,17 @@ export class FlowExecutionEngine {
         .slice(0, 3)}-${randomBytes(3).toString('base64url').slice(0, 3)}`;
       const owner = { resourceId: nodes[0].resourceId, flowId: nodes[0].flowId };
 
-      this.flowLogs.record({ flowRunId, nodeId: null, ...owner, type: ResourceFlowLogType.FLOW_START });
+      const testRunId = testRunIdOf(options);
+      this.flowLogs.record({
+        flowRunId,
+        nodeId: null,
+        ...owner,
+        type: ResourceFlowLogType.FLOW_START,
+        testRunId,
+        ...(options.testRun
+          ? { payload: () => ({ test: { id: testRunId, targetNodeId: options.testRun?.targetNodeId ?? null } }) }
+          : {}),
+      });
 
       // One receiver budget for the whole run, shared by every branch and link hop.
       const runOptions: FlowExecutionOptions = { ...options, linkBudget: options.linkBudget ?? { started: 0 } };
@@ -510,7 +581,13 @@ export class FlowExecutionEngine {
         this.logger.error(`Failed to process flow nodes`, error.stack);
         throw error;
       } finally {
-        this.flowLogs.record({ flowRunId, nodeId: null, ...owner, type: ResourceFlowLogType.FLOW_COMPLETED });
+        this.flowLogs.record({
+          flowRunId,
+          nodeId: null,
+          ...owner,
+          type: ResourceFlowLogType.FLOW_COMPLETED,
+          testRunId,
+        });
       }
       return leafResults;
     });

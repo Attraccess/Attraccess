@@ -135,6 +135,16 @@ const presentations: Record<ResourceFlowNodeType, NodePresentation> = {
   [ResourceFlowNodeType.OUTPUT_METERING_REPORT]: { inputs: ['input'], flowScopes: RESOURCE_ONLY },
 };
 
+/**
+ * Whether a core node type is a trigger: it has an output and no input, as the node catalog marks triggers. "Receive
+ * from flow" is not one here: another flow's run starts it, never an event.
+ */
+export function isCoreTriggerNodeType(type: string): boolean {
+  const presentation = presentations[type as ResourceFlowNodeType];
+  if (!presentation || type === ResourceFlowNodeType.LINK_IN) return false;
+  return (presentation.inputs ?? []).length === 0 && (presentation.outputs ?? []).length > 0;
+}
+
 export function coreNodeHasExternalEffect(type: string): boolean {
   return presentations[type as ResourceFlowNodeType]?.hasExternalEffect === true;
 }

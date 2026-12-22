@@ -116,6 +116,39 @@ export class ResourceFlowsService {
     });
   }
 
+  /**
+   * The rules a canvas meets before it is saved or tested, in this order: no node type of an earlier version, (with
+   * `refuseUnknownTypes`) no type nobody offers, only nodes the scope can use, every id once, edges between its own
+   * nodes, allowed "Send to flow" targets and (with `refuseForeignIds`) no node or edge id of another flow. Throws the
+   * 400 (or 403) of the first rule it breaks. A save checks foreign ids itself, atomically with the write.
+   */
+  public async assertCanvasRules(
+    owner: FlowOwnerRef,
+    flowId: number,
+    canvas: {
+      nodes: { id: string; type: string; data?: Record<string, unknown> | null }[];
+      edges: { id: string; source: string; target: string }[];
+    },
+    canSeeResource: (resourceId: number) => Promise<boolean>,
+    options: { refuseUnknownTypes: boolean; refuseForeignIds: boolean },
+  ): Promise<void> {
+    this.assertNoReplacedNodes(canvas.nodes);
+    if (options.refuseUnknownTypes) this.assertKnownNodeTypes(canvas.nodes);
+    this.assertNodesSupportScope(canvas.nodes, owner.scope);
+    this.assertUniqueIds(canvas.nodes, canvas.edges);
+    this.assertEdgesReferenceNodes(canvas.nodes, canvas.edges);
+    await this.assertLinkTargets(owner, flowId, canvas.nodes, canSeeResource);
+    if (options.refuseForeignIds) {
+      const { nodeIds, edgeIds } = await this.graph.findIdsOwnedElsewhere(flowId, {
+        nodeIds: canvas.nodes.map((node) => node.id),
+        edgeIds: canvas.edges.map((edge) => edge.id),
+      });
+      if (nodeIds.length > 0 || edgeIds.length > 0) {
+        throw this.canvasIdConflict(new FlowCanvasIdConflictError(nodeIds, edgeIds));
+      }
+    }
+  }
+
   /** Rejects a canvas that contains a node the flow's scope cannot use; the error names every such node. */
   public assertNodesSupportScope(nodes: { id: string; type: string }[], scope: FlowScope): void {
     const unsupported = nodes.filter((node) => {

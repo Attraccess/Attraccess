@@ -24,6 +24,8 @@ interface Props {
   onChange: (device: SimpleFlowDevice) => void;
   onRemove: () => void;
   onValidityChange: (isValid: boolean) => void;
+  /** View-only: the device cannot be changed or removed. */
+  isDisabled?: boolean;
 }
 
 /** One device of the wizard: which device and part, and what happens to it at the start and at the end of a usage. */
@@ -34,6 +36,7 @@ export function SimpleFlowDeviceCard({
   onChange,
   onRemove,
   onValidityChange,
+  isDisabled = false,
 }: Readonly<Props>) {
   const { t } = useTranslations({ en, de });
   const { t: tNode } = useTranslations({ de: nodesDe, en: nodesEn });
@@ -116,6 +119,7 @@ export function SimpleFlowDeviceCard({
           {deviceProperty ? (
             <DevicePropertyInput
               isRequired
+              isDisabled={isDisabled}
               tNodeTranslations={tNode}
               schema={deviceProperty}
               provider={device.provider}
@@ -133,6 +137,7 @@ export function SimpleFlowDeviceCard({
           isIconOnly
           variant="danger-soft"
           onPress={onRemove}
+          isDisabled={isDisabled}
           aria-label={t('device.remove')}
           data-cy="simple-flow-device-remove"
         >
@@ -143,6 +148,7 @@ export function SimpleFlowDeviceCard({
         <Select
           fullWidth
           label={t('device.part')}
+          isDisabled={isDisabled}
           value={device.part}
           onChange={(part) => {
             needsDefaults.current = true;
@@ -166,6 +172,7 @@ export function SimpleFlowDeviceCard({
             isPreset={preset.start}
             onChange={onStart}
             onValidityChange={onStartValidity}
+            isDisabled={isDisabled}
           />
           <SimpleFlowActionEditor
             owner={owner}
@@ -176,6 +183,7 @@ export function SimpleFlowDeviceCard({
             isPreset={preset.end}
             onChange={onEnd}
             onValidityChange={onEndValidity}
+            isDisabled={isDisabled}
           />
         </div>
       )}

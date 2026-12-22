@@ -4,6 +4,7 @@ import { EventEmitter2 } from '@nestjs/event-emitter';
 import { FakeFlowGraphStore, FakeFlowResourceDirectory } from './fixtures/fake-flow-graph-store.test-fixture';
 import { flowsOfResource, NamedFlowsService } from './named-flows.service';
 import { ResourceFlowsService } from './resource-flows.service';
+import { noFlowEditSessions } from './edit-session/no-edit-mode.test-fixture';
 
 const testActor = { id: 7, authenticationMethod: 'session' as const };
 
@@ -42,6 +43,7 @@ describe('resource flow meter validation', () => {
       directory,
       new EventEmitter2(),
       {} as never,
+      noFlowEditSessions(),
     );
     const flowId = graph.resourceFlow(resourceId).id;
     const owner = flowsOfResource(resourceId);

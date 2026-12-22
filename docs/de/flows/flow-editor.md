@@ -17,6 +17,21 @@ Der Flow-Editor ist ein visuelles Drag-and-Drop-Werkzeug zum Erstellen von Autom
 
 <!-- TODO: Screenshot des Flow-Editors -->
 
+## Ansehen und Bearbeiten
+
+Ein Flow öffnet sich **nur zum Ansehen**: Sie können die Arbeitsfläche betrachten, Knoten öffnen und ihre Einstellungen lesen, aber nichts ändern. Klicken Sie auf **Bearbeiten**, um den Flow zu ändern. Zum Bearbeiten brauchen Sie dieselbe Berechtigung wie zum Speichern.
+
+Während Sie bearbeiten, ist der Flow **für alle pausiert**. Seine gespeicherte Fassung reagiert auf kein Ereignis, und Ereignisse in dieser Zeit werden verworfen, nicht nachgeholt: Eine Karte, die an der Maschine vorgehalten wird, oder eine Gerätenachricht während Ihrer Bearbeitung startet den Flow auch später nicht. Der Flow läuft wieder, sobald eines davon eintritt:
+
+- Sie klicken auf **Speichern**: Ab dann läuft die gespeicherte Fassung,
+- Sie klicken auf **Bearbeitung beenden**: Die zuletzt gespeicherte Fassung läuft wieder,
+- Sie verlassen die Seite (oder schließen den Tab oder verlieren die Verbindung): Der Flow läuft etwa anderthalb Minuten später wieder.
+
+> [!WARNING]
+> Bearbeiten Sie einen Flow, der eine Maschine oder eine Tür steuert, nicht, während sie benutzt wird: Bis Sie fertig sind, reagiert nichts im Flow. Testen Sie Änderungen in einem ruhigen Moment.
+
+Einen Flow kann immer nur eine Person bearbeiten. Alle anderen sehen, wer ihn bearbeitet und seit wann, und können ihn nur ansehen, bis diese Person fertig ist. Eine Bearbeitung lässt sich nicht übernehmen.
+
 ## Editorübersicht
 
 Der Editor besteht aus:
@@ -52,7 +67,25 @@ Um zwei Knoten zu verbinden:
 
 ## Knoten konfigurieren
 
-Klicken Sie auf einen beliebigen Knoten, um dessen Einstellungen zu öffnen. Jeder Knotentyp hat eigene Konfigurationsoptionen -- siehe [Knotentypen](flows/node-types.md) und [Geräteknoten](flows/device-nodes.md) für Details.
+Klicken Sie auf einen Knoten, um ihn zu öffnen. Ein großer Dialog zeigt drei Spalten. Eingabe und Ausgabe liegen an den Seiten auf einem dunkleren Hintergrund; die Einstellungen liegen in der Mitte auf einer hervorgehobenen Karte mit dem Namen des Knotens, seiner Beschreibung und den Schaltflächen:
+
+| Spalte            | Zeigt                                                                                                                                            |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Eingabe**       | Die Daten, die beim letzten Test oder mit **Eingabedaten laden** bei diesem Schritt ankamen. Auslöser haben keine Eingabe: Sie starten den Flow. |
+| **Einstellungen** | Die Einstellungen des Knotens                                                                                                                    |
+| **Ausgabe**       | Die Daten, die dieser Schritt beim letzten Test weitergegeben hat                                                                                |
+
+Auf einem schmalen Bildschirm werden die Spalten zu Tabs, und der Dialog öffnet sich auf **Einstellungen**. Ein Auslöser hat keine Spalte und keinen Tab Eingabe. **Baum** und **JSON** schalten um, wie Eingabe und Ausgabe die Daten zeigen. Solange es noch keine Testdaten gibt, sagen die Spalten das.
+
+**Eingabedaten laden** (im Bearbeitungsmodus) füllt die Spalte Eingabe, ohne den Knoten selbst auszuführen: Es wartet auf das nächste echte Ereignis des Flows, führt nur die Schritte auf dem Weg zu diesem Knoten aus und hält davor an. Diese Schritte laufen wirklich, wie bei einem [Test](#einen-flow-testen). Gibt es schon Eingabedaten, lädt die Schaltfläche zum Neuladen neben ihrer Herkunft sie erneut.
+
+**Übernehmen** übernimmt die geänderten Einstellungen, **Abbrechen** verwirft sie. Übernommene Einstellungen gehören erst nach dem Speichern zum Flow.
+
+Jede Einstellung zeigt ihren Namen, darunter einen kurzen Hilfetext und dann das Feld. Selten benötigte Einstellungen stehen im eingeklappten Bereich **Erweitert**. Er öffnet sich von selbst, wenn eine seiner Einstellungen von ihrem Standardwert abweicht; ein geänderter Wert ist also nie versteckt. Manche Einstellungen können aus den Daten kommen, die beim Schritt ankommen: Der Kasten **Werte aus den eingehenden Daten** nennt sie. Enthalten die Daten, die bei diesem Schritt ankommen, einen dieser Werte, wird er statt der Einstellung verwendet.
+
+Einstellungen, die Werte aus den Daten übernehmen können (Vorlagen), haben **{ } Wert einfügen**: Wählen Sie einen Wert der eingehenden Daten, der Ressource oder eine Variable, oder ziehen Sie einen Wert aus der Spalte Eingabe in das Feld. Siehe [Werte einfügen](flows/payloads-variables-templates.md#werte-einfügen).
+
+Jeder Knotentyp hat eigene Einstellungen -- siehe [Knotentypen](flows/node-types.md) und [Geräteknoten](flows/device-nodes.md) für Details.
 
 Datenpfade, Vorlagensyntax und den Unterschied zwischen Payload-Feldern und gespeicherten Werten erklärt [Payloads, Variablen & Vorlagen](flows/payloads-variables-templates.md). Unter **Variablen** im Editor können Sie dauerhafte Variablen ansehen oder bearbeiten: die dieses Flows, die seiner Ressource (bei Ressourcen-Flows) und die globalen.
 
@@ -116,9 +149,18 @@ Prüfen Sie jeden Knoten auf der Arbeitsfläche, besonders solche, die Maschinen
 
 **Verwerfen und leer beginnen** löscht den gestoppten Flow endgültig und gibt Ihnen eine leere Arbeitsfläche. Kopieren Sie vorher das JSON, wenn Sie ihn aufheben möchten.
 
+## Einen Flow testen
+
+**Flow testen** in der Werkzeugleiste (im Bearbeitungsmodus) führt Ihren ungespeicherten Flow einmal aus, ohne ihn zu speichern. Der Editor wartet dann bis zu 10 Minuten auf das nächste echte Ereignis, auf das einer der Auslöser des Flows reagiert, zum Beispiel eine Karte am Lesegerät oder eine Nachricht eines Geräts. Dieses Ereignis führt den Flow so aus, wie Sie ihn auf der Arbeitsfläche sehen.
+
+> [!WARNING]
+> Ein Test ist echt: Jeder Schritt läuft wie in einem gespeicherten Flow. Geräte schalten, Sitzungen beginnen und enden, und Abrechnungsposten werden gebucht.
+
+Nach dem Durchlauf zeigt jeder ausgeführte Knoten ✓ oder ✕. Öffnen Sie einen Knoten, um die Daten zu sehen, die er erhalten (Eingabe) und weitergegeben (Ausgabe) hat. Die Daten eines Tests, Eingabe und Ausgabe jedes Knotens, werden nicht gespeichert: Sie liegen wie die [Ausführungsprotokolle](#ausführungsprotokolle) nur im Arbeitsspeicher.
+
 ## Flow speichern
 
-Klicken Sie auf **Speichern** in der Werkzeugleiste, um Ihre Änderungen zu speichern. Der Flow ist sofort aktiv und wird ausgelöst, wenn seine Eingabebedingungen erfüllt sind.
+Klicken Sie auf **Speichern** in der Werkzeugleiste, um Ihre Änderungen zu speichern. Speichern beendet den Bearbeitungsmodus: Der Flow ist sofort aktiv und läuft, wann immer seine Auslöser reagieren.
 
 ## Siehe auch
 

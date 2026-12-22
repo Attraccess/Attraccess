@@ -382,5 +382,17 @@
   "UNKNOWN_BUTTON_ID": {
     "title": "Schaltfläche nicht verfügbar",
     "description": "Diese Schaltfläche gibt es nicht mehr, oder ihr Flow ist ausgeschaltet."
+  },
+  "FLOW_EDITED_BY_OTHER": {
+    "title": "Flow wird gerade bearbeitet",
+    "description": "Jemand anderes bearbeitet diesen Flow gerade. Sie können ihn nur ansehen, bis diese Person fertig ist."
+  },
+  "FLOW_NOT_IN_EDIT_MODE": {
+    "title": "Nicht im Bearbeitungsmodus",
+    "description": "Ihr Bearbeitungsmodus für diesen Flow ist beendet. Wählen Sie erneut „Bearbeiten“ und versuchen Sie es noch einmal."
+  },
+  "FLOW_TEST_TARGET_UNREACHABLE": {
+    "title": "Keine Eingabedaten möglich",
+    "description": "Zu diesem Schritt führt nichts, er bekommt also keine Eingabedaten. Verbinden Sie ihn mit einem Auslöser."
   }
 }

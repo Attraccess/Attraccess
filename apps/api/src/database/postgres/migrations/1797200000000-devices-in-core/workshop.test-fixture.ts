@@ -23,6 +23,7 @@ import { FlowLogRecorderService } from '../../../../resources/flows/logs/flow-lo
 import { reshape, type DeviceKind, type Json } from '../1797600000000-http-and-mqtt-device-tables/reshape';
 import { convertFlows } from './convert-flows';
 import type { Data, Flow } from './flows';
+import { noFlowEditLeases } from '../../../../resources/flows/edit-session/no-edit-mode.test-fixture';
 
 export { BROKER, eventually, quiet };
 
@@ -134,6 +135,7 @@ export class Workshop {
       } as never,
       {} as never,
       this.rig as never,
+      noFlowEditLeases(),
     );
     this.executor.attachMetering({} as never);
     this.triggers = new DeviceTriggerService(

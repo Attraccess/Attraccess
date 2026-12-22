@@ -9,12 +9,6 @@
     "unavailable": "Vorschau nicht verfügbar",
     "meterMissing": "Zähler archiviert oder gelöscht"
   },
-  "editor": {
-    "buttons": {
-      "save": "Speichern",
-      "cancel": "Abbrechen"
-    }
-  },
   "nodes": {
     "flow": {
       "title": "Flow"
@@ -26,7 +20,6 @@
       "fix": "Fehlerausgang nutzen"
     },
     "genericConfig": {
-      "overridableByInput": "Überschreibbar durch Eingabe: {{fieldName}}",
       "selectAvailableOption": "Wählen Sie eine verfügbare Option.",
       "refreshing": "Einstellungen werden aktualisiert…",
       "refreshFailed": "Die Einstellungen konnten nicht aktualisiert werden. Bitte versuchen Sie es erneut.",
@@ -69,7 +62,7 @@
     "input": {
       "button": {
         "title": "Taste",
-        "description": "Erzeugt eine Ausgabe, wenn die Taste dieses Knotens auf der Resourcen Seite gedrückt wird.",
+        "description": "Startet den Flow, wenn jemand auf der Seite der Ressource die Taste dieses Schritts drückt.",
         "outputs": {
           "output": "Ausgabe"
         },
@@ -86,7 +79,7 @@
         "health": {
           "changed": {
             "title": "Gesundheitsstatus geändert",
-            "description": "Wird ausgelöst, wenn sich der Gesundheitsstatus einer Ressource ändert. Payload: health.identifier, health.status, health.previousStatus, health.reason.",
+            "description": "Startet den Flow, wenn die Ressource gesund oder gestört wird, zum Beispiel um jemanden zu benachrichtigen.",
             "outputs": {
               "output": "Ausgabe"
             }
@@ -95,14 +88,14 @@
         "maintenance": {
           "created": {
             "title": "Wartung erstellt",
-            "description": "Wird ausgelöst, wenn für eine Ressource eine Wartung erstellt wird. Payload: maintenance.id, maintenance.reason, maintenance.startTime, maintenance.endTime (das erwartete Ende, falls bekannt).",
+            "description": "Startet den Flow, wenn für die Ressource eine Wartung angelegt wird, zum Beispiel um ihre Nutzer zu informieren.",
             "outputs": {
               "output": "Ausgabe"
             }
           },
           "finished": {
             "title": "Wartung beendet",
-            "description": "Wird ausgelöst, wenn eine Wartung einer Ressource als erledigt markiert (abgeschlossen) wird. Das Erreichen des erwarteten Endes löst ihn nicht aus. Payload: maintenance.id, maintenance.reason, maintenance.startTime, maintenance.endTime (die Abschlusszeit).",
+            "description": "Startet den Flow, wenn eine Wartung der Ressource als erledigt markiert wird. Das Erreichen des erwarteten Endes allein startet ihn nicht.",
             "outputs": {
               "output": "Ausgabe"
             }
@@ -111,7 +104,7 @@
         "maintenance-request": {
           "created": {
             "title": "Wartungsanfrage erstellt",
-            "description": "Wird ausgelöst, wenn für eine Ressource eine Wartungsanfrage erstellt wird. Payload: maintenanceRequest.id, maintenanceRequest.reason, maintenanceRequest.status, maintenanceRequest.createdAt, maintenanceRequest.createdByUser.",
+            "description": "Startet den Flow, wenn jemand eine Wartung der Ressource anfragt, zum Beispiel weil etwas defekt ist.",
             "outputs": {
               "output": "Ausgabe"
             }
@@ -120,35 +113,35 @@
         "usage": {
           "started": {
             "title": "Nutzung gestartet",
-            "description": "Wird ausgelöst, wenn eine Nutzungssitzung startet.",
+            "description": "Startet den Flow, wenn jemand die Ressource zu nutzen beginnt, zum Beispiel um den Strom einzuschalten.",
             "outputs": {
               "output": "Ausgabe"
             }
           },
           "stopped": {
             "title": "Nutzung beendet",
-            "description": "Wird ausgelöst, wenn eine Nutzungssitzung endet. Wird nicht ausgelöst, wenn eine Sitzung übernommen wird.",
+            "description": "Startet den Flow, wenn jemand die Nutzung der Ressource beendet. Er startet nicht, wenn eine andere Person die Sitzung übernimmt.",
             "outputs": {
               "output": "Ausgabe"
             }
           },
           "takeover": {
             "title": "Nutzung übernommen",
-            "description": "Wird ausgelöst, wenn eine Nutzungssitzung übernommen wird. Für die bisherige Sitzung läuft Nutzung beendet nicht; ihre Abrechnungspositionen hier hinzufügen.",
+            "description": "Startet den Flow, wenn jemand eine laufende Sitzung übernimmt. Für die bisherige Sitzung läuft „Nutzung beendet“ nicht, fügen Sie ihre Abrechnungspositionen also hier hinzu.",
             "outputs": {
               "output": "Ausgabe"
             }
           },
           "project-switched": {
             "title": "Projekt gewechselt (Aufteilung)",
-            "description": "Wird ausgelöst, wenn jemand die eigene laufende Sitzung auf Projekte aufteilt („Ab jetzt aufteilen“). Die Maschine läuft weiter: „Nutzung gestartet“, „Nutzung beendet“ und „Nutzung übernommen“ werden nicht ausgeführt. Schlägt dieser Flow fehl, wird der Wechsel abgelehnt. Hier hinzugefügte Abrechnungsposten gehören zum Abschnitt, der endet.",
+            "description": "Startet den Flow, wenn jemand die eigene laufende Sitzung auf Projekte aufteilt; hier hinzugefügte Abrechnungspositionen gehören zum Teil, der endet. „Nutzung gestartet“, „Nutzung beendet“ und „Nutzung übernommen“ laufen dabei nicht, und schlägt dieser Flow fehl, wird die Aufteilung abgelehnt.",
             "outputs": {
               "output": "Ausgabe"
             }
           },
           "project-reassigned": {
             "title": "Projekt geändert (ganze Sitzung)",
-            "description": "Wird ausgelöst, wenn jemand die ganze eigene laufende Sitzung einem anderen Projekt zuordnet. Die Maschine läuft weiter: „Nutzung gestartet“, „Nutzung beendet“ und „Nutzung übernommen“ werden nicht ausgeführt. Es wird nichts abgerechnet. Schlägt dieser Flow fehl, wird die Änderung abgelehnt.",
+            "description": "Startet den Flow, wenn jemand die ganze eigene laufende Sitzung einem anderen Projekt zuordnet. Es wird nichts abgerechnet, „Nutzung gestartet“, „Nutzung beendet“ und „Nutzung übernommen“ laufen nicht, und schlägt dieser Flow fehl, wird die Änderung abgelehnt.",
             "outputs": {
               "output": "Ausgabe"
             }
@@ -157,7 +150,7 @@
         "metering": {
           "start": {
             "title": "Messung starten",
-            "description": "Läuft beim Sitzungsstart. Den gewählten Zähler vorbereiten und mit Messung bereit bestätigen.",
+            "description": "Läuft beim Start einer Sitzung, damit der gewählte Zähler vorbereitet werden kann. Bestätigen Sie mit „Messung bereit“, sobald der Zähler bereit ist.",
             "outputs": {
               "output": "Ausgabe"
             },
@@ -174,7 +167,7 @@
           },
           "collect": {
             "title": "Messwert abfragen",
-            "description": "Den gewählten Zähler regelmäßig abfragen, auch außerhalb von Sitzungen, und einmal beim Sitzungsende.",
+            "description": "Läuft regelmäßig, auch außerhalb von Sitzungen, und einmal am Ende einer Sitzung, damit der gewählte Zähler abgelesen werden kann. Melden Sie den Wert mit „Zähler melden“.",
             "outputs": {
               "output": "Ausgabe"
             },
@@ -204,7 +197,7 @@
         "activity": {
           "no-activity": {
             "title": "Inaktivitäts-Timeout erreicht",
-            "description": "Wird ausgelöst, nachdem für die konfigurierte Dauer keine Aktivität für die Ressource aufgezeichnet wurde.",
+            "description": "Startet den Flow, wenn die Ressource für die eingestellte Zeit keine Aktivität gezeigt hat, zum Beispiel um eine vergessene Maschine auszuschalten.",
             "outputs": {
               "output": "Ausgabe"
             },
@@ -213,7 +206,8 @@
             },
             "config": {
               "minInactivityMinutes": {
-                "label": "Mindestinaktivität (Minuten)"
+                "label": "Mindestinaktivität (Minuten)",
+                "helpText": "Wie viele Minuten die Ressource keine Aktivität zeigen muss, bevor der Flow startet."
               }
             }
           }
@@ -221,21 +215,21 @@
         "door": {
           "locked": {
             "title": "Tür verriegelt",
-            "description": "Dieser Knoten wird ausgelöst, wenn die Tür verriegelt wird.",
+            "description": "Startet den Flow, wenn die Tür verriegelt wird, zum Beispiel um das Licht auszuschalten.",
             "outputs": {
               "output": "Ausgabe"
             }
           },
           "unlocked": {
             "title": "Tür entriegelt",
-            "description": "Dieser Knoten wird ausgelöst, wenn die Tür entriegelt wird.",
+            "description": "Startet den Flow, wenn die Tür entriegelt wird, zum Beispiel um das Licht einzuschalten.",
             "outputs": {
               "output": "Ausgabe"
             }
           },
           "unlatched": {
             "title": "Tür-Falle geöffnet",
-            "description": "Dieser Knoten wird ausgelöst, wenn die Tür-Falle geöffnet wird.",
+            "description": "Startet den Flow, wenn die Türfalle geöffnet wird und sich die Tür aufdrücken lässt.",
             "outputs": {
               "output": "Ausgabe"
             }
@@ -245,7 +239,7 @@
           "calculation": {
             "started": {
               "title": "Abrechnungsberechnung gestartet",
-              "description": "Dieser Knoten wird ausgelöst, wenn die berechnung der Kosten für die Nutzung dieser Resource gestartet wird. Es ist zwingend erforderlich, dass im Anschluss (als letzter Knoten) der Knoten 'Abrechnung positionen hinzufügen' ausgelöst wird."
+              "description": "Startet den Flow, wenn die Kosten einer Nutzung berechnet werden. Beenden Sie ihn immer mit dem Schritt, der eine Abrechnungsposition hinzufügt."
             }
           }
         }
@@ -253,7 +247,7 @@
       "variable": {
         "changed": {
           "title": "Variable geändert",
-          "description": "Wird ausgelöst, wenn sich der Wert einer überwachten Flow-Variable ändert.",
+          "description": "Startet den Flow, wenn eine überwachte Variable einen neuen Wert bekommt.",
           "outputs": {
             "output": "Ausgabe"
           },
@@ -317,7 +311,7 @@
     "link": {
       "in": {
         "title": "Von Flow empfangen",
-        "description": "Einstiegspunkt für Durchläufe, die ein \"An Flow senden\"-Knoten hierher schickt. Startet nie von selbst einen Durchlauf. Namen müssen nicht eindeutig sein: Jeder Empfänger mit dem Namen läuft.",
+        "description": "Empfängt Durchläufe, die ein Schritt „An Flow senden“ übergibt. Er startet nie von selbst, und jeder Empfänger mit demselben Namen läuft.",
         "outputs": {
           "output": "Ausgabe"
         },
@@ -333,7 +327,7 @@
       },
       "out": {
         "title": "An Flow senden",
-        "description": "Setzt den Durchlauf bei einem oder mehreren Empfängern in anderen Flows fort, mit einer Kopie der Nutzlast. Der Durchlauf schlägt fehl, wenn ein Ziel-Flow ausgeschaltet ist.",
+        "description": "Übergibt den Durchlauf an einen oder mehrere Schritte „Von Flow empfangen“ in anderen Flows. Der Durchlauf schlägt fehl, wenn ein Ziel-Flow ausgeschaltet ist.",
         "inputs": {
           "input": "Eingabe"
         },
@@ -349,9 +343,9 @@
           "unknownReceiver": "Empfänger nicht gefunden",
           "loadingReceiver": "Empfänger wird geladen…",
           "receiverNotLoaded": "Empfänger nicht geladen",
-          "loadFailed": "Die Empfänger konnten nicht geladen werden, daher kann dieser Knoten seine Ziele nicht prüfen.",
+          "loadFailed": "Die Empfänger konnten nicht geladen werden, daher kann dieser Schritt seine Ziele nicht prüfen.",
           "retry": "Erneut versuchen",
-          "noReceivers": "Es gibt noch keinen Empfänger. Fügen Sie dem Ziel-Flow zuerst einen „Von Flow empfangen“-Knoten hinzu und speichern Sie diesen Flow.",
+          "noReceivers": "Es gibt noch keinen Empfänger. Fügen Sie dem Ziel-Flow zuerst einen „Von Flow empfangen“-Schritt hinzu und speichern Sie diesen Flow.",
           "goToFlow": "Flow „{{flow}}“ in neuem Tab öffnen",
           "groups": {
             "thisResource": "Diese Ressource",
@@ -359,9 +353,9 @@
             "resources": "Ressourcen"
           },
           "warnings": {
-            "dangling": "Dieser Empfänger existiert nicht mehr. Ein Durchlauf, der diesen Knoten erreicht, schlägt fehl.",
-            "switchedOff": "Der Flow „{{flow}}“ ist ausgeschaltet. Ein Durchlauf, der diesen Knoten erreicht, schlägt fehl.",
-            "stopped": "Der Flow „{{flow}}“ ist gestoppt, bis er repariert ist. Ein Durchlauf, der diesen Knoten erreicht, schlägt fehl."
+            "dangling": "Dieser Empfänger existiert nicht mehr. Ein Durchlauf, der diesen Schritt erreicht, schlägt fehl.",
+            "switchedOff": "Der Flow „{{flow}}“ ist ausgeschaltet. Ein Durchlauf, der diesen Schritt erreicht, schlägt fehl.",
+            "stopped": "Der Flow „{{flow}}“ ist gestoppt, bis er repariert ist. Ein Durchlauf, der diesen Schritt erreicht, schlägt fehl."
           }
         },
         "config": {
@@ -385,7 +379,7 @@
     "processing": {
       "wait": {
         "title": "Warten",
-        "description": "Wartet eine bestimmte Zeit.",
+        "description": "Hält den Flow für eine eingestellte Zeit an, bevor es weitergeht, zum Beispiel damit eine Maschine abkühlen kann.",
         "inputs": {
           "input": "Eingabe"
         },
@@ -411,7 +405,7 @@
       },
       "if": {
         "title": "Wenn",
-        "description": "Wenn ein Wert einem Vergleichsoperator entspricht, wird der true-Output ausgelöst, ansonsten der false-Output.",
+        "description": "Vergleicht einen Wert und macht bei Wahr oder Falsch weiter, zum Beispiel um erst ab einer bestimmten Leistung zu reagieren.",
         "inputs": {
           "input": "Eingabe"
         },
@@ -424,7 +418,8 @@
         },
         "config": {
           "path": {
-            "label": "Nutzlast-Pfad"
+            "label": "Wert aus den Daten",
+            "helpText": "Der Name des Werts in den Daten, den dieser Schritt vergleicht."
           },
           "comparisonOperator": {
             "label": "Operator",
@@ -438,16 +433,16 @@
             }
           },
           "comparisonValueIsPath": {
-            "label": "Vergleichs-Wert ist ein Nutzlast-Pfad"
+            "label": "Vergleichswert aus den Daten lesen"
           },
           "comparisonValue": {
-            "label": "Vergleichs-Wert"
+            "label": "Vergleichswert"
           }
         }
       },
       "set-payload": {
         "title": "Payload setzen",
-        "description": "Schlüssel im Payload mittels Templates setzen oder abbilden.",
+        "description": "Fügt Werte hinzu oder ändert sie, damit spätere Schritte in diesem Durchlauf sie nutzen können.",
         "inputs": {
           "input": "Eingabe"
         },
@@ -467,7 +462,7 @@
                 "label": "Schlüssel (Pfad)"
               },
               "value": {
-                "label": "Wert-Template"
+                "label": "Wert"
               }
             }
           }
@@ -475,7 +470,7 @@
       },
       "error": {
         "title": "Fehler",
-        "description": "Erzeugt einen Fehler und beendet den aktuellen Flow.",
+        "description": "Beendet den Flow mit einer Fehlermeldung, zum Beispiel wenn ein benötigter Wert fehlt.",
         "inputs": {
           "input": "Eingabe"
         },
@@ -484,14 +479,14 @@
         },
         "config": {
           "message": {
-            "label": "Fehlermeldungs-Vorlage"
+            "label": "Fehlermeldung"
           }
         }
       },
       "variables": {
         "set": {
           "title": "Variablen setzen",
-          "description": "Speichert eine oder mehrere Flow-Variablen. Schlüssel und Werte unterstützen Handlebars-Vorlagen.",
+          "description": "Speichert Werte, die dieser Flow, diese Ressource oder alle Flows später lesen können, zum Beispiel einen Zähler.",
           "inputs": {
             "input": "Eingabe"
           },
@@ -513,14 +508,12 @@
                   "helpText": "Bezeichner dieser Variable. Buchstaben, Ziffern, Punkt, Bindestrich und Unterstrich erlaubt."
                 },
                 "value": {
-                  "label": "Wert-Vorlage",
-                  "helpText": "Handlebars-Vorlage. Nutzlast referenzieren mit \\{{path.to.field}}, vorhandene Variablen mit \\{{variables.flow.KEY}}, \\{{variables.resource.KEY}} oder \\{{variables.global.KEY}}. Mit \\{{json payload}} werden Objekte oder Arrays als JSON serialisiert. Reiner Text ohne \\{{ }} wird unverändert übernommen.",
-                  "docsUrl": "https://handlebarsjs.com/guide/expressions.html",
-                  "docsLabel": "Handlebars-Syntax-Referenz"
+                  "label": "Wert",
+                  "helpText": "Der zu speichernde Wert."
                 },
                 "scope": {
                   "label": "Geltungsbereich",
-                  "helpText": "Flow: nur dieser Flow sieht den Wert (lesbar mit \\{{variables.flow.KEY}}). Ressource: nur diese Ressource sieht den Wert. Global: über alle Ressourcen geteilt.",
+                  "helpText": "Flow: nur dieser Flow sieht den Wert. Ressource: nur diese Ressource sieht den Wert. Global: über alle Ressourcen geteilt.",
                   "enum": {
                     "flow": "Flow",
                     "resource": "Ressource",
@@ -533,7 +526,7 @@
         },
         "get": {
           "title": "Variablen lesen",
-          "description": "Liest Flow-Variablen und schreibt sie an den konfigurierten Pfaden in das Payload.",
+          "description": "Liest gespeicherte Variablen, damit spätere Schritte in diesem Durchlauf ihre Werte nutzen können.",
           "inputs": {
             "input": "Eingabe"
           },
@@ -563,8 +556,8 @@
                   }
                 },
                 "payloadPath": {
-                  "label": "Nutzlast-Pfad",
-                  "helpText": "Punktpfad in der Nutzlast, an den der Wert geschrieben wird, z. B. user.note."
+                  "label": "Name in den Daten",
+                  "helpText": "Unter diesem Namen finden spätere Schritte den Wert in den Daten."
                 }
               }
             }
@@ -603,7 +596,7 @@
         "usage": {
           "end-session": {
             "title": "Aktive Sitzung beenden",
-            "description": "Beendet die auslösende Sitzung, die Sitzung eines Benutzers oder alle Sitzungen dieser Maschine, optional mit einer Notiz.",
+            "description": "Beendet die auslösende Sitzung, die Sitzung eines Benutzers oder alle Sitzungen dieser Maschine, auf Wunsch mit einer Notiz.",
             "inputs": {
               "input": "Eingabe"
             },
@@ -622,11 +615,11 @@
                 }
               },
               "userId": {
-                "label": "Benutzer-ID (Templates erlaubt)",
-                "helpText": "Nur für „Die Sitzung eines Benutzers“. Eine Benutzer-ID oder ein Template, das eine ergibt, zum Beispiel \\{{user.id}}."
+                "label": "Benutzer-ID",
+                "helpText": "Nur für „Die Sitzung eines Benutzers“: der Benutzer, dessen Sitzung endet."
               },
               "notes": {
-                "label": "Notizen (Templates erlaubt)"
+                "label": "Notizen"
               },
               "failureBehavior": {
                 "label": "Bei Fehler",
@@ -648,7 +641,7 @@
           "calculation": {
             "set-additional-items": {
               "title": "Abrechnungs Position hinzufügen",
-              "description": "Mit diesem Knoten können Sie eine zusätzliche Position für die Abrechnung hinzufügen.",
+              "description": "Fügt der Abrechnung der Sitzung eine zusätzliche Position hinzu, zum Beispiel eine Materialpauschale.",
               "inputs": {
                 "input": "Eingabe"
               },
@@ -678,18 +671,18 @@
         "metering": {
           "ready": {
             "title": "Messung bereit",
-            "description": "Bestätigt, dass der Zähler initialisiert ist. Kostenpflichtige Zähler benötigen diese Bestätigung vor dem Sitzungsstart. Fehlgeschlagene Zähler mit einem Preis von null werden übersprungen; die Sitzung kann trotzdem starten.",
+            "description": "Bestätigt, dass der Zähler vorbereitet ist, damit die Sitzung starten kann. Ein abgerechneter Zähler muss das vor dem Sitzungsstart bestätigen.",
             "inputs": {
               "input": "Eingabe"
             },
             "config": {
               "baselineValue": {
                 "label": "Baseline-Wert",
-                "helpText": "Nur für Zähler, die sich nicht zurücksetzen lassen: der aktuelle Gesamtstand (Templates erlaubt). Der Verbrauch wird ab diesem Wert gezählt. Leer lassen, wenn der Zähler zurückgesetzt wurde."
+                "helpText": "Nur für Zähler, die sich nicht zurücksetzen lassen: der aktuelle Gesamtstand. Der Verbrauch wird ab diesem Wert gezählt. Leer lassen, wenn der Zähler zurückgesetzt wurde."
               },
               "source": {
                 "label": "Quelle",
-                "helpText": "Optionale Bezeichnung des physischen Zählers (Templates erlaubt)."
+                "helpText": "Optionale Bezeichnung des physischen Zählers."
               },
               "meterId": {
                 "label": "Zähler",
@@ -703,14 +696,14 @@
           },
           "report": {
             "title": "Zähler melden",
-            "description": "Einen kumulativen Zählerstand melden oder einen Zuwachs hinzufügen. Funktioniert auch ohne laufende Sitzung.",
+            "description": "Meldet den aktuellen Zählerstand oder addiert einen Betrag dazu. Funktioniert mit und ohne laufende Sitzung.",
             "inputs": {
               "input": "Eingabe"
             },
             "config": {
               "value": {
                 "label": "Wert",
-                "helpText": "Nichtnegativer Zahlenwert (Vorlagen erlaubt). Keine Einheitenumrechnung."
+                "helpText": "Eine Zahl ab null. Es wird keine Einheit umgerechnet."
               },
               "observedAt": {
                 "label": "Gemessen am",
@@ -718,11 +711,11 @@
               },
               "usageId": {
                 "label": "Nutzungs-ID",
-                "helpText": "Sitzung, zu der die Messung gehört (Template). Nur nötig für einen pro Sitzung gemessenen Zähler, wenn der Flow nicht im Sitzungsablauf läuft. Sonst leer lassen."
+                "helpText": "Die Sitzung, zu der die Messung gehört. Nur nötig für einen pro Sitzung gemessenen Zähler, wenn der Flow nicht für eine Sitzung läuft. Sonst leer lassen."
               },
               "source": {
                 "label": "Quelle",
-                "helpText": "Optionale Bezeichnung des physischen Zählers (Templates erlaubt)."
+                "helpText": "Optionale Bezeichnung des physischen Zählers."
               },
               "meterId": {
                 "label": "Zähler",
@@ -746,7 +739,7 @@
         "activity": {
           "operating": {
             "title": "Betriebsbeginn aufzeichnen",
-            "description": "Zeichnet auf, dass die Ressource zum aktuellen Serverzeitpunkt den Betrieb aufgenommen hat.",
+            "description": "Hält fest, dass die Ressource jetzt zu arbeiten begonnen hat, zum Beispiel wenn eine Maschine Strom zieht.",
             "inputs": {
               "input": "Eingang"
             },
@@ -756,7 +749,7 @@
           },
           "idle": {
             "title": "Betriebsende aufzeichnen",
-            "description": "Zeichnet auf, dass die Ressource zum aktuellen Serverzeitpunkt den Betrieb beendet hat.",
+            "description": "Hält fest, dass die Ressource jetzt aufgehört hat zu arbeiten, zum Beispiel wenn eine Maschine keinen Strom mehr zieht.",
             "inputs": {
               "input": "Eingang"
             },
@@ -766,7 +759,7 @@
           },
           "track-activity": {
             "title": "Aktivität aufzeichnen",
-            "description": "Zeichnet Aktivität für diese Ressource zum aktuellen Serverzeitpunkt auf.",
+            "description": "Hält fest, dass die Ressource gerade genutzt wird; das startet ihre Inaktivitätszeit neu.",
             "inputs": {
               "input": "Eingabe"
             },
@@ -778,7 +771,7 @@
         "health": {
           "heartbeat": {
             "title": "Gesundheits-Lebenszeichen senden",
-            "description": "Markiert die Ressource als gesund, wenn dieser Knoten ausgelöst wird. Erfolgt innerhalb des Timeouts kein neues Lebenszeichen, wird die Ressource automatisch als ungesund markiert.",
+            "description": "Markiert die Ressource bei jedem Durchlauf als gesund. Läuft der Schritt nicht innerhalb der eingestellten Zeit erneut, wird die Ressource als gestört markiert.",
             "inputs": {
               "input": "Eingabe"
             },
@@ -786,15 +779,17 @@
               "output": "Ausgabe"
             },
             "preview": {
-              "identifier": "Bezeichner",
+              "identifier": "Prüfung",
               "timeoutSeconds": "Timeout (s)"
             },
             "config": {
               "identifier": {
-                "label": "Bezeichner (optional)"
+                "label": "Name dieser Prüfung",
+                "helpText": "Trennt mehrere Zustände derselben Ressource."
               },
               "timeoutSeconds": {
-                "label": "Timeout (Sekunden)"
+                "label": "Timeout (Sekunden)",
+                "helpText": "Läuft dieser Schritt nicht innerhalb dieser Anzahl Sekunden erneut, wird die Ressource als gestört markiert."
               },
               "unhealthyReason": {
                 "label": "Begründung bei Timeout (optional)"
@@ -803,7 +798,7 @@
           },
           "set": {
             "title": "Gesundheitszustand setzen",
-            "description": "Setzt den Gesundheitszustand der Ressource. Statische Werte können per Payload-Feldern überschrieben werden (health.identifier, health.status, health.reason).",
+            "description": "Markiert die Ressource als gesund oder gestört, zum Beispiel wenn ein Gerät nicht mehr antwortet.",
             "inputs": {
               "input": "Eingabe"
             },
@@ -811,12 +806,13 @@
               "output": "Ausgabe"
             },
             "preview": {
-              "identifier": "Bezeichner",
+              "identifier": "Prüfung",
               "status": "Status"
             },
             "config": {
               "identifier": {
-                "label": "Bezeichner (optional)"
+                "label": "Name dieser Prüfung",
+                "helpText": "Trennt mehrere Zustände derselben Ressource."
               },
               "status": {
                 "label": "Status",
@@ -826,7 +822,7 @@
                 }
               },
               "reason": {
-                "label": "Begründung (optional, Templates erlaubt)"
+                "label": "Begründung (optional)"
               }
             }
           }

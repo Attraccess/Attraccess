@@ -6,10 +6,9 @@ import {
   NumberFieldGroup,
   NumberFieldIncrementButton,
   NumberFieldInput,
-  Input,
-  TextArea,
-  TextField,
 } from '@heroui/react';
+import { DescribedSwitch } from './DescribedSwitch';
+import { TextPropertyInput } from './TextPropertyInput';
 import { Select } from '../../../../../../../components/select/index';
 import { getNumberFieldMinimum } from './number-field-minimum';
 import { ResourceFlowNodeDto } from '@attraccess/react-query-client';
@@ -62,7 +61,10 @@ export interface Property<TValue> {
   allowsTemplate?: boolean;
   /** The devices of a `device` property. */
   devices?: DeviceChoice[];
+  /** A path in the data reaching the node; a value found there is used instead of the setting. */
   overrideWithInput?: string;
+  /** Rarely needed: listed under "Advanced" in the node's settings (top-level properties only). */
+  advanced?: boolean;
   isCurrency?: boolean;
   controlKind?: PropertyControlKind;
   /** Colour of a `notice` property. */
@@ -81,6 +83,8 @@ export interface Props<TValue> {
   onChange: (value: TValue, refreshesSchema?: boolean) => void;
   isRequired: boolean;
   hideLabel?: boolean;
+  /** The help text is shown elsewhere, e.g. above a field that switches between a value and an expression. */
+  hideDescription?: boolean;
 }
 
 export function propertyDescription<TValue>(props: Props<TValue>): React.ReactNode {
@@ -95,15 +99,6 @@ export function propertyDescription<TValue>(props: Props<TValue>): React.ReactNo
   let description: React.ReactNode = schema.description
     ? `${schema.description}${schema.unit ? ` (${schema.unit})` : ''}`
     : schema.unit;
-  if (schema.overrideWithInput) {
-    description = (
-      <>
-        {description}
-        <br />
-        {t('nodes.genericConfig.overridableByInput', { fieldName: schema.overrideWithInput })}
-      </>
-    );
-  }
   if (helpText || docsUrl) {
     description = (
       <span className="flex flex-col gap-0.5">
@@ -159,7 +154,7 @@ const choiceKey = (value: unknown) => (value === '' ? EMPTY_CHOICE : String(valu
 export function StringPropertyInput<TValue>(
   props: PropertyViewProps<TValue> & { enumLabel: (item: EnumValue) => string },
 ) {
-  const { name, nodeType, schema, value, isRequired, hideLabel, label, description, onChange, enumLabel } = props;
+  const { schema, value, isRequired, hideLabel, label, onChange, enumLabel } = props;
   if (schema.enum || schema.oneOf) {
     const enumValues: EnumValue[] = schema.oneOf ?? schema.enum?.map((enumValue) => ({ const: enumValue })) ?? [];
     const isCompatible = enumValues.some((item) => String(item.const) === String(value));
@@ -180,36 +175,7 @@ export function StringPropertyInput<TValue>(
     );
   }
 
-  if (schema.stringVariant === 'multiline') {
-    const multilineLabel = label;
-    const multilineId = `property-input-${nodeType}-${name}`;
-    return (
-      <div className="flex flex-col gap-2 w-full">
-        {!hideLabel && <Label htmlFor={multilineId}>{multilineLabel}</Label>}
-        <TextArea
-          id={multilineId}
-          aria-label={multilineLabel}
-          required={isRequired}
-          placeholder={hideLabel ? multilineLabel : undefined}
-          value={value == null ? '' : String(value)}
-          onChange={(e) => onChange(e.target.value as TValue)}
-        />
-        {description && <Description className="whitespace-pre-wrap">{description}</Description>}
-      </div>
-    );
-  }
-
-  return (
-    <TextField
-      isRequired={isRequired}
-      value={value ? String(value) : ''}
-      onChange={(newValue) => onChange(newValue as TValue)}
-    >
-      {!hideLabel && <Label>{label}</Label>}
-      {description && <Description className="block whitespace-pre-wrap">{description}</Description>}
-      <Input type="text" placeholder={hideLabel ? label : undefined} />
-    </TextField>
-  );
+  return <TextPropertyInput {...props} />;
 }
 
 const NUMBER_FORMAT: Intl.NumberFormatOptions = { maximumFractionDigits: 6 };
@@ -277,12 +243,21 @@ export function NumberPropertyInput<TValue>(
 
 export function BooleanPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
   const { value, hideLabel, label, description, onChange } = props;
-  return (
-    <div>
-      <LabeledSwitch isSelected={value as boolean} onChange={(newValue) => onChange(newValue as TValue)}>
+  const toggle = (newValue: boolean) => onChange(newValue as TValue);
+  if (!description) {
+    return (
+      <LabeledSwitch isSelected={value as boolean} onChange={toggle} aria-label={hideLabel ? label : undefined}>
         {!hideLabel ? label : null}
       </LabeledSwitch>
-      {description && <Description className="whitespace-pre-wrap">{description}</Description>}
-    </div>
+    );
+  }
+  return (
+    <DescribedSwitch
+      isSelected={value as boolean}
+      onChange={toggle}
+      label={label}
+      hideLabel={hideLabel}
+      description={description}
+    />
   );
 }

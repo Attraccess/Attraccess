@@ -1,0 +1,11 @@
+{
+  "deviceHealthIdentifier": {
+    "value": "{{device}} ({{provider}})",
+    "unknownDevice": "Unknown device",
+    "setFromDevice": "Set from the device \"{{device}}\".",
+    "setFromUnknownDevice": "Set from a device that no longer exists.",
+    "loading": "Loading the device…",
+    "setFromLoadingDevice": "Set from a device.",
+    "setFromUnloadedDevice": "Set from a device that cannot be loaded right now."
+  }
+}

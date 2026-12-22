@@ -24,6 +24,7 @@ export const SetPayloadNodeDataSchema = z.object({
       z.object({
         key: z.string().min(1, 'Key is required'),
         value: z.string().optional().default('').meta({
+          allowsTemplate: true,
           stringVariant: 'multiline',
         }),
       }),
@@ -32,5 +33,5 @@ export const SetPayloadNodeDataSchema = z.object({
 });
 
 export const ErrorNodeDataSchema = z.object({
-  message: z.string().min(1),
+  message: z.string().min(1).meta({ allowsTemplate: true }),
 });

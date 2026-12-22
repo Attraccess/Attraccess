@@ -6,25 +6,36 @@ export const FLOW_TRIGGER_STORE = Symbol.for('attraccess.flows.trigger-store');
 /** The handle a node continues on when its result names none; edges stored without a handle belong to it too. */
 export const DEFAULT_OUTPUT_HANDLE = 'output';
 
-/** A "Receive from flow" node with the flow it is in; the flow may be switched off. */
+/** A "Receive from flow" node with the flow it is in; the flow may be switched off or paused. */
 export interface LinkReceiver {
   node: FlowNodeRecord;
-  flow: { id: number; name: string; enabled: boolean };
+  /** `paused`: someone edits the flow (edit lease), so its saved version takes nothing in. */
+  flow: { id: number; name: string; enabled: boolean; paused: boolean };
 }
 
 /** One receive node, or the receive nodes of a resource with this name. */
 export type LinkReceiverSearch = { flowId: number; nodeId: string } | { resourceId: number; name: string };
 
+/**
+ * A button as the resource page and readers list it: the node without its test marking, and of its data only the
+ * label (a test's canvas is not validated, and a press needs nothing else).
+ */
+export type FlowButton = Omit<FlowNodeRecord, 'data' | 'testRunId'> & { data: { label?: string } };
+
 /** A no-activity trigger node together with a machine that currently has an active session. */
 export interface InactivityTarget {
   node: FlowNodeRecord;
   resourceId: number;
+  /** Someone edits the node's flow: it does not fire, but keeps its schedule. */
+  paused?: boolean;
 }
 
 /**
  * What a flow run reads while it starts and walks the graph: trigger nodes, the edges leaving a node and the node
  * they lead to. A transaction context makes the reads part of the caller's transaction. Trigger and button lookups only
- * match nodes of enabled flows; "global" nodes are those of global flows, "resource" nodes those of resource flows.
+ * match nodes of enabled flows that nobody edits (paused); "global" nodes are those of global flows, "resource" nodes
+ * those of resource flows. They also return the nodes of an unsaved canvas a test in the editor waits with, marked with
+ * `testRunId` (not `findInactivityTargets` and `findPluginTriggerPage`; see `findTestTriggerNodes`).
  */
 export interface FlowTriggerStore {
   /**
@@ -63,22 +74,37 @@ export interface FlowTriggerStore {
    */
   findVariableTriggerNodes(resourceId: number | null, flowId?: number | null): Promise<FlowNodeRecord[]>;
 
-  /** The receive node `nodeId` of flow `flowId`, whether or not the flow is switched on; null when there is none. */
+  /**
+   * The receive node `nodeId` of flow `flowId`, whether or not the flow is switched on or paused; null when there is
+   * none.
+   */
   findLinkReceiver(flowId: number, nodeId: string, context?: TransactionContext): Promise<LinkReceiver | null>;
 
-  /** The receive nodes named `name` in all flows of the resource, switched on or not. */
+  /** The receive nodes named `name` in all flows of the resource, switched on or not, paused or not. */
   findLinkReceiversByName(resourceId: number, name: string, context?: TransactionContext): Promise<LinkReceiver[]>;
 
   /** The names of the stopped flows that had such a receive node: they wait for their repair and have no nodes. */
   findStoppedReceivers(target: LinkReceiverSearch, context?: TransactionContext): Promise<string[]>;
 
-  /** A button node of one of the resource's enabled flows. */
+  /** A button node of one of the resource's enabled flows, or of a test of one of its flows that waits. */
   findButton(resourceId: number, buttonId: string): Promise<FlowNodeRecord | null>;
+
+  /**
+   * The buttons {@link findButton} would press, for several resources: those of the enabled flows nobody edits, oldest
+   * flow first, then those of the tests that wait (in place of their paused flow's).
+   */
+  findButtons(resourceIds: readonly number[]): Promise<FlowButton[]>;
 
   /** One page of plugin trigger nodes of enabled flows ordered by id, after `afterNodeId`. */
   findPluginTriggerPage(type: string, afterNodeId: string | undefined, limit: number): Promise<FlowNodeRecord[]>;
 
-  /** Every (no-activity node of an enabled flow, machine with an active session) pair. */
+  /** The nodes of this type of the unsaved canvases that tests in the editor wait with. */
+  findTestTriggerNodes(type: string): Promise<FlowNodeRecord[]>;
+
+  /**
+   * Every (no-activity node of an enabled flow, machine with an active session) pair; the pairs of paused flows are
+   * marked `paused`.
+   */
   findInactivityTargets(): Promise<InactivityTarget[]>;
 
   /** The resource a run acts on, or null when it no longer exists. */

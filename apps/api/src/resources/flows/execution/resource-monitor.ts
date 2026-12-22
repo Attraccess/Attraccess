@@ -41,8 +41,13 @@ export class FlowResourceMonitor {
   /** When a no-activity node last fired for a resource; every (node, resource) pair keeps its own schedule. */
   private readonly noActivityFiredAt = new Map<string, Date>();
 
+  /**
+   * The heartbeat nodes of saved flows. A test's canvas (nodes with `testRunId`) runs once; its heartbeat node watches
+   * nothing, and would else mark a machine unhealthy that no saved flow watches.
+   */
   private async heartbeatNodes() {
-    return this.store.findTriggerNodes(ResourceFlowNodeType.OUTPUT_RESOURCE_HEALTH_HEARTBEAT);
+    const nodes = await this.store.findTriggerNodes(ResourceFlowNodeType.OUTPUT_RESOURCE_HEALTH_HEARTBEAT);
+    return nodes.filter((node) => !node.testRunId);
   }
 
   public async checkHealthHeartbeats() {
@@ -136,15 +141,17 @@ export class FlowResourceMonitor {
 
       const pairs: InactivityTarget[] = await this.store.findInactivityTargets();
 
+      // A paused flow (someone edits it) keeps its schedule, so it does not fire at once when the editor leaves.
       const currentKeys = new Set(pairs.map(({ node, resourceId }) => noActivityKey(node.id, resourceId)));
       for (const key of this.noActivityFiredAt.keys()) {
         if (!currentKeys.has(key)) this.noActivityFiredAt.delete(key);
       }
+      const running = pairs.filter(({ paused }) => !paused);
 
       // Bounded so global nodes times many machines do not start hundreds of runs at once.
       // A failing run does not keep later pairs from firing.
-      for (let offset = 0; offset < pairs.length; offset += NO_ACTIVITY_CONCURRENCY) {
-        const chunk = pairs.slice(offset, offset + NO_ACTIVITY_CONCURRENCY);
+      for (let offset = 0; offset < running.length; offset += NO_ACTIVITY_CONCURRENCY) {
+        const chunk = running.slice(offset, offset + NO_ACTIVITY_CONCURRENCY);
         const results = await Promise.allSettled(
           chunk.map(async ({ node, resourceId }) => {
             const parsedData = InputResourceActivityNoActivityNodeDataSchema.safeParse(node.data);

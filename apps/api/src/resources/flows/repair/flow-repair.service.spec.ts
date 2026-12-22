@@ -9,6 +9,7 @@ import { FakeFlowGraphStore, FakeFlowResourceDirectory } from '../fixtures/fake-
 import { flowsOfResource, GLOBAL_FLOWS, NamedFlowsService } from '../named-flows.service';
 import { ResourceFlowsService } from '../resource-flows.service';
 import { FlowRepairService } from './flow-repair.service';
+import { noFlowEditSessions } from '../edit-session/no-edit-mode.test-fixture';
 
 const ACTOR = { id: 1, authenticationMethod: 'session' } as const;
 const encryption = new EncryptionService(new ConfigService({ app: { AUTH_SESSION_SECRET: 'a secret of this test' } }));
@@ -68,6 +69,7 @@ describe('FlowRepairService', () => {
       directory,
       new EventEmitter2(),
       encryption,
+      noFlowEditSessions(),
     );
     repairs = new FlowRepairService(flows, rules, graph, encryption, rig.registry);
   });

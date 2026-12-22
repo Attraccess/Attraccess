@@ -1,8 +1,8 @@
 import { ResourceFlowEdge, ResourceFlowNode } from '@attraccess/database-entities';
 import type { MeteringDefinitionFlow } from '@attraccess/application-models';
-import { EntityManager, FindOperator, FindOptionsWhere } from 'typeorm';
+import { EntityManager, FindOperator, FindOptionsWhere, Raw } from 'typeorm';
 
-// Disabled flows never match any of these. Nodes of resource flows and of global flows are told apart by the flow's
+// Disabled flows never match any of these, and neither do paused ones (someone edits them, see the edit lease). Nodes of resource flows and of global flows are told apart by the flow's
 // scope, never by `flowId`, which every node has.
 
 /**
@@ -34,9 +34,21 @@ export async function findResourceDefinitionFlow(
   };
 }
 
+/** A flow nobody edits right now: its edit lease is unset or has run out. */
+export function notPaused(now = new Date()) {
+  return Raw<Date | null>((column) => `(${column} IS NULL OR ${column} <= :pausedAt)`, { pausedAt: now });
+}
+
+/** The same as SQL for a query builder; `:pausedAt` must be set. */
+export const NOT_PAUSED_SQL = (alias: string) =>
+  `("${alias}"."editLeaseUntil" IS NULL OR "${alias}"."editLeaseUntil" <= :pausedAt)`;
+
 /** Trigger nodes of enabled global flows. */
 export function enabledGlobalNodesWhere(type: string): FindOptionsWhere<ResourceFlowNode> {
-  return { type: type as ResourceFlowNode['type'], flow: { enabled: true, scope: 'global' } };
+  return {
+    type: type as ResourceFlowNode['type'],
+    flow: { enabled: true, scope: 'global', editLeaseUntil: notPaused() },
+  };
 }
 
 /** Nodes of enabled resource flows; of every resource when `resourceId` is not given. */
@@ -47,7 +59,7 @@ export function enabledResourceNodesWhere(
   return {
     type: type as ResourceFlowNode['type'],
     ...(resourceId !== undefined ? { resourceId } : {}),
-    flow: { enabled: true, scope: 'resource' },
+    flow: { enabled: true, scope: 'resource', editLeaseUntil: notPaused() },
   };
 }
 

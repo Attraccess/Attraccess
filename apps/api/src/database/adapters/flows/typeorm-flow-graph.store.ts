@@ -196,6 +196,23 @@ export class TypeOrmFlowGraphStore implements FlowGraphStore {
     );
   }
 
+  async findIdsOwnedElsewhere(
+    flowId: number,
+    { nodeIds, edgeIds }: { nodeIds: string[]; edgeIds: string[] },
+  ): Promise<{ nodeIds: string[]; edgeIds: string[] }> {
+    const manager = this.dataSource.manager;
+    const where = { id: In(nodeIds), flowId: Not(flowId) };
+    const nodes = nodeIds.length > 0 ? await manager.find(ResourceFlowNode, { where, select: { id: true } }) : [];
+    const edges =
+      edgeIds.length > 0
+        ? await manager.find(ResourceFlowEdge, {
+            where: { id: In(edgeIds), flowId: Not(flowId) },
+            select: { id: true },
+          })
+        : [];
+    return { nodeIds: nodes.map((node) => node.id), edgeIds: edges.map((edge) => edge.id) };
+  }
+
   replaceCanvas(
     flowId: number,
     canvas: FlowCanvasInput,

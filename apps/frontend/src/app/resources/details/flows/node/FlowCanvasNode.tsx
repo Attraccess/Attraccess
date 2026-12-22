@@ -13,7 +13,7 @@ import nodesEnTranslations from './en.json';
  * nodes keep their state when validation errors change.
  */
 export function FlowCanvasNode(props: NodeProps) {
-  const { nodeSchemasByType, validationErrors, edges, updateNodeData } = useFlowContext();
+  const { nodeSchemasByType, validationErrors, edges, updateNodeData, readOnly } = useFlowContext();
   const { t, tExists } = useTranslations({ de: nodesDeTranslations, en: nodesEnTranslations });
   const schema = props.type === undefined ? undefined : nodeSchemasByType.get(props.type);
   const { id, data } = props;
@@ -39,7 +39,8 @@ export function FlowCanvasNode(props: NodeProps) {
       schema={schema}
       node={props}
       validationErrors={validationErrors[props.id]}
-      onUseFailureOutput={failureEdgeIsDead ? switchToFailureOutput : undefined}
+      // The notice offers a change to the node, so a view-only canvas leaves it out.
+      onUseFailureOutput={failureEdgeIsDead && !readOnly ? switchToFailureOutput : undefined}
     />
   );
 }

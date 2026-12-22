@@ -39,6 +39,8 @@ import {
   resolveNodePreview,
 } from '@attraccess/react-query-client';
 
+import { flowEditSessionKey } from './editSession/flowEditSessionApi';
+
 export { flowEditorPath } from '@attraccess/plugins-frontend-ui';
 
 /**
@@ -131,7 +133,10 @@ export function useFlowNodeSchemasQuery(owner: FlowOwner) {
   };
 }
 
-/** Asks again for everything that depends on the nodes of a flow or on whether it is stopped. */
+/**
+ * Asks again for everything that depends on the nodes of a flow or on whether it is stopped. A save also ends edit
+ * mode, so who edits the flow is asked again too.
+ */
 export function refreshFlowCanvas(queryClient: Pick<QueryClient, 'invalidateQueries'>, owner: FlowOwner): void {
   const path = { flowId: owner.flowId };
   const keys: unknown[][] =
@@ -142,7 +147,9 @@ export function refreshFlowCanvas(queryClient: Pick<QueryClient, 'invalidateQuer
           [useListResourceFlowsKey],
         ]
       : [UseGetGlobalFlowCanvasKeyFn({ path }), UseGetGlobalFlowKeyFn({ path }), [useListGlobalFlowsKey]];
-  for (const queryKey of [...keys, [useDevicesGetFlowsKey]]) void queryClient.invalidateQueries({ queryKey });
+  for (const queryKey of [...keys, [useDevicesGetFlowsKey], flowEditSessionKey(owner)]) {
+    void queryClient.invalidateQueries({ queryKey });
+  }
 }
 
 export function useSaveFlowCanvas(

@@ -76,6 +76,89 @@ export interface PluginFlowNodePreviewRow {
   translations?: Record<string, { label: string; value: string }>;
 }
 
+/** Title and help text of a configuration field in one UI language. */
+export interface PluginFlowNodeConfigPropertyTranslation {
+  title?: string;
+  description?: string;
+}
+
+/**
+ * The editor keys of one configuration field (one entry of `configSchema.properties`). Every other JSON Schema
+ * keyword (`type`, `enum`, `oneOf`, `default`, `minimum`, ...) and the hints listed on
+ * {@link PluginFlowNodeDefinitionBase.configSchema} may be added as well.
+ *
+ * The node settings form shows each field as its label (`title`), then its help text (`description`), then the
+ * input.
+ *
+ * @example
+ * properties: {
+ *   message: {
+ *     type: 'string',
+ *     title: 'Message',
+ *     description: 'Shown on the display while the machine is in use.',
+ *     allowsTemplate: true,
+ *     translations: { de: { title: 'Nachricht', description: 'Wird angezeigt, solange die Maschine läuft.' } },
+ *   },
+ *   retries: { type: 'integer', title: 'Retries', default: 3, advanced: true },
+ *   level: { type: 'number', title: 'Level', overrideWithInput: 'level' },
+ * }
+ */
+export interface PluginFlowNodeConfigProperty {
+  /** The field's label. */
+  title?: string;
+
+  /**
+   * Help text shown under the label: one or two plain sentences saying what the field does, for someone who does
+   * not know JSON or templates. `translations.de.description` gives the German text.
+   */
+  description?: string;
+
+  /**
+   * Puts the field into the collapsed "Advanced" section of the settings form. Use it for rarely needed or technical
+   * settings that have a sensible `default`. The section opens by itself when one of its fields differs from its
+   * default, so a changed value is never hidden.
+   */
+  advanced?: boolean;
+
+  /**
+   * The value may contain template expressions such as `{{resource.name}}`. The editor then offers an
+   * "Insert value" picker (data reaching the node, `resource.*`, flow, resource and global variables) and accepts
+   * values dragged from the node's input; a non-text field gets a switch between a fixed value and a template.
+   * The host does not render the value for plugin nodes: set the flag only when `execute` fills it in with
+   * {@link PluginNodeExecutionContext.compileTemplate}.
+   */
+  allowsTemplate?: boolean;
+
+  /**
+   * Dot path into the data reaching the node (e.g. `'health.status'`). When that value is present when the node
+   * runs, it is used instead of this setting; the settings form lists such fields in a "Values from incoming data"
+   * box. `execute` must implement the override itself: the host only shows it.
+   */
+  overrideWithInput?: string;
+
+  /** Title and help text per UI language (exact locale, then base language); `title`/`description` are the fallback. */
+  translations?: Record<string, PluginFlowNodeConfigPropertyTranslation>;
+
+  /** Any other JSON Schema keyword or editor hint. */
+  [keyword: string]: unknown;
+}
+
+/**
+ * A node's configuration schema: a JSON Schema object whose `properties` the editor renders as the settings form,
+ * plus the host extensions `preview` and `dynamic`. A `Record<string, unknown>` still fits, so existing plugins
+ * compile unchanged.
+ */
+export interface PluginFlowNodeConfigSchema {
+  type?: 'object';
+  properties?: Record<string, PluginFlowNodeConfigProperty>;
+  required?: string[];
+  /** Canvas summary, at most four plain-text rows. */
+  preview?: PluginFlowNodePreviewRow[];
+  /** The schema is built by `resolveConfigSchema` from the values selected so far. */
+  dynamic?: boolean;
+  [keyword: string]: unknown;
+}
+
 /** Request-scoped storage shared while validating all nodes in a flow. */
 export type PluginFlowNodeValidationContext = Map<string, unknown>;
 
@@ -98,17 +181,29 @@ interface PluginFlowNodeDefinitionBase {
    */
   readonly label: string;
 
-  /** Optional description shown in the catalog node preview. */
+  /**
+   * What the node does, in one or two plain sentences, shown in the node catalog and in the editor.
+   * Write for someone who has never seen a flow: no field paths, `{{...}}` expressions, JSON or the word
+   * "payload". Details of single settings belong in their `description`.
+   */
   readonly description?: string;
 
   /**
    * JSON Schema object describing the node's configuration fields.
    * The host uses this to render the config form in the frontend editor.
    *
+   * Each entry of `properties` is a {@link PluginFlowNodeConfigProperty}: `title` is the label, `description` the
+   * help text under it (`translations.de.description` in German), `advanced: true` moves the field into the
+   * collapsed "Advanced" section, `allowsTemplate: true` lets it take template expressions with an "Insert value"
+   * picker, and `overrideWithInput: '<path>'` marks it as replaced by that value of the incoming data. The host
+   * passes the schema to the editor unchanged.
+   *
    * Supports the same meta extensions as built-in schemas:
    *   { selectFromEntity: 'mqttServer', entityProperty: 'id' }
    *   { stringVariant: 'multiline' }
-   *   { helpText: '...' }
+   *
+   * (`helpText` is not read from plugin schemas: core nodes take their help texts from the app's translations;
+   * plugins use `description`.)
    *
    * Opt-in editor hints any plugin can add to a property. Without them a property renders as before
    * (text field, number field, dropdown for `enum`/`oneOf`, switch, ...):
@@ -140,7 +235,7 @@ interface PluginFlowNodeDefinitionBase {
    * Dynamic nodes opt in with `configSchema: { dynamic: true, properties: {}, preview: [] }`
    * and return the summary from resolveConfigSchema for the selected configuration.
    */
-  readonly configSchema?: Record<string, unknown>;
+  readonly configSchema?: PluginFlowNodeConfigSchema;
 
   /**
    * Builds a configuration schema from the values selected so far. The returned
@@ -153,7 +248,7 @@ interface PluginFlowNodeDefinitionBase {
   resolveConfigSchema?(
     currentConfig: Record<string, unknown>,
     context: PluginFlowNodeSchemaContext,
-  ): Promise<Record<string, unknown>>;
+  ): Promise<PluginFlowNodeConfigSchema>;
 
   /** Handle IDs accepted as inputs (e.g. ['input']). Empty for trigger nodes. */
   readonly inputs: readonly string[];

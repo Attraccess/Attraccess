@@ -1,0 +1,52 @@
+{
+  "nodeEditorView": {
+    "columns": {
+      "input": "Input",
+      "settings": "Settings",
+      "output": "Output",
+      "label": "Step data and settings"
+    },
+    "footer": {
+      "cancel": "Cancel",
+      "apply": "Apply",
+      "close": "Close"
+    },
+    "input": {
+      "trigger": "A trigger has no input.",
+      "empty": "No data for this step yet.",
+      "load": "Load input data",
+      "typeByHand": "You can also type values such as {{{example}}} by hand.",
+      "dragHint": "Drag a value into a field or use “Insert value”.",
+      "reload": "Reload input data"
+    },
+    "settings": {
+      "none": "This step has no settings."
+    },
+    "output": {
+      "empty": "Shown after a test.",
+      "failed": "Failed: {{{error}}}"
+    },
+    "source": {
+      "input": {
+        "test": "From the test at {{time}}",
+        "loadInput": "From loading input data at {{time}}",
+        "recorded": "From the recorded run at {{time}}"
+      },
+      "output": {
+        "test": "Ran in the test at {{time}}",
+        "loadInput": "From loading input data at {{time}}",
+        "recorded": "From the recorded run at {{time}}"
+      }
+    },
+    "display": {
+      "label": "Display",
+      "tree": "Tree",
+      "json": "JSON"
+    },
+    "truncated": "The data was too large and was cut short.",
+    "openStep": "Open step",
+    "tree": {
+      "more": "… {{count}} more"
+    }
+  }
+}

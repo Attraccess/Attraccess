@@ -6,6 +6,7 @@ import { EncryptionService } from '../../encryption/encryption.service';
 import { FakeFlowGraphStore, FakeFlowResourceDirectory } from './fixtures/fake-flow-graph-store.test-fixture';
 import { GLOBAL_FLOWS, flowsOfResource, NamedFlowsService } from './named-flows.service';
 import { ResourceFlowsService } from './resource-flows.service';
+import { noFlowEditSessions } from './edit-session/no-edit-mode.test-fixture';
 
 const ACTOR = { id: 1, authenticationMethod: 'session' } as const;
 const position = { x: 0, y: 0 };
@@ -34,6 +35,7 @@ describe('the editor mode of a flow', () => {
       directory,
       { emit: jest.fn() } as never,
       encryption,
+      noFlowEditSessions(),
     );
   });
   afterAll(() => rig.stop());

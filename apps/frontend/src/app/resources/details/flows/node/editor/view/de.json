@@ -1,0 +1,52 @@
+{
+  "nodeEditorView": {
+    "columns": {
+      "input": "Eingabe",
+      "settings": "Einstellungen",
+      "output": "Ausgabe",
+      "label": "Daten und Einstellungen des Schritts"
+    },
+    "footer": {
+      "cancel": "Abbrechen",
+      "apply": "Übernehmen",
+      "close": "Schließen"
+    },
+    "input": {
+      "trigger": "Ein Auslöser hat keine Eingabe.",
+      "empty": "Noch keine Daten für diesen Schritt.",
+      "load": "Eingabedaten laden",
+      "typeByHand": "Sie können Werte wie {{{example}}} auch von Hand eintippen.",
+      "dragHint": "Ziehen Sie einen Wert in ein Feld oder nutzen Sie „Wert einfügen“.",
+      "reload": "Eingabedaten neu laden"
+    },
+    "settings": {
+      "none": "Dieser Schritt hat keine Einstellungen."
+    },
+    "output": {
+      "empty": "Wird nach einem Test angezeigt.",
+      "failed": "Fehlgeschlagen: {{{error}}}"
+    },
+    "source": {
+      "input": {
+        "test": "Aus dem Test von {{time}}",
+        "loadInput": "Aus dem Laden der Eingabedaten von {{time}}",
+        "recorded": "Aus dem aufgezeichneten Lauf von {{time}}"
+      },
+      "output": {
+        "test": "Ausgeführt im Test von {{time}}",
+        "loadInput": "Aus dem Laden der Eingabedaten von {{time}}",
+        "recorded": "Aus dem aufgezeichneten Lauf von {{time}}"
+      }
+    },
+    "display": {
+      "label": "Ansicht",
+      "tree": "Baum",
+      "json": "JSON"
+    },
+    "truncated": "Die Daten waren zu groß und wurden gekürzt.",
+    "openStep": "Schritt öffnen",
+    "tree": {
+      "more": "… {{count}} weitere"
+    }
+  }
+}

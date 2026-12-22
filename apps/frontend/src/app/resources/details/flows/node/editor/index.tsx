@@ -1,5 +1,5 @@
 import { MeterSelector } from '../../../meters/MeterSelector';
-import { Button, DrawerBody, DrawerFooter, DrawerHeader, DrawerHeading, Form, useOverlayState } from '@heroui/react';
+import { Button, Fieldset, Form, useOverlayState } from '@heroui/react';
 import { Property, PropertyInput } from './property-input/index';
 import { DevicePropertyInput } from './property-input/DevicePropertyInput';
 import { isValueValid, initializeValue } from './property-input/schema-values';
@@ -12,7 +12,20 @@ import { useResolveFlowNodeSchema } from '../../flowOwner';
 import { useNodeId, useNodesData } from '@xyflow/react';
 import { useFlowContext } from '../../context/flowContext';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { StandardDrawer, TExists, TFunction } from '@attraccess/plugins-frontend-ui';
+import { TExists, TFunction, useTranslations, useTranslationState } from '@attraccess/plugins-frontend-ui';
+import { AdvancedSettings } from './AdvancedSettings';
+import { hasChangedAdvancedSetting, inputOverrides, splitAdvanced } from './advancedFields';
+import { fieldLabel } from './property-input/fieldLabel';
+import { localizeProperty } from './property-input/control-kinds/localizeProperty';
+import { NodeInputDataContext } from '../../insertValue/NodeInputDataContext';
+import { SettingsReadOnlyContext } from './property-input/settingsReadOnlyContext';
+import { useOpenNodeInputData } from './useOpenNodeInputData';
+import { NodeEditorLayout } from './view/NodeEditorLayout';
+import { NodeInputPanel } from './view/NodeInputPanel';
+import { NodeOutputPanel } from './view/NodeOutputPanel';
+import { isTriggerNodeSchema } from '../../isTriggerNodeSchema';
+import viewDe from './view/de.json';
+import viewEn from './view/en.json';
 
 export const configProperty = (schema: ResourceFlowNodeSchemaDto) => {
   const configSchema = { ...schema.configSchema };
@@ -30,13 +43,35 @@ export interface Props {
   tNodeExists?: TExists;
 }
 
+/** The node's title and plain description: the translation when there is one, else what the schema says. */
+function nodeHeading(schema: Props['schema'], t: TFunction, tNodeExists?: TExists) {
+  const titleKey = 'nodes.' + schema.type + '.title';
+  const descriptionKey = 'nodes.' + schema.type + '.description';
+  return {
+    nodeTitle: tNodeExists?.(titleKey) ? t(titleKey) : (schema.label ?? schema.type),
+    nodeDescription: tNodeExists?.(descriptionKey) ? t(descriptionKey) : (schema.description ?? ''),
+  };
+}
+
+/** The settings fit the schema and the form's own constraints (required fields, number ranges). */
+function isFormValid(
+  form: HTMLFormElement | null,
+  schema: Props['schema'],
+  data: Record<string, unknown>,
+): form is HTMLFormElement {
+  return !!form && isValueValid(configProperty(schema), data, true) && form.checkValidity();
+}
+
 export function NodeEditor(props: Props) {
   const { tNodeTranslations: t, tNodeExists, schema } = props;
   const { isOpen, open, setOpen, close } = useOverlayState();
+  const language = useTranslationState((state) => state.language);
+  const { t: tView } = useTranslations({ en: viewEn, de: viewDe });
 
   const nodeId = useNodeId();
   const currentData = useNodesData(nodeId as string);
-  const { updateNodeData, owner, resourceId } = useFlowContext();
+  const { updateNodeData, owner, resourceId, readOnly } = useFlowContext();
+  const inputData = useOpenNodeInputData(nodeId, isOpen);
   const formRef = useRef<HTMLFormElement>(null);
 
   const [data, setData] = useState<Record<string, unknown>>(currentData?.data ?? {});
@@ -63,15 +98,10 @@ export function NodeEditor(props: Props) {
   }, [close, invalidateRequest]);
 
   const onSave = useCallback(() => {
-    if (!canSave.current || !isValueValid(configProperty(resolvedSchema), dataRef.current, true) || !formRef.current) {
-      return;
-    }
-    if (!formRef.current.checkValidity()) {
-      return;
-    }
+    if (readOnly || !canSave.current || !isFormValid(formRef.current, resolvedSchema, dataRef.current)) return;
     updateNodeData(nodeId as string, keepDeviceArguments(schema.type, currentData?.data ?? {}, dataRef.current));
     onClose();
-  }, [nodeId, schema.type, currentData, resolvedSchema, updateNodeData, onClose]);
+  }, [readOnly, nodeId, schema.type, currentData, resolvedSchema, updateNodeData, onClose]);
 
   const onFormSubmit = useCallback(
     (e: React.FormEvent) => {
@@ -152,6 +182,7 @@ export function NodeEditor(props: Props) {
 
   const onSettingsChange = useCallback(
     (changes: Record<string, unknown>, refreshesSchema?: boolean) => {
+      if (readOnly) return;
       const next = { ...dataRef.current, ...changes };
       dataRef.current = next;
       setData(next);
@@ -159,52 +190,90 @@ export function NodeEditor(props: Props) {
         scheduleSchemaResolution(next);
       }
     },
-    [schema.configSchema.dynamic, scheduleSchemaResolution],
+    [readOnly, schema.configSchema.dynamic, scheduleSchemaResolution],
   );
   const onInputChange = (propertyName: string, value: unknown, refreshesSchema?: boolean) =>
     onSettingsChange({ [propertyName]: value }, refreshesSchema);
 
   const isLinkOut = resolvedSchema.type === ResourceFlowNodeType.LINK_OUT;
-  const onLinkOutChange = useCallback((next: LinkOutData) => {
-    dataRef.current = { ...dataRef.current, ...next };
-    setData(dataRef.current);
-  }, []);
+  const onLinkOutChange = useCallback(
+    (next: LinkOutData) => {
+      if (readOnly) return;
+      dataRef.current = { ...dataRef.current, ...next };
+      setData(dataRef.current);
+    },
+    [readOnly],
+  );
 
-  const titleKey = 'nodes.' + resolvedSchema.type + '.title';
-  const descriptionKey = 'nodes.' + resolvedSchema.type + '.description';
-  const nodeTitle = tNodeExists?.(titleKey) ? t(titleKey) : (resolvedSchema.label ?? resolvedSchema.type);
-  const nodeDescription = tNodeExists?.(descriptionKey) ? t(descriptionKey) : (resolvedSchema.description ?? '');
+  const properties = (isLinkOut ? {} : (resolvedSchema.configSchema.properties ?? {})) as Record<
+    string,
+    Property<unknown>
+  >;
+  const visible = Object.entries(properties)
+    .filter(([name]) => !resolvedSchema.type.includes('.resource.metering.') || name !== 'meterId')
+    .filter(([, property]) => !property.hidden);
+  const { main, advanced } = splitAdvanced(visible);
+  const overrides = inputOverrides(visible);
+  const renderProperty = ([propertyName, property]: [string, Property<unknown>]) => {
+    const isRequired = (resolvedSchema.configSchema.required as string[])?.includes(propertyName);
+    return property.controlKind === 'device' ? (
+      <DevicePropertyInput
+        key={propertyName}
+        isRequired={isRequired}
+        tNodeTranslations={t}
+        schema={property}
+        provider={data.provider}
+        deviceId={data.deviceId}
+        isDisabled={readOnly}
+        onChange={(device) => onSettingsChange(device, true)}
+      />
+    ) : (
+      <PropertyInput
+        key={propertyName}
+        isRequired={isRequired}
+        nodeType={resolvedSchema.type}
+        tNodeTranslations={t}
+        tNodeExists={tNodeExists}
+        name={propertyName}
+        schema={property}
+        value={data[propertyName]}
+        onChange={(value, refreshesSchema) => onInputChange(propertyName, value, refreshesSchema)}
+      />
+    );
+  };
 
-  return (
-    <>
-      {props.children(open)}
-      <StandardDrawer
-        dialogProps={{ 'aria-label': nodeTitle }}
-        isOpen={isOpen}
-        onOpenChange={(nextOpen) => (nextOpen ? setOpen(true) : onClose())}
-      >
-        <DrawerHeader className="flex flex-col gap-1">
-          <DrawerHeading className="text-lg font-semibold">{nodeTitle}</DrawerHeading>
-          <p className="text-sm text-default-500">{nodeDescription}</p>
-        </DrawerHeader>
+  const hasNoSettings =
+    !isResolvingSchema &&
+    !hasSchemaError &&
+    !isLinkOut &&
+    main.length === 0 &&
+    advanced.length === 0 &&
+    overrides.length === 0 &&
+    !resolvedSchema.type.includes('.resource.metering.');
 
-        <DrawerBody className="flex flex-col gap-2">
-          <Form onSubmit={onFormSubmit} ref={formRef} className="flex flex-col gap-4">
-            {hasSchemaError ? (
-              <p role="alert" className="text-sm text-danger">
-                {t('nodes.genericConfig.refreshFailed')}
-              </p>
-            ) : null}
-            {hasSchemaError ? (
-              <Button type="button" variant="secondary" onPress={() => void resolveSchema(dataRef.current)}>
-                {t('nodes.genericConfig.retry')}
-              </Button>
-            ) : null}
-            {isResolvingSchema ? (
-              <p role="status" className="text-sm text-default-500">
-                {t('nodes.genericConfig.refreshing')}
-              </p>
-            ) : null}
+  const { nodeTitle, nodeDescription } = nodeHeading(resolvedSchema, t, tNodeExists);
+
+  const settings = (
+    <NodeInputDataContext.Provider value={inputData}>
+      <SettingsReadOnlyContext.Provider value={readOnly}>
+        <Form onSubmit={onFormSubmit} ref={formRef} className="flex flex-col gap-4">
+          {hasSchemaError ? (
+            <p role="alert" className="text-sm text-danger">
+              {t('nodes.genericConfig.refreshFailed')}
+            </p>
+          ) : null}
+          {hasSchemaError ? (
+            <Button type="button" variant="secondary" onPress={() => void resolveSchema(dataRef.current)}>
+              {t('nodes.genericConfig.retry')}
+            </Button>
+          ) : null}
+          {isResolvingSchema ? (
+            <p role="status" className="text-sm text-default-500">
+              {t('nodes.genericConfig.refreshing')}
+            </p>
+          ) : null}
+          {/* View mode shows the settings without letting them change. */}
+          <Fieldset disabled={readOnly} className="flex flex-col gap-4">
             {resourceId !== undefined && resolvedSchema.type.includes('.resource.metering.') && (
               <MeterSelector
                 resourceId={resourceId}
@@ -217,59 +286,69 @@ export function NodeEditor(props: Props) {
             {isLinkOut && (
               <LinkOutEditor tNodeTranslations={t} value={data as LinkOutData} onChange={onLinkOutChange} />
             )}
-            {Object.entries(
-              (isLinkOut ? {} : (resolvedSchema.configSchema.properties ?? {})) as Record<string, Property<unknown>>,
-            )
-              .filter(([name]) => !resolvedSchema.type.includes('.resource.metering.') || name !== 'meterId')
-              .filter(([, property]) => !property.hidden)
-              .map(([propertyName, property]) => {
-                const isRequired = (resolvedSchema.configSchema.required as string[])?.includes(propertyName);
-                return property.controlKind === 'device' ? (
-                  <DevicePropertyInput
-                    key={propertyName}
-                    isRequired={isRequired}
-                    tNodeTranslations={t}
-                    schema={property}
-                    provider={data.provider}
-                    deviceId={data.deviceId}
-                    onChange={(device) => onSettingsChange(device, true)}
-                  />
-                ) : (
-                  <PropertyInput
-                    key={propertyName}
-                    isRequired={isRequired}
-                    nodeType={resolvedSchema.type}
-                    tNodeTranslations={t}
-                    tNodeExists={tNodeExists}
-                    name={propertyName}
-                    schema={property}
-                    value={data[propertyName]}
-                    onChange={(value, refreshesSchema) => onInputChange(propertyName, value, refreshesSchema)}
-                  />
-                );
-              })}
-            <input hidden type="submit" />
-          </Form>
-        </DrawerBody>
+            {main.map(renderProperty)}
+          </Fieldset>
+          {hasNoSettings ? <p className="text-sm text-muted">{tView('nodeEditorView.settings.none')}</p> : null}
+          {advanced.length > 0 || overrides.length > 0 ? (
+            <AdvancedSettings
+              defaultExpanded={hasChangedAdvancedSetting(advanced, currentData?.data ?? {})}
+              overrides={overrides.map(({ name, path }) => ({
+                label: fieldLabel(localizeProperty(properties[name], language), resolvedSchema.type, name, t),
+                path,
+              }))}
+            >
+              {advanced.length > 0 ? (
+                <Fieldset disabled={readOnly} className="flex flex-col gap-4">
+                  {advanced.map(renderProperty)}
+                </Fieldset>
+              ) : null}
+            </AdvancedSettings>
+          ) : null}
+          <input hidden type="submit" />
+        </Form>
+      </SettingsReadOnlyContext.Provider>
+    </NodeInputDataContext.Provider>
+  );
 
-        <DrawerFooter className="flex flex-wrap gap-2 justify-end">
-          <Button variant="ghost" onPress={onClose}>
-            {t('editor.buttons.cancel')}
-          </Button>
-          <Button
-            variant="primary"
-            onPress={onSave}
-            isDisabled={
-              isResolvingSchema ||
-              hasSchemaError ||
-              !isValueValid(configProperty(resolvedSchema), data, true) ||
-              (isLinkOut && linkOutIncomplete(data as LinkOutData))
-            }
-          >
-            {t('editor.buttons.save')}
-          </Button>
-        </DrawerFooter>
-      </StandardDrawer>
+  const footer = readOnly ? (
+    <Button variant="primary" onPress={onClose}>
+      {tView('nodeEditorView.footer.close')}
+    </Button>
+  ) : (
+    <>
+      <Button variant="ghost" onPress={onClose}>
+        {tView('nodeEditorView.footer.cancel')}
+      </Button>
+      <Button
+        variant="primary"
+        onPress={onSave}
+        isDisabled={
+          isResolvingSchema ||
+          hasSchemaError ||
+          !isValueValid(configProperty(resolvedSchema), data, true) ||
+          (isLinkOut && linkOutIncomplete(data as LinkOutData))
+        }
+      >
+        {tView('nodeEditorView.footer.apply')}
+      </Button>
+    </>
+  );
+
+  return (
+    <>
+      {props.children(open)}
+      <NodeEditorLayout
+        isOpen={isOpen}
+        onOpenChange={(nextOpen) => (nextOpen ? setOpen(true) : onClose())}
+        nodeType={schema.type}
+        title={nodeTitle}
+        description={nodeDescription}
+        isTrigger={isTriggerNodeSchema(schema)}
+        input={<NodeInputPanel nodeId={nodeId as string} />}
+        settings={settings}
+        output={<NodeOutputPanel nodeId={nodeId as string} />}
+        footer={footer}
+      />
     </>
   );
 }

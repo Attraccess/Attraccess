@@ -11,6 +11,7 @@ import { ResourceFlowVariablesService } from '../../variables/resource-flow-vari
 import { CronTimer } from '../../../../metrics/instrumentation/cron/cron.helper';
 import { FlowTimer } from '../../../../metrics/instrumentation/flow/flow.helper';
 import type { FlowExecutionTestScope as ResourceFlowsExecutorServiceRunFlowTestScope } from './flow-test-scope.test-fixture';
+import { noFlowEditLeases } from '../../edit-session/no-edit-mode.test-fixture';
 const transactionScope: TransactionScope = { isOpen: true, afterCommit: () => undefined };
 
 export function resetTestFixture(scope: ResourceFlowsExecutorServiceRunFlowTestScope) {
@@ -75,6 +76,7 @@ export function resetTestFixture(scope: ResourceFlowsExecutorServiceRunFlowTestS
     } as unknown as FlowTimer,
     scope.operatingIntervals as never,
     scope.devices as never,
+    noFlowEditLeases(),
   );
   scope.service.attachUsage(scope.resourceUsageService);
   scope.service.attachMetering({ report: jest.fn() } as never);

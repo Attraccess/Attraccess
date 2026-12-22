@@ -29,7 +29,7 @@ export function registerResourceListServiceFixture() {
 
   let resourceHealthService: { listForResources: jest.Mock };
 
-  let resourceFlowsService: { getNodesForResources: jest.Mock };
+  let resourceFlowsExecutorService: { findButtons: jest.Mock };
 
   let resourceIntroducersService: { getManyForResources: jest.Mock; canMaintain: jest.Mock };
 
@@ -91,7 +91,7 @@ export function registerResourceListServiceFixture() {
     };
     maintenanceRequestService = { getOpenRequests: jest.fn().mockResolvedValue(new Map()) };
     resourceHealthService = { listForResources: jest.fn().mockResolvedValue(new Map([[10, []]])) };
-    resourceFlowsService = { getNodesForResources: jest.fn().mockResolvedValue(new Map([[10, []]])) };
+    resourceFlowsExecutorService = { findButtons: jest.fn().mockResolvedValue([]) };
     resourceIntroducersService = {
       getManyForResources: jest
         .fn()
@@ -125,7 +125,7 @@ export function registerResourceListServiceFixture() {
     (service as any).resourceUsageService = resourceUsageService;
     (service as any).resourceMaintenanceService = resourceMaintenanceService;
     (service as any).resourceHealthService = resourceHealthService;
-    (service as any).resourceFlowsService = resourceFlowsService;
+    (service as any).resourceFlowsExecutorService = resourceFlowsExecutorService;
     (service as any).resourceIntroducersService = resourceIntroducersService;
   });
 
@@ -160,8 +160,8 @@ export function registerResourceListServiceFixture() {
     get resourceHealthService() {
       return resourceHealthService;
     },
-    get resourceFlowsService() {
-      return resourceFlowsService;
+    get resourceFlowsExecutorService() {
+      return resourceFlowsExecutorService;
     },
     get resourceIntroducersService() {
       return resourceIntroducersService;

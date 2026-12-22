@@ -9,6 +9,7 @@ import { ResourceFlowSaveDto } from './dto/index';
 import { FakeFlowGraphStore, FakeFlowResourceDirectory } from './fixtures/fake-flow-graph-store.test-fixture';
 import { GLOBAL_FLOWS, flowsOfResource, NamedFlowsService } from './named-flows.service';
 import { ResourceFlowsService } from './resource-flows.service';
+import { noFlowEditSessions } from './edit-session/no-edit-mode.test-fixture';
 
 const ACTOR = { id: 1, authenticationMethod: 'session' } as const;
 const encryption = new EncryptionService(new ConfigService({ app: { AUTH_SESSION_SECRET: 'a secret of this test' } }));
@@ -47,7 +48,15 @@ describe('saving over old and stopped flows', () => {
     graph.addFlow({ name: 'Fine', scope: 'resource', resourceId: 1 });
     graph.stopped.set(1, stopped).set(2, stopped);
     const rules = new ResourceFlowsService(graph, directory, rig.schemas);
-    flows = new NamedFlowsService(graph, rules, {} as never, directory, { emit: jest.fn() } as never, encryption);
+    flows = new NamedFlowsService(
+      graph,
+      rules,
+      {} as never,
+      directory,
+      { emit: jest.fn() } as never,
+      encryption,
+      noFlowEditSessions(),
+    );
   });
   afterEach(() => jest.restoreAllMocks());
   afterAll(() => rig.stop());

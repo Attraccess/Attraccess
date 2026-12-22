@@ -103,12 +103,12 @@ Ein **Pfad** wählt einen Wert aus. Eine **Vorlage** erzeugt Text. Verwenden Sie
 
 | Einstellung                                 | Beispiel                                          | Bedeutung                                  |
 | ------------------------------------------- | ------------------------------------------------- | ------------------------------------------ |
-| **Wenn → Payload-Pfad**                     | `device.data.payload.temperature`                 | Temperatur direkt lesen                    |
+| **Wenn → Wert aus den Daten**               | `device.data.payload.temperature`                 | Temperatur direkt lesen                    |
 | **Payload setzen → Schlüssel**              | `reading.temperature`                             | Verschachteltes Feld schreiben             |
-| **Variablen lesen → Payload-Pfad**          | `limits.temperature`                              | Gespeicherten Wert in dieses Feld kopieren |
+| **Variablen lesen → Name in den Daten**     | `limits.temperature`                              | Gespeicherten Wert in dieses Feld kopieren |
 | **Gerät steuern → eine Eingabe der Aktion** | `Temperatur: {{device.data.payload.temperature}}` | Text aus den aktuellen Daten erzeugen      |
 
-Setzen Sie keine `{{ }}` um einen **Wenn**-Pfad. Der Vergleichswert ist entweder wörtlicher Text oder ein weiterer Payload-Pfad, je nach Schalter **Vergleichswert ist ein Payload-Pfad**. Er ist keine Vorlage.
+Setzen Sie keine `{{ }}` um einen **Wenn**-Pfad. Der Vergleichswert ist entweder wörtlicher Text oder ein weiterer Payload-Pfad, je nach Schalter **Vergleichswert aus den Daten lesen**. Er ist keine Vorlage.
 
 ### Vorlagensyntax
 
@@ -122,7 +122,7 @@ Einstellungen mit Vorlagenunterstützung verwenden [Handlebars-Ausdrücke](https
 | `{{device.data.payload.missing}}`     | Leerer Text                         |
 | `{{json device.data.payload}}`        | `{"temperature":42,"running":true}` |
 
-Verschachtelte Werte verwenden Punkte. Schlüssel, die selbst Punkte enthalten, werden mit Klammern angesprochen: Der Variablenschlüssel `machine.mode` wird mit `{{variables.resource.[machine.mode]}}` gelesen. Ein numerischer Formularpfad lässt sich als `{{formSubmissions.[12].answers.[34].value}}` schreiben.
+Verschachtelte Werte verwenden Punkte. Schlüssel, die Punkte oder Leerzeichen enthalten, werden mit Klammern angesprochen: Der Variablenschlüssel `machine.mode` wird mit `{{variables.resource.[machine.mode]}}` gelesen, ein Gerätefeld namens `outdoor temp` mit `{{device.data.payload.[outdoor temp]}}`. Ein numerischer Formularpfad lässt sich als `{{formSubmissions.[12].answers.[34].value}}` schreiben.
 
 Handlebars bietet [eingebaute Hilfsfunktionen](https://handlebarsjs.com/guide/builtin-helpers.html), zum Beispiel:
 
@@ -131,6 +131,16 @@ Handlebars bietet [eingebaute Hilfsfunktionen](https://handlebarsjs.com/guide/bu
 ```
 
 Verwenden Sie **Wenn**-Knoten für Vergleiche und Verzweigungen. Vorlagen erzeugen Text; sie werten keine JavaScript-Ausdrücke wie `{{device.value > 40}}` aus.
+
+### Werte einfügen
+
+Sie müssen Vorlagen nicht tippen. Eine Einstellung, die Vorlagen annimmt, hat im Knotendialog **{ } Wert einfügen**. Es listet:
+
+- die Daten, die beim Schritt ankommen, aus dem [letzten Test](flows/flow-editor.md#einen-flow-testen) oder aus **Eingabedaten laden**,
+- die auslösende Ressource (`resource.*`),
+- die Flow-, Ressourcen- und globalen Variablen.
+
+Wählen Sie einen Wert, und der Editor setzt die passende Vorlage, etwa `{{resource.name}}`, an der Cursorposition ein. Schlüssel mit Leerzeichen oder Punkten erhalten Klammern. Sie können einen Wert auch aus der Spalte **Eingabe** des Dialogs in das Feld ziehen. Einstellungen, die kein Text sind, etwa Zahlen oder Ein/Aus-Schalter, haben einen Schalter zwischen festem Wert und Vorlage.
 
 ### Escaping und JSON
 
@@ -277,8 +287,8 @@ Mit `{{json someTextField}}` erhalten Sie beliebigen Text als JSON-Zeichenkette.
 
 1. Legen Sie unter **Variablen** eine Ressourcenvariable `targetTemperature` vom Typ **Zahl** mit dem Wert `40` an.
 2. Fügen Sie **Geräteereignis** mit dem Gerät „Laser-Status“ und seinem Ereignis „Status“ hinzu.
-3. Verbinden Sie **Variablen lesen**: Geltungsbereich **Ressource**, Schlüssel `targetTemperature`, Payload-Pfad `limits.temperature`.
-4. Verbinden Sie **Wenn**: Payload-Pfad `device.data.payload.temperature`, Operator `>`, aktivieren Sie **Vergleichswert ist ein Payload-Pfad**, Vergleichswert `limits.temperature`.
+3. Verbinden Sie **Variablen lesen**: Geltungsbereich **Ressource**, Schlüssel `targetTemperature`, **Name in den Daten** `limits.temperature`.
+4. Verbinden Sie **Wenn**: **Wert aus den Daten** `device.data.payload.temperature`, Operator `>`, aktivieren Sie **Vergleichswert aus den Daten lesen**, Vergleichswert `limits.temperature`.
 5. Verbinden Sie **Wahr** mit **Gerät steuern** und einer Aktion mit Texteingabe, etwa einem [Webdienst](devices/http-devices.md#aktionen) oder einer [MQTT-Nachricht](devices/mqtt-devices.md#aktionen), die Sie angelegt haben. Wählen Sie für den Text **Wert aus dem Flow nutzen** und geben Sie `Laser bei {{device.data.payload.temperature}} °C, Grenze {{limits.temperature}} °C` ein.
 
 Beim Beispielwert `42` sendet der Wahr-Zweig `Laser bei 42 °C, Grenze 40 °C`. **Wenn** wandelt Werte für `>`, `<`, `>=`, `<=` in Zahlen um; Gleichheit und Ungleichheit vergleichen Zeichenketten.

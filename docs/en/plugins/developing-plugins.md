@@ -1083,6 +1083,59 @@ Give a required slider a `default`: without one it stores nothing until the user
 
 Titles and descriptions can be translated: add `translations: { de: { title, description } }` to a property and `translations: { de: { title } }` to a `oneOf` entry. The editor uses the user's language and falls back to `title` and `description`.
 
+#### Help texts, advanced settings and values from the data
+
+The node dialog shows every property as its `title`, then its `description` as help text, then the input. Write both for people who do not know JSON or templates. A node's own `description` says in one or two plain sentences what the node does; it appears in the node catalog and the editor. These property keys change how a field is shown (typed as `PluginFlowNodeConfigProperty` in the SDK):
+
+| Key                           | Effect                                                                                                                                                                                                                                                                                                              |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `description`                 | Help text under the label. `translations: { de: { description } }` gives the German text                                                                                                                                                                                                                            |
+| `advanced: true`              | Moves the field into the collapsed **Advanced** section. Use it for rarely needed settings with a sensible `default`; the section opens by itself when such a field differs from its default                                                                                                                        |
+| `allowsTemplate: true`        | The field accepts templates such as `{{resource.name}}` and gets **{ } Insert value** and drag and drop from the node's input; a field that is not text gets a switch between a fixed value and a template. Attraccess does not render the value for you: call `context.compileTemplate(value, input)` in `execute` |
+| `overrideWithInput: '<path>'` | Lists the field in the box **Values from incoming data**: when the data reaching the node has a value at that dot path, it is used instead of the setting. Attraccess only lists the field there; `execute` must read the value itself                                                                              |
+
+```ts
+import type { PluginFlowExecutionNodeDefinition } from '@attraccess/plugins-backend-sdk';
+
+export const showMessage: PluginFlowExecutionNodeDefinition = {
+  type: 'plugin.demo.show-message',
+  label: 'Show message',
+  description: 'Shows a message on the display of the machine.',
+  inputs: ['input'],
+  outputs: ['output'],
+  configSchema: {
+    type: 'object',
+    required: ['message'],
+    properties: {
+      message: {
+        type: 'string',
+        title: 'Message',
+        description: 'Shown on the display while the machine is in use.',
+        allowsTemplate: true,
+        translations: { de: { title: 'Nachricht', description: 'Wird angezeigt, solange die Maschine läuft.' } },
+      },
+      seconds: {
+        type: 'integer',
+        title: 'Seconds',
+        description: 'How long the message stays.',
+        default: 10,
+        advanced: true,
+        overrideWithInput: 'display.seconds',
+      },
+    },
+  },
+  async execute(node, input, ctx) {
+    const message = ctx.compileTemplate(String(node.data.message ?? ''), input);
+    const fromInput = (input as { display?: { seconds?: unknown } }).display?.seconds;
+    const seconds = typeof fromInput === 'number' ? fromInput : Number(node.data.seconds ?? 10);
+    await display.show(message, seconds); // your own code
+    return { payload: input };
+  },
+};
+```
+
+`helpText` in a plugin schema is not shown; use `description`.
+
 A plugin node's `execute` receives `context.flowRunId`, which is the same for every node of one run. Combine it with the node id for idempotency keys, so a node that sends something to a device never sends it twice for one run.
 
 ### Packaging the backend

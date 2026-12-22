@@ -21,6 +21,7 @@ export function ModeSelectPropertyInput<TValue>(
       }}
     >
       {!hideLabel && <Label>{label}</Label>}
+      {description && <Description className="whitespace-pre-wrap">{description}</Description>}
       <div className="flex flex-wrap gap-x-4 gap-y-2">
         {choices.map((item) => (
           <Radio key={String(item.const)} value={String(item.const)}>
@@ -33,7 +34,6 @@ export function ModeSelectPropertyInput<TValue>(
           </Radio>
         ))}
       </div>
-      {description && <Description className="whitespace-pre-wrap">{description}</Description>}
     </RadioGroup>
   );
 }

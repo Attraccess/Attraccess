@@ -83,6 +83,7 @@ Regeln:
 
 - **`id` und alle Schlüssel bleiben gleich.** Gespeicherte Flows verweisen darauf. Nehmen Sie eine Seriennummer oder Hardware-ID, nie eine IP-Adresse oder die Position in einer Liste.
 - Alle Namen gibt es auf Englisch und Deutsch.
+- Die `description` eines Arguments einer Aktion ist der Hilfetext unter seiner Beschriftung in den Knoteneinstellungen. Jedes Argument nimmt Vorlagen an: Der Editor bietet dafür **{ } Wert einfügen**, und Attraccess setzt die Vorlage ein, bevor es `execute` aufruft.
 - Ein Gerät ohne Teile hat einen Teil mit dem Schlüssel `MAIN_DEVICE_PART` (`main`). Die Oberfläche zeigt dann keinen Teil an.
 - Schreiben Sie die Einheit in `unit` und geben Sie den Wert in dieser Einheit an. Ein Zähler, der nur wächst, hat `cumulative: true`: Ein Absinken startet dann nie einen Flow.
 - `readable: true` nur, wenn sich das Gerät selbst nach dem Wert fragen lässt. Ohne die Angabe liefert Lesen den zuletzt gemeldeten Wert.

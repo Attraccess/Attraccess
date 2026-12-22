@@ -24,6 +24,8 @@ import { postgresMigrations } from './index';
 import { DevicesInCore1797200000000 } from './1797200000000-devices-in-core';
 import { FlowEditorMode1797400000000 } from './1797400000000-flow-editor-mode';
 import { HttpAndMqttDeviceTables1797600000000 } from './1797600000000-http-and-mqtt-device-tables';
+import { FlowEditLease1798000000000 } from './1798000000000-flow-edit-lease';
+import { noFlowEditSessions } from '../../../resources/flows/edit-session/no-edit-mode.test-fixture';
 
 jest.setTimeout(180_000);
 afterAll(disposeMigratedSqliteTemplate);
@@ -382,6 +384,8 @@ describe('DevicesInCore1797200000000 (persistence)', () => {
     // The repair works on what the installation looks like after all updates: devices of their kinds.
     const runner = source.createQueryRunner();
     await new HttpAndMqttDeviceTables1797600000000().up(runner);
+    // The flow entity reads the edit-lease columns.
+    await new FlowEditLease1798000000000().up(runner);
     await runner.release();
     const finalDevices = async (kind: 'http' | 'mqtt') =>
       (
@@ -402,7 +406,15 @@ describe('DevicesInCore1797200000000 (persistence)', () => {
       const graph = new TypeOrmFlowGraphStore(source, unitOfWorkFor(source), audit as never);
       const directory = new TypeOrmFlowResourceDirectory(source);
       const rules = new ResourceFlowsService(graph, directory, rig.schemas);
-      const flows = new NamedFlowsService(graph, rules, audit as never, directory, new EventEmitter2(), encryption);
+      const flows = new NamedFlowsService(
+        graph,
+        rules,
+        audit as never,
+        directory,
+        new EventEmitter2(),
+        encryption,
+        noFlowEditSessions(),
+      );
       const repairs = new FlowRepairService(flows, rules, graph, encryption, rig.registry);
       const validator = new FlowDocumentValidatorService(rules, rig.registry);
       const owner = flowsOfResource(laser);

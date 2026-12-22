@@ -30,6 +30,7 @@ import { ResourceFlowsService } from './resource-flows.service';
 import { ResourceFlowVariablesService } from './variables/resource-flow-variables.service';
 import { TypeOrmSettingsRows } from '../../database/adapters/settings/typeorm-settings-rows';
 import { createTestDataSource, closeTestDataSource } from '../../test-utils/test-database';
+import { noFlowEditSessions } from './edit-session/no-edit-mode.test-fixture';
 
 const T = ResourceFlowNodeType;
 const tokenActor = auditActorOf({ id: 3, authenticationMethod: 'api-token', apiTokenId: 12 });
@@ -86,6 +87,7 @@ describe('flow audit rows in migrated storage', () => {
       resourceDirectory,
       new EventEmitter2(),
       {} as never,
+      noFlowEditSessions(),
     );
     variables = new ResourceFlowVariablesService(new TypeOrmFlowVariableStore(source), new EventEmitter2(), audit);
   });
