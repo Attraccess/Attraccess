@@ -31,7 +31,7 @@ vi.mock('../lib/dev-serve-features.mts', async (original) => ({
   ensureMatterToken: state.token,
   loadChoices: state.load,
   saveChoices: state.save,
-  licenseServerOffByDefault: state.licenseOff,
+  licenseServerUnset: state.licenseOff,
 }));
 vi.mock('./dev-serve-picker.mts', () => ({ pickFeatures: state.pick }));
 vi.mock('./dev-license.mts', async (original) => ({
@@ -437,15 +437,15 @@ describe('development server launcher', () => {
     await expect(main()).rejects.toThrow('Could not prepare the development database');
     expect(state.spawn).not.toHaveBeenCalled();
   });
-  it('turns the license server off for the API unless it is configured', async () => {
-    vi.stubEnv('LICENSE_SERVER_ENABLED', '');
+  it('keeps the API away from the production license server unless one is configured', async () => {
+    vi.stubEnv('LICENSE_SERVER_URL', '');
     vi.spyOn(process, 'argv', 'get').mockReturnValue(['node', 'script', '--only=api']);
     await main();
     expect(state.licenseOff).toHaveBeenCalledWith(expect.stringMatching(/\.env$/), expect.any(Object));
-    expect(state.spawn.mock.calls[0][2].env.LICENSE_SERVER_ENABLED).toBe('false');
+    expect(state.spawn.mock.calls[0][2].env.LICENSE_SERVER_URL).toBe('http://127.0.0.1:9');
     state.licenseOff.mockReturnValue(false);
     await main();
-    expect(state.spawn.mock.calls[1][2].env.LICENSE_SERVER_ENABLED).toBe('');
+    expect(state.spawn.mock.calls[1][2].env.LICENSE_SERVER_URL).toBe('');
   });
   it('enables the terminal UI explicitly', async () => {
     vi.spyOn(process, 'argv', 'get').mockReturnValue(['node', 'script', '--tui']);

@@ -67,8 +67,8 @@ STORAGE="$RUN_DIR/storage"; mkdir -p "$STORAGE"
 DATABASE_URL="$(node "$HERE/../hil/throwaway-db.mjs" create)" || { echo "Cannot create the throwaway database: set HIL_DATABASE_ADMIN_URL" >&2; exit 1; }
 export DATABASE_URL
 export WIRETAP_FILE="$RUN_DIR/wiretap.jsonl" WIRETAP_DROP="$RUN_DIR/drop.arm"
-# A lab run never contacts the license server, even with a .env older than its LICENSE_SERVER_ENABLED=false line.
-(cd "$ROOT" && LICENSE_SERVER_ENABLED="${LICENSE_SERVER_ENABLED:-false}" STORAGE_ROOT="$STORAGE" PORT="$API_PORT" LOG_LEVELS=error,warn,log,debug LOG_DESTINATIONS=console \
+# A lab run never contacts the license server, even with a .env that names none.
+(cd "$ROOT" && LICENSE_SERVER_URL="${LICENSE_SERVER_URL:-http://127.0.0.1:9}" STORAGE_ROOT="$STORAGE" PORT="$API_PORT" LOG_LEVELS=error,warn,log,debug LOG_DESTINATIONS=console \
   nohup node -r "$HERE/wiretap.cjs" --env-file="$ROOT/.env" dist/apps/api/main.js >"$RUN_DIR/api.log" 2>&1 &
   echo $! >"$RUN_DIR/api.pid")
 python3 "$HERE/wireproxy.py" --target-port "$API_PORT" --capture "$RUN_DIR/wire.jsonl" --ready "$RUN_DIR/proxy.json" >"$RUN_DIR/proxy.log" 2>&1 &
@@ -115,7 +115,6 @@ if [[ -z "${LAB_PYTHON:-}" ]]; then
   target="$(grep -ao '"/[^"]*/bin/labgrid-client"' "$(readlink -f "$client")" | tr -d '"' | head -1 || true)"
   LAB_PYTHON="$(dirname "${target:-$client}")/python3"
 fi
-AUTH_SESSION_SECRET="$(node --env-file="$ROOT/.env" -e 'process.stdout.write(process.env.AUTH_SESSION_SECRET ?? "")')"
 
 echo
 echo "API on :$API_PORT (reader connects through the proxy on :$PROXY_PORT). Claiming $PLACE ..."
@@ -123,7 +122,7 @@ status=0
 cd "$RUN_DIR"  # labgrid writes its session artifacts to ./lab-artifacts
 GRPC_ENABLE_FORK_SUPPORT=0 RUN_DIR="$RUN_DIR" READER_IMAGE="$READER_IMAGE" EMULATOR_IMAGE="${EMULATOR_IMAGE:-}" \
   API_URL="http://127.0.0.1:$API_PORT" API_PORT="$API_PORT" READER_API_PORT="$PROXY_PORT" \
-  API_HOST="${API_HOST:-}" AUTH_SESSION_SECRET="$AUTH_SESSION_SECRET" READER_VARIANT="$VARIANT" \
+  API_HOST="${API_HOST:-}" STORAGE_ROOT="$STORAGE" READER_VARIANT="$VARIANT" \
   labgrid-client -x "$COORDINATOR" -p "$PLACE" session --purpose "Attractap real-card session ($STAMP)" \
     --wait-timeout "${WAIT_TIMEOUT:-900}" -- "$LAB_PYTHON" "$HERE/session.py" "$@" || status=$?
 

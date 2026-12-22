@@ -103,18 +103,20 @@ export function ensureMatterToken(envFile: string, env: NodeJS.ProcessEnv = proc
   return token;
 }
 
-export const LICENSE_SERVER_ENABLED_ENV = 'LICENSE_SERVER_ENABLED';
+export const LICENSE_SERVER_URL_ENV = 'LICENSE_SERVER_URL';
+/** Nothing listens on the discard port: a development API that is told to connect reaches no license server. */
+export const NO_LICENSE_SERVER_URL = 'http://127.0.0.1:9';
 
 /**
- * Whether the launcher must turn the license server off for the API. A development API never contacts the production
- * license server unless asked to: `.env.example` writes `LICENSE_SERVER_ENABLED=false`, but `.env` files created
- * before that line existed lack it, and the API's default is on. A value set in the environment or in `.env` (not
- * blank, which the API treats as unset) wins.
+ * Whether the launcher must point the API away from the production license server. A development API never registers
+ * there: `.env.example` writes an address nobody answers, but `.env` files created before that line existed lack it,
+ * and the API's default is the production server. A value set in the environment or in `.env` (not blank, which the
+ * API treats as unset) wins.
  */
-export function licenseServerOffByDefault(envFile: string, env: NodeJS.ProcessEnv = process.env): boolean {
-  if (env[LICENSE_SERVER_ENABLED_ENV]?.trim()) return false;
+export function licenseServerUnset(envFile: string, env: NodeJS.ProcessEnv = process.env): boolean {
+  if (env[LICENSE_SERVER_URL_ENV]?.trim()) return false;
   const text = existsSync(envFile) ? readFileSync(envFile, 'utf8') : '';
-  return !readDotenvValue(text, LICENSE_SERVER_ENABLED_ENV);
+  return !readDotenvValue(text, LICENSE_SERVER_URL_ENV);
 }
 
 /** The choices of the last interactive launch, or undefined when there are none or they cannot be read. */
