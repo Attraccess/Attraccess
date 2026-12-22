@@ -414,7 +414,8 @@
           "output-false": "Falsch"
         },
         "preview": {
-          "summary": "Bedingung"
+          "summary": "Bedingung",
+          "notConfigured": "Nicht eingerichtet"
         },
         "config": {
           "path": {
@@ -623,11 +624,11 @@
               },
               "failureBehavior": {
                 "label": "Bei Fehler",
-                "helpText": "Flow abbrechen protokolliert den Fehler und stoppt die auslösende Operation. Über Fehlerausgang fortsetzen protokolliert den Fehler und sendet die ursprüngliche Eingabe plus flowError {kind, message} über Fehler. Protokollieren und fortsetzen protokolliert den Fehler und sendet die unveränderte Eingabe über Ausgabe.",
+                "helpText": "Flow abbrechen protokolliert den Fehler und stoppt die auslösende Operation. Fehlerausgang nutzen protokolliert den Fehler und sendet die ursprüngliche Eingabe plus flowError {kind, message} über Fehler. Protokollieren und weiter protokolliert den Fehler und sendet die unveränderte Eingabe über Ausgabe.",
                 "enum": {
                   "fail-flow": "Flow abbrechen",
-                  "failure-output": "Über Fehlerausgang fortsetzen",
-                  "log-and-continue": "Protokollieren und fortsetzen"
+                  "failure-output": "Fehlerausgang nutzen",
+                  "log-and-continue": "Protokollieren und weiter"
                 }
               }
             },
@@ -677,7 +678,7 @@
             },
             "config": {
               "baselineValue": {
-                "label": "Baseline-Wert",
+                "label": "Basiswert",
                 "helpText": "Nur für Zähler, die sich nicht zurücksetzen lassen: der aktuelle Gesamtstand. Der Verbrauch wird ab diesem Wert gezählt. Leer lassen, wenn der Zähler zurückgesetzt wurde."
               },
               "source": {
@@ -690,7 +691,7 @@
               }
             },
             "preview": {
-              "baselineValue": "Ausgangsstand",
+              "baselineValue": "Basiswert",
               "source": "Quelle"
             }
           },

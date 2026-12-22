@@ -27,6 +27,7 @@ import { EdgeWithDeleteButton } from './edgeWithDeleteButton';
 import { useCanvasInteractionMode } from './canvas/useCanvasInteractionMode';
 import { useFlowKeyboardShortcuts } from './canvas/useFlowKeyboardShortcuts';
 import { useFlowLayoutActions } from './canvas/useFlowLayoutActions';
+import { FLOW_MIN_ZOOM, useToolbarFitPadding } from './canvas/useToolbarFitPadding';
 import { useFlowNodeDrop } from './canvas/useFlowNodeDrop';
 import { useFlowRunFeedback } from './canvas/useFlowRunFeedback';
 import { useFlowContext } from './context/index';
@@ -76,7 +77,8 @@ export function FlowEditorCanvas(props: Readonly<Props>) {
   // does not know yet. So the canvas mounts once the schemas are in; until then the loading overlay covers it.
   const nodeSchemasPending = !useNodeSchemasSettled(owner);
   const showLoading = isFlowLoading || nodeSchemasPending;
-  const { layout, addStartNode } = useFlowLayoutActions();
+  const { toolbarRef, fitViewOptions } = useToolbarFitPadding();
+  const { layout, addStartNode } = useFlowLayoutActions(fitViewOptions);
   const { onDragOver, onDropNode } = useFlowNodeDrop();
   const { flowIsRunning, confettiEnabled, setConfettiEnabled } = useFlowRunFeedback();
   const { interactionMode, setInteractionMode, panOnDrag, selectionOnDrag } = useCanvasInteractionMode();
@@ -143,20 +145,22 @@ export function FlowEditorCanvas(props: Readonly<Props>) {
               multiSelectionKeyCode="Shift"
               colorMode={resolvedTheme}
               fitView
-              // ponytail: fixed floor, derive it from the graph bounding box if 0.02 ever bites.
-              // React Flow's default minZoom of 0.5 clamps fitView on flows taller than the pane,
-              // which then centres on the bounding box and parks the viewport in a gap between
-              // nodes - the canvas looks empty even though every node is rendered.
-              minZoom={0.02}
+              fitViewOptions={fitViewOptions}
+              minZoom={FLOW_MIN_ZOOM}
               defaultEdgeOptions={{ style: { strokeWidth: 4 } }}
               nodeTypes={flowNodeTypes}
               edgeTypes={edgeTypes}
             >
-              <Controls />
-              <FlowNodeQuerySelection key={flowOwnerKey(owner)} nodes={nodes} setNodes={setNodes} />
+              <Controls fitViewOptions={fitViewOptions} />
+              <FlowNodeQuerySelection
+                key={flowOwnerKey(owner)}
+                nodes={nodes}
+                setNodes={setNodes}
+                fitViewOptions={fitViewOptions}
+              />
               <Background variant={BackgroundVariant.Dots} gap={12} size={1} />
 
-              <Panel position="top-right" className="flex flex-row flex-wrap gap-2">
+              <Panel ref={toolbarRef} position="top-right" className="flex flex-row flex-wrap gap-2">
                 <ButtonGroup>
                   <Button
                     isIconOnly

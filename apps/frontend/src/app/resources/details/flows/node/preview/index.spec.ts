@@ -165,3 +165,34 @@ it('selects exact and base locale overrides with safe fallback to plain strings'
   expect(rows('fr')).toEqual([{ label: 'Action', value: 'Turn OFF' }]);
   expect(rows('es')).toEqual([{ label: 'Action', value: 'Turn OFF' }]);
 });
+
+describe('If preview', () => {
+  const value = (translations: object, data: Record<string, unknown> | null) => {
+    const translate = (key: string) => String(get(translations, key));
+    const [row] = getNodePreviewRows(Type.PROCESSING_IF, translate, data && { data });
+    return 'value' in row ? row.value : undefined;
+  };
+
+  it.each([
+    ['en', en, 'Not configured'],
+    ['de', de, 'Nicht eingerichtet'],
+  ])('says the condition is not set up (%s)', (_, translations, placeholder) => {
+    for (const data of [
+      null,
+      {},
+      { path: 'power' },
+      { comparisonOperator: '>' },
+      { path: '', comparisonOperator: '>' },
+    ]) {
+      expect(value(translations, data)).toBe(placeholder);
+    }
+  });
+
+  it('shows a dash for a missing comparison value, and a complete condition as it is', () => {
+    const condition = { path: 'power', comparisonOperator: '>' };
+    expect(value(en, condition)).toBe('power > -');
+    expect(value(en, { ...condition, comparisonValue: '' })).toBe('power > -');
+    expect(value(en, { ...condition, comparisonValue: 0 })).toBe('power > 0');
+    expect(value(en, { ...condition, comparisonValue: '5' })).toBe('power > 5');
+  });
+});

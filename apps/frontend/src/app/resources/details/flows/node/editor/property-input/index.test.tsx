@@ -109,7 +109,9 @@ it('initializes object array defaults and edits row properties', async () => {
     />,
   );
   await user.click(screen.getByRole('button', { name: 'Add' }));
-  const name = screen.getByPlaceholderText('Name');
+  const name = screen.getByRole('textbox', { name: 'Name' });
+  expect(screen.getByText('Name').tagName).toBe('LABEL');
+  expect(name).not.toHaveAttribute('placeholder');
   expect(name).toHaveValue('initial');
   await user.clear(name);
   await user.type(name, 'updated');
@@ -172,4 +174,21 @@ it('leaves no empty description below a choice that has none', () => {
   expect(container.querySelector('.whitespace-pre-wrap')).toBeNull();
   rerender(<Editor key="other" schema={choice} initial="gone" />);
   expect(screen.getByText('nodes.genericConfig.selectAvailableOption')).toBeInTheDocument();
+});
+
+it('labels plain list entries without a title or text with the list and their number', () => {
+  render(
+    <PropertyInput
+      nodeType="plugin.example.node"
+      name="names"
+      schema={{ type: 'array', title: 'Names', items: { type: 'string' } } as Property<unknown>}
+      value={['first', 'other']}
+      onChange={vi.fn()}
+      tNodeTranslations={(key) => key}
+      tNodeExists={() => false}
+      isRequired={false}
+    />,
+  );
+  expect(screen.getByRole('textbox', { name: 'Names 2' })).toHaveValue('other');
+  expect(screen.getByText('Names 1').tagName).toBe('LABEL');
 });

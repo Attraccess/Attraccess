@@ -164,6 +164,17 @@ export function ArrayPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
   const emptyText = textOf('empty');
   const addText = textOf('add');
 
+  // Every field of a list entry shows a label. One with neither a title nor a text (a plugin's) is named `fallback`.
+  const language = useTranslationState((state) => state.language);
+  const withFallbackTitle = (schema: Property<unknown>, fieldName: string, fallback: string): Property<unknown> =>
+    localizeProperty(schema, language).title ||
+    !tNodeExists ||
+    tNodeExists(`nodes.${nodeType}.config.${fieldName}.label`)
+      ? schema
+      : { ...schema, title: fallback };
+  // The list itself may have neither too.
+  const listName = schema.title ?? (tNodeExists?.(`nodes.${nodeType}.config.${name}.label`) === false ? name : label);
+
   let content;
   if (arrayValue.length === 0) {
     content = <p className="text-sm text-default-500">{emptyText}</p>;
@@ -185,7 +196,7 @@ export function ArrayPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
                       tNodeTranslations={t}
                       tNodeExists={tNodeExists}
                       name={name + '.items.' + propName}
-                      schema={propSchema as Property<unknown>}
+                      schema={withFallbackTitle(propSchema as Property<unknown>, name + '.items.' + propName, propName)}
                       value={(row as Record<string, unknown>)?.[propName]}
                       onChange={(newItemPropValue, refreshesSchema) => {
                         const newArrayValue = [...arrayValue] as Array<Record<string, unknown>>;
@@ -196,7 +207,6 @@ export function ArrayPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
                         onChange(newArrayValue as TValue, refreshesSchema);
                       }}
                       isRequired={items.required?.includes(propName) ?? false}
-                      hideLabel
                     />
                   ))}
                 </>
@@ -206,7 +216,11 @@ export function ArrayPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
                   tNodeTranslations={t}
                   tNodeExists={tNodeExists}
                   name={name + '.items'}
-                  schema={items as unknown as Property<unknown>}
+                  schema={withFallbackTitle(
+                    items as unknown as Property<unknown>,
+                    name + '.items',
+                    `${listName} ${index + 1}`,
+                  )}
                   value={row as unknown}
                   onChange={(newItemValue, refreshesSchema) => {
                     const newArrayValue = [...arrayValue];
@@ -214,7 +228,6 @@ export function ArrayPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
                     onChange(newArrayValue as TValue, refreshesSchema);
                   }}
                   isRequired={false}
-                  hideLabel
                 />
               ) : null}
             </div>
