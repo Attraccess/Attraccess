@@ -16,10 +16,10 @@ interface Reload {
   timer?: ReturnType<typeof setTimeout>;
   /** The latest attempt: what an earlier one still finds out is ignored. */
   attempt: number;
-  /** Refreshes running for the server: they replace the connection themselves. */
+  /** Running refreshes this reload waits for: they replace the connection themselves. */
   refreshes: number;
-  /** A failed refresh ended the connection, which was the sign that something uses the server. */
-  isRefreshOwed: boolean;
+  /** A refresh failed: its connection is still wanted, even if nothing else shows a use of the server. */
+  isWanted: boolean;
   hasWarned: boolean;
 }
 
@@ -41,32 +41,34 @@ export class ServerReloads {
 
   /** Resolves after the first attempt. */
   start(serverId: number): Promise<void> {
+    const isWanted = this.pending.get(serverId)?.isWanted ?? false;
     this.cancel(serverId);
-    const reload: Reload = { attempt: 0, refreshes: 0, isRefreshOwed: false, hasWarned: false };
+    const reload: Reload = { attempt: 0, refreshes: 0, isWanted, hasWarned: false };
     this.pending.set(serverId, reload);
     return this.attempt(serverId, reload);
   }
 
   /** Runs a refresh of the connection. A pending reload waits for it: it is done if that succeeds, else it goes on. */
   async duringRefresh(serverId: number, refresh: () => Promise<void>): Promise<void> {
-    const reload = this.pending.get(serverId);
-    if (!reload) return refresh();
-    reload.refreshes++;
-    // What a lookup running now finds is older than what the refresh loads.
-    reload.attempt++;
-    clearTimeout(reload.timer);
+    const waiting = this.pending.get(serverId);
+    if (waiting) {
+      waiting.refreshes++;
+      // What a lookup running now finds is older than what the refresh loads.
+      waiting.attempt++;
+      clearTimeout(waiting.timer);
+    }
     let succeeded = false;
     try {
       await refresh();
       succeeded = true;
     } finally {
-      reload.refreshes--;
-      if (this.pending.get(serverId) === reload) {
+      // Another one after an edit during the refresh: that one goes on by itself.
+      const reload = this.pending.get(serverId);
+      if (reload && !succeeded) reload.isWanted = true;
+      if (waiting) waiting.refreshes--;
+      if (reload && reload === waiting) {
         if (succeeded) this.cancel(serverId);
-        else {
-          reload.isRefreshOwed = true;
-          if (reload.refreshes === 0) this.schedule(serverId, reload);
-        }
+        else if (reload.refreshes === 0) this.schedule(serverId, reload);
       }
     }
   }
@@ -85,7 +87,7 @@ export class ServerReloads {
   }
 
   private isNeeded(serverId: number, reload: Reload): boolean {
-    return reload.isRefreshOwed || this.context.isUsed(serverId);
+    return reload.isWanted || this.context.isUsed(serverId);
   }
 
   private async attempt(serverId: number, reload: Reload): Promise<void> {

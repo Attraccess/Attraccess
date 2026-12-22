@@ -389,6 +389,50 @@ describe('the shared connection to an MQTT server', () => {
       expect(service.isConnected(1)).toBe(true);
     });
 
+    it('goes on for an edit after a failed refresh of a connection without subscriptions', async () => {
+      await service.connect(1);
+      jest.useFakeTimers({ doNotFake: ['setImmediate'] });
+      find.mockRejectedValueOnce(down).mockRejectedValueOnce(down);
+      await edit();
+      await expect(service.refreshConnection(1)).rejects.toThrow('database is down');
+      await edit();
+      expect(connections).toHaveLength(2);
+      expect(service.isConnected(1)).toBe(true);
+      expect(jest.getTimerCount()).toBe(0);
+    });
+
+    it('goes on for an edit during a refresh of a connection without subscriptions that then fails', async () => {
+      await service.connect(1);
+      jest.useFakeTimers({ doNotFake: ['setImmediate'] });
+      const { fail } = slowLookup();
+      const refreshed = expect(service.refreshConnection(1)).rejects.toThrow('database is down');
+      await settled();
+      find.mockRejectedValueOnce(down);
+      await edit();
+      fail(down);
+      await refreshed;
+      await retried();
+      expect(connections).toHaveLength(2);
+      expect(service.isConnected(1)).toBe(true);
+      expect(jest.getTimerCount()).toBe(0);
+    });
+
+    it('waits for the last of two overlapping refreshes', async () => {
+      await edited();
+      opens = false;
+      const overtaken = expect(service.refreshConnection(1)).rejects.toThrow('MQTT connection was replaced');
+      await settled();
+      const refreshed = service.refreshConnection(1);
+      await overtaken;
+      await settled();
+      await retried();
+      connections[2].open();
+      await refreshed;
+      await retried();
+      expect(connections).toHaveLength(3);
+      expect(jest.getTimerCount()).toBe(0);
+    });
+
     it('replaces a refresh that timed out once, and leaves later ones to their client', async () => {
       await edited();
       await refreshTimesOut();
