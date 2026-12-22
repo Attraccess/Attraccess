@@ -25,6 +25,7 @@ vi.mock('../../../utils/reloadPage', () => ({ reloadPage: state.reload }));
 vi.mock('react-qrcode-logo', () => ({ QRCode: ({ value }: { value: string }) => <output>{value}</output> }));
 vi.mock('@attraccess/react-query-client', () => ({
   useGetTwoFactorStatusKey: 'GetTwoFactorStatus',
+  useGetIdentityCheckOptionsKey: 'GetIdentityCheckOptions',
   useGetTwoFactorStatus: () => ({
     data: state.status,
     isLoading: state.loading,
@@ -50,6 +51,13 @@ function App({ signedIn = true }: { signedIn?: boolean }) {
   );
 }
 
+const renderCard = () =>
+  render(<TwoFactorCard />, {
+    wrapper: ({ children }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>,
+  });
+const identityCheckRefreshed = () =>
+  expect(queryClient.invalidateQueries).toHaveBeenCalledWith({ queryKey: ['GetIdentityCheckOptions'] });
+
 async function verifySetup() {
   fireEvent.click(screen.getByRole('button', { name: /setup\.(recoveryS|s)tartButton/ }));
   await screen.findByDisplayValue('TESTSECRET');
@@ -73,7 +81,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 it('shows policy requirements and completes verified enrollment', async () => {
-  render(<TwoFactorCard />);
+  renderCard();
   expect(screen.getByText('policy.requiredWarning')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'setup.startButton' }));
   expect(await screen.findByDisplayValue('TESTSECRET')).toHaveAttribute('readonly');
@@ -83,12 +91,13 @@ it('shows policy requirements and completes verified enrollment', async () => {
   await waitFor(() => expect(state.verify).toHaveBeenCalledWith({ body: { code: '123456' } }));
   await waitFor(() => expect(state.toast).toHaveBeenCalledWith({ title: 'success.enabled', type: 'success' }));
   expect(state.refetch).toHaveBeenCalledOnce();
+  identityCheckRefreshed();
   expect(screen.queryByDisplayValue('TESTSECRET')).toBeNull();
 });
 it('keeps enrollment details after verification failure and allows regeneration', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
   state.verify.mockRejectedValueOnce(new Error('invalid code'));
-  render(<TwoFactorCard />);
+  renderCard();
   fireEvent.click(screen.getByRole('button', { name: 'setup.startButton' }));
   await screen.findByDisplayValue('TESTSECRET');
   fireEvent.change(screen.getByLabelText('setup.codeLabel'), { target: { value: '111111' } });
@@ -102,7 +111,7 @@ it('keeps enrollment details after verification failure and allows regeneration'
 it('reports setup failure without exposing an incomplete setup', async () => {
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
   state.start.mockRejectedValueOnce(new Error('network'));
-  render(<TwoFactorCard />);
+  renderCard();
   fireEvent.click(screen.getByRole('button', { name: 'setup.startButton' }));
   await waitFor(() => expect(state.toast).toHaveBeenCalledWith({ title: 'errors.setupFailed', type: 'error' }));
   expect(screen.queryByLabelText('setup.codeLabel')).toBeNull();
@@ -111,7 +120,7 @@ it('requires a code to disable, preserves it on failure and clears it after succ
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
   state.status.enabled = true;
   state.disable.mockRejectedValueOnce(new Error('invalid code'));
-  render(<TwoFactorCard />);
+  renderCard();
   expect(screen.queryByText('policy.requiredWarning')).toBeNull();
   expect(screen.getByRole('button', { name: 'disable.button' })).toBeDisabled();
   fireEvent.change(screen.getByLabelText('disable.codeLabel'), { target: { value: '123456' } });
@@ -122,10 +131,11 @@ it('requires a code to disable, preserves it on failure and clears it after succ
   await waitFor(() => expect(state.toast).toHaveBeenCalledWith({ title: 'success.disabled', type: 'success' }));
   expect(state.disable).toHaveBeenLastCalledWith({ body: { code: '123456' } });
   expect(screen.getByLabelText('disable.codeLabel')).toHaveValue('');
+  identityCheckRefreshed();
 });
 it('does not show enrollment actions before status has loaded', () => {
   state.loading = true;
-  render(<TwoFactorCard />);
+  renderCard();
   expect(screen.queryByRole('button')).toBeNull();
 });
 it('shows the recovery codes after enabling, and refreshes the status only once they are confirmed', async () => {
@@ -139,6 +149,7 @@ it('shows the recovery codes after enabling, and refreshes the status only once 
   fireEvent.click(screen.getByRole('checkbox', { name: 'codesDialog.confirm' }));
   fireEvent.click(screen.getByRole('button', { name: 'codesDialog.done' }));
   await waitFor(() => expect(queryClient.invalidateQueries).toHaveBeenCalledWith({ queryKey: ['GetTwoFactorStatus'] }));
+  identityCheckRefreshed();
   await waitFor(() => expect(screen.queryByText('ABCDE-FGHJK')).toBeNull());
   expect(state.reload).not.toHaveBeenCalled();
 });
@@ -176,19 +187,19 @@ it('keeps the codes of a completed recovery when the app signs out, then sends t
 });
 it('shows how many recovery codes are left and warns when none are', () => {
   state.status = { enabled: true, required: false, recoveryRequired: false, recoveryCodesRemaining: 4 };
-  const view = render(<TwoFactorCard />);
+  const view = renderCard();
   expect(screen.getByText('codes.remaining')).toBeTruthy();
   expect(screen.queryByText('codes.noneHint')).toBeNull();
   view.unmount();
 
   state.status = { enabled: true, required: false, recoveryRequired: false, recoveryCodesRemaining: 0 };
-  render(<TwoFactorCard />);
+  renderCard();
   expect(screen.getByText('codes.remainingNone')).toBeTruthy();
   expect(screen.getByText('codes.noneHint')).toBeTruthy();
 });
 it('generates new recovery codes with a current authenticator code and shows them in the dialog', async () => {
   state.status = { enabled: true, required: false, recoveryRequired: false, recoveryCodesRemaining: 2 };
-  render(<TwoFactorCard />);
+  renderCard();
   const generate = screen.getByRole('button', { name: 'codes.generateButton' });
   expect(generate).toBeDisabled();
   fireEvent.change(screen.getByLabelText('codes.codeLabel'), { target: { value: '654321' } });

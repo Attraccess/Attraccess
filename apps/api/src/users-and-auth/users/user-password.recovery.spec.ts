@@ -1,4 +1,5 @@
-import { ForbiddenException } from '@nestjs/common';
+import { ForbiddenException, Logger } from '@nestjs/common';
+import { PasswordPolicyViolationException } from '../password-policy/password-policy.errors';
 import { MailboxLimitReachedException } from '../rate-limiting/exceptions';
 import { RECOVERY_CHAIN_BLOCK_MS } from '../auth/two-factor-recovery/recovery-constants';
 import { UserPasswordService } from './user-password.service';
@@ -18,7 +19,11 @@ describe('UserPasswordService two-factor recovery rules (ATT-1471)', () => {
     isSSOUser: jest.fn(),
     consumePasswordResetToken: jest.fn(),
   };
-  const authService = { generatePasswordResetToken: jest.fn(), changePassword: jest.fn() };
+  const authService = {
+    generatePasswordResetToken: jest.fn(),
+    changePassword: jest.fn(),
+    notifyPasswordChanged: jest.fn(),
+  };
   const emailService = { sendPasswordResetEmail: jest.fn(), assertSmtpConfigured: jest.fn() };
   const tokenHash = { hashToken: jest.fn((token: string) => `hashed-${token}`) };
   const policy = { validate: jest.fn(), resolveRole: jest.fn() };
@@ -29,6 +34,17 @@ describe('UserPasswordService two-factor recovery rules (ATT-1471)', () => {
   };
   const notices = { passwordResetBlocked: jest.fn().mockResolvedValue(undefined) };
   const mailLimits = { countMail: jest.fn(), forget: jest.fn() };
+  let lockHeld = false;
+  const bruteForce = {
+    runAccountAttempt: jest.fn(async (_userId: number, attempt: () => Promise<unknown>) => {
+      lockHeld = true;
+      try {
+        return await attempt();
+      } finally {
+        lockHeld = false;
+      }
+    }),
+  };
   const service = new UserPasswordService(
     usersService as never,
     authService as never,
@@ -38,6 +54,7 @@ describe('UserPasswordService two-factor recovery rules (ATT-1471)', () => {
     recoveryStore as never,
     notices as never,
     mailLimits as never,
+    bruteForce as never,
   );
   /** The request is answered first; this waits for the work behind it. */
   const requestReset = async (email: string) => {
@@ -58,6 +75,7 @@ describe('UserPasswordService two-factor recovery rules (ATT-1471)', () => {
     usersService.consumePasswordResetToken.mockResolvedValue(true);
     authService.generatePasswordResetToken.mockResolvedValue('raw-token');
     authService.changePassword.mockResolvedValue(undefined);
+    authService.notifyPasswordChanged.mockResolvedValue(undefined);
     tokenHash.hashToken.mockImplementation((token: string) => `hashed-${token}`);
     policy.validate.mockResolvedValue({ ok: true });
     recoveryStore.getUserState.mockResolvedValue(state(null));
@@ -155,7 +173,9 @@ describe('UserPasswordService two-factor recovery rules (ATT-1471)', () => {
     it('records the reset by email so an administrator recovery has to wait 7 days', async () => {
       await service.changePasswordViaResetToken(7, body);
 
-      expect(authService.changePassword).toHaveBeenCalledWith(expect.objectContaining({ id: 7 }), body.password);
+      expect(authService.changePassword).toHaveBeenCalledWith(expect.objectContaining({ id: 7 }), body.password, {
+        onReplaced: undefined,
+      });
       expect(recoveryStore.markPasswordResetByEmail).toHaveBeenCalledWith(7, expect.any(Date));
       expect(mailLimits.forget).toHaveBeenCalledWith('passwordReset', 'sam@example.test');
     });
@@ -182,18 +202,17 @@ describe('UserPasswordService two-factor recovery rules (ATT-1471)', () => {
 
   describe('setting a password', () => {
     const body = { password: 'Correct-Horse-9!battery' };
-    const admin = { id: 1, effectivePermissions: new Set(['users.update']) };
 
     it('limits a recovery to the method in person for 7 days after an administrator set the password', async () => {
-      await service.setUserPassword(7, body as never, admin as never);
+      await service.setUserPassword(7, body as never);
 
       expect(recoveryStore.markPasswordSetByAdmin).toHaveBeenCalledWith(7, expect.any(Date));
     });
 
     it('records it even when the password-changed email fails afterwards', async () => {
-      authService.changePassword.mockRejectedValue(new Error('SMTP down'));
+      authService.notifyPasswordChanged.mockRejectedValue(new Error('SMTP down'));
 
-      await expect(service.setUserPassword(7, body as never, admin as never)).rejects.toThrow('SMTP down');
+      await expect(service.setUserPassword(7, body as never)).rejects.toThrow('SMTP down');
 
       expect(recoveryStore.markPasswordSetByAdmin).toHaveBeenCalledWith(7, expect.any(Date));
     });
@@ -201,21 +220,68 @@ describe('UserPasswordService two-factor recovery rules (ATT-1471)', () => {
     it('still lets an administrator set a password during the 7 days after a recovery', async () => {
       recoveryStore.getUserState.mockResolvedValue(state(new Date(Date.now() - DAY)));
 
-      await service.setUserPassword(7, body as never, admin as never);
+      await service.setUserPassword(7, body as never);
 
-      expect(authService.changePassword).toHaveBeenCalledWith(expect.objectContaining({ id: 7 }), body.password);
+      expect(authService.changePassword).toHaveBeenCalledWith(expect.objectContaining({ id: 7 }), body.password, {
+        onReplaced: undefined,
+      });
     });
 
     it('does not limit anything when users change their own password', async () => {
-      await service.setUserPassword(7, body as never, { id: 7 } as never);
+      const options = { keepSessionId: 'session-1' };
+      await service.changeOwnPassword(user as never, body.password, options);
 
+      expect(authService.changePassword).toHaveBeenCalledWith(user, body.password, options);
       expect(recoveryStore.markPasswordSetByAdmin).not.toHaveBeenCalled();
+      // The caller holds the lock already; taking it again would wait for itself.
+      expect(bruteForce.runAccountAttempt).not.toHaveBeenCalled();
     });
+
+    it('applies the password policy when users change their own password', async () => {
+      policy.validate.mockResolvedValue({ ok: false, errors: [] });
+
+      await expect(service.changeOwnPassword(user as never, body.password, {})).rejects.toBeInstanceOf(
+        PasswordPolicyViolationException,
+      );
+      expect(authService.changePassword).not.toHaveBeenCalled();
+    });
+
+    it('only logs when the notice about an own password change cannot be sent', async () => {
+      const logged = jest.spyOn(Logger.prototype, 'error').mockImplementation(() => undefined);
+      authService.notifyPasswordChanged.mockRejectedValue(new Error('SMTP down'));
+
+      expect(service.notifyOwnPasswordChanged(user as never)).toBeUndefined();
+      await new Promise(setImmediate);
+
+      expect(authService.notifyPasswordChanged).toHaveBeenCalledWith(user);
+      expect(logged).toHaveBeenCalledTimes(1);
+      logged.mockRestore();
+    });
+
+    it.each([
+      ['an administrator', () => service.setUserPassword(7, body as never)],
+      [
+        'a reset link',
+        () => service.changePasswordViaResetToken(7, { token: 'raw-token', password: body.password } as never),
+      ],
+    ])(
+      'lets %s replace the password only while no sign-in is checked, and sends the email after that',
+      async (_by, run) => {
+        const held: boolean[] = [];
+        authService.changePassword.mockImplementation(async () => void held.push(lockHeld));
+        authService.notifyPasswordChanged.mockImplementation(async () => void held.push(lockHeld));
+
+        await run();
+
+        expect(bruteForce.runAccountAttempt).toHaveBeenCalledWith(7, expect.any(Function));
+        expect(held).toEqual([true, false]);
+      },
+    );
 
     it('does not record a password that was not set', async () => {
       policy.validate.mockResolvedValue({ ok: false, errors: [] });
 
-      await expect(service.setUserPassword(7, body as never, admin as never)).rejects.toThrow();
+      await expect(service.setUserPassword(7, body as never)).rejects.toThrow();
 
       expect(recoveryStore.markPasswordSetByAdmin).not.toHaveBeenCalled();
     });

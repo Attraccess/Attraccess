@@ -18,6 +18,7 @@ import { DataSource } from 'typeorm';
 import { TypeOrmCredentialStore } from '../../database/adapters/auth/typeorm-credential.store';
 import { TypeOrmPasswordPolicyStore } from '../../database/adapters/auth/typeorm-password-policy.store';
 import { TypeOrmTwoFactorRecoveryStore } from '../../database/adapters/auth/typeorm-two-factor-recovery.store';
+import { BruteForceProtectionService } from '../rate-limiting/brute-force.service';
 import { RecoveryNoticesService } from '../auth/two-factor-recovery/recovery-notices.service';
 import { unitOfWorkFor } from '../../database/adapters/shared-unit-of-work';
 import { TransactionContextResolver } from '../../database/adapters/transaction-context';
@@ -31,6 +32,7 @@ import { EmailService } from '../../email/email.service';
 import { TokenHashService } from '../../encryption/token-hash.service';
 import { LicenseService } from '../../license/license.service';
 import { MetricsService } from '../../metrics/metrics.service';
+import { SessionService } from '../auth/session.service';
 import { AuthService, UserEmailInvalidVerificationTokenException } from '../auth/auth.service';
 import { HibpClient } from '../password-policy/hibp.client';
 import { PasswordPolicyViolationException } from '../password-policy/password-policy.errors';
@@ -94,6 +96,7 @@ function buildStack(db: DataSource) {
     tokenHash,
     createMock<MetricsService>(),
     passwordPolicy,
+    createMock<SessionService>({ revokeAllUserSessions: async () => 0 }),
   );
   const recoveryStore = new TypeOrmTwoFactorRecoveryStore(
     db,
@@ -112,6 +115,7 @@ function buildStack(db: DataSource) {
     recoveryStore,
     createMock<RecoveryNoticesService>(),
     new MailRequestLimitService(),
+    createMock<BruteForceProtectionService>({ runAccountAttempt: async (_userId, attempt) => attempt() }),
   );
   return { users, auth, passwords, emailService };
 }

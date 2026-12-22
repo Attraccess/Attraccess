@@ -15,7 +15,10 @@ import { MetricsService } from '../../metrics/metrics.service';
 import { RATE_LIMIT_DEFAULTS } from '../../settings/constants';
 import { SettingsService } from '../../settings/settings.service';
 import { AuthService } from '../auth/auth.service';
+import { CurrentPasswordCheckService } from '../auth/identity-check/current-password-check.service';
+import { SelfIdentityCheckService } from '../auth/identity-check/self-identity-check.service';
 import { CREDENTIAL_STORE } from '../auth/credentials/credential-store.port';
+import { SessionService } from '../auth/session.service';
 import { RecoveryNoticesService } from '../auth/two-factor-recovery/recovery-notices.service';
 import { TWO_FACTOR_RECOVERY_STORE } from '../auth/two-factor-recovery/two-factor-recovery-store.port';
 import { TwoFactorService } from '../auth/two-factor.service';
@@ -30,6 +33,7 @@ import { RbacService } from '../rbac/rbac.service';
 import { UserAccounts } from './accounts/user-accounts';
 import { UserDirectory } from './directory/user-directory';
 import { FakeUnitOfWork, InMemoryUserStore } from './fakes/in-memory-user-store.test-fixture';
+import { OwnAccountService } from './own-account.service';
 import { SignupDomainService } from './signup-domain.service';
 import { UnverifiedEmailChangeService } from './unverified-email-change.service';
 import { UserAdministrationService } from './user-administration.service';
@@ -103,6 +107,7 @@ describe('mails that people can trigger (HTTP)', () => {
         UserPasswordService,
         UserRegistrationService,
         UnverifiedEmailChangeService,
+        OwnAccountService,
         AuthService,
         SignupDomainService,
         UsersService,
@@ -113,6 +118,10 @@ describe('mails that people can trigger (HTTP)', () => {
         AuthAuditLogger,
         MailRequestLimitService,
         Reflector,
+        // The identity check has its own spec; here only the mail behind it matters.
+        { provide: SelfIdentityCheckService, useValue: { assertConfirmed: async () => undefined } },
+        { provide: CurrentPasswordCheckService, useValue: {} },
+        { provide: SessionService, useValue: { revokeAllUserSessions: jest.fn() } },
         { provide: USER_STORE, useValue: store },
         { provide: UNIT_OF_WORK, useValue: new RollingBackUnitOfWork() },
         { provide: RBAC_STORE, useValue: {} },
@@ -166,7 +175,7 @@ describe('mails that people can trigger (HTTP)', () => {
       .overrideGuard(DualAuthGuard)
       .useValue({
         canActivate: (context: ExecutionContext) => {
-          context.switchToHttp().getRequest().user = signedIn;
+          Object.assign(context.switchToHttp().getRequest(), { user: signedIn, authSession: { id: 'session' } });
           return !!signedIn;
         },
       })

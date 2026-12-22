@@ -22,17 +22,15 @@ const state = vi.hoisted(() => ({
 }));
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
-  ...(await (() => ({
-    useTranslations: () => ({
-      t: (key: string) => key,
-      tExists: (key: string) => ['api.TooManyAuthAttempts', 'api.EmailSendFailed'].includes(key),
-    }),
-  }))()),
+  ...(await (() => ({ useTranslations: () => ({ t: (key: string) => key, tExists: () => true }) }))()),
 }));
 vi.mock('../../components/toastProvider', () => ({
   useToastMessage: () => ({ success: state.success, error: state.error, apiError: state.apiError }),
 }));
-vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: state.invalidate }) }));
+vi.mock('@tanstack/react-query', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tanstack/react-query')>()),
+  useQueryClient: () => ({ invalidateQueries: state.invalidate }),
+}));
 vi.mock('@attraccess/react-query-client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@attraccess/react-query-client')>();
   const mutation = (_mutationKey: unknown, options: typeof state.options) => {
@@ -43,13 +41,20 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => {
     ...actual,
     useGetCurrent: () => ({ data: state.user }),
     useGetOneUserById: () => ({ data: state.user }),
+    useGetIdentityCheckOptions: () => ({
+      data: { requirement: 'not_required', methods: [], twoFactorCodeRequired: false },
+      refetch: vi.fn(),
+    }),
     useChangeMyEmail: mutation,
     useChangeMyUsername: mutation,
     useChangeUserEmail: mutation,
     useChangeUserUsername: mutation,
   };
 });
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  state.mutate.mockResolvedValue(undefined);
+});
 afterEach(cleanup);
 function apiError(message: unknown) {
   return new ApiError(
@@ -98,15 +103,19 @@ describe.each([
     );
     expect(state.success).toHaveBeenCalledWith({ title: 'messages.updated' });
   });
-  it.runIf(email && !admin).each(['TooManyAuthAttempts', 'EmailSendFailed'])('translates the refusal %s', (code) => {
-    render(component);
-    const error = apiError(code);
-    act(() => state.options.onError(error));
-    expect(state.apiError).toHaveBeenCalledWith(expect.objectContaining({ error, baseTranslationKey: 'api' }));
-    expect(state.error).not.toHaveBeenCalled();
-  });
   it('shows server validation, transport and fallback errors without treating them as success', () => {
     render(component);
+    if (email) {
+      // The API sends a code that the page translates.
+      const failure = apiError('UserPermissionsExceedYourOwn');
+      act(() => state.options.onError(failure));
+      expect(state.apiError).toHaveBeenCalledWith(
+        expect.objectContaining({ error: failure, baseTranslationKey: 'apiErrors' }),
+      );
+      expect(state.success).not.toHaveBeenCalled();
+      expect(state.invalidate).not.toHaveBeenCalled();
+      return;
+    }
     for (const [failure, expected] of [
       [apiError(['Already taken', 'Other']), 'Already taken'],
       [apiError('Unavailable'), 'Unavailable'],
@@ -117,10 +126,8 @@ describe.each([
       act(() => state.options.onError(failure));
       expect(state.error).toHaveBeenLastCalledWith({ title: expected });
     }
-    if (!email) {
-      act(() => state.options.onError(apiError('Allowed ONCE PER DAY')));
-      expect(state.error).toHaveBeenLastCalledWith({ title: 'errors.oncePerDay' });
-    }
+    act(() => state.options.onError(apiError('Allowed ONCE PER DAY')));
+    expect(state.error).toHaveBeenLastCalledWith({ title: 'errors.oncePerDay' });
     expect(state.success).not.toHaveBeenCalled();
     expect(state.invalidate).not.toHaveBeenCalled();
   });

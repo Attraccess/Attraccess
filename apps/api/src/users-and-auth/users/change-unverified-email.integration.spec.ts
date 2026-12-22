@@ -16,6 +16,7 @@ import { MetricsService } from '../../metrics/metrics.service';
 import { RATE_LIMIT_DEFAULTS } from '../../settings/constants';
 import { SETTINGS_ROWS } from '../../settings/settings-rows.port';
 import { SettingsService } from '../../settings/settings.service';
+import { SessionService } from '../auth/session.service';
 import { AuthService } from '../auth/auth.service';
 import { CREDENTIAL_STORE } from '../auth/credentials/credential-store.port';
 import { TwoFactorService } from '../auth/two-factor.service';
@@ -134,6 +135,7 @@ describe('POST /users/change-unverified-email (HTTP integration)', () => {
         { provide: LicenseService, useValue: { verifyLicense: jest.fn() } },
         { provide: MetricsService, useValue: {} },
         { provide: RbacService, useValue: {} },
+        { provide: SessionService, useValue: {} },
         { provide: PasswordPolicyService, useValue: {} },
         { provide: UserRegistrationService, useValue: {} },
         { provide: UserPasswordService, useValue: {} },

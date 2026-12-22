@@ -46,6 +46,19 @@ Das Deaktivieren muss bestätigt werden. Mit **Benutzer aktivieren** auf derselb
 
 Jede Änderung wird im Audit-Log als **Benutzer deaktiviert** oder **Benutzer aktiviert** festgehalten.
 
+### Benutzer mit mehr Berechtigungen als Sie
+
+Sie können das Passwort eines Benutzers setzen, seine E-Mail-Adresse ändern oder ihn löschen, wenn Sie jede [Berechtigung](user-management/permissions.md) haben, die dieser Benutzer hat. Gleiche Berechtigungen genügen. Ein **Benutzer-Verwalter** kann also gewöhnlichen Benutzern helfen, aber keinem Administrator. Dabei zählen auch:
+
+- Berechtigungen von [Plugins, die gerade nicht geladen sind](user-management/permissions.md#wenn-ein-plugin-deinstalliert-ist-oder-nicht-lädt), und alle Berechtigungen eines deaktivierten Benutzers.
+- Bei einem API-Token oder MCP-Zugang nur die Berechtigungen, die er selbst umfasst. Ein Token nur mit `users.update` kann keinen Benutzer zurücksetzen, der `resources.read` hat.
+- Die mitgelieferte Rolle **Benutzer-Verwalter** enthält `resources.read` nicht. Benutzer-Verwalter haben es normalerweise über die Standardrolle **Benutzer**; ohne sie können sie Konten mit dieser Berechtigung nicht ändern.
+
+Ihr eigenes Passwort und Ihre eigene E-Mail-Adresse ändern Sie auf Ihrer [Kontoseite](end-user/account.md), nicht auf Ihrer Benutzerseite.
+
+> [!TIP]
+> Behalten Sie mindestens zwei Administratoren oder stellen Sie sicher, dass der E-Mail-Versand funktioniert. Ein einziger Administrator, der sein Passwort vergisst, kann nur **Passwort vergessen** nutzen; ein Benutzer-Verwalter kann es nicht zurücksetzen.
+
 ### Anmeldemethoden
 
 Jeder Benutzer kann mehrere Anmeldemethoden haben:

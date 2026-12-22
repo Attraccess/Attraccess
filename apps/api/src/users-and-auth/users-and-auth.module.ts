@@ -30,6 +30,12 @@ import { UserPermissionsController } from './users/user-permissions.controller';
 
 import { UserPermissionsService } from './users/user-permissions.service';
 import { UserAdministrationService } from './users/user-administration.service';
+import { OwnAccountService } from './users/own-account.service';
+import { CurrentPasswordCheckService } from './auth/identity-check/current-password-check.service';
+import { SelfIdentityCheckController } from './auth/identity-check/self-identity-check.controller';
+import { SelfIdentityCheckService } from './auth/identity-check/self-identity-check.service';
+import { PasskeyConfirmationService } from './auth/identity-check/passkey-confirmation.service';
+import { SsoIdentityCheckExceptionFilter } from './auth/identity-check/sso-identity-check.exception-filter';
 
 import { UserProfileController } from './users/user-profile.controller';
 
@@ -197,6 +203,10 @@ export const sessionStoreProvider = {
     UserInvitationService,
     UserPermissionsService,
     UserAdministrationService,
+    OwnAccountService,
+    CurrentPasswordCheckService,
+    SelfIdentityCheckService,
+    PasskeyConfirmationService,
     AuthService,
     SessionService,
     TwoFactorService,
@@ -236,6 +246,7 @@ export const sessionStoreProvider = {
     SSOLinkTokenService,
     SsoAccountResolver,
     AccountLinkingExceptionFilter,
+    SsoIdentityCheckExceptionFilter,
     BruteForceProtectionService,
     AuthAuditLogger,
     AuthRateLimitInterceptor,
@@ -268,6 +279,7 @@ export const sessionStoreProvider = {
   controllers: [
     UsersRegistrationController,
     UserInvitationsController,
+    SelfIdentityCheckController,
     UserProfileController,
     UsersAdminController,
     UserPermissionsController,

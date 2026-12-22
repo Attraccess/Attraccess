@@ -25,14 +25,24 @@ interface SettingsDirectoryProps {
   groups: SettingsDirectoryGroup[];
   searchLabel: string;
   emptyMessage: string;
+  /** The inline editor that is open at first, as `<group key>:<item key>`. */
+  initialOpenRow?: string;
   className?: string;
 }
 
 /** Grouped, searchable settings navigation. Inline editors open one at a time; routed items stay links. */
-export function SettingsDirectory({ groups, searchLabel, emptyMessage, className }: SettingsDirectoryProps) {
+export function SettingsDirectory({
+  groups,
+  searchLabel,
+  emptyMessage,
+  initialOpenRow,
+  className,
+}: SettingsDirectoryProps) {
   const [query, setQuery] = useState('');
-  const [openKey, setOpenKey] = useState<string | null>(null);
-  const [visitedKeys, setVisitedKeys] = useState<Set<string>>(() => new Set());
+  const [openKey, setOpenKey] = useState<string | null>(initialOpenRow ?? null);
+  const [visitedKeys, setVisitedKeys] = useState<Set<string>>(
+    () => new Set(initialOpenRow === undefined ? [] : [initialOpenRow]),
+  );
   const id = useId();
   const normalizedQuery = normalize(query.trim());
   const matches = (group: SettingsDirectoryGroup, item: SettingsDirectoryItem) =>

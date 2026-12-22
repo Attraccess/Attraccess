@@ -59,7 +59,8 @@ export interface SessionStore {
   /** Replaces the token of a live session; false when it is gone or expired (rotation is idempotent per token). */
   rotateSession(token: string, newHashedToken: string, newExpiresAt: Date): Promise<boolean>;
   revokeSession(token: string): Promise<boolean>; // true = was active
-  revokeAllUserSessions(userId: number): Promise<number>; // count of active sessions removed
+  /** Ends the user's sessions, except the one with the id `exceptSessionId`. Returns how many active ones ended. */
+  revokeAllUserSessions(userId: number, exceptSessionId?: string): Promise<number>;
   cleanupExpired(): Promise<{ remainingActive: number } | null>; // null = TTL-managed, no cleanup needed
   getUserSessions(userId: number): Promise<UserSessionSummary[]>;
   getStats(): Promise<SessionStats>;

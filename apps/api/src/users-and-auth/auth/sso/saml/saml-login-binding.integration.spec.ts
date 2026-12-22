@@ -1,9 +1,10 @@
+import { inflateRawSync } from 'node:zlib';
 import { SAML } from '@node-saml/node-saml';
 import type { PassportSamlConfig } from '@node-saml/passport-saml';
 import { ConfigService } from '@nestjs/config';
 import { ModuleRef } from '@nestjs/core';
 import { ExecutionContextHost } from '@nestjs/core/helpers/execution-context-host';
-import { Logger, UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, Logger, UnauthorizedException } from '@nestjs/common';
 import { Session, User } from '@attraccess/database-entities';
 import type { SsoSamlConfigurationRecord } from '@attraccess/application-models';
 import { GenericContainer, StartedTestContainer } from 'testcontainers';
@@ -16,6 +17,7 @@ import { TokenHashService } from '../../../../encryption/token-hash.service';
 import { MetricsService } from '../../../../metrics/metrics.service';
 import { SettingsService } from '../../../../settings/settings.service';
 import { LicenseService } from '../../../../license/license.service';
+import { pendingSsoIdentityCheck } from '../../identity-check/sso-identity-check-request';
 import { SESSION_STORE, SessionStore } from '../../session-store/session-store';
 import { ValkeySessionStore } from '../../session-store/valkey.session-store';
 import { SsoAccountResolver } from '../account-resolution/sso-account-resolver.service';
@@ -74,6 +76,7 @@ for (const backend of ['PostgreSQL', 'Valkey'] as const) {
     let failures: jest.Mock;
     let configuration: SsoSamlConfigurationRecord;
     let guard: SSOSamlGuard;
+    const confirmation = { begin: jest.fn() };
     let instances: SSOSamlStrategy[];
 
     beforeEach(async () => {
@@ -111,6 +114,7 @@ for (const backend of ['PostgreSQL', 'Valkey'] as const) {
         { verifyLicense: async () => undefined } as unknown as LicenseService,
         metrics,
         cookie,
+        confirmation as never,
       );
       const dependencies = new Map<unknown, unknown>([
         [SESSION_STORE, store],
@@ -142,8 +146,12 @@ for (const backend of ['PostgreSQL', 'Valkey'] as const) {
     }
 
     /** A browser starting a sign-in on one instance: its cookie and the AuthnRequest the IdP receives. */
-    async function startLogin(instance = instances[0], redirectTo = '/resources') {
-      const req = { url: `/api/auth/sso/SAML/${PROVIDER_ID}/login?redirectTo=${redirectTo}`, query: {}, cookies: {} };
+    async function startLogin(instance = instances[0], redirectTo = '/resources', purpose = '') {
+      const req = {
+        url: `/api/auth/sso/SAML/${PROVIDER_ID}/login?redirectTo=${redirectTo}${purpose}`,
+        query: {},
+        cookies: {},
+      };
       const res = response();
       await guard.canActivate(context(req, res));
       const relayState = (req.query as { RelayState: string }).RelayState;
@@ -217,6 +225,36 @@ for (const backend of ['PostgreSQL', 'Valkey'] as const) {
       expect(resolveSsoUser).toHaveBeenCalledTimes(1);
       expect(req.ssoSamlOptions?.loginState?.redirectTo).toBe(`${APP}/resources`);
       expect(await pendingRequest(request.id)).toBeNull();
+    });
+
+    it('confirms a signed-in user with a fresh login at the provider, without any account work', async () => {
+      confirmation.begin.mockResolvedValueOnce({ userId: 1, sessionId: 'session-1' });
+      const { cookie, request, redirect } = await startLogin(instances[0], '/account', '&purpose=identity-check');
+      const xml = inflateRawSync(
+        Buffer.from(new URL(redirect).searchParams.get('SAMLRequest') as string, 'base64'),
+      ).toString();
+      expect(xml).toContain('ForceAuthn="true"');
+
+      const body = { SAMLResponse: answer(request.id), RelayState: request.relayState };
+      const { req } = await postCallback(instances[1], cookie, body);
+
+      expect(pendingSsoIdentityCheck(req)).toEqual({
+        userId: 1,
+        sessionId: 'session-1',
+        redirectTo: `${APP}/account`,
+        identity: { providerType: 'SAML', providerId: PROVIDER_ID, subject: 'person' },
+      });
+      expect((req as { ssoSessionContext?: unknown }).ssoSessionContext).toBeUndefined();
+      expectNoAccountWork();
+      // The answer works once.
+      await expect(postCallback(instances[0], cookie, body)).rejects.toThrow();
+    });
+
+    it('does not start an identity check when nobody is signed in', async () => {
+      confirmation.begin.mockRejectedValueOnce(new ForbiddenException('SsoConfirmationNotSignedIn'));
+      await expect(startLogin(instances[0], '/account', '&purpose=identity-check')).rejects.toThrow(
+        'SsoConfirmationNotSignedIn',
+      );
     });
 
     it('rejects a replayed response on another instance, even with a kept copy of the cookie', async () => {

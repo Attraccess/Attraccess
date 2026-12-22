@@ -9,16 +9,18 @@ describe('Password policy on remaining endpoints (integration)', () => {
   describe('POST /users/:id/password (setUserPassword)', () => {
     it('rejects a weak password with structured policy errors', async () => {
       const { passwordService, changePassword } = await fixture.buildController({ zxcvbnScore: 0 });
-      await expect(
-        passwordService.setUserPassword(42, { password: fixture.WEAK_PASSWORD }, { id: 42 } as never),
-      ).rejects.toBeInstanceOf(PasswordPolicyViolationException);
+      await expect(passwordService.setUserPassword(42, { password: fixture.WEAK_PASSWORD })).rejects.toBeInstanceOf(
+        PasswordPolicyViolationException,
+      );
       expect(changePassword).not.toHaveBeenCalled();
     });
 
     it('accepts a strong password and changes it', async () => {
       const { passwordService, changePassword } = await fixture.buildController({ zxcvbnScore: 4 });
-      await passwordService.setUserPassword(42, { password: fixture.STRONG_PASSWORD }, { id: 42 } as never);
-      expect(changePassword).toHaveBeenCalledWith(expect.objectContaining({ id: 42 }), fixture.STRONG_PASSWORD);
+      await passwordService.setUserPassword(42, { password: fixture.STRONG_PASSWORD });
+      expect(changePassword).toHaveBeenCalledWith(expect.objectContaining({ id: 42 }), fixture.STRONG_PASSWORD, {
+        onReplaced: undefined,
+      });
     });
 
     it('blocks reuse when historySize > 0 and password matches current hash', async () => {
@@ -28,9 +30,7 @@ describe('Password policy on remaining endpoints (integration)', () => {
         zxcvbnScore: 4,
         currentPasswordHash: currentHash,
       });
-      await expect(
-        passwordService.setUserPassword(42, { password: fixture.STRONG_PASSWORD }, { id: 42 } as never),
-      ).rejects.toMatchObject({
+      await expect(passwordService.setUserPassword(42, { password: fixture.STRONG_PASSWORD })).rejects.toMatchObject({
         policyErrors: expect.arrayContaining([{ code: 'PASSWORD_REUSED', params: { historySize: 3 } }]),
       });
       expect(changePassword).not.toHaveBeenCalled();
@@ -43,9 +43,11 @@ describe('Password policy on remaining endpoints (integration)', () => {
         zxcvbnScore: 4,
         currentPasswordHash: currentHash,
       });
-      await passwordService.setUserPassword(42, { password: fixture.STRONG_PASSWORD }, { id: 42 } as never);
+      await passwordService.setUserPassword(42, { password: fixture.STRONG_PASSWORD });
       expect(policyStore.recordHistory).not.toHaveBeenCalled();
-      expect(changePassword).toHaveBeenCalledWith(expect.objectContaining({ id: 42 }), fixture.STRONG_PASSWORD);
+      expect(changePassword).toHaveBeenCalledWith(expect.objectContaining({ id: 42 }), fixture.STRONG_PASSWORD, {
+        onReplaced: undefined,
+      });
     });
   });
 
@@ -66,7 +68,9 @@ describe('Password policy on remaining endpoints (integration)', () => {
         password: fixture.STRONG_PASSWORD,
         token: 'reset-token-123',
       });
-      expect(changePassword).toHaveBeenCalledWith(expect.objectContaining({ id: 42 }), fixture.STRONG_PASSWORD);
+      expect(changePassword).toHaveBeenCalledWith(expect.objectContaining({ id: 42 }), fixture.STRONG_PASSWORD, {
+        onReplaced: undefined,
+      });
       expect(consumePasswordResetToken).toHaveBeenCalledWith(42, expect.any(String));
     });
 
@@ -129,9 +133,9 @@ describe('Password policy on remaining endpoints (integration)', () => {
       const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
 
       const { passwordService } = await fixture.buildController({ zxcvbnScore: 0 });
-      await expect(
-        passwordService.setUserPassword(42, { password: 'SuperSecretLeakable123!' }, { id: 42 } as never),
-      ).rejects.toBeInstanceOf(PasswordPolicyViolationException);
+      await expect(passwordService.setUserPassword(42, { password: 'SuperSecretLeakable123!' })).rejects.toBeInstanceOf(
+        PasswordPolicyViolationException,
+      );
 
       for (const spy of [debugSpy, logSpy, warnSpy, errorSpy]) {
         for (const call of spy.mock.calls) {

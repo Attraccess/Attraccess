@@ -64,7 +64,7 @@ Diese Seite listet häufig auftretende Probleme und deren Lösungen auf.
 
 Die Seite zeigt für jede Adresse dieselbe Meldung. Haben Sie mehrmals angefragt, werden eine Weile keine weiteren E-Mails gesendet; verwenden Sie den neuesten Link, den Sie erhalten haben. Wenn Sie sich über SSO anmelden, erhalten Sie keine E-Mail zum Zurücksetzen.
 
-Wenn Sie die E-Mail zum Zurücksetzen nicht erhalten, wenden Sie sich an Ihren Administrator. Dieser kann Ihr Passwort für Sie zurücksetzen.
+Wenn Sie die E-Mail zum Zurücksetzen nicht erhalten, wenden Sie sich an Ihren Administrator. Er kann ein neues Passwort für Sie setzen, wenn er mindestens dieselben Berechtigungen hat wie Sie. Sind Sie der einzige Administrator, muss der E-Mail-Versand funktionieren; siehe [E-Mails werden nicht gesendet](#e-mails-werden-nicht-gesendet).
 
 ## RFID-Karte wird nicht erkannt
 

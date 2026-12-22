@@ -64,7 +64,7 @@ This page lists frequently encountered problems and their solutions.
 
 The page shows the same message for every address. If you asked several times, no more emails are sent for a while; use the newest link you received. If you sign in with SSO, you get no reset email.
 
-If you do not receive the reset email, contact your administrator. They can reset your password for you.
+If you do not receive the reset email, contact your administrator. They can set a new password for you if they have at least the same permissions as you. If you are the only administrator, email delivery has to work; see [Emails Not Sending](#emails-not-sending).
 
 ## RFID Card Not Recognized
 

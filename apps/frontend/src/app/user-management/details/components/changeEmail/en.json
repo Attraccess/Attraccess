@@ -2,9 +2,6 @@
   "messages": {
     "updated": "Verification email sent"
   },
-  "errors": {
-    "updateFailed": "Failed to update email"
-  },
   "email": {
     "label": "New email",
     "privacyHint": "The current email address is not shown to protect this user's privacy."
