@@ -34,6 +34,7 @@ const rows = () => screen.getAllByRole('row').slice(1);
 
 describe('EmailTemplatesPage', () => {
   afterEach(() => {
+    state.failure = undefined;
     cleanup();
     state.language = 'en';
   });
@@ -96,5 +97,4 @@ it('shows that the templates could not be loaded, with a retry', async () => {
   expect(screen.getByText('Could not load the entries')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
   expect(failure.refetch).toHaveBeenCalled();
-  state.failure = undefined;
 });

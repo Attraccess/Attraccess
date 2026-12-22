@@ -330,7 +330,8 @@ describe('DataTable', () => {
     it('renders with the default title and calls onRetry from its button', async () => {
       const onRetry = vi.fn();
       renderTable('/', { rows: undefined, error: { onRetry }, emptyMessage: 'Nothing here' });
-      expect(screen.getByText('Could not load the entries')).toBeInTheDocument();
+      // Announced: the failure can come without a user action, and no toast says so.
+      expect(screen.getByRole('alert')).toHaveTextContent('Could not load the entries');
       expect(screen.queryByText('Nothing here')).not.toBeInTheDocument();
       await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
       expect(onRetry).toHaveBeenCalledOnce();

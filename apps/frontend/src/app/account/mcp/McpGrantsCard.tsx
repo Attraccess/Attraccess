@@ -10,7 +10,7 @@ import en from './en.json';
 import de from './de.json';
 
 interface McpGrantsCardProps {
-  /** OAuth sign-in works on this deployment. Without it the card only shows up while old grants exist. */
+  /** OAuth sign-in works on this deployment. Without it the card only shows up while old grants exist or cannot be loaded. */
   oauthEnabled: boolean;
 }
 
@@ -21,7 +21,9 @@ export function McpGrantsCard({ oauthEnabled }: McpGrantsCardProps) {
   const { permissionLabel } = useRbacCatalogTranslations();
   const grantsQuery = useListMcpOAuthGrants<McpOAuthGrantDto[]>();
   const { data: grants, refetch } = grantsQuery;
-  const { isLoading, error } = useDataTableQuery(grantsQuery, { title: t('grants.errors.loadFailed') });
+  const { isLoading, error } = useDataTableQuery(grantsQuery, {
+    errorMessage: { title: t('grants.errors.loadFailed') },
+  });
   const isRefreshFailed = grantsQuery.isError && grants !== undefined;
   const { mutateAsync: revokeGrant, isPending: isRevoking } = useRevokeMcpOAuthGrant();
   // Plugin permissions are named by the catalog entry, not by their key.
@@ -55,7 +57,7 @@ export function McpGrantsCard({ oauthEnabled }: McpGrantsCardProps) {
         <div className="text-sm font-medium">{t('grants.title')}</div>
         <div className="text-sm text-default-500">{t('grants.description')}</div>
       </div>
-      {isRefreshFailed && <StatusAlert status="warning" title={t('grants.refreshError')} />}
+      {isRefreshFailed && <StatusAlert status="warning" role="status" title={t('grants.refreshError')} />}
       <DataTable
         error={error}
         aria-label={t('grants.title')}

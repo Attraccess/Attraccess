@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RolesSection } from './index';
 
-import { failedQuery } from '../../../../test-utils/failedQuery';
+import { failedQuery, retryingQuery } from '../../../../test-utils/failedQuery';
 const hoisted = vi.hoisted(() => ({
   locale: 'en',
   rolesLoading: false,
@@ -112,5 +112,19 @@ describe('RolesSection', () => {
     expect(getByText('Could not load the entries')).toBeInTheDocument();
     getByRole('button', { name: 'Retry' }).click();
     expect(failure.refetch).toHaveBeenCalled();
+  });
+
+  it('keeps the error while a retry runs', () => {
+    const page = () => (
+      <MemoryRouter>
+        <RolesSection />
+      </MemoryRouter>
+    );
+    hoisted.failure = failedQuery();
+    const { getByText, getByRole, rerender } = render(page());
+    hoisted.failure = retryingQuery();
+    rerender(page());
+    expect(getByText('Could not load the entries')).toBeInTheDocument();
+    expect(getByRole('button', { name: 'Retry' })).toHaveAttribute('data-pending', 'true');
   });
 });

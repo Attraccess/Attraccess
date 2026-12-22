@@ -32,7 +32,7 @@ export function DataTableEmptyContent(props: Readonly<DataTableEmptyContentProps
     return (
       // A table can be wider than a phone screen; centred on the whole table, the message would be cut off.
       <DataTableVisibleArea>
-        <DataTableLoadError error={error} dataCy={props['data-cy']} />
+        <DataTableLoadError error={error} data-cy={props['data-cy']} />
       </DataTableVisibleArea>
     );
   if (isFiltered)

@@ -154,7 +154,10 @@ export const HistoryTable = ({
 
   const resourceQuery = useGetOneResourceById({ path: { id: resourceId } });
   const { data: resource } = resourceQuery;
-  const resourceState = useDataTableQuery(resourceQuery, { title: t('errorLoadingHistory'), resetKey: resourceId });
+  const resourceState = useDataTableQuery(resourceQuery, {
+    errorMessage: { title: t('errorLoadingHistory') },
+    resetKey: resourceId,
+  });
   // Cells read the running times of the page's sessions, loaded below once the rows are known.
   const columnsFor = (showUser: boolean) =>
     resource

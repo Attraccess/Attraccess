@@ -187,7 +187,7 @@ export function ProjectUsageCharts({ projectId }: ProjectUsageChartsProps) {
         </Card.Header>
         <Card.Content className="h-[320px]">
           {error ? (
-            <DataTableLoadError error={error} dataCy="project-usage-time-series" />
+            <DataTableLoadError error={error} data-cy="project-usage-time-series" />
           ) : isLoading ? (
             <Skeleton className="w-full h-full" />
           ) : chartData.length === 0 ? (
@@ -265,7 +265,7 @@ export function ProjectUsageCharts({ projectId }: ProjectUsageChartsProps) {
         </Card.Header>
         <Card.Content className="flex flex-col gap-4">
           {error ? (
-            <DataTableLoadError error={error} dataCy="project-usage-top-resources" />
+            <DataTableLoadError error={error} data-cy="project-usage-top-resources" />
           ) : isLoading ? (
             <>
               <Skeleton className="h-6 w-full" />

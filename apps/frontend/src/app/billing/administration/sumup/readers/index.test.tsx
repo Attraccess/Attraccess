@@ -67,7 +67,7 @@ it('shows that the readers could not be loaded, with a retry', async () => {
   expect(screen.getByText('Could not load the entries')).toBeInTheDocument();
   await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
   expect(failure.refetch).toHaveBeenCalled();
-  expect(screen.queryByText(/not current/)).toBeNull();
+  expect(screen.queryByText(/may be out of date/)).toBeNull();
 });
 
 it('keeps the readers after a failed refresh and says that they are not current', () => {
@@ -76,6 +76,6 @@ it('keeps the readers after a failed refresh and says that they are not current'
   });
   render(<SumUpReadersCard />, { wrapper: MemoryRouter });
   expect(screen.getByText('Front desk')).toBeInTheDocument();
-  expect(screen.getByText(/not current/)).toBeInTheDocument();
+  expect(screen.getByText(/may be out of date/)).toBeInTheDocument();
   expect(screen.queryByText('Could not load the entries')).toBeNull();
 });

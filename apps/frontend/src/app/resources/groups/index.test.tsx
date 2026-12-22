@@ -12,6 +12,7 @@ const state = vi.hoisted(() => ({
   remove: vi.fn(),
   error: vi.fn(),
   groupsFailure: undefined as object | undefined,
+  refetchGroups: vi.fn(),
   resourceRequest: undefined as (() => Promise<unknown>) | undefined,
   groups: [
     { id: 1, name: 'Printers', description: 'Additive manufacturing' },
@@ -28,7 +29,7 @@ vi.mock('@attraccess/react-query-client', () => ({
       staleTime: Infinity,
       queryFn: state.resourceRequest ?? (() => Promise.resolve({ id, name: 'Printer', groups: [state.groups[0]] })),
     }),
-  useResourceGroupsGetMany: () => state.groupsFailure ?? { data: state.groups },
+  useResourceGroupsGetMany: () => state.groupsFailure ?? { data: state.groups, refetch: state.refetchGroups },
   useResourceGroupsAddResource: () => ({ mutateAsync: state.add }),
   useResourceGroupsRemoveResource: () => ({ mutateAsync: state.remove }),
 }));
@@ -46,6 +47,7 @@ let client: QueryClient;
 beforeEach(() => {
   vi.clearAllMocks();
   state.groupsFailure = undefined;
+  state.resourceRequest = undefined;
   state.add.mockResolvedValue(undefined);
   state.remove.mockResolvedValue(undefined);
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -185,14 +187,26 @@ it('shows no group as unassigned when the resource cannot be loaded, and retries
   fail = false;
   await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
   expect(await screen.findByRole('button', { name: 'Remove Printer from Printers' })).toBeTruthy();
-  state.resourceRequest = undefined;
+  expect(request).toHaveBeenCalledTimes(2);
+  expect(state.refetchGroups).not.toHaveBeenCalled();
 });
 
 it('shows that the groups could not be loaded, with a retry', async () => {
   const failure = failedQuery();
+  const request = vi.fn();
   state.groupsFailure = failure;
+  state.resourceRequest = request;
   mount();
   expect(await screen.findByText('Could not load the entries')).toBeTruthy();
   await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
   expect(failure.refetch).toHaveBeenCalled();
+  expect(request).not.toHaveBeenCalled();
+});
+
+it('shows no group as unassigned while the resource loads', () => {
+  client.removeQueries();
+  state.resourceRequest = () => new Promise(() => undefined);
+  mount();
+  expect(screen.getByRole('progressbar')).toBeTruthy();
+  expect(screen.queryByText('Printers')).toBeNull();
 });

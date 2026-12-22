@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { CompanionSettingsPage } from './index';
-import { failedQuery } from '../../../test-utils/failedQuery';
+import { failedQuery, retryingQuery } from '../../../test-utils/failedQuery';
 const state = vi.hoisted(() => ({
   devices: [] as { id: number; name: string; appVersion?: string; lastConnection: string }[],
   details: {} as Record<number, { connected?: boolean; appVersion?: string }>,
@@ -68,12 +68,15 @@ beforeEach(() => {
   });
 });
 afterEach(cleanup);
-function show() {
-  return render(
+function page() {
+  return (
     <MemoryRouter>
       <CompanionSettingsPage />
-    </MemoryRouter>,
+    </MemoryRouter>
   );
+}
+function show() {
+  return render(page());
 }
 it('shows an empty download state and setup instructions after loading', () => {
   state.loading = true;
@@ -181,4 +184,13 @@ it('keeps the loaded list, also an empty one, and warns when a refresh failed', 
   show();
   expect(screen.getByText('refreshError')).toBeTruthy();
   expect(screen.queryByText('Could not load the entries')).toBeNull();
+});
+
+it('keeps the error while a retry or poll runs', () => {
+  state.failure = failedQuery();
+  const view = show();
+  state.failure = retryingQuery();
+  view.rerender(page());
+  expect(screen.getByText('Could not load the entries')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Retry' })).toHaveAttribute('data-pending', 'true');
 });

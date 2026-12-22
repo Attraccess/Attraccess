@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import userEvent from '@testing-library/user-event';
 import { PasskeysCard } from './index';
-import { failedQuery } from '../../../test-utils/failedQuery';
+import { failedQuery, retryingQuery } from '../../../test-utils/failedQuery';
 const state = vi.hoisted(() => ({
   supported: true,
   loading: false,
@@ -172,5 +172,15 @@ it('shows that the passkeys could not be loaded, with a retry', () => {
   expect(screen.queryByText('empty')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
   expect(failure.refetch).toHaveBeenCalled();
+  expect(screen.getByRole('button', { name: 'actions.add' })).toBeTruthy();
+});
+
+it('keeps the error and the add form while a retry runs', () => {
+  state.failure = failedQuery();
+  const view = render(<PasskeysCard />, { wrapper: MemoryRouter });
+  state.failure = retryingQuery();
+  view.rerender(<PasskeysCard />);
+  expect(screen.getByText('Could not load the entries')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Retry' }).getAttribute('data-pending')).toBe('true');
   expect(screen.getByRole('button', { name: 'actions.add' })).toBeTruthy();
 });

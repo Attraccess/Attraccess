@@ -4,7 +4,7 @@ import {
   Button,
   DataTable,
   DataTableColumn,
-  type DataTableErrorState,
+  type DataTableQueryState,
   type DataTableFilter,
   TableRowActions,
   useTranslations,
@@ -14,11 +14,9 @@ import en from './en.json';
 import de from './de.json';
 import { GROUP_FILTERS, matchesGroupFilter } from './groupsFilter';
 
-interface ResourceGroupsTableProps {
+interface ResourceGroupsTableProps extends DataTableQueryState {
   /** Empty while `isLoading` or `error` is set. */
   groups: ResourceGroup[];
-  isLoading: boolean;
-  error: DataTableErrorState | null;
   assignedIds: ReadonlySet<number>;
   pendingGroupIds: ReadonlySet<number>;
   resourceName: string;

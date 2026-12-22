@@ -8,16 +8,17 @@ import type { DataTableErrorState } from './types';
 import en from './en.json';
 import de from './de.json';
 
-interface DataTableLoadErrorProps {
+export interface DataTableLoadErrorProps {
   error: DataTableErrorState;
-  dataCy?: string;
+  /** Prefix of the `-load-error` and `-retry-button` test ids. */
+  'data-cy'?: string;
 }
 
-export function DataTableLoadError({ error, dataCy }: Readonly<DataTableLoadErrorProps>) {
+export function DataTableLoadError({ error, 'data-cy': dataCy }: Readonly<DataTableLoadErrorProps>) {
   const { t } = useTranslations({ en, de });
   return (
     <div className="flex flex-col items-center gap-3 py-4" data-cy={dataCy && `${dataCy}-load-error`}>
-      <StatusAlert status="danger" title={error.title ?? t('loadError.title')}>
+      <StatusAlert status="danger" role="alert" title={error.title ?? t('loadError.title')}>
         {error.description}
       </StatusAlert>
       {error.onRetry && (

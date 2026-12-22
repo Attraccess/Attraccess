@@ -9,7 +9,7 @@ import de from './de.json';
 
 const state = vi.hoisted(() => ({
   grants: undefined as unknown[] | undefined,
-  pending: false,
+  loading: false,
   error: false,
   revoke: vi.fn(),
   refetch: vi.fn(),
@@ -32,7 +32,7 @@ vi.mock('../../../hooks/useRbacCatalogTranslations', () => ({
 vi.mock('@attraccess/react-query-client', () => ({
   useListMcpOAuthGrants: () => ({
     data: state.grants,
-    isPending: state.pending,
+    isLoading: state.loading,
     isError: state.error,
     refetch: state.refetch,
   }),
@@ -57,7 +57,7 @@ beforeEach(() => {
     grant({}),
     grant({ id: 'g2', clientName: 'Operator app', registeredByOperator: true, lastUsedAt: null }),
   ];
-  state.pending = false;
+  state.loading = false;
   state.error = false;
   state.revoke.mockResolvedValue(undefined);
 });
@@ -147,6 +147,23 @@ it.each([true, false])('shows a list that cannot be loaded, with a retry and no 
   await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
   expect(state.refetch).toHaveBeenCalled();
   expect(state.toast).not.toHaveBeenCalled();
+});
+
+it('shows a skeleton for the first load, and keeps the error while a retry runs', () => {
+  state.grants = undefined;
+  state.loading = true;
+  const view = render(<McpGrantsCard oauthEnabled={false} />, { wrapper: MemoryRouter });
+  expect(view.container.querySelector('.skeleton')).toBeTruthy();
+
+  state.loading = false;
+  state.error = true;
+  view.rerender(<McpGrantsCard oauthEnabled={false} />);
+  state.loading = true;
+  state.error = false;
+  view.rerender(<McpGrantsCard oauthEnabled={false} />);
+  expect(view.container.querySelector('.skeleton')).toBeNull();
+  expect(screen.getByText('grants.errors.loadFailed')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Retry' }).getAttribute('data-pending')).toBe('true');
 });
 
 it('warns when a refresh failed, also for an empty list without OAuth', () => {

@@ -1,4 +1,4 @@
-// The result of a query hook whose request failed and that has no data
+// The results of a query hook whose request failed and that has no data
 // FEATURE: every table says that it could not load, with a retry
 import { vi } from 'vitest';
 
@@ -14,4 +14,9 @@ export function failedQuery(extra: Record<string, unknown> = {}) {
     refetch: vi.fn(),
     ...extra,
   };
+}
+
+/** The same query while a retry or poll fetches again: TanStack Query v5 is back to `pending` without an error. */
+export function retryingQuery(extra: Record<string, unknown> = {}) {
+  return failedQuery({ error: null, isError: false, isPending: true, isLoading: true, isFetching: true, ...extra });
 }

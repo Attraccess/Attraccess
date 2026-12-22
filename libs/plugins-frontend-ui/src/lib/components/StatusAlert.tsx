@@ -11,12 +11,14 @@ interface StatusAlertProps {
   status: 'default' | 'accent' | 'success' | 'warning' | 'danger';
   title?: ReactNode;
   children?: ReactNode;
+  /** Announces an alert that appears on its own to screen readers: `alert` at once, `status` when they are idle. */
+  role?: 'alert' | 'status';
   'data-cy'?: string;
 }
 
-export function StatusAlert({ status, title, children, 'data-cy': dataCy }: Readonly<StatusAlertProps>) {
+export function StatusAlert({ status, title, children, role, 'data-cy': dataCy }: Readonly<StatusAlertProps>) {
   return (
-    <Alert status={status}>
+    <Alert status={status} role={role}>
       <AlertStatusIcon status={status} />
       <AlertContent>
         {title !== undefined && <AlertTitle>{title}</AlertTitle>}

@@ -58,6 +58,7 @@ interface QueryState {
   isLoading?: boolean;
   isError?: boolean;
   isFetching?: boolean;
+  isPaused?: boolean;
   isPlaceholderData?: boolean;
   error?: Error | null;
 }
@@ -219,6 +220,13 @@ describe('useServerTableQuery', () => {
     expect(screen.getByText('Machines failed')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
     expect(query.refetch).toHaveBeenCalledOnce();
+  });
+
+  it('shows a first load that waits for the network as loading, not as an empty list', () => {
+    query.result = { data: undefined, isLoading: false, isError: false, isFetching: false, isPaused: true };
+    open();
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(screen.queryByText('None')).not.toBeInTheDocument();
   });
 
   it('shows the retry as pending while the query fetches again', () => {

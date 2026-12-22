@@ -56,5 +56,5 @@
   },
   "userCards": "RFID-Karten — {{name}}",
   "errorFetchCards": "RFID-Karten konnten nicht geladen werden",
-  "refreshError": "Die RFID-Karten konnten nicht erneut gelesen werden. Die Werte sind nicht aktuell."
+  "refreshError": "Die RFID-Karten konnten nicht neu geladen werden. Die Liste ist möglicherweise nicht aktuell."
 }

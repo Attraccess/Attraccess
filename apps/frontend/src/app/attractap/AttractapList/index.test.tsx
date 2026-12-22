@@ -360,6 +360,5 @@ describe('AttractapList load failure', () => {
     render(<AttractapList />);
     expect(screen.getAllByText('refreshError')).toHaveLength(1);
     expect(screen.queryByText('fetchReaders')).toBeNull();
-    data.readersFailure = undefined;
   });
 });

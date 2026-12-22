@@ -44,7 +44,7 @@ export function AttractapReadersPage() {
     refetchInterval: 5000,
   });
   const { data: allReaders, error: readersError } = readersQuery;
-  const readersState = useDataTableQuery(readersQuery, { title: t('error.fetchReaders') });
+  const readersState = useDataTableQuery(readersQuery, { errorMessage: { title: t('error.fetchReaders') } });
 
   // The installation runs at most one "Secure this reader" conversion; its reader gets a step chip.
   const { hasPermission } = useAuth();
@@ -162,7 +162,7 @@ export function AttractapReadersPage() {
 
       <div className="flex flex-col gap-4">
         <ReadersToPair readers={readersToPair ?? []} onPaired={setOpenedReaderEditor} />
-        {readersError && allReaders && <StatusAlert status="warning" title={t('refreshError')} />}
+        {readersError && allReaders && <StatusAlert status="warning" role="status" title={t('refreshError')} />}
         {(['active', 'stale'] as const).map((kind) => (
           <AttractapReadersTable
             key={kind}

@@ -57,7 +57,7 @@ export function CompanionDevicesCard({ onRenameStart }: CompanionDevicesCardProp
         <span className="text-sm text-default-500">{t('devices.subtitle')}</span>
       </Card.Header>
       <Card.Content className="flex flex-col gap-4">
-        {devicesQuery.isError && devices && <StatusAlert status="warning" title={t('refreshError')} />}
+        {devicesQuery.isError && devices && <StatusAlert status="warning" role="status" title={t('refreshError')} />}
         {isLoading ? (
           <div className="flex justify-center py-6">
             <Spinner size="sm" />

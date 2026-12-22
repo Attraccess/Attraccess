@@ -247,7 +247,10 @@ function NfcCardsTable({ userId }: { userId?: number }) {
     enabled: userId === undefined || hasPermission('users.rfid-cards.manage'),
   });
   const { data: cards, error: cardsError } = cardsQuery;
-  const cardsState = useDataTableQuery(cardsQuery, { title: t('errorFetchCards'), resetKey: userId });
+  const cardsState = useDataTableQuery(cardsQuery, {
+    errorMessage: { title: t('errorFetchCards') },
+    resetKey: userId,
+  });
 
   const toast = useToastMessage();
 
@@ -304,7 +307,7 @@ function NfcCardsTable({ userId }: { userId?: number }) {
 
       {cardsError && cards && (
         <div className="mb-4">
-          <StatusAlert status="warning" title={t('refreshError')} />
+          <StatusAlert status="warning" role="status" title={t('refreshError')} />
         </div>
       )}
 

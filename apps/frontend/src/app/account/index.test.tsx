@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import AccountPage from './index';
-import { failedQuery } from '../../test-utils/failedQuery';
+import { failedQuery, retryingQuery } from '../../test-utils/failedQuery';
 const state = vi.hoisted(() => ({
   user: undefined as undefined | { id: number; username: string; effectivePermissions?: string[] },
   permission: false,
@@ -194,9 +194,18 @@ it('keeps the MCP topic when the connected apps cannot be loaded, so old grants 
   state.user = { id: 7, username: 'member', effectivePermissions: [] };
   state.mcp = { url: 'http://192.168.1.50:3000/api/mcp', oauthEnabled: false };
   state.grantsFailure = failedQuery();
-  open();
+  const view = open();
 
   fireEvent.click(screen.getByRole('button', { name: /topics.mcp.title/ }));
 
+  expect(screen.getByText('Grants oauth:false')).toBeTruthy();
+
+  // While the retry runs TanStack Query reports no error; the topic and its Retry stay.
+  state.grantsFailure = retryingQuery();
+  view.rerender(
+    <MemoryRouter>
+      <AccountPage />
+    </MemoryRouter>,
+  );
   expect(screen.getByText('Grants oauth:false')).toBeTruthy();
 });

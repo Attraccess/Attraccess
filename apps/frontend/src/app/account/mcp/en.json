@@ -41,6 +41,6 @@
       "loadFailed": "Could not load the connected AI apps",
       "revokeFailed": "Could not revoke the app"
     },
-    "refreshError": "The connected apps could not be read again. The values are not current."
+    "refreshError": "The connected AI apps could not be reloaded. The list may be out of date."
   }
 }

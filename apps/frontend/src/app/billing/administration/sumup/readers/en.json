@@ -19,5 +19,5 @@
       "deleteReader": "Delete"
     }
   },
-  "refreshError": "The readers could not be read again. The values are not current."
+  "refreshError": "The readers could not be reloaded. The list may be out of date."
 }

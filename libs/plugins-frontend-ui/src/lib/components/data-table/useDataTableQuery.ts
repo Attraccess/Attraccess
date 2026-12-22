@@ -9,12 +9,13 @@ export interface DataTableQueryResult {
   error?: unknown;
   isError?: boolean;
   isLoading?: boolean;
-  isFetching?: boolean;
-  fetchStatus?: 'fetching' | 'paused' | 'idle';
+  isPaused?: boolean;
   refetch?: () => unknown;
 }
 
-export interface UseDataTableQueryOptions extends Pick<DataTableErrorState, 'title' | 'description'> {
+export interface UseDataTableQueryOptions {
+  /** Error title and description. `title` defaults to "Could not load the entries". */
+  errorMessage?: Pick<DataTableErrorState, 'title' | 'description'>;
   /**
    * What the query asks for, e.g. its path params. A kept error is dropped when it changes, so the error of one
    * user, resource or form does not stand in for the next one's. Compared as JSON.
@@ -37,19 +38,19 @@ export interface DataTableQueryState {
  */
 export function useDataTableQuery(
   query: DataTableQueryResult,
-  { resetKey, title, description }: UseDataTableQueryOptions = {},
+  { resetKey, errorMessage }: UseDataTableQueryOptions = {},
 ): DataTableQueryState {
   const hasData = query.data !== undefined;
   const failure = query.error ?? (query.isError ? true : null);
   const keptError = useKeptQueryError(failure, hasData, JSON.stringify(resetKey ?? null));
   const hasError = keptError != null && !hasData;
-  // Offline, a first load is paused: neither loading nor failed, but not an empty list either.
-  const isPaused = !hasData && query.fetchStatus === 'paused';
+  // Offline, a first load is paused: neither loading nor failed, but not an empty list either. A failed query without
+  // data is loading again during its retry, so `isLoading` covers that too. `fetchStatus` and `isFetching` are not read:
+  // once read they stay tracked, and every poll would then render the page and rebuild its rows twice.
+  const isWaiting = !!query.isLoading || (!hasData && !!query.isPaused);
 
   return {
-    isLoading: !hasError && (!!query.isLoading || isPaused),
-    error: hasError
-      ? { title, description, onRetry: () => void query.refetch?.(), isRetrying: !!query.isFetching }
-      : null,
+    isLoading: !hasError && isWaiting,
+    error: hasError ? { ...errorMessage, onRetry: () => void query.refetch?.(), isRetrying: isWaiting } : null,
   };
 }

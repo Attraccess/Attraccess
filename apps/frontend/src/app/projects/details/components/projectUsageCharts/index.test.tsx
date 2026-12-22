@@ -80,6 +80,7 @@ vi.mock('recharts', () => ({
   Rectangle: () => null,
 }));
 beforeEach(() => {
+  state.failure = undefined;
   state.data = undefined;
   state.loading = false;
   state.active = true;
@@ -186,5 +187,4 @@ it('shows the load error with a retry in both cards instead of the empty states'
   expect(screen.queryByText('charts.topResources.empty')).toBeNull();
   screen.getAllByRole('button', { name: 'Retry' }).forEach((button) => button.click());
   expect(failure.refetch).toHaveBeenCalledTimes(2);
-  state.failure = undefined;
 });

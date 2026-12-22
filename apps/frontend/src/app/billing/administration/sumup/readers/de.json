@@ -19,5 +19,5 @@
       "deleteReader": "Löschen"
     }
   },
-  "refreshError": "Die Lesegeräte konnten nicht erneut gelesen werden. Die Werte sind nicht aktuell."
+  "refreshError": "Die Lesegeräte konnten nicht neu geladen werden. Die Liste ist möglicherweise nicht aktuell."
 }

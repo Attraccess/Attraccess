@@ -2134,6 +2134,7 @@ plugins look and behave like core instead of carrying their own copies:
 | `ConfirmableButton`                                     | A button that asks for confirmation in a `StatusDialog` before it runs its action  |
 | `TableRowActions`, `TableActionsColumnHeader`           | A table row's actions: ⋮ menu in the last column, headed "Actions"                 |
 | `DataTable`, `useTableUrlState`, `useServerTableQuery`  | Every table: sortable headers, search, filters, paging, empty and error states     |
+| `useDataTableQuery`, `DataTableLoadError`               | Loading and error state of a table whose rows you hold yourself                    |
 | `SelectableCardList`                                    | Picking one or several items from a responsive grid of cards; no radio or checkbox |
 | `DeleteConfirmationModal`                               | **Deprecated**: use `ConfirmableButton`                                            |
 | `StandardModal`, `StandardDrawer`                       | Richer modals and drawers (forms, lists)                                           |
@@ -2371,7 +2372,7 @@ other values stable with `useCallback`, or the rows change on every render. Any
 table prop can be overridden after the spread, such as `emptyMessage`.
 
 A table whose rows you hold yourself gets the same error state from
-`useDataTableQuery(query, { title, resetKey })`: it takes the query's result and
+`useDataTableQuery(query, { errorMessage, resetKey })`: it takes the query's result and
 returns `isLoading` and `error` for `DataTable`. The error and its retry stay
 while a retry or poll fetches again, and go away once data arrives or
 `resetKey` (what the query asks for) changes. With data on screen `error` is
