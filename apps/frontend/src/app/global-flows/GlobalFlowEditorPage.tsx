@@ -75,7 +75,7 @@ export function GlobalFlowEditorPage() {
 
   return (
     <FlowEditSessionContext.Provider value={editSession}>
-      <div className="flex h-full min-h-0 flex-col gap-4" data-cy="global-flow-editor">
+      <div className="flex h-full min-h-fit flex-col gap-4" data-cy="global-flow-editor">
         <FlowEditorHeader
           flow={flow}
           backTo="/devices/flows"
@@ -93,8 +93,8 @@ export function GlobalFlowEditorPage() {
           </AlertContent>
         </Alert>
         <FlowEditModeBar bridge={bridge} onDiscarded={discardEdits} />
-        {/* A floor for short screens: less canvas than this is all toolbar. */}
-        <div className="min-h-80 flex-1">
+        {/* On short screens the canvas keeps a usable height and the page scrolls: with less, the toolbar fills it. */}
+        <div className="min-h-80 flex-1 contain-size">
           <FlowEditor key={editorKey} owner={owner} stopped={flow.stopped} bridge={bridge} />
         </div>
       </div>
