@@ -285,6 +285,11 @@ function memoValidUntil(states: ResolvedLicenseKey[], now: number): number {
   return Math.min(now + LICENSE_STATE_MEMO_MAX_MS, ...flips);
 }
 
+/** Whether a valid TEST key counts in the license now: only such a key grants anything, so only it shows the banner. */
+export function usesDevelopmentLicense(states: ResolvedLicenseKey[]): boolean {
+  return states.some((state) => state.kind === DEVELOPMENT_LICENSE_KIND && state.valid);
+}
+
 /** The startup warning for an active TEST key: what it grants and until when. */
 export function developmentKeyWarning(key: ResolvedLicenseKey): string {
   const limits = Object.entries(key.usageLimits)
@@ -335,6 +340,15 @@ export class LicenseService {
       }
       return { ...state, source: 'development' as const };
     });
+  }
+
+  /**
+   * Whether the license in effect includes a valid TEST key (the public `developmentLicense` flag of `/info`, shown to
+   * everyone as a banner). Always `false` in builds that do not accept TEST keys.
+   */
+  public async usesDevelopmentLicense(): Promise<boolean> {
+    if (!ACCEPTS_TEST_LICENSES) return false;
+    return usesDevelopmentLicense(await this.getLicenseKeyStates());
   }
 
   /** What `licenseKeys` would grant if they were stored. */

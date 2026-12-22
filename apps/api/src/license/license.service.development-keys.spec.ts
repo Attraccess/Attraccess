@@ -28,10 +28,15 @@ const TEST_SEED = readFileSync(
 
 const URL = 'https://att.example.com';
 
-async function licenseKey(seed: string, modules: Record<string, boolean>, lifetimeSeconds = 3600) {
+async function licenseKey(
+  seed: string,
+  modules: Record<string, boolean>,
+  lifetimeSeconds = 3600,
+  deviceIdentifier = 'att.example.com',
+) {
   const { createLicense } = await import('@licenso/manager');
   return createLicense(
-    { deviceIdentifier: 'att.example.com', modules, usageLimits: { users: 2 }, lid: 'lid' },
+    { deviceIdentifier, modules, usageLimits: { users: 2 }, lid: 'lid' },
     { privateKeyBytes: Buffer.from(seed, 'base64url'), lifetimeSeconds },
   );
 }
@@ -93,6 +98,28 @@ describe('a development build with TEST keys from `pnpm serve --license`', () =>
   it('refuses to start with only an expired TEST key, as a production instance with an expired key does', async () => {
     const expired = await licenseKey(TEST_SEED, { wago: true }, -3600);
     await expect(service([], [expired]).verifyStoredKeysAtStartup()).rejects.toMatchObject({ reason: 'Expired' });
+  });
+
+  describe('the public `developmentLicense` flag behind the banner', () => {
+    it('is on while a valid TEST key counts, also beside a real key', async () => {
+      const test = await licenseKey(TEST_SEED, { wago: true });
+      await expect(service([], [test]).usesDevelopmentLicense()).resolves.toBe(true);
+      const real = await licenseKey(production.seed, { billing: true });
+      await expect(service([real], [test]).usesDevelopmentLicense()).resolves.toBe(true);
+    });
+
+    it('is off without a TEST key', async () => {
+      const real = await licenseKey(production.seed, { billing: true });
+      await expect(service([real], []).usesDevelopmentLicense()).resolves.toBe(false);
+      await expect(service([], []).usesDevelopmentLicense()).resolves.toBe(false);
+    });
+
+    it('is off for a TEST key that grants nothing: expired, or for another application URL', async () => {
+      const expired = await licenseKey(TEST_SEED, { wago: true }, -3600);
+      const elsewhere = await licenseKey(TEST_SEED, { wago: true }, 3600, 'other.example.com');
+      await expect(service([], [expired]).usesDevelopmentLicense()).resolves.toBe(false);
+      await expect(service([], [elsewhere]).usesDevelopmentLicense()).resolves.toBe(false);
+    });
   });
 
   it('counts the TEST key when license-gated plugins are chosen at startup', async () => {

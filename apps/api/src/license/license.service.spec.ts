@@ -66,6 +66,7 @@ describe('LicenseService', () => {
     await service.verifyStoredKeysAtStartup();
 
     expect(states.map((state) => state.source)).toEqual(['manual']);
+    await expect(service.usesDevelopmentLicense()).resolves.toBe(false);
     expect(developmentKeysMock).not.toHaveBeenCalled();
     expect(warn).not.toHaveBeenCalledWith(expect.stringContaining('Development build'));
     warn.mockRestore();
