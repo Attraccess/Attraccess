@@ -93,7 +93,8 @@ export function GlobalFlowEditorPage() {
           </AlertContent>
         </Alert>
         <FlowEditModeBar bridge={bridge} onDiscarded={discardEdits} />
-        <div className="min-h-0 flex-1">
+        {/* A floor for short screens: less canvas than this is all toolbar. */}
+        <div className="min-h-80 flex-1">
           <FlowEditor key={editorKey} owner={owner} stopped={flow.stopped} bridge={bridge} />
         </div>
       </div>

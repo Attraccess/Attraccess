@@ -132,7 +132,8 @@ export function ResourceFlowEditorPage() {
           flow={flow}
         />
         <FlowEditModeBar bridge={bridge} onDiscarded={discardEdits} />
-        <div className="min-h-0 flex-1">
+        {/* A floor for short screens: less canvas than this is all toolbar. */}
+        <div className="min-h-80 flex-1">
           <MissingNodeNoticeProvider>
             {isSimple ? (
               // The wizard reads the saved flow once: it starts again when someone else saved the flow meanwhile.
