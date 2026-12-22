@@ -101,7 +101,7 @@ export abstract class WagoCommissioningServiceState {
     }
   >;
 
-  protected abstract reconcileDiscovery(stopped?: () => boolean): Promise<WagoStartupFailure[]>;
+  protected abstract reconcileDiscovery(): Promise<WagoStartupFailure[]>;
 
   abstract platform(
     id: number,
@@ -309,7 +309,7 @@ export abstract class WagoCommissioningServiceState {
   protected abstract retireSupersededSessions(
     hardwareId: string,
     completedSessionId: number,
-    eligible?: (session: WagoCommissioningSession) => boolean,
+    startup?: WagoStartupRecovery,
   ): Promise<void>;
 
   protected abstract toResponse(session: WagoCommissioningSession): Promise<CommissioningSessionResponse>;

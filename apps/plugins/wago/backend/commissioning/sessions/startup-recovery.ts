@@ -1,4 +1,4 @@
-import { ConflictException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 
 import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 
@@ -7,9 +7,12 @@ import type { WagoCommissioningSession } from './session.entity';
 /** Expected contention: the controller is leased or has an unfinished network change. Retried without a warning. */
 export class WagoControllerBusyError extends ConflictException {}
 
+/** Startup work. Work made of several parts returns only the parts that failed instead of throwing. */
+type StartupTask = () => Promise<WagoStartupFailure[] | void>;
+
 /** One piece of startup work that did not finish, and how to try it again. */
 export interface WagoStartupFailure {
-  retry: () => Promise<void>;
+  retry: StartupTask;
   error: unknown;
 }
 
@@ -17,18 +20,21 @@ interface StartupSteps {
   /** One pass over the saved sessions. Throws only when the pass cannot run at all. */
   recover: () => Promise<WagoStartupFailure[]>;
   register: () => void;
-  /** Claims from saved discoveries, one after the other; ends early once `stopped` says so. */
-  replay: (stopped: () => boolean) => Promise<WagoStartupFailure[]>;
+  /** Claims from saved discoveries, one after the other. */
+  replay: () => Promise<WagoStartupFailure[]>;
 }
 
 const RETRY_MS = 30_000;
+/** An MQTT publish has no time limit of its own, so shutdown must not wait for one longer than this. */
+const STOP_MS = 5_000;
 
 /** Runs a task and returns it as a failure to retry when it throws. */
-export async function attemptStartupTask(retry: () => Promise<void>): Promise<WagoStartupFailure[]> {
+export async function attemptStartupTask(retry: StartupTask): Promise<WagoStartupFailure[]> {
   try {
-    await retry();
-    return [];
+    return (await retry()) || [];
   } catch (error) {
+    // The session was deleted in the meantime: nothing is left to do.
+    if (error instanceof NotFoundException) return [];
     return [{ retry, error }];
   }
 }
@@ -38,14 +44,13 @@ export async function attemptStartupTask(retry: () => Promise<void>): Promise<Wa
  * remembers which session rows startup may still change: a retry never touches work begun after startup.
  */
 export class WagoStartupRecovery {
-  /** Sessions whose interrupted delivery was saved but whose credential is not revoked yet. */
-  readonly owedRevocations = new Set<number>();
-
   private readonly startedAt = new Date().toISOString();
-  private readonly written = new Set<string>();
+  /** The version (`updatedAt`) of each session that startup found or wrote itself. */
+  private readonly versions = new Map<number, string>();
+  private firstPass = true;
   private running: Promise<unknown> = Promise.resolve();
   private timer?: NodeJS.Timeout;
-  private stopped = false;
+  private stopping = false;
   private warnedDisabled = false;
   private warnedIncomplete = false;
 
@@ -54,12 +59,25 @@ export class WagoStartupRecovery {
     private readonly logger: PluginContext['logger'] | undefined,
   ) {}
 
+  /** Every step ends after the session in hand once this is true. */
+  get stopped(): boolean {
+    return this.stopping;
+  }
+
+  /**
+   * Remembers a session as startup found it. The first pass takes every row, whatever its timestamp: the clock can be
+   * behind the last write after a power cut. A later pass may see rows of work begun meanwhile and leaves those out.
+   */
+  found({ id, updatedAt }: WagoCommissioningSession): void {
+    if (!this.versions.has(id) && (this.firstPass || updatedAt <= this.startedAt)) this.versions.set(id, updatedAt);
+  }
+
   untouched(session: WagoCommissioningSession): boolean {
-    return session.updatedAt <= this.startedAt || this.written.has(`${session.id}:${session.updatedAt}`);
+    return this.versions.get(session.id) === session.updatedAt;
   }
 
   wrote(session: WagoCommissioningSession): void {
-    this.written.add(`${session.id}:${session.updatedAt}`);
+    this.versions.set(session.id, session.updatedAt);
   }
 
   /** Resolves once discovery claiming is enabled or has to be retried; the replay of saved discoveries goes on. */
@@ -71,9 +89,11 @@ export class WagoStartupRecovery {
   }
 
   async stop(): Promise<void> {
-    this.stopped = true;
+    this.stopping = true;
     clearTimeout(this.timer);
-    await this.running;
+    let limit: NodeJS.Timeout | undefined;
+    await Promise.race([this.running, new Promise<void>((resolve) => (limit = setTimeout(resolve, STOP_MS)))]);
+    clearTimeout(limit);
   }
 
   private async initialise(): Promise<WagoStartupFailure[] | null> {
@@ -91,20 +111,13 @@ export class WagoStartupRecovery {
       this.warnedDisabled = true;
       this.schedule(() => void this.start());
       return null;
+    } finally {
+      this.firstPass = false;
     }
   }
 
   private async replay(failures: WagoStartupFailure[]): Promise<void> {
-    const replay = () => this.steps.replay(() => this.stopped);
-    const replayAll = async () => {
-      const failed = await replay();
-      if (failed.length) throw failed[0].error;
-    };
-    try {
-      this.settle([...failures, ...(await replay())]);
-    } catch (error) {
-      this.settle([...failures, { retry: replayAll, error }]);
-    }
+    this.settle([...failures, ...(await attemptStartupTask(this.steps.replay))]);
   }
 
   private async retry(failures: WagoStartupFailure[]): Promise<void> {

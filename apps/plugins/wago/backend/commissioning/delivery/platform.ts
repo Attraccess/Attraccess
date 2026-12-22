@@ -422,12 +422,12 @@ export abstract class WagoCommissioningPlatform extends WagoCommissioningSession
     );
   }
 
-  protected async reconcileDiscovery(stopped: () => boolean = () => false): Promise<WagoStartupFailure[]> {
+  protected async reconcileDiscovery(): Promise<WagoStartupFailure[]> {
     const failures: WagoStartupFailure[] = [];
-    for (let skip = 0; !stopped(); skip += 100) {
+    for (let skip = 0; !this.startup?.stopped; skip += 100) {
       const page = await this.sessions.find({ orderBy: [{ field: 'id' }], limit: 100, offset: skip });
       for (const session of page) {
-        if (stopped()) break;
+        if (this.startup?.stopped) break;
         if (session.state !== 'awaiting_discovery' || session.enrollmentId === null) continue;
         failures.push(...(await attemptStartupTask(() => this.replayDiscovery(session.id))));
       }

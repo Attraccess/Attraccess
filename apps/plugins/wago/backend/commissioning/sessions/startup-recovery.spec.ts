@@ -10,6 +10,7 @@ import { createWagoTestStorage } from '../../storage/testing';
 import { verifier } from '../harness.test-utils';
 import { WagoCommissioningService } from '../service';
 
+const INCOMPLETE = 'WAGO commissioning recovery is incomplete for some sessions; it will be retried.';
 const RETRY = 30_000;
 const LEASE = 31 * 60_000;
 const BUSY_KEY = 'SHA256:busy';
@@ -19,6 +20,15 @@ const FREE_KEY = 'SHA256:free';
 async function harness(...sessions: Record<string, unknown>[]) {
   const storage = createWagoTestStorage();
   const spy = spyOnWagoStorage(storage);
+  // Storage takes time, so what recovery saves is newer than its start.
+  for (const name of ['find', 'update'] as const) {
+    const method = spy.spied.commissioningSessions[name] as jest.Mock;
+    const real = method.getMockImplementation();
+    method.mockImplementation(async (...args: unknown[]) => {
+      jest.setSystemTime(Date.now() + 1);
+      return real?.(...args);
+    });
+  }
   for (const session of sessions)
     await storage.tables.commissioningSessions.insert(
       sessionRow({
@@ -68,6 +78,12 @@ async function harness(...sessions: Record<string, unknown>[]) {
     stored: (id: number) => storage.tables.commissioningSessions.get(id),
     hold: (key = BUSY_KEY) => leases.acquire(key, 'other', Date.now(), Date.now() + LEASE),
     release: (key = BUSY_KEY) => leases.release(key, 'other'),
+    /** Lets one write of a session row fail: the first is number 1. */
+    failWrite(number: number) {
+      const real = spy.spied.commissioningSessions.update.getMockImplementation() as never as () => Promise<never>;
+      for (let write = 1; write < number; write++) spy.spied.commissioningSessions.update.mockImplementationOnce(real);
+      spy.spied.commissioningSessions.update.mockRejectedValueOnce(new Error('unlabelled-secret'));
+    },
     /** Saved announcement of the controller a session in `awaiting_discovery` waits for. */
     announce: (id: number, hardwareId: string, enrollmentId: number) =>
       storage.tables.controllers.insert(controllerRow({ id, hardwareId, mqttServerId: 2, enrollmentId })),
@@ -80,6 +96,7 @@ async function harness(...sessions: Record<string, unknown>[]) {
 
 const completed = { id: 1, hardwareId: 'cc100-busy', state: 'completed', pairingCode: null };
 const superseded = { id: 2, hardwareId: 'cc100-busy', state: 'awaiting_delivery' };
+const interrupted = { id: 1, hardwareId: 'cc100-busy', state: 'delivering', enrollmentId: 7 };
 const waiting = {
   id: 3,
   hardwareId: 'cc100-free',
@@ -178,7 +195,7 @@ describe('WAGO commissioning startup recovery', () => {
     await jest.advanceTimersByTimeAsync(3 * RETRY);
     expect(h.wago.revokeEnrollmentById).toHaveBeenCalledTimes(4);
     expect(await h.stored(1)).toMatchObject({ state: 'delivery_failed', enrollmentId: 7 });
-    expect(h.context.logger.warn.mock.calls).toEqual([[expect.stringContaining('will be retried')]]);
+    expect(h.context.logger.warn.mock.calls).toEqual([[INCOMPLETE]]);
 
     let finish!: () => void;
     h.wago.revokeEnrollmentById.mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
@@ -286,5 +303,162 @@ describe('WAGO commissioning startup recovery', () => {
     );
     finish();
     await operation;
+  });
+
+  it('starts although an operation of this process holds a controller that needs recovery', async () => {
+    const h = await harness(interrupted, { ...completed, id: 5 }, superseded);
+    h.service['sessions'] = h.spied.commissioningSessions as never;
+    let finish!: () => void;
+    const operation = h.service['withControllerLock'](1, () => new Promise<void>((resolve) => (finish = resolve)));
+    await jest.advanceTimersByTimeAsync(0);
+    await h.boot();
+    expect(h.wago.registerCommissioningDiscoveryHandler).toHaveBeenCalledTimes(1);
+    finish();
+    await operation;
+    await jest.advanceTimersByTimeAsync(RETRY);
+    expect((await h.stored(1))?.state).toBe('revoked');
+    expect((await h.stored(2))?.state).toBe('revoked');
+  });
+
+  it.each([
+    ['delivering', 'delivery_failed'],
+    ['awaiting_claim', 'awaiting_discovery'],
+  ])('recovers a session left %s although the clock is behind its last write', async (state, recovered) => {
+    const updatedAt = new Date(Date.now() + 10 * 60_000).toISOString();
+    const h = await harness({ ...interrupted, state, updatedAt });
+    await h.boot();
+    expect((await h.stored(1))?.state).toBe(recovered);
+  });
+
+  it.each([
+    ['preparation saved, interruption not', { dockerProvisionToken: 'token', dockerProvisionState: 'starting' }],
+    ['interruption saved, revocation not', {}],
+  ])('finishes a recovery whose second write failed: %s', async (_case, session) => {
+    const h = await harness({ ...interrupted, ...session });
+    h.failWrite(2);
+    await h.boot();
+    expect((await h.stored(1))?.enrollmentId).toBe(7);
+    await jest.advanceTimersByTimeAsync(RETRY);
+    expect(await h.stored(1)).toMatchObject({ state: 'delivery_failed', enrollmentId: null });
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it('finishes retiring a superseded session after its broker, then its storage failed', async () => {
+    const h = await harness(completed, { ...superseded, enrollmentId: 7 });
+    h.wago.revokeEnrollmentById.mockRejectedValueOnce(new Error('unlabelled-secret'));
+    await h.boot();
+    expect(await h.stored(2)).toMatchObject({ state: 'awaiting_delivery', enrollmentId: 7 });
+    h.failWrite(2);
+    await jest.advanceTimersByTimeAsync(RETRY);
+    expect(await h.stored(2)).toMatchObject({ state: 'awaiting_delivery', enrollmentId: null });
+    await jest.advanceTimersByTimeAsync(RETRY);
+    expect((await h.stored(2))?.state).toBe('revoked');
+    expect(h.context.logger.warn.mock.calls).toEqual([[INCOMPLETE]]);
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it('finishes invalidating a legacy verifier once the broker is back', async () => {
+    const h = await harness({ ...interrupted, state: 'awaiting_discovery', pairingCode: 'legacy-plaintext' });
+    h.wago.revokeEnrollmentById.mockRejectedValueOnce(new Error('unlabelled-secret'));
+    await h.boot();
+    expect(await h.stored(1)).toMatchObject({ state: 'revoked', pairingCode: null, enrollmentId: 7 });
+    await jest.advanceTimersByTimeAsync(RETRY);
+    expect(await h.stored(1)).toMatchObject({ state: 'revoked', enrollmentId: null, failureReason: null });
+  });
+
+  it('still revokes the credential of a session that a claim attempt invalidated before the retry', async () => {
+    const h = await harness({ ...interrupted, state: 'awaiting_discovery', pairingCode: 'legacy-plaintext' });
+    await h.hold();
+    await h.boot();
+    await h.release();
+    h.wago.revokeEnrollmentById.mockRejectedValueOnce(new Error('unlabelled-secret'));
+    const announced = { id: 4, hardwareId: 'cc100-busy', mqttServerId: 2, enrollmentId: 7 };
+    await expect(h.service.claimDiscovered(announced)).rejects.toThrow('requires attention');
+    expect(await h.stored(1)).toMatchObject({ state: 'revoked', pairingCode: null, enrollmentId: 7 });
+    await jest.advanceTimersByTimeAsync(RETRY);
+    expect((await h.stored(1))?.enrollmentId).toBeNull();
+    expect(h.wago.claim).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['interrupted', [interrupted]],
+    ['completed', [completed, superseded]],
+  ])('forgets an %s session that was deleted before its retry', async (_case, sessions) => {
+    const h = await harness(...sessions);
+    await h.hold();
+    await h.boot();
+    await h.storage.tables.commissioningSessions.delete({ id: 1 });
+    await h.release();
+    await jest.advanceTimersByTimeAsync(RETRY);
+    expect(h.context.logger.warn.mock.calls).toEqual([]);
+    expect(jest.getTimerCount()).toBe(0);
+  });
+
+  it('retries only what still fails: one session never holds back or repeats another', async () => {
+    const h = await harness(interrupted, { ...interrupted, id: 2, hostKeyFingerprint: FREE_KEY, enrollmentId: 8 });
+    h.wago.revokeEnrollmentById.mockRejectedValue(new Error('unlabelled-secret'));
+    await h.boot();
+    h.wago.revokeEnrollmentById.mockImplementation(async (id: number) => {
+      if (id === 7) throw new Error('unlabelled-secret');
+    });
+    await jest.advanceTimersByTimeAsync(RETRY);
+    expect((await h.stored(1))?.enrollmentId).toBe(7);
+    expect((await h.stored(2))?.enrollmentId).toBeNull();
+  });
+
+  it('claims each controller once when a repeated replay finds one of them busy', async () => {
+    const h = await harness({ ...interrupted, state: 'awaiting_discovery' }, waiting);
+    await h.announce(4, 'cc100-busy', 7);
+    await h.announce(5, 'cc100-free', 9);
+    h.wago.claim.mockRejectedValue(new Error('unlabelled-secret'));
+    const find = h.spied.commissioningSessions.find.getMockImplementation() as never as () => Promise<never>;
+    h.spied.commissioningSessions.find
+      .mockImplementationOnce(find)
+      .mockImplementationOnce(find)
+      .mockRejectedValueOnce(new Error('unavailable'));
+    await h.hold();
+    await h.boot();
+    await jest.advanceTimersByTimeAsync(5 * RETRY);
+    expect(h.wago.claim.mock.calls.map(([id]) => id)).toEqual([5]);
+    await h.release();
+    await jest.advanceTimersByTimeAsync(RETRY);
+    expect(h.wago.claim.mock.calls.map(([id]) => id)).toEqual([5, 4]);
+  });
+
+  it('warns about a genuine failure of the network check, without its text', async () => {
+    const h = await harness(completed, superseded);
+    h.managedRuntime.assertNetworkSettled.mockRejectedValue(new Error('unlabelled-secret'));
+    await h.boot();
+    expect(h.context.logger.warn.mock.calls).toEqual([[INCOMPLETE]]);
+  });
+
+  it('does not retry a failed startup after the module is destroyed', async () => {
+    const h = await harness(waiting);
+    h.spied.commissioningSessions.find.mockRejectedValue(new Error('unavailable'));
+    await h.boot();
+    await h.service.onModuleDestroy();
+    h.spied.commissioningSessions.find.mockClear();
+    await jest.advanceTimersByTimeAsync(10 * RETRY);
+    expect(h.spied.commissioningSessions.find).not.toHaveBeenCalled();
+  });
+
+  it('waits for the retry in hand when the module is destroyed, but not without limit', async () => {
+    const h = await harness(interrupted, { ...interrupted, id: 2, hostKeyFingerprint: FREE_KEY, enrollmentId: 8 });
+    h.wago.revokeEnrollmentById.mockRejectedValue(new Error('unlabelled-secret'));
+    await h.boot();
+    let fail!: (error: Error) => void;
+    h.wago.revokeEnrollmentById.mockReturnValue(new Promise<void>((_resolve, reject) => (fail = reject)));
+    await jest.advanceTimersByTimeAsync(RETRY);
+    h.wago.revokeEnrollmentById.mockClear();
+    const destroyed = jest.fn();
+    const destroying = h.service.onModuleDestroy().then(destroyed);
+    await jest.advanceTimersByTimeAsync(4_000);
+    expect(destroyed).not.toHaveBeenCalled();
+    await jest.advanceTimersByTimeAsync(1_000);
+    await destroying;
+    fail(new Error('unlabelled-secret'));
+    await jest.advanceTimersByTimeAsync(10 * RETRY);
+    expect(h.wago.revokeEnrollmentById).not.toHaveBeenCalled();
+    expect(jest.getTimerCount()).toBe(0);
   });
 });

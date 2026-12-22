@@ -1,7 +1,14 @@
 import { MANAGEMENT_INSPECTION_COMMAND, parseManagementInspection } from '../management/inspection';
 import { isManagedDropbearVersion } from '../management/model';
 
-import { ConflictException, Inject, Injectable, OnApplicationBootstrap, Optional } from '@nestjs/common';
+import {
+  ConflictException,
+  Inject,
+  Injectable,
+  OnApplicationBootstrap,
+  OnModuleDestroy,
+  Optional,
+} from '@nestjs/common';
 
 import { rm } from 'node:fs/promises';
 
@@ -86,7 +93,10 @@ export { controllerSupport } from './controller-support';
 export { shellQuote } from './model';
 
 @Injectable()
-export class WagoCommissioningService extends WagoCommissioningEnrollment implements OnApplicationBootstrap {
+export class WagoCommissioningService
+  extends WagoCommissioningEnrollment
+  implements OnApplicationBootstrap, OnModuleDestroy
+{
   constructor(
     @Inject(PLUGIN_CONTEXT) context: PluginContext,
     @Inject(WagoService) wago: WagoService,
