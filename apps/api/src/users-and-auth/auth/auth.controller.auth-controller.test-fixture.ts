@@ -1,7 +1,6 @@
 import { AUDIT_RECORDER } from '../../audit/recorder/audit-event';
 import { SsoLogoutService } from './sso/sso-logout.service';
 import { SettingsService } from '../../settings/settings.service';
-import { ConfigService } from '@nestjs/config';
 import { ApprovedOriginsService } from '../../common/security/approved-origins.service';
 import { Test, TestingModule } from '@nestjs/testing';
 import { CookieConfigService } from '../../common/services/cookie-config.service';

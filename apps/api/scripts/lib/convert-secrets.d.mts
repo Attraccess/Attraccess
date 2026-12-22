@@ -2,7 +2,7 @@ import type { Keyring } from './main-secret.mjs';
 
 /** The part of a pg Client these functions use. */
 export interface SqlClient {
-  query(sql: string, params?: unknown[]): Promise<{ rows: any[] }>;
+  query(sql: string, params?: unknown[]): Promise<{ rows: Record<string, unknown>[] }>;
 }
 export class UnreadableDataError extends Error {
   readonly places: { table: string; column: string; row: string }[];

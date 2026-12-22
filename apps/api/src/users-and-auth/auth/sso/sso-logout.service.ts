@@ -1,4 +1,4 @@
-import { BadRequestException, Inject, Injectable, Logger, Optional } from '@nestjs/common';
+import { BadRequestException, Inject, Injectable, Logger } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
 import { SSOProviderType, SsoSessionContext } from '@attraccess/application-models';
 import { randomBytes, createHash } from 'node:crypto';
