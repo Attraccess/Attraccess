@@ -19,7 +19,7 @@ export function FlowNodeQuerySelection({
 }: {
   nodes: Node[];
   setNodes: (update: (nodes: Node[]) => Node[]) => void;
-  fitViewOptions?: FitViewOptions;
+  fitViewOptions: FitViewOptions;
 }) {
   const [params] = useSearchParams();
   const nodeId = params.get('node');

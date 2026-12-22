@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { getViewportForBounds, useReactFlow, type FitViewOptions } from '@xyflow/react';
+import {
+  getViewportForBounds,
+  useReactFlow,
+  useStore,
+  useStoreApi,
+  type FitViewOptions,
+  type OnMove,
+} from '@xyflow/react';
 
-// ponytail: fixed floor, derive it from the graph bounding box if 0.02 ever bites.
-// React Flow's default minZoom of 0.5 clamps fitView on flows taller than the pane,
-// which then centres on the bounding box and parks the viewport in a gap between
-// nodes - the canvas looks empty even though every node is rendered.
-export const FLOW_MIN_ZOOM = 0.02;
-
-/** Room between the toolbar and the topmost card, which its input handles stick into. */
+/** Room between the toolbar and the topmost card: the card's input handles stick out into it. */
 const GAP = 12;
 
 /** React Flow's default padding, with the toolbar's room at the top. */
@@ -16,60 +17,52 @@ const paddingBelow = (top: number): FitViewOptions['padding'] =>
 
 /**
  * Fit view options that keep cards clear of the toolbar, which wraps to as many rows as the canvas needs: put
- * `toolbarRef` on the toolbar and pass `fitViewOptions` to everything that fits the view. A view nobody moved since it
- * was fitted is fitted again when the toolbar's height or the canvas size changes, e.g. once a button that loads late
- * appears, or when edit mode or the MQTT explorer makes the canvas narrower.
+ * `toolbarRef` on the toolbar, `onMove` on the canvas, and pass `fitViewOptions` to everything that fits the view. A
+ * view nobody moved since the whole flow was fitted is fitted again when the toolbar's height or the canvas size
+ * changes, e.g. once a button that loads late appears, or when edit mode or the MQTT explorer makes the canvas narrower.
  */
 export function useToolbarFitPadding() {
-  // The room at the top, and the canvas size the view was fitted to.
-  const [{ top, width, height }, setSize] = useState({ top: 0, width: 0, height: 0 });
-  const { fitView, getViewport, getNodes, getNodesBounds } = useReactFlow();
-  const toolbar = useRef<HTMLDivElement | null>(null);
-  const observer = useRef<ResizeObserver | null>(null);
+  const [top, setTop] = useState(0);
+  const { fitView, getNodesBounds } = useReactFlow();
+  const store = useStoreApi();
+  const width = useStore((state) => state.width);
+  const height = useStore((state) => state.height);
 
   const toolbarRef = useCallback((element: HTMLDivElement | null) => {
-    observer.current?.disconnect();
-    toolbar.current = element;
     if (!element) return;
-    const pane = element.offsetParent;
-    const measure = () => {
-      const next = {
-        top: element.offsetHeight ? element.offsetTop + element.offsetHeight + GAP : 0,
-        width: pane?.clientWidth ?? 0,
-        height: pane?.clientHeight ?? 0,
-      };
-      setSize((size) =>
-        size.top === next.top && size.width === next.width && size.height === next.height ? size : next,
-      );
-    };
+    const measure = () => setTop(element.offsetHeight ? element.offsetTop + element.offsetHeight + GAP : 0);
     // Measured while the canvas mounts, so the first fit already knows it.
     measure();
-    observer.current = new ResizeObserver(measure);
-    observer.current.observe(element);
-    if (pane) observer.current.observe(pane);
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
   }, []);
 
-  const fittedSize = useRef({ top: 0, width: 0, height: 0 });
+  // Whether the view shows the whole flow as a fit would. Decided when the view changes, not when the size does: by then
+  // the cards can have grown (edit mode adds notices), and a fit that is still queued lands on the size of its frame.
+  const isFitted = useRef(false);
+  const fittedTop = useRef(0);
+  const onMove = useCallback<OnMove>(
+    (event, view) => {
+      // Only a person's pan or zoom has an event.
+      if (event) {
+        isFitted.current = false;
+        return;
+      }
+      const { nodeLookup, width, height, minZoom, maxZoom } = store.getState();
+      const bounds = getNodesBounds([...nodeLookup.keys()]);
+      const fit = getViewportForBounds(bounds, width, height, minZoom, maxZoom, paddingBelow(fittedTop.current));
+      isFitted.current =
+        Math.abs(fit.x - view.x) < 1 && Math.abs(fit.y - view.y) < 1 && Math.abs(fit.zoom - view.zoom) < 0.001;
+    },
+    [store, getNodesBounds],
+  );
+
   useEffect(() => {
-    const before = fittedSize.current;
-    fittedSize.current = { top, width, height };
-    if (!before.top || !top || getNodes().length === 0) return;
-    const fitted = getViewportForBounds(
-      getNodesBounds(getNodes()),
-      before.width,
-      before.height,
-      FLOW_MIN_ZOOM,
-      2,
-      paddingBelow(before.top),
-    );
-    const current = getViewport();
-    const untouched =
-      Math.abs(fitted.x - current.x) < 1 &&
-      Math.abs(fitted.y - current.y) < 1 &&
-      Math.abs(fitted.zoom - current.zoom) < 0.001;
-    if (untouched) void fitView({ padding: paddingBelow(top) });
-  }, [top, width, height, fitView, getViewport, getNodes, getNodesBounds]);
+    fittedTop.current = top;
+    if (isFitted.current) void fitView({ padding: paddingBelow(top) });
+  }, [top, width, height, fitView]);
 
   const fitViewOptions = useMemo<FitViewOptions>(() => ({ padding: paddingBelow(top) }), [top]);
-  return { toolbarRef, fitViewOptions };
+  return { toolbarRef, onMove, fitViewOptions };
 }

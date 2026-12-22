@@ -1,101 +1,116 @@
 import { render } from '@testing-library/react';
 import { act } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { getViewportForBounds, type Viewport } from '@xyflow/react';
 import { useToolbarFitPadding } from './useToolbarFitPadding';
 
 const flow = vi.hoisted(() => ({
   fitView: vi.fn(),
-  getViewport: vi.fn(),
-  getNodes: vi.fn(() => [{ id: 'a' }]),
-  getNodesBounds: vi.fn(),
-  viewportFor: vi.fn(),
+  bounds: { x: 0, y: 0, width: 1000, height: 500 },
+  store: { width: 800, height: 600, minZoom: 0.02, maxZoom: 2, nodeLookup: new Map([['a', {}]]) },
 }));
-vi.mock('@xyflow/react', () => ({ useReactFlow: () => flow, getViewportForBounds: flow.viewportFor }));
+vi.mock('@xyflow/react', async (importOriginal) => {
+  const reactFlow = { fitView: flow.fitView, getNodesBounds: () => flow.bounds };
+  const store = { getState: () => flow.store };
+  return {
+    getViewportForBounds: (await importOriginal<typeof import('@xyflow/react')>()).getViewportForBounds,
+    useReactFlow: () => reactFlow,
+    useStoreApi: () => store,
+    useStore: (select: (state: typeof flow.store) => unknown) => select(flow.store),
+  };
+});
 
-let height = 0;
-let width = 800;
-let resize: () => void;
-const originalObserver = global.ResizeObserver;
+let toolbarHeight = 0;
+let resizeToolbar: () => void;
+const observe = vi.fn();
+const disconnect = vi.fn();
 beforeEach(() => {
-  flow.fitView.mockClear();
-  flow.viewportFor.mockReturnValue({ x: 1, y: 2, zoom: 0.5 });
-  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(() => height);
-  width = 800;
+  vi.clearAllMocks();
+  flow.bounds = { x: 0, y: 0, width: 1000, height: 500 };
+  flow.store.width = 800;
+  vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(() => toolbarHeight);
   vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockReturnValue(15);
-  // jsdom has no offsetParent at all, and no canvas size to spy on.
-  const stubs = {
-    offsetParent: (el: HTMLElement) => el.parentElement,
-    clientWidth: () => width,
-    clientHeight: () => 600,
-  };
-  for (const [name, stub] of Object.entries(stubs)) {
-    Object.defineProperty(HTMLElement.prototype, name, {
-      configurable: true,
-      get(this: HTMLElement) {
-        return stub(this);
-      },
-    });
-  }
-  global.ResizeObserver = class {
-    constructor(callback: ResizeObserverCallback) {
-      resize = () => callback([], this);
-    }
-    observe = vi.fn();
-    unobserve = vi.fn();
-    disconnect = vi.fn();
-  };
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(callback: () => void) {
+        resizeToolbar = callback;
+      }
+      observe = observe;
+      disconnect = disconnect;
+    },
+  );
 });
 afterEach(() => {
   vi.restoreAllMocks();
-  for (const name of ['offsetParent', 'clientWidth', 'clientHeight'])
-    Reflect.deleteProperty(HTMLElement.prototype, name);
-  global.ResizeObserver = originalObserver;
+  vi.unstubAllGlobals();
 });
 
-let options: ReturnType<typeof useToolbarFitPadding>['fitViewOptions'];
+let hook: ReturnType<typeof useToolbarFitPadding>;
 function Toolbar() {
-  const { toolbarRef, fitViewOptions } = useToolbarFitPadding();
-  options = fitViewOptions;
-  return <div ref={toolbarRef} />;
+  hook = useToolbarFitPadding();
+  return <div ref={hook.toolbarRef} data-testid="toolbar" />;
 }
-const padding = (top: number) => ({ top: `${top}px`, right: 0.1, bottom: 0.1, left: 0.1 });
+const padding = (top: number) => ({ top: `${top}px`, right: 0.1, bottom: 0.1, left: 0.1 }) as const;
+/** The view React Flow ends on when it fits the whole flow with this much room at the top. */
+const fitted = (top: number): Viewport =>
+  getViewportForBounds(flow.bounds, flow.store.width, flow.store.height, 0.02, 2, padding(top));
 
 it('keeps the default padding while the toolbar has no size', () => {
-  height = 0;
+  toolbarHeight = 0;
   render(<Toolbar />);
-  expect(options).toEqual({ padding: 0.1 });
+  expect(hook.fitViewOptions).toEqual({ padding: 0.1 });
 });
 
 it('reserves the toolbar and a gap at the top, following its height', () => {
-  height = 40;
-  render(<Toolbar />);
-  expect(options).toEqual({ padding: padding(67) });
-  height = 90;
-  flow.getViewport.mockReturnValue({ x: 300, y: 2, zoom: 0.5 });
-  act(() => resize());
-  expect(options).toEqual({ padding: padding(117) });
-  // The user has moved the view: it stays where it is.
+  toolbarHeight = 40;
+  const { getByTestId, unmount } = render(<Toolbar />);
+  expect(hook.fitViewOptions).toEqual({ padding: padding(67) });
+  expect(observe).toHaveBeenCalledWith(getByTestId('toolbar'));
+  toolbarHeight = 90;
+  act(() => resizeToolbar());
+  expect(hook.fitViewOptions).toEqual({ padding: padding(117) });
+  // Nothing was fitted yet, so nothing is fitted again.
   expect(flow.fitView).not.toHaveBeenCalled();
+  unmount();
+  expect(disconnect).toHaveBeenCalled();
 });
 
-it('fits an untouched view again when the toolbar grows', () => {
-  height = 40;
+it('fits a fitted view again when the toolbar grows, also when cards grew with it', () => {
+  toolbarHeight = 40;
   render(<Toolbar />);
-  height = 90;
-  width = 500;
-  flow.getViewport.mockReturnValue({ x: 1, y: 2, zoom: 0.5 });
-  act(() => resize());
-  expect(flow.fitView).toHaveBeenCalledWith({ padding: padding(117) });
-  // The view was fitted to the canvas as it was then, before edit mode made it narrower.
-  expect(flow.viewportFor).toHaveBeenCalledWith(undefined, 800, 600, 0.02, 2, padding(67));
+  hook.onMove(null, fitted(67));
+  flow.bounds = { ...flow.bounds, height: 700 };
+  toolbarHeight = 90;
+  act(() => resizeToolbar());
+  expect(flow.fitView).toHaveBeenLastCalledWith({ padding: padding(117) });
 });
 
-it('fits an untouched view again when only the canvas width changes', () => {
-  height = 40;
-  render(<Toolbar />);
-  width = 500;
-  flow.getViewport.mockReturnValue({ x: 1, y: 2, zoom: 0.5 });
-  act(() => resize());
-  expect(flow.fitView).toHaveBeenCalledWith({ padding: padding(67) });
-  expect(flow.viewportFor).toHaveBeenCalledWith(undefined, 800, 600, 0.02, 2, padding(67));
+it('fits a fitted view again when only the canvas width changes, also while the last fit is still queued', () => {
+  toolbarHeight = 40;
+  const { rerender } = render(<Toolbar />);
+  hook.onMove(null, fitted(67));
+  for (const width of [700, 600, 500]) {
+    flow.store.width = width;
+    rerender(<Toolbar />);
+  }
+  expect(flow.fitView).toHaveBeenCalledTimes(3);
+  // A queued fit lands on the canvas size of its frame, not on the size it was asked for.
+  flow.store.width = 450;
+  hook.onMove(null, fitted(67));
+  rerender(<Toolbar />);
+  expect(flow.fitView).toHaveBeenCalledTimes(4);
+});
+
+it.each([
+  ['a person moved', (view: Viewport) => hook.onMove(new MouseEvent('mousemove'), view)],
+  ['a zoom button or a link to one node moved', (view: Viewport) => hook.onMove(null, { ...view, zoom: 1 })],
+])('leaves a view %s where it is', (_, move) => {
+  toolbarHeight = 40;
+  const { rerender } = render(<Toolbar />);
+  hook.onMove(null, fitted(67));
+  move(fitted(67));
+  flow.store.width = 500;
+  rerender(<Toolbar />);
+  expect(flow.fitView).not.toHaveBeenCalled();
 });
