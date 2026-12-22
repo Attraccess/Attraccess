@@ -5,7 +5,7 @@
 export interface WindowCounterEntry {
   /** Number of actions recorded in the current window. */
   count: number;
-  /** Epoch milliseconds when the current window started. */
+  /** When the current window started, in milliseconds of the clock the caller uses. */
   firstAt: number;
 }
 
