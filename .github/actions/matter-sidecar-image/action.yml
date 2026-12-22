@@ -72,6 +72,12 @@ runs:
       shell: bash
       run: echo "value=$(cat .nvmrc | tr -d '[:space:]')" >> "$GITHUB_OUTPUT"
 
+    # Changes every ISO week, so the cached `apt-get upgrade` layer is rebuilt and picks up new security fixes.
+    - name: Read the OS patch week
+      id: patch-week
+      shell: bash
+      run: echo "value=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+
     # Only the production install of the pinned matter.js packages runs per platform; the builder stage runs natively.
     - name: Set up QEMU
       if: contains(inputs.platforms, ',')
@@ -93,6 +99,7 @@ runs:
         tags: ${{ inputs.tags }}
         build-args: |
           NODE_VERSION=${{ steps.node-version.outputs.value }}
+          OS_PATCH_WEEK=${{ steps.patch-week.outputs.value }}
           COMMIT_SHA=${{ github.sha }}
           VERSION=${{ inputs.version }}
         # Its own cache scope, so it never evicts or reads the server image's layers. Only main-branch builds export

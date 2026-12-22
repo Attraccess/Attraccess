@@ -2,7 +2,7 @@ version: '2.4'
 
 services:
   proxy:
-    image: 'jc21/nginx-proxy-manager:2.16.0'
+    image: 'jc21/nginx-proxy-manager:2.17.1'
     restart: unless-stopped
     ports:
       - '80:80' # HTTP
@@ -22,7 +22,7 @@ services:
       - .env.docker-compose
 
   valkey:
-    image: valkey/valkey:9-alpine
+    image: valkey/valkey:9.2.2-alpine
     restart: unless-stopped
     expose:
       - '6379'
@@ -42,7 +42,7 @@ services:
   # start: the password is fixed when the data volume is initialised. The settings below suit small devices
   # (Raspberry Pi class, 1-2 GB RAM).
   postgres:
-    image: 'postgres:18.6-alpine'
+    image: 'postgres:18.7-alpine'
     restart: unless-stopped
     expose:
       - '5432'
@@ -180,7 +180,7 @@ services:
       - grafana-dashboards:/grafana-dashboards
 
   mailpit:
-    image: axllent/mailpit:v1.33.1
+    image: axllent/mailpit:v1.35.1
     restart: unless-stopped
     expose:
       - '8025'
@@ -202,7 +202,7 @@ services:
       - .env.docker-compose
 
   rabbitmq:
-    image: rabbitmq:4.4.0-management
+    image: rabbitmq:4.4.2-management
     hostname: rabbitmq
     restart: unless-stopped
     command: '/bin/bash -c "echo mqtt.sparkplug = true > /etc/rabbitmq/conf.d/90-attraccess-sparkplug.conf; rabbitmq-plugins enable --offline rabbitmq_mqtt rabbitmq_web_mqtt rabbitmq_amqp1_0; rabbitmq-server"'
@@ -231,7 +231,7 @@ services:
       interval: 30s
 
   zigbee2mqtt:
-    image: ghcr.io/koenkk/zigbee2mqtt:2.14.3
+    image: ghcr.io/koenkk/zigbee2mqtt:2.14.4
     restart: unless-stopped
     expose:
       - '8080'
@@ -279,7 +279,7 @@ services:
       - .env.docker-compose
 
   node-exporter:
-    image: prom/node-exporter:v1.12.1
+    image: prom/node-exporter:v1.13.1
     restart: unless-stopped
     expose:
       - '9100'
@@ -298,6 +298,7 @@ services:
       io.balena.features.sysfs: '1'
 
   cadvisor:
+    # Stay on 0.55: 0.56 and later need Docker 25 (API 1.44), balenaEngine is 20.10.
     image: gcr.io/cadvisor/cadvisor:v0.55.1
     restart: unless-stopped
     expose:
@@ -314,7 +315,7 @@ services:
       io.balena.features.balena-socket: '1'
 
   prometheus:
-    image: prom/prometheus:v3.16.0
+    image: prom/prometheus:v3.17.0
     restart: unless-stopped
     expose:
       - '9090'
@@ -332,7 +333,7 @@ services:
       - '--web.enable-lifecycle'
 
   grafana:
-    image: grafana/grafana:13.3.1
+    image: grafana/grafana:13.4.0
     restart: unless-stopped
     expose:
       - '3001'

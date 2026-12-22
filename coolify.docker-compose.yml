@@ -86,7 +86,7 @@ services:
     mem_limit: 512m
 
   postgres:
-    image: postgres:18.6-alpine
+    image: postgres:18.7-alpine
     restart: unless-stopped
     environment:
       - POSTGRES_USER=$SERVICE_USER_POSTGRES
@@ -102,7 +102,7 @@ services:
       start_period: 20s
 
   valkey:
-    image: valkey/valkey:9-alpine
+    image: valkey/valkey:9.2.2-alpine
     restart: unless-stopped
     volumes:
       - valkey-data:/data
@@ -114,7 +114,7 @@ services:
       retries: 3
 
   rabbitmq:
-    image: rabbitmq:4.3.6-management@sha256:54cb013d76cd1fd6c0a0708f34062ad61c452bb6f016b434c6c33f1a765d2b58
+    image: rabbitmq:4.4.2-management@sha256:55a4d0c7057da93a9888eaba861745a673c863b6fd161e2bb01f0de4802c1df5
     restart: unless-stopped
     hostname: rabbitmq
     command: '/bin/bash -c "echo mqtt.sparkplug = true > /etc/rabbitmq/conf.d/90-attraccess-sparkplug.conf; rabbitmq-plugins enable --offline rabbitmq_mqtt rabbitmq_web_mqtt rabbitmq_amqp1_0; rabbitmq-server"'
@@ -137,7 +137,7 @@ services:
       start_period: 30s
 
   zigbee2mqtt:
-    image: ghcr.io/koenkk/zigbee2mqtt:2.10.1
+    image: ghcr.io/koenkk/zigbee2mqtt:2.14.4
     restart: unless-stopped
     environment:
       - SERVICE_FQDN_ZIGBEE2MQTT_8080
@@ -193,7 +193,7 @@ services:
       - grafana-dashboards:/grafana-dashboards
 
   prometheus:
-    image: prom/prometheus:v3.11.3
+    image: prom/prometheus:v3.17.0
     restart: unless-stopped
     environment:
       - SERVICE_FQDN_PROMETHEUS_9090
@@ -211,7 +211,7 @@ services:
         condition: service_healthy
 
   node-exporter:
-    image: prom/node-exporter:v1.9.1
+    image: prom/node-exporter:v1.13.1
     restart: unless-stopped
     command:
       - '--path.rootfs=/host'
@@ -221,7 +221,7 @@ services:
       - /:/host:ro,rslave
 
   cadvisor:
-    image: gcr.io/cadvisor/cadvisor:v0.52.1
+    image: ghcr.io/google/cadvisor:v0.61.1
     restart: unless-stopped
     privileged: true
     command:
@@ -234,7 +234,7 @@ services:
       - /var/lib/docker:/var/lib/docker:ro
 
   grafana:
-    image: grafana/grafana:13.0.1
+    image: grafana/grafana:13.4.0
     restart: unless-stopped
     environment:
       - SERVICE_FQDN_GRAFANA_3000

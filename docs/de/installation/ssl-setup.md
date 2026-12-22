@@ -32,7 +32,7 @@ services:
     restart: unless-stopped
 
   postgres:
-    image: postgres:18.6-alpine
+    image: postgres:18.7-alpine
     environment:
       POSTGRES_USER: attraccess
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}

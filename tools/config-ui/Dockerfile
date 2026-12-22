@@ -1,7 +1,9 @@
-ARG NODE_VERSION=26.13.0
+ARG NODE_VERSION=26.15.1
 FROM node:${NODE_VERSION}-alpine
 
-RUN apk add --no-cache dnsmasq procps
+# The upgrade picks up Alpine security fixes published after the base image; nothing runs npm.
+RUN apk upgrade --no-cache && apk add --no-cache dnsmasq procps && \
+    rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 WORKDIR /app
 

@@ -66,6 +66,12 @@ runs:
       shell: bash
       run: echo "value=$(cat .nvmrc | tr -d '[:space:]')" >> "$GITHUB_OUTPUT"
 
+    # Changes every ISO week, so the cached `apt-get upgrade` layer is rebuilt and picks up new security fixes.
+    - name: Read the OS patch week
+      id: patch-week
+      shell: bash
+      run: echo "value=$(date -u +%G-W%V)" >> "$GITHUB_OUTPUT"
+
     - name: Set up Docker Buildx
       uses: docker/setup-buildx-action@v4
 
@@ -79,6 +85,7 @@ runs:
         labels: ${{ inputs.labels }}
         build-args: |
           NODE_VERSION=${{ steps.node-version.outputs.value }}
+          OS_PATCH_WEEK=${{ steps.patch-week.outputs.value }}
           COMMIT_SHA=${{ github.sha }}
           ATTRACCESS_PLUGIN_CHANNEL=${{ inputs.plugin-channel }}
         cache-from: type=gha
