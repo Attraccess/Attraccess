@@ -5,7 +5,7 @@ jest.mock('electron', () => ({ app: { getPath: () => '/tmp' } }));
 import { state } from './state';
 import { enableAdminOverride, disableAdminOverride, handleLockPc, handleUnlockPc } from './admin-override';
 import { hashPin } from './pin';
-/* eslint-enable import/first */
+/* eslint-enable import-x/first */
 
 function makeOps() {
   return {

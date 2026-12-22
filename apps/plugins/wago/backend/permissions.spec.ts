@@ -78,7 +78,12 @@ describe('WAGO permissions: resources.update is the only permission', () => {
       });
 
       it('publishes exactly resources.update as its OpenAPI requirement', () => {
-        expect(Reflect.getMetadata(SWAGGER_EXTENSIONS, handler)?.[AUTH_EXTENSION]).toEqual({
+        // The explorer merges the class's extensions into each operation; the method's own key wins.
+        const extensions = {
+          ...Reflect.getMetadata(SWAGGER_EXTENSIONS, type),
+          ...Reflect.getMetadata(SWAGGER_EXTENSIONS, handler),
+        };
+        expect(extensions[AUTH_EXTENSION]).toEqual({
           all: [WAGO_PERMISSION],
           any: [],
           sessionOnly: false,

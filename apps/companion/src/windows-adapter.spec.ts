@@ -16,7 +16,7 @@ jest.mock('./windows-lock', () => ({
 import { WindowsAdapter } from './windows-adapter';
 import { app } from 'electron';
 import { spawn } from 'child_process';
-/* eslint-enable import/first */
+/* eslint-enable import-x/first */
 
 function makeChild(mode: 'success' | 'error') {
   const unref = jest.fn();

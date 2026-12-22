@@ -11,7 +11,7 @@ jest.mock('fs/promises', () => ({
 import { execFile, spawn } from 'child_process';
 import * as fsp from 'fs/promises';
 import { tryLockSession, installDesktopAutostart, isAutostartInstalled, tryVtLock, releaseVtLock } from './linux-lock';
-/* eslint-enable import/first */
+/* eslint-enable import-x/first */
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const mockExecFile = execFile as unknown as jest.Mock<any>;

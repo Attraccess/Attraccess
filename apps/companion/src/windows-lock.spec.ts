@@ -4,7 +4,7 @@ jest.mock('child_process', () => ({ execFile: jest.fn() }));
 
 import { execFile } from 'child_process';
 import { lockWorkStation, installAutostart, isAutostartInstalled } from './windows-lock';
-/* eslint-enable import/first */
+/* eslint-enable import-x/first */
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const mockExecFile = execFile as unknown as jest.Mock<any>;

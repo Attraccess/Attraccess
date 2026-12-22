@@ -15,7 +15,7 @@ jest.mock('fs/promises', () => ({
 
 import * as fsp from 'fs/promises';
 import { hasAccessibilityPermission, installLaunchAgent, isLaunchAgentInstalled } from './macos-lock';
-/* eslint-enable import/first */
+/* eslint-enable import-x/first */
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const mockWriteFile = fsp.writeFile as unknown as jest.Mock<any>;
