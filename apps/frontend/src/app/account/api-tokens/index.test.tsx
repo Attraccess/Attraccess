@@ -116,6 +116,30 @@ it('keeps the tokens after a failed refresh and says that they are not current',
   expect(screen.getByText('refreshError')).toBeTruthy();
   expect(screen.queryByText('errors.loadFailed')).toBeNull();
 });
+it('keeps an empty list after a failed refresh, with the warning instead of the load error', () => {
+  state.error = true;
+  open();
+  expect(screen.getByText('refreshError')).toBeTruthy();
+  expect(screen.getByText('empty')).toBeTruthy();
+  expect(screen.queryByText('errors.loadFailed')).toBeNull();
+});
+it('keeps the form and a just-created secret while the list loads again without rows', async () => {
+  const view = open();
+  fireEvent.change(screen.getByLabelText('nameLabel'), { target: { value: 'Integration' } });
+  fireEvent.click(screen.getByRole('button', { name: 'resources.view' }));
+  fireEvent.click(screen.getByRole('button', { name: 'actions.create' }));
+  expect(await screen.findByDisplayValue('secret-token')).toBeTruthy();
+  state.loading = true;
+  state.total = undefined;
+  view.rerender(
+    <MemoryRouter>
+      <ApiTokensCard availablePermissions={['resources.view']} />
+    </MemoryRouter>,
+  );
+  expect(view.container.querySelector('.skeleton')).toBeNull();
+  expect(screen.getByDisplayValue('secret-token')).toBeTruthy();
+  expect(screen.getByLabelText('nameLabel')).toBeTruthy();
+});
 it('creates a scoped token, exposes its secret once and copies it', async () => {
   open();
   expect(screen.queryByRole('button', { name: 'users.delete' })).toBeNull();

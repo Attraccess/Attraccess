@@ -65,7 +65,7 @@ export function ApiTokensCard({ availablePermissions }: { availablePermissions: 
   });
   const { page, setPage } = table;
   const { data: tokenPage, refetch: refetchTokens } = tokenList;
-  const isRefreshFailed = tokenList.isError && tokenPage !== undefined && !tokenList.isPlaceholderData;
+  const isRefreshFailed = tokenList.isError && tokenPage !== undefined;
   // Only the first load replaces the card: a retry or another search must not hide the form or a just-created secret.
   const [isCardShown, setIsCardShown] = useState(false);
   const isFirstLoad = !isCardShown && tokenList.isPending && !tableProps.error;
@@ -141,7 +141,7 @@ export function ApiTokensCard({ availablePermissions }: { availablePermissions: 
         </div>
       )}
 
-      {isRefreshFailed && <StatusAlert status="warning" title={t('refreshError')} />}
+      {isRefreshFailed && <StatusAlert status="warning" role="status" title={t('refreshError')} />}
 
       <DataTable<ApiToken>
         {...tableProps}
@@ -149,6 +149,8 @@ export function ApiTokensCard({ availablePermissions }: { availablePermissions: 
         data-cy="api-tokens-table"
         columns={columns}
         search={{ placeholder: t('searchPlaceholder') }}
+        // The warning above covers a failed refresh, also of an empty list.
+        error={isRefreshFailed ? null : tableProps.error}
         emptyMessage={t('empty')}
       />
 

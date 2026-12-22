@@ -42,5 +42,5 @@
     "createFailed": "Could not create API token",
     "revokeFailed": "Could not revoke API token"
   },
-  "refreshError": "The tokens could not be read again. The values are not current."
+  "refreshError": "The tokens could not be reloaded. The list may be out of date."
 }

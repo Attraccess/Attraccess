@@ -43,9 +43,9 @@
   },
   "success": { "created": "API-Token erstellt", "revoked": "API-Token widerrufen", "copied": "API-Token kopiert" },
   "errors": {
-    "loadFailed": "API-Token konnten nicht geladen werden",
+    "loadFailed": "API-Tokens konnten nicht geladen werden",
     "createFailed": "API-Token konnte nicht erstellt werden",
     "revokeFailed": "API-Token konnte nicht widerrufen werden"
   },
-  "refreshError": "Die Token konnten nicht erneut gelesen werden. Die Werte sind nicht aktuell."
+  "refreshError": "Die Tokens konnten nicht neu geladen werden. Die Liste ist möglicherweise nicht aktuell."
 }
