@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { getViewportForBounds, useReactFlow, type FitViewOptions, type Padding } from '@xyflow/react';
+import { getViewportForBounds, useReactFlow, type FitViewOptions } from '@xyflow/react';
 
 // ponytail: fixed floor, derive it from the graph bounding box if 0.02 ever bites.
 // React Flow's default minZoom of 0.5 clamps fitView on flows taller than the pane,
@@ -11,7 +11,8 @@ export const FLOW_MIN_ZOOM = 0.02;
 const GAP = 12;
 
 /** React Flow's default padding, with the toolbar's room at the top. */
-const paddingBelow = (top: number): Padding => (top ? { top: `${top}px`, right: 0.1, bottom: 0.1, left: 0.1 } : 0.1);
+const paddingBelow = (top: number): FitViewOptions['padding'] =>
+  top ? { top: `${top}px`, right: 0.1, bottom: 0.1, left: 0.1 } : 0.1;
 
 /**
  * Fit view options that keep cards clear of the toolbar, which wraps to as many rows as the canvas needs: put

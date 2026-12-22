@@ -44,7 +44,9 @@ it.each(cases)(
     );
     for (const field of fields) {
       const label = String(get(texts, `nodes.${nodeType}.config.${name}.items.${field}.label`));
-      expect(screen.getByRole('textbox', { name: new RegExp(label.replace(/[()]/g, '\\$&')) })).toBeInTheDocument();
+      expect(
+        screen.getByRole('textbox', { name: (accessibleName) => accessibleName.includes(label) }),
+      ).toBeInTheDocument();
       expect(screen.getByText(label).tagName).toBe('LABEL');
     }
     expect(screen.queryByText(/!!!/)).not.toBeInTheDocument();

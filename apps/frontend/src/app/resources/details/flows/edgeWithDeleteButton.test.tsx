@@ -23,7 +23,7 @@ it('draws the delete button of a selected edge above the node cards', () => {
   edge(true);
   const button = screen.getByRole('button');
   expect(button).toHaveStyle({ position: 'absolute', zIndex: '2000', pointerEvents: 'all' });
-  expect(button).toHaveClass('nopan', 'nodrag');
+  expect(button).toHaveClass('nopan');
 });
 
 it.each([

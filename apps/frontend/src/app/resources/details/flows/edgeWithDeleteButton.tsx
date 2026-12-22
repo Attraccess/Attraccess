@@ -51,7 +51,7 @@ export function EdgeWithDeleteButton(props: EdgeProps) {
       <EdgeLabelRenderer>
         {selected && !readOnly && (
           <Button
-            className="nopan nodrag"
+            className="nopan"
             style={{
               // Above every node card and its notices: React Flow raises selected nodes to 1000 and up.
               position: 'absolute',

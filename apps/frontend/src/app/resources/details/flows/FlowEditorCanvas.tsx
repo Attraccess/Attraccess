@@ -28,6 +28,7 @@ import { useCanvasInteractionMode } from './canvas/useCanvasInteractionMode';
 import { useFlowKeyboardShortcuts } from './canvas/useFlowKeyboardShortcuts';
 import { useFlowLayoutActions } from './canvas/useFlowLayoutActions';
 import { FLOW_MIN_ZOOM, useToolbarFitPadding } from './canvas/useToolbarFitPadding';
+import { FitViewOptionsContext } from './canvas/fitViewOptionsContext';
 import { useFlowNodeDrop } from './canvas/useFlowNodeDrop';
 import { useFlowRunFeedback } from './canvas/useFlowRunFeedback';
 import { useFlowContext } from './context/index';
@@ -285,16 +286,18 @@ export function FlowEditorCanvas(props: Readonly<Props>) {
           )}
         </div>
         {showMqttExplorer && (
-          <FlowMqttExplorer
-            isOpen={mqttExplorerOpen}
-            onClose={closeMqttExplorer}
-            mqttNodes={mqttNodes}
-            returnFocusRef={mqttExplorerToggleRef}
-            nodesReady={
-              !devicesPending &&
-              editorHoldsFlowNodes({ isError: isFlowError, savedNodes, editorNodeCount: nodes.length })
-            }
-          />
+          <FitViewOptionsContext.Provider value={fitViewOptions}>
+            <FlowMqttExplorer
+              isOpen={mqttExplorerOpen}
+              onClose={closeMqttExplorer}
+              mqttNodes={mqttNodes}
+              returnFocusRef={mqttExplorerToggleRef}
+              nodesReady={
+                !devicesPending &&
+                editorHoldsFlowNodes({ isError: isFlowError, savedNodes, editorNodeCount: nodes.length })
+              }
+            />
+          </FitViewOptionsContext.Provider>
         )}
       </div>
     </div>
