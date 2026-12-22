@@ -164,17 +164,6 @@ export function ArrayPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
   const emptyText = textOf('empty');
   const addText = textOf('add');
 
-  // Every field of a list entry shows a label. One with neither a title nor a text (a plugin's) is named `fallback`.
-  const language = useTranslationState((state) => state.language);
-  const withFallbackTitle = (schema: Property<unknown>, fieldName: string, fallback: string): Property<unknown> =>
-    localizeProperty(schema, language).title ||
-    !tNodeExists ||
-    tNodeExists(`nodes.${nodeType}.config.${fieldName}.label`)
-      ? schema
-      : { ...schema, title: fallback };
-  // The list itself may have neither too.
-  const listName = schema.title ?? (tNodeExists?.(`nodes.${nodeType}.config.${name}.label`) === false ? name : label);
-
   let content;
   if (arrayValue.length === 0) {
     content = <p className="text-sm text-default-500">{emptyText}</p>;
@@ -184,9 +173,9 @@ export function ArrayPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
         {arrayValue.map((row, index) => (
           <div
             key={index}
-            className={`grid ${readOnly ? 'grid-cols-1' : 'grid-cols-[1fr_auto]'} gap-2 items-start py-2 first:pt-0 last:pb-0`}
+            className={`grid ${readOnly ? 'grid-cols-1' : 'grid-cols-[1fr_auto]'} gap-2 items-start py-4 first:pt-0 last:pb-0`}
           >
-            <div className="flex flex-col gap-2 w-full">
+            <div className="flex flex-col gap-4 w-full">
               {items && items.type === 'object' && items.properties ? (
                 <>
                   {Object.entries(items.properties).map(([propName, propSchema]) => (
@@ -196,7 +185,7 @@ export function ArrayPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
                       tNodeTranslations={t}
                       tNodeExists={tNodeExists}
                       name={name + '.items.' + propName}
-                      schema={withFallbackTitle(propSchema as Property<unknown>, name + '.items.' + propName, propName)}
+                      schema={propSchema as Property<unknown>}
                       value={(row as Record<string, unknown>)?.[propName]}
                       onChange={(newItemPropValue, refreshesSchema) => {
                         const newArrayValue = [...arrayValue] as Array<Record<string, unknown>>;
@@ -216,11 +205,8 @@ export function ArrayPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
                   tNodeTranslations={t}
                   tNodeExists={tNodeExists}
                   name={name + '.items'}
-                  schema={withFallbackTitle(
-                    items as unknown as Property<unknown>,
-                    name + '.items',
-                    `${listName} ${index + 1}`,
-                  )}
+                  schema={items as unknown as Property<unknown>}
+                  fallbackLabel={`${label} ${index + 1}`}
                   value={row as unknown}
                   onChange={(newItemValue, refreshesSchema) => {
                     const newArrayValue = [...arrayValue];
@@ -259,7 +245,7 @@ export function ArrayPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
 
   return (
     <div className="flex flex-col gap-2 w-full">
-      {!hideLabel && <small>{label}</small>}
+      {!hideLabel && <span className="text-sm font-medium">{label}</span>}
       {description && <Description className="whitespace-pre-wrap">{description}</Description>}
       {content}
       {readOnly ? null : (
@@ -293,7 +279,7 @@ export function PropertyInput<TValue>(rawProps: Props<TValue>) {
     },
     [onChangeProp, schema.refreshesSchema, schema.readOnly],
   );
-  const label = fieldLabel(schema as Property<unknown>, nodeType, name, t);
+  const label = fieldLabel(schema as Property<unknown>, nodeType, name, t, tNodeExists, props.fallbackLabel);
 
   // A control kind shows the unit next to the value itself.
   const description = props.hideDescription

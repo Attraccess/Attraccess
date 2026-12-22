@@ -624,7 +624,7 @@
               },
               "failureBehavior": {
                 "label": "On failure",
-                "helpText": "Fail flow logs the failure and stops the triggering operation. Use failure output logs the failure and sends the original input plus flowError {kind, message} through Failure. Log and continue logs the failure and sends the unchanged input through Output.",
+                "helpText": "\"Fail flow\" logs the failure and stops the triggering operation. \"Use failure output\" logs the failure and sends the original input plus flowError {kind, message} through Failure. \"Log and continue\" logs the failure and sends the unchanged input through Output.",
                 "enum": {
                   "fail-flow": "Fail flow",
                   "failure-output": "Use failure output",

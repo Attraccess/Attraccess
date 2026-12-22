@@ -154,6 +154,7 @@ it('falls back to the generic add and empty texts when a node has none of its ow
   render(<PluginEditor />);
   expect(screen.getByText('Nothing added yet.')).toBeTruthy();
   await user.click(screen.getByRole('button', { name: 'Add item' }));
+  expect(screen.getByRole('textbox', { name: 'Part' })).toBeTruthy();
   expect(screen.queryByText(/!!!/)).toBeNull();
 });
 
@@ -176,19 +177,31 @@ it('leaves no empty description below a choice that has none', () => {
   expect(screen.getByText('nodes.genericConfig.selectAvailableOption')).toBeInTheDocument();
 });
 
-it('labels plain list entries without a title or text with the list and their number', () => {
-  render(
-    <PropertyInput
-      nodeType="plugin.example.node"
-      name="names"
-      schema={{ type: 'array', title: 'Names', items: { type: 'string' } } as Property<unknown>}
-      value={['first', 'other']}
-      onChange={vi.fn()}
-      tNodeTranslations={(key) => key}
-      tNodeExists={() => false}
-      isRequired={false}
-    />,
-  );
+it('names what has neither a title nor a text, and never shows a translation key', () => {
+  const show = (schema: object, value: unknown) =>
+    render(
+      <PropertyInput
+        nodeType="plugin.example.node"
+        name="names"
+        schema={schema as Property<unknown>}
+        value={value}
+        onChange={vi.fn()}
+        tNodeTranslations={(key) => key}
+        tNodeExists={(key) => key.startsWith('nodes.genericConfig.')}
+        isRequired={false}
+      />,
+    );
+  const titled = show({ type: 'array', title: 'Names', items: { type: 'string' } }, ['first', 'other']);
   expect(screen.getByRole('textbox', { name: 'Names 2' })).toHaveValue('other');
   expect(screen.getByText('Names 1').tagName).toBe('LABEL');
+  titled.unmount();
+
+  const untitled = show({ type: 'array', items: { type: 'string' } }, ['first']);
+  expect(screen.getByText('names')).toBeInTheDocument();
+  expect(screen.getByRole('textbox', { name: 'names 1' })).toHaveValue('first');
+  expect(screen.queryByText(/nodes\.plugin/)).not.toBeInTheDocument();
+  untitled.unmount();
+
+  show({ type: 'array', items: { type: 'object', properties: { alias: { type: 'string' } } } }, [{ alias: 'x' }]);
+  expect(screen.getByRole('textbox', { name: 'alias' })).toHaveValue('x');
 });

@@ -624,7 +624,7 @@
               },
               "failureBehavior": {
                 "label": "Bei Fehler",
-                "helpText": "Flow abbrechen protokolliert den Fehler und stoppt die auslösende Operation. Fehlerausgang nutzen protokolliert den Fehler und sendet die ursprüngliche Eingabe plus flowError {kind, message} über Fehler. Protokollieren und weiter protokolliert den Fehler und sendet die unveränderte Eingabe über Ausgabe.",
+                "helpText": "„Flow abbrechen“ protokolliert den Fehler und stoppt die auslösende Operation. „Fehlerausgang nutzen“ protokolliert den Fehler und sendet die ursprüngliche Eingabe plus flowError {kind, message} über Fehler. „Protokollieren und weiter“ protokolliert den Fehler und sendet die unveränderte Eingabe über Ausgabe.",
                 "enum": {
                   "fail-flow": "Flow abbrechen",
                   "failure-output": "Fehlerausgang nutzen",

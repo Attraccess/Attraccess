@@ -20,11 +20,13 @@ const LISTS = [
 ] as const;
 
 const cases = LISTS.flatMap(([nodeType, name, fields]) =>
-  [en, de].flatMap((texts) => [false, true].map((readOnly) => ({ nodeType, name, fields, texts, readOnly }))),
+  Object.entries({ en, de }).flatMap(([language, texts]) =>
+    [false, true].map((readOnly) => ({ nodeType, name, fields, language, texts, readOnly })),
+  ),
 );
 
 it.each(cases)(
-  'labels every field of an entry of $nodeType (view only: $readOnly)',
+  'labels every field of an entry of $nodeType ($language, view only: $readOnly)',
   ({ nodeType, name, fields, texts, readOnly }) => {
     const exists = (key: string) => typeof get(texts, key) === 'string';
     const properties = Object.fromEntries(fields.map((field) => [field, { type: 'string' } as Property<unknown>]));
@@ -44,9 +46,8 @@ it.each(cases)(
     );
     for (const field of fields) {
       const label = String(get(texts, `nodes.${nodeType}.config.${name}.items.${field}.label`));
-      expect(
-        screen.getByRole('textbox', { name: (accessibleName) => accessibleName.includes(label) }),
-      ).toBeInTheDocument();
+      const input = screen.getByRole<HTMLInputElement>('textbox', { name: (name) => name.includes(label) });
+      expect(input.required).toBe(field === 'key');
       expect(screen.getByText(label).tagName).toBe('LABEL');
     }
     expect(screen.queryByText(/!!!/)).not.toBeInTheDocument();
