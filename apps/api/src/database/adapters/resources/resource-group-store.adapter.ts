@@ -207,9 +207,9 @@ export class TypeOrmResourceGroupIntroducerStore implements ResourceGroupIntrodu
     return rows.map(toIntroducerRecord);
   }
 
-  async find(groupId: number, userId: number, type?: ResourceIntroducerType): Promise<ResourceIntroducerRecord | null> {
+  async find(groupId: number, userId: number, type: ResourceIntroducerType): Promise<ResourceIntroducerRecord | null> {
     const entity = await this.repository.findOne({
-      where: { resourceGroup: { id: groupId }, user: { id: userId }, ...(type ? { type } : {}) },
+      where: { resourceGroup: { id: groupId }, user: { id: userId }, type },
     });
     return entity ? toIntroducerRecord(entity) : null;
   }
