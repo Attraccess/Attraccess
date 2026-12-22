@@ -28,7 +28,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-      - uses: cachix/install-nix-action@v31
+      - uses: cachix/install-nix-action@v32
       - uses: actions/download-artifact@v8
         with:
           name: attractap-firmware-${{ inputs.firmware_run_id }}

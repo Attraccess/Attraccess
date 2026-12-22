@@ -28,7 +28,7 @@ COPY patches/ patches/
 
 # Install dependencies (Corepack resolves pnpm from root package.json packageManager;
 # Node 25 and later no longer bundle it)
-RUN npm install -g corepack@0.36.0 && corepack enable && pnpm install --frozen-lockfile
+RUN npm install -g corepack@0.37.0 && corepack enable && pnpm install --frozen-lockfile
 
 # Copy the rest of the application
 COPY . .
