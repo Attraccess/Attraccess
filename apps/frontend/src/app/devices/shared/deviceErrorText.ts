@@ -1,5 +1,5 @@
 import type { ApiError } from '@attraccess/react-query-client';
-import { getApiErrorMessage, getLicenseRefusal, isNetworkRestrictedError } from '../../../../utils/apiError';
+import { getApiErrorMessage, getLicenseRefusal, isNetworkRestrictedError } from '../../../utils/apiError';
 
 /**
  * What went wrong when a device was asked or an action was run. A 403 there means the user may not do it on this

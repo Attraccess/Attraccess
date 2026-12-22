@@ -8,7 +8,7 @@ import {
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useToastMessage } from '../../../../components/toastProvider';
-import { deviceErrorText } from './deviceErrorText';
+import { deviceErrorText } from '../../shared/deviceErrorText';
 import { useOverviewTranslations } from './useOverviewTranslations';
 
 /** The answer to one read, put into the loaded device. */

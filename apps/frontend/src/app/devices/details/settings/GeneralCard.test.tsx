@@ -1,4 +1,6 @@
 import '@testing-library/jest-dom/vitest';
+import { useTranslationState } from '@attraccess/plugins-frontend-ui';
+import { ApiError } from '@attraccess/react-query-client';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -21,7 +23,10 @@ beforeEach(() => {
   state.error.mockReset();
   state.refresh.mockReset();
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  useTranslationState.setState({ language: 'en' });
+});
 
 it('renames the device once the name was changed', async () => {
   render(<GeneralCard device={device(true)} />);
@@ -40,14 +45,53 @@ it('renames the device once the name was changed', async () => {
   expect(state.refresh).toHaveBeenCalled();
 });
 
-it('says why a name was not saved', async () => {
-  state.rename.mockRejectedValue(new Error('Name taken'));
+const refused = (status: number, body: object) =>
+  new ApiError({} as never, { status, body, url: '', ok: false, statusText: '' } as never, 'Refused');
+const offline = refused(409, {
+  code: 'device_unreachable',
+  message: 'The device could not be reached.',
+  text: { en: 'Unreachable, in English.', de: 'Nicht erreichbar, auf Deutsch.' },
+});
+const save = () => userEvent.click(screen.getByRole('button', { name: /Save|Speichern/ }));
+
+it.each([
+  ['en', 'Unreachable, in English.'],
+  ['de', 'Nicht erreichbar, auf Deutsch.'],
+] as const)('keeps why a name was not saved on the card (%s)', async (language, text) => {
+  useTranslationState.setState({ language });
+  state.rename.mockRejectedValue(offline);
   render(<GeneralCard device={device(true)} />);
   await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), '2');
-  await userEvent.click(screen.getByRole('button', { name: 'Save' }));
-  await waitFor(() =>
-    expect(state.error).toHaveBeenCalledWith({ title: 'The device could not be renamed', description: 'Name taken' }),
-  );
+  await save();
+  expect(await screen.findByRole('alert')).toHaveTextContent(text);
+  expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Lamp2');
+  expect(state.error).not.toHaveBeenCalled();
+  expect(state.success).not.toHaveBeenCalled();
+});
+
+it('drops the error once the name is edited, and once saving works', async () => {
+  state.rename.mockRejectedValueOnce(offline).mockRejectedValueOnce(new Error('Name taken'));
+  render(<GeneralCard device={device(true)} />);
+  const field = screen.getByRole('textbox', { name: 'Name' });
+  await userEvent.type(field, '2');
+  await save();
+  expect(await screen.findByRole('alert')).toBeInTheDocument();
+  await userEvent.type(field, '3');
+  expect(screen.queryByRole('alert')).toBeNull();
+  await save();
+  // An error without `text`, as other plugins send it, shows its message.
+  expect(await screen.findByRole('alert')).toHaveTextContent('Name taken');
+  await save();
+  await waitFor(() => expect(state.success).toHaveBeenCalledWith({ title: 'Device renamed' }));
+  expect(screen.queryByRole('alert')).toBeNull();
+});
+
+it('says that the user may not rename it for a 403', async () => {
+  state.rename.mockRejectedValue(refused(403, { message: 'Insufficient permissions' }));
+  render(<GeneralCard device={device(true)} />);
+  await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), '2');
+  await save();
+  expect(await screen.findByRole('alert')).toHaveTextContent('You are not allowed to rename this device.');
 });
 
 it('says that a device that cannot be renamed cannot be renamed here', () => {

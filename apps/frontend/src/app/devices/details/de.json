@@ -28,6 +28,7 @@
     "save": "Speichern",
     "renamed": "Gerät umbenannt",
     "renameError": "Das Gerät konnte nicht umbenannt werden",
+    "renameForbidden": "Sie dürfen dieses Gerät nicht umbenennen.",
     "fixedName": "Dieses Gerät lässt sich hier nicht umbenennen."
   }
 }

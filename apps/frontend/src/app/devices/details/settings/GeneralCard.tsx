@@ -1,10 +1,10 @@
 import type { PluginDeviceDetails } from '@attraccess/plugins-frontend-sdk';
-import { useDevicesRename, type ApiError } from '@attraccess/react-query-client';
-import { Button } from '@attraccess/plugins-frontend-ui';
+import { useDevicesRename } from '@attraccess/react-query-client';
+import { Button, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { Card, Input, Label, TextField } from '@heroui/react';
 import { useState } from 'react';
 import { useToastMessage } from '../../../../components/toastProvider';
-import { getApiErrorMessage } from '../../../../utils/apiError';
+import { deviceErrorText } from '../../shared/deviceErrorText';
 import { useRefreshDevices } from '../../shared/useRefreshDevices';
 import { useDetailsTranslations } from '../useDetailsTranslations';
 
@@ -14,20 +14,28 @@ interface GeneralCardProps {
 
 /** "General": the name of the device, when its provider lets it be renamed. */
 export function GeneralCard({ device }: Readonly<GeneralCardProps>) {
-  const { t } = useDetailsTranslations();
+  const { t, language } = useDetailsTranslations();
   const toast = useToastMessage();
   const refresh = useRefreshDevices();
   const [name, setName] = useState(device.name);
   const { mutateAsync, isPending } = useDevicesRename();
+  // Why the last save failed. It stays until the name is edited or saved again.
+  const [failure, setFailure] = useState<unknown>(null);
   const isChanged = name.trim() !== '' && name.trim() !== device.name;
 
+  const edit = (value: string) => {
+    setName(value);
+    setFailure(null);
+  };
+
   const save = async () => {
+    setFailure(null);
     try {
       await mutateAsync({ path: { provider: device.provider, deviceId: device.id }, body: { name: name.trim() } });
       toast.success({ title: t('settings.renamed') });
       void refresh();
     } catch (error) {
-      toast.error({ title: t('settings.renameError'), description: getApiErrorMessage(error as ApiError | Error) });
+      setFailure(error);
     }
   };
 
@@ -41,16 +49,17 @@ export function GeneralCard({ device }: Readonly<GeneralCardProps>) {
       <Card.Content className="flex flex-col gap-4">
         {device.renamable ? (
           <>
-            <TextField
-              variant="secondary"
-              value={name}
-              onChange={setName}
-              maxLength={200}
-              data-cy="device-settings-name"
-            >
+            <TextField variant="secondary" value={name} onChange={edit} maxLength={200} data-cy="device-settings-name">
               <Label>{t('settings.name')}</Label>
               <Input variant="secondary" autoComplete="off" />
             </TextField>
+            {failure !== null && (
+              <div role="alert" data-cy="device-settings-name-error">
+                <StatusAlert status="danger" title={t('settings.renameError')}>
+                  {deviceErrorText(failure, t('settings.renameForbidden'), language)}
+                </StatusAlert>
+              </div>
+            )}
             <Button
               variant="primary"
               className="self-end"

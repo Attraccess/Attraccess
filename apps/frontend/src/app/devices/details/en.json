@@ -28,6 +28,7 @@
     "save": "Save",
     "renamed": "Device renamed",
     "renameError": "The device could not be renamed",
+    "renameForbidden": "You are not allowed to rename this device.",
     "fixedName": "This device cannot be renamed here."
   }
 }

@@ -1,7 +1,7 @@
 import { useDevicesRunAction, type DeviceActionRunDto } from '@attraccess/react-query-client';
 import { useRef, useState } from 'react';
 import { useToastMessage } from '../../../../components/toastProvider';
-import { deviceErrorText } from './deviceErrorText';
+import { deviceErrorText } from '../../shared/deviceErrorText';
 import { useOverviewTranslations } from './useOverviewTranslations';
 
 interface Target {
