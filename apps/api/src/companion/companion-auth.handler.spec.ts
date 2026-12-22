@@ -2,12 +2,21 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { CompanionAuthHandler } from './companion-auth.handler';
 import { CompanionService } from './companion.service';
 import { CompanionGatewayService } from './companion-gateway.service';
+import { CompanionConnection } from './companion-connection-limits';
 import { CompanionEventType, CompanionSocket } from './companion.types';
 
+const releaseSlot = jest.fn();
+const giveBack = jest.fn();
+const admitRegistration = jest.fn();
+const connections: CompanionConnection[] = [];
+
 function makeSocket(): CompanionSocket {
+  const connection = new CompanionConnection({ on: jest.fn(), close: jest.fn() }, releaseSlot, admitRegistration);
+  connections.push(connection);
   return {
     id: 'test',
     deviceId: null,
+    connection,
     sendEvent: jest.fn(),
   } as unknown as CompanionSocket;
 }
@@ -33,6 +42,7 @@ describe('CompanionAuthHandler', () => {
 
   beforeEach(async () => {
     jest.clearAllMocks();
+    admitRegistration.mockReturnValue(giveBack);
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         CompanionAuthHandler,
@@ -44,19 +54,58 @@ describe('CompanionAuthHandler', () => {
     handler = module.get(CompanionAuthHandler);
   });
 
-  describe('new device registration (empty payload)', () => {
+  afterEach(() => connections.splice(0).forEach((connection) => connection.closed()));
+
+  describe('new device registration', () => {
     it('creates device and sends COMPANION_REGISTER_RESPONSE', async () => {
       mockService.createDevice.mockResolvedValue({ device: { id: 7 }, token: 'tok123' });
 
       const socket = makeSocket();
-      await handler.handleAuthenticate(socket, {});
+      await handler.handleRegister(socket);
 
-      expect(mockService.createDevice).toHaveBeenCalled();
+      expect(mockService.createDevice).toHaveBeenCalledTimes(1);
       expect(socket.sendEvent).toHaveBeenCalledWith(CompanionEventType.COMPANION_REGISTER_RESPONSE, {
         id: 7,
         token: 'tok123',
       });
       expect(socket.deviceId).toBe(7);
+      expect(releaseSlot).toHaveBeenCalledTimes(1);
+      expect(giveBack).not.toHaveBeenCalled();
+    });
+
+    it('ignores a registration on a signed-in socket', async () => {
+      const socket = makeSocket();
+      socket.deviceId = 3;
+      await handler.handleRegister(socket);
+      expect(mockService.createDevice).not.toHaveBeenCalled();
+      expect(admitRegistration).not.toHaveBeenCalled();
+    });
+
+    it('does not reply when too many PCs registered', async () => {
+      admitRegistration.mockReturnValue(null);
+      const socket = makeSocket();
+      await handler.handleRegister(socket);
+      expect(mockService.createDevice).not.toHaveBeenCalled();
+      expect(socket.sendEvent).not.toHaveBeenCalled();
+    });
+
+    it('gives the budget back when the device cannot be created', async () => {
+      mockService.createDevice.mockRejectedValue(new Error('database down'));
+      await expect(handler.handleRegister(makeSocket())).rejects.toThrow('database down');
+      expect(giveBack).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('sign-in without credentials', () => {
+    it('creates nothing and is refused once', async () => {
+      const socket = makeSocket();
+      await handler.handleAuthenticate(socket, {});
+      await handler.handleAuthenticate(socket, {});
+      expect(mockService.createDevice).not.toHaveBeenCalled();
+      expect(socket.sendEvent).toHaveBeenCalledTimes(1);
+      expect(socket.sendEvent).toHaveBeenCalledWith(CompanionEventType.COMPANION_UNAUTHORIZED, {
+        message: 'PLEASE_REREGISTER',
+      });
     });
   });
 

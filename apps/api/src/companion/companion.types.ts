@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsIn, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString } from 'class-validator';
+import { IsIn, IsInt, IsNotEmpty, IsNumber, IsOptional, IsString, MaxLength } from 'class-validator';
+import type { CompanionConnection } from './companion-connection-limits';
 
 // ─── Client → Server DTOs ────────────────────────────────────────────────────
 
@@ -12,6 +13,7 @@ export class CompanionAuthenticateDto {
   @ApiProperty({ description: 'Stored device token (omit on first run)', required: false })
   @IsOptional()
   @IsString()
+  @MaxLength(128)
   token?: string;
 
   @ApiProperty({ description: 'OS platform (e.g. linux, darwin, win32)', required: false })
@@ -22,11 +24,13 @@ export class CompanionAuthenticateDto {
   @ApiProperty({ description: 'CPU architecture (e.g. x64, arm64)', required: false })
   @IsOptional()
   @IsString()
+  @MaxLength(32)
   arch?: string;
 
   @ApiProperty({ description: 'Companion app version', required: false })
   @IsOptional()
   @IsString()
+  @MaxLength(64)
   appVersion?: string;
 
   @ApiProperty({
@@ -35,6 +39,7 @@ export class CompanionAuthenticateDto {
   })
   @IsOptional()
   @IsString()
+  @MaxLength(16)
   updateExtension?: string;
 }
 
@@ -172,6 +177,8 @@ export interface CompanionSocket extends Omit<WebSocket, 'send'> {
   deviceId: number | null;
   platform: string | null;
   arch: string | null;
+  /** The limits of this connection. */
+  connection: CompanionConnection;
   /** The last lock command this connection was sent since the PC signed in. */
   toldLocked?: boolean;
   send: (data: string) => void;

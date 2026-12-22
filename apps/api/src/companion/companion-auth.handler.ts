@@ -15,19 +15,28 @@ export class CompanionAuthHandler {
   @Inject(CompanionGatewayService)
   private readonly gatewayService: CompanionGatewayService;
 
-  public async handleAuthenticate(socket: CompanionSocket, payload: CompanionAuthenticatePayload): Promise<void> {
-    if (!payload.id || !payload.token) {
-      await this.registerNewDevice(socket);
-    } else {
-      await this.authenticateExistingDevice(socket, payload);
-    }
+  /** Over a limit there is no reply: an unregistered app tries again on its next connection. */
+  public async handleRegister(socket: CompanionSocket): Promise<void> {
+    if (socket.deviceId !== null) return;
+    await socket.connection.attempt((signal) => this.registerNewDevice(socket, signal));
   }
 
-  private async registerNewDevice(socket: CompanionSocket): Promise<void> {
+  public async handleAuthenticate(socket: CompanionSocket, payload: CompanionAuthenticatePayload): Promise<void> {
+    if (socket.connection.signInFailed) return;
+    await socket.connection.attempt((signal) => this.authenticateExistingDevice(socket, payload, signal));
+  }
+
+  private async registerNewDevice(socket: CompanionSocket, signal: AbortSignal): Promise<void> {
+    const giveBack = socket.connection.reserveRegistration();
+    if (!giveBack) return;
     this.logger.debug('Registering new companion device');
-    const { device, token } = await this.service.createDevice();
+    const { device, token } = await this.service.createDevice(signal).catch((error: unknown) => {
+      giveBack();
+      throw error;
+    });
 
     this.gatewayService.deviceConnected(socket, device);
+    socket.connection.signedIn();
     socket.sendEvent(CompanionEventType.COMPANION_REGISTER_RESPONSE, { id: device.id, token });
     this.logger.log(`New companion device registered with id ${device.id}`);
   }
@@ -35,24 +44,23 @@ export class CompanionAuthHandler {
   private async authenticateExistingDevice(
     socket: CompanionSocket,
     payload: CompanionAuthenticatePayload,
+    signal: AbortSignal,
   ): Promise<void> {
     const { id, token, platform, arch, appVersion } = payload;
+    if (!id || !token) return this.refuseSignIn(socket);
     this.logger.debug(`Authenticating companion device ${id}`);
-
-    if (id === undefined || token === undefined) {
-      return socket.sendEvent(CompanionEventType.COMPANION_UNAUTHORIZED, { message: 'PLEASE_REREGISTER' });
-    }
 
     const device = await this.service.findById(id);
     if (!device) {
       this.logger.warn(`No companion device found for id ${id}`);
-      return socket.sendEvent(CompanionEventType.COMPANION_UNAUTHORIZED, { message: 'PLEASE_REREGISTER' });
+      return this.refuseSignIn(socket);
     }
 
-    const valid = await this.service.verifyToken(device, token);
+    const valid = await this.service.verifyToken(device, token, signal);
+    signal.throwIfAborted();
     if (!valid) {
       this.logger.warn(`Invalid token for companion device ${id}`);
-      return socket.sendEvent(CompanionEventType.COMPANION_UNAUTHORIZED, { message: 'PLEASE_REREGISTER' });
+      return this.refuseSignIn(socket);
     }
 
     await this.service.touchLastConnection(device, appVersion);
@@ -61,6 +69,7 @@ export class CompanionAuthHandler {
 
     const resources = await this.gatewayService.getResourcesForDevice(device.id);
     this.gatewayService.deviceConnected(socket, device);
+    socket.connection.signedIn();
     const locked = await this.lockedNow(socket, device);
     socket.sendEvent(CompanionEventType.COMPANION_AUTHENTICATED, {
       deviceId: device.id,
@@ -71,6 +80,11 @@ export class CompanionAuthHandler {
 
     this.logger.log(`Companion device ${id} authenticated successfully`);
     await this.maybeSendUpdateAvailable(socket, payload);
+  }
+
+  private refuseSignIn(socket: CompanionSocket): void {
+    socket.connection.signInFailed = true;
+    socket.sendEvent(CompanionEventType.COMPANION_UNAUTHORIZED, { message: 'PLEASE_REREGISTER' });
   }
 
   /** A command that came before the PC counted as connected was only stored, after `device` was read. */

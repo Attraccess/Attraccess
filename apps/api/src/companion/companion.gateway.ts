@@ -5,18 +5,23 @@ import {
   MessageBody,
   OnGatewayConnection,
   OnGatewayDisconnect,
+  OnGatewayInit,
   SubscribeMessage,
   WebSocketGateway,
   WebSocketServer,
 } from '@nestjs/websockets';
 
-import { randomBytes } from 'crypto';
+import { randomUUID } from 'crypto';
+
+import type { IncomingMessage } from 'http';
 
 import { AsyncApi, AsyncApiReceive, AsyncApiSend } from 'nestjs-asyncapi';
 
-import { Server } from 'ws';
+import { Server, type WebSocket as WsClient } from 'ws';
 
 import { CompanionAuthHandler } from './companion-auth.handler';
+
+import { COMPANION_MAX_FRAME_BYTES, CompanionConnectionLimits } from './companion-connection-limits';
 
 import { CompanionGatewayService } from './companion-gateway.service';
 
@@ -37,8 +42,8 @@ import {
 import { CompanionAuthenticated } from './companion-authenticated.decorator';
 
 @AsyncApi()
-@WebSocketGateway({ path: '/api/companion/websocket' })
-export class CompanionGateway implements OnGatewayConnection, OnGatewayDisconnect {
+@WebSocketGateway({ path: '/api/companion/websocket', maxPayload: COMPANION_MAX_FRAME_BYTES })
+export class CompanionGateway implements OnGatewayInit, OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer()
   server: Server;
 
@@ -50,16 +55,29 @@ export class CompanionGateway implements OnGatewayConnection, OnGatewayDisconnec
   @Inject(CompanionAuthHandler)
   protected readonly authHandler: CompanionAuthHandler;
 
+  @Inject(CompanionConnectionLimits)
+  protected readonly limits: CompanionConnectionLimits;
+
   // ─── Connection lifecycle ─────────────────────────────────────────────────
 
-  public handleConnection(client: WebSocket) {
-    const id = randomBytes(4).toString('base64url').slice(0, 6);
+  /** Set here because the options in the decorator cannot reach this instance; `ws` reads it on every upgrade. */
+  public afterInit(server: Server): void {
+    server.options.verifyClient = (info, callback) => {
+      const status = this.limits.refusal(info.req);
+      if (status === null) callback(true);
+      else callback(false, status);
+    };
+  }
+
+  public handleConnection(client: WebSocket, request: IncomingMessage) {
+    const id = randomUUID();
+    const connection = this.limits.open(client as unknown as WsClient, request);
 
     const sendEvent = (type: CompanionEventType, payload: unknown = {}) => {
       (client as unknown as { send: (d: string) => void }).send(JSON.stringify({ event: type, data: payload }));
     };
 
-    Object.assign(client, { id, deviceId: null, platform: null, arch: null, sendEvent });
+    Object.assign(client, { id, deviceId: null, platform: null, arch: null, connection, sendEvent });
     this.gatewayService.sockets.set(id, client as unknown as CompanionSocket);
 
     this.logger.log(`Companion client connected: ${id}`);
@@ -68,6 +86,7 @@ export class CompanionGateway implements OnGatewayConnection, OnGatewayDisconnec
 
   public handleDisconnect(client: CompanionSocket) {
     this.logger.log(`Companion client disconnected: ${client.id}`);
+    client.connection.closed();
     this.gatewayService.socketClosed(client);
   }
 
@@ -80,7 +99,7 @@ export class CompanionGateway implements OnGatewayConnection, OnGatewayDisconnec
     summary: 'Register a new companion device (first run)',
   })
   async onRegister(@ConnectedSocket() socket: CompanionSocket): Promise<void> {
-    await this.authHandler.handleAuthenticate(socket, {});
+    await this.authHandler.handleRegister(socket);
   }
 
   @SubscribeMessage('COMPANION_AUTHENTICATE')
@@ -94,7 +113,7 @@ export class CompanionGateway implements OnGatewayConnection, OnGatewayDisconnec
     @MessageBody() body: CompanionAuthenticateDto,
     @ConnectedSocket() socket: CompanionSocket,
   ): Promise<void> {
-    await this.authHandler.handleAuthenticate(socket, body as CompanionAuthenticatePayload);
+    await this.authHandler.handleAuthenticate(socket, (body ?? {}) as CompanionAuthenticatePayload);
   }
 
   // ─── Server → Client ─────────────────────────────────────────────────────

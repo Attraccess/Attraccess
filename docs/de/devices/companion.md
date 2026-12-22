@@ -14,6 +14,8 @@ Die Companion-App läuft auf einem PC und verbindet ihn mit Attraccess. Der PC i
 3. Geben Sie im Einrichtungsassistenten die Adresse Ihres Attraccess-Servers ein. Der PC registriert sich selbst und erscheint in der Tabelle **Registrierte Geräte**.
 4. Öffnen Sie das Menü in seiner Zeile und wählen Sie **Umbenennen**, um ihm einen erkennbaren Namen zu geben.
 
+Wenn Sie viele PCs auf einmal einrichten, registrieren sich höchstens 20 PCs pro Adresse innerhalb von 10 Minuten und insgesamt höchstens 60 pro Stunde. Die übrigen warten und versuchen es von selbst erneut.
+
 Ein Mac mit einer Companion-App aus dem früheren DMG aktualisiert sich nicht selbst auf die ZIP-Version. Installieren Sie das ZIP einmal wie in Schritt 2 und ersetzen Sie die App in **Programme**; spätere Updates installieren sich von selbst.
 
 Der PC steht nun unter **Geräte** → **Alle Geräte** und in der Geräteliste jedes Flow-Knotens. Beim Umbenennen behält er seinen Platz in Flows.
