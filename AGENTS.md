@@ -111,8 +111,8 @@ license), start the dev servers with a TEST license. Never patch, mock or skip l
 
 - `pnpm serve --license=all` — every core module and every module a plugin declares
 - `pnpm serve --license=billing,wago` — exactly these modules (an unknown name fails and lists the known ones)
-- `pnpm serve --license=expired` — all modules, expired an hour ago: the API refuses to start, as a production instance
-  with only an expired key does
+- `pnpm serve --license=expired` — all modules, expired an hour ago: unless another stored key (e.g. the community
+  key) is valid, the API refuses to start, as a production instance with only an expired key does
 - `pnpm serve --license=none` — removes the TEST key (the API starts unlicensed unless other keys are stored)
 - `--license-users=N`, `--license-resources=N` set usage limits; `--license-expires-in=<N>[s|m|h|d]` sets the lifetime
   (default 30d), for example `2m` to watch a key expire at runtime. Gated calls then refuse at once; gated plugins
