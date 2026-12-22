@@ -34,7 +34,9 @@ export function DevicePictures() {
       <LabeledSwitch
         aria-describedby="device-pictures-hint"
         isSelected={data?.downloadProductPictures ?? false}
-        isDisabled={!data || isPending}
+        isDisabled={!data}
+        // Read-only while saving: a disabled switch would drop the keyboard focus.
+        isReadOnly={isPending}
         onChange={(downloadProductPictures) => mutate({ body: { downloadProductPictures } })}
         data-cy="settings-download-product-pictures"
       >

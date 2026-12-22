@@ -99,7 +99,8 @@ export function DevicePropertyInput(props: Readonly<Props>) {
               return (
                 <span className="flex min-w-0 items-center gap-2">
                   <AwaitedDeviceThumbnail picture={selected.picture} deviceId={selected.deviceId} size="xs" />
-                  <span className="truncate">{`${selected.title} · ${nameOf(selected)}`}</span>
+                  {/* Wraps: a line that cannot break would widen the whole form to the length of the name. */}
+                  <span className="min-w-0 wrap-anywhere">{`${selected.title} · ${nameOf(selected)}`}</span>
                 </span>
               );
             }
