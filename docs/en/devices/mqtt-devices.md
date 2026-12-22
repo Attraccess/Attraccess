@@ -17,15 +17,13 @@ When the device is created, its [device page](devices/overview.md#the-device-pag
 
 ## The form
 
-The form has six cards: **General**, **MQTT server**, **Availability**, **States**, **Events** and **Actions**. A new device is entered in them on the add page and saved with **Create device**. A device that exists is changed on its page under **Settings**: there the same cards follow, **General** (name, type, model) first, with one **Save**. Changes you have not saved are lost when you leave, and Attraccess asks before.
+The form has six cards: **General**, **MQTT server**, **Availability**, **States**, **Events** and **Actions**. A new device is entered in them on the add page and saved with **Create device**. A device that exists is changed on its page under **Settings**: there the same cards follow, **General** (the name) first, with one **Save**. Changes you have not saved are lost when you leave, and Attraccess asks before.
 
 ### General
 
-| Field                      | Meaning                                                |
-| -------------------------- | ------------------------------------------------------ |
-| **Name**                   | Shown everywhere. You can change it at any time        |
-| **Type**                   | Decides the icon and which devices are suggested first |
-| **Manufacturer and model** | Optional, only for you                                 |
+| Field    | Meaning                                         |
+| -------- | ----------------------------------------------- |
+| **Name** | Shown everywhere. You can change it at any time |
 
 ### MQTT server
 

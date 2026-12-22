@@ -52,6 +52,20 @@ Each API token has an explicit permission allow-list. Requests receive only the 
 > [!NOTE]
 > In the Vite development setup, the frontend proxies all `/api` requests to the backend, so cookies work seamlessly on the same origin.
 
+### Changing accounts
+
+| Route                              | Who                                  | Notes                                                                                                                          |
+| ---------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
+| `POST /api/users/me/password`      | Session only                         | Body: `currentPassword`, `password`, and `twoFactorCode` when two-factor authentication is enabled. Ends every other session.  |
+| `PATCH /api/users/me/email`        | Session only                         | Body: `email` and `identityCheck`.                                                                                             |
+| `GET /api/users/me/identity-check` | Session only                         | What the user can prove themselves with: `password`, `passkey` or `sso`. Registering a passkey takes the same `identityCheck`. |
+| `POST /api/users/:id/password`     | `users.update`                       | Your own ID answers `400 ChangeOwnPasswordUseSelfEndpoint`.                                                                    |
+| `PATCH /api/users/:id/email`       | `users.update`, not an MCP tool      | Your own ID answers `400 ChangeOwnEmailUseSelfEndpoint`.                                                                       |
+| `DELETE /api/users/:id`            | `users.delete`                       |                                                                                                                                |
+| `/api/auth/two-factor/policy`      | Session and `system.settings.manage` | Reads (`GET`) and changes (`POST`) the two-factor policy.                                                                      |
+
+The three routes with an `:id` answer `403 UserPermissionsExceedYourOwn` when the user has a permission the caller lacks. An API token is measured by its own allow-list: with only `users.update`, it cannot set the password of a user who holds `resources.read`. Failed identity checks answer `403`, never `401`; a locked account answers `423` with `Retry-After`.
+
 ## Key API Modules
 
 | Module        | Base Path        | Description                                                           |

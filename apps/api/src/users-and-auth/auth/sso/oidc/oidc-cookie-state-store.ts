@@ -3,6 +3,11 @@ import { ConfigService } from '@nestjs/config';
 import * as crypto from 'crypto';
 import { SignedCookieValue } from '../signed-cookie-value';
 import { Request, Response } from 'express';
+import {
+  type PendingSsoIdentityCheck,
+  type SsoIdentityCheckBinding,
+  toSsoIdentityCheckBinding,
+} from '../../identity-check/sso-identity-check-request';
 import { AppConfigType } from '../../../../config/app.config';
 import { SettingsService } from '../../../../settings/settings.service';
 /** Request key where redirectTo from OIDC state is attached after callback verification. */
@@ -11,6 +16,8 @@ export const SSO_OIDC_REDIRECT_FROM_STATE_REQUEST_KEY = '_ssoOidcRedirectFromSta
 /** Type for app state stored in OIDC state parameter. */
 export interface OIDCAppState {
   redirectTo?: string;
+  /** Set when a signed-in user proves themselves again instead of signing in. */
+  identityCheck?: SsoIdentityCheckBinding;
 }
 
 /**
@@ -119,6 +126,22 @@ export class OidcCookieStateStore {
         cb(null, handle);
       })
       .catch((err: Error) => cb(err, ''));
+  }
+
+  /**
+   * The identity check a callback answers, from the signed state cookie; null for a normal sign-in or when the cookie
+   * does not belong to this callback. Needed before {@link verify}: passport skips the state when the provider reports
+   * an error, and the user still has to come back to the account page then.
+   */
+  takeIdentityCheck(req: Request, res: Response): PendingSsoIdentityCheck | null {
+    const cookie = (req.cookies as Record<string, unknown> | undefined)?.[OIDC_STATE_COOKIE_NAME];
+    const payload = typeof cookie === 'string' ? (this.cookieValue.verify(cookie) as OidcStateCookiePayload) : null;
+    if (!payload || payload.handle !== req.query.state) return null;
+    const appState = payload.appState as OIDCAppState | undefined;
+    const binding = toSsoIdentityCheckBinding(appState?.identityCheck);
+    if (!binding) return null;
+    res.clearCookie(OIDC_STATE_COOKIE_NAME, { path: '/' });
+    return { ...binding, redirectTo: appState?.redirectTo };
   }
 
   /**

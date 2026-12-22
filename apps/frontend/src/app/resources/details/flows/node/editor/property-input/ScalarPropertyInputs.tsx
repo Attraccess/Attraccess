@@ -24,8 +24,6 @@ export interface DeviceChoice {
   providerName: string;
   deviceId: string;
   title: string;
-  type: string;
-  model: string | null;
 }
 
 export interface Property<TValue> {

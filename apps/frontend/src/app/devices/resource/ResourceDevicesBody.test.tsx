@@ -19,7 +19,6 @@ const device = {
   providerName: 'Shelly',
   id: 's',
   name: 'Plug',
-  type: 'plug',
   health: { state: 'reachable', reason: null, since: null },
   attention: [],
   missing: null,

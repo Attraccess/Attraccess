@@ -21,10 +21,7 @@
   "unnamed": "Without a name",
   "device": {
     "title": "General",
-    "name": "Name",
-    "type": "Type",
-    "typeHint": "Decides the icon and which device is suggested first.",
-    "model": "Manufacturer and model"
+    "name": "Name"
   },
   "availability": {
     "title": "Availability",

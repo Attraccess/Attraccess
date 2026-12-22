@@ -49,11 +49,6 @@ function argumentOf(argument: CustomDeviceArgument): DeviceArgument {
   } as DeviceArgument;
 }
 
-export const LOCK_GUARD: DeviceText = {
-  en: 'This really operates a lock. Make sure that is safe right now.',
-  de: 'Das betätigt wirklich ein Schloss. Stell sicher, dass das jetzt unbedenklich ist.',
-};
-
 interface DescribedState {
   key: string;
   name: string;
@@ -72,7 +67,6 @@ interface DescribedAction {
 
 export const actionOf = (
   action: DescribedAction,
-  type: DeviceDescription['type'],
   {
     confirms,
     queued,
@@ -88,20 +82,15 @@ export const actionOf = (
   arguments: action.arguments.map(argumentOf),
   timeoutSeconds: queued || action.timeoutSeconds === null ? null : action.timeoutSeconds + LAST_RESORT_SECONDS,
   confirms,
-  // Which action opens it is the administrator's secret: every action of a lock is guarded.
-  ...(type === 'lock' ? { guard: { text: LOCK_GUARD } } : {}),
 });
 
 export const deviceOf = (
   { id, name }: { id: string; name: string },
-  { type, model }: { type: DeviceDescription['type']; model: string | null },
   part: { states: DeviceState[]; events: DeviceEvent[]; actions: DeviceAction[] },
   health: DeviceHealth,
 ): DeviceDescription => ({
   id,
   name,
-  type,
-  model,
   health,
   removable: true,
   renamable: true,

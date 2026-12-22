@@ -29,6 +29,7 @@ import en from './documentationEditor.en.json';
 import de from './documentationEditor.de.json';
 import { useQueryClient } from '@tanstack/react-query';
 import { DocumentationDraft } from './documentationDraft';
+import { isDocumentationUrl } from './isDocumentationUrl';
 
 /** The documentation form (type, markdown or URL) of one loaded resource. */
 interface DocumentationEditorFormProps {
@@ -54,6 +55,7 @@ export function DocumentationEditorForm({
   const { t } = useTranslations({ en, de });
 
   const { documentationType, markdownContent, urlContent, selectedTab, validationErrors } = draft;
+  const trimmedUrl = urlContent.trim();
   const update = (patch: Partial<DocumentationDraft>) => onDraftChange((current) => ({ ...current, ...patch }));
 
   const resourceQueryKey = UseGetOneResourceByIdKeyFn({ path: { id: resourceId } });
@@ -81,16 +83,12 @@ export function DocumentationEditorForm({
   const validateForm = useCallback(() => {
     const errors: Record<string, string> = {};
 
-    if (documentationType === DocumentationType.URL && !urlContent) {
+    if (documentationType === DocumentationType.URL && !trimmedUrl) {
       errors.url = t('validation.urlRequired');
     }
 
-    if (documentationType === DocumentationType.URL && urlContent) {
-      try {
-        new URL(urlContent);
-      } catch {
-        errors.url = t('validation.invalidUrl');
-      }
+    if (documentationType === DocumentationType.URL && trimmedUrl && !isDocumentationUrl(trimmedUrl)) {
+      errors.url = t('validation.invalidUrl');
     }
 
     if (documentationType === DocumentationType.MARKDOWN && !markdownContent) {
@@ -99,7 +97,7 @@ export function DocumentationEditorForm({
 
     onDraftChange((current) => ({ ...current, validationErrors: errors }));
     return Object.keys(errors).length === 0;
-  }, [documentationType, markdownContent, urlContent, t, onDraftChange]);
+  }, [documentationType, markdownContent, trimmedUrl, t, onDraftChange]);
 
   const handleSave = useCallback(() => {
     if (!validateForm()) {
@@ -111,10 +109,10 @@ export function DocumentationEditorForm({
       body: {
         documentationType: documentationType || undefined,
         documentationMarkdown: documentationType === DocumentationType.MARKDOWN ? markdownContent : undefined,
-        documentationUrl: documentationType === DocumentationType.URL ? urlContent : undefined,
+        documentationUrl: documentationType === DocumentationType.URL ? trimmedUrl : undefined,
       },
     });
-  }, [documentationType, markdownContent, resourceId, updateResource, urlContent, validateForm]);
+  }, [documentationType, markdownContent, resourceId, updateResource, trimmedUrl, validateForm]);
 
   const handleSubmit = useCallback(
     (e: React.FormEvent) => {
@@ -143,7 +141,9 @@ export function DocumentationEditorForm({
         ]}
       />
 
-      <Form onSubmit={handleSubmit} className="gap-8" data-cy="documentation-editor-form">
+      {/* "aria" keeps the browser from blocking the submit while a field still shows the error of the last attempt;
+          with the default "native", a corrected value could not be saved with the footer button or Enter. */}
+      <Form validationBehavior="aria" onSubmit={handleSubmit} className="gap-8" data-cy="documentation-editor-form">
         <section className="w-full flex flex-col gap-4 pt-6 border-t border-default-200 first:pt-0 first:border-t-0">
           <h3 className="text-sm uppercase tracking-wide font-semibold text-default-700">{t('sections.type')}</h3>
           <RadioGroup

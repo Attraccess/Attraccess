@@ -126,8 +126,6 @@ export function describeController(
   return {
     id: String(controller.id),
     name: controllerName(controller),
-    type: 'controller',
-    model: 'WAGO CC100',
     parts: partsOf(revision, controller.controllerModel),
     health,
     attention,

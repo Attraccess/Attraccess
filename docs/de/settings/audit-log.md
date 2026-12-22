@@ -51,6 +51,16 @@ Wer das Audit-Protokoll lesen darf, sieht die maskierten Knoteneinstellungen und
 
 Beim Löschen eines Flows (globaler Flow oder Flow einer Ressource) werden der Flow sowie seine Knoten und Verbindungen so erfasst, wie sie vor dem Löschen waren. Das Löschen einer Ressource lässt deren Flows in der Datenbank, aber das Ereignis `resource.deleted` nennt, wie viele Flow-Knoten (`flowNodeCount`) und Verbindungen (`flowEdgeCount`) sie hatte. Werte, die ein laufender Flow in Flow-Variablen schreibt, werden nicht erfasst.
 
+## Kontoänderungen und Zwei-Faktor-Richtlinie
+
+Diese Ereignisse werden im Bereich **Identität und Zugang** erfasst:
+
+| Ereignis                             | Erfasst, wenn                                                                                                                                                                                                                                                 |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `identity.user_updated`              | Das Passwort oder die E-Mail-Adresse eines Benutzers geändert wurde, durch einen Administrator oder durch den Benutzer selbst. Die Details nennen das Feld, nie den Wert.                                                                                     |
+| `identity.identity_check`            | Ein angemeldeter Benutzer vor einer Änderung am eigenen Konto nicht bestätigen konnte, wer er ist. Die Details nennen die Methode (Passwort, Passkey oder SSO) und den Grund. Bestandene Prüfungen deckt das Ereignis der Änderung ab, die sie erlaubt haben. |
+| `identity.two_factor_policy_updated` | Die Zwei-Faktor-Richtlinie geändert wurde. Die Details enthalten die vorherige und die neue Richtlinie.                                                                                                                                                       |
+
 ## HTTP- und MQTT-Geräte
 
 Änderungen an [HTTP-Geräten](devices/http-devices.md) und [MQTT-Geräten](devices/mqtt-devices.md) werden im Bereich **Administration** erfasst: `custom_device.created`, `custom_device.updated` und `custom_device.deleted` mit der Art des Geräts (`http` oder `mqtt`), seinem Namen und der Anzahl seiner Verbindungen, Zustände, Ereignisse und Aktionen sowie `custom_device.action_tested`, wenn jemand eine Aktion ausprobiert hat, mit ihrem Namen, dem Server oder Topic und dem Ergebnis. Zugangsdaten und Nachrichten werden nie erfasst. Was Flows mit Geräten tun, steht im [Protokoll des Flows](flows/flow-editor.md#ausführungsprotokolle), nicht hier.

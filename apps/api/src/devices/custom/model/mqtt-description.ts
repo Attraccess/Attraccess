@@ -9,13 +9,12 @@ export const mqttDescriptionOf = (
 ): DeviceDescription =>
   deviceOf(
     { id, name },
-    definition,
     {
       states: definition.states.map((state) => stateOf(state, false)),
       events: definition.events.map(eventOf),
       actions: definition.actions.map((action) => {
         const replied = action.request.reply !== null;
-        return actionOf(action, definition.type, { confirms: replied, queued: replied });
+        return actionOf(action, { confirms: replied, queued: replied });
       }),
     },
     health,

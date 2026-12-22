@@ -99,9 +99,11 @@ describe('ToastProvider', () => {
     expect(new Set(toaster.mock.calls.map(([props]) => props.position))).toEqual(new Set(['bottom-right']));
   });
 
-  it('keeps the top offset clear of the safe area', () => {
+  it('keeps the top offset clear of the safe area and of the development-license banner', () => {
     render(<ToastProvider>content</ToastProvider>);
-    expect(lastProps().offset).toMatchObject({ top: 'calc(24px + env(safe-area-inset-top, 0px))' });
-    expect(lastProps().mobileOffset).toMatchObject({ top: 'calc(16px + env(safe-area-inset-top, 0px))' });
+    const top = (base: string) =>
+      `calc(${base} + max(env(safe-area-inset-top, 0px), var(--development-license-banner-height, 0px)))`;
+    expect(lastProps().offset).toMatchObject({ top: top('24px') });
+    expect(lastProps().mobileOffset).toMatchObject({ top: top('16px') });
   });
 });

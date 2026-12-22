@@ -394,5 +394,53 @@
   "FLOW_TEST_TARGET_UNREACHABLE": {
     "title": "No input data possible",
     "description": "Nothing leads to this step, so it gets no input data. Connect it to a trigger."
+  },
+  "You cannot change the password of an SSO user": {
+    "title": "Password managed by SSO",
+    "description": "This user signs in with SSO. Their password can only be changed at the SSO provider."
+  },
+  "UserPermissionsExceedYourOwn": {
+    "title": "Not allowed for this account",
+    "description": "This user has permissions you do not have, so you cannot change their password or email address or delete them. Ask someone who has at least the same permissions."
+  },
+  "ChangeOwnPasswordUseSelfEndpoint": {
+    "title": "This is your own account",
+    "description": "Change your password on your account page."
+  },
+  "ChangeOwnEmailUseSelfEndpoint": {
+    "title": "This is your own account",
+    "description": "Change your email address on your account page."
+  },
+  "CurrentPasswordInvalid": {
+    "title": "Current password is wrong",
+    "description": "Please check your current password and try again."
+  },
+  "NoLocalPassword": {
+    "title": "Your account has no password yet",
+    "description": "Sign out and use \"Forgot password?\" on the sign-in page to set one, or ask an administrator to set one. Then try again."
+  },
+  "IdentityCheckRequired": {
+    "title": "Please confirm who you are",
+    "description": "This change needs a confirmation that it is really you."
+  },
+  "PasskeyConfirmationFailed": {
+    "title": "Passkey not accepted",
+    "description": "Please confirm again with one of your own passkeys."
+  },
+  "SsoConfirmationRequired": {
+    "title": "Please sign in again",
+    "description": "Your confirmation has expired or was already used. Sign in again with your company account."
+  },
+  "SsoConfirmationMismatch": {
+    "title": "Different company account",
+    "description": "You signed in with a company account that is not linked to this user. Nothing was changed. Sign out at your provider, then try again with the linked account."
+  },
+  "SsoConfirmationFailed": {
+    "title": "Confirmation not completed",
+    "description": "The sign-in with your company account was cancelled or failed. Nothing was changed. Please try again."
+  },
+  "SsoConfirmationNotSignedIn": {
+    "title": "You are not signed in",
+    "description": "Sign in first, then confirm who you are on your account page."
   }
 }

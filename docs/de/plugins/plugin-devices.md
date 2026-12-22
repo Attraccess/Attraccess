@@ -41,8 +41,6 @@ Bei mehreren API-Instanzen startet je Anbieter nur eine Instanz Flows, und nur s
 const describe = (relay: Relay): DeviceDescription => ({
   id: relay.serialNumber,
   name: relay.name,
-  type: 'plug',
-  model: 'Demo R1',
   health: { state: relay.connected ? 'reachable' : 'unreachable', reason: null, since: relay.connectedChangedAt },
   removable: true,
   renamable: true,
@@ -291,7 +289,7 @@ getDeviceUi(): PluginDeviceUi {
 | `tabs`     | Weitere Tabs der Geräteseite mit dem Namen `<Titel> · <providerName>`, zum Beispiel **Firmware · Shelly**                                                                                                                                                     |
 
 - Eine Geräteart entscheidet in ihrem eigenen `render`, wie ein Gerät hinzugefügt wird: Zeigen Sie zuerst, was sich finden lässt (im Netzwerk gefunden, auf einem Server angekündigt), und danach die anderen Wege (per Adresse, per Code, aus einer Vorlage), wie es Shelly und MQTT-Geräte tun. Bieten Sie nicht je Weg einen Auswahl-Eintrag an.
-- `isVisible` blendet eine Geräteart, einen Abschnitt oder Tab aus, zum Beispiel für Personen ohne eine Berechtigung Ihres Plugins. Ein Abschnitt oder Tab bekommt dafür das `device` (`PluginDeviceDetails`: Anbieter, ID, Name, Typ, Modell, `removable`, `renamable`, Status).
+- `isVisible` blendet eine Geräteart, einen Abschnitt oder Tab aus, zum Beispiel für Personen ohne eine Berechtigung Ihres Plugins. Ein Abschnitt oder Tab bekommt dafür das `device` (`PluginDeviceDetails`: Anbieter, ID, Name, `removable`, `renamable`, Status).
 - Schlüssel sind stabil und in Ihrem Plugin eindeutig. Ein Tab darf nicht `overview`, `settings` oder `flows` heißen.
 - Das Host-Frontend zeichnet jedes Teil in einer Fehlergrenze: Ein Teil, das einen Fehler wirft, bringt die Seite nicht zum Absturz.
 - `getDeviceUi()` ist optional. Ohne sie haben die Geräte trotzdem die gemeinsamen Seiten, nur ohne Ihre Schritte und Einstellungen.

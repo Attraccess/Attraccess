@@ -1,9 +1,7 @@
 import type { DataSource } from 'typeorm';
 
-const HTTP_DEFINITION = { type: 'other', model: null, connections: [], states: [], actions: [] };
+const HTTP_DEFINITION = { connections: [], states: [], actions: [] };
 const MQTT_DEFINITION = {
-  type: 'other',
-  model: null,
   discoveryId: null,
   serverId: 1,
   availability: null,

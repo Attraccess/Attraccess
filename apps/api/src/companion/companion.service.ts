@@ -4,6 +4,8 @@ import { randomBytes } from 'crypto';
 import { genSalt, hash, compare } from 'bcrypt';
 import { createReadStream, existsSync, readFileSync, statSync } from 'fs';
 import { join } from 'path';
+import { HandshakeLimiter } from '../attractap/security/handshake-limiter';
+import { COMPANION_MAX_ACTIVE_BCRYPT, COMPANION_MAX_WAITING_BCRYPT } from './companion-connection-limits';
 import { COMPANION_DEVICE_STORE, type CompanionDeviceStore } from './companion-device.port';
 import { CompanionManifestDto, CompanionVersionDto } from './dtos/companion.dto';
 
@@ -12,6 +14,8 @@ export class CompanionService {
   private readonly logger = new Logger(CompanionService.name);
   private readonly assetsDir: string;
   private manifest: CompanionManifestDto | null = null;
+  /** Hashing keeps a CPU core busy: only a few at once, the others wait for their turn. */
+  private readonly hashing = new HandshakeLimiter(COMPANION_MAX_ACTIVE_BCRYPT, COMPANION_MAX_WAITING_BCRYPT);
 
   constructor(
     @Inject(COMPANION_DEVICE_STORE)
@@ -66,10 +70,11 @@ export class CompanionService {
 
   // --- Device management ---
 
-  async createDevice(): Promise<{ device: CompanionDeviceRecord; token: string }> {
+  /** Throws when `signal` aborts before the device is stored. */
+  async createDevice(signal?: AbortSignal): Promise<{ device: CompanionDeviceRecord; token: string }> {
     const token = randomBytes(32).toString('hex');
-    const salt = await genSalt(10);
-    const tokenHash = await hash(token, salt);
+    const tokenHash = await this.whenHashingIsFree(async () => hash(token, await genSalt(10)), signal);
+    signal?.throwIfAborted();
     const name = randomBytes(3).toString('base64url').slice(0, 4);
 
     const device = await this.devices.registerDevice({ name, tokenHash });
@@ -81,8 +86,21 @@ export class CompanionService {
     return this.devices.findDevice(id);
   }
 
-  async verifyToken(device: CompanionDeviceRecord, token: string): Promise<boolean> {
-    return compare(token, device.tokenHash);
+  /** Throws when `signal` aborts before the check starts. */
+  async verifyToken(device: CompanionDeviceRecord, token: string, signal?: AbortSignal): Promise<boolean> {
+    return this.whenHashingIsFree(() => compare(token, device.tokenHash), signal);
+  }
+
+  private async whenHashingIsFree<T>(work: () => Promise<T>, signal?: AbortSignal): Promise<T> {
+    signal?.throwIfAborted();
+    const release = await this.hashing.acquire(signal);
+    try {
+      // It may have aborted after the slot was granted.
+      signal?.throwIfAborted();
+      return await work();
+    } finally {
+      release();
+    }
   }
 
   async touchLastConnection(device: CompanionDeviceRecord, appVersion?: string): Promise<void> {

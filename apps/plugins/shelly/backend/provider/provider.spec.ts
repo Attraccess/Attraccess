@@ -33,8 +33,6 @@ describe('the list', () => {
     expect(device).toMatchObject({
       id: 'A8032ABE5434',
       name: 'Saw',
-      type: 'cover',
-      model: 'Shelly FAKE',
       removable: true,
       health: { state: 'reachable' },
       parts: [

@@ -34,8 +34,7 @@ const found = (name: string, serverId: number, serverName: string, patch: object
   serverId,
   serverName,
   name,
-  model: 'Maker',
-  definition: { type: 'plug', states: [{}], events: [], actions: [{}, {}] },
+  definition: { states: [{}], events: [], actions: [{}, {}] },
   unsupported: [],
   notes: [],
   alreadyAdded: [],
@@ -84,20 +83,16 @@ describe('found on the MQTT servers', () => {
     expect(cy('device-server-select')).toBeNull();
   });
 
-  it('lists the devices of every server in one list, each with its server and type', () => {
-    api.answer = answer(
-      [found('Plug', 1, 'Broker'), found('Lamp', 2, 'Garage', { model: 'Tasmota', definition: { type: 'light' } })],
-      [BROKER, GARAGE],
-    );
+  it('lists the devices of every server in one list, each with its server', () => {
+    api.answer = answer([found('Plug', 1, 'Broker'), found('Lamp', 2, 'Garage')], [BROKER, GARAGE]);
     show();
     expect(screen.getByText('2 devices found')).toBeInTheDocument();
     const [plug, lamp] = Array.from(document.querySelectorAll<HTMLElement>('[data-cy="device-found"]'));
     expect(within(plug).getByText('Plug')).toBeInTheDocument();
     expect(within(plug).getByText('on Broker')).toBeInTheDocument();
-    expect(within(plug).getByText('Maker · Plug or switch')).toBeInTheDocument();
+    expect(within(plug).queryByText(/Plug or switch/)).toBeNull();
     expect(within(lamp).getByText('Lamp')).toBeInTheDocument();
     expect(within(lamp).getByText('on Garage')).toBeInTheDocument();
-    expect(within(lamp).getByText('Tasmota · Light')).toBeInTheDocument();
     expect(screen.queryByText(/not connected/)).toBeNull();
   });
 
@@ -136,7 +131,7 @@ describe('found on the MQTT servers', () => {
     await userEvent.click(within(dialog).getByRole('button', { name: 'Add device' }));
     await waitFor(() => expect(onAdded).toHaveBeenCalledWith('new-id'));
     expect(api.create).toHaveBeenCalledWith({
-      body: { name: 'Kitchen plug', definition: expect.objectContaining({ type: 'plug' }) },
+      body: { name: 'Kitchen plug', definition: expect.objectContaining({ states: [{}] }) },
     });
   });
 

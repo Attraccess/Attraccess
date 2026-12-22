@@ -17,21 +17,6 @@
     "event_missing": "An event that a flow uses no longer exists",
     "action_missing": "An action that a flow uses no longer exists"
   },
-  "types": {
-    "plug": "Plug or switch",
-    "light": "Light",
-    "lock": "Lock",
-    "cover": "Blind or cover",
-    "valve": "Valve",
-    "fan": "Fan",
-    "sensor": "Sensor",
-    "meter": "Meter",
-    "button": "Button",
-    "computer": "Computer",
-    "controller": "Controller",
-    "bridge": "Bridge",
-    "other": "Other"
-  },
   "deletedDevice": "Deleted device",
   "unknownDevice": "Unknown device",
   "since": "since {{time}}",

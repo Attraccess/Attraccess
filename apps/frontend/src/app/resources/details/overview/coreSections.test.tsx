@@ -164,7 +164,7 @@ describe('resource page per viewer', () => {
   it('has a Devices tile only when flows use devices and the viewer may edit them', () => {
     state.devices = [
       {
-        ...{ provider: 'shelly', id: 's', name: 'Plug', type: 'plug', missing: null },
+        ...{ provider: 'shelly', id: 's', name: 'Plug', missing: null },
         ...{ health: { state: 'reachable', reason: null, since: null }, attention: [], values: [], nodes: [] },
       },
     ];

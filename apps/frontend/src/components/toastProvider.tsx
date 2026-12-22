@@ -34,9 +34,12 @@ const toastIcons = {
   info: <Info className="h-5 w-5 text-accent" />,
 };
 
-/** Sonner's own offset (`base`) plus the safe-area insets, and at the bottom the mobile tab bar. */
+/**
+ * Sonner's own offset (`base`) plus the safe-area insets, at the top below the development-license banner (its height
+ * holds the top safe area), and at the bottom the mobile tab bar.
+ */
 const toastOffset = (base: string) => ({
-  top: `calc(${base} + env(safe-area-inset-top, 0px))`,
+  top: `calc(${base} + max(env(safe-area-inset-top, 0px), var(--development-license-banner-height, 0px)))`,
   bottom: `calc(${base} + var(--mobile-tab-bar-offset, 0px) + env(safe-area-inset-bottom, 0px))`,
   left: `calc(${base} + env(safe-area-inset-left, 0px))`,
   right: `calc(${base} + env(safe-area-inset-right, 0px))`,

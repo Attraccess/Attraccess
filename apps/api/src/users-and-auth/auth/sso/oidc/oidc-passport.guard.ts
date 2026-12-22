@@ -8,6 +8,7 @@ import {
   isSsoFailureMetricRecorded,
   recordSsoLoginFailure,
 } from '../sso-metrics';
+import { assertSsoIdentityCheckAnswered } from '../../identity-check/sso-identity-check.exception-filter';
 
 @Injectable()
 export class SSOOIDCPassportGuard extends AuthGuard('sso-oidc') {
@@ -24,6 +25,8 @@ export class SSOOIDCPassportGuard extends AuthGuard('sso-oidc') {
     context: ExecutionContext,
     status?: unknown,
   ): TUser {
+    assertSsoIdentityCheckAnswered(context.switchToHttp().getRequest(), err, user, this.logger);
+
     if ((err || !user) && !isAccountLinkingFailure(err) && !isSsoFailureMetricRecorded(err)) {
       recordSsoLoginFailure(
         this.metricsService,

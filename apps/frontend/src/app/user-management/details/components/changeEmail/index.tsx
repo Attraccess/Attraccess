@@ -3,6 +3,8 @@ import { cn, Input, Label, TextField } from '@heroui/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { HTMLAttributes, useCallback, useState } from 'react';
 
+import API_ERROR_TRANSLATIONS_DE from '../../../../../global-translations/api-errors.de.json';
+import API_ERROR_TRANSLATIONS_EN from '../../../../../global-translations/api-errors.en.json';
 import de from './de.json';
 import en from './en.json';
 import { ConfirmableButton, useTranslations } from '@attraccess/plugins-frontend-ui';
@@ -19,8 +21,11 @@ export function ChangeEmailForm({ userId, ...divProps }: Props & Omit<HTMLAttrib
   const trimmedEmail = email.trim();
   const isEmailValid = trimmedEmail.length > 0 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail);
 
-  const { t } = useTranslations({ en, de });
-  const { success: showSuccess, error: showError } = useToastMessage();
+  const { t, tExists } = useTranslations({
+    en: { ...en, apiErrors: API_ERROR_TRANSLATIONS_EN },
+    de: { ...de, apiErrors: API_ERROR_TRANSLATIONS_DE },
+  });
+  const toast = useToastMessage();
 
   const { mutateAsync, isPending } = useChangeUserEmail(undefined, {
     onSuccess: () => {
@@ -30,20 +35,10 @@ export function ChangeEmailForm({ userId, ...divProps }: Props & Omit<HTMLAttrib
       queryClient.invalidateQueries({
         queryKey: [useFindManyKey],
       });
-      showSuccess({ title: t('messages.updated') });
+      toast.success({ title: t('messages.updated') });
     },
-    onError: (rawError) => {
-      let messageToDisplay = t('errors.updateFailed');
-      if (rawError instanceof ApiError) {
-        const body = rawError.body as { message?: string | string[] } | undefined;
-        const msg = Array.isArray(body?.message) ? body?.message[0] : body?.message;
-        if (typeof msg === 'string' && msg.trim().length > 0) {
-          messageToDisplay = msg;
-        }
-      } else if (rawError instanceof Error && rawError.message) {
-        messageToDisplay = rawError.message;
-      }
-      showError({ title: messageToDisplay });
+    onError: (error) => {
+      toast.apiError({ error: error as ApiError, t, tExists, baseTranslationKey: 'apiErrors' });
     },
   });
 

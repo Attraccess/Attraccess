@@ -149,6 +149,19 @@ export class TwoFactorService {
   }
 
   /**
+   * Checks the authenticator code of someone who is signed in already and proves themselves again. Unlike a sign-in
+   * it takes no recovery code and changes nothing.
+   */
+  async checkCode(userId: number, code: string | undefined): Promise<'not_enabled' | 'missing' | 'invalid' | 'valid'> {
+    const detail = await this.getTwoFactorDetail(userId);
+    if (!detail?.enabledAt || !detail.encryptedSecret) return 'not_enabled';
+    if (!code?.trim()) return 'missing';
+    if (!/^\d{6}$/.test(this.normalizeCode(code))) return 'invalid';
+    const secret = this.resolveTotpSecret(detail);
+    return secret && (await this.isCodeValid(secret, code)) ? 'valid' : 'invalid';
+  }
+
+  /**
    * A sign-in with the old authenticator app or a self-service recovery code during an open administrator recovery
    * ends that recovery: the old app stays, and every session ends, the recovery session too. So only the session the
    * administrator's code opened (or one opened with a passkey, a strong factor of its own) may set up the new app
@@ -249,8 +262,18 @@ export class TwoFactorService {
     return TwoFactorPolicy.OPTIONAL;
   }
 
-  async setPolicy(policy: TwoFactorPolicy): Promise<void> {
+  async setPolicy(policy: TwoFactorPolicy, origin: AuditOrigin): Promise<void> {
+    const before = await this.getPolicy();
     await this.settingRows.upsertValue(this.policyParent, this.policyKey, policy);
+    if (before === policy) return;
+    await this.audit.record(
+      identityAuditEvent(
+        'two_factor_policy_updated',
+        origin,
+        { type: 'identity.two_factor_policy', id: null },
+        { before: JSON.stringify({ twoFactorPolicy: before }), after: JSON.stringify({ twoFactorPolicy: policy }) },
+      ),
+    );
   }
 
   protected isPolicyRequiredForUser(policy: TwoFactorPolicy, user: TwoFactorUser): boolean {

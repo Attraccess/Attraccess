@@ -59,8 +59,6 @@ function DevicePage() {
     provider: 'matter',
     id: nodeId,
     name: 'Lamp',
-    type: 'other',
-    model: null,
     removable: true,
     renamable: true,
     health: { state: 'reachable', reason: null, since: null },

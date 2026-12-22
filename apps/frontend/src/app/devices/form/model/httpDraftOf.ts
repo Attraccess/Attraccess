@@ -44,8 +44,6 @@ export function httpDraftOf({
 
   return {
     name,
-    type: definition.type,
-    model: definition.model ?? '',
     connections: definition.connections.map((item, index) => {
       const at = `connections.${index}`;
       return { ...item, uid: newUid(), login: loginOf(item.login, at), headers: headers(item.headers, at) };

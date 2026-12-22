@@ -8,8 +8,6 @@ export type TopicUse = { serverId: number; topic: string; name: string } & (
 
 /** The definition of a device that has no topics yet, on this server. */
 export const emptyDefinition = (serverId: number): MqttDeviceDefinition => ({
-  type: 'other',
-  model: null,
   discoveryId: null,
   serverId,
   availability: null,

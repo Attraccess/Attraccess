@@ -1,7 +1,5 @@
 {
   "fallbackTitle": "Device",
-  "subtitle": "{{provider}} · {{type}}",
-  "subtitleWithModel": "{{provider}} · {{model}} · {{type}}",
   "loading": "Loading the device…",
   "notFound": "This device does not exist",
   "notFoundText": "It may have been deleted, or its plugin no longer knows it.",
@@ -12,6 +10,7 @@
   "attentionLink": "Take a look",
   "nothing": "This device offers no states, events or actions at the moment. Flows can use whether it is reachable.",
   "flows": "Used by flows",
+  "uses": "Uses:",
   "noFlows": "No flow uses this device.",
   "node": "node",
   "health": "Status",
