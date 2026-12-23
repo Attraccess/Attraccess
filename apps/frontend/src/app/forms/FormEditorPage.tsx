@@ -204,7 +204,10 @@ export function FormEditorPage() {
               // Every resource the form reaches, switched-off ones included: a delete removes it from all of them.
               // Until a refresh succeeds the list may be from before the last change of the scope.
               message:
-                !appliedResources || appliedResourcesQuery.isFetching || appliedResourcesQuery.isError
+                !appliedResources ||
+                appliedResourcesQuery.isFetching ||
+                appliedResourcesQuery.isPaused ||
+                appliedResourcesQuery.isError
                   ? t('editor.deleteConfirmDescriptionUnknown')
                   : appliedResources.length
                     ? t('editor.deleteConfirmDescription', { count: appliedResources.length })

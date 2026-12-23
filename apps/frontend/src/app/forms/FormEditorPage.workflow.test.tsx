@@ -374,6 +374,7 @@ it('shows that the applied resources could not be loaded, and the delete warning
 it.each([
   { when: 'its refresh failed', query: failedQuery({ data: [] }) },
   { when: 'it is refreshed', query: { data: [], isFetching: true } },
+  { when: 'its refresh waits for the network', query: { data: [], isPaused: true } },
 ])('does not quote the list of resources in the delete warning when $when', async ({ query }) => {
   state.form = saved;
   state.resourcesFailure = query;
