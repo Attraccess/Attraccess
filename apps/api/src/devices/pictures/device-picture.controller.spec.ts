@@ -11,6 +11,7 @@ import sharp from 'sharp';
 import supertest from 'supertest';
 import { projectAuditRow } from '../../audit/recorder/audit-row';
 import { AUDIT_RECORDER } from '../../audit/recorder/audit-event';
+import { SERVER_SETTINGS_DEFAULTS, useServerSettings } from '../../settings/server-settings';
 import { DeviceLookupService } from '../directory/device-lookup.service';
 import { DeviceProviderRegistry } from '../provider-registry.service';
 import { FakeDeviceProvider, plugDescription } from '../testing/fake-device-provider.test-fixture';
@@ -64,7 +65,10 @@ describe('the picture of a device over HTTP', () => {
     app.useGlobalPipes(new ValidationPipe({ whitelist: true, transform: true }));
     await app.init();
   });
-  afterEach(() => app.close());
+  afterEach(async () => {
+    useServerSettings(SERVER_SETTINGS_DEFAULTS);
+    await app.close();
+  });
 
   const call = (method: 'get' | 'put' | 'delete', path: string, permissions = MANAGER) =>
     supertest(app.getHttpServer())[method](`/devices/${path}`).set('x-test-permissions', JSON.stringify(permissions));
@@ -125,6 +129,13 @@ describe('the picture of a device over HTTP', () => {
     expect((await attempt()).status).toBe(status);
     expect(audit.record).not.toHaveBeenCalled();
     expect(await shown()).toEqual([]);
+  });
+
+  it('follows a changed upload limit without a restart', async () => {
+    useServerSettings({ ...SERVER_SETTINGS_DEFAULTS, maxFileSizeBytes: png.length - 1 });
+    expect((await upload()).status).toBe(413);
+    useServerSettings({ ...SERVER_SETTINGS_DEFAULTS, maxFileSizeBytes: png.length });
+    expect((await upload()).status).toBe(204);
   });
 
   it('can be removed while the provider is gone', async () => {

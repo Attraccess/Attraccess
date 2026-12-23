@@ -46,7 +46,7 @@ export class DevicePictureController {
   @ApiBody({
     schema: { type: 'object', required: ['file'], properties: { file: { type: 'string', format: 'binary' } } },
   })
-  @UseInterceptors(FileInterceptor('file', { limits: singleFileUploadLimits() }))
+  @UseInterceptors(FileInterceptor('file', { limits: singleFileUploadLimits }))
   @ApiOperation({
     summary: 'Upload or replace the picture of one device',
     description: 'JPEG, PNG or WebP. It is stored small and without metadata.',

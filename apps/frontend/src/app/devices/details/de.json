@@ -37,7 +37,7 @@
     "remove": "Bild entfernen",
     "ownHint": "Wird nur bei diesem Gerät angezeigt.",
     "hint": "Ein hochgeladenes Bild wird nur bei diesem Gerät angezeigt.",
-    "formats": "JPEG, PNG oder WebP, höchstens {{maxSize}} MB.",
+    "formats": "JPEG, PNG oder WebP.",
     "source": {
       "upload": "Ihr Bild",
       "product": "Produktbild",

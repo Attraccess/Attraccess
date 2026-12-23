@@ -63,15 +63,6 @@ describe('PictureCard', () => {
     expect(document.querySelector('img')).toHaveAttribute('src', '/cdn/product.webp');
   });
 
-  it('does not send a file that is too large', () => {
-    show();
-    const file = new File(['x'], 'plug.png', { type: 'image/png' });
-    Object.defineProperty(file, 'size', { value: 10 * 1024 * 1024 + 1 });
-    fireEvent.change(document.querySelector('input[type="file"]') as HTMLInputElement, { target: { files: [file] } });
-    expect(calls.upload).not.toHaveBeenCalled();
-    expect(calls.error).toHaveBeenCalledWith({ title: 'picture.saveError', description: 'picture.tooLarge' });
-  });
-
   it('uploads the chosen file for this device', async () => {
     show();
     const file = new File(['x'], 'plug.png', { type: 'image/png' });

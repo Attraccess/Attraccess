@@ -15,7 +15,6 @@ import { deviceErrorText } from '../../shared/deviceErrorText';
 import { DeviceThumbnail } from '../../shared/DeviceThumbnail';
 import { useAwaitedPicture } from '../../shared/useAwaitedPicture';
 import { useRefreshDevices } from '../../shared/useRefreshDevices';
-import { MAX_FILE_SIZE } from '../../../../components/imageUpload';
 import { useDetailsTranslations } from '../useDetailsTranslations';
 
 interface PictureCardProps {
@@ -59,10 +58,6 @@ export function PictureCard({ device, picture: known }: Readonly<PictureCardProp
   const failed = (title: string, error: unknown) => toast.error({ title, description: reason(error) });
 
   const save = async (file: File) => {
-    if (file.size > MAX_FILE_SIZE) {
-      toast.error({ title: t('picture.saveError'), description: t('picture.tooLarge') });
-      return;
-    }
     try {
       await upload.mutateAsync({ path, body: { file } });
       toast.success({ title: t('picture.saved') });
@@ -97,8 +92,7 @@ export function PictureCard({ device, picture: known }: Readonly<PictureCardProp
         <div className="flex min-w-0 flex-1 basis-48 flex-col gap-2 text-sm">
           <p data-cy="device-picture-source">{t(`picture.source.${sourceKey(picture)}`)}</p>
           <p className="text-muted">
-            {isOwn ? t('picture.ownHint') : t('picture.hint')}{' '}
-            {t('picture.formats', { maxSize: MAX_FILE_SIZE / 1024 / 1024 })}
+            {isOwn ? t('picture.ownHint') : t('picture.hint')} {t('picture.formats')}
           </p>
           <div className="flex flex-wrap gap-2">
             <input
