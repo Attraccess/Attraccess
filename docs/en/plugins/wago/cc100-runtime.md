@@ -340,7 +340,7 @@ Docker startup and before the runtime hook, leaving runtime enablement absent if
 recovery cannot be proved. Retained MQTT samples, the old boot's stream, loaded
 images alone, and recompressed identical images cannot establish update success.
 
-The remote bootstrap-restoration action is not a local recovery route. When both managed SSH and the server are unavailable, do not assume that root SSH, WBM or a serial console remains available.
+The remote bootstrap-restoration action is not a local recovery route. Before you deploy the controller, identify the physical or vendor recovery interface you can use and check that the root password shown by Attraccess works there. When both managed SSH and the server are unavailable, do not assume that root SSH, WBM or a serial console remains available.
 
 The first usable beta targets CC100 `751-9301`, `751-9401`, `751-9402` and `751-9403` on firmware **31** or **32** (see [supported controller variants](plugins/wago/cc100-commissioning.md#supported-controller-variants)). Broader firmware references below are hardware background, not additional supported baselines. Guided commissioning uses a locally checksum-checked offline bundle, not a controller-side registry pull or mandatory WBM setup. It names its container `attraccess-wago` and bind-mounts the controller directory `/var/lib/attraccess-wago` there. As of **2026-09-06**, commissioning is destructive: existing applications/data may stop working or be erased, with no preservation, backup or restoration of preexisting CODESYS or other workloads by Attraccess. It always stops and permanently disables CODESYS and verifies this before I/O. Supported Docker setup and persistent narrow I/O permissions belong to the installer. See the current [platform contract](plugins/wago/commissioning-platform.md).
 
@@ -352,7 +352,7 @@ The last failed supervisor observation is retained in `/etc/attraccess-wago/supe
 
 Both paths use `/etc/attraccess-wago/runtime.env` on the **controller host**. Docker reads it through `--env-file`; it is not mounted into the container. Runtime state is `/var/lib/attraccess-wago/state.json` **inside the container**, backed by the host directory for guided commissioning or by the named volume for the manual example. Both the host environment file and runtime state can contain credentials. A local Attraccess backup is not proof that either device-side file or SSH recovery access has been backed up. Verify recoverability before credential changes and keep secrets out of support evidence.
 
-The runtime runs on a WAGO CC100 `751-9301`, `751-9401`, `751-9402` or `751-9403` with WAGO Linux firmware and Docker. The `751-9301`, `751-9401` and `751-9403` share the onboard digital input and output registers; the `751-9402` reaches the same channels through its I/O coprocessor (`/dev/ONBOARD_IO`). One hardware profile drives all four. It does not use CODESYS and does not accept uploaded controller code. Its current protocol version is `1.0.0`; the current runtime version is listed under [tested compatibility](plugins/wago/production-support.md#compatibility).
+The runtime runs on a WAGO CC100 `751-9301`, `751-9401`, `751-9402` or `751-9403` with WAGO Linux firmware and Docker. The `751-9301`, `751-9401` and `751-9403` share the onboard digital input and output registers; the `751-9402` reaches the same channels through its I/O coprocessor (`/dev/ONBOARD_IO`). One hardware profile drives all four. It does not use CODESYS and does not accept uploaded controller code. Its current protocol version is `1.0.0`; the current runtime version is listed under [Compatibility](plugins/wago/production-support.md#compatibility).
 
 ## Safety boundary
 
@@ -424,7 +424,7 @@ The runtime requires `WAGO_HARDWARE_ID`, `WAGO_MQTT_URL`, and `WAGO_PAIRING_CODE
 
 ### I/O paths and host access
 
-`WAGO_IO_PATHS` is a JSON object keyed as `<hardware-profile>:<channel>`. Each entry supplies an `input` and/or `output` file path. Firmware revisions can enumerate IIO devices differently, so determine these paths on the target before deployment. Do not reuse a path map from a different firmware release without verification.
+In the baseline `9e0a1c47`, `WAGO_IO_PATHS` is a JSON object keyed as `<hardware-profile>:<channel>`. Each entry supplies an `input` and/or `output` file path. Firmware revisions can enumerate IIO devices differently, so determine these paths on the target before deployment. Do not reuse a path map from a different firmware release without verification.
 
 WAGO documents these relevant host paths:
 
@@ -446,9 +446,9 @@ The intended least-privilege replacement model is:
 - Mount a named volume only at `/var/lib/attraccess-wago` so accepted configuration and command de-duplication survive replacement or reboot.
 - Do not mount the Docker socket, host root filesystem, or an unrestricted `/dev` directory. The runtime exposes no inbound network service and currently needs only outbound MQTT.
 
-## Start the runtime
+## Start the baseline runtime (`9e0a1c47`)
 
-This command reflects the current manifest. Substitute the image digest and a target-specific I/O mapping only after reviewing them on the controller. The `WAGO_IO_PATHS` example is intentionally empty: no universal mapping is valid across CC100 firmware revisions.
+This command belongs to the historical baseline `9e0a1c47`. Current runtimes refuse to start with `WAGO_IO_PATHS`; use guided commissioning for them. Substitute the image digest and a target-specific I/O mapping only after reviewing them on the controller. The `WAGO_IO_PATHS` example is intentionally empty: no universal mapping is valid across CC100 firmware revisions.
 
 ```sh
 export IMAGE='ghcr.io/attraccess/wago-cc100-runtime@sha256:<published-release-digest>'

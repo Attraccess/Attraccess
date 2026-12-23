@@ -167,18 +167,17 @@ meter takes about 0.24 s with the recommended readings and about 0.9 s with the 
 one bus therefore need about 2.4 s of wire and turnaround time per poll round with the recommended
 readings and about 9 s with every reading enabled.
 
-These figures cover only wire time and the assumed turnaround. In practice a request takes much longer,
-probably because the runtime starts a Python process and opens the serial port for every RTU request
+These figures cover only wire time and the assumed turnaround. In practice a request takes much longer: for
+every RTU request the runtime also starts a Python process and opens the serial port
 (`cc100-runtime/src/modbus/transport/serial.ts`). Expect about 0.6 to 0.8 s from one request to the next,
-including the time to publish the values. At that rate the 4 requests of one meter take about 3 s, and
-the 40 requests of ten meters roughly half a minute. A new round starts only when the previous one has
-ended, so readings then arrive less often than the default 5 s poll interval. For ten meters, set **Read
-every (seconds)** to a value from 30 to 60; above 90 s, readings are shown as stale between two polls.
-The full-map row is a best case: when a combined request returns a Modbus exception, the runtime reads
-that block again one register at a time (`cc100-runtime/src/modbus/routing/adapter.ts`), which adds a
-request, and a process start, per register. Enable only the readings you use before enabling the full map
-on many meters. The enabled-channel limit (256, onboard I/O channels included) allows ten meters with up
-to 25 readings each when no onboard I/O is configured.
+including the time to publish the values. At that rate the 4 requests of one meter take about 3 s, and the 40
+requests of ten meters roughly half a minute. A new round starts only when the previous one has ended, so
+readings then arrive less often than the default 5 s poll interval. For ten meters, set **Read every (seconds)**
+to a value from 30 to 60; above 90 s, readings are shown as stale between two polls. The full-map row is a best
+case: when a combined request returns a Modbus exception, the runtime reads that block again one register at a
+time (`cc100-runtime/src/modbus/routing/adapter.ts`), which adds a request, and a process start, per register.
+Enable only the readings you use before enabling the full map on many meters. The enabled-channel limit (256,
+onboard I/O channels included) allows ten meters with up to 25 readings each when no onboard I/O is configured.
 
 Register addresses are zero-based hexadecimal wire addresses. Electrical and
 energy quantities use IEEE 754 float32 ABCD byte order. kW, kvar, kVA, kWh and

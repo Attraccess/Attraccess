@@ -27,13 +27,13 @@ boundary says the same thing, in English and German.
 For each statement, confirm the wording at every location still matches the boundary above, and that the German text
 carries the same meaning (not a softer one). `EN` and `DE` entries live in `apps/plugins/wago/frontend/src/`.
 
-| #   | Statement                                                         | Where it appears                                                                                                                                                                                                                                                                                                              |
-| --- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | Not safety rated, not an emergency stop or personnel protection   | [overview](plugins/wago/overview.md), [commissioning](plugins/wago/cc100-commissioning.md#safety-boundary), [runtime](plugins/wago/cc100-runtime.md#safety-boundary), `HARDWARE.md`, `cc100-runtime/manifest.json` (`safetyRated: false`), `package.json` description, `channels.en.json` / `channels.de.json` (`safetyHint`) |
-| 2   | Safety circuits stay independent                                  | [commissioning](plugins/wago/cc100-commissioning.md#safety-boundary), [runtime](plugins/wago/cc100-runtime.md#safety-boundary), [production support](plugins/wago/production-support.md)                                                                                                                                      |
-| 3   | Guards, enable requests, disconnect policies are operational only | [runtime](plugins/wago/cc100-runtime.md#broker-loss), `channels.*.json` (`guardHint`, `safetyHint`), `presets.*.json` (`guarded-enable-request`)                                                                                                                                                                              |
-| 4   | Installation is destructive; no backup or restore                 | [commissioning](plugins/wago/cc100-commissioning.md), `commissioning.*.json` (`destructiveDescription`, `approveInstall`), `security.*.json` (`codesysActive`)                                                                                                                                                                |
-| 5   | Deferred capabilities are not advertised                          | [production support](plugins/wago/production-support.md)                                                                                                                                                                                                                                                                      |
+| #   | Statement                                                         | Where it appears                                                                                                                                                                                                                                                      |
+| --- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Not safety rated, not an emergency stop or personnel protection   | [overview](plugins/wago/overview.md), [commissioning](plugins/wago/cc100-commissioning.md#safety-boundary), [runtime](plugins/wago/cc100-runtime.md#safety-boundary), `HARDWARE.md`, `cc100-runtime/manifest.json` (`safetyRated: false`), `package.json` description |
+| 2   | Safety circuits stay independent                                  | [commissioning](plugins/wago/cc100-commissioning.md#safety-boundary), [runtime](plugins/wago/cc100-runtime.md#safety-boundary), [production support](plugins/wago/production-support.md)                                                                              |
+| 3   | Guards, enable requests, disconnect policies are operational only | [runtime](plugins/wago/cc100-runtime.md#broker-loss), `presets.*.json` (`guarded-enable-request`)                                                                                                                                                                     |
+| 4   | Installation is destructive; no backup or restore                 | [commissioning](plugins/wago/cc100-commissioning.md), `commissioning.*.json` (`destructiveDescription`, `approveInstall`), `security.*.json` (`codesysActive`)                                                                                                        |
+| 5   | Deferred capabilities are not advertised                          | [production support](plugins/wago/production-support.md)                                                                                                                                                                                                              |
 
 ### Audit record
 
@@ -47,13 +47,13 @@ strings, `package.json`, `plugin.json` and `manifest.json`. It changed:
   them and that the operator must save anything they need. The German text no longer uses the verb "sichern", which
   means both "back up" and "secure", so "sichert … nicht" could read as "does not secure". It now says "erstellt keine
   Sicherungskopie … und stellt sie nicht wieder her" ("makes no backup copy … and does not restore them") and asks the
-  operator to save "alles, was du noch brauchst" (anything they still need), matching the English.
+  operator to save "alles, was Sie noch brauchen" (anything they still need), matching the English.
 - **Privileged mode.** The runtime page described `privileged: true`. The manifest declares `privileged: false`; the
   page now says the manual `--privileged` commands are the historical baseline, not the supported path.
 - **Hardware profile name.** `HARDWARE.md` and the commissioning platform page named `...-digital-v1`; the manifest
   names `...-digital-rtu-v1`. Both now match.
 - **Package description.** `package.json` called the plugin "Official ... integration" with no boundary; it now
-  states operational control only.
+  states that the integration is for operational control and is not a safety function.
 
 `plugin.json` carries no descriptive claims and needed no change. At the time of this audit, `manifest.json`
 already stated `safetyRated: false`.

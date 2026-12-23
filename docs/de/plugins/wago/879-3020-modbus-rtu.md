@@ -176,21 +176,20 @@ Messgerät etwa 0,24 s mit den empfohlenen Messwerten und etwa 0,9 s mit der vol
 einem Bus benötigen daher etwa 2,4 s Leitungs- und Antwortzeit pro Abfragerunde mit den empfohlenen
 Messwerten und etwa 9 s mit allen aktivierten Messwerten.
 
-Diese Zahlen umfassen nur die Leitungszeit und die angenommene Antwortverzögerung. In der Praxis dauert
-eine Anfrage deutlich länger, wahrscheinlich weil die Laufzeit für jede RTU-Anfrage einen Python-Prozess
-startet und die serielle Schnittstelle öffnet (`cc100-runtime/src/modbus/transport/serial.ts`). Rechnen
-Sie mit etwa 0,6 bis 0,8 s von einer Anfrage zur nächsten, einschließlich der Zeit zum Veröffentlichen
-der Werte. In diesem Tempo dauern die 4 Anfragen eines Messgeräts etwa 3 s und die 40 Anfragen von zehn
-Messgeräten rund eine halbe Minute. Eine neue Runde beginnt erst, wenn die vorherige beendet ist;
-Messwerte treffen dann seltener ein als im Standard-Abfrageintervall von 5 s. Stellen Sie für zehn
-Messgeräte **Abfrageintervall (Sekunden)** auf einen Wert von 30 bis 60; über 90 s gelten Messwerte
-zwischen zwei Abfragen als veraltet. Die Zeile mit der vollständigen Zuordnung ist der günstigste Fall:
-Wenn eine zusammengefasste Anfrage eine Modbus- Ausnahme zurückgibt, liest die Laufzeit diesen Block
-erneut, Register für Register (`cc100-runtime/src/modbus/routing/adapter.ts`), was pro Register eine
-Anfrage und einen Prozessstart zusätzlich bedeutet. Aktivieren Sie nur die Messwerte, die Sie verwenden,
-bevor Sie die vollständige Zuordnung auf vielen Messgeräten aktivieren. Die Grenze für aktivierte Kanäle
-(256, integrierte E/A-Kanäle eingeschlossen) erlaubt zehn Messgeräte mit je bis zu 25 Messwerten, wenn
-keine integrierte E/A konfiguriert ist.
+Diese Zahlen umfassen nur die Leitungszeit und die angenommene Antwortverzögerung. In der Praxis dauert eine
+Anfrage deutlich länger: Für jede RTU-Anfrage startet die Laufzeit außerdem einen Python-Prozess und öffnet die
+serielle Schnittstelle (`cc100-runtime/src/modbus/transport/serial.ts`). Rechnen Sie mit etwa 0,6 bis 0,8 s von
+einer Anfrage zur nächsten, einschließlich der Zeit zum Veröffentlichen der Werte. In diesem Tempo dauern die 4
+Anfragen eines Messgeräts etwa 3 s und die 40 Anfragen von zehn Messgeräten rund eine halbe Minute. Eine neue
+Runde beginnt erst, wenn die vorherige beendet ist; Messwerte treffen dann seltener ein als im
+Standard-Abfrageintervall von 5 s. Stellen Sie für zehn Messgeräte **Abfrageintervall (Sekunden)** auf einen
+Wert von 30 bis 60; über 90 s gelten Messwerte zwischen zwei Abfragen als veraltet. Die Zeile mit der
+vollständigen Zuordnung ist der günstigste Fall: Wenn eine zusammengefasste Anfrage eine Modbus-Ausnahme
+zurückgibt, liest die Laufzeit diesen Block erneut, Register für Register
+(`cc100-runtime/src/modbus/routing/adapter.ts`), was pro Register eine Anfrage und einen Prozessstart zusätzlich
+bedeutet. Aktivieren Sie nur die Messwerte, die Sie verwenden, bevor Sie die vollständige Zuordnung auf vielen
+Messgeräten aktivieren. Die Grenze für aktivierte Kanäle (256, integrierte E/A-Kanäle eingeschlossen) erlaubt
+zehn Messgeräte mit je bis zu 25 Messwerten, wenn keine integrierte E/A konfiguriert ist.
 
 Registeradressen sind nullbasierte hexadezimale Leitungsadressen. Elektrische und
 Energiegrößen verwenden IEEE-754-float32 in der Bytereihenfolge ABCD. kW, kvar, kVA, kWh und
