@@ -4,15 +4,21 @@ import type { Keyring } from './main-secret.mjs';
 export interface SqlClient {
   query(sql: string, params?: unknown[]): Promise<{ rows: Record<string, unknown>[] }>;
 }
+export interface ValuePlace {
+  table: string;
+  column: string;
+  row: string;
+}
 export class UnreadableDataError extends Error {
-  readonly places: { table: string; column: string; row: string }[];
+  constructor(places: ValuePlace[], readable: number);
+  readonly places: ValuePlace[];
   readonly readable: number;
 }
 export function hasEncryptedData(client: SqlClient): Promise<boolean>;
 export function inTransaction<T>(client: SqlClient, work: () => Promise<T>): Promise<T>;
 export function reencryptDatabase(
   client: SqlClient,
-  options: { from: Keyring[]; to: Keyring; pluginIds?: string[] },
+  options: { from: Keyring[]; to: Keyring; pluginIds?: string[]; closed?: ValuePlace[] },
 ): Promise<Record<string, number>>;
 export function endHashedCredentials(client: SqlClient): Promise<void>;
 export function hasTable(client: SqlClient, table: string): Promise<boolean>;
@@ -23,5 +29,5 @@ export function matchesKeyCheckOfDatabase(client: SqlClient, mainSecret: string)
 export function writeKeyCheck(client: SqlClient, mainSecret: string): Promise<void>;
 export function verifyReadable(
   client: SqlClient,
-  options: { from: Keyring[]; pluginIds?: string[] },
+  options: { from: Keyring[]; pluginIds?: string[]; skipEnded?: boolean; closed?: ValuePlace[] },
 ): Promise<Set<number>>;

@@ -69,16 +69,17 @@ export async function migrateDatabaseAtStartup(): Promise<void> {
   const lock = await acquireAdvisoryLock(config, POSTGRES_MIGRATION_LOCK_KEY, () =>
     logger.log('Waiting for another instance to finish the database migrations...'),
   );
+  let closed: string | undefined;
   try {
-    await withClient(config, async (client) => {
+    closed = await withClient(config, async (client) => {
       const prepared = await prepareMainSecret(client, inspectPendingSqlite);
       await runMigrations();
-      await prepared.finish();
+      return prepared.finish();
     });
   } finally {
     // A lock connection that dropped during a long import has released the lock already; its error must not hide the
     // migration's own.
     await lock.release().catch((error: Error) => logger.warn(`Releasing the migration lock failed: ${error.message}`));
   }
-  refuseRemovedVariables();
+  refuseRemovedVariables(process.env, closed);
 }

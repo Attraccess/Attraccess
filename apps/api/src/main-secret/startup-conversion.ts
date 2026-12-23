@@ -11,6 +11,7 @@ import {
   readKeyCheck,
   reencryptDatabase,
   UnreadableDataError,
+  type ValuePlace,
   verifyReadable,
   writeKeyCheck,
 } from '../../scripts/lib/convert-secrets.mjs';
@@ -88,7 +89,8 @@ const mismatchedMainSecret = (directory: string) =>
 
 /** What the start knows before the migrations ran. `finish` runs after them, under the same lock. */
 export interface PreparedSecret {
-  finish(): Promise<void>;
+  /** Returns a sentence that names stored values no known secret opens, when a late check found any. */
+  finish(): Promise<string | undefined>;
 }
 
 /**
@@ -109,11 +111,24 @@ export async function prepareMainSecret(
   const previous = readPreviousSecrets(directory);
   if (keyCheck !== null) {
     if (!stored) throw new MainSecretError(missingMainSecret(directory));
-    if (matchesKeyCheck(stored, keyCheck)) return { finish: () => storeBaseDomain(client, env, false) };
+    if (matchesKeyCheck(stored, keyCheck)) {
+      return {
+        finish: async () => {
+          const closed = await moveLateValues(client, env, stored);
+          await storeBaseDomain(client, env, false);
+          return closed;
+        },
+      };
+    }
     const older = previous.find(({ kind, secret }) => kind === 'main' && matchesKeyCheck(secret, keyCheck));
     if (!older) throw new MainSecretError(mismatchedMainSecret(directory));
     // The secret was changed on purpose, and this is the state from before (a restored backup, or an interrupted change).
-    return { finish: () => moveToStoredSecret(client, env, stored, older) };
+    return {
+      finish: async () => {
+        await moveToStoredSecret(client, env, stored, older);
+        return undefined;
+      },
+    };
   }
   return prepareConversion(client, inspectPendingSqlite, env, directory, stored, previous);
 }
@@ -146,6 +161,7 @@ async function prepareConversion(
   }
   let usable = sessionSecrets[0];
   if (encrypted) {
+    logger.log('Checking the stored data before it moves to the main secret. This can take several minutes.');
     const opened = await explainUnreadable(() => rehearse(client, env, keyrings));
     // A backup from before the conversion may need the remembered secret although another value is set.
     usable = sources.find((source, index) => source.kind === 'session-secret' && opened.has(index)) ?? usable;
@@ -161,6 +177,7 @@ async function prepareConversion(
       if (original === undefined) delete env.AUTH_SESSION_SECRET;
       else env.AUTH_SESSION_SECRET = original;
       await convert(client, env, directory, sources, usable);
+      return undefined;
     },
   };
 }
@@ -279,6 +296,31 @@ async function moveToStoredSecret(
     }),
   );
   logger.log(`This database used the previous main secret: moved ${sum(counts)} encrypted values to the current one.`);
+}
+
+/**
+ * Values an earlier version wrote after the conversion: it still ran beside the first start, or was started again
+ * without a restore. They can only be found while AUTH_SESSION_SECRET is still set, so this is the time to move them.
+ */
+async function moveLateValues(client: Client, env: NodeJS.ProcessEnv, secret: string): Promise<string | undefined> {
+  if (!isSet(env.AUTH_SESSION_SECRET)) return undefined;
+  const from = [mainKeyring(secret), keyringOf({ kind: 'session-secret', secret: env.AUTH_SESSION_SECRET.trim() })];
+  const pluginIds = await collectPluginIds(client, resolvePluginDir(env));
+  let closed: ValuePlace[] = [];
+  const used = await inTransaction(client, () => verifyReadable(client, { from, pluginIds, skipEnded: true, closed }));
+  if (used.has(1)) {
+    closed = [];
+    await inTransaction(client, async () => {
+      // What the earlier version signed or hashed is as useless as at the conversion, and could hold values of its own.
+      await endHashedCredentials(client);
+      await reencryptDatabase(client, { from, to: mainKeyring(secret), pluginIds, closed });
+    });
+    logger.warn(
+      'An earlier version wrote to this database after the conversion. Its values were moved to the main secret too. ' +
+        'Everyone has to sign in and create API tokens again. Do not start the earlier version on this database any more.',
+    );
+  }
+  return closed.length > 0 ? new UnreadableDataError(closed, 0).message : undefined;
 }
 
 async function settingValue(client: Client, parent: string, key: string): Promise<string | null> {

@@ -7,6 +7,7 @@ import { Client } from 'pg';
 import { KEY_CHECK_SETTING, readKeyCheck } from '../../scripts/lib/convert-secrets.mjs';
 import {
   createMainSecret,
+  decryptToken,
   encryptToken,
   matchesKeyCheck,
   readMainSecret,
@@ -19,6 +20,7 @@ import { migrateDatabaseAtStartup } from '../database/postgres/postgres-startup-
 import { EncryptionService } from '../encryption/encryption.service';
 import { createTestDatabaseLocation, type TestDatabaseLocation } from '../test-utils/test-database';
 import { REMOVED_VARIABLES } from './moved-variables';
+import { prepareMainSecret } from './startup-conversion';
 
 const OLD_SECRET = 'the session secret of the earlier version';
 const pluginIdOf = (name: string) => createHash('sha256').update(name).digest('base64url').slice(0, 21);
@@ -160,6 +162,97 @@ describe('the main secret at startup', () => {
     expect(failure).not.toContain(damaged);
     expect(failure).not.toContain(OLD_SECRET);
     expect(await contents()).toBe(before);
+  });
+
+  /** After the first start with this version, which still refuses to go on: AUTH_SESSION_SECRET is set. */
+  async function converted(): Promise<void> {
+    await earlierInstallation();
+    process.env.AUTH_SESSION_SECRET = OLD_SECRET;
+    await expect(migrateDatabaseAtStartup()).rejects.toThrow('AUTH_SESSION_SECRET');
+  }
+
+  it('moves values an earlier version wrote after the conversion', async () => {
+    await converted();
+    await store('late', 'value', encryptToken(old.content, 'late'));
+    await client.query(`INSERT INTO api_token ("userId", name, "tokenHash") VALUES (1, 'late', 'late hash')`);
+
+    await expect(migrateDatabaseAtStartup()).rejects.toThrow('AUTH_SESSION_SECRET');
+    expect(reader().decrypt((await setting('late', 'value')) as string)).toBe('late');
+    expect(reader().decrypt((await setting('smtp', 'pass')) as string)).toBe('geheim äöü');
+    expect((await client.query('SELECT 1 FROM api_token WHERE "revokedAt" IS NULL')).rows).toEqual([]);
+
+    // Nothing late: nothing is ended, nothing is written again.
+    const moved = await setting('late', 'value');
+    await client.query(`INSERT INTO api_token ("userId", name, "tokenHash") VALUES (1, 'new', 'new hash')`);
+    await expect(migrateDatabaseAtStartup()).rejects.toThrow('AUTH_SESSION_SECRET');
+    expect(await setting('late', 'value')).toBe(moved);
+    expect((await client.query('SELECT name FROM api_token WHERE "revokedAt" IS NULL')).rows).toEqual([
+      { name: 'new' },
+    ]);
+  });
+
+  it('moves the late values it can read and names the others instead of calling the deletion safe', async () => {
+    await converted();
+    const damaged = encryptToken(sessionSecretKeyring('another').content, 'x');
+    await store('late', 'broken', damaged);
+    await store('late', 'value', encryptToken(old.content, 'late'));
+    for (let start = 0; start < 2; start++) {
+      const { message } = await migrateDatabaseAtStartup().catch((error: Error) => error);
+      expect(message).toMatch(/cannot be read, neither[^]*setting\.value \(id \d+\)[^]*Then delete them/);
+      expect(message).not.toMatch(/safe to delete|this start has checked/);
+      expect(message).not.toContain(damaged);
+      expect(await setting('late', 'broken')).toBe(damaged);
+      expect(reader().decrypt((await setting('late', 'value')) as string)).toBe('late');
+    }
+    delete process.env.AUTH_SESSION_SECRET;
+    await migrateDatabaseAtStartup();
+  });
+
+  it('takes everything back when the last write fails, and succeeds at the next start', async () => {
+    await earlierInstallation();
+    process.env.AUTH_SESSION_SECRET = OLD_SECRET;
+    await client.query(`CREATE FUNCTION refuse() RETURNS trigger LANGUAGE plpgsql AS
+      $$ BEGIN IF NEW.key = 'main_secret_check' THEN RAISE EXCEPTION 'disk full'; END IF; RETURN NEW; END $$`);
+    await client.query(
+      'CREATE TRIGGER refuse BEFORE INSERT OR UPDATE ON setting FOR EACH ROW EXECUTE FUNCTION refuse()',
+    );
+    await expect(migrateDatabaseAtStartup()).rejects.toThrow('disk full');
+    expect(await setting('server', 'license_server_enabled')).toBeNull();
+    expect(decryptToken(old.content, (await setting('smtp', 'pass')) as string)).toBe('geheim äöü');
+    expect((await client.query('SELECT "revokedAt" FROM api_token')).rows).toEqual([{ revokedAt: null }]);
+    expect((await client.query('SELECT 1 FROM session')).rows).toHaveLength(1);
+
+    await client.query('DROP TRIGGER refuse ON setting');
+    const secret = readMainSecret(secrets());
+    await expect(migrateDatabaseAtStartup()).rejects.toMatchObject({ variables: ['AUTH_SESSION_SECRET'] });
+    expect(readMainSecret(secrets())).toBe(secret);
+    expect(reader().decrypt((await setting('smtp', 'pass')) as string)).toBe('geheim äöü');
+  });
+
+  it('moves more values than one page of the scan holds', async () => {
+    await earlierInstallation();
+    const values = Array.from({ length: 450 }, (_, i) => encryptToken(old.content, `value ${i}`));
+    await client.query(
+      `INSERT INTO setting (parent, key, value) SELECT 'many', ordinality::text, value
+       FROM unnest($1::text[]) WITH ORDINALITY AS list (value, ordinality)`,
+      [values],
+    );
+    process.env.AUTH_SESSION_SECRET = OLD_SECRET;
+    await expect(migrateDatabaseAtStartup()).rejects.toMatchObject({ variables: ['AUTH_SESSION_SECRET'] });
+    const { rows } = await client.query(`SELECT value FROM setting WHERE parent = 'many' ORDER BY key::int`);
+    const encryption = reader();
+    expect(rows.map(({ value }) => encryption.decrypt(value))).toEqual(values.map((_, i) => `value ${i}`));
+  });
+
+  it.each([
+    [undefined, { state: 'plain', closed: [] }, 'which is not set'],
+    [OLD_SECRET, { state: 'unreadable', closed: ['setting.value'] }, 'opens no value of the SQLite file'],
+    [OLD_SECRET, { state: 'readable', closed: ['setting.value'] }, 'In the SQLite file: setting.value'],
+  ] as const)('refuses an SQLite file its secrets do not open (%#)', async (secret, sqlite, message) => {
+    const env = { STORAGE_ROOT: storage, AUTH_SESSION_SECRET: secret };
+    const inspect = async () => ({ ...sqlite, closed: [...sqlite.closed] });
+    await expect(prepareMainSecret(client, inspect, env)).rejects.toThrow(message);
+    expect(existsSync(secrets())).toBe(false);
   });
 
   it('converts once when two instances start together', async () => {

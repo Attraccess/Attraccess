@@ -112,6 +112,8 @@ Nothing was changed in these cases. Fix the cause and start again.
 | `The main secret cannot be stored in …`                                                              | Make the storage directory, or the folder in `MAIN_SECRET_DIR`, writable for the user the message names (`10001` in the Docker image): `chown -R 10001:10001 <folder>`. |
 | `This database has no main secret yet`                                                               | This instance runs with `SKIP_DATABASE_MIGRATIONS`. Start the instance that runs the migrations first.                                                                  |
 
+If the message from step 3 says `Some stored values cannot be read`, an earlier version wrote to the database after the update, or a value is damaged. Values the current `AUTH_SESSION_SECRET` opens were moved. For the named ones, set the `AUTH_SESSION_SECRET` that earlier version used and start once more, or enter these credentials again. Only then delete the variables.
+
 A **new** installation that sets one of the old variables stops with the message from step 3 too. Delete the variable and start again.
 
 #### Values under an earlier secret

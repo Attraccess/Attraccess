@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import { createRequire, syncBuiltinESMExports } from 'node:module';
@@ -14,11 +14,13 @@ import {
   decryptToken,
   encryptToken,
   ensureMainSecret,
+  keyCheckOf,
   mainKeyring,
   readMainSecret,
   readPreviousSecrets,
   rememberPreviousSecret,
   replaceMainSecret,
+  sessionSecretKeyring,
 } from './lib/main-secret.mjs';
 import { coverageEnvironment, createTestDatabase, skipWithoutPostgres } from './lib/test-postgres.mjs';
 import { changeAtNextStart, changeMainSecret, parseArgs } from './main-secret.mjs';
@@ -56,6 +58,40 @@ test('creates one owner-only secret, also when several callers race', async (t) 
   assert.match(secret, /^[A-Za-z0-9_-]{43}$/);
   assert.equal(ensureMainSecret(directory), secret);
   assert.equal((await stat(join(directory, 'main-secret'))).mode & 0o777, 0o600);
+});
+
+test('processes that start together end up with one secret', async (t) => {
+  const directory = await folder(t);
+  const library = new URL('./lib/main-secret.mjs', import.meta.url).href;
+  const script = `const { ensureMainSecret } = await import(${JSON.stringify(library)});
+    while (Date.now() < Number(process.argv[2])) {}
+    process.stdout.write(ensureMainSecret(process.argv[1]));`;
+  const start = String(Date.now() + 1500);
+  const secrets = await Promise.all(
+    Array.from({ length: 6 }, async () => {
+      const args = ['--input-type=module', '-e', script, directory, start];
+      const child = spawn(process.execPath, args, { stdio: ['ignore', 'pipe', 'inherit'] });
+      let output = '';
+      for await (const chunk of child.stdout) output += chunk;
+      return output;
+    }),
+  );
+  assert.deepEqual(secrets, Array(6).fill(readMainSecret(directory)));
+  assert.deepEqual(await readdir(directory), ['main-secret']);
+});
+
+test('still opens what released versions wrote: these keys and this format must never change', () => {
+  const main = 'GoldenTestMainSecret_000000000000000000000A';
+  const session = sessionSecretKeyring('golden session secret');
+  for (const [key, token, text] of [
+    [mainKeyring(main).content, 'v1.VdaNuvAjzonroS1oAKLmW4HJz6rNqcvoyzM3Z1fueUAXU84', 'content'],
+    [mainKeyring(main).plugin('plugin-id'), 'v1.mltD2z-5kEGO-d3JYcYR8dQkADD4aukuiXapK8_H1qjaAg', 'plugin'],
+    [session.content, 'v1.0E26JRrbCBtlEUualvwRs7EZ3jeRXQQ6fLdJLt-y9kyIlrI', 'content'],
+    [session.plugin('plugin-id'), 'v1.hCUSHdDWs_nPMxR5wODKLf9L5zaPD1EuYhynoQk9aTcnVw', 'plugin'],
+  ]) {
+    assert.equal(decryptToken(key, token), text);
+  }
+  assert.equal(keyCheckOf(main), '_4CuuXSvIBGNRNxVu_85B5wPn9GgfTo9j6AFbny4dfo');
 });
 
 test('uses a folder of another user whose mode cannot be changed', async (t) => {
@@ -158,6 +194,7 @@ test('changes the secret, keeps the previous one and never prints either', opts,
   assert.equal(checked.status, 0, checked.stderr);
   assert.match(checked.stdout, /Nothing was changed/);
   assert.equal(readMainSecret(directory), secret);
+  assert.equal((await db.query('SELECT "revokedAt" FROM "api_token"')).rows[0].revokedAt, null);
 
   const changed = run();
   assert.equal(changed.status, 0, changed.stderr);

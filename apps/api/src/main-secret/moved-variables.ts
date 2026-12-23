@@ -114,26 +114,53 @@ export function originsToKeep(moved: MovedSettings, stored: { url: string | null
 
 export const UPDATE_DOCS_URL = 'https://docs.attraccess.com/#/en/installation/updating?id=fewer-environment-variables';
 
-/** Stops the start while a removed variable is still set, with all of them in one message. */
-export function refuseRemovedVariables(env: Env = process.env): void {
+/**
+ * Stops the start while a removed variable is still set, with all of them in one message. `closed` names stored values
+ * no known secret opens: the last chance to say so, because later starts do not look for them.
+ */
+export function refuseRemovedVariables(env: Env = process.env, closed?: string): void {
   // The setup service of the balena stack names variables of its other services that are no longer needed.
   const ofOtherServices = (env.ATTRACCESS_LEFTOVER_VARIABLES ?? '').split(',').filter((name) => /^[A-Z_]+$/.test(name));
-  const left = [...REMOVED_VARIABLES.filter((name) => isSet(env[name])), ...ofOtherServices];
-  if (left.length === 0) return;
-  throw new RemovedVariablesError(left);
+  const own = REMOVED_VARIABLES.filter((name) => isSet(env[name]));
+  if (own.length + ofOtherServices.length === 0) return;
+  throw new RemovedVariablesError(own, ofOtherServices, isSet(env.SERVICE_SECRETS_DIR), closed);
 }
 
+const BALENA_UPDATE_DOCS_URL = 'https://docs.attraccess.com/#/en/installation/balena-update';
+
 export class RemovedVariablesError extends Error {
-  constructor(readonly variables: readonly string[]) {
+  readonly variables: readonly string[];
+
+  /** `onBalena`: the setup service of the balena stack runs beside this one. */
+  constructor(own: readonly string[], ofOtherServices: readonly string[], onBalena: boolean, closed?: string) {
+    const variables = [...own, ...ofOtherServices];
     super(
       [
         `Attraccess does not start while these environment variables are set: ${variables.join(', ')}.`,
-        'Your data is ready for this version: everything is stored under the new main secret, which this start has ' +
-          'checked, and the values an existing installation had in these variables are in Settings.',
-        'It is safe to delete them now. Remove them from your compose file, .env file or hosting panel, then start again.',
-        `More: ${UPDATE_DOCS_URL}`,
+        closed
+          ? `Some stored values cannot be read, neither with the main secret nor with AUTH_SESSION_SECRET. ${closed} ` +
+            'If an earlier version ran with another AUTH_SESSION_SECRET after the update, set that one and start once ' +
+            'more before you delete it. Otherwise enter these credentials again. Everything else is stored under the ' +
+            'new main secret.'
+          : 'Your data is ready for this version: everything is stored under the new main secret, which this start has ' +
+            'checked.',
+        'The values an existing installation had in its variables were copied to Settings at the conversion. A value ' +
+          'you set only now was not copied: enter it in Settings.',
+        ...(ofOtherServices.length > 0
+          ? [
+              `The device replaced the passwords in ${ofOtherServices.join(', ')}. The command "attraccess-passwords" ` +
+                'in the service config-ui shows the new ones.',
+            ]
+          : []),
+        onBalena
+          ? `${closed ? 'Then delete them for this device.' : 'It is safe to delete them for this device now.'} They may be device variables or fleet variables: delete a ` +
+            'fleet variable only when every device of the fleet has made its first start with this version.'
+          : `${closed ? 'Then delete them:' : 'It is safe to delete them now.'} Remove them from your compose file, ` +
+            '.env file or hosting panel, then start again.',
+        `More: ${onBalena ? BALENA_UPDATE_DOCS_URL : UPDATE_DOCS_URL}`,
       ].join('\n'),
     );
     this.name = 'RemovedVariablesError';
+    this.variables = variables;
   }
 }

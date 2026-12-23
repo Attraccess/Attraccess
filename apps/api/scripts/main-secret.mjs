@@ -82,8 +82,8 @@ export async function changeMainSecret(
   if (dryRun) {
     await db.query('BEGIN');
     try {
-      await endHashedCredentials(db);
-      await verifyReadable(db, { from, pluginIds });
+      // Not endHashedCredentials: its row locks would hold up the server that still runs.
+      await verifyReadable(db, { from, pluginIds, skipEnded: true });
     } finally {
       await db.query('ROLLBACK').catch(() => undefined);
     }

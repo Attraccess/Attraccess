@@ -79,7 +79,10 @@ async function eachCandidateRow(client, table, columns, keyColumns, visit) {
   const key = keyColumns.length
     ? keyColumns.map((column) => `'${column.replaceAll("'", "''")} ' || ${quote(column)}::text`).join(` || ', ' || `)
     : `'row ' || ctid::text`;
-  const where = columns.map(({ column }) => `${quote(column)}::text ~ '${TOKEN_SQL}'`).join(' OR ');
+  // LIKE first: it is several times faster than the expression, and hardly any row gets past it.
+  const where = columns
+    .map(({ column }) => `(${quote(column)}::text LIKE '%v1.%' AND ${quote(column)}::text ~ '${TOKEN_SQL}')`)
+    .join(' OR ');
   await client.query(
     `DECLARE secret_scan NO SCROLL CURSOR FOR SELECT ctid::text AS "ctid", ${key} AS "row", ${values.join(', ')} ` +
       `FROM ${quote(table)} WHERE ${where}`,
@@ -165,9 +168,10 @@ function tokenReader(keyrings, pluginIds, used = new Set()) {
   };
 }
 
-async function scan(client, tables, keys, read, replace) {
+/** With `closed`, values nobody can read are added there and stay as they are; without it they stop the scan. */
+async function scan(client, tables, keys, read, replace, closed) {
   const counts = {};
-  const unreadable = [];
+  const unreadable = closed ?? [];
   let readable = 0;
   for (const [table, columns] of tables) {
     await eachCandidateRow(client, table, columns, keys.get(table) ?? [], async (row) => {
@@ -187,7 +191,7 @@ async function scan(client, tables, keys, read, replace) {
         });
         if (next !== text) changes.push({ column, type, next });
       });
-      if (changes.length === 0 || unreadable.length > 0) return;
+      if (changes.length === 0 || (!closed && unreadable.length > 0)) return;
       // One statement per row: an update moves the row, so its ctid is good for one update only.
       const assignments = changes.map(({ column, type }, index) => `${quote(column)} = $${index + 2}::text::${type}`);
       await client.query(`UPDATE ${quote(table)} SET ${assignments.join(', ')} WHERE ctid = $1::tid`, [
@@ -196,7 +200,7 @@ async function scan(client, tables, keys, read, replace) {
       ]);
     });
   }
-  if (unreadable.length > 0) throw new UnreadableDataError(unreadable, readable);
+  if (!closed && unreadable.length > 0) throw new UnreadableDataError(unreadable, readable);
   return counts;
 }
 
@@ -232,19 +236,24 @@ export async function inTransaction(client, work) {
 
 /**
  * Reads every value with the given keyrings and changes nothing; throws UnreadableDataError when one stays closed.
- * Returns the indexes of the keyrings that opened something. Runs inside the caller's transaction.
+ * Returns the indexes of the keyrings that opened something. Runs inside the caller's transaction. `skipEnded` leaves
+ * out the tables a conversion empties ({@link endHashedCredentials}). With an array `closed`, it adds the places of
+ * unreadable values there instead of throwing.
  */
-export async function verifyReadable(client, { from, pluginIds = [] }) {
+export async function verifyReadable(client, { from, pluginIds = [], skipEnded = false, closed }) {
   const used = new Set();
-  await scan(client, await textColumns(client), await primaryKeys(client), tokenReader(from, pluginIds, used), null);
+  const tables = await textColumns(client);
+  if (skipEnded) for (const table of EMPTIED_TABLES) tables.delete(table);
+  await scan(client, tables, await primaryKeys(client), tokenReader(from, pluginIds, used), null, closed);
   return used;
 }
 
 /**
  * Re-encrypts every value from the `from` keyrings to `to`, inside the caller's transaction. A second scan then reads
- * everything back with the new keys. Returns how many values each column had.
+ * everything back with the new keys. Returns how many values each column had. Throws UnreadableDataError when a value
+ * stays closed; with an array `closed` it adds the place there, leaves the value alone and goes on.
  */
-export async function reencryptDatabase(client, { from, to, pluginIds = [] }) {
+export async function reencryptDatabase(client, { from, to, pluginIds = [], closed }) {
   const tables = await textColumns(client);
   const keys = await primaryKeys(client);
   // Reads stay possible; a server of an older release that still runs cannot add values under the old secret.
@@ -255,15 +264,16 @@ export async function reencryptDatabase(client, { from, to, pluginIds = [] }) {
     if (!newPluginKeys.has(pluginId)) newPluginKeys.set(pluginId, to.plugin(pluginId));
     return newPluginKeys.get(pluginId);
   };
-  const written = await scan(client, tables, keys, tokenReader(from, pluginIds), ({ plaintext, pluginId }) =>
-    encryptToken(newKey(pluginId), plaintext),
-  );
-  const verified = await scan(client, tables, keys, tokenReader([to], pluginIds), null);
+  const replace = ({ plaintext, pluginId }) => encryptToken(newKey(pluginId), plaintext);
+  const written = await scan(client, tables, keys, tokenReader(from, pluginIds), replace, closed);
+  const verified = await scan(client, tables, keys, tokenReader([to], pluginIds), null, closed && []);
   if (JSON.stringify(verified) !== JSON.stringify(written)) {
     throw new Error('The check of the re-encrypted values failed.');
   }
   return written;
 }
+
+const EMPTIED_TABLES = ['session', 'mcp_oauth_token', 'two_factor_recovery_code'];
 
 /**
  * Ends everything that is stored only as a keyed hash: such values cannot be converted, and a leftover would look
@@ -271,11 +281,9 @@ export async function reencryptDatabase(client, { from, to, pluginIds = [] }) {
  */
 export async function endHashedCredentials(client) {
   const statements = [
-    ['session', 'DELETE FROM "session"'],
+    ...EMPTIED_TABLES.map((table) => [table, `DELETE FROM "${table}"`]),
     ['api_token', 'UPDATE "api_token" SET "revokedAt" = now() WHERE "revokedAt" IS NULL'],
-    ['mcp_oauth_token', 'DELETE FROM "mcp_oauth_token"'],
     ['mcp_oauth_grant', 'UPDATE "mcp_oauth_grant" SET "revokedAt" = now() WHERE "revokedAt" IS NULL'],
-    ['two_factor_recovery_code', 'DELETE FROM "two_factor_recovery_code"'],
     ['two_factor_admin_code', 'DELETE FROM "two_factor_admin_code" WHERE "consumedAt" IS NULL'],
   ];
   for (const [table, sql] of statements) if (await hasTable(client, table)) await client.query(sql);
