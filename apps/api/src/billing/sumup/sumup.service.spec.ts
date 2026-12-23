@@ -438,7 +438,7 @@ describe('SumUpService', () => {
   });
 
   describe('processPendingTransactions', () => {
-    it('skips non-sumup refs, handles invalid ids, and updates valid ones', async () => {
+    it('fails a reference without an id and asks SumUp about the others', async () => {
       const badRefTx = {
         id: 1,
         externalReference: `${SUMUP_TOPUP_TRANSACTION_PREFIX}`,
@@ -449,8 +449,9 @@ describe('SumUpService', () => {
         externalReference: `${SUMUP_TOPUP_TRANSACTION_PREFIX}:abc`,
         status: BillingTransactionStatus.Pending,
       };
-      const otherTx = { id: 3, externalReference: `other:xyz`, status: BillingTransactionStatus.Pending };
-      fixture.ledgerStore.listPendingTransactions.mockResolvedValue([badRefTx, okTx, otherTx]);
+      fixture.ledgerStore.listPendingTransactionsByReferencePrefix.mockResolvedValue(
+        [badRefTx, okTx].map((tx) => ({ ...tx, createdAt: new Date() })),
+      );
       fixture.withApiKey();
       fixture.mockTransactionsGet.mockResolvedValue({ status: 'PENDING' });
       fixture.ledgerStore.updateTransactionStatus.mockImplementation(
@@ -474,11 +475,12 @@ describe('SumUpService', () => {
 
     it('settles a paid top-up although SumUp does not know the one before it', async () => {
       fixture.withApiKey();
-      fixture.ledgerStore.listPendingTransactions.mockResolvedValue(
+      fixture.ledgerStore.listPendingTransactionsByReferencePrefix.mockResolvedValue(
         ['abandoned', 'paid'].map((reference, index) => ({
           id: index + 1,
           externalReference: `${SUMUP_TOPUP_TRANSACTION_PREFIX}:${reference}`,
           status: BillingTransactionStatus.Pending,
+          createdAt: new Date(),
         })),
       );
       fixture.mockTransactionsGet.mockRejectedValueOnce(new Error('404')).mockResolvedValue({ status: 'SUCCESSFUL' });
@@ -492,11 +494,11 @@ describe('SumUpService', () => {
     });
 
     it('looks for pending top-ups on every run: another API instance may have started one', async () => {
-      fixture.ledgerStore.listPendingTransactions.mockResolvedValue([]);
+      fixture.ledgerStore.listPendingTransactionsByReferencePrefix.mockResolvedValue([]);
       await fixture.service.processPendingTransactions();
       await fixture.service.processPendingTransactions();
 
-      expect(fixture.ledgerStore.listPendingTransactions).toHaveBeenCalledTimes(2);
+      expect(fixture.ledgerStore.listPendingTransactionsByReferencePrefix).toHaveBeenCalledTimes(2);
     });
   });
 });
