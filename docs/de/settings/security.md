@@ -127,7 +127,7 @@ Manche Anfragen lassen Attraccess eine E-Mail senden, zum Beispiel **Passwort ve
 Das Zurücksetzen des Passworts und das erneute Senden geben allen dieselbe Antwort, egal ob ein Konto existiert, und antworten vor dem Versand der E-Mail. Schlägt der Versand fehl, sieht die anfragende Person das nicht: Prüfen Sie das Server-Log und die [E-Mail-Einstellungen](setup/smtp-email.md). Benutzer, die sich über SSO anmelden, erhalten keine E-Mail zum Zurücksetzen.
 
 > [!IMPORTANT]
-> Setzen Sie hinter einem Reverse Proxy `TRUST_PROXY` (siehe unten). Sonst teilen sich alle Besucher eine Client-IP und damit eine Grenze, zum Beispiel 60 Registrierungen pro Stunde für alle zusammen.
+> Tragen Sie hinter einem Reverse Proxy die vertrauenswürdigen Proxys ein (siehe unten). Sonst teilen sich alle Besucher eine Client-IP und damit eine Grenze, zum Beispiel 60 Registrierungen pro Stunde für alle zusammen.
 
 ### Identitaetspruefung bei Kontoaenderungen
 

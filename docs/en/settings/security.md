@@ -127,7 +127,7 @@ Some requests make Attraccess send an email, for example **Forgot password**. Th
 Password reset and resend give everyone the same answer, whether or not an account exists, and answer before the email is sent. If sending fails, the person asking does not see it: check the server log and the [email settings](setup/smtp-email.md). Users who sign in through SSO get no reset email.
 
 > [!IMPORTANT]
-> Behind a reverse proxy, set `TRUST_PROXY` (see below). Without it all visitors share one client IP, and so one limit: for example 60 registrations per hour for everyone together.
+> Behind a reverse proxy, set the trusted proxies (see below). Without them all visitors share one client IP, and so one limit: for example 60 registrations per hour for everyone together.
 
 ### Identity check for account changes
 
