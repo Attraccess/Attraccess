@@ -64,6 +64,10 @@ verbindet. Eine Warnung vor einer unverschlüsselten Verbindung (einfaches `http
 derselben Stelle. Über eine solche Verbindung läuft Matter nicht (siehe
 [Betriebsanleitung](plugins/matter/operator.md#tls-oder-loopback-ist-pflicht)).
 
+**Letzter Fehler** auf der Statuskarte sagt in Ihrer Sprache, was fehlgeschlagen ist, darunter das **Technische Detail**
+(zum Beispiel `ECONNREFUSED`, `HTTP 502` oder die eigene Meldung des Sidecars) und die Korrelations-ID, mit der Sie den
+Vorgang in den Logs finden.
+
 Die Geräte werden live vom Sidecar gelesen. Kann der Sidecar nicht antworten oder ist Matter pausiert, sagen die Tabs des
 Geräts, dass das Gerät nicht verfügbar ist (mit **Erneut versuchen**). Alte Daten zeigen sie nie. Sollte ein Matter-Teil
 einmal abstürzen, fängt Attraccess das ab; der Rest der Anwendung arbeitet weiter.
@@ -134,7 +138,10 @@ gelesen; ist das nicht lesbar, sagt die Seite das, statt einen leeren Verlauf zu
 
 **Einstellungen** hat die Karte **Allgemein** von Attraccess mit dem **Namen** (das NodeLabel des Geräts, höchstens 32
 Bytes; Umlaute und andere Sonderzeichen zählen als zwei oder mehr Bytes) und die Matter-Karte **Fabric und Freigabe**. Das
-Namensfeld gibt es, wo das Gerät das Schreiben seiner Bezeichnung erlaubt. Der neue Name wird auf das Gerät geschrieben.
+Namensfeld gibt es, wo das Gerät das Schreiben seiner Bezeichnung erlaubt. Der neue Name wird auf das Gerät
+geschrieben. Umbenennen geht daher nur, solange das Gerät erreichbar ist: Sonst nennt die Karte den Grund, und Sie können
+erneut speichern, sobald das Gerät wieder da ist. Prüfen Sie nach einer Zeitüberschreitung zuerst den Namen, denn das
+Schreiben kann trotzdem angekommen sein.
 **Löschen** in der Kopfzeile (braucht `matter.devices.commission` und `resources.update`) entfernt das Gerät aus der Fabric wie **Aus der Fabric entfernen** weiter unten.
 
 ### Entfernen und teilen

@@ -13,6 +13,7 @@ import {
   READER_UI_SCREEN_TIMING,
   READER_UI_SCREEN_VERSION,
   READER_UI_TIMELINE_CELLS,
+  READER_UI_TIMELINE_DRAG,
   READER_UI_TIMELINE_LEGEND,
   READER_UI_ICONS,
   READER_UI_LIMITS,
@@ -177,6 +178,7 @@ describe('ui_schema.hpp parity with the SDK', () => {
       expect(compared(screenRecord, 'icon')).toEqual(sorted(READER_UI_BUTTON_ICONS));
       expect(compared(screenRecord, 'ss')).toEqual(sorted(READER_UI_SCREEN_TEXT_STYLES));
       expect(compared(screenRecord, 'lk')).toEqual(sorted(READER_UI_TIMELINE_LEGEND));
+      expect(compared(screenRecord, 'dm')).toEqual(sorted(READER_UI_TIMELINE_DRAG));
       expect(screenRecord).toContain(`"${Object.values(READER_UI_TIMELINE_CELLS).join('')}"`);
       expect(screenRecord).toContain(`"${READER_UI_CALENDAR_MARKS}"`);
     });

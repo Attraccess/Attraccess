@@ -1,4 +1,9 @@
-import type { ReaderUiButtonNode, ReaderUiNode, ReaderUiScreen } from '@attraccess/plugins-backend-sdk';
+import type {
+  ReaderUiButtonNode,
+  ReaderUiNode,
+  ReaderUiScreen,
+  ReaderUiTimelineDrag,
+} from '@attraccess/plugins-backend-sdk';
 import type { DayPlan } from '../booking-options/day-plan';
 import { formatTime } from '../notifications/format';
 import { isShortening } from '../reservations/rules';
@@ -59,7 +64,7 @@ export function timeScreen(
   const previous = old && !unchanged ? { start: old.startTime, end: old.endTime } : null;
   const body: ReaderUiNode[] = [
     old?.running ? line(dayOrToday(plan.day, clock), { align: 'center' }) : dayRow(ctx, plan),
-    timelineNode(plan, { selected, previous, changing: !!old }, clock),
+    timelineNode(plan, { selected, previous, changing: !!old, drag: dragOf(plan, old) }, clock),
     row([line(t.start(clock), LABEL), line(t.duration(clock), LABEL)]),
     row([startSteps(ctx, plan, old?.running === true), durationSteps(ctx, plan)], 24),
     footer(ctx, {
@@ -87,6 +92,12 @@ export function timeScreen(
       bar: toMinutes(plan.bar.start),
     } satisfies FlowState,
   };
+}
+
+/** A running booking slides its end; any other one slides as a whole, as long as the day has a free start. */
+function dragOf(plan: DayPlan, old: ChangedBooking | undefined): ReaderUiTimelineDrag | undefined {
+  if (old?.running) return 'end';
+  return plan.starts.length > 0 ? 'move' : undefined;
 }
 
 const LABEL = { style: 'small', align: 'center', fill: true } as const;

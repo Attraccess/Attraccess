@@ -2,6 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { FitViewOptionsContext } from '../canvas/fitViewOptionsContext';
 import { UseTopicDialog } from './UseTopicDialog';
 
 const state = vi.hoisted(() => ({
@@ -14,6 +15,7 @@ const state = vi.hoisted(() => ({
   refresh: vi.fn(),
   success: vi.fn(),
   apiError: vi.fn(),
+  fitViewOptions: undefined as object | undefined,
 }));
 vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/react-query-client')>()),
@@ -26,7 +28,10 @@ vi.mock('../context/index', () => ({
   useFlowContext: () => ({ nodes: state.nodes, updateNodeData: state.updateNodeData }),
 }));
 vi.mock('../canvas/useFlowLayoutActions', () => ({
-  useFlowLayoutActions: () => ({ addStartNode: state.addStartNode }),
+  useFlowLayoutActions: (fitViewOptions: object) => {
+    state.fitViewOptions = fitViewOptions;
+    return { addStartNode: state.addStartNode };
+  },
 }));
 vi.mock('../../../../../components/toastProvider', () => ({
   useToastMessage: () => ({ success: state.success, apiError: state.apiError }),
@@ -46,7 +51,11 @@ const lamp = {
 };
 const onClose = vi.fn();
 const show = (payload: string | null = '{"power":5}') => {
-  render(<UseTopicDialog serverId={3} message={{ topic: 'shop/lamp', payload }} onClose={onClose} />);
+  render(
+    <FitViewOptionsContext.Provider value={{ padding: 0.3 }}>
+      <UseTopicDialog serverId={3} message={{ topic: 'shop/lamp', payload }} onClose={onClose} />
+    </FitViewOptionsContext.Provider>,
+  );
   return userEvent.setup();
 };
 const submit = () => screen.getByRole('button', { name: 'Use topic' });
@@ -78,6 +87,7 @@ describe('UseTopicDialog', () => {
       },
     });
     expect(state.refresh).toHaveBeenCalledOnce();
+    expect(state.fitViewOptions).toEqual({ padding: 0.3 });
     expect(state.addStartNode).toHaveBeenCalledWith('input.device.event', {
       provider: 'mqtt',
       deviceId: 'new-device',

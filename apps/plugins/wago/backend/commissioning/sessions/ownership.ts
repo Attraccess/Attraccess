@@ -14,12 +14,15 @@ import { WagoCommissioningRecovery } from '../delivery/recovery';
 import { noManagedAccessFailure } from '../../runtime/decommission-failure';
 
 export abstract class WagoCommissioningOwnership extends WagoCommissioningRecovery {
-  async claimDiscovered(controller: {
-    id: number;
-    hardwareId: string;
-    mqttServerId: number | null;
-    enrollmentId: number | null;
-  }): Promise<void> {
+  async claimDiscovered(
+    controller: {
+      id: number;
+      hardwareId: string;
+      mqttServerId: number | null;
+      enrollmentId: number | null;
+    },
+    options?: { wait: boolean },
+  ): Promise<void> {
     if (!controller.mqttServerId || !controller.enrollmentId) return;
     const session = await this.sessions.findOne({
       where: {
@@ -30,7 +33,7 @@ export abstract class WagoCommissioningOwnership extends WagoCommissioningRecove
     });
     if (!session) return;
 
-    await this.withControllerLock(session.id, () =>
+    const claim = () =>
       this.withDeliveryLock(session.id, async () => {
         const current = await this.sessions.get(session.id);
         if (
@@ -106,8 +109,8 @@ export abstract class WagoCommissioningOwnership extends WagoCommissioningRecove
         await this.retireSupersededSessions(current.hardwareId, current.id).catch(() =>
           this.context.logger?.warn('Could not retire superseded WAGO commissioning sessions.'),
         );
-      }),
-    );
+      });
+    await this.withControllerLock(session.id, claim, options);
   }
 
   /**

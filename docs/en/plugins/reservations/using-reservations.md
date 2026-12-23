@@ -21,9 +21,10 @@
    for example **Reserve 10:00**. If nothing is free on that day, the dialog says so; choose another day or a shorter
    duration.
 5. For any other time on that day, choose **Other time on this day**. Pick the start and the duration. A bar shows the
-   free and taken times of the day. Start and duration follow the resource's time step (for example 15 minutes), and
-   only free times can be selected. **Back to the suggested times** returns to the suggestions for the day. You can add
-   a note. The dialog also shows the check-in rules and whether a manager has to approve the booking.
+   free and taken times of the day; click it, or drag the selected time along it, to move the start. Start and duration
+   follow the resource's time step (for example 15 minutes), and only free times can be selected. **Back to the
+   suggested times** returns to the suggestions for the day. You can add a note. The dialog also shows the check-in
+   rules and whether a manager has to approve the booking.
 6. Confirm. The booking is **confirmed** right away, or **pending** if the resource requires approval.
 
 If somebody else takes the time while you choose, nothing is booked: the dialog says so and selects the nearest free

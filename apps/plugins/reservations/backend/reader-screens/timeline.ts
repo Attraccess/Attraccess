@@ -1,6 +1,7 @@
 import {
   READER_UI_SCREEN_LIMITS,
   READER_UI_TIMELINE_CELLS,
+  type ReaderUiTimelineDrag,
   type ReaderUiTimelineLegend,
   type ReaderUiTimelineNode,
 } from '@attraccess/plugins-backend-sdk';
@@ -19,10 +20,13 @@ interface Span {
   end: Date;
 }
 
-/** The day as a bar: what is free, taken or closed, the chosen time and the one a change replaces. */
+/**
+ * The day as a bar: what is free, taken or closed, the chosen time and the one a change replaces. `drag` lets a finger
+ * slide along it on readers that can.
+ */
 export function timelineNode(
   plan: DayPlan,
-  marks: { selected: Span | null; previous: Span | null; changing: boolean },
+  marks: { selected: Span | null; previous: Span | null; changing: boolean; drag?: ReaderUiTimelineDrag },
   clock: ReaderClock,
 ): ReaderUiTimelineNode {
   const { bar } = plan;
@@ -36,6 +40,7 @@ export function timelineNode(
     cells: cellsOf(plan, spanMinutes),
     ...(selected && { selected }),
     ...(previous && { previous }),
+    ...(marks.drag && { drag: marks.drag }),
     ticks: ticksOf(bar.start, spanMinutes, clock),
     legend: legendOf(plan, { changing: marks.changing, withPrevious: previous !== undefined }, clock),
   };

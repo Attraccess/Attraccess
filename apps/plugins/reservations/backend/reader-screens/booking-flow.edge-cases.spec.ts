@@ -67,10 +67,10 @@ describe('booking at a reader, rare situations', () => {
     await h.enable(1, { approvalRequired: true });
     await h.changes.change(principal(ALICE), id, { startTime: local('2026-06-02T16:00') });
     const r = await (await reader().tapPage('booking', id)).tap('change');
-    await r.send('bar', 16 * 60);
+    await r.send('bar', 16 * 60 + 30);
     expect(r.texts()).toContain('New time waiting for approval');
     expect(r.buttons().find((b) => b.id === 'save')?.disabled).toBe(true);
-    await r.send('bar', 17 * 60);
+    await r.send('bar', 17 * 60 + 30);
     expect(r.buttons().find((b) => b.id === 'save')?.disabled).toBeFalsy();
   });
 });

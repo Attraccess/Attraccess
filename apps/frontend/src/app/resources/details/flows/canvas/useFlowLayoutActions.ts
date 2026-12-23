@@ -1,12 +1,11 @@
 import { useCallback } from 'react';
-import { Node, useReactFlow } from '@xyflow/react';
+import { Node, useReactFlow, type FitViewOptions } from '@xyflow/react';
 import { nanoid } from 'nanoid';
 import { getLayoutedElements } from '../flowLayout';
-import { FIT_VIEW_OPTIONS } from './fitViewOptions';
 import { useFlowContext } from '../context/index';
 
 /** Toolbar actions that arrange the canvas: auto layout and adding a first node of a chosen type. */
-export function useFlowLayoutActions() {
+export function useFlowLayoutActions(fitViewOptions: FitViewOptions) {
   const { nodes, edges, setNodes, setEdges, addNode } = useFlowContext();
   const { fitView, getInternalNode } = useReactFlow();
 
@@ -22,8 +21,8 @@ export function useFlowLayoutActions() {
     const layouted = getLayoutedElements(nodes, edges, sourceHandles);
     setNodes([...layouted.nodes]);
     setEdges([...layouted.edges]);
-    fitView(FIT_VIEW_OPTIONS);
-  }, [nodes, edges, fitView, setNodes, setEdges, getInternalNode]);
+    fitView(fitViewOptions);
+  }, [nodes, edges, fitView, fitViewOptions, setNodes, setEdges, getInternalNode]);
 
   const addStartNode = useCallback(
     (nodeType: string, data: Record<string, unknown> = {}) => {
@@ -39,9 +38,9 @@ export function useFlowLayoutActions() {
       };
       addNode(newNode);
 
-      fitView({ ...FIT_VIEW_OPTIONS, nodes: [newNode], duration: 1000, maxZoom: 0.9 });
+      fitView({ ...fitViewOptions, nodes: [newNode], duration: 1000, maxZoom: 0.9 });
     },
-    [addNode, nodes, fitView],
+    [addNode, nodes, fitView, fitViewOptions],
   );
 
   return { layout, addStartNode };

@@ -106,7 +106,7 @@ export function ResourceFlowEditorPage() {
 
   return (
     <FlowEditSessionContext.Provider value={editSession}>
-      <div className="flex h-full min-h-0 flex-col gap-4" data-cy="resource-flow-editor">
+      <div className="flex min-h-full flex-col gap-4" data-cy="resource-flow-editor">
         <FlowEditorHeader
           flow={flow}
           backTo={listPath}
@@ -132,7 +132,8 @@ export function ResourceFlowEditorPage() {
           flow={flow}
         />
         <FlowEditModeBar bridge={bridge} onDiscarded={discardEdits} />
-        <div className="min-h-0 flex-1">
+        {/* On short screens the canvas keeps a usable height and the page scrolls: with less, the toolbar fills it. */}
+        <div className="relative min-h-80 flex-1">
           <MissingNodeNoticeProvider>
             {isSimple ? (
               // The wizard reads the saved flow once: it starts again when someone else saved the flow meanwhile.
@@ -143,7 +144,9 @@ export function ResourceFlowEditorPage() {
                 onNotFitting={onNotFitting}
               />
             ) : (
-              <FlowEditor key={editorKey} owner={owner} stopped={flow.stopped} bridge={bridge} />
+              <div className="absolute inset-0">
+                <FlowEditor key={editorKey} owner={owner} stopped={flow.stopped} bridge={bridge} />
+              </div>
             )}
           </MissingNodeNoticeProvider>
         </div>

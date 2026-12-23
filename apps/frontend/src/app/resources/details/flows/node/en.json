@@ -414,7 +414,8 @@
           "output-false": "False"
         },
         "preview": {
-          "summary": "Condition"
+          "summary": "Condition",
+          "notConfigured": "Not configured"
         },
         "config": {
           "path": {
@@ -623,10 +624,10 @@
               },
               "failureBehavior": {
                 "label": "On failure",
-                "helpText": "Fail flow logs the failure and stops the triggering operation. Continue through failure output logs the failure and sends the original input plus flowError {kind, message} through Failure. Log and continue logs the failure and sends the unchanged input through Output.",
+                "helpText": "\"Fail flow\" logs the failure and stops the triggering operation. \"Use failure output\" logs the failure and sends the original input plus flowError {kind, message} through Failure. \"Log and continue\" logs the failure and sends the unchanged input through Output.",
                 "enum": {
                   "fail-flow": "Fail flow",
-                  "failure-output": "Continue through failure output",
+                  "failure-output": "Use failure output",
                   "log-and-continue": "Log and continue"
                 }
               }

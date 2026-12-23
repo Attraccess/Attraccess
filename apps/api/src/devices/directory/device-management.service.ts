@@ -87,8 +87,24 @@ export class DeviceManagementService {
   private async described(device: DeviceRef): Promise<DeviceDescription> {
     const { description, missing } = await this.lookup.find(device);
     if (description) return description;
-    if (missing === 'device_missing') throw new NotFoundException('There is no such device.');
-    throw new BadGatewayException('The devices of this provider cannot be reached now.');
+    // `text`: the device page shows it in the user's language.
+    if (missing === 'device_missing') {
+      throw new NotFoundException({
+        statusCode: 404,
+        error: 'Not Found',
+        message: 'There is no such device.',
+        text: { en: 'There is no such device.', de: 'Dieses Gerät gibt es nicht.' },
+      });
+    }
+    throw new BadGatewayException({
+      statusCode: 502,
+      error: 'Bad Gateway',
+      message: 'The devices of this provider cannot be reached now.',
+      text: {
+        en: 'The devices cannot be read at the moment.',
+        de: 'Die Geräte können im Moment nicht gelesen werden.',
+      },
+    });
   }
 
   /** Runs one action once, as an administrator's test. A guarded action has to be confirmed. */

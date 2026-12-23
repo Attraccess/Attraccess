@@ -1,11 +1,12 @@
-import { useMemo, type CSSProperties, type MouseEvent } from 'react';
+import { useMemo, type CSSProperties } from 'react';
 import { useReservationsTranslations } from '../i18n';
-import { startNear } from '../lib/bookingTime';
+import { spanFrom } from '../lib/bookingTime';
 import { getWallClock } from '../lib/time';
 import type { BookingDay, SegmentKind, TimeSpan } from '../lib/types';
 import { useFormatters } from '../lib/useFormatters';
 import { TimelineLegend } from './TimelineLegend';
 import { SEGMENT_CLASS } from './segmentClass';
+import { useBarDrag } from './useBarDrag';
 
 const HOUR_MS = 3_600_000;
 const QUARTER_MS = 900_000;
@@ -19,15 +20,17 @@ interface Props {
   span: TimeSpan | null;
   /** The time the booking has now, while it changes. */
   current?: TimeSpan;
-  /** Sets the start to the free one closest to where somebody clicked. Left out when the start is fixed. */
+  /** Sets the start to the free one closest to where somebody clicked or let go of a drag. Left out when the start is fixed. */
   onPick?: (startTime: string) => void;
+  /** The start shown while somebody drags along the bar, `null` once the drag ends. */
+  onPreview?: (startTime: string | null) => void;
 }
 
 /**
- * The day as a bar of free and taken times. Clicking it is an extra way to set the start: keyboard and screen reader
- * users have the list of start times next to it, so the bar is one labelled picture for them.
+ * The day as a bar of free and taken times. Clicking it, or dragging along it, is an extra way to set the start:
+ * keyboard and screen reader users have the list of start times next to it, so the bar is one labelled picture for them.
  */
-export function DayTimeline({ day, timezone, span, current, onPick }: Readonly<Props>) {
+export function DayTimeline({ day, timezone, span, current, onPick, onPreview }: Readonly<Props>) {
   const { t } = useReservationsTranslations();
   const format = useFormatters(timezone);
   const from = new Date(day.barStart).getTime();
@@ -52,26 +55,25 @@ export function DayTimeline({ day, timezone, span, current, onPick }: Readonly<P
     return marks;
   }, [from, to, timezone]);
 
-  const pick = (event: MouseEvent<HTMLDivElement>) => {
-    const bar = event.currentTarget.getBoundingClientRect();
-    const start = startNear(day, from + ((event.clientX - bar.left) / bar.width) * (to - from));
-    if (start) onPick?.(start);
-  };
+  /** Clicking and dragging can only pick a start when the day has one. */
+  const interactive = onPick !== undefined && day.starts.length > 0;
+  const { preview, handlers } = useBarDrag({ day, from, to, selected: span?.startTime, onPick, onPreview });
 
   const spoken = day.segments
     .map((segment) => `${t(`booking.segment.${segment.kind}`)} ${format.times(segment.startTime, segment.endTime)}`)
     .join(', ');
   const kinds = new Set<SegmentKind>(day.segments.map(({ kind }) => kind));
   const currentPlace = current && place(current);
-  const selectedPlace = span && place(span);
+  const shown = preview ? spanFrom(preview, day.durationMinutes) : span;
+  const selectedPlace = shown && place(shown);
 
   return (
     <div className="rv:flex rv:flex-col rv:gap-1" data-cy="reservations-booking-timeline">
       <div
         role="img"
         aria-label={t('booking.timelineLabel', { segments: spoken })}
-        className={`rv:relative rv:h-12 rv:overflow-hidden rv:rounded-xl ${onPick ? 'rv:cursor-pointer' : ''}`}
-        onClick={onPick && pick}
+        className={`rv:relative rv:h-12 rv:overflow-hidden rv:rounded-xl ${interactive ? 'rv:cursor-grab rv:touch-pan-y rv:touch-pinch-zoom rv:select-none rv:active:cursor-grabbing' : ''}`}
+        {...handlers}
       >
         {day.segments.map((segment) => (
           <span

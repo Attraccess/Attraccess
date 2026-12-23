@@ -1016,9 +1016,13 @@ Ihrem Titel und der restlichen Anmeldezeit.
 - **Zustand:** `screen.state` ist einfaches JSON, das der Host aufbewahrt und beim nächsten Tipp als `ctx.screen.state`
   zurückgibt. Es geht nie an den Reader und ist weg, sobald der Bildschirm schließt.
 - **Komponenten** für Bildschirme, zusätzlich zu denen für Slots: `button`, `calendar` (ein Monat; ein Tipp sendet den
-  Tag als `value`) und `timeline` (ein Tag als Balken; ein Tipp sendet die Minute ab seinem Beginn). Texte haben
-  zusätzlich die Stile `large` und `display`, eine Ausrichtung und einen Ton. `actions` ist eine Zeile mit bis zu zwei
-  Schaltflächen am unteren Rand.
+  Tag als `value`) und `timeline` (ein Tag als Balken; ein Tipp sendet die Minute ab seinem Beginn). Mit `drag` (`move`
+  oder `end`) kann ein Finger ab Firmware 2.30.0 auch am Balken entlang gleiten: Der Reader verschiebt `selected` unter
+  dem Finger (`move` behält die Länge mit der Mitte unter dem Finger, innerhalb des Balkens; `end` behält den Beginn; ohne
+  `selected` folgt nur eine Linie dem Finger) und sendet beim Loslassen
+  einen Tipp mit der Minute unter dem Finger als `value` (`0` bis `spanMinutes`). Ältere Firmware ignoriert `drag`.
+  Texte haben zusätzlich die Stile `large` und `display`, eine Ausrichtung und einen Ton. `actions` ist eine Zeile mit
+  bis zu zwei Schaltflächen am unteren Rand.
 - **Varianten von Schaltflächen:** `primary`, `secondary`, `danger` und auf der Ressourcenseite `auto`: hervorgehoben,
   solange die Seite selbst keine Start- oder Stopp-Schaltfläche hat. Ab Firmware 2.28.0 sind `auto` und `primary` dort
   normale Kacheln, damit sie nie wie die Hauptaktion aussehen; `danger` bleibt rot. Eine Kachel zeigt kein Chevron und

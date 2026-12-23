@@ -94,11 +94,11 @@ entscheiden sie nie.
 
 ## Unterstützung und Teststatus
 
-| Feld      | Werte                                                            | Bedeutung                                                                                                                                                                                |
-| --------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `support` | `supported`, `partial`, `unsupported`                            | Ob das Plugin das Profil auf diesem Endpoint bedienen kann. `partial`: Ein erwartetes Attribut (etwa der Messbereich eines Sensors) fehlt; die vorhandenen Werte funktionieren trotzdem. |
-| `missing` | `attribute:<cluster>.<attribute>`, `feature:<cluster>.<feature>` | Was dem Endpoint für das Profil fehlt. Ein optionales Attribut (etwa Basic Information `Reachable` auf Endpoint 0) steht hier, das Profil bleibt aber `supported`                        |
-| `tested`  | `tested_by_attraccess`, `not_tested`                             | Nur zur Information: ob Attraccess dieses Produkt mit diesem Profil getestet hat. Es schränkt nie ein, was Sie mit einem Gerät tun können.                                               |
+| Feld      | Werte                                                            | Bedeutung                                                                                                                                                                                                                                 |
+| --------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `support` | `supported`, `partial`, `unsupported`                            | Ob das Plugin das Profil auf diesem Endpoint bedienen kann. `partial`: Ein erwartetes Attribut (etwa der Messbereich eines Sensors) fehlt; die vorhandenen Werte funktionieren trotzdem.                                                  |
+| `missing` | `attribute:<cluster>.<attribute>`, `feature:<cluster>.<feature>` | Was dem Endpoint für das Profil fehlt. Ein optionales Attribut (etwa Basic Information `Reachable` auf Endpoint 0) steht hier, das Profil bleibt aber `supported`                                                                         |
+| `tested`  | `tested_by_attraccess`, `not_tested`                             | Nur zur Information: ob Attraccess dieses Produkt mit diesem Profil getestet hat. Es schränkt nie ein, was Sie mit einem Gerät tun können. Siehe [Mit echter Hardware getestet](plugins/matter/operator.md#mit-echter-hardware-getestet). |
 
 ## Werte
 
