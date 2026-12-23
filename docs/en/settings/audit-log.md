@@ -20,8 +20,6 @@ A setting is suddenly different, or somebody has rights they shouldn't have: the
 
 An entry without a person comes from the system or a device. If something was not recorded, the entry says **Not recorded**.
 
-An uploaded [picture of a device](devices/overview.md#pictures-of-devices) is recorded in the same domain as `device.picture_uploaded` (Device picture uploaded) and `device.picture_removed` (Device picture removed), with source, device ID and name.
-
 ## Export
 
 **Export CSV** saves all events that match the applied filters, not only the page you see. A filter counts only after **Apply filters**.
@@ -80,11 +78,13 @@ In the domain **Identity and access**:
 
 In the domain **Administration** you see what somebody did on a [device page](devices/overview.md#the-device-page), whether the device is your own or comes from a plugin:
 
-| Event                       | Details                                                                               |
-| --------------------------- | ------------------------------------------------------------------------------------- |
-| **Device renamed**          | Old and new name                                                                      |
-| **Device deleted**          | Name of the device                                                                    |
-| **Device action tried out** | The action and whether it worked. Typed text, such as a door code, is never recorded. |
+| Event                       | Details                                                                                               |
+| --------------------------- | ----------------------------------------------------------------------------------------------------- |
+| **Device renamed**          | Old and new name                                                                                      |
+| **Device deleted**          | Name of the device                                                                                    |
+| **Device picture uploaded** | Name of the device whose [own picture](devices/overview.md#pictures-of-devices) was added or replaced |
+| **Device picture removed**  | Name of the device                                                                                    |
+| **Device action tried out** | The action and whether it worked. Typed text, such as a door code, is never recorded.                 |
 
 For [HTTP](devices/http-devices.md) and [MQTT devices](devices/mqtt-devices.md), creating and changing them is recorded too, without login data. What flows do with devices is in the [log of the flow](flows/flow-editor.md#execution-logs).
 
@@ -103,7 +103,7 @@ Each event has a fixed name. You can type its beginning into **Event prefix**, a
 | `flow_variable.set`, `.deleted`                                                          | Flow variable                                           |
 | `identity.user_updated`, `identity.identity_check`, `identity.two_factor_policy_updated` | Accounts and two-factor requirement                     |
 | `custom_device.created`, `.updated`, `.deleted`, `.action_tested`                        | HTTP and MQTT devices                                   |
-| `device.renamed`, `.deleted`, `.action_tested`                                           | Devices of all sources                                  |
+| `device.renamed`, `.deleted`, `.picture_uploaded`, `.picture_removed`, `.action_tested`  | Devices of all sources                                  |
 | `settings.updated`                                                                       | Settings, for example `app.defaultLanguage`             |
 
 ## Related pages

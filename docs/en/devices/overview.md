@@ -91,7 +91,7 @@ Attraccess first lists the flows that use the device. If you delete it anyway, t
 
 ## Pictures of devices
 
-Every device has a small picture next to its name: in the list, on its page, in the **Devices** tile of a resource, on the devices a search found and in the device picker of a flow node. Attraccess shows the first of these that it has:
+Every device has a small picture next to its name: in the list, on its page, in the list behind the **Devices** tile of a resource, on the devices a search found and in the device picker of a flow node. Attraccess shows the first of these that it has:
 
 1. **Your own picture**, uploaded for this device.
 2. The **product picture**: the WAGO CC100 controller has its picture built in, and plugins can bring their own. HTTP and MQTT devices have none; upload your own.

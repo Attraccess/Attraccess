@@ -91,7 +91,7 @@ Attraccess nennt vorher die Flows, die das Gerät verwenden. Löschen Sie es tro
 
 ## Bilder der Geräte
 
-Jedes Gerät hat ein kleines Bild neben seinem Namen: in der Liste, auf seiner Seite, in der Kachel **Geräte** einer Ressource, bei den Geräten, die eine Suche gefunden hat, und in der Geräteauswahl eines Flow-Knotens. Attraccess zeigt das Erste davon, das vorhanden ist:
+Jedes Gerät hat ein kleines Bild neben seinem Namen: in der Liste, auf seiner Seite, in der Liste hinter der Kachel **Geräte** einer Ressource, bei den Geräten, die eine Suche gefunden hat, und in der Geräteauswahl eines Flow-Knotens. Attraccess zeigt das Erste davon, das vorhanden ist:
 
 1. **Ihr eigenes Bild**, für dieses Gerät hochgeladen.
 2. Das **Produktbild**: Der WAGO-CC100-Controller bringt sein Bild mit, und Plugins können eigene mitbringen. HTTP- und MQTT-Geräte haben keines; laden Sie ein eigenes hoch.
