@@ -159,7 +159,11 @@ export function readPreviousSecrets(directory) {
     return Array.isArray(entries) ? entries.filter((entry) => entry?.kind && entry?.secret) : [];
   } catch (error) {
     if (error.code === 'ENOENT') return [];
-    throw new Error(`${PREVIOUS_SECRETS_FILE} in ${directory} cannot be read.`, { cause: error });
+    throw new Error(
+      `${PREVIOUS_SECRETS_FILE} in ${directory} cannot be read. It has to be valid JSON (a " or \\ inside a secret is ` +
+        'written as \\" or \\\\), and the user Attraccess runs as has to be allowed to read it.',
+      { cause: error },
+    );
   }
 }
 

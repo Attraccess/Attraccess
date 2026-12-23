@@ -109,6 +109,7 @@ Nothing was changed in these cases. Fix the cause and start again.
 | `The main secret of this installation is missing`                                                    | The storage directory is not the one of this database. Mount the right volume, or restore the storage and the database of the same backup.                              |
 | `The main secret in … does not belong to this database`                                              | Restore the storage and the database of the same backup.                                                                                                                |
 | `The main secret file in … is damaged`, `The main secret in … cannot be read`                        | Check the owner and the permissions of the file `secrets/main-secret`, or restore the storage and the database of the same backup. Do not delete the file.              |
+| `previous-secrets.json in … cannot be read`                                                          | Correct the file: it has to be valid JSON, and the user Attraccess runs as (`10001` in the Docker image) has to be allowed to read it.                                  |
 | `The main secret cannot be stored in …`                                                              | Make the storage directory, or the folder in `MAIN_SECRET_DIR`, writable for the user the message names (`10001` in the Docker image): `chown -R 10001:10001 <folder>`. |
 | `This database has no main secret yet`                                                               | This instance runs with `SKIP_DATABASE_MIGRATIONS`. Start the instance that runs the migrations first.                                                                  |
 
@@ -130,6 +131,8 @@ If `AUTH_SESSION_SECRET` was changed at some time without converting the data, s
   [{ "kind": "session-secret", "secret": "THE-EARLIER-SECRET" }]
   EOF
   ```
+
+  Write a `"` in the secret as `\"` and a `\` as `\\`.
 
 ### Return to the version before
 

@@ -111,6 +111,7 @@ In diesen Fällen wurde nichts geändert. Beheben Sie die Ursache und starten Si
 | `The main secret of this installation is missing`                                                    | Das Speicherverzeichnis gehört nicht zu dieser Datenbank. Binden Sie das richtige Volume ein, oder stellen Sie Speicher und Datenbank aus demselben Backup wieder her.                    |
 | `The main secret in … does not belong to this database`                                              | Stellen Sie Speicher und Datenbank aus demselben Backup wieder her.                                                                                                                       |
 | `The main secret file in … is damaged`, `The main secret in … cannot be read`                        | Prüfen Sie Besitzer und Rechte der Datei `secrets/main-secret`, oder stellen Sie Speicher und Datenbank aus demselben Backup wieder her. Löschen Sie die Datei nicht.                     |
+| `previous-secrets.json in … cannot be read`                                                          | Korrigieren Sie die Datei: Sie muss gültiges JSON sein, und der Benutzer, unter dem Attraccess läuft (`10001` im Docker-Image), muss sie lesen dürfen.                                    |
 | `The main secret cannot be stored in …`                                                              | Machen Sie das Speicherverzeichnis oder den Ordner aus `MAIN_SECRET_DIR` für den Benutzer beschreibbar, den die Meldung nennt (`10001` im Docker-Image): `chown -R 10001:10001 <Ordner>`. |
 | `This database has no main secret yet`                                                               | Diese Instanz läuft mit `SKIP_DATABASE_MIGRATIONS`. Starten Sie zuerst die Instanz, die die Migrationen ausführt.                                                                         |
 
@@ -132,6 +133,8 @@ Wurde `AUTH_SESSION_SECRET` irgendwann geändert, ohne die Daten umzustellen, ge
   [{ "kind": "session-secret", "secret": "DAS-FRUEHERE-GEHEIMNIS" }]
   EOF
   ```
+
+  Schreiben Sie ein `"` im Geheimnis als `\"` und ein `\` als `\\`.
 
 ### Zurück zur Version davor
 

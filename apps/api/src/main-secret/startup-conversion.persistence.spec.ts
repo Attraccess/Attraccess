@@ -153,7 +153,7 @@ describe('the main secret at startup', () => {
     await store('mqtt', 'broken', damaged);
     before = await contents();
     const failure = await migrateDatabaseAtStartup().catch((error: Error) => error.message);
-    expect(failure).toMatch(/setting\.value \(id \d+\)/);
+    expect(failure).toMatch(/setting\.value \(id \d+, parent mqtt, key broken\)/);
     // The secret is right for the rest, so the message must not ask for another one.
     expect(failure).toContain('opens the stored data, but not all of it');
     expect(failure).not.toContain(damaged);
@@ -195,7 +195,9 @@ describe('the main secret at startup', () => {
     await store('late', 'value', encryptToken(old.content, 'late'));
     for (let start = 0; start < 2; start++) {
       const { message } = await migrateDatabaseAtStartup().catch((error: Error) => error);
-      expect(message).toMatch(/cannot be read, neither[^]*setting\.value \(id \d+\)[^]*Then delete them/);
+      expect(message).toMatch(
+        /cannot be read, neither[^]*setting\.value \(id \d+, parent \w+, key [\w.]+\)[^]*Then delete them/,
+      );
       expect(message).not.toMatch(/safe to delete|this start has checked/);
       expect(message).not.toContain(damaged);
       expect(await setting('late', 'broken')).toBe(damaged);

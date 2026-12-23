@@ -71,6 +71,8 @@ async function primaryKeys(client) {
   );
   const keys = new Map();
   for (const { table, column } of rows) keys.set(table, [...(keys.get(table) ?? []), column]);
+  // The number of a setting tells nobody which one it is.
+  if (keys.has('setting')) keys.set('setting', [...keys.get('setting'), 'parent', 'key']);
   return keys;
 }
 
