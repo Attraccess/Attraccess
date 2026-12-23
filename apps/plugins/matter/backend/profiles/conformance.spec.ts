@@ -7,7 +7,7 @@ import {
   MALFORMED_DEVICE,
   PARTIAL_SENSOR,
   SMART_PLUG,
-  UNKNOWN_VENDOR_DEVICE,
+  UNTYPED_DEVICE,
   type EndpointFixture,
 } from './conformance.test-utils';
 import { matchProfiles } from './matching';
@@ -38,8 +38,6 @@ const valueOf = (state: CapabilityState, key: string) => state.values.find((valu
 describe('standard profile conformance', () => {
   it('takes reachability from node health on a root endpoint without the optional Reachable attribute', () => {
     const root: EndpointFixture = {
-      vendorId: 0xfff1,
-      productId: 0x8000,
       deviceTypeIds: [0x0016],
       clusters: [
         { clusterId: 0x0028, role: 'server', featureMap: 0, attributeIds: [0x0001, 0x0002], acceptedCommandIds: [] },
@@ -91,7 +89,7 @@ describe('standard profile conformance', () => {
   });
 
   it('maps every reported attribute of the fixtures to a named state key', () => {
-    for (const fixture of [SMART_PLUG, CLIMATE_SENSOR, MALFORMED_DEVICE, UNKNOWN_VENDOR_DEVICE]) {
+    for (const fixture of [SMART_PLUG, CLIMATE_SENSOR, MALFORMED_DEVICE, UNTYPED_DEVICE]) {
       for (const report of fixture.reports)
         expect(stateKeyFor(report.clusterId, report.attributeId)).not.toMatch(/attr\d+$/);
     }
@@ -156,8 +154,6 @@ describe('standard profile conformance', () => {
 
   it("shows a replaceable battery's type and quantity as one value, not its parts", () => {
     const replaceable: EndpointFixture = {
-      vendorId: 0xfff1,
-      productId: 0x8001,
       deviceTypeIds: [0x0011],
       clusters: [
         {
@@ -233,15 +229,15 @@ describe('standard profile conformance', () => {
     expect(byKey(states, 'electricalEnergy').values[0]).toMatchObject({ value: null, unknownReason: 'malformed' });
   });
 
-  it('gives an unknown product without a device type the same profiles as a known one: there is no allow-list', () => {
-    const states = evaluate(UNKNOWN_VENDOR_DEVICE);
+  it('gives an endpoint without a device type the same profiles as one with it', () => {
+    const states = evaluate(UNTYPED_DEVICE);
     expect(states.map((state) => [state.key, state.support, state.variant])).toEqual([
       ['onOff', 'supported', null],
       ['contact', 'supported', null],
       ['health', 'supported', null],
     ]);
-    const known = evaluate({ ...UNKNOWN_VENDOR_DEVICE, vendorId: 0x1349, productId: 1, deviceTypeIds: [0x010a] });
-    expect(known.map((state) => [state.key, state.support])).toEqual(states.map((state) => [state.key, state.support]));
+    const typed = evaluate({ ...UNTYPED_DEVICE, deviceTypeIds: [0x010a] });
+    expect(typed.map((state) => [state.key, state.support])).toEqual(states.map((state) => [state.key, state.support]));
     expect(valueOf(byKey(states, 'contact'), 'closed')).toMatchObject({ value: true });
     expect(byKey(states, 'onOff').commands.every((command) => command.available)).toBe(true);
   });

@@ -103,7 +103,6 @@ export function summaryView(node: SidecarNode, health: NodeHealth | undefined): 
 }
 
 export function endpointView(
-  node: SidecarNode,
   endpoint: SidecarEndpoint,
   health: NodeHealth | undefined,
   endpointReachable: boolean | null = null,
@@ -195,7 +194,7 @@ export class MatterDeviceReadService {
       administrators: node.administrators as NodeDetailView['administrators'],
       attestationOverridden: node.attestation.status === 'unverified',
       observedAt: node.observedAt,
-      endpoints: node.endpoints.map((endpoint) => endpointView(node, endpoint, health)),
+      endpoints: node.endpoints.map((endpoint) => endpointView(endpoint, health)),
     };
   }
 
