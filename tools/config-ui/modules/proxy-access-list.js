@@ -1,20 +1,10 @@
 'use strict';
 
-const crypto = require('crypto');
+const { fingerprint, matchesFingerprint } = require('./fingerprint');
 const { saveState } = require('./proxy-state');
 
 const NAME = 'Attraccess tools';
 const USERNAME = 'admin';
-
-// Only tells whether the password changed. Slow and salted, because an operator may have chosen a weak one.
-function hash(password, salt = crypto.randomBytes(16).toString('hex')) {
-  return `${salt}:${crypto.scryptSync(password, salt, 32).toString('hex')}`;
-}
-
-function matches(password, stored) {
-  const [salt] = String(stored).split(':');
-  return hash(password, salt) === stored;
-}
 
 async function create({ client, state, log }, password) {
   state.accessList = { status: 'pending' };
@@ -26,7 +16,7 @@ async function create({ client, state, log }, password) {
     items: [{ username: USERNAME, password }],
     clients: [],
   });
-  state.accessList = { status: 'created', id, passwordHash: hash(password) };
+  state.accessList = { status: 'created', id, passwordHash: fingerprint(password) };
   saveState(state);
   log(`created access list "${NAME}"`);
   return id;
@@ -43,7 +33,7 @@ async function updatePassword({ client, state, log }, accessList, password) {
     });
     log(`updated the password of access list "${NAME}"`);
   }
-  state.accessList = { status: 'created', id: accessList.id, passwordHash: hash(password) };
+  state.accessList = { status: 'created', id: accessList.id, passwordHash: fingerprint(password) };
   saveState(state);
 }
 
@@ -60,7 +50,8 @@ async function findOwn({ client, state }) {
 async function setUpAccessList(context, password, needed) {
   const own = await findOwn(context);
   if (!own) return needed ? create(context, password) : undefined;
-  if (!matches(password, context.state.accessList.passwordHash)) await updatePassword(context, own, password);
+  if (!matchesFingerprint(password, context.state.accessList.passwordHash))
+    await updatePassword(context, own, password);
   return own.id;
 }
 

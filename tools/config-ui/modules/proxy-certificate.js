@@ -1,6 +1,6 @@
 'use strict';
 
-const { createHash } = require('crypto');
+const { fingerprint, matchesFingerprint } = require('./fingerprint');
 const { createHetznerClient, locateRecord } = require('./hetzner-client');
 const { saveState } = require('./proxy-state');
 
@@ -33,12 +33,9 @@ function findUsable(certificates, domain, now) {
   );
 }
 
-// Tells a new token from the one of the last attempt without storing either.
-const fingerprintOf = (token) => createHash('sha256').update(token).digest('hex').slice(0, 16);
-
 async function request({ client, state, log }, domain, token, entry, now) {
   entry.attempts = [...entry.attempts, new Date(now).toISOString()].slice(-KEPT_ATTEMPTS);
-  entry.token = fingerprintOf(token);
+  entry.token = fingerprint(token);
   saveState(state);
   log(`requesting a certificate for ${domain} and *.${domain} from Let's Encrypt; this can take a few minutes`);
   return client.createCertificate({
@@ -71,7 +68,7 @@ async function setUpCertificate(context, domain, token, now = Date.now()) {
     if (!token) return undefined;
     const last = entry.attempts.at(-1);
     if (last && !entry.lastError && now < Date.parse(last) + REQUEST_DURATION) return undefined;
-    const newToken = Boolean(entry.token) && entry.token !== fingerprintOf(token);
+    const newToken = Boolean(entry.token) && !matchesFingerprint(token, entry.token);
     if (now < nextAttemptAt(entry.attempts, newToken)) return undefined;
     // Fails early on a wrong token or zone, without using up a request at Let's Encrypt.
     locateRecord(await createHetznerClient({ token }).listZones(), domain);
