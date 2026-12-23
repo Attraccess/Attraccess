@@ -90,14 +90,11 @@ Danach meldet sich die Person nur noch per SSO an; das alte Passwort wird entfer
 2. Öffnen Sie das Menü des Dienstes und wählen Sie **Löschen**.
 3. Haben Personen Rollen von diesem Dienst, wählen Sie, was damit geschieht, und klicken Sie auf **Löschen**.
 
-| Auswahl                          | Was passiert                                                                                   |
-| -------------------------------- | ---------------------------------------------------------------------------------------------- |
-| **Als manuelle Rollen behalten** | Niemand verliert Zugriff. Sie können die Rollen später von Hand entziehen.                     |
-| **Rollen löschen**               | Die Personen verlieren diese Rollen sofort. Auf anderem Weg erhaltene Rollen bleiben bestehen. |
-
-- Für **Rollen löschen** brauchen Sie zusätzlich die Berechtigung **Benutzerrollen verwalten** und alle Berechtigungen dieser Rollen.
-- Der letzte Administrator behält die Rolle **Administrator**, als manuelle Rolle.
-- Haben zwei Dienste jemandem dieselbe Rolle gegeben und Sie löschen den ersten samt Rollen, gibt der zweite sie bei der nächsten Synchronisierung wieder.
+- **Als manuelle Rollen behalten**: Niemand verliert Zugriff. Sie können die Rollen später von Hand entziehen.
+- **Rollen löschen**: Die Personen verlieren diese Rollen sofort. Von Hand erhaltene Rollen bleiben bestehen.
+  - Sie brauchen zusätzlich die Berechtigung **Benutzerrollen verwalten** und alle Berechtigungen dieser Rollen.
+  - Der letzte Administrator behält die Rolle **Administrator**, als manuelle Rolle.
+  - Haben zwei Dienste jemandem dieselbe Rolle gegeben und Sie löschen den ersten samt Rollen, gibt der zweite sie bei der nächsten Anmeldung darüber wieder.
 
 ## Auch beim Dienst abmelden
 

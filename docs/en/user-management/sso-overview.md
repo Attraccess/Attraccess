@@ -90,14 +90,11 @@ Afterwards the person signs in with SSO only; the old password is removed.
 2. Open the menu of the service and choose **Delete**.
 3. If people got roles from it, choose what happens to them, then click **Delete**.
 
-| Choice                   | What happens                                                              |
-| ------------------------ | ------------------------------------------------------------------------- |
-| **Keep as manual roles** | Nobody loses access. You can take the roles away by hand later.           |
-| **Delete roles**         | People lose these roles at once. Roles they also have another way remain. |
-
-- For **Delete roles** you also need the permission **Manage User Roles** and all permissions of these roles.
-- The last administrator keeps the **Administrator** role, as a manual role.
-- If two services gave someone the same role and you delete the first with its roles, the second gives it back at the next synchronisation.
+- **Keep as manual roles**: Nobody loses access. You can take the roles away by hand later.
+- **Delete roles**: People lose these roles at once. Roles they also got by hand remain.
+  - You also need the permission **Manage User Roles** and all permissions of these roles.
+  - The last administrator keeps the **Administrator** role, as a manual role.
+  - If two services gave someone the same role and you delete the first with its roles, the second gives it back the next time the person signs in with it.
 
 ## Sign Out Everywhere
 
