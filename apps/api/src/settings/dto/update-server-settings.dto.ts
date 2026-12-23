@@ -1,4 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
@@ -70,6 +71,8 @@ export class UpdateServerSettingsDto {
   })
   frontendUrl?: string | null;
 
+  // The value as it was sent: the global pipe turns an object into an empty list, which would clear the setting.
+  @Transform(({ obj }) => obj.trustedOrigins)
   @ValidateIf(isSent)
   @IsArray()
   @ArrayMaxSize(100)

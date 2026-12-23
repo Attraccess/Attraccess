@@ -36,6 +36,8 @@ describe('UpdateServerSettingsDto', () => {
     { frontendUrl: 'not a url' },
     { trustedOrigins: ['https://*.example.com'] },
     { trustedOrigins: 'https://app.example.com' },
+    { trustedOrigins: {} },
+    { trustedOrigins: [5] },
     { trustProxy: 'everyone' },
     { trustProxy: null },
     { sessionCookieMaxAgeMs: 0 },
