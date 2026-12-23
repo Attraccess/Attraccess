@@ -40,7 +40,12 @@ import {
   UserListOptions,
 } from './accounts/user-accounts';
 
-import { USER_STORE, UserIdentityTakenError, type UserStore } from './user-store.port';
+import {
+  USER_STORE,
+  UserIdentityTakenError,
+  type FirstTimeSetupAccountSnapshot,
+  type UserStore,
+} from './user-store.port';
 
 import { PaginatedResponse } from '../../types/response';
 
@@ -115,7 +120,7 @@ export class UsersService {
 
   public async rollbackFirstTimeSetupAdminReplacement(
     replacementUserId: number,
-    existingAdmin: Pick<UserRecord, 'id' | 'username' | 'email'>,
+    existingAdmin: FirstTimeSetupAccountSnapshot,
   ): Promise<void> {
     return this.accounts.rollbackFirstTimeSetupAdminReplacement(replacementUserId, existingAdmin);
   }
@@ -279,7 +284,8 @@ export class UsersService {
     const run = async (context: TransactionContext) => {
       // Like a single registration: only one creation at a time may see the installation empty.
       await this.store.lockAccountCreation(context);
-      const totalExisting = await this.store.countUsers({}, context);
+      const bootstrapping =
+        (await this.store.countUsers({}, context)) === 0 && !(await this.store.isSetupCompleted(context));
 
       const newUsers = normalized.map((data) => {
         this.accounts.validateUsernameOrThrow(data.username);
@@ -305,7 +311,7 @@ export class UsersService {
 
       // Assign administrator role to the first user when bootstrapping; default roles for everyone else.
       // Pass the transaction so role assignments are part of the same unit of work.
-      if (options?.grantAllPermissionsToFirst && totalExisting === 0 && saved.length > 0) {
+      if (options?.grantAllPermissionsToFirst && bootstrapping && saved.length > 0) {
         await this.rbacService.assignRoleByKey(saved[0].id, 'administrator', context);
         for (const u of saved.slice(1)) {
           await this.rbacService.assignDefaultRoles(u.id, context);

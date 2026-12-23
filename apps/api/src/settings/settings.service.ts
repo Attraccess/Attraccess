@@ -218,19 +218,21 @@ export class SettingsService {
   }
 
   async isFirstTimeSetupAvailable(): Promise<boolean> {
-    const count = await this.accounts.countAccounts();
-    return count === 0;
+    if (await this.accounts.isSetupCompleted()) return false;
+    return (await this.accounts.countAccounts()) === 0;
   }
 
   async getFirstTimeSetupStatus(): Promise<FirstTimeSetupStatusDto> {
-    const [app, smtp, userCount, verifiedAdminCount] = await Promise.all([
+    const [app, smtp, userCount, verifiedAdminCount, completed] = await Promise.all([
       this.getAppSettings(),
       this.smtpSettingsService.getSettings(),
       this.accounts.countAccounts(),
       this.accounts.countVerifiedAccounts(),
+      this.accounts.isSetupCompleted(),
     ]);
 
-    const adminEmailVerified = userCount > 0 && verifiedAdminCount > 0;
+    const adminEmailVerified = completed || (userCount > 0 && verifiedAdminCount > 0);
+    const empty = !completed && userCount === 0;
 
     const stepsCompleted: FirstTimeSetupStepsDto = {
       app: !!app.url?.trim() && app.licenseKeyConfigured === true,
@@ -239,15 +241,15 @@ export class SettingsService {
         (!smtp.passConfigured || !!smtp.user?.trim()) &&
         (smtp.service === SmtpServiceType.Outlook365 ||
           (smtp.service === SmtpServiceType.SMTP && !!smtp.host?.trim() && !!smtp.port)),
-      admin: userCount > 0,
+      admin: completed || userCount > 0,
       adminEmailVerified,
     };
 
     return {
-      available: userCount === 0 || (userCount === 1 && !adminEmailVerified),
+      available: empty || (userCount === 1 && !adminEmailVerified),
       stepsCompleted,
-      url: userCount === 0 ? (app.url ?? null) : null,
-      publicInternetUrl: userCount === 0 ? (app.publicInternetUrl ?? null) : null,
+      url: empty ? (app.url ?? null) : null,
+      publicInternetUrl: empty ? (app.publicInternetUrl ?? null) : null,
     };
   }
 

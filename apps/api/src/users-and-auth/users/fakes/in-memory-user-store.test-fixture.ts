@@ -12,6 +12,7 @@ import type { TransactionScope, UnitOfWork } from '../../../database/unit-of-wor
 import type {
   DeleteAccountRequest,
   EmailChangeSnapshot,
+  FirstTimeSetupAccountSnapshot,
   UserIdentity,
   UserLookup,
   UserStore,
@@ -96,6 +97,7 @@ export class InMemoryUserStore implements UserStore {
   /** Makes the next `updateUser` fail with this error. */
   failNextUpdateWith?: Error;
   activeUsageUserIds = new Set<number>();
+  setupCompleted = false;
 
   seed(...users: Array<Partial<UserAccount>>): UserAccount[] {
     return users.map((user) => {
@@ -167,6 +169,14 @@ export class InMemoryUserStore implements UserStore {
     this.calls.push('lockAccountCreation');
   }
 
+  async isSetupCompleted() {
+    return this.setupCompleted;
+  }
+
+  async recordSetupCompleted(_context?: TransactionContext) {
+    this.setupCompleted = true;
+  }
+
   async insertUser(user: NewUser) {
     const [saved] = await this.insertUsers([user]);
     return saved;
@@ -182,6 +192,7 @@ export class InMemoryUserStore implements UserStore {
         isEmailVerified: user.isEmailVerified,
       });
       this.users.push(record);
+      this.setupCompleted ||= record.isEmailVerified;
       return record;
     });
   }
@@ -198,19 +209,21 @@ export class InMemoryUserStore implements UserStore {
     for (const [key, value] of Object.entries(patch)) {
       if (value !== undefined) (user as unknown as Record<string, unknown>)[key] = value;
     }
+    this.setupCompleted ||= patch.isEmailVerified === true;
   }
 
   async claimFirstTimeSetupAccount(userId: number, identity: UserIdentity) {
     const user = this.users.find((candidate) => candidate.id === userId);
     if (!user || user.isEmailVerified || this.active().some((other) => other.id !== userId)) return false;
-    Object.assign(user, identity);
+    Object.assign(user, identity, { emailVerificationToken: null, emailVerificationTokenExpiresAt: null });
     return true;
   }
 
-  async restoreFirstTimeSetupAccount(replacementUserId: number, original: { id: number } & UserIdentity) {
+  async restoreFirstTimeSetupAccount(replacementUserId: number, original: FirstTimeSetupAccountSnapshot) {
     this.users = this.users.filter((user) => user.id !== replacementUserId);
     const user = this.users.find((candidate) => candidate.id === original.id);
-    if (user) Object.assign(user, { username: original.username, email: original.email });
+    const { username, email, emailVerificationToken, emailVerificationTokenExpiresAt } = original;
+    if (user) Object.assign(user, { username, email, emailVerificationToken, emailVerificationTokenExpiresAt });
   }
 
   async discardUser(userId: number) {
@@ -226,6 +239,7 @@ export class InMemoryUserStore implements UserStore {
     const user = this.users.find((candidate) => candidate.id === userId);
     if (!user || user.emailVerificationToken !== storedToken) return false;
     Object.assign(user, { isEmailVerified: true, emailVerificationToken: null, emailVerificationTokenExpiresAt: null });
+    this.setupCompleted = true;
     return true;
   }
 

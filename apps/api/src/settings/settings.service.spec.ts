@@ -40,7 +40,7 @@ describe('SettingsService', () => {
     withLockedSecrets: jest.Mock;
   };
   let smtpSettings: { getSettings: jest.Mock };
-  let accounts: { countAccounts: jest.Mock; countVerifiedAccounts: jest.Mock };
+  let accounts: { countAccounts: jest.Mock; countVerifiedAccounts: jest.Mock; isSetupCompleted: jest.Mock };
   let invalidator: { refresh: jest.Mock };
 
   beforeEach(async () => {
@@ -54,7 +54,11 @@ describe('SettingsService', () => {
       withLockedSecrets: jest.fn(),
     };
     smtpSettings = { getSettings: jest.fn() };
-    accounts = { countAccounts: jest.fn(), countVerifiedAccounts: jest.fn() };
+    accounts = {
+      countAccounts: jest.fn(),
+      countVerifiedAccounts: jest.fn(),
+      isSetupCompleted: jest.fn().mockResolvedValue(false),
+    };
     invalidator = { refresh: jest.fn().mockResolvedValue(undefined) };
 
     serverSettings = { refresh: jest.fn(async () => SERVER_SETTINGS_DEFAULTS), update: jest.fn() };
@@ -438,6 +442,31 @@ describe('SettingsService', () => {
       });
       accounts.countAccounts.mockResolvedValue(1);
       expect(await service.getFirstTimeSetupStatus()).toMatchObject({ url: null });
+    });
+  });
+
+  describe('once the setup is recorded as completed', () => {
+    beforeEach(() => {
+      smtpSettings.getSettings.mockResolvedValue({});
+      accounts.isSetupCompleted.mockResolvedValue(true);
+      jest.spyOn(service, 'getAppSettings').mockResolvedValue({
+        url: 'https://device.example',
+        publicInternetUrl: 'https://public.example',
+        licenseKeyConfigured: false,
+      });
+    });
+
+    it.each([0, 1])('reports the setup as done with %i accounts, none verified', async (count) => {
+      accounts.countAccounts.mockResolvedValue(count);
+      accounts.countVerifiedAccounts.mockResolvedValue(0);
+
+      expect(await service.getFirstTimeSetupStatus()).toMatchObject({
+        available: false,
+        url: null,
+        publicInternetUrl: null,
+        stepsCompleted: { admin: true, adminEmailVerified: true },
+      });
+      expect(await service.isFirstTimeSetupAvailable()).toBe(false);
     });
   });
 

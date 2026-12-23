@@ -74,6 +74,7 @@ describe('area persistence adapters (real PostgreSQL)', () => {
 
       expect(await stats.countAccounts()).toBe(before + 2);
       expect(await stats.countVerifiedAccounts()).toBe(verifiedBefore + 1);
+      expect(await stats.isSetupCompleted()).toBe(false);
     });
   });
 

@@ -509,6 +509,8 @@ describe('user store on real PostgreSQL', () => {
         id: setup.id,
         username: 'original',
         email: 'original@example.com',
+        emailVerificationToken: null,
+        emailVerificationTokenExpiresAt: null,
       });
 
       expect((await store.findFirstUser())?.username).toBe('original');
