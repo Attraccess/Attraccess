@@ -4,6 +4,7 @@ import { BillingService } from '../../../../billing/charges/billing.service';
 
 import { SumUpService } from '../../../../billing/sumup/sumup.service';
 
+import { ExternalEffectFailureError } from '../../../../resources/flows/errors/external-effect-failure.error';
 import { FlowExecutionError } from '../../../../resources/flows/errors/flow-execution.error';
 
 import { ResourceFlowsExecutorService } from '../../../../resources/flows/execution/resource-flows-executor.service';
@@ -58,6 +59,7 @@ import { ResourceFullError } from '../../../../resources/usage/errors/resource-f
 import { SessionChangeInterruptedError } from '../../../../resources/usage/errors/session-change-interrupted.error';
 import { MachineBusyError } from '../../../../resources/usage/errors/machine-busy.error';
 import { AlreadyHasActiveSessionError } from '../../../../resources/usage/errors/already-has-active-session.error';
+import { START_DEVICE_FAILED, readerDeviceFailure } from './reader-device-failure';
 import { StopRefusalCode, extensionRefusal, stopRefusal } from './stop-refusal-code';
 
 /** How long a reader stop of an own session waits for a pending project switch; the reader gives up after 60 s. */
@@ -207,99 +209,50 @@ export class AttractapSessionHandler {
     return error instanceof Error ? error.message : String(error);
   }
 
-  public async handleLockDoor(socket: AuthenticatedWebSocket, data: AttractapEvent['data']) {
-    // The reader may end its login (READER_SESSION_ENDED) while this runs: act for the user who asked.
-    const userId = socket.state.verifiedUserId;
-    const { resourceId } = data.payload as { resourceId: number };
-
-    if (
-      !(await this.resourceActionGuard.validateResourceAction(
-        socket,
-        resourceId,
-        AttractapEventType.LOCK_DOOR,
-        data.payload?.requestId,
-      ))
-    ) {
-      return;
-    }
-
-    const user = await this.findActingUser(userId);
-    if (!user) {
-      await this.reply(socket, data, AttractapEventType.LOCK_DOOR, { error: 'USER_NOT_FOUND' });
-      return;
-    }
-
-    try {
-      await this.resourceUsageService.lockDoor(resourceId, user);
-      await this.reply(socket, data, AttractapEventType.LOCK_DOOR, { success: true });
-    } catch (error) {
-      const errorMessage = this.extractUserFacingError(error);
-      this.logger.error(`Failed to lock door: ${errorMessage}`);
-      await this.reply(socket, data, AttractapEventType.LOCK_DOOR, { error: errorMessage });
-    }
+  public handleLockDoor(socket: AuthenticatedWebSocket, data: AttractapEvent['data']) {
+    return this.runDoorAction(socket, data, AttractapEventType.LOCK_DOOR, (resourceId, user) =>
+      this.resourceUsageService.lockDoor(resourceId, user),
+    );
   }
 
-  public async handleUnlockDoor(socket: AuthenticatedWebSocket, data: AttractapEvent['data']) {
-    // The reader may end its login (READER_SESSION_ENDED) while this runs: act for the user who asked.
-    const userId = socket.state.verifiedUserId;
-    const { resourceId } = data.payload as { resourceId: number };
-
-    if (
-      !(await this.resourceActionGuard.validateResourceAction(
-        socket,
-        resourceId,
-        AttractapEventType.UNLOCK_DOOR,
-        data.payload?.requestId,
-      ))
-    ) {
-      return;
-    }
-
-    const user = await this.findActingUser(userId);
-    if (!user) {
-      await this.reply(socket, data, AttractapEventType.UNLOCK_DOOR, { error: 'USER_NOT_FOUND' });
-      return;
-    }
-
-    try {
-      await this.resourceUsageService.unlockDoor(resourceId, user, 'reader');
-      await this.reply(socket, data, AttractapEventType.UNLOCK_DOOR, { success: true });
-    } catch (error) {
-      const errorMessage = this.extractUserFacingError(error);
-      this.logger.error(`Failed to unlock door: ${errorMessage}`);
-      await this.reply(socket, data, AttractapEventType.UNLOCK_DOOR, { error: errorMessage });
-    }
+  public handleUnlockDoor(socket: AuthenticatedWebSocket, data: AttractapEvent['data']) {
+    return this.runDoorAction(socket, data, AttractapEventType.UNLOCK_DOOR, (resourceId, user) =>
+      this.resourceUsageService.unlockDoor(resourceId, user, 'reader'),
+    );
   }
 
-  public async handleUnlatchDoor(socket: AuthenticatedWebSocket, data: AttractapEvent['data']) {
+  public handleUnlatchDoor(socket: AuthenticatedWebSocket, data: AttractapEvent['data']) {
+    return this.runDoorAction(socket, data, AttractapEventType.UNLATCH_DOOR, (resourceId, user) =>
+      this.resourceUsageService.unlatchDoor(resourceId, user, 'reader'),
+    );
+  }
+
+  private async runDoorAction(
+    socket: AuthenticatedWebSocket,
+    data: AttractapEvent['data'],
+    type: AttractapEventType,
+    act: (resourceId: number, user: Awaited<ReturnType<UsersService['findOne']>>) => Promise<unknown>,
+  ) {
     // The reader may end its login (READER_SESSION_ENDED) while this runs: act for the user who asked.
     const userId = socket.state.verifiedUserId;
     const { resourceId } = data.payload as { resourceId: number };
-
-    if (
-      !(await this.resourceActionGuard.validateResourceAction(
-        socket,
-        resourceId,
-        AttractapEventType.UNLATCH_DOOR,
-        data.payload?.requestId,
-      ))
-    ) {
+    if (!(await this.resourceActionGuard.validateResourceAction(socket, resourceId, type, data.payload?.requestId))) {
       return;
     }
 
     const user = await this.findActingUser(userId);
     if (!user) {
-      await this.reply(socket, data, AttractapEventType.UNLATCH_DOOR, { error: 'USER_NOT_FOUND' });
+      await this.reply(socket, data, type, { error: 'USER_NOT_FOUND' });
       return;
     }
 
     try {
-      await this.resourceUsageService.unlatchDoor(resourceId, user, 'reader');
-      await this.reply(socket, data, AttractapEventType.UNLATCH_DOOR, { success: true });
+      await act(resourceId, user);
+      await this.reply(socket, data, type, { success: true });
     } catch (error) {
       const errorMessage = this.extractUserFacingError(error);
-      this.logger.error(`Failed to unlatch door: ${errorMessage}`);
-      await this.reply(socket, data, AttractapEventType.UNLATCH_DOOR, { error: errorMessage });
+      this.logger.error(`Door action ${type} failed: ${errorMessage}`);
+      await this.reply(socket, data, type, { error: errorMessage });
     }
   }
 
@@ -470,6 +423,14 @@ export class AttractapSessionHandler {
         });
         return;
       }
+      if (error instanceof ExternalEffectFailureError) {
+        this.logger.warn(`Starting a session on resource ${resourceId} failed on a device: ${error.message}`);
+        await this.reply(socket, data, AttractapEventType.START_RESOURCE_USAGE_SESSION, {
+          error: START_DEVICE_FAILED,
+          failure: readerDeviceFailure(error),
+        });
+        return;
+      }
       const code = error?.getResponse?.()?.code; // SESSION_DURATION_ESTIMATE_*: the reader maps it to a text
       this.logger[code ? 'debug' : 'error'](`Failed to start resource usage session: ${error.message}`); // coded: user error
       await this.reply(socket, data, AttractapEventType.START_RESOURCE_USAGE_SESSION, { error: code ?? error.message });
@@ -517,12 +478,14 @@ export class AttractapSessionHandler {
   public async handleStopResourceUsageSession(socket: AuthenticatedWebSocket, data: AttractapEvent['data']) {
     // The reader may end its login (READER_SESSION_ENDED) while this runs: act for the user who asked.
     const userId = socket.state.verifiedUserId;
-    const { resourceId, usageId, maintenanceRequest } = data.payload as {
+    const { resourceId, usageId, maintenanceRequest, force } = data.payload as {
       resourceId: number;
       /** The session to end: someone else's (force-stop) or the card holder's own one; without it their newest. */
       usageId?: number;
       /** The "Is the machine OK?" answer; the reader resends it with the STOP that follows the end forms. */
       maintenanceRequest?: unknown;
+      /** End the session although its device fails (capabilities.sessionEndFailure). */
+      force?: unknown;
     };
     this.resumeCardSession(socket, data);
 
@@ -561,7 +524,7 @@ export class AttractapSessionHandler {
         .endSession(
           resourceId,
           user,
-          { formSubmissions, ...(Number.isInteger(usageId) ? { usageId } : {}) },
+          { formSubmissions, ...(Number.isInteger(usageId) ? { usageId } : {}), ...(force === true ? { force } : {}) },
           { auditOrigin: { id: user.id, authenticationMethod: null }, followOwnSessionWithinMs: READER_SWITCH_WAIT_MS },
         )
         .finally(releaseCardSession);
@@ -577,19 +540,23 @@ export class AttractapSessionHandler {
         endedOwnSession: usage?.userId === user.id,
         ...summary,
         ...(maintenanceRequestFiled === undefined ? {} : { maintenanceRequestFiled }),
+        ...(usage?.endedDespite ? { endedDespite: usage.endedDespite } : {}),
       } satisfies StopResourceUsageSessionPayload);
       if (usage?.userId === user.id) {
         void this.startGate.afterStop(socket, { resourceId, userId: user.id, sessionId: usage.id });
       }
     } catch (error) {
-      const { code: refusal, resendRow } = stopRefusal(error);
+      const { code: refusal, resendRow, failure } = stopRefusal(error, socket.state.sessionEndFailure);
       // Inline in each call, so the secret-hygiene spec reads what is logged.
       if (refusal === StopRefusalCode.STOP_FAILED) {
         this.logger.error(`Stopping a session on resource ${resourceId} failed (${refusal}): ${error.message}`);
       } else {
         this.logger.warn(`Stopping a session on resource ${resourceId} was refused (${refusal}): ${error.message}`);
       }
-      await this.reply(socket, data, AttractapEventType.STOP_RESOURCE_USAGE_SESSION, { error: refusal });
+      await this.reply(socket, data, AttractapEventType.STOP_RESOURCE_USAGE_SESSION, {
+        error: refusal,
+        ...(failure ? { failure } : {}),
+      });
       // Retryable, or the named session is gone: the refreshed row shows what runs now.
       if (resendRow) {
         await this.resourceListService.sendResourceListToSocket(socket, { resourceIds: new Set([resourceId]) });
