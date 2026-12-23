@@ -44,6 +44,7 @@ import { MqttServerDropManagementPort1797900000000 } from './1797900000000-mqtt-
 import { DeviceWithoutTypeAndModel1797900000001 } from './1797900000001-device-without-type-and-model';
 import { FlowEditLease1798000000000 } from './1798000000000-flow-edit-lease';
 import { DevicePictures1798100000000 } from './1798100000000-device-pictures';
+import { ListSortCollation1798300000000 } from './1798300000000-list-sort-collation';
 
 /** The released PostgreSQL migration track, in order. Later schema changes are appended here as new migrations. */
 export const postgresMigrations = [
@@ -93,4 +94,5 @@ export const postgresMigrations = [
   DeviceWithoutTypeAndModel1797900000001,
   FlowEditLease1798000000000,
   DevicePictures1798100000000,
+  ListSortCollation1798300000000,
 ];
