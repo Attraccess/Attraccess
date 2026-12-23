@@ -16,13 +16,14 @@ controller's previous applications or data. Save what you need yourself before c
 
 **When:** the Attraccess server was restored from a backup, moved, or reinstalled, and controllers should keep working.
 
-**Before you start:** the server restore needs the **same `AUTH_SESSION_SECRET`** as the original. The plugin encrypts
+**Before you start:** the server restore needs the **[main secret](settings/security.md#main-secret) of the original**, so restore
+the storage directory together with the database. The plugin encrypts
 its stored secrets (managed SSH access, network-change payloads, credential-rotation recovery copies) with a key
 derived from that value and the plugin ID (`apps/api/src/encryption/encryption.service.ts`,
-`getPluginEncryptionKey`). With a different secret those rows cannot be decrypted and the affected controllers need
+`getPluginEncryptionKey`). With a different main secret those rows cannot be decrypted and the affected controllers need
 re-enrolment. Other server secrets are not needed to read WAGO data.
 
-1. Restore the Attraccess database and files, and start the server with the original `AUTH_SESSION_SECRET`.
+1. Restore the Attraccess database and files, and start the server. The files include the original main secret (`secrets/`).
 2. Keep the MQTT server entry configured in Attraccess unchanged. Controllers reconnect to the same broker with their saved credentials.
 3. Wait for heartbeats. The server rebuilds its picture from heartbeats and retained state; controllers keep their accepted configuration while the server is down. Measurements are not retained: an unchanged reading has no value until the controller publishes it again, within about 30 s plus the device's poll interval ([publication cadence](plugins/wago/measurement-contract.md#publication-cadence)).
 4. Compare each controller's applied revision with the published one under **Configuration · WAGO**. Publish nothing unless they differ.
@@ -93,7 +94,7 @@ until someone updates them by hand.
 
 **When:** the server, the broker and possibly controllers are lost together.
 
-1. Rebuild in this order: broker, Attraccess server (restore the database and the original `AUTH_SESSION_SECRET`), then controllers.
+1. Rebuild in this order: broker, Attraccess server (restore the database and the storage directory with the original main secret), then controllers.
 2. Recreate the broker accounts and topic policies. Without them controllers cannot authenticate; recreate them through credential rotation if the controller is reachable, otherwise re-enrol.
 3. Controllers that still run keep their accepted configuration and apply their disconnect policy while the broker is missing.
 4. For a controller that was lost, replace it (scenario 4). Its previous workload cannot be restored.

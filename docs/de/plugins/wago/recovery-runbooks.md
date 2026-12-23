@@ -16,13 +16,14 @@ Anwendungen oder Daten eines Controllers oder stellt sie wieder her. Speichern S
 
 **Wann:** Der Attraccess-Server wurde aus einem Backup wiederhergestellt, umgezogen oder neu installiert, und die Controller sollen weiter funktionieren.
 
-**Bevor Sie beginnen:** Die Wiederherstellung des Servers benötigt dasselbe **`AUTH_SESSION_SECRET`** wie das Original. Das Plugin verschlüsselt
+**Bevor Sie beginnen:** Die Wiederherstellung des Servers benötigt das **[Hauptgeheimnis](settings/security.md#hauptgeheimnis) des Originals**. Stellen Sie
+daher das Speicherverzeichnis zusammen mit der Datenbank wieder her. Das Plugin verschlüsselt
 seine gespeicherten Geheimnisse (verwalteter SSH-Zugang, Netzwerkänderungs-Payloads, Wiederherstellungskopien der Zugangsdaten-Rotation) mit einem Schlüssel,
 der aus diesem Wert und der Plugin-ID abgeleitet wird (`apps/api/src/encryption/encryption.service.ts`,
-`getPluginEncryptionKey`). Mit einem anderen Secret lassen sich diese Zeilen nicht entschlüsseln, und die betroffenen Controller müssen
+`getPluginEncryptionKey`). Mit einem anderen Hauptgeheimnis lassen sich diese Zeilen nicht entschlüsseln, und die betroffenen Controller müssen
 neu registriert werden. Andere Server-Secrets sind zum Lesen der WAGO-Daten nicht nötig.
 
-1. Stellen Sie die Attraccess-Datenbank und die Dateien wieder her und starten Sie den Server mit dem ursprünglichen `AUTH_SESSION_SECRET`.
+1. Stellen Sie die Attraccess-Datenbank und die Dateien wieder her und starten Sie den Server. Zu den Dateien gehört das ursprüngliche Hauptgeheimnis (`secrets/`).
 2. Lassen Sie den in Attraccess konfigurierten MQTT-Servereintrag unverändert. Die Controller verbinden sich mit ihren gespeicherten Zugangsdaten wieder mit demselben Broker.
 3. Warten Sie auf Heartbeats. Der Server baut sein Bild aus Heartbeats und gehaltenem (retained) Zustand neu auf; die Controller behalten ihre akzeptierte Konfiguration, solange der Server ausfällt. Messwerte werden nicht gehalten: Ein unveränderter Messwert hat keinen Wert, bis der Controller ihn erneut veröffentlicht, innerhalb von etwa 30 s plus dem Abfrageintervall des Geräts ([Veröffentlichungstakt](plugins/wago/measurement-contract.md#veröffentlichungsrhythmus)).
 4. Vergleichen Sie unter **Konfiguration · WAGO** die angewendete Revision jedes Controllers mit der veröffentlichten. Veröffentlichen Sie nichts, solange sie nicht abweichen.
@@ -93,7 +94,7 @@ verwalteten Updates registriert) werden erst aktualisiert, wenn jemand sie von H
 
 **Wann:** Server, Broker und möglicherweise Controller gehen gemeinsam verloren.
 
-1. Bauen Sie in dieser Reihenfolge neu auf: Broker, Attraccess-Server (Datenbank und ursprüngliches `AUTH_SESSION_SECRET` wiederherstellen), dann Controller.
+1. Bauen Sie in dieser Reihenfolge neu auf: Broker, Attraccess-Server (Datenbank und Speicherverzeichnis mit dem ursprünglichen Hauptgeheimnis wiederherstellen), dann Controller.
 2. Legen Sie die Broker-Konten und Topic-Richtlinien neu an. Ohne sie können sich Controller nicht authentifizieren; legen Sie sie über die Zugangsdaten-Rotation neu an, wenn der Controller erreichbar ist, andernfalls registrieren Sie ihn neu.
 3. Controller, die noch laufen, behalten ihre akzeptierte Konfiguration und wenden ihre Trennungsrichtlinie an, solange der Broker fehlt.
 4. Ersetzen Sie einen verlorenen Controller (Szenario 4). Seine bisherige Workload lässt sich nicht wiederherstellen.

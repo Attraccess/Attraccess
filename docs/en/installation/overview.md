@@ -33,21 +33,21 @@ flowchart LR
   A --> F[(Storage)]
 ```
 
-| Part              | Job                                                                                   |
-| ----------------- | ------------------------------------------------------------------------------------- |
-| **Reverse proxy** | Takes requests from outside and adds [HTTPS](installation/ssl-setup.md). Recommended. |
-| **Attraccess**    | The app itself: web pages, rules, readers, flows.                                     |
-| **PostgreSQL**    | The database: users, resources, sessions, bookings, settings.                         |
-| **Storage**       | A folder for pictures, documents and installed plugins.                               |
+| Part              | Job                                                                                                          |
+| ----------------- | ------------------------------------------------------------------------------------------------------------ |
+| **Reverse proxy** | Takes requests from outside and adds [HTTPS](installation/ssl-setup.md). Recommended.                        |
+| **Attraccess**    | The app itself: web pages, rules, readers, flows.                                                            |
+| **PostgreSQL**    | The database: users, resources, sessions, bookings, settings.                                                |
+| **Storage**       | A folder for pictures, documents, installed plugins and the [main secret](settings/security.md#main-secret). |
 
 The database and the storage are your data. Both belong in every [backup](installation/backup-restore.md).
 
 ## Coolify
 
 1. In Coolify, create a new resource of the type **Docker Compose** and paste [`coolify.docker-compose.yml`](https://github.com/Attraccess/Attraccess/blob/main/coolify.docker-compose.yml).
-2. Under `environment:` of the service `attraccess`, add the line `- TRUST_PROXY=1`. Without it, Attraccess takes all visitors for [one and the same address](settings/security.md#reverse-proxies-and-the-real-client-ip).
-3. Set the domain of the service `attraccess`. Coolify creates all passwords and secrets by itself.
-4. Deploy, open the domain and follow the [setup wizard](setup/first-time-setup.md).
+2. Set the domain of the service `attraccess`. Coolify creates the passwords of all services by itself.
+3. Deploy, open the domain and follow the [setup wizard](setup/first-time-setup.md).
+4. Set the **Trusted proxies** to `1` under **Settings → Security**. Without it, Attraccess takes all visitors for [one and the same address](settings/security.md#reverse-proxies-and-the-real-client-ip).
 5. Set up [backups](installation/backup-restore.md#coolify) and [monitoring](monitoring/prometheus-grafana.md).
 
 What you can change is listed under [Environment Variables](installation/environment-variables.md#coolify).
@@ -61,15 +61,15 @@ With balena, small devices belong to a group, a **fleet**. Whoever runs the flee
 
 1. Before the first start, set these variables for the **device**:
 
-   | Variable                                  | Why                                                                                                                     |
-   | ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-   | `AUTH_SESSION_SECRET`                     | Protects sign-ins and stored passwords. The stack brings only a placeholder. Create one with `openssl rand -base64 32`. |
-   | `POSTGRES_PASSWORD` and `DATABASE_URL`    | The [database password](installation/environment-variables.md#postgresql-on-balena), the same in both                   |
-   | `BACKUP_REPOSITORY` and `BACKUP_PASSWORD` | Where [backups](installation/backup-restore.md#balena-restic-sidecar) go. **Without them Attraccess does not start.**   |
-   | `TRUST_PROXY=1`                           | Lets Attraccess see the [real addresses of visitors](settings/security.md#reverse-proxies-and-the-real-client-ip)       |
+   | Variable                                  | Why                                                                                                                   |
+   | ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+   | `ATTRACCESS_BASE_DOMAIN`                  | The address of Attraccess, for example `makerspace.example.org`. The tools of the device get addresses below it.      |
+   | `BACKUP_REPOSITORY` and `BACKUP_PASSWORD` | Where [backups](installation/backup-restore.md#balena-restic-sidecar) go. **Without them Attraccess does not start.** |
 
-2. Open port 81 of the device in the browser and add a proxy host for `attraccess`, port 3000, as in the [SSL guide](installation/ssl-setup.md#nginx-proxy-manager).
+2. The device creates all passwords, the proxy hosts and its main secret by itself. Look up the [passwords](installation/balena-setup.md#show-the-passwords) and keep them in a safe place.
 3. Open Attraccess and follow the [setup wizard](setup/first-time-setup.md).
+
+Every step in detail, with DNS and certificate: [Set up a balena device](installation/balena-setup.md). Does the device already run Attraccess? See [Update a balena device](installation/balena-update.md).
 
 More variables for balena devices are listed under [Environment Variables](installation/environment-variables.md#balena).
 

@@ -23,6 +23,7 @@ export function CommunityLicenseButton({ onAccept, isDisabled, ...rest }: Commun
       icon={<HeartHandshakeIcon size={16} />}
       status="warning"
       isDisabled={isDisabled}
+      buttonProps={{ className: 'h-auto min-h-9 max-w-full py-2 text-start whitespace-normal' }}
       data-cy={rest['data-cy'] ?? 'community-license-button'}
       confirm={{
         title: t('modal.title'),

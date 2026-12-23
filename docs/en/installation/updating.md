@@ -1,6 +1,6 @@
 # Updating
 
-<!-- llms-description: How to update Attraccess with Docker Compose, Portainer, Coolify or Docker, what to do before, and the special steps for 2.1 (flows) and for coming from 1.x (SQLite). -->
+<!-- llms-description: How to update Attraccess with Docker, Portainer or Coolify, which environment variables to delete, and the special steps for 2.1 (flows) and for coming from 1.x (SQLite). -->
 
 Updates bring bug fixes, security fixes and new features. Small, frequent updates go wrong less often than one big step a year.
 
@@ -27,13 +27,18 @@ If you may manage the system settings, a banner on every page tells you about a 
 3. Choose a time when no machine is in use.
 4. Check in this table whether your update needs extra steps:
 
-| You update from                     | Read this first                                                                                                                                                        |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A version before **2.1**            | [Flows Now Use Devices](#flows-now-use-devices). Some flows may be stopped, and all plugin nodes are removed.                                                          |
-| A version **1.x**                   | [Moving from SQLite to PostgreSQL](#moving-from-sqlite-to-postgresql). You need a database service, and plugins start empty.                                           |
-| A version before the license server | [License server and telemetry](#license-server-and-telemetry-after-an-upgrade). It starts by itself.                                                                   |
-| Attractap firmware before **2.6.0** | [Every reader pairs again](attractap/pairing.md#after-the-upgrade-every-reader-pairs-again). The first start deletes all readers with their names, links and settings. |
-| balena with **Duplicati**           | [From Duplicati to the restic sidecar](#balena-from-duplicati-to-the-restic-sidecar). Attraccess does not start without the new backup settings.                       |
+| You update from                             | Read this first                                                                                                                                                        |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Any version that sets `AUTH_SESSION_SECRET` | [Fewer environment variables](#fewer-environment-variables). **Every installation** has to delete some variables once.                                                 |
+| balena                                      | [Update a balena device](installation/balena-update.md)                                                                                                                |
+| A version before **2.1**                    | [Flows Now Use Devices](#flows-now-use-devices). Some flows may be stopped, and all plugin nodes are removed.                                                          |
+| A version **1.x**                           | [Moving from SQLite to PostgreSQL](#moving-from-sqlite-to-postgresql). You need a database service, and plugins start empty.                                           |
+| A version before the license server         | [License server and telemetry](#license-server-and-telemetry-after-an-upgrade). It starts by itself.                                                                   |
+| Attractap firmware before **2.6.0**         | [Every reader pairs again](attractap/pairing.md#after-the-upgrade-every-reader-pairs-again). The first start deletes all readers with their names, links and settings. |
+| balena with **Duplicati**                   | [From Duplicati to the restic sidecar](#balena-from-duplicati-to-the-restic-sidecar). Attraccess does not start without the new backup settings.                       |
+
+> [!WARNING]
+> **Attraccess stops until the old variables are gone.** It now needs only `DATABASE_URL`. Keep `AUTH_SESSION_SECRET` for the first start, and read [Fewer environment variables](#fewer-environment-variables) **before** you update.
 
 > [!WARNING]
 > **Updating to 2.1 can stop flows that switch or bill machines.** Such a machine is then no longer switched off or billed by Attraccess until you repair the flow. Make a backup of the database first: without it there is no way back.
@@ -101,6 +106,107 @@ Then run `docker compose up -d`.
 2. If you need the old version back, restore the [backup](installation/backup-restore.md) from before the update **and** start the old version. An old version cannot open a database that a new one has changed.
 3. Tell us about the problem on [GitHub](https://github.com/Attraccess/Attraccess/issues).
 
+## Fewer environment variables
+
+There are now fewer settings to fill in: Attraccess needs only `DATABASE_URL`. It creates its own [main secret](settings/security.md#main-secret) and keeps it in the storage directory, in the folder `secrets`. The address, sign-in and proxy options and upload limits are settings in the browser. [Moved to Settings](installation/environment-variables.md#moved-to-settings) lists where each value is now.
+
+These variables are gone: `AUTH_SESSION_SECRET`, `ATTRACCESS_URL`, `ATTRACCESS_PUBLIC_INTERNET_URL`, `ATTRACCESS_FRONTEND_URL`, `ATTRACCESS_TRUSTED_ORIGINS`, `TRUST_PROXY`, `SESSION_COOKIE_MAX_AGE`, `MAX_FILE_SIZE_BYTES`, `CACHE_MAX_AGE_DAYS` and `MCP_OAUTH_CLIENTS`.
+
+**Every existing installation has to be edited once.** The update takes two starts: the first one still reads the old variables and moves their values, the second one runs without them.
+
+> [!WARNING]
+>
+> - **Do not delete `AUTH_SESSION_SECRET` before the first start with the new version.** Your stored passwords and keys are encrypted with it.
+> - An installation that follows the tag `latest` stops after the image is pulled, until you have deleted the lines. If your images are updated automatically, [pin the version](#pinning-a-specific-version) until you have time for this.
+> - **Every Coolify installation is affected**, also when you never changed a variable: the Compose file sets some of them.
+> - On a balena device, follow [Update a balena device](installation/balena-update.md) instead.
+
+### What everyone has to do again
+
+The update keeps users, resources, bookings, readers, cards and plugins. These are lost on purpose, because they were tied to the old secret:
+
+- Everyone is signed out and has to sign in again.
+- API tokens and connected MCP clients: create the tokens again and connect the clients again.
+- Two-factor recovery codes: users create new ones in their account. The authenticator app itself keeps working.
+- Links in e-mails to reset a password or confirm an address that nobody has opened yet: request them again.
+
+### Update in two starts
+
+1. **Back up the database and the storage directory**, both from the same time, see [Backup & Restore](installation/backup-restore.md). Write down the value of `AUTH_SESSION_SECRET` too.
+2. **Leave all variables as they are**, get the new version and start it. Attraccess checks the old secret, encrypts everything with the new main secret in one step and copies the values of the other variables to Settings. If anything is wrong, it changes nothing and says what to do. An address that is already in Settings stays; a different one from the variables becomes an [approved website](settings/security.md#approved-websites).
+3. **Attraccess then stops with one message** that names every old variable that is still set:
+
+   ```text
+   Attraccess does not start while these environment variables are set: AUTH_SESSION_SECRET, ATTRACCESS_URL.
+   Your data is ready for this version: …
+   It is safe to delete them now. Remove them from your compose file, .env file or hosting panel, then start again.
+   ```
+
+   The container restarts and repeats the message until the variables are gone. That is harmless.
+
+4. **Delete these variables** (see [Where to delete them](#where-to-delete-them)) and start again. A variable without a value counts as deleted.
+5. Sign in and check **Settings → General** and **Settings → Security**. If the log of the first start said that a value was invalid and was not copied, enter it there.
+6. **Make a new backup** of the database and the storage directory. From now on the storage directory holds the main secret: a backup of the database alone is not enough.
+
+If you run several API instances, stop all of them before the update, give them the same storage directory and start one first. See [Several API instances](installation/backup-restore.md#several-api-instances).
+
+### Where to delete them
+
+- **Docker Compose:** in `docker-compose.yml`, the lines under `environment:` of the `attraccess` service, and the same names in `.env`. Then run `docker compose up -d`.
+- **Plain Docker:** leave out the `-e` options, and delete the lines from the file you pass with `--env-file`. Create the container again with the same volumes.
+- **Portainer:** open **Stacks** → your stack → **Editor**, delete the lines, delete the names under **Environment variables** too, and click **Update the stack**.
+- **Coolify:**
+  1. Before you deploy the new version, open **Environment Variables** of the resource and copy the value of `SERVICE_BASE64_64_AUTHSESSION`. This is your `AUTH_SESSION_SECRET`.
+  2. If Coolify loads the Compose file from the Git repository, the new file no longer passes the old secret. Add a variable `AUTH_SESSION_SECRET` with the copied value for the first start. If you pasted the Compose file into Coolify, keep its lines for the first start.
+  3. Deploy, and wait for the message from step 3 above.
+  4. Delete `AUTH_SESSION_SECRET`, `ATTRACCESS_URL` and `ATTRACCESS_PUBLIC_INTERNET_URL` from a pasted Compose file **and** from **Environment Variables**: Coolify passes everything listed there to the container. Keep the line `SERVICE_FQDN_ATTRACCESS_3000`, it connects your domain. Deploy again.
+- **Own server or source installation:** in the `.env` file, the service unit or wherever you set the variables.
+- **balena:** see [Update a balena device](installation/balena-update.md).
+
+### If the first start stops with another message
+
+Nothing was changed in these cases. Fix the cause and start again.
+
+| Message                                                                                              | What to do                                                                                                                                                              |
+| ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `… holds data encrypted with AUTH_SESSION_SECRET, which is not set`                                  | Set `AUTH_SESSION_SECRET` to the value the earlier version used, for this one start.                                                                                    |
+| `AUTH_SESSION_SECRET is not the secret this database was written with, or a stored value is damaged` | Look up the value the earlier version really used, for example in your backup or in the old container. Watch for quotes and spaces.                                     |
+| `AUTH_SESSION_SECRET opens the stored data, but not all of it`                                       | The message names the values that stay closed. See [Values under an earlier secret](#values-under-an-earlier-secret).                                                   |
+| `These environment variables have an invalid value: …`                                               | Correct the values, or delete these variables and enter them in Settings later.                                                                                         |
+| `The main secret of this installation is missing`                                                    | The storage directory is not the one of this database. Mount the right volume, or restore the storage and the database of the same backup.                              |
+| `The main secret in … does not belong to this database`                                              | Restore the storage and the database of the same backup.                                                                                                                |
+| `The main secret file in … is damaged`, `The main secret in … cannot be read`                        | Check the owner and the permissions of the file `secrets/main-secret`, or restore the storage and the database of the same backup. Do not delete the file.              |
+| `previous-secrets.json in … cannot be read`                                                          | Correct the file: it has to be valid JSON, and the user Attraccess runs as (`10001` in the Docker image) has to be allowed to read it.                                  |
+| `The main secret cannot be stored in …`                                                              | Make the storage directory, or the folder in `MAIN_SECRET_DIR`, writable for the user the message names (`10001` in the Docker image): `chown -R 10001:10001 <folder>`. |
+| `This database has no main secret yet`                                                               | This instance runs with `SKIP_DATABASE_MIGRATIONS`. Start the instance that runs the migrations first.                                                                  |
+
+If the message from step 3 says `Some stored values cannot be read`, an earlier version wrote to the database after the update, or a value is damaged. Values the current `AUTH_SESSION_SECRET` opens were moved. For the named ones, set the `AUTH_SESSION_SECRET` that earlier version used and start once more before you delete the variables. If you do not know it, delete the variables and enter these credentials again once Attraccess runs.
+
+A **new** installation that sets one of the old variables stops with the message from step 3 too. Delete the variable and start again.
+
+#### Values under an earlier secret
+
+If `AUTH_SESSION_SECRET` was changed at some time without converting the data, some stored credentials still belong to the value before. The earlier version could not use them either. The same message appears when a stored value is damaged, or when a text such as a name happens to look like an encrypted value (`v1.` and many letters). Choose one way:
+
+- **Enter them again.** Start the earlier version, open the places the message names, enter the credentials once more or delete them, change a name that only looks encrypted, and update again.
+- **Give Attraccess the earlier secret too**, if you still know it. With Attraccess stopped, store it in the storage directory, then start again with `AUTH_SESSION_SECRET` as before:
+
+  ```bash
+  docker compose run --rm --no-deps -T --entrypoint sh attraccess -c \
+    'umask 077 && mkdir -p /app/storage/secrets && cat > /app/storage/secrets/previous-secrets.json \
+     && chown -R 10001:10001 /app/storage/secrets' <<'EOF'
+  [{ "kind": "session-secret", "secret": "THE-EARLIER-SECRET" }]
+  EOF
+  ```
+
+  Write a `"` in the secret as `\"` and a `\` as `\\`.
+
+### Return to the version before
+
+Stop Attraccess, restore the database **and** the storage directory from the backup you made before the update, set the old variables again and start the previous version. Everything that happened since the backup is lost.
+
+You can also restore a database backup from before the update into the new version. Attraccess then converts it again. It finds the old secret in the storage directory (`secrets/previous-secrets.json`). If that folder is missing, for example because you restored the old storage too, set `AUTH_SESSION_SECRET` once more for one start and delete it afterwards.
+
 ## Flows Now Use Devices
 
 From Attraccess 2.1 on, flows work with [devices](devices/overview.md): a Shelly, a Matter lock, a Companion PC, or a device you define yourself, an [HTTP device](devices/http-devices.md) or an [MQTT device](devices/mqtt-devices.md). Six [device nodes](flows/device-nodes.md) replace the MQTT, HTTP and Companion nodes and the nodes of plugins. The first start of 2.1 converts all flows once. It also converts flows that come from a 1.x installation.
@@ -120,7 +226,7 @@ flowchart TD
 2. **Write down every plugin node**, or take screenshots: the device, what it does, limits, and what it is connected to. These nodes are gone after the update, and their settings with them. Export the flows too, as a record to look things up in.
 3. **End all sessions and make the machines safe.** Attraccess does not switch anything during the update: a machine that is on stays on, and the flow that would switch it off may be stopped.
 4. Update the plugins together with Attraccess. Versions of the Shelly, Matter and WAGO plugins for 2.0 offer no devices. Ask the makers of other plugins for a version that does.
-5. Keep `AUTH_SESSION_SECRET` as it is. Attraccess encrypts the passwords from your old HTTP nodes with it. If it is missing while there are such passwords, the start fails and nothing is changed.
+5. Leave `AUTH_SESSION_SECRET` in place for the first start, see [Fewer environment variables](#fewer-environment-variables). Without it, the start fails and nothing is changed.
 
 ### What the update does
 
@@ -210,7 +316,9 @@ flowchart TD
 4. **Check the disk space.** The old file stays next to the new database.
 5. **Check that Attraccess may write** to the storage folder and the SQLite file. A read-only file can stop the start (`attempt to write a readonly database`).
 6. **Write down how your plugins are set up.** [Their data is not moved](#plugin-data-is-not-moved).
-7. **On balena:** first set up the [new backups](#balena-from-duplicati-to-the-restic-sidecar). The update removes Duplicati and its backup jobs, and Attraccess does not start without the new settings.
+7. **On balena:** first set up the [new backups](#balena-from-duplicati-to-the-restic-sidecar), then update to **2.0.3**, which copies the data. A newer version stops on a device that still uses SQLite.
+
+Leave `AUTH_SESSION_SECRET` and the other variables of the old version in place for the first start. Attraccess needs the old secret to read the copied data and tells you afterwards [which variables to delete](#fewer-environment-variables). The file in `sqlite-backup` still uses the old secret, so keep that value as long as you keep the file.
 
 Then load the new version as described above. Do not set `DATABASE_TYPE=sqlite`; Attraccess then refuses to start.
 
@@ -318,7 +426,7 @@ Use a **new folder** for the new backups; the two formats must not mix. The new 
 
 **3. Make a last Duplicati backup.** When balena has applied the variables, stop the service `attraccess` in the balena dashboard. Stopping it before step 2 is not enough, because applying the variables can start it again. Then run the job with **Start** in Duplicati and wait until it succeeds. This backup holds the untouched `attraccess.sqlite`. Leave `attraccess` stopped until the update.
 
-**4. Update the device** to the new release.
+**4. Update the device to version 2.0.3** and let it start once: this version copies the SQLite file. A newer release stops on a device that still uses SQLite. Update to the newest release afterwards, as described in [Update a balena device](installation/balena-update.md).
 
 **5. Check the new backup.** The log of the service `backup` shows `backups enabled: schedule …`, and Attraccess starts. Attraccess checks only that the settings are valid, not that the target works. So make a first backup right away and list it:
 

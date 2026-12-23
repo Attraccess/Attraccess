@@ -26,6 +26,7 @@ const EXPECTED_EXEMPT: Array<[Controller, string]> = [
 
 const guard = new CrossSiteWriteGuard(new Reflector(), {
   isApproved: async () => false,
+  isSetupPage: async () => false,
   servedOrigin: () => 'https://attraccess.example',
 } as unknown as ApprovedOriginsService);
 

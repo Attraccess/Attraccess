@@ -47,7 +47,7 @@ describe('a development build with TEST keys from `pnpm serve --license`', () =>
     seed: privateKey.export({ format: 'jwk' }).d as string,
     publicKey: publicKey.export({ format: 'jwk' }).x as string,
   };
-  const appConfig = { AUTH_SESSION_SECRET: 'secret', LICENSO_PUBLIC_KEY: production.publicKey } as AppConfigType;
+  const appConfig = { MAIN_SECRET: 'secret', LICENSO_PUBLIC_KEY: production.publicKey } as AppConfigType;
   let warn: jest.SpyInstance;
 
   beforeEach(() => {

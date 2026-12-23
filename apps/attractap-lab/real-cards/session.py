@@ -279,8 +279,7 @@ class Kit:
         """Append the keys the API holds now (card and pending) to keys.json for the replay check."""
         path = self.run_dir / "keys.json"
         known = json.loads(path.read_text()) if path.exists() else []
-        out = subprocess.run(["node", str(HERE / "dump-keys.mjs")], capture_output=True, text=True,
-                             env={**os.environ, "AUTH_SESSION_SECRET": os.environ["AUTH_SESSION_SECRET"]})
+        out = subprocess.run(["node", str(HERE / "dump-keys.mjs")], capture_output=True, text=True)
         if out.returncode == 0:
             for entry in json.loads(out.stdout):
                 if all(entry["hex"] != k["hex"] for k in known):

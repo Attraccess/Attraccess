@@ -15,7 +15,7 @@ If the server or the network fails, nobody can start a machine or open a door th
 ## Backups
 
 - Let the [backup](installation/backup-restore.md) run by itself every night, and copy it to another building or a cloud storage.
-- Keep `AUTH_SESSION_SECRET` with it. Without this key, all cards, readers and passwords of devices in the backup are lost.
+- Save the storage folder with it. It holds the [main secret](settings/security.md#main-secret): without it, all cards, readers and passwords of devices in the backup are lost.
 - **Restore it once** on a spare computer. A backup nobody has tried is only a hope.
 
 ## Updates

@@ -18,6 +18,8 @@
   - [Overview](installation/overview.md)
   - [Docker Compose](installation/docker-compose.md)
   - [Portainer](installation/portainer.md)
+  - [Set up a balena device](installation/balena-setup.md)
+  - [Update a balena device](installation/balena-update.md)
   - [Environment Variables](installation/environment-variables.md)
   - [License server and telemetry](installation/license-server.md)
   - [SSL Setup](installation/ssl-setup.md)

@@ -8,8 +8,8 @@ import {
   type SsoIdentityCheckBinding,
   toSsoIdentityCheckBinding,
 } from '../../identity-check/sso-identity-check-request';
-import { AppConfigType } from '../../../../config/app.config';
 import { SettingsService } from '../../../../settings/settings.service';
+import { cookieSigningSecret, mainSecretOf } from '../../../../main-secret/main-secret';
 /** Request key where redirectTo from OIDC state is attached after callback verification. */
 export const SSO_OIDC_REDIRECT_FROM_STATE_REQUEST_KEY = '_ssoOidcRedirectFromState';
 
@@ -58,7 +58,7 @@ interface OidcStateCookiePayload {
  * IdP redirects the browser back to the app — a cross-site top-level GET
  * navigation that `SameSite=Strict` would silently block.
  *
- * The cookie value is HMAC-SHA256 signed with `AUTH_SESSION_SECRET` to prevent
+ * The cookie value is HMAC-SHA256 signed with a key of the main secret to prevent
  * client-side forgery. It is single-use: cleared immediately on `verify()`.
  *
  * Cookie format:  base64url(JSON(payload)) + "." + HMAC-SHA256(data, secret)
@@ -72,12 +72,7 @@ export class OidcCookieStateStore {
     private readonly settingsService: SettingsService,
     private readonly configService: ConfigService,
   ) {
-    const appConfig = this.configService.get<AppConfigType>('app');
-    const secret = appConfig?.AUTH_SESSION_SECRET ?? '';
-    this.cookieValue = new SignedCookieValue(secret);
-    if (!secret) {
-      this.logger.error('AUTH_SESSION_SECRET is not configured — OIDC state cookies will use an empty signing key.');
-    }
+    this.cookieValue = new SignedCookieValue(cookieSigningSecret(mainSecretOf(this.configService)));
   }
 
   /**

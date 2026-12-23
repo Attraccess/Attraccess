@@ -17,7 +17,7 @@ flowchart LR
 Sie brauchen eine Domain, die auf Ihren Server zeigt, und die Ports 80 und 443 müssen aus dem Internet erreichbar sein.
 
 > [!WARNING]
-> Setzen Sie bei jedem Reverse Proxy `TRUST_PROXY=1` für Attraccess. Sonst scheinen alle Besucher [dieselbe Adresse](settings/security.md#reverse-proxies-und-die-echte-client-ip) zu haben.
+> Stellen Sie bei jedem Reverse Proxy unter **Einstellungen → Sicherheit** die **Vertrauenswürdigen Proxys** ein, meist auf `1`. Sonst scheinen alle Besucher [dieselbe Adresse](settings/security.md#reverse-proxies-und-die-echte-client-ip) zu haben.
 
 ## Option 1: Reverse Proxy (empfohlen)
 
@@ -61,13 +61,15 @@ Traefik muss im selben Docker-Netzwerk sein wie Attraccess.
 
 ### Danach
 
-Prüfen Sie, dass die **Anwendungs-URL** unter **Einstellungen → Allgemein** mit `https://` beginnt. Links in E-Mails und [Lizenzen](settings/overview.md#lizenzschlüssel) nutzen diese Adresse.
+Prüfen Sie, dass die **Anwendungs-URL** unter **Einstellungen → Allgemein** mit `https://` beginnt. Links in E-Mails und [Lizenzen](settings/overview.md#lizenzschlüssel) nutzen diese Adresse. Der Einrichtungsassistent trägt sie ein, wenn Sie Attraccess dort öffnen.
+
+Stellen Sie dann unter **Einstellungen → Sicherheit** die [vertrauenswürdigen Proxys](settings/security.md#reverse-proxies-und-die-echte-client-ip) ein.
 
 ## Option 2: Selbst-signierte Zertifikate
 
 Nur für Tests. Attraccess erstellt sich selbst ein Zertifikat, und jeder Browser warnt davor.
 
-1. Setzen Sie zuerst die **Anwendungs-URL** in Attraccess; das Zertifikat wird für ihre Domain erstellt.
+1. Setzen Sie zuerst die **Anwendungs-URL** in Attraccess; das Zertifikat wird für ihre Domain und für `localhost` erstellt. Vor der Ersteinrichtung gilt es nur für `localhost`: Starten Sie Attraccess nach der Einrichtung neu.
 2. Setzen Sie `SSL_GENERATE_SELF_SIGNED_CERTIFICATES=true` in `.env` und starten Sie Attraccess neu.
 3. Öffnen Sie Attraccess mit `https://` und bestätigen Sie die Warnung.
 

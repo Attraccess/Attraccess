@@ -11,6 +11,8 @@ jest.mock('./modules/prometheus', () => ({
   init: jest.fn(),
   handleRequest: jest.fn(),
 }));
+jest.mock('./modules/hetzner', () => ({ id: 'hetzner', label: 'Hetzner', init: jest.fn(), handleRequest: jest.fn() }));
+jest.mock('./modules/proxy', () => ({ id: 'proxy', label: 'Proxy', init: jest.fn(), handleRequest: jest.fn() }));
 
 const dns = require('./modules/dnsmasq');
 let listener;
@@ -66,6 +68,12 @@ test('honors a configured username and serves the UI', async () => {
   process.env.CONFIG_UI_USERNAME = 'operator';
   expect((await request('/', auth('operator'))).body).toContain('Config UI');
 });
+test('accepts a password with colons, and all of it', async () => {
+  process.env.CONFIG_UI_PASSWORD = 'one:two:three';
+  expect((await request('/', auth('admin', 'one:two:three'))).status).toBe(200);
+  expect((await request('/', auth('admin', 'one'))).status).toBe(401);
+  expect((await request('/', `Basic ${Buffer.from('admin').toString('base64')}`)).status).toBe(401);
+});
 test('reports missing UI assets', async () => {
   fs.readFileSync.mockImplementationOnce(() => {
     throw new Error('missing');
@@ -78,6 +86,7 @@ test.each([
   ['/app.js', 'text/javascript; charset=utf-8'],
   ['/dns.js', 'text/javascript; charset=utf-8'],
   ['/prometheus.js', 'text/javascript; charset=utf-8'],
+  ['/domain.js', 'text/javascript; charset=utf-8'],
 ])('serves authenticated asset %s with its content type', async (url, contentType) => {
   expect((await request(url, '')).status).toBe(401);
   const response = await request(`${url}?fresh=1`);
@@ -98,6 +107,8 @@ test('lists registered modules', async () => {
   expect(JSON.parse(response.body)).toEqual([
     { id: 'dnsmasq', label: 'DNS' },
     { id: 'prometheus', label: 'Metrics' },
+    { id: 'hetzner', label: 'Hetzner' },
+    { id: 'proxy', label: 'Proxy' },
   ]);
 });
 test.each(['/unknown', '/api/unknown/dnsmasq', '/api/modules/missing', '/api/modules/dnsmasq/unknown'])(

@@ -254,6 +254,23 @@ describe('dnsmasq init generates config + hosts files with sane defaults', () =>
     expect(content).toContain('address=/wild.example/10.0.0.5');
   });
 
+  it.each([
+    [[], false],
+    [[{ id: 'a', hostname: 'other.example', ip: '10.0.0.5' }], false],
+    [[{ id: 'a', hostname: '*.lab.example', ip: '10.0.0.5' }], true],
+  ])('asks upstream for the base domain unless a record answers for it: %j', (records, local) => {
+    const { mod, writes, restore } = loadModule(
+      { DNS_SERVER_ENABLED: 'true', DNS_LOCAL_DOMAIN: 'lab.example', ATTRACCESS_BASE_DOMAIN: 'lab.example' },
+      { files: { '/data/dns-records.json': JSON.stringify(records) } },
+    );
+    mod.init();
+    restore();
+
+    const content = writes[Object.keys(writes).find((p) => p.endsWith('records.conf'))];
+    expect(content.includes('local=/lab.example/')).toBe(local);
+    expect(content).toContain('domain=lab.example');
+  });
+
   it('skips startup entirely when DNS_SERVER_ENABLED is not truthy', () => {
     const { mod, writes, restore } = loadModule({ DNS_SERVER_ENABLED: 'false' });
     mod.init();

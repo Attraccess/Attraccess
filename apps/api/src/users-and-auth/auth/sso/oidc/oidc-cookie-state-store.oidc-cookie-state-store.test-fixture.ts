@@ -36,7 +36,7 @@ function buildModule(urlOverride?: string | null, secretOverride = 'test-secret'
       {
         provide: ConfigService,
         useValue: {
-          get: jest.fn().mockReturnValue({ AUTH_SESSION_SECRET: secretOverride }),
+          get: jest.fn().mockReturnValue({ MAIN_SECRET: secretOverride }),
         },
       },
     ],

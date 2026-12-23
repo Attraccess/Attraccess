@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import {
@@ -7,6 +9,8 @@ import {
   SUPPORTED_DATABASE_TYPES,
   describeLocation,
   isLocalHost,
+  loadEnvironmentFile,
+  REPOSITORY_ENV_FILE,
   parseDatabaseType,
   postgresProvider,
   resolveDatabaseProvider,
@@ -17,7 +21,7 @@ import { createTestDatabase, skipWithoutPostgres } from './lib/test-postgres.mjs
 
 const provider = path.resolve('apps/api/scripts/lib/database-provider.mjs');
 const seed = path.resolve('apps/api/scripts/seed-dev-user.mjs');
-const reencrypt = path.resolve('apps/api/scripts/reencrypt-card-keys.mjs');
+const mainSecret = path.resolve('apps/api/scripts/main-secret.mjs');
 const cleanEnv = (extra) => ({ PATH: process.env.PATH, ...extra });
 
 test('defaults to postgres, accepts it case-insensitively and rejects everything else by name', () => {
@@ -131,16 +135,28 @@ test('the provider CLI validates DATABASE_TYPE for the shell setup scripts', () 
   assert.match(bad.stderr, /Unsupported DATABASE_TYPE "oracle"/);
 });
 
-test('the seed and re-encryption commands refuse an unsupported DATABASE_TYPE before touching any database', () => {
+test('the seed and main secret commands refuse an unsupported DATABASE_TYPE before touching any database', () => {
   const env = cleanEnv({
     DATABASE_TYPE: 'oracle',
     DATABASE_URL: 'postgres://u:p@127.0.0.1:1/none',
-    OLD_AUTH_SESSION_SECRET: 'old',
-    NEW_AUTH_SESSION_SECRET: 'new',
   });
-  for (const script of [seed, reencrypt]) {
-    const result = spawnSync(process.execPath, [script], { env, encoding: 'utf8' });
+  for (const args of [[seed], [mainSecret, 'change']]) {
+    const result = spawnSync(process.execPath, args, { env, encoding: 'utf8' });
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /Unsupported DATABASE_TYPE "oracle"/);
   }
+});
+
+test('operator commands read the .env of a source checkout, as the API does', (t) => {
+  assert.ok(existsSync(path.join(path.dirname(REPOSITORY_ENV_FILE), 'pnpm-workspace.yaml')));
+  assert.equal(path.basename(REPOSITORY_ENV_FILE), '.env');
+  const directory = mkdtempSync(path.join(tmpdir(), 'env-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const file = path.join(directory, '.env');
+  const env = { MAIN_SECRET_DIR: '/already/set' };
+  loadEnvironmentFile(env, file);
+  assert.deepEqual(env, { MAIN_SECRET_DIR: '/already/set' });
+  writeFileSync(file, 'STORAGE_ROOT="/data/storage"\nMAIN_SECRET_DIR=/from/file\n');
+  loadEnvironmentFile(env, file);
+  assert.deepEqual(env, { MAIN_SECRET_DIR: '/already/set', STORAGE_ROOT: '/data/storage' });
 });

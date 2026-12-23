@@ -21,6 +21,10 @@ exit_on_signals
 configure_restic || fail "BACKUP_REPOSITORY is not set"
 connect_database
 wait_for_postgres
+# The setup service of the balena stack kept a dump from before an update (docker/setup/README.md). It is no longer needed
+# once a backup holds the converted database, so this is checked before the dump below.
+converted=$(PGOPTIONS="-c search_path=\"${DATABASE_SCHEMA:-public}\"" psql -X -A -t -d "$PG_URL" -c \
+  "SELECT count(*) FROM setting WHERE parent = 'system' AND key = 'main_secret_check'" 2>/dev/null) || converted=0
 log "dumping the database"
 remove_dump
 pg_dump --format=custom --no-owner --dbname="$PG_URL" --file="$DUMP_FILE.partial"
@@ -28,6 +32,16 @@ mv "$DUMP_FILE.partial" "$DUMP_FILE"
 
 log "checking the restic repository"
 open_repository
+
+# The newest snapshot at the first run after an update is the way back: the retention below never removes it.
+if [ -d "$STATE_DIR/before-update" ] && [ ! -e "$STATE_DIR/before-update/tagged" ]; then
+  if restic tag --host "$RESTIC_HOST" --add before-update latest; then
+    log "the last backup before the update is kept (tag before-update)"
+    touch "$STATE_DIR/before-update/tagged"
+  else
+    log "WARNING: the last backup before the update could not be marked; the retention may remove it"
+  fi
+fi
 
 paths="$DUMP_DIR"
 [ -d "$DATA_DIR" ] && paths="$paths $DATA_DIR"
@@ -48,8 +62,14 @@ remove_dump
 # counts as failed, so BackupFailed fires, but BackupTooOld does not while snapshots keep arriving).
 set_state last_success "$(date +%s)"
 
+if [ "$converted" = 1 ] && [ -d "$STATE_DIR/before-update" ]; then
+  rm -rf "$STATE_DIR/before-update"
+  log "removed the dump from before the update: this backup replaces it"
+fi
+
 log "applying the retention policy"
 restic forget --prune --host "$RESTIC_HOST" --tag attraccess \
+  --keep-tag before-update \
   --keep-daily "${BACKUP_KEEP_DAILY:-7}" \
   --keep-weekly "${BACKUP_KEEP_WEEKLY:-4}" \
   --keep-monthly "${BACKUP_KEEP_MONTHLY:-6}"

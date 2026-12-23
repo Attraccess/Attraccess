@@ -1,3 +1,4 @@
+import { SERVER_SETTINGS_DEFAULTS } from '../../settings/server-settings';
 import { Test, TestingModule } from '@nestjs/testing';
 import { ConfigService } from '@nestjs/config';
 import * as fs from 'fs/promises';
@@ -25,7 +26,6 @@ describe('FileStorageService', () => {
       root: '/fake/storage/path',
       serveRoot: '/cdn',
     },
-    maxFileSize: 5 * 1024 * 1024, // 5MB
     allowedMimeTypes: ['image/jpeg', 'image/png', 'image/webp'] as AllowedMimeType[],
   };
 
@@ -221,7 +221,7 @@ describe('FileStorageService', () => {
 
     it('should throw error when file exceeds max size', async () => {
       await expect(
-        service.saveFile({ ...jpeg, size: mockStorageConfig.maxFileSize + 1 }, subDirectory),
+        service.saveFile({ ...jpeg, size: SERVER_SETTINGS_DEFAULTS.maxFileSizeBytes + 1 }, subDirectory),
       ).rejects.toThrow(FileUploadValidationError);
     });
 

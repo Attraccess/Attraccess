@@ -150,7 +150,6 @@ describe('audit recorded by the owning services, without the HTTP layer', () => 
         new EventEmitter2(),
         {} as never,
         {} as never,
-        {} as never,
       );
 
       await new AttractapPairingController(pairing, registry as never).revoke(9, req);

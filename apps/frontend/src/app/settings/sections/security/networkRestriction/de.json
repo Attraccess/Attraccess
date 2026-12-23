@@ -23,10 +23,10 @@
   },
   "source": {
     "label": "Adressquelle",
-    "hint": "Hinter einem Reverse Proxy setzen Sie TRUST_PROXY (Client-Adresse) oder lassen Sie den Proxy einen Header senden.",
+    "hint": "Hinter einem Reverse Proxy tragen Sie ihn auf dieser Seite unter „Vertrauenswürdige Proxys“ ein (Client-Adresse) oder lassen Sie den Proxy einen Header senden.",
     "client": {
       "label": "Client-Adresse",
-      "description": "Die Adresse, die der Server für die Anfrage ermittelt. Berücksichtigt TRUST_PROXY."
+      "description": "Die Adresse, die der Server für die Anfrage ermittelt. Berücksichtigt die vertrauenswürdigen Proxys auf dieser Seite."
     },
     "header": {
       "label": "Request-Header",

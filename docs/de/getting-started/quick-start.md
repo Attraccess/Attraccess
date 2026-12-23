@@ -31,8 +31,6 @@ services:
     volumes:
       - attraccess-storage:/app/storage
     environment:
-      - AUTH_SESSION_SECRET=bitte-aendern-sie-diesen-wert
-      - ATTRACCESS_URL=http://localhost:3000
       - DATABASE_URL=postgres://attraccess:bitte-aendern-sie-dieses-passwort@postgres:5432/attraccess
     depends_on:
       postgres:
@@ -60,12 +58,9 @@ volumes:
 ```
 
 > [!WARNING]
-> Ersetzen Sie vor dem ersten Start die beiden Platzhalter:
->
-> - `bitte-aendern-sie-diesen-wert`: ein langer zufälliger Text. Er schützt Anmeldungen und gespeicherte Geheimnisse. Bewahren Sie ihn sicher auf und ändern Sie ihn später nicht.
-> - `bitte-aendern-sie-dieses-passwort`: ein Passwort für die Datenbank, **an beiden Stellen dasselbe**. Verwenden Sie nur Buchstaben und Ziffern. Nach dem ersten Start lässt es sich hier nicht mehr ändern.
->
-> `openssl rand -hex 32` erzeugt für beide einen guten Wert.
+> Ersetzen Sie vor dem ersten Start `bitte-aendern-sie-dieses-passwort`: ein Passwort für die Datenbank, **an beiden Stellen dasselbe**. Verwenden Sie nur Buchstaben und Ziffern, zum Beispiel aus `openssl rand -hex 24`. Nach dem ersten Start lässt es sich hier nicht mehr ändern.
+
+Alles andere stellen Sie im Browser ein. Beim ersten Start erzeugt Attraccess sein [Hauptgeheimnis](settings/security.md#hauptgeheimnis) im Volume `attraccess-storage`. Sichern Sie dieses Volume zusammen mit der Datenbank.
 
 ## 3. Starten
 
