@@ -168,6 +168,7 @@
     "loading": "Es wird geprüft, wer betroffen ist …",
     "loadFailed": "Es konnte nicht geprüft werden, wer betroffen ist. Bis dahin kann der Anbieter nicht gelöscht werden.",
     "retry": "Erneut versuchen",
+    "alreadyDeleted": "Dieser Anbieter wurde bereits gelöscht.",
     "choiceRequired": "Inzwischen haben Benutzer Rollen von diesem Anbieter erhalten. Bitte wählen Sie, was damit geschieht.",
     "affected": {
       "one": "{{count}} Benutzer hat Rollen von diesem Anbieter. Was soll mit diesen Rollen geschehen?",

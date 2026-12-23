@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   impact: vi.fn(),
   mutateAsync: vi.fn(),
   success: vi.fn(),
+  warning: vi.fn(),
   error: vi.fn(),
   licenseRefusal: vi.fn((_error: unknown) => false),
 }));
@@ -24,7 +25,12 @@ vi.mock('@attraccess/react-query-client', async () => {
   };
 });
 vi.mock('../../../components/toastProvider', () => ({
-  useToastMessage: () => ({ success: mocks.success, error: mocks.error, licenseRefusal: mocks.licenseRefusal }),
+  useToastMessage: () => ({
+    success: mocks.success,
+    warning: mocks.warning,
+    error: mocks.error,
+    licenseRefusal: mocks.licenseRefusal,
+  }),
 }));
 
 const impact = (affectedUserCount: number, overrides: object = {}) => ({
@@ -50,6 +56,7 @@ describe('DeleteSSOProviderModal', () => {
     mocks.impact.mockReset().mockResolvedValue(impact(3));
     mocks.mutateAsync.mockReset().mockResolvedValue(undefined);
     mocks.success.mockReset();
+    mocks.warning.mockReset();
     mocks.error.mockReset();
     onClose.mockReset();
   });
@@ -131,6 +138,24 @@ describe('DeleteSSOProviderModal', () => {
     expect(confirm()).toBeDisabled();
     expect(onClose).not.toHaveBeenCalled();
     expect(mocks.error).not.toHaveBeenCalled();
+  });
+
+  it.each(['loading the number', 'deleting'])('closes when %s finds the provider already deleted', async (when) => {
+    const gone = Object.assign(new Error('Not Found'), { status: 404 });
+    mocks.impact.mockResolvedValue(impact(0));
+    if (when === 'deleting') mocks.mutateAsync.mockRejectedValueOnce(gone);
+    else mocks.impact.mockRejectedValue(gone);
+    open();
+
+    if (when === 'deleting') {
+      await waitFor(() => expect(confirm()).toBeEnabled());
+      await userEvent.click(confirm());
+    }
+
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(mocks.warning).toHaveBeenCalledWith({ title: 'This provider had already been deleted.' });
+    expect(mocks.error).not.toHaveBeenCalled();
+    expect(mocks.success).not.toHaveBeenCalled();
   });
 
   it('stays open and reports other failures', async () => {

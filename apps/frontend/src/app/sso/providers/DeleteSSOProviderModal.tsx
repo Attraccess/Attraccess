@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
   Button,
@@ -38,7 +38,7 @@ interface Props {
 export function DeleteSSOProviderModal({ provider, onClose }: Readonly<Props>) {
   const { t } = useTranslations({ en, de });
   const queryClient = useQueryClient();
-  const { success, error: showError, licenseRefusal } = useToastMessage();
+  const { success, warning, error: showError, licenseRefusal } = useToastMessage();
   const [handling, setHandling] = useState<RoleHandling | null>(null);
   const [rolesAppeared, setRolesAppeared] = useState(false);
 
@@ -53,6 +53,17 @@ export function DeleteSSOProviderModal({ provider, onClose }: Readonly<Props>) {
 
   const deleteProvider = useDeleteOneSsoProvider();
 
+  // deleted by someone else: there is nothing left to ask, and the list behind the dialog is out of date
+  const closeAsGone = useCallback(async () => {
+    warning({ title: t('deleteModal.alreadyDeleted') });
+    onClose();
+    await queryClient.invalidateQueries();
+  }, [onClose, queryClient, t, warning]);
+  const isGone = (impact.error as ApiError | null)?.status === 404;
+  useEffect(() => {
+    if (isGone) void closeAsGone();
+  }, [isGone]); // eslint-disable-line react-hooks/exhaustive-deps -- once, not on every new callback identity
+
   const handleDelete = async () => {
     if (!data) return;
     // assignments of deleted accounts only: nobody's access changes, so they are kept without asking
@@ -63,7 +74,9 @@ export function DeleteSSOProviderModal({ provider, onClose }: Readonly<Props>) {
         query: { roleHandling: mustChoose ? (handling ?? undefined) : unaskedHandling },
       });
     } catch (error) {
-      if ((error as ApiError).status === 409) {
+      if ((error as ApiError).status === 404) {
+        await closeAsGone();
+      } else if ((error as ApiError).status === 409) {
         setHandling(null);
         setRolesAppeared(true);
         await impact.refetch();

@@ -168,6 +168,7 @@
     "loading": "Checking who is affected…",
     "loadFailed": "Could not check who is affected. The provider cannot be deleted until this is known.",
     "retry": "Try again",
+    "alreadyDeleted": "This provider had already been deleted.",
     "choiceRequired": "Users received roles from this provider in the meantime. Please choose what happens to them.",
     "affected": {
       "one": "{{count}} user holds roles from this provider. What should happen to these roles?",
