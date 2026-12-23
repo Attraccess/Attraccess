@@ -358,6 +358,34 @@ int main(int argc, char **argv)
     assert(maintain("FINISH_MAINTENANCE", ",\"maintenanceId\":" + maintenanceId)["success"] == true);
     assert(maintain("FINISH_MAINTENANCE", ",\"maintenanceId\":" + maintenanceId)["error"] == "MAINTENANCE_ALREADY_FINISHED");
     assert(cnc()["isUnderMaintenance"] == false && cnc()["status"] == "free");
+    // ATT-1760: the first end of a session on the CNC fails, the next try ends it, and so does a forced one at once.
+    const auto startCnc = [&]() {
+        startReply.clear();
+        exchange(R"({"data":{"type":"START_RESOURCE_USAGE_SESSION","payload":{"resourceId":1,"requestId":5}}})");
+        return cnc()["ownUsageSession"]["id"].as<uint32_t>();
+    };
+    const auto stopCnc = [&](uint32_t usageId, const char *more = "") {
+        stopReply.clear();
+        exchange((R"({"data":{"type":"STOP_RESOURCE_USAGE_SESSION","payload":{"resourceId":1,"requestId":6,"usageId":)" +
+                  std::to_string(usageId) + more + "}}}").c_str());
+    };
+    for (const char *next : {"", ",\"force\":true"}) {
+        const uint32_t cncSession = startCnc();
+        assert(cncSession != 0);
+        stopCnc(cncSession);
+        assert(stopError() == "SESSION_END_DEVICE_FAILED" && stopReply["data"]["payload"]["requestId"] == 6);
+        const auto failure = stopReply["data"]["payload"]["failure"];
+        assert(failure["kind"] == "no-answer" && failure["usageId"].as<uint32_t>() == cncSession);
+        assert(failure["canForceEnd"] == true && failure["canContactManager"] == true);
+        assert(cnc()["ownUsageSession"]["id"].as<uint32_t>() == cncSession);
+        exchange((R"({"data":{"type":"CONTACT_MACHINE_MANAGER","payload":{"resourceId":1,"requestId":8,"usageId":)" +
+                  std::to_string(cncSession) + "}}}").c_str());
+        assert(received["data"]["type"] == "CONTACT_MACHINE_MANAGER" && received["data"]["payload"]["requestId"] == 8);
+        assert(received["data"]["payload"]["success"] == true);
+        stopCnc(cncSession, next);
+        assert(stopReply["data"]["payload"]["success"] == true);
+        assert((stopReply["data"]["payload"]["endedDespite"] == "forced") == (*next != 0));
+    }
     State::setDefaultLanguage("de");
     Display::setDeviceName("Operator Gerät");
     State::setDefaultLanguage("de"); Display::loop(); lv_timer_handler();

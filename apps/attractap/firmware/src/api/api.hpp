@@ -56,6 +56,7 @@ protected:
     // READER_AUTHENTICATED capabilities.maintenance (ATT-1567).
     bool serverSupportsMaintenance = false;
     std::function<void(const MaintenanceAnswer &)> maintenanceAnswerCallback;
+    std::function<void(uint32_t, const std::string &)> contactManagerAnswerCallback;
     std::atomic<uint32_t> usageStatsRequestId{0};
     std::function<void(const UsageStats &)> usageStatsCallback;
     std::atomic<uint32_t> balanceRequestId{0};
@@ -263,7 +264,13 @@ public:
 #endif
     // usageId 0 ends the card holder's own session; otherwise force-stops that session. A non-empty
     // `maintenanceReason` ("Is the machine OK?") makes the server file a maintenance request once the session ended.
-    void stopResourceUsageSession(uint32_t resourceId, uint32_t usageId = 0, const char *maintenanceReason = nullptr);
+    // `force` ends it although a device of the machine does not confirm it (ATT-1760).
+    void stopResourceUsageSession(uint32_t resourceId, uint32_t usageId = 0, const char *maintenanceReason = nullptr,
+                                  bool force = false);
+    // Tells the people who manage the machine that this session cannot be ended (handlers/device-failure.cpp). Returns
+    // the request id; the answer brings it back with an error code, which is empty when the message was sent.
+    uint32_t contactMachineManager(uint32_t resourceId, uint32_t usageId);
+    void setContactManagerAnswerCallback(std::function<void(uint32_t, const std::string &)> callback) { contactManagerAnswerCallback = std::move(callback); }
     // "Report a problem"
     void createMaintenanceRequest(uint32_t resourceId, const char *reason);
     // Maintenance, problem reports and faults (ATT-1567), handlers/maintenance.cpp. Each returns its request id; the
@@ -373,6 +380,11 @@ private:
     bool sendMessage(const char *type, JsonObject payload, uint32_t messageId = 0);
     void logSendingEvent(const char *type);
     void readBlockReason(JsonVariantConst reason, ActionResult &out);
+    // What a refused action says beyond its code: the plugin's reason, or what a device did (handlers/device-failure.cpp).
+    void readFailureDetails(JsonObjectConst payload, ActionResult &out);
+    static EndedDespite readEndedDespite(JsonVariantConst value);
+    // Acknowledges and handles the answer to contactMachineManager(); false for any other event.
+    bool handleContactManagerAnswer(const char *type);
     void onUiSlotUpdate(JsonObject data);
     void onUiStepRequest(JsonObject data);
     void onUiStepCancel(JsonObject data);

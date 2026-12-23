@@ -98,6 +98,16 @@ int main(int argc, char **argv)
         std::cout << "PASS ATT-1569 sessions at the reader\n";
         return 0;
     }
+    if (argc > 1 && std::string(argv[1]) == "--end-failure") {
+        // ATT-1760 and ATT-1764 on the test clock: ends and starts of a session that a device did not carry out.
+        ReaderWorkflow workflow(argc > 2 ? argv[2] : "");
+        hostFreezeMillis();
+        workflow.boot();
+        workflow.testSessionEndFailure();
+        std::filesystem::remove_all(workflow.storage);
+        std::cout << "PASS ATT-1760 session ends that a device did not carry out\n";
+        return 0;
+    }
     if (argc > 1 && std::string(argv[1]) == "--manage") {
         // ATT-1567: maintenance, problem reports and faults at the reader.
         ReaderWorkflow workflow(argc > 2 ? argv[2] : "");

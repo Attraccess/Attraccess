@@ -208,7 +208,7 @@ bool DemoWebsocket::isOwnEndedSession(uint32_t usageId) const
                        [this, usageId](const auto &ended) { return ended.first == usageId && ended.second == _currentUser; });
 }
 
-void DemoWebsocket::handleStopSession(uint32_t resourceId, uint32_t usageId, bool maintenanceRequested)
+void DemoWebsocket::handleStopSession(uint32_t resourceId, uint32_t usageId, bool maintenanceRequested, bool force)
 {
     if (resourceId == ELSEWHERE_RESOURCE_ID)
     {
@@ -254,12 +254,19 @@ void DemoWebsocket::handleStopSession(uint32_t resourceId, uint32_t usageId, boo
         return;
     }
 
+    if (force && !_currentCanManage)
+    {
+        respondActionError("STOP_RESOURCE_USAGE_SESSION", "NOT_ALLOWED_TO_FORCE_END");
+        return;
+    }
+    if (!force && refuseFirstEnd(resourceId, *target)) return;
+
     const DemoSession ended = *target;
     sessions->erase(target);
-    respondStopped(ended, maintenanceRequested);
+    respondStopped(ended, maintenanceRequested, force);
 }
 
-void DemoWebsocket::respondStopped(const DemoSession &session, bool maintenanceRequested)
+void DemoWebsocket::respondStopped(const DemoSession &session, bool maintenanceRequested, bool forced)
 {
     JsonDocument doc;
     doc["event"] = "EVENT";
@@ -269,6 +276,7 @@ void DemoWebsocket::respondStopped(const DemoSession &session, bool maintenanceR
     payload["requestId"] = _actionRequestId;
     payload["endedOwnSession"] = isOwnSession(session);
     if (maintenanceRequested) payload["maintenanceRequestFiled"] = true;
+    if (forced) payload["endedDespite"] = "forced";
     const auto elapsed = time(nullptr) - session.startEpoch;
     payload["durationSeconds"] = elapsed > 0 ? elapsed : 0;
     rememberEnded(session);

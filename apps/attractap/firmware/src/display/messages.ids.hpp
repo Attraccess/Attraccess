@@ -363,6 +363,11 @@ enum class Message {
     NoIntroducerAskTeamShort, AlsoFaulty, SessionLasts, RunningInText, IdleInText, AboutThisResource, MaintenanceHeading, FaultsHeading,
     MaintenanceAndFaultsHeading, WeekdayAndTime, StartedAt, FurtherFault, FurtherFaults,
     RatePerUnit,
+    SessionNotEnded, EndNoAnswer, EndRefused, EndUnconfirmed, EndStepFailed, SessionNotStarted, StartNoAnswer,
+    StartRefused, StartUnconfirmed, StartStepFailed, FailedDevice, FailureReason, ContactManager, ContactingManager,
+    ManagerContacted, NoManagerToContact, TooManyMessages, ManagerNotContacted, ForceEnd, ForceEndTitle, ForceEndHint,
+    ErrorNotAllowedToForceEnd, MachineMayStillBeOn, DespiteMaintenanceStarted, DespiteMaintenanceActive,
+    DespiteMaintenanceRequested, DespiteRequestFailed,
     Count
 };
 struct Entry { Message id; const char *de; const char *en; };

@@ -110,6 +110,9 @@ void Application::reportActionFailure(const API::ActionResult &result, uint32_t 
     this->showProjectNotChanged(result.error == "NoOwnActiveSessionError" ? FirmwareI18n::Message::ErrorSwitchSessionGone
                                                                           : FirmwareI18n::Message::ErrorSwitchSessionChanged,
                                 returnToList);
+  } else if (result.error == "START_DEVICE_FAILED") {
+    this->logger.errorf("Action failed: %s", result.error.c_str());
+    this->showStartFailure(result.failure, returnToList);
   } else if (result.error == "START_BLOCKED" && !result.blockTitle.empty()) {
     // A plugin refused the start: its own words, and only those, as a full-screen warning.
     this->beeper.errorBeep();
