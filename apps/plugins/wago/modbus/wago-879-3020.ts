@@ -33,7 +33,7 @@ const information = (
  * Measurement IDs a new built-in 879-3020 meter enables; its other registers are added disabled. Kept
  * outside the profile so profile versions and custom copies (`duplicateProfile`) stay unchanged.
  * The total `current` register (0x500A) is not in the set: on the one tested meter it stayed at 0 A under load in
- * November and December 2026 while L1-L3 showed current (docs/en/plugins/wago/879-3020-modbus-rtu.md). Leaving it out
+ * November and December 2026 while L1-L3 showed current (records in ticket ATT-987). Leaving it out
  * costs one more Modbus request per poll.
  */
 export const WAGO_879_3020_DEFAULT_ENABLED: readonly string[] = Object.freeze([

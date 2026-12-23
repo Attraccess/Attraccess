@@ -3,7 +3,7 @@
 This implementation provides configurable Modbus TCP and POSIX RTU acquisition and
 binary named actions. WAGO 879-3020 (4PS) is the only predefined device profile.
 Its complete read-only register map follows the WAGO meter manual. See
-[setup and evidence](../../../../docs/en/plugins/wago/879-3020-modbus-rtu.md).
+[meter setup](../../../../docs/en/plugins/wago/879-3020-modbus-rtu.md).
 Communication evidence does not qualify loaded energy accuracy or every physical assembly.
 
 ## Configuration
@@ -211,7 +211,7 @@ always match the actual meter. The previous 879-3000 and unverified
 879-3000/879-1300 catalog entries have been removed. Custom profiles remain available.
 
 One 879-3020 has been read under load, and its RS-485 cable has been unplugged and
-reconnected (`docs/en/plugins/wago/879-3020-modbus-rtu.md`). Still open: power and
+reconnected (records in ticket ATT-987). Still open: power and
 energy accuracy, other meters and meter models, and TCP hardware. One tested set and
 integrated software checks do not establish those broader claims.
 

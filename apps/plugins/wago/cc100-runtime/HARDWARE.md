@@ -1,7 +1,7 @@
 # CC100 Digital Hardware Contract
 
 Status: implemented, **not production-ready and not qualified for physical use**.
-Single hardware tests are listed in `docs/en/plugins/wago/production-support.md`;
+Records of single hardware tests are in ticket ATT-987;
 they do not validate this whole contract. Software evidence applies only to its
 recorded source snapshot, not later security revisions. Do not operate production
 equipment with this artifact. No runtime behavior is safety-rated.

@@ -150,8 +150,8 @@ the state file (default `/var/lib/attraccess-wago/state.json`). Keep separate st
 paths for separate simulator instances.
 
 This suite does not prove the browser UI, RabbitMQ management provisioning, or
-physical CC100 behavior. Hardware tests are recorded separately, in
-`docs/en/plugins/wago/production-support.md`.
+physical CC100 behavior. Hardware acceptance remains ATT-984; records of single hardware
+tests are in ATT-987.
 
 ### Verified cross-branch integration (2026-09-05)
 
