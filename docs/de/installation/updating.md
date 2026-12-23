@@ -318,7 +318,7 @@ Auf die Abschlusszeile folgt eine Zeile je Tabelle. Davor protokolliert `Databas
 
 Versionen mit dem [Lizenzserver](installation/license-server.md) nehmen nach dem Update von selbst Kontakt zu `https://license.attraccess.com` auf: Die Instanz registriert sich im Hintergrund und sendet täglich einen Telemetriebericht mit Zahlen, Summen und Installationsangaben, gespeichert mit der URL der Instanz (nicht anonym; siehe [Datenschutz / DSGVO](installation/license-server.md#datenschutz-dsgvo)). Dafür muss niemand etwas tun.
 
-Um **vor** dem Update zu widersprechen, setzen Sie eine dieser Variablen für den ersten Start mit der neuen Version. Attraccess übernimmt die Wahl nach **Einstellungen → Allgemein** und bittet Sie danach, die Variable zu löschen, siehe [Weniger Umgebungsvariablen](#weniger-umgebungsvariablen):
+Um **vor** dem Update zu widersprechen, tragen Sie zuerst die Variablen in Ihre Konfiguration ein:
 
 ```bash
 LICENSE_SERVER_ENABLED=false   # gar kein Kontakt
@@ -326,7 +326,7 @@ LICENSE_SERVER_ENABLED=false   # gar kein Kontakt
 TELEMETRY_ENABLED=false        # Lizenzsynchronisierung bleibt, keine Telemetrie
 ```
 
-Beides können Sie auch später unter **Einstellungen → Allgemein** ändern. Von Hand eingefügte Schlüssel bleiben **manuell** und werden nie angetastet.
+Von Hand eingefügte Schlüssel bleiben **manuell** und werden nie angetastet.
 
 ## Docker Compose
 

@@ -316,7 +316,7 @@ The completion line is followed by one line per table. Before that, `DatabaseSta
 
 Versions with the [license server](installation/license-server.md) contact `https://license.attraccess.com` by themselves after the upgrade: the instance registers in the background and sends a daily telemetry report with counts, totals and install facts, stored with the instance URL (not anonymous; see [Privacy / GDPR](installation/license-server.md#privacy-gdpr)). Nobody has to do anything for this to start.
 
-To opt out **before** updating, add one of these variables for the first start with the new version. Attraccess copies the choice to **Settings → General** and then asks you to delete the variable, see [Fewer environment variables](#fewer-environment-variables):
+To opt out **before** updating, add the variables to your configuration first:
 
 ```bash
 LICENSE_SERVER_ENABLED=false   # no contact at all
@@ -324,7 +324,7 @@ LICENSE_SERVER_ENABLED=false   # no contact at all
 TELEMETRY_ENABLED=false        # license sync stays, no telemetry
 ```
 
-You can also change both later under **Settings → General**. Keys you pasted stay **manual** and are never touched.
+Keys you pasted stay **manual** and are never touched.
 
 ## Docker Compose
 
