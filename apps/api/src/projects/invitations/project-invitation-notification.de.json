@@ -1,0 +1,5 @@
+{
+  "title": "Sie wurden zu {project} eingeladen",
+  "body": "{inviter} hat Sie eingeladen, dem Projekt {project} beizutreten.",
+  "fallbackInviter": "Ein Projektbesitzer"
+}
