@@ -7,7 +7,7 @@ export function InstalledFromFileBadge() {
   return (
     <Tooltip>
       <TooltipTrigger tabIndex={0}>
-        <Chip variant="soft" color="default" data-cy="plugin-installed-from-file">
+        <Chip variant="soft" color="default" className="whitespace-nowrap" data-cy="plugin-installed-from-file">
           {t('installedFromFile.label')}
         </Chip>
       </TooltipTrigger>

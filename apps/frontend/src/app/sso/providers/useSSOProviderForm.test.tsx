@@ -479,7 +479,9 @@ it('shows pending setup before save and copies the protocol-specific callback af
   copy();
   expect(state.success).toHaveBeenLastCalledWith('https://api.example/api/auth/sso/SAML/8/callback');
   expect(screen.queryByText('authentikRedirectRegex')).toBeNull();
-  // The help pages of this installation, in the user's language.
+  // The help pages of this installation, in the user's language, and in a new tab: the app's router would otherwise
+  // take over the same-origin address and show "Page not found".
+  for (const link of screen.getAllByRole('link')) expect(link).toHaveAttribute('target', '_blank');
   expect(screen.getByRole('link', { name: 'docsSsoProviders' })).toHaveAttribute(
     'href',
     'https://api.example/docs/#/de/user-management/sso-overview',
