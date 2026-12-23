@@ -16,9 +16,9 @@ import { createSecureContext, getCACertificates, type SecureContext } from 'node
 import type { z } from 'zod';
 import {
   SidecarAbortedError,
-  SidecarClientError,
   SidecarRequestError,
   SidecarTimeoutError,
+  SidecarUnavailableError,
   UNCERTAIN_HINT,
   classifyHttpFailure,
   classifyNetworkError,
@@ -58,6 +58,8 @@ export function trustedAuthorities(caCertificate?: string | null): string[] {
   return caCertificate ? [...getCACertificates('default'), caCertificate] : [];
 }
 
+class OversizedResponse extends Error {}
+
 function readLimited(res: IncomingMessage, limit: number): Promise<string> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
@@ -65,8 +67,9 @@ function readLimited(res: IncomingMessage, limit: number): Promise<string> {
     res.on('data', (chunk: Buffer) => {
       size += chunk.length;
       if (size > limit) {
-        res.destroy();
-        reject(new SidecarRequestError('The Matter sidecar answered with an oversized response.'));
+        // Rejected first: destroying the response fails the request too, which would say "not reachable" instead.
+        setImmediate(() => res.destroy());
+        reject(new OversizedResponse());
         return;
       }
       chunks.push(chunk);
@@ -156,12 +159,14 @@ export class SidecarHttpClient {
     } catch {
       throw new SidecarRequestError('The Matter sidecar answered with something that is not JSON.', {
         code: 'invalid_response',
+        errorCause: 'response_not_json',
       });
     }
     const checked = operation.response.safeParse(json);
     if (!checked.success) {
       throw new SidecarRequestError('The Matter sidecar answered with a response that violates the contract.', {
         code: 'invalid_response',
+        errorCause: 'response_contract',
       });
     }
     return checked.data as OperationResponse<Id>;
@@ -208,6 +213,17 @@ export class SidecarHttpClient {
       };
       const networkFailure = (error: unknown) =>
         classifyNetworkError(error, correlationId, uncertain() ? 'uncertain' : undefined);
+      // Like a connection that broke off: the answer is lost, so a physical operation may have had its effect.
+      const oversized = () =>
+        new SidecarUnavailableError(
+          `The Matter sidecar answered with an oversized response.${uncertain() ? ` ${UNCERTAIN_HINT}` : ''}`,
+          {
+            code: 'network',
+            errorCause: 'response_too_large',
+            correlationId,
+            ...(uncertain() ? { outcome: 'uncertain' as const, retryable: false } : {}),
+          },
+        );
       const req = send(
         `${this.endpoint.origin}${this.endpoint.prefix}${path}`,
         { method, headers, agent: false, ...this.tlsOptions },
@@ -228,7 +244,7 @@ export class SidecarHttpClient {
                 ),
               );
             },
-            (error) => finish(() => reject(error instanceof SidecarClientError ? error : networkFailure(error))),
+            (error) => finish(() => reject(error instanceof OversizedResponse ? oversized() : networkFailure(error))),
           );
         },
       );
@@ -254,6 +270,7 @@ export class SidecarHttpClient {
           reject(
             new SidecarTimeoutError(physical ? `The request timed out. ${UNCERTAIN_HINT}` : 'The request timed out.', {
               correlationId,
+              errorCause: 'timeout',
               ...(physical ? { outcome: 'uncertain' as const } : {}),
             }),
           ),
