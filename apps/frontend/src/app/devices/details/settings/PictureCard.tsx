@@ -8,10 +8,12 @@ import {
 import { Button, ConfirmableButton } from '@attraccess/plugins-frontend-ui';
 import { Card } from '@heroui/react';
 import { Trash2Icon, UploadIcon } from 'lucide-react';
-import { useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
+import { FocusAfterClose } from '../../../../components/FocusAfterClose';
 import { useToastMessage } from '../../../../components/toastProvider';
 import { getApiErrorMessage } from '../../../../utils/apiError';
 import { DeviceThumbnail } from '../../shared/DeviceThumbnail';
+import { useAwaitedPicture } from '../../shared/useAwaitedPicture';
 import { useRefreshDevices } from '../../shared/useRefreshDevices';
 import { MAX_FILE_SIZE } from '../../../../components/imageUpload';
 import { useDetailsTranslations } from '../useDetailsTranslations';
@@ -29,26 +31,39 @@ function sourceKey({ device: { provider }, picture }: PictureCardProps): string 
 }
 
 /** "Picture": what stands for the device and where it comes from; an own picture can be uploaded for this device. */
-export function PictureCard({ device, picture }: Readonly<PictureCardProps>) {
+export function PictureCard({ device, picture: known }: Readonly<PictureCardProps>) {
   const { t } = useDetailsTranslations();
   const toast = useToastMessage();
   const refresh = useRefreshDevices();
   const input = useRef<HTMLInputElement>(null);
+  const uploadButton = useRef<HTMLButtonElement>(null);
   const upload = useDevicesUploadPicture();
   const remove = useDevicesRemovePicture();
   const path = { provider: device.provider, deviceId: device.id };
+  const picture = useAwaitedPicture(known) ?? known;
   const isOwn = picture.images[0]?.source === 'upload';
+
+  // "Remove" goes away with the picture: keyboard focus that was on it stays in the card (see also `FocusAfterClose`).
+  const wasOwn = useRef(isOwn);
+  useLayoutEffect(() => {
+    if (wasOwn.current && !isOwn && document.activeElement === document.body) uploadButton.current?.focus();
+    wasOwn.current = isOwn;
+  }, [isOwn]);
 
   /** The server names a refused file only by an error class, so the reason is told by the status. */
   const reason = (error: unknown) => {
     const { status } = error as ApiError;
-    if (status === 413) return t('picture.tooLarge', { maxSize: MAX_FILE_SIZE / 1024 / 1024 });
+    if (status === 413) return t('picture.tooLarge');
     if (status === 400) return t('picture.unusable');
     return getApiErrorMessage(error as ApiError | Error);
   };
   const failed = (title: string, error: unknown) => toast.error({ title, description: reason(error) });
 
   const save = async (file: File) => {
+    if (file.size > MAX_FILE_SIZE) {
+      toast.error({ title: t('picture.saveError'), description: t('picture.tooLarge') });
+      return;
+    }
     try {
       await upload.mutateAsync({ path, body: { file } });
       toast.success({ title: t('picture.saved') });
@@ -81,7 +96,10 @@ export function PictureCard({ device, picture }: Readonly<PictureCardProps>) {
         <DeviceThumbnail picture={picture} size="lg" />
         <div className="flex min-w-0 flex-1 basis-48 flex-col gap-2 text-sm">
           <p data-cy="device-picture-source">{t(`picture.source.${sourceKey({ device, picture })}`)}</p>
-          <p className="text-muted">{isOwn ? t('picture.ownHint') : t('picture.hint')}</p>
+          <p className="text-muted">
+            {isOwn ? t('picture.ownHint') : t('picture.hint')}{' '}
+            {t('picture.formats', { maxSize: MAX_FILE_SIZE / 1024 / 1024 })}
+          </p>
           <div className="flex flex-wrap gap-2">
             <input
               ref={input}
@@ -97,6 +115,7 @@ export function PictureCard({ device, picture }: Readonly<PictureCardProps>) {
               }}
             />
             <Button
+              ref={uploadButton}
               size="sm"
               variant="secondary"
               isPending={upload.isPending}
@@ -115,7 +134,12 @@ export function PictureCard({ device, picture }: Readonly<PictureCardProps>) {
                 onConfirm={removeOwn}
                 confirm={{
                   title: t('picture.removeTitle'),
-                  message: t('picture.removeText'),
+                  message: (
+                    <>
+                      {t('picture.removeText')}
+                      <FocusAfterClose target={() => uploadButton.current} />
+                    </>
+                  ),
                   confirmLabel: t('picture.remove'),
                   'data-cy': 'device-picture-remove-dialog',
                   confirmDataCy: 'device-picture-remove-confirm',

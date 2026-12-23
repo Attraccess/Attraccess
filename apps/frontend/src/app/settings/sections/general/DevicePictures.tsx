@@ -19,7 +19,10 @@ export function DevicePictures() {
   const queryClient = useQueryClient();
   const { data, isError } = useGetDevicePictureSettings();
   const { mutate, isPending } = useUpdateDevicePictureSettings(undefined, {
-    onSuccess: (saved) => queryClient.setQueryData(UseGetDevicePictureSettingsKeyFn(), saved),
+    onSuccess: (saved) => {
+      queryClient.setQueryData(UseGetDevicePictureSettingsKeyFn(), saved);
+      toast.success({ title: t('success.title'), description: t('success.description') });
+    },
     onError: (error) =>
       toast.error({ title: t('devicePictures.saveError'), description: getApiErrorMessage(error as ApiError) }),
   });
@@ -31,17 +34,19 @@ export function DevicePictures() {
       label={t('devicePictures.label')}
       hint={t(isError ? 'devicePictures.loadFailed' : 'devicePictures.hint')}
     >
-      <LabeledSwitch
-        aria-describedby="device-pictures-hint"
-        isSelected={data?.downloadProductPictures ?? false}
-        isDisabled={!data}
-        // Read-only while saving: a disabled switch would drop the keyboard focus.
-        isReadOnly={isPending}
-        onChange={(downloadProductPictures) => mutate({ body: { downloadProductPictures } })}
-        data-cy="settings-download-product-pictures"
-      >
-        {t('devicePictures.switch')}
-      </LabeledSwitch>
+      {/* Not before it is known: a switch that shows "off" meanwhile would be wrong. */}
+      {data && (
+        <LabeledSwitch
+          aria-describedby="device-pictures-hint"
+          isSelected={data.downloadProductPictures}
+          // Read-only while saving: a disabled switch would drop the keyboard focus.
+          isReadOnly={isPending}
+          onChange={(downloadProductPictures) => mutate({ body: { downloadProductPictures } })}
+          data-cy="settings-download-product-pictures"
+        >
+          {t('devicePictures.switch')}
+        </LabeledSwitch>
+      )}
     </SettingsRow>
   );
 }

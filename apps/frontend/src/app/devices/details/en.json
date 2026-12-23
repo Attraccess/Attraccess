@@ -36,6 +36,7 @@
     "remove": "Remove picture",
     "ownHint": "Shown for this device only.",
     "hint": "A picture you upload is shown for this device only.",
+    "formats": "JPEG, PNG or WebP, at most {{maxSize}} MB.",
     "source": {
       "upload": "Your picture",
       "product": "Product picture",
@@ -46,7 +47,7 @@
     },
     "saved": "Picture saved",
     "saveError": "The picture could not be saved",
-    "tooLarge": "The file is too large. Choose a picture of at most {{maxSize}} MB.",
+    "tooLarge": "The file is too large. Choose a smaller picture.",
     "unusable": "Choose a JPEG, PNG or WebP picture of at most 50 megapixels.",
     "removed": "Picture removed",
     "removeError": "The picture could not be removed",

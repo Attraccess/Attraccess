@@ -1,12 +1,7 @@
 import { DeviceThumbnail, type DeviceThumbnailProps } from './DeviceThumbnail';
-import { PolledDeviceThumbnail } from './PolledDeviceThumbnail';
+import { useAwaitedPicture } from './useAwaitedPicture';
 
-/** A thumbnail where the list around it is not asked for again, such as search results. */
-export function AwaitedDeviceThumbnail({
-  picture,
-  deviceId,
-  size,
-}: Readonly<DeviceThumbnailProps & { deviceId?: string }>) {
-  if (!picture?.pending) return <DeviceThumbnail picture={picture} size={size} />;
-  return <PolledDeviceThumbnail picture={picture} deviceId={deviceId} size={size} />;
+/** A thumbnail where what it belongs to is not asked for again by itself, such as a search result. */
+export function AwaitedDeviceThumbnail({ picture, size }: Readonly<DeviceThumbnailProps>) {
+  return <DeviceThumbnail picture={useAwaitedPicture(picture)} size={size} />;
 }

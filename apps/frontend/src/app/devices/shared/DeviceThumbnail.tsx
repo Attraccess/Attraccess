@@ -18,7 +18,7 @@ export interface DeviceThumbnailProps {
 export function DeviceThumbnail({ picture, size = 'sm' }: Readonly<DeviceThumbnailProps>) {
   const [failed, setFailed] = useState<readonly string[]>([]);
   const image = picture?.images.find(({ url }) => !failed.includes(url));
-  const tile = `flex shrink-0 items-center justify-center overflow-hidden rounded-lg border border-separator ${SIZES[size]}`;
+  const tile = `flex shrink-0 items-center justify-center overflow-hidden rounded-3xl border border-separator ${SIZES[size]}`;
 
   if (!image) {
     return (

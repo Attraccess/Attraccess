@@ -8,6 +8,7 @@ import { PropertyInput, type Property } from './index';
 
 vi.mock('@attraccess/react-query-client', () => ({
   useGetBillingConfiguration: () => ({ data: { minorUnit: 2 } }),
+  useDevicesGetPicture: () => ({ data: undefined }),
 }));
 afterEach(cleanup);
 

@@ -46,7 +46,7 @@
   "devicePictures": {
     "label": "Device pictures",
     "switch": "Download product pictures",
-    "hint": "Attraccess loads pictures of Zigbee2MQTT devices from zigbee2mqtt.io and keeps them. That site then sees the IP address of this server and the device models, also of devices that were only found in a search. Pictures that were already loaded stay.",
+    "hint": "Attraccess loads pictures of Zigbee2MQTT devices from zigbee2mqtt.io and keeps them. That site then sees the IP address of this server and the device models, including those of devices that were only found in a search. Pictures that were already loaded stay.",
     "saveError": "The setting could not be saved",
     "loadFailed": "The setting could not be loaded."
   }

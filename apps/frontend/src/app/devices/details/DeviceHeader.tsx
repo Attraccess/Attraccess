@@ -4,7 +4,7 @@ import { Trash2Icon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { deviceName } from '../shared/deviceName';
 import { DEVICES_PATH } from '../shared/devicePaths';
-import { DeviceThumbnail } from '../shared/DeviceThumbnail';
+import { AwaitedDeviceThumbnail } from '../shared/AwaitedDeviceThumbnail';
 import { useDeleteDevice } from '../shared/useDeleteDevice';
 import { useProviderName } from '../shared/useProviderName';
 import { useSharedTranslations } from '../shared/useSharedTranslations';
@@ -21,7 +21,7 @@ export function DeviceHeader({ device }: Readonly<{ device: DeviceDetailsDto }>)
     <PageHeader
       title={deviceName(device, tShared)}
       subtitle={provider}
-      icon={<DeviceThumbnail picture={device.picture} size="md" />}
+      icon={<AwaitedDeviceThumbnail picture={device.picture} size="md" />}
       backTo={DEVICES_PATH}
       actions={[
         {

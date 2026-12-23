@@ -98,7 +98,7 @@ export function DevicePropertyInput(props: Readonly<Props>) {
             if (selected) {
               return (
                 <span className="flex min-w-0 items-center gap-2">
-                  <AwaitedDeviceThumbnail picture={selected.picture} deviceId={selected.deviceId} size="xs" />
+                  <AwaitedDeviceThumbnail picture={selected.picture} size="xs" />
                   {/* Wraps: a line that cannot break would widen the whole form to the length of the name. */}
                   <span className="min-w-0 wrap-anywhere">{`${selected.title} · ${nameOf(selected)}`}</span>
                 </span>
@@ -136,7 +136,7 @@ export function DevicePropertyInput(props: Readonly<Props>) {
                     id={keyOf(device)}
                     textValue={[device.title, nameOf(device)].filter(Boolean).join(' ')}
                   >
-                    <AwaitedDeviceThumbnail picture={device.picture} deviceId={device.deviceId} size="xs" />
+                    <AwaitedDeviceThumbnail picture={device.picture} size="xs" />
                     <Label>{device.title}</Label>
                     <ListBox.ItemIndicator />
                   </ListBox.Item>
