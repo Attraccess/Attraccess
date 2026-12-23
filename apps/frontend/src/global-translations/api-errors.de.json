@@ -107,6 +107,10 @@
     "title": "Konto deaktiviert",
     "description": "Ihr Konto wurde deaktiviert. Wenden Sie sich an einen Administrator."
   },
+  "CannotUnlockOwnAccount": {
+    "title": "Für das eigene Konto nicht möglich",
+    "description": "Sie können Ihr eigenes Konto nicht entsperren. Die Sperre endet von selbst, oder eine andere Administratorin oder ein anderer Administrator hebt sie auf."
+  },
   "CannotDisableOwnAccount": {
     "title": "Eigenes Konto kann nicht deaktiviert werden",
     "description": "Sie können Ihr eigenes Konto nicht deaktivieren."
@@ -261,7 +265,31 @@
   },
   "READER_BUSY": {
     "title": "Attractap beschäftigt",
-    "description": "Der gewählte Attractap bearbeitet gerade eine Karte. Warten Sie, bis er fertig ist, und versuchen Sie es erneut."
+    "description": "Der gewählte Attractap ist gerade mit etwas anderem beschäftigt. Warten Sie, bis er fertig ist, und versuchen Sie es erneut."
+  },
+  "READER_NOT_LINKED_TO_RESOURCE": {
+    "title": "Attractap nicht verknüpft",
+    "description": "Der gewählte Attractap ist nicht mit dieser Ressource verknüpft. Wählen Sie einen anderen oder verknüpfen Sie ihn zuerst auf seiner Seite."
+  },
+  "READER_MASS_INTRODUCTION_NOT_SUPPORTED": {
+    "title": "Attractap kann das nicht",
+    "description": "Dieses Attractap-Modell unterstützt keine Masseneinweisungen. Wählen Sie einen anderen Attractap."
+  },
+  "READER_SUPERVISION_NOT_SUPPORTED": {
+    "title": "Attractap kann das nicht",
+    "description": "An diesem Attractap-Modell kann keine Aufsicht bestätigen. Wählen Sie einen Attractap mit Display."
+  },
+  "READER_SESSION_IN_PROGRESS": {
+    "title": "Sitzung läuft",
+    "description": "An einer Maschine des gewählten Attractaps läuft gerade eine Sitzung. Wählen Sie einen anderen Attractap oder warten Sie, bis die Sitzung beendet ist."
+  },
+  "READER_DID_NOT_RESPOND": {
+    "title": "Attractap antwortet nicht",
+    "description": "Der gewählte Attractap hat nicht geantwortet. Prüfen Sie, ob er eingeschaltet und online ist, und versuchen Sie es erneut."
+  },
+  "SUPERVISION_REQUEST_ALREADY_WAITING": {
+    "title": "Anfrage wartet bereits",
+    "description": "Eine Ihrer Anfragen wartet bereits an einem Attractap. Bestätigen oder beenden Sie sie dort, oder warten Sie, bis sie abläuft."
   },
   "READER_FIRMWARE_UPDATE_REQUIRED": {
     "title": "Firmware-Update erforderlich",

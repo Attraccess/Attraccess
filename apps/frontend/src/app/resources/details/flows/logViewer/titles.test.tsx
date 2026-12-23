@@ -1,8 +1,11 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { useTranslationState } from '@attraccess/plugins-frontend-ui';
+import { ResourceFlowLogType } from '@attraccess/react-query-client';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LogViewer } from './index';
+import de from './de.json';
+import en from './en.json';
 
 const state = vi.hoisted(() => ({
   nodes: [] as { id: string; type: string }[],
@@ -103,6 +106,13 @@ function expectTitle(title: string) {
   expect(screen.getByRole('button', { name: `Flow -> ${types.flowStarted}` })).toBeTruthy();
   expect(screen.queryByText(/!!!/)).toBeNull();
 }
+
+it.each(Object.values(ResourceFlowLogType))('has a name for the event %s in both languages', (type) => {
+  for (const texts of [en, de]) {
+    const name = type.split('.').reduce<unknown>((at, key) => (at as Record<string, unknown>)?.[key], texts.logTypes);
+    expect(name).toEqual(expect.any(String));
+  }
+});
 
 describe.each(['en', 'de'] as const)('%s node titles', (language) => {
   beforeEach(() => useTranslationState.getState().setLanguage(language));

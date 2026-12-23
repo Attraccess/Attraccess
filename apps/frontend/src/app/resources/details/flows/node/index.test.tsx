@@ -417,7 +417,7 @@ describe('Failure edge that never runs', () => {
 
 it.each([
   ['en', 'Idle', 'Failed'],
-  ['de', 'Wartet', 'Fehlgeschlagen'],
+  ['de', 'Inaktiv', 'Fehlgeschlagen'],
 ] as const)('names the state of the step in the tooltip (%s)', async (language, idle, failed) => {
   useTranslationState.getState().setLanguage(language);
   function Node() {

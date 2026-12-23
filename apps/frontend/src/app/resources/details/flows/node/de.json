@@ -7,7 +7,7 @@
     "processing": "Wird ausgeführt",
     "completed": "Abgeschlossen",
     "failed": "Fehlgeschlagen",
-    "idle": "Wartet"
+    "idle": "Inaktiv"
   },
   "preview": {
     "configuration": "Konfiguration",
