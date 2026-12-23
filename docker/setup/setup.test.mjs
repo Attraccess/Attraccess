@@ -300,6 +300,7 @@ test('a damaged file of a tool holds back that tool only, and a later start catc
   assert.match(output, /proxy: the login works/);
   assert.ok(existsSync(device.service('attraccess', 'inputs')));
   assert.equal(existsSync(device.service('grafana', 'inputs')), false);
+  assert.match(output, /WARNING: the files of these services could not be changed: grafana/);
 
   writeFileSync(grafana, intact);
   const again = await device.start({});

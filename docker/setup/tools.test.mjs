@@ -84,6 +84,9 @@ test('sets the password of the Grafana administrator, and only of that user', (t
       ['other', 'old'],
     ],
   );
+  // Grafana looks for the login in lower case.
+  assert.equal(setGrafanaPassword(file, 'Boss', 'newer'), 'set');
+  assert.equal(rows(file, 'SELECT login FROM user ORDER BY id')[0].login, 'boss');
   assert.equal(setGrafanaPassword(file, 'gone', 'new'), 'missing');
 });
 
@@ -95,7 +98,7 @@ test('leaves a Grafana user alone who is no administrator but has the chosen nam
     `CREATE TABLE user (id INTEGER, login TEXT UNIQUE, salt TEXT, password TEXT, is_admin INTEGER);
      INSERT INTO user VALUES (1, 'admin', 'salt', 'old', 1), (2, 'jan', 'salt', 'own', 0);`,
   );
-  assert.equal(setGrafanaPassword(file, 'jan', 'new'), 'taken');
+  assert.equal(setGrafanaPassword(file, 'Jan', 'new'), 'taken');
   assert.deepEqual(
     rows(file, 'SELECT login, password FROM user ORDER BY id').map((row) => Object.values(row)),
     [
@@ -147,9 +150,9 @@ test('no other user of the proxy keeps an earlier password', (t) => {
 });
 
 test('keeps the database password out of the command line, wherever the address has it', () => {
-  for (const address of ['postgres://u:s%40cret@db/x?a=1', 'postgres://u:other@db/x?a=1&password=s%40cret']) {
+  for (const address of ['postgres://u:s%40cret@db/x?a=b%20c', 'postgres://u:other@db/x?password=s%40cret&a=b%20c']) {
     const { url, environment } = connectionOf(address);
-    assert.equal(url, 'postgres://u@db/x?a=1');
+    assert.equal(url, 'postgres://u@db/x?a=b%20c');
     assert.equal(environment.PGPASSWORD, 's@cret');
   }
 });

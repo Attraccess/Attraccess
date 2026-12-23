@@ -226,9 +226,7 @@ const replacedMessage = (tool, users) =>
  * Logins that live in files of their service: changed while the service still waits for its values. Returns the services
  * whose file could not be changed, as { service: error code }: they get no values, so none runs on an earlier password.
  */
-function setUpFiles({ resolved, domain, environments }) {
-  const waits = (service) =>
-    isWaiting(paths, service, envFile(environments[service]), inputsOf(env, SERVICE_VARIABLES[service]));
+function setUpFiles({ resolved, domain, waits }) {
   const device = inspectDevice(paths);
   const failed = {};
   const change = (service, work) => {
@@ -331,7 +329,7 @@ async function isEarlierData(databaseUrl) {
 const proxyTarget = () => ({ baseUrl: env.SETUP_PROXY_URL || 'http://proxy:81', user: proxyEmail(env) });
 
 /** After the services started: a real login everywhere. Problems are reported, they never stop Attraccess. */
-async function verify({ resolved, updating, failed }) {
+async function verify({ resolved, updating, unchecked }) {
   const targets = {
     proxy: proxyTarget(),
     grafana: { baseUrl: env.SETUP_GRAFANA_URL || 'http://grafana:3001', user: grafanaUser(env) },
@@ -339,7 +337,7 @@ async function verify({ resolved, updating, failed }) {
   };
   await Promise.all(
     Object.entries(targets)
-      .filter(([name]) => !failed[name])
+      .filter(([name]) => !unchecked.includes(name))
       .map(async ([name, target]) => {
         const password = resolved.passwords[name];
         const login = await waitForLogin(name, { ...target, password }, { refusals: ALLOWED_REFUSALS[name], log });
@@ -383,8 +381,11 @@ async function main() {
   }
   await setUpDatabase({ ...current, state: state ?? {} });
   const environments = serviceEnvironments(env, { ...resolved, domain, leftover: leftoverNames });
-  current.environments = environments;
-  const failed = setUpFiles(current);
+  const waiting = Object.keys(environments).filter((service) =>
+    isWaiting(paths, service, envFile(environments[service]), inputsOf(env, SERVICE_VARIABLES[service])),
+  );
+  const failed = setUpFiles({ ...current, waits: (service) => waiting.includes(service) });
+  const held = Object.keys(failed);
   await setUpAttraccess(current);
 
   writeServiceFile(paths, 'rabbitmq', 'keep-password.sh', RABBITMQ_SCRIPT);
@@ -399,25 +400,31 @@ async function main() {
   // The state comes first: a marker without it would make the replaced variables look like overrides.
   writeState(paths, { postgresPassword: resolved.passwords.postgres, backupPassword, leftover });
   markManaged(paths, secret);
-  for (const [service, values] of Object.entries(environments)) if (!failed[service]) release(service, values);
-  if (Object.keys(failed).length === 0) log('every service has its values');
+  for (const [service, values] of Object.entries(environments)) if (!held.includes(service)) release(service, values);
+  const holding = held.map((service) => `${service} (${failed[service]})`).join(', ');
+  log(
+    held.length > 0
+      ? `WARNING: the files of these services could not be changed: ${holding}`
+      : 'every service has its values',
+  );
   if (leftoverNames.length > 0) {
     log(
       `these variables are no longer needed, delete them: ${leftoverNames.join(', ')}. They may be device or fleet ` +
         `variables; a fleet variable only when every device of the fleet is updated. More: ${UPDATE_DOCS_URL}`,
     );
   }
-  await verify({ ...current, failed });
+  // With a service held back this runs again and again, and Grafana locks a user after a few wrong logins.
+  const unchecked = held.length > 0 && !waiting.includes('grafana') ? [...held, 'grafana'] : held;
+  await verify({ ...current, unchecked });
   if (wentBack) log('this device had gone back to an earlier release: restart all services once more');
-  if (!failed.proxy) await ensureProxyAdmin(proxyTarget(), resolved.passwords.proxy, { log });
-  if (Object.keys(failed).length > 0) {
+  if (held.length > 0) {
     // Ends with an error, so the setup tries again.
-    const list = Object.entries(failed).map(([service, code]) => `${service} (${code})`);
     throw new SetupError(
-      `the password in the files of these services could not be changed: ${list.join(', ')}. They stay stopped until ` +
+      `the password in the files of these services could not be changed: ${holding}. They stay stopped until ` +
         'that works, Attraccess and the others run. Look for a full disk or a damaged file.',
     );
   }
+  await ensureProxyAdmin(proxyTarget(), resolved.passwords.proxy, { log });
   log('done');
 }
 

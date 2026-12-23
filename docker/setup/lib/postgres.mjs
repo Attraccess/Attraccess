@@ -13,10 +13,13 @@ export const DUMP_FILE = 'attraccess.dump';
 /** The connection without the password (a command line can be read by every process) and the password beside it. */
 export function connectionOf(url) {
   const parsed = new URL(url);
+  // As text: searchParams would write the other parameters in a form libpq does not read (a space as "+").
+  const query = parsed.search.slice(1).split('&');
+  const inQuery = query.find((part) => part.startsWith('password='));
   // A password in the query wins, as in libpq.
-  const password = parsed.searchParams.get('password') ?? decodeURIComponent(parsed.password);
+  const password = decodeURIComponent(inQuery?.slice('password='.length) ?? parsed.password);
   parsed.password = '';
-  if (parsed.searchParams.has('password')) parsed.searchParams.delete('password');
+  if (inQuery) parsed.search = query.filter((part) => !part.startsWith('password=')).join('&');
   return { url: parsed.toString(), environment: { ...process.env, PGPASSWORD: password, PGCONNECT_TIMEOUT: '10' } };
 }
 

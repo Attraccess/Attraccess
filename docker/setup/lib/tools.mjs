@@ -47,21 +47,22 @@ function writeGrafanaLogin(database, { id, login, salt }, password) {
 /**
  * Sets the password of the Grafana administrator while Grafana waits: 'set', 'missing' (other users exist), 'taken'
  * (the name belongs to a user who is no server administrator) or 'empty' (no user yet: Grafana creates it with the new
- * password). When the variable names another user than before, the default administrator becomes that user and keeps no
+ * password). Grafana ignores the case of a login. When the variable names another user than before, the default administrator becomes that user and keeps no
  * earlier password.
  */
 export function setGrafanaPassword(file, user, password) {
   return withSqlite(file, (database) => {
     if (!hasTable(database, 'user') || database.prepare('SELECT count(*) AS n FROM user').get().n === 0) return 'empty';
-    const find = database.prepare('SELECT id, salt FROM user WHERE login = ? AND is_admin = 1');
+    const find = database.prepare('SELECT id, login, salt FROM user WHERE lower(login) = lower(?) AND is_admin = 1');
     let row = find.get(user);
     if (!row) {
       // Grafana allows a login only once.
-      if (database.prepare('SELECT 1 FROM user WHERE login = ?').get(user)) return 'taken';
-      row = find.get(DEFAULT_GRAFANA_USER);
+      if (database.prepare('SELECT 1 FROM user WHERE lower(login) = lower(?)').get(user)) return 'taken';
+      const administrator = find.get(DEFAULT_GRAFANA_USER);
+      row = administrator && { ...administrator, login: user.toLowerCase() };
     }
     if (!row) return 'missing';
-    writeGrafanaLogin(database, { ...row, login: user }, password);
+    writeGrafanaLogin(database, row, password);
     return 'set';
   });
 }
