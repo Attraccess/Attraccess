@@ -219,6 +219,24 @@ describe('project persistence adapters on real PostgreSQL', () => {
       expect(await projects.countAccessible(1, { search: 'twin' })).toBe(3);
     });
 
+    it('sorts names ignoring case and accents, the id ordering equal names across pages', async () => {
+      for (const name of ['Zoe', 'udo', 'Übel', 'Öztürk', 'Otto', 'Emil', 'Élodie', 'Arzt', 'Ärger', 'Anna', 'anna']) {
+        await projects.create({ ownerId: 1, name, description: null });
+      }
+      const names = async (sortDirection: 'asc' | 'desc') => {
+        const result: string[] = [];
+        for (let page = 1; page <= 4; page++) {
+          const rows = await projects.listAccessible(1, { page, limit: 3, sortBy: 'name', sortDirection });
+          result.push(...rows.map((project) => project.name));
+        }
+        return result;
+      };
+      const ascending = ['Anna', 'anna', 'Ärger', 'Arzt', 'Élodie', 'Emil', 'Otto', 'Öztürk', 'Übel', 'udo', 'Zoe'];
+
+      expect(await names('asc')).toEqual(ascending);
+      expect(await names('desc')).toEqual([...ascending].reverse());
+    });
+
     it('lists by name, then newest first when no sort is given', async () => {
       // The dates follow neither id order, so only "newest first" gives the expected order.
       const feb = await projects.create({ ownerId: 1, name: 'Same', description: null });
@@ -543,6 +561,35 @@ describe('project persistence adapters on real PostgreSQL', () => {
       ]);
       const secondPage = await usage.listUsageHistory(1, {}, { page: 2, limit: 2 }, { sortBy: 'resource' });
       expect(secondPage.data.map((row) => row.resource?.name)).toEqual(['Lathe']);
+    });
+
+    it('sorts resource names ignoring case and accents, sessions without a resource last', async () => {
+      const resources = ['Zoe', 'udo', 'Übel', 'Öztürk', 'Otto', 'Emil', 'Élodie', 'Arzt', 'Ärger', 'Anna', 'anna'];
+      // One session per resource; the last resource is soft-deleted, so its session has no resource name.
+      for (const [index, name] of [...resources, 'Gone'].entries()) {
+        await query("INSERT INTO resource (id, name, type) VALUES ($1, $2, 'machine')", [index + 10, name]);
+        await addUsage(index + 10, 1, '2024-01-01T10:00:00Z', '2024-01-01T11:00:00Z');
+      }
+      await query('UPDATE resource SET "deletedAt" = CURRENT_TIMESTAMP WHERE name = $1', ['Gone']);
+      const names = async (sortDirection: 'asc' | 'desc') => {
+        const result: (string | null)[] = [];
+        for (let page = 1; page <= 4; page++) {
+          const { data } = await usage.listUsageHistory(
+            1,
+            {},
+            { page, limit: 3 },
+            { sortBy: 'resource', sortDirection },
+          );
+          result.push(...data.map((row) => row.resource?.name ?? null));
+        }
+        return result;
+      };
+      // Equal but for case: 'Anna' was used first, so it has the lower session id.
+      const ascending = ['Anna', 'anna', 'Ärger', 'Arzt', 'Élodie', 'Emil', 'Otto', 'Öztürk', 'Übel', 'udo', 'Zoe'];
+      expect(await names('asc')).toEqual([...ascending, null]);
+      expect(await names('desc')).toEqual([...[...ascending].reverse(), null]);
+      // Without a requested order, too, the session of a deleted resource is listed.
+      expect((await usage.listUsageHistory(1, {}, { page: 1, limit: 20 })).data).toHaveLength(12);
     });
 
     it('reads the billing currency setting', async () => {

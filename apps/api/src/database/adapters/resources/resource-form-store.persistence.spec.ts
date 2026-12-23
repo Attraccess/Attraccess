@@ -164,6 +164,24 @@ describe('TypeOrmResourceFormStore on real PostgreSQL', () => {
     expect(await names('desc')).toEqual(['Zebra', 'Beta', 'alpha']);
   });
 
+  it('sorts form names ignoring accents, the id ordering equal names across pages', async () => {
+    for (const name of ['Zoe', 'udo', 'Übel', 'Öztürk', 'Otto', 'Emil', 'Élodie', 'Arzt', 'Ärger', 'Anna', 'anna']) {
+      await store.createForm(global(name), []);
+    }
+    const names = async (sortDirection: 'asc' | 'desc') => {
+      const result: string[] = [];
+      for (let page = 1; page <= 4; page++) {
+        const { items } = await store.listForms({ page, limit: 3, sortBy: 'name', sortDirection });
+        result.push(...items.map((item) => item.form.name));
+      }
+      return result;
+    };
+    const ascending = ['Anna', 'anna', 'Ärger', 'Arzt', 'Élodie', 'Emil', 'Otto', 'Öztürk', 'Übel', 'udo', 'Zoe'];
+
+    expect(await names('asc')).toEqual(ascending);
+    expect(await names('desc')).toEqual([...ascending].reverse());
+  });
+
   it('sorts the form list and the submissions by a whitelisted field, the id breaking ties', async () => {
     const groupId = await addGroup('Lasers', [resourceId]);
     await store.createForm(global('Everywhere'), []);

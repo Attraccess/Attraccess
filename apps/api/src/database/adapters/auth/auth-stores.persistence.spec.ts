@@ -135,6 +135,25 @@ describe('auth persistence adapters on a real PostgreSQL database', () => {
       expect(await ids({ search: '_' })).toEqual([]);
     });
 
+    it('sorts names ignoring case and accents, the id ordering equal names across pages', async () => {
+      const store = tokenStoreOn(first);
+      for (const name of ['Zoe', 'udo', 'Übel', 'Öztürk', 'Otto', 'Emil', 'Élodie', 'Arzt', 'Ärger', 'Anna', 'anna']) {
+        await issue(store, { name });
+      }
+      const names = async (sortDirection: 'asc' | 'desc') => {
+        const result: string[] = [];
+        for (let page = 1; page <= 4; page++) {
+          const { data } = await store.listActive(1, { page, limit: 3, sortBy: 'name', sortDirection });
+          result.push(...data.map((token) => token.name));
+        }
+        return result;
+      };
+      const ascending = ['Anna', 'anna', 'Ärger', 'Arzt', 'Élodie', 'Emil', 'Otto', 'Öztürk', 'Übel', 'udo', 'Zoe'];
+
+      expect(await names('asc')).toEqual(ascending);
+      expect(await names('desc')).toEqual([...ascending].reverse());
+    });
+
     it('lists only active tokens of the owner, newest first, and drops them once revoked', async () => {
       const store = tokenStoreOn(first);
       const older = await issue(store, { name: 'Older' });

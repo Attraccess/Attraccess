@@ -258,6 +258,44 @@ describe('user store on real PostgreSQL', () => {
       expect(secondPage.users.map((user) => user.username)).toEqual(['alice']);
     });
 
+    it.each(['name', 'email', 'externalIdentifier'] as const)(
+      'sorts %s ignoring case and accents, the id ordering equal values across pages',
+      async (sortBy) => {
+        await source.query('DELETE FROM "authentication_detail"');
+        await source.query('DELETE FROM "user_role"');
+        await source.query('DELETE FROM "user"');
+        const words = ['Zoe', 'udo', 'Übel', 'Öztürk', 'Otto', 'Emil', 'Élodie', 'Arzt', 'Ärger', 'Anna', 'anna'];
+        for (const [index, word] of words.entries()) {
+          await store.insertUsers([
+            aNewUser(sortBy === 'name' ? word : `u${index}`, {
+              // E-mail addresses and external ids are unique: the suffix keeps them apart and ties stay with `name`.
+              email: sortBy === 'email' ? `${word}@example.com` : `u${index}@example.com`,
+              externalIdentifier: sortBy === 'externalIdentifier' ? word : null,
+            }),
+          ]);
+        }
+        if (sortBy === 'externalIdentifier') await store.insertUsers([aNewUser('without')]);
+
+        const all = async (sortDirection: 'asc' | 'desc') => {
+          const values: (string | null)[] = [];
+          for (let page = 1; page <= 4; page++) {
+            const { users } = await store.listUsers({ page, limit: 3, sortBy, sortDirection });
+            values.push(
+              ...users.map((user) =>
+                sortBy === 'name' ? user.username : sortBy === 'email' ? user.email : user.externalIdentifier,
+              ),
+            );
+          }
+          return values.map((value) => value && value.replace('@example.com', ''));
+        };
+        const ascending = ['Anna', 'anna', 'Ärger', 'Arzt', 'Élodie', 'Emil', 'Otto', 'Öztürk', 'Übel', 'udo', 'Zoe'];
+        // Empty values stay last in both directions.
+        const empty = sortBy === 'externalIdentifier' ? [null] : [];
+        expect(await all('asc')).toEqual([...ascending, ...empty]);
+        expect(await all('desc')).toEqual([...[...ascending].reverse(), ...empty]);
+      },
+    );
+
     it('lists credentials with every user and roles only on request', async () => {
       const [alice] = (await store.listUsers({ page: 1, limit: 10 })).users;
       expect(alice.authenticationDetails).toEqual([]);
