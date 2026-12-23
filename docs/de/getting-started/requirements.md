@@ -24,7 +24,7 @@ flowchart LR
 | **Docker**          | 20.10                                | Neueste Version            |
 | **Docker Compose**  | 2.0                                  | Neueste Version            |
 
-Die Datenbank (PostgreSQL) ist Teil unserer [Docker-Compose-Dateien](installation/docker-compose.md). Sie können auch eine eigene verwenden. Ihr eigener Server braucht ICU-Unterstützung, die offiziellen PostgreSQL-Images haben sie.
+Die Datenbank (PostgreSQL) ist Teil unserer [Docker-Compose-Dateien](installation/docker-compose.md). Sie können auch eine eigene verwenden. Ihr eigener Server braucht ICU-Unterstützung. Die offiziellen PostgreSQL-Images haben sie.
 
 ## Netzwerk
 
