@@ -127,6 +127,8 @@ export function OtherUserSessionDisplay({ resourceId }: OtherUserSessionDisplayP
         description: t('takeover.errorDescription'),
       });
       console.error('Failed to takeover session:', err);
+      // The shown session may be over, e.g. without a live event: reload, so the matching control is offered.
+      invalidateSessionHistory();
     },
     // The plugin confirmation or block notice replaces the notes modal.
     onPluginNotice: () => setIsTakeoverNotesModalOpen(false),

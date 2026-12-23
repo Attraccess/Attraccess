@@ -228,6 +228,8 @@ it('keeps cancelled forms from starting or stopping sessions and reports failed 
   act(() => state.callbacks.contact.onError?.(new Error('Unavailable')));
   expect(state.error).toHaveBeenCalledWith(expect.objectContaining({ title: 'Takeover Failed' }));
   expect(state.error).toHaveBeenCalledWith(expect.objectContaining({ title: 'Could not contact user' }));
+  // A failed takeover reloads the shown session.
+  expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['active', { path: { resourceId: 7 } }] });
   fireEvent.click(screen.getByRole('button', { name: 'Contact current user' }));
   expect(state.contact).toHaveBeenCalledWith({ path: { resourceId: 7 }, query: { userId: 2 } });
   act(() => state.callbacks.contact.onSuccess({ conversationId: 10 }));
