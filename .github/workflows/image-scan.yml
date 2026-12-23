@@ -16,6 +16,7 @@ on:
       - 'apps/plugins/wago/cc100-runtime/Dockerfile'
       - 'docker/backup/**'
       - 'docker/setup/**'
+      - 'apps/api/scripts/lib/main-secret.mjs'
       - 'tools/config-ui/**'
       - 'scripts/ci/trivy-scan.sh'
       - '.github/workflows/image-scan.yml'

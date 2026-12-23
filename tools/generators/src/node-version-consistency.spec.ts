@@ -232,6 +232,11 @@ describe('Node.js version consistency', () => {
       expect(match![1]).toBe(nvmrcVersion);
     });
 
+    it('docker/setup Dockerfile default NODE_VERSION matches .nvmrc exactly', () => {
+      const match = readFile('docker/setup/Dockerfile').match(/ARG\s+NODE_VERSION=(\S+)/);
+      expect(match?.[1]).toBe(nvmrcVersion);
+    });
+
     it('package.json engines.node major matches .nvmrc major', () => {
       const pkg = readJson('package.json') as {
         engines: { node: string };
