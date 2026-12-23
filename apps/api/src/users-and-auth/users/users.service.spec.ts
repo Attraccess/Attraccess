@@ -130,18 +130,20 @@ describe('UsersService', () => {
     ])('blocks creation with a 403 %s refusal when the license refuses another user', async (code, details) => {
       const { LicenseError } = jest.requireActual('../../license/license.service');
       fixture.licenseService.verifyLicense.mockRejectedValue(new LicenseError('limit reached', code, details));
+      fixture.store.seed({ username: 'admin', email: 'admin@example.com' });
 
       const thrown = await fixture.service
         .createOne({ username: 'test', email: 'test@example.com', externalIdentifier: null })
         .catch((error: unknown) => error);
       expect(thrown).toBeInstanceOf(LicenseRefusedException);
       expect((thrown as LicenseRefusedException).getResponse()).toMatchObject({ code, message: code, ...details });
-      expect(fixture.store.users).toHaveLength(0);
+      expect(fixture.store.users).toHaveLength(1);
     });
 
     it('passes errors of the license check that are not refusals through unchanged', async () => {
       const failure = new Error('database down');
       fixture.licenseService.verifyLicense.mockRejectedValue(failure);
+      fixture.store.seed({ username: 'admin', email: 'admin@example.com' });
 
       await expect(
         fixture.service.createOne({ username: 'test', email: 'test@example.com', externalIdentifier: null }),

@@ -227,8 +227,14 @@ export class UserAccounts {
     return savedUser;
   }
 
+  /**
+   * The first administrator needs no license: without an account nobody could add one. "First" is decided here, under
+   * the account creation lock; correcting the details of the unverified first administrator leaves that account out of
+   * the count (`excludingUserId`, which `releaseFirstTimeSetupAdminIdentifiers` claimed as the only account).
+   */
   private async assertWithinLicense(excludingUserId: number | undefined, context: TransactionContext): Promise<void> {
     const currentAmountOfUsers = await this.store.countUsers({ excludingUserId }, context);
+    if (currentAmountOfUsers === 0) return;
     try {
       await this.licenseService.verifyLicense({ usageLimits: { users: currentAmountOfUsers } });
     } catch (error) {

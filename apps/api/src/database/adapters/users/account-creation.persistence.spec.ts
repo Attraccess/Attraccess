@@ -1,7 +1,9 @@
 import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
-import type { UserRecord } from '@attraccess/application-models';
+import { LicenseRefusalCode, type UserRecord } from '@attraccess/application-models';
 import { DataSource } from 'typeorm';
+import { LicenseRefusedException } from '../../../license/license-refused.exception';
+import { LicenseError } from '../../../license/license.service';
 import { RbacService } from '../../../users-and-auth/rbac/rbac.service';
 import { UserAccounts } from '../../../users-and-auth/users/accounts/user-accounts';
 import { UserIdentityTakenError } from '../../../users-and-auth/users/user-store.port';
@@ -19,6 +21,7 @@ interface Instance {
   store: TypeOrmUserStore;
   accounts: UserAccounts;
   uow: ReturnType<typeof unitOfWorkFor>;
+  verifyLicense: jest.Mock;
 }
 
 const metrics = {
@@ -40,9 +43,9 @@ describe('account creation on real PostgreSQL, across independent connections', 
     const rbac = new RbacService(new TypeOrmRbacStore(source, transactions), uow, new EventEmitter2(), null, {
       record: jest.fn(),
     } as never);
-    const license = { verifyLicense: jest.fn().mockResolvedValue(undefined) };
-    const accounts = new UserAccounts(store, license as never, uow, metrics as never, rbac);
-    return { source, store, accounts, uow };
+    const verifyLicense = jest.fn().mockResolvedValue(undefined);
+    const accounts = new UserAccounts(store, { verifyLicense } as never, uow, metrics as never, rbac);
+    return { source, store, accounts, uow, verifyLicense };
   };
 
   const administrators = async (): Promise<string[]> =>
@@ -92,6 +95,36 @@ describe('account creation on real PostgreSQL, across independent connections', 
 
     expect(results.map((result) => result.status)).toEqual(['fulfilled', 'fulfilled']);
     expect(await administrators()).toHaveLength(1);
+  });
+
+  describe('without a license', () => {
+    beforeEach(() => {
+      for (const { verifyLicense } of [first, second]) {
+        verifyLicense.mockRejectedValue(new LicenseError('refused', LicenseRefusalCode.KeyNotConfigured));
+      }
+    });
+    afterEach(() => {
+      for (const { verifyLicense } of [first, second]) verifyLicense.mockReset().mockResolvedValue(undefined);
+    });
+
+    it('creates only one of two concurrent first registrations', async () => {
+      const results = await Promise.allSettled([
+        first.accounts.createOne(aUser('alice')),
+        second.accounts.createOne(aUser('bob')),
+      ]);
+
+      expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1);
+      const rejected = results.find((result) => result.status === 'rejected') as PromiseRejectedResult;
+      expect(rejected.reason).toBeInstanceOf(LicenseRefusedException);
+      expect(await first.store.countUsers()).toBe(1);
+      expect(await administrators()).toHaveLength(1);
+    });
+
+    it('lets the unverified first administrator be corrected', async () => {
+      await first.accounts.createOne(aUser('setup'));
+      await expect(replaceSetupAccount(second, 'alice')).resolves.toMatchObject({ username: 'alice' });
+      await expect(first.accounts.createOne(aUser('bob'))).rejects.toBeInstanceOf(LicenseRefusedException);
+    });
   });
 
   it('lets only one of two concurrent first-time-setup replacements claim the setup account', async () => {
