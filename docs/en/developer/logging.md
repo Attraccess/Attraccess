@@ -2,9 +2,23 @@
 
 <!-- llms-description: How the API routes logs to destinations with RoutedLogger, including registering a driver and startup ownership. -->
 
-Services and plugins keep using `Logger` from `@nestjs/common`. `RoutedLogger` extends Nest's `ConsoleLogger` to reuse the installed Nest 11.1.28 argument parsing and effective level filter, then passes intact messages, context, level, ISO timestamp and supplied stacks to Winston's object-mode logger. There is no separate producer API. See [operator configuration](installation/environment-variables.md#api-application-logs).
+The API writes its log to one or several **destinations**: the console, a file, or a destination you add. Services and plugins do not notice any of this. They use the ordinary `Logger` from `@nestjs/common`.
 
-`nest-winston` was evaluated: its fixed argument positions lose variadic parameters, and its object handling extracts `message`/`level` instead of preserving Nest's arbitrary object messages. The small local adapter therefore reuses Nest directly. Winston handles transport fan-out and buffering. The console driver uses Winston Console and Nest formatting. The file driver uses Winston Stream with an append-only UTF-8 file stream; it forwards stream errors and waits for file writes on shutdown. Winston File's filename mode currently swallows underlying write-stream errors, so it cannot provide the required failure isolation by itself.
+```mermaid
+flowchart LR
+  accTitle: The way of a log entry from a service to its destinations
+  S[Service or plugin<br>Logger] --> R[RoutedLogger<br>filters by level] --> W[Winston<br>hands out copies]
+  W --> C[console]
+  W --> F[file]
+  W --> X[your driver]
+```
+
+Which destinations are used is set with environment variables, see [API Application Logs](installation/environment-variables.md#api-application-logs).
+
+`RoutedLogger` extends Nest's `ConsoleLogger`, so arguments and levels behave exactly as in Nest. It passes messages on intact, together with context, level, ISO timestamp and stack. Winston distributes and buffers them:
+
+- **console** uses Winston Console with Nest's formatting. `error` and `fatal` go to stderr.
+- **file** appends UTF-8 text without colors to a file. It reports write errors and waits for open writes on shutdown.
 
 ## Register a driver
 
@@ -14,7 +28,7 @@ Implement `LogDestinationDriver` in `apps/api/src/logging/log-destinations.ts` (
 import Transport from 'winston-transport';
 import { LogDestinationDriver, RoutedLogEntry } from './log-destinations';
 
-// Example third driver; a production driver can return any compatible transport.
+// Example driver; a production driver can return any compatible transport.
 const exampleDriver: LogDestinationDriver = {
   configure(env) {
     const endpoint = env.LOG_EXAMPLE_ENDPOINT?.trim();
@@ -44,5 +58,3 @@ Use the Writable `_final(callback)` hook to finish queued writes before acknowle
 ## Startup and ownership
 
 The bootstrap attaches Nest's log buffer before its first entry. After the minimal config context loads `.env`, process logging initializes once and Nest flushes the buffer once. All later contexts share it. Plugin configuration/migrations still precede the AppModule import. Only the final application includes `withLoggingLifecycle`, whose shutdown hook awaits transport completion; closing temporary contexts never owns shared drivers. The main startup error handler flushes to the emergency console if routing does not yet exist, or drains the configured logger before exiting.
-
-`routed-logger.spec.ts` proves third-driver registration without producer/router changes, and checks parsing, filtering, fail2ban formatting, append/path handling, failure isolation and flush behavior against the installed Nest package. `process-logging.spec.ts` exercises actual Nest context shutdown ownership.

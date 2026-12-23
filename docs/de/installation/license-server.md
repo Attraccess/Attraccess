@@ -1,63 +1,76 @@
 # Lizenzserver und Telemetrie
 
-<!-- llms-description: Wie Attraccess Lizenzen vom Lizenzserver erhält, verlängert und entfernt, welche Daten genau gesendet werden und wie man das abschaltet. -->
+<!-- llms-description: Wie Lizenzen von selbst vom Lizenzserver zu Attraccess kommen, welche Daten Ihre Installation genau sendet und wie Sie das abschalten. -->
 
-Attraccess-Instanzen können ihre Lizenzen online vom Attraccess-Lizenzserver beziehen. Eine neue, verlängerte oder geänderte Lizenz kommt von selbst an, eine entfernte verschwindet bei der nächsten Verbindung von der Instanz. Über dieselbe Verbindung wird ein täglicher Telemetriebericht gesendet. Jede Instanz funktioniert weiterhin vollständig offline.
+Attraccess kann seine Lizenzen von unserem Lizenzserver holen, dann muss niemand Schlüssel kopieren. Über dieselbe Verbindung sendet es einmal am Tag einen Bericht mit Zahlen, nie mit Namen. Beides ist von Anfang an eingeschaltet, und beides [lässt sich abschalten](#abschalten).
 
-> [!IMPORTANT]
-> **Ein Update auf eine Version mit dieser Funktion startet die Verbindung, ohne dass jemand etwas tut.** Nach dem Update registriert sich die Instanz im Hintergrund unter `https://license.attraccess.com` und sendet einmal pro Tag einen Telemetriebericht. Um das zu verhindern, setzen Sie die [Umgebungsvariablen](#abschalten) **vor** dem Update (siehe [Aktualisierung](installation/updating.md#lizenzserver-und-telemetrie-nach-einem-update)).
+```mermaid
+flowchart LR
+  accTitle: Was zwischen Attraccess und dem Lizenzserver fließt
+  A[Ihr Attraccess] -->|Adresse, Version, tägliche Zahlen| S[Lizenzserver]
+  S -->|signierte Lizenzen| A
+```
+
+Attraccess hängt nie davon ab. Ist der Server nicht erreichbar, läuft alles mit den vorhandenen Lizenzen weiter.
+
+> [!WARNING]
+> Ein Update von einer Version ohne diese Funktion startet die Verbindung von selbst. Um das zu verhindern, [schalten Sie sie ab](#abschalten), **bevor** Sie aktualisieren.
 
 ## Wie Lizenzen ankommen
 
-1. Die Instanz registriert sich einmalig beim Lizenzserver. Sie sendet ihre URL und Version und erhält eine **Instanz-ID** und ein Geheimnis zurück. **Einstellungen → Allgemein → Lizenzserver** zeigt die Instanz-ID; das Geheimnis wird nie angezeigt.
-2. Der Betreiber des Lizenzservers markiert die Instanz als **verifiziert** und weist ihr eine Lizenz zu. Nur verifizierte Instanzen erhalten Lizenzen.
-3. Der Server teilt der Instanz mit (über eine Verbindung, die die Instanz selbst öffnet), dass sich ihre Lizenzen geändert haben, und die Instanz holt eine signierte Schlüsselliste. Das geschieht innerhalb weniger Sekunden. Als Rückfall fragt die Instanz einmal pro Stunde nach, und **Jetzt synchronisieren** fragt sofort nach.
-4. Wird eine Lizenz auf dem Server verlängert oder geändert, ersetzt ihr neuer Schlüssel den alten in der Liste. Wird eine Lizenz entfernt oder die Instanz unverifiziert, verschwindet der Schlüssel bei der nächsten Verbindung.
+1. Attraccess registriert sich selbst. Sie sehen seine **Instanz-ID** unter **Einstellungen → Allgemein → Lizenzserver**.
+2. Schicken Sie diese ID der Stelle, von der Sie die Lizenz erhalten. Dort wird Ihre Installation bestätigt und die Lizenz zugewiesen.
+3. Die Lizenz kommt innerhalb von Sekunden an. **Jetzt synchronisieren** holt sie sofort, wenn Sie nicht warten möchten.
 
-Die Liste ist signiert. Attraccess prüft die Signatur mit dem in die Software eingebauten öffentlichen Schlüssel und übernimmt eine Liste nur, wenn sie für diese Instanz bestimmt und neuer als die vorhandene ist. Jeder Schlüssel wird weiterhin einzeln geprüft, genau wie ein eingefügter Schlüssel. Wirkt sich eine Änderung darauf aus, welche Plugins geladen werden (zum Beispiel Reservierungen), startet Attraccess automatisch neu, wie bei einem eingefügten Schlüssel.
+Eine verlängerte Lizenz ersetzt die alte von selbst, eine entzogene verschwindet. Entscheidet die Änderung darüber, ob ein Plugin laufen darf, startet Attraccess kurz neu.
 
-Die gemeldete URL ist die **Anwendungs-URL** aus den Einstellungen. Lizenzen sind an sie gebunden. Ändert sie sich, stellt der Server die Schlüssel bei der nächsten Synchronisierung für die neue URL neu aus.
+Lizenzen gehören zur **Anwendungs-URL** in Ihren Einstellungen. Ändern Sie sie, stellt der Server die Lizenzen bei der nächsten Synchronisierung für die neue Adresse aus.
 
 ## Verwaltete und manuelle Schlüssel
 
-Unter **Einstellungen → Allgemein → Lizenzschlüssel** ist jeder Schlüssel als **Verwaltet** oder **Manuell** gekennzeichnet.
+| Kennzeichen   | Woher er kommt                                                             | Wer ihn entfernt                                              |
+| ------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| **Verwaltet** | Vom Lizenzserver                                                           | Nur der Lizenzserver. Es gibt keine Schaltfläche zum Löschen. |
+| **Manuell**   | Von Ihnen [eingefügt](settings/overview.md#lizenzschlüssel). Höchstens 20. | Nur Sie                                                       |
 
-- **Manuelle** Schlüssel fügen Sie selbst ein. Der Lizenzserver ändert sie nie, und Sie entfernen sie selbst. Bis zu 20 können gespeichert werden.
-- **Verwaltete** Schlüssel kommen vom Lizenzserver. In Attraccess können Sie sie nicht entfernen (die API lehnt das mit `LICENSE_KEY_MANAGED` ab); der Lizenzserver entfernt sie. Sie zählen nicht zu den 20 manuellen Schlüsseln.
+Beide Arten zählen zusammen. Früher eingefügte Schlüssel bleiben, wie sie sind. Zum Umsteigen bitten Sie um eine Lizenz auf dem Server und entfernen danach den manuellen Schlüssel.
 
-Beide Arten zählen zusammen, wie mehrere manuelle Schlüssel (siehe [Lizenzschlüssel](settings/overview.md#lizenzschlüssel)).
+Gar kein Internet? Schalten Sie den Lizenzserver ab und fügen Sie Schlüssel weiter von Hand ein.
 
-**Bestehende Kunden:** Ihre Schlüssel bleiben manuell und funktionieren unverändert weiter. Um umzuziehen, lassen Sie Ihre Instanz auf dem Server verifizieren und eine Lizenz zuweisen und entfernen dann den manuellen Schlüssel.
+## Wenn ein Schlüssel abläuft
 
-**Netzwerke ohne Internetzugang** schalten die Verbindung ab und fügen Schlüssel weiterhin von Hand ein.
+Seine Leistungen enden sofort, und Plugins, die ihn brauchen, halten an.
+
+> [!WARNING]
+> Sind Schlüssel gespeichert, aber **keiner** davon ist mehr gültig, startet Attraccess nach dem nächsten Neustart nicht mehr. Fügen Sie rechtzeitig einen gültigen Schlüssel hinzu.
+
+## Abschalten
+
+Setzen Sie eine dieser [Umgebungsvariablen](installation/environment-variables.md) und starten Sie Attraccess neu:
+
+| Variable                       | Was sie bewirkt                                                      |
+| ------------------------------ | -------------------------------------------------------------------- |
+| `TELEMETRY_ENABLED=false`      | Kein täglicher Bericht. Lizenzen kommen weiter von selbst.           |
+| `LICENSE_SERVER_ENABLED=false` | Gar kein Kontakt zum Lizenzserver. Sie fügen Schlüssel von Hand ein. |
+
+Die Karte **Lizenzserver** in den Einstellungen zeigt, was abgeschaltet ist.
+
+> [!NOTE]
+> Ist der Lizenzserver aus, bleibt ein bereits vorhandener verwalteter Schlüssel, bis er abläuft.
 
 ## Was gesendet wird
 
-Die Instanz sendet Daten nur an den Lizenzserver (`LICENSE_SERVER_URL`).
+### Registrierung
 
-### Registrierung (einmalig, und erneut, wenn der Server die Instanz nicht mehr kennt)
+Einmal, und erneut, wenn der Server Ihre Installation nicht mehr kennt: die Anwendungs-URL, die Attraccess-Version und die Version des Protokolls.
 
-| Feld              | Inhalt                                                |
-| ----------------- | ----------------------------------------------------- |
-| `url`             | Die Anwendungs-URL aus den Einstellungen, oder nichts |
-| `version`         | Die Attraccess-Version                                |
-| `protocolVersion` | Die Version dieses Protokolls                         |
+### Synchronisierung
 
-Der Server sieht außerdem die IP-Adresse der Anfrage.
+Stündlich, wenn der Server eine Änderung meldet und wenn Sie **Jetzt synchronisieren** drücken: die Anwendungs-URL, die Attraccess-Version und die Version Ihrer Lizenzliste. Nichts über Benutzer, Ressourcen oder Nutzung.
 
-### Synchronisierung (stündlich, bei einer Änderungsmeldung und bei **Jetzt synchronisieren**)
+### Telemetrie
 
-| Feld                  | Inhalt                                                |
-| --------------------- | ----------------------------------------------------- |
-| `url`                 | Die Anwendungs-URL aus den Einstellungen, oder nichts |
-| `version`             | Die Attraccess-Version                                |
-| `knownKeyListVersion` | Die Version der Schlüsselliste, die die Instanz hat   |
-
-Die Anfrage wird mit dem Geheimnis der Instanz authentifiziert. Nichts über Ihre Benutzer, Ressourcen oder Nutzung ist darin enthalten.
-
-### Telemetrie (höchstens einmal pro UTC-Tag)
-
-Nur Zahlen, Summen und Installationsangaben. Nie sind E-Mail-Adressen, Namen, Benutzer-IDs oder Freitext enthalten.
+Höchstens einmal am Tag (UTC). Nur Zahlen, Summen und Angaben zur Installation. Keine E-Mail-Adresse, kein Name, keine Benutzer-ID, kein Freitext.
 
 | Feld                        | Inhalt                                                                                          |
 | --------------------------- | ----------------------------------------------------------------------------------------------- |
@@ -82,37 +95,14 @@ Nur Zahlen, Summen und Installationsangaben. Nie sind E-Mail-Adressen, Namen, Be
 | `license.usage.users`       | Die Anzahl der Benutzer (`count`) und die Benutzergrenze (`limit`, `null`, wenn unbegrenzt)     |
 | `license.usage.resources`   | Die Anzahl der Ressourcen (`count`) und die Ressourcengrenze (`limit`, `null`, wenn unbegrenzt) |
 
-Auf einen zweiten Bericht für denselben Tag antwortet der Server mit „bereits empfangen“; die Instanz wertet das als Erfolg. Auch nicht verifizierte Instanzen (Open-Source- und Non-Profit-Installationen eingeschlossen) senden Telemetrie.
+Auch Installationen ohne Lizenz und gemeinnützige senden diesen Bericht.
 
-## Wie oft
-
-- Registrierung: einmalig.
-- Synchronisierung: wenn der Server die Instanz benachrichtigt, stündlich und bei **Jetzt synchronisieren**.
-- Telemetrie: höchstens einmal pro UTC-Tag. Nach einem Fehler wird es bei der nächsten stündlichen Synchronisierung erneut versucht.
-- Ist der Server nicht erreichbar, behält die Instanz, was sie hat, zeigt **Nicht erreichbar** mit der Zeit der letzten Synchronisierung und versucht es mit wachsenden Pausen erneut (30 Sekunden bis eine Stunde). Start und Anfragen werden dadurch nie verzögert.
-
-## Abschalten
-
-| Variable                 | Standard                         | Wirkung                                                                                                                                                |
-| ------------------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `LICENSE_SERVER_ENABLED` | `true`                           | `false` schaltet Registrierung, Synchronisierung, die Ereignisverbindung und Telemetrie ab. Die Instanz stellt gar keine Anfragen an den Lizenzserver. |
-| `TELEMETRY_ENABLED`      | `true`                           | `false` sendet keine Telemetrie. Die Lizenzsynchronisierung läuft weiter.                                                                              |
-| `LICENSE_SERVER_URL`     | `https://license.attraccess.com` | Die Adresse des Lizenzservers.                                                                                                                         |
-
-Einstellungen → Allgemein → Lizenzserver zeigt **Durch LICENSE_SERVER_ENABLED deaktiviert**, wenn der Lizenzserver aus ist, und ob die Telemetrie an oder aus ist.
-
-> [!NOTE]
-> Ist der Lizenzserver abgeschaltet, entfernt nichts einen bereits gespeicherten verwalteten Schlüssel: Er gewährt seine Vorteile weiter, bis er abläuft. Damit zurückgezogene Lizenzen entfernt werden, schalten Sie den Lizenzserver ein, bis eine Synchronisierung gelaufen ist.
-
-## Wenn ein Schlüssel abläuft
-
-Ein Lizenzschlüssel, der abläuft, während Attraccess läuft, gewährt sofort nichts mehr, und die Plugins, die ihn brauchen, werden neu bewertet, ohne auf einen Neustart zu warten. Attraccess startet weiterhin nicht, wenn Schlüssel gespeichert sind und keiner davon gültig ist. Das gilt auch für eine Instanz ohne Internet, deren einziger verwalteter Schlüssel abgelaufen ist.
+Ist der Server nicht erreichbar, versucht Attraccess es mit wachsenden Pausen erneut, von 30 Sekunden bis zu einer Stunde.
 
 ## Datenschutz / DSGVO
 
-- **Die Daten sind nicht anonym.** Der Lizenzserver speichert jeden Bericht zusammen mit der URL der Instanz und einer festen Instanz-ID. Außerdem sieht der Server die IP-Adresse jeder Anfrage.
-- Bei Unternehmen, Vereinen und anderen benennt die URL meist eine Organisation. **Bei Hobbyanwendern und Einzelunternehmern können URL und IP-Adresse personenbezogene Daten im Sinne der DSGVO sein.** Der Betreiber des Lizenzservers ist Verantwortlicher dieser Daten; erwähnen Sie sie gegebenenfalls in Ihrer eigenen Datenschutzerklärung.
-- Die Telemetrie enthält nur Zahlen, Summen und Installationsangaben, nie E-Mail-Adressen, Namen, Benutzer-IDs oder Freitext.
-- **Aufbewahrung: 24 Monate.** Danach werden die Berichte automatisch gelöscht.
-- **Ein Update startet die Verbindung von selbst.** Eine Instanz, die auf diese Version aktualisiert wird, nimmt Kontakt zum Lizenzserver auf, ohne dass jemand etwas tut, es sei denn, sie wurde vorher mit den Umgebungsvariablen oben abgeschaltet.
-- Zum Abschalten: `TELEMETRY_ENABLED=false` (keine Telemetrie, Lizenzen werden weiter synchronisiert) oder `LICENSE_SERVER_ENABLED=false` (gar kein Kontakt). Um die zu einer Instanz gespeicherten Daten löschen zu lassen, wenden Sie sich mit der Instanz-ID an den Betreiber des Lizenzservers.
+- **Die Daten sind nicht anonym.** Der Lizenzserver speichert jeden Bericht zusammen mit der Adresse Ihrer Installation und ihrer Instanz-ID. Außerdem sieht er die IP-Adresse jeder Anfrage.
+- Die Adresse benennt meist eine Organisation. **Bei Privatpersonen und Einzelunternehmern können Adresse und IP-Adresse personenbezogene Daten im Sinne der DSGVO sein.**
+- Verantwortlich für diese Daten ist der Betreiber des Lizenzservers. Wenn es auf Sie zutrifft, erwähnen Sie das in Ihrer eigenen Datenschutzerklärung.
+- Berichte werden nach **24 Monaten** automatisch gelöscht.
+- Um die Daten Ihrer Installation löschen zu lassen, schicken Sie Ihre Instanz-ID an den Betreiber des Lizenzservers.

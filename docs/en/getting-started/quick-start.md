@@ -2,22 +2,25 @@
 
 <!-- llms-description: Step-by-step guide to get Attraccess running in minutes with Docker Compose and complete the first-time setup. -->
 
-This guide gets Attraccess running in just a few minutes.
+Get Attraccess running on your computer or server in a few minutes. You need to be able to type commands into a terminal.
 
-## Prerequisites
+```mermaid
+flowchart LR
+  accTitle: From nothing to a running Attraccess
+  A["Create one file"] --> B["Start it"] --> C["Setup wizard"] --> D["Sign in"]
+```
 
-- Docker and Docker Compose are installed ([guide](https://docs.docker.com/get-docker/))
-- A free port (default: 3000)
+**Before you start:** install [Docker](https://docs.docker.com/get-docker/), which includes Docker Compose. Port 3000 must be free.
 
-## 1. Create Project Directory
+## 1. Create a Folder
 
 ```bash
 mkdir attraccess && cd attraccess
 ```
 
-## 2. Create Docker Compose File
+## 2. Create the File
 
-Create a file called `docker-compose.yml`:
+Save this as `docker-compose.yml` in the folder:
 
 ```yaml
 services:
@@ -56,12 +59,13 @@ volumes:
   postgres-data:
 ```
 
-Attraccess stores its data in PostgreSQL, which is not part of the Attraccess image. The `postgres` service starts the database, and `DATABASE_URL` tells Attraccess how to reach it: without `DATABASE_URL` Attraccess does not start.
-
 > [!WARNING]
-> Make sure to change `AUTH_SESSION_SECRET` to a random, secure value. This key encrypts session data.
+> Replace the two placeholders before the first start:
 >
-> Also replace the database password, in `POSTGRES_PASSWORD` **and** in `DATABASE_URL` (use letters and digits, e.g. `openssl rand -hex 24`). PostgreSQL fixes the password when it creates the `postgres-data` volume on the first start; changing `POSTGRES_PASSWORD` later has no effect.
+> - `please-change-this-value`: a long random text. It protects sign-ins and stored secrets. Keep it safe and do not change it later.
+> - `please-change-this-password`: a database password, the **same in both places**. Use letters and digits only. It cannot be changed here after the first start.
+>
+> `openssl rand -hex 32` creates a good value for each.
 
 ## 3. Start
 
@@ -69,25 +73,16 @@ Attraccess stores its data in PostgreSQL, which is not part of the Attraccess im
 docker compose up -d
 ```
 
-## 4. First-Time Setup
+## 4. Set It Up
 
-Open your browser and navigate to:
+Open `http://localhost:3000` in your browser. The [setup wizard](setup/first-time-setup.md) appears.
 
-```
-http://localhost:3000
-```
+![First step of the setup wizard](../../_media/app/en/setup-wizard-start.webp)
 
-Since no user account exists yet, you will be automatically redirected to the **Setup Wizard**. There you will configure:
-
-1. **Application Settings** – URL and license key
-2. **Email Settings** – SMTP server for email delivery
-3. **Administrator Account** – Your first user account
-4. **Email Verification** – Check your inbox
-
-Details can be found at [First-Time Setup](setup/first-time-setup.md).
+It asks for your address, your mail server, your license and your administrator account.
 
 ## Next Steps
 
-- [First-Time Setup](setup/first-time-setup.md) – Detailed guide for the setup wizard
-- [Docker Compose Installation](installation/docker-compose.md) – Production-ready installation
-- [SSL Setup](installation/ssl-setup.md) – Enable HTTPS
+- [Installation for everyday use](installation/docker-compose.md)
+- [Set up HTTPS](installation/ssl-setup.md), needed for phones, single sign-on and passkeys
+- [Create your first machine](resources/creating-resources.md)

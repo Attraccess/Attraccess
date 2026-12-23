@@ -1,85 +1,80 @@
 # Logging In
 
-<!-- llms-description: The ways to log in to Attraccess: password, SSO, two-factor authentication, registration and password reset. -->
+<!-- llms-description: How to sign in with a password, passkey, company account or authenticator code, create an account and reset a forgotten password. -->
 
-This page explains the different ways to log in to Attraccess.
+Open the address of your workshop's Attraccess in your browser. Which ways to sign in you see depends on what your workshop offers.
 
-## Login with Email or Username and Password
+| The sign-in page                                                                                                                                             | The code from your authenticator app                                                             |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------ |
+| ![Sign-in page with fields for email or username and password, a passkey button and a button for the company login](../../_media/app/en/end-user-login.webp) | ![Second step with a field for the six-digit code](../../_media/app/en/end-user-login-code.webp) |
 
-1. Open Attraccess in your browser
-2. Enter your **username or email address**
-3. Enter your **password**
-4. Click **Log In**
+## Sign in
 
-<!-- TODO: Screenshot of login page -->
+**With your password**
 
-## Login with SSO
+1. Enter your email address or username and your password
+2. Select **Sign in**
 
-If your organization has configured a Single Sign-On (SSO) provider, you will see additional buttons on the login page for your company or university identity provider (e.g., Microsoft Entra ID or Keycloak).
+If you don't see the fields, select **Sign in with email or username and password** first.
 
-1. Click the **SSO button** for your provider
-2. You will be redirected to your provider's login page
-3. Log in with your provider credentials
-4. You will be redirected back to Attraccess
+**With your company or university account**
 
-<!-- TODO: Screenshot of SSO buttons on login page -->
+1. Select **Login with …**
+2. Sign in on the page of your organization. Then you are back in Attraccess
 
-## Two-Factor Authentication (2FA)
+If Attraccess says that an account with your email address already exists, enter its password once and select **Link account**.
 
-If two-factor authentication is enabled on your account, you will be asked for an additional code after submitting your email or username and password.
+**With a passkey**
 
-1. Enter your email or username and password, then click **Log In**
-2. Open your **authenticator app** (e.g., Google Authenticator, Microsoft Authenticator, Authy)
-3. Enter the **six-digit code** displayed in the app
-4. Click **Verify**
+Select **Sign in with a passkey** and confirm with your fingerprint, your face or the code of your device. You set up a passkey in [your account](end-user/account.md#passkeys).
 
-> [!NOTE]
-> The code changes every 30 seconds. Make sure to enter the current code. If the code is rejected, wait for the next one and try again.
+## Enter the two-factor code
+
+If you use two-factor authentication, Attraccess asks for a code after your password.
+
+1. Open the authenticator app on your phone
+2. Enter the six digits it shows. You are signed in as soon as the last digit is right
+
+The code changes every 30 seconds. If it is refused, wait for the next one.
 
 ### Sign In with a Recovery Code
 
-If you cannot use your authenticator app, use one of your recovery codes instead.
+If you don't have your phone at hand:
 
-1. On the two-factor step, click **Use a recovery code instead**
-2. Enter one of your recovery codes (`XXXXX-XXXXX`; case, spaces and hyphens are ignored)
-3. Click **Verify code**
+1. Select **Use a recovery code instead**
+2. Enter one of the recovery codes you saved when you set up two-factor authentication
+3. Select **Verify code**
 
-Each code works once. You receive a security email that shows how many codes are left. If you have no codes left, ask an administrator to recover your two-factor sign-in. They give you a one-time code in person, which you enter the same way. You are then asked to set up a new authenticator app before you can continue. Finish this in the same session: if it ends first, ask for a new code. Signing in with your old authenticator app or one of your own recovery codes in the meantime cancels the recovery, ends all your sessions and keeps the old app. See [Two-Factor Authentication](user-management/two-factor-auth.md#recovery-codes).
+Every code works once. Attraccess then sends you an email that says how many are left.
 
-## Register a New Account
+**No codes left?** Ask an administrator. They give you a one-time code in person, which you enter the same way. Then you set up your authenticator app again right away. If you stop halfway, ask for a new code. If you sign in the normal way in the meantime, the one-time code is cancelled and you are signed out everywhere. More in [Two-Factor Authentication](user-management/two-factor-auth.md#recovery-codes).
 
-If self-registration is enabled, you can create a new account:
+## Create an account
 
-1. Click **Create an account** on the login page
-2. Fill in your details (username, email, password and its confirmation)
-3. Click **Create account**
-4. You land on a **Check your email** screen that shows the address you used. Open the activation link in that email, then sign in
-   - No email? Click **Resend email**, or check your spam folder
-   - Wrong address? Click **Change email address** and enter the correct one. A new link is sent and the old link stops working
-   - Tried to sign in before activating? After you enter your password, the error message on the sign-in page offers **Resend verification email** and **Change email address**
+**You got an invitation by email:** open the link, choose a password and select **Accept Invitation**. You are signed in.
+
+**Without an invitation:**
+
+1. Select **Create an account**
+2. Fill in the fields and select **Create account**
+3. Open the email from Attraccess and select the link in it
+4. Sign in
+
+If there is no **Create an account**, your workshop creates the accounts itself. Ask your workshop staff.
+
+**No email?** Look in your spam folder or select **Resend email**. If you mistyped your address, select **Change email address**: you get a new link, and the old one stops working.
+
+## Forgot your password
+
+1. Select **Forgot password?**
+2. Enter your email address and select **Send password reset link**
+3. Open the link in the email. It works for 24 hours
+4. Choose a new password
 
 > [!NOTE]
-> Some organizations disable self-registration. In that case, ask your administrator how to get access.
+> **No email?** Look in your spam folder. After several requests in a row no more emails are sent for a while, so use the newest link you have. If you sign in with your company account, you get no email: change your password there. Otherwise ask an administrator.
 
-## Forgot Password
+## See also
 
-If you have forgotten your password:
-
-1. Click **Forgot Password** on the login page
-2. Enter your **email address**
-3. Click **Send Reset Link**
-4. Check your email for a password reset link
-5. Click the link and set a new password
-
-Attraccess always shows the same message, whether or not an account exists for the address. After several requests in a short time no further emails are sent for a while. The newest link you received stays valid for 24 hours, so use that one.
-
-If you sign in through your organization (SSO), you get no reset email. Change your password there instead.
-
-> [!WARNING]
-> If you do not receive the email, check your spam folder. If the problem persists, contact your administrator.
-
-## See Also
-
-- [My Account](end-user/account.md) – Manage your account settings
-- [Using Resources](end-user/using-resources.md) – Start using machines and tools
-- [Two-Factor Authentication](user-management/two-factor-auth.md) – Set up 2FA
+- [My Account](end-user/account.md)
+- [Using Resources](end-user/using-resources.md)

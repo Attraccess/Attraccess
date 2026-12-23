@@ -1,133 +1,109 @@
 # My Account
 
-<!-- llms-description: How to manage your own account: profile, date and time format, security, RFID cards and account deletion. -->
+<!-- llms-description: How to change your name, email, password and date format, set up two-factor authentication and passkeys, manage your RFID cards and delete your account. -->
 
-Manage your personal account settings in Attraccess. You can access your account settings by clicking on your profile icon in the top right corner.
-Use the search box to find a setting, then open its row to make changes. Settings are grouped by identity, sign-in and access, preferences, and advanced actions.
+Here you change everything that belongs to you: name, email address, password, sign-in and notifications.
 
-<!-- TODO: Screenshot of account settings page -->
+**On a computer:** select the gear next to your name at the bottom of the sidebar, then **Account**. **On a phone:** tap **More**, then your name.
 
-## Profile Settings
+![Account page with the groups Identity, Sign-in and access, Preferences and Advanced](../../_media/app/en/end-user-account.webp)
 
-### Change Your Name
+Select a row to open it. The search field finds a setting by its name. If your workshop offers reservations, you also find your [calendar feeds](plugins/reservations/using-reservations.md) here.
 
-1. Navigate to **My Account**
-2. Open **Personal details** and find the **First name** and **Last name** fields
-3. Enter your first and last name (both optional, at most 100 characters each)
-4. Save the changes
+## Name, username and email
 
-Attraccess then shows your name instead of your username (for example in lists, emails and on the reader); the username stays your login and appears as secondary text. Clear both fields to be shown by username again.
+Open **Personal details**.
 
-> [!NOTE]
-> If you log in via SSO, your name comes from the identity provider on every login and is read-only here.
-
-### Change Email
-
-1. Navigate to **My Account**
-2. Open **Personal details** and find the **Email** field
-3. Enter your new email address
-4. [Confirm that it is you](#confirm-that-it-is-you)
-5. Save the changes
-6. You may need to verify the new email address
-
-### Change Password
-
-1. Navigate to **My Account**
-2. Open **Password** under **Sign-in and access**
-3. Enter your current password. If you use two-factor authentication, also enter the current code from your authenticator app
-4. Enter your new password
-5. Confirm the new password
-6. Click **Change password**
-
-Your other devices are signed out; the device you are using stays signed in. API tokens and connected AI apps (MCP) keep working. Revoke them on this page if you no longer trust them.
-
-If you do not know your current password, or your account has none yet, sign out and use **Forgot password?** on the login page, or ask an administrator to set one.
-
-> [!NOTE]
-> If you log in via SSO, you cannot change your password in Attraccess. Change it at your SSO provider instead.
-
-### Confirm that it is you
-
-Before you change your email address or add a passkey, Attraccess asks you to confirm who you are, even though you are signed in. You see only the ways your account can use:
-
-- **Current password**, plus the code from your authenticator app if you use two-factor authentication. Recovery codes are not accepted here.
-- **Passkey**, if you already have one.
-- **Company sign-in**, if you log in via SSO: you sign in at your provider again, come back to your account page and make the change within 10 minutes. What you entered before you left is not kept. Sign in with the same company account; a different one is refused and changes nothing.
-
-Each confirmation works for one change. Wrong passwords and codes count toward the [account lockout](settings/security.md#auth-rate-limiting-and-account-lockout). If your account has neither a password, a passkey nor SSO, set a password first with **Forgot password?** on the login page, or ask an administrator to set one.
-
-### Date and Time
-
-Under **Date and time** you choose how dates and times are written for you, independently of the app language: either follow the app language or enter a formatting locale code such as `en-GB`, `en-US` or `de-DE`. The preview shows the result.
-
-Attraccess also uses this format in the emails it sends you, for example the usage receipt, the "session ended" and "session ending soon" emails and the notices about your two-factor sign-in. Without a formatting locale, emails use the format of your email language. The web pages show times in your browser's time zone; emails, readers and reservations use the time zone of the Attraccess instance, which is named after the time in emails (for example `CET`).
-
-## Security
-
-### Enable Two-Factor Authentication (2FA)
-
-Two-factor authentication adds an extra layer of security to your account.
-
-1. Navigate to **My Account**
-2. Open **Two-Factor Authentication** under **Sign-in and access**
-3. Click **Enable 2FA**
-4. Scan the displayed **QR code** with your authenticator app (e.g., Google Authenticator, Microsoft Authenticator, Authy)
-5. Enter the **six-digit code** from the app to confirm
-6. 2FA is now active on your account
-
-### Recovery Codes
-
-When you enable 2FA, Attraccess shows 10 single-use recovery codes **once**. Use **Copy codes** or **Download .txt**, then confirm **I saved these codes**. Afterwards it suggests adding a passkey as a second credential.
-
-- **Two-Factor Authentication** shows how many recovery codes are left
-- Click **Generate new recovery codes** and enter a current authenticator code to replace all old codes with 10 new ones
-- If you enabled 2FA before recovery codes existed, you have none yet. A hint on this page asks you to generate them
-
-Use a code at sign-in with **Use a recovery code instead**, see [Logging In](end-user/login.md#sign-in-with-a-recovery-code).
-
-### Disable Two-Factor Authentication
-
-1. Navigate to **My Account**
-2. Open **Two-Factor Authentication** under **Sign-in and access**
-3. Enter your current TOTP code
-4. Click **Disable 2FA**
+- **Name:** other people see your name instead of your username, for example in lists and at the reader. If you sign in with a company account, your name comes from there.
+- **Username:** you can change it once a day. You sign in with the new one from then on.
+- **Email address:** enter the new address, [confirm that it is you](#confirm-that-it-is-you) and select **Save**. Attraccess sends a link to the new address.
 
 > [!WARNING]
-> If you lose access to your authenticator app, sign in with a recovery code. If you have no codes left, contact your administrator, who can recover your two-factor sign-in. Disabling 2FA also deletes your recovery codes.
+> After changing your email address you can only sign in again once you have opened the link in the new mailbox. Check the address for typing errors.
 
-## RFID Cards
+## Password
 
-If your organization uses Attractap RFID readers, you can view the RFID cards linked to your account.
+1. Open **Password**
+2. Enter your current password and the new one twice
+3. Select **Change password**
 
-1. Navigate to **My Account**
-2. Find the **RFID Cards** section
-3. View your registered cards
+Your other devices are signed out. If you use two-factor authentication, you also need the code from your app.
 
-<!-- TODO: Screenshot of RFID cards section -->
+If you don't know your password, sign out and use [Forgot password?](end-user/login.md#forgot-your-password). If you sign in with a company account, change your password there.
 
-> [!NOTE]
-> RFID cards are typically registered by an administrator or via an Attractap reader. Contact your administrator if you need to register a new card.
+## Two-factor authentication
 
-## Delete Account
+With two-factor authentication a stolen password is not enough to sign in: you also need a code from your phone.
 
-If you want to permanently delete your account:
-
-1. Navigate to **My Account**
-2. Open **Delete account** under **Advanced**
-3. Click **Delete account**
-4. Confirm the request. Attraccess sends a confirmation link to your email address
-5. Open the link and click **Delete account**. Opening the link alone does not delete anything; click **Cancel** to keep your account
+1. Install an authenticator app on your phone, for example Google Authenticator, Microsoft Authenticator or Authy
+2. Open **Two-factor authentication** and select **Enable 2FA**
+3. Scan the QR code with the app
+4. Enter the six digits from the app and select **Verify & enable**
+5. Save the 10 recovery codes with **Copy codes** or **Download .txt**
+6. Select **I saved these codes**
 
 > [!WARNING]
-> Deleting your account is permanent and cannot be undone. Your personal data is anonymized, you are signed out and you can no longer sign in.
+> The recovery codes are shown only once. With them you get into your account if you lose your phone. Don't keep them only on that phone.
+
+Later you can replace the codes with **Generate new recovery codes** or switch it off with **Disable 2FA**. Both ask for a current code from your app, and the old recovery codes stop working.
+
+## Passkeys
+
+A passkey lets you sign in with your fingerprint, your face or your password manager, without a password.
+
+![Passkey section with a name field, the identity check and the button to add a passkey](../../_media/app/en/end-user-passkey.webp)
+
+1. Open **Passkeys**
+2. Give it a name, for example "My phone"
+3. [Confirm that it is you](#confirm-that-it-is-you)
+4. Select **Add a passkey** and follow your device
+
+Lost a device? Delete its passkey here.
+
+## Confirm that it is you
+
+Before you change your email address or add a passkey, Attraccess asks once more whether it is really you. Choose one of the ways you see:
+
+- **Current password**, plus the code from your authenticator app if you use one. Recovery codes don't work here.
+- **Passkey**, if you already have one
+- **Company sign-in**: you sign in at your organization again and come back. Then you have 10 minutes for the change, and you fill in the fields again.
+
+After several wrong attempts your account is [locked for a while](settings/security.md#auth-rate-limiting-and-account-lockout).
 
 ## Notifications
 
-The bell in the sidebar (or in the top bar on phones) opens your notification centre. It keeps every notification Attraccess sent you for 90 days, whichever channels you turned on, and the badge shows how many are unread. Choose which notifications reach you by email, push or in the app under **My account → Notifications**. If you can fix SSO, email or MQTT problems, you also receive [system alerts](settings/system-alerts.md).
+Choose what reaches you by email, push or in the app: see [Messages and Notifications](end-user/messages.md#choose-what-reaches-you).
 
-## See Also
+## Date and time
 
-- [Logging In](end-user/login.md) – How to sign in
-- [Using Resources](end-user/using-resources.md) – How to use machines and tools
-- [Two-Factor Authentication](user-management/two-factor-auth.md) – More about 2FA
-- [System alerts and notification centre](settings/system-alerts.md) – How alerts and the notification centre work
+Open **Date and time** to choose how dates and times are written. **Use app language** follows the language of the app; with **Custom locale** you enter a code such as `en-GB` or `de-DE`. The preview shows the result. It also applies to emails you get.
+
+## Your RFID cards
+
+You find your cards under **RFID-Cards** in the sidebar, on a phone under **More**. The entry is only there if your workshop uses card readers.
+
+- **New card:** select **Enroll RFID Card**, choose a reader and hold the card to it
+- **Lost card:** select **Deactivate** right away. Nobody can use it any more
+- **Found again:** select **Activate**. Your other cards are switched off, because only one card works at a time
+
+More in [RFID Cards](attractap/rfid-cards.md).
+
+## API tokens and AI clients
+
+These rows are for people who connect programs with Attraccess, and not everybody sees them. See [API Reference](developer/api-reference.md) and [AI clients (MCP)](developer/mcp.md).
+
+## Delete your account
+
+1. Open **Delete account** and select **Delete account**
+2. Select **Send confirmation email**
+3. Open the link in the email and select **Delete account**
+
+> [!WARNING]
+> This cannot be undone. Your name and email address are removed, you are signed out and can never sign in with this account again. Past sessions stay in the records of the workshop without your name.
+
+Deleting is not possible while one of your sessions is running, or if you are the only administrator.
+
+## See also
+
+- [Logging In](end-user/login.md)
+- [Messages and Notifications](end-user/messages.md)

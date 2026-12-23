@@ -1,333 +1,289 @@
 # Prometheus & Grafana Setup
 
-<!-- llms-description: Set up Prometheus and Grafana with Attraccess's bundled dashboards on Coolify or manual Docker Compose, including bearer token and provisioning. -->
+<!-- llms-description: How to start Prometheus and Grafana with the bundled dashboards on Coolify, balena or Docker Compose, connect them and get alerts. -->
 
-This guide covers how to set up Prometheus and Grafana to collect and visualize Attraccess metrics. Attraccess ships with pre-configured dashboards, datasource provisioning, and a Prometheus scrape config bundled inside the `attraccess` image at `/app/share/monitoring/` — so no repo checkout is required to deploy the stack.
+Prometheus collects the numbers from Attraccess, Grafana shows them as charts and sends alerts. Everything they need, including dashboards and alert rules, is already inside the Attraccess image.
 
-## How the Bundled Monitoring Works
-
-Configs ship inside the `attraccess` image:
-
-```
-/app/share/monitoring/
-  prometheus/
-    prometheus.yml      # Scrape config for the attraccess job
-  grafana/
-    provisioning/
-      datasources/
-        prometheus.yml  # Connects Grafana to Prometheus
-      alerting/         # Grafana-managed alert rules + Pushover routing
-      dashboards/
-        dashboards.yml  # Dashboard provider config
-    dashboards/
-      attraccess-overview.json
-      node-runtime.json
+```mermaid
+flowchart TD
+  accTitle: The parts of the monitoring stack
+  init[monitoring-init copies the bundled settings, then ends] --> prom[Prometheus]
+  init --> graf[Grafana]
+  app[Attraccess] -->|metrics, needs the key| prom
+  host[node-exporter and cAdvisor] -->|server and container memory| prom
+  prom --> graf
+  graf -->|optional| push[Pushover on your phone]
 ```
 
-A short-lived `monitoring-init` helper service runs the same image, copies these files into named volumes on stack startup, and exits. Prometheus and Grafana mount those volumes read-only and depend on `monitoring-init` finishing successfully (`service_completed_successfully`). This lets the compose file deploy standalone — operators do not need to clone the repo or maintain a `./monitoring` directory next to their compose file.
-
-When Pushover is enabled, the bundled Coolify, Balena and development Compose configurations also run `grafana-contactpoints-cleanup` after Grafana starts. It removes legacy file-provisioned `Pushover` integrations without title/message templates only after the current `pushover-attraccess` receiver exists. This fixes duplicate notifications on upgrades from earlier provisioning builds, while preserving custom templates and UI/API-managed contact points. Update the Compose configuration as well as the app image when upgrading to receive this cleanup.
-
-The cleanup job needs the **current** Grafana admin credentials. If you changed the password in Grafana, set `GRAFANA_ADMIN_PASSWORD` (and `GRAFANA_ADMIN_USER` if needed) to those credentials; on Balena, use the `GF_SECURITY_ADMIN_PASSWORD` / `GF_SECURITY_ADMIN_USER` device or fleet variables instead. These variables do not reset an existing Grafana password. Authentication failures are reported in the cleanup service logs; after correcting the credentials, recreate that service to rerun it.
-
-## Coolify Deployment
-
-Use [`coolify.docker-compose.yml`](https://github.com/Attraccess/Attraccess/blob/main/coolify.docker-compose.yml) from the repo root. Coolify auto-generates the FQDN routing and session secrets via `SERVICE_FQDN_*`, `SERVICE_URL_*`, and `SERVICE_BASE64_*` env conventions. After the stack is deployed:
-
-1. Generate a metrics API key in **Attraccess > Settings > Monitoring** ([setup guide](monitoring/setup.md)) and copy it (the value is shown only once)
-2. In Coolify, add `PROMETHEUS_METRICS_API_KEY=<your-key>` as a service environment variable, then redeploy the stack — `monitoring-init` injects the bearer token into the Prometheus config on every start (see [Setting the Bearer Token](#setting-the-bearer-token) below)
-3. Open Grafana at the FQDN Coolify assigned and log in with `admin` / `admin`. Grafana forces a password change on first login. To pre-set credentials, override `GRAFANA_ADMIN_USER` and `GRAFANA_ADMIN_PASSWORD` in the Coolify env tab before the first deploy.
-
-Datasource and dashboards are provisioned automatically — no manual Grafana configuration required.
+| Your installation | What to do                                                                                                        |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Coolify           | The stack is already part of `coolify.docker-compose.yml`. [Set the key](#setting-the-bearer-token).              |
+| balena            | Everything is already running. [Set the key](#setting-the-bearer-token), then [open Grafana](#accessing-grafana). |
+| Docker Compose    | [Add the services](#manual-docker-compose-setup), then [set the key](#setting-the-bearer-token).                  |
 
 ## Manual Docker Compose Setup
 
-If you are running outside Coolify, add the following services to your `docker-compose.yml`:
+1. Add these services and volumes to your `docker-compose.yml`:
 
-```yaml
-services:
-  # ... your existing attraccess service ...
+   ```yaml
+   services:
+     # ... your attraccess and postgres services ...
 
-  monitoring-init:
-    image: ghcr.io/attraccess/attraccess:latest
-    restart: 'no'
-    entrypoint: ['/bin/sh', '-c']
-    environment:
-      - PROMETHEUS_METRICS_API_KEY=${PROMETHEUS_METRICS_API_KEY:-}
-    command:
-      - >
-        set -e &&
-        cp -rT /app/share/monitoring/prometheus /prometheus-config &&
-        if [ -n "$$PROMETHEUS_METRICS_API_KEY" ]; then
-          sed -i "s|# bearer_token: '<your-metrics-api-key>'|bearer_token: '$$PROMETHEUS_METRICS_API_KEY'|" /prometheus-config/prometheus.yml;
-        fi &&
-        cp -rT /app/share/monitoring/grafana/provisioning /grafana-provisioning &&
-        cp -rT /app/share/monitoring/grafana/dashboards /grafana-dashboards
-    volumes:
-      - prometheus-config:/prometheus-config
-      - grafana-provisioning:/grafana-provisioning
-      - grafana-dashboards:/grafana-dashboards
+     monitoring-init:
+       image: ghcr.io/attraccess/attraccess:latest
+       restart: 'no'
+       entrypoint: ['/bin/sh', '-c']
+       environment:
+         - PROMETHEUS_METRICS_API_KEY=${PROMETHEUS_METRICS_API_KEY:-}
+         - PUSHOVER_API_TOKEN=${PUSHOVER_API_TOKEN:-}
+         - PUSHOVER_USER_KEY=${PUSHOVER_USER_KEY:-}
+       command:
+         - >
+           set -e &&
+           cp -rT /app/share/monitoring/prometheus /prometheus-config &&
+           if [ -n "$$PROMETHEUS_METRICS_API_KEY" ]; then
+             sed -i "s|# bearer_token: '<your-metrics-api-key>'|bearer_token: '$$PROMETHEUS_METRICS_API_KEY'|" /prometheus-config/prometheus.yml;
+           fi &&
+           sh /app/share/monitoring/grafana/sync-managed-files.sh /app/share/monitoring/grafana/provisioning /grafana-provisioning /app/share/monitoring/grafana/dashboards /grafana-dashboards &&
+           sh /app/share/monitoring/grafana/prepare-provisioning.sh /grafana-provisioning
+       volumes:
+         - prometheus-config:/prometheus-config
+         - grafana-provisioning:/grafana-provisioning
+         - grafana-dashboards:/grafana-dashboards
 
-  prometheus:
-    image: prom/prometheus:v3.11.3
-    restart: unless-stopped
-    expose:
-      - '9090'
-    volumes:
-      - prometheus-config:/etc/prometheus:ro
-      - prometheus-data:/prometheus
-    command:
-      - '--config.file=/etc/prometheus/prometheus.yml'
-      - '--storage.tsdb.retention.time=30d'
-      - '--web.enable-lifecycle'
-    depends_on:
-      monitoring-init:
-        condition: service_completed_successfully
+     prometheus:
+       image: prom/prometheus:v3.17.0
+       restart: unless-stopped
+       volumes:
+         - prometheus-config:/etc/prometheus:ro
+         - prometheus-data:/prometheus
+       command:
+         - '--config.file=/etc/prometheus/prometheus.yml'
+         - '--storage.tsdb.retention.time=30d'
+         - '--web.enable-lifecycle'
+       depends_on:
+         monitoring-init:
+           condition: service_completed_successfully
 
-  grafana:
-    image: grafana/grafana:13.0.1
-    restart: unless-stopped
-    expose:
-      - '3000'
-    environment:
-      - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
-      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-attraccess}
-    volumes:
-      - grafana-provisioning:/etc/grafana/provisioning:ro
-      - grafana-dashboards:/var/lib/grafana/dashboards:ro
-      - grafana-data:/var/lib/grafana
-    depends_on:
-      monitoring-init:
-        condition: service_completed_successfully
+     node-exporter:
+       image: prom/node-exporter:v1.13.1
+       restart: unless-stopped
+       command:
+         - '--path.rootfs=/host'
+       volumes:
+         - /:/host:ro,rslave
 
-volumes:
-  prometheus-config:
-  prometheus-data:
-  grafana-data:
-  grafana-provisioning:
-  grafana-dashboards:
-```
+     cadvisor:
+       image: ghcr.io/google/cadvisor:v0.61.1
+       restart: unless-stopped
+       privileged: true
+       command:
+         - '--docker_only=true'
+         - '--store_container_labels=true'
+       volumes:
+         - /:/rootfs:ro
+         - /var/run:/var/run:ro
+         - /sys:/sys:ro
+         - /var/lib/docker:/var/lib/docker:ro
 
-### Environment Variables
+     grafana:
+       image: grafana/grafana:13.4.0
+       restart: unless-stopped
+       ports:
+         - '127.0.0.1:3001:3000'
+       environment:
+         - GF_SERVER_ROOT_URL=${GRAFANA_URL:-http://localhost:3001}
+         - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
+         - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
+         - PUSHOVER_API_TOKEN=${PUSHOVER_API_TOKEN:-}
+         - PUSHOVER_USER_KEY=${PUSHOVER_USER_KEY:-}
+       volumes:
+         - grafana-provisioning:/etc/grafana/provisioning:ro
+         - grafana-dashboards:/var/lib/grafana/dashboards:ro
+         - grafana-data:/var/lib/grafana
+       depends_on:
+         monitoring-init:
+           condition: service_completed_successfully
 
-| Variable                     | Default      | Description                                                                                                                                                                             |
-| ---------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GRAFANA_ADMIN_USER`         | `admin`      | Grafana admin username (only applied on first init — see Troubleshooting)                                                                                                               |
-| `GRAFANA_ADMIN_PASSWORD`     | `attraccess` | Grafana admin password (only applied on first init — see Troubleshooting)                                                                                                               |
-| `PROMETHEUS_METRICS_API_KEY` | _(unset)_    | Bearer token Prometheus uses to scrape Attraccess. When set, `monitoring-init` injects it into `prometheus.yml`. Leave unset on first deploy, then mint a key in Attraccess and add it. |
+   volumes:
+     prometheus-config:
+     prometheus-data:
+     grafana-data:
+     grafana-provisioning:
+     grafana-dashboards:
+   ```
 
-> [!WARNING]
-> Change the default Grafana password before deploying to production.
+2. Add a Grafana password to your `.env` file:
+
+   ```bash
+   GRAFANA_ADMIN_PASSWORD=<a-long-password>
+   ```
+
+3. Start everything:
+
+   ```bash
+   docker compose up -d
+   ```
+
+Prometheus expects Attraccess under the service name `attraccess` on port 3000, as in our [Docker Compose guide](installation/docker-compose.md).
 
 ## Setting the Bearer Token
 
-The bundled `prometheus.yml` ships with the bearer token commented out — Prometheus needs it to authenticate against Attraccess `/api/metrics`. Because Attraccess only displays the metrics API key once at creation, the workflow is one-way: mint the key in the Attraccess UI, then push it into the stack as an environment variable.
+Prometheus needs the metrics key. Attraccess must run first, because it creates the key.
 
-1. Deploy the stack without `PROMETHEUS_METRICS_API_KEY`. Attraccess starts; Prometheus scrapes will return `401` until step 3 — that is expected.
-2. In **Attraccess > Settings > Monitoring**, generate a metrics API key and copy it (the value is shown only once).
-3. Set `PROMETHEUS_METRICS_API_KEY=<your-key>` as an environment variable on the stack:
-   - **Coolify**: add it in the service env tab and trigger a redeploy.
-   - **Manual compose**: add it to your `.env` file (or export it in the shell), then `docker compose up -d --force-recreate monitoring-init prometheus`.
-4. On startup, `monitoring-init` runs:
+1. In Attraccess, open **Settings → Monitoring** and click **Generate API Key**. Copy the key; it is shown only once.
+2. Set the environment variable `PROMETHEUS_METRICS_API_KEY` to the key:
+   - **Coolify:** in the environment variables of the service. Then redeploy.
+   - **balena:** as a device variable.
+   - **Docker Compose:** in the `.env` file. Then run `docker compose up -d --force-recreate monitoring-init prometheus`.
+3. After a minute, the dashboards show numbers.
 
-   ```sh
-   sed -i "s|# bearer_token: '<your-metrics-api-key>'|bearer_token: '$PROMETHEUS_METRICS_API_KEY'|" /prometheus-config/prometheus.yml
-   ```
-
-   Prometheus then mounts the rewritten config read-only and authenticates successfully.
-
-> [!NOTE]
-> `monitoring-init` runs on every stack start and re-templates the file from the bundled image, so the bearer token is reapplied automatically as long as `PROMETHEUS_METRICS_API_KEY` stays set. Rotating the key requires minting a new one in Attraccess, updating the env var, and redeploying.
-
-### Bundled Scrape Config
-
-```yaml
-global:
-  scrape_interval: 15s
-  evaluation_interval: 15s
-
-scrape_configs:
-  - job_name: 'attraccess'
-    metrics_path: '/api/metrics'
-    static_configs:
-      - targets: ['attraccess:3000']
-    scrape_interval: 10s
-    # bearer_token: '<your-metrics-api-key>'
-```
-
-> [!NOTE]
-> Alerting is managed entirely by Grafana (see `grafana/provisioning/alerting`), so Prometheus does not load any `rule_files`.
-
-| Setting                    | Default | Description                                                 |
-| -------------------------- | ------- | ----------------------------------------------------------- |
-| `scrape_interval` (job)    | `10s`   | Per-job scrape interval for the Attraccess job              |
-| `scrape_interval` (global) | `15s`   | Default scrape interval for any other jobs                  |
-| `evaluation_interval`      | `15s`   | How often Prometheus evaluates recording and alerting rules |
-
-> [!TIP]
-> A 10-second scrape interval provides good granularity for most dashboards. Increase it to 30s or 60s if you want to reduce resource usage.
-
-## Grafana Provisioning
-
-The bundled provisioning configures the Prometheus datasource and loads both dashboards on first start. The datasource (`provisioning/datasources/prometheus.yml`):
-
-```yaml
-apiVersion: 1
-
-datasources:
-  - name: Prometheus
-    type: prometheus
-    uid: attraccess-prometheus
-    access: proxy
-    url: http://prometheus:9090
-    isDefault: true
-    editable: false
-```
-
-The Grafana service uses `service_name: prometheus` for in-network resolution, so no extra config is needed.
+Until then, Prometheus reports the target `attraccess` as down. That is expected. If you create a new key later, repeat step 2.
 
 ## Accessing Grafana
 
-1. Open Grafana in your browser (Coolify: assigned FQDN; manual setup: behind your reverse proxy or `localhost:3000`)
-2. Log in with the configured admin credentials
-3. Navigate to **Dashboards** > **Attraccess** folder
-4. Open the **Attraccess Overview** or **Node Runtime** dashboard
+1. Open Grafana in the browser:
 
-> [!NOTE]
-> Behind a reverse proxy, set `GF_SERVER_ROOT_URL` to the full external URL (e.g. `https://grafana.example.com`) — without scheme or with a port suffix, Grafana sets cookies on the wrong domain and login appears to succeed but bounces back. Coolify's `SERVICE_URL_GRAFANA` resolves to the correct value.
+   | Installation   | Address                                      | First sign-in                    |
+   | -------------- | -------------------------------------------- | -------------------------------- |
+   | Coolify        | the address Coolify gave the Grafana service | `admin` / `admin`                |
+   | balena         | a proxy host for `grafana`, port 3001        | `admin` / `attraccess`           |
+   | Docker Compose | `http://localhost:3001` on the server        | `admin` / the password you chose |
+
+2. Open **Dashboards** and the folder **Attraccess**.
+3. Open **Attraccess — System Health**.
+
+> [!WARNING]
+> Change the default password before others can reach Grafana.
+
+The user name and password variables count only for the very first start. Change the password later in Grafana itself. If you use a reverse proxy, set `GF_SERVER_ROOT_URL` to the full address, for example `https://grafana.example.com`.
 
 ## Pre-Built Dashboards
 
-### Attraccess Overview
+| Dashboard                      | Shows                                                                                                |
+| ------------------------------ | ---------------------------------------------------------------------------------------------------- |
+| **System Health**              | Service, errors, answer time, readers online, failed jobs, MQTT, overdue maintenance, memory, uptime |
+| **API & HTTP**                 | Requests, answer times, error rates, slowest and most used routes                                    |
+| **Devices (Attractap)**        | Readers online, card taps, restarts, firmware updates, connection                                    |
+| **Data & Integrations**        | Calls to other services, MQTT, email, database                                                       |
+| **Background Jobs & Flows**    | Scheduled jobs and flow runs                                                                         |
+| **Realtime (WebSocket & SSE)** | Live connections and messages                                                                        |
+| **Usage & Business**           | Users, resources, sessions, introductions, maintenance, billing, sign-ins                            |
+| **Node.js Runtime**            | Processor, memory, event loop, open files of the Attraccess process                                  |
 
-The main dashboard includes panels for:
+## Alerts
 
-| Panel                       | Description                                         |
-| --------------------------- | --------------------------------------------------- |
-| **HTTP Request Rate**       | Requests per second broken down by route            |
-| **HTTP Request Latency**    | p50, p95, and p99 response times                    |
-| **HTTP Error Rate**         | 4xx and 5xx errors over time                        |
-| **Authentication**          | Successful and failed login attempts, SSO usage     |
-| **Users**                   | Total registered users and new registrations        |
-| **Resources**               | Total resources and active usage sessions           |
-| **Resource Usage Duration** | p50 and p95 session durations                       |
-| **Resource Usage Sessions** | Sessions started and ended over time                |
-| **Connected Devices**       | Number of connected Attractap RFID readers          |
-| **RFID Tap Events**         | Tap events over time                                |
-| **Billing Transactions**    | Transaction counts by status                        |
-| **Emails Sent**             | Email delivery counts                               |
-| **System Overview**         | Projects, groups, MQTT servers, overdue maintenance |
-| **Maintenance Events**      | Maintenance activity by type                        |
+The alert rules are in Grafana under **Alerting**, in the folder **Attraccess Alerts**.
 
-### Node Runtime
+### Get alerts on your phone
 
-The runtime dashboard includes panels for:
+Grafana can send alerts with [Pushover](https://pushover.net):
 
-| Panel                         | Description                                 |
-| ----------------------------- | ------------------------------------------- |
-| **CPU Usage**                 | User and system CPU time                    |
-| **Memory Usage**              | Heap used, heap total, RSS, external memory |
-| **Event Loop Lag**            | Current lag and p99 percentile              |
-| **Active Handles & Requests** | Open handles and pending requests           |
+1. Create an application in Pushover. You get an API token; your user key is on the start page.
+2. Set both variables, `PUSHOVER_API_TOKEN` and `PUSHOVER_USER_KEY`. If one is missing, nothing is sent.
+3. Redeploy, or run `docker compose up -d --force-recreate monitoring-init grafana`.
 
-### Host and Container Metrics
+An alert that stays open is sent again every 4 hours.
 
-The bundled Coolify and Balena compose stacks also run:
+### All alerts
 
-| Exporter          | Purpose                               |
-| ----------------- | ------------------------------------- |
-| **node-exporter** | Host RAM and filesystem usage         |
-| **cAdvisor**      | Docker container CPU and memory usage |
+| Alert                                | Severity | Fires when                                                                     |
+| ------------------------------------ | -------- | ------------------------------------------------------------------------------ |
+| `AttractapServiceDown`               | critical | Attraccess has not answered for 2 minutes                                      |
+| `ScrapeFailures`                     | warning  | Prometheus could not read the metrics for 5 minutes                            |
+| `HighHttpErrorRate`                  | warning  | More than 5% of the requests fail for 5 minutes                                |
+| `HighRequestLatency`                 | warning  | The slowest 5% of requests take longer than 2 seconds for 10 minutes           |
+| `HighFailedLoginRate`                | warning  | More than 10 failed sign-ins in a short time                                   |
+| `HighSsoLoginFailureRate`            | warning  | More than 10 failed single sign-ons in a short time                            |
+| `OverdueMaintenance`                 | warning  | A maintenance has been overdue for an hour                                     |
+| `AttractapAllReadersOffline`         | critical | All readers have been offline for 5 minutes                                    |
+| `AttractapReaderCrashes`             | warning  | [4 or more reader crashes](#attractap-reset-warnings) in the last hour         |
+| `AttractapReaderPowerOnResets`       | warning  | [4 or more power-on restarts](#attractap-reset-warnings) in the last hour      |
+| `ReaderUiAlertsOpen`                 | warning  | A plugin screen on a reader has had an open problem for 5 minutes              |
+| `CronJobFailing`                     | warning  | A scheduled job fails                                                          |
+| `CronJobStale`                       | warning  | A scheduled job has not run successfully for 25 hours                          |
+| `FlowExecutionFailures`              | warning  | More than 10% of the flow runs fail for 10 minutes                             |
+| `ExternalCallErrors`                 | warning  | More than 20% of the calls to another service fail for 10 minutes              |
+| `MqttServersUnhealthy`               | warning  | An MQTT server has not been reachable for 10 minutes                           |
+| `EmailDeliveryFailures`              | warning  | More than 10% of the emails fail for 15 minutes                                |
+| `AuditRecordsDropped`                | critical | [An audit record could not be stored](#audit-alert)                            |
+| `HighEventLoopLag`                   | warning  | Attraccess has been overloaded for 5 minutes                                   |
+| `HighHostMemoryUsage`                | warning  | More than 90% of the server's memory is in use for 10 minutes                  |
+| `HighHostDiskUsage`                  | warning  | More than 85% of the disk is in use for 15 minutes                             |
+| `HighAttraccessContainerMemoryUsage` | warning  | The Attraccess container uses more than 90% of its memory limit for 10 minutes |
+| Four backup alerts                   |          | [Backup alerts](#backup-alerts), balena only                                   |
 
-Operational memory alerts use host/container memory metrics. V8 heap usage remains on the Node Runtime dashboard as an application diagnostic, but it is not used as the primary "server is running out of RAM" warning because V8 can run close to its current heap allocation while the host still has plenty of free memory.
+### Attractap reset warnings
+
+Two warnings watch how often readers restart. Each fires when there were **4 or more** reports from all readers together in the last hour, for at least 5 minutes. The message names the readers and the reasons.
+
+| Alert                          | Counts                                | What to do                                                                    |
+| ------------------------------ | ------------------------------------- | ----------------------------------------------------------------------------- |
+| `AttractapReaderCrashes`       | `PANIC`, `INT_WDT`, `TASK_WDT`, `WDT` | The reader software crashed. Update the firmware and tell us if it continues. |
+| `AttractapReaderPowerOnResets` | `POWERON`                             | The power was gone. Look for a loose cable, a weak power supply or an outage. |
+
+A power-on restart alone does not mean the reader is broken. Other reasons only show up in the dashboards. A report that a reader had to send twice counts twice.
+
+### Audit alert
+
+`AuditRecordsDropped` fires at once when an entry could not be written to the [audit log](settings/audit-log.md). The change itself still happened; only the entry is missing. The label `reason` says why, and the log of Attraccess has a line `Audit record dropped`:
+
+| Reason                 | What it means                                                 |
+| ---------------------- | ------------------------------------------------------------- |
+| `storage_error`        | The database refused the entry or was too slow.               |
+| `queue_full`           | More than 1,000 entries were waiting.                         |
+| `storage_unavailable`  | The audit log could not start.                                |
+| `shutting_down`        | Attraccess was just being stopped. Expected during a restart. |
+| `settings_unavailable` | The audit settings could not be read.                         |
+| `invalid_event`        | The entry was not valid. This is a bug, please report it.     |
+
+### Backup alerts
+
+These alerts belong to the [backup service on balena](installation/backup-restore.md#balena-restic-sidecar). On other installations they stay quiet, so check your backups yourself there.
+
+| Alert                 | Severity | What it means                                                                                                                |
+| --------------------- | -------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `BackupNotConfigured` | critical | A backup setting is missing or wrong. Attraccess does not start either.                                                      |
+| `BackupFailed`        | critical | The last backup failed, for example because of a wrong password or an unreachable target. It ends with the next good backup. |
+| `BackupTooOld`        | critical | There was no good backup for longer than `BACKUP_MAX_AGE_HOURS` (30 hours at the start).                                     |
+| `BackupsDisabled`     | warning  | Backups are switched off with `BACKUP_DISABLED=true`.                                                                        |
+
+The log of the `backup` service names the cause (look for `BACKUP FAILED`).
 
 ## Customising the Bundled Configs
 
-Because the configs live inside the `attraccess` image and are copied into named volumes on every stack start, edits made directly to the volumes (other than the bearer token) are wiped on redeploy. To customise:
+The bundled dashboards and rules are copied again at every start, so changes to them are lost. Instead:
 
-- **Scrape config / alert rules**: edit `monitoring/prometheus/*.yml` in your fork or PR and rebuild the image.
-- **Dashboards / datasources**: edit `monitoring/grafana/**` in your fork or PR and rebuild.
-- **Per-deploy overrides**: extend the compose with a `docker-compose.override.yml` that mounts your own files on top of the named volume mountpoint.
-
-The Grafana provisioning and dashboard volumes are treated as Attraccess-managed. On stack startup, Attraccess removes stale managed files before copying the current bundled files. When an alert rule UID existed in the previous bundled rules but no longer exists in the current bundle, startup also writes a temporary Grafana `deleteRules` provisioning file so removed Attraccess-managed alerts are deleted from Grafana.
-
-## Attractap reset warnings
-
-Two Grafana warnings watch the readers' reset reports. Both count the exact number of stored reports from all readers in the last hour (`attraccess_attractap_reset_reports_last_hour`, not `increase()` estimates), fire when the count is **four or more** and stays so for **5 continuous minutes** (evaluated every minute), and name the contributing readers and reset reasons in the notification:
-
-| Alert                          | Counts                                | Notification summary                             |
-| ------------------------------ | ------------------------------------- | ------------------------------------------------ |
-| `AttractapReaderCrashes`       | `PANIC`, `INT_WDT`, `TASK_WDT`, `WDT` | "Attractap readers crashing"                     |
-| `AttractapReaderPowerOnResets` | `POWERON`                             | "Attractap readers restarting (power-on resets)" |
-
-The power-on warning never calls the resets crashes. Its message says that a power-on reset alone does not confirm a reader fault: power was cut and restored, for example by an outage, a loose cable or someone power-cycling a frozen reader.
-
-Three or fewer reports never trigger a warning. If the count drops below four the wait is cancelled, and a return to four starts a fresh 5-minute wait. A change in the contributing readers does not restart the wait. All other reset reasons (for example `SW`, `BROWNOUT`, `EXT`, `DEEPSLEEP`, `SDIO` and `UNKNOWN`) stay visible on the dashboards as reset reports but have no warning.
-
-Things to know:
-
-- **Deploy order:** update Attraccess (and its database migration) before or together with the Grafana rules. Rules that are deployed first see no data and stay quiet (`noDataState: OK`), which can hide a real problem. The bundled stack ships both in one image.
-- **Retries:** counts are stored reports; a retried upload counts twice.
-- **Database failures:** the count is read from the database on every scrape with a 5-second timeout. A failure makes `/api/metrics` return an error rather than zero, so the target shows as down. A single failed scrape does not reset a running wait: the rules use the last count scraped in the past two minutes.
-- **One installation:** replicas must share one database. Combining independent installations in one Grafana instance is unsupported.
-- **Long reader lists** are capped at about 200 characters (`; +N more`) so the Pushover message stays under Pushover's 1,024-character limit and keeps its Silence and View links. Reader names are shortened to 40 characters and `<` and `>` are removed, because Pushover renders the message as HTML.
-- **Upgrades:** the former single `AttractapReaderCrashes` rule keeps its UID and is replaced in place, so the old wording does not survive. An existing Grafana silence on `AttractapReaderCrashes` therefore also mutes the new crash warning until it expires.
-
-## Audit alert
-
-`AuditRecordsDropped` is a critical Grafana alert. It fires as soon as `attraccess_audit_records_dropped_total` increased in the last 5 minutes, which means at least one audit record could not be stored, and clears about 5 minutes after the last drop. The change the record described still went through. The API log has one `Audit record dropped` line per drop with the domain, action, reason and the database error code (never event details). The `reason` label tells you why:
-
-- `storage_error`: the insert failed; the PostgreSQL code says why (for example `55P03` or `57014` when the insert waited longer than the 10-second lock timeout).
-- `queue_full`: more than 1,000 audit writes were waiting.
-- `storage_unavailable`: audit storage not available (startup failed).
-- `shutting_down`: the record arrived while the API was shutting down; expected during a restart.
-- `settings_unavailable`: the audit settings could not be read.
-- `invalid_event`: the event was rejected as invalid, which points to a bug.
-
-Under database contention, an audit write without a caller transaction can wait up to 5 seconds instead of losing the record, so logins, reader authentication and card linking can briefly slow down.
-
-## Backup alerts
-
-On balena, the `backup` service writes its state to `backup.prom` in the `backup-status` volume. node-exporter publishes the file through its textfile collector (`--collector.textfile.directory=/backup-status`), and four Grafana alerts read it. Stacks without the backup service (Coolify, Docker Compose) have no such metrics, so these alerts stay quiet there.
-
-| Alert                 | Severity | Fires when                                                                                                                                                         |
-| --------------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `BackupNotConfigured` | critical | `backup_configured` is 0: the backup service refuses to start because a setting is missing or invalid. Attraccess does not start either.                           |
-| `BackupFailed`        | critical | `backup_last_run_success` is 0: the last run failed (target not reachable, wrong credentials or password). Clears after the next successful run.                   |
-| `BackupTooOld`        | critical | No successful backup for longer than `BACKUP_MAX_AGE_HOURS` (default 30), counted from the last success or, if there has been none, from the start of the service. |
-| `BackupsDisabled`     | warning  | `backup_disabled` is 1: `BACKUP_DISABLED=true` is set on purpose.                                                                                                  |
-
-The log of the `backup` service names the cause (`BACKUP FAILED` and the lines before it). A run that cannot reach the target gives up after `BACKUP_CONNECT_TIMEOUT_SECONDS` (default 120), so `BackupFailed` follows within minutes. Metrics: `backup_configured`, `backup_disabled`, `backup_max_age_seconds`, `backup_scheduler_start_timestamp_seconds`, `backup_last_run_timestamp_seconds`, `backup_last_run_success`, `backup_last_success_timestamp_seconds`. See [Backup & Restore](installation/backup-restore.md#balena-restic-sidecar).
+- **Dashboards:** create your own in Grafana, outside the folder **Attraccess**. They are kept.
+- **Prometheus settings:** mount your own file over `/etc/prometheus/prometheus.yml`, for example in a `docker-compose.override.yml`.
 
 ## Exposing Prometheus Externally (Optional)
 
-By default, Prometheus is only exposed internally (no `ports` mapping). If you need direct access for debugging:
+You normally don't need to open Prometheus; Grafana reaches it inside the Docker network. To look at it from the server itself, add this to the `prometheus` service:
 
 ```yaml
-prometheus:
-  # ...
-  ports:
-    - '9090:9090'
+ports:
+  - '127.0.0.1:9090:9090'
 ```
 
 > [!WARNING]
-> Do not expose Prometheus to the public internet without authentication. Use a reverse proxy with access control if external access is required.
+> Prometheus has no sign-in. Never make it reachable from the internet.
 
 ## Troubleshooting
 
-| Problem                                              | Solution                                                                                                                                                                                                                |
-| ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Prometheus shows target as "DOWN" with `401`         | Bearer token missing or wrong — set `PROMETHEUS_METRICS_API_KEY` to the value generated in Attraccess and redeploy the stack so `monitoring-init` re-templates the config                                               |
-| Prometheus shows target as "DOWN" with no auth error | Verify the `attraccess` service is reachable from the Prometheus container (network, hostname `attraccess:3000`)                                                                                                        |
-| No data in Grafana dashboards                        | Confirm Prometheus is running and scraping. Check the targets page at `http://prometheus:9090/targets`                                                                                                                  |
-| Grafana login bounces back to login page             | `GF_SERVER_ROOT_URL` is wrong — must be the full external URL with scheme (`https://...`), no port suffix when behind a reverse proxy                                                                                   |
-| Grafana login fails (wrong password)                 | `GF_SECURITY_ADMIN_PASSWORD` is only applied on first init. After the `grafana-data` volume exists, change the password via `grafana-cli admin reset-admin-password` inside the container or wipe the volume to re-init |
-| Dashboards not appearing                             | Confirm `monitoring-init` exited 0 (`docker compose ps -a monitoring-init`). If not, inspect its logs and rerun the stack                                                                                               |
-| Stale metrics after restart                          | Gauge metrics (like total users) are re-populated from the database on startup. Counter metrics reset to zero on restart -- this is normal Prometheus behaviour                                                         |
+| Problem                                                          | What helps                                                                                                                                                                      |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prometheus shows the target `attraccess` as down, `401` or `403` | The key is missing or wrong. [Set it again](#setting-the-bearer-token).                                                                                                         |
+| The target is down without such a code                           | Prometheus cannot reach Attraccess. Both must be in the same Docker network, and the service must be called `attraccess`.                                                       |
+| No dashboards in Grafana                                         | Look at `docker compose logs monitoring-init`. It must end without an error.                                                                                                    |
+| Dashboards are empty                                             | Check in Prometheus under `/targets` whether `attraccess` is up.                                                                                                                |
+| Grafana sends you back to the sign-in page                       | `GF_SERVER_ROOT_URL` must be the full address with `https://`.                                                                                                                  |
+| Grafana does not accept the password                             | The variable counts only at the first start. Set a new password: `docker compose exec grafana grafana cli admin reset-admin-password <new-password>`                            |
+| You get every Pushover message twice after an update             | On Coolify and balena, `grafana-contactpoints-cleanup` removes old duplicates. It needs the current Grafana password in the variables. Correct it and start that service again. |
+| Counters start at zero after a restart                           | That is normal. The charts take it into account.                                                                                                                                |
 
 ## See Also
 
-- [Setup Guide](monitoring/setup.md) -- Enable the metrics endpoint
-- [Metrics Reference](monitoring/metrics-reference.md) -- Complete list of all metrics
-- [Overview](monitoring/overview.md) -- Monitoring feature overview
-- [Environment Variables](installation/environment-variables.md) -- All configuration options
+- [Monitoring setup](monitoring/setup.md)
+- [All metrics](monitoring/metrics-reference.md)
+- [Environment variables](installation/environment-variables.md)

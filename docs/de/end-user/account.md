@@ -1,133 +1,109 @@
 # Mein Konto
 
-<!-- llms-description: So verwalten Sie Ihr eigenes Konto: Profil, Datums- und Zeitformat, Sicherheit, RFID-Karten und Konto löschen. -->
+<!-- llms-description: Wie Sie Name, E-Mail, Passwort und Datumsformat ändern, Zwei-Faktor-Authentifizierung und Passkeys einrichten, Ihre RFID-Karten verwalten und Ihr Konto löschen. -->
 
-Verwalten Sie Ihre persönlichen Kontoeinstellungen in Attraccess. Sie erreichen Ihre Kontoeinstellungen, indem Sie auf Ihr Profilsymbol in der oberen rechten Ecke klicken.
-Suchen Sie eine Einstellung über das Suchfeld und öffnen Sie dann den zugehörigen Eintrag. Die Einstellungen sind nach Identität, Anmeldung und Zugriff, Einstellungen sowie erweiterten Aktionen gruppiert.
+Hier ändern Sie alles, was zu Ihnen gehört: Name, E-Mail-Adresse, Passwort, Anmeldung und Benachrichtigungen.
 
-<!-- TODO: Screenshot der Kontoeinstellungen -->
+**Am Computer:** Wählen Sie das Zahnrad neben Ihrem Namen unten in der Seitenleiste und dann **Konto**. **Auf dem Smartphone:** Tippen Sie auf **Mehr** und dann auf Ihren Namen.
 
-## Profileinstellungen
+![Kontoseite mit den Gruppen Identität, Anmeldung und Zugriff, Einstellungen und Erweitert](../../_media/app/de/end-user-account.webp)
 
-### Namen ändern
+Wählen Sie eine Zeile, um sie zu öffnen. Das Suchfeld findet eine Einstellung nach ihrem Namen. Bietet Ihre Werkstatt Reservierungen an, finden Sie hier auch Ihre [Kalender-Feeds](plugins/reservations/using-reservations.md).
 
-1. Navigieren Sie zu **Mein Konto**
-2. Öffnen Sie **Persönliche Daten** und finden Sie die Felder **Vorname** und **Nachname**
-3. Geben Sie Vor- und Nachname ein (beide optional, höchstens 100 Zeichen)
-4. Speichern Sie die Änderungen
+## Name, Benutzername und E-Mail
 
-Attraccess zeigt dann Ihren Namen statt Ihres Benutzernamens an (z. B. in Listen, E-Mails und am Leser); der Benutzername bleibt Ihre Anmeldung und erscheint als Zusatztext. Leeren Sie beide Felder, um wieder mit dem Benutzernamen angezeigt zu werden.
+Öffnen Sie **Persönliche Daten**.
 
-> [!NOTE]
-> Melden Sie sich per SSO an, kommt Ihr Name bei jeder Anmeldung vom Identity Provider und ist hier schreibgeschützt.
-
-### E-Mail-Adresse ändern
-
-1. Navigieren Sie zu **Mein Konto**
-2. Öffnen Sie **Persönliche Daten** und finden Sie das Feld **E-Mail**
-3. Geben Sie Ihre neue E-Mail-Adresse ein
-4. [Bestätigen Sie, dass Sie es sind](#bestätigen-dass-sie-es-sind)
-5. Speichern Sie die Änderungen
-6. Möglicherweise müssen Sie die neue E-Mail-Adresse bestätigen
-
-### Passwort ändern
-
-1. Navigieren Sie zu **Mein Konto**
-2. Öffnen Sie **Passwort** unter **Anmeldung und Zugriff**
-3. Geben Sie Ihr aktuelles Passwort ein. Nutzen Sie die Zwei-Faktor-Authentifizierung, geben Sie auch den aktuellen Code aus Ihrer Authenticator-App ein
-4. Geben Sie Ihr neues Passwort ein
-5. Bestätigen Sie das neue Passwort
-6. Klicken Sie auf **Passwort ändern**
-
-Ihre anderen Geräte werden abgemeldet; das Gerät, das Sie gerade nutzen, bleibt angemeldet. API-Tokens und verbundene KI-Apps (MCP) funktionieren weiterhin. Widerrufen Sie sie auf dieser Seite, wenn Sie ihnen nicht mehr vertrauen.
-
-Kennen Sie Ihr aktuelles Passwort nicht oder hat Ihr Konto noch keines, melden Sie sich ab und nutzen Sie **Passwort vergessen?** auf der Anmeldeseite, oder bitten Sie einen Administrator, eines festzulegen.
-
-> [!NOTE]
-> Wenn Sie sich über SSO anmelden, können Sie Ihr Passwort nicht in Attraccess ändern. Ändern Sie es stattdessen bei Ihrem SSO-Anbieter.
-
-### Bestätigen, dass Sie es sind
-
-Bevor Sie Ihre E-Mail-Adresse ändern oder einen Passkey hinzufügen, fragt Attraccess nach, ob Sie es wirklich sind, auch wenn Sie angemeldet sind. Sie sehen nur die Möglichkeiten, die Ihr Konto nutzen kann:
-
-- **Aktuelles Passwort**, dazu der Code aus Ihrer Authenticator-App, wenn Sie die Zwei-Faktor-Authentifizierung nutzen. Wiederherstellungscodes werden hier nicht akzeptiert.
-- **Passkey**, wenn Sie bereits einen haben.
-- **Firmenanmeldung**, wenn Sie sich über SSO anmelden: Sie melden sich erneut bei Ihrem Anbieter an, kehren auf Ihre Kontoseite zurück und nehmen die Änderung innerhalb von 10 Minuten vor. Vorher Eingegebenes bleibt nicht erhalten. Verwenden Sie dasselbe Firmenkonto; ein anderes wird abgelehnt und ändert nichts.
-
-Jede Bestätigung gilt für eine Änderung. Falsche Passwörter und Codes zählen zur [Kontosperre](settings/security.md#drosselung-und-kontosperre). Hat Ihr Konto weder Passwort noch Passkey noch SSO, legen Sie zuerst über **Passwort vergessen?** auf der Anmeldeseite ein Passwort fest, oder bitten Sie einen Administrator darum.
-
-### Datum und Uhrzeit
-
-Unter **Datum und Uhrzeit** legen Sie unabhängig von der App-Sprache fest, wie Datum und Uhrzeit für Sie geschrieben werden: Sie folgen entweder der App-Sprache oder geben einen Formatierungs-Sprachcode wie `en-GB`, `en-US` oder `de-DE` ein. Die Vorschau zeigt das Ergebnis.
-
-Attraccess verwendet dieses Format auch in den E-Mails, die es Ihnen sendet, zum Beispiel in der Nutzungsquittung, in den E-Mails „Sitzung beendet“ und „Sitzung endet bald“ und in den Hinweisen zu Ihrer Zwei-Faktor-Anmeldung. Ohne Formatierungs-Sprachcode verwenden E-Mails das Format Ihrer E-Mail-Sprache. Die Webseiten zeigen Zeiten in der Zeitzone Ihres Browsers; E-Mails, Reader und Reservierungen verwenden die Zeitzone der Attraccess-Instanz, die in E-Mails hinter der Uhrzeit steht (zum Beispiel `MEZ`).
-
-## Sicherheit
-
-### Zwei-Faktor-Authentifizierung (2FA) aktivieren
-
-Die Zwei-Faktor-Authentifizierung fügt Ihrem Konto eine zusätzliche Sicherheitsebene hinzu.
-
-1. Navigieren Sie zu **Mein Konto**
-2. Öffnen Sie **Zwei-Faktor-Authentifizierung** unter **Anmeldung und Zugriff**
-3. Klicken Sie auf **2FA aktivieren**
-4. Scannen Sie den angezeigten **QR-Code** mit Ihrer Authenticator-App (z. B. Google Authenticator, Microsoft Authenticator, Authy)
-5. Geben Sie den **sechsstelligen Code** aus der App zur Bestätigung ein
-6. 2FA ist jetzt auf Ihrem Konto aktiv
-
-### Wiederherstellungscodes
-
-Wenn Sie 2FA aktivieren, zeigt Attraccess 10 Wiederherstellungscodes zur einmaligen Verwendung **einmal** an. Nutzen Sie **Codes kopieren** oder **.txt herunterladen** und bestätigen Sie dann **Ich habe diese Codes gespeichert**. Anschließend wird vorgeschlagen, einen Passkey als zweites Anmeldemittel hinzuzufügen.
-
-- **Zwei-Faktor-Authentifizierung** zeigt, wie viele Wiederherstellungscodes noch übrig sind
-- Klicken Sie auf **Neue Wiederherstellungscodes erzeugen** und geben Sie einen aktuellen Authenticator-Code ein, um alle alten Codes durch 10 neue zu ersetzen
-- Haben Sie 2FA vor der Einführung der Wiederherstellungscodes aktiviert, haben Sie noch keine. Ein Hinweis auf dieser Seite fordert Sie auf, sie zu erzeugen
-
-Einen Code verwenden Sie bei der Anmeldung über **Wiederherstellungscode verwenden**, siehe [Anmeldung](end-user/login.md#mit-einem-wiederherstellungscode-anmelden).
-
-### Zwei-Faktor-Authentifizierung deaktivieren
-
-1. Navigieren Sie zu **Mein Konto**
-2. Öffnen Sie **Zwei-Faktor-Authentifizierung** unter **Anmeldung und Zugriff**
-3. Geben Sie Ihren aktuellen TOTP-Code ein
-4. Klicken Sie auf **2FA deaktivieren**
+- **Name:** Andere sehen Ihren Namen statt Ihres Benutzernamens, zum Beispiel in Listen und am Leser. Melden Sie sich mit einem Firmenkonto an, kommt Ihr Name von dort.
+- **Benutzername:** Sie können ihn einmal am Tag ändern. Danach melden Sie sich mit dem neuen an.
+- **E-Mail-Adresse:** Geben Sie die neue Adresse ein, [bestätigen Sie, dass Sie es sind](#bestätigen-dass-sie-es-sind), und wählen Sie **Speichern**. Attraccess sendet einen Link an die neue Adresse.
 
 > [!WARNING]
-> Wenn Sie den Zugang zu Ihrer Authenticator-App verlieren, melden Sie sich mit einem Wiederherstellungscode an. Haben Sie keine Codes mehr, wenden Sie sich an Ihren Administrator, der Ihre Zwei-Faktor-Anmeldung wiederherstellen kann. Beim Deaktivieren von 2FA werden auch Ihre Wiederherstellungscodes gelöscht.
+> Nach dem Ändern der E-Mail-Adresse können Sie sich erst wieder anmelden, wenn Sie den Link im neuen Postfach geöffnet haben. Prüfen Sie die Adresse auf Tippfehler.
 
-## RFID-Karten
+## Passwort
 
-Wenn Ihre Organisation Attractap-RFID-Leser verwendet, können Sie die mit Ihrem Konto verknüpften RFID-Karten einsehen.
+1. Öffnen Sie **Passwort**
+2. Geben Sie Ihr aktuelles Passwort ein und zweimal das neue
+3. Wählen Sie **Passwort ändern**
 
-1. Navigieren Sie zu **Mein Konto**
-2. Finden Sie den Abschnitt **RFID-Karten**
-3. Sehen Sie Ihre registrierten Karten ein
+Ihre anderen Geräte werden abgemeldet. Nutzen Sie die Zwei-Faktor-Authentifizierung, brauchen Sie auch den Code aus Ihrer App.
 
-<!-- TODO: Screenshot des RFID-Karten-Abschnitts -->
+Kennen Sie Ihr Passwort nicht, melden Sie sich ab und nutzen Sie [Passwort vergessen?](end-user/login.md#passwort-vergessen). Melden Sie sich mit einem Firmenkonto an, ändern Sie das Passwort dort.
 
-> [!NOTE]
-> RFID-Karten werden in der Regel von einem Administrator oder über einen Attractap-Leser registriert. Wenden Sie sich an Ihren Administrator, wenn Sie eine neue Karte registrieren müssen.
+## Zwei-Faktor-Authentifizierung
 
-## Konto löschen
+Mit der Zwei-Faktor-Authentifizierung reicht ein gestohlenes Passwort nicht für die Anmeldung: Es braucht zusätzlich einen Code von Ihrem Smartphone.
 
-Wenn Sie Ihr Konto dauerhaft löschen möchten:
-
-1. Navigieren Sie zu **Mein Konto**
-2. Öffnen Sie **Konto löschen** unter **Erweitert**
-3. Klicken Sie auf **Konto löschen**
-4. Bestätigen Sie die Anfrage. Attraccess sendet einen Bestätigungslink an Ihre E-Mail-Adresse
-5. Öffnen Sie den Link und klicken Sie auf **Konto löschen**. Das Öffnen des Links allein löscht nichts; mit **Abbrechen** behalten Sie Ihr Konto
+1. Installieren Sie eine Authenticator-App auf Ihrem Smartphone, zum Beispiel Google Authenticator, Microsoft Authenticator oder Authy
+2. Öffnen Sie **Zwei-Faktor-Authentifizierung** und wählen Sie **2FA aktivieren**
+3. Scannen Sie den QR-Code mit der App
+4. Geben Sie die sechs Ziffern aus der App ein und wählen Sie **Bestätigen & aktivieren**
+5. Sichern Sie die 10 Wiederherstellungscodes mit **Codes kopieren** oder **.txt herunterladen**
+6. Wählen Sie **Ich habe diese Codes gespeichert**
 
 > [!WARNING]
-> Das Löschen Ihres Kontos ist dauerhaft und kann nicht rückgängig gemacht werden. Ihre persönlichen Daten werden anonymisiert, Sie werden abgemeldet und können sich nicht mehr anmelden.
+> Die Wiederherstellungscodes werden nur einmal angezeigt. Mit ihnen kommen Sie in Ihr Konto, wenn Sie Ihr Smartphone verlieren. Bewahren Sie sie nicht nur auf diesem Smartphone auf.
+
+Später können Sie die Codes mit **Neue Wiederherstellungscodes erzeugen** ersetzen oder alles mit **2FA deaktivieren** ausschalten. Beides fragt nach einem aktuellen Code aus Ihrer App, und die alten Wiederherstellungscodes gelten danach nicht mehr.
+
+## Passkeys
+
+Mit einem Passkey melden Sie sich mit Fingerabdruck, Gesicht oder Passwortmanager an, ganz ohne Passwort.
+
+![Bereich Passkeys mit Namensfeld, Bestätigung der Identität und der Schaltfläche zum Hinzufügen](../../_media/app/de/end-user-passkey.webp)
+
+1. Öffnen Sie **Passkeys**
+2. Geben Sie ihm einen Namen, zum Beispiel „Mein Smartphone“
+3. [Bestätigen Sie, dass Sie es sind](#bestätigen-dass-sie-es-sind)
+4. Wählen Sie **Passkey hinzufügen** und folgen Sie Ihrem Gerät
+
+Haben Sie ein Gerät verloren? Löschen Sie hier seinen Passkey.
+
+## Bestätigen, dass Sie es sind
+
+Bevor Sie Ihre E-Mail-Adresse ändern oder einen Passkey hinzufügen, fragt Attraccess noch einmal nach, ob wirklich Sie es sind. Wählen Sie eine der Möglichkeiten, die Sie sehen:
+
+- **Aktuelles Passwort**, dazu der Code aus Ihrer Authenticator-App, falls Sie eine nutzen. Wiederherstellungscodes gelten hier nicht.
+- **Passkey**, wenn Sie schon einen haben
+- **Firmenanmeldung**: Sie melden sich noch einmal bei Ihrer Organisation an und kommen zurück. Dann haben Sie 10 Minuten für die Änderung und füllen die Felder erneut aus.
+
+Nach mehreren falschen Versuchen ist Ihr Konto [eine Weile gesperrt](settings/security.md#drosselung-und-kontosperre).
 
 ## Benachrichtigungen
 
-Die Glocke in der Seitenleiste (auf Smartphones in der oberen Leiste) öffnet Ihre Benachrichtigungszentrale. Sie bewahrt jede Benachrichtigung, die Attraccess Ihnen gesendet hat, 90 Tage lang auf, unabhängig von den eingeschalteten Kanälen; der Zähler zeigt, wie viele ungelesen sind. Unter **Mein Konto → Benachrichtigungen** wählen Sie, welche Benachrichtigungen Sie per E-Mail, Push oder in der App erhalten. Wenn Sie SSO-, E-Mail- oder MQTT-Probleme beheben können, erhalten Sie außerdem [Systemwarnungen](settings/system-alerts.md).
+Wählen Sie, was Sie per E-Mail, Push oder in der App erreicht: siehe [Nachrichten und Benachrichtigungen](end-user/messages.md#wählen-was-sie-erreicht).
+
+## Datum und Uhrzeit
+
+Unter **Datum und Uhrzeit** wählen Sie, wie Datum und Uhrzeit geschrieben werden. **Sprache der App verwenden** folgt der Sprache der App; mit **Eigener Sprachcode** geben Sie einen Code wie `de-DE` oder `en-GB` ein. Die Vorschau zeigt das Ergebnis. Es gilt auch für E-Mails, die Sie erhalten.
+
+## Ihre RFID-Karten
+
+Ihre Karten finden Sie unter **RFID-Karten** in der Seitenleiste, auf dem Smartphone unter **Mehr**. Den Eintrag gibt es nur, wenn Ihre Werkstatt Kartenleser verwendet.
+
+- **Neue Karte:** Wählen Sie **RFID-Karte registrieren**, dann einen Leser, und halten Sie die Karte daran
+- **Verlorene Karte:** Wählen Sie sofort **Deaktivieren**. Danach kann niemand sie mehr benutzen
+- **Wiedergefunden:** Wählen Sie **Aktivieren**. Ihre anderen Karten werden dabei ausgeschaltet, denn es gilt immer nur eine Karte
+
+Mehr dazu unter [RFID-Karten](attractap/rfid-cards.md).
+
+## API-Tokens und KI-Clients
+
+Diese Zeilen sind für Personen, die Programme mit Attraccess verbinden; nicht alle sehen sie. Siehe [API-Referenz](developer/api-reference.md) und [KI-Clients (MCP)](developer/mcp.md).
+
+## Konto löschen
+
+1. Öffnen Sie **Konto löschen** und wählen Sie **Konto löschen**
+2. Wählen Sie **Bestätigungs-E-Mail senden**
+3. Öffnen Sie den Link in der E-Mail und wählen Sie **Konto löschen**
+
+> [!WARNING]
+> Das lässt sich nicht rückgängig machen. Ihr Name und Ihre E-Mail-Adresse werden entfernt, Sie werden abgemeldet und können sich mit diesem Konto nie wieder anmelden. Frühere Sitzungen bleiben ohne Ihren Namen in den Aufzeichnungen der Werkstatt.
+
+Das Löschen ist nicht möglich, solange eine Ihrer Sitzungen läuft oder wenn Sie der einzige Administrator sind.
 
 ## Siehe auch
 
-- [Anmeldung](end-user/login.md) – So melden Sie sich an
-- [Ressourcen nutzen](end-user/using-resources.md) – So nutzen Sie Maschinen und Werkzeuge
-- [Zwei-Faktor-Authentifizierung](user-management/two-factor-auth.md) – Mehr über 2FA
-- [Systemwarnungen und Benachrichtigungszentrale](settings/system-alerts.md) – So funktionieren Warnungen und die Benachrichtigungszentrale
+- [Anmeldung](end-user/login.md)
+- [Nachrichten und Benachrichtigungen](end-user/messages.md)

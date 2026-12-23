@@ -1,44 +1,41 @@
 # Attraccess Documentation
 
-<!-- llms-description: Landing page of the Attraccess documentation: what Attraccess is, who the docs are for, a quick start and a feature overview. -->
+<!-- llms-description: Landing page of the Attraccess documentation: what Attraccess does, how its parts play together, and where each kind of reader starts. -->
 
-Welcome to the official documentation for **Attraccess** – machine access control and resource management for industry, R&D and universities.
+Attraccess decides who may use which machine. It switches machines and doors on for people who know how to use them, and records who used what, when and for which project. It is made for industry, R&D and universities, and runs on your own server.
 
-## What is Attraccess?
+```mermaid
+flowchart TD
+  accTitle: How person, card, reader, web app and machine play together
+  person[Person] -->|holds up the card| reader[Card reader]
+  person -->|selects Start| app[Web app on phone or computer]
+  reader --> check[Attraccess: introduced? free? enough balance?]
+  app --> check
+  check -->|switches on| machine[Machine or door]
+  check -->|writes down| records[Who, when, which project]
+```
 
-Attraccess helps you manage machines, tools, workstations and doors across production facilities, research labs and university workshops. Control access based on operator permissions and documented safety briefings, connect equipment through PLCs and automation flows, and record who used each resource, when and for which project.
+## Where do I start?
 
-Run Attraccess on your own infrastructure, connect your identity provider and use usage records, maintenance schedules and audit logs to support day-to-day operations.
+| I …                                   | Start here                                                                                                                                                                    |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **use machines**                      | [End User Guide](end-user/overview.md), [Using the Reader](attractap/using-the-reader.md)                                                                                     |
+| **show others how to use a machine**  | [Introductions](resources/introductions.md)                                                                                                                                   |
+| **look after machines**               | [Resources](resources/overview.md), [Maintenance](resources/maintenance.md), [Forms](forms/overview.md)                                                                       |
+| **switch machines automatically**     | [Flows](flows/overview.md), [Devices](devices/overview.md), [WAGO controllers](plugins/wago/overview.md)                                                                      |
+| **want advice on setting it up well** | [Best Practices](best-practices/overview.md)                                                                                                                                  |
+| **run the workshop**                  | [User Management](user-management/overview.md), [Billing](billing/overview.md), [CSV Export](resources/csv-export.md), [Settings](settings/overview.md)                       |
+| **install and operate Attraccess**    | [Quick Start](getting-started/quick-start.md), [Docker Compose](installation/docker-compose.md), [SSO](user-management/sso-overview.md), [Monitoring](monitoring/overview.md) |
+| **write software for it**             | [Developer Guide](developer/overview.md), [API Reference](developer/api-reference.md)                                                                                         |
 
-Attraccess is **source-available** under the [modified Prosperity Public License 3.0](https://github.com/Attraccess/Attraccess/blob/main/LICENSE.md). Commercial use requires a license after a 30-day evaluation; qualifying non-commercial use is free. The full license terms are written in German; see [Licensing and activation](getting-started/overview.md#licensing) for an English summary and setup instructions.
+New here? The [overview](getting-started/overview.md) shows everything Attraccess can do. The [glossary](faq/glossary.md) explains the words.
 
-## Who is this documentation for?
+## Try it out
 
-| Audience                                    | Recommended Sections                                                                                                                                             |
-| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Operators, Researchers & Students**       | [End User Guide](end-user/overview.md), [Using the Reader](attractap/using-the-reader.md)                                                                        |
-| **Production & Lab Leads, Safety Officers** | [Resources](resources/overview.md), [Safety Briefings](resources/introductions.md), [Usage Exports](resources/csv-export.md)                                     |
-| **Maintenance & Automation Teams**          | [Maintenance](resources/maintenance.md), [Flows](flows/overview.md), [Forms](forms/overview.md)                                                                  |
-| **Administrators**                          | [First-Time Setup](setup/first-time-setup.md), [User Management](user-management/overview.md), [Settings](settings/overview.md)                                  |
-| **IT Administrators**                       | [Installation](installation/docker-compose.md), [SSO](user-management/sso-overview.md), [Monitoring](monitoring/overview.md), [Audit Log](settings/audit-log.md) |
-| **Developers**                              | [Developer Guide](developer/overview.md), [API Reference](developer/api-reference.md)                                                                            |
+1. Check the [System Requirements](getting-started/requirements.md)
+2. Start Attraccess with the [Quick Start](getting-started/quick-start.md)
+3. Follow the [Setup Wizard](setup/first-time-setup.md)
 
-## Quick Start
+## License
 
-1. Check **[System Requirements](getting-started/requirements.md)**
-2. Follow the **[Quick Start](getting-started/quick-start.md)** – get Attraccess running in minutes
-3. Complete the **[First-Time Setup](setup/first-time-setup.md)**
-
-## Feature Overview
-
-- **Resource Management** – Manage machines, tools and equipment
-- **Qualifications & Access Control** – Documented safety briefings and permissions per resource or resource group
-- **Badge Access** – Physical access via Attractap RFID readers
-- **Maintenance Planning** – Schedule preventive maintenance by time, usage hours or session count
-- **Machine & PLC Integration** – Connect controllers such as [WAGO](plugins/wago/overview.md) (plugin) and automate equipment via MQTT or HTTP
-- **Projects & Usage Records** – Assign sessions to projects and export usage as CSV
-- **SSO Integration** – Login via OIDC or SAML with group-to-role mappings
-- **Audit Log & Monitoring** – Track sensitive changes and monitor operations with Prometheus and Grafana
-- **Billing** – Usage-based billing
-- **Plugin System** – Extend functionality with plugins
-- **Progressive Web App** – Works on mobile devices too
+Attraccess is **source-available** under the [modified Prosperity Public License 3.0](https://github.com/Attraccess/Attraccess/blob/main/LICENSE.md). Commercial use requires a license after a 30-day evaluation; qualifying non-commercial use is free. Every installation needs a license key, also a free one. See [Licensing and activation](getting-started/overview.md#licensing).

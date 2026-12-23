@@ -1,6 +1,6 @@
 # Contributing
 
-<!-- llms-description: How to contribute to Attraccess: forking, branching, code style, testing, issue tracking and reporting bugs. -->
+<!-- llms-description: How to contribute to Attraccess: forking, branching, commit messages, code style, testing and reporting bugs. -->
 
 Attraccess is a source-available project and welcomes contributions from users, integration partners and developers. This guide explains how to get involved.
 
@@ -14,72 +14,68 @@ The source code is hosted on GitHub:
 
 ## How to Contribute
 
-### 1. Fork the Repository
-
-Create a fork of the Attraccess repository on GitHub.
-
-### 2. Clone Your Fork
-
-```bash
-git clone https://github.com/your-username/Attraccess.git
-cd Attraccess
-pnpm install
+```mermaid
+flowchart LR
+  accTitle: The way of a change into Attraccess
+  I[Issue<br>agree on the idea] --> B[Branch<br>in your fork] --> C[Commit<br>hook checks it] --> P[Pull request<br>CI checks it] --> M[Merged]
 ```
 
-### 3. Create a Feature Branch
+1. Look for an [issue](https://github.com/attraccess/Attraccess/issues) that describes the change. If there is none, create one and discuss the idea first.
+2. Fork the repository on GitHub and set it up as described in the [Developer Overview](developer/overview.md#getting-started).
+3. Create a branch:
 
-```bash
-git checkout -b feature/your-feature-name
+   ```bash
+   git checkout -b feature/your-feature-name
+   ```
+
+4. Make your change, with tests.
+5. Check everything your change touches:
+
+   ```bash
+   pnpm nx affected -t typecheck,lint,test --base=origin/main
+   ```
+
+6. Commit. Write the message as described [below](#commit-messages).
+7. Push your branch, open a pull request against `main` and describe what changes and why.
+
+## Commit Messages
+
+Commits and pull request titles follow [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/): `<type>(<optional area>): <what changes>`, at most 120 characters. For example:
+
+```text
+feat: add Coolify-ready docker-compose
+fix(metrics): count reader connections once
 ```
 
-### 4. Make Your Changes
-
-Develop your feature or fix. Follow the code style guidelines below.
-
-### 5. Run Tests
-
-```bash
-pnpm nx test api
-pnpm nx test frontend
-```
-
-### 6. Submit a Pull Request
-
-Push your branch and create a pull request against the `main` branch on the original repository. Describe your changes clearly in the pull request description.
+Allowed types are `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore` and `revert`. A hook checks your commits, and CI checks the commits and the title of the pull request.
 
 ## Code Style
 
-- **Language:** TypeScript for all frontend and backend code
-- **Linting:** ESLint is configured for the project. Run linting before submitting:
-  ```bash
-  pnpm nx lint api
-  pnpm nx lint frontend
-  ```
-- **Formatting:** Prettier formats the code. The pre-commit hook formats the files you stage; run `pnpm format` to format everything. CI checks formatting with `pnpm format:check` and fails on unformatted files. Files Prettier must not touch are listed, with reasons, in `.prettierignore`.
-- Follow existing code patterns and conventions in the codebase
+- **Language:** TypeScript for frontend and backend.
+- **Formatting:** Prettier. The commit hook formats the files you stage; `pnpm format` formats everything. CI fails on unformatted files. Exceptions are listed in `.prettierignore`.
+- **Linting:** ESLint, for example `pnpm nx lint api`.
+- **File size:** at most 600 lines per code file and 1,000 lines per test file.
+- **File names:** two files must not differ only in upper and lower case.
+- **Imports:** no circular imports between files.
+- **Generated code:** never commit the [generated API clients](developer/architecture.md#libraries), and never edit `CHANGELOG.md` by hand.
+
+`pnpm lint:files` checks file sizes, names and circular imports. The reasons and all details are in [CONTRIBUTING.md](https://github.com/Attraccess/Attraccess/blob/main/CONTRIBUTING.md).
 
 ## Testing
 
-- **Framework:** Jest is used for unit tests
-- Place test files next to the source files they test (e.g., `my-service.spec.ts`)
-- Write tests for new features and bug fixes
-- `pnpm nx run api:test-alerting` runs the Prometheus/Grafana alert test with real containers (testcontainers) and needs Docker. It is not part of `pnpm nx test api`; CI runs it with the other `test-*` targets and it fails if Docker is unavailable
+- The API, most libraries and plugin backends use **Jest**. The frontend, plugin frontends and the `ui` library use **Vitest**. `pnpm nx test <project>` starts the right one.
+- Place a test next to the file it tests, for example `my-service.spec.ts`.
+- Write tests for new features and bug fixes.
+- Tests that need a database read `TEST_DATABASE_URL`, an administrator connection to PostgreSQL. Each test creates its own database.
+- `pnpm nx run api:test-alerting` checks the Prometheus and Grafana alerts with real containers. It needs Docker, fails without it, and is not part of `pnpm nx test api`.
 
 ## Documentation pages
 
 Every page linked from `docs/en/_sidebar.md` or `docs/de/_sidebar.md` needs a one-sentence description for `llms.txt`, written in the language of the page, as an HTML comment directly below the first heading: `<!-- llms-description: ... -->`. After adding a page or changing a sidebar or description, run `node scripts/docs/generate-llms-txt.mjs` and commit the updated `docs/llms.txt`; `lint` and `test` fail otherwise. See [AI Agents](developer/ai-agents.md).
 
-## Issue Tracking
-
-Issues are tracked on GitHub:
-
-**[github.com/attraccess/Attraccess/issues](https://github.com/attraccess/Attraccess/issues)**
-
-Before starting work on a feature, check if there is an existing issue. If not, create one to discuss the change before implementing it.
-
 ## Reporting Bugs
 
-When reporting a bug, include:
+Create a [GitHub issue](https://github.com/attraccess/Attraccess/issues) and include:
 
 - Steps to reproduce the issue
 - Expected behavior
@@ -97,6 +93,6 @@ Feature requests are welcome. Open a GitHub issue with the label "feature reques
 
 ## See Also
 
-- [Developer Overview](developer/overview.md) – Getting started with development
-- [Architecture](developer/architecture.md) – Project structure
-- [API Reference](developer/api-reference.md) – REST API documentation
+- [Developer Overview](developer/overview.md): Getting started with development
+- [Architecture](developer/architecture.md): Project structure
+- [API Reference](developer/api-reference.md): REST API documentation

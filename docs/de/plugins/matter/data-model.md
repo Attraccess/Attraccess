@@ -5,10 +5,21 @@
 > [!NOTE]
 > Nur verfügbar, wenn das Plugin **Matter** installiert ist. Siehe [Plugins installieren](plugins/installing-plugins.md).
 
+Was weiß Attraccess über ein Matter-Gerät, und woher kommt es? Kurz gesagt: Alles Aktuelle wird vom Gerät gelesen, alles Vergangene steht im Audit-Log. Attraccess selbst führt keine Geräteliste.
+
+```mermaid
+flowchart LR
+  accTitle: Woher die Daten über ein Matter-Gerät kommen
+  D[Matter-Gerät] --> S[Sidecar]
+  S -->|Name, Werte, Erreichbarkeit| L[Live angezeigt]
+  S -->|Ereignisse, Ergebnisse| H[Audit-Log<br>= Verlauf]
+  C[Direkter Befehl] --> S
+```
+
+Die [Verwaltungsseite](plugins/matter/admin-ui.md) zeigt diese Daten, und Benutzer mit `matter.devices.read` können sie über die [REST-Endpunkte](#rest-endpunkte) lesen. Wie die Teile zusammenarbeiten, steht in der [Architektur](plugins/matter/architecture.md), vor allem unter [Wer was besitzt](plugins/matter/architecture.md#wer-was-besitzt).
+
 > [!WARNING]
 > **Das Löschen der Daten des Matter-Plugins löscht die Matter-Fabric endgültig.** Die Fabric liegt in den Datenbanktabellen des Plugins. Das Deinstallieren behält sie, egal wie das Plugin installiert wurde, und eine erneute Installation setzt mit derselben Fabric fort. Nur wenn die Administration die Daten des Plugins zusätzlich löscht, werden sie gelöscht: **Danach müssen alle Geräte auf Werkseinstellungen zurückgesetzt und neu in Betrieb genommen werden**, und der einzige Weg zurück ist eine Datenbanksicherung von vorher. Das Plugin erklärt seine Daten als geschützt; zum Löschen muss der Plugin-Name zur Bestätigung eingegeben werden. Erstellen Sie vorher eine [Datenbanksicherung](plugins/matter/backup-restore.md). Deaktivieren oder Aktualisieren des Plugins erhält die Fabric. Siehe [Deaktivieren, Aktualisieren und Deinstallieren](#deaktivieren-aktualisieren-und-deinstallieren).
-
-Diese Seite beschreibt, was Attraccess über Matter-Geräte weiß und woher es kommt. Sie baut auf der [Architektur](plugins/matter/architecture.md) auf, vor allem auf [Wer was besitzt](plugins/matter/architecture.md#wer-was-besitzt). Die [Verwaltungsseite](plugins/matter/admin-ui.md) zeigt diese Daten, und Benutzer mit `matter.devices.read` können sie über die [REST-Endpunkte](#rest-endpunkte) lesen.
 
 ## Begriffe
 
@@ -121,6 +132,20 @@ Die Antwort (und `GET /matter/commands/:commandId`) ist das Ergebnis des Befehls
 Ablehnung, die erst nach einem `uncertain`-Ergebnis eintrifft, füllt `rejectedAt` und `rejectedStatus`; das Ergebnis
 bleibt `uncertain`.
 
+```mermaid
+flowchart TD
+  accTitle: Wie ein direkter Befehl endet
+  A[Befehl gesendet] --> B{Antwort des<br>Geräts?}
+  B -->|abgelehnt| R[rejected]
+  B -->|keine| U[uncertain]
+  B -->|angenommen| C{Wert innerhalb<br>von 10 s gemeldet?}
+  C -->|ja| K[confirmed]
+  C -->|nein| E[Wert einmal auslesen]
+  E -->|wie angefordert| K
+  E -->|anders| X[contradicted]
+  E -->|Auslesen gescheitert| N[unconfirmed]
+```
+
 Nachdem das Gerät den Befehl angenommen hat, wartet Attraccess bis zu 10 Sekunden auf eine Meldung mit dem verlangten
 Wert. Kommt keine, liest es den Wert **einmal** vom Gerät (5 Sekunden). Ein Lesen ist nie ein zweiter Befehl.
 
@@ -212,7 +237,7 @@ verlassen hat**.
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `security`    | `matter.lock_operated`, `lock_operation_failed`, `lock_alarm`, `door_state_changed`, `lock_user_changed`, `lock_state_changed` (außerhalb von Attraccess geändert), `command_outcome`, `administrators_changed`, `history_gap` sowie Inbetriebnahme, Teilen und Entfernen (siehe [Audit](#audit)) |
 | `operational` | `matter.node_health_changed` (nur `unreachable`, `faulted` und `recovered`, je Gerät und Wechsel höchstens einmal in 15 Minuten) und `matter.node_label_changed`                                                                                                                                  |
-| `ota`         | `matter.ota_update`, für Firmware-Updates reserviert; noch trägt nichts etwas ein                                                                                                                                                                                                                 |
+| `ota`         | `matter.ota_update`, für Firmware-Updates reserviert; nicht verwendet                                                                                                                                                                                                                             |
 
 **Jeder Eintrag ist für sich lesbar.** Er enthält eine Momentaufnahme des Geräts zu diesem Zeitpunkt: `subjectLabel`,
 `fabricId`, `nodeId`, `endpointId`, `uniqueId`, `nodeLabel`, `vendorName`, `productName` und `serialNumber`, soweit
@@ -252,19 +277,23 @@ keine Fabric gibt, deren Verlauf gelesen werden könnte.
 
 Alle Endpunkte liegen unter `/api/matter/…`. Lesen braucht `matter.devices.read`. Zu den anderen Schlüsseln siehe [Berechtigungen](plugins/matter/permissions.md).
 
-| Endpunkt                                                     | Zweck                                                                              |
-| ------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
-| `GET /matter/nodes`                                          | Die Geräte, die jetzt in der Fabric sind, mit Identität und Zustand                |
-| `GET /matter/nodes/:nodeId`                                  | Ein Gerät mit Endpoints, Clustern, passenden Profilen und weiteren Administratoren |
-| `GET /matter/nodes/:nodeId/health`                           | Die Erreichbarkeit des Geräts                                                      |
-| `GET /matter/nodes/:nodeId/history?cursor=&limit=&fabricId=` | Der Verlauf des Geräts, neueste zuerst, aus dem Audit-Log                          |
-| `PUT /matter/nodes/:nodeId/label`                            | Gerät oder Teil umbenennen (`matter.devices.manage`)                               |
-| `GET /matter/nodes/:nodeId/endpoints/:endpointId/state`      | Die Zustandseinträge und normalisierten Profilwerte                                |
-| `POST /matter/nodes/:nodeId/endpoints/:endpointId/commands`  | Direkten Befehl senden (`matter.devices.command-direct`)                           |
-| `GET /matter/commands/:commandId`                            | Ergebnis eines Befehls, solange Attraccess ihn sich merkt                          |
-| `POST /matter/nodes/:nodeId/endpoints/:endpointId/read`      | Jetzt auslesen                                                                     |
-| `GET /matter/profiles`                                       | Der [Profilkatalog](plugins/matter/profiles.md)                                    |
-| `GET /matter/fabric`, `POST /matter/fabric/create`           | Fabric- und Speicherzustand; Fabric anlegen (`matter.devices.manage`)              |
+| Endpunkt                                                                       | Zweck                                                                                                                                    |
+| ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /matter/nodes`                                                            | Die Geräte, die jetzt in der Fabric sind, mit Identität und Zustand                                                                      |
+| `GET /matter/nodes/:nodeId`                                                    | Ein Gerät mit Endpoints, Clustern, passenden Profilen und weiteren Administratoren                                                       |
+| `GET /matter/nodes/:nodeId/health`                                             | Die Erreichbarkeit des Geräts                                                                                                            |
+| `GET /matter/nodes/:nodeId/history?cursor=&limit=&fabricId=`                   | Der Verlauf des Geräts, neueste zuerst, aus dem Audit-Log                                                                                |
+| `PUT /matter/nodes/:nodeId/label`                                              | Gerät oder Teil umbenennen (`matter.devices.manage`)                                                                                     |
+| `GET /matter/nodes/:nodeId/endpoints/:endpointId/state`                        | Die Zustandseinträge und normalisierten Profilwerte                                                                                      |
+| `POST /matter/nodes/:nodeId/endpoints/:endpointId/commands`                    | Direkten Befehl senden (`matter.devices.command-direct`)                                                                                 |
+| `GET /matter/commands/:commandId`                                              | Ergebnis eines Befehls, solange Attraccess ihn sich merkt                                                                                |
+| `POST /matter/nodes/:nodeId/endpoints/:endpointId/read`                        | Jetzt auslesen                                                                                                                           |
+| `GET /matter/profiles`                                                         | Der [Profilkatalog](plugins/matter/profiles.md)                                                                                          |
+| `GET /matter/fabric`, `POST /matter/fabric/create`                             | Fabric- und Speicherzustand; Fabric anlegen (`matter.devices.manage`)                                                                    |
+| `GET /matter/overview`                                                         | Alle Batterien und alle aktiven Alarme der Geräte in der Fabric                                                                          |
+| `GET`, `PUT`, `DELETE /matter/connection`, `POST /matter/connection/reconnect` | Verbindung zum Sidecar lesen, speichern oder entfernen; neu verbinden (`matter.devices.manage`)                                          |
+| `GET /matter/connection/status`                                                | Ob der Sidecar verbunden ist                                                                                                             |
+| `GET`, `PUT /matter/battery-settings`                                          | Ab welchem Batteriestand Administratoren benachrichtigt werden (`matter.devices.manage`), siehe [Batterien](plugins/matter/batteries.md) |
 
 Inbetriebnahme, Teilen und Entfernen haben eigene Endpunkte, siehe [Inbetriebnahme](plugins/matter/commissioning.md).
 

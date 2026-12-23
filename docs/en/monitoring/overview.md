@@ -1,58 +1,40 @@
 # Monitoring & Metrics
 
-<!-- llms-description: Overview of built-in Prometheus metrics and Grafana dashboards for monitoring Attraccess, with security notes. -->
+<!-- llms-description: What monitoring with Prometheus and Grafana shows, how the parts work together, the bundled dashboards and alerts, and how to start. -->
 
-Attraccess includes built-in monitoring support using **Prometheus** for metrics collection and **Grafana** for visualization. IT and operations teams can monitor resource usage, application health and operational performance alongside their existing infrastructure.
+Monitoring shows how your Attraccess server is doing: is it fast, are readers online, do backups and background jobs run? You see it in charts and are warned when something goes wrong. It is optional and meant for whoever runs the server.
+
+```mermaid
+flowchart LR
+  accTitle: How monitoring works
+  app[Attraccess gives out numbers] --> prom[Prometheus collects them]
+  prom --> graf[Grafana draws charts]
+  graf --> alert[Alert on your phone]
+```
+
+> [!TIP]
+> You don't need this to hear about failing emails or unreachable MQTT servers. Attraccess shows those itself as [system alerts](settings/system-alerts.md).
 
 ## What You Get
 
-| Area                  | What's Monitored                                                                                |
-| --------------------- | ----------------------------------------------------------------------------------------------- |
-| **HTTP Traffic**      | Request rates, latency percentiles (p50/p95/p99), error rates                                   |
-| **Authentication**    | Login attempts, SSO usage, active sessions                                                      |
-| **Users**             | Total users, new registrations                                                                  |
-| **Resources**         | Active usage sessions, session durations, introductions completed                               |
-| **Maintenance**       | Maintenance events, overdue maintenance alerts                                                  |
-| **Attractap Devices** | Connected RFID readers, tap events, firmware updates                                            |
-| **Billing**           | Transaction counts and amounts                                                                  |
-| **Infrastructure**    | MQTT server health, WebSocket connections, email delivery, plugin status, dropped audit records |
-| **Node.js Runtime**   | CPU usage, memory (heap/RSS), event loop lag                                                    |
+| Dashboard                      | Answers                                                     |
+| ------------------------------ | ----------------------------------------------------------- |
+| **System Health**              | Is everything all right? Start here.                        |
+| **API & HTTP**                 | How fast does Attraccess answer, and where are errors?      |
+| **Devices (Attractap)**        | Which readers are online, and which restart often?          |
+| **Usage & Business**           | How many people, sessions, sign-ins and payments are there? |
+| **Data & Integrations**        | Do email, SumUp, MQTT and the database work?                |
+| **Background Jobs & Flows**    | Do scheduled jobs and flows run without failures?           |
+| **Realtime (WebSocket & SSE)** | Do live updates and reader connections work?                |
+| **Node.js Runtime**            | How much processor and memory does Attraccess need?         |
 
-## How It Works
-
-1. Attraccess exposes a `/api/metrics` endpoint in Prometheus format
-2. Prometheus scrapes this endpoint at a configurable interval
-3. Grafana queries Prometheus and displays the data in pre-built dashboards
-
-```
-Attraccess ──(/api/metrics)──> Prometheus ──(queries)──> Grafana
-```
-
-## Pre-Built Dashboards
-
-Attraccess ships with eight Grafana dashboards, ready to use out of the box:
-
-- **Attraccess Overview** -- Application metrics including request rates, authentication, resource usage, billing, devices, and more
-- **Node Runtime** -- System-level metrics including CPU, memory, event loop lag, and active handles
-- **Performance Overview** (`attraccess-perf-overview`) -- Cross-subsystem latency and throughput at a glance
-- **HTTP** (`attraccess-http`) -- Top slow routes, status codes, requests/sec
-- **WebSocket** (`attraccess-websocket`) -- Per-event latency, message rate, connection duration
-- **Cron Jobs** (`attraccess-cron`) -- Per-job duration, success/failure rate, time-since-last-success alerting
-- **Database** (`attraccess-database`) -- Per-entity query latency, slow queries, error rate
-- **Resource Flows** (`attraccess-flow`) -- Per-trigger throughput, success/failure mix, execution latency, per-node-type duration
-
-## Security
-
-The metrics endpoint is protected by an API key. Prometheus authenticates using a Bearer token. No metrics data is exposed without a valid key.
+The dashboards and more than 20 alerts come with Attraccess. You don't have to build anything.
 
 ## Getting Started
 
-1. [Enable the metrics endpoint and generate an API key](monitoring/setup.md)
-2. [Configure Prometheus and Grafana](monitoring/prometheus-grafana.md)
-3. [Explore the available metrics](monitoring/metrics-reference.md)
+1. [Create the key for the metrics](monitoring/setup.md) in Attraccess.
+2. [Start Prometheus and Grafana](monitoring/prometheus-grafana.md).
+3. Building your own dashboards? See [all metrics](monitoring/metrics-reference.md).
 
-## See Also
-
-- [Setup Guide](monitoring/setup.md) -- Enable metrics and generate API keys
-- [Prometheus & Grafana](monitoring/prometheus-grafana.md) -- Configuration and Docker Compose setup
-- [Metrics Reference](monitoring/metrics-reference.md) -- Complete list of all metrics
+> [!NOTE]
+> Without a key, Attraccess gives out no numbers at all. With a key, only programs that know it can read them.

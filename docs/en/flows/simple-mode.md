@@ -1,40 +1,58 @@
 # Simple Mode
 
-<!-- llms-description: How the simple mode wizard sets up a machine's flow (switch devices at usage start and end, watch their health) and how to switch between the wizard and the canvas. -->
+<!-- llms-description: How simple mode sets up the flow of a machine with a short form (switch devices at start and end, watch their health) and how to change to the canvas. -->
 
-Most flows of a machine only switch a device on when a usage session starts, switch it off when it ends, and keep an eye on the device. **Simple mode** sets this up with a short form instead of the [Flow Editor](flows/flow-editor.md) canvas. The form saves an ordinary flow: everything it builds can be seen and changed on the canvas.
+Simple mode sets up the flow of a machine with a short form: which devices go on when somebody starts, and off when they stop. New flows of machines open in it. Doors and [global flows](flows/global-flows.md) always use the [flow editor](flows/flow-editor.md).
 
-New flows of a machine start in simple mode. Flows of [doors](resources/creating-resources.md) and [global flows](flows/global-flows.md) have no simple mode and always open on the canvas.
+![Simple mode: a plug that is switched on at the start of a usage and off at its end](../../_media/app/en/flows-simple-mode.webp)
 
-## The Wizard
+## Fill In the Form
 
-Open a flow in the resource's **Settings** > **Flows**. In simple mode the editor shows a form:
+1. Open the **Settings** of the machine, then **Flows**, and click the flow (or **Create flow**).
+2. Click **Edit**. The flow is paused for everybody until you are done.
+3. Click **Add device** and choose the device. If it has several parts, choose the part too.
+4. Choose an action for **At usage start** and for **At usage end**, or **Do nothing**. At least one of them needs an action. For a plug, on and off are already chosen.
+5. Add more devices if you like. The same part of a device can only be in the list once.
+6. Click **Save**. From now on the flow runs.
 
-- **Which devices does this resource switch?** Pick a device, and its part when the device has several. Use **Add device** to switch more devices. A device with the same part can only be in the list once.
-- **At usage start** and **At usage end** -- Pick the action of the device for each moment, or **Do nothing**. At least one of the two needs an action. The wizard preselects `on` at the start and `off` at the end. Devices whose `set` action takes a single on/off switch get that switch turned on at the start and off at the end. Any other action can be picked by hand. Actions with arguments show their inputs below the choice.
-- **Mark the resource unhealthy while a device is unreachable or faulted** -- When it is checked, a device that cannot be reached or reports a fault marks the resource [unhealthy](resources/creating-resources.md): new sessions are blocked and the maintainers are notified after the grace period. When the device is reachable again, the resource is healthy again. The reason shown is the device's name and health, for example _Laser plug is unreachable_. A device that is in several rows is watched once.
-
-The [flow logs](flows/flow-editor.md) are on the canvas: switch to **Advanced** to read them.
-
-Click **Save** to apply the changes. The unsaved-changes warning protects the form like it does the canvas. Problems the node checks find in the saved flow, such as a device that no longer exists, are listed above the form.
+Some actions need more information, such as a brightness. Their fields appear below the action. A problem with a saved device, for example that it was deleted, is shown above the form.
 
 > [!WARNING]
-> On a machine that several people can use at once (more than one parallel session), the wizard switches the devices at the start and the end of every session, so a device goes off when the first of several people stops. The wizard then shows a warning. To switch devices off only when the last session ends, use **Advanced** and check the number of active sessions first.
+> On a machine that several people can use at once, simple mode switches at **every** start and stop. So the device goes off when the first person leaves, while the others are still working. Use [this recipe](flows/recipes.md#for-a-machine-several-people-use-at-once) instead.
 
-## Advanced
+## Watch the Health of the Devices
 
-The **Advanced** switch in the header opens the canvas.
+Tick **Mark the resource unhealthy while a device is unreachable or faulted** to block the machine while one of its devices is offline or broken:
 
-- **Simple to Advanced** -- The canvas shows exactly the nodes the wizard built, laid out tidily. If the form has changes that are not saved, you are asked to **Save and switch** first. Changes that cannot be saved yet (a device without an action, or one that is in the list twice) can only be discarded with **Discard and switch**.
-- **Advanced to Simple** -- If the flow only holds what the wizard can show, the editor switches at once. Otherwise a warning lists everything that will be removed: nodes the wizard cannot show, extra connections, settings that are removed, and settings that go back to what simple mode uses, for example _Control device 'Laser plug': failure handling resets to the default_. Confirm to remove them and switch, or cancel to change nothing. Unsaved changes on the canvas are saved first, after asking.
+- Nobody can start a new session while the resource is [unhealthy](resources/creating-resources.md#health-notifications).
+- The people who look after the machine get a message after the grace period.
+- When the device is back, the machine is healthy again by itself.
+
+The reason on the machine names the device, for example _Laser plug is unreachable_.
+
+## Change to the Canvas and Back
+
+The **Advanced** switch at the top opens the same flow on the canvas, where you can add anything else. Click **Edit** first: the switch only works while you edit.
+
+| Change                 | What happens                                                                                                                                    |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Simple to advanced** | Nothing is lost. With unsaved changes you choose **Save and switch** or **Discard and switch**                                                  |
+| **Advanced to simple** | If the form cannot show everything, a list tells you what would be removed or reset. **Remove and switch** confirms, **Cancel** changes nothing |
+
+Import, export, tests, variables and the [flow logs](flows/flow-editor.md#execution-logs) are only on the canvas.
+
+## What It Builds
+
+```mermaid
+flowchart LR
+  accTitle: The nodes simple mode builds for one device
+  A["Usage started"] --> B["Control device<br/>on"]
+  C["Usage stopped"] --> D["Control device<br/>off"]
+  E["Device health changed<br/>unreachable or faulted"] --> F["Set health state<br/>unhealthy"]
+  G["Device health changed<br/>reachable"] --> H["Set health state<br/>healthy"]
+```
+
+The last two rows only exist when you watch the health. A flow that contains anything else opens on the canvas, also after it was changed through an import or the API.
 
 > [!NOTE]
-> Simple mode never removes anything without this warning. If a flow in simple mode is changed through the API or an import so that the wizard cannot show it, the flow switches to Advanced and stays untouched. When you open such a flow, the canvas opens with a note.
-
-## What the Wizard Builds
-
-For each device, one **Control device** node per action, below a **Usage started** or **Usage stopped** trigger. With health monitoring on, each device also gets two **Device health changed** triggers (unreachable or faulted, and reachable) that each set the resource's health. The health identifier is `device:<provider>:<device>`, so it does not clash with health sources you set up by hand. If switching back to simple mode changes the identifier of a health source that is unhealthy at that moment, clear the old entry on the resource with **Mark as healthy**.
-
-A flow fits simple mode exactly when it holds only this. After an update, existing flows of machines that fit open in simple mode and all others stay on the canvas. Import and export work on the canvas only: importing a file that the wizard cannot show leaves the flow in Advanced.
-
-See also [Overview](flows/overview.md), [Flow Editor](flows/flow-editor.md) and [Device Nodes](flows/device-nodes.md).
+> If the machine stays unhealthy although all devices work after you changed back to simple mode, remove the old entry on the machine with **Mark as healthy**.

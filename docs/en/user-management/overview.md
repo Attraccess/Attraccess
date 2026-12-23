@@ -1,78 +1,76 @@
 # User Management
 
-<!-- llms-description: Overview of user management: creating accounts, assigning permissions and configuring login methods as an administrator. -->
+<!-- llms-description: Find, edit, disable and delete user accounts, set passwords, and what you may change on accounts with more permissions than yours. -->
 
-User management allows administrators to create user accounts, assign permissions and configure login methods.
+Here you help people who can't get in, give them more rights, or lock out somebody who has left. Under **Users** in the sidebar you find everyone with an account. You need the permission **Read Users** to open it.
 
-## Access
+![User list with names, roles and sign-in type](../../_media/app/en/users-list.webp)
 
-Navigate to **Users** in the sidebar. You need the **Manage Users** permission.
+Search by name, or use **Filter** to show only people with a certain role, with an unconfirmed email address or from a certain single sign-on provider. Click a row to open the person.
 
-<!-- TODO: Add screenshot of user list -->
+## The Page of a User
 
-## Features
+![Page of a user with profile, security, roles and account access](../../_media/app/en/users-details.webp)
 
-### User List
+| Section                     | What you do there                                                                                             | Permission                     |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| **Profile**                 | Change name, username and email address. A new address must be confirmed before the person can sign in again. | **Update Users**               |
+| **Security**                | Set a new password. The person is signed out everywhere.                                                      | **Update Users**               |
+| **Roles & Permissions**     | [Give or take away roles](user-management/permissions.md#give-a-user-a-role)                                  | **Manage User Roles**          |
+| **Effective Permissions**   | See what the person may do, all roles together                                                                | **Manage User Roles**          |
+| **Two-factor sign-in**      | [Help someone who lost their authenticator app](user-management/two-factor-auth.md#administrator-recovery)    | **Recover Two-Factor Sign-In** |
+| **Account access**          | [Disable or enable the account](#disabling-users)                                                             | **Update Users**               |
+| **Delete user**             | [Delete the account](#deleting-users)                                                                         | **Delete Users**               |
+| **Manage RFID Cards** (top) | See, add, disable and remove the person's [cards](attractap/rfid-cards.md)                                    | **Manage User RFID Cards**     |
 
-The user list shows all registered users with:
+Names of people who use single sign-on cannot be changed here: they come from the sign-in service. Your own email address and password are changed on your [account page](end-user/account.md).
 
-- Name (first and last name, or the username when none is set) with the username below it, and email
-- Login method (password or SSO provider)
-- System permissions
+## Disabling Users
 
-The list can be searched and paginated.
+Disable an account when someone should not get in for a while. Nothing is lost.
 
-### User Details
+![Confirmation before a user is disabled](../../_media/app/en/users-disable.webp)
 
-Click on a user to see and edit their details:
+1. Open the user.
+2. Under **Account access**, click **Disable user** and confirm.
 
-- Account information (username, optional first and last name, email). Administrators with the **Update Users** permission can change the name; it is shown instead of the username throughout Attraccess, and the username is the fallback when no name is set. Names of users who sign in via SSO are read-only, because the identity provider manages them.
-- Login methods (local password, SSO links)
-- System permissions
-- Linked RFID cards
+From then on:
 
-### Disabling Users
+- The person is signed out everywhere and cannot sign in again, not even with a passkey or single sign-on.
+- Their cards are refused at the readers.
+- Their API tokens and connected AI assistants stop working.
 
-Anyone with the **Update Users** permission, such as a **User Manager**, can disable another user from that user's page, under **Account access**. This includes administrators, as long as another enabled administrator remains. A disabled user is marked **Disabled** on their page and in the user list.
+**Enable user** on the same page brings everything back. An AI assistant may have to be connected again.
 
-While a user is disabled:
+## Deleting Users
 
-- They cannot sign in with a password, a passkey or SSO. The sign-in page shows "Account disabled", but only after correct credentials; a wrong password gets the usual error.
-- Their sessions end: disabling signs them out everywhere, and an app or browser that is still open is sent back to the sign-in page on its next request.
-- Their personal API tokens and MCP access are refused. The tokens are kept and work again once the user is enabled. An MCP client that tried to refresh its access while the user was disabled must be connected again.
-- Their RFID cards are refused at Attractap readers, as an inactive card would be. The cards stay linked.
+> [!WARNING]
+> Deleting removes the personal data for good and cannot be undone. Past sessions stay in the records without the person's name.
 
-Disabling asks for a confirmation. Enable the user again with **Enable user** on the same page; they then sign in again. You cannot disable your own account, and you cannot disable the last enabled administrator. Disabled administrators do not count as administrators: the last enabled administrator can also not be deleted or lose the administrator role.
+1. Open the user.
+2. Click **Delete user** and confirm.
 
-Each change is recorded in the audit log as **User disabled** or **User enabled**.
+This is not possible while the person has a running session.
 
-### Users With More Permissions Than You
+## Users with More Permissions than You
 
-You can set the password, change the email address or delete a user only if you hold every [permission](user-management/permissions.md) that user has. Equal permissions are enough. A **User Manager** can therefore help ordinary users, but not an administrator. This also counts:
+You can set the password, change the email address or delete someone only if you have every permission that person has. A **User Manager** can therefore help members, but not an administrator.
 
-- Permissions of [plugins that are not loaded](user-management/permissions.md#when-a-plugin-is-uninstalled-or-fails-to-load) at the moment, and all permissions of a disabled user.
-- For an API token or MCP access, only the permissions in its own scope. A token with only `users.update` cannot reset a user who holds `resources.read`.
-- The seeded **User Manager** role does not include `resources.read`. User Managers normally have it through the default **User** role; without it, they cannot change accounts that have it.
-
-Your own password and email address are changed on your [account page](end-user/account.md), not on your user page.
+You cannot disable or delete your own account here, nor the last active administrator.
 
 > [!TIP]
-> Keep at least two administrators, or make sure email delivery works. A sole administrator who forgets the password can only use **Forgot password**; a User Manager cannot reset it.
+> Keep at least two administrators. Someone who is the only one and forgets the password can only use **Forgot password?**, and that needs working [email](setup/smtp-email.md). How to add one: [The Administrator role](user-management/permissions.md#the-administrator-role).
 
-### Login Methods
+## Special Cases When Permissions Are Compared
 
-Each user can have multiple login methods:
+- Permissions of [plugins that are not loaded](user-management/permissions.md#when-a-plugin-is-uninstalled-or-fails-to-load) and all permissions of a disabled user count too.
+- With an API token or a connected AI assistant, only the permissions given to that token count.
+- The role **User Manager** does not contain **Read Resources**. It normally comes with the role **User**. Without it, a User Manager cannot change members.
 
-| Method             | Description                         |
-| ------------------ | ----------------------------------- |
-| **Local Password** | Username/email and password         |
-| **SSO (OIDC)**     | Login via an OIDC provider          |
-| **SSO (SAML)**     | Login via a SAML provider           |
-| **TOTP**           | Two-factor authentication as add-on |
-
-## Next Steps
+## See Also
 
 - [Creating Users](user-management/creating-users.md)
-- [Permissions](user-management/permissions.md)
-- [SSO Setup](user-management/sso-overview.md)
+- [Roles and Permissions](user-management/permissions.md)
+- [Single Sign-On](user-management/sso-overview.md)
 - [Two-Factor Authentication](user-management/two-factor-auth.md)
+- [Audit log](settings/audit-log.md): who changed which account

@@ -1,66 +1,54 @@
 # Documentation
 
-<!-- llms-description: How to attach documentation to a resource so users can operate it safely, including documentation types and viewing them. -->
+<!-- llms-description: How to add instructions or a link to a manual to a resource, and how to write them so they also work on a reader. -->
 
-Each resource in Attraccess can have documentation attached to help users understand how to operate it safely and correctly.
+Printed manuals disappear, and then people guess. Give every machine its own instructions: written directly in Attraccess, or as a link to a manual you already have. People find them on the page of the machine under **Before you start** and at the Touch reader.
 
-## Documentation Types
+![The documentation editor with the type and the text of the instructions](../../_media/app/en/resources-documentation.webp)
 
-There are two ways to add documentation to a resource:
+## Adding or Changing Documentation
 
-| Type         | Description                                                                                                                          |
-| ------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
-| **Markdown** | Write documentation directly in Attraccess using the built-in Markdown editor. Supports headings, lists, images, and formatted text. |
-| **URL**      | Link to an external documentation source (e.g. a manufacturer's manual, a wiki page, or a shared document).                          |
+You need the **Update Resources** permission.
 
-## Adding Documentation
+1. Open the resource.
+2. In the **Settings** tile, choose **Documentation**.
+3. Choose the type:
+   - **Markdown** if you want to write the text here
+   - **URL** if you want to link to a page or PDF
+4. Enter the text or the address. **Preview** shows how your text will look.
+5. Click **Save**.
 
-You need the **Manage Resources** permission to add or edit documentation.
+## Writing Text
 
-1. Open the [detail page](resources/resource-details.md) of the resource
-2. Click **Documentation** in the action bar
-3. Choose the documentation type:
+Markdown is plain text with a few signs for formatting:
 
-### Markdown Documentation
-
-1. Select **Markdown** as the type
-2. Use the built-in editor to write your documentation
-3. Click **Save**
-
-<!-- TODO: Screenshot of Markdown editor -->
+| You type                                        | You get                      |
+| ----------------------------------------------- | ---------------------------- |
+| `# Safety`                                      | A heading                    |
+| `**never**`                                     | **never** in bold            |
+| `- Wear safety goggles`                         | An item in a list            |
+| `[Manual](https://example.com/manual)`          | A link                       |
+| `![Red button](https://example.com/button.jpg)` | A picture with a description |
 
 > [!TIP]
-> The Markdown editor supports common formatting like headings, bold text, lists, links, and images. You can use it to write operating instructions, safety guidelines, or maintenance procedures.
+> Start with the safety notes. People without an introduction can open them with **Read the safety rules first**.
 
-### URL Documentation
+## Linking to a Manual
 
-1. Select **URL** as the type
-2. Enter the full URL to the external documentation. It must start with `http://` or `https://`; internal addresses such as `http://wiki/manual` work too. If Attraccess itself runs over HTTPS, use an `https://` address: browsers do not show `http://` pages inside an HTTPS page
-3. Click **Save**
+- The address must start with `https://` or `http://`. If you open Attraccess with `https://`, use an `https://` address here, too. Browsers do not show `http://` pages inside it.
+- Make sure that everybody who needs the page can open it.
 
-<!-- TODO: Screenshot of URL documentation form -->
+## On the Touch Reader
 
-> [!NOTE]
-> When using URL documentation, users will be directed to the external link when they view the resource documentation. Make sure the URL is accessible to all users who need it.
+People can also [read the text on an Attractap Touch reader](attractap/using-the-reader.md#read-the-documentation). It works best like this:
 
-## Viewing Documentation
-
-Any user can view the documentation of a resource by opening its [detail page](resources/resource-details.md) and clicking **Documentation** in the action bar.
-
-### At an Attractap Touch reader
-
-Touch readers with firmware 2.22.0 or later offer the documentation in the details of a resource, see [Read the documentation](attractap/using-the-reader.md#read-the-documentation). A few things make a Markdown text work well on the small screen:
-
-- **Headings** become chapters. Start with the safety notes.
-- **Pictures** (JPEG, PNG, WebP) are fetched by your server and scaled down, up to 8 MB and 40 megapixels each. The server fetches them only from public internet addresses; a picture on your internal network, an SVG or an animation shows up as its description, so always write one.
-- **Tables** with up to four columns stay tables; wider ones are shown row by row.
-- About **60 KB** of text are shown. After that, the reader offers the rest on the phone.
-- **URL** documentation is offered as a QR code; the reader shows no web pages or PDFs.
-
-The QR codes need the **Application URL** from the [settings](settings/overview.md).
+- **Headings** become chapters.
+- **Pictures** must be JPEG, PNG or WebP with up to 8 MB and be reachable on the public internet. For all others, the reader shows only the description, so always write one.
+- **Tables** should have no more than four columns.
+- The reader shows about 60 KB of text and offers the rest on the phone.
+- A **URL** is shown as a QR code for the phone. This needs the **Application URL** in the [settings](settings/overview.md).
 
 ## See Also
 
-- [Detail Page](resources/resource-details.md)
-- [Creating Resources](resources/creating-resources.md)
+- [The page of a resource](resources/resource-details.md)
 - [Introductions](resources/introductions.md)

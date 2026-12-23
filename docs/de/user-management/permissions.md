@@ -1,126 +1,134 @@
-# Berechtigungen
+# Rollen und Berechtigungen
 
-<!-- llms-description: Erklärt das rollenbasierte Berechtigungsmodell, Standardrollen, Berechtigungsschlüssel, Plugin-Berechtigungen, die Vergabe von Rollen und SSO-verwaltete Rollen. -->
+<!-- llms-description: Wie Rollen Berechtigungen geben, die mitgelieferten Rollen, Rollen vergeben und selbst erstellen, alle Berechtigungen, Plugin-Berechtigungen und Rollen aus Single Sign-on. -->
 
-Attraccess verwendet ein **rollenbasiertes Berechtigungsmodell (RBAC)**. Berechtigungen werden Benutzern nicht direkt zugewiesen: Benutzer erhalten **Rollen**, und jede Rolle gewährt eine Reihe feingranularer Berechtigungen.
+Eine **Berechtigung** erlaubt genau eine Sache, zum Beispiel „Ressourcen bearbeiten“. Eine **Rolle** ist ein Bündel von Berechtigungen. Sie geben Personen immer Rollen, nie einzelne Berechtigungen.
 
-## So funktioniert es
-
+```mermaid
+flowchart LR
+  accTitle: Vom Benutzer zur Berechtigung
+  U["Benutzer"] -->|hat| R["Rollen"]
+  R -->|enthalten| P["Berechtigungen"]
 ```
-Benutzer → zugewiesene Rollen → Rollen enthalten Berechtigungen → Prüfungen fragen Berechtigungen ab
-```
 
-Die wirksamen Berechtigungen eines Benutzers sind die Vereinigung aller Berechtigungen seiner Rollen. Prüfungen fragen immer einzelne Berechtigungsschlüssel ab (z. B. `resources.update`), nie Rollennamen.
+Wer mehrere Rollen hat, darf alles, was eine davon erlaubt. Änderungen gelten sofort.
 
-## Standardrollen
+## Einem Benutzer eine Rolle geben
 
-Diese systemverwalteten Rollen sind vorinstalliert und können nicht gelöscht werden:
+![Rollen eines Benutzers mit einem Schalter pro Rolle](../../_media/app/de/users-assign-roles.webp)
 
-| Rolle                     | Schlüssel          | Gewährte Berechtigungen                                                                                      |
-| ------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------ |
-| **Benutzer**              | `user`             | `resources.read`, standardmäßig jedem Benutzer zugewiesen                                                    |
-| **Ressourcen-Verwalter**  | `resource-manager` | Ressourcen anlegen, ändern, löschen; Zugriff und Wartung verwalten                                           |
-| **Benutzer-Verwalter**    | `user-manager`     | Benutzer lesen, anlegen, ändern, löschen; Rollenzuweisungen verwalten                                        |
-| **Systemadministrator**   | `system-admin`     | Systemeinstellungen, SSO-Anbieter und Plugins verwalten                                                      |
-| **Abrechnungs-Verwalter** | `billing-manager`  | Abrechnungskonfiguration und Transaktionen lesen und verwalten; Ressourcen-Berichte exportieren (CSV-Export) |
-| **Administrator**         | `administrator`    | Alle Berechtigungen, einschließlich aller verfügbaren Plugin-Berechtigungen                                  |
+1. Öffnen Sie **Benutzer** in der Seitenleiste und wählen Sie die Person.
+2. Wählen Sie unter **Rollen & Berechtigungen** die Rollen.
+3. Klicken Sie auf **Speichern**.
 
-## Berechtigungsschlüssel
+Sie brauchen die Berechtigung **Benutzerrollen verwalten** und können nur Rollen vergeben, deren Berechtigungen Sie alle selbst haben. **Effektive Berechtigungen** darunter zeigt das Ergebnis.
 
-| Kategorie | Schlüssel                      | Beschreibung                                                                                                                                                               |
-| --------- | ------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| resources | `resources.read`               | Ressourcen anzeigen                                                                                                                                                        |
-| resources | `resources.create`             | Ressourcen anlegen                                                                                                                                                         |
-| resources | `resources.update`             | Ressourcen ändern, Flows bearbeiten, alle [Geräte](devices/overview.md#wer-was-darf) anlegen und verwenden                                                                 |
-| resources | `resources.delete`             | Ressourcen löschen                                                                                                                                                         |
-| resources | `resources.access.manage`      | Zugriff auf Ressourcen verwalten (Einweisungen)                                                                                                                            |
-| resources | `resources.maintenance.manage` | Wartungen und Wartungsanfragen verwalten                                                                                                                                   |
-| resources | `resources.reports.export`     | Berichte zu Sitzungen und Betriebsdauer exportieren                                                                                                                        |
-| users     | `users.read`                   | Benutzer anzeigen                                                                                                                                                          |
-| users     | `users.create`                 | Benutzer anlegen                                                                                                                                                           |
-| users     | `users.update`                 | Benutzerkonten ändern. Passwort und E-Mail nur bei Benutzern mit [nicht mehr Berechtigungen als Sie](user-management/overview.md#benutzer-mit-mehr-berechtigungen-als-sie) |
-| users     | `users.delete`                 | Benutzer mit [nicht mehr Berechtigungen als Sie](user-management/overview.md#benutzer-mit-mehr-berechtigungen-als-sie) löschen                                             |
-| users     | `users.roles.manage`           | Rollen zuweisen und entziehen                                                                                                                                              |
-| users     | `users.api-tokens.manage`      | Persönliche API-Tokens anlegen, anzeigen, ändern und widerrufen                                                                                                            |
-| users     | `users.rfid-cards.manage`      | RFID-Karten beliebiger Benutzer anzeigen, registrieren, aktivieren, deaktivieren und löschen                                                                               |
-| users     | `users.two-factor.reset`       | Zwei-Faktor-Anmeldung wiederherstellen: Admin-Wiederherstellungscodes ausstellen und solche Anfragen genehmigen                                                            |
-| system    | `system.settings.manage`       | Systemkonfiguration ändern, einschließlich der Zwei-Faktor-Richtlinie                                                                                                      |
-| system    | `system.audit.read`            | Audit-Log lesen                                                                                                                                                            |
-| system    | `system.sso.manage`            | SSO-Anbieter konfigurieren                                                                                                                                                 |
-| system    | `system.plugins.manage`        | Plugins installieren und konfigurieren                                                                                                                                     |
-| billing   | `billing.read`                 | Abrechnungsdaten anzeigen                                                                                                                                                  |
-| billing   | `billing.manage`               | Abrechnungskonfiguration und Transaktionen verwalten                                                                                                                       |
+## Mitgelieferte Rollen
+
+Diese Rollen können Sie weder ändern noch löschen.
+
+| Rolle                     | Für wen                                                                          | Schlüssel für den CSV-Import |
+| ------------------------- | -------------------------------------------------------------------------------- | ---------------------------- |
+| **Benutzer**              | Alle. Sieht Maschinen.                                                           | `user`                       |
+| **Ressourcen-Verwalter**  | Betreut Maschinen: legt sie an, bearbeitet sie, gibt Zugriff und plant Wartungen | `resource-manager`           |
+| **Benutzer-Verwalter**    | Betreut Konten und Rollen                                                        | `user-manager`               |
+| **Abrechnungs-Verwalter** | Betreut Preise, Guthaben und Transaktionen und exportiert Berichte               | `billing-manager`            |
+| **Systemadministrator**   | Betreut Einstellungen, Single Sign-on und Plugins                                | `system-admin`               |
+| **Administrator**         | Darf alles, auch alles, was Plugins hinzufügen                                   | `administrator`              |
+
+Auch ohne weitere Rollen können alle ihr eigenes Konto verwalten, Maschinen nutzen, in die sie [eingewiesen](resources/introductions.md) sind, und an Projekten teilnehmen. Welche Maschinen sie sehen, hängt von der [Sichtbarkeit der Maschinenliste](settings/overview.md#sichtbarkeit-der-maschinenliste) ab.
+
+### Die Rolle Administrator
+
+**Administrator** können Sie auf der Seite eines Benutzers weder geben noch entziehen. So machen Sie eine weitere Person zum Administrator:
+
+- mit dem [CSV-Import](user-management/creating-users.md#viele-personen-aus-einer-csv-datei-einladen) und `administrator` in der Rollenspalte, für ein neues Konto
+- mit einer [Rollenzuordnung](user-management/sso-overview.md#berechtigungszuordnung), für Personen mit Single Sign-on
+
+## Eine eigene Rolle erstellen
+
+Für die meisten Werkstätten reichen die Rollen oben. Erstellen Sie eine eigene, wenn jemand nur einen Teil einer Aufgabe übernehmen soll, zum Beispiel sich um die Wartung kümmern, aber keine Preise oder Flows ändern.
+
+Sie brauchen die Berechtigung **Systemeinstellungen verwalten**.
+
+![Dialog für eine neue Rolle mit Name, Beschreibung und Berechtigungen](../../_media/app/de/roles-create.webp)
+
+1. Öffnen Sie **Einstellungen** > **Rollen**.
+2. Klicken Sie auf **Rolle erstellen**.
+3. Geben Sie einen Namen ein und wählen Sie die Berechtigungen. Berechtigungen, die Sie selbst nicht haben, sind gesperrt.
+4. Klicken Sie auf **Erstellen**.
+
+![Liste der Rollen mit ihren Berechtigungen und Benutzern](../../_media/app/de/roles-list.webp)
+
+Die Liste zeigt, wie viele Personen jede Rolle haben. Wenn Sie eine verwendete **Rolle löschen**, haben Sie die Wahl: **Zuweisungen entfernen** nimmt sie diesen Personen weg, **Andere Rolle zuweisen** gibt ihnen stattdessen eine andere.
+
+## Alle Berechtigungen
+
+Der Schlüssel ist der technische Name. Sie brauchen ihn für die API und finden ihn im Audit-Protokoll.
+
+### Ressourcen
+
+| Berechtigung                        | Erlaubt                                                                                                                          | Schlüssel                      |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| **Ressourcen lesen**                | Maschinen sehen                                                                                                                  | `resources.read`               |
+| **Ressourcen erstellen**            | Maschinen hinzufügen                                                                                                             | `resources.create`             |
+| **Ressourcen bearbeiten**           | Maschinen und Flows bearbeiten, alle [Geräte](devices/overview.md#wer-was-darf) hinzufügen und verwenden                         | `resources.update`             |
+| **Ressourcen löschen**              | Maschinen löschen                                                                                                                | `resources.delete`             |
+| **Ressourcen-Zugriff verwalten**    | [Einweisungen](resources/introductions.md) für alle Maschinen verwalten                                                          | `resources.access.manage`      |
+| **Ressourcen-Wartung verwalten**    | Wartungen planen und Problemmeldungen bearbeiten                                                                                 | `resources.maintenance.manage` |
+| **Ressourcen-Berichte exportieren** | Den [CSV-Export](resources/csv-export.md) nutzen. Zusammen mit **Abrechnung lesen** auch für Transaktionen, mit E-Mail-Adressen. | `resources.reports.export`     |
+
+### Benutzer
+
+| Berechtigung                               | Erlaubt                                                                                                                                                                                 | Schlüssel                 |
+| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
+| **Benutzer lesen**                         | Benutzerliste und Benutzerseiten ansehen                                                                                                                                                | `users.read`              |
+| **Benutzer erstellen**                     | Personen einladen                                                                                                                                                                       | `users.create`            |
+| **Benutzer bearbeiten**                    | Konten bearbeiten und deaktivieren. Passwort und E-Mail nur bei Personen mit [nicht mehr Berechtigungen als Sie](user-management/overview.md#benutzer-mit-mehr-berechtigungen-als-sie). | `users.update`            |
+| **Benutzer löschen**                       | Konten löschen, mit derselben Grenze                                                                                                                                                    | `users.delete`            |
+| **Benutzerrollen verwalten**               | Rollen geben und entziehen                                                                                                                                                              | `users.roles.manage`      |
+| **Manage API Tokens**                      | Eigene API-Tokens erstellen und widerrufen                                                                                                                                              | `users.api-tokens.manage` |
+| **RFID-Karten von Benutzern verwalten**    | Die Karten aller Personen verwalten                                                                                                                                                     | `users.rfid-cards.manage` |
+| **Zwei-Faktor-Anmeldung wiederherstellen** | [Personen helfen](user-management/two-factor-auth.md#wiederherstellung-durch-administratoren), die ihre Authenticator-App verloren haben                                                | `users.two-factor.reset`  |
+
+### System und Abrechnung
+
+| Berechtigung                      | Erlaubt                                                                   | Schlüssel                |
+| --------------------------------- | ------------------------------------------------------------------------- | ------------------------ |
+| **Systemeinstellungen verwalten** | Einstellungen ändern, auch Rollen, E-Mail und die Zwei-Faktor-Anforderung | `system.settings.manage` |
+| **SSO verwalten**                 | [Single Sign-on](user-management/sso-overview.md) einrichten              | `system.sso.manage`      |
+| **Plugins verwalten**             | [Plugins](plugins/overview.md) installieren und einrichten                | `system.plugins.manage`  |
+| **Read audit log**                | Das [Audit-Protokoll](settings/audit-log.md) lesen                        | `system.audit.read`      |
+| **Abrechnung lesen**              | Preise, Guthaben und Transaktionen ansehen                                | `billing.read`           |
+| **Abrechnung verwalten**          | Preise, Guthaben und Abrechnungseinstellungen ändern                      | `billing.manage`         |
+
+> [!NOTE]
+> Wer eine Berechtigung außerhalb von „Ressourcen“ hat, zählt bei der [Zwei-Faktor-Anforderung](user-management/two-factor-auth.md#wer-2fa-verwenden-muss) als Admin. Das gilt auch für Berechtigungen von Plugins.
 
 ## Plugin-Berechtigungen
 
-Plugins können eigene Berechtigungsschlüssel deklarieren, zum Beispiel `matter.devices.read` für das Matter-Plugin oder
-`rabbitmq.broker.manage` für das RabbitMQ-Plugin. Sie erscheinen im Rollen-Editor und in der Auswahl für API-Tokens
-in einer eigenen Gruppe pro Plugin, nach den Kernkategorien und in Ihrer Sprache beschriftet. Sie vergeben sie wie
-Kernschlüssel über Rollen; SSO-Benutzer erhalten sie über ihre zugeordneten Rollen.
+Manche Plugins bringen eigene Berechtigungen mit. Sie erscheinen beim Erstellen einer Rolle als eigene Gruppe.
 
-- **Administrator** hält immer jeden Plugin-Schlüssel.
-- Bei der ersten Installation kann ein Plugin seine Schlüssel einigen Systemrollen geben (zum Beispiel
-  **Ressourcen-Verwalter**). Das geschieht nur einmal: Entfernen Sie einen solchen Schlüssel später aus einer Rolle,
-  bleibt er entfernt.
-- Eigene Rollen erhalten Plugin-Schlüssel nie automatisch. Fügen Sie sie einer eigenen Rolle selbst hinzu.
+| Plugin                                           | Berechtigungen                                                    | Erhält bei der ersten Installation                              |
+| ------------------------------------------------ | ----------------------------------------------------------------- | --------------------------------------------------------------- |
+| [Matter & Thread](plugins/matter/permissions.md) | Matter-Geräte ansehen, einrichten, hinzufügen und direkt schalten | Ressourcen-Verwalter                                            |
+| [RabbitMQ](plugins/rabbitmq/overview.md)         | Den Broker ansehen, den Broker verwalten                          | Systemadministrator (beide), Ressourcen-Verwalter (nur ansehen) |
+| [Status Wall](plugins/status-wall/overview.md)   | **Statuswände verwalten**                                         | Ressourcen-Verwalter                                            |
 
-Welche Schlüssel ein Plugin deklariert und was sie erlauben, steht in der Dokumentation des Plugins, zum Beispiel
-[Matter-Berechtigungen](plugins/matter/permissions.md).
+**Administrator** hat immer alle. Ihre eigenen Rollen erhalten sie nie von selbst: Fügen Sie sie dort hinzu, wo Sie sie brauchen.
 
 ### Wenn ein Plugin deinstalliert ist oder nicht lädt
 
-Wird ein Plugin deinstalliert, unter Quarantäne gestellt oder schlägt sein Laden fehl, oder entfernt eine neuere
-Version einen Schlüssel, sind seine Schlüssel **nicht verfügbar**: Sie sind im Rollen-Editor und in der Auswahl für
-API-Tokens ausgeblendet und gewähren nichts. Rollen und API-Tokens behalten ihre Zuweisungen, und das Bearbeiten
-einer Rolle oder eines Tokens entfernt die ausgeblendeten nicht. Lädt das Plugin wieder, kommen seine Schlüssel mit
-allen Zuweisungen zurück. Auch das Löschen der Daten eines Plugins (beim Entfernen oder später unter **Daten entfernter Plugins**) löscht seine
-Berechtigungen und Zuweisungen nicht.
-
-### Zwei-Faktor-Authentifizierung
-
-Jeder Schlüssel außerhalb von `resources.*` macht seinen Inhaber für die Zwei-Faktor-Authentifizierung zu einem
-**privilegierten** Benutzer. Plugin-Schlüssel sind keine Ausnahme: Gilt Ihre Zwei-Faktor-Richtlinie für privilegierte
-Benutzer, muss ein Benutzer, der einen Plugin-Schlüssel erhält (zum Beispiel ein Ressourcen-Verwalter mit
-Matter-Schlüsseln), die Zwei-Faktor-Authentifizierung einrichten.
-
-## Rollen zuweisen
-
-1. Öffnen Sie **Benutzer** in der Seitenleiste
-2. Wählen Sie einen Benutzer aus
-3. Weisen Sie im Bereich **Rollen & Berechtigungen** Rollen zu oder entziehen Sie sie und klicken Sie auf **Speichern**
-4. Änderungen wirken sofort
-
-Die Rollen **Administrator** und **Benutzer** erscheinen als gesperrte Zeilen, wenn der Benutzer sie hat. Sie dienen der Information und lassen sich auf dieser Seite nicht ändern. Jede Rolle trägt ein Kennzeichen **System** oder **Eigene**. Der Bereich **Effektive Berechtigungen** darunter ergibt sich aus den Rollen des Benutzers und ist schreibgeschützt: Um die Berechtigungen zu ändern, passen Sie die Rollen an.
-
-> Benutzer mit der Berechtigung `users.roles.manage` können nur Rollen zuweisen, deren Berechtigungen sie selbst alle halten („nur vergeben, was man selbst hat“).
+Seine Berechtigungen verschwinden aus den Listen und erlauben nichts mehr. Attraccess merkt sich, wer sie hatte. Ist das Plugin wieder da, gelten sie wieder.
 
 ## SSO-verwaltete Rollen
 
-Wenn ein Benutzer über [SSO](user-management/sso-overview.md) angemeldet ist und der SSO-Anbieter [Berechtigungszuordnungen](user-management/sso-oidc.md) konfiguriert hat, werden Rollen bei jeder Anmeldung vom SSO-Anbieter synchronisiert.
+Rollen aus [Single Sign-on](user-management/sso-overview.md#berechtigungszuordnung) werden bei jeder Anmeldung aktualisiert. Auf der Seite des Benutzers sind sie gesperrt und mit dem Namen des Anbieters gekennzeichnet. Um eine zu entziehen, ändern Sie sie in Ihrem Anmeldedienst.
 
-Nur Rollen, die der Benutzer tatsächlich per SSO erhalten hat, sind gesperrt. Sie tragen ein Anbieter-Kennzeichen, zusätzlich erscheint der Hinweis „Durch SSO verwaltet“. Um eine solche Rolle zu entfernen, ändern Sie sie beim SSO-Anbieter. Wurde die Rolle zusätzlich manuell vergeben, bleibt sie danach bestehen und ihre Zeile wird hier bearbeitbar; entziehen Sie sie dann auf dieser Seite. Alle anderen Rollen bleiben auch bei SSO-Benutzern bearbeitbar: Eine zugeordnete Rolle kann weiterhin manuell vergeben werden, und diese Vergabe bleibt bei SSO-Anmeldungen erhalten.
-
-## Was alle Benutzer können
-
-Ohne erweiterte Rolle kann jeder angemeldete Benutzer:
-
-- Sich anmelden und sein Konto verwalten
-- Ressourcen anzeigen, für die er eingewiesen ist (`resources.read`)
-- Eigene Nutzungssitzungen starten und beenden
-- An Projekten teilnehmen, zu denen er eingeladen wurde
-
-## RFID-Karten anderer Benutzer verwalten
-
-Die Berechtigung `users.rfid-cards.manage` erlaubt das Anzeigen, Registrieren, Aktivieren, Deaktivieren und Löschen von RFID-Karten für beliebige Benutzer. Die Rolle **Administrator** enthält diese Berechtigung automatisch; sie kann auch über eine eigene Rolle vergeben werden.
-
-Öffnen Sie einen Benutzer und klicken Sie auf **RFID-Karten verwalten**. Für den Zugriff auf die Benutzerdetails benötigen Sie zusätzlich `users.read`.
-
-## Zwei-Faktor-Anmeldung wiederherstellen
-
-Die Berechtigung `users.two-factor.reset` (**Zwei-Faktor-Anmeldung wiederherstellen**) erlaubt einem Administrator, einem Benutzer, der seine Authenticator-App verloren hat, einen einmaligen Wiederherstellungscode auszustellen sowie solche Anfragen anderer Administratoren zu genehmigen oder abzulehnen. Die Rolle **Administrator** enthält sie automatisch; sie kann auch über eine eigene Rolle vergeben werden. Öffnen Sie einen Benutzer und klicken Sie auf **Zwei-Faktor-Anmeldung wiederherstellen**. Für die Benutzerdetails benötigen Sie zusätzlich `users.read`. Inhaber der Berechtigung erhalten **Kontosicherheit**-Benachrichtigungen über Wiederherstellungen. Ablauf, Regeln und Freigabeschritt stehen unter [Zwei-Faktor-Authentifizierung](user-management/two-factor-auth.md#wiederherstellung-durch-administratoren).
+Rollen, die Sie von Hand geben, bleiben auch bei diesen Personen erhalten.
 
 ## Siehe auch
 
 - [Benutzerverwaltung](user-management/overview.md)
-- [SSO Überblick](user-management/sso-overview.md)
-- [Einweisungen](resources/introductions.md) – Ressourcenbezogene Berechtigungen
+- [Einweisungen](resources/introductions.md): wer welche Maschine nutzen darf
+- [Single Sign-on](user-management/sso-overview.md)

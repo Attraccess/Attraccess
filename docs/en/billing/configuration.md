@@ -1,97 +1,101 @@
 # Billing Configuration
 
-<!-- llms-description: How to enable billing per resource, choose billing models, bill metered consumption and manage user credit balances. -->
+<!-- llms-description: How to set what a machine costs: fee per usage, price per minute, per operating minute and per meter, shared machines and split sessions. -->
 
-You can enable and configure billing individually for each resource. Billing settings are found on the resource detail page.
+Every machine can have its own prices. You choose what counts: each use, the time, the time the machine is really running, or what a meter measures.
 
 ## Setting Up Billing for a Resource
 
-1. Navigate to the [detail page](resources/resource-details.md) of the resource
-2. Open the **Prices** tile in the **Running this machine** area and choose **Edit billing**
-3. Configure the billing model (see below)
-4. Save the changes
+1. Open the page of the machine.
+2. In the area **Running this machine**, open the tile **Prices** and click **Edit billing**.
+3. Enter the prices. 0 means: this does not cost anything.
+4. Click **Save**.
 
-<!-- TODO: Screenshot of billing configuration on resource detail page -->
+![The dialog for the prices of a machine](../../_media/app/en/billing-prices.webp)
 
-## Billing Models
+New prices count for sessions that start from now on. Running sessions keep their old prices.
 
-You can combine the following options per resource:
+## What makes up the price
 
-| Setting                          | Description                                                                                                        |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| **Credits per Usage**            | A flat number of credits charged for each usage session. The duration does not matter.                             |
-| **Credits per Minute**           | Credits charged for each started minute of the usage session.                                                      |
-| **Credits per Operating Minute** | Credits charged for each started minute of recorded machine operation attributed to the session. Defaults to zero. |
-| **Price per measured value**     | Optional price for each named meter. Defaults to zero.                                                             |
+```mermaid
+flowchart TD
+  accTitle: How the price of a session is made up
+  usage[Fee per usage] --> sum[Sum]
+  minutes[Minutes × price] --> sum
+  operating[Operating minutes × price] --> sum
+  meter[Measured amount × price] --> sum
+  sum --> factor[× billing factor of the person]
+  factor --> total[Price of the session]
+```
 
-> [!TIP]
-> The charges add together. For example: 10 credits per usage + 2 credits per session minute for a 30-minute session + 3 credits per operating minute for 10 minutes of machine operation = 10 + 60 + 30 = 100 credits, before the user's billing factor.
+The field names start with your currency, for example **EUR per usage**.
 
-Session duration and operating duration are rounded up independently to whole minutes. Exactly one minute remains one billed minute; zero recorded duration remains zero. Operating duration requires recorded operating-state observations from [flows](flows/node-types.md); starting a session alone does not establish that the machine is operating.
+| Price                    | What counts                                                                                                     | Good for                        |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| **per usage**            | Once for each session                                                                                           | A fixed fee, wear               |
+| **per minute**           | Every started minute of the session                                                                             | 3D printers, workstations       |
+| **per operating minute** | Every started minute in which the machine was really running. A [flow](flows/node-types.md) has to detect that. | Laser cutters, milling machines |
+| **per measured value**   | What a [meter](flows/energy-metering.md) measured during the session, for example electricity                   | Power, material, gas            |
 
-The fixed fee, both duration rates and the user's billing factor are saved when the session starts. Later configuration changes apply to new sessions. The saved factor applies to the total of the session's charges, including any custom billing items added by flows. For a taken-over session, items you would normally add on stop come from the [Usage Takeover](flows/node-types.md#resource-usage-takeover) flow instead, because **Usage Stopped** does not run.
+You can combine them all. **Example:** 0.50 € per usage, 0.10 € per minute and 0.20 € per operating minute. The session takes 30 minutes, and the machine runs for 10 of them:
+
+| Item                          |      Price |
+| ----------------------------- | ---------: |
+| 1 usage                       |     0.50 € |
+| 30 minutes × 0.10 €           |     3.00 € |
+| 10 operating minutes × 0.20 € |     2.00 € |
+| **Total**                     | **5.50 €** |
+| With a billing factor of 50   | **2.75 €** |
+
+The **Prices** tile has an example calculation, so everyone can see beforehand what a session of a certain length costs.
+
+Flows can add items of their own to the bill. If somebody takes over a running session, such an item belongs in the flow for [Usage Takeover](flows/node-types.md#resource-usage-takeover), because the flow for the end of the session does not run then.
+
+## Shared machines
+
+If a machine allows several sessions at the same time, each meter has the setting **Allocation**:
+
+| Option                   | What happens                                                                                       |
+| ------------------------ | -------------------------------------------------------------------------------------------------- |
+| **Shared and split**     | The people who are active at the same time share the measured amount equally. This is the default. |
+| **Measured per session** | Every session has a measuring point of its own. Nothing is split.                                  |
+
+- Operating minutes are always split equally between the people who are active at the same time.
+- The fee per usage and the minutes of the session are never split.
+- A meter that only reports increases can be used by one session at a time, unless you choose **Measured per session**.
+
+Examples and details: [Meters on shared machines](flows/energy-metering.md#meters-on-shared-machines).
 
 ## Charging when a session is split between projects
 
-The owner of a running session can [change its project](resources/usage-tracking.md#changing-the-project-of-a-running-session). Moving the **whole session** changes nothing about the bill: no new fee, no new rounding and no balance check, whatever this setting says. The session is billed once, when it ends, and counts for the new project.
+People can [change the project](resources/usage-tracking.md#changing-the-project-of-a-running-session) while a session runs. If they move the whole session, the price stays the same. If they choose **Split from now**, each part becomes a transaction of its own. How it is charged is decided by the setting **Charging when a session is split between projects**:
 
-With **Split from now**, each part is billed on its own transaction to the same user; "charged to a project" means it appears in that project's usage statistics, history and exports. **Charging when a session is split between projects** in the resource's billing settings decides how:
+| Option                             | Fee per usage | Minutes                                              | Balance is checked |
+| ---------------------------------- | ------------- | ---------------------------------------------------- | ------------------ |
+| **Continue the session** (default) | Once          | All parts together cost as much as without a split   | No                 |
+| **Continue, round each part**      | Once          | Each part rounds up: up to one more minute per split | No                 |
+| **Treat as a new session**         | For each part | Each part rounds up                                  | Yes, at each split |
 
-| Option                             | Fee per usage                | Rounding of session and operating minutes                         | Balance check at the split |
-| ---------------------------------- | ---------------------------- | ----------------------------------------------------------------- | -------------------------- |
-| **Continue the session** (default) | Only once, on the first part | On cumulative boundaries from the session's first start           | No                         |
-| **Continue, round each part**      | Only once, on the first part | Every part rounds up on its own: up to one extra minute per split | No                         |
-| **Treat as a new session**         | On every part                | Every part rounds up on its own                                   | Yes, like a start          |
+**Example:** 1.00 € per usage, 0.20 € per minute, 4 minutes, split after 2½ minutes. With **Continue the session**, the first part costs 1.00 € + 3 × 0.20 €, the second 1 × 0.20 €. Together that is 1.80 €, exactly as without the split.
 
-With **Continue the session**, a part's billed minutes are the started minutes from the session's first start to the end of the part, minus those up to the start of the part. All parts together therefore cost as many time credits as one session that was not split; the billing factor is rounded on the running total too. For example, with 10 credits per usage and 2 credits per minute, a split after 2.5 minutes of a 4-minute session bills 10 + 3 × 2 for the first part and 1 × 2 for the second: 18 credits, exactly as without the split. Recorded operating minutes follow the same rule.
-
-Prices and the billing factor stay those saved when the session started; the option in effect is saved with each split. Meter consumption and items added by flows are billed on the part in which they occur. With **Continue the session**, a meter charge is rounded to whole credits on the running total too, so the parts of one meter cost as much as in a session that was not split; with the other two options, each part rounds its meter charge on its own. A part that shared a meter with another session on a [shared machine](#shared-machines) is the exception: its shares are rounded once per time segment, and a split adds a segment boundary. A part without any charge leaves no transaction.
+Meters and items from flows count for the part in which they occur. On shared machines, a split can change the shares by a rounding step.
 
 ### What the user sees
 
-- **At a split** the web app shows no charge popup: the session goes on, and the **Session billing summary** waits for its end. The charge of the part before the split is in the e-mail receipt and in the payment history.
-- **While the session runs**, the **Live session** billing view of a continuation covers only the part since the latest split: **Time since the last split** and **Estimated bill since the last split**. The estimate follows the option above, so it does not include a fee per usage or a started minute that an earlier part already paid. Apart from the owner, only billing and resource managers get this estimate.
-- **When the session ends**, the **Session billing summary** shows what all its parts cost together, also when the last part cost nothing.
-- **E-mail receipts** are sent for each charged part, with the times and the amount of that part. The receipt of a part before a split says that the part was charged to the project (or without a project) and that the session continues, and shows **Charged until** instead of the end. The receipt of the last part says that the session has ended; a last part without a charge sends no receipt, but the **Session billing summary** still appears. An edited receipt template keeps its own text and still says that the session has ended. To get the new wording, use **Reset to Default** on the template under [Email Templates](setup/email-templates.md), or add it to your template with `usage.continues`, `usage.hasProject`, `usage.projectName` and the texts `body_part`, `body_part_no_project` and `part_end_label`.
-
-## Meter consumption
-
-Each named meter can have an optional price per measured value in the resource's billing settings. Multiple meters can be billed in one session. Names and rates are captured at session start; only session consumption is charged, while idle consumption remains part of lifetime metrics. A rate of zero keeps tracking active without charging.
-
-### Shared machines
-
-On machines that allow several parallel sessions, each meter has an **Allocation** setting in its meter settings:
-
-- **Shared and split** (default): the meter's consumption is split equally between the people active at the same time. Shares are kept exact and rounded once per time segment to whole credits, so the charged shares always add up to the segment total.
-- **Measured per session**: every session gets its own measuring point and is settled on its own.
-
-The mode is captured when a session starts; changes are recorded in the audit log. Operating time is always split between the people active at the same time, the same way and independent of this setting. The per-use fee and session time are never split. A billed meter that cannot be read on demand (increment-only) can be used by only one session at a time unless it is set to **Measured per session**. See [Meters on shared machines](flows/energy-metering.md#meters-on-shared-machines) for segments, rounding, failed readings and examples.
-
-See [Meters and consumption billing](flows/energy-metering.md) for flow setup, reporting modes, migration and settlement.
-
-## Example Configurations
-
-| Use Case                              | Credits per Usage | Credits per Minute |
-| ------------------------------------- | ----------------: | -----------------: |
-| Simple flat fee (e.g. workshop entry) |                50 |                  0 |
-| Time-based only (e.g. 3D printer)     |                 0 |                  5 |
-| Base fee + time (e.g. laser cutter)   |                20 |                  3 |
-
-## User Credit Balance
-
-Each user's current credit balance is displayed on their account page. Administrators with the **Manage Billing** permission can view and adjust balances for all users.
+- **At the split** nothing pops up; the session goes on. The first part is in the payment history and in an email receipt.
+- **While the session runs**, the page shows the time and the estimated bill since the last split.
+- **At the end**, the **Session billing summary** shows what all parts cost together.
 
 > [!NOTE]
-> If all rates are zero, there are no automatic usage charges. Flows can still add custom billing items.
+> If you edited the email template of the receipt, it still says that the session has ended, even for the first part. **Reset to Default** under [Email Templates](setup/email-templates.md) brings the new text.
 
 ## Required Permission
 
-Configuring billing settings requires the **Manage Billing** permission. See [Permissions](user-management/permissions.md).
+You need **Manage Billing**. See [Permissions](user-management/permissions.md).
 
 ## See Also
 
-- [Billing Overview](billing/overview.md) -- How billing works
-- [Meters](flows/energy-metering.md) -- Meter setup and consumption billing
-- [Transactions](billing/transactions.md) -- View transaction history
-- [Resource Details](resources/resource-details.md) -- Resource configuration
-- [Permissions](user-management/permissions.md) -- System permissions
+- [Billing Overview](billing/overview.md)
+- [Transactions](billing/transactions.md)
+- [Meters](flows/energy-metering.md)
+- [Resource Details](resources/resource-details.md)

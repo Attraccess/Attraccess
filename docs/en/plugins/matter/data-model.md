@@ -5,10 +5,21 @@
 > [!NOTE]
 > Only available when the **Matter** plugin is installed. See [Installing Plugins](plugins/installing-plugins.md).
 
+What does Attraccess know about a Matter device, and where does it come from? In short: everything current is read from the device, and everything past is in the audit log. Attraccess itself keeps no list of devices.
+
+```mermaid
+flowchart LR
+  accTitle: Where the data about a Matter device comes from
+  D[Matter device] --> S[Sidecar]
+  S -->|name, values, health| L[Shown live]
+  S -->|events, outcomes| H[Audit log<br>= history]
+  C[Direct command] --> S
+```
+
+The [administration page](plugins/matter/admin-ui.md) shows this data, and users with `matter.devices.read` can read it through the [REST endpoints](#rest-endpoints). How the parts work together is in the [architecture](plugins/matter/architecture.md), in particular [Who owns what](plugins/matter/architecture.md#who-owns-what).
+
 > [!WARNING]
 > **Deleting the Matter plugin's data deletes the Matter fabric for good.** The fabric is stored in the plugin's database tables. Uninstalling the plugin keeps them, however it was installed, and installing it again continues with the same fabric. Only when the administrator also deletes the plugin's data are they dropped: **every device then has to be factory-reset and commissioned again**, and the only way back is a database backup from before. The plugin declares its data protected, so the delete needs the plugin name typed as confirmation. Take a [database backup](plugins/matter/backup-restore.md) first. Disabling or upgrading the plugin keeps the fabric. See [Disable, upgrade and uninstall](#disable-upgrade-and-uninstall).
-
-This page describes what Attraccess knows about Matter devices and where it comes from. It builds on the [architecture](plugins/matter/architecture.md), in particular [Who owns what](plugins/matter/architecture.md#who-owns-what). The [administration page](plugins/matter/admin-ui.md) shows this data, and users with `matter.devices.read` can read it through the [REST endpoints](#rest-endpoints).
 
 ## Terminology
 
@@ -120,6 +131,20 @@ The answer (and `GET /matter/commands/:commandId`) is the command's outcome: `co
 The POST answers as soon as the sidecar did; it does not wait for the confirmation. A rejection that arrives after the
 command already ended `uncertain` fills in `rejectedAt` and `rejectedStatus`; the result stays `uncertain`.
 
+```mermaid
+flowchart TD
+  accTitle: How a direct command ends
+  A[Command sent] --> B{Answer of<br>the device?}
+  B -->|refused| R[rejected]
+  B -->|none| U[uncertain]
+  B -->|accepted| C{Value reported<br>within 10 s?}
+  C -->|yes| K[confirmed]
+  C -->|no| E[Read the value once]
+  E -->|as requested| K
+  E -->|different| X[contradicted]
+  E -->|read failed| N[unconfirmed]
+```
+
 After the device accepted the command, Attraccess waits up to 10 seconds for a report of the requested value. Without
 one it reads the value **once** from the device (5 seconds). A read is never a second command.
 
@@ -207,7 +232,7 @@ telemetry. It is read from the audit log only, so it **stays after the device le
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `security`    | `matter.lock_operated`, `lock_operation_failed`, `lock_alarm`, `door_state_changed`, `lock_user_changed`, `lock_state_changed` (changed outside Attraccess), `command_outcome`, `administrators_changed`, `history_gap`, and commissioning, sharing and removal (see [Audit](#audit)) |
 | `operational` | `matter.node_health_changed` (only `unreachable`, `faulted` and `recovered`, at most once per device and change in 15 minutes) and `matter.node_label_changed`                                                                                                                        |
-| `ota`         | `matter.ota_update`, reserved for firmware updates; nothing records it yet                                                                                                                                                                                                            |
+| `ota`         | `matter.ota_update`, reserved for firmware updates; not used                                                                                                                                                                                                                          |
 
 **Every entry can be read on its own.** It carries a snapshot of the device at that time: `subjectLabel`, `fabricId`,
 `nodeId`, `endpointId`, `uniqueId`, `nodeLabel`, `vendorName`, `productName` and `serialNumber`, as far as they were
@@ -246,19 +271,23 @@ history of.
 
 All endpoints are under `/api/matter/…`. Reading needs `matter.devices.read`. For the other keys see [Permissions](plugins/matter/permissions.md).
 
-| Endpoint                                                     | Purpose                                                                          |
-| ------------------------------------------------------------ | -------------------------------------------------------------------------------- |
-| `GET /matter/nodes`                                          | The devices in the fabric now, with identity and health                          |
-| `GET /matter/nodes/:nodeId`                                  | One device with endpoints, clusters, matched profiles and other administrators   |
-| `GET /matter/nodes/:nodeId/health`                           | The device's health                                                              |
-| `GET /matter/nodes/:nodeId/history?cursor=&limit=&fabricId=` | The device's Actuation History, newest first, from the audit log                 |
-| `PUT /matter/nodes/:nodeId/label`                            | Rename a device or part (`matter.devices.manage`)                                |
-| `GET /matter/nodes/:nodeId/endpoints/:endpointId/state`      | The state entries and normalized profile values                                  |
-| `POST /matter/nodes/:nodeId/endpoints/:endpointId/commands`  | Send a direct command (`matter.devices.command-direct`)                          |
-| `GET /matter/commands/:commandId`                            | A command's outcome, while Attraccess remembers it                               |
-| `POST /matter/nodes/:nodeId/endpoints/:endpointId/read`      | Read now                                                                         |
-| `GET /matter/profiles`                                       | The [profile catalogue](plugins/matter/profiles.md)                              |
-| `GET /matter/fabric`, `POST /matter/fabric/create`           | The fabric status and storage state; create the fabric (`matter.devices.manage`) |
+| Endpoint                                                                       | Purpose                                                                                                                  |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| `GET /matter/nodes`                                                            | The devices in the fabric now, with identity and health                                                                  |
+| `GET /matter/nodes/:nodeId`                                                    | One device with endpoints, clusters, matched profiles and other administrators                                           |
+| `GET /matter/nodes/:nodeId/health`                                             | The device's health                                                                                                      |
+| `GET /matter/nodes/:nodeId/history?cursor=&limit=&fabricId=`                   | The device's Actuation History, newest first, from the audit log                                                         |
+| `PUT /matter/nodes/:nodeId/label`                                              | Rename a device or part (`matter.devices.manage`)                                                                        |
+| `GET /matter/nodes/:nodeId/endpoints/:endpointId/state`                        | The state entries and normalized profile values                                                                          |
+| `POST /matter/nodes/:nodeId/endpoints/:endpointId/commands`                    | Send a direct command (`matter.devices.command-direct`)                                                                  |
+| `GET /matter/commands/:commandId`                                              | A command's outcome, while Attraccess remembers it                                                                       |
+| `POST /matter/nodes/:nodeId/endpoints/:endpointId/read`                        | Read now                                                                                                                 |
+| `GET /matter/profiles`                                                         | The [profile catalogue](plugins/matter/profiles.md)                                                                      |
+| `GET /matter/fabric`, `POST /matter/fabric/create`                             | The fabric status and storage state; create the fabric (`matter.devices.manage`)                                         |
+| `GET /matter/overview`                                                         | Every battery and every active alarm of the devices in the fabric                                                        |
+| `GET`, `PUT`, `DELETE /matter/connection`, `POST /matter/connection/reconnect` | Read, save or remove the connection to the sidecar; connect again (`matter.devices.manage`)                              |
+| `GET /matter/connection/status`                                                | Whether the sidecar is connected                                                                                         |
+| `GET`, `PUT /matter/battery-settings`                                          | From which battery level administrators are told (`matter.devices.manage`), see [Batteries](plugins/matter/batteries.md) |
 
 Commissioning, sharing and removal have their own endpoints, see [Commissioning](plugins/matter/commissioning.md).
 
