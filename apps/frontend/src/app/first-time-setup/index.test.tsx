@@ -103,7 +103,8 @@ it('opens the administrator step only after the address, the mail server and the
   fireEvent.click(screen.getByRole('button', { name: 'steps.license' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Save license' }));
   expect(adminStep()).toBeDisabled();
-  fireEvent.click(screen.getByRole('button', { name: 'steps.app' }));
+  expect(screen.queryByRole('button', { name: 'Create admin' })).toBeNull();
+  // The missing step opens by itself.
   fireEvent.click(await screen.findByRole('button', { name: 'Save URL first-time-setup' }));
   expect(adminStep()).toBeEnabled();
 });

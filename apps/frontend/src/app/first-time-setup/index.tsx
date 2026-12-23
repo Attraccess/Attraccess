@@ -29,7 +29,7 @@ export function FirstTimeSetupPage() {
   const [currentStep, setCurrentStep] = useState<WizardStepKey>(WIZARD_STEPS[0]);
   const hasInitializedStep = useRef(false);
   const hasSeenSetupAvailable = useRef(false);
-  const [localCompleted, setLocalCompleted] = useState({ url: false, license: false });
+  const [localCompleted, setLocalCompleted] = useState({ url: false, smtp: false, license: false });
 
   const { data: setupStatus, isLoading: isCheckingSetup } = useGetFirstTimeSetupStatus();
 
@@ -40,7 +40,7 @@ export function FirstTimeSetupPage() {
   const stepCompleted = useMemo(() => {
     const s = setupStatus?.stepsCompleted;
     const serverApp = s?.app ?? false;
-    const smtpDone = s?.smtp ?? false;
+    const smtpDone = localCompleted.smtp || (s?.smtp ?? false);
     const adminDone = s?.admin ?? false;
     const adminEmailVerified = !!s?.adminEmailVerified;
     return [
@@ -75,11 +75,16 @@ export function FirstTimeSetupPage() {
     setLocalCompleted((prev) => ({ ...prev, url: true }));
     setCurrentStep('step-2');
   }, []);
-  const goToStep3 = useCallback(() => setCurrentStep('step-3'), []);
+  const goToStep3 = useCallback(() => {
+    setLocalCompleted((prev) => ({ ...prev, smtp: true }));
+    setCurrentStep('step-3');
+  }, []);
   const goToStep4 = useCallback(() => {
     setLocalCompleted((prev) => ({ ...prev, license: true }));
-    setCurrentStep('step-4');
-  }, []);
+    // Steps can be opened in any order: a missing earlier one comes before the admin.
+    const missing = stepCompleted[3] ? -1 : stepCompleted.slice(0, 2).indexOf(false);
+    setCurrentStep(missing >= 0 ? WIZARD_STEPS[missing] : 'step-4');
+  }, [stepCompleted]);
   const goToStep5 = useCallback(() => setCurrentStep('step-5'), []);
   const adminEmailVerified = !!setupStatus?.stepsCompleted?.adminEmailVerified;
   const isAdminStepOverwrite = stepCompleted[3] && !adminEmailVerified;
