@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { decryptToken, encryptToken } from '../../../apps/api/scripts/lib/main-secret.mjs';
 import { sql } from './postgres.mjs';
+import { DEFAULT_GRAFANA_USER, DEFAULT_PROXY_EMAIL } from './values.mjs';
 
 function withSqlite(file, work) {
   const { uid, gid } = statSync(file);
@@ -18,14 +19,18 @@ function withSqlite(file, work) {
   }
 }
 
-/** Sets the password of the Grafana administrator while Grafana waits. False when there is no such user. */
+/**
+ * Sets the password of the Grafana administrator while Grafana waits. False when there is no such user. When the
+ * variable names another user than before, the default administrator becomes that user and keeps no earlier password.
+ */
 export function setGrafanaPassword(file, user, password) {
   return withSqlite(file, (database) => {
-    const row = database.prepare('SELECT id, salt FROM user WHERE login = ? AND is_admin = 1').get(user);
+    const find = database.prepare('SELECT id, salt FROM user WHERE login = ? AND is_admin = 1');
+    const row = find.get(user) ?? find.get(DEFAULT_GRAFANA_USER);
     if (!row) return false;
     // As Grafana hashes it (pkg/util/encoding.go, EncodePassword).
     const hash = pbkdf2Sync(password, row.salt, 10_000, 50, 'sha256').toString('hex');
-    database.prepare('UPDATE user SET password = ? WHERE id = ?').run(hash, row.id);
+    database.prepare('UPDATE user SET login = ?, password = ? WHERE id = ?').run(user, hash, row.id);
     return true;
   });
 }
@@ -41,7 +46,8 @@ export function bcryptHash(password) {
 
 /**
  * Sets the password of the Nginx Proxy Manager administrator while it waits: 'set', 'missing' (other users exist) or
- * 'empty' (no user yet: {@link createProxyAdmin} creates it).
+ * 'empty' (no user yet: {@link createProxyAdmin} creates it). The default administrator takes a new address over, as
+ * in {@link setGrafanaPassword}.
  */
 export function setProxyPassword(file, email, password, hash = bcryptHash) {
   return withSqlite(file, (database) => {
@@ -49,8 +55,13 @@ export function setProxyPassword(file, email, password, hash = bcryptHash) {
     if (tables.n < 2 || database.prepare('SELECT count(*) AS n FROM user WHERE is_deleted = 0').get().n === 0) {
       return 'empty';
     }
-    const user = database.prepare('SELECT id FROM user WHERE lower(email) = lower(?) AND is_deleted = 0').get(email);
-    if (!user) return 'missing';
+    const find = database.prepare('SELECT id FROM user WHERE lower(email) = lower(?) AND is_deleted = 0');
+    let user = find.get(email);
+    if (!user) {
+      user = find.get(DEFAULT_PROXY_EMAIL);
+      if (!user) return 'missing';
+      database.prepare('UPDATE user SET email = ? WHERE id = ?').run(email, user.id);
+    }
     database
       .prepare("UPDATE auth SET secret = ? WHERE user_id = ? AND type = 'password' AND is_deleted = 0")
       .run(hash(password), user.id);

@@ -212,8 +212,11 @@ export function envFile(values) {
 }
 
 export const RABBITMQ_USER = 'attraccess';
-export const grafanaUser = (env) => read(env, 'GF_SECURITY_ADMIN_USER') ?? 'admin';
-export const proxyEmail = (env) => read(env, 'INITIAL_ADMIN_EMAIL') ?? 'admin@attraccess.org';
+/** The administrators every release creates unless the variables name others. */
+export const DEFAULT_GRAFANA_USER = 'admin';
+export const DEFAULT_PROXY_EMAIL = 'admin@attraccess.org';
+export const grafanaUser = (env) => read(env, 'GF_SECURITY_ADMIN_USER') ?? DEFAULT_GRAFANA_USER;
+export const proxyEmail = (env) => read(env, 'INITIAL_ADMIN_EMAIL') ?? DEFAULT_PROXY_EMAIL;
 
 /** The variables every service starts with. */
 export function serviceEnvironments(env, { passwords, databaseUrl, domain, leftover }) {

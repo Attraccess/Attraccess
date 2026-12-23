@@ -271,6 +271,13 @@ test('an update stops when no known password opens the database', async (t) => {
 test('an update reports logins that were removed in the tools', async (t) => {
   const device = await createDevice(t, { verifier: scramVerifier('change-me'), converted: false });
   addEarlierData(device);
+  const edit = (path, statement) => {
+    const database = new DatabaseSync(device.at('volumes', ...path));
+    database.exec(statement);
+    database.close();
+  };
+  edit(['grafana', 'grafana.db'], "UPDATE user SET login = 'renamed'");
+  edit(['proxy', 'database.sqlite'], "UPDATE user SET email = 'renamed@example.org'");
   // These logins never work, and the setup would try for two minutes: stopped once the services have their values.
   const { output } = await device.start(
     { GF_SECURITY_ADMIN_USER: 'gone', INITIAL_ADMIN_EMAIL: 'gone@example.org' },

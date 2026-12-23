@@ -55,11 +55,19 @@ test('sets the password of the Grafana administrator, and only of that user', (t
      INSERT INTO user VALUES (1, 'admin', 'salt', 'old', 1), (2, 'other', 'salt', 'old', 1);`,
   );
   assert.equal(setGrafanaPassword(file, 'admin', 'new'), true);
-  assert.equal(setGrafanaPassword(file, 'gone', 'new'), false);
   assert.deepEqual(
     rows(file, 'SELECT password FROM user ORDER BY id').map((row) => row.password),
     [pbkdf2Sync('new', 'salt', 10_000, 50, 'sha256').toString('hex'), 'old'],
   );
+  assert.equal(setGrafanaPassword(file, 'boss', 'newer'), true);
+  assert.deepEqual(
+    rows(file, 'SELECT login, password FROM user ORDER BY id').map((row) => [row.login, row.password]),
+    [
+      ['boss', pbkdf2Sync('newer', 'salt', 10_000, 50, 'sha256').toString('hex')],
+      ['other', 'old'],
+    ],
+  );
+  assert.equal(setGrafanaPassword(file, 'gone', 'new'), false);
 });
 
 test('sets the password of the proxy administrator, and reports a missing one', (t) => {
@@ -73,6 +81,9 @@ test('sets the password of the proxy administrator, and reports a missing one', 
   const hash = (password) => `hash of ${password}`;
   assert.equal(setProxyPassword(file, 'admin@attraccess.org', 'new', hash), 'set');
   assert.equal(rows(file, 'SELECT secret FROM auth')[0].secret, 'hash of new');
+  assert.equal(setProxyPassword(file, 'boss@example.org', 'newer', hash), 'set');
+  assert.equal(rows(file, 'SELECT email FROM user')[0].email, 'boss@example.org');
+  assert.equal(rows(file, 'SELECT secret FROM auth')[0].secret, 'hash of newer');
   assert.equal(setProxyPassword(file, 'gone@attraccess.org', 'new', hash), 'missing');
   assert.equal(setProxyPassword(sqlite(t, 'CREATE TABLE x (y)'), 'admin@attraccess.org', 'new', hash), 'empty');
 });
