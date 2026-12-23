@@ -45,7 +45,7 @@ Der allgemeine Teil des Updates steht unter [Weniger Umgebungsvariablen](install
 ### Variablen, die Sie löschen
 
 - **Das alte Geheimnis:** `AUTH_SESSION_SECRET`. Haben Sie es nie gesetzt, ist nichts zu tun.
-- **Einstellungen, die in den Browser umgezogen sind:** `ATTRACCESS_URL`, `ATTRACCESS_PUBLIC_INTERNET_URL`, `ATTRACCESS_FRONTEND_URL`, `ATTRACCESS_TRUSTED_ORIGINS`, `TRUST_PROXY`, `SESSION_COOKIE_MAX_AGE`, `MAX_FILE_SIZE_BYTES`, `CACHE_MAX_AGE_DAYS`, `MCP_OAUTH_CLIENTS`, `LICENSE_SERVER_ENABLED`, `TELEMETRY_ENABLED`.
+- **Einstellungen, die in den Browser umgezogen sind:** `ATTRACCESS_URL`, `ATTRACCESS_PUBLIC_INTERNET_URL`, `ATTRACCESS_FRONTEND_URL`, `ATTRACCESS_TRUSTED_ORIGINS`, `TRUST_PROXY`, `SESSION_COOKIE_MAX_AGE`, `MAX_FILE_SIZE_BYTES`, `CACHE_MAX_AGE_DAYS`, `MCP_OAUTH_CLIENTS`.
 - **Passwörter, die das Gerät jetzt erzeugt:** `POSTGRES_PASSWORD`, `DATABASE_URL` (nur wenn sie auf die Datenbank des Geräts zeigt), `GF_SECURITY_ADMIN_PASSWORD`, `GRAFANA_ADMIN_PASSWORD`, `RABBITMQ_DEFAULT_PASS`, `INITIAL_ADMIN_PASSWORD`, `CONFIG_UI_PASSWORD`, `MATTER_SIDECAR_AUTH_TOKEN`.
 - **Nicht mehr nötig:** `HETZNER_ZONE_ID`.
 

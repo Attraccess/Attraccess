@@ -42,13 +42,9 @@ Attraccess benötigt einen E-Mail-Server, um Registrierungs-E-Mails, Passwort-Zu
 
 ## Schritt 3: Lizenz
 
-| Feld                               | Beschreibung                                                                                                                                                                                                                                                                                 |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Lizenzschlüssel**                | Ihr Attraccess-Lizenzschlüssel, einschließlich des speziellen Schlüssels für zulässige nicht-kommerzielle Nutzung. Siehe [Aktivierung](getting-started/overview.md#aktivierung). Der Assistent nimmt einen Schlüssel an; weitere fügen Sie später unter **Einstellungen → Allgemein** hinzu. |
-| **Mit dem Lizenzserver verbinden** | Der Lizenzserver liefert und verlängert die Lizenzen dieser Installation. Im Formular eingeschaltet; schalten Sie ihn aus, um offline zu bleiben. Siehe [Lizenzserver und Telemetrie](installation/license-server.md).                                                                       |
-| **Telemetrie senden**              | Sendet einen Bericht pro Tag mit Zahlen, Summen und Installationsangaben. Im Formular eingeschaltet; braucht den Lizenzserver. Siehe [Was gesendet wird](installation/license-server.md#was-gesendet-wird).                                                                                  |
-
-Eine neue Installation stellt keine Anfrage an den Lizenzserver, bevor Sie diesen Schritt abschließen. Beide Schalter können Sie später unter **Einstellungen → Allgemein** ändern.
+| Feld                | Beschreibung                                                                                                                                                                                                                                                                                 |
+| ------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Lizenzschlüssel** | Ihr Attraccess-Lizenzschlüssel, einschließlich des speziellen Schlüssels für zulässige nicht-kommerzielle Nutzung. Siehe [Aktivierung](getting-started/overview.md#aktivierung). Der Assistent nimmt einen Schlüssel an; weitere fügen Sie später unter **Einstellungen → Allgemein** hinzu. |
 
 ## Schritt 4: Administrator-Konto erstellen
 

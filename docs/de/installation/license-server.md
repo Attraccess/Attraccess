@@ -5,7 +5,7 @@
 Attraccess-Instanzen können ihre Lizenzen online vom Attraccess-Lizenzserver beziehen. Eine neue, verlängerte oder geänderte Lizenz kommt von selbst an, eine entfernte verschwindet bei der nächsten Verbindung von der Instanz. Über dieselbe Verbindung wird ein täglicher Telemetriebericht gesendet. Jede Instanz funktioniert weiterhin vollständig offline.
 
 > [!IMPORTANT]
-> **Nichts wird gesendet, bevor Sie entscheiden.** Eine neue Installation fragt im [Einrichtungsassistenten](setup/first-time-setup.md), ob sie den Lizenzserver nutzen und Telemetrie senden soll (beides ist im Formular eingeschaltet), und stellt vorher keine Anfrage. **Eine bestehende Installation bleibt nach einem Update verbunden**, es sei denn, sie hatte die Verbindung abgeschaltet: Diese Wahl bleibt erhalten. Ein Update von einer Version ohne diese Funktion startet die Verbindung von selbst, siehe [Aktualisierung](installation/updating.md#lizenzserver-und-telemetrie-nach-einem-update).
+> **Ein Update auf eine Version mit dieser Funktion startet die Verbindung, ohne dass jemand etwas tut.** Nach dem Update registriert sich die Instanz im Hintergrund unter `https://license.attraccess.com` und sendet einmal pro Tag einen Telemetriebericht. Um das zu verhindern, setzen Sie die [Umgebungsvariablen](#abschalten) **vor** dem Update (siehe [Aktualisierung](installation/updating.md#lizenzserver-und-telemetrie-nach-einem-update)).
 
 ## Wie Lizenzen ankommen
 
@@ -93,14 +93,13 @@ Auf einen zweiten Bericht für denselben Tag antwortet der Server mit „bereits
 
 ## Abschalten
 
-Beide Schalter finden Sie unter **Einstellungen → Allgemein**. Eine Änderung gilt ohne Neustart, auf weiteren API-Instanzen innerhalb von etwa einer Minute.
+| Variable                 | Standard                         | Wirkung                                                                                                                                                |
+| ------------------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `LICENSE_SERVER_ENABLED` | `true`                           | `false` schaltet Registrierung, Synchronisierung, die Ereignisverbindung und Telemetrie ab. Die Instanz stellt gar keine Anfragen an den Lizenzserver. |
+| `TELEMETRY_ENABLED`      | `true`                           | `false` sendet keine Telemetrie. Die Lizenzsynchronisierung läuft weiter.                                                                              |
+| `LICENSE_SERVER_URL`     | `https://license.attraccess.com` | Die Adresse des Lizenzservers.                                                                                                                         |
 
-| Einstellung                        | Ausgeschaltet bedeutet                                                                                                                |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| **Mit dem Lizenzserver verbinden** | Keine Registrierung, Synchronisierung, Ereignisverbindung oder Telemetrie. Die Instanz stellt gar keine Anfragen an den Lizenzserver. |
-| **Telemetrie senden**              | Keine Telemetrie. Die Lizenzsynchronisierung läuft weiter.                                                                            |
-
-Die Adresse des Lizenzservers ist die Umgebungsvariable `LICENSE_SERVER_URL` (Standard `https://license.attraccess.com`).
+Einstellungen → Allgemein → Lizenzserver zeigt **Durch LICENSE_SERVER_ENABLED deaktiviert**, wenn der Lizenzserver aus ist, und ob die Telemetrie an oder aus ist.
 
 > [!NOTE]
 > Ist der Lizenzserver abgeschaltet, entfernt nichts einen bereits gespeicherten verwalteten Schlüssel: Er gewährt seine Vorteile weiter, bis er abläuft. Damit zurückgezogene Lizenzen entfernt werden, schalten Sie den Lizenzserver ein, bis eine Synchronisierung gelaufen ist.
@@ -115,5 +114,5 @@ Ein Lizenzschlüssel, der abläuft, während Attraccess läuft, gewährt sofort 
 - Bei Unternehmen, Vereinen und anderen benennt die URL meist eine Organisation. **Bei Hobbyanwendern und Einzelunternehmern können URL und IP-Adresse personenbezogene Daten im Sinne der DSGVO sein.** Der Betreiber des Lizenzservers ist Verantwortlicher dieser Daten; erwähnen Sie sie gegebenenfalls in Ihrer eigenen Datenschutzerklärung.
 - Die Telemetrie enthält nur Zahlen, Summen und Installationsangaben, nie E-Mail-Adressen, Namen, Benutzer-IDs oder Freitext.
 - **Aufbewahrung: 24 Monate.** Danach werden die Berichte automatisch gelöscht.
-- **Ein Update von einer Version ohne Lizenzserver startet die Verbindung von selbst**, wenn Sie sie nicht für den ersten Start abschalten (siehe [Aktualisierung](installation/updating.md#lizenzserver-und-telemetrie-nach-einem-update)). Eine neue Installation fragt zuerst.
-- Zum Abschalten: Schalten Sie unter **Einstellungen → Allgemein** **Telemetrie senden** (keine Telemetrie, Lizenzen werden weiter synchronisiert) oder **Mit dem Lizenzserver verbinden** (gar kein Kontakt) aus. Um die zu einer Instanz gespeicherten Daten löschen zu lassen, wenden Sie sich mit der Instanz-ID an den Betreiber des Lizenzservers.
+- **Ein Update startet die Verbindung von selbst.** Eine Instanz, die auf diese Version aktualisiert wird, nimmt Kontakt zum Lizenzserver auf, ohne dass jemand etwas tut, es sei denn, sie wurde vorher mit den Umgebungsvariablen oben abgeschaltet.
+- Zum Abschalten: `TELEMETRY_ENABLED=false` (keine Telemetrie, Lizenzen werden weiter synchronisiert) oder `LICENSE_SERVER_ENABLED=false` (gar kein Kontakt). Um die zu einer Instanz gespeicherten Daten löschen zu lassen, wenden Sie sich mit der Instanz-ID an den Betreiber des Lizenzservers.

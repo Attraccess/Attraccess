@@ -43,9 +43,9 @@ Sie können den Stand auch jederzeit manuell prüfen, indem Sie Ihre laufende Ve
 
 ## Weniger Umgebungsvariablen
 
-Es sind jetzt weniger Einstellungen auszufüllen: Attraccess braucht nur noch `DATABASE_URL`. Sein [Hauptgeheimnis](settings/security.md#hauptgeheimnis) legt es selbst an und bewahrt es im Speicherverzeichnis auf, im Ordner `secrets`. Die Adresse, Anmelde- und Proxy-Optionen, Grenzen für Uploads, Lizenzserver und Telemetrie sind Einstellungen im Browser. [In die Einstellungen umgezogen](installation/environment-variables.md#in-die-einstellungen-umgezogen) nennt für jeden Wert die neue Stelle.
+Es sind jetzt weniger Einstellungen auszufüllen: Attraccess braucht nur noch `DATABASE_URL`. Sein [Hauptgeheimnis](settings/security.md#hauptgeheimnis) legt es selbst an und bewahrt es im Speicherverzeichnis auf, im Ordner `secrets`. Die Adresse, Anmelde- und Proxy-Optionen und Grenzen für Uploads sind Einstellungen im Browser. [In die Einstellungen umgezogen](installation/environment-variables.md#in-die-einstellungen-umgezogen) nennt für jeden Wert die neue Stelle.
 
-Diese Variablen gibt es nicht mehr: `AUTH_SESSION_SECRET`, `ATTRACCESS_URL`, `ATTRACCESS_PUBLIC_INTERNET_URL`, `ATTRACCESS_FRONTEND_URL`, `ATTRACCESS_TRUSTED_ORIGINS`, `TRUST_PROXY`, `SESSION_COOKIE_MAX_AGE`, `MAX_FILE_SIZE_BYTES`, `CACHE_MAX_AGE_DAYS`, `MCP_OAUTH_CLIENTS`, `LICENSE_SERVER_ENABLED` und `TELEMETRY_ENABLED`.
+Diese Variablen gibt es nicht mehr: `AUTH_SESSION_SECRET`, `ATTRACCESS_URL`, `ATTRACCESS_PUBLIC_INTERNET_URL`, `ATTRACCESS_FRONTEND_URL`, `ATTRACCESS_TRUSTED_ORIGINS`, `TRUST_PROXY`, `SESSION_COOKIE_MAX_AGE`, `MAX_FILE_SIZE_BYTES`, `CACHE_MAX_AGE_DAYS` und `MCP_OAUTH_CLIENTS`.
 
 **Jede bestehende Installation muss einmal angepasst werden.** Das Update braucht zwei Starts: Der erste liest die alten Variablen noch und übernimmt ihre Werte, der zweite läuft ohne sie.
 
@@ -94,7 +94,7 @@ Betreiben Sie mehrere API-Instanzen, stoppen Sie vor dem Update alle, geben Sie 
   1. Öffnen Sie vor dem Deployment der neuen Version **Environment Variables** der Ressource und kopieren Sie den Wert von `SERVICE_BASE64_64_AUTHSESSION`. Das ist Ihr `AUTH_SESSION_SECRET`.
   2. Lädt Coolify die Compose-Datei aus dem Git-Repository, übergibt die neue Datei das alte Geheimnis nicht mehr. Legen Sie für den ersten Start eine Variable `AUTH_SESSION_SECRET` mit dem kopierten Wert an. Haben Sie die Compose-Datei in Coolify eingefügt, lassen Sie ihre Zeilen für den ersten Start stehen.
   3. Starten Sie das Deployment und warten Sie auf die Meldung aus Schritt 3 oben.
-  4. Löschen Sie `AUTH_SESSION_SECRET`, `ATTRACCESS_URL`, `ATTRACCESS_PUBLIC_INTERNET_URL`, `LICENSE_SERVER_ENABLED` und `TELEMETRY_ENABLED` aus einer eingefügten Compose-Datei **und** unter **Environment Variables**: Coolify übergibt alles, was dort steht, an den Container. Behalten Sie die Zeile `SERVICE_FQDN_ATTRACCESS_3000`, sie verbindet Ihre Domain. Starten Sie das Deployment erneut.
+  4. Löschen Sie `AUTH_SESSION_SECRET`, `ATTRACCESS_URL` und `ATTRACCESS_PUBLIC_INTERNET_URL` aus einer eingefügten Compose-Datei **und** unter **Environment Variables**: Coolify übergibt alles, was dort steht, an den Container. Behalten Sie die Zeile `SERVICE_FQDN_ATTRACCESS_3000`, sie verbindet Ihre Domain. Starten Sie das Deployment erneut.
 - **Eigener Server oder Installation aus dem Quellcode:** in der Datei `.env`, in der Service-Unit oder wo immer Sie die Variablen setzen.
 - **balena:** siehe [balena-Gerät aktualisieren](installation/balena-update.md).
 

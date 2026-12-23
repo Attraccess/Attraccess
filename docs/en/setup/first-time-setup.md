@@ -42,13 +42,9 @@ Attraccess needs an email server to send registration emails, password resets an
 
 ## Step 3: License
 
-| Field                             | Description                                                                                                                                                                                                                        |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **License Key**                   | Your Attraccess license key, including the special key for qualifying non-commercial use. See [Activation](getting-started/overview.md#activation). The wizard takes one key; add further keys later under **Settings → General**. |
-| **Connect to the license server** | Lets the license server deliver and extend licenses for this installation. Switched on in the form; switch it off to stay offline. See [License server and telemetry](installation/license-server.md).                             |
-| **Send telemetry**                | Sends one report per day with counts, totals and install facts. Switched on in the form; needs the license server. See [What is sent](installation/license-server.md#what-is-sent).                                                |
-
-A new installation makes no request to the license server before you complete this step. Both switches can be changed later under **Settings → General**.
+| Field           | Description                                                                                                                                                                                                                        |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **License Key** | Your Attraccess license key, including the special key for qualifying non-commercial use. See [Activation](getting-started/overview.md#activation). The wizard takes one key; add further keys later under **Settings → General**. |
 
 ## Step 4: Create Administrator Account
 

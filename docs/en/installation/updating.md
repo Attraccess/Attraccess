@@ -41,9 +41,9 @@ Check the [release notes](https://github.com/Attraccess/Attraccess/releases) for
 
 ## Fewer environment variables
 
-There are now fewer settings to fill in: Attraccess needs only `DATABASE_URL`. It creates its own [main secret](settings/security.md#main-secret) and keeps it in the storage directory, in the folder `secrets`. The address, sign-in and proxy options, upload limits, the license server and telemetry are settings in the browser. [Moved to Settings](installation/environment-variables.md#moved-to-settings) lists where each value is now.
+There are now fewer settings to fill in: Attraccess needs only `DATABASE_URL`. It creates its own [main secret](settings/security.md#main-secret) and keeps it in the storage directory, in the folder `secrets`. The address, sign-in and proxy options and upload limits are settings in the browser. [Moved to Settings](installation/environment-variables.md#moved-to-settings) lists where each value is now.
 
-These variables are gone: `AUTH_SESSION_SECRET`, `ATTRACCESS_URL`, `ATTRACCESS_PUBLIC_INTERNET_URL`, `ATTRACCESS_FRONTEND_URL`, `ATTRACCESS_TRUSTED_ORIGINS`, `TRUST_PROXY`, `SESSION_COOKIE_MAX_AGE`, `MAX_FILE_SIZE_BYTES`, `CACHE_MAX_AGE_DAYS`, `MCP_OAUTH_CLIENTS`, `LICENSE_SERVER_ENABLED` and `TELEMETRY_ENABLED`.
+These variables are gone: `AUTH_SESSION_SECRET`, `ATTRACCESS_URL`, `ATTRACCESS_PUBLIC_INTERNET_URL`, `ATTRACCESS_FRONTEND_URL`, `ATTRACCESS_TRUSTED_ORIGINS`, `TRUST_PROXY`, `SESSION_COOKIE_MAX_AGE`, `MAX_FILE_SIZE_BYTES`, `CACHE_MAX_AGE_DAYS` and `MCP_OAUTH_CLIENTS`.
 
 **Every existing installation has to be edited once.** The update takes two starts: the first one still reads the old variables and moves their values, the second one runs without them.
 
@@ -92,7 +92,7 @@ If you run several API instances, stop all of them before the update, give them 
   1. Before you deploy the new version, open **Environment Variables** of the resource and copy the value of `SERVICE_BASE64_64_AUTHSESSION`. This is your `AUTH_SESSION_SECRET`.
   2. If Coolify loads the Compose file from the Git repository, the new file no longer passes the old secret. Add a variable `AUTH_SESSION_SECRET` with the copied value for the first start. If you pasted the Compose file into Coolify, keep its lines for the first start.
   3. Deploy, and wait for the message from step 3 above.
-  4. Delete `AUTH_SESSION_SECRET`, `ATTRACCESS_URL`, `ATTRACCESS_PUBLIC_INTERNET_URL`, `LICENSE_SERVER_ENABLED` and `TELEMETRY_ENABLED` from a pasted Compose file **and** from **Environment Variables**: Coolify passes everything listed there to the container. Keep the line `SERVICE_FQDN_ATTRACCESS_3000`, it connects your domain. Deploy again.
+  4. Delete `AUTH_SESSION_SECRET`, `ATTRACCESS_URL` and `ATTRACCESS_PUBLIC_INTERNET_URL` from a pasted Compose file **and** from **Environment Variables**: Coolify passes everything listed there to the container. Keep the line `SERVICE_FQDN_ATTRACCESS_3000`, it connects your domain. Deploy again.
 - **Own server or source installation:** in the `.env` file, the service unit or wherever you set the variables.
 - **balena:** see [Update a balena device](installation/balena-update.md).
 

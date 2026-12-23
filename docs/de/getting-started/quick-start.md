@@ -79,7 +79,7 @@ Da noch kein Benutzerkonto existiert, werden Sie automatisch zum **Einrichtungsa
 
 1. **Anwendungseinstellungen** – Die Adresse von Attraccess
 2. **E-Mail (SMTP)** – Mailserver für den E-Mail-Versand
-3. **Lizenz** – Lizenzschlüssel, Lizenzserver und Telemetrie
+3. **Lizenz** – Lizenzschlüssel
 4. **Admin-Benutzer anlegen** – Ihr erstes Benutzerkonto
 5. **Fertig** – E-Mail-Adresse über Ihr Postfach bestätigen
 

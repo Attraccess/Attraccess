@@ -1,8 +1,8 @@
 # Environment Variables
 
-<!-- llms-description: Reference of all environment variables that configure Attraccess: the database connection, logging, backup, storage, TLS and plugins, and where settings that used to be variables are now. -->
+<!-- llms-description: Reference of all environment variables that configure Attraccess: database, logging, backup, storage, TLS, plugins, license server and telemetry, and where moved settings are now. -->
 
-Attraccess needs only the connection to its database, `DATABASE_URL`. All other variables on this page are optional. The address of the installation, sign-in and proxy options, upload limits, the license server and telemetry are [settings in the browser](#moved-to-settings), and Attraccess creates its [main secret](settings/security.md#main-secret) itself.
+Attraccess needs only the connection to its database, `DATABASE_URL`. All other variables on this page are optional. The address of the installation, sign-in and proxy options and upload limits are [settings in the browser](#moved-to-settings), and Attraccess creates its [main secret](settings/security.md#main-secret) itself.
 
 ## Required
 
@@ -23,18 +23,17 @@ Attraccess needs only the connection to its database, `DATABASE_URL`. All other 
 
 These variables no longer exist. Attraccess does not start while one of them is set and names all of them in one message, see [Fewer environment variables](installation/updating.md#fewer-environment-variables). An existing installation copies the values to Settings on its first start with the new version.
 
-| Earlier variable                              | Where it is now                                                                                             |
-| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| `AUTH_SESSION_SECRET`                         | Replaced by the [main secret](settings/security.md#main-secret), which Attraccess creates itself            |
-| `ATTRACCESS_URL`                              | **Settings → General**, **Application URL**                                                                 |
-| `ATTRACCESS_PUBLIC_INTERNET_URL`              | **Settings → General**, **Public Internet URL**                                                             |
-| `ATTRACCESS_FRONTEND_URL`                     | **Settings → General**, [separate frontend address](settings/overview.md#address-uploads-and-image-cache)   |
-| `MAX_FILE_SIZE_BYTES`, `CACHE_MAX_AGE_DAYS`   | **Settings → General**, [upload size and image cache](settings/overview.md#address-uploads-and-image-cache) |
-| `LICENSE_SERVER_ENABLED`, `TELEMETRY_ENABLED` | **Settings → General**, [license server and telemetry](installation/license-server.md#opting-out)           |
-| `ATTRACCESS_TRUSTED_ORIGINS`                  | **Settings → Security**, [approved websites](settings/security.md#approved-websites)                        |
-| `TRUST_PROXY`                                 | **Settings → Security**, [trusted proxies](settings/security.md#reverse-proxies-and-the-real-client-ip)     |
-| `SESSION_COOKIE_MAX_AGE`                      | **Settings → Security**, [age of the sign-in cookie](settings/security.md#session-configuration)            |
-| `MCP_OAUTH_CLIENTS`                           | **Settings → Security**, [MCP clients](developer/mcp.md#static-clients)                                     |
+| Earlier variable                            | Where it is now                                                                                             |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `AUTH_SESSION_SECRET`                       | Replaced by the [main secret](settings/security.md#main-secret), which Attraccess creates itself            |
+| `ATTRACCESS_URL`                            | **Settings → General**, **Application URL**                                                                 |
+| `ATTRACCESS_PUBLIC_INTERNET_URL`            | **Settings → General**, **Public Internet URL**                                                             |
+| `ATTRACCESS_FRONTEND_URL`                   | **Settings → General**, [separate frontend address](settings/overview.md#address-uploads-and-image-cache)   |
+| `MAX_FILE_SIZE_BYTES`, `CACHE_MAX_AGE_DAYS` | **Settings → General**, [upload size and image cache](settings/overview.md#address-uploads-and-image-cache) |
+| `ATTRACCESS_TRUSTED_ORIGINS`                | **Settings → Security**, [approved websites](settings/security.md#approved-websites)                        |
+| `TRUST_PROXY`                               | **Settings → Security**, [trusted proxies](settings/security.md#reverse-proxies-and-the-real-client-ip)     |
+| `SESSION_COOKIE_MAX_AGE`                    | **Settings → Security**, [age of the sign-in cookie](settings/security.md#session-configuration)            |
+| `MCP_OAUTH_CLIENTS`                         | **Settings → Security**, [MCP clients](developer/mcp.md#static-clients)                                     |
 
 ## API application logs
 
@@ -102,13 +101,13 @@ The balena stack contains a `backup` service that backs up the database and the 
 | `STORAGE_ROOT`    | `/app/storage`           | Base directory for all persistent data                                                                                                                                                                                                                                    |
 | `MAIN_SECRET_DIR` | `<STORAGE_ROOT>/secrets` | Folder of the [main secret](settings/security.md#main-secret). Only set it to keep the secret apart from the other files. The folder must be persistent, writable by Attraccess (user `10001` in the Docker image), part of your backup, and shared by all API instances. |
 
-## License server
+## License server and telemetry
 
-| Variable             | Default                          | Description                    |
-| -------------------- | -------------------------------- | ------------------------------ |
-| `LICENSE_SERVER_URL` | `https://license.attraccess.com` | Address of the license server. |
-
-The connection and telemetry are switched on and off under **Settings → General**, see [License server and telemetry](installation/license-server.md#opting-out).
+| Variable                 | Default                          | Description                                                                                                                                                               |
+| ------------------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `LICENSE_SERVER_ENABLED` | `true`                           | `false` turns off registration, license sync and telemetry: no request is made to the license server. See [License server and telemetry](installation/license-server.md). |
+| `TELEMETRY_ENABLED`      | `true`                           | `false` sends no daily telemetry report; the license sync keeps working.                                                                                                  |
+| `LICENSE_SERVER_URL`     | `https://license.attraccess.com` | Address of the license server.                                                                                                                                            |
 
 ## License key and email
 

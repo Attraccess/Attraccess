@@ -1,8 +1,8 @@
 # Umgebungsvariablen
 
-<!-- llms-description: Referenz aller Umgebungsvariablen zur Konfiguration von Attraccess: Datenbankverbindung, Logs, Backup, Speicher, TLS und Plugins, und wo frühere Variablen jetzt in den Einstellungen stehen. -->
+<!-- llms-description: Referenz aller Umgebungsvariablen zur Konfiguration von Attraccess: Datenbank, Logs, Backup, Speicher, TLS, Plugins, Lizenzserver und Telemetrie, und wo umgezogene Einstellungen jetzt stehen. -->
 
-Attraccess braucht nur die Verbindung zu seiner Datenbank, `DATABASE_URL`. Alle anderen Variablen auf dieser Seite sind optional. Die Adresse der Installation, Anmelde- und Proxy-Optionen, Grenzen für Uploads, Lizenzserver und Telemetrie sind [Einstellungen im Browser](#in-die-einstellungen-umgezogen), und sein [Hauptgeheimnis](settings/security.md#hauptgeheimnis) legt Attraccess selbst an.
+Attraccess braucht nur die Verbindung zu seiner Datenbank, `DATABASE_URL`. Alle anderen Variablen auf dieser Seite sind optional. Die Adresse der Installation, Anmelde- und Proxy-Optionen und Grenzen für Uploads sind [Einstellungen im Browser](#in-die-einstellungen-umgezogen), und sein [Hauptgeheimnis](settings/security.md#hauptgeheimnis) legt Attraccess selbst an.
 
 ## Pflicht
 
@@ -23,18 +23,17 @@ Attraccess braucht nur die Verbindung zu seiner Datenbank, `DATABASE_URL`. Alle 
 
 Diese Variablen gibt es nicht mehr. Solange eine davon gesetzt ist, startet Attraccess nicht und nennt alle in einer Meldung, siehe [Weniger Umgebungsvariablen](installation/updating.md#weniger-umgebungsvariablen). Eine bestehende Installation übernimmt die Werte beim ersten Start mit der neuen Version in die Einstellungen.
 
-| Frühere Variable                              | Wo Sie sie jetzt finden                                                                                                  |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `AUTH_SESSION_SECRET`                         | Ersetzt durch das [Hauptgeheimnis](settings/security.md#hauptgeheimnis), das Attraccess selbst anlegt                    |
-| `ATTRACCESS_URL`                              | **Einstellungen → Allgemein**, **Anwendungs-URL**                                                                        |
-| `ATTRACCESS_PUBLIC_INTERNET_URL`              | **Einstellungen → Allgemein**, **Öffentliche Internet-URL**                                                              |
-| `ATTRACCESS_FRONTEND_URL`                     | **Einstellungen → Allgemein**, [separate Adresse der Weboberfläche](settings/overview.md#adresse-uploads-und-bild-cache) |
-| `MAX_FILE_SIZE_BYTES`, `CACHE_MAX_AGE_DAYS`   | **Einstellungen → Allgemein**, [Upload-Größe und Bild-Cache](settings/overview.md#adresse-uploads-und-bild-cache)        |
-| `LICENSE_SERVER_ENABLED`, `TELEMETRY_ENABLED` | **Einstellungen → Allgemein**, [Lizenzserver und Telemetrie](installation/license-server.md#abschalten)                  |
-| `ATTRACCESS_TRUSTED_ORIGINS`                  | **Einstellungen → Sicherheit**, [zugelassene Websites](settings/security.md#zugelassene-websites)                        |
-| `TRUST_PROXY`                                 | **Einstellungen → Sicherheit**, [vertrauenswürdige Proxys](settings/security.md#reverse-proxies-und-die-echte-client-ip) |
-| `SESSION_COOKIE_MAX_AGE`                      | **Einstellungen → Sicherheit**, [Gültigkeit des Anmelde-Cookies](settings/security.md#sitzungskonfiguration)             |
-| `MCP_OAUTH_CLIENTS`                           | **Einstellungen → Sicherheit**, [MCP-Clients](developer/mcp.md#statische-clients)                                        |
+| Frühere Variable                            | Wo Sie sie jetzt finden                                                                                                  |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `AUTH_SESSION_SECRET`                       | Ersetzt durch das [Hauptgeheimnis](settings/security.md#hauptgeheimnis), das Attraccess selbst anlegt                    |
+| `ATTRACCESS_URL`                            | **Einstellungen → Allgemein**, **Anwendungs-URL**                                                                        |
+| `ATTRACCESS_PUBLIC_INTERNET_URL`            | **Einstellungen → Allgemein**, **Öffentliche Internet-URL**                                                              |
+| `ATTRACCESS_FRONTEND_URL`                   | **Einstellungen → Allgemein**, [separate Adresse der Weboberfläche](settings/overview.md#adresse-uploads-und-bild-cache) |
+| `MAX_FILE_SIZE_BYTES`, `CACHE_MAX_AGE_DAYS` | **Einstellungen → Allgemein**, [Upload-Größe und Bild-Cache](settings/overview.md#adresse-uploads-und-bild-cache)        |
+| `ATTRACCESS_TRUSTED_ORIGINS`                | **Einstellungen → Sicherheit**, [zugelassene Websites](settings/security.md#zugelassene-websites)                        |
+| `TRUST_PROXY`                               | **Einstellungen → Sicherheit**, [vertrauenswürdige Proxys](settings/security.md#reverse-proxies-und-die-echte-client-ip) |
+| `SESSION_COOKIE_MAX_AGE`                    | **Einstellungen → Sicherheit**, [Gültigkeit des Anmelde-Cookies](settings/security.md#sitzungskonfiguration)             |
+| `MCP_OAUTH_CLIENTS`                         | **Einstellungen → Sicherheit**, [MCP-Clients](developer/mcp.md#statische-clients)                                        |
 
 ## API-Anwendungslogs
 
@@ -102,13 +101,13 @@ Der balena-Stack enthält einen Dienst `backup`, der Datenbank und Volumes mit r
 | `STORAGE_ROOT`    | `/app/storage`           | Basisverzeichnis für alle persistenten Daten                                                                                                                                                                                                                                                                                                  |
 | `MAIN_SECRET_DIR` | `<STORAGE_ROOT>/secrets` | Ordner des [Hauptgeheimnisses](settings/security.md#hauptgeheimnis). Setzen Sie ihn nur, um das Geheimnis getrennt von den übrigen Dateien aufzubewahren. Der Ordner muss dauerhaft bestehen, für Attraccess beschreibbar sein (im Docker-Image Benutzer `10001`), in Ihrem Backup enthalten sein und von allen API-Instanzen geteilt werden. |
 
-## Lizenzserver
+## Lizenzserver und Telemetrie
 
-| Variable             | Standard                         | Beschreibung               |
-| -------------------- | -------------------------------- | -------------------------- |
-| `LICENSE_SERVER_URL` | `https://license.attraccess.com` | Adresse des Lizenzservers. |
-
-Verbindung und Telemetrie schalten Sie unter **Einstellungen → Allgemein** ein und aus, siehe [Lizenzserver und Telemetrie](installation/license-server.md#abschalten).
+| Variable                 | Standard                         | Beschreibung                                                                                                                                                                                       |
+| ------------------------ | -------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `LICENSE_SERVER_ENABLED` | `true`                           | `false` schaltet Registrierung, Lizenzsynchronisierung und Telemetrie ab: Es wird keine Anfrage an den Lizenzserver gestellt. Siehe [Lizenzserver und Telemetrie](installation/license-server.md). |
+| `TELEMETRY_ENABLED`      | `true`                           | `false` sendet keinen täglichen Telemetriebericht; die Lizenzsynchronisierung läuft weiter.                                                                                                        |
+| `LICENSE_SERVER_URL`     | `https://license.attraccess.com` | Adresse des Lizenzservers.                                                                                                                                                                         |
 
 ## Lizenzschlüssel und E-Mail
 

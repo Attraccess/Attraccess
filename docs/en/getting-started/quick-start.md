@@ -79,7 +79,7 @@ Since no user account exists yet, you will be automatically redirected to the **
 
 1. **Application settings** – The address of Attraccess
 2. **Email (SMTP)** – Mail server for email delivery
-3. **License** – License key, license server and telemetry
+3. **License** – License key
 4. **Create admin user** – Your first user account
 5. **You're all set** – Confirm your email address from your inbox
 
