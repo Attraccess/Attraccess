@@ -70,16 +70,16 @@ Then set the [trusted proxies](settings/security.md#reverse-proxies-and-the-real
 Only for tests. Attraccess creates a certificate for itself, and every browser warns about it. Attractap readers do not accept it.
 
 1. Set the **Application URL** in Attraccess first; the certificate is made for its domain and for `localhost`. Before the first-time setup, the certificate is for `localhost` only: restart Attraccess after the setup.
-2. Set `SSL_GENERATE_SELF_SIGNED_CERTIFICATES=true` in `.env` and restart Attraccess.
+2. Set `SSL_GENERATE_SELF_SIGNED_CERTIFICATES=true` in `.env` and run `docker compose up -d`.
 3. Open Attraccess with `https://` and accept the warning.
 
 The certificate stays the same after a restart. Attraccess makes a new one at a start when the address has changed or when 30 days or less are left.
 
-To switch it off, remove the line or set it to `false`.
+To switch it off, first set the **Application URL** to `http://` and sign out, otherwise you cannot sign in afterwards. Then remove the line or set it to `false`, and run `docker compose up -d`.
 
 ## Option 3: Your Own Certificate
 
-**With a reverse proxy:** give your certificate to the proxy, for example in Nginx Proxy Manager under **SSL Certificates** → **Custom**. Do not set the variables below: Attraccess then answers only `https`, and the proxy no longer reaches it.
+**With a reverse proxy:** give your certificate to the proxy, for example in Nginx Proxy Manager under **SSL Certificates** → **Custom**. Do not set the variables below: with them, Attraccess answers only `https`, and the proxy no longer reaches it.
 
 **Without a proxy:** Attraccess uses the certificate itself.
 
@@ -105,10 +105,11 @@ To switch it off, remove the line or set it to `false`.
          SSL_KEY_FILE: /certs/privkey.pem
    ```
 
-4. Run `docker compose up -d` and open Attraccess with `https://`. The port now answers only `https`.
+4. Run `docker compose up -d` and open Attraccess with `https://` and the same port as before, for example `https://attraccess.your-domain.com:3000`. The port now answers only `https`.
 5. Set **Settings → General → Application URL** to this address.
+6. Switch your Attractap readers to SSL; until then they are offline. On a [Touch reader](attractap/setup.md#on-a-touch-reader): **Settings** → **Use SSL**. All others: connect them over USB and click **Apply current server**. Readers accept only certificates from a public authority such as Let's Encrypt.
 
-Restart Attraccess after every renewal of the certificate: it reads the files only at the start.
+**After every renewal**, copy the new files into the folder `ssl`, repeat step 2 and run `docker compose restart attraccess`. Attraccess reads the files only at the start. Copy the files themselves: a link, for example to `/etc/letsencrypt/live/`, does not work inside the container.
 
 If Attraccess does not start, `docker compose logs attraccess` names the variable and the problem. Look for the last line that contains `Error:`.
 

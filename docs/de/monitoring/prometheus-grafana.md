@@ -265,6 +265,8 @@ tls_config:
   server_name: attraccess.ihre-domain.de # der Name in Ihrem Zertifikat
 ```
 
+Stammt Ihr Zertifikat von einer privaten Stelle, binden Sie auch deren CA-Datei in den Prometheus-Container ein und ergänzen Sie `ca_file: <Pfad>` unter `tls_config`. Für ein selbst-signiertes Zertifikat von Attraccess verwenden Sie dort stattdessen `insecure_skip_verify: true`, nur für Tests.
+
 ## Prometheus extern verfügbar machen (optional)
 
 Normalerweise müssen Sie Prometheus nicht öffnen; Grafana erreicht es im Docker-Netzwerk. Um es vom Server selbst aus anzusehen, ergänzen Sie den Dienst `prometheus`:

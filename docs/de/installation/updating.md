@@ -44,6 +44,9 @@ Wenn Sie die Systemeinstellungen verwalten dürfen, weist Sie auf jeder Seite ei
 > [!WARNING]
 > **Das Update auf 2.1 kann Flows stoppen, die Maschinen schalten oder abrechnen.** Eine solche Maschine wird dann von Attraccess nicht mehr ausgeschaltet oder abgerechnet, bis Sie den Flow reparieren. Erstellen Sie zuerst ein Backup der Datenbank: Ohne Backup gibt es kein Zurück.
 
+> [!WARNING]
+> **Setzen Sie eine Variable, die mit `SSL_` beginnt?** Attraccess wechselt vielleicht zwischen `http` und `https` oder startet nicht. Lesen Sie [SSL-Einstellungen wirken jetzt](#ssl-einstellungen-wirken-jetzt), **bevor** Sie aktualisieren.
+
 ## Docker Compose
 
 Im Ordner mit Ihrer `docker-compose.yml`:
@@ -210,20 +213,21 @@ Sie können ein Datenbank-Backup von vor dem Update auch in der neuen Version wi
 
 ## SSL-Einstellungen wirken jetzt
 
-Nur wenn Sie eine Variable setzen, die mit `SSL_` beginnt. Prüfen Sie sie vor der Aktualisierung:
+Nur wenn Sie eine Variable setzen, die mit `SSL_` beginnt. Prüfen Sie sie vor der Aktualisierung, und ändern Sie nur diese. Die [alten Variablen](#weniger-umgebungsvariablen) lassen Sie für den ersten Start, wie sie sind:
 
-| Sie haben gesetzt                                                              | Was zu tun ist                                                                                    |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| `SSL_KEY_FILE` und `SSL_CERT_FILE`, hinter einem Proxy mit HTTPS               | Entfernen Sie beide. Sonst erreicht der Proxy Attraccess nicht mehr.                              |
-| `SSL_KEY_FILE` und `SSL_CERT_FILE`, ohne Proxy                                 | Folgen Sie den Schritten unten. Der Port antwortet jetzt nur noch mit `https`.                    |
-| `SSL_GENERATE_SELF_SIGNED_CERTIFICATES=false`                                  | Das bedeutet jetzt „aus“, und aus `https` wird `http`. Setzen Sie `true`, um `https` zu behalten. |
-| Nur eine der beiden Dateien, oder Dateien und ein selbst-signiertes Zertifikat | Attraccess startet nicht. [Wählen Sie eine Option](installation/ssl-setup.md).                    |
+| Sie haben gesetzt                                                              | Was zu tun ist                                                                                                                                                                                                                                                                                                    |
+| ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SSL_KEY_FILE` und `SSL_CERT_FILE`, hinter einem Proxy mit HTTPS               | Entfernen Sie beide. Sonst erreicht der Proxy Attraccess nicht mehr.                                                                                                                                                                                                                                              |
+| `SSL_KEY_FILE` und `SSL_CERT_FILE`, ohne Proxy                                 | Folgen Sie den Schritten unten. Der Port antwortet jetzt nur noch mit `https`.                                                                                                                                                                                                                                    |
+| `SSL_GENERATE_SELF_SIGNED_CERTIFICATES` auf `false`, `0`, `no` oder `off`      | Das bedeutet jetzt „aus“, und aus `https` wird `http`. Setzen Sie `true`, um `https` zu behalten. Möchten Sie `http`, stellen Sie **vor** dem Update die **Anwendungs-URL** auf `http://` und melden sich ab, sonst [können Sie sich nicht anmelden](settings/security.md#ausgesperrt-nach-einer-adressänderung). |
+| `SSL_GENERATE_SELF_SIGNED_CERTIFICATES` auf einen anderen Text                 | Nur `true`, `1`, `yes` und `on` bedeuten „an“. Mit allem anderen startet Attraccess nicht.                                                                                                                                                                                                                        |
+| Nur eine der beiden Dateien, oder Dateien und ein selbst-signiertes Zertifikat | Attraccess startet nicht. [Wählen Sie eine Option](installation/ssl-setup.md).                                                                                                                                                                                                                                    |
 
 Wenn Attraccess jetzt Ihr eigenes Zertifikat nutzt:
 
 1. Prüfen Sie, dass Ihre Dateien [lesbar und vollständig](installation/ssl-setup.md#option-3-ihr-eigenes-zertifikat) sind.
 2. Stellen Sie nach dem Update **Einstellungen → Allgemein → Anwendungs-URL** auf die `https`-Adresse.
-3. Stellen Sie Ihre [Attractap-Reader](attractap/setup.md) auf SSL um. Sie akzeptieren nur Zertifikate einer öffentlichen Stelle wie Let's Encrypt.
+3. Stellen Sie Ihre Attractap-Reader auf SSL um, [wie hier beschrieben](installation/ssl-setup.md#option-3-ihr-eigenes-zertifikat). Sie akzeptieren nur Zertifikate einer öffentlichen Stelle wie Let's Encrypt. Entfernen Sie bei jedem anderen Zertifikat beide Variablen, wenn Sie Reader nutzen.
 4. Falls Sie Prometheus nutzen, [setzen Sie `scheme: https`](monitoring/prometheus-grafana.md#anpassen-der-gebündelten-konfigurationen).
 
 ## Flows arbeiten jetzt mit Geräten
