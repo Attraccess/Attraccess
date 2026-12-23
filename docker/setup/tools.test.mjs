@@ -15,7 +15,7 @@ import {
   releaseService,
   writeState,
 } from './lib/device.mjs';
-import { scramVerifier } from './lib/postgres.mjs';
+import { scramVerifier, sql } from './lib/postgres.mjs';
 import {
   checkLogin,
   createProxyAdmin,
@@ -23,6 +23,7 @@ import {
   setGrafanaPassword,
   setProxyPassword,
   updateZigbee2mqtt,
+  waitForLogin,
 } from './lib/tools.mjs';
 
 function folder(t) {
@@ -147,6 +148,31 @@ test('tells a wrong login from a service that is not up', async (t) => {
   assert.equal(await checkLogin('proxy', login), false);
   status = 502;
   await assert.rejects(checkLogin('rabbitmq', login), /status 502/);
+});
+
+test('a tool that never answers is not taken for a changed password', async (t) => {
+  let status = 502;
+  const server = createServer((_, response) => response.writeHead(status).end('{}'));
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  t.after(() => server.close());
+  const login = { baseUrl: `http://127.0.0.1:${server.address().port}`, user: 'admin', password: 'secret' };
+  const options = { refusals: 2, wait: 5, log: () => undefined };
+  assert.equal(await waitForLogin('grafana', login, { ...options, timeout: 200 }), 'silent');
+  status = 401;
+  assert.equal(await waitForLogin('grafana', login, options), 'refused');
+  status = 200;
+  assert.equal(await waitForLogin('grafana', login, options), 'works');
+});
+
+test('a psql that ends before it read the statement fails like any other', async (t) => {
+  const bin = folder(t);
+  writeFileSync(join(bin, 'psql'), '#!/bin/sh\nexit 2\n', { mode: 0o755 });
+  const { PATH } = process.env;
+  process.env.PATH = `${bin}:${PATH}`;
+  t.after(() => (process.env.PATH = PATH));
+  // More than a pipe holds, so writing it always meets the closed end.
+  const statement = `SELECT '${'x'.repeat(1024 * 1024)}'`;
+  await assert.rejects(sql('postgres://user:password@db/name', statement), { code: 2 });
 });
 
 const MQTT = (server, user, password) =>

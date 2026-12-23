@@ -25,6 +25,8 @@ export async function sql(url, statement) {
     env: environment,
     maxBuffer: 64 * 1024 * 1024,
   });
+  // psql may end before it read the statement; its exit code tells why.
+  child.child.stdin.on('error', () => undefined);
   child.child.stdin.end(statement);
   return (await child).stdout.trim();
 }

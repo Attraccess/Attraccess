@@ -136,6 +136,27 @@ export async function checkLogin(name, { baseUrl, user, password }) {
 }
 
 /**
+ * Tries a login until it works, is refused `refusals` times, or the time is over. A tool that never answered is
+ * 'silent': nothing is known about its password then.
+ */
+export async function waitForLogin(name, target, { refusals = 24, wait = 5000, timeout = 10 * 60_000, log }) {
+  const until = Date.now() + timeout;
+  let refused = 0;
+  for (; Date.now() < until && refused < refusals; await sleep(wait)) {
+    try {
+      if (name === 'proxy' && (await createProxyAdmin(target.baseUrl, target.user, target.password))) {
+        log('created the administrator of Nginx Proxy Manager');
+      }
+      if (await checkLogin(name, target)) return 'works';
+      refused++;
+    } catch {
+      // Not up yet.
+    }
+  }
+  return refused > 0 ? 'refused' : 'silent';
+}
+
+/**
  * Runs beside RabbitMQ in its container: gives the administrator the password from the environment, also when it was
  * changed in the management UI. It never creates a user.
  */

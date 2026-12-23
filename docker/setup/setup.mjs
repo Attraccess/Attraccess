@@ -1,7 +1,6 @@
 // The setup of a balena device, on every start (README.md): main secret, passwords, updates of earlier releases.
 // Every step may run again: after a power loss the next start finds the same main secret and finishes the rest.
 import { chownSync, mkdirSync } from 'node:fs';
-import { setTimeout as sleep } from 'node:timers/promises';
 import {
   ensureMainSecret,
   keyringOf,
@@ -25,13 +24,13 @@ import {
 import { applyDatabasePassword, canLogIn, dumpBeforeUpdate, sql } from './lib/postgres.mjs';
 import {
   checkLogin,
-  createProxyAdmin,
   ensureProxyAdmin,
   RABBITMQ_SCRIPT,
   setGrafanaPassword,
   setProxyPassword,
   updateMqttServers,
   updateZigbee2mqtt,
+  waitForLogin,
 } from './lib/tools.mjs';
 import {
   baseDomainOf,
@@ -122,7 +121,7 @@ function requireVariables(domain) {
   }
   if (missing.length === 0) return;
   throw new SetupError(
-    `This new device is missing ${missing.join(', ')}. Set ${missing.length > 1 ? 'them' : 'it'} as device variables` +
+    `This new device is missing ${missing.join(', ')}. Set ${missing.length > 1 ? 'them as device variables' : 'it as a device variable'}` +
       `${missing.length > 1 || domain ? ' (BACKUP_DISABLED=true runs without backups on purpose)' : ''}. ` +
       `Attraccess starts afterwards. More: ${DOCS_URL}`,
   );
@@ -287,9 +286,12 @@ async function verify({ resolved, updating }) {
   await Promise.all(
     Object.entries(targets).map(async ([name, target]) => {
       const password = resolved.passwords[name];
-      if (await waitForLogin(name, { ...target, password })) {
+      const login = await waitForLogin(name, { ...target, password }, { refusals: ALLOWED_REFUSALS[name], log });
+      if (login === 'works') {
         log(`${name}: the login works`);
         if (updating) await expectEarlierRefused(name, target, password);
+      } else if (login === 'silent') {
+        log(`WARNING: ${name}: no answer within 10 minutes, so its login was not checked. See the log of ${name}.`);
       } else {
         log(
           `WARNING: ${name}: the login of this device does not work. If the password was changed there, set ` +
@@ -302,23 +304,6 @@ async function verify({ resolved, updating }) {
 
 /** Grafana locks a user after five wrong logins in five minutes, and the owner may have changed the password there. */
 const ALLOWED_REFUSALS = { grafana: 3 };
-
-async function waitForLogin(name, target) {
-  const until = Date.now() + 10 * 60_000;
-  const allowed = ALLOWED_REFUSALS[name] ?? 24;
-  for (let refused = 0; Date.now() < until && refused < allowed; await sleep(5000)) {
-    try {
-      if (name === 'proxy' && (await createProxyAdmin(target.baseUrl, target.user, target.password))) {
-        log('created the administrator of Nginx Proxy Manager');
-      }
-      if (await checkLogin(name, target)) return true;
-      refused++;
-    } catch {
-      // Not up yet.
-    }
-  }
-  return false;
-}
 
 async function expectEarlierRefused(name, target, password) {
   if (target.earlier === password) return;
