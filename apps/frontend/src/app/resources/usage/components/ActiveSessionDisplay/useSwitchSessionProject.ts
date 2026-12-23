@@ -16,8 +16,22 @@ import de from './switchProject/de.json';
 export function useSwitchSessionProject(resourceId: number, onSwitched: () => void) {
   // The switch's own wording of a refusal wins over the general one: it has to say what became of the project.
   const { t, tExists } = useTranslations({
-    en: { ...en, api: { ...API_ERROR_TRANSLATIONS_EN, ...en.errors } },
-    de: { ...de, api: { ...API_ERROR_TRANSLATIONS_DE, ...de.errors } },
+    en: {
+      ...en,
+      api: {
+        ...API_ERROR_TRANSLATIONS_EN,
+        ...en.errors,
+        DEVICE_ACTION_FAILED: en.errors.PROJECT_SWITCH_DEVICE_FAILED,
+      },
+    },
+    de: {
+      ...de,
+      api: {
+        ...API_ERROR_TRANSLATIONS_DE,
+        ...de.errors,
+        DEVICE_ACTION_FAILED: de.errors.PROJECT_SWITCH_DEVICE_FAILED,
+      },
+    },
   });
   const toast = useToastMessage();
   const queryClient = useQueryClient();

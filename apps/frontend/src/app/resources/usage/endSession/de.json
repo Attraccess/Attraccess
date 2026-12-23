@@ -1,0 +1,31 @@
+{
+  "titleNamed": "Sitzung an {{machine}} nicht beendet",
+  "repeated": "Es hat auch dieses Mal nicht geklappt.",
+  "hint": "Sie können es erneut versuchen oder den Verantwortlichen dieser Maschine Bescheid geben.",
+  "retry": "Erneut versuchen",
+  "close": "Schließen",
+  "contact": {
+    "button": "Verantwortliche benachrichtigen",
+    "sent": "Nachricht gesendet",
+    "sentHint": "Die Verantwortlichen dieser Maschine haben Ihre Nachricht erhalten.",
+    "nobody": "Für diese Maschine gibt es niemanden, den Sie kontaktieren können.",
+    "rateLimited": "Sie senden zu schnell Nachrichten. Bitte warten Sie einen Moment und versuchen Sie es erneut.",
+    "failed": "Die Nachricht konnte nicht gesendet werden. Bitte versuchen Sie es erneut."
+  },
+  "force": {
+    "button": "Beenden erzwingen",
+    "title": "Sitzung trotzdem beenden?",
+    "message": "Die Maschine ist möglicherweise noch eingeschaltet. Gehen Sie zur Maschine und stellen Sie sicher, dass sie ausgeschaltet ist.",
+    "confirm": "Beenden erzwingen",
+    "cancel": "Abbrechen"
+  },
+  "ended": {
+    "title": "Sitzung beendet, Maschine möglicherweise noch an",
+    "titleNamed": "Sitzung an {{machine}} beendet, Maschine möglicherweise noch an",
+    "forced": "Das Gerät hat nicht wie erwartet reagiert. Bitte prüfen Sie, ob die Maschine ausgeschaltet ist.",
+    "maintenance-started": "Das Gerät hat nicht wie erwartet reagiert. Die Maschine ist jetzt in Wartung.",
+    "maintenance-active": "Das Gerät hat nicht wie erwartet reagiert. Die Maschine ist bereits in Wartung.",
+    "maintenance-requested": "Das Gerät hat nicht wie erwartet reagiert. Eine Wartung wurde angefragt.",
+    "maintenance-request-failed": "Das Gerät hat nicht wie erwartet reagiert, und die Wartungsanfrage konnte nicht gestellt werden. Bitte geben Sie den Verantwortlichen dieser Maschine Bescheid."
+  }
+}

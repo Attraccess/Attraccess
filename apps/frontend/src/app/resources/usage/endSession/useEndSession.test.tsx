@@ -1,0 +1,213 @@
+import '@testing-library/jest-dom/vitest';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import type { EndUsageSessionDto } from '@attraccess/react-query-client';
+import { useEndSession } from './useEndSession';
+
+type Variables = { path: { resourceId: number }; body: EndUsageSessionDto };
+type Callbacks<V> = { onSuccess?: (data: unknown, v: V) => void; onError?: (error: unknown, v: V) => void };
+
+const state = vi.hoisted(() => ({
+  end: vi.fn(),
+  contact: vi.fn(),
+  toast: { success: vi.fn(), warning: vi.fn(), apiError: vi.fn(), error: vi.fn() },
+  onEnded: vi.fn(),
+  onSuccess: vi.fn(),
+  onError: undefined as undefined | ReturnType<typeof vi.fn>,
+}));
+
+vi.mock('@attraccess/react-query-client', async () => {
+  const { useState } = await import('react');
+  /** Behaves like the mutation of react-query, as far as the hook uses it. */
+  const useMutation = <V,>(call: (variables: V) => Promise<unknown>, options: Callbacks<V>) => {
+    const [status, setStatus] = useState<{ isPending: boolean; error: unknown }>({ isPending: false, error: null });
+    const mutateAsync = async (variables: V) => {
+      setStatus({ isPending: true, error: null });
+      try {
+        const data = await call(variables);
+        options.onSuccess?.(data, variables);
+        setStatus({ isPending: false, error: null });
+        return data;
+      } catch (error) {
+        options.onError?.(error, variables);
+        setStatus({ isPending: false, error });
+        throw error;
+      }
+    };
+    return {
+      ...status,
+      isError: status.error !== null,
+      mutateAsync,
+      mutate: (variables: V) => void mutateAsync(variables).catch(() => undefined),
+    };
+  };
+  return {
+    useResourceUsageEndSession: (_key: unknown, options: Callbacks<Variables>) => useMutation(state.end, options),
+    useMessagingRequestSessionEndHelp: (_key: unknown, options: Callbacks<unknown>) =>
+      useMutation(state.contact, options),
+    useGetNetworkRestrictionStatusKey: 'network-status',
+  };
+});
+vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: vi.fn() }) }));
+vi.mock('../../../../components/toastProvider', () => ({ useToastMessage: () => state.toast }));
+
+const deviceFailure = (overrides: object = {}) => ({
+  status: 503,
+  body: {
+    code: 'DEVICE_ACTION_FAILED',
+    message: 'technical text',
+    failureKind: 'transport-dispatch',
+    deviceName: 'Saw plug',
+    reason: { code: 'device_unreachable', en: 'The device does not answer', de: 'Das Gerät antwortet nicht' },
+    usageId: 40,
+    canForceEnd: false,
+    ...overrides,
+  },
+});
+const BODY = {
+  usageId: 40,
+  notes: 'done',
+  formSubmissions: [{ formId: 7, answers: [] }],
+  maintenanceRequest: { reason: 'Blade is dull' },
+};
+
+function Harness() {
+  const { end, dialog } = useEndSession({
+    onEnded: state.onEnded,
+    onSuccess: state.onSuccess,
+    onError: state.onError,
+  });
+  return (
+    <>
+      <button onClick={() => end({ resourceId: 7, body: BODY })}>End</button>
+      {dialog}
+    </>
+  );
+}
+const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+async function failOnce(overrides?: object) {
+  state.end.mockRejectedValueOnce(deviceFailure(overrides));
+  render(<Harness />);
+  press('End');
+  await screen.findByRole('dialog', { name: 'Session not ended' });
+}
+
+beforeEach(() => {
+  vi.resetAllMocks();
+  state.onError = undefined;
+});
+afterEach(cleanup);
+
+it('says why the session keeps running and tries again with the same answers', async () => {
+  await failOnce();
+  expect(screen.getByText(/The device “Saw plug” did not answer, so the session is still running\./)).toHaveTextContent(
+    'Reason: The device does not answer',
+  );
+  expect(screen.queryByText(/technical text/)).toBeNull();
+  expect(state.onEnded).not.toHaveBeenCalled();
+  expect(state.toast.apiError).not.toHaveBeenCalled();
+
+  state.end.mockResolvedValueOnce({ id: 40 });
+  press('Retry');
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(state.end).toHaveBeenCalledTimes(2);
+  expect(state.end).toHaveBeenLastCalledWith({ path: { resourceId: 7 }, body: BODY });
+  expect(state.onEnded).toHaveBeenCalledOnce();
+  expect(state.onSuccess).toHaveBeenCalledOnce();
+  expect(state.toast.warning).not.toHaveBeenCalled();
+});
+
+it('stays open and says so when another try fails', async () => {
+  await failOnce();
+  state.end.mockRejectedValueOnce(deviceFailure());
+  press('Retry');
+  expect(await screen.findByText('It did not work this time either.')).toBeInTheDocument();
+});
+
+it.each([
+  ['maintenance-started', /The machine is now in maintenance/],
+  ['maintenance-active', /already in maintenance/],
+  ['maintenance-requested', /A maintenance request was filed/],
+  ['maintenance-request-failed', /could not be filed/],
+  ['forced', /check that the machine is switched off/],
+])('warns instead of reporting a plain success when the session ended with "%s"', async (endedDespite, text) => {
+  await failOnce();
+  state.end.mockResolvedValueOnce({ id: 40, endedDespite });
+  press('Retry');
+  await waitFor(() => expect(state.onEnded).toHaveBeenCalledOnce());
+  expect(state.toast.warning).toHaveBeenCalledWith(
+    expect.objectContaining({
+      title: 'Session ended, machine may still be on',
+      description: expect.stringMatching(text),
+    }),
+  );
+  expect(state.onSuccess).not.toHaveBeenCalled();
+});
+
+it('offers the forced end only to those who may use it, and asks first', async () => {
+  await failOnce();
+  expect(screen.queryByRole('button', { name: 'Force end' })).toBeNull();
+  cleanup();
+
+  await failOnce({ canForceEnd: true });
+  press('Force end');
+  const confirmation = await screen.findByRole('alertdialog', { name: 'End the session anyway?' });
+  expect(confirmation).toHaveTextContent('The machine may still be on.');
+  expect(state.end).toHaveBeenCalledTimes(2);
+  state.end.mockResolvedValueOnce({ id: 40, endedDespite: 'forced' });
+  fireEvent.click(document.querySelector('[data-cy="force-end-session-confirm"]') as HTMLElement);
+  await waitFor(() =>
+    expect(state.end).toHaveBeenLastCalledWith({ path: { resourceId: 7 }, body: { ...BODY, force: true } }),
+  );
+});
+
+it('sends the message to the managers once, also after closing the dialog and trying again', async () => {
+  await failOnce();
+  state.contact.mockResolvedValueOnce({ conversationId: 3 });
+  press('Contact manager');
+  const sent = await screen.findByRole('button', { name: 'Message sent' });
+  expect(sent).toBeDisabled();
+  expect(state.contact).toHaveBeenCalledExactlyOnceWith({ path: { resourceId: 7 }, body: { usageId: 40 } });
+
+  press('Close');
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  state.end.mockRejectedValueOnce(deviceFailure());
+  press('End');
+  expect(await screen.findByRole('button', { name: 'Message sent' })).toBeDisabled();
+});
+
+it.each([
+  [{ status: 429, body: {} }, /too quickly/],
+  [{ status: 404, body: { code: 'NO_MACHINE_MANAGER' } }, /nobody to contact/],
+  [{ status: 500, body: {} }, /could not be sent/],
+])('says in plain words why the message was not sent (%o)', async (error, text) => {
+  await failOnce();
+  state.contact.mockRejectedValueOnce(error);
+  press('Contact manager');
+  expect(await screen.findByText(text)).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Contact manager' })).toBeEnabled();
+});
+
+it('closes the dialog and shows any other refusal as before', async () => {
+  await failOnce();
+  const refusal = { status: 403, body: { code: 'NETWORK_RESTRICTED' } };
+  state.end.mockRejectedValueOnce(refusal);
+  press('Retry');
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(state.toast.apiError).toHaveBeenCalledWith(expect.objectContaining({ error: refusal }));
+});
+
+it('tells the caller whether a refusal came from the dialog', async () => {
+  state.onError = vi.fn();
+  const refusal = { status: 400, body: {} };
+  state.end.mockRejectedValueOnce(refusal);
+  render(<Harness />);
+  await act(async () => press('End'));
+  expect(state.onError).toHaveBeenCalledWith(refusal, false);
+  state.end.mockRejectedValueOnce(deviceFailure()).mockRejectedValueOnce(refusal);
+  press('End');
+  await screen.findByRole('dialog', { name: 'Session not ended' });
+  press('Retry');
+  await waitFor(() => expect(state.onError).toHaveBeenLastCalledWith(refusal, true));
+  expect(state.toast.apiError).not.toHaveBeenCalled();
+});

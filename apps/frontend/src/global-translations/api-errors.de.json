@@ -442,5 +442,17 @@
   "SsoConfirmationNotSignedIn": {
     "title": "Sie sind nicht angemeldet",
     "description": "Melden Sie sich zuerst an und bestätigen Sie dann auf Ihrer Kontoseite, wer Sie sind."
+  },
+  "DEVICE_ACTION_FAILED": {
+    "title": "Geräteaktion fehlgeschlagen",
+    "description": "Ein verbundenes Gerät hat nicht getan, was es sollte. Bitte versuchen Sie es erneut."
+  },
+  "NOT_ALLOWED_TO_FORCE_END": {
+    "title": "Nicht erlaubt",
+    "description": "Nur die Verantwortlichen dieser Maschine können das Beenden einer Sitzung erzwingen."
+  },
+  "OWN_SESSION_FORM_REQUIRED": {
+    "title": "Formular erforderlich",
+    "description": "Bei Ihrer eigenen Sitzung können Sie das Formular nicht überspringen. Bitte füllen Sie es aus, um die Sitzung zu beenden."
   }
 }

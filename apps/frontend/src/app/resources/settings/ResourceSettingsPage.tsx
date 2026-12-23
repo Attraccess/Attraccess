@@ -11,6 +11,7 @@ import {
   WrenchIcon,
 } from 'lucide-react';
 import {
+  FailedSessionEndAction,
   ResourceType,
   UseGetOneResourceByIdKeyFn,
   useGetAllResourcesKey,
@@ -50,6 +51,7 @@ export function fromResource(resource: Resource): FormData {
     description: resource.description ?? '',
     allowTakeOver: resource.allowTakeOver ?? false,
     askMaintenanceCheckOnSessionEnd: resource.askMaintenanceCheckOnSessionEnd ?? true,
+    failedSessionEndAction: resource.failedSessionEndAction ?? FailedSessionEndAction.REQUEST_MAINTENANCE,
     maxParallelSessions: resource.maxParallelSessions ?? 1,
     healthNotificationGracePeriodSeconds: resource.healthNotificationGracePeriodSeconds ?? 60,
     maxSessionDurationMinutes: resource.maxSessionDurationMinutes ?? null,

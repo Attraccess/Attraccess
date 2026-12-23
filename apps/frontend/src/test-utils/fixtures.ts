@@ -1,4 +1,5 @@
 import { Resource, ResourceType, SupervisionMode } from '@attraccess/react-query-client';
+import type { FailedSessionEndAction } from '@attraccess/react-query-client';
 
 /**
  * Creates a mock resource with the given overrides
@@ -14,6 +15,8 @@ export function createMockResource(overrides?: Partial<Resource>): Resource {
     imageFilename: 'test.jpg',
     allowTakeOver: false,
     askMaintenanceCheckOnSessionEnd: true,
+    // Not the enum itself: tests mock the client with only what they need of it.
+    failedSessionEndAction: 'request-maintenance' as FailedSessionEndAction,
     healthNotificationGracePeriodSeconds: 60,
     maxParallelSessions: 1,
     maxSessionDurationMinutes: null,

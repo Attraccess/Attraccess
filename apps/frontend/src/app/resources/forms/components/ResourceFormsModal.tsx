@@ -34,6 +34,8 @@ export interface ResourceFormsModalProps {
   initialSubmissions?: FormSubmissionRequestDto[];
   onSubmit: (payload: FormSubmissionRequestDto[]) => void;
   onCancel: () => void;
+  /** Shows the button to go on without any of the forms. */
+  onSkip?: () => void;
 }
 
 export function extractSelectOptions(raw: unknown): string[] {
@@ -255,6 +257,7 @@ export function ResourceFormsModal({
   initialSubmissions,
   onSubmit,
   onCancel,
+  onSkip,
 }: ResourceFormsModalProps) {
   const { t } = useTranslations({ en, de });
   const [values, setValues] = useState<Record<number, FieldValue>>({});
@@ -407,7 +410,9 @@ export function ResourceFormsModal({
     >
       <DrawerHeader className="flex flex-col gap-1">
         <DrawerHeading>{modalTitle}</DrawerHeading>
-        <span className="text-sm text-default-500">{t('modal.description')}</span>
+        <span className="text-sm text-default-500">
+          {t(onSkip ? 'modal.descriptionSkippable' : 'modal.description')}
+        </span>
       </DrawerHeader>
       <DrawerBody>
         {forms.map((form) => (
@@ -461,6 +466,11 @@ export function ResourceFormsModal({
         <Button variant="ghost" onPress={onCancel}>
           {t('modal.cancel')}
         </Button>
+        {onSkip && (
+          <Button variant="secondary" onPress={onSkip} data-cy="resource-forms-skip">
+            {t('modal.skip', { count: forms.length })}
+          </Button>
+        )}
         <Button variant="primary" onPress={handleSubmit} isDisabled={uploading.size > 0}>
           {t('modal.submit')}
         </Button>

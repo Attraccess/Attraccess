@@ -8,7 +8,9 @@
     "noMessages": "No messages yet",
     "online": "Online",
     "introductionTitle": "Introduction: {{resource}}",
-    "introductionFallbackTitle": "Introduction request"
+    "introductionFallbackTitle": "Introduction request",
+    "machineHelpTitle": "Help needed: {{resource}}",
+    "machineHelpFallbackTitle": "Help with a machine"
   },
   "thread": {
     "selectPrompt": "Select a conversation to view messages.",

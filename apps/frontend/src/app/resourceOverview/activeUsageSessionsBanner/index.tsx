@@ -39,7 +39,6 @@ export function ActiveUsageSessionsBanner({ onShowMySessions }: ActiveUsageSessi
   const activeCount = useMemo(() => data?.total ?? 0, [data?.total]);
 
   const [isEndingAll, setIsEndingAll] = useState(false);
-  const endOwnSession = useEndOwnSession();
   const { isRestricted } = useNetworkRestriction();
   const endRestricted = isRestricted(NetworkRestrictedAction.UsageEnd);
   const endSessionErrorMessage = useEndSessionErrorMessage();
@@ -48,6 +47,14 @@ export function ActiveUsageSessionsBanner({ onShowMySessions }: ActiveUsageSessi
   const [endErrors, setEndErrors] = useState<Record<number, { title: string; description: string }>>({});
   const [allCompleted, setAllCompleted] = useState(false);
   const [cachedResources, setCachedResources] = useState<Array<{ id: number; name: string }>>([]);
+  const { endOwnSession, dialog: endFailedDialog } = useEndOwnSession({
+    // Also after a later try from the dialog of a session whose device did not do its part.
+    onEnded: (resourceId) => {
+      setEndStatuses((prev) => ({ ...prev, [resourceId]: 'done' }));
+      setEndErrors(({ [resourceId]: _ended, ...rest }) => rest);
+      void queryClient.invalidateQueries({ queryKey: [useGetAllResourcesKey] });
+    },
+  });
 
   const {
     data: activeResourcesResponse,
@@ -116,7 +123,7 @@ export function ActiveUsageSessionsBanner({ onShowMySessions }: ActiveUsageSessi
       const results = await Promise.allSettled(
         cachedResources.map(async (r) => {
           try {
-            await endOwnSession(r.id);
+            await endOwnSession(r.id, r.name);
             setEndStatuses((prev) => ({ ...prev, [r.id]: 'done' }));
             setEndErrors((prev) => {
               if (!(r.id in prev)) return prev;
@@ -284,6 +291,7 @@ export function ActiveUsageSessionsBanner({ onShowMySessions }: ActiveUsageSessi
           </>
         )}
       </StandardModal>
+      {endFailedDialog}
     </div>
   );
 }

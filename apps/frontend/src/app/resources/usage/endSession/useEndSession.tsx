@@ -1,0 +1,150 @@
+import { useCallback, useRef, useState } from 'react';
+import {
+  ApiError,
+  EndedResourceUsage,
+  EndUsageSessionDto,
+  useResourceUsageEndSession,
+} from '@attraccess/react-query-client';
+import { useTranslations } from '@attraccess/plugins-frontend-ui';
+import { useToastMessage } from '../../../../components/toastProvider';
+import { useRefreshNetworkRestrictionOnError } from '../../../../hooks/useRefreshNetworkRestrictionOnError';
+import API_ERROR_TRANSLATIONS_DE from '../../../../global-translations/api-errors.de.json';
+import API_ERROR_TRANSLATIONS_EN from '../../../../global-translations/api-errors.en.json';
+import { EndSessionFailedDialog } from './EndSessionFailedDialog';
+import { getSessionEndFailure, SessionEndFailure } from './getSessionEndFailure';
+import en from './en.json';
+import de from './de.json';
+
+export interface EndSessionRequest {
+  resourceId: number;
+  body: EndUsageSessionDto;
+  /** Named in the dialog and the messages; for pages that show more than one machine. */
+  resourceName?: string;
+}
+
+interface FailedEnd extends EndSessionRequest {
+  failure: SessionEndFailure;
+  /** How many tries of this dialog failed: a repeated failure has to look different from no reaction. */
+  tries: number;
+}
+
+interface Options {
+  /** The session is over, whichever way: refresh what shows it. */
+  onEnded: (ended: EndedResourceUsage, request: EndSessionRequest) => void;
+  /** Reports a plain success. An end despite a device that did not do its part is reported here instead. */
+  onSuccess?: (request: EndSessionRequest) => void;
+  /** The dialog for a failed end opens, e.g. to close the caller's own dialog. */
+  onDeviceFailure?: () => void;
+  /** Any other refusal; by default it shows as a toast. `isRetry`: the try came from the dialog. */
+  onError?: (error: ApiError, isRetry: boolean) => void;
+}
+
+const variablesOf = ({ resourceId, body }: EndSessionRequest) => ({ path: { resourceId }, body });
+
+/**
+ * Ends a session, for every place that can: when a device does not do its part it opens the dialog with Retry,
+ * Contact manager and Force end. Retry sends the same notes, form answers and "Is the machine OK?" answer again.
+ * Render `dialog` next to the control.
+ *
+ * The options run as hook-level mutation callbacks, so they still run when the caller unmounts before the reply.
+ */
+export function useEndSession(options: Options) {
+  const { t, tExists } = useTranslations({
+    en: { ...en, api: API_ERROR_TRANSLATIONS_EN },
+    de: { ...de, api: API_ERROR_TRANSLATIONS_DE },
+  });
+  const toast = useToastMessage();
+  const refreshNetworkRestriction = useRefreshNetworkRestrictionOnError();
+  // Several when more than one session was to end at once; the dialog goes through them one by one.
+  const [failedEnds, setFailedEnds] = useState<FailedEnd[]>([]);
+  // Kept here, not in the dialog: whoever closes it and tries again must not send the message twice.
+  const [contactedFor, setContactedFor] = useState<ReadonlySet<number>>(new Set());
+  const optionsRef = useRef(options);
+  optionsRef.current = options;
+  // The mutation's callbacks get its variables only.
+  const running = useRef(new Map<number, { resourceName?: string; isRetry: boolean }>());
+  const requestOf = ({ path: { resourceId }, body }: ReturnType<typeof variablesOf>): EndSessionRequest => ({
+    resourceId,
+    body,
+    resourceName: running.current.get(resourceId)?.resourceName,
+  });
+
+  const removeFailedEnd = useCallback(
+    (request: EndSessionRequest) =>
+      setFailedEnds((current) => current.filter(({ resourceId }) => resourceId !== request.resourceId)),
+    [],
+  );
+
+  const { mutateAsync, isPending } = useResourceUsageEndSession(undefined, {
+    onSuccess: (ended, variables) => {
+      const request = requestOf(variables);
+      removeFailedEnd(request);
+      optionsRef.current.onEnded(ended, request);
+      if (!ended?.endedDespite) {
+        optionsRef.current.onSuccess?.(request);
+        return;
+      }
+      toast.warning({
+        title: request.resourceName ? t('ended.titleNamed', { machine: request.resourceName }) : t('ended.title'),
+        description: t(`ended.${ended.endedDespite}`),
+        duration: 15_000,
+      });
+    },
+    onError: (error, variables) => {
+      const request = requestOf(variables);
+      const failure = getSessionEndFailure(error);
+      if (failure) {
+        setFailedEnds((current) => {
+          const index = current.findIndex(({ resourceId }) => resourceId === request.resourceId);
+          const failedEnd = { ...request, failure, tries: index < 0 ? 1 : current[index].tries + 1 };
+          return index < 0 ? [...current, failedEnd] : current.map((known, i) => (i === index ? failedEnd : known));
+        });
+        optionsRef.current.onDeviceFailure?.();
+        return;
+      }
+      removeFailedEnd(request);
+      refreshNetworkRestriction(error);
+      if (optionsRef.current.onError) {
+        optionsRef.current.onError(error as ApiError, running.current.get(request.resourceId)?.isRetry ?? false);
+      } else toast.apiError({ error: error as ApiError, t, tExists, baseTranslationKey: 'api' });
+    },
+  });
+
+  const run = useCallback(
+    (request: EndSessionRequest, isRetry: boolean) => {
+      running.current.set(request.resourceId, { resourceName: request.resourceName, isRetry });
+      return mutateAsync(variablesOf(request));
+    },
+    [mutateAsync],
+  );
+  /** Rejects when the session was not ended; the hook has reported it by then, unless `onError` is given. */
+  const endAsync = useCallback((request: EndSessionRequest) => run(request, false), [run]);
+  const end = useCallback((request: EndSessionRequest) => void endAsync(request).catch(() => undefined), [endAsync]);
+
+  const [failedEnd] = failedEnds;
+  const tryAgain = async (force?: true) => {
+    if (!failedEnd) return;
+    const { resourceId, resourceName, body, failure } = failedEnd;
+    // By id: whoever starts next must not lose their session to this dialog.
+    const nextBody = { ...body, usageId: failure.usageId, ...(force && { force }) };
+    await run({ resourceId, resourceName, body: nextBody }, true);
+  };
+
+  const dialog = failedEnd && (
+    <EndSessionFailedDialog
+      key={failedEnd.failure.usageId}
+      resourceId={failedEnd.resourceId}
+      resourceName={failedEnd.resourceName}
+      failure={failedEnd.failure}
+      isRepeated={failedEnd.tries > 1}
+      isPending={isPending}
+      isContacted={contactedFor.has(failedEnd.failure.usageId)}
+      onRetry={() => void tryAgain().catch(() => undefined)}
+      onForceEnd={() => tryAgain(true)}
+      onContacted={(usageId) => setContactedFor((current) => new Set(current).add(usageId))}
+      onClose={() => removeFailedEnd(failedEnd)}
+    />
+  );
+
+  return { end, endAsync, isPending, dialog };
+}

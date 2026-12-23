@@ -16,6 +16,7 @@ import { useAuth } from '../../../../../hooks/useAuth';
 import { useResourceIntroducerNames } from '../../../../../hooks/useResourceIntroducerNames';
 import { useToastMessage } from '../../../../../components/toastProvider';
 import { cardWritingBlocker, pairedReadersOnly } from '../../../../attractap/cardWriting';
+import { useDeviceFailureText } from '../../deviceFailure/useDeviceFailureText';
 import API_ERROR_TRANSLATIONS_DE from '../../../../../global-translations/api-errors.de.json';
 import API_ERROR_TRANSLATIONS_EN from '../../../../../global-translations/api-errors.en.json';
 import en from './translations/en.json';
@@ -47,6 +48,7 @@ export function SupervisedStartModal({
   });
   const toast = useToastMessage();
   const refreshNetworkRestriction = useRefreshNetworkRestrictionOnError();
+  const { describeError } = useDeviceFailureText();
   const { user } = useAuth();
 
   const [phase, setPhase] = useState<Phase>('select');
@@ -128,12 +130,24 @@ export function SupervisedStartModal({
             }
             setPhase('error');
             // Say why, e.g. READER_FIRMWARE_UPDATE_REQUIRED, READER_BUSY or READER_OFFLINE.
-            toast.apiError({ error: error as ApiError, t, tExists, baseTranslationKey: 'api' });
+            const deviceFailure = describeError(error, 'start');
+            if (deviceFailure) toast.error(deviceFailure);
+            else toast.apiError({ error: error as ApiError, t, tExists, baseTranslationKey: 'api' });
           },
         },
       );
     },
-    [onApproved, refreshNetworkRestriction, requestBody, requestSupervisedSession, resourceId, t, tExists, toast],
+    [
+      describeError,
+      onApproved,
+      refreshNetworkRestriction,
+      requestBody,
+      requestSupervisedSession,
+      resourceId,
+      t,
+      tExists,
+      toast,
+    ],
   );
 
   const handleSelectSupervisor = useCallback(

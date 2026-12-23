@@ -18,6 +18,7 @@ import {
   SupervisionMode,
 } from '@attraccess/react-query-client';
 import { useStartSessionWithConfirmation } from '../../hooks/useStartSessionWithConfirmation';
+import { useDeviceFailureText } from '../../deviceFailure/useDeviceFailureText';
 import { useSessionDurationEstimate } from '../../hooks/useSessionDurationEstimate';
 import { ResourceFormAction } from '../../../../forms/types';
 import { useResourceFormsSubmission } from '../../../forms/hooks/useResourceFormsSubmission';
@@ -74,6 +75,7 @@ export function useStartSessionFlow(resourceId: number, options: Readonly<StartS
   const isNotReady = readiness?.ready === false;
   const toast = useToastMessage();
   const refreshNetworkRestriction = useRefreshNetworkRestrictionOnError();
+  const { describeError } = useDeviceFailureText();
 
   const [isNotesModalOpen, setIsNotesModalOpen] = useState(false);
   const [isInsufficientBalance, setIsInsufficientBalance] = useState(false);
@@ -144,6 +146,12 @@ export function useStartSessionFlow(resourceId: number, options: Readonly<StartS
         setIsInsufficientBalance(true);
       }
 
+      const deviceFailure = describeError(error, resource.type === ResourceType.DOOR ? 'door' : 'start');
+      if (deviceFailure) {
+        toast.error(deviceFailure);
+        return;
+      }
+
       toast.apiError({
         error,
         t,
@@ -151,7 +159,7 @@ export function useStartSessionFlow(resourceId: number, options: Readonly<StartS
         baseTranslationKey: 'api',
       });
     },
-    [t, toast, resource, tExists, refreshNetworkRestriction, onStartFailed],
+    [describeError, t, toast, resource, tExists, refreshNetworkRestriction, onStartFailed],
   );
 
   const { requestForms, modal: formsModal, clearFormsDraft } = useResourceFormsSubmission(resourceId);
