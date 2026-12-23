@@ -27,6 +27,8 @@ export interface World {
   groups?: PathState[];
   role?: Role;
   permissions?: string[];
+  /** Days after the training at which a due group path becomes due. */
+  groupDueDays?: number;
 }
 
 /** The resource is retrained by age and its groups by inactivity, so the two report different reasons and dates. */
@@ -40,19 +42,20 @@ function policy(state: PathState, trigger: 'age' | 'inactivity', dueDays: number
 }
 
 /** The real retraining service, access rules and access cache over fakes of the data they read. */
-export function retrainingWorld({ resource, groups = [], role = 'none', permissions = [] }: World) {
+export function retrainingWorld({ resource, groups = [], role = 'none', permissions = [], groupDueDays = 1 }: World) {
   const groupIds = groups.map((_, index) => index + 2);
   const groupState = (groupId: number) => groups[groupId - 2];
   const introduction = (id: number) => ({ id, receiverUserId: USER_ID, createdAt: TRAINED_AT });
 
   const introductionStore = {
-    findOfUser: jest.fn(async () => (resource === 'none' ? null : introduction(1))),
+    findOfUser: jest.fn(async (resourceId: number, userId: number) =>
+      resource === 'none' || resourceId !== RESOURCE_ID || userId !== USER_ID ? null : introduction(1),
+    ),
     findOfGroupUser: jest.fn(async (groupId: number) =>
       groupState(groupId) === 'none' ? null : introduction(10 + groupId),
     ),
     lastHistoryItem: jest.fn(async () => ({ action: IntroductionHistoryAction.GRANT })),
     latestGrant: jest.fn(async () => ({ createdAt: TRAINED_AT })),
-    listWithRetrainingRule: jest.fn(),
     markRetrainingRequiredAudited: jest.fn(),
     markRetrainingNotified: jest.fn(),
   };
@@ -61,7 +64,7 @@ export function retrainingWorld({ resource, groups = [], role = 'none', permissi
     findGroupTarget: jest.fn(async (groupId: number) => ({
       id: groupId,
       name: 'Wood shop',
-      ...policy(groupState(groupId), 'inactivity', 1),
+      ...policy(groupState(groupId), 'inactivity', groupDueDays),
     })),
     lastResourceUseAt: jest.fn(async () => null),
     lastGroupUseAt: jest.fn(async () => null),
@@ -69,11 +72,15 @@ export function retrainingWorld({ resource, groups = [], role = 'none', permissi
   const groupsService = { getGroupsOfResource: jest.fn(async () => groupIds.map((id) => ({ id }))) };
   const introducers = {
     canMaintain: jest.fn(
-      async (_resourceId: number, _userId: number, includeGroups: boolean) =>
-        role === 'introducer' || role === 'maintainer' || (role === 'groupRole' && includeGroups),
+      async (resourceId: number, userId: number, includeGroups: boolean) =>
+        resourceId === RESOURCE_ID &&
+        userId === USER_ID &&
+        (role === 'introducer' || role === 'maintainer' || (role === 'groupRole' && includeGroups)),
     ),
   };
-  const rbac = { getEffectivePermissions: jest.fn(async () => new Set(permissions)) };
+  const rbac = {
+    getEffectivePermissions: jest.fn(async (userId: number) => new Set(userId === USER_ID ? permissions : [])),
+  };
   const email = { sendUserRetrainingEmail: jest.fn() };
 
   const retraining = new ResourceRetrainingService(
@@ -103,19 +110,20 @@ export function retrainingWorld({ resource, groups = [], role = 'none', permissi
     null,
   );
 
-  /** Runs the nightly job over one of the user's introductions and returns what the e-mail was told. */
-  const emailFor = async (target: { resourceId: number } | { resourceId: null; resourceGroupId: number }) => {
-    introductionStore.listWithRetrainingRule.mockResolvedValue([
-      {
-        id: 1,
-        ...target,
-        receiverUserId: USER_ID,
-        receiver: { id: USER_ID, username: 'u', email: 'user@example.com', locale: 'en' },
-        retrainingNotifiedAt: null,
-        retrainingRequiredAuditedAt: new Date(),
-      },
-    ]);
-    await retraining.evaluateAndNotify();
+  /** Runs the nightly job's step for one of the user's introductions and returns what the e-mail was told. */
+  const emailFor = async (
+    target: { resourceId: number } | { resourceId: null; resourceGroupId: number },
+    now = new Date(),
+  ) => {
+    const introduction = {
+      id: 1,
+      ...target,
+      receiverUserId: USER_ID,
+      receiver: { id: USER_ID, username: 'u', email: 'user@example.com', locale: 'en' },
+      retrainingNotifiedAt: null,
+      retrainingRequiredAuditedAt: new Date(),
+    };
+    await retraining['notifyIfDue'](introduction as never, now);
     return email.sendUserRetrainingEmail.mock.calls[0]?.[2] as { blocksAccess: boolean } | undefined;
   };
 

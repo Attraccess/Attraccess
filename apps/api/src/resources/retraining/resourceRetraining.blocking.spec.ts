@@ -118,6 +118,17 @@ describe('when the retraining e-mail says "blocked"', () => {
     expect(world.introducers.canMaintain).not.toHaveBeenCalled();
   });
 
+  it('does not say so for a group introduction whose rule does not block', async () => {
+    const world = retrainingWorld({ resource: 'none', groups: ['dueNonBlocking'] });
+    expect(await world.emailFor({ resourceId: null, resourceGroupId: 2 })).toMatchObject({ blocksAccess: false });
+  });
+
+  it('judges the other paths at the time the job started', async () => {
+    const world = retrainingWorld({ resource: 'dueBlocking', groups: ['dueBlocking'], groupDueDays: 4 });
+    const at = (days: number) => new Date(TRAINED_AT.getTime() + days * DAY_MS);
+    expect(await world.emailFor(resourceIntroduction, at(3))).toMatchObject({ blocksAccess: false });
+  });
+
   it('looks up no roles when the introduction itself does not block', async () => {
     const world = retrainingWorld({ resource: 'dueNonBlocking' });
     expect(await world.emailFor(resourceIntroduction)).toMatchObject({ blocksAccess: false });
