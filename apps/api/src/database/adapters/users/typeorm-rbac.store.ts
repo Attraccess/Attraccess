@@ -297,32 +297,27 @@ export class TypeOrmRbacStore implements RbacStore {
       .innerJoin('ur.user', 'u', 'u.deletedAt IS NULL AND u.isDisabled = false')
       .where('ur.roleId = :roleId', { roleId });
     if (excludedAssignmentIds.length > 0) {
-      query.andWhere('ur.id NOT IN (:...excludedAssignmentIds)', { excludedAssignmentIds });
+      // one array parameter: PostgreSQL takes at most 65535 parameters, and a provider may have more assignments
+      query.andWhere('ur.id <> ALL(:excludedAssignmentIds)', { excludedAssignmentIds });
     }
     return (await query.getCount()) > 0;
   }
 
   async convertToManualAssignments(assignmentIds: number[], context: TransactionContext): Promise<void> {
     if (assignmentIds.length === 0) return;
-    const manager = this.manager(context);
-    await manager.query(
-      `DELETE FROM "user_role" AS ur WHERE ur."id" = ANY($1) AND EXISTS (SELECT 1 FROM "user_role" m
-         WHERE m."userId" = ur."userId" AND m."roleId" = ur."roleId" AND m."source" = $2)`,
+    // ON CONFLICT covers a role already held manually, also one assigned by hand at this very moment
+    await this.manager(context).query(
+      `INSERT INTO "user_role" ("userId", "roleId", "source", "createdAt")
+         SELECT "userId", "roleId", $2, "createdAt" FROM "user_role" WHERE "id" = ANY($1)
+         ON CONFLICT DO NOTHING`,
       [assignmentIds, UserRoleSource.MANUAL],
     );
-    await manager
-      .getRepository(UserRole)
-      .update(
-        { id: In(assignmentIds) },
-        { source: UserRoleSource.MANUAL, ssoProviderType: null, ssoProviderId: null, externalValue: null },
-      );
+    await this.removeAssignments(assignmentIds, context);
   }
 
   async removeAssignments(assignmentIds: number[], context: TransactionContext): Promise<void> {
     if (assignmentIds.length === 0) return;
-    await this.manager(context)
-      .getRepository(UserRole)
-      .delete({ id: In(assignmentIds) });
+    await this.manager(context).query(`DELETE FROM "user_role" WHERE "id" = ANY($1)`, [assignmentIds]);
   }
 
   async syncSsoAssignments(
@@ -362,15 +357,7 @@ export class TypeOrmRbacStore implements RbacStore {
         // ponytail: last-administrator guardrail — transient IdP claim omission must not silently strip the last administrator
         if (ur.role.key === 'administrator') {
           await this.lockAdministratorGuard(context);
-          const otherAdministratorCount = await userRoleRepository
-            .createQueryBuilder('ur2')
-            .innerJoin('ur2.user', 'u', 'u.deletedAt IS NULL AND u.isDisabled = false')
-            .where('ur2.roleId = :roleId', { roleId: ur.roleId })
-            .andWhere('ur2.id != :id', { id: ur.id })
-            .getCount();
-          if (otherAdministratorCount === 0) {
-            continue;
-          }
+          if (!(await this.hasEnabledRoleHolder(ur.roleId, [ur.id], context))) continue;
         }
         await userRoleRepository.delete({ id: ur.id });
         removed.push(ur.role.key);
