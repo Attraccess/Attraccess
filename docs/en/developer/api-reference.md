@@ -1,93 +1,212 @@
 # API Reference
 
-<!-- llms-description: Describes the REST API and its OpenAPI docs, the generated API client and React Query hooks, authentication and key modules. -->
+<!-- llms-description: How to call the REST API: first request, API tokens, interactive documentation, important endpoints and the messages of card readers. -->
 
-Attraccess provides a REST API for all operations. The API is fully documented using the OpenAPI (Swagger) specification.
+Everything the web app can do, a program can do too: through the REST API. Send it ordinary HTTPS requests and get JSON back.
+
+```mermaid
+flowchart LR
+  accTitle: Three ways to reach the Attraccess API
+  B[Browser] -->|session cookie| A[Attraccess API]
+  S[Your script] -->|API token| A
+  K[AI assistant] -->|MCP| A
+  A --> P{Permission?}
+  P -->|yes| D[JSON answer]
+  P -->|no| E[Error 403]
+```
+
+## Your First Request
+
+You need the permission `users.api-tokens.manage`, and the server needs Valkey (`VALKEY_URL`).
+
+1. Open your account and select **Advanced → API tokens**.
+2. Create a token. Give it only the permissions your script needs, and an end date.
+3. Copy the token. It is shown only once.
+4. Send it with every request:
+
+   ```bash
+   curl https://your-attraccess-instance/api/resources \
+     -H "Authorization: Bearer <token>"
+   ```
+
+The answer is the first page of the machines and doors you may see.
+
+> [!WARNING]
+> A token works like a password. Keep it out of code repositories and chats, and revoke it when you no longer need it.
 
 ## Interactive API Documentation
 
-The Swagger UI is available on every running Attraccess instance at:
+Every running instance describes its own API, including the endpoints of installed plugins:
 
-```
+```text
 https://your-attraccess-instance/api
 ```
 
-In development mode, this is typically:
+![The interactive API documentation lists every endpoint by topic](../../_media/app/en/developer-swagger.webp)
 
-```
-http://localhost:3000/api
-```
-
-<!-- TODO: Screenshot of Swagger UI -->
-
-The Swagger UI allows you to browse all endpoints, view request/response schemas, and try out API calls directly in the browser.
-
-## Generated API Client
-
-The project includes a pre-generated TypeScript API client in the `libs/api-client` library. This client is auto-generated from the backend's OpenAPI specification.
-
-**Location:** `libs/api-client/src/generated/Api.ts`
-
-The API client provides type-safe methods for all endpoints, so you do not need to write HTTP calls manually.
-
-## Generated React Query Hooks
-
-For the React frontend, TanStack Query hooks are auto-generated in the `libs/react-query-client` library.
-
-**Key files:**
-
-| File             | Description                           |
-| ---------------- | ------------------------------------- |
-| `schemas.gen.ts` | Generated request/response schemas    |
-| `types.gen.ts`   | Generated TypeScript type definitions |
-
-These hooks handle data fetching, caching, and state management automatically.
+- Click an endpoint to see its fields and answers. **Try it out** sends a real request, so be careful with data in daily use.
+- The same description as a file, for tools and code generators, is at `/api-json`.
 
 ## Authentication
 
-The API accepts either a **session cookie** or a self-managed API token. When you log in through `/api/auth/login`, a session cookie is set and sent with subsequent requests. Create API tokens from the Account security page, then send them with `Authorization: Bearer <token>`.
+| Way in             | For                       | How                                                                                                 |
+| ------------------ | ------------------------- | --------------------------------------------------------------------------------------------------- |
+| **Session cookie** | People in the browser     | `POST /api/auth/session/local` with `username` and `password` (and `twoFactorCode`) sets the cookie |
+| **API token**      | Scripts and other systems | `Authorization: Bearer <token>`                                                                     |
+| **OAuth**          | AI assistants             | Only at `/api/mcp`, see [MCP](developer/mcp.md)                                                     |
 
-Each API token has an explicit permission allow-list. Requests receive only the intersection of that allow-list and the token owner's current permissions, so removing an owner permission takes effect immediately.
+- **What a token may do:** what is on its list **and** what its owner may do at that moment. If the owner loses a permission, the token loses it at once.
+- **Limit:** 1,000 requests per minute for each token. Above that, the answer is `429` with `retryAfterSeconds`. Without Valkey, token requests are answered with `503`.
+- **Browser only:** some actions on your own account, such as passwords, passkeys and tokens, are refused to tokens. The interactive documentation of your instance names the permissions of each endpoint.
 
-> [!NOTE]
-> In the Vite development setup, the frontend proxies all `/api` requests to the backend, so cookies work seamlessly on the same origin.
+## Key API Modules
 
-### Changing accounts
+| Topic            | Base path                                | What you find there                                                       |
+| ---------------- | ---------------------------------------- | ------------------------------------------------------------------------- |
+| **Resources**    | `/api/resources`, `/api/resource-groups` | Machines and doors, sessions, maintenance, introductions, flows           |
+| **Users**        | `/api/users`, `/api/rbac`                | Accounts, roles and permissions                                           |
+| **Sign-in**      | `/api/auth`                              | Sessions, SSO, two-factor authentication                                  |
+| **Projects**     | `/api/projects`                          | Projects and their members                                                |
+| **Billing**      | `/api/billing`                           | Balances and transactions                                                 |
+| **Reports**      | `/api/analytics`                         | Usage and billing data for a period, CSV templates                        |
+| **Forms**        | `/api/forms`                             | Forms people fill in at a machine                                         |
+| **Devices**      | `/api/devices`                           | All devices; `/api/devices/http` and `/api/devices/mqtt` for your own     |
+| **Readers**      | `/api/attractap`                         | Card readers, cards and firmware                                          |
+| **MQTT**         | `/api/mqtt`                              | Connections to MQTT servers                                               |
+| **Messages**     | `/api/messaging`, `/api/notifications`   | Conversations and the notification center                                 |
+| **Settings**     | `/api/settings`                          | System configuration                                                      |
+| **Plugins**      | `/api/plugins`                           | Install and manage plugins                                                |
+| **Reservations** | `/api/reservations`                      | Only with the plugin, see [Reservations API](plugins/reservations/api.md) |
+
+## Changing accounts
 
 | Route                              | Who                                  | Notes                                                                                                                          |
 | ---------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
 | `POST /api/users/me/password`      | Session only                         | Body: `currentPassword`, `password`, and `twoFactorCode` when two-factor authentication is enabled. Ends every other session.  |
 | `PATCH /api/users/me/email`        | Session only                         | Body: `email` and `identityCheck`.                                                                                             |
 | `GET /api/users/me/identity-check` | Session only                         | What the user can prove themselves with: `password`, `passkey` or `sso`. Registering a passkey takes the same `identityCheck`. |
-| `POST /api/users/:id/password`     | `users.update`                       | Your own ID answers `400 ChangeOwnPasswordUseSelfEndpoint`.                                                                    |
+| `POST /api/users/:id/password`     | `users.update`, not an MCP tool      | Your own ID answers `400 ChangeOwnPasswordUseSelfEndpoint`.                                                                    |
 | `PATCH /api/users/:id/email`       | `users.update`, not an MCP tool      | Your own ID answers `400 ChangeOwnEmailUseSelfEndpoint`.                                                                       |
 | `DELETE /api/users/:id`            | `users.delete`                       |                                                                                                                                |
 | `/api/auth/two-factor/policy`      | Session and `system.settings.manage` | Reads (`GET`) and changes (`POST`) the two-factor policy.                                                                      |
 
 The three routes with an `:id` answer `403 UserPermissionsExceedYourOwn` when the user has a permission the caller lacks. An API token is measured by its own allow-list: with only `users.update`, it cannot set the password of a user who holds `resources.read`. Failed identity checks answer `403`, never `401`; a locked account answers `423` with `Retry-After`.
 
-## Key API Modules
+## Session duration and extension
 
-| Module        | Base Path        | Description                                                           |
-| ------------- | ---------------- | --------------------------------------------------------------------- |
-| **Auth**      | `/api/auth`      | Login, logout, registration, SSO                                      |
-| **Users**     | `/api/users`     | User management                                                       |
-| **Resources** | `/api/resources` | Resource CRUD, usage sessions                                         |
-| **Projects**  | `/api/projects`  | Project management                                                    |
-| **Settings**  | `/api/settings`  | System configuration                                                  |
-| **Attractap** | `/api/attractap` | RFID reader management                                                |
-| **MQTT**      | `/api/mqtt`      | MQTT server configuration                                             |
-| **Devices**   | `/api/devices`   | All devices; `/api/devices/http` and `/api/devices/mqtt` for your own |
-| **Billing**   | `/api/billing`   | Billing and transactions                                              |
-| **Plugins**   | `/api/plugins`   | Plugin management                                                     |
+Machines can have a **max session time** and can **require a duration estimate** (resource fields `maxSessionDurationMinutes`, `requireSessionDurationEstimate` and `defaultSessionDurationEstimateMinutes`; machines only, doors ignore them). A session stores its deadline when it starts: `autoEndAt` (when the server ends it), `maxAutoEndAt` (the latest the end can be extended to; `null` without a max session time, then the 30 day limit applies) and `estimatedDurationMinutes`. Changing the resource settings later does not change running sessions.
+
+**Starting.** `POST /api/resources/{resourceId}/usage/start` accepts the optional `estimatedDurationMinutes` (1–43200). It is ignored on resources that do not require an estimate. Errors are `400` with a machine-readable `code`:
+
+| Code                                        | Meaning                                                                                                             |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `SESSION_DURATION_ESTIMATE_REQUIRED`        | The resource requires an estimate and the request has none. The body names `maxSessionDurationMinutes` (or `null`). |
+| `SESSION_DURATION_ESTIMATE_EXCEEDS_MAXIMUM` | The estimate is above the max session time.                                                                         |
+
+> [!WARNING]
+> API-token and MCP clients that start sessions fail with `SESSION_DURATION_ESTIMATE_REQUIRED` on every resource where an admin turns on **Require duration estimate**. Send `estimatedDurationMinutes` there. This also applies to a supervised start request (`POST /api/resources/{resourceId}/usage/supervision/request`): the server checks the estimate when the request is made, not when the supervisor approves it.
+
+**Extending.** `POST /api/resources/{resourceId}/usage/extend` moves `autoEndAt` later. The body takes `usageId`, `extendByMinutes` or `toMax`:
+
+```json
+{ "usageId": 123, "extendByMinutes": 60 }
+```
+
+`usageId` is optional; `extendByMinutes` is one of 60, 120, 240, 360, 720 or 1440; `toMax` (boolean) replaces it. Without `usageId` your own session is extended. The session owner and everybody allowed to end the session may extend it. `toMax: true` sets exactly the start plus the max session time. The response is the session with its new `autoEndAt`; the change is audited (`usage_session.extended`) and pushed to the web app and to readers. Errors are `400` with a `code` (or `403` if you may not end the session); nothing is clipped:
+
+| Code                                | Meaning                                                                                                                        |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `SESSION_EXTENSION_EXCEEDS_MAXIMUM` | The new end would be later than `maxAutoEndAt` (or the 30 day limit). The body has `maxAutoEndAt`.                             |
+| `SESSION_EXTENSION_NOT_POSSIBLE`    | The session has no automatic end, it has passed, the session is being ended, or `toMax` on a machine without max session time. |
+| `SESSION_EXTENSION_INVALID`         | Neither a permitted `extendByMinutes` nor `toMax` was sent.                                                                    |
+
+**Automatic end.** A job ends sessions that reached `autoEndAt` as the system, normally within a minute: end forms are skipped, stop flows run, billing is unchanged, and the end note is "Automatically ended: maximum session time reached" or "Automatically ended: estimated duration elapsed". The audit entry carries the end reason (`auto_maximum` or `auto_estimate`).
+
+## Change the project of a running session
+
+`POST /api/resources/{resourceId}/usage/sessions/active/project` moves your own running machine session to another of your projects, or to none, without stopping the machine (see [Changing the project of a running session](resources/usage-tracking.md#changing-the-project-of-a-running-session)). The body:
+
+```json
+{ "mode": "whole-session", "projectId": 12, "usageId": 123, "formSubmissions": [] }
+```
+
+`mode` is required and has no default:
+
+| `mode`          | What happens                                                                                                                           | Response (`201`)                                                  | Forms and flow trigger                                        |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------- |
+| `whole-session` | The running usage record only changes its project. Nothing is metered or billed. Earlier parts of a split session keep their projects. | The same record                                                   | `project-reassign`, `input.resource.usage.project-reassigned` |
+| `split`         | The running record ends and keeps its project; a continuation starts at the same instant.                                              | The continuation; its `previousUsageId` names the part that ended | `project-switch`, `input.resource.usage.project-switched`     |
+
+`projectId` is a project you are a member of, or `null` for no project. `usageId` is optional and names the running session, so a session that ended or was split meanwhile is not mistaken for its successor. `expectedProjectId` is optional too: the project you saw the session on, or `null` for no project. When the session is on another project by now, for example because the whole session was moved elsewhere, the change is refused with `409`, also when the session is already on `projectId`; no flow runs and nothing changes. Without the field the current project is not checked. `formSubmissions` answers the forms required for the action of the chosen mode. If a required flow, or with `split` a meter reading or the balance check, fails, nothing changes. For ended sessions use `PUT /api/resources/{resourceId}/usage/sessions/{usageId}/project`. Errors:
+
+| Status | Meaning                                                                                                                                                                                                                                                                                                                                                                    |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `400`  | `mode` is missing or unknown, `projectId` is missing or not a positive whole number, the session already belongs to this project, it is not a running machine session, or a required form is missing. With `split` also: the balance does not cover a new session (when the resource charges a split as one), or a billed meter could not be read (`METER_SWITCH_FAILED`). |
+| `403`  | The session named by `usageId` belongs to somebody else (only its owner can change it), or the network restriction for starting a session applies.                                                                                                                                                                                                                         |
+| `404`  | No running session of yours on the resource, or the project does not exist (any more) or you are not a member of it.                                                                                                                                                                                                                                                       |
+| `409`  | Another change of the machine's sessions is in progress, or the session changed during the change: try again. Or `The project of this session was changed meanwhile`: the session is not on `expectedProjectId`; read it again before you decide.                                                                                                                          |
+| `422`  | A flow of the chosen mode failed (`FLOW_EXECUTION_ERROR`).                                                                                                                                                                                                                                                                                                                 |
+| `503`  | A device or service a flow of the chosen mode needs failed (`External effect failed`), the machine was busy with another session change for too long (`MachineBusyError`), or the change was interrupted (`SessionChangeInterruptedError`).                                                                                                                                |
+
+`GET /api/billing/usages/{usageId}/running-part` returns how the running part of a continuation will be billed, for estimating its bill: `flatCredits` (the fee per usage this part pays, `0` when an earlier part paid it), `roundingStartTime` (minutes are counted from here) and `priorCredits` (what earlier parts of the same rounding charged, before the billing factor). It answers the session's owner, billing managers and resource managers; for anybody else, and for a session that is not running, it answers `404`.
+
+## Generated Clients
+
+Inside this repository you do not write HTTP calls by hand. Two libraries are generated from the API description:
+
+| Library                   | For                                | Where to look                                                                           |
+| ------------------------- | ---------------------------------- | --------------------------------------------------------------------------------------- |
+| `libs/api-client`         | Any TypeScript program             | `src/generated/Api.ts`                                                                  |
+| `libs/react-query-client` | React: loads, caches and refreshes | `src/lib/queries` (hooks), `src/lib/requests` (calls, `types.gen.ts`, `schemas.gen.ts`) |
+
+After a change to the API, generate them again. Do not edit or commit them:
+
+```bash
+pnpm nx run-many -t generate -p api-client,react-query-client
+```
+
+## Attractap WebSocket: overview
+
+The rest of this page is for people who work on the reader firmware or build a device that speaks the same language. An Attractap reader keeps one WebSocket open to `/api/attractap/websocket` and sends and receives small JSON messages.
+
+```mermaid
+sequenceDiagram
+  accTitle: A card holder ends a session at the reader
+  participant P as Person
+  participant R as Reader
+  participant A as Attraccess
+  P->>R: holds card, taps Stop
+  R->>A: EVENT STOP_RESOURCE_USAGE_SESSION, requestId 42
+  A-->>R: EVENT STOP_RESOURCE_USAGE_SESSION, requestId 42, success
+  A-->>R: RESOURCE_LIST with the new state
+  R-->>P: shows the result
+```
+
+- An answer has the same event type as the request and repeats its `requestId`.
+- A reader lists what it can do as `capabilities` in `READER_FIRMWARE_INFO`. The server sends the matching fields only to such readers.
+- The server checks permission, visibility and license again for every request.
 
 ## Attractap WebSocket: stop session
 
-The authenticated reader sends an `EVENT` with `data.type: "STOP_RESOURCE_USAGE_SESSION"` and `data.payload: { resourceId: number, requestId?: number }`. The reply uses the same event type and echoes the optional request ID. Required end forms postpone the stop and success reply until submitted; failures return `error: string` rather than success. A refused stop answers with a code only: `SESSION_ALREADY_ENDED` (the named own session and every continuation of it have ended; nothing was ended), `SESSION_CHANGE_IN_PROGRESS` (a project switch is pending or another start or stop still holds the machine; retry), `MachineBusyError` (the machine was busy for too long; retry), `SessionChangeInterruptedError` (the server restarted during a session change; nothing was recorded), `SESSION_NOT_ACTIVE` (the named session, or the only one, no longer runs), `NoOwnActiveSessionError` (the card holder has no session of their own on a shared machine; choose the session to end), `NOT_ALLOWED_TO_END_SESSION`, `USER_NOT_FOUND`, the codes of the end forms, or `STOP_FAILED` for anything else (the message stays in the server log). After `SESSION_ALREADY_ENDED`, `SESSION_NOT_ACTIVE` and the retryable codes the reader also receives a fresh row of the resource. The web endpoints keep their messages.
+The authenticated reader sends an `EVENT` with `data.type: "STOP_RESOURCE_USAGE_SESSION"` and `data.payload: { resourceId: number, requestId?: number }`. The reply uses the same event type and echoes the optional request ID. Required end forms postpone the stop and success reply until submitted; failures return `error: string` rather than success. A refused stop answers with a code only:
+
+| Code                            | Meaning                                                                                     | Fresh row |
+| ------------------------------- | ------------------------------------------------------------------------------------------- | --------- |
+| `SESSION_ALREADY_ENDED`         | The named own session and every continuation of it have ended. Nothing was ended.           | yes       |
+| `SESSION_NOT_ACTIVE`            | The named session, or the only one, no longer runs.                                         | yes       |
+| `SESSION_CHANGE_IN_PROGRESS`    | A project switch is pending, or another start or stop still holds the machine. Retry.       | yes       |
+| `MachineBusyError`              | The machine was busy for too long. Retry.                                                   | yes       |
+| `SessionChangeInterruptedError` | The server restarted during a session change. Nothing was recorded. Retry.                  | yes       |
+| `NoOwnActiveSessionError`       | The card holder has no session of their own on a shared machine. Choose the session to end. | no        |
+| `NOT_ALLOWED_TO_END_SESSION`    | The card holder may not end this session.                                                   | no        |
+| `USER_NOT_FOUND`                | The account of the card no longer exists.                                                   | no        |
+| `STOP_FAILED`                   | Anything else. The message is in the server log.                                            | no        |
+
+The codes of the end forms can appear too. "Fresh row" means that the reader also receives the current state of the resource. The web endpoints answer with a message instead of a code.
 
 A successful reply contains `success: true` and `endedOwnSession: boolean`, comparing the ended usage's owner with the authenticated actor. `durationSeconds?: number` is elapsed session time from the committed start/end timestamps, rounded down to whole seconds and clamped to zero. Invalid or unavailable timestamps omit it. This is not operating time or billed minutes.
 
-`billingSummary?: { amount: number, total: string }` appears only for the owner's nonzero charge. `amount` is in database currency units; `total` is the existing formatted currency/credits string and must be displayed unchanged. Billing lookup failure does not fail the completed stop or remove duration/ownership. New firmware accepts whole duration values in the range 0–4294967295 and falls back to legacy feedback for missing or invalid summary metadata. Older firmware ignores the additive fields.
+`billingSummary?: { amount: number, total: string }` appears only for the owner's nonzero charge. `amount` is in database currency units; `total` is the finished text with the currency and must be displayed unchanged. Billing lookup failure does not fail the completed stop or remove duration/ownership. A reader shows a simple confirmation when these fields are missing or invalid; durations are whole numbers from 0 to 4294967295.
 
 ```json
 {
@@ -179,36 +298,6 @@ A reader that got no answer to `REQUEST_INTRODUCTION` repeats it with the same n
 
 Error codes: `NO_INTRODUCER`, `INVALID_MESSAGE`, `RATE_LIMITED`, `NOT_AUTHORIZED`, `OWN_CARD`, `CARD_NOT_FOUND`, `CARD_NOT_ACTIVE`, `UID_ONLY_CARDS_DISABLED`, `GRANT_EXPIRED`, `READER_BUSY`, `NO_DOCUMENTATION`, `DOCUMENTATION_CHANGED` (start again without `version`), `PAGE_NOT_FOUND`, `IMAGE_NOT_AVAILABLE`, `INVALID_VARIANT`, `RESOURCE_NOT_FOUND`, `INVALID_PARAMS`, `REQUEST_FAILED` and the codes of the other reader actions.
 
-## Session duration and extension
-
-Machines can have a **max session time** and can **require a duration estimate** (resource fields `maxSessionDurationMinutes`, `requireSessionDurationEstimate` and `defaultSessionDurationEstimateMinutes`; machines only, doors ignore them). A session stores its deadline when it starts: `autoEndAt` (when the server ends it), `maxAutoEndAt` (the latest the end can be extended to; `null` without a max session time, then the 30 day limit applies) and `estimatedDurationMinutes`. Changing the resource settings later does not change running sessions.
-
-**Starting.** `POST /api/resources/{resourceId}/usage/start` accepts the optional `estimatedDurationMinutes` (1–43200). It is ignored on resources that do not require an estimate. Errors are `400` with a machine-readable `code`:
-
-| Code                                        | Meaning                                                                                                             |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `SESSION_DURATION_ESTIMATE_REQUIRED`        | The resource requires an estimate and the request has none. The body names `maxSessionDurationMinutes` (or `null`). |
-| `SESSION_DURATION_ESTIMATE_EXCEEDS_MAXIMUM` | The estimate is above the max session time.                                                                         |
-
-> [!WARNING]
-> API-token and MCP clients that start sessions fail with `SESSION_DURATION_ESTIMATE_REQUIRED` on every resource where an admin turns on **Require duration estimate**. Send `estimatedDurationMinutes` there. This also applies to a supervised start request (`POST /api/resources/{resourceId}/usage/supervision/request`): the server checks the estimate when the request is made, not when the supervisor approves it.
-
-**Extending.** `POST /api/resources/{resourceId}/usage/extend` moves `autoEndAt` later. The body takes `usageId`, `extendByMinutes` or `toMax`:
-
-```json
-{ "usageId": 123, "extendByMinutes": 60 }
-```
-
-`usageId` is optional; `extendByMinutes` is one of 60, 120, 240, 360, 720 or 1440; `toMax` (boolean) replaces it. Without `usageId` your own session is extended. The session owner and everybody allowed to end the session may extend it. `toMax: true` sets exactly the start plus the max session time. The response is the session with its new `autoEndAt`; the change is audited (`usage_session.extended`) and pushed to the web app and to readers. Errors are `400` with a `code` (or `403` if you may not end the session); nothing is clipped:
-
-| Code                                | Meaning                                                                                                                        |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `SESSION_EXTENSION_EXCEEDS_MAXIMUM` | The new end would be later than `maxAutoEndAt` (or the 30 day limit). The body has `maxAutoEndAt`.                             |
-| `SESSION_EXTENSION_NOT_POSSIBLE`    | The session has no automatic end, it has passed, the session is being ended, or `toMax` on a machine without max session time. |
-| `SESSION_EXTENSION_INVALID`         | Neither a permitted `extendByMinutes` nor `toMax` was sent.                                                                    |
-
-**Automatic end.** A job ends sessions that reached `autoEndAt` as the system, normally within a minute: end forms are skipped, stop flows run, billing is unchanged, and the end note is "Automatically ended: maximum session time reached" or "Automatically ended: estimated duration elapsed". The audit entry carries the end reason (`auto_maximum` or `auto_estimate`).
-
 ## Attractap WebSocket: session duration
 
 A reader announces `capabilities.sessionDuration: true` in `READER_FIRMWARE_INFO` when it has a duration input and extend controls. The resource list then carries, per machine, `requireSessionDurationEstimate` and `maxSessionDurationMinutes`. Every listed session may carry `autoEndAt` (ISO), `autoEndUtcOffsetMinutes`, `autoEndInSeconds`, `hasMaxSessionTime` and `extendLimitInSeconds` (seconds until the latest possible end), counted from the moment the list was built.
@@ -216,34 +305,6 @@ A reader announces `capabilities.sessionDuration: true` in `READER_FIRMWARE_INFO
 `START_RESOURCE_USAGE_SESSION` accepts the optional `estimatedDurationMinutes`; the server validates it like a web start. A start from a reader without the capability is never refused for a missing estimate: the deadline is the max session time, or the default estimate (60 minutes if unset) without a max.
 
 `EXTEND_RESOURCE_USAGE_SESSION` with `payload: { resourceId, usageId?, extendByMinutes?, toMax?, requestId? }` extends the card holder's session under the same identity rules as a stop. The reply is `{ success: true, usageId }` or `{ error }` with the codes above. The reader receives a fresh resource list, also when the session was extended elsewhere.
-
-## Change the project of a running session
-
-`POST /api/resources/{resourceId}/usage/sessions/active/project` moves your own running machine session to another of your projects, or to none, without stopping the machine (see [Changing the project of a running session](resources/usage-tracking.md#changing-the-project-of-a-running-session)). The body:
-
-```json
-{ "mode": "whole-session", "projectId": 12, "usageId": 123, "formSubmissions": [] }
-```
-
-`mode` is required and has no default:
-
-| `mode`          | What happens                                                                                                                           | Response (`201`)                                                  | Forms and flow trigger                                        |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------- |
-| `whole-session` | The running usage record only changes its project. Nothing is metered or billed. Earlier parts of a split session keep their projects. | The same record                                                   | `project-reassign`, `input.resource.usage.project-reassigned` |
-| `split`         | The running record ends and keeps its project; a continuation starts at the same instant.                                              | The continuation; its `previousUsageId` names the part that ended | `project-switch`, `input.resource.usage.project-switched`     |
-
-`projectId` is a project you are a member of, or `null` for no project. `usageId` is optional and names the running session, so a session that ended or was split meanwhile is not mistaken for its successor. `expectedProjectId` is optional too: the project you saw the session on, or `null` for no project. When the session is on another project by now, for example because the whole session was moved elsewhere, the change is refused with `409`, also when the session is already on `projectId`; no flow runs and nothing changes. Without the field the current project is not checked. `formSubmissions` answers the forms required for the action of the chosen mode. If a required flow, or with `split` a meter reading or the balance check, fails, nothing changes. For ended sessions use `PUT /api/resources/{resourceId}/usage/sessions/{usageId}/project` as before. Errors:
-
-| Status | Meaning                                                                                                                                                                                                                                                                                                                                                                    |
-| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `400`  | `mode` is missing or unknown, `projectId` is missing or not a positive whole number, the session already belongs to this project, it is not a running machine session, or a required form is missing. With `split` also: the balance does not cover a new session (when the resource charges a split as one), or a billed meter could not be read (`METER_SWITCH_FAILED`). |
-| `403`  | The session named by `usageId` belongs to somebody else (only its owner can change it), or the network restriction for starting a session applies.                                                                                                                                                                                                                         |
-| `404`  | No running session of yours on the resource, or the project does not exist (any more) or you are not a member of it.                                                                                                                                                                                                                                                       |
-| `409`  | Another change of the machine's sessions is in progress, or the session changed during the change: try again. Or `The project of this session was changed meanwhile`: the session is not on `expectedProjectId`; read it again before you decide.                                                                                                                          |
-| `422`  | A flow of the chosen mode failed (`FLOW_EXECUTION_ERROR`).                                                                                                                                                                                                                                                                                                                 |
-| `503`  | A device or service a flow of the chosen mode needs failed (`External effect failed`), the machine was busy with another session change for too long (`MachineBusyError`), or the change was interrupted (`SessionChangeInterruptedError`).                                                                                                                                |
-
-`GET /api/billing/usages/{usageId}/running-part` returns how the running part of a continuation will be billed, for estimating its bill: `flatCredits` (the fee per usage this part pays, `0` when an earlier part paid it), `roundingStartTime` (minutes are counted from here) and `priorCredits` (what earlier parts of the same rounding charged, before the billing factor). It answers the session's owner, billing managers and resource managers; for anybody else, and for a session that is not running, it answers `404`.
 
 ## Attractap WebSocket: change the project
 
@@ -275,12 +336,9 @@ A reader announces `capabilities.billing: true` in `READER_FIRMWARE_INFO` when i
 
 Error codes: `BILLING_NOT_LICENSED`, `BILLING_UNAVAILABLE`, `USER_NOT_AUTHENTICATED`, `USER_NOT_FOUND`, `INVALID_AMOUNT`, `SUMUP_NOT_ENABLED`, `NO_SUMUP_TERMINALS_AVAILABLE`, `SUMUP_TOPUP_FAILED`, `TOPUP_IN_PROGRESS`; for `BILLING_GET_PRICES` also `INVALID_RESOURCE_ID`, `READER_NOT_FOUND`, `RESOURCE_NOT_ASSOCIATED_WITH_READER`, `RESOURCE_NOT_FOUND`. Readers without the capability keep using `BILLING_REQUEST_TOPUP`.
 
-## Regenerating Clients
-
-After making changes to API endpoints, regenerate the client libraries to keep them in sync with the backend. Refer to the project's build scripts for the exact regeneration commands.
-
 ## See Also
 
-- [Developer Overview](developer/overview.md) – Getting started
-- [Architecture](developer/architecture.md) – Project structure
-- [Contributing](developer/contributing.md) – How to contribute
+- [MCP](developer/mcp.md): the same API for AI assistants
+- [Developer Overview](developer/overview.md): getting started
+- [Architecture](developer/architecture.md): which part of the code does what
+- [Contributing](developer/contributing.md): how to hand in a change

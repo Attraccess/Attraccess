@@ -2,13 +2,44 @@
 
 <!-- llms-description: Wie Backend-Plugins mit CARD_AUTHENTICATION eine NFC-Karte an ihrem Gerät über einen Kartenkanal authentifizieren lassen: Grenzwerte, Fehlergründe, BLE-Beispiel. -->
 
-Ein Backend-Plugin, das ein NFC-fähiges Gerät besitzt (ein Terminal, eine Türeinheit, ein Maschinenpanel), kann
-Attraccess eine Karte authentifizieren lassen, die an dieses Gerät gehalten wird. Das Plugin übergibt die UID der Karte
-und einen **Kartenkanal**: eine Funktion, die eine APDU an die Karte weiterleitet und die Antwort der Karte zurückgibt.
-Attraccess führt über diesen Kanal dieselbe Prüfung aus wie beim Auflegen an einem Attractap-Reader und teilt dem Plugin
-mit, wem die Karte gehört.
+Ihr Plugin hat ein eigenes Gerät, das Karten lesen kann, etwa ein Terminal, eine Türeinheit oder ein Maschinenpanel. Jemand hält eine Karte daran. Wem gehört sie, und ist sie echt? Das beantwortet Attraccess für Sie. An einem Attractap registrierte Karten funktionieren an Ihrem Gerät genauso, und Ihr Plugin sieht nie einen Schlüssel.
 
-Eine an einem Attractap registrierte Karte funktioniert deshalb am Gerät des Plugins genauso, mit denselben Fehlerbedeutungen.
+```mermaid
+sequenceDiagram
+  accTitle: Wie eine Karte am Gerät eines Plugins geprüft wird
+  participant C as Karte an Ihrem Gerät
+  participant P as Ihr Plugin
+  participant A as Attraccess
+  C->>P: UID
+  P->>A: authenticate(uid, device, channel)
+  loop einige Male
+    A->>P: exchange(apdu)
+    P->>C: leitet sie weiter
+    C-->>P: Antwort
+    P-->>A: leitet sie zurück
+  end
+  A-->>P: Karte 5 von Benutzer 34 oder ein Grund
+```
+
+Eine Nachricht an die Karte heißt **APDU**. Ihr Teil ist der **Kartenkanal**: eine Funktion, die eine APDU an die Karte weiterleitet und die Antwort Byte für Byte zurückgibt.
+
+## In Kürze
+
+1. Ergänzen Sie `CARD_AUTHENTICATION` unter `permissions` in Ihrem Manifest.
+2. Schreiben Sie den Kartenkanal für Ihr Gerät.
+3. Rufen Sie `authenticate` auf, wenn eine Karte ankommt.
+
+```ts
+const result = await context.cards.authenticate({
+  uid: '04a1b2c3d4e5f6',
+  device: 'terminal-1',
+  channel: { exchange: (apdu, { signal }) => myTerminal.sendToCard(apdu, signal) },
+});
+if (result.ok) console.log(`Das ist Benutzer ${result.card.userId}`);
+else console.log(`Abgelehnt: ${result.reason}`);
+```
+
+`myTerminal` steht für Ihren eigenen Code, der mit dem Gerät spricht.
 
 ## Vertrauensgrenze
 
@@ -231,8 +262,7 @@ BLE-Fehler, mit denen Ihr `exchange` ablehnt (zum Beispiel `TIMEOUT` oder `DISCO
 
 ## Testen
 
-Die Tests der API prüfen die Kartenauthentifizierung für Plugins gegen emulierte DESFire-EV2/EV3- und NTAG-424-Karten,
-einschließlich des BLE-Beispiels oben auf dem BLE-Fake des SDK (`createFakeBleHost`, siehe
-[Testen mit dem Fake](plugins/ble-transport.md)). Ersetzen Sie in den Tests Ihres Plugins `context.cards.authenticate`
-durch einen Stub und testen Sie Ihren Kanal gegen ein Fake-Gerät: Prüfen Sie, dass er jede Antwort vollständig mit
-Statusbytes zurückgibt und aufhört, wenn `signal` abgebrochen wird.
+Für Ihre Tests brauchen Sie weder Karte noch Reader:
+
+- Ersetzen Sie `context.cards.authenticate` durch einen Stub, um zu testen, was Ihr Plugin mit einem Ergebnis tut.
+- Testen Sie Ihren Kanal gegen ein Fake-Gerät: Er muss jede Antwort vollständig mit Statusbytes zurückgeben und aufhören, wenn `signal` abgebrochen wird. Für Bluetooth gibt es `createFakeBleHost`, siehe [Testen mit dem Fake](plugins/ble-transport.md#testen-mit-dem-fake).

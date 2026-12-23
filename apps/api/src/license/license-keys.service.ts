@@ -1,23 +1,37 @@
-import { BadRequestException, ConflictException, Inject, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Inject,
+  Injectable,
+  NotFoundException,
+  OnModuleInit,
+} from '@nestjs/common';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 import { AUDIT_RECORDER, AuditActor, AuditRecorder } from '../audit/recorder/audit-event';
 import { LICENSE_KEY_CHANGED_EVENT } from '../settings/constants';
 import { SettingsService } from '../settings/settings.service';
 import { LicenseKeyDto } from './dtos/license-key.dto';
 import { licenseKeyAuditEvent } from './license-key-audit';
-import { LicenseService, licenseKeyId } from './license.service';
+import { LicenseService, licenseKeyId, type ResolvedLicenseKey } from './license.service';
 
 export const MAX_LICENSE_KEYS = 20;
 
 /** Administration of the stored license keys. Keys go in and never come out again. */
 @Injectable()
-export class LicenseKeysService {
+export class LicenseKeysService implements OnModuleInit {
   constructor(
     private readonly licenseService: LicenseService,
     private readonly settingsService: SettingsService,
     private readonly eventEmitter: EventEmitter2,
     @Inject(AUDIT_RECORDER) private readonly audit: AuditRecorder,
   ) {}
+
+  /** The setup and the system settings store a single key: they refuse an invalid one like {@link add}. */
+  onModuleInit(): void {
+    this.settingsService.useLicenseKeyCheck(async (key, url) => {
+      await this.assertValid(key, url);
+    });
+  }
 
   async list(): Promise<LicenseKeyDto[]> {
     return (await this.licenseService.getLicenseKeyStates()).map((state) => ({
@@ -31,15 +45,7 @@ export class LicenseKeysService {
     const key = licenseKey.trim();
     this.assertCanAdd(key, await this.settingsService.getLicenseKeys());
 
-    const [state] = await this.licenseService.resolveKeys([key]);
-    if (!state.valid) {
-      throw new BadRequestException({
-        statusCode: 400,
-        code: 'LICENSE_KEY_INVALID',
-        message: `The license key is not valid: ${state.reason}`,
-        reason: state.reason,
-      });
-    }
+    const state = await this.assertValid(key);
 
     await this.settingsService.updateLicenseKeys((keys) => {
       // Again: another request may have stored keys while this one was verified.
@@ -48,6 +54,17 @@ export class LicenseKeysService {
     });
     await this.changed('settings.license_key.added', key, actor);
     return { ...state, source: 'manual' };
+  }
+
+  private async assertValid(key: string, url: string | null = null): Promise<ResolvedLicenseKey> {
+    const [state] = await this.licenseService.resolveKeys([key], url);
+    if (state.valid) return state;
+    throw new BadRequestException({
+      statusCode: 400,
+      code: 'LICENSE_KEY_INVALID',
+      message: `The license key is not valid: ${state.reason}`,
+      reason: state.reason,
+    });
   }
 
   async remove(id: string, actor: AuditActor): Promise<void> {

@@ -2,11 +2,21 @@
 
 <!-- llms-description: Schritte, um Attraccess ein weiteres relationales Backend hinzuzufügen, der Backup- und Restore-Vertrag, den es einhalten muss, und wie der einmalige SQLite-Import dazu passt. -->
 
-PostgreSQL ist das umgesetzte und einzige laufende Backend. SQLite ist **nur noch Import**: Seine veröffentlichten
-Migrationen sind eingefroren und laufen nur innerhalb der PostgreSQL-Migration, die eine 1.x-SQLite-Datei einmalig
-importiert ([Umzug von SQLite auf PostgreSQL](installation/updating.md#umzug-von-sqlite-auf-postgresql)).
-Diese Seite listet, was ein weiteres Backend liefern muss, damit keine Fachregel und kein öffentlicher Vertrag
-geändert werden muss, mit dem PostgreSQL-Backend (`apps/api/src/database/postgres`) als Vorlage.
+Attraccess läuft auf PostgreSQL und auf nichts anderem. Diese Seite ist für Entwickler, die ihm eine weitere relationale Datenbank beibringen möchten. Sie listet die Teile, die Sie liefern müssen, damit sich keine Regel und keine öffentliche API ändert. Der PostgreSQL-Code in `apps/api/src/database/postgres` ist Ihre Vorlage.
+
+```mermaid
+flowchart TD
+  accTitle: Die Teile eines Datenbank-Backends
+  C[Funktionscode und Plugins<br>bleiben, wie sie sind] --> P{{Ports}}
+  P --> A[Adapter und<br>Unit of Work]
+  P --> G[Adapter für den<br>Plugin-Speicher]
+  A --> S[Schema und<br>Migrationsspur]
+  G --> S
+  S --> D[(Ihre Datenbank)]
+```
+
+> [!NOTE]
+> SQLite wird **nur importiert**: Seine veröffentlichten Migrationen sind eingefroren und laufen nur innerhalb der PostgreSQL-Migration, die eine 1.x-SQLite-Datei einmalig importiert ([Umzug von SQLite auf PostgreSQL](installation/updating.md#umzug-von-sqlite-auf-postgresql)). Lesen Sie zuerst [Persistenz-Architektur](developer/persistence-architecture.md).
 
 ## Schritte
 
@@ -26,10 +36,10 @@ geändert werden muss, mit dem PostgreSQL-Backend (`apps/api/src/database/postgr
    sind nur für PostgreSQL. Die veröffentlichten SQLite-Migrationen (`apps/api/src/database/migrations`) sind
    eingefroren: Ihr SQL und ihre Namen ändern sich nie.
 5. **Seeds und Werkzeuge anbinden**: einen Provider in `apps/api/scripts/lib/database-provider.mjs` ergänzen (Dev-Seed,
-   `reencrypt-card-keys`), `scripts/dev/check-database-type.sh` und die Migrations-Nx-Targets weiter nach `DATABASE_TYPE`
+   `main-secret`), `scripts/dev/check-database-type.sh` und die Migrations-Nx-Targets weiter nach `DATABASE_TYPE`
    wählen lassen und `apps/api/src/test-utils/test-database.ts` die neue Engine öffnen lassen.
-6. **Persistenz-Ports liefern.** Für jeden Bereich auf der Baseline einen anwendungseigenen Port und einen Adapter
-   einführen, dann `scripts/checks/persistence-boundaries.baseline.json` senken. Adapter teilen TypeORM-Code bei gleichem
+6. **Persistenz-Ports liefern.** Jeder Bereich hat bereits einen anwendungseigenen Port. Implementieren Sie ihn für die
+   neue Engine, wo der gemeinsame Adapter nicht passt. Adapter teilen TypeORM-Code bei gleichem
    Verhalten und isolieren echte Unterschiede.
 7. **Conformance-Fixture ergänzen.** `BackendFixture` (`database/conformance/backend-fixture.ts`) für die Engine
    implementieren und `describePersistenceConformance` darauf ausführen. Jeder Fall nutzt unabhängige Verbindungen.
@@ -76,14 +86,10 @@ Transaktion (IDs und Sequenzen, UTC-Zeitpunkte, exakte Dezimalzahlen, JSON, Guth
 Fremdschlüssel vor dem Commit geprüft) und verschiebt die Datei danach nach `<STORAGE_ROOT>/sqlite-backup/`.
 Plugin-Tabellen und die Verwaltungsdaten des Plugin-Speichers werden nicht kopiert. Die Kernmigrationen laufen früh im
 Start (`postgres/postgres-startup-migrations.ts`) unter einem PostgreSQL-Advisory-Lock, eine Transaktion je Migration.
-`postgres-schema-parity.persistence.spec.ts` belegt, dass die Baseline dem letzten SQLite-Schema entspricht, und
-`apps/api/src/e2e/migrations` deckt Neuinstallation, Importe aus älteren SQLite-Ständen, den Import beim Start und die
-Wiederherstellung nach einem gescheiterten Import ab. Eine weitere Engine legt bei Bedarf eine eigene Spur mit eigenem
+Eine weitere Engine legt bei Bedarf eine eigene Spur mit eigenem
 Importschritt an.
 
-## Nicht umgesetzt
+## Grenzen
 
-- Weitere Engines. Außerhalb der Adapter und der PostgreSQL-Spur hängt nichts in der Anwendung von
-  PostgreSQL-Eigenheiten ab, aber eine zweite Engine ist nicht geplant.
-- Garantien für mehrere Replikate (Zeitgeber-Leadership, geteilte Live Updates), separat verfolgt; siehe
-  [Persistenz-Garantien](developer/persistence-guarantees.md).
+- PostgreSQL ist die einzige Engine. Außerhalb der Adapter und der PostgreSQL-Spur hängt nichts in der Anwendung davon ab.
+- Was mehrere API-Instanzen teilen und was nicht, steht in [Persistenz-Garantien](developer/persistence-guarantees.md#eine-instanz-gegenüber-mehreren-replikaten).

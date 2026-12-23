@@ -23,6 +23,7 @@ import { SettingsAdministrationService } from '../settings/settings-administrati
 import { AuditQueryService } from './audit-query.service';
 import { PluginAuditHost } from './plugin-audit-host';
 import { PLUGIN_AUDIT_SYSTEM_PRINCIPAL } from '@attraccess/plugins-backend-sdk';
+import { ServerSettingsService } from '../settings/server-settings.service';
 import { SettingsService } from '../settings/settings.service';
 import { ApiTokenService } from '../users-and-auth/auth/api-token/api-token.service';
 import { SessionService } from '../users-and-auth/auth/session.service';
@@ -84,7 +85,14 @@ describe('audit domains through migrated storage and the admin HTTP API', () => 
     source = await createTestDataSource();
     store = new SettingsStoreService(TypeOrmSettingsRows.forRepository(source.getRepository(Setting)), null);
     audit = createPostgresAuditService(source, store, createTestAuditMetrics());
-    settings = new SettingsService(null, store, { getSettings: async () => ({}) } as never, null, events);
+    settings = new SettingsService(
+      null,
+      store,
+      { getSettings: async () => ({}) } as never,
+      new ServerSettingsService(store),
+      null,
+      events,
+    );
     const module = await Test.createTestingModule({
       controllers: [AuditController, SettingsController],
       providers: [

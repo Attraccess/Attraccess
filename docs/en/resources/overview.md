@@ -1,42 +1,73 @@
 # Resources
 
-<!-- llms-description: Introduces resources, the core of Attraccess: machines, tools and equipment whose access and usage you manage, and their types. -->
+<!-- llms-description: What resources are (machines, tools, doors), how the Resources page works, who sees which machine and how a new machine gets ready for use. -->
 
-Resources are the core of Attraccess. A resource is anything whose access and usage you manage at your site – production machines, lab equipment, tools, shared workstations or doors.
+A resource is anything whose access and use you manage: a machine, a tool, a shared workplace or a door. You decide who may use it, and Attraccess records who used it and when.
 
-## What is a Resource?
+![The Resources page: one box per group with the machines in it, each with a picture and its status](../../_media/app/en/resources-overview.webp)
 
-Each resource in Attraccess has:
+## From New Machine to First Use
 
-- **Name and Description** – Identification of the resource
-- **Image** – Photo of the machine/tool
-- **Type** – Machine or Door
-- **Documentation** – Operating instructions or link to external documentation
-- **Introduction Status** – Who is allowed to use the resource?
+```mermaid
+flowchart LR
+  accTitle: From a new machine to its first use
+  A[Create it] --> B[Set it up] --> C[Introduce people] --> D[People use it]
+```
 
-## Resource Types
+1. [Create the resource](resources/creating-resources.md) and set how it behaves.
+2. Add [documentation](resources/documentation.md), above all the safety notes.
+3. Name [introducers](resources/introductions.md) who show others how to use it.
+4. People start and end [sessions](resources/usage-tracking.md). You look after [maintenance](resources/maintenance.md).
 
-| Type        | Description                                                                                                                                                                        |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Machine** | Standard resource (3D printer, laser cutter, CNC mill, etc.)                                                                                                                       |
-| **Door**    | Access point with lock and unlock actions. Optional separate unlock and unlatch actions, or [access only](resources/creating-resources.md#door-options) with a single Open action. |
+## Machine or Door?
 
-## Resource Overview
+|                    | Machine                                              | Door                                                                    |
+| ------------------ | ---------------------------------------------------- | ----------------------------------------------------------------------- |
+| **Good for**       | Printers, saws, lab devices, workbenches             | Entrances, rooms, gates                                                 |
+| **What people do** | Start a session, work, end the session               | Tap **Unlock** or **Lock**, or just **Open**                            |
+| **What you see**   | Who used it, for how long and for which project      | Who opened or locked it, and when                                       |
+| **Extras**         | Time limits, several people at once, takeover, forms | [Unlatch and access only](resources/creating-resources.md#door-options) |
 
-The Attraccess home page shows all available resources in an overview. You can:
+## The Resources Page
 
-- Search for resources
-- Filter by groups
-- Show only your resources (introduced)
-- See resources currently in use
+Open **Resources** in the sidebar. Resources without a group are listed under **Ungrouped**, all others in the box of their [group](resources/resource-groups.md).
 
-<!-- TODO: Add screenshot of resource overview -->
+| Status             | Meaning                                                                    |
+| ------------------ | -------------------------------------------------------------------------- |
+| **Available**      | Free to use                                                                |
+| **In Use**         | Somebody is using it. **In use 1/3** means there is still room for others  |
+| **Full**           | As many people as allowed are using it                                     |
+| **In Maintenance** | Blocked until the [maintenance](resources/maintenance.md) is done          |
+| **Out of Order**   | A connected device [reports a problem](flows/node-types.md#health-changed) |
 
-## Next Steps
+- **Search** finds a resource by its name.
+- The **filter** button inside the search field narrows the list. **I am already introduced / authorized** is on at first. Turn it off to see machines you still need an introduction for.
+- The **scanner** button reads the [QR code](resources/qr-codes.md) on a machine and opens its page.
+- If you have running sessions, a banner offers **Show mine** and **End all**. **End all** skips sessions that need a form at the end; end those on the page of the resource.
 
-- [Creating Resources](resources/creating-resources.md) – Create a new resource
-- [Detail Page](resources/resource-details.md) – All information about a resource
-- [Groups](resources/resource-groups.md) – Organize resources
-- [Introductions](resources/introductions.md) – Manage access
-- [Maintenance](resources/maintenance.md) – Schedule maintenance
-- With the Reservations plugin installed (a paid add-on with the `reservations` license module), members can book resources in advance; see [Reservations](plugins/reservations/overview.md).
+## Who Sees Which Machine
+
+On a new installation, people see the machines they are introduced to and the machines that allow supervised use. People with **Update Resources** or **Manage Resource Access** see everything. You can change this in the settings:
+
+- [Machine list visibility](settings/overview.md#machine-list-visibility): which machines people see
+- [Resource activity visibility](settings/overview.md#resource-activity-visibility): who sees that a machine is in use, and by whom
+
+You can also [hide a whole group](resources/resource-groups.md#hiding-a-group) from people who are not part of it.
+
+## Permissions
+
+A [role](user-management/permissions.md) such as **Resource Manager** gives people these rights:
+
+| Permission                      | Allows                                                               |
+| ------------------------------- | -------------------------------------------------------------------- |
+| **Create Resources**            | Create resources                                                     |
+| **Update Resources**            | Change settings, documentation, groups and forms; use every resource |
+| **Delete Resources**            | Delete resources                                                     |
+| **Manage Resource Access**      | Manage introductions, introducers and maintainers                    |
+| **Manage Resource Maintenance** | Manage maintenance of every resource                                 |
+| **Export Resource Reports**     | Use the [CSV export](resources/csv-export.md)                        |
+
+## See Also
+
+- [The page of a resource](resources/resource-details.md)
+- [Reservations](plugins/reservations/overview.md): let people book machines in advance (paid add-on)

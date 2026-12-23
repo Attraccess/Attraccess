@@ -13,7 +13,9 @@ function readFile(relativePath: string): string {
       path.resolve(path.dirname(file), match[1].replace(/\.js$/, '') + '.js'),
     );
     if (file.endsWith('public/index.html')) {
-      dependencies.push(...['app.js', 'dns.js', 'prometheus.js'].map((name) => path.join(path.dirname(file), name)));
+      dependencies.push(
+        ...['app.js', 'dns.js', 'prometheus.js', 'domain.js'].map((name) => path.join(path.dirname(file), name)),
+      );
     }
     return (
       source +
@@ -73,6 +75,11 @@ describe('config-ui', () => {
       expect(content).toMatch(/COPY\s+server\.js\b/);
       expect(content).toMatch(/COPY\s+modules\//);
       expect(content).toMatch(/COPY\s+public\//);
+    });
+
+    it('should install the attraccess-passwords command', () => {
+      expect(content).toMatch(/COPY\s+bin\//);
+      expect(content).toContain('/usr/local/bin/attraccess-passwords');
     });
 
     it('should EXPOSE DNS ports 53/udp and 53/tcp', () => {
@@ -199,8 +206,8 @@ describe('config-ui', () => {
         .filter((l) => /^DNS_[A-Z_]+=/.test(l))
         .map((l) => l.split('=')[0]);
 
-      expect(dnsVars.length).toBeGreaterThan(0);
-      dnsVars.forEach((varName) => {
+      // The balena setup service provides DNS_LOCAL_DOMAIN, so it need not be in the file.
+      ['DNS_LOCAL_DOMAIN', ...dnsVars].forEach((varName) => {
         expect(dnsmasqModule).toContain(varName);
       });
     });
@@ -268,9 +275,12 @@ describe('config-ui', () => {
         'Dockerfile',
         'entrypoint.sh',
         'server.js',
+        'bin/attraccess-passwords.js',
         'public/index.html',
         'modules/dnsmasq.js',
         'modules/prometheus.js',
+        'modules/hetzner.js',
+        'modules/proxy.js',
       ].forEach((f) => {
         expect(fileExists(`tools/config-ui/${f}`)).toBe(true);
       });
@@ -281,6 +291,10 @@ describe('config-ui', () => {
       expect(fileExists('tools/config-ui/package-lock.json')).toBe(false);
       expect(fileExists('tools/config-ui/node_modules')).toBe(false);
     });
+  });
+
+  it('replaces the separate Hetzner DNS updater', () => {
+    expect(fileExists('tools/hetzner-dns-updater')).toBe(false);
   });
 
   describe('orphaned dns-server tool has been removed', () => {

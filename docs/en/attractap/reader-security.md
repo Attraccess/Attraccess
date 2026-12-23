@@ -1,233 +1,203 @@
-# Reader Security (Secure Boot keys)
+# Reader Security
 
-<!-- llms-description: How to secure Attractap Touch V2 readers over the network so they only run firmware signed with your own keys, with key backup, restore and the protection's limits. -->
+<!-- llms-description: Who should secure an Attractap reader with Secure Boot and who should not, what it costs, and how to create the keys and secure a reader step by step. -->
 
-Attractap Touch V2 readers can be **secured**: afterwards they only accept firmware signed by _your_
-installation, and their flash and settings storage are encrypted. This page covers the keys your
-installation needs for that, how to secure a reader over the network, and what a secured reader does and
-does not protect against.
+A reader hangs in the open, next to a machine or even outside at a door. Somebody who is alone with it for long enough can open it and install software of their own. **Securing** prevents exactly that: a secured reader only runs software from your own Attraccess server.
 
-> **Availability:** the **Secure this reader** button appears only for reader variants whose secure
-> firmware has been verified on real hardware. Until then the button is hidden and readers stay as they
-> are; the keys can already be created and backed up.
+**Most workshops don't need this.** It is meant for doors and machines where a break-in would do serious harm, and it has a price: it is permanent, and you have to look after its keys for years.
 
-## Reader identity and the Secured status
+## Do I need this?
 
-A reader's identity is the P-256 key it creates itself and that your installation trusts once an admin
-has [paired](attractap/pairing.md) it. On a reader running a secure build, flash encryption and NVS
-encryption protect that key.
+With a **normal** reader they have tampered with, somebody could:
 
-A secure reader reports its security settings (eFuses) each time it connects, and the **Pairing** tab of
-the reader editor shows **Secured** or **Not secured** with the settings that do not match (see
-[Secure readers](attractap/pairing.md#secure-readers)). **Secured** also needs the fingerprints of the reader's Secure Boot keys, which the server records while
-it secures the reader (see [Secure a reader](#secure-a-reader)). A reader that runs a secure build without
-that, for example a device-lab reader, shows **Not secured**.
+- read your Wi-Fi password and the key the reader signs in with
+- start a machine or open a door of this reader in the name of the person who holds up a card
+- copy cards that are registered or deleted at this reader
 
-The reader list and the reader editor show these chips:
+A **secured** reader prevents all of this.
 
-| Chip                                    | Meaning                                                                                                                   |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| **Secured**                             | The last security report matched the release secure profile and the Secure Boot keys this installation recorded.          |
-| **Lab key (not secured)**               | The reader runs a device-lab build signed with the public lab keys. Anyone can sign firmware for it; it is never secured. |
-| Conversion step (e.g. **Transferring**) | A **Secure this reader** run is in progress for this reader.                                                              |
+Even a tampered reader can't copy a secure card that is only used to sign in, and it never reaches machines that don't belong to it.
 
-Open **Settings → Reader security** (permission `system.settings.manage`).
+```mermaid
+flowchart TD
+  accTitle: Should I secure this reader
+  harm{Would a break-in at this door or machine do serious harm?} -- No --> normal[Normal reader is enough]
+  harm -- Yes --> seen{Can somebody work on the reader unnoticed?}
+  seen -- No --> normal
+  seen -- Yes --> keys{Will somebody look after the keys for years?}
+  keys -- Yes --> secure[Secure the reader]
+  keys -- No --> move[Better move the reader to where people see it]
+```
+
+| Your situation                                                                               | Our advice                                                                                                                                                            |
+| -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Makerspace, school or club where people know each other and the readers hang in the workshop | **Don't secure.** The effort and the risk are bigger than the gain.                                                                                                   |
+| Reader outside or in an empty corridor, at the door to expensive equipment                   | **Consider it.** First see whether the reader can hang somewhere else.                                                                                                |
+| Hazardous substances, a server room, or rules that demand protection against tampering       | **Secure.** Also protect the door, the lock and its cables: securing the reader does nothing for them.                                                                |
+| You only worry about cards being copied during registration                                  | **Don't secure.** Only allow [registration at a reader you can see](attractap/rfid-cards.md#which-readers-may-enroll-and-reset-cards), for example at the front desk. |
+
+**What it costs you:**
+
+- **There is no way back.** A secured reader stays secured, and it stays with your installation. You can't sell it on or lend it out.
+- **You must not lose the keys.** Without them the reader never gets an update again.
+- **Repairs get harder.** Installing the firmware over USB no longer works.
+- **It can go wrong.** If the power fails at the wrong moment while you secure it, the reader may be broken for good.
+
+**Not every reader can be secured.** Open its settings and the **Pairing** tab: if there is no button **Secure this reader**, this version of Attraccess can't secure it.
+
+More about the right amount of protection: [How much security do you need?](best-practices/security.md)
+
+## How it works
+
+```mermaid
+flowchart LR
+  accTitle: What Secure Boot means
+  own[Update from your server, with your seal] --> check{Reader checks the seal}
+  foreign[Other software, without your seal] --> check
+  check -- Right seal --> run[Reader starts]
+  check -- No or wrong seal --> stop[Reader does not start it]
+```
+
+The "seal" is a digital signature. Your server makes it with the **signing key**; the reader has the matching lock burned in **forever**. Everything stored on a secured reader is encrypted as well.
+
+> [!WARNING]
+> **Securing a reader cannot be undone.** If you later lose all your keys, the reader never gets an update again. Read this page to the end before you begin.
+
+Every [paired](attractap/pairing.md) reader already talks to the server encrypted, secured or not.
 
 ## The two keys
 
-| Key              | Purpose                                                                                                                                                               |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Signing key**  | Signs the firmware your readers accept. The server holds it, encrypted with a key derived from `AUTH_SESSION_SECRET`.                                                 |
-| **Recovery key** | A spare that every secured reader also trusts. You download it once, keep it offline, and prove you have it. The server then deletes its own copy of the private key. |
-
-Both are RSA-3072 keys. The page only ever shows their fingerprints.
+| Key              | What it is for                                                       | Where it is                                                  |
+| ---------------- | -------------------------------------------------------------------- | ------------------------------------------------------------ |
+| **Signing key**  | Seals the updates for your readers                                   | On your server, and in the backup you download               |
+| **Recovery key** | The spare. Every secured reader trusts it, too, in case of emergency | **Only with you.** The server deletes its copy after a check |
 
 ## Set up
 
-1. Click **Create keys**. The status becomes _Keys created, recovery check pending_.
-2. Click **Download recovery key**, choose a passphrase of at least 12 characters (entered twice) and
-   store the file and the passphrase safely. You can repeat the download until the check has passed.
-3. Click **Check recovery key**, upload the file and enter the passphrase. If it matches, the server
-   deletes its copy of the recovery private key and the status becomes **Ready**.
+Open **Settings** > **Reader security**. You need the permission **Manage System Settings**.
 
-No reader can be secured before step 3 has passed. The server enforces this, not only the page.
+![The keys with their status and the buttons for the recovery key](../../_media/app/en/attractap-security-keys.webp)
+
+1. Click **Create keys**.
+2. Click **Download recovery key** and choose a passphrase of at least 12 characters.
+3. Store the file and the passphrase safely, **not on the server**: for example on a USB stick in a safe.
+4. Click **Check recovery key**, choose the file and enter the passphrase. The status becomes **Ready**.
+5. Click **Download signing key backup** and store it just as safely.
+
+No reader can be secured before step 4 has worked.
 
 ## Back up
 
-- **Download signing key backup** is available as soon as keys exist. It asks for a passphrase of at least
-  12 characters (entered twice), just like the recovery key. Keep the file and its passphrase.
-- Also back up `AUTH_SESSION_SECRET` (without it the stored keys cannot be decrypted), the database, and
-  the recovery key file with its passphrase.
-- Database backups taken before the recovery check still contain the recovery private key, encrypted
-  with `AUTH_SESSION_SECRET`. Protect them like the recovery file.
+Keep all of these. Store the two key files apart from each other. Each file is useless without its passphrase.
 
-> **Warning:** The server's signing key is lost when the database or `AUTH_SESSION_SECRET` is lost. If
-> that happens and you also have neither a signing key backup nor the recovery key, secured readers can
-> never be updated again.
+- the **recovery key** and its passphrase
+- the **signing key backup** and its passphrase
+- the **database** and the **storage folder** with the [main secret](settings/security.md#main-secret), always together
 
-The downloaded files are encrypted PKCS#8 PEM files. `openssl` reads them with the passphrase.
-`espsecure` cannot read encrypted keys, so decrypt a temporary copy first, for example to sign an
-emergency firmware image with the recovery key (esptool 5.x syntax; older versions use
-`espsecure.py sign_data`):
+> [!WARNING]
+> If the database or the main secret is lost, the signing key on the server is lost, too. If you then have neither the signing key backup nor the recovery key, **your secured readers can never be updated again**.
 
-```bash
-umask 077                                    # the unencrypted copy is readable by you only
-openssl pkey -in attraccess-recovery-key.pem -out /dev/shm/recovery-key-plain.pem   # asks for the passphrase
-espsecure sign-data --version 2 --keyfile /dev/shm/recovery-key-plain.pem --output app-signed.bin app.bin
-rm /dev/shm/recovery-key-plain.pem           # /dev/shm is in memory, so nothing reaches the disk
-```
+Backups of the database from **before** the recovery check still contain the recovery key, encrypted. Protect them just as well.
 
 ## Restore
 
-**Restore** accepts a signing key backup or the recovery file, each with its passphrase, as downloaded
-from this page (unencrypted key files and the public device-lab keys are rejected). It is only available
-when this installation has no usable signing key (none, or one that can no longer be decrypted because
-`AUTH_SESSION_SECRET` changed), or when no reader is secured with the current one. When keys exist, a
-restore replaces the current signing key. If readers are secured with a key that can no longer be
-decrypted, only a key those readers trust is accepted (the signing key backup or the recovery file).
+**Restore** brings back the signing key, from the signing key backup or from the recovery key. It is only available if the server has no usable signing key, or if no reader is secured with the current one.
 
-After restoring from the **recovery file**, that key becomes the signing key (the readers trust it as
-their second key) and a **fresh recovery key** is created. The status shows _Restored, recovery check
-pending_ until the new recovery key has passed the check; no new reader can be secured before that.
+- **From the signing key backup:** everything is as before.
+- **From the recovery key:** it becomes the new signing key, and you get a **new** recovery key. Download and check it as in the setup; only then can you secure more readers.
 
-Restoring a **signing key backup** replaces only the signing key; the recovery key and its status stay as
-they are. On an installation without a usable recovery key, a fresh one is created that has to pass the
-check. Restoring a key that already is the signing key is rejected, and so is the recovery file
-restored as a signing key backup.
-
-**Regenerate keys** replaces both keys, so recovery files and backups of the old keys stop being useful.
-It is only possible while no reader has this installation's keys burned in.
+**Regenerate keys** replaces both keys. Old backups are then worthless. This is only possible as long as no reader is secured with them.
 
 ## Secure a reader
 
-Securing turns a paired reader running the regular (plain) firmware into a secured reader, over the
-network, without opening it. The reader keeps its pairing and its settings.
+The reader keeps its name, pairing and settings.
 
 ### Before you start
 
-The **Secure this reader** button is in the **Pairing** tab of the reader editor, in the security area. It
-is disabled, with a tooltip naming the reason, unless all of these hold:
-
-- You have the permission `system.settings.manage`.
-- The keys are **Ready**: the recovery key check has passed (the server enforces this).
+- The keys are **Ready**, and you have [backed up everything](#back-up).
 - The reader is paired and online.
-- The reader's firmware supports securing (update it first if the tooltip says it does not).
-- The reader runs a release build of a regular variant: not a development, demo, debug or lab build.
-- No other reader is being secured right now. An installation secures one reader at a time.
+- Its power supply is reliable, and **nobody unplugs it** until it is done.
+- No other reader is being secured at the moment.
 
-Also make sure that:
-
-- the reader has a reliable power supply for the whole run, and nobody unplugs it;
-- you have a **signing key backup** and the **recovery key** with their passphrases, plus backups of the
-  database and `AUTH_SESSION_SECRET` (see [Back up](#back-up)). Without them a secured reader may never be
-  updated again.
+If something is missing, the button is grey and says what.
 
 ### Steps
 
-1. Click **Secure this reader**. A warning explains the risks: the two short periods in which a power
-   loss can make the reader unusable, that the reader must stay powered, that it cannot be flashed from a
-   browser or over USB afterwards, that it only accepts updates signed by this installation, and that
-   moving it to another installation is not supported. It also reminds you to keep your key backups.
-2. Type the reader's name to confirm.
-3. Click **Run preflight**. The server asks the reader for a preflight report and shows the result as a
-   list: chip, flash size, partition table, unused key blocks, Secure Boot and flash encryption still
-   off, free memory, variant and firmware profile. Nothing is changed on the reader yet. If a check
-   fails, the run cannot start.
-4. Click **Start**. The progress view refreshes about every 2 seconds and shows the current step and the
-   transfer percentage.
+1. Open the settings of the reader and there the **Pairing** tab.
+2. Click **Secure this reader** and read the warning.
+3. Type the name of the reader and click **Run preflight**. This only checks; nothing changes yet.
+4. If all checks are fine, click **Start**.
+5. Wait for **Secured**. The page shows every step.
 
-The run goes through these steps:
-
-| Step                   | What happens                                                                                                                                                                                                                                     |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Preflight**          | The reader reports its hardware and security settings; the server checks them.                                                                                                                                                                   |
-| **Transferring**       | The reader downloads the secure firmware and bootloader, signed by this installation, keeps a backup of its pairing and settings, and checks both signatures.                                                                                    |
-| **Keys burned**        | The server has recorded the fingerprints of the signing and recovery key. The reader writes them permanently into its eFuses and reports what it wrote back. It then makes the old firmware unbootable, writes the new bootloader and checks it. |
-| **Bootloader written** | The reader has reported the new bootloader as written and restarts into it.                                                                                                                                                                      |
-| **Encrypting**         | The new bootloader turns on Secure Boot and encrypts the flash. The reader is offline during this step.                                                                                                                                          |
-| **Migrating**          | The secure firmware encrypts the settings storage, restores the pairing and settings from the backup, checks them, deletes the backup and locks the eFuse read protection.                                                                       |
-| **Secured**            | The reader reconnects and its security report passes the check.                                                                                                                                                                                  |
-
-The server records the key fingerprints _before_ it tells the reader to write them, and it stores the
-reader's read-back before it continues. If the reader reports different values, the run stops with
-_Key mismatch_.
+```mermaid
+flowchart TD
+  accTitle: When you may interrupt the process
+  a[Preflight and Transferring] --> b[Keys burned]
+  b -- No way back from here --> c[Bootloader written, Encrypting, Migrating]
+  c --> d[Secured]
+  a -. Cancel is possible .-> stop[Reader stays as it was]
+```
 
 ### Don't unplug: the two critical windows
 
-There are two periods in which losing power can leave the reader unusable. The reader shows a full-screen
-**Don't unplug** notice before each of them; once it restarts into the new bootloader its screen stays dark until
-encryption and migration are done. The progress view shows a **Don't unplug** banner from _Keys burned_
-until the end of _Migrating_:
+> [!WARNING]
+> If the reader loses power in one of these moments, it can be **broken for good**. The page and the reader say **Don't unplug**.
+>
+> 1. **While the bootloader is being written** (the step still says **Keys burned**)
+> 2. **While the memory is being encrypted** (**Encrypting** and **Migrating**). The screen may stay dark meanwhile, for a few minutes.
 
-1. **Writing the bootloader** (while the step still reads _Keys burned_): about _N_ seconds (to be
-   measured).
-2. **Turning on Secure Boot and encrypting the flash** (_Encrypting_, and _Migrating_ right after it):
-   about _N_ minutes (to be measured).
+At all other times an interruption does no harm. The process waits and continues when the reader is back.
 
-Outside these windows an interruption is harmless: the run pauses and continues when the reader is back.
+### If something goes wrong
 
-### Cancel, failure and retry
-
-- **Cancel** is possible until the keys are burned (_Preflight_ and _Transferring_). The reader deletes
-  what it downloaded and keeps running its current firmware.
-- **Going offline** before the bootloader is written only pauses the run. When the reader reconnects, it
-  continues where it stopped, for example at the same transfer offset.
-- **Failed** shows the reason, for example a failed preflight, a failed signature check, a refused or
-  mismatching key write, or a failed security check after the conversion. **Retry** is offered when it is
-  safe: if the run failed before the bootloader was written. After the keys are burned a retry checks the
-  downloaded firmware again and continues from there.
-- **Interrupted** means the reader has been offline for more than 15 minutes after the bootloader was
-  written and is not secured yet. It may have lost power in a critical window. Bring it back online; if it
-  reconnects, the run continues from what the reader reports. If it does not, it probably needs to be
-  replaced.
+| You see                    | What to do                                                                                                                                                               |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| You have changed your mind | **Cancel** works until the keys are burned. The reader keeps running as before.                                                                                          |
+| **Failed**                 | Read the reason. If **Retry** is there, you can safely try again.                                                                                                        |
+| **Interrupted**            | The reader has been away for more than 15 minutes in the second half. Switch it on again; if it connects, the process continues. If not, it probably has to be replaced. |
 
 ### After securing
 
-- The reader only runs firmware signed by this installation. Updates arrive over the network as usual;
-  the server signs each update for this reader and never offers one with a lower security version than the
-  reader already has.
-- The reader can no longer be flashed from the browser flasher or over USB, and it has no USB console.
-- If the server holds no key the reader trusts (for example after losing the database without a backup),
-  the reader editor shows **No signing key for this reader** and the reader gets no more updates. Restore
-  the signing key backup or the recovery file (see [Restore](#restore)).
-- You can let only secured readers enroll and reset cards: choose **Only secured readers** under
-  **Settings → RFID card enrollment** (see [RFID cards](attractap/rfid-cards.md#which-readers-may-enroll-and-reset-cards)).
-- A secured reader belongs to this installation. Moving it, or the keys, to another installation is not
-  supported. Removing its pairing does not undo securing; it can be paired again to the same installation.
+What changes **forever**:
+
+- The reader only accepts updates from **your** installation. They still arrive by themselves.
+- It can no longer be flashed or set up over USB.
+- It cannot be moved to another Attraccess installation. Removing the pairing does not change that.
+
+If a reader shows **No signing key for this reader**, it gets no more updates. [Restore](#restore) the signing key.
+
+You can now allow only secured readers to write cards: [Which readers may enroll and reset cards](attractap/rfid-cards.md#which-readers-may-enroll-and-reset-cards).
+
+## Reader identity and the Secured status
+
+Each time it connects, a secured reader reports its security settings. The server compares them and shows the result in the list of readers and in the **Pairing** tab:
+
+| Shown                     | Meaning                                                                                                    |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| **Secured**               | Everything matches, and the reader has your keys.                                                          |
+| **Not secured**           | Something does not match. The **Pairing** tab lists what.                                                  |
+| **Lab key (not secured)** | The reader runs software for developers. Anybody can make updates for it. Don't use it in daily operation. |
+| Nothing                   | A normal reader without this extra protection.                                                             |
 
 ## Setup over Bluetooth
 
-Readers accept their PIN, Wi-Fi and server address over Bluetooth ([Attractap Setup](attractap/setup.md#set-up-over-bluetooth)),
-and secured readers do too, as secured readers have no USB setup:
+A new reader can be [set up over Bluetooth](attractap/setup.md#set-up-over-bluetooth). This is how it is protected:
 
-- Only while the reader is **not paired**: a paired reader never opens the Bluetooth setup.
-- Only over an **encrypted** link (Bluetooth LE Secure Connections). Every setup window uses a new Bluetooth
-  address and stores no pairing: a computer pairs anew for every window.
-- With the **same PIN rules** as over USB: once a PIN is set, every change needs it.
-- After **5 wrong PINs** the reader refuses every command that needs the PIN, also the right one, until someone
-  at the device resets it: unplug it briefly, or, on a Touch, press **Bluetooth setup** once the window has closed.
-  The reader's own restarts keep the count.
-- A secured reader still has **no USB configurator**: its USB console stays off.
+- Only a reader that is **not paired** opens this setup, for 10 minutes. A paired one never does.
+- The connection is encrypted.
+- Once a PIN is set, nobody can change anything without it. After **5 wrong PINs** the reader refuses even the right one, until you unplug it briefly or tap **Bluetooth setup** on it again.
 
-Because an unpaired reader opens the setup by itself for 10 minutes after it starts, anyone in Bluetooth range
-during that time can configure it as long as no PIN is set, and nobody can without the PIN once it is set. On a
-Touch that is no more than its on-screen settings already allow; a Lite or a secured reader, which needed a cable
-or had no setup at all before, can now be configured from nearby. Set the PIN first. It never applies to a paired
-reader. A reader that someone set up this way still cannot do anything
-until an admin approves its pairing in Attraccess: approve only the reader you expect (compare its code or
-colour pattern).
+> [!WARNING]
+> As long as **no PIN** is set, everybody nearby can set up the reader during these 10 minutes. So set the PIN first. Such a reader can still do nothing until you approve it: only approve a reader whose code or colours you have compared yourself.
 
 ## Attacker model and limits
 
-Securing a reader protects against an attacker who can open the case and work on the reader with ordinary
-tools for up to about 7 days and a budget of about EUR 1,000: such an attacker should not be able to run
-their own firmware on it, read its pairing key or settings from the flash, or make it pass as secured.
+Securing protects against somebody who takes a reader home, opens it and works on it with common tools, for about a week and with about 1,000 euros. They should not be able to run their own software on it, read its keys, or pass it off as secured.
 
-What it does not claim:
+It does **not** protect against:
 
-- No protection against fault injection (glitching), side-channel or invasive attacks on the chip. This
-  includes Espressif advisory AR2026-005.
-- The security report is the reader's own statement, read by its firmware. It is not remote attestation:
-  a reader whose firmware was replaced by one of the attacks above could report anything.
-- Key revocation and rotation for already-secured readers are not supported yet.
-- A secured reader cannot be moved to another installation.
+- attacks on the chip itself with special equipment, for example deliberate faults in its power supply. This includes the manufacturer's advisory AR2026-005.
+- a reader that lies. The status comes from the reader itself. If its software was replaced by such an attack, it can report anything.
+- stolen keys. The keys in a secured reader cannot be changed or revoked.
+
+Technical details: [Attractap internals](developer/attractap-internals.md).

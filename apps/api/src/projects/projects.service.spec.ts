@@ -278,6 +278,18 @@ describe('ProjectsService', () => {
       });
     });
 
+    it('keeps the current logo when the new one is refused', async () => {
+      fixture.projectAccessService.ensureOwner.mockResolvedValueOnce(project({ id: 3, logo: 'old.png' }));
+      fixture.fileStorageService.saveFile.mockRejectedValueOnce(new Error('refused'));
+      fixture.fileStorageService.deleteFile.mockClear();
+
+      await expect(
+        fixture.service.updateOne(1, 3, { logo: Buffer.from('n') as unknown as FileUpload } as UpdateProjectDto),
+      ).rejects.toThrow('refused');
+
+      expect(fixture.fileStorageService.deleteFile).not.toHaveBeenCalled();
+    });
+
     it('records an update when its only project save succeeds', async () => {
       const payload = { name: 'New', logo: Buffer.from('n') as unknown as FileUpload } as UpdateProjectDto;
       fixture.projectAccessService.ensureOwner.mockResolvedValueOnce(

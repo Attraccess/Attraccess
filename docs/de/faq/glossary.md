@@ -1,50 +1,69 @@
 # Glossar
 
-<!-- llms-description: Glossar zentraler Begriffe der Attraccess-Dokumentation zu Allgemeinem, Hardware, Protokollen und Web. -->
+<!-- llms-description: Alle Begriffe, die Ihnen in Attraccess und seiner Dokumentation begegnen, in ein bis zwei einfachen Sätzen erklärt. -->
 
-Dieses Glossar erklärt wichtige Begriffe, die in der Attraccess-Dokumentation verwendet werden.
+Alle Begriffe in ein bis zwei Sätzen.
 
-## Allgemeine Begriffe
+## Maschinen und Personen
 
-| Begriff             | Beschreibung                                                                                                                                                                                                                                                             |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Ressource**       | Eine Maschine, ein Werkzeug, ein Gerät oder eine Tür, die in Attraccess verwaltet wird. Ressourcen können gebucht, nachverfolgt und zugangsgesteuert werden.                                                                                                             |
-| **Einweisung**      | Eine Sicherheitsunterweisung, die einem Benutzer die Erlaubnis zur Nutzung einer bestimmten Ressource erteilt. Einweisungen werden typischerweise persönlich an der Maschine durchgeführt.                                                                               |
-| **Einweiser**       | Eine Person, die berechtigt ist, Einweisungen für eine Ressource zu erteilen. Einweiser bestätigen, dass ein Benutzer eine Sicherheitsunterweisung erhalten hat und die Maschine sicher bedienen kann. Sie können außerdem die Maschine steuern und Wartungen verwalten. |
-| **Wartender**       | Eine Person, die eine Ressource steuern und deren Wartung verwalten kann, jedoch keine Einweisungen für andere Benutzer erteilen darf. Geeignet für Personen, die eine Maschine warten, ohne über den Zugang anderer zu entscheiden.                                     |
-| **Beaufsichtigung** | Ein Nutzungsmodus, bei dem ein Benutzer eine Ressource startet und nutzt, während eine qualifizierte Aufsicht anwesend ist. Je nach Ressourceneinstellung kann Beaufsichtigung optional für nicht eingewiesene Benutzer oder für jede Sitzung erforderlich sein.         |
-| **Aufsicht**        | Ein Einweiser für die Ressource, der eine beaufsichtigte Nutzungssitzung bestätigt und beaufsichtigt. Ein Wartender oder Ressourcenverwalter darf nur beaufsichtigen, wenn er zusätzlich Einweiser ist.                                                                  |
-| **Nutzungssitzung** | Ein aufgezeichneter Zeitraum, in dem ein Benutzer eine Ressource aktiv nutzt. Sitzungen haben eine Start- und Endzeit.                                                                                                                                                   |
-| **Flow**            | Ein visueller Automatisierungsablauf, der im Flow-Editor erstellt wird. Flows verbinden Auslöser, Aktionen und Bedingungen, um Aufgaben zu automatisieren.                                                                                                               |
-| **Projekt**         | Eine Möglichkeit, Arbeit und Teamzusammenarbeit zu organisieren. Nutzungssitzungen können zur Nachverfolgung mit Projekten verknüpft werden.                                                                                                                             |
+| Begriff                           | Bedeutung                                                                                                               |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| **Ressource**                     | Eine Maschine, ein Werkzeug, ein Arbeitsplatz oder eine Tür in Attraccess                                               |
+| **Ressourcengruppe**              | Mehrere Ressourcen, die zusammengehören. Eine Einweisung kann für die ganze Gruppe gelten                               |
+| **Sitzung** (Nutzungssitzung)     | Die Zeit vom Starten bis zum Beenden einer Maschine. Attraccess hält sie fest                                           |
+| **Einweisung**                    | Jemand hat Ihnen gezeigt, wie Sie eine Maschine sicher benutzen. Danach dürfen Sie sie starten                          |
+| **Einweiser**                     | Gibt Einweisungen für eine Maschine, beaufsichtigt andere und darf sie in Wartung nehmen                                |
+| **Wartender**                     | Kümmert sich um eine Maschine: darf sie benutzen, anhalten und in Wartung nehmen, gibt aber keine Einweisungen          |
+| **Ressourcenverwalter**           | Administrator für Maschinen: legt sie an und ändert ihre Einstellungen                                                  |
+| **Beaufsichtigung**, **Aufsicht** | Sie benutzen eine Maschine, während ein Einweiser bei Ihnen ist. Er ist dann Ihre Aufsicht                              |
+| **Nachschulung**                  | Eine Einweisung, die wiederholt werden muss, weil sie zu alt ist oder Sie die Maschine lange nicht benutzt haben        |
+| **Übernahme**                     | Sie beenden die laufende Sitzung einer anderen Person und starten Ihre eigene. Nur manche Maschinen erlauben das        |
+| **Wartung**                       | Die Maschine wird gepflegt oder repariert. Solange kann niemand sie starten                                             |
+| **Reservierung**                  | Sie buchen eine Maschine für eine bestimmte Zeit. Braucht das [Plugin Reservierungen](plugins/reservations/overview.md) |
+| **Formular**                      | Fragen, die eine Maschine beim Starten oder Beenden einer Sitzung stellt                                                |
+| **Projekt**                       | Arbeit, die zusammengehört, allein oder im Team. Sie können Sitzungen darauf buchen                                     |
+| **Guthaben**                      | Ihr Geld in Attraccess. Kostenpflichtige Sitzungen werden davon abgezogen                                               |
+| **Rolle**                         | Ein Bündel von Berechtigungen, zum Beispiel für Administratoren                                                         |
 
-## Hardware
+## Karten und Geräte
 
-| Begriff       | Beschreibung                                                                                                                                                                   |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Attractap** | Die RFID-Kartenleser-Hardware, die mit Attraccess verwendet wird. Sie basiert auf dem ESP32-Mikrocontroller und liest RFID-Karten, um Benutzer an Maschinen zu identifizieren. |
-| **RFID**      | Radio Frequency Identification – eine Technologie, die Funkwellen zur kontaktlosen Identifikation von Karten und Tags nutzt, etwa den Karten für Attractap.                    |
+| Begriff                  | Bedeutung                                                                                                                                     |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| **RFID-Karte**           | Eine Karte, die ein Leser ohne Berührung erkennt, wenn Sie sie davorhalten                                                                    |
+| **Leser**, **Attractap** | Das Gerät neben einer Maschine oder Tür, das Ihre Karte liest. Attractap heißen die Leser von Attraccess                                      |
+| **Gerät**                | Alles, was Attraccess auslesen oder schalten kann: eine Steckdose, ein Schloss, ein Zähler, ein Computer. Siehe [Geräte](devices/overview.md) |
+| **Flow**                 | Ein automatischer Ablauf, zum Beispiel „wenn eine Sitzung beginnt, schalte die Steckdose ein“. Siehe [Flows](flows/overview.md)               |
+| **Steuerung (SPS)**      | Ein Industriecomputer, der Maschinen steuert, zum Beispiel von [WAGO](plugins/wago/overview.md)                                               |
+| **MQTT**                 | Ein verbreiteter Weg, auf dem Geräte kurze Nachrichten austauschen                                                                            |
 
-## Protokolle & Standards
+## Anmeldung
 
-| Begriff      | Beschreibung                                                                                                                                                                                                                                                      |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **MQTT**     | Message Queuing Telemetry Transport – ein leichtgewichtiges Nachrichtenprotokoll, das häufig für IoT-Geräte (Internet der Dinge) verwendet wird. Attraccess nutzt MQTT zur Kommunikation mit Hardware und Automatisierungssystemen.                               |
-| **Gerät**    | Alles außerhalb von Attraccess, auf das Flows reagieren, das sie lesen oder steuern können: eine Steckdose, ein Schloss, ein Zähler, ein PC, eine Steuerung. Siehe [Geräte](devices/overview.md).                                                                 |
-| **SSO**      | Single Sign-On (Einmalanmeldung) – ein Mechanismus, der es Benutzern ermöglicht, sich einmalig bei einem zentralen Identitätsanbieter anzumelden und auf mehrere Anwendungen zuzugreifen, ohne sich erneut anmelden zu müssen.                                    |
-| **OIDC**     | OpenID Connect – ein Authentifizierungsprotokoll, das auf OAuth 2.0 aufbaut. Es ist eine der von Attraccess unterstützten SSO-Methoden.                                                                                                                           |
-| **SAML**     | Security Assertion Markup Language – ein XML-basierter Standard zum Austausch von Authentifizierungsdaten zwischen einem Identitätsanbieter und einem Dienstanbieter. Es ist eine der von Attraccess unterstützten SSO-Methoden.                                  |
-| **TOTP**     | Time-based One-Time Password (zeitbasiertes Einmalpasswort) – ein Algorithmus, der einen temporären Code (typischerweise sechs Ziffern) erzeugt, der sich alle 30 Sekunden ändert. Wird für Zwei-Faktor-Authentifizierung (2FA) mit Authenticator-Apps verwendet. |
-| **REST-API** | Representational State Transfer Application Programming Interface – die Webschnittstelle, über die Attraccess seine Funktionalität für den programmatischen Zugriff bereitstellt.                                                                                 |
-| **OpenAPI**  | Ein Spezifikationsformat zur Beschreibung von REST-APIs. Attraccess verwendet OpenAPI (Swagger) zur Dokumentation seiner API-Endpunkte.                                                                                                                           |
+| Begriff                                 | Bedeutung                                                                                                          |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| **Zwei-Faktor-Authentifizierung (2FA)** | Zum Anmelden brauchen Sie neben dem Passwort einen Code von Ihrem Smartphone                                       |
+| **Authenticator-App**                   | Eine App auf Ihrem Smartphone, die diesen Code anzeigt, alle 30 Sekunden einen neuen. Das Verfahren heißt **TOTP** |
+| **Wiederherstellungscode**              | Ein Code für den Notfall, der die App einmal ersetzt                                                               |
+| **Passkey**                             | Anmelden mit Fingerabdruck, Gesicht oder Passwortmanager statt mit einem Passwort                                  |
+| **SSO** (Single Sign-on)                | Sie melden sich mit dem Konto Ihrer Firma oder Hochschule an                                                       |
+| **Identitätsanbieter**                  | Der Dienst, der diese Konten verwaltet, zum Beispiel Microsoft Entra ID oder Keycloak                              |
+| **OIDC**, **SAML**                      | Die zwei Sprachen, in denen Attraccess mit einem Identitätsanbieter spricht                                        |
 
-## Web & Mobil
+## Die App und ihr Betrieb
 
-| Begriff | Beschreibung                                                                                                                                                        |
-| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **PWA** | Progressive Web App – eine Webanwendung, die auf dem Startbildschirm eines Geräts installiert und wie eine native App genutzt werden kann. Attraccess ist eine PWA. |
+| Begriff             | Bedeutung                                                                                                                                           |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Dashboard**       | Ihre persönliche Startseite aus Kacheln                                                                                                             |
+| **Widget**          | Eine Kachel auf dem Dashboard, die etwas live zeigt, zum Beispiel Ihre Nachrichten                                                                  |
+| **Push**            | Eine Mitteilung, die auf Ihrem Smartphone oder Computer erscheint, auch wenn Attraccess geschlossen ist                                             |
+| **PWA**             | Eine Webseite, die Sie auf den Startbildschirm legen und wie eine App benutzen. Attraccess ist eine. Siehe [Mobile Nutzung](end-user/mobile-pwa.md) |
+| **Plugin**          | Eine Erweiterung, die Attraccess neue Funktionen gibt                                                                                               |
+| **Lizenzschlüssel** | Ein Text, der Funktionen von Attraccess freischaltet. Siehe [Lizenzierung](getting-started/overview.md#lizenzierung)                                |
+| **Audit-Protokoll** | Eine Liste, wer wann welche wichtige Einstellung geändert hat                                                                                       |
+| **Docker**          | Software, die fertige Programme in „Containern“ ausführt. Damit wird Attraccess installiert                                                         |
+| **API**             | Der Weg, auf dem andere Programme mit Attraccess sprechen. **OpenAPI** ist das Format, in dem er beschrieben ist                                    |
+| **MCP**             | Ein Standard, mit dem KI-Assistenten Attraccess für Sie bedienen können. Siehe [KI-Clients](developer/mcp.md)                                       |
 
 ## Siehe auch
 
-- [Häufige Probleme](faq/common-issues.md) – Fehlerbehebung
-- [Überblick](getting-started/overview.md) – Was ist Attraccess?
+- [Häufige Probleme](faq/common-issues.md)
+- [Überblick](getting-started/overview.md)

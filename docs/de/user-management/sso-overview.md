@@ -1,77 +1,100 @@
-# Single Sign-On (SSO)
+# Single Sign-on (SSO)
 
-<!-- llms-description: Überblick über Single Sign-On mit OIDC und SAML: Voraussetzungen, Anbieter, automatische Erkennung, Berechtigungszuordnung und Kontoverknüpfung. -->
+<!-- llms-description: Wie sich Personen per OIDC oder SAML mit dem Konto ihrer Organisation anmelden, Gruppen zu Rollen werden, bestehende Konten verknüpft und alle abgemeldet werden. -->
 
-Attraccess unterstützt Single Sign-On (SSO) über zwei Protokolle: **OpenID Connect (OIDC)** und **SAML**. Damit können sich Ihre Benutzer mit ihrem bestehenden Organisationskonto anmelden.
+Mit Single Sign-on nutzen Personen das Konto, das sie bei Ihrer Organisation schon haben, etwa an der Hochschule oder im Unternehmen. Sie brauchen kein zusätzliches Passwort für Attraccess, und Sie müssen keine Konten von Hand anlegen.
 
-## Voraussetzungen
+Das lohnt sich, wenn Ihre Organisation schon so einen Anmeldedienst hat. Für einen Verein oder kleinen Makerspace machen [Einladungen](user-management/creating-users.md) viel weniger Arbeit.
 
-- [HTTPS muss konfiguriert sein](installation/ssl-setup.md) (SSO-Anbieter erfordern sichere Verbindungen)
-- SSO-Modul muss in Ihrer Lizenz enthalten sein
-- Berechtigung **Systemkonfiguration verwalten**
+![Anmeldeseite mit einer Schaltfläche für das Konto der Organisation](../../_media/app/de/sso-login.webp)
 
-## Unterstützte Protokolle
+## So funktioniert es
 
-| Protokoll | Anwendungsfall                        | Beispiel-Anbieter                               |
-| --------- | ------------------------------------- | ----------------------------------------------- |
-| **OIDC**  | Moderne Webanwendungen                | Authentik, Keycloak, Azure AD, Google Workspace |
-| **SAML**  | Unternehmen und Bildungseinrichtungen | Authentik, Keycloak, Azure AD, Shibboleth       |
+```mermaid
+sequenceDiagram
+  accTitle: Anmeldung mit Single Sign-on
+  participant P as Person
+  participant A as Attraccess
+  participant S as Anmeldedienst
+  P->>A: Klickt auf „Anmelden mit ...“
+  A->>S: Schickt die Person dorthin
+  P->>S: Meldet sich wie gewohnt an
+  S->>A: Bestätigt Name, E-Mail und Gruppen
+  A->>P: Angemeldet, Rollen aktualisiert
+```
 
-## Anbieter konfigurieren
+Bei der ersten Anmeldung legt Attraccess das Konto an. Bei jeder Anmeldung aktualisiert es Namen und Rollen.
 
-1. Öffnen Sie **Einstellungen** in der Seitenleiste und wählen Sie den Bereich **Single Sign-on**
-2. Klicken Sie auf **Neuen Anbieter hinzufügen**
-3. Wählen Sie den Typ (OIDC oder SAML)
-4. Füllen Sie die Konfiguration aus
+## Einrichten
 
-Detaillierte Anleitungen:
+Sie brauchen:
 
-- [OIDC einrichten](user-management/sso-oidc.md)
-- [SAML einrichten](user-management/sso-saml.md)
+- eine Lizenz, die das Modul **SSO** enthält
+- die Berechtigung **SSO verwalten**
+- [HTTPS](installation/ssl-setup.md) für Ihre Attraccess-Adresse
+- Zugang zu den Einstellungen Ihres Anmeldedienstes
 
-## Automatische Erkennung
+Attraccess spricht dafür zwei Sprachen. Bietet Ihr Dienst beide an, nehmen Sie **OIDC**: Das ist einfacher einzurichten.
 
-Attraccess bietet automatische Erkennung für verbreitete OIDC-Anbieter:
+| Ihr Dienst                                       | Anleitung                                      |
+| ------------------------------------------------ | ---------------------------------------------- |
+| Authentik, Keycloak, Microsoft Entra ID, Google  | [OIDC einrichten](user-management/sso-oidc.md) |
+| Shibboleth, ADFS und andere Dienste nur mit SAML | [SAML einrichten](user-management/sso-saml.md) |
 
-- **Authentik** – Geben Sie Host und Anwendungsname ein
-- **Keycloak** – Geben Sie Host und Realm ein
-- **OpenID Configuration** – URL zur `.well-known/openid-configuration` eingeben
+Sie können mehrere Dienste hinzufügen. Jeder erhält auf der Anmeldeseite eine eigene Schaltfläche.
 
-Die Erkennung füllt alle URL-Felder (Issuer, Authorization, Token, UserInfo) automatisch aus.
+![Liste der Anmeldedienste in den Einstellungen](../../_media/app/de/sso-providers.webp)
+
+> [!WARNING]
+> Wenn Sie einen Dienst löschen, kann sich niemand mehr damit anmelden.
 
 ## Berechtigungszuordnung
 
-SSO-Anbieter können Benutzerberechtigungen automatisch steuern. Wenn Ihr Anbieter Rollen oder Gruppen übergibt, können Sie diese den vier Attraccess-[Systemberechtigungen](user-management/permissions.md) zuordnen.
+Gruppen oder Rollen aus Ihrem Anmeldedienst können in Attraccess [Rollen](user-management/permissions.md) geben.
 
-Beispiel: Die OIDC-Rolle `attraccess_admin` wird der Berechtigung **Benutzer verwalten** zugeordnet.
+```mermaid
+flowchart LR
+  accTitle: Von der Gruppe zur Rolle
+  G["Gruppe laser-team in Ihrem Anmeldedienst"] --> M["Rollenzuordnung"] --> R["Rolle Ressourcen-Verwalter in Attraccess"]
+```
+
+![Eine Rollenzuordnung hinzufügen](../../_media/app/de/sso-role-mapping.webp)
+
+1. Öffnen Sie **Einstellungen** > **Single Sign-on** und bearbeiten Sie den Dienst.
+2. Klicken Sie unter **Rollenzuordnungen** auf **Zuordnung hinzufügen**.
+3. Wählen Sie die **Attraccess-Rolle** und geben Sie unter **IdP-Gruppe / -Rolle** die Gruppe oder Rolle genau so ein, wie Ihr Dienst sie sendet.
+4. Klicken Sie auf **Zuordnung hinzufügen** und speichern Sie den Dienst.
+
+Gut zu wissen:
+
+- Personen erhalten die Rolle bei der nächsten Anmeldung und verlieren sie wieder, wenn sie nicht mehr in der Gruppe sind.
+- Rollen, die Sie von Hand gegeben haben, bleiben unberührt.
+- Groß- und Kleinschreibung und Sonderzeichen spielen keine Rolle: `Laser-Team` und `laserteam` sind dasselbe.
 
 ## Kontoverknüpfung
 
-Wenn ein Benutzer bereits ein lokales Konto hat und sich erstmals über SSO anmeldet, kann das bestehende Konto mit dem SSO-Anbieter verknüpft werden. Dazu wird die E-Mail-Adresse und das lokale Passwort zur Bestätigung abgefragt.
+Jemand hat schon ein Attraccess-Konto und meldet sich zum ersten Mal per SSO mit derselben E-Mail-Adresse an. Attraccess fragt dann einmal nach dem **bisherigen Attraccess-Passwort**, damit niemand ein fremdes Konto übernehmen kann.
 
-Ein bestehendes Konto mit derselben E-Mail-Adresse wird nie automatisch verknüpft. Das gilt für jede SSO-Anmeldung ohne Bindung an den jeweiligen Anbieter, für OIDC und SAML, unabhängig vom Zustand des bestehenden Kontos. Der Benutzer muss die Verknüpfung immer mit dem lokalen Passwort des Kontos bestätigen. Die Abfrage erlaubt 3 Passwortversuche, und jede Verknüpfungsanfrage ist nur einmal verwendbar; danach, oder nach 10 Minuten, meldet sich der Benutzer erneut per SSO an, um eine neue zu erhalten. Wiederholt falsche Passwörter zählen außerdem zur normalen Kontosperre. Jeder Benutzer kann mit höchstens einem SSO-Anbieter verknüpft sein. OIDC-E-Mail-Adressen, die der Identity Provider als nicht verifiziert markiert (`email_verified=false`), werden nie zur Verknüpfung verwendet; gehört eine solche Adresse bereits zu einem Konto, wird die Anmeldung abgelehnt (siehe [OIDC](user-management/sso-oidc.md)).
+1. Geben Sie im Fenster **Kontoverknüpfung erforderlich** das Passwort ein.
+2. Klicken Sie auf **Konto verknüpfen**.
+
+Danach meldet sich die Person nur noch per SSO an; das alte Passwort wird entfernt.
+
+- **Noch kein Passwort?** Legen Sie zuerst auf der Anmeldeseite über **Passwort vergessen?** eines fest.
+- **Dreimal falsch oder zehn Minuten vorbei?** Melden Sie sich erneut per SSO an, dann öffnet sich ein neues Fenster.
+- Ein Konto lässt sich nur mit einem Dienst verknüpfen.
+
+## Auch beim Dienst abmelden
+
+**Abmelden** beendet nur die Sitzung in Attraccess. **Überall abmelden** meldet die Person auch beim Anmeldedienst ab, der sie dann von weiteren Anwendungen abmelden kann. Das ist an gemeinsam genutzten Computern wichtig: Sonst kann die nächste Person den Dienst mit dem fremden Konto weiter benutzen.
+
+**Überall abmelden** ist ausgegraut, wenn sich die Person mit einem Passwort angemeldet hat oder der Dienst nicht dafür eingerichtet ist: siehe [OIDC](user-management/sso-oidc.md#zentrale-abmeldung-mit-oidc) und [SAML](user-management/sso-saml.md#zentrale-abmeldung-mit-saml). Nach dem Einrichten muss man sich einmal neu anmelden.
 
 ## Kontoänderungen bestätigen
 
-Ändert ein SSO-Benutzer seine E-Mail-Adresse oder fügt er einen Passkey hinzu, schickt Attraccess ihn für eine neue Anmeldung zu seinem Anbieter und akzeptiert nur die Identität, mit der sein Konto verknüpft ist. Dafür werden die bereits registrierten Anmelde- und Callback-URLs verwendet; es ist nichts einzurichten. Dabei entstehen weder Sitzung noch Konto noch Verknüpfung, und Namen und Rollen ändern sich nicht. Die Grenzen beschreibt [Identitätsprüfung bei Kontoänderungen](settings/security.md#identitaetspruefung-bei-kontoaenderungen).
-
-## Mehrere Anbieter
-
-Sie können mehrere SSO-Anbieter gleichzeitig konfigurieren. Benutzer sehen auf der Anmeldeseite Schaltflächen für jeden konfigurierten Anbieter.
+Wer SSO nutzt und die eigene E-Mail-Adresse ändert oder einen Passkey hinzufügt, meldet sich zur Bestätigung erneut beim Dienst an. Dafür müssen Sie nichts einrichten.
 
 ## Siehe auch
 
-- [OIDC einrichten](user-management/sso-oidc.md)
-- [SAML einrichten](user-management/sso-saml.md)
-- [Berechtigungen](user-management/permissions.md)
-- [SSL einrichten](installation/ssl-setup.md)
-
-## Lokale und zentrale Abmeldung
-
-**Abmelden** beendet nur die aktuelle Attraccess-Sitzung. **Überall abmelden** fordert zusätzlich den SSO-Anbieter auf, seine Sitzung zu beenden und die Abmeldung an andere Anwendungen weiterzugeben. Der Anbieter entscheidet, welche Anwendungen teilnehmen. Ein Abbruch oder Fehler beim Anbieter stellt die Attraccess-Sitzung niemals wieder her und bestätigt keine Abmeldung von anderen Anwendungen.
-
-Beide Aktionen stehen im Kontomenü und auf angemeldeten Kioskbildschirmen bereit. Bei lokalen Anmeldungen, älteren Sitzungen oder fehlender Abmeldekonfiguration ist die zentrale Abmeldung mit einer Erklärung deaktiviert. Melden Sie sich nach der Einrichtung erneut über SSO an. Die automatische Kioskabmeldung bei Inaktivität bleibt lokal.
-
-Anbieternachrichten beenden nur passende SSO-Sitzungen. Eine sitzungsspezifische Nachricht erhält andere Geräte, lokale Sitzungen, API-Tokens und andere Anbieteridentitäten. Eine benutzerweite Nachricht beendet nur Sitzungen dieser Anbieteridentität. Die bestehenden Provisioning-Abmelde-APIs behalten ihr kontoweites Verhalten.
-
-Die konfigurierte Anwendungs-URL bestimmt die öffentlichen API-Callbacks. Liegt das Frontend auf einem anderen Host, setzen Sie `ATTRACCESS_FRONTEND_URL` auf dessen vertrauenswürdige öffentliche URL. Abgeschlossene Austauschvorgänge kehren zu dessen Startseite zurück. Registrieren Sie die exakten API-URLs aus dem Anbieterformular. Vom Client vorgegebene Rücksprungziele werden nicht akzeptiert.
+- [Rollen und Berechtigungen](user-management/permissions.md)
+- [Cookie-Einstellungen, die SSO beeinflussen](settings/security.md)

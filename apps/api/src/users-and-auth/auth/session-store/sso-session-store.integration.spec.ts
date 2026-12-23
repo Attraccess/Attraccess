@@ -357,7 +357,6 @@ for (const backend of ['PostgreSQL', 'Valkey'] as const) {
         undefined,
         undefined,
         undefined,
-        undefined,
       );
       try {
         expect(await service.frontchannel(1, undefined, undefined, 'original')).toBe(true);

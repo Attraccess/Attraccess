@@ -17,7 +17,7 @@ describe('ResourceImageService: the focus file next to the original', () => {
     await mkdir(original(), { recursive: true });
     await writeFile(original('a.jpg'), 'picture');
     const config = new ConfigService({
-      storage: { cdn: { root, serveRoot: '/cdn' }, maxFileSize: 1_000_000, allowedMimeTypes: ['image/jpeg'] },
+      storage: { cdn: { root, serveRoot: '/cdn' }, allowedMimeTypes: ['image/jpeg'] },
     });
     service = new ResourceImageService(new FileStorageService(config), config);
   });

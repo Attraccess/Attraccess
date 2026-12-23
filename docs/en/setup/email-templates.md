@@ -1,59 +1,56 @@
 # Email Templates
 
-<!-- llms-description: Manage and customize the email templates Attraccess sends, including available templates, plugin templates and placeholders. -->
+<!-- llms-description: Change the texts, translations and look of the emails Attraccess sends, with the visual editor, variables and the global layout. -->
 
-Attraccess uses email templates for automated messages such as registration confirmations and password resets. You can customize these templates for your organization.
+Attraccess comes with finished emails, and you don't have to touch them. If they should sound like your workshop or name your own rules and contacts, you can change the text and the look of every one. You need the permission **Manage System Settings**.
 
-## Managing Templates
+![List of email templates](../../_media/app/en/email-templates.webp)
 
-Open **Settings** in the sidebar, select the **Email** section and open **Templates**. You need the **Manage System Configuration** permission.
+## Change an Email
 
-<!-- TODO: Add screenshot of email templates page -->
+![Editor for the invitation email](../../_media/app/en/email-template-editor.webp)
 
-## Available Templates
+1. Open **Settings** > **Email** > **Templates**.
+2. Select the email.
+3. Change the **Subject** and the text.
+4. Click **Save**.
 
-Attraccess includes default templates for:
+**Reset to Default** brings the original text and its translations back. Your own changes are lost.
 
-- **Registration Confirmation** – Sent after account creation
-- **Password Reset** – Link to reset the password
-- **Email Verification** – Email address confirmation
-- **Project Invitation** – Invitation to a project
+## Insert Names and Links
 
-## Plugin Templates
+A variable is a placeholder that Attraccess fills in when it sends the email. Click **Variables** to see which ones an email has, and click one to copy it.
 
-Plugins can bring their own email templates (the [Reservations plugin](plugins/reservations/overview.md), for example, for booking confirmations and
-reminders). They appear in the same list after the core templates, marked with a **Plugin: &lt;name&gt;** chip, and
-are edited and translated the same way. Once a plugin template is stored, it is yours: plugin upgrades leave your
-version unchanged, so new default texts of a plugin update do not overwrite it. Use **Reset to Default** to switch to
-the plugin's current default texts and translations.
+| Variable                                  | Becomes                                                     |
+| ----------------------------------------- | ----------------------------------------------------------- |
+| `{{user.displayName}}`                    | The name of the recipient, or the username if there is none |
+| `{{user.firstName}}`, `{{user.lastName}}` | First and last name, may be empty                           |
+| `{{user.username}}`, `{{user.email}}`     | Username and email address                                  |
 
-## Editing Templates
+Dates and times arrive ready to read, in the format the recipient chose in their account.
 
-1. Select a template from the list
-2. Edit the subject and content
-3. Use placeholders for dynamic content
-4. Save the changes
+> [!WARNING]
+> Keep the button or link in emails such as **Email Verification**, **Password Reset** and **User Invitation**. Without it, nobody can confirm, reset or accept.
 
-## Placeholders
+## Translate an Email
 
-Templates support placeholders that are automatically replaced when sending:
+1. Open the email and click **Translations**.
+2. Click **Add language** if yours is missing.
+3. Fill in the texts and click **Save translations**.
 
-| Placeholder                               | Description                                                         |
-| ----------------------------------------- | ------------------------------------------------------------------- |
-| `{{user.displayName}}`                    | Recipient's name: "First Last", or the username when no name is set |
-| `{{user.firstName}}`, `{{user.lastName}}` | Recipient's first and last name (may be empty)                      |
-| `{{user.username}}`                       | Recipient's username                                                |
-| `{{inviter.displayName}}`                 | Display name of the inviter (project invitation)                    |
-| `{{email}}`                               | Recipient's email address                                           |
-| `{{link}}`                                | Action link (confirmation, reset, etc.)                             |
-| `{{appName}}`                             | Application name                                                    |
+Everyone gets the email in the language of their account. Where a translation is missing, the original text is used.
 
-Date and time placeholders arrive already formatted, so templates need no formatting of their own: `{{usage.startTime}}` and `{{usage.endTime}}` (usage receipt), `{{session.endedAt}}` (session ended) and `{{session.endsAt}}` (session ending soon). They read like `18 Dec 2026, 12:38 CET` (English) or `18.12.2026, 12:38 MEZ` (German), in the time zone of the server (`TZ`), or in the format of the date and time locale the recipient chose in their account.
+## Change the Look of All Emails
 
-> [!NOTE]
-> The default templates greet the recipient with `user.displayName`. Templates you changed before this was introduced keep greeting by `user.username`; they are not refreshed. To use the new greeting, use **Reset to Default** or replace `user.username` with `user.displayName` in your template.
+![Editor for the global layout](../../_media/app/en/email-layout.webp)
+
+The frame with header, footer and colors is the same for all emails. Change it under **Settings** > **Email** > **Global layout**. **Reset to Default** replaces your layout, so keep a copy first.
+
+## Emails from Plugins
+
+Plugins such as [Reservations](plugins/reservations/overview.md) and [Matter](plugins/matter/overview.md) bring their own emails. They are marked **Plugin** in the list and work the same way. An update of the plugin does not change emails that are already in your list. Use **Reset to Default** to get its newest texts.
 
 ## See Also
 
-- [Email / SMTP](setup/smtp-email.md)
-- [First-Time Setup](setup/first-time-setup.md)
+- [Email](setup/smtp-email.md): connect your mail server
+- [Branding](setup/branding.md)

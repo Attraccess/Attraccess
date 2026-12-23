@@ -1,62 +1,47 @@
 # Attractap RFID Reader
 
-<!-- llms-description: Introduces Attractap, the ESP32-based RFID reader for machine and door access, with features, workflow and hardware variants. -->
+<!-- llms-description: Introduces Attractap, the card reader next to a machine or door: what it does, which models exist and how to get from a new reader to a working one. -->
 
-Attractap is an ESP32-based RFID badge reader for machine and door access in production facilities, research labs and universities. It reads a user's card and checks permissions with the Attraccess backend. Machine access can be connected to PLCs or other equipment controls through Attraccess integrations and flows.
+An Attractap is a small card reader next to a machine or door. People hold up their card, and Attraccess decides whether the machine starts or the door opens.
 
-## What is Attractap?
+```mermaid
+flowchart LR
+  accTitle: From the card to the machine
+  card[Card held up] --> reader[Attractap reader]
+  reader --> server[Attraccess checks who may do what]
+  server --> machine[Machine starts or door opens]
+```
 
-Attractap is a compact hardware device that you mount next to a machine or door. When a user holds their RFID card to the reader, it:
+The reader itself decides nothing and switches nothing. It asks your Attraccess server, and the server switches the machine, for example with a [flow](flows/overview.md). Without a connection to the server, nobody can start anything at the reader; sessions that are already running go on.
 
-1. Reads the card's unique ID
-2. Sends the ID to the Attraccess backend via WebSocket
-3. Receives an access decision (granted or denied)
-4. Shows the result on the built-in display
-5. Plays a sound via the buzzer (success or error tone)
+![A reader with a machine to start, a machine that needs an introduction and a door](../../_media/attractap/en/resource-list.webp)
 
-<!-- TODO: Screenshot of an Attractap reader mounted next to a machine -->
+## Which reader for what?
 
-## Key Features
+| Reader                                              | You see                            | Network        | Good for                                                               |
+| --------------------------------------------------- | ---------------------------------- | -------------- | ---------------------------------------------------------------------- |
+| **Attractap Touch** and **Touch V2**                | Touch screen                       | Wi-Fi          | Up to 10 machines and doors, with prices, reservations, forms and more |
+| **Attractap Lite**                                  | Ring of lights, no screen          | Ethernet cable | One machine or door: hold up the card, done                            |
+| **[Attractap BLE Bridge](attractap/ble-bridge.md)** | Three small lights, no card reader | Cable or Wi-Fi | Reaches Bluetooth devices such as door locks for plugins               |
 
-| Feature                     | Description                                                               |
-| --------------------------- | ------------------------------------------------------------------------- |
-| **RFID Card Reading**       | Reads standard RFID cards (MIFARE, NTAG, etc.) via PN532 reader           |
-| **Real-Time Communication** | Connects to Attraccess backend via WebSocket for instant access decisions |
-| **Display**                 | Shows status messages on built-in e-ink or LCD display                    |
-| **Audio Feedback**          | Buzzer provides audible confirmation of access granted or denied          |
-| **OTA Updates**             | Firmware can be updated over the network without physical access          |
-| **Multiple Variants**       | Available with touch display or basic display, WiFi or Ethernet           |
+More about the models: [Hardware](attractap/hardware.md).
 
-## How It Works
+## From a new reader to a working one
 
-Attractap acts as a bridge between physical RFID cards and the Attraccess software. The reader maintains a persistent WebSocket connection to your Attraccess server. When a card is scanned, the backend checks whether the card is linked to a user account and whether that user has permission to use the assigned resource.
+1. [Set up the reader](attractap/setup.md): connect it to your network and server.
+2. [Pair it](attractap/pairing.md): approve it once in Attraccess.
+3. [Choose its machines and doors](attractap/setup.md#step-3-assign-resources-to-the-reader).
+4. Show your members how to [register their card](attractap/rfid-cards.md) and [use the reader](attractap/using-the-reader.md).
 
-> [!NOTE]
-> Attractap requires a running Attraccess backend server. The reader cannot function as a standalone device.
+You find your readers in Attraccess under **Devices** > **Attractap Readers**:
 
-## Hardware Variants
+![The list of readers with name, model, firmware version and last connection](../../_media/app/en/attractap-readers.webp)
 
-Multiple hardware configurations are available to suit different environments:
+Readers are part of the Attractap license module. Without it, the pages for readers and cards say so instead.
 
-- **Attractap Lite Ethernet** -- Basic reader with wired Ethernet connection
-- **Attractap Touch WiFi** -- Reader with touch display and wireless connection
-- **Attractap Touch Ethernet** -- Reader with touch display and wired connection
+## More about readers
 
-See [Hardware](attractap/hardware.md) for detailed specifications of each variant.
-
-### Attractap BLE Bridge
-
-The **Attractap BLE Bridge** runs on a GL.iNet GL-S10 and has no NFC, display or card features. It only relays Bluetooth Low Energy for plugins, for example for Bluetooth door locks where no Attractap reader is close to the lock. It cannot be assigned to a resource. See [Attractap BLE Bridge](attractap/ble-bridge.md).
-
-> [!TIP]
-> Choose the variant that matches your site's network and display requirements: Ethernet for a wired connection, Wi-Fi for wireless access, and a touch display for interaction at the machine.
-
-## See Also
-
-- [Using the Reader](attractap/using-the-reader.md) – Sign in with your card and use machines or doors
-- [Hardware](attractap/hardware.md) -- Hardware variants and components
-- [BLE Bridge](attractap/ble-bridge.md) -- Bluetooth-only bridge for plugins on a GL.iNet GL-S10
-- [Setup](attractap/setup.md) -- Register and configure readers
-- [RFID Cards](attractap/rfid-cards.md) -- Manage user RFID cards
-- [Firmware Updates](attractap/firmware-updates.md) -- Update reader firmware
-- [Resources](resources/overview.md) -- Manage machines and doors
+- [Reader display](attractap/reader-ui.md): what plugins show on the reader
+- [Firmware updates](attractap/firmware-updates.md): readers update themselves
+- [Reader security](attractap/reader-security.md): protect a reader against changed software
+- [LED guide](attractap/led-guide.md): what the lights of the Lite mean

@@ -27,7 +27,7 @@ describe('the editor mode of a flow', () => {
     directory.addResource(1);
     directory.addResource(2, { type: ResourceType.Door });
     const rules = new ResourceFlowsService(graph, directory, rig.schemas);
-    const encryption = new EncryptionService(new ConfigService({ app: { AUTH_SESSION_SECRET: 'a secret' } }));
+    const encryption = new EncryptionService(new ConfigService({ app: { MAIN_SECRET: 'a secret' } }));
     flows = new NamedFlowsService(
       graph,
       rules,

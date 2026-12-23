@@ -1,34 +1,33 @@
 # Anleitung für Endbenutzer
 
-<!-- llms-description: Startseite des Endbenutzer-Leitfadens für Maschinenbediener, Mitarbeitende, Forschende und Studierende, die Attraccess nutzen. -->
+<!-- llms-description: Startseite für alle, die mit Attraccess Maschinen nutzen: der Weg vom Konto zur ersten Sitzung und wo Sie Hilfe finden. -->
 
-Willkommen bei Attraccess! Diese Anleitung richtet sich an Bedienpersonal, Mitarbeitende, Forschende und Studierende, die mit Attraccess auf Maschinen, Werkzeuge, Arbeitsplätze und andere Ressourcen ihrer Organisation zugreifen.
+In Attraccess finden Sie die Maschinen Ihrer Werkstatt, sehen, ob sie frei sind, und starten und beenden Ihre Arbeit daran. Diese Anleitung ist für alle, die die Maschinen benutzen.
 
-## Was können Sie mit Attraccess tun?
+```mermaid
+flowchart TD
+  accTitle: Ihr Weg zur ersten Sitzung
+  account[1. Konto erhalten und anmelden] --> find[2. Maschine finden]
+  find --> ready{Schon eingewiesen?}
+  ready -- Nein --> intro[3. Um eine Einweisung bitten]
+  intro --> start[4. Sitzung starten]
+  ready -- Ja --> start
+  start --> stop[5. Beenden, wenn Sie fertig sind]
+```
 
-Als Benutzer können Sie:
+Das alles geht am Computer, auf dem Smartphone oder mit Ihrer Karte am Leser neben der Maschine.
 
-- **Ressourcen durchsuchen** – Verfügbare Maschinen, Werkzeuge und Geräte an Ihrem Standort einsehen
-- **Nutzungssitzungen starten und beenden** – Aufzeichnen, wann Sie eine Ressource nutzen
-- **Nutzungsverlauf einsehen** – Sehen, was Sie wann genutzt haben
-- **Konto verwalten** – Profil aktualisieren, Passwort ändern, Zwei-Faktor-Authentifizierung aktivieren
-- **An Projekten arbeiten** – Ihre Arbeit organisieren und mit anderen zusammenarbeiten
-- **Attraccess auf dem Handy nutzen** – Als mobile App auf dem Startbildschirm installieren
+## Wo finde ich was?
 
-## Erste Schritte
-
-Wenn Sie Attraccess zum ersten Mal nutzen, befolgen Sie diese Schritte:
-
-1. **Konto erhalten** – Ihr Administrator richtet den Zugang über den Identitätsanbieter Ihrer Organisation ein, erstellt ein Konto für Sie oder aktiviert die Selbstregistrierung
-2. **Anmelden** – Verwenden Sie Ihre Zugangsdaten oder einen SSO-Anbieter zur Anmeldung
-3. **Ressourcen durchsuchen** – Erkunden Sie die verfügbaren Maschinen und Werkzeuge auf der Startseite
-4. **Einweisung erhalten** – Bevor Sie eine Ressource nutzen können, benötigen Sie möglicherweise eine Sicherheitseinweisung durch einen autorisierten Einweiser
-5. **Ressourcen nutzen** – Nach der Einweisung können Sie Nutzungssitzungen starten
-
-## Nächste Schritte
-
-- [Anmeldung](end-user/login.md) – So melden Sie sich bei Attraccess an
-- [Mein Konto](end-user/account.md) – Profil- und Sicherheitseinstellungen verwalten
-- [Ressourcen nutzen](end-user/using-resources.md) – So nutzen Sie Maschinen und Werkzeuge
-- [Leser benutzen](attractap/using-the-reader.md) – Mit der Karte anmelden und Maschinen oder Türen nutzen
-- [Mobile Nutzung (PWA)](end-user/mobile-pwa.md) – Attraccess auf dem Handy installieren
+| Ich möchte …                                                   | Seite                                                      |
+| -------------------------------------------------------------- | ---------------------------------------------------------- |
+| mich anmelden, ein Konto erstellen, mein Passwort zurücksetzen | [Anmeldung](end-user/login.md)                             |
+| eine Maschine finden, starten und beenden                      | [Ressourcen nutzen](end-user/using-resources.md)           |
+| meine Karte an der Maschine benutzen                           | [Leser benutzen](attractap/using-the-reader.md)            |
+| einem Einweiser schreiben, meine Benachrichtigungen wählen     | [Nachrichten und Benachrichtigungen](end-user/messages.md) |
+| meine wichtigsten Maschinen auf einer Seite haben              | [Dashboard](end-user/dashboard.md)                         |
+| meinen Namen, mein Passwort oder meine Karte ändern            | [Mein Konto](end-user/account.md)                          |
+| Attraccess als App auf dem Smartphone haben                    | [Mobile Nutzung](end-user/mobile-pwa.md)                   |
+| mit anderen an etwas arbeiten                                  | [Projekte](projects/overview.md)                           |
+| ein Problem lösen                                              | [Häufige Probleme](faq/common-issues.md)                   |
+| ein Wort nachschlagen                                          | [Glossar](faq/glossary.md)                                 |

@@ -14,11 +14,11 @@ import { TokenHashService } from './token-hash.service';
  */
 const GOLDEN_SECRET = 'golden-auth-session-secret-ATT-1471';
 const GOLDEN_CODE = 'ABCDEFGHJK';
-const GOLDEN_HASH = 'p8Nz19EGiwmPCATOmU7IbuAO6UVKveQuHIE6jd9sFYA';
+const GOLDEN_HASH = 'ERN2jhD0YDzzCt8YQxWlVjwRyZVFelQUrIqBn-cQMSk';
 const SCRIPT = resolve(__dirname, '../../scripts/recover-two-factor.mjs');
 
 const hashService = (secret: string) =>
-  new TokenHashService({ get: () => ({ AUTH_SESSION_SECRET: secret }) } as unknown as ConfigService);
+  new TokenHashService({ get: () => ({ MAIN_SECRET: secret }) } as unknown as ConfigService);
 
 /** Runs the CLI module in a plain Node child (never imported into Jest) and returns what `body` prints as JSON. */
 const fromCli = <T>(body: string, args: string[] = []): T => {

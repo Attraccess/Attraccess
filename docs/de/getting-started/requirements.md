@@ -1,52 +1,52 @@
 # Systemanforderungen
 
-<!-- llms-description: Listet die Server-, Netzwerk-, Client- und optionalen Anforderungen für den Betrieb von Attraccess als Docker-Container auf. -->
+<!-- llms-description: Listet die Anforderungen an Server, Netzwerk, Clients und optionale Komponenten für den Betrieb von Attraccess als Docker-Container auf. -->
 
-## Server-Anforderungen
+Attraccess läuft auf einem kleinen Server bei Ihnen vor Ort oder im Internet. Mitglieder brauchen nur einen Browser.
 
-Attraccess wird als Docker-Container bereitgestellt. Sie benötigen einen Server mit:
+```mermaid
+flowchart LR
+  accTitle: Woraus Attraccess besteht
+  P["Handy oder Computer"] --> A["Attraccess auf Ihrem Server"]
+  R["Kartenleser (optional)"] --> A
+  A --> D["Datenbank, enthalten"]
+  A --> M["Ihr Mailserver"]
+```
 
-| Anforderung        | Minimum                              | Empfohlen              |
-| ------------------ | ------------------------------------ | ---------------------- |
-| **Betriebssystem** | Linux, macOS oder Windows mit Docker | Linux (Debian/Ubuntu)  |
-| **CPU**            | 1 Kern                               | 2 Kerne                |
-| **RAM**            | 512 MB                               | 1 GB                   |
-| **Speicherplatz**  | 1 GB                                 | 5 GB (je nach Nutzung) |
-| **Docker**         | Docker 20.10+                        | Aktuelle Version       |
-| **Docker Compose** | v2.0+                                | Aktuelle Version       |
+## Server
 
-> [!NOTE]
-> Attraccess speichert seine Daten in PostgreSQL. Die Docker-Compose-Dateien starten einen PostgreSQL-Dienst für Sie (`postgres:18.7-alpine`); bei eigenem Setup benötigen Sie einen PostgreSQL-Server, den Attraccess über `DATABASE_URL` erreicht.
+| Was                 | Mindestens                           | Besser                     |
+| ------------------- | ------------------------------------ | -------------------------- |
+| **System**          | Linux, macOS oder Windows mit Docker | Linux (Debian oder Ubuntu) |
+| **Prozessor**       | 1 Kern                               | 2 Kerne                    |
+| **Arbeitsspeicher** | 512 MB                               | 1 GB                       |
+| **Speicherplatz**   | 1 GB                                 | 5 GB                       |
+| **Docker**          | 20.10                                | Neueste Version            |
+| **Docker Compose**  | 2.0                                  | Neueste Version            |
 
-## Netzwerk-Anforderungen
+Die Datenbank (PostgreSQL) ist Teil unserer [Docker-Compose-Dateien](installation/docker-compose.md). Sie können auch eine eigene verwenden. Ihr eigener PostgreSQL-Server braucht ICU-Unterstützung und eine Datenbank in UTF-8. Die offiziellen Images bringen beides mit.
 
-| Anforderung | Details                                      |
-| ----------- | -------------------------------------------- |
-| **Port**    | 3000 (Standard, anpassbar)                   |
-| **HTTPS**   | Empfohlen für Produktion (via Reverse Proxy) |
-| **Domain**  | Empfohlen für SSO und öffentlichen Zugang    |
+## Netzwerk
 
-## Client-Anforderungen
+| Was               | Wofür                                                                                                                 |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------- |
+| **Port 3000**     | Attraccess öffnen. Sie können einen anderen Port wählen.                                                              |
+| **HTTPS**         | Alltagsbetrieb, Single Sign-on, Passkeys und die App auf dem Handy: siehe [SSL einrichten](installation/ssl-setup.md) |
+| **Eigene Domain** | Zugang von außerhalb Ihres Netzwerks                                                                                  |
+| **Mailserver**    | Bestätigungen, Einladungen und das Zurücksetzen von Passwörtern: siehe [E-Mail](setup/smtp-email.md)                  |
 
-Attraccess läuft in jedem modernen Webbrowser:
+## Browser
 
-- Google Chrome (ab Version 90)
-- Mozilla Firefox (ab Version 90)
-- Microsoft Edge (ab Version 90)
-- Safari (ab Version 14)
+Eine aktuelle Version von Chrome, Edge, Firefox oder Safari auf Computer, Tablet oder Handy. Attraccess lässt sich auch [wie eine App installieren](end-user/mobile-pwa.md).
 
-Die Anwendung ist als Progressive Web App (PWA) konzipiert und funktioniert auch auf Mobilgeräten.
+## Optional
 
-## Optionale Komponenten
-
-| Komponente               | Wofür                                                   |
-| ------------------------ | ------------------------------------------------------- |
-| **SMTP-Server**          | E-Mail-Versand (Registrierung, Benachrichtigungen)      |
-| **Reverse Proxy**        | SSL-Terminierung, z.B. Nginx Proxy Manager oder Traefik |
-| **MQTT-Broker**          | IoT-Integration (z.B. RabbitMQ, Mosquitto)              |
-| **Attractap RFID-Leser** | Physische RFID-Zugangskontrolle                         |
+| Was             | Wofür                                                             |
+| --------------- | ----------------------------------------------------------------- |
+| **Attractap**   | [Kartenleser](attractap/overview.md) an Maschinen und Türen       |
+| **MQTT-Broker** | [Maschinen schalten](devices/overview.md) und Messwerte empfangen |
 
 ## Nächste Schritte
 
-- [Schnellstart](getting-started/quick-start.md) – Attraccess sofort starten
-- [Docker Compose Installation](installation/docker-compose.md) – Detaillierte Installationsanleitung
+- [Schnellstart](getting-started/quick-start.md)
+- [Installation mit Docker Compose](installation/docker-compose.md)

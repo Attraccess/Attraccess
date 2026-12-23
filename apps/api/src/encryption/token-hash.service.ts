@@ -1,9 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { createHmac, hkdfSync } from 'crypto';
-import { AppConfigType } from '../config/app.config';
-
-const KEY_LENGTH_BYTES = 32;
+import { createHmac } from 'crypto';
+import { deriveKey, LABELS } from '../../scripts/lib/main-secret.mjs';
+import { mainSecretOf } from '../main-secret/main-secret';
 
 @Injectable()
 export class TokenHashService {
@@ -17,16 +16,7 @@ export class TokenHashService {
       return cached;
     }
 
-    const appConfig = this.configService.get<AppConfigType>('app');
-    const secret = appConfig?.AUTH_SESSION_SECRET;
-    if (!secret || secret.length === 0) {
-      throw new Error('AUTH_SESSION_SECRET is required for token hashing');
-    }
-
-    const salt = Buffer.from('attraccess.token-hash.salt', 'utf8');
-    const info = Buffer.from(`attraccess|${context}-token-hash|sha256`, 'utf8');
-    const derived = hkdfSync('sha256', Buffer.from(secret, 'utf8'), salt, info, KEY_LENGTH_BYTES);
-    const key = Buffer.from(derived as unknown as ArrayBuffer);
+    const key = deriveKey(mainSecretOf(this.configService), LABELS.tokenHash(context));
     this.cachedKeys.set(context, key);
     return key;
   }

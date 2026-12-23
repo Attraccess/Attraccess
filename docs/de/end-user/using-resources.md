@@ -1,121 +1,144 @@
 # Ressourcen nutzen
 
-<!-- llms-description: Wie Sie Ressourcen finden, eingewiesen werden, beaufsichtigte Sitzungen starten sowie Nutzungssitzungen starten und beenden. -->
+<!-- llms-description: Wie Sie eine Maschine finden, eingewiesen werden, eine Sitzung starten, verlängern und beenden, unter Aufsicht arbeiten, bezahlen, Türen öffnen und Probleme melden. -->
 
-Ressourcen sind die Maschinen, Werkzeuge und Geräte, die in Attraccess verwaltet werden. Diese Seite erklärt, wie Sie diese finden, darauf zugreifen und sie nutzen können.
+Eine **Ressource** ist eine Maschine, ein Werkzeug, ein Arbeitsplatz oder eine Tür. Sie starten eine Sitzung, wenn Sie mit der Arbeit beginnen, und beenden sie, wenn Sie fertig sind.
 
-## Ressourcen durchsuchen
+```mermaid
+flowchart LR
+  accTitle: Von der Suche nach der Maschine bis zum Ende der Sitzung
+  find[Maschine finden] --> intro[Einmal einweisen lassen]
+  intro --> start[Sitzung starten]
+  start --> stop[Sitzung beenden]
+```
 
-Die Startseite von Attraccess zeigt alle verfügbaren Ressourcen. Sie können:
+Gibt es an der Maschine einen Kartenleser, können Sie auch Ihre Karte verwenden: siehe [Leser benutzen](attractap/using-the-reader.md).
 
-- Nach einer Ressource nach Name **suchen**
-- Nach **Gruppen filtern**, um die Liste einzugrenzen
-- **Nur Ihre Ressourcen anzeigen**, um nur Ressourcen zu sehen, für die Sie eingewiesen wurden
-- Sehen, welche Ressourcen **gerade in Benutzung** sind
+## Eine Maschine finden
 
-<!-- TODO: Screenshot der Ressourcenübersicht / Startseite -->
+1. Öffnen Sie **Ressourcen**
+2. Tippen Sie einen Namen in das Suchfeld oder wählen Sie eine Maschine aus der Liste
 
-## Ressourcen-Details anzeigen
+| Alle Ihre Maschinen                                                                                                       | Der Filter                                                                                                                                                   |
+| ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| ![Ressourcenliste auf dem Smartphone mit Suchfeld und Status jeder Maschine](../../_media/app/de/end-user-resources.webp) | ![Filter mit den Schaltern für Maschinen, die Sie benutzen, und Maschinen, für die Sie eingewiesen sind](../../_media/app/de/end-user-resources-filter.webp) |
 
-Klicken Sie auf eine Ressource, um die Detailseite zu öffnen. Hier sehen Sie:
+> [!TIP]
+> **Fehlt eine Maschine oder ist die Liste leer?** Zuerst zeigt die Liste nur Maschinen, für die Sie schon eingewiesen sind. Wählen Sie die Filter-Schaltfläche neben dem Suchfeld und schalten Sie **ich bin bereits Eingewiesen / Berechtigt** aus.
 
-- **Beschreibung** – Was die Ressource ist und wie sie genutzt wird
-- **Dokumentation** – Bedienungsanleitung oder Links zu externer Dokumentation
-- **Status** – Ob die Ressource verfügbar, in Benutzung (bei gemeinsam genutzten Maschinen **In Benutzung k/N**), voll, in Wartung oder außer Betrieb ist (ein angeschlossenes Gerät oder eine Prüfung meldet ein Problem)
-- **Einweisungsstatus** – Ob Sie für diese Ressource eingewiesen wurden
+**Klebt ein QR-Code an der Maschine?** Scannen Sie ihn mit der Kamera Ihres Smartphones oder mit der QR-Schaltfläche neben dem Suchfeld. Er führt Sie direkt zur Maschine. Manche Codes starten oder beenden die Sitzung sofort.
 
-<!-- TODO: Screenshot der Ressourcen-Detailseite -->
+Am Status sehen Sie, ob Sie starten können:
 
-## Einweisung erhalten
+| Status                      | Bedeutung                                                      |
+| --------------------------- | -------------------------------------------------------------- |
+| **Verfügbar** oder **Frei** | Niemand benutzt sie                                            |
+| **In Benutzung**            | Jemand benutzt sie                                             |
+| **In Benutzung 2/3**        | Zwei von drei Plätzen sind belegt, Sie können noch starten     |
+| **Voll**                    | Alle Plätze sind belegt                                        |
+| **In Wartung**              | Sie wird repariert oder gewartet, Sie können nicht starten     |
+| **Außer Betrieb**           | Ein angeschlossenes Gerät oder eine Prüfung meldet ein Problem |
 
-Bevor Sie die meisten Ressourcen nutzen können, benötigen Sie eine Sicherheitseinweisung. Diese stellt sicher, dass Sie wissen, wie Sie die Maschine sicher bedienen.
+## Einweisen lassen
 
-- Prüfen Sie auf der Ressourcen-Detailseite Ihren **Einweisungsstatus**
-- Wenn Sie noch nicht eingewiesen sind, müssen Sie eine Einweisung von einem autorisierten **Einweiser** erhalten
-- Die Einweisung findet typischerweise persönlich an der Maschine statt
-- Sobald der Einweiser Ihre Einweisung in Attraccess bestätigt, können Sie die Ressource nutzen
+An den meisten Maschinen muss Ihnen zuerst jemand zeigen, wie Sie sie sicher benutzen. Das heißt Einweisung, und die Person, die sie gibt, ist ein Einweiser.
 
-> [!NOTE]
-> Nicht alle Ressourcen erfordern eine Einweisung. Manche Ressourcen sind für alle Benutzer ohne Einweisung zugänglich.
+1. Öffnen Sie die Maschine
+2. Wählen Sie **Zuerst die Sicherheitsregeln lesen**, falls es die Schaltfläche gibt
+3. Wählen Sie **… fragen** mit dem Namen des Einweisers, oder **Die Einweiser fragen**, wenn es mehrere gibt
+4. Eine Nachricht ist schon vorbereitet. Ändern Sie sie, wenn Sie möchten, und wählen Sie **Senden** (den Pfeil)
+5. Treffen Sie den Einweiser an der Maschine. Danach bestätigt er die Einweisung in Attraccess, und Sie können starten
 
-## Beaufsichtigte Sitzung starten
+| Sie brauchen eine Einweisung                                                                                                   | Die Nachricht an den Einweiser                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------- |
+| ![Seite einer Maschine mit dem Hinweis, dass eine Einweisung nötig ist](../../_media/app/de/end-user-introduction-needed.webp) | ![Unterhaltung mit einer vorbereiteten Bitte um eine Einweisung](../../_media/app/de/end-user-introduction-ask.webp) |
 
-Manche Ressourcen erlauben oder erfordern beaufsichtigte Nutzung. In einer beaufsichtigten Sitzung starten Sie die Ressource, während eine qualifizierte Aufsicht anwesend ist. Nur ein Einweiser für diese Ressource kann die Aufsicht übernehmen.
+**Bei einer Einweisung in der Gruppe** scannen Sie einen QR-Code mit Ihrem Smartphone, melden sich an und geben den sechsstelligen Code vom Bildschirm ein. Sie sind sofort eingewiesen.
 
-Sie benötigen möglicherweise eine beaufsichtigte Sitzung, wenn:
+Manche Maschinen brauchen keine Einweisung. Zeigt eine Maschine **Nachschulung fällig**, lassen Sie sie sich bald von einem Einweiser noch einmal zeigen, bevor sie für Sie gesperrt wird.
 
-- Sie noch nicht eingewiesen sind, die Ressource aber beaufsichtigte Nutzung erlaubt
-- die Ressource für jede Sitzung Beaufsichtigung erfordert
-- ein Einweiser Ihr Training oder Ihre ersten Nutzungsversuche beaufsichtigen möchte
+## Eine Sitzung starten
 
-So starten Sie eine beaufsichtigte Sitzung:
+1. Öffnen Sie die Maschine
+2. Wählen Sie ein **Projekt**, wenn die Arbeit zu einem gehört
+3. Wählen Sie **Ressource verwenden**
+4. Füllen Sie das Formular aus oder geben Sie an, wie lange Sie brauchen, falls die Maschine danach fragt
 
-1. Öffnen Sie die Ressourcen-Detailseite
-2. Wählen Sie die beaufsichtigte Startoption. An einem Attractap-Touchleser melden Sie sich mit Ihrer Karte an und tippen neben der Ressource auf **Aufsicht**.
-3. Bitten Sie die Aufsicht, die Sitzung zu bestätigen, wenn Attraccess dazu auffordert
-4. Füllen Sie gegebenenfalls erforderliche Formularinformationen aus
-5. Starten Sie die Sitzung, sobald die Beaufsichtigung bestätigt wurde
+| Starten                                                                                                           | Wie lange dauert es?                                                                                           |
+| ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| ![Seite einer Maschine mit Projektauswahl und Startschaltfläche](../../_media/app/de/end-user-session-start.webp) | ![Dialog mit der Frage, wie lange Sie die Maschine nutzen](../../_media/app/de/end-user-session-duration.webp) |
 
-Die Aufsicht sieht die ausstehende Beaufsichtigungsanfrage und die Ressource, die Sie nutzen möchten. Wenn die Sitzung aktiv ist, wird die Aufsicht zusammen mit der Sitzung im Nutzungsverlauf gespeichert. Die Aufsicht kann die beaufsichtigte Sitzung ebenfalls beenden.
+Möchten Sie eine Notiz hinterlassen, öffnen Sie das Menü neben der Schaltfläche und wählen Sie **Mit Notizen starten**.
 
-Nachdem Sie genügend beaufsichtigte Sitzungen abgeschlossen haben, kann Attraccess Ihnen automatisch eine Einweisung für die Ressource oder für eine konfigurierte Ressourcengruppe erteilen. Falls dies aktiviert ist, wird die erforderliche Anzahl beaufsichtigter Sitzungen vom Ressourcenverwalter festgelegt.
+## Während Ihre Sitzung läuft
 
-## Nutzungssitzung starten
+![Laufende Sitzung mit Dauer, automatischem Ende und der Schaltfläche zum Beenden](../../_media/app/de/end-user-session-running.webp)
 
-Sobald Sie für eine Ressource eingewiesen sind, können Sie eine Nutzungssitzung starten:
+**Mehr Zeit:** Manche Maschinen stoppen von selbst. Die Seite zeigt, wann, und Attraccess warnt Sie 15 und 5 Minuten vorher. Brauchen Sie länger, wählen Sie eine der **+**-Schaltflächen oder **Auf Maximum verlängern**.
 
-1. Öffnen Sie die Ressourcen-Detailseite
-2. Klicken Sie auf **Nutzung starten**. An einem Attractap-Touchleser melden Sie sich mit Ihrer Karte an und tippen anschließend in der Liste neben der Ressource auf **Start**.
-3. Wenn der Ressource ein **Formular** zugeordnet ist, füllen Sie die erforderlichen Informationen aus
-4. Die Sitzung ist jetzt aktiv
+**Anderes Projekt:** Wählen Sie **Projekt wechseln**. **Ganze Sitzung** korrigiert eine falsche Auswahl, **Ab jetzt aufteilen** bucht nur die Zeit ab jetzt auf das neue Projekt. Mehr dazu unter [Nutzungserfassung](resources/usage-tracking.md#das-projekt-einer-laufenden-sitzung-wechseln).
 
-<!-- TODO: Screenshot der Schaltfläche Nutzung starten -->
+## Ihre Sitzung beenden
 
-## Nutzungssitzung beenden
-
-Wenn Sie die Ressource nicht mehr benötigen:
-
-1. Öffnen Sie die Ressourcen-Detailseite. An einem Attractap-Touchleser melden Sie sich bei Bedarf erneut mit Ihrer Karte an.
-2. Klicken Sie in der App auf **Nutzung beenden** oder tippen Sie am Leser neben der Ressource auf **Stop**.
-3. Füllen Sie gegebenenfalls das erforderliche Formular aus und warten Sie auf das Ende der Nutzung. Die Sitzung wird in Ihrem Nutzungsverlauf gespeichert.
+1. Öffnen Sie die Maschine
+2. Wählen Sie **Sitzung beenden**
+3. Beantworten Sie die Frage, ob die Maschine in Ordnung ist, oder füllen Sie das Formular aus, falls die Maschine danach fragt
 
 > [!WARNING]
-> Beenden Sie Ihre Nutzungssitzung immer, wenn Sie fertig sind. Eine offene Sitzung kann andere Benutzer daran hindern, die Ressource zu starten.
+> Beenden Sie Ihre Sitzung immer, wenn Sie fertig sind. Sonst blockiert sie die Maschine für andere und kostet Sie womöglich weiter Geld.
+
+## Unter Aufsicht arbeiten
+
+Manche Maschinen dürfen Sie auch benutzen, während ein Einweiser neben Ihnen steht, zum Beispiel beim Üben.
+
+1. Wählen Sie **Ressource verwenden** und füllen Sie aus, wonach die Maschine fragt
+2. Wählen Sie einen Einweiser aus der Liste. Er erhält eine Anfrage und hat 30 Sekunden Zeit, sie anzunehmen
+3. Oder wählen Sie einen Leser und lassen Sie den Einweiser seine Karte daran halten
+4. Die Sitzung startet von selbst, sobald der Einweiser zugestimmt hat
+
+![Dialog zur Auswahl eines Einweisers als Aufsicht](../../_media/app/de/end-user-supervision.webp)
+
+Die Aufsicht kann die Sitzung auch beenden. An manchen Maschinen werden Sie nach genügend beaufsichtigten Sitzungen automatisch eingewiesen.
 
 ## Gemeinsam genutzte Maschine verwenden
 
-Manche Maschinen erlauben es, dass mehrere Personen gleichzeitig arbeiten. An einer solchen Maschine gilt:
+An manchen Maschinen können mehrere Personen gleichzeitig arbeiten. Alle haben ihre eigene Sitzung, eine pro Maschine.
 
-- Jede Person hat ihre eigene Sitzung. Sie können pro Maschine nur eine aktive Sitzung haben; ein erneuter Start zeigt **Sitzung bereits aktiv**.
-- Der Status zeigt **In Benutzung k/N**, solange einige Plätze belegt sind (Sie können weiterhin starten), und **Voll**, wenn alle Plätze belegt sind. Dann wird ein Start mit **Maschine ist voll** abgelehnt. Warten Sie, bis jemand fertig ist.
-- Auf der Detailseite sehen Sie Ihre eigene Sitzung mit **Sitzung beenden** und eine Liste der anderen aktiven Sitzungen. Als Ressourcenverwalter, Einweiser oder Wartender sowie als Aufsicht einer Sitzung können Sie die Sitzung einer anderen Person in dieser Liste mit **Sitzung beenden** beenden.
-- Beenden ohne Auswahl einer Sitzung beendet Ihre eigene Sitzung. An einer gemeinsam genutzten Maschine beendet es nie die Sitzung einer anderen Person; haben Sie dort keine Sitzung, wird nichts beendet und Sie sehen **Keine eigene Sitzung** (ein Lite-Leser gibt den Fehlerton aus).
-- Die Ansicht aktualisiert sich live, ohne neu zu laden.
+- Sie können starten, solange der Status nicht **Voll** ist
+- **Sitzung beenden** beendet Ihre eigene Sitzung, nie die einer anderen Person
+- Unter Ihrer Sitzung sehen Sie, wer noch an der Maschine arbeitet
 
-Befindet sich eine Maschine in Wartung oder ist als defekt gemeldet, können Sie keine neue Sitzung starten. Laufende Sitzungen laufen jedoch weiter und können normal beendet werden.
+## Wenn jemand anderes die Maschine benutzt
 
-## Sitzung mit einem Projekt verknüpfen
+Mit **Aktuellen Nutzer kontaktieren** schreiben Sie dieser Person. An manchen Maschinen können Sie auch **Ressource übernehmen** wählen: Das beendet die andere Sitzung und startet Ihre.
 
-Wenn Sie an einem Projekt arbeiten, können Sie Ihre Nutzungssitzung damit verknüpfen:
+## Eine Tür öffnen
 
-1. Wählen Sie beim Starten einer Nutzungssitzung ein **Projekt** aus dem Dropdown-Menü
-2. Die Sitzung wird mit dem ausgewählten Projekt verknüpft
-3. Dies hilft bei der Nachverfolgung der Ressourcennutzung pro Projekt
+Öffnen Sie die Tür in der Ressourcenliste und wählen Sie **Öffnen**. Manche Türen zeigen stattdessen **Aufschließen**, **Abschließen** und **Falle öffnen**. Auch für die meisten Türen brauchen Sie eine Einweisung.
 
-Während eine Maschinensitzung läuft, ändert **Projekt wechseln** in Ihrer Sitzung deren Projekt oder entfernt es, ohne die Maschine anzuhalten. Wählen Sie **Ganze Sitzung** (vorausgewählt), um eine falsche Auswahl zu korrigieren, oder **Ab jetzt aufteilen**, wenn Sie mit etwas anderem beginnen. Siehe [Das Projekt einer laufenden Sitzung wechseln](resources/usage-tracking.md#das-projekt-einer-laufenden-sitzung-wechseln).
+## Preise und Ihr Guthaben
 
-## Nutzungsverlauf anzeigen
+Kostet eine Maschine etwas, steht der Preis oben auf ihrer Seite. Die Karte **Sie** zeigt Ihr Guthaben und ein Beispiel, was eine Sitzung kostet.
 
-Um Ihre vergangenen Nutzungssitzungen einzusehen:
+Unter **Zahlungen** finden Sie Ihr Guthaben und alle Buchungen. Hat Ihre Werkstatt ein Kartenterminal zum Bezahlen, laden Sie Ihr Guthaben dort auf. Sonst fragen Sie das Werkstattpersonal.
 
-1. Navigieren Sie zur Ressourcen-Detailseite
-2. Prüfen Sie den Abschnitt **Nutzungsverlauf**
-3. Sie sehen, wann und wie lange Sie die Ressource genutzt haben
+![Seite Zahlungen mit Guthaben und Buchungen](../../_media/app/de/billing-own.webp)
+
+Reicht Ihr Guthaben nicht, startet die Maschine nicht und zeigt **Nicht genügend Guthaben**.
+
+## Ein Problem melden
+
+Ist etwas kaputt oder verschmutzt? Wählen Sie auf der Seite der Maschine **Problem melden**, beschreiben Sie es und wählen Sie **Anfrage senden**. Wer sich um die Maschine kümmert, erfährt davon.
+
+![Dialog zum Melden eines Problems](../../_media/app/de/end-user-report-problem.webp)
+
+## Ihre früheren Sitzungen
+
+Öffnen Sie die Maschine und wählen Sie **Verlauf**. Dort sehen Sie Ihre eigenen Sitzungen. Haben Sie das falsche Projekt gewählt, können Sie es hier noch ändern.
 
 ## Siehe auch
 
-- [Leser benutzen](attractap/using-the-reader.md) – Mit der Karte anmelden und Maschinen oder Türen nutzen
-- [Überblick](end-user/overview.md) – Überblick der Endbenutzer-Anleitung
-- [Anmeldung](end-user/login.md) – So melden Sie sich an
-- [Ressourcen-Überblick](resources/overview.md) – Was sind Ressourcen? (Admin-Perspektive)
-- [Projekte](projects/overview.md) – Arbeit in Projekten organisieren
+- [Nachrichten und Benachrichtigungen](end-user/messages.md)
+- [Projekte](projects/overview.md)
+- [Häufige Probleme](faq/common-issues.md)
+- [Eine Maschine reservieren](plugins/reservations/using-reservations.md), wenn Ihre Werkstatt Reservierungen anbietet

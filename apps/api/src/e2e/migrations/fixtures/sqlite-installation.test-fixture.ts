@@ -33,7 +33,6 @@ export interface OldInstallation {
  * seeded with the data of that release, then closed like a stopped installation.
  */
 export async function createOldInstallation(state: OlderState): Promise<OldInstallation> {
-  process.env.AUTH_SESSION_SECRET ||= 'e2e-sqlite-import-secret';
   const storageRoot = await mkdtemp(join(tmpdir(), 'attraccess-sqlite-installation-'));
   const file = join(storageRoot, 'attraccess.sqlite');
   const source = await migrateSqliteTo(file, state.timestamp);

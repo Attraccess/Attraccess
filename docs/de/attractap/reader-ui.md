@@ -1,145 +1,83 @@
 # Reader-Anzeige
 
-<!-- llms-description: Wie Plugins Hinweise und Abfragen auf Attractap-Bildschirmen anzeigen, welche Leser das können, sowie Admin-Einstellungen und Alarme. -->
+<!-- llms-description: Was Plugins auf den Bildschirmen der Attractap-Reader zeigen und fragen, was Reader ohne Bildschirm stattdessen tun, dazu Einstellungen, Alarme und Uhrzeit. -->
 
-Plugins (zum Beispiel das Plugin [Reservierungen](plugins/reservations/overview.md)) können kurze Hinweise auf dem Bildschirm von Attractap-Readern
-anzeigen, Mitglieder vor dem Start einer Maschine um eine Bestätigung bitten, einen Start mit Begründung ablehnen
-und nach dem Stopp eine kurze Frage stellen. Diese Seite erklärt, was Mitglieder sehen, welche Reader was anzeigen
-können und welche Einstellungen Admins haben. In der Admin-Oberfläche heißt das alles **Reader-Anzeige**. Den
-technischen Vertrag für Plugin-Entwickler finden Sie unter
-[Plugins entwickeln](plugins/developing-plugins.md#reader-ui-und-start-hooks).
+Plugins können den Bildschirm eines Readers nutzen: Sie zeigen Hinweise, stellen Fragen und ergänzen Schaltflächen. Das Plugin [Reservierungen](plugins/reservations/overview.md) zeigt zum Beispiel, wer eine Maschine gebucht hat, und lässt am Reader buchen. Diese Seite ist für alle, die Reader einrichten.
+
+![Eine Maschine am Reader: „Dann reserviert von Anna“ auf der Karte und die Kachel Reservieren kommen von einem Plugin](../../_media/attractap/de/resource-page.webp)
 
 ## Was Mitglieder sehen
 
-- **Hinweise auf dem Bildschirm (Widgets):** ein kurzer Status neben einer Ressource in der Liste oder auf ihrer
-  Detailseite, zum Beispiel „Reserviert 14:00-16:00“. Der eigene Status des Readers (in Benutzung, Wartung, nicht
-  verfügbar, Einweisung erforderlich) kommt immer zuerst; ein Plugin-Hinweis erscheint nur, wenn keiner davon
-  zutrifft. Ein Reader, an dem niemand angemeldet ist, zeigt nie persönliche Daten oder Namen anderer Personen.
-  Ein Sachverhalt steht nur einmal auf der Detailseite. Ab Firmware 2.28.0 stehen kurze Texte in der Statuszeile und
-  auf der Karte oben auf [der Seite](attractap/using-the-reader.md#die-seite-einer-ressource); längere Hinweise stehen
-  unter der Karte. Der Server sagt dem Plugin, ob gerade jemand die Ressource nutzt, und aktualisiert den Bildschirm,
-  wenn eine Nutzung beginnt oder endet.
-- **Status auf dem Sperrbildschirm:** Der Bildschirm einer Ressource, an der niemand angemeldet ist, zeigt
-  denselben öffentlichen Status wie die Liste, zum Beispiel „Reserviert bis 16:00“, anstelle von „Verfügbar“. „In
-  Benutzung“, Wartung und die anderen Reader-Status haben Vorrang und blenden ihn aus. Er zeigt nie einen Namen,
-  und was eine angemeldete Person gesehen hat, ist nach dem Abmelden sofort weg. Während einer Wartung zeigt er
-  auch [den Grund und das voraussichtliche Ende](attractap/using-the-reader.md#sehen-warum-eine-maschine-gewartet-wird).
-- **Die Uhrzeit:** Eine Uhr in der Fußleiste, zwischen Gerätename und Firmware-Version, zeigt auf jedem Bildschirm
-  die aktuelle Zeit als HH:MM, außer auf Bildschirmen, die schon die große Uhr zeigen (Sperrbildschirm und die
-  Liste ohne Anmeldung). Die Sitzungszusammenfassung nach einem Stopp zeigt keine Fußleiste und damit keine Uhr,
-  außer solange eine Frage des Plugins (zum Beispiel behalten oder freigeben) darüber offen ist. So lässt sich
-  „Check-in bis 21:20“ auf jetzt beziehen. Kennt der Reader die Zeit noch nicht, zeigt er keine Uhr.
-- **Schaltflächen und Bildschirme:** Ein Plugin kann auf der Ressourcenseite zwischen den Kacheln Schaltflächen
-  anbieten und eigene Bildschirme öffnen, zum Beispiel um
-  [eine Maschine zu reservieren](attractap/using-the-reader.md#eine-maschine-reservieren). Sie erscheinen nur, solange
-  eine Karte angemeldet ist. Der Server bestimmt jeden Bildschirm und prüft jeden Tipp; ein veralteter Bildschirm kann
-  daher nichts auslösen, was nicht mehr erlaubt ist. Beim Abmelden schließt er sich.
-- **Bestätigung vor dem Start:** Der Reader zeigt die Frage des Plugins, zum Beispiel „Diese Maschine ist um 14:00
-  reserviert. Trotzdem starten?“, mit **Abbrechen** und **Start**. Abbrechen oder Warten, bis die Frage
-  verschwindet (nach etwa einer Minute), startet nichts; der Reader kehrt zur Ressource zurück. In der Web-App
-  erscheint dieselbe Frage als Dialog; läuft sie ab, sagt die Web-App das und bittet, erneut zu starten. Der Start
-  per QR-Code und das Übernehmen einer fremden Sitzung stellen dieselbe Frage.
-- **Abgelehnter Start:** Der Reader zeigt die Begründung des Plugins auf dem Bildschirm, zum Beispiel wer die
-  Maschine bis wann reserviert hat. Die Web-App zeigt dieselbe Begründung als Hinweis.
-- **Frage nach dem Stopp:** Manche Plugins stellen direkt nach dem Ende einer Sitzung eine kurze Frage, zum
-  Beispiel ob die Maschine sauber hinterlassen wurde. Die Sitzung ist dann bereits beendet; wer nicht innerhalb
-  von etwa 15 Sekunden antwortet, wählt damit die Standardantwort des Plugins. In der Web-App gilt die
-  Standardantwort.
-- **„Vorübergehend nicht startbar“:** Das Plugin, das Starts prüft, antwortet nicht, deshalb kann der Start nicht
-  stattfinden. Versuchen Sie es gleich erneut oder fragen Sie das Team. „Bestätigung nicht möglich“ bedeutet, dass
-  der Reader die Frage in diesem Moment nicht anzeigen konnte; halten Sie die Karte erneut an.
-- **Reader offline:** Solange ein Reader keine Verbindung zum Server hat, startet nichts, und Plugin-Hinweise
-  verschwinden.
+```mermaid
+flowchart TD
+  accTitle: Was ein Plugin beim Start einer Maschine tun kann
+  tap[Jemand tippt auf Start] --> ask{Plugin prüft}
+  ask -- Alles gut --> run[Maschine startet]
+  ask -- Hat eine Frage --> question[Reader fragt: trotzdem starten?]
+  question -- Start --> run
+  question -- Abbrechen oder keine Antwort --> stay[Nichts passiert]
+  ask -- Nicht erlaubt --> refuse[Reader zeigt den Grund]
+```
 
-Auf einem Attractap Touch mit aktueller Firmware wird eine Uhrzeit wie „14:25“ nie auf zwei Zeilen verteilt, und Plugins
-können jeden Teil eines Hinweises in eine eigene Zeile setzen. Das Plugin Reservierungen tut das; siehe
-[Reservierungen: Attractap-Reader](plugins/reservations/using-reservations.md#attractap-reader).
+- **Hinweise** neben einer Maschine, zum Beispiel „Reserviert 14:00–16:00“. Ist die Maschine belegt oder in Wartung, steht das dort.
+- **Schaltflächen und Seiten**, zum Beispiel zum [Reservieren](attractap/using-the-reader.md#eine-maschine-reservieren), solange jemand angemeldet ist.
+- **Fragen vor dem Start.** Ohne Antwort startet nichts.
+- **Fragen nach dem Ende**, zum Beispiel ob die Maschine sauber ist. Die Sitzung ist dann schon beendet. Ohne Antwort innerhalb von 15 Sekunden nimmt das Plugin seine eigene Vorgabe.
 
-## Uhrzeit und Zeitzone
-
-Reader zeigen die Ortszeit im 24-Stunden-Format. Alle Reader verwenden die **eine** Zeitzone der Instanz: die Zeitzone des
-Servers, festgelegt durch `TZ` in der `.env` des Servers (ohne Angabe die Systemzeitzone des Servers, im Docker-Image UTC). Es ist dieselbe Zone, die E-Mails,
-Reservierungen und das Zeitfenster für automatische Plugin-Updates verwenden. Plugins können für Reader keine eigene Zone
-festlegen; ihre Texte (zum Beispiel „Check-in bis 14:15“) stehen in der Zone des Servers, so passen Uhr und Texte immer
-zusammen, ebenso die Startzeiten von Sitzungen. Die Sommerzeit wird automatisch berücksichtigt. Reader ohne Bildschirm
-zeigen keine Zeit.
-
-## Bilder von Ressourcen
-
-Ein Attractap Touch mit Firmware 2.26.0 oder neuer zeigt das Bild einer Ressource in der Liste, auf dem Sperrbildschirm
-und in den Details (siehe [Bilder von Ressourcen](attractap/using-the-reader.md#bilder-von-ressourcen)). Der Server
-erzeugt für den Reader vier Größen jedes Bildes, damit der Reader nie mehr dekodiert, als er zeigt: 72 x 72 für die
-Liste, 136 x 136 für das Ergebnis eines Starts, 480 x 190 hinter dem Kopf der Details und 480 x 480 hinter dem
-Sperrbildschirm. Der Reader lädt die Bilder der Ressourcen, die er auflistet (höchstens 10), und hält sie nur im
-Arbeitsspeicher; auf dem Reader wird nichts gespeichert, und nach einem Neustart lädt er sie erneut. Lite-Reader und
-ältere Firmware zeigen keine Bilder.
-
-## Welche Reader was anzeigen können
-
-| Reader                             | Hinweise auf dem Bildschirm | Schaltflächen und Bildschirme | Uhr in der Fußleiste und Status auf dem Sperrbildschirm | Bestätigung vor dem Start                 | Abgelehnter Start             | Frage nach dem Stopp   |
-| ---------------------------------- | --------------------------- | ----------------------------- | ------------------------------------------------------- | ----------------------------------------- | ----------------------------- | ---------------------- |
-| Attractap Touch, aktuelle Firmware | ja                          | ja, ab 2.23.0                 | ja                                                      | auf dem Bildschirm                        | Begründung auf dem Bildschirm | ja                     |
-| Attractap Lite (nur LEDs)          | nein                        | nein                          | nein                                                    | zweites Auflegen der Karte, falls erlaubt | rotes Blinken                 | nein (Standardantwort) |
-| Attractap Touch, ältere Firmware   | nein                        | nein                          | nein                                                    | nein (siehe unten)                        | allgemeiner Fehler            | nein (Standardantwort) |
-
-Die Uhr in der Fußleiste und den Status auf dem Sperrbildschirm zeigt nur der Attractap Touch mit aktueller
-Firmware; Lite hat keinen Bildschirm, und ältere Firmware zeigt beides nicht.
-
-Lite-Reader antworten mit ihren LEDs: Ein bernsteinfarbener Halbring gefolgt von rotem Blinken bedeutet, dass der
-Start abgelehnt wurde. Ein bernsteinfarbener Ring, der sich langsam leert, mit einem Piepton bedeutet „Karte zum
-Bestätigen erneut auflegen“. Das Warnmuster bedeutet, dass die Maschine gestartet ist, aber mit der Warnung des
-Plugins.
+Solange niemand angemeldet ist, zeigen Plugin-Hinweise nie Namen oder Persönliches. Vor einem Start stellt die Web-App dieselben Fragen.
 
 ## Reader ohne Bildschirm
 
-Manche Reader können keine Bestätigung anzeigen: Lite-Reader, Reader mit älterer Firmware und Reader, deren
-Plugin-Hinweise nach wiederholten Abstürzen pausiert sind (siehe [Alarme](#alarme)). Verlangt ein Plugin auf einem
-solchen Reader eine Bestätigung, entscheidet die Ressourceneinstellung **Reader ohne Bildschirm**:
+Ein Lite kann keine Frage anzeigen. Für jede Maschine legen Sie fest, was stattdessen passiert:
 
-| Einstellung                                   | Was passiert                                                                                                                                                                                            |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Start blockieren** (Standard)               | Die Maschine startet nicht. Lite zeigt den bernsteinfarbenen Halbring und das rote Blinken; ein Touch-Reader mit älterer Firmware zeigt einen allgemeinen Fehler.                                       |
-| **Mit zweitem Auflegen der Karte bestätigen** | Nur Lite: Der bernsteinfarbene Ring leert sich, ein Piepton. Ein zweites kurzes Auflegen **derselben Person** startet die Maschine; die Karte einer anderen Person bricht ab. Andere Reader blockieren. |
-| **Mit Warnung starten**                       | Die Maschine startet **ohne** Nachfrage. Lite zeigt das Warnmuster.                                                                                                                                     |
-| **Plugin-Standard**                           | Übernimmt den Vorschlag des Plugins (Blockieren, wenn es keinen macht).                                                                                                                                 |
+1. Öffnen Sie die Maschine in Attraccess und dort **Einstellungen** > **Reader-Anzeige**.
+2. Wählen Sie unter **Reader ohne Bildschirm**:
 
-Ein Touch-Reader mit aktueller Firmware zeigt die Frage immer selbst an; diese Einstellung gilt für ihn nie.
-Plugins können LEDs und Töne nicht direkt steuern.
+| Einstellung                                   | Was passiert                                                                                                           |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| **Plugin-Standard** (zu Beginn eingestellt)   | Das Plugin entscheidet. Hat es keine Vorgabe, wird der Start blockiert.                                                |
+| **Start blockieren**                          | Die Maschine startet nicht.                                                                                            |
+| **Mit zweitem Auflegen der Karte bestätigen** | Dieselbe Person legt die Karte zum Starten ein zweites Mal auf. Eine andere Karte bricht ab. Nur am Lite.              |
+| **Mit Warnung starten**                       | Die Maschine startet ohne Frage. Der Lite [blinkt orange](attractap/led-guide.md#wenn-ein-plugin-etwas-fragen-möchte). |
+
+3. Klicken Sie auf **Speichern**.
+
+Reader mit Bildschirm fragen immer; für sie gilt diese Einstellung nicht.
 
 ## Admin-Einstellungen
 
-- **Ressourceneinstellungen → Reader-Anzeige:**
-  - **Reader ohne Bildschirm**, siehe oben.
-  - Pro Plugin: **Widgets auf Readern anzeigen** (Hinweise, Schaltflächen und Bildschirme des Plugins zu dieser Ressource) und **Wenn die
-    Prüfung des Plugins fehlschlägt**. „Start blockieren“ (empfohlen) hält die Maschine geschlossen, solange das
-    Plugin einen Start nicht prüfen kann. „Start erlauben“ lässt trotzdem starten; jeder solche Start wird im
-    Audit-Log festgehalten.
-- **Reader-Editor → Tab „Reader-Anzeige“:** **Plugin-Widgets auf diesem Reader anzeigen**. Hinweise,
-  Schaltflächen und Bildschirme erscheinen nur, wenn dieser Schalter und der Schalter der Ressource an sind. Dieser Tab speichert sofort, nicht mit dem
-  Speichern-Button des Editors.
-- Derselbe Tab listet, **was Plugins auf diesem Reader anzeigen**, pro Plugin und Ressource: **Angezeigt**, **Als
-  einfacher Text angezeigt** (der Reader kann das Layout des Plugins nicht darstellen und zeigt stattdessen dessen
-  Text) oder **Nicht angezeigt** mit Grund, zum Beispiel „kein Platz mehr auf dem Bildschirm des Readers“ oder
-  „der Reader hat es abgelehnt“.
+**Für eine Maschine** (**Einstellungen** > **Reader-Anzeige** der Maschine):
+
+![Die Einstellungen der Reader-Anzeige einer Maschine](../../_media/app/de/attractap-resource-display.webp)
+
+- **Widgets auf Readern anzeigen:** ob dieses Plugin für die Maschine Hinweise und Schaltflächen zeigen darf.
+- **Wenn die Prüfung des Plugins fehlschlägt:** was passiert, wenn das Plugin nicht antwortet. **Start blockieren** ist empfohlen. Mit **Start erlauben** ist die Maschine nutzbar, aber zum Beispiel Reservierungen prüft dann niemand.
+
+**Für einen Reader** (**⋮** > **Bearbeiten** > **Reader-Anzeige** in der Liste der Reader):
+
+![Der Tab Reader-Anzeige eines Readers](../../_media/app/de/attractap-reader-display.webp)
+
+- **Plugin-Widgets auf diesem Reader anzeigen** wirkt sofort. Hinweise erscheinen nur, wenn beide Schalter an sind, dieser und der der Maschine.
+- Die Liste darunter zeigt, was Plugins hier gerade anzeigen. Bei **Nicht angezeigt** steht der Grund dabei.
 
 ## Alarme
 
-**Alarme der Reader-Anzeige** stehen unten in den Plugin-Einstellungen und, für einen Reader, im Tab
-„Reader-Anzeige“ des Reader-Editors. Jeder Alarm sagt, was betroffen ist und was zu tun ist:
+Stimmt etwas nicht, sehen Sie das unter **Alarme der Reader-Anzeige** ganz unten in **Einstellungen** > **Plugins** und im Tab **Reader-Anzeige** des betroffenen Readers.
 
-| Alarm                                  | Bedeutung                                                                                                                                                         | Was zu tun ist                                                                                                                                                  | Endet von selbst                      |
-| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
-| Plugin-Prüfung schlägt wiederholt fehl | Das Plugin konnte mehrere Starts hintereinander nicht prüfen und wird nicht mehr gefragt. Starts folgen „Wenn die Prüfung des Plugins fehlschlägt“ der Ressource. | Nach 60 Sekunden wird das Plugin erneut gefragt; **Aufheben** fragt es sofort. Schlägt es weiter fehl, prüfen Sie das Log des Plugins oder deaktivieren Sie es. | wenn das Plugin wieder antwortet      |
-| Plugin konnte nicht geladen werden     | Das Plugin wurde nicht geladen. Seine Prüfungen und Bestätigungen werden nicht angewendet; Starts laufen ohne sie.                                                | Prüfen Sie den Fehler des Plugins auf der Plugin-Seite und laden oder installieren Sie es neu.                                                                  | wenn das Plugin wieder lädt           |
-| Reader stürzt wiederholt ab            | Der Reader ist wiederholt neu gestartet. Plugin-Hinweise sind auf ihm pausiert, Bestätigungen folgen „Reader ohne Bildschirm“.                                    | Warten oder mit **Aufheben** die Hinweise sofort wieder einschalten. Stürzt er weiter ab, aktualisieren Sie seine Firmware oder melden Sie den Absturz.         | nach 30 Minuten ohne weiteren Absturz |
+| Alarm                                      | Bedeutung                                                                                                                           | Das hilft                                                                                                              |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| **Plugin-Prüfung schlägt wiederholt fehl** | Das Plugin antwortet nicht und wird eine Weile nicht gefragt. Es gilt die Einstellung **Wenn die Prüfung des Plugins fehlschlägt**. | Nach einer Minute wird es wieder gefragt, mit **Aufheben** sofort. Schlägt es weiter fehl, schalten Sie das Plugin ab. |
+| **Plugin konnte nicht geladen werden**     | Das Plugin läuft nicht. **Maschinen starten ohne seine Prüfungen und Fragen.**                                                      | Sehen Sie auf der Plugin-Seite nach dem Fehler, und installieren Sie es neu.                                           |
+| **Reader stürzt wiederholt ab**            | Plugin-Hinweise sind auf diesem Reader pausiert. Für Fragen gilt die Einstellung **Reader ohne Bildschirm**.                        | Nach 30 Minuten ohne Absturz kommen sie zurück, mit **Aufheben** sofort. Hört es nicht auf, melden Sie den Absturz.    |
 
-Zum Aufheben eines Plugin-Alarms ist die Berechtigung zum Verwalten von Plugins nötig, für einen Reader-Alarm die
-Berechtigung zum Verwalten von Readern. Das Auslösen
-und Aufheben von Alarmen wird im Audit-Log festgehalten.
+Einen Alarm zu einem Plugin aufheben darf, wer Plugins verwalten darf; einen zu einem Reader, wer **Ressourcen bearbeiten** darf. Das [Audit-Protokoll](settings/audit-log.md) hält Alarme, geänderte Einstellungen und Entscheidungen von Plugins fest.
 
-## Audit-Log
+## Uhrzeit und Zeitzone
 
-Unter **Einstellungen → Audit-Log** finden Admins unter anderem: „Plugin-Startprüfung entschieden“, „Abfrage am
-Lesegerät angezeigt / beantwortet / abgelaufen / abgebrochen“, „Einstellung für Lesegeräte ohne Bildschirm
-angewendet“, „Start trotz fehlgeschlagener Plugin-Prüfung erlaubt“, „Plugin-Prüfung nach Fehlern pausiert oder
-fortgesetzt“, „Alarm der Reader-Anzeige ausgelöst oder aufgehoben“ und „Einstellung der Reader-Anzeige geändert“.
+Der Reader zeigt die Zeit im 24-Stunden-Format und in der Zeitzone Ihres **Servers**, genau wie E-Mails und Reservierungen. Stimmt sie nicht, setzen Sie `TZ` in den [Umgebungsvariablen](installation/environment-variables.md) des Servers. Die Sommerzeit stellt sich von selbst um. Nach einem Neustart erscheint die Uhr, sobald der Reader verbunden ist.
+
+## Sprache
+
+Nach der Anmeldung zeigt der Reader die Sprache der Person. Vorher zeigt er die Standardsprache Ihrer Installation.
+
+Für Entwickler: [Reader UI und Start-Hooks](plugins/developing-plugins.md#reader-ui-und-start-hooks).

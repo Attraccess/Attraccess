@@ -1,74 +1,65 @@
-# E-Mail / SMTP-Konfiguration
+# E-Mail
 
-<!-- llms-description: SMTP-Server für Kontobestätigungen, Passwort-Zurücksetzungen und Einladungen konfigurieren, mit Anbieterbeispielen und Test per Mailpit. -->
+<!-- llms-description: Attraccess mit Ihrem Mailserver verbinden, mit Werten für Gmail, Outlook 365, Mailgun und SendGrid, einem Testserver und Hilfe, wenn der Versand scheitert. -->
 
-Attraccess benötigt einen E-Mail-Server (SMTP), um E-Mails zu versenden – zum Beispiel für die Kontobestätigung, Passwort-Zurücksetzungen und Einladungen.
+Attraccess verschickt Bestätigungen, Einladungen, Links zum Zurücksetzen des Passworts und Benachrichtigungen per E-Mail. Dafür braucht es ein E-Mail-Konto, von dem es senden darf.
 
-## Einstellungen konfigurieren
+![E-Mail-Einstellungen mit Mailserver, Port, Benutzername und Absender](../../_media/app/de/email-settings.webp)
 
-Navigieren Sie zu **Einstellungen** in der Seitenleiste und öffnen Sie den Bereich **E-Mail**.
+## Ihren Mailserver verbinden
 
-### SMTP-Server
+Sie brauchen die Berechtigung **Systemeinstellungen verwalten**.
 
-| Feld                | Beschreibung             | Beispiel               |
-| ------------------- | ------------------------ | ---------------------- |
-| **Dienst**          | `SMTP` oder `Outlook365` | `SMTP`                 |
-| **Server**          | SMTP-Servername          | `smtp.gmail.com`       |
-| **Port**            | SMTP-Port                | `587`                  |
-| **Verschlüsselung** | TLS aktivieren           | `true`                 |
-| **Benutzer**        | Anmeldename              | `benutzer@example.com` |
-| **Passwort**        | SMTP-Passwort            |                        |
-| **Absender**        | Von-Adresse              | `no-reply@example.com` |
+1. Öffnen Sie **Einstellungen** > **E-Mail**.
+2. Wählen Sie unter **Dienst** den Eintrag **SMTP**, oder **Outlook 365**, wenn Ihre E-Mail bei Microsoft liegt.
+3. Tragen Sie **Host** und **Port** aus der Tabelle unten oder von Ihrem Anbieter ein.
+4. Schalten Sie **TLS verwenden** nur bei Port 465 ein.
+5. Geben Sie **Benutzername** und **Passwort** ein, wenn Ihr Server sie verlangt.
+6. Geben Sie die **Absenderadresse** ein: Sie steht in den E-Mails als Absender.
+7. Speichern Sie. Attraccess schickt eine Testnachricht an die Absenderadresse und speichert nur, wenn das klappt.
 
-### Microsoft Outlook 365
+| Anbieter    | Host                                             | Port | TLS verwenden |
+| ----------- | ------------------------------------------------ | ---- | ------------- |
+| Gmail       | `smtp.gmail.com`                                 | 587  | Aus           |
+| Outlook 365 | wird ausgefüllt, wenn Sie **Outlook 365** wählen |      |               |
+| Mailgun     | `smtp.mailgun.org`                               | 587  | Aus           |
+| SendGrid    | `smtp.sendgrid.net`                              | 587  | Aus           |
 
-Wählen Sie `Outlook365` als Dienst. Server, Port und Verschlüsselung werden automatisch gesetzt:
-
-- Server: `smtp.office365.com`
-- Port: `587`
-
-Sie müssen nur Benutzer, Passwort und Absender-Adresse angeben.
-
-## Häufige SMTP-Anbieter
-
-| Anbieter          | Server               | Port  | Verschlüsselung |
-| ----------------- | -------------------- | ----- | --------------- |
-| Gmail             | `smtp.gmail.com`     | `587` | Ja              |
-| Outlook/Office365 | `smtp.office365.com` | `587` | Ja              |
-| Mailgun           | `smtp.mailgun.org`   | `587` | Ja              |
-| SendGrid          | `smtp.sendgrid.net`  | `587` | Ja              |
+Auch auf Port 587 ist die Verbindung verschlüsselt: Sie beginnt unverschlüsselt und schaltet dann um.
 
 > [!TIP]
-> Bei Gmail müssen Sie eventuell ein **App-Passwort** erstellen, wenn die Zwei-Faktor-Authentifizierung aktiviert ist.
+> Gmail verlangt statt Ihres normalen Passworts ein **App-Passwort**, wenn Sie dort die Bestätigung in zwei Schritten nutzen.
 
-## Lokaler Test mit Mailpit
+Das Passwort wird nie wieder angezeigt. Lassen Sie das Feld leer, um das gespeicherte zu behalten.
 
-Zum Testen können Sie [Mailpit](https://github.com/axllent/mailpit) als lokalen E-Mail-Server nutzen:
+## Wenn der Versand scheitert
+
+Scheitern E-Mails mehrfach, erhalten alle mit **Systemeinstellungen verwalten** eine [Systemwarnung](settings/system-alerts.md) in der App. Sie verschwindet nach der nächsten erfolgreichen E-Mail oder wenn Sie die Einstellungen neu speichern.
+
+Die Meldungen selbst sind auf Englisch:
+
+| Meldung                              | Was Sie prüfen                                                |
+| ------------------------------------ | ------------------------------------------------------------- |
+| „Could not connect“ oder „timed out“ | Host, Port und die Firewall Ihres Servers                     |
+| „DNS lookup failed“                  | Die Schreibweise des Hosts                                    |
+| „TLS/SSL error“                      | **TLS verwenden**: ein bei Port 465, aus bei Port 587         |
+| „authentication failed“              | Benutzername und Passwort, oder ob ein App-Passwort nötig ist |
+
+## Ausprobieren ohne echte E-Mails
+
+[Mailpit](https://github.com/axllent/mailpit) fängt alle E-Mails ab und zeigt sie im Browser. Fügen Sie es Ihrer `docker-compose.yml` hinzu:
 
 ```yaml
 services:
   mailpit:
     image: axllent/mailpit
     ports:
-      - '1025:1025' # SMTP
-      - '8025:8025' # Web-Oberfläche
+      - '8025:8025'
 ```
 
-Verwenden Sie dann folgende SMTP-Einstellungen:
-
-- Server: `mailpit`
-- Port: `1025`
-- Verschlüsselung: `false`
-- Kein Benutzer/Passwort nötig
-
-Die Web-Oberfläche unter `http://ihr-server:8025` zeigt alle versendeten E-Mails an.
-
-## Wenn der Versand fehlschlägt
-
-Kann Attraccess den SMTP-Server wiederholt nicht erreichen oder sich nicht anmelden, erhalten die Benutzer mit `system.settings.manage` eine [Systemwarnung](settings/system-alerts.md) als Push- und In-App-Benachrichtigung (nicht per E-Mail). Sie schließt sich nach dem nächsten erfolgreichen Versand oder wenn Sie die SMTP-Einstellungen speichern.
+Tragen Sie Host `mailpit` und Port `1025` ein, mit **TLS verwenden** aus und ohne Benutzername und Passwort. Die E-Mails finden Sie unter `http://ihr-server:8025`.
 
 ## Siehe auch
 
+- [E-Mail-Vorlagen](setup/email-templates.md): Texte ändern
 - [Ersteinrichtung](setup/first-time-setup.md)
-- [E-Mail-Vorlagen](setup/email-templates.md)
-- [Einstellungen](settings/overview.md)

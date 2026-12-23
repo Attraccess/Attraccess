@@ -1,153 +1,137 @@
-# Bundled UI live updates
+# Live updates of the user interface
 
-The UI uses multiplexed SSE: one `GET /api/live-updates/:id/events` per tab,
-API origin and authenticated session. Authenticated, short-lived
-`PUT /api/live-updates/:id/subscriptions` requests replace its logical topic set
-without restarting the stream. SSE keeps the existing HTTP cookie authentication,
-proxy support and RxJS event producers; WebSockets would require a separate
-upgrade authentication path. This avoids increasing long-lived connections as
-resources/features are added. HTTP/1.1 SSE limits and negotiated HTTP/2 stream
-limits differ; this is not a universal six-connection WebSocket limit.
+A machine is started at the reader, and every open browser shows it at once, without reloading. This page explains how that works and how to add a topic of your own.
 
-`LiveUpdatesProvider` owns the transport. Components call `useLiveUpdates` with
-`topic`, `resourceId` for resource topics, `onUpdate`, optional `enabled` and
-`onReconnect` and `onUnavailable`. The returned `abort` and effect cleanup are idempotent.
-The returned `owner` identity scopes accumulated feature state to the current
-authentication context; flow logs reset immediately when it or the resource changes. The client
-reference-counts consumers and isolates callback failures. Resource payloads,
-flow logs, billing transactions, messages, system notifications and supervision
-requests retain their domain shapes inside a shared typed topic/event envelope.
-Heartbeat, readiness and rejection packets never enter `onUpdate`.
-The optional `onUnavailable` callback reports a rejection only to that topic's
-consumers, and interruption to every active topic on the connection. It fires
-once per outage, including for consumers joining during that outage, and resets
-after a new event. It does not fire on intentional unsubscribe or logout.
-Like update/reconnect callbacks, it is isolated and guarded against obsolete owners.
-The plugin SDK exposes the same callback. WAGO uses it to retain cached snapshots
-while marking exact queries unavailable and disabling dependent controls, without
-per-browser REST fallback; subsequent shared snapshots restore success.
+```mermaid
+sequenceDiagram
+  accTitle: How a browser gets live updates
+  participant B as Browser tab
+  participant A as API
+  B->>A: GET events (one stream per tab)
+  A-->>B: ready
+  B->>A: PUT subscriptions: resource 7, messaging
+  Note over A: checks the permission<br>of every topic
+  A-->>B: event: resource 7 is in use
+  loop every 10 seconds
+    A-->>B: heartbeat
+    B->>A: PUT subscriptions again
+  end
+```
 
-Departing callbacks are removed immediately. Subscription reconciliation and
-final-consumer teardown share a microtask boundary, so cleanup/setup within the
-same React lifecycle batch retains the physical connection, including StrictMode
-and same-key remounts. Still-empty entries are then pruned; genuine final cleanup
-aborts the stream and releases retries, timers and the visibility listener.
-Logout and explicit disposal remain synchronous.
+- Each tab opens **one** stream of server-sent events (SSE): `GET /api/live-updates/:id/events`.
+- `PUT /api/live-updates/:id/subscriptions` says which **topics** the tab wants. It replaces the whole set and does not restart the stream.
+- One stream for everything keeps the number of open connections small and uses the normal session cookie.
 
-The six topics are `resource`, `flow-logs`, `billing`, `messaging`,
-`notifications` and `supervision`. The server validates positive, safe integer
-resource IDs and resource existence; flow logs require `resources.update`.
-Resource existence is checked in one query over unique IDs per set/lease renewal;
-session permissions are revalidated for every topic on each renewal.
-User topics always use the authenticated user, and supervision events are
-restricted to the user explicitly selected as supervisor. Connections bind to
-both user and a hash of the authenticated session credential. Cross-user controls
-are forbidden. If a valid authenticated control belongs to the same user but its
-credential hash changed, it returns HTTP 403 with JSON code
-`LIVE_UPDATES_SESSION_CHANGED`, without applying the control to the old stream.
-Only that explicit control-response code triggers recovery with a fresh connection
-ID under current credentials, retaining active subscriptions and authenticated
-query state. Stream authentication failures and ordinary control 401/403 responses
-expire the client. Error-body reads retain transport/authentication ownership
-checks, so late responses cannot expire or recover a replacement context.
-Invalid/forbidden topics are rejected individually, retaining authorized
-topics. Each set is limited to 256 topics. Monotonic revisions and serialized
-updates prevent an older set from overwriting a newer navigation state.
+## Use it in the frontend
 
-A single heartbeat runs every ten seconds. Controls renew a thirty-second lease
-and recheck session authentication and topic authorization every ten seconds.
-The client detects a stalled stream after 35 seconds and reconnects using
-exponential backoff with jitter, capped at thirty seconds. Retry delay resets
-only after a healthy heartbeat. Only the current topic set is restored;
-removed topics stay removed. After restoration, active React Query state is
-invalidated once by the host to recover persisted updates missed during interruption.
-Core and plugin consumers must not repeat this query invalidation in
-`onReconnect`; reserve that callback for state outside React Query.
-Resource sources additionally receive authoritative initial in-use state. The
-client retains only resource in-use snapshots and delivers a state-shaped
-`{ resourceId, inUse, timestamp? }` payload to each late local consumer. The
-resource ID comes from the envelope; historical event names and usage data are
-not replayed. Health-only packets preserve the snapshot. Pending initial reads
-are shared; joining after a rejection requests a batched renewal on the same
-stream. Replay checks consumer, entry and transport ownership and is suppressed
-if live in-use state already reached the consumer. Same-batch remounts can reuse a
-snapshot; genuine removal, rejection, interruption/recovery and authentication
-replacement clear it. Other topics have no local replay. Delayed server initial
-results cannot override a newer in-use event or deliver after disconnect.
-Nonpersisted notifications and supervision events have no durable replay.
+```tsx
+useLiveUpdates({
+  topic: 'resource',
+  resourceId,
+  onUpdate: (event) => setStatus(event),
+});
+```
 
-Messaging subscriptions retain online presence. Notification controls report
-current tab visibility immediately on visibility changes and after reconnect.
-The server tracks visible connections per user: any visible tab retains web
-presence, and unsubscribe/disconnect removes only that connection's contribution.
-Legacy web-presence reporting remains available for compatibility; the UI uses
-only bundled controls. Connection UUIDs also work on plain HTTP through the
-existing `uuid` library's `getRandomValues` fallback.
-A rejected/expired session stops retries,
-clears callbacks and clears cached authenticated state. Logout disposes the
-transport before its HTTP request. Every successful explicit login creates a new
-provider/client authentication context, including another login by the same user.
-The former client's expiry and recovery callbacks cannot affect its replacement.
-On last unsubscribe or stream disconnect, RxJS subscriptions and unobserved
-subjects are released. A disconnected tab whose TCP close is delayed expires
-when its lease stops renewing. Deployments with multiple API workers must route
-stream and controls to the same worker (sticky routing); domain producers are
-already process-local. Cross-tab connection sharing is outside v1.
+| Option                 | Meaning                                                                                                 |
+| ---------------------- | ------------------------------------------------------------------------------------------------------- |
+| `topic` and its fields | What to listen to, see [Topics](#topics)                                                                |
+| `onUpdate`             | Called for each event. Heartbeat, readiness and rejection packets never get here                        |
+| `enabled`              | `false` pauses the subscription                                                                         |
+| `onReconnect`          | After an interruption, for state **outside** React Query. The host itself refetches active queries once |
+| `onUnavailable`        | Once per outage: the topic was rejected or the connection is interrupted. Not on unsubscribe or logout  |
 
-Legacy public SSE endpoints remain available for compatibility. The UI no longer
-uses them. `attraccess_sse_active_connections{stream="live_updates"}` measures
-physical bundled streams, while `attraccess_live_update_active_topics{topic=...}`
-measures logical server subscriptions separately. Legacy connection metrics
-retain their existing meanings.
+The hook returns `abort` (safe to call twice) and `owner`. `owner` identifies the current sign-in: clear state you collected, such as flow logs, when it changes. Several components may subscribe to the same topic; the client counts them and sends one subscription. An error in one callback does not affect the others.
+
+## Topics
+
+| Topic                     | Fields                   | Who may subscribe     | Content                                                                             |
+| ------------------------- | ------------------------ | --------------------- | ----------------------------------------------------------------------------------- |
+| `resource`                | `resourceId`             | Every signed-in user  | Usage and health of one resource                                                    |
+| `resources-status`        | none                     | Every signed-in user  | That a machine's status changed, for the machines whose activity the person may see |
+| `flow-logs`               | `resourceId`             | `resources.update`    | Log of the flows of one resource                                                    |
+| `device`                  | `provider`, `deviceId`   | `resources.update`    | Values, health and events of one device                                             |
+| `mqtt-messages`           | `mqttServerId`, `filter` | `resources.update`    | Messages for the MQTT explorer                                                      |
+| `billing`                 | none                     | The person themselves | Their transactions                                                                  |
+| `messaging`               | none                     | The person themselves | Their messages, and that they are online                                            |
+| `notifications`           | none                     | The person themselves | Notifications to show now                                                           |
+| `notification-centre`     | none                     | The person themselves | Changes in their notification centre                                                |
+| `supervision`             | none                     | The person themselves | Requests to the chosen supervisor                                                   |
+| `mass-introduction`       | none                     | The person themselves | Progress of a mass introduction                                                     |
+| `release-denied`          | none                     | The person themselves | A reader refused their card                                                         |
+| `plugin:<plugin>:<topic>` | `identifier`             | The plugin decides    | See [Plugin live updates](#plugin-live-updates)                                     |
+
+Topics without fields always belong to the signed-in user. Nobody can ask for those of somebody else.
+
+## Rules of the connection
+
+| Rule                                | Value                                                      |
+| ----------------------------------- | ---------------------------------------------------------- |
+| Topics per connection               | 256                                                        |
+| Heartbeat from the server           | every 10 s                                                 |
+| The client renews its subscriptions | every 10 s; without renewal the connection ends after 30 s |
+| The client calls a stream dead      | after 35 s without a packet                                |
+| Waiting time before a new attempt   | doubles from 0.5 s, at most 30 s, with random variation    |
+
+- **Every renewal checks again** whether the session is valid and each topic is allowed. A role that was taken away therefore ends its topics within seconds.
+- **A refused topic does not harm the others.** The browser gets a `rejected` packet with a reason for that topic only.
+- **Order.** Each set carries a revision number, so a late, older set never replaces a newer one.
+- **Missed events.** The server does not repeat events. After a reconnect the current topics are restored and the host refetches active queries. Notifications and supervision requests that are not stored are lost.
+- **Start value.** `resource` begins with whether the resource is in use. The client keeps this one value for components that join later. Other topics have no start value.
+- **Another sign-in.** A connection belongs to one user and one session. If the session of the same user changed, the control answers 403 with the code `LIVE_UPDATES_SESSION_CHANGED`, and the client opens a new connection with the same topics. Any other 401 or 403 ends the client. Logout closes the stream before the logout request.
+- **Presence.** `messaging` marks a person as online. The set also says whether the tab is visible (`present`); a person counts as present while any of their tabs is visible.
+
+> [!WARNING]
+> A connection lives in the memory of one API process. With several API instances, a load balancer has to send the stream and its controls to the same instance (sticky sessions). Events of `supervision` and `mass-introduction` reach every instance through Valkey; events of the other topics stay on the instance where they happen.
+
+Metrics: `attraccess_sse_active_connections{stream="live_updates"}` counts open streams, `attraccess_live_update_active_topics{topic=...}` counts subscriptions. Some modules also have SSE endpoints of their own (`@Sse` in `apps/api/src`) for other clients; the user interface does not use them.
 
 ## Registering a backend topic provider
 
-`LiveTopicsModule` exports a shared `LiveTopicsService` registry and has no
-feature dependencies. Each feature module imports it and declares its own
-injectable adapter implementing `LiveTopicProvider`. The adapter injects its
-existing producers and calls `registry.register(this)` in `onModuleInit`.
-`LiveUpdatesModule` imports only the registry; adding a producer does not require
-changing the registry or transport's imports, constructors or routing code.
+The code is in `apps/api/src/live-updates`. A feature adds its topic itself:
 
-A provider declares its topics and their `user` or `resource` scope. The registry
-rejects unregistered topics, unexpected fields and invalid resource identifiers.
-Zod schemas validate the control body and each registered subscription shape;
-individual invalid topics are rejected without interrupting the rest of the set.
-Duplicate topic ownership fails startup, with no partially applied registration.
-User identity always comes from the authenticated session passed to `source`.
+1. Import `LiveTopicsModule` in the feature's module.
+2. Write a provider that implements `LiveTopicProvider`.
+3. Call `registry.register(this)` in `onModuleInit`.
+4. Add the topic to `LiveTopicDefinition`, to the shared type `LiveSubscription` and to the payload types of the frontend.
 
-Providers own domain authorization and sources. The optional `authorize` hook
-receives all subscriptions owned by that provider once per set/lease renewal and
-returns rejection reasons keyed by `liveSubscriptionKey`. An omitted hook uses
-the endpoint's session authentication. A failed provider rejects its own topics
-while other providers continue. `ResourceLiveTopicsProvider` owns both resource
-and flow-log topics, keeping resource existence validation in one shared query
-and rechecking flow-log permissions on every renewal.
+```ts
+@Injectable()
+export class BillingLiveTopicsProvider implements LiveTopicProvider, OnModuleInit {
+  readonly topics = [{ topic: 'billing', scope: 'user' }] as const;
 
-Authorization-map reasons are intentional public business messages (for example
-`Forbidden` or `Resource not found`); providers must keep secrets out of them.
-Unexpected authorization exceptions, synchronous/asynchronous source-creation
-exceptions and observable errors expose only `Topic unavailable`, including
-arbitrary `Error`, `HttpException` and non-Error throws. Only the registry's own
-subscription-validation exceptions expose its fixed validation reasons.
+  constructor(
+    private readonly registry: LiveTopicsService,
+    private readonly billing: LiveNotificationsService,
+  ) {}
 
-`source` returns an Observable (or a promise of one) wrapping the existing
-producer. Allocate subjects lazily and release them on RxJS finalization.
-The optional `setPresence` hook receives visibility controls for active topics
-and `false` when a topic ends, is removed/revoked, or its connection disconnects.
-`NotificationLiveTopicsProvider` owns web presence; `MessagingLiveTopicsProvider`
-retains the producer's subscription-based online presence.
+  onModuleInit() {
+    this.registry.register(this);
+  }
 
-See the adapters in `billing`, `messaging`, `notifications`, `resources` and
-`resources/supervision` for examples. New core topics still require updating the
-shared `LiveSubscription` type and frontend payload types.
+  source(_subscription: LiveSubscription, user: AuthenticatedUser) {
+    // An Observable<{ data: object }>, created when somebody listens and released when nobody does.
+    return defer(() => this.billing.getTransactionSubject(user.id).asObservable()).pipe(
+      finalize(() => this.billing.deleteSubjectIfUnobserved(user.id)),
+    );
+  }
+}
+```
+
+| Member                   | Purpose                                                                                                                                                                         |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `topics`                 | Names and scope (`user`, `resource`, `device`, ...). A topic that two providers claim stops the start of the API                                                                |
+| `source`                 | Returns an Observable, or a promise of one. Create subjects only when needed and release them when nobody listens                                                               |
+| `authorize` (optional)   | Gets all subscriptions of this provider at once, on every renewal. Returns the refused ones with a reason, keyed by `liveSubscriptionKey`. Without it a valid session is enough |
+| `setPresence` (optional) | Tells whether a tab is visible, and `false` when a topic ends                                                                                                                   |
+
+> [!IMPORTANT]
+> The reasons `authorize` returns are shown to the user, so never put secrets in them. Exceptions are not shown: the browser only learns `Topic unavailable`.
 
 ## Plugin live updates
 
 Backend plugins register during `onModuleInit` through the SDK's
-`context.liveUpdates.register` facade. This capability is optional in the SDK
-type for older hosts. Plugins that require it must declare a compatible host
-version and check for it during initialization. No host-provider resolution
+`context.liveUpdates.register` facade. It is optional in the SDK type, because older hosts do not have it: declare a
+compatible host version and check for it. No host-provider resolution
 permission is needed: registration can only claim this plugin's namespace.
 
 ```ts
@@ -217,36 +201,9 @@ Other keys remain independent. Reads emit
 `{ data: { eventType: 'snapshot', value } }`; failures emit
 `{ data: { eventType: 'unavailable' } }` without exposing device errors.
 
-WAGO controller lists, commissioning sessions/verification, diagnostics,
-configuration baseline/revisions, runtime/managed-access and network-change
-status now receive snapshots through these topics. Shelly firmware progress also
-uses the shared stream. Initial reads and mutations remain REST. Since these
-device/status services have no push completion signal, backend adapters sample
-them at their existing intervals, listed below for WAGO,
-sharing one sampler per active topic/identifier across tabs and stopping it when
-the last subscriber leaves. Slow reads do not overlap; transient failures allow
-later recovery. WAGO preserves the REST routes' permission requirements.
-Unavailable samples retain the last cached snapshot and mark its query as errored
-so the UI shows that status is unavailable. They do not trigger a REST read in
-each browser. A later shared snapshot clears the error and restores success.
-
-On the WAGO configuration page, a diagnostics-only outage retains the front-panel
-cards and disables live controls. A configuration-baseline outage instead hides
-the panel and displays “Could not load controller configuration.” Cached data is
-still retained. A transport interruption marks both topics unavailable, including
-while the replacement stream is waiting for readiness, so that reconnect state
-shows the configuration load alert rather than retained cards. Visual checks
-should capture this actual state; use a diagnostics-only unavailable event to
-check retained cards and disabled controls separately.
-
-Shelly firmware credentials remain server-side for at most five minutes after an
-update command and are never serialized in events or subscription controls. Its
-frontend timeout still ends progress when the device or connection is offline.
-
 ### WAGO sampling schedule
 
-These intervals apply to each active topic/identifier's shared backend sampler
-in `WagoLiveUpdatesService`, rather than to a separate poll in each browser.
+The state of a WAGO controller has no "finished" signal, so the plugin reads it at intervals. One sampler per topic and identifier serves all browsers, and it stops when the last one leaves (`WagoLiveUpdatesService`).
 
 | Topic                        | Interval   |
 | ---------------------------- | ---------- |
@@ -259,3 +216,7 @@ in `WagoLiveUpdatesService`, rather than to a separate poll in each browser.
 | `runtime-update`             | 5 seconds  |
 | `managed-access`             | 5 seconds  |
 | `network-change`             | 2 seconds  |
+
+When a read fails, the page keeps the last values and shows that the status is unavailable. The next good reading clears this. If the configuration baseline is unavailable, the configuration page shows "Could not load controller configuration." instead of the panel.
+
+The progress of a Shelly firmware update uses the shared stream too. The credentials for the update stay on the server for at most five minutes and are never part of an event.

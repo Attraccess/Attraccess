@@ -5,12 +5,19 @@ import { SettingsController } from './settings.controller';
 import { EncryptionModule } from '../encryption/encryption.module';
 import { SettingsStoreService } from './settings-store.service';
 import { SmtpSettingsService } from './smtp-settings.service';
+import { ServerSettingsService } from './server-settings.service';
 import { SettingsAdministrationService } from './settings-administration.service';
 
 @Module({
   imports: [EncryptionModule, SettingsPersistenceModule],
-  providers: [SettingsStoreService, SmtpSettingsService, SettingsService, SettingsAdministrationService],
+  providers: [
+    SettingsStoreService,
+    SmtpSettingsService,
+    SettingsService,
+    ServerSettingsService,
+    SettingsAdministrationService,
+  ],
   controllers: [SettingsController],
-  exports: [SettingsService, SettingsStoreService],
+  exports: [SettingsService, ServerSettingsService, SettingsStoreService],
 })
 export class SettingsModule {}

@@ -2,7 +2,52 @@
 
 <!-- llms-description: The BLE transport contract for backend plugins on Attractap readers: profiles, advertisement service data, endpoints, sessions, watches, errors, limits and testing with the fake. -->
 
-Backend plugins with the `BLE_TRANSPORT` permission can talk to Bluetooth Low Energy (BLE) devices through Attractap readers. The transport is deliberately **not** a raw GATT API: every operation goes through a profile your plugin registered and an endpoint your plugin owns. Core enforces the boundaries; your plugin supplies the vendor semantics.
+Your plugin wants to talk to a device that speaks Bluetooth Low Energy (BLE), such as a door lock. The server is usually too far away for Bluetooth. An Attractap reader is not: it hangs next to the door. So your plugin asks the server, and the reader does the radio work.
+
+```mermaid
+flowchart LR
+  accTitle: The way from a plugin to a Bluetooth device
+  P[Your plugin] -->|context.ble| A[Attraccess]
+  A -->|encrypted link| R[Attractap reader<br>or BLE Bridge]
+  R -->|Bluetooth| D[Device]
+```
+
+There are four words to know:
+
+| Word         | Meaning                                                                                               |
+| ------------ | ----------------------------------------------------------------------------------------------------- |
+| **Profile**  | What your plugin may do with a kind of device: which values it reads and writes. You register it once |
+| **Scan**     | The reader looks around and lists the devices that fit the profile                                    |
+| **Endpoint** | One device at one reader, stored for your plugin                                                      |
+| **Session**  | A connection to an endpoint, open for a short time                                                    |
+
+It is deliberately **not** a raw GATT API: every operation goes through a profile and an endpoint of your plugin. Attraccess enforces the boundaries, and your plugin knows the device.
+
+## The smallest example
+
+Add `BLE_TRANSPORT` to `permissions` in `plugin.json`, and ask an administrator to turn on **Allow plugins to use Bluetooth** for a reader. Then, with `const ble = context.ble`:
+
+```ts
+// In register(context): say what you want to do with this kind of device.
+ble.registerProfile({
+  id: 'thermometer',
+  advertisement: { namePrefix: 'Thermo' },
+  services: [
+    { uuid: '1809', characteristics: [{ key: 'temperature', uuid: '2a1c', operations: ['read'], maxReadBytes: 13 }] },
+  ],
+});
+
+// Later, for example from your administration page: find it, remember it, read it.
+const [reader] = await ble.listReaders();
+const [found] = await ble.scan(reader.readerId, 'thermometer');
+const endpoint = await ble.createEndpoint({
+  readerId: reader.readerId,
+  address: found.address,
+  addressType: found.addressType,
+  profileId: 'thermometer',
+});
+const bytes = await ble.withSession(endpoint.id, (session) => session.read('temperature'));
+```
 
 > [!NOTE]
 > Readers need Attractap firmware **2.5.0 or later** for plugin Bluetooth. On older firmware `scan` and `openSession` reject with `READER_UNSUPPORTED`. Service data (below) is negotiated separately as `capabilities.ble.serviceData`, not by version. `TRANSPORT_UNAVAILABLE` only occurs on hosts that run without the reader transport (for example a test host); do not retry it in a tight loop.
@@ -21,7 +66,7 @@ Enforcement always runs in the host. The validation helpers are exported from th
 
 Plugin Bluetooth works only on [paired readers](attractap/pairing.md), which talk to the server over the encrypted reader link. The reader firmware refuses BLE commands on the pairing channel and before the reader has signed in. A reader that is not paired cannot connect at all, so the host reports it as `READER_OFFLINE` without detail.
 
-> [!IMPORTANT]
+> [!WARNING]
 > The radio link between the reader and the device has **no Bluetooth-level security**. The reader firmware is built without BLE security (`CONFIG_BT_NIMBLE_SECURITY_ENABLE` is off): it never pairs or bonds with a device, and the BLE link is not encrypted. Anyone in radio range can record the traffic. If payloads are sensitive (user codes, keys, unlock commands), your plugin must encrypt and authenticate them itself, for example with the device's own protocol security.
 
 Administrators stay in control: a reader is closed to plugins by default (an [Attractap BLE Bridge](attractap/ble-bridge.md) starts open, see below). An administrator enables **Allow plugins to use Bluetooth** in the reader editor (General tab). Turning it off ends all plugin BLE sessions on that reader immediately; existing endpoints stay, but scans, new endpoints and sessions fail with `READER_ACCESS_DENIED`.
@@ -126,7 +171,7 @@ Scan results and watch events include it as `serviceData: [{ uuid, data }]`:
 - **Watches.** `changed` also considers service data: a device that changes only its service data reports `changed: true` with the new data.
 - **Capability.** Firmware that can report service data announces `READER_FIRMWARE_INFO.capabilities.ble.serviceData: 1`. The host negotiates it, so do not gate on a firmware version.
 - **Old firmware.** A `scan` with a `serviceDataUuids` filter rejects with `READER_UNSUPPORTED` and detail `no-service-data`; a watch reports the reader `unsupported` with that detail. Profiles without a service data filter are unaffected.
-- **Firmware requirement.** This needs the released reader or BLE Bridge firmware with service-data support. Reader and bridge builds share the code, so both gain it with the same release; update them over the air.
+- **Updating.** Readers and BLE Bridges get service data with the same firmware release; update them over the air.
 
 ## Advertisement watch
 
@@ -207,6 +252,23 @@ const result = await ble.withSession(
   },
   { leaseMs: 20_000 },
 );
+```
+
+```mermaid
+sequenceDiagram
+  accTitle: What happens during a session
+  participant P as Your plugin
+  participant R as Reader
+  participant D as Device
+  P->>R: open the session
+  R->>D: connect
+  P->>R: subscribe to "status"
+  P->>R: write "command"
+  R->>D: write
+  D-->>R: notification
+  R-->>P: next() has the value
+  P->>R: function ends
+  R->>D: disconnect
 ```
 
 `openSession(endpointId, { signal, leaseMs, connectTimeoutMs })` returns a session; `withSession` opens one, runs your function and **always closes the session**, also when your function throws or the signal aborts. Prefer it.
@@ -321,7 +383,7 @@ The reader firmware (2.5.0 or later) announces plugin Bluetooth when it connects
   - `firmware-info-pending`: the reader connected but has not announced its firmware yet. Retry after a moment.
   - `ble-init-failed`: the reader could not start its Bluetooth stack. Restart the reader if the error persists.
   - no detail: the reader is not connected (a reader that is not paired never connects; see [Trust boundary](#trust-boundary)).
-- **Latency.** Every operation you await travels from the server to the reader and back, typically 0.2 s over Wi-Fi (reader firmware 2.5.1 or later; 0.3 s before). A protocol that waits for an acknowledgement after every chunk is limited by that round trip: measured with 512-byte chunks, each acknowledged by a notification, about 2.7 KiB/s (1.8 KiB/s before 2.5.1). Send bulk data as writes without response in chunks of `session.mtu - 3` bytes (at most the characteristic's `maxWriteBytes`), and keep several chunks unacknowledged: with 8 in flight the same transfer reached about 18 KiB/s (12 KiB/s before 2.5.1), roughly 1 MB per minute.
+- **Latency.** Every operation you await travels from the server to the reader and back, typically 0.2 s over Wi-Fi (reader firmware 2.5.1 or later; 0.3 s before). A protocol that waits for an acknowledgement after every chunk is limited by that round trip: with 512-byte chunks, each acknowledged by a notification, it reaches about 2.7 KiB/s (1.8 KiB/s before 2.5.1). Send bulk data as writes without response in chunks of `session.mtu - 3` bytes (at most the characteristic's `maxWriteBytes`), and keep several chunks unacknowledged: with 8 in flight the same transfer reaches about 18 KiB/s (12 KiB/s before 2.5.1), roughly 1 MB per minute.
 - **Cancelling on the reader.** A cancelled `scan` or `openSession` rejects at once, but the reader stays busy until it answered the cancelled request (the cancel itself has no answer), usually one round trip (0.2 s; 0.3 s before firmware 2.5.1). A `scan` or `openSession` in that window rejects with `READER_BUSY` (retryable); retry after a short pause.
 - **Firmware updates.** A reader that starts a firmware update ends its BLE session (`disconnected`) and refuses new BLE work with `READER_BUSY` (detail `ota`) until it restarted.
 
@@ -461,4 +523,8 @@ expect(watch.readers()).toEqual([{ readerId: 1, status: 'offline' }]);
 
 ## The fake and real readers
 
-The fake and the host share the same validation and are checked by one contract test suite, which runs against the fake, against the host with a test driver, and against the host with the real reader driver talking to a simulated reader. A plugin that passes its tests against the fake behaves the same on a real reader; there, an administrator enables **Allow plugins to use Bluetooth** on a reader that runs firmware 2.5.0 or later. Profiles with a service data filter additionally need firmware that announces `capabilities.ble.serviceData`.
+The fake uses the same validation, error codes and close reasons as the host, so what your plugin learns from the fake also holds on a real reader. For a real reader you need three things:
+
+- firmware 2.5.0 or later;
+- **Allow plugins to use Bluetooth**, turned on by an administrator;
+- for profiles with a service data filter, firmware that announces `capabilities.ble.serviceData`.

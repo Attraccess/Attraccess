@@ -5,64 +5,43 @@
 > [!NOTE]
 > Only available when the **Status Wall** plugin is installed. See [Installing Plugins](plugins/installing-plugins.md).
 
-A status wall is a full-screen page for a big screen in a workshop or factory hall. Every machine is a tile with its
-picture, framed in a traffic-light colour, so people see from across the room what is free:
+A status wall is a page for a big screen, for example at the entrance. Everybody sees from across the room which machines are free. Nobody has to sign in.
 
-| Colour | Icon   | Meaning                                       |
-| ------ | ------ | --------------------------------------------- |
-| Green  | Tick   | Ready: nobody is using it.                    |
-| Amber  | Power  | In use, with how long the session has run.    |
-| Red    | Wrench | Under maintenance, with how long it has been. |
+![A status wall with a tile for each machine, framed in green, amber or red](../../../_media/app/en/status-wall-display.webp)
 
-The header shows the wall's name, the number of machines in each state and the time. The tiles always fit the screen,
-whether the wall shows 4 or 60 machines, and they keep their places (sorted by name).
+| Colour | Meaning                                   |
+| ------ | ----------------------------------------- |
+| Green  | **Ready**: nobody is using it             |
+| Amber  | **In use**, with the time since the start |
+| Red    | **Maintenance**, with the time since then |
 
-## Prerequisites
-
-- Attraccess 2.0 or newer and the `status-wall` plugin, installed as described in
-  [Installing Plugins](plugins/installing-plugins.md). It needs `PLUGIN_STORAGE` (its own table), `ACCESS_RESOURCES`
-  (machine states) and `LISTEN_EVENTS` (live updates).
-- To set up walls, the **Manage status walls** permission (`status-wall.walls.manage`). Administrators and resource
-  managers have it by default.
+The tiles always fill the screen, whether there are 4 machines or 60.
 
 ## Set up a wall
 
-1. Open **Status walls** in the sidebar and choose **New status wall**.
-2. Enter a name and choose what the wall shows: **all resources**, or some resource groups and resources. A group
-   shows every machine that is in it at the moment.
-   You can only select resources and groups you may see yourself (see
-   [Who can see the machine list](settings/overview.md#machine-list-visibility)), and you can save **all resources**
-   only when your own machine list is not narrowed. A selected group shows all its machines, including ones you may not
-   see yourself, and **all resources** also shows machines that are only in hidden resource groups.
+1. Open **Status walls** in the sidebar and select **New status wall**.
+2. Enter a name.
+3. Choose what it shows: **Show all resources**, or only some groups and resources.
+4. Select **Create**. The link of the wall appears.
+5. Open the link in the browser of the big screen.
+6. Double-click the wall for full screen.
 
-   Saving checks the whole selection, including what was saved earlier or by someone else. If a wall holds a resource
-   or a group that you may no longer see, you cannot save it, not even to rename it, until you remove that
-   entry. The dialog does not list it: for resources, choose **Clear selection** and select them again; for groups,
-   choose **Remove them from the selection**. This changes what the wall shows. To keep it as it is, ask someone who
-   may see everything on it to edit the wall. Deleted resources and groups do not block saving. While **all
-   resources** is on, the groups and resources selected earlier have no effect and are not checked.
+![The dialog for a new status wall with a name and the choice of resources](../../../_media/app/en/status-wall-create.webp)
 
-3. Save. The dialog shows the wall's link. Open it on the screen, or copy it to the screen's browser.
+You can set up several walls, for example one per hall. A wall with a group also shows machines you add to the group later.
 
-You can set up as many walls as you like, for example one per hall. The **⋮** menu of a wall opens it, shows its link
-again, edits it, issues a new link or deletes it.
-
-On the screen, double-click the wall to switch to full screen. The page keeps the display awake where the browser
-allows it.
+You need the permission **Manage status walls**. Administrators and resource managers have it from the start.
 
 ## The link
 
-The link contains a long random secret and needs no account, so a screen never has to sign in. Anyone who has the link
-can see the wall. A wall shows only machine names, pictures and states: never who uses a machine or why it is under
-maintenance.
+> [!WARNING]
+> Anybody who has the link can see the wall. It shows names, pictures and states of the machines, but never who uses them or why one is under maintenance.
 
-- **New link** replaces the secret. Screens with the old link show "This link is no longer valid" and need the new one.
-- **Delete** removes the wall; its link stops working at once.
-- Links are limited to 120 requests per minute per screen and wall, which is far more than a screen needs.
+You find the link again in the **⋮** menu of the wall under **Show link**. **New link** replaces it: screens with the old one show "This link is no longer valid". **Delete** removes the wall and its link.
 
-## How it stays up to date
+## Good to know
 
-The screen receives a message from the server as soon as a session starts, is taken over or ends, or maintenance is
-created or finished, and reloads the wall within about a second. It also reloads every minute, which picks up new
-names and pictures, machines added to a group and maintenance that starts at a planned time. When the server cannot be
-reached, the wall keeps showing the last state with a "no connection" icon in the header.
+- **Live:** a change appears within about a second. New names and pictures take up to a minute.
+- **No connection:** the wall keeps the last state and shows an icon at the top.
+- **Hidden machines:** you can only choose machines and groups you may see yourself. But a group shows all of its machines, also ones hidden from you, and **Show all resources** is only possible if your own list is complete (see [Machine List Visibility](settings/overview.md#machine-list-visibility)).
+- **A wall can't be saved** if it contains something you may no longer see. Clear the selection and choose again, or ask somebody who may see everything.

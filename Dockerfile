@@ -141,12 +141,12 @@ COPY --from=builder /app/docs docs
 # The API as built, with its production node_modules installed.
 COPY --from=builder /app/deploy/api /app/dist/apps/api
 
-# Operator command to move stored card keys to a new AUTH_SESSION_SECRET (docs/en/settings/security.md).
+# Operator command to show or change the main secret (docs/en/settings/security.md).
 # Plain Node script; placed inside the API package so it resolves pg (and better-sqlite3, kept for the one-time SQLite import) from the API's node_modules.
-COPY --from=builder /app/apps/api/scripts/reencrypt-card-keys.mjs /app/dist/apps/api/scripts/reencrypt-card-keys.mjs
+COPY --from=builder /app/apps/api/scripts/main-secret.mjs /app/dist/apps/api/scripts/main-secret.mjs
 # Operator command for a user locked out of two-factor sign-in when no administrator can help (ATT-1471).
 COPY --from=builder /app/apps/api/scripts/recover-two-factor.mjs /app/dist/apps/api/scripts/recover-two-factor.mjs
-COPY --from=builder /app/apps/api/scripts/lib/database-provider.mjs /app/dist/apps/api/scripts/lib/database-provider.mjs
+COPY --from=builder /app/apps/api/scripts/lib/database-provider.mjs /app/apps/api/scripts/lib/main-secret.mjs /app/apps/api/scripts/lib/convert-secrets.mjs /app/dist/apps/api/scripts/lib/
 
 # Large controller assets are server-owned, never embedded in the 50 MiB npm
 # plugin package. Missing/mismatched assets fail the server image build.

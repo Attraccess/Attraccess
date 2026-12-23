@@ -12,7 +12,7 @@ import { FlowRepairService } from './flow-repair.service';
 import { noFlowEditSessions } from '../edit-session/no-edit-mode.test-fixture';
 
 const ACTOR = { id: 1, authenticationMethod: 'session' } as const;
-const encryption = new EncryptionService(new ConfigService({ app: { AUTH_SESSION_SECRET: 'a secret of this test' } }));
+const encryption = new EncryptionService(new ConfigService({ app: { MAIN_SECRET: 'a secret of this test' } }));
 
 const canvas = {
   nodes: [

@@ -22,6 +22,7 @@ import { POLICY_FIELD_KEYS, POLICY_NUMBER_FIELDS } from '../policy-fields';
 import { policyValue } from '../policyValue';
 import { SecurityDrafts } from '../useSecurityDrafts';
 import { NetworkRestrictionDrafts } from '../useNetworkRestrictionDrafts';
+import { ServerAccessDrafts } from '../useServerAccessDrafts';
 import { PolicyDiffModal } from './PolicyDiffModal';
 import en from '../en.json';
 import de from '../de.json';
@@ -31,11 +32,13 @@ function domainsHaveChanged(saved: string[] | undefined, draft: string[] | undef
   return draft.length !== saved.length || draft.some((domain, index) => domain !== saved[index]);
 }
 
-/** The stored values of the four policy groups (the network restriction loads its own), loaded by the section; each is `undefined` until (or unless) it arrives. */
+/** The stored values of the four policy groups (the network restriction and the connections load their own), loaded by the section; each is `undefined` until (or unless) it arrives. */
 interface SecuritySaveBarProps {
   drafts: SecurityDrafts;
   /** The network restriction card's edits; that group loads, saves and reports its own result. */
   network: NetworkRestrictionDrafts;
+  /** The connection card's edits; like the network restriction, it saves and reports its own result. */
+  serverAccess: ServerAccessDrafts;
   policy: PasswordPolicyDto | undefined;
   rateLimit: AuthRateLimitSettingsDto | undefined;
   twoFactorPolicy: TwoFactorPolicy | undefined;
@@ -43,13 +46,14 @@ interface SecuritySaveBarProps {
 }
 
 /**
- * Five backends stand behind this one bar, so Save fires only the mutations whose group is actually
+ * Six backends stand behind this one bar, so Save fires only the mutations whose group is actually
  * dirty. The password policy keeps a confirmation step in front of it — it is the one group here
  * that can make every existing password invalid at once.
  */
 export function SecuritySaveBar({
   drafts,
   network,
+  serverAccess,
   policy,
   rateLimit,
   twoFactorPolicy,
@@ -139,12 +143,22 @@ export function SecuritySaveBar({
   const isTwoFactorDirty = twoFactorValue !== undefined && twoFactorValue !== twoFactorPolicy;
   const isDomainsDirty = domainsHaveChanged(savedDomains, domainsDraft);
 
-  const isDirty = isRateDirty || isPolicyDirty || isTwoFactorDirty || isDomainsDirty || network.isDirty;
-  const isSaving = isSavingPolicy || isSavingRateLimit || isSavingTwoFactor || isSavingDomains || network.isSaving;
+  const isDirty =
+    isRateDirty || isPolicyDirty || isTwoFactorDirty || isDomainsDirty || network.isDirty || serverAccess.isDirty;
+  const isSaving =
+    isSavingPolicy ||
+    isSavingRateLimit ||
+    isSavingTwoFactor ||
+    isSavingDomains ||
+    network.isSaving ||
+    serverAccess.isSaving;
 
   const commit = () => {
     if (network.isDirty) {
       void network.save();
+    }
+    if (serverAccess.isDirty) {
+      void serverAccess.save();
     }
     if (isTwoFactorDirty && twoFactorValue) {
       saveTwoFactor({ body: { policy: twoFactorValue } });
@@ -196,12 +210,14 @@ export function SecuritySaveBar({
         isSaveDisabled={
           (isRateDirty && !isRateSavable) ||
           (isPolicyDirty && !isPolicySavable) ||
-          (network.isDirty && network.isSaveDisabled)
+          (network.isDirty && network.isSaveDisabled) ||
+          (serverAccess.isDirty && serverAccess.isSaveDisabled)
         }
         onSave={handleSave}
         onDiscard={() => {
           drafts.discard();
           network.discard();
+          serverAccess.discard();
         }}
       />
 

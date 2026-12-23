@@ -1,141 +1,115 @@
 # SAML einrichten
 
-<!-- llms-description: So legen Sie einen SAML-SSO-Anbieter an und konfigurieren ihn, inklusive Service-Provider-Metadaten und Test der Anmeldung. -->
+<!-- llms-description: Einen SAML-2.0-Anmeldedienst Schritt für Schritt verbinden, mit Attributen, Signaturen, zentraler Abmeldung und Hilfe, wenn die Anmeldung scheitert. -->
 
-SAML (Security Assertion Markup Language) wird häufig in Unternehmens- und Bildungsumgebungen eingesetzt.
+Diese Seite verbindet Attraccess mit einem Anmeldedienst, der SAML 2.0 unterstützt, zum Beispiel Shibboleth oder ADFS. Bietet Ihr Dienst auch OIDC an, nehmen Sie [das](user-management/sso-oidc.md): Es ist einfacher.
 
-## Voraussetzungen
+## Bevor Sie beginnen
 
-- [HTTPS konfiguriert](installation/ssl-setup.md)
-- Ein SAML-fähiger Identity Provider
-- Berechtigung **Systemkonfiguration verwalten**
+- [HTTPS](installation/ssl-setup.md) ist eingerichtet, auch für Tests. Ohne HTTPS scheitert die Anmeldung mit SAML.
+- Sie haben die Berechtigung **SSO verwalten**, und Ihre Lizenz enthält das Modul **SSO**.
+- Sie können bei Ihrem Anmeldedienst eine Anwendung (einen „Service Provider“) eintragen.
 
-Attraccess muss über HTTPS erreichbar sein, auch bei lokalen Installationen. Eine
-SAML-Anmeldung ist mit dem Cookie `__Host-saml-login` (`Secure`, `HttpOnly`,
-`SameSite=None`, 10 Minuten gültig) an den Browser gebunden, der sie gestartet hat.
-Browser behalten `Secure`-Cookies nur auf HTTPS-Seiten (und `localhost`), daher schlägt
-die SAML-Anmeldung über unverschlüsseltes HTTP fehl.
+## Ihren Dienst verbinden
 
-## So funktioniert die Anmeldung
+```mermaid
+flowchart LR
+  accTitle: Reihenfolge der Einrichtung
+  A["1. Dienst in Attraccess eintragen"] --> B["2. Attraccess beim Dienst eintragen"] --> C["3. Testen"]
+```
 
-- **Die Anmeldung muss in Attraccess beginnen**, mit der Anbieter-Schaltfläche auf der
-  Anmeldeseite. Attraccess akzeptiert eine Assertion nur als Antwort auf eine
-  Anmeldeanfrage, die dieser Browser gestartet hat, und nur einmal. Eine beim Identity
-  Provider gestartete Anmeldung (IdP-initiiertes SSO, zum Beispiel App-Kacheln oder
-  „Meine Apps“-Portale) wird abgelehnt.
-- **Eine offene Anmeldung läuft nach 10 Minuten ab.** Wer im selben Browser eine zweite
-  SAML-Anmeldung startet, bricht die erste ab; schließen Sie die Anmeldung im neuesten Tab ab.
-- **Der Identity Provider muss `RelayState` unverändert zurückgeben und mit
-  `InResponseTo` antworten.** Standardkonforme SAML-2.0-Identity-Provider tun das bei einer vom
-  Service Provider gestarteten Anmeldung. Attraccess sendet als `RelayState` einen
-  Zufallswert, keine Adresse.
-- Nach der Anmeldung kehren Sie zu der Seite zurück, auf der Sie die Anmeldung gestartet haben.
+### 1. Den Dienst in Attraccess eintragen
 
-> [!NOTE]
-> Schlägt jede SAML-Anmeldung direkt nach der Rückkehr vom Identity Provider fehl (die API
-> protokolliert `Rejected SAML response: …`), prüfen Sie, ob der Identity Provider
-> `InResponseTo` in die signierte Assertion (`SubjectConfirmationData`) schreibt oder die
-> ganze Antwort signiert. Ein `InResponseTo`, das nur in einer unsignierten Antwort steht,
-> wird nicht akzeptiert.
+1. Öffnen Sie **Einstellungen** > **Single Sign-on** und klicken Sie auf **Anbieter hinzufügen**.
+2. Geben Sie einen **Namen** ein. Er steht auf der Schaltfläche der Anmeldeseite.
+3. Wählen Sie den Typ **SAML**. Er lässt sich später nicht ändern.
+4. Füllen Sie diese Felder aus:
 
-## Anbieter anlegen
+   | Feld                                  | Was Sie eintragen                                                                         |
+   | ------------------------------------- | ----------------------------------------------------------------------------------------- |
+   | **Entry Point**                       | Die Anmeldeadresse Ihres Dienstes                                                         |
+   | **Aussteller**                        | Ein Name für Attraccess bei Ihrem Dienst, meist Ihre Attraccess-Adresse                   |
+   | **Zertifikat**                        | Das Signaturzertifikat Ihres Dienstes, ohne die Zeilen BEGIN und END                      |
+   | **Entity-ID des Identitätsanbieters** | Der Name Ihres Dienstes. Nötig für die [zentrale Abmeldung](#zentrale-abmeldung-mit-saml) |
 
-1. Öffnen Sie **Einstellungen** in der Seitenleiste und wählen Sie den Bereich **Single Sign-on**
-2. Klicken Sie auf **Neuen Anbieter hinzufügen**
-3. Wählen Sie **SAML** als Typ
-4. Geben Sie einen Namen für den Anbieter ein
+5. Klicken Sie auf **Speichern**.
 
-## Konfiguration
+### 2. Attraccess beim Dienst eintragen
 
-| Feld            | Beschreibung                                                  |
-| --------------- | ------------------------------------------------------------- |
-| **Entry Point** | SSO-URL des Identity Providers                                |
-| **Issuer**      | Service Provider Identifier (Ihre Attraccess-URL)             |
-| **Zertifikat**  | Signaturzertifikat des Identity Providers (X.509, PEM-Format) |
+Öffnen Sie den gespeicherten Anbieter erneut und kopieren Sie die Adressen unter **Einrichtungsanleitung**.
 
-### Signaturoptionen
+| Einstellung bei Ihrem Dienst | Wert                                                                  |
+| ---------------------------- | --------------------------------------------------------------------- |
+| ACS-URL                      | `https://ihre-adresse/api/auth/sso/SAML/<Nummer>/callback`, HTTP-POST |
+| Entity-ID / Audience         | Derselbe Text wie im Feld **Aussteller**                              |
+| NameID                       | Eine dauerhafte (persistent), die für jede Person gleich bleibt       |
+| Attribute                    | E-Mail-Adresse, möglichst auch Vorname, Nachname und Gruppen          |
 
-| Option                            | Standard | Beschreibung                            |
-| --------------------------------- | -------- | --------------------------------------- |
-| **Request signieren**             | Aus      | AuthnRequest an den IdP signieren       |
-| **Signierte Assertions erwarten** | Ein      | IdP muss Assertions signieren           |
-| **Signierte Responses erwarten**  | Ein      | IdP muss die gesamte Response signieren |
-| **Authentifizierung erzwingen**   | Aus      | Bei jedem Login erneut authentifizieren |
+> [!WARNING]
+> Endet die kopierte ACS-URL mit `*`, entfernen Sie das `*`.
 
-> [!NOTE]
-> Wenn **Request signieren** aktiviert ist, müssen Sie zusätzlich ein SP-Signaturzertifikat und einen privaten Schlüssel angeben.
+### 3. Testen
 
-### E-Mail-Attribut
+1. Melden Sie sich ab, oder öffnen Sie ein privates Browserfenster.
+2. Klicken Sie auf der Anmeldeseite auf **Anmelden mit ...**. Beginnen Sie immer in Attraccess: Der Start über eine App-Kachel Ihres Dienstes wird abgelehnt.
+3. Melden Sie sich bei Ihrem Dienst an. Sie kommen angemeldet zu Attraccess zurück.
 
-Geben Sie die SAML-Attributnamen an, die die E-Mail-Adresse enthalten. Mehrere Werte sind möglich (einer pro Zeile).
+Als Nächstes [geben Sie Rollen über Gruppen](user-management/sso-overview.md#berechtigungszuordnung).
 
-Häufige Attributnamen:
+## Wenn etwas nicht klappt
 
-- `http://schemas.xmlsoap.org/ws/2005/05/identity/claims/emailaddress`
-- `email`
-- `mail`
+| Was Sie sehen                                            | Was Sie tun                                                                                                                                                                                                                                                              |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Jede Anmeldung scheitert direkt nach der Rückkehr        | Suchen Sie im Protokoll des Servers nach `Rejected SAML response`. Häufige Ursachen: falsches Zertifikat, kein HTTPS, oder der Dienst signiert nicht die ganze Antwort. Er muss `RelayState` unverändert zurückgeben und `InResponseTo` in den signierten Teil schreiben |
+| Die Anmeldung scheitert nach einer langen Pause          | Eine begonnene Anmeldung gilt 10 Minuten. Beginnen Sie neu                                                                                                                                                                                                               |
+| Die Anmeldung scheitert bei zwei offenen Tabs            | Nur der neueste zählt                                                                                                                                                                                                                                                    |
+| Attraccess fragt nach einem Passwort                     | Es gibt schon ein Konto mit dieser E-Mail-Adresse: siehe [Kontoverknüpfung](user-management/sso-overview.md#kontoverknüpfung)                                                                                                                                            |
+| Personen werden bei der nächsten Anmeldung nicht erkannt | Der Dienst sendet eine wechselnde NameID (transient). Stellen Sie auf persistent um                                                                                                                                                                                      |
+
+## Alle Einstellungen
+
+### Attribute
+
+Attraccess kennt die üblichen Attributnamen. Füllen Sie diese Felder nur aus, wenn Ihr Dienst andere verwendet.
+
+| Feld                                                          | Gilt, wenn das Feld leer ist                                                      |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| **E-Mail-Attributschlüssel**                                  | `email`, `mail` und die Standardnamen. Sie werden auch nach Ihren eigenen geprüft |
+| **Vorname-Attributschlüssel**, **Nachname-Attributschlüssel** | `givenName`, `surname` und die Standardnamen                                      |
+| **Rollen-Attributschlüssel**                                  | `roles`, `role`, `groups`, `group`, `memberof` und die Microsoft-Namen            |
+| **Audience (optional)**                                       | Nur nötig, wenn Ihr Dienst eine andere Audience als den Aussteller erwartet       |
+
+> [!WARNING]
+> Eigene **Rollen-Attributschlüssel** ersetzen die Standardwerte. Rollen, die nur aus einem Standardattribut kamen, werden bei der nächsten Anmeldung entzogen. Für dieses Feld brauchen Sie zusätzlich die Berechtigung **Benutzerrollen verwalten**.
+
+### Signaturen
+
+| Schalter                              | Standard | Bedeutung                                                                                                            |
+| ------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------- |
+| **Signierte Antworten erforderlich**  | An       | Der Dienst muss seine ganze Antwort signieren                                                                        |
+| **Signierte Assertions erforderlich** | Aus      | Der Dienst muss auch den Teil mit den persönlichen Daten signieren                                                   |
+| **AuthnRequests signieren**           | Aus      | Attraccess signiert seine Anfragen. Braucht **Service-Provider-Zertifikat** und **Service-Provider-Privatschlüssel** |
+| **Erneute Anmeldung erzwingen**       | Aus      | Personen müssen beim Dienst jedes Mal ihr Passwort eingeben                                                          |
 
 ### Provisioning-Secret
 
-Optional können Sie ein Provisioning-Secret festlegen. Damit kann Ihr Identity Provider über die Provisioning-API Benutzer und Berechtigungen in Attraccess verwalten.
+Mit einem **SAML-Provisioning-Secret** kann Ihr Dienst über die [API](developer/api-reference.md) Personen abmelden oder löschen und ihre Berechtigungen ändern. Lassen Sie es leer, wenn Sie das nicht nutzen.
 
-### Namensattribute
+Rollen werden nur bei der Anmeldung aktualisiert. Ein Abgleich während der Sitzung ist mit [OIDC](user-management/sso-oidc.md#rollen-während-der-sitzung-abgleichen) möglich.
 
-Optional legen Sie einen **Vorname-Claim-Pfad** und **Nachname-Claim-Pfad** mit den SAML-Attributnamen für Vor- und Nachnamen fest. Ohne Angabe liest Attraccess `givenName` / `surname` sowie die Claim-URIs `http://schemas.xmlsoap.org/ws/2005/05/identity/claims/givenname` und `http://schemas.xmlsoap.org/ws/2005/05/identity/claims/surname`. Namen werden beim Anlegen des Kontos gesetzt und bei jeder Anmeldung synchronisiert; ein fehlendes oder leeres Attribut lässt den gespeicherten Namen unverändert. Die Namen von SSO-Benutzern sind in Attraccess schreibgeschützt.
+## Zentrale Abmeldung mit SAML
 
-### Rollen-Attributschlüssel
+Für [Überall abmelden](user-management/sso-overview.md#auch-beim-dienst-abmelden):
 
-Standardmäßig liest Attraccess Rollen aus den Attributen `roles`, `role`, `groups`, `group`, `memberof` sowie den Microsoft/ADFS-Claim-URIs `http://schemas.microsoft.com/ws/2008/06/identity/claims/groups`, `http://schemas.microsoft.com/ws/2008/06/identity/claims/role` und `http://schemas.xmlsoap.org/claims/group`. Um andere Attribute zu lesen, fügen Sie sie unter **Rollen-Attributschlüssel** einzeln hinzu (höchstens 20, je bis zu 256 Zeichen, ohne Kommas; Groß-/Kleinschreibung wird ignoriert). Das Ändern dieser Einstellung erfordert die Berechtigung `users.roles.manage`.
+1. Füllen Sie **Entity-ID des Identitätsanbieters** und **Abmelde-URL des Identitätsanbieters** aus.
+2. Tragen Sie **Service-Provider-Zertifikat** und **Service-Provider-Privatschlüssel** ein. Alle Abmeldenachrichten müssen signiert sein.
+3. Speichern Sie, und kopieren Sie die **Single-Logout-Service-URL** aus der **Einrichtungsanleitung**.
+4. Tragen Sie diese Adresse bei Ihrem Dienst für HTTP-Redirect und HTTP-POST ein, und lassen Sie den Dienst Ihrem Zertifikat vertrauen.
 
-> **Eigene Schlüssel ersetzen die Standardwerte.** Sobald Schlüssel gesetzt sind, werden nur diese Attribute gelesen. Ist eines davon in der Assertion vorhanden, werden Rollen, die nur aus einem Standardattribut stammten (z. B. `groups`), beim nächsten Login entfernt. Ist keines vorhanden, bleiben vorhandene Rollen erhalten; ist eines vorhanden, aber leer, werden die SSO-Rollen dieses Anbieters entfernt. Leeren Sie das Feld, um zu den Standardwerten zurückzukehren.
-
-### Berechtigungszuordnung
-
-Wie bei [OIDC](user-management/sso-oidc.md) können Sie SAML-Rollen den Attraccess-Berechtigungen zuordnen.
-
-### Kontobindung
-
-SAML-Identitäten sind pro Anbieter gebunden: Ein Benutzer wird über die Kombination aus SAML-Anbieter und NameID erkannt. Dieselbe NameID eines anderen SAML-Anbieters führt daher nie zur Anmeldung an diesem Konto. Konfigurieren Sie Ihren Identity Provider so, dass er eine persistente NameID sendet: Eine transiente NameID ändert sich bei jeder Anmeldung, sodass der Benutzer nicht wiedererkannt würde.
-
-Gehört die E-Mail-Adresse einer SAML-Anmeldung zu einem bestehenden Konto, das nicht an diesen Anbieter gebunden ist, muss der Benutzer zuerst die [Kontoverknüpfung](user-management/sso-overview.md#kontoverknüpfung) mit dem lokalen Passwort des Kontos bestätigen. Das gilt auch für früher per SAML angelegte Konten, die beim Update nicht gebunden werden konnten. Die Verknüpfung entfernt das lokale Passwort; danach ist die Anmeldung nur noch über SSO möglich.
-
-- Ein Konto kann nur mit einem SSO-Anbieter verknüpft werden. Ist das Konto bereits an einen anderen Anbieter gebunden, wird die Aufforderung zur Verknüpfung angezeigt, die Bestätigung schlägt aber fehl (`SSO_ALREADY_LINKED`).
-- Konten ohne lokales Passwort (zum Beispiel früher per SAML angelegte Konten) können die Verknüpfung nicht bestätigen. Solange das Konto an keinen SSO-Anbieter gebunden ist, kann der Benutzer über „Passwort vergessen“ ein Passwort festlegen, oder ein Administrator legt eines fest.
-
-> [!WARNING]
-> **Hinweis zum Update:** Beim Update werden bestehende SAML-Benutzer automatisch an ihren Anbieter gebunden: anhand früherer SAML-Sitzungen oder, wenn es nur einen SAML-Anbieter gibt, an diesen. Benutzer, die sich nicht eindeutig zuordnen lassen (zum Beispiel mehrere SAML-Anbieter und keine Sitzungshistorie), werden nicht gebunden und sehen bei der nächsten SAML-Anmeldung die Aufforderung zur Kontoverknüpfung, die ein lokales Passwort voraussetzt (siehe oben). Konten, die eine frühere Version fälschlich an einen OIDC-Anbieter gebunden hat, werden nur umgestellt, wenn das nachweisbar ist; andernfalls sehen sie bei der SAML-Anmeldung die Aufforderung zur Verknüpfung, deren Bestätigung mit `SSO_ALREADY_LINKED` fehlschlägt. Ihre Bindung muss derzeit ein Administrator direkt in der Datenbank korrigieren.
-
-## Service Provider Metadaten
-
-Konfigurieren Sie Ihren SAML-Identity-Provider mit diesen Werten:
-
-| Feld                   | Wert                                                           |
-| ---------------------- | -------------------------------------------------------------- |
-| **ACS URL (Callback)** | `https://ihre-url.de/api/auth/sso/SAML/{provider-id}/callback` |
-| **Entity ID / Issuer** | Ihre Attraccess-URL                                            |
-| **Binding**            | HTTP-POST                                                      |
-
-## Testen
-
-Starten Sie den Test in Attraccess: Eine Anmeldung aus dem Portal des Identity Providers wird abgelehnt.
-
-1. Melden Sie sich ab
-2. Klicken Sie auf der Anmeldeseite auf die SAML-Anbieter-Schaltfläche
-3. Authentifizieren Sie sich beim Identity Provider
-4. Sie werden automatisch zurück zu Attraccess geleitet
+Wer schon angemeldet ist, muss sich einmal neu anmelden, bevor **Überall abmelden** funktioniert. Die Verfahren SOAP und Artifact werden nicht unterstützt.
 
 ## Siehe auch
 
-- [SSO Überblick](user-management/sso-overview.md)
+- [SSO-Überblick](user-management/sso-overview.md)
 - [OIDC einrichten](user-management/sso-oidc.md)
-- [Berechtigungen](user-management/permissions.md)
-
-## SAML Single Logout
-
-Hinterlegen Sie die **Entity-ID des Identitätsanbieters** getrennt vom bisherigen **Service-Provider-Issuer**. Konfigurieren Sie die **Abmelde-URL** des Anbieters, dessen Signaturzertifikat sowie Signaturzertifikat und privaten Schlüssel von Attraccess. Der private Schlüssel wird verschlüsselt gespeichert. Jede Abmeldenachricht erfordert eine Signatur, auch wenn Signaturoptionen für die Anmeldung deaktiviert sind.
-
-Registrieren Sie `API_ORIGIN/api/auth/sso/SAML/PROVIDER_ID/slo` als SP-SingleLogoutService-URL für **HTTP-Redirect** und **HTTP-POST**. Verwenden Sie die exakte API-URL aus dem Anbieterformular. Hinterlegen Sie das Attraccess-Signaturzertifikat als vertrauenswürdig beim Anbieter. Attraccess sendet signierte Redirect-Anfragen und -Antworten und akzeptiert signierte Redirect- und POST-Nachrichten. SOAP- und Artifact-Bindings werden nicht unterstützt.
-
-**Überall abmelden** überträgt die ursprüngliche NameID mit Format und Qualifiern sowie alle erfassten SessionIndex-Werte. Ältere Sitzungen benötigen eine neue SSO-Anmeldung. Ohne Signaturmaterial oder nutzbare Sitzungszuordnung bleibt die zentrale Abmeldung deaktiviert; die lokale Abmeldung funktioniert weiterhin.
-
-Eingehende Anfragen müssen zu IdP-Issuer und Zieladresse passen und aktuelle Zeitstempel enthalten. Sie beenden passende NameID-Identitäten einschließlich Qualifiern, begrenzt durch gegebenenfalls mitgelieferte SessionIndex-Werte. Ohne SessionIndex werden alle Sitzungen dieser Anbieteridentität beendet. Antworten müssen zu einer offenen, gültigen Anfrage passen und werden einmalig verbraucht. Wiederholte Anfragen, unsignierte Nachrichten, ungültige Signaturen und falsche Zieladressen werden abgelehnt. Teilweise oder fehlgeschlagene Anbieterabmeldungen werden angezeigt, ohne lokale Sitzungen wiederherzustellen oder eine Abmeldung von anderen Anwendungen zu behaupten.
+- [Rollen und Berechtigungen](user-management/permissions.md)

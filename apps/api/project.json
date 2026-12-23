@@ -156,7 +156,7 @@
       "inputs": ["swagger", "^production"],
       "outputs": ["{workspaceRoot}/dist/apps/{projectName}-swagger/swagger.json"],
       "options": {
-        "command": "DATABASE_URL= AUTH_SESSION_SECRET=super-secret ATTRACCESS_URL=http://localhost:3000 SKIP_DATABASE_MIGRATIONS=true node dist/apps/api-swagger/main.js"
+        "command": "DATABASE_URL= SKIP_DATABASE_MIGRATIONS=true node dist/apps/api-swagger/main.js"
       }
     },
     "asyncapi-build": {
@@ -362,11 +362,11 @@
         "command": "node scripts/crap-score/run.mjs apps/api"
       }
     },
-    "reencrypt-card-keys": {
+    "main-secret": {
       "executor": "nx:run-commands",
       "cache": false,
       "options": {
-        "command": "node apps/api/scripts/reencrypt-card-keys.mjs"
+        "command": "node apps/api/scripts/main-secret.mjs"
       }
     },
     "recover-two-factor": {

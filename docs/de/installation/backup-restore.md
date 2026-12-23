@@ -1,176 +1,256 @@
 # Backup & Wiederherstellung
 
-<!-- llms-description: Erklärt, welche Attraccess-Daten gesichert werden (PostgreSQL-Datenbank und Storage-Volume), wie Sie mit dem balena-Sidecar, Coolify oder pg_dump sichern und wie Sie wiederherstellen. -->
+<!-- llms-description: Was ein Backup von Attraccess enthalten muss, wie Sie es mit Docker Compose, Coolify und auf balena erstellen und wiederherstellen und was Sie zusätzlich aufbewahren. -->
 
-Attraccess hält seine Daten an zwei Orten. Ein Backup muss beide enthalten, zu ungefähr gleicher Zeit gesichert:
+Ein Backup rettet Sie, wenn eine Festplatte ausfällt, ein Update schiefgeht oder jemand zu viel löscht. Es besteht aus **drei Teilen**, und Sie brauchen alle.
 
-| Was                                      | Wo                                                          | Inhalt                                                                                                      |
-| ---------------------------------------- | ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| **PostgreSQL-Datenbank** (`attraccess`)  | Der Dienst `postgres` Ihres Stacks (Volume `postgres-data`) | Alle Einstellungen, Benutzer, Ressourcen, Nutzung, Abrechnung, Audit-Log **und die Tabellen aller Plugins** |
-| **Storage-Verzeichnis** (`/app/storage`) | Das Volume `attraccess-storage`                             | `cdn/` (hochgeladene Dateien), `plugins/` (installierte Plugins), `cache/` (kann regeneriert werden)        |
+```mermaid
+flowchart LR
+  accTitle: Was ein Backup enthalten muss
+  D[(1 Datenbank)] --> B[Ein vollständiges Backup]
+  S[(2 Speicher)] --> B
+  E[3 Die .env-Datei] --> B
+  B --> O[An einem anderen Ort]
+```
 
-> [!NOTE]
-> Die Datenbank ist der wichtigste Teil. Ohne sie sind alle Konfigurationen und Daten verloren. Eine Kopie des Datenverzeichnisses eines laufenden PostgreSQL ist **kein** gültiges Backup: Verwenden Sie `pg_dump`, wie unten beschrieben.
+| Teil             | Was darin steckt                                                                                                    | Wie Sie ihn sichern            |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| **1. Datenbank** | Fast alles: Benutzer, Ressourcen, Sitzungen, Abrechnung, Einstellungen, Audit-Protokoll und die Daten aller Plugins | Täglich, mit `pg_dump`         |
+| **2. Speicher**  | Das [Hauptgeheimnis](settings/security.md#hauptgeheimnis), hochgeladene Bilder und Dokumente, installierte Plugins  | Täglich, zusammen mit Teil 1   |
+| **3. `.env`**    | Ihre Variablen mit dem Datenbankpasswort                                                                            | Einmal und nach jeder Änderung |
 
-Bewahren Sie außerdem Ihre `.env`-Datei (sie enthält `AUTH_SESSION_SECRET` und das Datenbankpasswort) und die Daten weiterer Dienste Ihres Stacks (z. B. Mosquitto- oder Grafana-Volumes) sicher auf. Sie gehören nicht zum Storage-Volume.
+> [!WARNING]
+> **Ein Backup der Datenbank allein reicht nicht.** Lizenzschlüssel, Zugangsdaten sowie Karten- und Reader-Schlüssel liegen verschlüsselt in der Datenbank. Das [Hauptgeheimnis](settings/security.md#hauptgeheimnis), das sie öffnet, ist die Datei `secrets/main-secret` im Speicher. Stellen Sie die Datenbank ohne diese Datei wieder her, startet Attraccess nicht. Das gilt auch für Backup-Funktionen, die nur die Datenbank sichern, etwa die in Coolify eingebaute.
 
-## Inhalt und Voraussetzungen eines Backups
+> [!WARNING]
+> Kopieren Sie nicht die Dateien eines laufenden PostgreSQL. Eine solche Kopie ist oft defekt. Verwenden Sie immer `pg_dump`, wie hier gezeigt.
 
-Die Datenbank enthält die Kerndaten **und die Tabellen aller Plugins** samt Migrationsstand (die Kern-Tabelle `migrations` und je eine Migrationstabelle pro Plugin). Ein `pg_dump` ist daher eine konsistente Einheit.
-
-- Datenbank zusammen mit dem Ordner `plugins/` wiederherstellen und die Attraccess-Version starten, mit der das Backup erstellt wurde, oder eine neuere. Neuere Versionen aktualisieren die Datenbank beim Start; eine ältere Version kann eine von einer neueren migrierte Datenbank nicht öffnen.
-- Guthaben, Preis-Snapshots und Zählerwerte liegen als exakte Werte vor und kommen unverändert zurück.
-- Behalten Sie den `AUTH_SESSION_SECRET` aus der Zeit des Backups. Er schützt die gespeicherten Reader-Kopplungsschlüssel.
-- Ein 1.x-**SQLite**-Backup (`attraccess.sqlite`) wird nicht mit `pg_restore` eingespielt. Legen Sie die Datei als `attraccess.sqlite` in das Storage-Verzeichnis (ein Name mit Zeitstempel aus `sqlite-backup/` wird ignoriert) und starten Sie Attraccess 2.0 mit einer leeren PostgreSQL-Datenbank: Der Start importiert ihre Kerndaten (nicht die Plugin-Daten), siehe [Aktualisierung](installation/updating.md#umzug-von-sqlite-auf-postgresql).
-
-Backups von Attraccess 2.0 sind PostgreSQL-Backups. Dieselben Anforderungen (stabile Bezeichner, Zeitstempel, exakte Werte, Plugin-Daten und Migrationsstand) bilden den [Backup- und Restore-Vertrag](developer/adding-a-database-backend.md#backup-und-restore-vertrag), den jedes Datenbank-Backend einhalten muss.
+| Ihre Installation             | Weiter zu                                                       |
+| ----------------------------- | --------------------------------------------------------------- |
+| Docker Compose oder Portainer | [Docker Compose](#docker-compose-und-andere-einfache-setups)    |
+| Coolify                       | [Coolify](#coolify)                                             |
+| balena                        | [balena](#balena-restic-sidecar). Backups sind schon eingebaut. |
 
 ## Docker Compose und andere einfache Setups
 
-### Manuelles Backup
+Führen Sie alle Befehle im Ordner mit Ihrer `docker-compose.yml` aus.
 
-Sichern Sie die Datenbank im benutzerdefinierten PostgreSQL-Format (komprimiert, mit `pg_restore` wiederherstellbar) und archivieren Sie das Storage-Volume. Passen Sie Dienstname, Benutzer und Datenbank an Ihre Compose-Datei an; die mitgelieferten Dateien verwenden die Datenbank `attraccess`.
+### Manuelles Backup
 
 ```bash
 mkdir -p backups
 
-# Datenbank (konsistent, Attraccess läuft weiter)
+# 1. Datenbank (Attraccess läuft weiter)
 docker compose exec -T postgres sh -c 'pg_dump -Fc -U "$POSTGRES_USER" attraccess' \
   > backups/attraccess-db-$(date +%Y%m%d).dump
 
-# Storage-Volume (Uploads, Plugins)
+# 2. Speicher
 docker run --rm \
-  -v attraccess-storage:/data:ro \
-  -v $(pwd)/backups:/backup \
-  alpine tar czf /backup/attraccess-storage-$(date +%Y%m%d).tar.gz -C /data .
+  --volumes-from "$(docker compose ps -aq attraccess)" \
+  -v "$(pwd)/backups:/backup" \
+  alpine tar czf /backup/attraccess-storage-$(date +%Y%m%d).tar.gz -C /app/storage .
+
+# 3. Einstellungen
+cp .env backups/attraccess-env-$(date +%Y%m%d)
 ```
 
-`pg_dump` erstellt einen konsistenten Schnappschuss, ohne Attraccess anzuhalten. Für die beste Übereinstimmung von Datenbank und Dateien führen Sie beide Befehle direkt nacheinander aus oder stoppen den Dienst `attraccess` während der Sicherung.
+Prüfen Sie mit `ls -lh backups`, ob die beiden großen Dateien da und nicht leer sind. Die Speicher-Datei muss das Hauptgeheimnis enthalten; dieser Befehl muss `./secrets/main-secret` ausgeben:
+
+```bash
+tar tzf backups/attraccess-storage-$(date +%Y%m%d).tar.gz | grep main-secret
+```
+
+Wer beide Dateien hat, kann die gespeicherten Passwörter lesen. Bewahren Sie sie verschlüsselt oder an einem geschützten Ort auf.
+
+Kopieren Sie sie dann auf **ein anderes Gerät**, zum Beispiel ein Netzlaufwerk oder in einen Cloud-Speicher.
 
 > [!NOTE]
-> Solange `pg_dump` läuft, hält es auf jeder Tabelle eine Share-Sperre, bis der Dump fertig ist. Die normale Nutzung von Attraccess läuft weiter, aber Schemaänderungen warten: Ein Plugin während eines Backups zu installieren oder zu aktualisieren oder Attraccess zu aktualisieren, kann mit einem Lock-Timeout fehlschlagen. Wiederholen Sie den Vorgang nach dem Backup, und legen Sie automatische Backups (auch den balena-Sidecar und Coolify-Backups) außerhalb der Zeiten, in denen Sie Plugins installieren oder aktualisieren.
+> Installieren Sie keine Plugins und aktualisieren Sie Attraccess nicht, während ein Backup läuft. Die Datenbank ist dann gegen solche Änderungen gesperrt, und sie können fehlschlagen. Versuchen Sie es in dem Fall nach dem Backup noch einmal.
+
+Bei **Portainer** liegt die Datei nicht auf dem Server. Nehmen Sie für einen Stack namens `attraccess` `docker exec -i attraccess-postgres-1` statt `docker compose exec -T postgres` und `attraccess-attraccess-1` statt `"$(docker compose ps -aq attraccess)"`.
 
 ### Automatisches Backup
 
-Erstellen Sie ein Cronjob-Skript `/etc/cron.daily/attraccess-backup`:
+1. Legen Sie die Datei `/etc/cron.daily/attraccess-backup` an und passen Sie die beiden Pfade an:
 
-```bash
-#!/bin/bash
-set -euo pipefail
-BACKUP_DIR=/pfad/zu/backups
-DAYS_TO_KEEP=30
-cd /pfad/zu/attraccess   # das Verzeichnis mit Ihrer docker-compose.yml
+   ```bash
+   #!/bin/bash
+   set -euo pipefail
+   BACKUP_DIR=/pfad/zu/backups
+   DAYS_TO_KEEP=30
+   cd /pfad/zu/attraccess   # der Ordner mit Ihrer docker-compose.yml
 
-docker compose exec -T postgres sh -c 'pg_dump -Fc -U "$POSTGRES_USER" attraccess' \
-  > $BACKUP_DIR/attraccess-db-$(date +%Y%m%d).dump
+   docker compose exec -T postgres sh -c 'pg_dump -Fc -U "$POSTGRES_USER" attraccess' \
+     > "$BACKUP_DIR/attraccess-db-$(date +%Y%m%d).dump"
 
-docker run --rm \
-  -v attraccess-storage:/data:ro \
-  -v $BACKUP_DIR:/backup \
-  alpine tar czf /backup/attraccess-storage-$(date +%Y%m%d).tar.gz -C /data .
+   docker run --rm \
+     --volumes-from "$(docker compose ps -aq attraccess)" \
+     -v "$BACKUP_DIR:/backup" \
+     alpine tar czf /backup/attraccess-storage-$(date +%Y%m%d).tar.gz -C /app/storage .
 
-# Alte Backups löschen
-find $BACKUP_DIR -name "attraccess-*" -mtime +$DAYS_TO_KEEP -delete
-```
+   # Alte Backups löschen
+   find "$BACKUP_DIR" -name "attraccess-*" -mtime +$DAYS_TO_KEEP -delete
+   ```
+
+2. Machen Sie sie ausführbar: `chmod +x /etc/cron.daily/attraccess-backup`.
+3. Führen Sie sie einmal von Hand aus und sehen Sie sich das Ergebnis an.
+
+Das Skript kopiert die Backups nicht auf ein anderes Gerät und meldet sich nicht, wenn es fehlschlägt. Sehen Sie ab und zu in den Ordner.
 
 ### Wiederherstellen
 
+> [!WARNING]
+> Eine Wiederherstellung ersetzt **alle** aktuellen Daten. Erstellen Sie zuerst ein Backup des jetzigen Stands.
+
+```mermaid
+flowchart LR
+  accTitle: Die Reihenfolge beim Wiederherstellen
+  A[Attraccess stoppen] --> B[Datenbank wiederherstellen]
+  B --> C[Speicher wiederherstellen]
+  C --> D[Attraccess starten]
+```
+
+Bevor Sie beginnen:
+
+- Verwenden Sie die Attraccess-Version, mit der das Backup erstellt wurde, oder eine neuere. Eine ältere Version kann die Datenbank nicht öffnen.
+- Stellen Sie Datenbank und Speicher **aus demselben Backup** wieder her. Das Hauptgeheimnis im Speicher gehört zu dieser Datenbank. Attraccess prüft das bei jedem Start und ändert nichts, wenn beide nicht zusammenpassen.
+- **Eine Datenbank von vor der Umstellung auf das Hauptgeheimnis** wird beim nächsten Start noch einmal umgestellt. Das alte Secret dafür bewahrt Attraccess in `secrets/previous-secrets.json` auf. Fehlt dieser Ordner, etwa weil Sie auch den alten Speicher wiederhergestellt haben, setzen Sie `AUTH_SESSION_SECRET` für einen Start noch einmal auf den alten Wert. Siehe [Weniger Umgebungsvariablen](installation/updating.md#weniger-umgebungsvariablen).
+- **Auf einem neuen Server:** Kopieren Sie `docker-compose.yml` und `.env` dorthin und führen Sie `docker compose up --no-start` und `docker compose start postgres` aus.
+
+Ersetzen Sie `DATUM` durch das Datum in den Dateinamen:
+
 ```bash
-# 1. Attraccess stoppen (postgres läuft weiter)
+# 1. Attraccess stoppen (die Datenbank läuft weiter)
 docker compose stop attraccess
 
-# 2. Datenbank durch den Dump ersetzen
+# 2. Datenbank ersetzen
 docker compose exec -T postgres sh -c 'dropdb -U "$POSTGRES_USER" --if-exists attraccess && createdb -U "$POSTGRES_USER" attraccess'
 docker compose exec -T postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d attraccess --no-owner' \
   < backups/attraccess-db-DATUM.dump
 
-# 3. Storage-Volume einspielen
+# 3. Speicher ersetzen
 docker run --rm \
-  -v attraccess-storage:/data \
-  -v $(pwd)/backups:/backup \
-  alpine sh -c "rm -rf /data/* && tar xzf /backup/attraccess-storage-DATUM.tar.gz -C /data"
+  --volumes-from "$(docker compose ps -aq attraccess)" \
+  -v "$(pwd)/backups:/backup" \
+  alpine sh -c "rm -rf /app/storage/* && tar xzf /backup/attraccess-storage-DATUM.tar.gz -C /app/storage"
 
 # 4. Attraccess starten
 docker compose start attraccess
 ```
 
-> [!WARNING]
-> Die Wiederherstellung überschreibt alle aktuellen Daten. Erstellen Sie vorher ein Backup des aktuellen Zustands. `dropdb` schlägt fehl, solange andere Sitzungen verbunden sind; stoppen Sie vorher jeden Dienst, der die Datenbank nutzt.
+Schlägt `dropdb` fehl, weil die Datenbank benutzt wird, ist noch ein anderer Dienst verbunden. Stoppen Sie ihn zuerst.
 
-## balena: restic-Sidecar
-
-Der balena-Stack (`docker-compose.balena.yml`) enthält einen Dienst `backup`. Er sichert jede Nacht die PostgreSQL-Datenbank (`pg_dump -Fc`), lädt den Dump zusammen mit den Volumes des Stacks (Proxy-Daten und Zertifikate, `attraccess-storage`, webhook-site, RabbitMQ, zigbee2mqtt, Prometheus, Grafana, config-ui) in ein verschlüsseltes [restic](https://restic.net)-Repository hoch und entfernt alte Snapshots.
-
-**Attraccess startet nicht ohne Backup-Einstellungen.** Bei jedem Start prüft der Dienst, ob seine Einstellungen vorhanden und gültig sind (`BACKUP_REPOSITORY`, `BACKUP_PASSWORD`, die Datenbank-URL, der Zeitplan, `BACKUP_MAX_AGE_HOURS`, `BACKUP_CONNECT_TIMEOUT_SECONDS`). Die Datenbank-URL (`DATABASE_URL` bzw. `BACKUP_DATABASE_URL`, falls gesetzt) muss eine `postgres://`- oder `postgresql://`-URL sein; `BACKUP_MAX_AGE_HOURS` und `BACKUP_CONNECT_TIMEOUT_SECONDS` müssen, falls gesetzt, ganze Zahlen größer als 0 sein. Erst dann lässt er den Dienst `attraccess` starten; bis dahin protokolliert dieser `waiting for the backup service`. Fehlt eine Einstellung oder ist sie ungültig, beendet sich der Dienst `backup` mit einem Fehler, der sie nennt, und wird neu gestartet, und der Alarm [`BackupNotConfigured`](monitoring/prometheus-grafana.md#backup-alarme) löst aus. Ein Gerät ohne Backup erscheint so als fehlerhafter Dienst, statt unbemerkt zu bleiben. Um bewusst ohne Backup zu arbeiten, setzen Sie `BACKUP_DISABLED=true`: Der Dienst protokolliert dann eine Warnung, Attraccess startet, und die Warnung `BackupsDisabled` löst aus.
-
-Der Start nimmt keinen Kontakt zum Backup-Ziel oder zur Datenbank auf; Attraccess startet also auch, wenn das Internet gestört ist. Probleme mit dem Ziel (nicht erreichbar, falsche Adresse, Zugangsdaten oder falsches Passwort) zeigen sich in den geplanten Läufen: Das Log meldet `BACKUP FAILED` mit der Ursache, und der Alarm `BackupFailed` löst aus. Ein Lauf gibt ein Ziel, das nicht antwortet, nach `BACKUP_CONNECT_TIMEOUT_SECONDS` (Standard 120) auf. Jeder fehlgeschlagene Lauf löst diesen Alarm aus, auch einer, der an seinen Einstellungen scheitert; ein Lauf, der ausgelassen wird, weil gerade ein anderes Backup oder eine Wiederherstellung läuft, nicht, ebenso wenig ein Lauf, der abbricht, weil der Container stoppt oder neu startet. Führen Sie nach dem Einrichten oder Ändern der Variablen ein Backup von Hand aus (siehe unten), um sie sofort zu prüfen.
-
-> [!IMPORTANT]
-> Der Sidecar ersetzt Duplicati, das frühere balena-Releases enthielten. Das Update entfernt Duplicati und seine Backup-Jobs. Übernehmen Sie die Duplicati-Einstellungen und setzen Sie die Variablen unten **vor** dem Update: siehe [balena: von Duplicati zum restic-Sidecar](installation/updating.md#balena-von-duplicati-zum-restic-sidecar).
-
-Nutzen Sie **ein Repository pro Installation**. Setzen Sie `BACKUP_REPOSITORY` als **Gerätevariable** (oder geben Sie jedem Gerät einen eigenen Pfad), nicht als Flottenvariable: Eine Flottenvariable gibt allen Geräten der Flotte dasselbe Repository. Müssen sich Geräte ein Repository teilen, geben Sie jedem ein eigenes `BACKUP_HOST`. Sonst löscht die Aufbewahrung eines Geräts Snapshots der anderen, und `restore` ohne Snapshot-ID kann die Daten eines anderen Geräts wiederherstellen.
-
-Setzen Sie diese Werte als balena-Gerätevariablen:
-
-| Variable                                                         | Standard      | Bedeutung                                                                                       |
-| ---------------------------------------------------------------- | ------------- | ----------------------------------------------------------------------------------------------- |
-| `BACKUP_REPOSITORY`                                              | – (Pflicht)   | restic-Repository, z. B. `s3:s3.amazonaws.com/bucket/attraccess` oder `sftp:…`                  |
-| `BACKUP_PASSWORD`                                                | –             | Verschlüsselt das Repository. **Pflicht**; geht mit den Backups verloren, wenn Sie es vergessen |
-| `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `B2_*`, …          | –             | Zugangsdaten des Ziels, unverändert an restic weitergereicht                                    |
-| `BACKUP_SCHEDULE`                                                | `0 3 * * *`   | Cron-Ausdruck mit 5 Feldern in der Zeitzone des Containers (`TZ`): täglich um 03:00 Uhr         |
-| `BACKUP_KEEP_DAILY`, `BACKUP_KEEP_WEEKLY`, `BACKUP_KEEP_MONTHLY` | `7`, `4`, `6` | Aufbewahrung: Wie viele tägliche, wöchentliche und monatliche Snapshots bleiben                 |
-| `BACKUP_HOST`                                                    | `attraccess`  | Name dieser Installation im Repository; nur nötig, wenn sich Geräte eines teilen                |
-| `BACKUP_DISABLED`                                                | –             | `true`: bewusst kein Backup. Attraccess startet trotzdem und protokolliert eine Warnung         |
-| `BACKUP_MAX_AGE_HOURS`                                           | `30`          | `BackupTooOld` löst aus, wenn das letzte erfolgreiche Backup älter ist                          |
-| `BACKUP_CONNECT_TIMEOUT_SECONDS`                                 | `120`         | Wie lange ein Lauf auf das Backup-Ziel wartet, bevor er fehlschlägt                             |
-
-Ein Lauf protokolliert `backup started` und danach entweder `backup SUCCEEDED in …s` oder `BACKUP FAILED`. Dateien, die restic nicht lesen kann, werden mit einer Warnung übersprungen, die sie nennt, und der Lauf gilt trotzdem als erfolgreich. Meist sind das Journale laufender Dienste, die beim Lesen verschwinden; eine Datei, die sich nie lesen lässt (Berechtigungen, eine defekte SD-Karte), wird aber genauso übersprungen, und kein Alarm meldet das: Achten Sie daher ab und zu im Log auf diese Warnung. Das Ergebnis landet in `backup.prom` im Volume `backup-status`, das node-exporter für die [Backup-Alarme](monitoring/prometheus-grafana.md#backup-alarme) veröffentlicht (`BackupNotConfigured`, `BackupFailed`, `BackupTooOld`, `BackupsDisabled`). Sie benachrichtigen über den Grafana-Kontaktpunkt des Stacks (Pushover, wenn `PUSHOVER_API_TOKEN` und `PUSHOVER_USER_KEY` gesetzt sind).
-
-Der Datenbank-Dump liegt nur während eines laufenden Backups im Volume `backup-state`; am Ende des Laufs wird er gelöscht. Das Datenbankpasswort steht nicht in der Befehlszeile der PostgreSQL-Werkzeuge.
-
-Ein Backup sofort ausführen oder die Snapshots im Repository auflisten (ID, Zeitpunkt, Pfade):
-
-```bash
-balena-engine exec -it <backup-container> attraccess-backup backup
-balena-engine exec -it <backup-container> attraccess-backup snapshots
-```
-
-### Wiederherstellen mit dem Sidecar
-
-1. Stoppen Sie alle Dienste außer `postgres` und `backup`.
-2. Suchen Sie den gewünschten Snapshot mit `attraccess-backup snapshots` heraus und stellen Sie ihn über seine ID wieder her:
-
-   ```bash
-   balena-engine exec -it <backup-container> attraccess-backup restore <snapshot-id>
-   # anderswo: docker compose run --rm backup restore <snapshot-id>
-   ```
-
-   Der Befehl lädt zuerst den Dump mit `pg_restore` in die Datenbank aus `DATABASE_URL` und schreibt danach die Volumes an ihren ursprünglichen Ort zurück. Lässt sich die Datenbank nicht wiederherstellen, bleiben die Volumes unverändert. Er lehnt eine Datenbank ab, die schon Tabellen enthält; mit `--force` ersetzen Sie deren Inhalt. Ohne ID stellt er `latest` wieder her, den neuesten Snapshot, der nicht immer der gewünschte ist (siehe unten).
-
-3. Starten Sie die übrigen Dienste wieder.
-
-Für eine Wiederherstellung auf einem neuen Gerät starten Sie den Stack, setzen dieselben `BACKUP_*`-Variablen (auch `BACKUP_HOST`, falls Sie es gesetzt haben), stoppen die übrigen Dienste und führen die Wiederherstellung mit `--force` und der Snapshot-ID aus: Der erste Start von Attraccess hat die (leeren) Tabellen bereits angelegt, `--force` ersetzt sie. Tun Sie das, **bevor** das erste geplante Backup des neuen Geräts läuft (standardmäßig um 03:00 Uhr): Dieses Backup sichert die leere neue Installation und wird zu `latest`. Ist es schon gelaufen, wählen Sie den Snapshot des alten Geräts anhand seines Zeitpunkts in der Liste von `snapshots`.
+**Ein Backup aus 1.x** (`attraccess.sqlite`) stellen Sie anders wieder her: Legen Sie die Datei unter genau diesem Namen in den Speicherordner und starten Sie Attraccess mit einer leeren PostgreSQL-Datenbank. Es [kopiert die Daten](installation/updating.md#umzug-von-sqlite-auf-postgresql) dann, ohne die Daten der Plugins.
 
 ## Coolify
 
-Das Coolify-Template enthält einen PostgreSQL-Dienst. Nutzen Sie dafür die eigenen Datenbank-Backups von Coolify: Öffnen Sie die PostgreSQL-Ressource, wechseln Sie zu **Backups** und aktivieren Sie einen Zeitplan und ein S3-Ziel. Coolify legt `pg_dump`-Dateien ab, die Sie über dieselbe Seite oder mit dem oben gezeigten `pg_restore`-Befehl wiederherstellen.
+1. **Datenbank:** Öffnen Sie in Coolify den PostgreSQL-Dienst und gehen Sie zu **Backups**. Legen Sie einen Zeitplan und ein S3-Ziel fest. Wiederherstellen können Sie auf derselben Seite oder mit dem `pg_restore`-Befehl oben.
+2. **Speicher:** Das Datenbank-Backup von Coolify enthält ihn nicht, und ohne das Hauptgeheimnis darin **reicht es nicht aus**. Sichern Sie ihn auf dem Coolify-Server mit dem Speicher-Befehl oben und dem Namen des Attraccess-Containers aus `docker ps`.
+3. **Einstellungen:** Kopieren Sie die Umgebungsvariablen des Dienstes an einen sicheren Ort.
 
-Das Coolify-Backup umfasst nur die Datenbank. Sichern Sie das Storage-Volume (`/app/storage`: Uploads und Plugins) getrennt, etwa mit dem `tar`-Befehl von oben auf dem Coolify-Host oder mit den Volume-Backup-Funktionen von Coolify.
+Stattdessen können Sie den [Backup-Dienst von balena](#balena-restic-sidecar) in Ihren Stack aufnehmen. Ein fertiges Image gibt es nicht: Bauen Sie es aus `docker/backup` in unserem Repository, setzen Sie dieselben Variablen und `DATABASE_URL` und binden Sie die zu sichernden Volumes unter `/external-storage` ein.
 
-Alternativ betreiben Sie denselben restic-Sidecar als zusätzlichen Dienst in Ihrem Coolify-Stack. Ein fertiges Image davon wird nicht veröffentlicht: Bauen Sie es aus dem Repository (`docker build -t attraccess-backup docker/backup` oder ein `build:`-Eintrag, der wie beim Dienst `backup` in `docker-compose.balena.yml` auf `docker/backup` zeigt), setzen Sie die oben genannten `BACKUP_*`-Variablen und `DATABASE_URL` und binden Sie die Volumes, die enthalten sein sollen, unterhalb von `/external-storage` ein. Andernfalls bleiben Sie bei den eigenen PostgreSQL-Backups von Coolify plus einer Sicherung des Storage-Volumes.
+## balena: restic-Sidecar
+
+Auf balena sichert der Dienst `backup` jede Nacht alles verschlüsselt an einen Speicherort, den Sie wählen. Er nutzt [restic](https://restic.net).
+
+```mermaid
+flowchart LR
+  accTitle: Was der Backup-Dienst jede Nacht tut
+  A[Datenbank sichern] --> B[Speicher und andere Volumes dazunehmen]
+  B --> C[Verschlüsseln und hochladen]
+  C --> D[Alte Backups löschen]
+```
+
+Das Backup enthält die Datenbank, den Speicher von Attraccess, den Proxy mit seinen Zertifikaten, RabbitMQ, zigbee2mqtt, Prometheus, Grafana, webhook-site, die Einstellungsseite und das Hauptgeheimnis des Geräts.
+
+Es enthält **nicht** die Gerätevariablen. Kopieren Sie sie selbst an einen sicheren Ort, vor allem `BACKUP_PASSWORD`. Die ganze Einrichtung eines Geräts: [balena-Gerät einrichten](installation/balena-setup.md).
+
+> [!WARNING]
+> **Ohne Backup-Einstellungen startet Attraccess nicht.** So betreibt niemand aus Versehen ein Gerät ohne Backup. Möchten Sie wirklich keines, setzen Sie `BACKUP_DISABLED=true`.
+
+Sie kommen von einem älteren Release mit Duplicati? Folgen Sie [dieser Anleitung](installation/updating.md#balena-von-duplicati-zum-restic-sidecar), **bevor** Sie aktualisieren.
+
+### Einrichten
+
+1. Setzen Sie diese Werte in balenaCloud als **Gerätevariablen**:
+
+   | Variable                                                | Bedeutung                                                                                                                  |
+   | ------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+   | `BACKUP_REPOSITORY`                                     | **Pflicht.** Das Ziel, z. B. `s3:s3.amazonaws.com/bucket/attraccess` oder `sftp:…`                                         |
+   | `BACKUP_PASSWORD`                                       | **Pflicht.** Verschlüsselt die Backups. Bewahren Sie es auch woanders auf: **Ohne das Passwort sind die Backups wertlos.** |
+   | `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `B2_*`, … | Zugangsdaten des Ziels, so wie restic sie erwartet                                                                         |
+
+2. Erstellen Sie gleich ein erstes Backup. Attraccess prüft nur, ob die Einstellungen gültig sind, nicht, ob das Ziel funktioniert:
+
+   ```bash
+   balena-engine exec -it <backup-container> attraccess-backup backup
+   balena-engine exec -it <backup-container> attraccess-backup snapshots
+   ```
+
+   Der erste Befehl endet mit `backup SUCCEEDED in …s`. Der zweite listet alle Backups mit ID und Zeit auf.
+
+3. Richten Sie die [Alarme](monitoring/prometheus-grafana.md#alarme-auf-das-handy-bekommen) ein, damit Sie merken, wenn ein Backup fehlschlägt.
+
+> [!WARNING]
+> Verwenden Sie **für jedes Gerät ein eigenes Ziel**. Eine Flottenvariable gäbe allen Geräten dasselbe. Sie würden sich dann gegenseitig Backups löschen, und eine Wiederherstellung könnte die Daten eines anderen Geräts zurückbringen. Müssen sich Geräte ein Ziel teilen, geben Sie jedem ein eigenes `BACKUP_HOST`.
+
+### Zeit und Aufbewahrung ändern
+
+| Variable                                                         | Standard      | Bedeutung                                                             |
+| ---------------------------------------------------------------- | ------------- | --------------------------------------------------------------------- |
+| `BACKUP_SCHEDULE`                                                | `0 3 * * *`   | Wann es läuft, als Cron-Ausdruck mit 5 Feldern: täglich um 3:00 Uhr   |
+| `BACKUP_KEEP_DAILY`, `BACKUP_KEEP_WEEKLY`, `BACKUP_KEEP_MONTHLY` | `7`, `4`, `6` | Wie viele tägliche, wöchentliche und monatliche Backups bleiben       |
+| `BACKUP_MAX_AGE_HOURS`                                           | `30`          | Der Alarm `BackupTooOld` kommt, wenn das letzte gute Backup älter ist |
+| `BACKUP_CONNECT_TIMEOUT_SECONDS`                                 | `120`         | Wie lange auf das Ziel gewartet wird                                  |
+
+Einige weitere stehen unter [Umgebungsvariablen](installation/environment-variables.md#backup-sidecar-balena).
+
+### Wenn etwas nicht stimmt
+
+| Was Sie sehen                                               | Was es bedeutet                                                                                                                                                                                                          |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `attraccess` protokolliert `waiting for the backup service` | Eine Einstellung fehlt oder ist ungültig. Das Protokoll von `backup` nennt sie. Korrigieren Sie sie; Attraccess startet dann von selbst.                                                                                 |
+| `BACKUP FAILED`                                             | Die Zeilen davor nennen die Ursache: Ziel nicht erreichbar, falsche Adresse, falsche Zugangsdaten oder falsches Passwort. Der [Alarm](monitoring/prometheus-grafana.md#backup-alarme) bleibt an, bis ein Backup gelingt. |
+| Eine Warnung über Dateien, die nicht lesbar waren           | Sie fehlen im Backup, obwohl es als erfolgreich gilt. Meist sind es kurzlebige Dateien. Kommt immer dieselbe Datei, prüfen Sie sie: Der Datenträger könnte defekt sein.                                                  |
+
+Attraccess startet auch, wenn das Internet gerade ausgefallen ist.
+
+### Wiederherstellen mit dem Sidecar
+
+> [!WARNING]
+> Eine Wiederherstellung ersetzt die aktuellen Daten. Ohne ID wird das neueste Backup genommen, und das ist nicht immer das richtige.
+
+1. Stoppen Sie alle Dienste außer `postgres` und `backup`.
+2. Suchen Sie die ID des Backups mit `attraccess-backup snapshots` und stellen Sie es wieder her:
+
+   ```bash
+   balena-engine exec -it <backup-container> attraccess-backup restore --force <snapshot-id>
+   ```
+
+   `--force` ersetzt eine Datenbank, die schon Inhalt hat. Ohne diesen Zusatz weigert sich der Befehl.
+
+3. Starten Sie die übrigen Dienste wieder.
+
+Zuerst kommt die Datenbank. Lässt sie sich nicht wiederherstellen, bleiben die übrigen Daten unberührt.
+
+**Auf einem neuen Gerät:** Starten Sie den Stack mit denselben `BACKUP_*`-Variablen (auch `BACKUP_HOST`, falls gesetzt) und derselben `ATTRACCESS_BASE_DOMAIN`. Führen Sie die Schritte oben dann **vor dem ersten nächtlichen Backup** aus, also vor 3:00 Uhr. Sonst wird die leere neue Installation zum neuesten Backup; wählen Sie in dem Fall das richtige anhand der Zeit. Das Backup enthält das Hauptgeheimnis des alten Geräts: Starten Sie nach der Wiederherstellung **alle** Dienste neu, damit sie die zugehörigen Passwörter übernehmen. Siehe [Ein Gerät ersetzen](installation/balena-setup.md#ein-gerät-ersetzen).
 
 ## Matter
 
-Ist das Matter-Plugin installiert, liegt die Matter-Fabric in der PostgreSQL-Datenbank. Die Datenbanksicherung deckt Matter also ab. Der Matter-Sidecar speichert nichts auf der Festplatte. Die Werte sind mit `AUTH_SESSION_SECRET` verschlüsselt: Ohne denselben Schlüssel lässt sich die Fabric nicht wiederherstellen. Siehe [Matter: Backup und Wiederherstellung](plugins/matter/backup-restore.md).
+Die Daten des [Matter-Plugins](plugins/matter/overview.md) liegen in der Datenbank, verschlüsselt mit einem Schlüssel aus dem [Hauptgeheimnis](settings/security.md#hauptgeheimnis) im Speicher. Ein Backup von beidem enthält alles. Siehe [Matter: Backup und Wiederherstellung](plugins/matter/backup-restore.md).
+
+## Mehrere API-Instanzen
+
+Alle Instanzen einer Installation brauchen dasselbe Hauptgeheimnis. Lassen Sie sie den Speicherordner gemeinsam nutzen, oder wenigstens den Ordner aus `MAIN_SECRET_DIR`, und sichern Sie ihn einmal. Findet eine Instanz zu einer bestehenden Datenbank kein Hauptgeheimnis, hält sie mit einer Meldung an und erzeugt kein neues.
 
 ## Tipps
 
-- Sichern Sie Backups auf einem separaten Server oder Cloud-Speicher
-- Testen Sie die Wiederherstellung regelmäßig, auf einem Ersatzrechner
-- Bewahren Sie die `.env`-Datei separat auf – sie ist nicht im Storage-Volume enthalten
+- Bewahren Sie Backups an einem anderen Ort auf als den Server.
+- Probieren Sie ab und zu eine Wiederherstellung auf einem Ersatzrechner aus. Nur dann wissen Sie, dass sie funktioniert.
+- Erstellen Sie vor jeder [Aktualisierung](installation/updating.md) ein zusätzliches Backup.
 
 ## Siehe auch
 
-- [Matter: Backup und Wiederherstellung](plugins/matter/backup-restore.md)
 - [Aktualisierung](installation/updating.md)
-- [Docker Compose Installation](installation/docker-compose.md)
+- [Umgebungsvariablen](installation/environment-variables.md)

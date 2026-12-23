@@ -1,171 +1,120 @@
-# Zähler und verbrauchsbasierte Abrechnung
+# Zähler
 
-<!-- llms-description: Benannte Zähler pro Ressource für Strom, Wasser oder beliebige Werte, mit Sitzungsgrenzen, kumulativen Zählern und optionaler Abrechnung. -->
+<!-- llms-description: Zähler einer Ressource für Strom, Wasser oder anderes: anlegen, Sitzungen mit einem Flow messen, abrechnen und an geteilten Maschinen aufteilen. -->
 
-Jede Ressource kann mehrere benannte Zähler haben. Ein Zähler kann beliebige Werte erfassen: Strom, Wasser, Material, Herzschläge oder andere Messwerte. Attraccess speichert keine Einheit und rechnet neue Messwerte nicht um.
+Ein Zähler hält fest, was eine Maschine verbraucht: Strom, Wasser, Material oder alles andere, was sich in Zahlen fassen lässt. Sie können ihn nur beobachten oder ihm einen Preis geben, sodass jede Sitzung bezahlt, was sie verbraucht hat.
 
-## Zähler erstellen und auswählen
-
-Mit **Zähler erstellen** in der Kachel **Zähler** der Ressourcenübersicht reicht ein Name. Jeder Mess-Knoten im Flow muss einen Zähler dieser Ressource auswählen. Auch im Knoten-Editor gibt es die Schaltfläche **Zähler erstellen**.
-
-Die Übersicht zeigt den **Gesamtverbrauch**, einschließlich Messungen außerhalb von Sitzungen, sowie den Verbrauch der **aktuellen Sitzung**. Die laufende Abrechnung zeigt die einzelnen Zähler und ihre bisherigen Kosten.
-
-## Zähler archivieren oder löschen
-
-Wer die Ressource bearbeiten darf, kann einen Zähler in der Karte **Zähler** außer Betrieb nehmen. Jeder Zähler hat ein **⋮**-Menü mit seinen Aktionen, auch **Umbenennen**:
-
-- **Archivieren** ist für Zähler gedacht, die Sie nicht mehr brauchen, und fragt vorher nach. Der Zähler kommt unter **Archivierte Zähler** und verschwindet aus den Abrechnungseinstellungen und der Zählerauswahl der Flow-Knoten. Neue Sitzungen messen ihn nicht mehr und rechnen ihn nicht mehr ab, und die regelmäßige Abfrage endet. Nichts geht verloren: Gesamtverbrauch, Messwerte, Sitzungen und Rechnungen bleiben erhalten. Sie können ihn jederzeit wiederherstellen.
-- **Löschen** entfernt einen Zähler nach einer Rückfrage endgültig, zum Beispiel einen versehentlich angelegten. Der Menüeintrag erscheint nur bei einem Zähler ohne Verlauf: Er hat nie einen Wert erfasst, keine Sitzung, keine Messanfrage und kein geteilter Zeitabschnitt verweist auf ihn, und keine laufende Sitzung hat ihn übernommen. Einen Zähler mit Verlauf können Sie nur archivieren.
-
-Solange eine laufende Sitzung (auch eine, die gerade beginnt oder endet) einen Zähler verwendet, können Sie ihn weder archivieren noch löschen. Versuchen Sie es nach dem Ende der Sitzung erneut.
-
-Ausstehende und fehlgeschlagene Kosten verhindern das Archivieren nicht. Sie bleiben in der Liste der offenen Zählerkosten, wo Sie weiterhin **Zähler erneut abfragen** oder **Zählerkosten erlassen** können. Ein erneuter Versuch führt wie bisher den Zweig **Messwert abfragen** des Zählers aus. Wenn Sie diesen Zweig entfernt haben, schlägt der Versuch fehl, und Sie können stattdessen **Zählerkosten erlassen** verwenden.
-
-Flow-Knoten verhindern weder das Archivieren noch das Löschen, und Attraccess ändert sie nicht. Ein Knoten, der einen solchen Zähler noch auswählt, zeigt **Zähler archiviert oder gelöscht** und wird mit der englischen Meldung „Choose a meter belonging to this resource“ markiert (wählen Sie einen Zähler dieser Ressource). Sie können den Flow trotzdem speichern, der Knoten bleibt aber markiert. Bis Sie einen anderen Zähler wählen oder den Knoten entfernen, schlägt jede Ausführung eines Knotens **Zähler melden** für einen archivierten Zähler mit dem Flow-Fehler `METER_ARCHIVED` fehl und erfasst nichts. Passen Sie diese Flows an, um wiederholte Fehler zu vermeiden.
-
-Archivierte Zähler stehen in der Karte **Zähler** unter **Archivierte Zähler**. Nur wer die Ressource bearbeiten darf, sieht sie. Ihr **⋮**-Menü bietet **Wiederherstellen**, **Umbenennen** und, wenn sie keinen Verlauf haben, **Löschen**. Ein neuer Zähler darf den Namen eines archivierten tragen. Solange ein aktiver Zähler denselben Namen hat, wird das Wiederherstellen abgelehnt; benennen Sie zuerst einen der beiden um. Nach dem Wiederherstellen funktionieren Flow-Knoten, die den Zähler auswählen, wieder. Archivieren, Wiederherstellen und Löschen werden im Audit-Log erfasst.
-
-## Werte melden
-
-**Zähler melden** akzeptiert eine Zahl oder eine Handlebars-Vorlage wie `{{reading.value}}`:
-
-- **total**: kumulativer Zählerstand. Die erste Messung außerhalb einer Sitzung legt die Basis fest. Spätere Zuwächse erhöhen den Gesamtverbrauch. Wiederholte identische Werte werden nicht doppelt gezählt; sinkende Werte werden abgelehnt.
-- **increment**: diesen Betrag hinzufügen. Jede neue Flow-Ausführung erhöht den Gesamtverbrauch und während einer Sitzung auch deren Verbrauch. Die Wiederholung desselben Knotens innerhalb einer Flow-Ausführung zählt den Betrag nicht erneut.
-
-Beide Modi funktionieren auch in gewöhnlichen Flows, die etwa ein Gerät oder eine Taste startet, auch ohne laufende Sitzung. Dieselbe Verbrauchsmenge darf nicht als Zählerstand und zusätzlich als Zuwachs gemeldet werden.
-
-Werte müssen nichtnegative Dezimalzahlen sein. Die Berechnung erfolgt exakt mit neun Nachkommastellen. **Gemessen am** kann den ISO-Zeitstempel der Quelle enthalten. Ungültige, veraltete oder zukünftige Messungen und sinkende Zählerstände werden abgelehnt, nicht als null gewertet.
-
-## Sitzungsgrenzen für kumulative Zähler
-
-Für eine genaue Zuordnung und Abrechnung benötigt jeder kumulative Zähler diese Zweige:
-
-```
-Messung starten → Gerätezustand lesen → Messung bereit
-Messwert abfragen → Gerätezustand lesen → Zähler melden
+```mermaid
+flowchart LR
+  accTitle: Ein Flow liest den Zählerstand eines Geräts, der Zähler ermittelt den Verbrauch der Sitzung, die Rechnung multipliziert ihn mit dem Preis
+  A["Gerät<br/>Stand: 142,6 kWh"] --> B["Flow<br/>liest den Stand"] --> C["Zähler<br/>diese Sitzung: 1,8 kWh"] --> D["Rechnung<br/>1,8 × Preis"]
 ```
 
-Die Einstellungen stehen unter [Eine Sitzung nach dem Zähler eines Geräts abrechnen](#eine-sitzung-nach-dem-zähler-eines-geräts-abrechnen).
+Zähler haben keine Einheit. Schreiben Sie sie in den Namen, etwa „Energie (kWh)“, und melden Sie Werte in dieser Einheit.
 
-In beiden Mess-Knoten jedes Zweigs denselben Zähler auswählen. Bei einem Gesamtzähler muss **Messung bereit** den aktuellen **Basiswert** erhalten. Nur wenn der Start-Zweig den physischen Zähler auf null zurücksetzt, bleibt der Basiswert leer. Ein neuer Basiswert nach einem physischen Reset erhält den bereits erfassten Gesamtverbrauch.
+## Einen Zähler erstellen
 
-### Eine Sitzung nach dem Zähler eines Geräts abrechnen
+1. Öffnen Sie die Maschine. Klicken Sie in der Karte **Zähler** auf **Zähler erstellen**.
+2. Geben Sie einen Namen ein und bestätigen Sie.
+3. Bauen Sie einen Flow, der dem Zähler seine Werte gibt, siehe [unten](#eine-sitzung-nach-dem-zähler-eines-geräts-abrechnen).
+4. Um dafür Geld zu verlangen, tragen Sie in den Abrechnungseinstellungen der Maschine einen **Preis** für diesen Zähler ein. Bei 0 zählt er nur.
 
-Für jedes Gerät mit Zähler: eine Steckdose von Shelly oder Matter oder ein [HTTP-Gerät](devices/http-devices.md) oder ein [MQTT-Gerät](devices/mqtt-devices.md).
+Die Karte zeigt den **Gesamtwert** und den Verbrauch der Sitzung unter **Aktuelle Sitzung**.
 
-1. Legen Sie einen Zähler an, zum Beispiel „Energie“, und tragen Sie in den Abrechnungseinstellungen seinen Preis pro kWh ein.
-2. **Messung starten** → [**Gerätezustand lesen**](flows/device-nodes.md#gerätezustand-lesen) → **Messung bereit**. Lesen Sie den Zähler (etwa „Energiezähler“), nicht die Leistung. Wählen Sie bei **Lesen von** die Option **Gerät, jetzt**, wo es sie gibt. **Basiswert**: `{{device.value}}`.
-3. **Messwert abfragen** → **Gerätezustand lesen** mit denselben Einstellungen → **Zähler melden**. Modus **total**, **Wert**: `{{device.value}}`. Lassen Sie **Gemessen am** leer.
-4. Lassen Sie **Bei Fehler** auf **Flow abbrechen** und den Ausgang **Nicht verfügbar** unverbunden. Ohne Messwert gibt es dann keinen Wert, nie 0.
+## Eine Sitzung nach dem Zähler eines Geräts abrechnen
 
-Wenn sich das Gerät nicht lesen lässt:
+Das geht mit jedem Gerät, das einen Zähler hat: eine Steckdose von Shelly oder Matter, ein [HTTP-Gerät](devices/http-devices.md) oder ein [MQTT-Gerät](devices/mqtt-devices.md). Der Flow hat zwei Zweige: Der eine liest den Stand zu Beginn einer Sitzung, der andere währenddessen und am Ende.
 
-- **Beim Start**: Eine Sitzung mit einem Preis auf dem Zähler startet nicht.
-- **Am Ende**: Die Sitzung endet, und die Kosten für den Zähler bleiben **ausstehend**. Attraccess liest nur den aktuellen Stand, und der gehört nicht mehr zum Ende der Sitzung. Solche Kosten lassen sich deshalb nur erlassen, auch wenn das Gerät wieder da ist. Stellen Sie **Versuche für den Endwert** hoch genug für eine kurze Unterbrechung.
+![Die beiden Zweige eines Mess-Flows](../../_media/app/de/flows-metering.webp)
 
-Prüfen Sie vor der Abrechnung:
+1. Erstellen Sie den Zähler, etwa „Energie (kWh)“.
+2. Erstellen Sie an der Maschine einen Flow, öffnen Sie ihn auf der Arbeitsfläche und klicken Sie auf **Bearbeiten**.
+3. Erster Zweig: **Messung starten** → [**Gerätezustand lesen**](flows/device-nodes.md#gerätezustand-lesen) → **Messung bereit**.
+4. Zweiter Zweig: **Messwert abfragen** → **Gerätezustand lesen** → **Zähler melden**.
+5. Wählen Sie in allen vier Mess-Knoten Ihren Zähler.
+6. Wählen Sie in beiden Knoten **Gerätezustand lesen** das Gerät und seinen **Zählerstand** („Energie“, nicht „Leistung“). Wählen Sie **Gerät, jetzt**, wo es angeboten wird.
+7. Geben Sie in **Messung bereit** als **Basiswert** `{{device.value}}` ein.
+8. Wählen Sie in **Zähler melden** den Modus **Kumulativer Zählerstand** und geben Sie als **Wert** `{{device.value}}` ein.
+9. Klicken Sie auf **Speichern**.
+10. Tragen Sie in den Abrechnungseinstellungen den Preis je Einheit ein und prüfen Sie eine kurze Sitzung.
 
-- **Der Preis gilt pro Einheit des Zählers.** Attraccess rechnet nicht um: Sehen Sie auf der Geräteseite nach, welche Einheit hinter dem Wert steht. Bei einem Zähler in Wh rechnen Sie in beiden Knoten mit `{{divide device.value 1000}}` in kWh um.
-- **Der Wert muss aktuell sein.** Werte, die nur gemeldet werden (MQTT), können Minuten alt sein. Lassen Sie das Gerät oft melden, sonst wird der Anfang oder das Ende einer Sitzung ungenau abgerechnet, und stellen Sie beim Zustand Ihres MQTT-Geräts **Veraltet nach** ein, damit ein alter Wert nicht verwendet wird. Beantwortet das Gerät eine Anfrage über MQTT, fragen Sie es stattdessen: **Gerät steuern** mit einer Aktion mit [Antwort-Topic](devices/mqtt-devices.md#aktionen) und zum Beispiel `{{device.data.payload.StatusSNS.ENERGY.Total}}` als Wert.
-- **Setzen Sie einen Zähler, nach dem abgerechnet wird, nie zurück**, weder in der App des Geräts noch mit einem Flow. Nehmen Sie einen Zähler, der seinen Stand bei einem Stromausfall behält.
+Lassen Sie **Bei Fehler** auf **Flow abbrechen** und **Nicht verfügbar** ohne Verbindung: Aus keinem Wert darf nie 0 werden.
+
+### Prüfen Sie vor dem Abrechnen
+
+- **Einheit.** Der Preis gilt je Einheit des Zählers. Zählt das Gerät in Wh, geben Sie in beiden Knoten `{{divide device.value 1000}}` ein, um kWh zu erhalten.
+- **Frische Werte.** Geräte, die nur von selbst melden (MQTT), können Minuten hinterher sein. Dann sind Beginn und Ende ungenau. Lassen Sie sie oft melden und stellen Sie beim MQTT-Gerät **Veraltet nach** ein.
+- **Setzen Sie den Zählerstand nie zurück**, weder in der App des Geräts noch mit einem Flow. Nehmen Sie ein Gerät, das seinen Stand bei einem Stromausfall behält.
 
 > [!WARNING]
-> **Bekannte Grenze: ein Zähler, der während einer Sitzung neu beginnt.** Verliert ein Gerät seinen Zählerstand (Neustart, Stromausfall, Zurücksetzen), merkt Attraccess das nur, solange der neue Stand unter dem letzten liegt. Dann wird er abgelehnt, und die Kosten bleiben ausstehend. Hat der Zähler den letzten Stand schon wieder überschritten, wenn Attraccess ihn liest, wird **zu wenig** abgerechnet, ohne Meldung. Lesen Sie den Zähler oft (**Zwischenintervall**) und nehmen Sie solche Geräte nicht für große Beträge. Ein Beispiel sind ältere Shelly-Steckdosen, siehe [Shelly](plugins/shelly/overview.md#nach-dem-energiezähler-abrechnen).
+> **Bekannte Grenze:** Ein Gerät, das während einer Sitzung seinen Zählerstand verliert, beginnt wieder bei 0. Attraccess merkt das nur, solange der neue Stand unter dem letzten liegt; dann bleiben die Kosten ausstehend. Hat der Zähler den alten Stand schon wieder überschritten, wird **zu wenig** abgerechnet, ohne Meldung. Lesen Sie oft (**Zwischenintervall**), und nehmen Sie solche Geräte nicht für große Beträge. Ein Beispiel sind ältere Shelly-Steckdosen, siehe [Shelly](plugins/shelly/overview.md).
 
-### Wie oft gelesen wird
+### Wenn sich das Gerät nicht lesen lässt
 
-**Messwert abfragen** läuft regelmäßig, auch außerhalb von Sitzungen, und liest beim Sitzungsende den finalen Wert. Das Intervall `0` deaktiviert regelmäßige Abfragen. Zeitlimit, finale Versuche und Wiederholungsverzögerung steuern Fehlerfälle.
+| Wann          | Was geschieht                                                                                                                                                                 |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Zu Beginn** | Mit Preis beginnt die Sitzung nicht. Ohne Preis beginnt sie und wird nicht gemessen                                                                                           |
+| **Am Ende**   | Die Sitzung endet, alles andere wird abgerechnet, und die Kosten des Zählers sind **ausstehend**. Sie können **Zähler erneut abfragen** oder **Zählerkosten erlassen** wählen |
 
-Ein Zähler mit ausschließlich **increment**-Meldungen benötigt keine Start- oder Abfragezweige. Die gespeicherten Zuwächse werden beim Sitzungsende abgerechnet. Kumulative Meldungen ohne diese Zweige erfassen nur den Gesamtverbrauch: Ein übermittelter Zählerstand kann Leerlaufverbrauch seit der letzten Meldung enthalten und legt deshalb keine sichere Sitzungsgrenze fest.
+Eine neue Abfrage klappt nur, solange der Flow den Wert vom genauen Ende der Sitzung liefern kann. Ein Gerät, das nur seinen aktuellen Stand kennt, kann das nicht; solche Kosten lassen sich nur erlassen. Stellen Sie **Versuche für den Endwert** hoch genug für eine kurze Unterbrechung.
 
-## Optionale Abrechnung
+Hat ein Zähler einen Preis, aber kein eingeschalteter Flow misst ihn, steht an der Maschine **Start nicht möglich**, und **Handlungsbedarf** führt zur Lösung.
 
-In den Abrechnungseinstellungen pro Zähler einen Preis **pro Messwert** festlegen. `0` deaktiviert die Abrechnung, während die Erfassung weiterläuft. Mehrere Zähler können eigene Positionen auf derselben Sitzungsabrechnung erzeugen.
+## Zählen ohne Zählerstand
 
-Name und Preis werden beim Sitzungsstart gespeichert. Spätere Änderungen beeinflussen die laufende Sitzung nicht. Betrag = Sitzungsverbrauch × gespeicherter Preis; einmalig kaufmännisch auf die kleinste Währungseinheit gerundet. Der Abrechnungsfaktor gilt wie üblich. Verbrauch außerhalb einer Sitzung wird keinem Benutzer berechnet.
+Manche Geräte zählen nicht, sie melden nur „eins mehr“. Dann brauchen Sie die zwei Zweige nicht: Was auch immer Ihren Flow startet, beenden Sie ihn mit **Zähler melden**, wählen Sie **Zuwachs** und geben Sie die Menge ein, zum Beispiel `1` je Tastendruck. Ohne Sitzung erhöht das nur den Gesamtwert.
 
-Bei kostenpflichtigen kumulativen Zählern müssen Start- und Abfragezweige vollständig sein. Ein fehlgeschlagener Start eines kostenlosen Zählers blockiert die Ressourcennutzung nicht; dieser Zähler wird für die Sitzung übersprungen. Fehlt die finale Messung, endet die Sitzung mit abgerechneter Grundgebühr und ausstehender Zählerabrechnung. Eine Wiederholung muss eine gespeicherte Messung liefern, deren **Gemessen am** exakt dem Endzeitstempel der Sitzung entspricht. Ein aktueller Zählerstand könnte Leerlaufverbrauch enthalten und wird abgelehnt. Erneut abfragen oder erlassen bleibt möglich, bis eine spätere Sitzung, ein Reset oder ein gemeldeter Zuwachs außerhalb der Sitzung die Zuordnung unmöglich macht. Danach kann der Betrag nur erlassen werden. Erfolgreiche Wiederholungen erzeugen Korrekturbuchungen; die ursprüngliche Abrechnung bleibt unverändert.
+- Melden Sie denselben Verbrauch nicht als Stand und als Zuwachs.
+- Werte sind 0 oder größer. Ein Stand, der sinkt, wird abgelehnt.
+- Ein **Kumulativer Zählerstand** ohne die zwei Zweige zählt nur für den Gesamtwert, nicht für Sitzungen.
 
-Ein abgerechneter Zähler, den kein Flow misst, blockiert die Ressource: Ihre [Detailseite](resources/resource-details.md) zeigt **Start nicht möglich**, und **Handlungsbedarf** verlinkt die Behebung.
+## Wie Zähler abgerechnet werden
+
+Verbrauch der Sitzung × Preis, einmal gerundet auf die kleinste Einheit Ihrer Währung. Name und Preis gelten vom Beginn der Sitzung; spätere Änderungen zählen ab der nächsten. Mehrere Zähler ergeben mehrere Zeilen auf einer Rechnung. Verbrauch außerhalb einer Sitzung zahlt niemand. Siehe [Abrechnung](billing/overview.md).
+
+**Messwert abfragen** liest auch zwischen und während Sitzungen regelmäßig, normalerweise jede Minute. Das aktualisiert nur, was Sie sehen. Mit **Zwischenintervall (Minuten)** `0` wird nur am Ende gelesen.
+
+## Einen Zähler archivieren oder löschen
+
+Sie brauchen die Berechtigung, die Ressource zu bearbeiten. Jeder Zähler in der Karte **Zähler** hat ein Menü **⋮**:
+
+- **Archivieren** nimmt einen Zähler außer Betrieb. Neue Sitzungen messen und berechnen ihn nicht mehr. Gesamtwert, Messwerte und Rechnungen bleiben, und unter **Archivierte Zähler** können Sie ihn jederzeit **Wiederherstellen**.
+- **Löschen** entfernt einen Zähler endgültig. Das wird nur angeboten, solange er noch nie benutzt wurde.
+
+Beides geht nicht, solange eine laufende Sitzung den Zähler nutzt. Ausstehende Kosten bleiben und lassen sich weiter abfragen oder erlassen. Knoten, die den Zähler nutzen, sind mit **Zähler archiviert oder gelöscht** markiert; wählen Sie dort einen anderen, denn **Zähler melden** schlägt bei einem archivierten fehl. Zum Wiederherstellen muss der Name des Zählers frei sein.
 
 ## Zähler bei gemeinsam genutzten Maschinen
 
-Bei einer Maschine, deren Limit **Maximale parallele Sitzungen** über 1 liegt, können mehrere Personen gleichzeitig Sitzungen führen. Die Einstellung **Zuordnung** jedes Zählers legt fest, wie sein Verbrauch zugeordnet wird. Sie finden sie in den Zählereinstellungen der Abrechnungskonfiguration der Ressource. Es gibt zwei Werte:
+Können mehrere Personen die Maschine gleichzeitig nutzen (**Maximale parallele Sitzungen** über 1), wählen Sie in den Abrechnungseinstellungen unter **Zuordnung**, wie ein Zähler geteilt wird:
 
-- **Geteilt und aufgeteilt** (Standard, für neue und bestehende Zähler): Der Verbrauch wird einmal für die Maschine gemessen und fair auf die Nutzenden aufgeteilt.
-- **Pro Sitzung gemessen**: Jede Sitzung erhält ihren eigenen Messpunkt.
+| **Zuordnung**                         | Bedeutung                                                                                  | Geeignet, wenn                        |
+| ------------------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------- |
+| **Geteilt und aufgeteilt** (Standard) | Die Maschine wird einmal gemessen, und alle, die gerade arbeiten, zahlen den gleichen Teil | es einen Zähler für die Maschine gibt |
+| **Pro Sitzung gemessen**              | Jede Sitzung wird für sich gemessen                                                        | jede Person einen eigenen Zähler hat  |
 
-Der Modus wird pro Sitzung beim Start gespeichert; eine Änderung betrifft laufende Sitzungen daher nicht. Änderungen werden im Audit-Log protokolliert. Bei einem Limit von 1 ändert sich nichts.
+Eine Änderung gilt für neue Sitzungen.
 
-### Geteilt und aufgeteilt
+### Wie geteilter Verbrauch aufgeteilt wird
 
-Jeder Start und jedes Ende einer Sitzung auf der Maschine schließt das aktuelle Zeitsegment und eröffnet ein neues. An jeder Grenze wird der Zähler gelesen:
+Immer wenn jemand beginnt oder aufhört, liest Attraccess den Stand und beginnt einen neuen Abschnitt. Der Verbrauch jedes Abschnitts wird gleichmäßig auf alle verteilt, die darin aktiv waren.
 
-- Die erste Sitzung auf einer ruhenden Maschine initialisiert den Zähler wie bisher über den Zweig **Messung starten**.
-- Jede spätere Grenze bei aktiven Sitzungen ist eine normale Abfrage über den Zweig **Messwert abfragen** (Payload `kind: "boundary"`). Sie setzt den Zähler nicht zurück.
-- Das letzte Ende führt die abschließende Abfrage durch.
+```mermaid
+flowchart LR
+  accTitle: Drei Abschnitte mit einer, zwei und einer aktiven Person und wie der Verbrauch aufgeteilt wird
+  A["<b>A allein</b><br/>2 kWh<br/>A zahlt 2"] --> B["<b>A und B</b><br/>2 kWh<br/>beide zahlen 1"] --> C["<b>B allein</b><br/>4 kWh<br/>B zahlt 4"]
+```
 
-Jedes geschlossene Segment speichert seinen Zeitraum, den Verbrauch zwischen den beiden Grenzmessungen und die aktiven Sitzungen. Sein Verbrauch wird zu gleichen Teilen auf diese Sitzungen verteilt. Regelmäßige (Zwischen-)Messungen aktualisieren die Live-Ansicht, erzeugen aber nie Grenzen. Die Grenzen einer Maschine sind strikt geordnet.
+A zahlt 3 kWh, B zahlt 5 kWh. Die Betriebszeit wird genauso aufgeteilt. Die Gebühr je Nutzung und die Sitzungszeit werden nie aufgeteilt. Durch Runden geht nichts verloren: Die Teile ergeben immer genau den ganzen Abschnitt.
 
-Beispiel: Eine Maschine verbraucht 8 kWh zu 30 Credits pro kWh. A ist allein für 2 kWh aktiv, A und B zusammen für 2 kWh, B allein für 4 kWh. A zahlt 2 + 1 = 3 kWh = 90 Credits, B zahlt 1 + 4 = 5 kWh = 150 Credits.
+Die Rechnung kennzeichnet einen solchen Betrag als „Ihr Anteil“ und listet die Abschnitte mit der Zahl der Personen auf. Während der Sitzung ist der Anteil vorläufig.
 
-Die Laufzeit (Betriebszeit) wird genauso aufgeteilt: Die Betriebszeit der Maschine in jedem Segment wird zu gleichen Teilen auf die in diesem Segment aktiven Sitzungen verteilt. Nutzungsgebühr und Sitzungszeit (die eigene Sitzungsdauer der Person, aufgerundet auf volle Minuten) werden nie aufgeteilt. Die Gebühren jeder Person stehen auf ihrer eigenen Abrechnungstransaktion und zählen für ihr eigenes Projekt, ebenso spätere automatische Korrekturen.
+### Wenn sich der Stand zwischendurch nicht lesen lässt
 
-Eine Sitzung, die nie ein Segment mit einer anderen Sitzung geteilt hat, wird wie bisher abgerechnet (Laufzeit auf volle Minuten aufgerundet). Sobald eine Sitzung ein Segment geteilt hat, wird ihre Laufzeit nach exakten Anteilen berechnet, da ein Aufrunden pro Person Guthaben erzeugen würde.
+- **Wenn jemand beginnt:** Der Start wird abgelehnt. Wer schon arbeitet, merkt davon nichts.
+- **Wenn jemand aufhört:** Die Sitzung endet. Der Abschnitt läuft bis zur nächsten Messung weiter und wird dann auf alle verteilt, die darin aktiv waren. Wer schon gegangen ist, bekommt seinen Teil später als Korrektur auf die Rechnung; bis dahin steht dort **ausstehend**.
 
-#### Rundung
+### Zähler, die sich nicht aufteilen lassen
 
-Anteile werden exakt geführt (Zählerwerte in Einheiten von 1e-9, Zeit in Millisekunden). Gerundet wird erst bei der Berechnung, einmal pro Segment und Gebührenart (jeder Zähler, Laufzeit):
+Ein Zähler, der nur Zuwächse bekommt, lässt sich nicht zu einem bestimmten Zeitpunkt lesen und damit nicht aufteilen. Mit Preis kann ihn immer nur eine Sitzung nutzen, ein weiterer Start wird abgelehnt. Wählen Sie **Pro Sitzung gemessen**, ergänzen Sie die zwei Zweige oder setzen Sie den Preis auf 0.
 
-1. Die Credit-Summe eines Segments ist die Summe aller Beteiligten aus exaktem Anteil mal dem jeweils eigenen gespeicherten Tarif, einmal kaufmännisch auf ganze Credits gerundet.
-2. Diese Summe wird mit dem Largest-Remainder-Verfahren in ganzzahlige Gebühren aufgeteilt. Bei Gleichstand entscheidet die früher gestartete Sitzung, danach die niedrigere Nutzungs-ID.
-
-Die berechneten Anteile eines Segments ergeben daher immer exakt die Segmentsumme; es geht kein Credit verloren und keiner entsteht. Beispiel: 3 Personen teilen sich 1 Credit: eine zahlt 1 Credit, die anderen 0. 3 Personen teilen sich 2 Credits: zwei zahlen 1.
-
-Die Gebühr einer Person für einen Zähler oder die Laufzeit ist die Summe ihrer ganzzahligen Segmentanteile. Der Abrechnungsfaktor (Prozentsatz) wird danach wie bisher pro Person auf die Bruttosumme angewendet.
-
-#### Fehlgeschlagene Messung an einer Grenze
-
-- **Bei einem Start** wird der Start mit dem Fehler `METER_INITIALIZATION_FAILED` abgelehnt, genau wie wenn ein kostenpflichtiger Zähler nicht initialisiert werden kann. Die laufenden Sitzungen sind nicht betroffen.
-- **Bei einem Ende** gelingt das Beenden immer. Das Segment wird mit dem nächsten zusammengeführt und läuft bis zur nächsten erfolgreichen Messung. Das zusammengeführte Segment wird zu gleichen Teilen auf alle verteilt, die darin zu irgendeinem Zeitpunkt aktiv waren. Personen, die bereits beendet haben, erhalten ihren Anteil automatisch als Korrekturbuchung zu ihrer ursprünglichen Abrechnung, sobald das zusammengeführte Segment geschlossen wird. Bis dahin zeigt ihr Beleg die Zählerzeile als **ausstehend**.
-- Wird die Maschine inaktiv und schlägt auch die abschließende Messung fehl, gilt für jede betroffene Sitzung die bestehende Behandlung mit ausstehend, erneut abfragen und erlassen.
-
-#### Nicht teilbare Zähler
-
-Zähler, die nur Zuwächse melden (nur ein Knoten **Zähler melden** im Modus increment, ohne Start- und Abfragezweige), lassen sich nicht bei Bedarf lesen; ihr Verbrauch lässt sich daher im Modus **Geteilt und aufgeteilt** nicht aufteilen. Bei einer Maschine mit einem Limit paralleler Sitzungen über 1 zeigt der Zählerstatus für einen solchen Zähler ein Konfigurationsproblem, solange sein Preis über 0 liegt.
-
-- Bei einem Preis über 0 kann immer nur eine Sitzung den Zähler nutzen: Ein Start, der sich mit einer anderen laufenden Sitzung überschneiden würde, wird mit dem Fehler `METER_SHARING_UNSUPPORTED` abgelehnt.
-- Bei einem Preis von 0 (nur Erfassung) wird der Zähler für diese Sitzung übersprungen.
-
-Stellen Sie solche Zähler auf **Pro Sitzung gemessen** um, ergänzen Sie ihren Flow um die Zweige **Messung starten** und **Messwert abfragen** oder setzen Sie den Preis auf 0. Bei einem Limit von 1 verhalten sie sich wie bisher.
-
-Ein Zähler mit dem Zweig **Messung starten**, aber ohne den Zweig **Messwert abfragen** ist in keinem Modus vollständig eingerichtet: Solange er kostenpflichtig ist, kann keine Sitzung starten (`METER_NOT_CONFIGURED`), siehe [Optionale Abrechnung](#optionale-abrechnung).
-
-### Pro Sitzung gemessen
-
-Jede Sitzung erhält ihren eigenen Messpunkt: Er wird mit einer eigenen **Messung starten**-Abfolge initialisiert, mit einer eigenen **Messwert abfragen**-Abfolge gelesen und eigenständig abgerechnet, genau wie bei einer einzelnen Sitzung. Andere Sitzungen blockieren oder übernehmen ihn nie. Verwenden Sie diesen Modus, wenn jede Person einen eigenen physischen Zähler hat oder der Zähler nicht aufteilbar ist.
-
-### Meldungen außerhalb eines Messlaufs
-
-Eine Messung, die ein Knoten **Zähler melden** außerhalb eines Messlaufs sendet, wird so zugeordnet:
-
-- Zähler mit **Geteilt und aufgeteilt**: Die Messung gehört zum Zähler. Die Segmente werden durch ihre Grenzmessungen unterschieden, daher benennt die Messung keine Sitzung.
-- Zähler mit **Pro Sitzung gemessen**: Die Messung muss die Nutzung benennen, zu der sie gehört. Läuft der Flow in einem Sitzungsablauf (Start, Ende, Übernahme, Projektwechsel), wird die Nutzung dieses Ablaufs verwendet; in einem Flow **Projekt gewechselt (Aufteilung)** ist das die Fortsetzung. Andernfalls setzen Sie im Knoten **Zähler melden** die Vorlage **Nutzungs-ID** auf eine Vorlage, die eine Nutzungs-ID ergibt: in einem Flow, den **Nutzung gestartet** oder **Nutzung beendet** auslöst, `{{ id }}`, in einem Mess-Flow `{{ metering.usageId }}`. Eine **Nutzungs-ID**, die eine andere Nutzung als die des laufenden Sitzungsablaufs benennt, wird abgelehnt. Bei einer Maschine mit mehr als einer laufenden Sitzung wird eine Messung ohne Nutzung mit einem Flow-Fehler abgelehnt und nie geraten. Bei einer laufenden Sitzung gehört die Messung wie bisher zu dieser Sitzung.
-
-### Was die Nutzenden sehen
-
-Bei einer geteilten Sitzung zeigen die Zähler- und Laufzeitzeilen den Anteil der Person am Gesamtwert, zum Beispiel „0,8 — Ihr Anteil an 2,4“, mit der Markierung **Geteilt**. Eine geteilte Laufzeitzeile zeigt keinen Preis („—“), weil ihr Betrag die Summe gerundeter Segmentanteile ist. Eine Aufschlüsselung listet jedes Segment, an dem die Person beteiligt war: Zeitraum, Anzahl der Personen, Gesamtmenge und Credits des Segments sowie der Anteil der Person. Die Aufschlüsselung erscheint in den Transaktionsdetails des Abrechnungsverlaufs, im Beleg per E-Mail und in der laufenden Abrechnungsansicht der Sitzung. Einzelsitzungen sehen aus wie bisher.
-
-Solange ein Segment, an dem die Person beteiligt war, keine abschließende Messung hat, steht in der Zählerzeile „Ausstehend: Ihr Anteil wird separat abgerechnet, sobald der Zähler wieder gelesen werden kann.“ Der Anteil wird später als Korrekturbuchung berechnet; dafür wird keine E-Mail gesendet.
-
-Die laufende Abrechnungsansicht zeigt den bisherigen Anteil, zum Beispiel „0,8 — Ihr Anteil an 1,2 bisher“: die geschlossenen Segmente plus der aktuelle Verbrauch des offenen Segments, geteilt durch die aktuelle Anzahl der Sitzungen. Er ist als „vorläufig bis zur nächsten Messung“ gekennzeichnet, und die Aufschlüsselung kennzeichnet das offene Segment als vorläufig.
-
-## Bestehende Strommessung
-
-Bestehende Konfigurationen werden zum Zähler **Energy (kWh)**. Alte Abrechnungen und Nachweise bleiben erhalten. Die Migration ersetzt bisherige Flow-Werte und Zähler-Anfangswerte durch normale Vorlagenumrechnungen, damit Wh- oder Joule-Quellen weiterhin kWh liefern. Die Messwertverarbeitung erhält nur Zahlen und enthält keinen energiespezifischen Laufzeitpfad. Neue Zähler verwenden Werte unverändert; notwendige Umrechnungen erfolgen in der Quelle oder im Flow.
-
-Der migrierte Gesamtverbrauch enthält nur zuvor erfasste Sitzungsverbräuche. Frühere Leerlaufverbräuche lassen sich nicht nachträglich rekonstruieren.
-
-Das allgemeine Zählermodell ersetzt die Energieabrechnung vollständig: Alte Tarife und exakte Rechnungsmengen werden in Zähler-Snapshots und Rechnungspositionen migriert; die energiespezifischen Datenbankspalten werden entfernt. Historische Transaktionsbeträge und Audit-Referenzen bleiben erhalten. Ein Rollback auf die vorherige allgemeine Zählerversion erhält die konvertierten Nachweise. Eine Rückkehr zum reinen Energiemodell wird abgelehnt, sobald dabei Zählerhistorie verloren ginge; stattdessen muss eine Sicherung vor der Migration wiederhergestellt werden.
-
-Die Umrechnungsvorlagen benötigen die allgemeinen Vorlagenhilfen dieser Version. Ein Downgrade vor diese Migration wird abgelehnt, wenn die Vorlagen danach nicht mehr funktionieren würden; stattdessen eine Sicherung vor der Migration wiederherstellen.
+Bei **Pro Sitzung gemessen** muss eine Meldung aus einem anderen Flow sagen, wessen Verbrauch es ist: Setzen Sie in **Zähler melden** die **Nutzungs-ID**, etwa auf `{{id}}` nach **Nutzung gestartet** oder auf `{{usageId}}` nach einer **Taste**. Fehlt sie, wird die Meldung abgelehnt, sobald mehr als eine Sitzung läuft.

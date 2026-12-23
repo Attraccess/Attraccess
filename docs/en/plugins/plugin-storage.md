@@ -2,17 +2,64 @@
 
 <!-- llms-description: How a plugin keeps data of its own without database access: declaring tables, shipping neutral migrations, using the record port context.storage, transactions, errors and test fakes. -->
 
-A plugin has **no database access**. It cannot open a connection, run SQL, use TypeORM or reach a core table. What it
-needs for data of its own, it _declares_: tables in a backend-neutral schema, neutral migrations for them and, at
-runtime, the **record port** `context.storage`. The host owns the engine, the DDL, the transactions, the migration
-bookkeeping and the backups, and stays free to run another engine.
+Does your plugin have to remember something? Then you describe the tables you need, and Attraccess creates and looks after them. Your code reads and writes rows through `context.storage`. It never sees the database: no connection, no SQL, no core tables.
+
+```mermaid
+flowchart LR
+  accTitle: From the declaration to the stored data
+  D[Your declaration<br>tables, migrations] --> H[Attraccess<br>creates the tables]
+  C[Your code] --> S[context.storage]
+  S --> H
+  H --> DB[(Database)]
+```
+
+The database engine, the tables, the transactions, the migration history and the backups belong to Attraccess.
 
 > [!TIP]
 > Storage is optional. A plugin that stores nothing, or reads only what the host ports offer (`hostData`,
 > `resourceAccess`), declares nothing and needs no permission for it.
 
-Coming from 1.x? Read [Migrating Plugins to SDK 2.0](plugins/migrating-to-2.md) first; it ports TypeORM entities and
-migrations to this model step by step.
+Coming from 1.x? Read [Migrating Plugins to SDK 2.0](plugins/migrating-to-2.md) first.
+
+## The smallest example
+
+Add `PLUGIN_STORAGE` to `permissions` in `plugin.json`. Then:
+
+```ts
+import { definePluginStorage, f, step, table } from '@attraccess/plugins-backend-sdk';
+import type { PluginBackendModule, PluginContext } from '@attraccess/plugins-backend-sdk';
+
+const notes = table({ id: f.id(), text: f.string({ length: 200 }) });
+
+const storage = definePluginStorage({
+  tables: { notes },
+  migrations: [{ version: 1, name: 'create-notes', steps: [step.createTable('notes', notes)] }],
+});
+
+class NotesService {
+  constructor(private readonly context: PluginContext) {}
+
+  async onModuleInit() {
+    const db = this.context.storage.open(storage);
+    await db.notes.insert({ text: 'Hello' });
+    this.context.logger.log(`${await db.notes.count()} notes`);
+  }
+}
+
+class NotesModule {}
+
+const plugin: PluginBackendModule = {
+  storage,
+  register: (context) => ({
+    module: NotesModule,
+    providers: [{ provide: NotesService, useFactory: () => new NotesService(context) }],
+  }),
+};
+
+export default plugin;
+```
+
+Every start adds one row and logs how many there are. The rows are still there after a restart and after an update of the plugin.
 
 ## Overview
 
@@ -24,7 +71,7 @@ migrations to this model step by step.
 | Transactions | `context.persistence.transaction(async (scope) => ...)`; pass `{ scope }` to every call that must join it.        |
 | Host         | Generates the DDL, runs the migrations, keeps a schema-state record per plugin, backs up and removes the data.    |
 
-Everything is exported by `@attraccess/plugins-backend-sdk`. There is no engine subpath.
+Everything is exported by `@attraccess/plugins-backend-sdk`.
 
 ## 1. Declare the tables and migrations
 
@@ -132,6 +179,16 @@ migrations: [
 The host turns each step into DDL for the engine it runs, in the order given. A **data step** runs after the steps of
 its version and receives the record port of your own tables (`tables`) and nothing else: no SQL, no host ports.
 Version `1` is the **baseline**: it must describe exactly the layout your first release created.
+
+```mermaid
+flowchart LR
+  accTitle: What happens to migrations at a start
+  A[Plugin starts] --> B{New versions?}
+  B -->|no| E[Plugin code runs]
+  B -->|yes| C[Run all of them<br>in one transaction]
+  C -->|worked| E
+  C -->|failed| F[Undo everything,<br>mark plugin as failed]
+```
 
 All pending versions run in **one** all-or-nothing transaction together with their history records: if version 3
 fails, version 2 of the same run is rolled back too, and the next start tries both again. There are no `down` steps:
@@ -381,8 +438,7 @@ const context = { ...fakeContext, storage: fake.storage, persistence: fake.persi
 // fake.rows('widgets') returns the committed rows for assertions; fake.reset() empties the tables.
 ```
 
-Run your service against it in unit tests. Behaviour that only a real engine can show (locking, large tables) is
-covered by the host's conformance tests for the port, so your tests do not need to start a database.
+Run your service against it in unit tests; you never have to start a database. The fake cannot show what only a real engine does, such as waiting for a lock or the speed of large tables.
 
 ## Refusals
 

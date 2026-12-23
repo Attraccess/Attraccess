@@ -7,6 +7,16 @@ Die Attraccess-Dokumentation lässt sich gut von KI-Agenten nutzen: ein `llms.tx
 > [!WARNING]
 > WebMCP ist experimentell. Die Browser-Schnittstelle und die hier beschriebenen Tools können sich ohne Vorankündigung ändern.
 
+```mermaid
+flowchart LR
+  accTitle: Zwei Wege, auf denen ein KI-Agent die Dokumentation liest
+  A[KI-Assistent] -->|liest die Liste| L[llms.txt] -->|dann einzelne Seiten| M[Markdown-Dateien]
+  B[Agent im Browser] -->|WebMCP-Tools| S[Dokumentations-Website] --> M
+```
+
+> [!TIP]
+> Soll ein Assistent statt mit der Dokumentation mit Ihren Maschinen arbeiten? Siehe [MCP](developer/mcp.md).
+
 ## llms.txt
 
 `https://docs.attraccess.com/llms.txt` folgt der [llms.txt](https://llmstxt.org/)-Konvention. Die Datei listet alle Dokumentationsseiten auf, zuerst Englisch, dann Deutsch, jeweils mit Link auf die Markdown-Rohdatei und einer einzeiligen Beschreibung. Ein Agent liest den Index und lädt dann nur die benötigten Seiten, zum Beispiel:
@@ -36,8 +46,6 @@ In Browsern, die [WebMCP](https://webmachinelearning.github.io/webmcp/) unterst�
 1. Verwenden Sie Chrome 149 oder neuer.
 2. Öffnen Sie `chrome://flags/#enable-webmcp-testing`, aktivieren Sie das Flag und starten Sie Chrome neu.
 3. Öffnen Sie die Dokumentation und prüfen Sie die Tools mit der Erweiterung „Model Context Tool Inspector“ oder im DevTools-Bereich **Application → WebMCP**.
-
-Die Unterstützung über einen Chrome-Origin-Trial ist geplant, damit Besucher später das Flag nicht mehr brauchen.
 
 ## Dokumentationsseite hinzufügen oder umbenennen
 

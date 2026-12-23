@@ -1,77 +1,100 @@
 # Single Sign-On (SSO)
 
-<!-- llms-description: Overview of Single Sign-On with OIDC and SAML: prerequisites, providers, auto-discovery, permission mapping and account linking. -->
+<!-- llms-description: How people sign in with their organization account through OIDC or SAML, how to map groups to roles, link existing accounts and sign out everywhere. -->
 
-Attraccess supports Single Sign-On (SSO) via two protocols: **OpenID Connect (OIDC)** and **SAML**. This allows your users to log in with their existing organizational account.
+With single sign-on, people use the account they already have at your organization, for example at your university or company. They need no extra password for Attraccess, and you don't have to create accounts by hand.
 
-## Prerequisites
+It is worth it if your organization already has such a sign-in service. For a club or a small makerspace, [invitations](user-management/creating-users.md) are much less work.
 
-- [HTTPS must be configured](installation/ssl-setup.md) (SSO providers require secure connections)
-- SSO module must be included in your license
-- **Manage System Configuration** permission
+![Sign-in page with a button for the organization account](../../_media/app/en/sso-login.webp)
 
-## Supported Protocols
+## How It Works
 
-| Protocol | Use Case                                | Example Providers                               |
-| -------- | --------------------------------------- | ----------------------------------------------- |
-| **OIDC** | Modern web applications                 | Authentik, Keycloak, Azure AD, Google Workspace |
-| **SAML** | Enterprise and educational institutions | Authentik, Keycloak, Azure AD, Shibboleth       |
+```mermaid
+sequenceDiagram
+  accTitle: Signing in with single sign-on
+  participant P as Person
+  participant A as Attraccess
+  participant S as Sign-in service
+  P->>A: Clicks "Login with ..."
+  A->>S: Sends the person there
+  P->>S: Signs in as usual
+  S->>A: Confirms name, email and groups
+  A->>P: Signed in, roles updated
+```
 
-## Configuring Providers
+At the first sign-in, Attraccess creates the account. At every sign-in it updates the name and the roles.
 
-1. Open **Settings** in the sidebar and select the **Single sign-on** section
-2. Click **Add New Provider**
-3. Select the type (OIDC or SAML)
-4. Fill in the configuration
+## Set It Up
 
-Detailed guides:
+You need:
 
-- [OIDC Setup](user-management/sso-oidc.md)
-- [SAML Setup](user-management/sso-saml.md)
+- a license that includes the **SSO** module
+- the permission **Manage SSO**
+- [HTTPS](installation/ssl-setup.md) for your Attraccess address
+- access to the settings of your sign-in service
 
-## Auto-Discovery
+Attraccess speaks two languages for this. If your service offers both, take **OIDC**: it is easier to set up.
 
-Attraccess offers auto-discovery for common OIDC providers:
+| Your service                                       | Guide                                     |
+| -------------------------------------------------- | ----------------------------------------- |
+| Authentik, Keycloak, Microsoft Entra ID, Google    | [OIDC setup](user-management/sso-oidc.md) |
+| Shibboleth, ADFS and other services with SAML only | [SAML setup](user-management/sso-saml.md) |
 
-- **Authentik** – Enter host and application name
-- **Keycloak** – Enter host and realm
-- **OpenID Configuration** – Enter the `.well-known/openid-configuration` URL
+You can add several services. Each gets its own button on the sign-in page.
 
-Discovery automatically fills in all URL fields (Issuer, Authorization, Token, UserInfo).
+![List of sign-in services in the settings](../../_media/app/en/sso-providers.webp)
+
+> [!WARNING]
+> If you delete a service, people can no longer sign in with it.
 
 ## Permission Mapping
 
-SSO providers can automatically control user permissions. If your provider passes roles or groups, you can map them to the four Attraccess [system permissions](user-management/permissions.md).
+Groups or roles from your sign-in service can give [roles](user-management/permissions.md) in Attraccess.
 
-Example: The OIDC role `attraccess_admin` is mapped to the **Manage Users** permission.
+```mermaid
+flowchart LR
+  accTitle: From a group to a role
+  G["Group laser-team in your sign-in service"] --> M["Role mapping"] --> R["Role Resource Manager in Attraccess"]
+```
+
+![Adding a role mapping](../../_media/app/en/sso-role-mapping.webp)
+
+1. Open **Settings** > **Single sign-on** and edit the service.
+2. Under **Role mappings**, click **Add mapping**.
+3. Choose the **Attraccess role** and enter the group or role exactly as your service sends it under **IdP group / role**.
+4. Click **Add mapping** and save the service.
+
+Good to know:
+
+- People get the role at their next sign-in, and lose it again when they are no longer in the group.
+- Roles you gave by hand stay untouched.
+- Upper and lower case and special characters make no difference: `Laser-Team` and `laserteam` are the same.
 
 ## Account Linking
 
-If a user already has a local account and logs in via SSO for the first time, the existing account can be linked to the SSO provider. The user's email address and local password are requested for verification.
+Someone already has an Attraccess account and signs in with SSO for the first time using the same email address. Attraccess then asks for the **old Attraccess password** once, so that nobody can take over a foreign account.
 
-An existing account with the same email address is never linked automatically. This applies to every SSO login without a binding for that provider, for both OIDC and SAML, and whatever the existing account looks like. The user always has to confirm the link with the account's local password. The linking prompt allows 3 password attempts, and each linking request can be used only once; afterwards, or after 10 minutes, the user signs in with SSO again to get a new one. Repeated wrong passwords also count toward the normal account lockout. Each user can be linked to at most one SSO provider. OIDC email addresses that the identity provider marks as unverified (`email_verified=false`) are never used for linking; if such an address already belongs to an account, the login is rejected (see [OIDC](user-management/sso-oidc.md)).
+1. Enter the password in the window **Account linking required**.
+2. Click **Link account**.
+
+Afterwards the person signs in with SSO only; the old password is removed.
+
+- **No password yet?** Set one first with **Forgot password?** on the sign-in page.
+- **Three wrong passwords or ten minutes over?** Sign in with SSO again to get a new window.
+- An account can be linked to one service only.
+
+## Sign Out Everywhere
+
+**Logout** ends the session in Attraccess only. **Logout everywhere** also signs the person out at the sign-in service, which can then sign them out of other applications. This matters on shared computers: otherwise the next person can still use the service with somebody else's account.
+
+**Logout everywhere** is greyed out if the person signed in with a password or the service is not set up for it: see [OIDC](user-management/sso-oidc.md#oidc-central-logout) and [SAML](user-management/sso-saml.md#saml-single-logout). After setting it up, people must sign in once more.
 
 ## Confirming Account Changes
 
-When an SSO user changes their email address or adds a passkey, Attraccess sends them to their provider for a fresh login and accepts only the identity their account is linked to. This uses the login and callback URLs you already registered; nothing has to be configured. It creates no session, account or link and does not change names or roles. See [Identity check for account changes](settings/security.md#identity-check-for-account-changes) for its limits.
-
-## Multiple Providers
-
-You can configure multiple SSO providers simultaneously. Users see buttons for each configured provider on the login page.
+When someone who uses SSO changes their email address or adds a passkey, they sign in at the service again to prove who they are. There is nothing to set up for this.
 
 ## See Also
 
-- [OIDC Setup](user-management/sso-oidc.md)
-- [SAML Setup](user-management/sso-saml.md)
-- [Permissions](user-management/permissions.md)
-- [SSL Setup](installation/ssl-setup.md)
-
-## Local logout and central logout
-
-**Logout** ends only the current Attraccess session. **Logout everywhere** also asks the SSO provider to end its session and propagate logout to other applications. The provider decides which applications participate. Cancelling a provider page or a failed exchange never restores the Attraccess session, and does not confirm sign-out from other applications.
-
-Both actions are available in the account menu and on authenticated kiosk screens. Central logout is disabled with an explanation for local logins, sessions created before this feature, or providers without usable logout configuration. Sign in through SSO again after configuring central logout. Kiosk inactivity logout remains local.
-
-Provider notifications end only matching SSO sessions. A session-specific notification preserves other devices, local sessions, API tokens, and other provider identities. A user-wide notification ends sessions for that provider identity only. Existing provisioning logout APIs retain their account-wide behavior.
-
-The configured application URL determines public API callbacks. For a frontend on a separate host, set `ATTRACCESS_FRONTEND_URL` to its trusted public URL; completed exchanges return to its root. Register the exact API URLs shown by the provider form. Client-supplied return destinations are not accepted.
+- [Roles and Permissions](user-management/permissions.md)
+- [Cookie settings that affect SSO](settings/security.md)

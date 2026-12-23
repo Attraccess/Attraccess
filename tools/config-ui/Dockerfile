@@ -16,6 +16,9 @@ RUN chmod +x /entrypoint.sh
 COPY server.js /app/
 COPY modules/ /app/modules/
 COPY public/ /app/public/
+COPY bin/ /app/bin/
+RUN chmod +x /app/bin/attraccess-passwords.js \
+    && ln -s /app/bin/attraccess-passwords.js /usr/local/bin/attraccess-passwords
 
 EXPOSE 53/udp
 EXPOSE 53/tcp

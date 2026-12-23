@@ -17,7 +17,7 @@ import { managerFor } from '../transaction-scope';
 import { toProjectMemberRecord, toProjectRecord } from './project-mapping';
 
 const PROJECT_SORT_COLUMNS: ListSortColumns<ProjectSortField> = {
-  name: 'project.name',
+  name: { expression: 'project.name', text: true },
   createdAt: 'project.createdAt',
 };
 

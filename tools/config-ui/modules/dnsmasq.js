@@ -4,6 +4,8 @@ const fs = require('fs');
 
 const path = require('path');
 
+const { getEnvBoolean, normalizeDomain } = require('./env');
+
 const DATA_DIR = process.env.DNS_DATA_DIR || '/data';
 
 const RECORDS_FILE = path.join(DATA_DIR, 'dns-records.json');
@@ -58,6 +60,13 @@ function saveSettings(settings) {
   saveJson(SETTINGS_FILE, settings);
 }
 
+// The base domain is the default local domain, but its addresses usually come from public DNS. Without a record here
+// that answers for it, blocking the upstream lookup would only make Attraccess unreachable.
+function keepsLocal(domain, records) {
+  if (domain !== normalizeDomain(process.env.ATTRACCESS_BASE_DOMAIN || '')) return true;
+  return (records || []).some(({ hostname }) => hostname === domain || hostname?.endsWith(`.${domain}`));
+}
+
 function generateDnsmasqConfig(settings, records) {
   const lines = ['no-resolv', 'user=root'];
   if (LISTEN_ADDRESS) {
@@ -69,7 +78,7 @@ function generateDnsmasqConfig(settings, records) {
   lines.push(`addn-hosts=${DNSMASQ_HOSTS_FILE}`);
 
   if (settings.localDomain) {
-    lines.push(`local=/${settings.localDomain}/`);
+    if (keepsLocal(settings.localDomain, records)) lines.push(`local=/${settings.localDomain}/`);
     lines.push(`domain=${settings.localDomain}`);
   }
 
@@ -107,15 +116,6 @@ function writeDnsmasqConfig(records, settings) {
     return false;
   }
 }
-
-function getEnvBoolean(name, defaultValue = false) {
-  const raw = process.env[name];
-  if (raw == null) return defaultValue;
-  const normalized = String(raw).trim().toLowerCase();
-  return normalized === 'true' || normalized === '1' || normalized === 'yes';
-}
-
-module.exports.getEnvBoolean = getEnvBoolean;
 
 const { spawn } = require('child_process');
 
