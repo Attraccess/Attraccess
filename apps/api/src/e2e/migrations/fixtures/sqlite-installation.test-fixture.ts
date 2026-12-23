@@ -146,7 +146,8 @@ const ADDED_AFTER_IMPORT: Record<string, string> = {
  */
 const WRITTEN_AFTER_IMPORT: Record<string, string> = {
   // ResourceListVisibility1796300000000 (ATT-843) keeps an upgraded instance with accounts on "authenticated".
-  setting: `NOT ("parent" = 'resources' AND "key" = 'list_visibility')`,
+  // InstallationState1798200000000 (ATT-1713) records the state of an instance with accounts.
+  setting: `NOT ("parent" = 'resources' AND "key" = 'list_visibility') AND NOT ("parent" = 'installation' AND "key" = 'setup_completed')`,
   // TwoFactorRecovery1797100000000 (ATT-1471) also grants the administrator role the recovery permission.
   // BillingManagerReportsExport1796600000003 grants the built-in Billing Manager role the CSV export permission.
   role_permission: `NOT ("permissionKey" = 'resources.reports.export' AND "roleId" IN (SELECT "id" FROM "role" WHERE "key" = 'billing-manager')) AND "permissionKey" <> 'users.two-factor.reset'`,
