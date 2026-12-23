@@ -1,6 +1,6 @@
 {
   "page": {
-    "title": "Attractap",
+    "title": "Attractaps",
     "actions": {
       "menu": "Geräte-Einrichtung",
       "openHardwareSetup": "Attractap einrichten",
@@ -18,7 +18,7 @@
       "lastConnection": "Letzte Verbindung",
       "connected": "Status"
     },
-    "noData": "Keine Attractap gefunden",
+    "noData": "Keine Attractaps gefunden",
     "emptyHint": "Jeder Attractap (RFID-Terminal) erscheint hier, sobald er gekoppelt ist. Ein neuer Attractap zeigt einen Code und wartet in der Liste „Nicht gekoppelt“, wo Sie ihn koppeln. Nach dem Upgrade auf die Attractap-Firmware 2.6.0 muss jeder Attractap neu gekoppelt werden.",
     "actions": {
       "editReader": "Bearbeiten",

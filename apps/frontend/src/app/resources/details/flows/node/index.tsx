@@ -244,10 +244,10 @@ export function AttraccessNode(props: Props) {
                   {testResult && <NodeTestResultChip result={testResult} />}
                   {!previewMode && (
                     <Tooltip>
-                      <TooltipTrigger tabIndex={0}>
+                      <TooltipTrigger tabIndex={0} aria-label={t(`processingState.${processingState}`)}>
                         <span
                           className={cn(
-                            'w-2 h-2 rounded-full shrink-0',
+                            'block w-2 h-2 rounded-full',
                             processingState === ProcessingState.PROCESSING
                               ? 'bg-accent animate-pulse'
                               : processingState === ProcessingState.COMPLETED

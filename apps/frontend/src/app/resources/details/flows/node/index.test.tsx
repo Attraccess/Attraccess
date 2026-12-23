@@ -427,6 +427,9 @@ it.each([
   flowContext.addLiveLogReceiver.mockClear();
   const { container } = render(<Node />);
   const dot = container.querySelector('.rounded-full.w-2')?.parentElement as HTMLElement;
+  expect(dot).toHaveAccessibleName(idle);
+  // An inline dot has no size: it would be invisible and could not be hovered.
+  expect(dot.firstElementChild).toHaveClass('block');
   // The tooltip opens for keyboard focus.
   await userEvent.keyboard('{ArrowDown}');
   act(() => dot.focus());
