@@ -49,7 +49,7 @@ The linked `LICENSE.md` contains the full terms in German and takes precedence o
 
 ### Activation
 
-Activating licensed features requires a license key, including for free installations. Enter it in the **License** step of the [Setup Wizard](setup/first-time-setup.md) or add it later under **Settings → General → License keys**.
+Attraccess needs a license, including for free installations. In the **License** step of the [Setup Wizard](setup/first-time-setup.md#step-3-license) you activate the free community license, enter a license key, or request a license that then [arrives by itself](installation/license-server.md#how-licenses-arrive). You can also do this later under **Settings → General → License keys**.
 
 Several license keys can be combined: the installation gets every module of each valid key and the most generous usage limits (see [License keys](settings/overview.md#license-keys)). For example, a non-profit organization keeps the special key below and adds a commercial key for the Reservations plugin next to it.
 
@@ -59,7 +59,7 @@ For qualifying non-commercial use, copy the following special key exactly after 
 I AM USING THIS SOFTWARE ONLY FOR NON-PROFIT AND COMPLY TO ALL TERMS OF THE LICENSE.md at https://github.com/Attraccess/Attraccess/blob/main/LICENSE.md
 ```
 
-For a commercial evaluation or commercial use, request a license key from [contact@attraccess.com](mailto:contact@attraccess.com).
+For a commercial evaluation or commercial use, request a license from [contact@attraccess.com](mailto:contact@attraccess.com).
 
 ## Next Steps
 

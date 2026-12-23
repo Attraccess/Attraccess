@@ -18,7 +18,7 @@ Attraccess hängt nie davon ab. Ist der Server nicht erreichbar, läuft alles mi
 
 ## Wie Lizenzen ankommen
 
-1. Attraccess registriert sich selbst. Sie sehen seine **Instanz-ID** unter **Einstellungen → Allgemein → Lizenzserver**.
+1. Attraccess registriert sich selbst. Sie sehen seine **Instanz-ID** unter **Einstellungen → Allgemein → Lizenzserver**, während der [Einrichtung](setup/first-time-setup.md#schritt-3-lizenz) im Lizenz-Schritt und in dem Hinweis, den Administratoren ohne Lizenz sehen.
 2. Schicken Sie diese ID der Stelle, von der Sie die Lizenz erhalten. Dort wird Ihre Installation bestätigt und die Lizenz zugewiesen.
 3. Die Lizenz kommt innerhalb von Sekunden an. **Jetzt synchronisieren** holt sie sofort, wenn Sie nicht warten möchten.
 

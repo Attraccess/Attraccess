@@ -18,7 +18,7 @@ Attraccess never depends on it. If the server cannot be reached, everything keep
 
 ## How licenses arrive
 
-1. Attraccess registers by itself. You see its **Instance ID** under **Settings → General → License server**.
+1. Attraccess registers by itself. You see its **Instance ID** under **Settings → General → License server**, during the [setup](setup/first-time-setup.md#step-3-license) in the license step, and in the notice administrators get while there is no license.
 2. Send this ID to whoever gives you the license. They approve your installation and assign the license.
 3. The license arrives within seconds. **Sync now** fetches it at once if you don't want to wait.
 

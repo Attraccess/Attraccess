@@ -49,7 +49,7 @@ Für kommerzielle Lizenzen und Unterstützung bei der Integration wenden Sie sic
 
 ### Aktivierung
 
-Die Aktivierung lizenzierter Funktionen benötigt einen Lizenzschlüssel, auch bei kostenlosen Installationen. Tragen Sie ihn im Schritt **Lizenz** des [Einrichtungsassistenten](setup/first-time-setup.md) ein oder fügen Sie ihn später unter **Einstellungen → Allgemein → Lizenzschlüssel** hinzu.
+Attraccess benötigt eine Lizenz, auch bei kostenlosen Installationen. Im Schritt **Lizenz** des [Einrichtungsassistenten](setup/first-time-setup.md#schritt-3-lizenz) aktivieren Sie die kostenlose Community-Lizenz, geben einen Lizenzschlüssel ein oder fordern eine Lizenz an, die dann [von selbst ankommt](installation/license-server.md#wie-lizenzen-ankommen). Das geht auch später unter **Einstellungen → Allgemein → Lizenzschlüssel**.
 
 Mehrere Lizenzschlüssel lassen sich kombinieren: Die Installation erhält alle Module jedes gültigen Schlüssels und die großzügigsten Nutzungsgrenzen (siehe [Lizenzschlüssel](settings/overview.md#lizenzschlüssel)). Eine gemeinnützige Organisation behält zum Beispiel den speziellen Schlüssel unten und fügt daneben einen kommerziellen Schlüssel für das Plugin Reservierungen hinzu.
 
@@ -59,7 +59,7 @@ Für zulässige nicht-kommerzielle Nutzung kopieren Sie nach Prüfung der Lizenz
 I AM USING THIS SOFTWARE ONLY FOR NON-PROFIT AND COMPLY TO ALL TERMS OF THE LICENSE.md at https://github.com/Attraccess/Attraccess/blob/main/LICENSE.md
 ```
 
-Für eine kommerzielle Testphase oder kommerzielle Nutzung fordern Sie einen Lizenzschlüssel bei [contact@attraccess.com](mailto:contact@attraccess.com) an.
+Für eine kommerzielle Testphase oder kommerzielle Nutzung fordern Sie eine Lizenz bei [contact@attraccess.com](mailto:contact@attraccess.com) an.
 
 ## Nächste Schritte
 

@@ -10,7 +10,7 @@ Legen Sie bereit:
 
 - die Adresse, unter der Personen Attraccess öffnen werden
 - die Zugangsdaten eines E-Mail-Kontos, von dem Attraccess senden darf
-- Ihren Lizenzschlüssel, sofern Sie nicht die kostenlose Community-Lizenz nutzen
+- bei gewerblicher Nutzung: Ihren Lizenzschlüssel, falls Sie schon einen haben. Sie können eine Lizenz auch während der Einrichtung anfordern.
 
 ## Schritt 1: Anwendungseinstellungen
 
@@ -39,10 +39,19 @@ Tragen Sie die Daten Ihres Mailservers ein und klicken Sie auf **Weiter**. Welch
 
 ![Lizenz-Schritt der Ersteinrichtung](../../_media/app/de/setup-wizard-license.webp)
 
-- **Privat oder gemeinnützig:** Klicken Sie auf **Community-/Non-Profit-Lizenz verwenden**, lesen Sie die Bedingungen und bestätigen Sie mit **Ja, ich erfülle die Bedingungen**.
-- **Gewerblich:** Fügen Sie Ihren **Lizenzschlüssel** ein.
+Der Assistent fragt, wie Sie Attraccess nutzen:
 
-Klicken Sie dann auf **Lizenz speichern**. Der Server startet eventuell kurz neu. Mehr zu den Bedingungen: [Lizenzierung](getting-started/overview.md#lizenzierung).
+- **Privat oder gemeinnützig:** Klicken Sie auf **Ja, privat oder gemeinnützig**, lesen Sie die Bedingungen und bestätigen Sie mit **Ja, ich erfülle die Bedingungen**. Die kostenlose Community-Lizenz ist sofort aktiv.
+- **Gewerblich, mit Schlüssel:** Klicken Sie auf **Nein, kommerziell** und **Ja, Schlüssel eingeben**, fügen Sie Ihren **Lizenzschlüssel** ein und klicken Sie auf **Lizenz speichern**.
+- **Gewerblich, ohne Schlüssel:** Klicken Sie auf **Nein, kommerziell** und **Nein**. Fordern Sie dann eine Lizenz an:
+  1. Klicken Sie auf **E-Mail schreiben**. Die E-Mail enthält schon Ihre **Instanz-ID**; ergänzen Sie Ihre Organisation und was Sie brauchen.
+  2. Lassen Sie die Seite offen oder machen Sie weiter. Sobald wir Ihre Lizenz zugewiesen haben, kommt sie von selbst an.
+
+Der Server startet eventuell kurz neu. Mehr zu den Bedingungen: [Lizenzierung](getting-started/overview.md#lizenzierung). Wie eine Lizenz zu Ihnen kommt: [Lizenzserver](installation/license-server.md#wie-lizenzen-ankommen).
+
+### Ohne Lizenz
+
+Klicken Sie auf **Ohne Lizenz fortfahren**, um die Einrichtung erst einmal abzuschließen. Sie können Ihren Administrator anlegen und sich anmelden. Bis eine Lizenz da ist, können Sie keine Maschinen, weiteren Benutzer oder Reader hinzufügen; ein Hinweis oben auf jeder Seite weist darauf hin. Administratoren können von dort eine Lizenz anfordern oder einen Schlüssel eingeben. Der Hinweis verschwindet von selbst, sobald die Lizenz aktiv ist.
 
 ## Schritt 4: Admin-Benutzer anlegen
 

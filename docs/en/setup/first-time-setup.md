@@ -10,7 +10,7 @@ Have ready:
 
 - the address under which people will open Attraccess
 - the login data of an email account that Attraccess may send from
-- your license key, unless you use the free community license
+- for commercial use: your license key, if you already have one. You can also request a license during the setup.
 
 ## Step 1: Application Settings
 
@@ -39,10 +39,19 @@ Fill in the data of your mail server and click **Next**. Which values your provi
 
 ![License step of the setup wizard](../../_media/app/en/setup-wizard-license.webp)
 
-- **Private use or non-profit:** click **Use community / non-profit license**, read the conditions and confirm with **Yes, I qualify**.
-- **Commercial use:** paste your **License Key**.
+The wizard asks how you use Attraccess:
 
-Then click **Save license**. The server may restart for a moment. More about the conditions: [Licensing](getting-started/overview.md#licensing).
+- **Private use or non-profit:** click **Yes, private or non-profit**, read the conditions and confirm with **Yes, I qualify**. The free community license is active at once.
+- **Commercial use, with a key:** click **No, commercially** and **Yes, enter key**, paste your **License key** and click **Save license**.
+- **Commercial use, without a key:** click **No, commercially** and **No**. Then request a license:
+  1. Click **Write email**. The email already contains your **Instance ID**; add your organization and what you need.
+  2. Leave the page open or go on. As soon as we have assigned your license, it arrives by itself.
+
+The server may restart for a moment. More about the conditions: [Licensing](getting-started/overview.md#licensing). How a license gets to you: [License server](installation/license-server.md#how-licenses-arrive).
+
+### Without a License
+
+Click **Continue without a license** to finish the setup first. You can create your administrator and sign in. Until a license is there, you cannot add machines, more users or readers, and a notice at the top of every page says so. Administrators can request a license or enter a key from there. The notice disappears by itself when the license is active.
 
 ## Step 4: Create Admin User
 
