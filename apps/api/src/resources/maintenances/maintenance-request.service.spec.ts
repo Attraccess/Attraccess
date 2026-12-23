@@ -77,11 +77,26 @@ describe('MaintenanceRequestService', () => {
       const result = await service.createRequest(1, 7, 'It is broken');
 
       expect(result.status).toBe(MaintenanceRequestStatus.OPEN);
-      expect(store.create).toHaveBeenCalledWith(1, 7, 'It is broken');
+      expect(store.create).toHaveBeenCalledWith(1, 7, 'It is broken', undefined);
       expect(eventEmitter.emit).toHaveBeenCalledWith(
         ResourceMaintenanceRequestCreatedEvent.EVENT_NAME,
         expect.objectContaining({ resourceId: 1, requestId: 10 }),
       );
+    });
+
+    it('announces a request of a transaction only once that is committed', async () => {
+      store.create.mockResolvedValue(requestRecord({ id: 10 }));
+      const committed: Array<() => unknown> = [];
+      const scope = { afterCommit: (effect: () => unknown) => void committed.push(effect) } as unknown as Parameters<
+        typeof service.createRequest
+      >[3];
+
+      await service.createRequest(1, null, 'It is broken', scope);
+
+      expect(store.create).toHaveBeenCalledWith(1, null, 'It is broken', scope);
+      expect(eventEmitter.emit).not.toHaveBeenCalled();
+      committed.forEach((effect) => effect());
+      expect(eventEmitter.emit).toHaveBeenCalledTimes(1);
     });
 
     it('throws when resource is missing', async () => {
