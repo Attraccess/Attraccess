@@ -8,6 +8,7 @@ import { AccountLockoutNotice } from './AccountLockoutNotice';
 const state = vi.hoisted(() => ({
   lockedUntil: null as string | null,
   permissions: ['users.update'] as string[],
+  isLoadingError: false,
   enabled: undefined as boolean | undefined,
   unlock: vi.fn(),
   options: {} as { onSuccess: () => void; onError: (error: unknown) => void },
@@ -19,7 +20,9 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   ...(await importOriginal<object>()),
   useGetUserLockout: (_input: unknown, _key: unknown, options: { enabled: boolean }) => {
     state.enabled = options.enabled;
-    return { data: { lockedUntil: state.lockedUntil } };
+    return state.isLoadingError
+      ? { data: undefined, isLoadingError: true }
+      : { data: { lockedUntil: state.lockedUntil }, isLoadingError: false };
   },
   useUnlockUser: (_key: unknown, options: typeof state.options) => {
     state.options = options;
@@ -45,6 +48,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   state.lockedUntil = '2030-05-04T10:15:00.000Z';
   state.permissions = ['users.update'];
+  state.isLoadingError = false;
 });
 afterEach(cleanup);
 
@@ -75,4 +79,11 @@ it('neither asks nor shows anything without users.update', () => {
   const { container } = mount();
   expect(state.enabled).toBe(false);
   expect(container).toBeEmptyDOMElement();
+});
+
+it('says so when the lock cannot be checked, instead of looking unlocked', () => {
+  state.isLoadingError = true;
+  mount();
+  expect(screen.getByText(/^Could not check whether the account is locked/)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Unlock' })).not.toBeInTheDocument();
 });

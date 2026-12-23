@@ -71,6 +71,7 @@
     "lockedUntil": "Gesperrt bis {{time}}",
     "description": "Zu viele falsche Passwörter. Nach dem Entsperren kann die Person es sofort wieder versuchen.",
     "unlock": "Entsperren",
+    "loadError": "Es konnte nicht geprüft werden, ob das Konto gesperrt ist. Laden Sie die Seite neu.",
     "success": {
       "title": "Benutzer entsperrt",
       "description": "Die Person kann sich wieder anmelden."

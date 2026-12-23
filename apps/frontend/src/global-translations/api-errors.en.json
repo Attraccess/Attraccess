@@ -397,7 +397,7 @@
   },
   "UserPermissionsExceedYourOwn": {
     "title": "Not allowed for this account",
-    "description": "This user has permissions you do not have, so you cannot change their password or email address or delete them. Ask someone who has at least the same permissions."
+    "description": "This user has permissions you do not have, so you cannot change their password or email address, unlock them or delete them. Ask someone who has at least the same permissions."
   },
   "ChangeOwnPasswordUseSelfEndpoint": {
     "title": "This is your own account",

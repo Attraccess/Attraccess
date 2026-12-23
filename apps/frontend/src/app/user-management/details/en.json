@@ -71,6 +71,7 @@
     "lockedUntil": "Locked until {{time}}",
     "description": "Too many wrong passwords. Unlocking lets this user try again at once.",
     "unlock": "Unlock",
+    "loadError": "Could not check whether the account is locked. Reload the page.",
     "success": {
       "title": "User unlocked",
       "description": "The user can sign in again."

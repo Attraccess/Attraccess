@@ -397,7 +397,7 @@
   },
   "UserPermissionsExceedYourOwn": {
     "title": "Für dieses Konto nicht erlaubt",
-    "description": "Dieser Benutzer hat Berechtigungen, die Sie nicht haben. Deshalb können Sie weder Passwort noch E-Mail-Adresse ändern oder das Konto löschen. Wenden Sie sich an eine Person, die mindestens dieselben Berechtigungen hat."
+    "description": "Dieser Benutzer hat Berechtigungen, die Sie nicht haben. Deshalb können Sie weder Passwort noch E-Mail-Adresse ändern und das Konto weder entsperren noch löschen. Wenden Sie sich an eine Person, die mindestens dieselben Berechtigungen hat."
   },
   "ChangeOwnPasswordUseSelfEndpoint": {
     "title": "Das ist Ihr eigenes Konto",

@@ -28,7 +28,7 @@ export function RetrainingRuleFields({ value, onChange }: Readonly<Props>) {
 
   return (
     <>
-      <span className="text-tiny text-default-400">{t('description')}</span>
+      <span className="text-sm text-muted">{t('description')}</span>
 
       <TextField
         value={value.retrainingMaxAgeDays == null ? '' : String(value.retrainingMaxAgeDays)}

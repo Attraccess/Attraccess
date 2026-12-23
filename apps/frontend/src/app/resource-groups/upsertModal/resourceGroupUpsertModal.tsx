@@ -170,7 +170,7 @@ export function ResourceGroupUpsertModal(props: Readonly<Props>) {
 
             <div className="flex flex-col gap-3">
               <h3 className="text-small font-semibold">{t('visibility.sectionTitle')}</h3>
-              <span className="text-tiny text-default-400">{t('visibility.description')}</span>
+              <span className="text-sm text-muted">{t('visibility.description')}</span>
 
               <LabeledSwitch
                 isSelected={formData.isHidden ?? false}

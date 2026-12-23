@@ -27,7 +27,7 @@ export function AccountLockoutNotice({ userId }: Readonly<Props>) {
   const { hasPermission } = useAuth();
   const mayUnlock = hasPermission('users.update');
 
-  const { data: lockout } = useGetUserLockout({ path: { id: userId } }, undefined, {
+  const { data: lockout, isLoadingError } = useGetUserLockout({ path: { id: userId } }, undefined, {
     enabled: mayUnlock,
     // The lock ends by itself.
     refetchInterval: (query) => (query.state.data?.lockedUntil ? REFRESH_WHILE_LOCKED_MS : false),
@@ -42,6 +42,18 @@ export function AccountLockoutNotice({ userId }: Readonly<Props>) {
       toast.apiError({ error: error as ApiError, t, tExists, baseTranslationKey: 'apiErrors' });
     },
   });
+
+  // Without the answer, showing nothing would read as "not locked".
+  if (mayUnlock && isLoadingError) {
+    return (
+      <Alert status="danger" data-cy="user-details-lockout-error">
+        <AlertStatusIcon status="danger" />
+        <AlertContent>
+          <AlertDescription>{t('lockout.loadError')}</AlertDescription>
+        </AlertContent>
+      </Alert>
+    );
+  }
 
   if (!mayUnlock || !lockout?.lockedUntil) return null;
 

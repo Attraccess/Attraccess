@@ -126,7 +126,7 @@ export function GroupDetailsForm(
 
   return (
     <div className={className} {...rest} data-cy="group-details-form">
-      <Form onSubmit={handleSubmit} className="gap-6 w-full" data-cy="group-details-form-form">
+      <Form onSubmit={handleSubmit} className="flex flex-col gap-6 w-full" data-cy="group-details-form-form">
         <section className="w-full flex flex-col gap-4">
           <h3 className="text-sm uppercase tracking-wide font-semibold text-default-700">{t('sections.details')}</h3>
 
@@ -136,6 +136,7 @@ export function GroupDetailsForm(
           </TextField>
 
           <TextArea
+            aria-label={t('form.fields.description.label')}
             placeholder={t('form.fields.description.placeholder')}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
@@ -154,7 +155,7 @@ export function GroupDetailsForm(
           <LabeledSwitch isSelected={isHidden} onChange={setIsHidden} data-cy="group-details-form-is-hidden-switch">
             <span className="text-small">{t('form.fields.isHidden.label')}</span>
           </LabeledSwitch>
-          <span className="text-tiny text-default-400">{t('form.fields.isHidden.description')}</span>
+          <span className="text-sm text-muted">{t('form.fields.isHidden.description')}</span>
         </section>
 
         <div className="flex flex-col gap-2 w-full">
