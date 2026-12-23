@@ -6,8 +6,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  *
  * Going down deletes these conversations with their messages, because the old schema would show them as 1:1 ones.
  */
-export class MachineHelpConversations1798300000001 implements MigrationInterface {
-  name = 'MachineHelpConversations1798300000001';
+export class MachineHelpConversations1798600000001 implements MigrationInterface {
+  name = 'MachineHelpConversations1798600000001';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`ALTER TABLE "conversation" ADD "machineHelpResourceId" integer`);

@@ -32,9 +32,9 @@ function escapeLike(term: string): string {
   return term.replace(/[\\%_]/g, (character) => `\\${character}`);
 }
 
-/** The SQL of each sortable token field; `name` is the lower-cased name the listing selects. */
+/** The SQL of each sortable token field. */
 const API_TOKEN_SORT_COLUMNS: ListSortColumns<ApiTokenSortField> = {
-  name: 'token_name_sort',
+  name: { expression: 'token.name', text: true },
   createdAt: 'token.createdAt',
   lastUsedAt: { expression: 'token.lastUsedAt', nullable: true },
   expiresAt: { expression: 'token.expiresAt', nullable: true },
@@ -61,13 +61,10 @@ export class TypeOrmApiTokenStore implements ApiTokenStore {
   async listActive(userId: number, query: ApiTokenListQuery): Promise<ApiTokenPage> {
     const { page, limit } = query;
     const search = query.search?.trim();
-    const builder = this.tokens
-      .createQueryBuilder('token')
-      .setFindOptions({
-        where: { userId, revokedAt: IsNull(), ...(search ? { name: ILike(`%${escapeLike(search)}%`) } : {}) },
-        relations: { apiTokenPermissions: true },
-      })
-      .addSelect('LOWER(token.name)', 'token_name_sort');
+    const builder = this.tokens.createQueryBuilder('token').setFindOptions({
+      where: { userId, revokedAt: IsNull(), ...(search ? { name: ILike(`%${escapeLike(search)}%`) } : {}) },
+      relations: { apiTokenPermissions: true },
+    });
     // The requested order (empty values last, the id breaking ties), else the newest first.
     if (!applyListSort(builder, query, API_TOKEN_SORT_COLUMNS, 'token.id')) {
       builder.orderBy('token.createdAt', 'DESC').addOrderBy('token.id', 'DESC');

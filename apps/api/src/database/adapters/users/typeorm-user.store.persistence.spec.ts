@@ -18,6 +18,7 @@ import {
 } from '@attraccess/database-entities';
 import { DataSource } from 'typeorm';
 import { publishedState } from '../../../resources/usage/sessions/published-state';
+import { LIST_SORT_NAMES, LIST_SORT_NAMES_ASCENDING, readSortedPages } from '../list-sort-names.test-fixture';
 import { PostgresDatabaseFixture } from '../postgres-database.test-fixture';
 import { unitOfWorkFor } from '../shared-unit-of-work';
 import { TransactionContextResolver } from '../transaction-context';
@@ -256,6 +257,55 @@ describe('user store on real PostgreSQL', () => {
       expect(await names({ sortBy: 'isEmailVerified' })).toEqual(['bob', 'carol', 'dave', 'alice']);
       const secondPage = await store.listUsers({ page: 2, limit: 3, sortBy: 'id', sortDirection: 'desc' });
       expect(secondPage.users.map((user) => user.username)).toEqual(['alice']);
+    });
+
+    describe('sorting text', () => {
+      beforeEach(async () => {
+        await source.query('DELETE FROM "authentication_detail"');
+        await source.query('DELETE FROM "user_role"');
+        await source.query('DELETE FROM "user"');
+      });
+
+      const usernames = (sortBy: 'name' | 'email' | 'externalIdentifier', sortDirection: 'asc' | 'desc') =>
+        readSortedPages(async (paging) =>
+          (await store.listUsers({ ...paging, sortBy, sortDirection })).users.map((user) => user.username),
+        );
+
+      it.each(['name', 'email', 'externalIdentifier'] as const)(
+        'sorts %s ignoring case and accents, the id ordering equal values across pages',
+        async (sortBy) => {
+          for (const name of LIST_SORT_NAMES) {
+            await store.insertUsers([aNewUser(name, { externalIdentifier: name })]);
+          }
+
+          expect(await usernames(sortBy, 'asc')).toEqual(LIST_SORT_NAMES_ASCENDING);
+          expect(await usernames(sortBy, 'desc')).toEqual([...LIST_SORT_NAMES_ASCENDING].reverse());
+        },
+      );
+
+      it('keeps users without an external identifier last, ordered by the id', async () => {
+        for (const [username, externalIdentifier] of [
+          ['none-1', null],
+          ['b', 'Öl'],
+          ['none-2', null],
+          ['a', 'ohm'],
+          ['none-3', null],
+        ]) {
+          await store.insertUsers([aNewUser(username, { externalIdentifier })]);
+        }
+
+        expect(await usernames('externalIdentifier', 'asc')).toEqual(['a', 'b', 'none-1', 'none-2', 'none-3']);
+        expect(await usernames('externalIdentifier', 'desc')).toEqual(['b', 'a', 'none-3', 'none-2', 'none-1']);
+      });
+
+      it('sorts names by the first and the last name', async () => {
+        await store.insertUsers([aNewUser('1', { firstName: 'Eva', lastName: 'Zoll' })]);
+        await store.insertUsers([aNewUser('2', { firstName: 'eva', lastName: 'Özil' })]);
+        await store.insertUsers([aNewUser('3', { firstName: 'Éva', lastName: 'Otto' })]);
+
+        expect(await usernames('name', 'asc')).toEqual(['3', '2', '1']);
+        expect(await usernames('name', 'desc')).toEqual(['1', '2', '3']);
+      });
     });
 
     it('lists credentials with every user and roles only on request', async () => {
