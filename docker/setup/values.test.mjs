@@ -12,6 +12,7 @@ import {
   SERVICE_VARIABLES,
   serviceEnvironments,
   SetupError,
+  refusedLoginAdvice,
 } from './lib/values.mjs';
 
 const SECRET = 'a'.repeat(43);
@@ -174,4 +175,10 @@ test('every service gets the values it needs, and both sides of a login get the 
   assert.equal(files['config-ui'].PROXY_ADMIN_PASSWORD, resolved.passwords.proxy);
   assert.equal(files['matter-sidecar'].MATTER_SIDECAR_AUTH_TOKEN, resolved.passwords.matterSidecar);
   assert.equal(files.attraccess.MATTER_SIDECAR_AUTH_TOKEN, resolved.passwords.matterSidecar);
+});
+
+test('a refused login names the variables that help, also for a renamed administrator', () => {
+  assert.match(refusedLoginAdvice('grafana', 'admin'), /GF_SECURITY_ADMIN_PASSWORD .*"admin" .*GF_SECURITY_ADMIN_USER/);
+  assert.match(refusedLoginAdvice('proxy', 'me@example.org'), /INITIAL_ADMIN_PASSWORD .*INITIAL_ADMIN_EMAIL/);
+  assert.doesNotMatch(refusedLoginAdvice('rabbitmq', 'attraccess'), /renamed/);
 });

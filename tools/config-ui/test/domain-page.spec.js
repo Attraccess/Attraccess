@@ -47,7 +47,7 @@ it('shows each address and the last error', async () => {
     ['mail.lab.test', 'Was already set up'],
     ['zigbee.lab.test', 'Not created yet'],
     ['Certificate', 'Add one by hand in Nginx Proxy Manager'],
-    ['Last check', 'Not yet'],
+    ['Last successful check', 'Not yet'],
     ['Last error', 'NPM is away'],
   ]);
 });
@@ -69,7 +69,7 @@ it('shows the Hetzner state before and after the first update', async () => {
     ['Zone', 'Not found yet'],
     ['Names', 'Not known yet'],
     ['Address', 'Not known yet'],
-    ['Last update', 'Not yet'],
+    ['Last successful update', 'Not yet'],
     ['Last error', 'no zone'],
   ]);
   const done = { ...empty, zone: 'lab.test', names: ['lab.test', '*.lab.test'], ip: '10.0.0.5', lastError: null };

@@ -46,7 +46,6 @@ import {
   inputsOf,
   loginsOf,
   ownDatabaseUrl,
-  PASSWORD_VARIABLES,
   proxyEmail,
   RABBITMQ_USER,
   read,
@@ -55,6 +54,7 @@ import {
   serviceEnvironments,
   SetupError,
   UPDATE_DOCS_URL,
+  refusedLoginAdvice,
 } from './lib/values.mjs';
 
 const env = process.env;
@@ -210,7 +210,8 @@ function setUpFiles({ resolved, domain, environments }) {
     const user = grafanaUser(env);
     if (!setGrafanaPassword(paths.grafanaDatabase, user, resolved.passwords.grafana)) {
       log(
-        `WARNING: Grafana has no administrator "${user}" any more. None was created; use the login you set up there.`,
+        `WARNING: Grafana has no administrator "${user}" any more. None was created; use the login you set up there, ` +
+          'or set GF_SECURITY_ADMIN_USER to its name.',
       );
     }
   }
@@ -293,10 +294,7 @@ async function verify({ resolved, updating }) {
       } else if (login === 'silent') {
         log(`WARNING: ${name}: no answer within 10 minutes, so its login was not checked. See the log of ${name}.`);
       } else {
-        log(
-          `WARNING: ${name}: the login of this device does not work. If the password was changed there, set ` +
-            `${PASSWORD_VARIABLES[name]} to the one you want: the device then uses it.`,
-        );
+        log(`WARNING: ${name}: the login of this device does not work. ${refusedLoginAdvice(name, target.user)}`);
       }
     }),
   );

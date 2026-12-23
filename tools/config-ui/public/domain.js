@@ -51,7 +51,7 @@ function showProxyStatus(status) {
     'proxy-status',
     hosts.concat([
       ['Certificate', describeCertificate(status.certificate)],
-      ['Last check', formatTime(status.lastSuccess)],
+      ['Last successful check', formatTime(status.lastSuccess)],
       ['Last error', status.lastError || 'None'],
     ]),
   );
@@ -66,7 +66,7 @@ function showHetznerStatus(status) {
     ['Zone', status.zone || 'Not found yet'],
     ['Names', status.names.join(', ') || 'Not known yet'],
     ['Address', status.ip || 'Not known yet'],
-    ['Last update', formatTime(status.lastSuccess)],
+    ['Last successful update', formatTime(status.lastSuccess)],
     ['Last error', status.lastError || 'None'],
   ]);
 }

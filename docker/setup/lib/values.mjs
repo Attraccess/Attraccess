@@ -36,6 +36,18 @@ export const PASSWORD_VARIABLES = {
   matterSidecar: 'MATTER_SIDECAR_AUTH_TOKEN',
 };
 
+/** The tools whose administrator the owner can rename. */
+const USER_VARIABLES = { grafana: 'GF_SECURITY_ADMIN_USER', proxy: 'INITIAL_ADMIN_EMAIL' };
+
+/** What to do about a tool that refuses the login of this device. */
+export function refusedLoginAdvice(name, user) {
+  const password =
+    `If the password was changed there, set ${PASSWORD_VARIABLES[name]} to the one you want: ` +
+    'the device then uses it.';
+  if (!USER_VARIABLES[name]) return password;
+  return `${password} If the user "${user}" was renamed, set ${USER_VARIABLES[name]} to its new name.`;
+}
+
 /** Variables that carried a password in earlier releases. The update replaces those passwords. */
 export const EARLIER_SECRET_VARIABLES = [
   ...Object.values(PASSWORD_VARIABLES),
