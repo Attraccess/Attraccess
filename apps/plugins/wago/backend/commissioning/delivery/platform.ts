@@ -447,6 +447,6 @@ export abstract class WagoCommissioningPlatform extends WagoCommissioningSession
         enrollmentId: session.enrollmentId,
       },
     });
-    if (controller?.trustState === 'untrusted') await this.claimDiscovered(controller, { wait: false });
+    if (controller?.trustState === 'untrusted') await this.claimDiscovered(controller);
   }
 }

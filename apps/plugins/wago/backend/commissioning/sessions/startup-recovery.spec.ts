@@ -2,7 +2,7 @@ import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { ConflictException } from '@nestjs/common';
 
 import type { WagoService } from '../../controllers/service';
-import { controllerRow, sessionRow } from '../../rows.test-utils';
+import { announceController, sessionRow } from '../../rows.test-utils';
 import { WagoDeviceOperations } from '../../runtime/device-operations';
 import type { WagoManagedRuntimeService } from '../../runtime/managed/service';
 import { spyOnWagoStorage } from '../../storage-spy.test-utils';
@@ -44,6 +44,7 @@ async function harness(...sessions: Record<string, unknown>[]) {
     registerCommissioningDiscoveryHandler: jest.fn(),
     revokeEnrollmentById: jest.fn().mockResolvedValue(undefined),
     claim: jest.fn().mockResolvedValue(undefined),
+    isClaimLocked: jest.fn(() => false),
   };
   const context = {
     ...spy.context,
@@ -86,7 +87,7 @@ async function harness(...sessions: Record<string, unknown>[]) {
     },
     /** Saved announcement of the controller a session in `awaiting_discovery` waits for. */
     announce: (id: number, hardwareId: string, enrollmentId: number) =>
-      storage.tables.controllers.insert(controllerRow({ id, hardwareId, mqttServerId: 2, enrollmentId })),
+      announceController(storage.tables, { id, hardwareId, mqttServerId: 2, enrollmentId }),
     async boot() {
       await service.onApplicationBootstrap();
       await jest.advanceTimersByTimeAsync(0);
@@ -123,7 +124,9 @@ describe('WAGO commissioning startup recovery', () => {
     await h.announce(4, 'cc100-free', 9);
     await h.hold();
     await h.boot();
-    expect(h.wago.claim).toHaveBeenCalledWith(4, 'Test', verifier, 2, expect.any(Function));
+    expect(h.wago.claim).toHaveBeenCalledWith(4, 'Test', verifier, 2, expect.any(Function), undefined, {
+      replaceUndelivered: true,
+    });
     await jest.advanceTimersByTimeAsync(3 * RETRY);
     expect((await h.stored(1))?.state).toBe('awaiting_delivery');
     await h.release();
@@ -176,7 +179,9 @@ describe('WAGO commissioning startup recovery', () => {
     await h.boot();
     await h.release();
     await jest.advanceTimersByTimeAsync(RETRY);
-    expect(h.wago.claim).toHaveBeenCalledWith(4, 'Test', verifier, 2, expect.any(Function));
+    expect(h.wago.claim).toHaveBeenCalledWith(4, 'Test', verifier, 2, expect.any(Function), undefined, {
+      replaceUndelivered: true,
+    });
     expect((await h.stored(1))?.state).toBe('awaiting_verification');
   });
 
@@ -397,7 +402,9 @@ describe('WAGO commissioning startup recovery', () => {
     await h.release();
     h.wago.revokeEnrollmentById.mockRejectedValueOnce(new Error('unlabelled-secret'));
     const announced = { id: 4, hardwareId: 'cc100-busy', mqttServerId: 2, enrollmentId: 7 };
-    await expect(h.service.claimDiscovered(announced)).rejects.toThrow('requires attention');
+    await h.announce(4, 'cc100-busy', 7);
+    await h.service.claimDiscovered(announced);
+    expect(h.context.logger.warn).toHaveBeenCalledTimes(1);
     expect(await h.stored(1)).toMatchObject({ state: 'revoked', pairingCode: null, enrollmentId: 7 });
     await jest.advanceTimersByTimeAsync(RETRY);
     expect((await h.stored(1))?.enrollmentId).toBeNull();
@@ -442,11 +449,13 @@ describe('WAGO commissioning startup recovery', () => {
       .mockRejectedValueOnce(new Error('unavailable'));
     await h.hold();
     await h.boot();
-    await jest.advanceTimersByTimeAsync(5 * RETRY);
-    expect(h.wago.claim.mock.calls.map(([id]) => id)).toEqual([5]);
+    // The repeated replay claims once; from then on the claim's own retry repeats it.
+    await jest.advanceTimersByTimeAsync(2 * RETRY);
+    expect(h.wago.claim.mock.calls.map(([id]) => id)).toEqual([5, 5]);
     await h.release();
+    h.wago.claim.mockResolvedValue(undefined);
     await jest.advanceTimersByTimeAsync(RETRY);
-    expect(h.wago.claim.mock.calls.map(([id]) => id)).toEqual([5, 4]);
+    expect(h.wago.claim.mock.calls.map(([id]) => id).sort()).toEqual([4, 5, 5, 5]);
   });
 
   it('warns about a genuine failure of the network check, without its text', async () => {

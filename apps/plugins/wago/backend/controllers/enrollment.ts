@@ -33,6 +33,9 @@ import { hash, isValidHardwareId } from './model';
 
 import { WagoRevisions } from '../configuration/revisions';
 
+const UNFINISHED_CREDENTIAL =
+  'Remove the controller registration to revoke its unfinished permanent credential before claiming again.';
+
 export abstract class WagoControllerEnrollment extends WagoRevisions {
   protected async restoreUnclaimedControllerWhileLocked(
     {
@@ -137,6 +140,7 @@ export abstract class WagoControllerEnrollment extends WagoRevisions {
     mqttServerId?: number,
     assertOwned: () => Promise<void> = async () => undefined,
     manualCredentials?: { username: string; password: string },
+    replaceUndelivered = false,
   ): Promise<{
     controller: WagoController;
     enrollment: WagoEnrollment;
@@ -176,13 +180,9 @@ export abstract class WagoControllerEnrollment extends WagoRevisions {
       throw new ConflictException(
         'This broker uses automatic credential provisioning; use the standard claim operation',
       );
-    if (
-      controller.credentialMqttServerId &&
-      (!manualCredentials || controller.credentialMqttServerId !== selectedServerId)
-    )
-      throw new ConflictException(
-        'Remove the controller registration to revoke its unfinished permanent credential before claiming again.',
-      );
+    const unfinished = controller.credentialMqttServerId;
+    if (unfinished && (!(manualCredentials || replaceUndelivered) || unfinished !== selectedServerId))
+      throw new ConflictException(UNFINISHED_CREDENTIAL);
     // Persist the exact broker before provisioning. Discovery may later update
     // mqttServerId; removal must still revoke this identity on its original broker.
     await assertOwned();
@@ -194,6 +194,14 @@ export abstract class WagoControllerEnrollment extends WagoRevisions {
       credentialEpoch: controller.credentialEpoch,
     });
     await assertOwned();
+    if (unfinished && replaceUndelivered) {
+      // Never delivered: a claim saves `claimed` before it publishes. Revoked only under this claim's epoch.
+      const manual = await this.context
+        .getMqttCredentialProvisioning()
+        .revoke({ mqttServerId: selectedServerId, identity, username: identity, vhost: '/' });
+      if (manual) throw new ConflictException(UNFINISHED_CREDENTIAL);
+      await assertOwned();
+    }
     const provisioned =
       manualCredentials ??
       (await this.context.getMqttCredentialProvisioning().provision({
@@ -273,10 +281,12 @@ export abstract class WagoControllerEnrollment extends WagoRevisions {
       expiresAt: string;
       dispatched: () => void;
     },
+    /** Automatic claims only: first revokes a credential that an earlier attempt created but never delivered. */
+    { replaceUndelivered = false }: { replaceUndelivered?: boolean } = {},
   ): Promise<WagoController> {
     return this.withClaimLock(id, async () => {
       const prepared = await this.withClaimConfigurationLock(() =>
-        this.prepareClaim(id, name, verifier, mqttServerId, assertOwned, manual?.credentials),
+        this.prepareClaim(id, name, verifier, mqttServerId, assertOwned, manual?.credentials, replaceUndelivered),
       );
       try {
         const acknowledgementToken = randomBytes(24).toString('base64url');

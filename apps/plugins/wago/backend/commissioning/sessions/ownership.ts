@@ -4,6 +4,7 @@ import { auditCommissioning, commissioningPrincipal, CommissioningPrincipal } fr
 import { ConflictException, NotFoundException } from '@nestjs/common';
 
 import { openWagoStorage } from '../../storage';
+import { isActiveEnrollment } from '../../controllers/enrollment.entity';
 
 import { type CommissioningOperationGuard } from '../../runtime/operation-guard';
 
@@ -12,18 +13,24 @@ import { CommissioningSessionResponse } from '../model';
 import { WagoCommissioningRecovery } from '../delivery/recovery';
 
 import { noManagedAccessFailure } from '../../runtime/decommission-failure';
+import { WagoControllerBusyError } from './startup-recovery';
+
+type AnnouncedController = {
+  id: number;
+  hardwareId: string;
+  mqttServerId: number | null;
+  enrollmentId: number | null;
+};
 
 export abstract class WagoCommissioningOwnership extends WagoCommissioningRecovery {
-  async claimDiscovered(
-    controller: {
-      id: number;
-      hardwareId: string;
-      mqttServerId: number | null;
-      enrollmentId: number | null;
-    },
-    options?: { wait: boolean },
-  ): Promise<void> {
-    if (!controller.mqttServerId || !controller.enrollmentId) return;
+  async claimDiscovered(controller: AnnouncedController): Promise<void> {
+    const { enrollmentId, mqttServerId, hardwareId } = controller;
+    if (!mqttServerId || !enrollmentId) return;
+    await this.claimRetries.offer(enrollmentId, hardwareId, () => this.attemptClaim(controller));
+  }
+
+  /** False when the claim failed and is to be repeated. Never queues behind an operation: that throws as busy. */
+  private async attemptClaim(controller: AnnouncedController): Promise<boolean> {
     const session = await this.sessions.findOne({
       where: {
         hardwareId: controller.hardwareId,
@@ -31,86 +38,117 @@ export abstract class WagoCommissioningOwnership extends WagoCommissioningRecove
         enrollmentId: controller.enrollmentId,
       },
     });
-    if (!session) return;
+    // Before taking the controller: a claim that is no longer due must not keep waiting for it.
+    if (!session || (session.state !== 'awaiting_claim' && !(await this.claimDue(controller)))) return true;
 
-    const claim = () =>
-      this.withDeliveryLock(session.id, async () => {
-        const current = await this.sessions.get(session.id);
-        if (
-          !current ||
-          current.state !== 'awaiting_discovery' ||
-          current.hardwareId !== controller.hardwareId ||
-          current.mqttServerId !== controller.mqttServerId ||
-          current.enrollmentId !== controller.enrollmentId ||
-          !current.controllerName ||
-          !current.pairingCode
-        )
-          return;
+    return this.withControllerLock(
+      session.id,
+      async () => {
+        if (this.deliveryLocks.has(session.id) || this.wago.isClaimLocked(controller.id))
+          throw new WagoControllerBusyError('Another controller operation is active. Retry after it finishes.');
+        return this.withDeliveryLock(session.id, () => this.claimWhileLocked(session.id, controller));
+      },
+      { wait: false },
+    );
+  }
 
-        let pairingCode: string;
-        try {
-          pairingCode = this.decryptVerifier(current);
-        } catch {
-          await this.invalidateVerifier(current);
-          return;
-        }
-        current.state = 'awaiting_claim';
-        current.failureReason = null;
-        current.progressPercent = 100;
-        current.progressStep = 'Claiming controller';
-        current.progressDetail = 'Applying permanent credentials and the reserved controller name.';
-        await this.save(current, 'automatic_claim_started');
-        try {
-          let principal: CommissioningPrincipal | null = null;
-          try {
-            const saved = JSON.parse(current.initiatingPrincipal ?? 'null');
-            if (saved)
-              principal = commissioningPrincipal({
-                user: {
-                  id: saved.userId,
-                  authenticationMethod: saved.authenticationMethod,
-                  apiTokenId: saved.apiTokenId,
-                },
-              } as never);
-          } catch {
-            /* Legacy sessions never invent an initiating actor. */
-          }
-          await this.operationContext.getStore()?.assertOwned();
-          await this.managedRuntime?.bind(current.id, controller.id);
-          // The variant delivery read from the controller decides its terminals in the editor and the front panel. A
-          // failed write fails the claim instead of leaving the controller looking like a 751-9301.
-          if (current.controllerModel)
-            await openWagoStorage(this.context).controllers.update(
-              { id: controller.id },
-              { controllerModel: current.controllerModel },
-            );
-          await auditCommissioning(this.context, principal, controller.id, 'claim', () =>
-            this.wago.claim(
-              controller.id,
-              current.controllerName,
-              pairingCode,
-              current.mqttServerId,
-              this.operationContext.getStore()?.assertOwned,
-            ),
-          );
-          current.state = 'awaiting_verification';
-          current.pairingCode = null;
-          current.failureReason = null;
-          current.progressStep = 'Verifying commissioned controller';
-          current.progressDetail =
-            'Claim sent. Permanent connection, credential revocation, configuration and management hardening still require verification.';
-          await this.save(current, 'automatic_claim_completed');
-        } catch {
-          current.state = 'awaiting_discovery';
-          current.failureReason = 'Automatic claim failed.';
-          await this.save(current, 'automatic_claim_failed');
-          return;
-        }
-        await this.retireSupersededSessions(current.hardwareId, current.id).catch(() =>
-          this.context.logger?.warn('Could not retire superseded WAGO commissioning sessions.'),
+  /** Whether the announced controller still waits for this enrollment and its credential is still usable. */
+  private async claimDue(announced: AnnouncedController): Promise<boolean> {
+    const storage = openWagoStorage(this.context);
+    const controller = await storage.controllers.get(announced.id);
+    if (
+      controller?.trustState !== 'untrusted' ||
+      controller.enrollmentId !== announced.enrollmentId ||
+      controller.mqttServerId !== announced.mqttServerId
+    )
+      return false;
+    const enrollment = await storage.enrollments.get(announced.enrollmentId);
+    return !!enrollment && isActiveEnrollment(enrollment);
+  }
+
+  private async claimWhileLocked(sessionId: number, controller: AnnouncedController): Promise<boolean> {
+    const current = await this.sessions.get(sessionId);
+    if (
+      !current ||
+      current.hardwareId !== controller.hardwareId ||
+      current.mqttServerId !== controller.mqttServerId ||
+      current.enrollmentId !== controller.enrollmentId
+    )
+      return true;
+    // An earlier attempt could not save how it ended, for example because the database was unavailable.
+    if (current.state === 'awaiting_claim') await this.settleInterruptedClaim(current, 'interrupted_claim_reconciled');
+    if (
+      current.state !== 'awaiting_discovery' ||
+      !current.controllerName ||
+      !current.pairingCode ||
+      !(await this.claimDue(controller)) ||
+      this.claimRetries.stopped
+    )
+      return true;
+
+    let pairingCode: string;
+    try {
+      pairingCode = this.decryptVerifier(current);
+    } catch {
+      await this.invalidateVerifier(current);
+      return true;
+    }
+    current.state = 'awaiting_claim';
+    current.failureReason = null;
+    current.progressPercent = 100;
+    current.progressStep = 'Claiming controller';
+    current.progressDetail = 'Applying permanent credentials and the reserved controller name.';
+    await this.save(current, 'automatic_claim_started');
+    try {
+      let principal: CommissioningPrincipal | null = null;
+      try {
+        const saved = JSON.parse(current.initiatingPrincipal ?? 'null');
+        if (saved)
+          principal = commissioningPrincipal({
+            user: {
+              id: saved.userId,
+              authenticationMethod: saved.authenticationMethod,
+              apiTokenId: saved.apiTokenId,
+            },
+          } as never);
+      } catch {
+        /* Legacy sessions never invent an initiating actor. */
+      }
+      await this.operationContext.getStore()?.assertOwned();
+      await this.managedRuntime?.bind(current.id, controller.id);
+      // The variant delivery read from the controller decides its terminals in the editor and the front panel. A
+      // failed write fails the claim instead of leaving the controller looking like a 751-9301.
+      if (current.controllerModel)
+        await openWagoStorage(this.context).controllers.update(
+          { id: controller.id },
+          { controllerModel: current.controllerModel },
         );
-      });
-    await this.withControllerLock(session.id, claim, options);
+      await auditCommissioning(this.context, principal, controller.id, 'claim', () =>
+        this.wago.claim(
+          controller.id,
+          current.controllerName,
+          pairingCode,
+          current.mqttServerId,
+          this.operationContext.getStore()?.assertOwned,
+          undefined,
+          { replaceUndelivered: true },
+        ),
+      );
+      current.state = 'awaiting_verification';
+      current.pairingCode = null;
+      current.failureReason = null;
+      current.progressStep = 'Verifying commissioned controller';
+      current.progressDetail =
+        'Claim sent. Permanent connection, credential revocation, configuration and management hardening still require verification.';
+      await this.save(current, 'automatic_claim_completed');
+    } catch {
+      current.failureReason = 'Automatic claim failed.';
+      return this.settleInterruptedClaim(current, 'automatic_claim_failed');
+    }
+    await this.retireSupersededSessions(current.hardwareId, current.id).catch(() =>
+      this.context.logger?.warn('Could not retire superseded WAGO commissioning sessions.'),
+    );
+    return true;
   }
 
   /**

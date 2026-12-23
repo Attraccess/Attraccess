@@ -110,6 +110,8 @@
   "The saved verifier is unavailable. Create a new commissioning session.": "Der gespeicherte Prüfnachweis ist nicht verfügbar. Erstellen Sie eine neue Inbetriebnahme.",
   "Claim interrupted; recovery required": "Übernahme unterbrochen; Wiederherstellung erforderlich",
   "Permanent credentials may or may not have reached the runtime. Do not retry installation; recover the saved runtime and remove its controller registration before creating a new session.": "Dauerhafte Zugangsdaten haben die Laufzeitumgebung möglicherweise erreicht. Wiederholen Sie die Installation nicht. Stellen Sie die gespeicherte Laufzeitumgebung wieder her und entfernen Sie ihre Steuerungsregistrierung vor einer neuen Sitzung.",
+  "Claim interrupted; it will be retried automatically": "Übernahme unterbrochen; sie wird automatisch wiederholt",
+  "No action is needed. Attraccess repeats the claim automatically until the enrollment credential expires.": "Sie müssen nichts tun. Attraccess wiederholt die Übernahme automatisch, bis die Registrierungs-Zugangsdaten ablaufen.",
   "Another controller operation is active. Retry after it finishes.": "Ein anderer Vorgang der Steuerung ist aktiv. Versuchen Sie es erneut, wenn er beendet ist.",
   "Finish the pending MQTT/address change before another controller operation.": "Schließen Sie die ausstehende MQTT-/Adressänderung ab, bevor Sie einen anderen Vorgang an der Steuerung starten.",
   "MQTT/address change is incomplete. Check its status and retry the saved operation.": "Die MQTT-/Adressänderung ist unvollständig. Prüfen Sie ihren Status und wiederholen Sie den gespeicherten Vorgang.",

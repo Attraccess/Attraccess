@@ -14,6 +14,7 @@ import { commissioningCheckpoints, type CommissioningCheckpoint } from '../deliv
 import { WagoCommissioningTransport } from '../delivery/transport';
 
 import { isPlaceholderHostKey } from '../delivery/host-identity';
+import { markClaimInterrupted } from './claim-retries';
 import { attemptStartupTask, type WagoStartupFailure, type WagoStartupRecovery } from './startup-recovery';
 
 const VERIFIER_UNAVAILABLE = 'Commissioning verifier is unavailable; credential revocation requires attention.';
@@ -217,23 +218,7 @@ export abstract class WagoCommissioningProgress extends WagoCommissioningTranspo
       return;
     }
     if (session.state === 'awaiting_claim') {
-      const controller =
-        session.enrollmentId === null
-          ? null
-          : await openWagoStorage(this.context).controllers.findOne({
-              where: {
-                hardwareId: session.hardwareId,
-                mqttServerId: session.mqttServerId,
-                enrollmentId: session.enrollmentId,
-              },
-            });
-      // A persisted claim may already have reached the device. Do not reinstall
-      // or rotate its permanent identity merely because the API restarted.
-      session.state = controller?.trustState === 'claimed' ? 'claim_interrupted' : 'awaiting_discovery';
-      session.progressStep = 'Claim interrupted; recovery required';
-      session.progressDetail =
-        'Permanent credentials may or may not have reached the runtime. Do not retry installation; recover the saved runtime and remove its controller registration before creating a new session.';
-      await this.save(session, 'claim_reconciled_after_restart');
+      await this.settleInterruptedClaim(session, 'claim_reconciled_after_restart');
     }
     if (session.state === 'delivering') {
       session.state = 'delivery_failed';
@@ -245,6 +230,28 @@ export abstract class WagoCommissioningProgress extends WagoCommissioningTranspo
     }
     // Also when an earlier attempt saved the interruption but could not revoke the credential.
     if (owesRevocation(session)) await this.revokeSessionEnrollment(session);
+  }
+
+  /**
+   * Saves how a claim that stopped midway ended. Only while this process holds the controller: no claim runs then.
+   * Returns whether the credential may be on the device, so that the claim must not be repeated.
+   */
+  protected async settleInterruptedClaim(session: WagoCommissioningSession, event: string): Promise<boolean> {
+    const controller =
+      session.enrollmentId === null
+        ? null
+        : await openWagoStorage(this.context).controllers.findOne({
+            where: {
+              hardwareId: session.hardwareId,
+              mqttServerId: session.mqttServerId,
+              enrollmentId: session.enrollmentId,
+            },
+          });
+    // Claimed means the credential may be on the device: claiming again would replace it.
+    const delivered = controller?.trustState === 'claimed';
+    markClaimInterrupted(session, delivered);
+    await this.save(session, event);
+    return delivered;
   }
 
   protected async invalidateVerifier(session: WagoCommissioningSession): Promise<void> {

@@ -1,3 +1,4 @@
+import type { WagoTestStorage } from './storage/testing';
 import type { WagoStorage } from './storage';
 
 type InsertOf<T extends keyof WagoStorage> = Parameters<WagoStorage[T]['insert']>[0];
@@ -46,4 +47,23 @@ export function sessionRow(overrides: Record<string, unknown> = {}): InsertOf<'c
     updatedAt: NOW,
     ...overrides,
   } as never;
+}
+
+/** A saved announcement and the unused setup credential it was made with: a claim of it is due. */
+export async function announceController(
+  tables: WagoTestStorage['tables'],
+  controller: Parameters<typeof controllerRow>[0] & { enrollmentId: number; mqttServerId: number },
+): Promise<void> {
+  const { enrollmentId, hardwareId, mqttServerId } = controller;
+  if (!(await tables.enrollments.get(enrollmentId)))
+    await tables.enrollments.insert({
+      id: enrollmentId,
+      hardwareId,
+      mqttServerId,
+      secretHash: `secret-${enrollmentId}`,
+      identity: `wago-enrollment-${enrollmentId}`,
+      createdAt: NOW,
+      expiresAt: '2999-01-01T00:00:00.000Z',
+    });
+  await tables.controllers.insert(controllerRow(controller));
 }

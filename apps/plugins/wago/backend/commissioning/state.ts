@@ -7,6 +7,7 @@ import { PLUGIN_CONTEXT, PluginContext } from '@attraccess/plugins-backend-sdk';
 import { type WagoStorage } from '../storage';
 
 import { WagoCommissioningSession } from './sessions/session.entity';
+import { WagoClaimRetries } from './sessions/claim-retries';
 import { type WagoStartupFailure, type WagoStartupRecovery } from './sessions/startup-recovery';
 
 import { WagoService } from '../controllers/service';
@@ -61,6 +62,8 @@ export abstract class WagoCommissioningServiceState {
   protected management!: WagoManagementService;
 
   protected startup?: WagoStartupRecovery;
+
+  protected claimRetries = new WagoClaimRetries(this.context.logger);
 
   protected readonly operationContext = new AsyncLocalStorage<CommissioningOperationGuard>();
 
@@ -220,15 +223,12 @@ export abstract class WagoCommissioningServiceState {
     options?: WagoRemovalOptions,
   ): Promise<void>;
 
-  abstract claimDiscovered(
-    controller: {
-      id: number;
-      hardwareId: string;
-      mqttServerId: number | null;
-      enrollmentId: number | null;
-    },
-    options?: { wait: boolean },
-  ): Promise<void>;
+  abstract claimDiscovered(controller: {
+    id: number;
+    hardwareId: string;
+    mqttServerId: number | null;
+    enrollmentId: number | null;
+  }): Promise<void>;
 
   protected abstract inspect(
     host: string,
@@ -313,6 +313,8 @@ export abstract class WagoCommissioningServiceState {
   ): Promise<void>;
 
   protected abstract toResponse(session: WagoCommissioningSession): Promise<CommissioningSessionResponse>;
+
+  protected abstract settleInterruptedClaim(session: WagoCommissioningSession, event: string): Promise<boolean>;
 
   protected abstract withDeliveryLock<T>(id: number, operation: () => Promise<T>): Promise<T>;
 }

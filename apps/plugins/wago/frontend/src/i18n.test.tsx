@@ -663,6 +663,8 @@ it('has an English and German catalog entry for every literal WAGO translation k
     'The controller configuration changed. Reload the page and try again.',
     'The controller runtime is being checked or replaced; try again when the controller is online again.',
     'The controller must be online to rotate its credentials. Try again when it is online.',
+    'Claim interrupted; it will be retried automatically',
+    'No action is needed. Attraccess repeats the claim automatically until the enrollment credential expires.',
     'Another controller operation is active. Retry after it finishes.',
     'Finish the pending MQTT/address change before another controller operation.',
     'MQTT/address change is incomplete. Check its status and retry the saved operation.',

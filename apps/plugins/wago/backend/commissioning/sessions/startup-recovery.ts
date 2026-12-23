@@ -24,9 +24,16 @@ interface StartupSteps {
   replay: () => Promise<WagoStartupFailure[]>;
 }
 
-const RETRY_MS = 30_000;
+export const RETRY_MS = 30_000;
 /** An MQTT publish has no time limit of its own, so shutdown must not wait for one longer than this. */
 const STOP_MS = 5_000;
+
+/** Waits for work in hand at shutdown, but not without limit. */
+export async function settleWithin(work: Promise<unknown>): Promise<void> {
+  let limit: NodeJS.Timeout | undefined;
+  await Promise.race([work, new Promise<void>((resolve) => (limit = setTimeout(resolve, STOP_MS)))]);
+  clearTimeout(limit);
+}
 
 /** Runs a task and returns it as a failure to retry when it throws. */
 export async function attemptStartupTask(retry: StartupTask): Promise<WagoStartupFailure[]> {
@@ -91,9 +98,7 @@ export class WagoStartupRecovery {
   async stop(): Promise<void> {
     this.stopping = true;
     clearTimeout(this.timer);
-    let limit: NodeJS.Timeout | undefined;
-    await Promise.race([this.running, new Promise<void>((resolve) => (limit = setTimeout(resolve, STOP_MS)))]);
-    clearTimeout(limit);
+    await settleWithin(this.running);
   }
 
   private async initialise(): Promise<WagoStartupFailure[] | null> {

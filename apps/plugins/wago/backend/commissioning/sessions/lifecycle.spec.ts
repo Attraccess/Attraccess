@@ -2,7 +2,7 @@ import type { PluginContext } from '@attraccess/plugins-backend-sdk';
 import { createHash, X509Certificate } from 'node:crypto';
 import { rootCertificates } from 'node:tls';
 import { fw31IdentityOutput } from '../../fixtures/fw31-identity';
-import { controllerRow, sessionRow } from '../../rows.test-utils';
+import { announceController, controllerRow, sessionRow } from '../../rows.test-utils';
 import { spyOnWagoStorage } from '../../storage-spy.test-utils';
 import { createWagoTestStorage } from '../../storage/testing';
 import { WagoCommissioningService } from '../service';
@@ -161,10 +161,16 @@ describe('WagoCommissioningService security and lifecycle', () => {
   });
 
   it('rejects a legacy verifier on direct discovery without passing it to claim', async () => {
-    const { service, session, stored, wago } = await securityHarness({
+    const { service, session, stored, storage, wago } = await securityHarness({
       state: 'awaiting_discovery',
       enrollmentId: 7,
       pairingCode: 'plaintext',
+    });
+    await announceController(storage.tables, {
+      id: 4,
+      hardwareId: session.hardwareId,
+      mqttServerId: 2,
+      enrollmentId: 7,
     });
     await service.claimDiscovered({ id: 4, hardwareId: session.hardwareId, mqttServerId: 2, enrollmentId: 7 });
     expect(wago.claim).not.toHaveBeenCalled();
@@ -173,8 +179,17 @@ describe('WagoCommissioningService security and lifecycle', () => {
   });
 
   it('does not emit arbitrary broker claim errors', async () => {
-    const { service, session, stored, wago } = await securityHarness({ state: 'awaiting_discovery', enrollmentId: 7 });
+    const { service, session, stored, storage, wago } = await securityHarness({
+      state: 'awaiting_discovery',
+      enrollmentId: 7,
+    });
     wago.claim.mockRejectedValue(new Error('unlabelled-secret'));
+    await announceController(storage.tables, {
+      id: 4,
+      hardwareId: session.hardwareId,
+      mqttServerId: 2,
+      enrollmentId: 7,
+    });
     await service.claimDiscovered({ id: 4, hardwareId: session.hardwareId, mqttServerId: 2, enrollmentId: 7 });
     expect((await stored())?.failureReason).toBe('Automatic claim failed.');
   });
@@ -205,22 +220,30 @@ describe('WagoCommissioningService security and lifecycle', () => {
       state: 'awaiting_discovery',
       enrollmentId: 7,
     });
-    await storage.tables.controllers.insert(
-      controllerRow({
-        id: 4,
-        hardwareId: session.hardwareId,
-        mqttServerId: 2,
-        enrollmentId: 7,
-        trustState: 'untrusted',
-      }),
-    );
+    await announceController(storage.tables, {
+      id: 4,
+      hardwareId: session.hardwareId,
+      mqttServerId: 2,
+      enrollmentId: 7,
+    });
     await service['reconcileDiscovery']();
-    expect(wago.claim).toHaveBeenCalledWith(4, 'Test', verifier, 2, expect.any(Function));
+    expect(wago.claim).toHaveBeenCalledWith(4, 'Test', verifier, 2, expect.any(Function), undefined, {
+      replaceUndelivered: true,
+    });
     expect((await stored())?.state).toBe('awaiting_verification');
   });
 
-  it('queues early discovery until delivery finishes and does not report verified success', async () => {
-    const { service, session, stored, wago, spied } = await securityHarness({ state: 'delivering', enrollmentId: 7 });
+  it('claims an early discovery only after delivery finished and does not report verified success', async () => {
+    const { service, session, stored, storage, wago, spied } = await securityHarness({
+      state: 'delivering',
+      enrollmentId: 7,
+    });
+    await announceController(storage.tables, {
+      id: 4,
+      hardwareId: session.hardwareId,
+      mqttServerId: 2,
+      enrollmentId: 7,
+    });
     let release!: () => void;
     const locked = service['withDeliveryLock'](
       1,
@@ -230,8 +253,8 @@ describe('WagoCommissioningService security and lifecycle', () => {
         }),
     );
     await Promise.resolve();
-    const claim = service.claimDiscovered({ id: 4, hardwareId: session.hardwareId, mqttServerId: 2, enrollmentId: 7 });
-    await Promise.resolve();
+    const announced = { id: 4, hardwareId: session.hardwareId, mqttServerId: 2, enrollmentId: 7 };
+    await service.claimDiscovered(announced);
     expect(wago.claim).not.toHaveBeenCalled();
     expect(spied.commissioningSessions.findOne).toHaveBeenCalledWith({
       where: { hardwareId: session.hardwareId, mqttServerId: 2, enrollmentId: 7 },
@@ -239,7 +262,7 @@ describe('WagoCommissioningService security and lifecycle', () => {
     await spied.commissioningSessions.update({ id: 1 }, { state: 'awaiting_discovery' });
     release();
     await locked;
-    await claim;
+    await service.claimDiscovered(announced);
     expect(wago.claim).toHaveBeenCalledTimes(1);
     expect((await stored())?.state).toBe('awaiting_verification');
   });
@@ -705,6 +728,8 @@ describe('WagoCommissioningService security and lifecycle', () => {
       ...first,
       id: 2,
       hardwareId: 'cc100-02',
+      // Another controller: claims of one controller never run side by side.
+      hostKeyFingerprint: 'SHA256:second',
       enrollmentId: 4,
       controllerName: 'Pump room',
       pairingCode: 'encrypted:v1:second',
@@ -713,8 +738,19 @@ describe('WagoCommissioningService security and lifecycle', () => {
     const { service, storage, wago } = await standalone([first, second], {
       registerCommissioningDiscoveryHandler,
       claim: jest.fn().mockResolvedValue(undefined),
+      isClaimLocked: jest.fn(() => false),
     });
     await service.onApplicationBootstrap();
+    for (const [id, session] of [
+      [9, first],
+      [10, second],
+    ] as const)
+      await announceController(storage.tables, {
+        id,
+        hardwareId: session.hardwareId,
+        mqttServerId: session.mqttServerId,
+        enrollmentId: session.enrollmentId,
+      });
 
     const handler = registerCommissioningDiscoveryHandler.mock.calls[0][0] as (controller: {
       id: number;
@@ -737,8 +773,12 @@ describe('WagoCommissioningService security and lifecycle', () => {
       }),
     ]);
 
-    expect(wago.claim).toHaveBeenCalledWith(9, 'Boiler room', verifier, 2, expect.any(Function));
-    expect(wago.claim).toHaveBeenCalledWith(10, 'Pump room', verifier, 2, expect.any(Function));
+    expect(wago.claim).toHaveBeenCalledWith(9, 'Boiler room', verifier, 2, expect.any(Function), undefined, {
+      replaceUndelivered: true,
+    });
+    expect(wago.claim).toHaveBeenCalledWith(10, 'Pump room', verifier, 2, expect.any(Function), undefined, {
+      replaceUndelivered: true,
+    });
     const rows = await storage.tables.commissioningSessions.find({ orderBy: [{ field: 'id' }] });
     expect(rows.map((row) => row.state)).toEqual(['awaiting_verification', 'awaiting_verification']);
     expect(rows.map((row) => row.pairingCode)).toEqual([null, null]);
