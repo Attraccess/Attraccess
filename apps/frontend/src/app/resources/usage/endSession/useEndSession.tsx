@@ -1,8 +1,10 @@
 import { useCallback, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   ApiError,
   EndedResourceUsage,
   EndUsageSessionDto,
+  useFindMaintenancesKey,
   useResourceUsageEndSession,
 } from '@attraccess/react-query-client';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
@@ -54,6 +56,7 @@ export function useEndSession(options: Options) {
     de: { ...de, api: API_ERROR_TRANSLATIONS_DE },
   });
   const toast = useToastMessage();
+  const queryClient = useQueryClient();
   const refreshNetworkRestriction = useRefreshNetworkRestrictionOnError();
   // Several when more than one session was to end at once; the dialog goes through them one by one.
   const [failedEnds, setFailedEnds] = useState<FailedEnd[]>([]);
@@ -84,6 +87,8 @@ export function useEndSession(options: Options) {
         optionsRef.current.onSuccess?.(request);
         return;
       }
+      // The end may have put the machine in maintenance.
+      void queryClient.invalidateQueries({ queryKey: [useFindMaintenancesKey] });
       toast.warning({
         title: request.resourceName ? t('ended.titleNamed', { machine: request.resourceName }) : t('ended.title'),
         description: t(`ended.${ended.endedDespite}`),

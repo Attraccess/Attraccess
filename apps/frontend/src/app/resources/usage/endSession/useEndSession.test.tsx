@@ -9,6 +9,7 @@ type Callbacks<V> = { onSuccess?: (data: unknown, v: V) => void; onError?: (erro
 
 const state = vi.hoisted(() => ({
   end: vi.fn(),
+  invalidate: vi.fn(),
   contact: vi.fn(),
   toast: { success: vi.fn(), warning: vi.fn(), apiError: vi.fn(), error: vi.fn() },
   onEnded: vi.fn(),
@@ -46,9 +47,10 @@ vi.mock('@attraccess/react-query-client', async () => {
     useMessagingRequestSessionEndHelp: (_key: unknown, options: Callbacks<unknown>) =>
       useMutation(state.contact, options),
     useGetNetworkRestrictionStatusKey: 'network-status',
+    useFindMaintenancesKey: 'maintenances',
   };
 });
-vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: vi.fn() }) }));
+vi.mock('@tanstack/react-query', () => ({ useQueryClient: () => ({ invalidateQueries: state.invalidate }) }));
 vi.mock('../../../../components/toastProvider', () => ({ useToastMessage: () => state.toast }));
 
 const deviceFailure = (overrides: object = {}) => ({
@@ -142,6 +144,7 @@ it.each([
     }),
   );
   expect(state.onSuccess).not.toHaveBeenCalled();
+  expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['maintenances'] });
 });
 
 it('offers the forced end only to those who may use it, and asks first', async () => {

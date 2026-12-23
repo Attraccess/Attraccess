@@ -46,7 +46,7 @@ export function EndSessionFailedDialog(props: Readonly<EndSessionFailedDialogPro
       onOpenChange={(open) => {
         if (!open && !isPending) onClose();
       }}
-      size="md"
+      size="lg"
       data-cy="end-session-failed-dialog"
     >
       <ModalHeader>
@@ -61,15 +61,6 @@ export function EndSessionFailedDialog(props: Readonly<EndSessionFailedDialogPro
           {isRepeated && !isPending && <p data-cy="end-session-failed-repeated">{t('repeated')}</p>}
         </div>
         <p className="text-muted">{t('hint')}</p>
-        <p role="status" className="text-sm empty:hidden" data-cy="end-session-failed-contact-result">
-          {isContacted ? t('contact.sentHint') : contact.isError && t(`contact.${contactProblemKey(contact.error)}`)}
-        </p>
-      </ModalBody>
-      {/* Four actions do not fit in one row on a phone. */}
-      <ModalFooter className="flex-wrap">
-        <Button variant="tertiary" onPress={onClose} isDisabled={isPending} data-cy="end-session-failed-close">
-          {t('close')}
-        </Button>
         <Button
           variant="secondary"
           isPending={contact.isPending}
@@ -78,6 +69,15 @@ export function EndSessionFailedDialog(props: Readonly<EndSessionFailedDialogPro
           data-cy="end-session-failed-contact"
         >
           {isContacted ? t('contact.sent') : t('contact.button')}
+        </Button>
+        <p role="status" className="text-sm empty:hidden" data-cy="end-session-failed-contact-result">
+          {isContacted ? t('contact.sentHint') : contact.isError && t(`contact.${contactProblemKey(contact.error)}`)}
+        </p>
+      </ModalBody>
+      {/* The actions do not fit in one row on a phone. */}
+      <ModalFooter className="flex-wrap">
+        <Button variant="tertiary" onPress={onClose} isDisabled={isPending} data-cy="end-session-failed-close">
+          {t('close')}
         </Button>
         {failure.canForceEnd && (
           <ConfirmableButton
