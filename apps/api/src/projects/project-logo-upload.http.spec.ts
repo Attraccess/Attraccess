@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import sharp from 'sharp';
 import { FileStorageService } from '../common/services/file-storage.service';
-import { SERVER_SETTINGS_DEFAULTS } from '../settings/server-settings';
+import { SERVER_SETTINGS_DEFAULTS, useServerSettings } from '../settings/server-settings';
 import type { CreateProjectDto } from './dto/create.dto';
 import { ProjectAccessService } from './project-access.service';
 import { ProjectUsageService } from './project-usage.service';
@@ -87,6 +87,7 @@ describe('project logo upload (HTTP)', () => {
   });
 
   afterEach(async () => {
+    useServerSettings(SERVER_SETTINGS_DEFAULTS);
     await app?.close();
     fs.rmSync(root, { recursive: true, force: true });
   });
@@ -134,5 +135,16 @@ describe('project logo upload (HTTP)', () => {
     await createProject().attach('logo', tooLarge, { filename: 'big.png', contentType: 'image/png' }).expect(413);
 
     expect(storedLogos()).toEqual([]);
+  });
+
+  it('follows a changed upload limit without a restart', async () => {
+    const upload = (bytes: number) =>
+      createProject().attach('logo', Buffer.concat([png, Buffer.alloc(bytes)]), { filename: 'a.png' });
+
+    // A setting can hold a fraction of a byte (moved from a variable).
+    useServerSettings({ ...SERVER_SETTINGS_DEFAULTS, maxFileSizeBytes: 1024.5 });
+    await upload(2048).expect(413);
+    useServerSettings({ ...SERVER_SETTINGS_DEFAULTS, maxFileSizeBytes: 12 * 1024 * 1024 });
+    await upload(SERVER_SETTINGS_DEFAULTS.maxFileSizeBytes + 1).expect(201);
   });
 });

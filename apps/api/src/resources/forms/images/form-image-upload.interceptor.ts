@@ -26,13 +26,10 @@ export const FORM_IMAGE_BODY: ApiBodyOptions = {
 /**
  * What a body may hold besides the one image: nothing. The parser stops at the first other field or part, so a body
  * full of form fields is refused before any of it is kept (the public phone endpoints read it before they check the
- * token).
+ * token). Multer calls this for each request: a changed upload limit applies at once.
  */
 export const formImageUploadLimits = () => ({
-  /** Read for each request: a changed upload limit applies at once. */
-  get fileSize() {
-    return serverSettings().maxFileSizeBytes;
-  },
+  fileSize: Math.floor(serverSettings().maxFileSizeBytes),
   files: 1,
   fields: 0,
   fieldSize: 1024,
@@ -47,7 +44,7 @@ export const formImageUploadLimits = () => ({
  * so it never fills the memory.
  */
 export function FormImageUploadInterceptor(): Type<NestInterceptor> {
-  const Multer = FileInterceptor(FORM_IMAGE_FIELD, { limits: formImageUploadLimits() });
+  const Multer = FileInterceptor(FORM_IMAGE_FIELD, { limits: formImageUploadLimits });
   class FormImageUpload implements NestInterceptor {
     private readonly multer = new Multer();
 

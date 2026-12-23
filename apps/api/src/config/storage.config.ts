@@ -12,13 +12,12 @@ export const StorageEnvSchema = z.object({
 
 /**
  * Multer limits for a route that takes one uploaded file next to ordinary form fields: the file is cut off while it
- * streams in once it passes the upload limit from Settings (413), and a second file is refused. The limit is read for
- * each request, so a change applies at once.
+ * streams in once it passes the upload limit from Settings (413), and a second file is refused. Pass this function
+ * itself as `limits`: multer calls it for each request, so a change in Settings applies at once.
  */
 export const singleFileUploadLimits = () => ({
-  get fileSize() {
-    return serverSettings().maxFileSizeBytes;
-  },
+  // Multer refuses a fraction of a byte.
+  fileSize: Math.floor(serverSettings().maxFileSizeBytes),
   files: 1,
 });
 
