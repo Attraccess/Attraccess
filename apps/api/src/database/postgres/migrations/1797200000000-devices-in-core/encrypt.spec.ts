@@ -1,9 +1,8 @@
-import { ConfigService } from '@nestjs/config';
-import { EncryptionService } from '../../../../encryption/encryption.service';
+import { earlierEncryption } from '../../../../test-utils/earlier-encryption.test-fixture';
 import { encryptorFor } from './encrypt';
 
 const SECRET = ' a-secret-of-this-installation-0123456789 ';
-const service = new EncryptionService(new ConfigService({ app: { AUTH_SESSION_SECRET: SECRET } }));
+const service = earlierEncryption(SECRET);
 
 describe('what the migration encrypts', () => {
   it.each(['geheim', 'äöü 😀', 'x'.repeat(100_000)])('is read by the server', (text) => {

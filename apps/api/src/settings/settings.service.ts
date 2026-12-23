@@ -1,5 +1,4 @@
 import { SystemLanguageDto } from './dto/system-language.dto';
-
 import { BadRequestException, Inject, Injectable, Optional } from '@nestjs/common';
 
 import SMTPTransport from 'nodemailer/lib/smtp-transport';
@@ -43,6 +42,7 @@ import { UpdateSmtpSettingsDto } from './dto/update-smtp-settings.dto';
 import { METRICS_TOGGLE_INVALIDATOR, MetricsToggleInvalidator } from './metrics-toggle-invalidator.token';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 
+import type { LicenseKeyCheck } from './license-key-check';
 import {
   changeStoredLicenseKeys,
   readManagedLicenseKeyState,
@@ -52,6 +52,7 @@ import {
   type ManagedLicenseKeyState,
 } from './license-key-storage';
 import { SETUP_ACCOUNT_STATS, SetupAccountStats } from './settings-rows.port';
+import { ServerSettingsService } from './server-settings.service';
 import { SettingsStoreService } from './settings-store.service';
 
 import { SmtpSettingsInternal, SmtpSettingsService } from './smtp-settings.service';
@@ -61,9 +62,7 @@ import { AppSettingsDto } from './dto/app-settings.dto';
 import { FirstTimeSetupStatusDto, FirstTimeSetupStepsDto } from './dto/first-time-setup-status.dto';
 
 import { SystemSettingsDto } from './dto/system-settings.dto';
-
 import { UpdateAppSettingsDto } from './dto/update-app-settings.dto';
-
 import { UpdateSystemSettingsDto } from './dto/update-system-settings.dto';
 
 import { randomBytes } from 'crypto';
@@ -109,12 +108,14 @@ export function parsePositiveFloat(raw: string | null, fallback: number): number
 @Injectable()
 export class SettingsService {
   private licenseKeyWrites: Promise<unknown> = Promise.resolve();
+  private licenseKeyCheck: LicenseKeyCheck | null = null;
 
   constructor(
     @Inject(SETUP_ACCOUNT_STATS)
     protected readonly accounts: SetupAccountStats,
     protected readonly settingsStore: SettingsStoreService,
     protected readonly smtpSettingsService: SmtpSettingsService,
+    protected readonly serverSettingsService: ServerSettingsService,
     @Optional()
     @Inject(METRICS_TOGGLE_INVALIDATOR)
     protected readonly metricsToggleInvalidator: MetricsToggleInvalidator | null = null,
@@ -245,15 +246,29 @@ export class SettingsService {
     return {
       available: userCount === 0 || (userCount === 1 && !adminEmailVerified),
       stepsCompleted,
+      url: userCount === 0 ? (app.url ?? null) : null,
+      publicInternetUrl: userCount === 0 ? (app.publicInternetUrl ?? null) : null,
     };
   }
 
   async getSystemSettings(): Promise<SystemSettingsDto> {
-    const [app, smtp] = await Promise.all([this.getAppSettings(), this.smtpSettingsService.getSettings()]);
-    return { app, smtp };
+    const [app, smtp, server] = await Promise.all([
+      this.getAppSettings(),
+      this.smtpSettingsService.getSettings(),
+      this.serverSettingsService.refresh(),
+    ]);
+    return { app, smtp, server };
+  }
+
+  /** The license module depends on this one, so it hands its check over when it starts. */
+  useLicenseKeyCheck(check: LicenseKeyCheck): void {
+    this.licenseKeyCheck = check;
   }
 
   async updateSystemSettings(update: UpdateSystemSettingsDto): Promise<SystemSettingsDto> {
+    // First: the server does not start again with an invalid key only, so it must not be stored.
+    const licenseKey = update.app?.licenseKey?.trim();
+    if (licenseKey) await this.licenseKeyCheck?.(licenseKey, update.app?.url ?? null);
     let licenseKeyStored = false;
     try {
       if (update.app) {
@@ -262,6 +277,9 @@ export class SettingsService {
       }
       if (update.smtp) {
         await this.updateSmtpSettings(update.smtp);
+      }
+      if (update.server) {
+        await this.serverSettingsService.update(update.server);
       }
     } finally {
       // Only after every setting of this request is stored (or failed): the event may restart the server.

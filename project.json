@@ -34,6 +34,7 @@
         "default",
         "^production",
         "{workspaceRoot}/apps/attractap/firmware/tools/check-version*.mjs",
+        "{workspaceRoot}/tools/config-ui/entrypoint.sh",
         "{workspaceRoot}/package.json",
         "{workspaceRoot}/pnpm-lock.yaml",
         "{workspaceRoot}/apps/frontend/src/**/*.{ts,tsx,json}",
@@ -57,7 +58,7 @@
       "outputs": ["{workspaceRoot}/coverage/root/test"],
       "options": {
         "commands": [
-          "node scripts/crap-score/node-test.mjs . coverage/root/test/node scripts/*.test.mjs scripts/*/*.test.mjs apps/attractap/firmware/tools/check-version.test.mjs monitoring/grafana/*.test.mjs tools/eslint-rules/*.test.mjs apps/plugins/scripts/*.test.mjs tools/hetzner-dns-updater/*.test.mjs",
+          "node scripts/crap-score/node-test.mjs . coverage/root/test/node scripts/*.test.mjs scripts/*/*.test.mjs apps/attractap/firmware/tools/check-version.test.mjs monitoring/grafana/*.test.mjs tools/eslint-rules/*.test.mjs apps/plugins/scripts/*.test.mjs docker/setup/*.test.mjs",
           "vitest run --config scripts/vitest.config.mts"
         ],
         "parallel": false
@@ -103,7 +104,7 @@
       "options": {
         "command": "node scripts/checks/check-balena-compose.mjs"
       },
-      "inputs": ["default", "{workspaceRoot}/pnpm-lock.yaml"],
+      "inputs": ["default", "{workspaceRoot}/pnpm-lock.yaml", "{workspaceRoot}/tools/config-ui/entrypoint.sh"],
       "outputs": []
     },
     "check-matter-compose": {

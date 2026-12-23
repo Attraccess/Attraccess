@@ -31,8 +31,6 @@ services:
     volumes:
       - attraccess-storage:/app/storage
     environment:
-      - AUTH_SESSION_SECRET=please-change-this-value
-      - ATTRACCESS_URL=http://localhost:3000
       - DATABASE_URL=postgres://attraccess:please-change-this-password@postgres:5432/attraccess
     depends_on:
       postgres:
@@ -60,12 +58,9 @@ volumes:
 ```
 
 > [!WARNING]
-> Replace the two placeholders before the first start:
->
-> - `please-change-this-value`: a long random text. It protects sign-ins and stored secrets. Keep it safe and do not change it later.
-> - `please-change-this-password`: a database password, the **same in both places**. Use letters and digits only. It cannot be changed here after the first start.
->
-> `openssl rand -hex 32` creates a good value for each.
+> Replace `please-change-this-password` before the first start: a database password, the **same in both places**. Use letters and digits only, for example from `openssl rand -hex 24`. It cannot be changed here after the first start.
+
+You set everything else in the browser. On the first start, Attraccess creates its [main secret](settings/security.md#main-secret) in the volume `attraccess-storage`. Back up this volume together with the database.
 
 ## 3. Start
 

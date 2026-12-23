@@ -10,20 +10,20 @@ Sie sehen nur die Bereiche, die Sie öffnen dürfen. Die meisten brauchen die Be
 
 ## Was in welchem Bereich steht
 
-| Bereich                      | Was Sie dort tun                                                                                                                  |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| **Allgemein**                | Adressen, Sprache, [Lizenzschlüssel](#lizenzschlüssel), [wer Maschinen sieht](#sichtbarkeit-der-maschinenliste) und deren Nutzung |
-| **E-Mail**                   | Einen [Mailserver](setup/smtp-email.md) verbinden und die [E-Mail-Vorlagen](setup/email-templates.md) bearbeiten                  |
-| **Nachrichten**              | [Grenzen für Nachrichten](#grenzen-für-nachrichten-und-push-schlüssel) und die Schlüssel für Push-Benachrichtigungen              |
-| **Über**                     | Version, verfügbares Update und Kennzahlen dieser Instanz                                                                         |
-| **Sicherheit**               | Zwei-Faktor-Pflicht, Registrierung, Passwortregeln, [Netzwerkbeschränkung](settings/security.md#netzwerkbeschränkung)             |
-| **Attractap-Sicherheit**     | [Sicherheit der Kartenleser](attractap/reader-security.md)                                                                        |
-| **Rollen**                   | [Rollen und ihre Berechtigungen](user-management/permissions.md)                                                                  |
-| **Single Sign-on**           | [Anmeldung mit einem Konto von anderswo](user-management/sso-overview.md) (braucht **SSO verwalten**)                             |
-| **Überwachung**              | Schlüssel und Schalter für die [technische Überwachung](monitoring/setup.md)                                                      |
-| **RFID-Kartenregistrierung** | Wie [Karten eingerichtet werden](attractap/rfid-cards.md)                                                                         |
-| **Auditprotokoll**           | [Wer was wann geändert hat](settings/audit-log.md)                                                                                |
-| **Plugins**                  | [Plugins installieren und aktualisieren](plugins/installing-plugins.md) (braucht **Plugins verwalten**)                           |
+| Bereich                      | Was Sie dort tun                                                                                                                                                                   |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Allgemein**                | Adressen, Sprache, [Upload-Größe](#adresse-uploads-und-bild-cache), [Lizenzschlüssel](#lizenzschlüssel), [wer Maschinen sieht](#sichtbarkeit-der-maschinenliste) und deren Nutzung |
+| **E-Mail**                   | Einen [Mailserver](setup/smtp-email.md) verbinden und die [E-Mail-Vorlagen](setup/email-templates.md) bearbeiten                                                                   |
+| **Nachrichten**              | [Grenzen für Nachrichten](#grenzen-für-nachrichten-und-push-schlüssel) und die Schlüssel für Push-Benachrichtigungen                                                               |
+| **Über**                     | Version, verfügbares Update und Kennzahlen dieser Instanz                                                                                                                          |
+| **Sicherheit**               | Zwei-Faktor-Pflicht, Registrierung, Passwortregeln, [Verbindungen](settings/security.md#zugelassene-websites), [Netzwerkbeschränkung](settings/security.md#netzwerkbeschränkung)   |
+| **Attractap-Sicherheit**     | [Sicherheit der Kartenleser](attractap/reader-security.md)                                                                                                                         |
+| **Rollen**                   | [Rollen und ihre Berechtigungen](user-management/permissions.md)                                                                                                                   |
+| **Single Sign-on**           | [Anmeldung mit einem Konto von anderswo](user-management/sso-overview.md) (braucht **SSO verwalten**)                                                                              |
+| **Überwachung**              | Schlüssel und Schalter für die [technische Überwachung](monitoring/setup.md)                                                                                                       |
+| **RFID-Kartenregistrierung** | Wie [Karten eingerichtet werden](attractap/rfid-cards.md)                                                                                                                          |
+| **Auditprotokoll**           | [Wer was wann geändert hat](settings/audit-log.md)                                                                                                                                 |
+| **Plugins**                  | [Plugins installieren und aktualisieren](plugins/installing-plugins.md) (braucht **Plugins verwalten**)                                                                            |
 
 Plugins können eigene Bereiche mit ihrem Namen ergänzen, zum Beispiel **Matter**, **Shelly** oder **WAGO**. Dort steht, was das ganze Plugin betrifft. Seine Geräte finden Sie auf den [Geräteseiten](devices/overview.md#die-seite-eines-geräts).
 
@@ -41,6 +41,19 @@ Plugins können eigene Bereiche mit ihrem Namen ergänzen, zum Beispiel **Matter
 | **Anwendungs-URL**              | Die Adresse, unter der Attraccess geöffnet wird. Links in E-Mails werden daraus gebildet.                                                                            |
 | **Öffentliche Internet-URL**    | Nur nötig, wenn Zahlungsdienste wie SumUp Attraccess unter einer anderen Adresse erreichen.                                                                          |
 | **Standardsprache des Systems** | Deutsch oder Englisch für alle ohne eigene Sprache. Die Sprache, die eine Person gewählt hat, oder die ihres Browsers geht vor. Auch die Reader richten sich danach. |
+
+> [!WARNING]
+> **Eine neue Anwendungs-URL hat Folgen.** Passkeys müssen neu registriert werden, SSO-Anbieter brauchen die neuen Callback-Adressen, und Lizenzen sind an die Adresse gebunden. Richten Sie zuerst die neue Adresse ein und ändern Sie sie dann hier.
+
+### Adresse, Uploads und Bild-Cache
+
+| Einstellung                            | Am Anfang | Wofür sie da ist                                                                                                                                                                                                                                         |
+| -------------------------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Separate Adresse der Weboberfläche** | leer      | Nur, wenn die Webseiten unter einer anderen Adresse als der Anwendungs-URL laufen. Sie ist eine [zugelassene Website](settings/security.md#zugelassene-websites) und das Ziel nach dem Abmelden mit SSO und für die Zustimmungsseite von KI-Assistenten. |
+| **Maximale Upload-Größe (MB)**         | 10        | Das größte Bild, das hochgeladen werden kann, höchstens 100 MB                                                                                                                                                                                           |
+| **Bild-Cache (Tage)**                  | 7         | Wie lange Browser hochgeladene Bilder behalten dürfen, höchstens 365 Tage                                                                                                                                                                                |
+
+Nur was Attraccess braucht, bevor es seine Datenbank öffnen kann, und einige technische Optionen sind [Umgebungsvariablen](installation/environment-variables.md).
 
 ## Lizenzschlüssel
 

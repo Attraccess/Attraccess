@@ -1,6 +1,6 @@
 # Security Settings
 
-<!-- llms-description: Who may sign in and register, two-factor and password rules, sign-in throttling, network restriction, reverse proxies, approved websites and fail2ban. -->
+<!-- llms-description: Who may sign in and register, two-factor and password rules, sign-in throttling, network restriction, the main secret, trusted proxies, approved websites and fail2ban. -->
 
 Under **Settings → Security** you decide who may sign in, how strong passwords must be, and whether machines can be started from outside your local network. The second half of this page is for whoever runs the server.
 
@@ -13,7 +13,7 @@ You need the permission **Manage System Settings**. Changes apply when you press
 1. Set **Two-factor requirement** to **Required for admins**, so a stolen administrator password is not enough.
 2. Decide who may create an account, in **Allowed signup domains**.
 3. Make sure Attraccess is opened with `https://`. See [SSL Setup](installation/ssl-setup.md).
-4. Keep a copy of [`AUTH_SESSION_SECRET`](#card-keys-reader-pairing-keys-and-auth_session_secret) with your backups.
+4. Back up the storage folder with the [main secret](#main-secret) together with the database.
 
 ## Two-factor requirement
 
@@ -102,7 +102,7 @@ Some requests send an email, for example **Forgot password**. So that nobody can
 - Users who may edit others (**Update Users**) are exempt from the mailbox limit when they change addresses. Inviting users as an administrator is not limited.
 
 > [!WARNING]
-> Behind a reverse proxy, set [`TRUST_PROXY`](#reverse-proxies-and-the-real-client-ip). Without it, all visitors share one address and therefore one limit.
+> Behind a reverse proxy, set the [trusted proxies](#reverse-proxies-and-the-real-client-ip). Without them, all visitors share one address and therefore one limit.
 
 ## Identity check for account changes
 
@@ -166,78 +166,70 @@ flowchart LR
 
 This setting says how Attraccess finds out where somebody comes from.
 
-| Source                       | When to choose it                                                                                                                                                                     |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Client address** (default) | Almost always. Behind a reverse proxy, also set [`TRUST_PROXY`](#reverse-proxies-and-the-real-client-ip). Otherwise every visitor seems to come from the proxy and counts as local.   |
-| **Request header**           | Your proxy writes the address into a header, for example `X-Real-Ip` (Traefik). If it is missing or holds no address, the person counts as outside. In a list, the last entry counts. |
+| Source                       | When to choose it                                                                                                                                                                         |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Client address** (default) | Almost always. Behind a reverse proxy, also set the [trusted proxies](#reverse-proxies-and-the-real-client-ip). Otherwise every visitor seems to come from the proxy and counts as local. |
+| **Request header**           | Your proxy writes the address into a header, for example `X-Real-Ip` (Traefik). If it is missing or holds no address, the person counts as outside. In a list, the last entry counts.     |
 
 > [!WARNING]
 > **Request header** is only safe if Attraccess can be reached only through a proxy that overwrites this header. Otherwise anyone can send a false address and appear to be local.
 
-**Example with Traefik:** set `TRUST_PROXY=1` for the Attraccess container, choose **Client address**, add your LAN and VPN networks, then switch the restriction on.
+**Example with Traefik:** set the trusted proxies to `1`, choose **Client address**, add your LAN and VPN networks, then switch the restriction on.
 
 ---
 
-The rest of this page is for whoever runs the server. These settings are [environment variables](installation/environment-variables.md) and apply after a restart.
+The rest of this page is for whoever runs the server. The settings are under **Settings → Security** in the card **Connections** and apply without a restart, on other instances within about a minute.
 
 ## Session Configuration
 
-| Variable                 | Default     | Meaning                                                                                                            |
-| ------------------------ | ----------- | ------------------------------------------------------------------------------------------------------------------ |
-| `AUTH_SESSION_SECRET`    | none        | **Required.** The main key of your installation. Create a long random one with `openssl rand -hex 32`.             |
-| `SESSION_COOKIE_MAX_AGE` | `604800000` | How long people stay signed in, in milliseconds (7 days). Shorter is safer, but people have to sign in more often. |
+**Sign-in cookie lifetime (days)** sets how long a browser keeps the sign-in cookie: 7 days at the start, from 5 minutes (0.004 days) to 400 days. Shorter is safer, but people have to sign in more often. A change applies to new sign-ins.
 
 The sign-in cookie is only sent to Attraccess itself, never along with requests from other websites. This cannot be changed and does not affect SSO.
 
-## Card keys, reader pairing keys and `AUTH_SESSION_SECRET`
+## Main secret
 
-`AUTH_SESSION_SECRET` locks everything secret in the database:
+Attraccess creates one random secret on its first start, the **main secret**. All other keys are derived from it: the key that encrypts stored credentials, the keys for tokens and sign-in cookies, and one key of its own for every plugin. You do not have to choose, enter or remember it.
 
-```mermaid
-flowchart LR
-  accTitle: What AUTH_SESSION_SECRET protects
-  secret[AUTH_SESSION_SECRET] --> cards[Keys of the cards]
-  secret --> readers[Pairing of the readers]
-  secret --> other[License keys, SSO, two-factor, MQTT, payment and device logins]
+It is the file `main-secret` in the folder `secrets` of the storage directory (`/app/storage/secrets/` in the Docker image), readable only by Attraccess. `MAIN_SECRET_DIR` moves the folder, see [Environment Variables](installation/environment-variables.md#storage). The database holds only a check value that says which main secret it belongs to; the secret cannot be read from it.
+
+What is encrypted with it: license keys, SSO provider secrets, two-factor secrets, MQTT, email and payment credentials, the login data of [HTTP devices](devices/http-devices.md#what-is-kept-secret), the secrets of plugins, the keys of [Attractap cards](attractap/rfid-cards.md) and the private keys for [reader pairing](attractap/pairing.md#backup) and [reader firmware](attractap/reader-security.md#back-up).
+
+> [!WARNING]
+> **Back up the storage directory together with the database.** Without the main secret Attraccess does not start on an existing database, and none of the values above can be read: enrolled cards can neither be used nor reset by Attraccess, readers have to be paired again and all credentials entered again. See [Backup & Restore](installation/backup-restore.md).
+
+To see the main secret, for example to keep a copy in a password manager:
+
+```bash
+docker compose exec attraccess node /app/dist/apps/api/scripts/main-secret.mjs show
 ```
 
-> [!WARNING]
-> **Back up `AUTH_SESSION_SECRET` together with your database.** Without it, enrolled cards can neither be used nor reset by Attraccess, readers have to be [paired](attractap/pairing.md#backup) again, and all stored passwords and keys have to be entered again.
+From a source installation, in the repository root: `node apps/api/scripts/main-secret.mjs show`. Whoever knows the main secret and has a copy of the database can read everything stored in it, so treat it like a password.
+
+### Changing the main secret
+
+You only need this when somebody may have seen the secret. All stored values are encrypted again in one transaction; paired readers and enrolled cards keep working.
+
+1. Stop every Attraccess instance and back up the database **and** the storage directory (see [Backup & Restore](installation/backup-restore.md)). With Docker Compose: `docker compose stop attraccess`.
+2. Check that every stored value can be read. This changes nothing:
+
+   ```bash
+   docker compose run --rm --no-deps attraccess \
+     node /app/dist/apps/api/scripts/main-secret.mjs change --dry-run
+   ```
+
+3. Run the same command without `--dry-run`. Attraccess creates the new secret itself.
+4. Start Attraccess (`docker compose up -d`) and make a new backup of the database and the storage directory.
+
+From a source installation, run `pnpm nx run api:main-secret -- change --dry-run` in the repository root, with the same `DATABASE_URL`, `STORAGE_ROOT` and `PLUGIN_DIR` as the API, then the same command without `--dry-run`. On a balena device, see [Changing the main secret](installation/balena-setup.md#changing-the-main-secret).
+
+The command refuses to run while Attraccess is running on the database. If it is interrupted, the next start of Attraccess finishes the change. The replaced secret stays in `secrets/previous-secrets.json`, so that older database backups can still be restored.
+
+> [!NOTE]
+> Afterwards everyone has to sign in again. API tokens, connected MCP clients and two-factor recovery codes have to be created again.
+
+## UID-only cards
 
 Whether cards without encryption are accepted is set under **Settings → RFID card enrollment**. See [UID-only cards](attractap/rfid-cards.md#uid-only-cards-insecure).
-
-### Change the secret
-
-Do this only if you must, for example because it leaked. Everybody is signed out.
-
-> [!WARNING]
-> The command below converts card keys and reader pairing keys **only**. License keys, SSO provider secrets, two-factor secrets, MQTT and payment credentials and the login data of [HTTP devices](devices/http-devices.md#what-is-kept-secret) cannot be read afterwards and have to be entered again. Attraccess may refuse to start because the license key is unreadable.
-
-1. Stop Attraccess and [back up the database](installation/backup-restore.md). With Docker Compose: `docker compose stop attraccess`.
-2. Load both secrets into your shell. Type each one and press Enter. Nothing is shown, and the secrets stay out of your shell history.
-
-   ```bash
-   read -rs OLD_AUTH_SESSION_SECRET && export OLD_AUTH_SESSION_SECRET
-   read -rs NEW_AUTH_SESSION_SECRET && export NEW_AUTH_SESSION_SECRET
-   ```
-
-3. Check that every key can be read with the old secret. `--dry-run` changes nothing.
-
-   ```bash
-   docker compose run --rm --no-deps -e OLD_AUTH_SESSION_SECRET -e NEW_AUTH_SESSION_SECRET \
-     attraccess node /app/dist/apps/api/scripts/reencrypt-card-keys.mjs --dry-run
-   ```
-
-4. Run the same command without `--dry-run`. It converts all keys, or none if one cannot be read, and prints how many it converted.
-5. Set `AUTH_SESSION_SECRET` to the new value, for example in your `.env` file.
-6. Clear the shell and start Attraccess. Paired readers connect again by themselves.
-
-   ```bash
-   unset OLD_AUTH_SESSION_SECRET NEW_AUTH_SESSION_SECRET
-   docker compose up -d
-   ```
-
-If you run Attraccess from the source code, use `pnpm nx run api:reencrypt-card-keys -- --dry-run` in the repository instead. It needs the same `DATABASE_URL` as the API (and `DATABASE_SCHEMA` and `DATABASE_SSL` if you set them). `--db <url>` names another PostgreSQL database.
 
 ## Reverse proxies and the real client IP
 
@@ -247,20 +239,20 @@ Behind a reverse proxy, every visitor seems to come from the address of the prox
 flowchart LR
   accTitle: How Attraccess learns the real address
   browser[Browser 203.0.113.7] --> proxy[Reverse proxy]
-  proxy -- X-Forwarded-For: 203.0.113.7 --> app[Attraccess with TRUST_PROXY=1]
+  proxy -- X-Forwarded-For: 203.0.113.7 --> app[Attraccess with 1 trusted proxy]
 ```
 
-Set `TRUST_PROXY` to the number of proxies between the visitors and Attraccess:
+Under **Trusted proxies**, enter the number of proxies between the visitors and Attraccess:
 
-| Your setup                                | `TRUST_PROXY`                                                              |
+| Your setup                                | Trusted proxies                                                            |
 | ----------------------------------------- | -------------------------------------------------------------------------- |
-| No reverse proxy                          | don't set it                                                               |
+| No reverse proxy                          | leave it empty                                                             |
 | One reverse proxy (nginx, Traefik, Caddy) | `1`                                                                        |
 | A CDN in front of a reverse proxy         | `2`                                                                        |
 | Only certain proxies                      | their addresses, for example `10.0.0.0/8, 172.16.0.0/12`, or `uniquelocal` |
 
 > [!WARNING]
-> Don't enter more proxies than you really have. Otherwise visitors can fake their address and get around all limits.
+> Don't enter more proxies than you really have, and don't enter `true` (trust every proxy). Otherwise visitors can fake their address and get around all limits.
 
 [Pairing readers](attractap/pairing.md) and [Companion PCs](devices/companion.md) have limits per address too. The proxy must also pass on the `Sec-WebSocket-Protocol` header, which readers need for their encrypted connection.
 
@@ -272,27 +264,46 @@ Approved by themselves are:
 
 - the address Attraccess is opened at
 - **Application URL** and **Public Internet URL** in **Settings → General**
-- `ATTRACCESS_URL`, `ATTRACCESS_FRONTEND_URL` and `ATTRACCESS_PUBLIC_INTERNET_URL`
+- the **Separate frontend address** in **Settings → General**, if you entered one
 
-Add further ones with `ATTRACCESS_TRUSTED_ORIGINS`, separated by commas, with `https://` and without a path or `*`:
-
-```bash
-ATTRACCESS_TRUSTED_ORIGINS=https://portal.example.com,https://kiosk.example.com
-```
+Add further ones under **Approved websites**, with `https://` and without a path or `*`, for example `https://portal.example.com`.
 
 > [!WARNING]
-> **Sign-in answers `403` behind your reverse proxy?** This happens when the proxy changes the host name, or when it speaks `https` with the browser but `http` with Attraccess. Do one of these on the server:
+> **Sign-in answers `403` behind your reverse proxy?** This happens when the proxy changes the host name, or when it speaks `https` with the browser but `http` with Attraccess. Sign in at an address that works, for example directly at the server, and set both:
 >
-> - set `ATTRACCESS_URL` to the public address, for example `https://attraccess.example.com`
-> - set `TRUST_PROXY`, and let the proxy send `X-Forwarded-Proto`, plus `X-Forwarded-Host` if it changes the host name (nginx does not send the latter by default)
+> - the **Application URL** under **Settings → General** to the public address, for example `https://attraccess.example.com`
+> - the [trusted proxies](#reverse-proxies-and-the-real-client-ip); the proxy must send `X-Forwarded-Proto`, plus `X-Forwarded-Host` if it changes the host name (nginx does not send the latter by default)
+>
+> The setup wizard works without this: while no user exists, Attraccess accepts its own host name with `http` and `https`.
 
 A refused request is in the server log. `origin` is the website, `served-as` the address Attraccess believes it has:
 
 ```text
-Refused POST /api/auth/session/local: origin_not_approved (origin=https://attraccess.example.com, served-as=http://attraccess.example.com, sec-fetch-site=same-origin). To approve a website, set ATTRACCESS_URL or add it to ATTRACCESS_TRUSTED_ORIGINS; behind a reverse proxy, set TRUST_PROXY.
+Refused POST /api/auth/session/local: origin_not_approved (origin=https://attraccess.example.com, served-as=http://attraccess.example.com, sec-fetch-site=same-origin). To approve a website, set it as the application URL (Settings → General) or add it to the approved websites (Settings → Security); behind a reverse proxy, set the trusted proxies there.
 ```
 
 **Scripts and other programs** are not affected if they send an [API token](developer/api-reference.md) as `Authorization: Bearer <token>`. A script that uses the browser cookie, or a website that uses only an `x-api-key` header, needs an approved address as `Origin`.
+
+### Locked out after a change of address
+
+If the address of Attraccess changes before you entered the new one in Settings, the browser can no longer sign in at the new address. Sign in at the old address and change the **Application URL**. If the old address is gone, change it from a terminal that reaches Attraccess, with the account of an administrator:
+
+```bash
+# 1. Sign in; the answer contains "authToken". With two-factor authentication, add "twoFactorCode":"123456".
+curl -s http://your-server:3000/api/auth/session/local -H 'Content-Type: application/json' \
+  -d '{"username":"admin","password":"your-password","tokenLocation":"body"}'
+
+# 2. Set the new address
+curl -s -X PATCH http://your-server:3000/api/settings -H 'Content-Type: application/json' \
+  -H 'Authorization: Bearer <authToken>' -d '{"app":{"url":"https://new-address.example.com"}}'
+```
+
+### Renewing a sign-in
+
+`GET /api/auth/session/refresh` no longer exists, so opening a link cannot renew a session. Use `POST /api/auth/session/refresh`:
+
+- Callers using the browser cookie get a new cookie and **no token** in the response.
+- Callers sending a bearer token get a new token.
 
 ## SSO account linking and provisioning
 

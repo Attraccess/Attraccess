@@ -6,6 +6,7 @@ const state = vi.hoisted(() => ({
   settings: { app: {} as Record<string, unknown> },
   loading: false,
   pending: false,
+  setupStatus: { url: null } as { url: string | null; publicInternetUrl?: string | null },
   systemLanguage: { defaultLanguage: 'en' as 'en' | 'de', configured: false },
   save: vi.fn(),
   setup: vi.fn(),
@@ -28,6 +29,7 @@ vi.mock('@attraccess/react-query-client', () => ({
   UseGetSystemSettingsKeyFn: () => ['settings'],
   UseGetSystemLanguageKeyFn: () => ['system-language'],
   UseGetFirstTimeSetupStatusKeyFn: () => ['setup-status'],
+  useGetFirstTimeSetupStatus: () => ({ data: state.setupStatus }),
   useGetSystemLanguage: () => ({ data: state.systemLanguage }),
   useGetSystemSettings: () => ({ data: state.settings, isLoading: state.loading }),
   useUpdateSystemSettings: (_mutationKey: unknown, options: typeof state.options) => {
@@ -44,6 +46,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   state.loading = false;
   state.pending = false;
+  state.setupStatus = { url: null };
   state.systemLanguage = { defaultLanguage: 'en', configured: false };
   state.settings = { app: { url: 'https://app.example', publicInternetUrl: 'https://public.example' } };
 });
@@ -105,6 +108,44 @@ it('validates the wizard URL and advances after first-time setup succeeds', () =
   act(() => state.options.onSuccess());
   expect(next).toHaveBeenCalledOnce();
   expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['setup-status'] });
+});
+it('keeps the address the installation already has and says that this page is open elsewhere', () => {
+  state.setupStatus = { url: 'https://device.example' };
+  render(<AppSettingsForm variant="wizard" endpoint="first-time-setup" />);
+  expect(screen.getByLabelText('inputs.url.label')).toHaveValue('https://device.example');
+  expect(screen.getByText('inputs.url.opensElsewhere')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'actions.next' }));
+  expect(state.setup).toHaveBeenCalledWith(
+    expect.objectContaining({
+      body: {
+        app: expect.objectContaining({ url: 'https://device.example', publicInternetUrl: 'https://device.example' }),
+      },
+    }),
+  );
+  fireEvent.change(screen.getByLabelText('inputs.url.label'), { target: { value: window.location.origin } });
+  expect(screen.queryByText('inputs.url.opensElsewhere')).toBeNull();
+});
+it('keeps the saved public address in the wizard when the setup status is loaded again', () => {
+  const wizard = <AppSettingsForm variant="wizard" endpoint="first-time-setup" />;
+  const view = render(wizard);
+  const publicUrl = () => screen.getByLabelText('inputs.publicInternetUrl.label');
+  fireEvent.change(screen.getByLabelText('inputs.url.label'), { target: { value: 'https://intern.example' } });
+  fireEvent.change(publicUrl(), { target: { value: 'https://public.example' } });
+  act(() => state.options.onSuccess());
+  state.setupStatus = { url: 'https://intern.example' };
+  view.rerender(<AppSettingsForm variant="wizard" endpoint="first-time-setup" />);
+  expect(screen.getByLabelText('inputs.url.label')).toHaveValue('https://intern.example');
+  expect(publicUrl()).toHaveValue('https://public.example');
+});
+it.each([
+  ['https://public.example', 'https://public.example'],
+  [null, ''],
+])('shows the saved public address %s after a reload', (publicInternetUrl, shown) => {
+  state.setupStatus = { url: 'https://intern.example', publicInternetUrl };
+  state.systemLanguage = { defaultLanguage: 'en', configured: true };
+  render(<AppSettingsForm variant="wizard" endpoint="first-time-setup" />);
+  expect(screen.getByLabelText('inputs.url.label')).toHaveValue('https://intern.example');
+  expect(screen.getByLabelText('inputs.publicInternetUrl.label')).toHaveValue(shown);
 });
 it('suggests German for a German setup browser locale and English for unsupported locales', () => {
   const language = Object.getOwnPropertyDescriptor(window.navigator, 'language');

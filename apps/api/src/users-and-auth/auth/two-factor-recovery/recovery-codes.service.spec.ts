@@ -4,7 +4,7 @@ import { RECOVERY_CODES_PER_USER, normalizeRecoveryCode } from './recovery-code'
 import { RecoveryCodesService } from './recovery-codes.service';
 import type { TwoFactorRecoveryStore } from './two-factor-recovery-store.port';
 
-const config = (secret: string) => ({ get: () => ({ AUTH_SESSION_SECRET: secret }) }) as unknown as ConfigService;
+const config = (secret: string) => ({ get: () => ({ MAIN_SECRET: secret }) }) as unknown as ConfigService;
 
 describe('RecoveryCodesService', () => {
   const store = {

@@ -1,6 +1,6 @@
 # Umgebungsvariablen
 
-<!-- llms-description: Alle Umgebungsvariablen von Attraccess: Pflichtwerte, Adressen, Datenbank, Speicher, Protokolle, Sitzungen, Plugins, Lizenzserver, Backups, Coolify und balena. -->
+<!-- llms-description: Alle Umgebungsvariablen von Attraccess: Datenbank, Speicher, Protokolle, Sitzungen, Plugins, Lizenzserver, Backups, Coolify und balena, und wo umgezogene Einstellungen jetzt stehen. -->
 
 Umgebungsvariablen sind die Einstellungen, die Attraccess **beim Start** liest. Sie brauchen sie für die technische Seite des Servers. Alles andere, zum Beispiel E-Mail-Server, Sprachen und Lizenzen, stellen Sie in der Anwendung unter [Einstellungen](settings/overview.md) ein.
 
@@ -21,29 +21,36 @@ Ist ein Wert ungültig, startet Attraccess nicht und nennt ihn in seinem Protoko
 
 ## Pflichteinstellungen
 
-| Variable              | Beschreibung                                                                                                                               |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `AUTH_SESSION_SECRET` | Ein langer zufälliger Schlüssel, z. B. aus `openssl rand -base64 32`. Er schützt Anmeldungen, gespeicherte Passwörter und Kartenschlüssel. |
-| `DATABASE_URL`        | Die Adresse der [Datenbank](#datenbank), z. B. `postgres://benutzer:passwort@postgres:5432/attraccess`                                     |
+Attraccess braucht nur eine Variable. Alle anderen auf dieser Seite sind optional.
 
-> [!WARNING]
-> Bewahren Sie `AUTH_SESSION_SECRET` zusammen mit Ihren [Backups](installation/backup-restore.md) auf und ändern Sie es nicht. Wenn es sein muss, [lesen Sie zuerst dies](settings/security.md#das-secret-ändern).
+| Variable       | Beschreibung                                                                                           |
+| -------------- | ------------------------------------------------------------------------------------------------------ |
+| `DATABASE_URL` | Die Adresse der [Datenbank](#datenbank), z. B. `postgres://benutzer:passwort@postgres:5432/attraccess` |
 
-## Adressen und Netzwerk
+Sein [Hauptgeheimnis](settings/security.md#hauptgeheimnis) erzeugt Attraccess selbst. Die Adresse der Installation, Proxy- und Anmeldeoptionen und Upload-Grenzen sind [Einstellungen im Browser](#in-die-einstellungen-umgezogen).
 
-| Variable                         | Standard | Beschreibung                                                                                                                                                                                                                                    |
-| -------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ATTRACCESS_URL`                 | –        | Die Adresse von Attraccess. Sie wird zur [freigegebenen Website](settings/security.md#freigegebene-websites). Links in E-Mails nutzen dagegen die **Anwendungs-URL** aus den Einstellungen.                                                     |
-| `ATTRACCESS_PUBLIC_INTERNET_URL` | –        | Die Adresse aus dem Internet, falls sie anders lautet. Ebenfalls eine freigegebene Website. SumUp nutzt dagegen die **Öffentliche Internet-URL** aus den Einstellungen.                                                                         |
-| `ATTRACCESS_FRONTEND_URL`        | –        | Nur, wenn die Webseiten auf einem eigenen Server liegen. Ebenfalls eine freigegebene Website und das Ziel nach dem Abmelden mit SSO.                                                                                                            |
-| `ATTRACCESS_TRUSTED_ORIGINS`     | –        | Weitere [freigegebene Websites](settings/security.md#freigegebene-websites), durch Kommas getrennt, z. B. `https://portal.example.com`. Keine Platzhalter, keine Pfade.                                                                         |
-| `TRUST_PROXY`                    | –        | Wie viele Reverse Proxies vor Attraccess stehen: `1` für einen (nginx, Traefik, Caddy), `2` für ein CDN und einen Proxy. Oder eine Liste ihrer Adressen. Siehe [Reverse Proxies](settings/security.md#reverse-proxies-und-die-echte-client-ip). |
-| `PORT`                           | `3000`   | Der Port, auf dem Attraccess im Container lauscht                                                                                                                                                                                               |
-| `TZ`                             | –        | Ihre Zeitzone, z. B. `Europe/Berlin`: für E-Mails, Reservierungen, die Uhren der Reader und Plugin-Updates. Ohne sie nutzt das Image UTC.                                                                                                       |
-| `MCP_OAUTH_CLIENTS`              | –        | Feste Programme, die [KI-Assistenten](developer/mcp.md) verbinden dürfen, als JSON-Liste. Selten nötig; die meisten Programme registrieren sich selbst.                                                                                         |
+## In die Einstellungen umgezogen
 
-> [!WARNING]
-> Setzen Sie hinter einem Reverse Proxy immer `TRUST_PROXY`. Ohne die Variable scheinen alle Personen, Reader und PCs von derselben Adresse zu kommen und teilen sich die Grenzen für Anmeldungen, [Kopplung](attractap/pairing.md) und [Companions](devices/companion.md). Geben Sie nicht mehr Proxys an, als es gibt, sonst können Besucher ihre Adresse fälschen.
+Diese Variablen gibt es nicht mehr. Solange eine davon gesetzt ist, startet Attraccess nicht und nennt alle in einer Meldung, siehe [Weniger Umgebungsvariablen](installation/updating.md#weniger-umgebungsvariablen). Eine bestehende Installation übernimmt die Werte beim ersten Start mit der neuen Version in die Einstellungen.
+
+| Frühere Variable                            | Wo Sie sie jetzt finden                                                                                                  |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `AUTH_SESSION_SECRET`                       | Ersetzt durch das [Hauptgeheimnis](settings/security.md#hauptgeheimnis), das Attraccess selbst anlegt                    |
+| `ATTRACCESS_URL`                            | **Einstellungen → Allgemein**, **Anwendungs-URL**                                                                        |
+| `ATTRACCESS_PUBLIC_INTERNET_URL`            | **Einstellungen → Allgemein**, **Öffentliche Internet-URL**                                                              |
+| `ATTRACCESS_FRONTEND_URL`                   | **Einstellungen → Allgemein**, [separate Adresse der Weboberfläche](settings/overview.md#adresse-uploads-und-bild-cache) |
+| `MAX_FILE_SIZE_BYTES`, `CACHE_MAX_AGE_DAYS` | **Einstellungen → Allgemein**, [Upload-Größe und Bild-Cache](settings/overview.md#adresse-uploads-und-bild-cache)        |
+| `ATTRACCESS_TRUSTED_ORIGINS`                | **Einstellungen → Sicherheit**, [zugelassene Websites](settings/security.md#zugelassene-websites)                        |
+| `TRUST_PROXY`                               | **Einstellungen → Sicherheit**, [vertrauenswürdige Proxys](settings/security.md#reverse-proxies-und-die-echte-client-ip) |
+| `SESSION_COOKIE_MAX_AGE`                    | **Einstellungen → Sicherheit**, [Gültigkeit des Anmelde-Cookies](settings/security.md#sitzungskonfiguration)             |
+| `MCP_OAUTH_CLIENTS`                         | **Einstellungen → Sicherheit**, [MCP-Clients](developer/mcp.md#statische-clients)                                        |
+
+## Netzwerk und Zeit
+
+| Variable | Standard | Beschreibung                                                                                                                              |
+| -------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`   | `3000`   | Der Port, auf dem Attraccess im Container lauscht                                                                                         |
+| `TZ`     | –        | Ihre Zeitzone, z. B. `Europe/Berlin`: für E-Mails, Reservierungen, die Uhren der Reader und Plugin-Updates. Ohne sie nutzt das Image UTC. |
 
 ## Datenbank
 
@@ -61,32 +68,14 @@ Attraccess speichert seine Daten in PostgreSQL. Die [Docker-Compose-Datei](insta
 
 ### PostgreSQL auf balena
 
-Der Stack bringt das Platzhalter-Passwort `change-me` mit. **Ersetzen Sie es vor dem ersten Start**: Später wirkt eine Änderung der Variable auf eine bestehende Datenbank nicht mehr.
-
-Setzen Sie beide als Gerätevariablen, mit demselben Passwort:
-
-| Variable            | Wert                                                                 |
-| ------------------- | -------------------------------------------------------------------- |
-| `POSTGRES_PASSWORD` | Nur Buchstaben und Ziffern, z. B. aus `openssl rand -hex 24`         |
-| `DATABASE_URL`      | `postgres://attraccess:<dasselbe Passwort>@postgres:5432/attraccess` |
-
-So ändern Sie das Passwort später:
-
-1. Öffnen Sie in balenaCloud ein Terminal des Dienstes `postgres` (oder `balena ssh <geräte-uuid> postgres`) und führen Sie aus:
-
-   ```bash
-   psql -U attraccess -d attraccess -c "ALTER USER attraccess WITH PASSWORD '<neues Passwort>'"
-   ```
-
-2. Setzen Sie `POSTGRES_PASSWORD` und `DATABASE_URL` auf das neue Passwort.
+Das Datenbankpasswort erzeugt das Gerät selbst und gibt es an jeden Dienst weiter, der es braucht. Sie müssen nichts setzen. Die optionalen Variablen `POSTGRES_PASSWORD` und `DATABASE_URL` ersetzen es. Siehe [balena-Gerät einrichten](installation/balena-setup.md).
 
 ## Speicher
 
-| Variable              | Standard       | Beschreibung                                                        |
-| --------------------- | -------------- | ------------------------------------------------------------------- |
-| `STORAGE_ROOT`        | `/app/storage` | Ordner für Bilder, Dokumente und Plugins. Ohne Docker: `./storage`. |
-| `MAX_FILE_SIZE_BYTES` | `10485760`     | Größte Datei, die hochgeladen werden kann, in Bytes (10 MB)         |
-| `CACHE_MAX_AGE_DAYS`  | `7`            | Wie viele Tage verkleinerte Bilder aufgehoben werden                |
+| Variable          | Standard                 | Beschreibung                                                                                                                                                                                                                                                                                                      |
+| ----------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `STORAGE_ROOT`    | `/app/storage`           | Ordner für Bilder, Dokumente, Plugins und das Hauptgeheimnis. Ohne Docker: `./storage`.                                                                                                                                                                                                                           |
+| `MAIN_SECRET_DIR` | `<STORAGE_ROOT>/secrets` | Ordner mit dem [Hauptgeheimnis](settings/security.md#hauptgeheimnis). Nur nötig, um es getrennt von den anderen Dateien aufzubewahren. Er muss dauerhaft bestehen, für Attraccess beschreibbar sein (Benutzer `10001` im Docker-Image), zu Ihrem Backup gehören und von allen Instanzen gemeinsam genutzt werden. |
 
 ## API-Anwendungslogs
 
@@ -102,13 +91,13 @@ Die Konsole lesen Sie mit `docker compose logs -f attraccess`. Eine Protokolldat
 
 | Variable                   | Standard            | Beschreibung                                                                                                                                                                                              |
 | -------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SESSION_COOKIE_MAX_AGE`   | `604800000`         | Wie lange jemand angemeldet bleibt, in Millisekunden (7 Tage)                                                                                                                                             |
 | `VALKEY_URL`               | –                   | Adresse eines Valkey- oder Redis-Servers für Sitzungen, z. B. `redis://valkey:6379` (`rediss://` mit Verschlüsselung). Ohne sie liegen Sitzungen in der Datenbank. Coolify und balena setzen sie für Sie. |
 | `ATTRACCESS_INSTANCE_NAME` | `<hostname>:<PORT>` | Name dieser Instanz, verwendet mit `VALKEY_URL` und in [MQTT-Client-IDs](mqtt/server-setup.md#client-id). Jede Instanz braucht einen eigenen, der nach einem Neustart gleich bleibt. Kein `\|` darin.     |
 
 Die meisten Installationen betreiben Attraccess einmal und brauchen nichts davon. Wenn Sie **mehrere Instanzen** hinter einem Load Balancer betreiben:
 
 - Alle brauchen `VALKEY_URL` mit demselben Server. Verwenden Sie einen einzelnen Valkey-Server oder einen mit Sentinel, keinen Cluster.
+- Alle müssen den Speicherordner gemeinsam nutzen, der das Hauptgeheimnis enthält.
 - Halten Sie Valkey in einem privaten Netzwerk und geben Sie ihm ein Passwort. Darüber laufen Befehle an die Reader.
 - Starten Sie beim Update alle Instanzen zusammen neu.
 
@@ -157,27 +146,27 @@ Attraccess kann neue Passwörter mit [bekannten Datenlecks](settings/security.md
 
 ## Matter-Sidecar
 
-Nur für das [Matter-Plugin](plugins/matter/overview.md). So richten Sie ihn ein: [Docker Compose](installation/docker-compose.md#matter-sidecar) und die [Betriebsanleitung](plugins/matter/operator.md#von-der-installation-vorgegeben). Bei Coolify ist nichts zu setzen.
+Nur für das [Matter-Plugin](plugins/matter/overview.md). So richten Sie ihn ein: [Docker Compose](installation/docker-compose.md#matter-sidecar) und die [Betriebsanleitung](plugins/matter/operator.md#von-der-installation-vorgegeben). Bei Coolify und balena ist nichts zu setzen.
 
-| Variable                         | Standard                                   | Beschreibung                                                                                            |
-| -------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
-| `MATTER_SIDECAR_AUTH_TOKEN`      | –                                          | Das gemeinsame Token, aus `openssl rand -base64 48`. Setzen Sie es auf balena für alle Dienste.         |
-| `MATTER_SIDECAR_AUTH_TOKEN_FILE` | –                                          | Stattdessen eine Datei mit dem Token                                                                    |
-| `MATTER_SIDECAR_URL`             | –                                          | Adresse des Sidecars, z. B. `https://host.docker.internal:8581`. Die mitgelieferten Dateien setzen sie. |
-| `MATTER_SIDECAR_PORT`            | `8581`                                     | Port des Sidecars. Ändern Sie auf balena auch `MATTER_SIDECAR_URL`.                                     |
-| `MATTER_SIDECAR_CA_FILE`         | –                                          | CA-Datei (PEM), nur wenn der Sidecar ein eigenes Zertifikat von Ihnen hat                               |
-| `MATTER_SIDECAR_IMAGE`           | `ghcr.io/attraccess/matter-sidecar:latest` | Image des Sidecars; `:next` mit einem Nightly-Attraccess                                                |
+| Variable                         | Standard                                   | Beschreibung                                                                                                              |
+| -------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| `MATTER_SIDECAR_AUTH_TOKEN`      | –                                          | Das gemeinsame Token, aus `openssl rand -base64 48`. Auf balena erzeugt es das Gerät; die Variable ersetzt es bei Bedarf. |
+| `MATTER_SIDECAR_AUTH_TOKEN_FILE` | –                                          | Stattdessen eine Datei mit dem Token                                                                                      |
+| `MATTER_SIDECAR_URL`             | –                                          | Adresse des Sidecars, z. B. `https://host.docker.internal:8581`. Die mitgelieferten Dateien setzen sie.                   |
+| `MATTER_SIDECAR_PORT`            | `8581`                                     | Port des Sidecars. Ändern Sie auf balena auch `MATTER_SIDECAR_URL`.                                                       |
+| `MATTER_SIDECAR_CA_FILE`         | –                                          | CA-Datei (PEM), nur wenn der Sidecar ein eigenes Zertifikat von Ihnen hat                                                 |
+| `MATTER_SIDECAR_IMAGE`           | `ghcr.io/attraccess/matter-sidecar:latest` | Image des Sidecars; `:next` mit einem Nightly-Attraccess                                                                  |
 
 ## Monitoring
 
 Für [Prometheus und Grafana](monitoring/prometheus-grafana.md).
 
-| Variable                                       | Standard         | Beschreibung                                                                                               |
-| ---------------------------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------- |
-| `PROMETHEUS_METRICS_API_KEY`                   | –                | Der Schlüssel aus **Einstellungen → Überwachung**                                                          |
-| `PUSHOVER_API_TOKEN`, `PUSHOVER_USER_KEY`      | –                | Beide gesetzt: Grafana schickt Alarme auf Ihr Handy                                                        |
-| `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD` | `admin`, `admin` | Erste Anmeldung bei Grafana (Coolify). Auf balena: `GF_SECURITY_ADMIN_USER`, `GF_SECURITY_ADMIN_PASSWORD`. |
-| `PROMETHEUS_RETENTION`                         | `30d`            | Wie lange die Zahlen aufgehoben werden (Coolify)                                                           |
+| Variable                                       | Standard         | Beschreibung                                                                                                                          |
+| ---------------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `PROMETHEUS_METRICS_API_KEY`                   | –                | Der Schlüssel aus **Einstellungen → Überwachung**                                                                                     |
+| `PUSHOVER_API_TOKEN`, `PUSHOVER_USER_KEY`      | –                | Beide gesetzt: Grafana schickt Alarme auf Ihr Handy                                                                                   |
+| `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD` | `admin`, `admin` | Erste Anmeldung bei Grafana (Coolify). Auf balena [erzeugt das Gerät das Passwort](installation/balena-setup.md#passwörter-anzeigen). |
+| `PROMETHEUS_RETENTION`                         | `30d`            | Wie lange die Zahlen aufgehoben werden (Coolify)                                                                                      |
 
 ## Backup-Sidecar (balena)
 
@@ -212,25 +201,29 @@ Für [`coolify.docker-compose.yml`](installation/overview.md#coolify), zusätzli
 | `RABBITMQ_MQTT_WS_PORT` | `15675`                        | Port für MQTT über WebSocket                                                                                     |
 | `RABBITMQ_AMQP_PORT`    | `5672`                         | Port für AMQP                                                                                                    |
 
-Nur `TZ`, `LOG_LEVELS`, `ATTRACCESS_PUBLIC_INTERNET_URL`, `LICENSE_SERVER_ENABLED` und `TELEMETRY_ENABLED` werden von selbst an Attraccess weitergegeben. Für jede andere Variable dieser Seite ergänzen Sie unter `environment:` des Dienstes `attraccess` eine Zeile.
+Nur `TZ`, `LOG_LEVELS`, `LICENSE_SERVER_ENABLED` und `TELEMETRY_ENABLED` werden von selbst an Attraccess weitergegeben. Für jede andere Variable dieser Seite ergänzen Sie unter `environment:` des Dienstes `attraccess` eine Zeile.
 
 ## balena
 
-| Variable                                                      | Standard             | Beschreibung                                                                                                                                       |
-| ------------------------------------------------------------- | -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `MY_BALENA_API_TOKEN`                                         | –                    | Damit können Sie [das Gerät in Attraccess neu starten oder herunterfahren](installation/overview.md#das-gerät-neu-starten-oder-herunterfahren)     |
-| `CONFIG_UI_PASSWORD`                                          | –                    | Passwort der Seite für DNS- und Prometheus-Einstellungen auf Port 5380 des Geräts, mindestens 12 Zeichen. Ohne Passwort startet diese Seite nicht. |
-| `CONFIG_UI_USERNAME`                                          | `admin`              | Benutzername dieser Seite                                                                                                                          |
-| `CONFIG_UI_ALLOW_WEAK_PASSWORD`                               | –                    | `true` erlaubt ein kürzeres Passwort. Nicht empfohlen.                                                                                             |
-| `DNS_SERVER_ENABLED`                                          | `false`              | `true`: Das Gerät beantwortet DNS-Anfragen in Ihrem Netzwerk                                                                                       |
-| `DNS_UPSTREAM_1`, `DNS_UPSTREAM_2`                            | `1.1.1.1`, `8.8.8.8` | Wo es alle anderen Namen nachfragt                                                                                                                 |
-| `DNS_LOCAL_DOMAIN`                                            | –                    | Domain Ihres lokalen Netzwerks                                                                                                                     |
-| `DNS_LISTEN_ADDRESS`                                          | –                    | Adresse des Geräts, auf der es antwortet                                                                                                           |
-| `DNS_LOG_QUERIES`                                             | `false`              | `true` schreibt jede Anfrage ins Protokoll                                                                                                         |
-| `HETZNER_DNS_UPDATER_ENABLED`                                 | –                    | `true`: hält einen DNS-Eintrag bei Hetzner auf der lokalen Adresse des Geräts                                                                      |
-| `HETZNER_API_TOKEN`, `HETZNER_ZONE_ID`, `HETZNER_RECORD_NAME` | –                    | Zugang, Zone und Name dieses Eintrags                                                                                                              |
-| `HETZNER_TTL`                                                 | `60`                 | Wie lange andere sich den Eintrag merken dürfen, in Sekunden                                                                                       |
-| `HETZNER_FORCE_IP`                                            | –                    | Eine feste Adresse statt der gefundenen                                                                                                            |
+Ein neues Gerät braucht nur `ATTRACCESS_BASE_DOMAIN` und die [Backup-Einstellungen](#backup-sidecar-balena). Alle Variablen mit ihrer Bedeutung, auch für eigene Passwörter: [balena-Gerät einrichten](installation/balena-setup.md#variablen).
+
+| Variable                                  | Standard             | Beschreibung                                                                                                                                      |
+| ----------------------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ATTRACCESS_BASE_DOMAIN`                  | –                    | **Pflicht für ein neues Gerät.** Die Adresse von Attraccess, z. B. `makerspace.example.org`. Die Werkzeuge erhalten Adressen darunter.            |
+| `MY_BALENA_API_TOKEN`                     | –                    | Damit können Sie [das Gerät in Attraccess neu starten oder herunterfahren](installation/overview.md#das-gerät-neu-starten-oder-herunterfahren)    |
+| `CONFIG_UI_PASSWORD`                      | vom Gerät erzeugt    | Ein eigenes Passwort für die Seite mit DNS- und Prometheus-Einstellungen auf Port 5380 des Geräts, mindestens 12 Zeichen                          |
+| `CONFIG_UI_USERNAME`                      | `admin`              | Benutzername dieser Seite                                                                                                                         |
+| `CONFIG_UI_ALLOW_WEAK_PASSWORD`           | –                    | `true` erlaubt ein kürzeres Passwort. Nicht empfohlen.                                                                                            |
+| `DNS_SERVER_ENABLED`                      | `false`              | `true`: Das Gerät beantwortet DNS-Anfragen in Ihrem Netzwerk                                                                                      |
+| `DNS_UPSTREAM_1`, `DNS_UPSTREAM_2`        | `1.1.1.1`, `8.8.8.8` | Wo es alle anderen Namen nachfragt                                                                                                                |
+| `DNS_LOCAL_DOMAIN`                        | die Basisdomain      | Domain Ihres lokalen Netzwerks                                                                                                                    |
+| `DNS_LISTEN_ADDRESS`                      | –                    | Adresse des Geräts, auf der es antwortet                                                                                                          |
+| `DNS_LOG_QUERIES`                         | `false`              | `true` schreibt jede Anfrage ins Protokoll                                                                                                        |
+| `HETZNER_DNS_UPDATER_ENABLED`             | `false`              | `true`: hält die DNS-Einträge bei Hetzner auf der lokalen Adresse des Geräts                                                                      |
+| `HETZNER_API_TOKEN`                       | –                    | Token der Hetzner Console, für die DNS-Einträge und das [Zertifikat](installation/balena-setup.md#mit-hetzner). Die Zone findet das Gerät selbst. |
+| `HETZNER_RECORD_NAME`                     | die Basisdomain      | Ein anderer Name für die DNS-Einträge                                                                                                             |
+| `HETZNER_TTL`, `HETZNER_INTERVAL_SECONDS` | `60`, `900`          | Wie lange andere sich die Einträge merken dürfen und wie oft sie geprüft werden, in Sekunden                                                      |
+| `HETZNER_FORCE_IP`                        | –                    | Eine feste Adresse statt der gefundenen                                                                                                           |
 
 ## Statische Dateien
 

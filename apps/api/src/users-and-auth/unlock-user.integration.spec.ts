@@ -11,8 +11,7 @@ import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { AuditModule } from '../audit/audit.module';
 import { SecurityModule } from '../common/security/security.module';
-import appConfiguration, { AppConfigType } from '../config/app.config';
-import sessionConfig from '../config/session.config';
+import appConfiguration from '../config/app.config';
 import storageConfigObject from '../config/storage.config';
 import valkeyConfig from '../config/valkey.config';
 import { configureBootstrapHttp } from '../main.bootstrap';
@@ -21,8 +20,6 @@ import { ValkeyModule } from '../valkey/valkey.module';
 import { AuthService } from './auth/auth.service';
 import { RbacService } from './rbac/rbac.service';
 import { UsersAndAuthModule } from './users-and-auth.module';
-
-process.env.AUTH_SESSION_SECRET ??= 'unlock-user-spec-session-secret-0123456789';
 
 jest.setTimeout(60_000);
 
@@ -64,7 +61,7 @@ describe('unlocking a user', () => {
     const moduleRef = await Test.createTestingModule({
       imports: [
         ConfigModule.forRoot({
-          load: [appConfiguration, storageConfigObject, sessionConfig, valkeyConfig],
+          load: [appConfiguration, storageConfigObject, valkeyConfig],
           isGlobal: true,
         }),
         EventEmitterModule.forRoot(),
@@ -78,7 +75,7 @@ describe('unlocking a user', () => {
       ],
     }).compile();
     app = moduleRef.createNestApplication<NestExpressApplication>({ logger: false });
-    configureBootstrapHttp(app, {} as AppConfigType, new Logger('Bootstrap'));
+    configureBootstrapHttp(app);
     // The validation of the real API (configureBootstrapApi), without its global prefix.
     app.useGlobalPipes(
       new ValidationPipe({ whitelist: true, transform: true, transformOptions: { enableImplicitConversion: true } }),

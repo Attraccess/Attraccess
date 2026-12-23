@@ -79,12 +79,12 @@ Dieser Teil ist für die Person, die den Server betreibt.
 
 ### Datensicherung
 
-**Sichern Sie die Datenbank und `AUTH_SESSION_SECRET` immer zusammen.** Mit diesem Geheimnis sind die Schlüssel Ihrer Installation verschlüsselt. Geht es verloren oder ändern Sie es, muss jeder Reader neu gekoppelt werden. Wie Sie es ohne diese Folge ändern: [Sicherheitseinstellungen](settings/security.md).
+**Sichern Sie die Datenbank und den Speicherordner immer zusammen.** Die Schlüssel Ihrer Installation sind mit einem Schlüssel aus dem [Hauptgeheimnis](settings/security.md#hauptgeheimnis) verschlüsselt, das im Speicherordner liegt. Geht es verloren, muss jeder Reader neu gekoppelt werden. [Ändern Sie das Hauptgeheimnis](settings/security.md#hauptgeheimnis-ändern), bleiben die Reader gekoppelt.
 
 ### Reverse-Proxys
 
 - Der Proxy muss WebSocket-Verbindungen **samt dem Header `Sec-WebSocket-Protocol`** in beide Richtungen durchreichen. Sonst meldet der Reader **Sichere Verbindung fehlgeschlagen. Server oder Proxy prüfen.**
-- Setzen Sie [`TRUST_PROXY`](installation/environment-variables.md). Kopplungsversuche sind pro Adresse begrenzt, und ohne diese Einstellung zählen alle Reader als einer.
+- Stellen Sie unter **Einstellungen → Sicherheit** die [vertrauenswürdigen Proxys](settings/security.md#reverse-proxies-und-die-echte-client-ip) ein. Kopplungsversuche sind pro Adresse begrenzt, und ohne diese Einstellung zählen alle Reader als einer.
 
 ### Mehrere Server-Instanzen
 

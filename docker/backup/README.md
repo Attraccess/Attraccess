@@ -2,8 +2,9 @@
 
 Scheduled [restic](https://restic.net) backups for the balena stack (`docker-compose.balena.yml`, service `backup`).
 Each run dumps the PostgreSQL database (`pg_dump -Fc`), then uploads the dump and the volumes of the stack
-(proxy data and certificates, `attraccess-storage`, webhook-site, rabbitmq, zigbee2mqtt, prometheus, grafana,
-config-ui) to an encrypted restic repository and prunes old snapshots.
+(proxy data and certificates, `attraccess-storage`, `main-secret`, webhook-site, rabbitmq, zigbee2mqtt, prometheus,
+grafana, config-ui) to an encrypted restic repository and prunes old snapshots. `main-secret` holds the secret that the stored
+credentials of the database are encrypted with: a dump without it is not a complete backup.
 
 On start (`run`) the container checks only its settings, not the repository, so it also starts while the target cannot
 be reached (internet down at boot). Then it writes `enabled` to `/var/lib/backup-status/status` (volume
@@ -111,8 +112,9 @@ Name the snapshot explicitly (`attraccess-backup snapshots` lists them) rather t
 freshly set-up, empty stack is also a snapshot, and it becomes `latest`.
 
 Restoring onto a new device: bring up the stack with the same `BACKUP_REPOSITORY`, `BACKUP_PASSWORD` and `BACKUP_HOST`
-(if you set one), stop the
-other services and run `restore --force <snapshot-id>` (the first start already created the empty tables). Do it
+(if you set one) and the other device variables of the old device, stop the
+other services and run `restore --force <snapshot-id>` (the first start already created the empty tables). Then restart
+**all** services, so that the setup service applies the passwords that belong to the restored main secret. Do it
 **before** the first scheduled backup of the new device (by default at 03:00); if one already ran, pick the snapshot
 of the old device from `attraccess-backup snapshots` by its time.
 

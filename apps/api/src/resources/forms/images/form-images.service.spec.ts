@@ -1,3 +1,4 @@
+import { SERVER_SETTINGS_DEFAULTS, useServerSettings } from '../../../settings/server-settings';
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import * as path from 'path';
 import sharp from 'sharp';
@@ -17,6 +18,8 @@ import { MAX_UNATTACHED_IMAGES_PER_USER } from './form-images.service';
 const where = { resourceId: RESOURCE_ID, action: ResourceFormAction.START, formId: FORM_ID, fieldId: FIELD_ID };
 
 describe('FormImagesService', () => {
+  afterEach(() => useServerSettings(SERVER_SETTINGS_DEFAULTS));
+
   describe('upload', () => {
     it('stores a processed JPEG under the private directory and returns id and size', async () => {
       const { images, store, root, cdnRoot } = createImageServices();
@@ -62,6 +65,7 @@ describe('FormImagesService', () => {
       await expect(images.upload(await jpegUpload({ mimetype: 'image/gif' }), where, USER_ID)).rejects.toBeInstanceOf(
         BadRequestException,
       );
+      useServerSettings({ ...SERVER_SETTINGS_DEFAULTS, maxFileSizeBytes: 1024 * 1024 });
       await expect(images.upload(await jpegUpload({ size: 1024 * 1024 + 1 }), where, USER_ID)).rejects.toBeInstanceOf(
         BadRequestException,
       );

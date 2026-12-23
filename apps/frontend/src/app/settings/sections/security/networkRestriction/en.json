@@ -23,10 +23,10 @@
   },
   "source": {
     "label": "Address source",
-    "hint": "Behind a reverse proxy, set TRUST_PROXY (client address) or let the proxy send a header.",
+    "hint": "Behind a reverse proxy, enter it under \"Trusted proxies\" on this page (client address) or let the proxy send a header.",
     "client": {
       "label": "Client address",
-      "description": "The address the server resolves for the request. Honours TRUST_PROXY."
+      "description": "The address the server resolves for the request. Takes the trusted proxies on this page into account."
     },
     "header": {
       "label": "Request header",

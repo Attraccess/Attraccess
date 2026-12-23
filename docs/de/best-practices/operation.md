@@ -15,7 +15,7 @@ Fallen Server oder Netzwerk aus, kann niemand mehr über Attraccess eine Maschin
 ## Backups
 
 - Lassen Sie das [Backup](installation/backup-restore.md) jede Nacht von selbst laufen, und kopieren Sie es in ein anderes Gebäude oder einen Cloud-Speicher.
-- Bewahren Sie `AUTH_SESSION_SECRET` dazu auf. Ohne diesen Schlüssel sind alle Karten, Reader und Gerätepasswörter im Backup verloren.
+- Sichern Sie den Speicherordner mit. Er enthält das [Hauptgeheimnis](settings/security.md#hauptgeheimnis): Ohne es sind alle Karten, Reader und Gerätepasswörter im Backup verloren.
 - **Stellen Sie es einmal wieder her**, auf einem Ersatzcomputer. Ein Backup, das niemand ausprobiert hat, ist nur eine Hoffnung.
 
 ## Updates

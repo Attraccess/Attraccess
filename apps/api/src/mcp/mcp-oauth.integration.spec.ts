@@ -1,3 +1,4 @@
+import { ServerSettingsService } from '../settings/server-settings.service';
 import { createHash, randomBytes } from 'node:crypto';
 import { TokenHashService } from '../encryption/token-hash.service';
 import { McpOAuthGrant } from '@attraccess/database-entities';
@@ -541,14 +542,12 @@ describe('MCP OAuth (real application)', () => {
       expect(await t.db.query(`SELECT id FROM mcp_oauth_grant WHERE "userId" = $1`, [user.id])).toEqual([]);
     });
 
-    it('serves a client from MCP_OAUTH_CLIENTS and ends its grants once the operator removes it', async () => {
-      const oauth = t.app.get(McpOAuthService);
-      const staticClients = oauth['staticClients'];
-      staticClients.set('inspector', {
-        clientId: 'inspector',
-        clientName: 'Inspector',
-        redirectUris: [REDIRECT],
-        isStatic: true,
+    it('serves a pre-registered client and ends its grants once the operator removes it', async () => {
+      const settings = t.app.get(ServerSettingsService);
+      await settings.update({
+        mcpOauthClients: JSON.stringify([
+          { client_id: 'inspector', client_name: 'Inspector', redirect_uris: [REDIRECT] },
+        ]),
       });
       try {
         const user = await t.createUser(ADMIN_PERMISSIONS);
@@ -567,7 +566,7 @@ describe('MCP OAuth (real application)', () => {
         expect(tokens.status).toBe(200);
         expect((await t.callTool(tokens.body.access_token, 'listRoles')).body.result.isError).toBeUndefined();
 
-        staticClients.delete('inspector');
+        await settings.update({ mcpOauthClients: '' });
         const refreshed = await tokenRequest({
           grant_type: 'refresh_token',
           client_id: 'inspector',
@@ -577,7 +576,7 @@ describe('MCP OAuth (real application)', () => {
         expect(refreshed.body.error).toBe('invalid_grant');
         expect((await t.callTool(tokens.body.access_token, 'listRoles')).status).toBe(401);
       } finally {
-        staticClients.delete('inspector');
+        await settings.update({ mcpOauthClients: '' });
       }
     });
   });

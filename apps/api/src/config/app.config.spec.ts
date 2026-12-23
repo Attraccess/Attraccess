@@ -1,5 +1,6 @@
 import { UPGRADE_DOCS_URL } from '../database/backend/database-type';
 import { resolveDatabaseBackend } from '../database/backend';
+import { loadMainSecret } from '../main-secret/main-secret';
 import appConfig, {
   AppEnvSchema,
   DEFAULT_PLUGIN_DIR,
@@ -9,8 +10,7 @@ import appConfig, {
 } from './app.config';
 
 describe('license server configuration', () => {
-  const parse = (env: Record<string, string> = {}) =>
-    AppEnvSchema.parse({ AUTH_SESSION_SECRET: 'test-secret', ...env });
+  const parse = (env: Record<string, string> = {}) => AppEnvSchema.parse({ ...env });
 
   it('is on by default, with the public license server', () => {
     expect(parse()).toMatchObject({
@@ -93,8 +93,7 @@ describe.each(['DISABLE_PLUGINS', 'RESTART_BY_EXIT'] as const)('%s', (name) => {
 });
 
 describe('plugin channel configuration', () => {
-  const parse = (value?: string) =>
-    AppEnvSchema.parse({ AUTH_SESSION_SECRET: 'test-secret', ATTRACCESS_PLUGIN_CHANNEL: value });
+  const parse = (value?: string) => AppEnvSchema.parse({ ATTRACCESS_PLUGIN_CHANNEL: value });
 
   it('defaults to latest, also when blank', () => {
     expect(parse().ATTRACCESS_PLUGIN_CHANNEL).toBe('latest');
@@ -124,7 +123,7 @@ describe('plugin channel configuration', () => {
 
 describe('plugin directory configuration', () => {
   it('defaults PLUGIN_DIR when it is not configured', () => {
-    expect(AppEnvSchema.parse({ AUTH_SESSION_SECRET: 'test-secret' }).PLUGIN_DIR).toBe(resolvePluginDir());
+    expect(AppEnvSchema.parse({}).PLUGIN_DIR).toBe(resolvePluginDir());
   });
 
   it('uses the configured storage root for the default plugin directory', () => {
@@ -136,9 +135,7 @@ describe('plugin directory configuration', () => {
   });
 
   it('preserves an explicitly configured plugin directory', () => {
-    expect(AppEnvSchema.parse({ AUTH_SESSION_SECRET: 'test-secret', PLUGIN_DIR: '/custom/plugins' }).PLUGIN_DIR).toBe(
-      '/custom/plugins',
-    );
+    expect(AppEnvSchema.parse({ PLUGIN_DIR: '/custom/plugins' }).PLUGIN_DIR).toBe('/custom/plugins');
   });
 });
 
@@ -274,27 +271,17 @@ describe('application configuration factory', () => {
     process.env = originalEnv;
     jest.restoreAllMocks();
   });
-  it('resolves legacy URL defaults and constants', () => {
-    process.env = { AUTH_SESSION_SECRET: 'test-secret', VITE_ATTRACCESS_URL: 'https://legacy.example' };
+  it('resolves constants and the main secret from its file, never from the environment', () => {
+    process.env = { STORAGE_ROOT: originalEnv.STORAGE_ROOT, MAIN_SECRET: 'from-the-environment' };
     expect(appConfig()).toMatchObject({
-      ATTRACCESS_URL: 'https://legacy.example',
-      ATTRACCESS_PUBLIC_INTERNET_URL: 'https://legacy.example',
       GLOBAL_PREFIX: 'api',
-      PLUGIN_DIR: DEFAULT_PLUGIN_DIR,
+      PLUGIN_DIR: resolvePluginDir({ STORAGE_ROOT: originalEnv.STORAGE_ROOT }),
+      MAIN_SECRET: loadMainSecret(),
     });
+    expect(loadMainSecret()).toHaveLength(43);
   });
-  it('prefers explicit URLs and surfaces invalid environment values', () => {
-    process.env = {
-      AUTH_SESSION_SECRET: 'test-secret',
-      ATTRACCESS_URL: 'https://api.example',
-      VITE_ATTRACCESS_URL: 'https://unused.example',
-      ATTRACCESS_PUBLIC_INTERNET_URL: 'https://public.example',
-    };
-    expect(appConfig()).toMatchObject({
-      ATTRACCESS_URL: 'https://api.example',
-      ATTRACCESS_PUBLIC_INTERNET_URL: 'https://public.example',
-    });
-    process.env.PORT = 'invalid';
+  it('surfaces invalid environment values', () => {
+    process.env = { PORT: 'invalid' };
     const error = jest.spyOn(console, 'error').mockImplementation(() => undefined);
     expect(() => appConfig()).toThrow();
     expect(error).toHaveBeenCalled();
@@ -331,7 +318,6 @@ describe('DATABASE_TYPE', () => {
     const previous = { ...process.env };
     let consoleError: jest.SpyInstance;
     beforeEach(() => {
-      process.env.AUTH_SESSION_SECRET = 'session-secret-for-test';
       consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
     });
     afterEach(() => {

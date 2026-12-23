@@ -17,7 +17,7 @@ export default class WagoPlugin implements AttraccessFrontendPlugin {
   pluginStore!: PluginStore;
 
   getPluginName(): string {
-    return 'wago-plugin@0.2.2';
+    return 'wago-plugin@0.4.0';
   }
 
   getDependencies(): string[] {

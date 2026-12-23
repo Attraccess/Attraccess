@@ -1,5 +1,4 @@
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
-import { MAX_FILE_SIZE } from '../../../components/imageUpload';
 import type { ImageUploadProblem } from './imageUploadProblem';
 import en from './en.json';
 import de from './de.json';
@@ -29,8 +28,8 @@ export function ImageFieldError({ error, problem, maxImages }: Readonly<ImageFie
         return t('maxReached', { count: maxImages });
       case 'type':
         return t('typeError');
-      case 'size':
-        return t('sizeError', { maxSize: MAX_FILE_SIZE / 1024 / 1024 });
+      case 'refused':
+        return t('refusedError');
       case 'rateLimited':
         return t('rateLimited');
       case 'rejected':

@@ -79,12 +79,12 @@ This part is for the person who runs the server.
 
 ### Backup
 
-**Back up the database and `AUTH_SESSION_SECRET` together.** The keys of your installation are stored encrypted with this secret. If you lose or change it, every reader has to be paired again. How to change it without that: [Security settings](settings/security.md).
+**Back up the database and the storage folder together.** The keys of your installation are stored encrypted with a key from the [main secret](settings/security.md#main-secret), which is in the storage folder. If it is lost, every reader has to be paired again. [Changing the main secret](settings/security.md#changing-the-main-secret) keeps readers paired.
 
 ### Reverse proxies
 
 - The proxy must pass on WebSocket connections **including the `Sec-WebSocket-Protocol` header** in both directions. Otherwise the reader says **Secure connection failed. Check the server or proxy.**
-- Set [`TRUST_PROXY`](installation/environment-variables.md). Attempts to pair are limited per address, and without it all readers count as one.
+- Set the [trusted proxies](settings/security.md#reverse-proxies-and-the-real-client-ip) under **Settings → Security**. Attempts to pair are limited per address, and without it all readers count as one.
 
 ### Several server instances
 

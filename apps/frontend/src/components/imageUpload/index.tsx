@@ -19,8 +19,6 @@ export interface ImageUploadProps extends Omit<HTMLAttributes<HTMLDivElement>, '
 
 export const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 
-export const MAX_FILE_SIZE = 10 * 1024 * 1024;
-
 export function ImageUpload({
   id,
   label,
@@ -84,13 +82,14 @@ export function ImageUpload({
         return false;
       }
 
-      // Check file size
-      const effectiveMax = autoScale?.maxBytes ?? MAX_FILE_SIZE;
-      if (file.size > effectiveMax) {
+      // Only a limit the caller sets: the server's own is a setting only administrators can read, so the server
+      // refuses a file that is too large for it.
+      const maxBytes = autoScale?.maxBytes;
+      if (maxBytes !== undefined && file.size > maxBytes) {
         error({
           title: t('fileTooLarge'),
           description: t('fileTooLargeDescription', {
-            maxSize: Math.round((effectiveMax / 1024 / 1024) * 10) / 10,
+            maxSize: Math.round((maxBytes / 1024 / 1024) * 10) / 10,
           }),
         });
         return false;
@@ -116,39 +115,36 @@ export function ImageUpload({
     [autoScale, hasAllowedType, validateFile],
   );
 
-  const handleFileChange = useCallback(
-    async (e: React.ChangeEvent<HTMLInputElement>) => {
-      const originalFile = e.target.files?.[0] || null;
-      if (!originalFile) {
-        setSelectedFile(null);
-        setPreviewUrl(null);
-        onChange(null);
-        return;
-      }
-
+  /**
+   * A file that cannot be used changes nothing: the image shown before stays the choice. `onChange(null)` would ask the
+   * owner to remove the current image.
+   */
+  const chooseFile = useCallback(
+    async (originalFile: File): Promise<void> => {
       try {
         const processed = await acceptFile(originalFile);
-        if (!processed) {
-          e.target.value = '';
-          setSelectedFile(null);
-          setPreviewUrl(null);
-          onChange(null);
+        if (processed) {
+          setSelectedFile(processed);
+          setPreviewUrl(URL.createObjectURL(processed));
+          onChange(processed);
           return;
         }
-
-        setSelectedFile(processed);
-        const url = URL.createObjectURL(processed);
-        setPreviewUrl(url);
-        onChange(processed);
       } catch (err) {
         console.error('Image processing failed', err);
-        e.target.value = '';
-        setSelectedFile(null);
-        setPreviewUrl(null);
-        onChange(null);
+        error({ title: t('unreadable'), description: t('unreadableDescription') });
       }
+      // Or choosing the same file again fires no change event.
+      if (fileInputRef.current) fileInputRef.current.value = '';
     },
-    [onChange, acceptFile],
+    [onChange, acceptFile, error, t],
+  );
+
+  const handleFileChange = useCallback(
+    async (e: React.ChangeEvent<HTMLInputElement>) => {
+      const originalFile = e.target.files?.[0];
+      if (originalFile) await chooseFile(originalFile);
+    },
+    [chooseFile],
   );
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
@@ -167,29 +163,9 @@ export function ImageUpload({
       setIsDragActive(false);
 
       const originalFile = e.dataTransfer.files[0];
-      if (!originalFile) return;
-
-      try {
-        const processed = await acceptFile(originalFile);
-        if (!processed) {
-          setSelectedFile(null);
-          setPreviewUrl(null);
-          onChange(null);
-          return;
-        }
-
-        setSelectedFile(processed);
-        const url = URL.createObjectURL(processed);
-        setPreviewUrl(url);
-        onChange(processed);
-      } catch (err) {
-        console.error('Image processing failed', err);
-        setSelectedFile(null);
-        setPreviewUrl(null);
-        onChange(null);
-      }
+      if (originalFile) await chooseFile(originalFile);
     },
-    [onChange, acceptFile],
+    [chooseFile],
   );
 
   const handleRemoveFile = useCallback(() => {
@@ -233,9 +209,7 @@ export function ImageUpload({
           <div className="text-center">
             <ImageIcon className="mx-auto h-12 w-12 text-gray-400" />
             <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">{t('dragAndDrop')}</p>
-            <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">
-              {t('acceptedFormats', { maxSize: (autoScale?.maxBytes ?? MAX_FILE_SIZE) / 1024 / 1024 })}
-            </p>
+            <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">{t('acceptedFormats')}</p>
           </div>
         )}
 

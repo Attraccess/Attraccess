@@ -23,6 +23,7 @@ class ExemptRoutes {
 const approved = new Set(['https://app.example']);
 const approvedOrigins = {
   isApproved: jest.fn(async (origin?: string, _request?: unknown) => Boolean(origin && approved.has(origin))),
+  isSetupPage: jest.fn(async (_origin: string, _request: unknown) => false),
   servedOrigin: jest.fn(() => 'https://app.example'),
 };
 const guard = new CrossSiteWriteGuard(new Reflector(), approvedOrigins as unknown as ApprovedOriginsService);
@@ -80,6 +81,13 @@ describe('CrossSiteWriteGuard', () => {
 
   it('allows curl-style sign-in with no browser headers', async () => {
     await expect(run({})).resolves.toBe(true);
+  });
+
+  it('lets the page of a server without users through (first-time setup behind an HTTPS proxy)', async () => {
+    approvedOrigins.isSetupPage.mockResolvedValueOnce(true);
+    await expect(run({ headers: { origin: sibling } })).resolves.toBe(true);
+    expect(approvedOrigins.isSetupPage).toHaveBeenCalledWith(sibling, expect.objectContaining({ path: '/api/x' }));
+    await expect(run({ headers: { origin: sibling } })).rejects.toBeInstanceOf(ForbiddenException);
   });
 
   it('does not affect bearer tokens, with or without an Origin', async () => {

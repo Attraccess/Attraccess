@@ -32,18 +32,31 @@ it('previews selected files, releases the object URL and removes existing images
   expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:preview');
   view.unmount();
 });
-it('rejects unsupported types and oversized images and handles empty selection', async () => {
+it('rejects unsupported types and handles empty selection', async () => {
   const change = vi.fn();
   render(<ImageUpload id="photo" label="Photo" onChange={change} />);
   const input = screen.getByLabelText('Photo');
   fireEvent.change(input, { target: { files: [new File(['text'], 'file.txt', { type: 'text/plain' })] } });
   await waitFor(() => expect(mocks.error).toHaveBeenCalledWith(expect.objectContaining({ title: 'invalidFileType' })));
+  fireEvent.change(input, { target: { files: [] } });
+  // `null` would ask the owner to remove the current image.
+  expect(change).not.toHaveBeenCalled();
+});
+it('leaves the size limit to the server unless the caller sets one', async () => {
+  const change = vi.fn();
   const huge = new File(['image'], 'large.png', { type: 'image/png' });
   Object.defineProperty(huge, 'size', { value: 11 * 1024 * 1024 });
-  fireEvent.change(input, { target: { files: [huge] } });
+  const view = render(<ImageUpload id="photo" label="Photo" onChange={change} />);
+  fireEvent.change(screen.getByLabelText('Photo'), { target: { files: [huge] } });
+  await waitFor(() => expect(change).toHaveBeenCalledWith(huge));
+  expect(mocks.error).not.toHaveBeenCalled();
+  view.unmount();
+
+  mocks.process.mockResolvedValue(huge);
+  render(<ImageUpload id="photo" label="Photo" onChange={change} autoScale={{ maxBytes: 1000 }} />);
+  fireEvent.change(screen.getByLabelText('Photo'), { target: { files: [huge] } });
   await waitFor(() => expect(mocks.error).toHaveBeenCalledWith(expect.objectContaining({ title: 'fileTooLarge' })));
-  fireEvent.change(input, { target: { files: [] } });
-  expect(change).toHaveBeenLastCalledWith(null);
+  expect(change).toHaveBeenCalledTimes(1);
 });
 it('scales dropped images and handles drag state and empty drops', async () => {
   const change = vi.fn();
@@ -62,28 +75,39 @@ it('scales dropped images and handles drag state and empty drops', async () => {
   await waitFor(() => expect(change).toHaveBeenCalledWith(processed));
   expect(mocks.process).toHaveBeenCalledWith(original, { maxBytes: 1000 });
 });
-it.each(['select', 'drop'])('clears the preview when %s processing fails or returns an invalid image', async (mode) => {
+it.each(['select', 'drop'])('keeps the choice when the file of a later %s cannot be used', async (mode) => {
   const change = vi.fn();
   const original = new File(['raw'], 'raw.png', { type: 'image/png' });
-  render(<ImageUpload id="photo" label="Photo" onChange={change} autoScale={{ maxBytes: 1000 }} />);
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  render(
+    <ImageUpload
+      id="photo"
+      label="Photo"
+      onChange={change}
+      currentImageUrl="/old.png"
+      autoScale={{ maxBytes: 1000 }}
+    />,
+  );
   const input = screen.getByLabelText('Photo');
   const submit = () =>
     mode === 'select'
       ? fireEvent.change(input, { target: { files: [original] } })
       : fireEvent.drop(input.parentElement as HTMLElement, { dataTransfer: { files: [original] } });
-  for (const failure of ['decode', 'type']) {
-    mocks.process.mockResolvedValueOnce(original);
-    submit();
-    await waitFor(() => expect(screen.getByAltText('previewAlt')).toHaveAttribute('src', 'blob:preview'));
-    change.mockClear();
-    vi.mocked(URL.revokeObjectURL).mockClear();
-    if (failure === 'decode') mocks.process.mockRejectedValueOnce(new Error('Decode failed'));
-    else mocks.process.mockResolvedValueOnce(new File(['bad'], 'bad.txt', { type: 'text/plain' }));
-    submit();
-    await waitFor(() => expect(change).toHaveBeenCalledWith(null));
-    expect(screen.queryByAltText('previewAlt')).toBeNull();
-    expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:preview');
-  }
+
+  mocks.process.mockRejectedValueOnce(new Error('Decode failed'));
+  submit();
+  await waitFor(() => expect(mocks.error).toHaveBeenCalledWith(expect.objectContaining({ title: 'unreadable' })));
+  expect(screen.getByAltText('previewAlt')).toHaveAttribute('src', '/old.png');
+  expect(change).not.toHaveBeenCalled();
+
+  mocks.process.mockResolvedValueOnce(original);
+  submit();
+  await waitFor(() => expect(change).toHaveBeenCalledWith(original));
+  mocks.process.mockResolvedValueOnce(new File(['bad'], 'bad.txt', { type: 'text/plain' }));
+  submit();
+  await waitFor(() => expect(mocks.error).toHaveBeenCalledWith(expect.objectContaining({ title: 'invalidFileType' })));
+  expect(screen.getByAltText('previewAlt')).toHaveAttribute('src', 'blob:preview');
+  expect(change).toHaveBeenCalledTimes(1);
 });
 it('removes the image inside a form without submitting the form', async () => {
   const change = vi.fn();
@@ -107,7 +131,7 @@ it.each(['select', 'drop'])('rejects a non-image on %s before auto-scaling it', 
   else fireEvent.drop(input.parentElement as HTMLElement, { dataTransfer: { files: [text] } });
   await waitFor(() => expect(mocks.error).toHaveBeenCalledWith(expect.objectContaining({ title: 'invalidFileType' })));
   expect(mocks.process).not.toHaveBeenCalled();
-  expect(change).toHaveBeenLastCalledWith(null);
+  expect(change).not.toHaveBeenCalled();
 });
 it('clears the file input on remove so the same file can be chosen again', async () => {
   const change = vi.fn();

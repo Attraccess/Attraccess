@@ -173,7 +173,8 @@
     "error": {
       "toast": {
         "title": "Fehler beim Aktualisieren der Ressource",
-        "description": "Die Ressource konnte nicht aktualisiert werden. Bitte versuchen Sie es erneut."
+        "description": "Die Ressource konnte nicht aktualisiert werden. Bitte versuchen Sie es erneut.",
+        "imageRefused": "Der Server hat das Bild nicht angenommen. Es ist möglicherweise größer als erlaubt oder kein lesbares Bild."
       }
     }
   },

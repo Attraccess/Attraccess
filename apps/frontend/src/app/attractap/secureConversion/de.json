@@ -28,7 +28,7 @@
     "noFlashing": "Danach kann der Attractap nicht mehr über den Browser oder per USB geflasht werden.",
     "signedOnly": "Er akzeptiert nur noch Updates, die von dieser Installation signiert sind.",
     "noMove": "Den Attractap in eine andere Installation umzuziehen, wird nicht unterstützt.",
-    "backup": "Bewahren Sie das Backup des Signaturschlüssels, den Wiederherstellungsschlüssel samt Passphrasen, die Datenbank und AUTH_SESSION_SECRET sicher auf. Ohne sie kann der Attractap unter Umständen nie wieder aktualisiert werden.",
+    "backup": "Bewahren Sie das Backup des Signaturschlüssels, den Wiederherstellungsschlüssel samt Passphrasen, die Datenbank und das Hauptgeheimnis (die Datei main-secret im Ordner secrets des Storage-Volumes, bei balena im Volume main-secret) sicher auf. Ohne sie kann der Attractap unter Umständen nie wieder aktualisiert werden.",
     "continue": "Weiter"
   },
   "start": {

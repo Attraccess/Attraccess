@@ -30,6 +30,7 @@ import { tmpdir } from 'os';
 import { join, resolve } from 'path';
 import { Client } from 'pg';
 import * as tar from 'tar';
+import { REMOVED_VARIABLES } from './main-secret/moved-variables';
 import { NPM_REGISTRY, type NpmDist } from './verify-plugins/npm-published-package';
 import { collectPublishedPlugins, guardSource, USAGE, type DownloadedPlugin } from './verify-plugins/published-plugins';
 
@@ -218,13 +219,13 @@ function prepareHostEnvironment(workDir: string, databaseUrl: string, channel: '
     PLUGIN_DIR: pluginDir,
     STORAGE_ROOT: join(workDir, 'storage'),
     ATTRACCESS_PLUGIN_CHANNEL: channel,
-    AUTH_SESSION_SECRET: process.env.AUTH_SESSION_SECRET || 'verify-packed-plugins-session-secret-0123456789',
     // A throwaway host: it must not register at the license server or send telemetry.
     LICENSE_SERVER_ENABLED: 'false',
     TELEMETRY_ENABLED: 'false',
   });
   // The caller's shell must not decide how the host under test runs.
-  for (const name of ['DISABLE_PLUGINS', 'VALKEY_URL', 'PORT']) delete process.env[name];
+  for (const name of ['DISABLE_PLUGINS', 'VALKEY_URL', 'PORT', 'MAIN_SECRET_DIR', ...REMOVED_VARIABLES])
+    delete process.env[name];
   return pluginDir;
 }
 

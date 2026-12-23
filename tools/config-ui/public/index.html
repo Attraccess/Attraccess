@@ -14,6 +14,7 @@
       <div class="tabs">
         <button class="tab active" onclick="switchTab('dns')" data-testid="tab-dns">DNS Server</button>
         <button class="tab" onclick="switchTab('prometheus')" data-testid="tab-prometheus">Prometheus</button>
+        <button class="tab" onclick="switchTab('domain')" data-testid="tab-domain">Domain</button>
       </div>
 
       <!-- ==================== DNS Tab ==================== -->
@@ -178,10 +179,32 @@
           <div id="prom-config-preview" class="config-preview">Loading...</div>
         </div>
       </div>
+
+      <!-- ==================== Domain Tab ==================== -->
+      <div id="tab-domain" class="tab-content">
+        <div class="card">
+          <h2>Addresses and HTTPS</h2>
+          <p class="desc">
+            Attraccess sets up each missing address once in Nginx Proxy Manager. Change or delete them there.
+          </p>
+          <table>
+            <tbody id="proxy-status" data-testid="proxy-status"></tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h2>Hetzner DNS</h2>
+          <p class="desc">Points the domain and its subdomains to the LAN address of this device.</p>
+          <table>
+            <tbody id="hetzner-status" data-testid="hetzner-status"></tbody>
+          </table>
+        </div>
+      </div>
     </div>
 
     <script src="/app.js"></script>
     <script src="/dns.js"></script>
     <script src="/prometheus.js"></script>
+    <script src="/domain.js"></script>
   </body>
 </html>

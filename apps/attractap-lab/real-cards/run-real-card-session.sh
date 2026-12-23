@@ -115,7 +115,6 @@ if [[ -z "${LAB_PYTHON:-}" ]]; then
   target="$(grep -ao '"/[^"]*/bin/labgrid-client"' "$(readlink -f "$client")" | tr -d '"' | head -1 || true)"
   LAB_PYTHON="$(dirname "${target:-$client}")/python3"
 fi
-AUTH_SESSION_SECRET="$(node --env-file="$ROOT/.env" -e 'process.stdout.write(process.env.AUTH_SESSION_SECRET ?? "")')"
 
 echo
 echo "API on :$API_PORT (reader connects through the proxy on :$PROXY_PORT). Claiming $PLACE ..."
@@ -123,7 +122,7 @@ status=0
 cd "$RUN_DIR"  # labgrid writes its session artifacts to ./lab-artifacts
 GRPC_ENABLE_FORK_SUPPORT=0 RUN_DIR="$RUN_DIR" READER_IMAGE="$READER_IMAGE" EMULATOR_IMAGE="${EMULATOR_IMAGE:-}" \
   API_URL="http://127.0.0.1:$API_PORT" API_PORT="$API_PORT" READER_API_PORT="$PROXY_PORT" \
-  API_HOST="${API_HOST:-}" AUTH_SESSION_SECRET="$AUTH_SESSION_SECRET" READER_VARIANT="$VARIANT" \
+  API_HOST="${API_HOST:-}" STORAGE_ROOT="$STORAGE" READER_VARIANT="$VARIANT" \
   labgrid-client -x "$COORDINATOR" -p "$PLACE" session --purpose "Attractap real-card session ($STAMP)" \
     --wait-timeout "${WAIT_TIMEOUT:-900}" -- "$LAB_PYTHON" "$HERE/session.py" "$@" || status=$?
 

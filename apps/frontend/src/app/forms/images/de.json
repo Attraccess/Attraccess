@@ -11,7 +11,7 @@
   "uploading": "Wird hochgeladen…",
   "uploadError": "Das Foto konnte nicht hochgeladen werden. Versuchen Sie es erneut.",
   "typeError": "Es können nur Fotos im Format JPEG, PNG oder WebP hinzugefügt werden.",
-  "sizeError": "Das Foto ist größer als {{maxSize}} MB und konnte nicht verkleinert werden.",
+  "refusedError": "Der Server hat das Foto nicht angenommen. Es ist möglicherweise größer als erlaubt oder kein lesbares Bild.",
   "rateLimited": "Gerade zu viele Fotos. Senden Sie offene Formulare ab oder brechen Sie sie ab, oder versuchen Sie es später erneut.",
   "maxReached": {
     "one": "Hier ist höchstens {{count}} Foto erlaubt.",

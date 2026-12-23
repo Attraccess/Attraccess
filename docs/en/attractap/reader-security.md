@@ -92,10 +92,10 @@ Keep all of these. Store the two key files apart from each other. Each file is u
 
 - the **recovery key** and its passphrase
 - the **signing key backup** and its passphrase
-- the **database** and **`AUTH_SESSION_SECRET`**, always together
+- the **database** and the **storage folder** with the [main secret](settings/security.md#main-secret), always together
 
 > [!WARNING]
-> If the database or `AUTH_SESSION_SECRET` is lost, the signing key on the server is lost, too. If you then have neither the signing key backup nor the recovery key, **your secured readers can never be updated again**.
+> If the database or the main secret is lost, the signing key on the server is lost, too. If you then have neither the signing key backup nor the recovery key, **your secured readers can never be updated again**.
 
 Backups of the database from **before** the recovery check still contain the recovery key, encrypted. Protect them just as well.
 

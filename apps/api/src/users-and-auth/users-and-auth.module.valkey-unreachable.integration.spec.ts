@@ -11,8 +11,7 @@ import request from 'supertest';
 import { DataSource } from 'typeorm';
 import { AuditModule } from '../audit/audit.module';
 import { SecurityModule } from '../common/security/security.module';
-import appConfiguration, { AppConfigType } from '../config/app.config';
-import sessionConfig from '../config/session.config';
+import appConfiguration from '../config/app.config';
 import storageConfigObject from '../config/storage.config';
 import valkeyConfig from '../config/valkey.config';
 import { configureBootstrapHttp } from '../main.bootstrap';
@@ -22,8 +21,6 @@ import { VALKEY_UNAVAILABLE_MESSAGE } from '../valkey/valkey-unavailable';
 import { ValkeyModule } from '../valkey/valkey.module';
 import { AuthService } from './auth/auth.service';
 import { UsersAndAuthModule } from './users-and-auth.module';
-
-process.env.AUTH_SESSION_SECRET ??= 'boot-spec-session-secret-0123456789abcdef';
 
 const PASSWORD = 'valkey-boot-spec-password';
 
@@ -52,7 +49,7 @@ describe('UsersAndAuthModule with Valkey configured but unreachable', () => {
     const moduleRef = await Test.createTestingModule({
       imports: [
         ConfigModule.forRoot({
-          load: [appConfiguration, storageConfigObject, sessionConfig, valkeyConfig],
+          load: [appConfiguration, storageConfigObject, valkeyConfig],
           isGlobal: true,
         }),
         EventEmitterModule.forRoot(),
@@ -66,7 +63,7 @@ describe('UsersAndAuthModule with Valkey configured but unreachable', () => {
       ],
     }).compile();
     app = moduleRef.createNestApplication<NestExpressApplication>({ logger: false });
-    configureBootstrapHttp(app, {} as AppConfigType, new Logger('Bootstrap'));
+    configureBootstrapHttp(app);
   });
 
   afterAll(async () => {

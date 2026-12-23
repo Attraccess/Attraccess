@@ -1,3 +1,4 @@
+import { loadMainSecret } from '../../../main-secret/main-secret';
 import { SettingsService } from '../../../settings/settings.service';
 import { OidcTokenVerifier } from '../../../users-and-auth/auth/sso/oidc/oidc-token-verifier.service';
 import { EncryptionService } from '../../../encryption/encryption.service';
@@ -32,7 +33,7 @@ export function createOidcTestServices(dataSource: DataSource) {
 
   const mockConfigService = {
     get: (key: string): AppConfigType | undefined => {
-      if (key === 'app') return { AUTH_SESSION_SECRET: process.env.AUTH_SESSION_SECRET } as AppConfigType;
+      if (key === 'app') return { MAIN_SECRET: loadMainSecret() } as AppConfigType;
       return undefined;
     },
   } as unknown as ConfigService;

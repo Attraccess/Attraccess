@@ -1,0 +1,41 @@
+{
+  "heading": "Verbindungen",
+  "description": "Welche Websites, Proxys und MCP-Clients dieser Server akzeptiert. Änderungen gelten ohne Neustart; weitere Server-Instanzen übernehmen sie innerhalb von etwa einer Minute.",
+  "loading": "Verbindungseinstellungen werden geladen…",
+  "loadFailed": "Die Verbindungseinstellungen konnten nicht geladen werden. Laden Sie die Seite neu und versuchen Sie es erneut.",
+  "origins": {
+    "label": "Zugelassene Websites",
+    "hint": "Weitere Websites, die diesen Server mit dem Konto eines angemeldeten Browsers nutzen dürfen, zum Beispiel Ihr Intranet. Die Anwendungs-URL und die separate Adresse der Weboberfläche sind immer zugelassen. Tragen Sie nur Websites ein, die Sie selbst kontrollieren.",
+    "empty": "Es sind keine weiteren Websites zugelassen.",
+    "invalid": "„{{entry}}“ ist keine Website-Adresse wie https://intranet.example.com. Platzhalter und Pfade sind nicht erlaubt."
+  },
+  "trustProxy": {
+    "label": "Vertrauenswürdige Proxys",
+    "hint": "Die Reverse Proxys vor diesem Server. Der Server übernimmt die Adresse des Clients aus deren Angaben. Geben Sie die Anzahl der Proxys ein (zum Beispiel 1) oder ihre Adressen und Netzwerke, durch Kommas getrennt; loopback, linklocal und uniquelocal stehen für diese Adressbereiche, und true vertraut jedem Absender. Lassen Sie das Feld leer, wenn es keinen Proxy gibt.",
+    "placeholder": "z. B. 1 oder 10.0.0.0/8, loopback",
+    "invalid": "Geben Sie eine Zahl, true, false oder eine durch Kommas getrennte Liste aus IP-Adressen, Netzwerken, loopback, linklocal und uniquelocal ein.",
+    "warning": "Vertrauen Sie nur Proxys, die wirklich vor diesem Server stehen. Vertrauen Sie einem anderen, können Clients ihre Adresse fälschen und so die Anmeldesperre und die Netzwerkbeschränkung umgehen."
+  },
+  "cookieAge": {
+    "label": "Lebensdauer des Anmelde-Cookies (Tage)",
+    "hint": "Wie lange ein Browser das Anmelde-Cookie behält, höchstens 400 Tage. Gilt nur für neue Anmeldungen. Dies ist nur das Alter des Cookies im Browser: Unbenutzte Sitzungen beendet der Server von selbst, unabhängig von dieser Einstellung.",
+    "invalid": "Geben Sie eine Dauer von 5 Minuten (0,004 Tage) bis 400 Tage ein."
+  },
+  "mcpClients": {
+    "label": "MCP-OAuth-Clients",
+    "hint": "Apps, die Benutzer über MCP um Zugriff bitten dürfen, ohne sich vorher zu registrieren. Eine JSON-Liste; jeder Eintrag hat eine client_id, seine redirect_uris (https, oder http auf localhost) und optional einen client_name. Lassen Sie das Feld leer, wenn es keine gibt.",
+    "problem": {
+      "json": "Das ist kein gültiges JSON.",
+      "list": "Geben Sie eine JSON-Liste ein: Der Text muss mit [ beginnen und mit ] enden.",
+      "clientId": "Jeder Client braucht eine eigene client_id aus höchstens 128 Buchstaben, Ziffern und den Zeichen . _ ~ -",
+      "redirectUris": "Jeder Client braucht redirect_uris: eine Liste aus https-Adressen oder http-Adressen auf localhost, ohne #-Teil."
+    }
+  },
+  "saved": {
+    "title": "Verbindungseinstellungen gespeichert",
+    "description": "Die Änderungen gelten ohne Neustart."
+  },
+  "error": {
+    "title": "Die Verbindungseinstellungen konnten nicht gespeichert werden"
+  }
+}
