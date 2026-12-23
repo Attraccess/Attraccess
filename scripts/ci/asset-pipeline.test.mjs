@@ -825,7 +825,10 @@ test('the lab hardware tests run one shard per reader on prebuilt images, and a 
 });
 
 const workflowFiles = fs.readdirSync('.github/workflows').map((name) => `.github/workflows/${name}`);
-const actionFiles = fs.readdirSync('.github/actions').map((name) => `.github/actions/${name}/action.yml`);
+const actionFiles = fs
+  .readdirSync('.github/actions', { recursive: true })
+  .filter((entry) => /(^|\/)action\.ya?ml$/.test(entry))
+  .map((entry) => `.github/actions/${entry}`);
 const read = (file) => fs.readFileSync(file, 'utf8');
 const workflows = Object.fromEntries(workflowFiles.map((file) => [path.basename(file, '.yml'), parse(read(file))]));
 /** The jobs that call a reusable workflow of this repository, with the called workflow's name. */
@@ -901,8 +904,12 @@ test('reusable workflows get their secrets by name', () => {
 });
 
 test('workflows default to a read-only token', () => {
-  for (const [name, { permissions }] of Object.entries(workflows)) {
+  for (const [name, { permissions, jobs }] of Object.entries(workflows)) {
     assert.deepEqual(permissions, { contents: 'read' }, name);
+    // A job names each scope it needs: `write-all` or `read-all` would undo the default.
+    for (const [id, job] of Object.entries(jobs)) {
+      assert.notEqual(typeof job.permissions, 'string', `${name}: ${id}`);
+    }
   }
 });
 
@@ -977,6 +984,8 @@ test('the Nx cache credentials are set only on the jobs that call Nx', () => {
   }
 });
 
-test('pull request and merge queue runs hold no Docker Hub credentials', () => {
-  assert.doesNotMatch(read('.github/workflows/pull-requests.yml'), /docker ?hub/i);
+test('pull request and merge queue runs hold no Docker Hub credentials or cache write token', () => {
+  const text = read('.github/workflows/pull-requests.yml');
+  assert.doesNotMatch(text, /docker ?hub/i);
+  assert.doesNotMatch(text, /NX_CACHE_TOKEN_RW/);
 });
