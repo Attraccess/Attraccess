@@ -88,6 +88,8 @@ CODESYS disablement is configured to persist across reboot. Host supervision rec
 
 After runtime delivery, the controller uses a restricted enrollment credential to announce through the selected local MQTT broker. Attraccess sends permanent controller-scoped credentials. Publication of that claim is not proof that the runtime has reconnected or that the enrollment credential has been revoked.
 
+A claim that does not happen is repeated by itself, about every 30 seconds, until the 15-minute enrollment credential expires: while another operation holds the controller or an MQTT/address change is unfinished, after a broker or credential provisioning error, and after a restart of Attraccess. No new announcement and no action are needed. A permanent credential that an earlier attempt created but never sent is revoked before the next attempt. After the credential has expired, select **Start enrollment again**.
+
 The session remains **Checking setup**. The UI separately checks a fresh permanent heartbeat, enrollment revocation, applied Desired/Reported Configuration and a fresh matching runtime `state.readiness` probe. A stale or mismatched probe is not ready. Management status is read from its saved security transaction.
 
 Keep controller and application clocks synchronized with NTP. Incoming telemetry,
@@ -226,13 +228,13 @@ control is unavailable or recovery remains unverified, keep the installation
 blocked and obtain support rather than bypassing the latch. A successful hook exit
 is not proof of a running runtime; check for fresh readiness.
 
-If Attraccess restarts during claim publication, a saved `claimed` controller record alone does not prove permanent credentials were delivered. **Claim recovery required** blocks automatic reinstallation and preserves the verifier until explicit recovery. After recovering a claimed or interrupted-claim installation, remove its existing controller registration and create a new commissioning session; the UI does not offer an unusable retry with a cleared verifier.
+If a claim is interrupted by a restart of Attraccess or fails after the permanent credentials may have been sent, Attraccess does not claim again: a saved `claimed` controller record alone does not prove that the credentials were delivered. **Claim interrupted; recovery required** blocks automatic reinstallation and preserves the verifier until explicit recovery. After recovering a claimed or interrupted-claim installation, remove its existing controller registration and create a new commissioning session; the UI does not offer an unusable retry with a cleared verifier. A claim interrupted before that point shows **Claim interrupted; it will be retried automatically** and needs no recovery.
 
 **Clean up controller preparation** handles preparation-only failures with fresh credentials and explicit approval. If runtime installation began, use **Clean up failed installation** first. Cleanup does not undo vendor Docker networking/storage changes or restore previous workloads. Historical journals still require valid ownership and integrity checks; missing or inconsistent records do not prove cleanup succeeded. **Recover saved access** remains the separate management-key recovery action. Registration removal is serialized with these operations and retains unresolved records. Merely inspecting management never makes cancellation require rollback.
 
 An interrupted installation is shown as a failed delivery after restart. Use the existing cleanup action if an installation or preparation journal remains, then retry. There is no separate coordinator-recovery action. For up to about 31 minutes after the restart, the installation can still be shown as **Installing software** and cleanup is refused; it then changes to a failed delivery by itself.
 
-After a restart, a controller that is busy or has an unfinished network change does not hold back automatic claiming of the others. Attraccess retries its startup recovery in the background; no second restart is needed.
+After a restart, a controller that is busy or has an unfinished network change does not hold back automatic claiming of the others. Attraccess retries its startup recovery in the background; no second restart is needed. A completed setup only replaces older unfinished setups of the same controller: a setup begun after it survives the restart and keeps its enrollment.
 
 Cleanup waits up to 310 seconds for the running runtime monitor to finish its
 safety check and release the controller transaction lock. A working SSH login
