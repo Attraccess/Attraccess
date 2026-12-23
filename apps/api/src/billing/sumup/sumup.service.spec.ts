@@ -1,3 +1,4 @@
+import { NotFoundError } from '@sumup/sdk';
 import { billingTransactionAuditEvent } from '../../audit/policies/billing';
 import { registerSumUpServiceFixture } from './service.test-fixture';
 import { SumupTransactionEventType } from '../dto/sumup/sumup-transaction-callback.dto';
@@ -483,7 +484,9 @@ describe('SumUpService', () => {
           createdAt: new Date(),
         })),
       );
-      fixture.mockTransactionsGet.mockRejectedValueOnce(new Error('404')).mockResolvedValue({ status: 'SUCCESSFUL' });
+      fixture.mockTransactionsGet
+        .mockRejectedValueOnce(new NotFoundError(404, null, new Response()))
+        .mockResolvedValue({ status: 'SUCCESSFUL' });
       fixture.ledgerStore.updateTransactionStatus.mockResolvedValue(null);
 
       await fixture.service.processPendingTransactions();

@@ -15,6 +15,8 @@ import { ExternalCallTimer } from '../../metrics/instrumentation/external/extern
 
 import { SettingsService } from '../../settings/settings.service';
 
+import { within } from '../../devices/model/deadline';
+
 import { BillingService } from '../charges/billing.service';
 
 import { SumUpMerchantDto } from '../dto/sumup/sumup-merchant.dto';
@@ -44,6 +46,9 @@ const SUMUP_READ_TIMEOUT_MS = 8_000;
 const LINKED_READERS_TIMEOUT_MS = 3_000;
 /** From this age on, a top-up SumUp does not know is taken as abandoned. */
 const TOP_UP_EXPIRY_MS = 24 * 60 * 60_000;
+
+/** The id SumUp gave the payment of a stored top-up, if there is one. */
+const sumupIdOf = ({ externalReference }: BillingTransactionRecord) => externalReference?.split(':')[1];
 
 @Injectable()
 export class SumUpService {
@@ -218,13 +223,17 @@ export class SumUpService {
   ): Promise<void> {
     const sumup = await this.getSumUp();
     const merchantCode = await this.getMerchantCode();
-    const sumUpTransactionData = await this.externalCallTimer.time('sumup', 'transactions', () =>
-      sumup.transactions.get(
+    const sumUpTransactionData = await this.externalCallTimer.time('sumup', 'transactions', async () => {
+      const lookup = sumup.transactions.get(
         merchantCode,
         { client_transaction_id: sumupTransactionId },
         { timeout: SUMUP_READ_TIMEOUT_MS },
-      ),
-    );
+      );
+      // The SDK's own limit ends with the response headers: a body that stalls would hold up the whole poll.
+      const answer = await within(SUMUP_READ_TIMEOUT_MS, lookup);
+      if (!answer) throw new Error('SumUp lookup timeout');
+      return answer;
+    });
 
     const previousStatus = transaction.status;
     let nextStatus: BillingTransactionStatus;
@@ -254,7 +263,16 @@ export class SumUpService {
     this.logger.debug(
       `updateTransactionStatusBySumupServer: Updating transaction status of ${sumupTransactionId} to ${nextStatus}`,
     );
-    await this.moveTopUp(transaction.id, previousStatus, nextStatus);
+    const moved = await this.moveTopUp(transaction.id, previousStatus, nextStatus);
+    if (!moved) {
+      if (nextStatus !== BillingTransactionStatus.Completed) return;
+      const current = await this.ledgerStore.findTransactionRecord(transaction.id);
+      if (current?.status !== BillingTransactionStatus.Failed) return;
+      // The poll gave the top-up up while SumUp was asked here. Asked again, as it may also have been paid back since.
+      this.logger.warn(`Top-up ${transaction.id} is paid but was just marked failed: asking SumUp again`);
+      await this.settleTopUp(current, sumupTransactionId);
+      return;
+    }
 
     this.logger.debug(
       `updateTransactionStatusBySumupServer: Transaction status updated of ${sumupTransactionId} to ${nextStatus}`,
@@ -293,7 +311,7 @@ export class SumUpService {
   async checkTopUp(transactionId: number): Promise<BillingTransactionStatus | null> {
     const transaction = await this.ledgerStore.findTransactionRecord(transactionId);
     if (!transaction) return null;
-    const reference = transaction.externalReference?.split(':')[1];
+    const reference = sumupIdOf(transaction);
     if (transaction.status !== BillingTransactionStatus.Pending || !reference) return transaction.status;
     await this.settleTopUp(transaction, reference);
     return (await this.ledgerStore.findTransactionRecord(transactionId))?.status ?? null;
@@ -311,7 +329,11 @@ export class SumUpService {
         this.logger.debug('processPendingTransactions: starting');
 
         const pending = await this.ledgerStore.listPendingTransactionsByReferencePrefix(SUMUP_TOPUP_TRANSACTION_PREFIX);
-        const due = this.pollSchedule.due(pending);
+        const due = [
+          // Need no answer from SumUp, so they do not wait for their turn.
+          ...pending.filter((topUp) => !sumupIdOf(topUp)),
+          ...this.pollSchedule.due(pending.filter(sumupIdOf)),
+        ];
 
         this.logger.debug(`processPendingTransactions: checking ${due.length} of ${pending.length} pending top-ups`);
 
@@ -320,7 +342,7 @@ export class SumUpService {
           try {
             await this.pollTopUp(transaction);
           } catch (error) {
-            // SumUp does not know a payment nobody began at the terminal. The others must still be settled.
+            // One top-up that cannot be checked must not stop the others.
             this.logger.warn(`Could not check top-up ${transaction.id}: ${(error as Error).message}`);
           }
         }
@@ -334,7 +356,7 @@ export class SumUpService {
 
   /** Settles one pending top-up, and gives it up when it is old and SumUp says it does not know it. */
   private async pollTopUp(transaction: BillingTransactionRecord): Promise<void> {
-    const sumupTransactionId = transaction.externalReference?.split(':')[1];
+    const sumupTransactionId = sumupIdOf(transaction);
     if (!sumupTransactionId) {
       this.logger.error(`Stored sumup transaction ID is invalid, ${transaction.externalReference}`);
       await this.moveTopUp(transaction.id, BillingTransactionStatus.Pending, BillingTransactionStatus.Failed);

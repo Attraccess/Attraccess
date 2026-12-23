@@ -13,7 +13,7 @@ const OLD_TOP_UPS_PER_RUN = 10;
 export class PendingTopUpSchedule {
   private readonly lastAttempts = new Map<number, number>();
 
-  /** The top-ups due now, fresh ones first. `pending` must be all pending top-ups: the others are forgotten. */
+  /** The top-ups due now, fresh ones first. `pending` must be all that may need a lookup: the others are forgotten. */
   due(pending: BillingTransactionRecord[], now = Date.now()): BillingTransactionRecord[] {
     const pendingIds = new Set(pending.map(({ id }) => id));
     for (const id of this.lastAttempts.keys()) {
