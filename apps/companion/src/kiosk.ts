@@ -9,6 +9,14 @@ import { openWizardWindow } from './wizard-window';
 // blocker pages that cover secondary displays while the kiosk is locked
 let secondaryOverlays: BrowserWindow[] = [];
 
+/**
+ * The menu bar's shortcuts (minimize, leave full screen, close) work while a window is focused, so a window that locks
+ * the PC must not have one. macOS has one menu bar per app, and its kiosk mode and lock shortcuts cover these.
+ */
+function setMenuBar(win: BrowserWindow, shown: boolean): void {
+  if (process.platform !== 'darwin') win.setMenu(shown ? Menu.getApplicationMenu() : null);
+}
+
 function addSecondaryOverlay(x: number, y: number, width: number, height: number): void {
   const overlay = new BrowserWindow({
     x,
@@ -22,6 +30,7 @@ function addSecondaryOverlay(x: number, y: number, width: number, height: number
     webPreferences: { nodeIntegration: false, contextIsolation: true },
   });
   overlay.setAlwaysOnTop(true, 'screen-saver');
+  setMenuBar(overlay, false);
   // Must use the SAME fullscreen mode as the main window. Presentation options
   // are app-global and last-write-wins; mixing kiosk + simpleFullScreen lets the
   // looser simpleFullScreen options clobber kiosk's disableProcessSwitching,
@@ -73,12 +82,14 @@ export function hideKioskOverlay(): void {
   const win = state.kioskWindow;
   if (win && !win.isDestroyed()) {
     win.setAlwaysOnTop(false);
+    setMenuBar(win, true);
     if (process.platform === 'darwin' && win.isKiosk()) {
       // Exiting kiosk is an async native-fullscreen transition; hiding mid-flight
       // is ignored and leaves a black frame. Hide once the transition lands
       // (with a fallback in case the event is missed).
       const doHide = () => {
-        if (!win.isDestroyed()) win.hide();
+        // Locked again meanwhile: the window is the lock screen.
+        if (!win.isDestroyed() && !state.kioskLocked) win.hide();
       };
       win.once('leave-full-screen', doHide);
       win.setKiosk(false);
@@ -119,6 +130,7 @@ export function showKioskOverlay(): void {
   if (!win || win.isDestroyed()) return;
 
   state.kioskLocked = true;
+  setMenuBar(win, false);
   win.setAlwaysOnTop(true, 'screen-saver');
   if (process.platform === 'darwin') {
     // Kiosk mode engages NSApplicationPresentationOptions: hides the menu bar,
@@ -162,7 +174,8 @@ export function reloadKiosk(): void {
 }
 
 export function reopenKiosk(): void {
-  if (!state.authenticatedPayload) return;
+  // The tray menu can be reached while the PC is locked; it must not turn the lock screen into a normal window.
+  if (!state.authenticatedPayload || state.kioskLocked) return;
   openKiosk(state.authenticatedPayload);
   const win = state.kioskWindow;
   if (!win || win.isDestroyed()) return;

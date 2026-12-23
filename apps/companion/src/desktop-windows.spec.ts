@@ -18,7 +18,11 @@ jest.mock('electron', () => ({
     ],
   },
   globalShortcut: { register: jest.fn(), unregisterAll: jest.fn() },
-  Menu: { setApplicationMenu: jest.fn(), buildFromTemplate: jest.fn((items) => ({ items, popup: jest.fn() })) },
+  Menu: {
+    getApplicationMenu: () => 'app menu',
+    setApplicationMenu: jest.fn(),
+    buildFromTemplate: jest.fn((items) => ({ items, popup: jest.fn() })),
+  },
   Tray: jest.fn(() => ({ setImage: jest.fn(), setContextMenu: jest.fn(), setToolTip: jest.fn() })),
   nativeImage: { createFromBuffer: jest.fn() },
   dialog: { showMessageBox: jest.fn() },
@@ -40,6 +44,7 @@ function makeWindow(options: unknown) {
     setResizable: jest.fn(),
     setAlwaysOnTop: jest.fn(),
     setFullScreen: jest.fn(),
+    setMenu: jest.fn(),
     getBounds: () => ({ x: 0, y: 0 }),
     isDestroyed: () => win.destroyed,
     isKiosk: () => win.kiosk,
@@ -71,6 +76,7 @@ beforeEach(() => {
     authenticatedPayload: payload,
     creds: { serverUrl: 'https://workspace.test', id: 4 },
     kioskLocked: false,
+    autoLogoffSeconds: 90,
     adminOverride: false,
     pinHash: null,
     wsConnected: true,
@@ -90,7 +96,7 @@ it.each(['darwin', 'win32', 'linux'])('locks and releases every display safely o
   openKiosk(payload);
   const main = windows()[0];
   expect(session.fromPartition).toHaveBeenCalledWith(expect.stringMatching(/^memory:kiosk-/), { cache: false });
-  expect(main.loadURL).toHaveBeenCalledWith('https://workspace.test/kiosk/resources/7?autoLogoff=30');
+  expect(main.loadURL).toHaveBeenCalledWith('https://workspace.test/kiosk/resources/7?autoLogoff=90');
   showKioskOverlay();
   const secondary = windows()[1];
   expect(state.kioskLocked).toBe(true);
@@ -112,6 +118,36 @@ it.each(['darwin', 'win32', 'linux'])('locks and releases every display safely o
   expect(secondary.destroy).toHaveBeenCalledTimes(1);
   expect(main.hide).toHaveBeenCalledTimes(1);
 });
+it.each(['win32', 'linux'])('takes the menu bar and its shortcuts away while locked on %s', (target) => {
+  Object.defineProperty(process, 'platform', { value: target });
+  openKiosk(payload);
+  showKioskOverlay();
+  const [main, secondary] = windows();
+  expect(main.setMenu).toHaveBeenLastCalledWith(null);
+  expect(secondary.setMenu).toHaveBeenLastCalledWith(null);
+  hideKioskOverlay();
+  expect(main.setMenu).toHaveBeenLastCalledWith('app menu');
+});
+
+it('stays locked when the tray asks for the resource panel', () => {
+  openKiosk(payload);
+  showKioskOverlay();
+  reopenKiosk();
+  expect(state.kioskLocked).toBe(true);
+  expect(windows()[0].setAlwaysOnTop).toHaveBeenLastCalledWith(true, 'screen-saver');
+  expect(windows()[0].setSize).not.toHaveBeenCalled();
+});
+
+it('does not hide the lock screen on macOS when the PC is locked again right after an unlock', () => {
+  Object.defineProperty(process, 'platform', { value: 'darwin' });
+  openKiosk(payload);
+  showKioskOverlay();
+  hideKioskOverlay();
+  showKioskOverlay();
+  jest.advanceTimersByTime(1000);
+  expect(windows()[0].hide).not.toHaveBeenCalled();
+});
+
 it('locks the PC again after somebody closed the resource panel', () => {
   openKiosk(payload);
   reopenKiosk();
@@ -119,7 +155,7 @@ it('locks the PC again after somebody closed the resource panel', () => {
   expect(state.kioskWindow).toBeNull();
   showKioskOverlay();
   const lockScreen = windows()[1];
-  expect(lockScreen.loadURL).toHaveBeenCalledWith('https://workspace.test/kiosk/resources/7?autoLogoff=30');
+  expect(lockScreen.loadURL).toHaveBeenCalledWith('https://workspace.test/kiosk/resources/7?autoLogoff=90');
   expect(lockScreen.show).toHaveBeenCalled();
   expect(state.kioskLocked).toBe(true);
 });
@@ -128,11 +164,10 @@ it('reuses the resource window, reloads via a blank page and reopens it unlocked
   const main = windows()[0];
   openKiosk({ ...payload, resources: [] });
   expect(windows()).toHaveLength(1);
-  expect(main.loadURL).toHaveBeenLastCalledWith('https://workspace.test/kiosk/companion?deviceId=4&autoLogoff=30');
+  expect(main.loadURL).toHaveBeenLastCalledWith('https://workspace.test/kiosk/companion?deviceId=4&autoLogoff=90');
   reloadKiosk();
   await Promise.resolve();
-  expect(main.loadURL).toHaveBeenLastCalledWith('https://workspace.test/kiosk/resources/7?autoLogoff=30');
-  state.kioskLocked = true;
+  expect(main.loadURL).toHaveBeenLastCalledWith('https://workspace.test/kiosk/resources/7?autoLogoff=90');
   reopenKiosk();
   expect(state.kioskLocked).toBe(false);
   expect(main.setSize).toHaveBeenCalledWith(960, 720);

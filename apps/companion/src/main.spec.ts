@@ -175,8 +175,13 @@ it('registers then authenticates immediately and restores the server lock state'
 });
 it('takes the automatic sign-out time from the server and leaves the open kiosk page alone when it changes', async () => {
   const socket = await register();
+  // The page is opened with the time, so it must be known by then.
+  let secondsAtOpen: number | undefined;
+  jest.mocked(openKiosk).mockImplementationOnce(() => {
+    secondsAtOpen = state.autoLogoffSeconds;
+  });
   socket.emit('authenticated', { deviceId: 4, resources: [], locked: true, autoLogoffSeconds: 90 });
-  expect(state.autoLogoffSeconds).toBe(90);
+  expect(secondsAtOpen).toBe(90);
   jest.mocked(openKiosk).mockClear();
   socket.emit('auto_logoff_changed', { autoLogoffSeconds: 120 });
   expect(state.autoLogoffSeconds).toBe(120);
