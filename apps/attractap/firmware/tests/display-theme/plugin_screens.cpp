@@ -174,9 +174,16 @@ namespace
         expect(primaryAt(at.x1 + 100, y) && !primaryAt(chosen, y), name + ": the chosen hour follows the finger");
         expect(scrolled(screen.timeline()) == before, name + ": the page does not scroll");
         write(output, name + "-slide");
-        touch(at.x1 + 100, y + 30, false);
+        // One pixel on, where the block does not move: letting go still sends the minute under the finger.
+        int last = 101;
+        while (last < 200 && g.xAt(g.slideMinute(last)) != g.xAt(g.slideMinute(last - 1))) last++;
+        expect(last < 200 && g.slideMinute(last) != g.slideMinute(last - 1), name + ": a pixel where the block stays");
+        touch(at.x1 + last - 1, y + 30, true);
+        touch(at.x1 + last, y + 30, true);
+        touch(at.x1 + last, y + 30, false);
         lv_refr_now(nullptr);
-        expect(sent.size() == 1 && sent[0] == g.slideMinute(100), name + ": one minute when the finger lets go");
+        expect(sent.size() == 1 && sent[0] == g.slideMinute(last), name + ": one minute when the finger lets go");
+        expect(primaryAt(at.x1 + 100, y) && !primaryAt(chosen, y), name + ": the slid hour stays until the answer");
 
         // A tap, and a slide that is cancelled or outlived by a new page.
         answer = false;

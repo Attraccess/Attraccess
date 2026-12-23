@@ -198,6 +198,15 @@ namespace ui
             return true;
         }
 
+        // Only the bar changes while a finger slides: the ticks and the legend below it are not drawn again.
+        void invalidateBar(lv_obj_t *obj)
+        {
+            lv_area_t bar;
+            lv_obj_get_coords(obj, &bar);
+            bar.y2 = bar.y1 + TimelineGeometry::TOUCH_HEIGHT - 1;
+            lv_obj_invalidate_area(obj, &bar);
+        }
+
         // Ends a slide without sending anything; the bar shows the chosen time again.
         void dropSlide(lv_obj_t *obj, ScreenView *view)
         {
@@ -206,7 +215,7 @@ namespace ui
             view->sliding = false;
             view->dragMinute = -1;
             lv_obj_add_flag(obj, LV_OBJ_FLAG_SCROLL_CHAIN_VER);
-            lv_obj_invalidate(obj);
+            invalidateBar(obj);
         }
 
         void onPressed(lv_event_t *e)
@@ -216,7 +225,8 @@ namespace ui
             dropSlide(obj, view);
             view->slid = false;
             int x = 0, y = 0;
-            // No slide while the answer to the last tap is awaited, and only from the bar itself.
+            // Only from the bar itself. While an answer is awaited the page's blocker takes every press; the busy check
+            // only guards a bar without one.
             if (!view->record || view->record->timeline.drag == TimelineDrag::None || view->busyMinute >= 0 ||
                 !fingerOn(obj, x, y) || y < 0 || y >= TimelineGeometry::TOUCH_HEIGHT)
                 return;
@@ -242,10 +252,11 @@ namespace ui
             }
             const TimelineGeometry geometry{static_cast<int>(lv_obj_get_width(obj)), view->record->timeline.spanMinutes};
             const int minute = geometry.slideMinute(x);
-            // Redraw only when the block moves by a pixel.
-            if (view->dragMinute >= 0 && geometry.xAt(minute) == geometry.xAt(view->dragMinute)) return;
+            // The minute always follows the finger (it is what letting go sends); the bar is drawn again only when
+            // the block moves by a pixel.
+            const bool moved = view->dragMinute < 0 || geometry.xAt(minute) != geometry.xAt(view->dragMinute);
             view->dragMinute = minute;
-            lv_obj_invalidate(obj);
+            if (moved) invalidateBar(obj);
         }
 
         // The one message of a slide: the minute under the finger when it lets go, also beside the bar.
@@ -260,7 +271,9 @@ namespace ui
             if (!view->record || !view->onTap || minute < 0) return;
             const ScreenRecord &rec = *view->record;
             if (!view->onTap(rec.tree.buttonId(rec.tree.nodes[rec.timeline.node]), true, minute)) return;
-            view->busyMinute = minute;
+            // The slid time stays where the finger let go until the answer replaces the page.
+            view->busyMinute = view->dragMinute = minute;
+            invalidateBar(obj);
         }
 
         void onPressLost(lv_event_t *e)
@@ -272,21 +285,17 @@ namespace ui
         {
             auto *obj = static_cast<lv_obj_t *>(lv_event_get_target(e));
             auto *view = static_cast<ScreenView *>(lv_event_get_user_data(e));
-            lv_indev_t *indev = lv_indev_active();
             // A slide sent its minute when the finger let go.
             if (view->slid)
             {
                 view->slid = false;
                 return;
             }
-            if (!view->record || !view->onTap || !indev) return;
-            lv_point_t point;
-            lv_indev_get_point(indev, &point);
-            lv_area_t at;
-            lv_obj_get_coords(obj, &at);
+            int x = 0, y = 0;
+            if (!view->record || !view->onTap || !fingerOn(obj, x, y)) return;
             const ScreenRecord &rec = *view->record;
             const TimelineGeometry geometry{static_cast<int>(lv_obj_get_width(obj)), rec.timeline.spanMinutes};
-            const int minute = geometry.hit(point.x - at.x1, point.y - at.y1);
+            const int minute = geometry.hit(x, y);
             if (minute < 0 || !view->onTap(rec.tree.buttonId(rec.tree.nodes[rec.timeline.node]), true, minute)) return;
             view->busyMinute = minute;
             lv_obj_invalidate(obj);
