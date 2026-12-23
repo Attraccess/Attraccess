@@ -28,7 +28,7 @@ describe('PluginsSection', () => {
     expect(container.querySelector('[data-slot="settings-content"]')).not.toHaveClass('max-w-2xl');
     const docs = screen.getByRole('link', { name: 'Developer guide' });
     expect(docs).toHaveAttribute('data-cy', 'plugins-list-docs-link');
-    expect(docs).toHaveAttribute('href', 'https://docs.attraccess.com/#/plugins/developing-plugins');
+    expect(docs).toHaveAttribute('href', 'https://docs.attraccess.com/#/en/plugins/developing-plugins');
     expect(docs).toHaveAttribute('target', '_blank');
     expect(docs).toHaveAttribute('rel', 'noreferrer');
   });

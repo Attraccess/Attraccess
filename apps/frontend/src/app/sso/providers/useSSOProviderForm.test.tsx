@@ -458,7 +458,7 @@ it('edits SAML identity, signing and provisioning fields through the rendered co
   });
 });
 function Setup({ saml, id }: { saml: boolean; id?: number }) {
-  const urls = useSSOProviderSetupUrls(id);
+  const urls = useSSOProviderSetupUrls(id, 'de');
   return <SetupInstructionsSection isSamlProvider={saml} setupUrls={urls} onCopy={state.success} />;
 }
 it('shows pending setup before save and copies the protocol-specific callback after save', () => {
@@ -477,8 +477,17 @@ it('shows pending setup before save and copies the protocol-specific callback af
   expect(state.success).toHaveBeenLastCalledWith('https://api.example/api/auth/sso/OIDC/8/callback');
   view.rerender(<Setup saml id={8} />);
   copy();
-  expect(state.success).toHaveBeenLastCalledWith('https://api.example/api/auth/sso/SAML/8/callback*');
+  expect(state.success).toHaveBeenLastCalledWith('https://api.example/api/auth/sso/SAML/8/callback');
   expect(screen.queryByText('authentikRedirectRegex')).toBeNull();
+  // The help pages of this installation, in the user's language.
+  expect(screen.getByRole('link', { name: 'docsSsoProviders' })).toHaveAttribute(
+    'href',
+    'https://api.example/docs/#/de/user-management/sso-overview',
+  );
+  expect(screen.getByRole('link', { name: 'docsAuthentikPermissions' })).toHaveAttribute(
+    'href',
+    'https://api.example/docs/#/de/user-management/sso-oidc',
+  );
 });
 
 it('copies setup values and reports unsupported or rejected clipboard operations', async () => {
