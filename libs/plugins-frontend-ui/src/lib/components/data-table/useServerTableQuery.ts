@@ -232,11 +232,16 @@ export function useServerTableQuery<
       rows: isRetryingKeptError ? undefined : rows,
       totalItems: (isRetryingKeptError ? undefined : totalItems) ?? 0,
       ...(options.pageSize !== undefined && options.pagination !== false ? { pageSize: options.pageSize } : {}),
-      isLoading: result.isLoading && !isRetryingKeptError,
+      // Offline, a first load is paused: that is not an empty list.
+      isLoading: (result.isLoading || (data === undefined && result.isPaused)) && !isRetryingKeptError,
       isPlaceholderData: result.isPlaceholderData && !isRetryingKeptError,
       error:
         result.isError || isRetryingKeptError
-          ? { ...options.errorMessage, onRetry: () => void result.refetch(), isRetrying: result.isFetching }
+          ? {
+              ...options.errorMessage,
+              onRetry: () => void result.refetch(),
+              isRetrying: result.isFetching || result.isPaused,
+            }
           : null,
     },
   };

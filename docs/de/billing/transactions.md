@@ -1,55 +1,80 @@
 # Abrechnungstransaktionen
 
-<!-- llms-description: Credit-Transaktionen im Abrechnungs-Dashboard ansehen, filtern und prüfen, inklusive erforderlicher Berechtigung. -->
+<!-- llms-description: Wie Sie Ihre Zahlungen lesen, woraus eine Transaktion besteht, wie Erstattungen funktionieren und wie Sie alle Zahlungen als Liste exportieren. -->
 
-Das Abrechnungs-Dashboard zeigt alle Credit-Transaktionen im gesamten System. Verwenden Sie es, um Belastungen zu verfolgen, Nutzungskosten von Ressourcen zu ueberwachen und die Aktivitaet einzelner Benutzer zu ueberpruefen.
+Jede Zahlung ist eine Transaktion: eine Sitzung, eine Aufladung, eine Erstattung oder eine Korrektur. Diese Seite zeigt, wo Sie sie finden und was darin steht.
 
-## Transaktionen anzeigen
+## Ihre Zahlungen
 
-1. Klicken Sie auf **Abrechnung** in der Seitenleiste
-2. Die Transaktionsliste wird in chronologischer Reihenfolge angezeigt (neueste zuerst)
+1. Klicken Sie in der Seitenleiste auf **Zahlungen**. Ihre Transaktionen stehen in der **Übersicht**, die neueste zuerst.
+2. Klicken Sie auf eine, um zu sehen, woraus sie besteht.
 
-<!-- TODO: Screenshot des Abrechnungs-Dashboards -->
+![Details einer Transaktion mit ihren Positionen](../../_media/app/de/billing-transaction.webp)
 
-## Transaktionsdetails
+Nach jeder bezahlten Sitzung erhalten Sie außerdem einen Beleg per E-Mail.
 
-Jede Transaktion enthaelt folgende Informationen:
+| Art                      | Was es ist                                                        |
+| ------------------------ | ----------------------------------------------------------------- |
+| **Ressourcen-Nutzung**   | Der Preis einer Sitzung                                           |
+| **SumUp-Aufladung**      | Geld, das Sie an einem Lesegerät eingezahlt haben                 |
+| **Manuelle Transaktion** | Ein Administrator hat Geld gutgeschrieben oder abgezogen          |
+| **Erstattung**           | Geld zurück für eine frühere Transaktion                          |
+| **Zählerkorrektur**      | Ein Zähler ließ sich am Ende nicht lesen; sein Preis kommt später |
 
-| Feld            | Beschreibung                               |
-| --------------- | ------------------------------------------ |
-| **Benutzer**    | Der Benutzer, dem Credits berechnet wurden |
-| **Ressource**   | Die genutzte Ressource                     |
-| **Credits**     | Anzahl der berechneten Credits             |
-| **Zeitstempel** | Wann die Transaktion stattfand             |
+## Leben einer Transaktion
 
-Für neue Nutzungssitzungen speichern abgeschlossene zeitabhängige Abrechnungsposten die gemessene Dauer, die aufgerundeten Minuten und den beim Sitzungsstart gespeicherten Tarif. Spätere Änderungen an Preisen, Abrechnungsfaktoren oder Betriebsverläufen berechnen abgeschlossene Transaktionen nicht neu.
+```mermaid
+flowchart LR
+  accTitle: Zustände einer Transaktion
+  start[Sitzung startet, Aufladung beginnt] --> pending[Ausstehend]
+  pending -- Sitzung beendet, bezahlt --> completed[Erfolgreich]
+  pending -- Zahlung fehlgeschlagen --> failed[Fehlgeschlagen]
+  completed -- Geld zurückgegeben --> refund[Erstattung als neue Transaktion]
+```
 
-Eine Sitzung ganz ohne Kosten (keine Credits pro Nutzung, keine Credits pro Minute oder pro Betriebsminute und kein Posten mit Preis) erzeugt keine Transaktion: Ihr ausstehender Eintrag verschwindet, wenn die Sitzung endet. Eine Sitzung, deren Kosten sich zu 0 Credits aufheben (zum Beispiel ein negativer Abrechnungsposten aus einem Flow gegen die Credits pro Nutzung) oder die ein Abrechnungsfaktor auf 0 Credits senkt, erhält weiterhin eine Transaktion, ebenso eine Sitzung, deren Zählermessung mit Preis beim Beenden noch aussteht, weil die spätere Zählerabrechnung auf sie gebucht wird. Beim Update auf die Version mit diesem Verhalten werden vorhandene Nutzungstransaktionen über 0 Credits ohne Posten mit Preis einmalig entfernt; Transaktionen mit Erstattung oder Korrektur bleiben erhalten.
+- Die Preise stehen beim Start der Sitzung fest. Ändern sie sich später, bleiben vorhandene Transaktionen, wie sie sind.
+- Eine Sitzung, die nichts kostet, hinterlässt keine Transaktion. Wird der Preis erst durch einen Rabatt zu 0, gibt es eine, aber keine E-Mail.
 
-Bei einer Gesamtsumme ungleich null zeigt der Standardbeleg per E-Mail getrennte Berechnungen für Sitzungs- und Betriebsdauer sowie den gespeicherten Abrechnungsfaktor. Bei einer Gesamtsumme von null wird keine Abrechnungs-E-Mail versendet. Angepasste E-Mail-Vorlagen bleiben beim Aktualisieren des Standardbelegs erhalten; Administratoren können die Vorlage auf den Standard zurücksetzen, um das neue Layout zu übernehmen. Historische Transaktionen werden nicht umgeschrieben.
+## Geteilte Sitzungen
 
-### Geteilte Sitzungen
+Nutzen mehrere Personen eine Maschine gleichzeitig, teilen sie sich, was ihre Zähler und die laufende Maschine kosten. Eine solche Position zeigt Ihren Anteil an der Gesamtmenge. Darunter sehen Sie für jeden Zeitabschnitt, wie viele Personen dabei waren und was Ihr Teil war.
 
-Bei einer Maschine mit parallelen Sitzungen zeigen die Zähler- und Laufzeitzeilen einer geteilten Sitzung den Anteil der Person am Gesamtwert (zum Beispiel „0,8 — Ihr Anteil an 2,4“) und ihre Credits mit der Markierung **Geteilt**. Eine geteilte Laufzeitzeile zeigt keinen Preis („—“). Eine Aufschlüsselung listet alle Segmente, an denen die Person beteiligt war: Zeitraum, Anzahl der Personen, Gesamtmenge und Credits des Segments sowie den Anteil der Person. Sie erscheint in den Transaktionsdetails, im Beleg per E-Mail und in der laufenden Abrechnungsansicht der Sitzung. Ist beim Beenden einer Sitzung eine Zählermessung fehlgeschlagen, steht in ihrer Zählerzeile „Ausstehend: Ihr Anteil wird separat abgerechnet, sobald der Zähler wieder gelesen werden kann.“, bis das zusammengeführte Segment geschlossen ist; der Anteil wird dann ohne E-Mail als Korrekturbuchung zur ursprünglichen Abrechnung berechnet. Siehe [Zähler bei gemeinsam genutzten Maschinen](flows/energy-metering.md#zähler-bei-gemeinsam-genutzten-maschinen).
+Ließ sich ein Zähler beim Stoppen nicht lesen, steht bei der Position **Ausstehend**. Ihr Anteil wird später als **Zählerkorrektur** abgerechnet, ohne weitere E-Mail. Mehr dazu: [Zähler bei gemeinsam genutzten Maschinen](flows/energy-metering.md#zähler-bei-gemeinsam-genutzten-maschinen).
 
-## Transaktionen filtern
+## Transaktionen einer anderen Person
 
-Sie koennen die Transaktionsliste filtern, um bestimmte Eintraege zu finden:
+1. Gehen Sie zu **Zahlungen → Verwaltung**.
+2. Wählen Sie die Person. Ihr Guthaben und ihre Transaktionen erscheinen darunter.
 
-- Filtern Sie nach **Benutzer**, um die Belastungen einer bestimmten Person einzusehen
-- Filtern Sie nach **Ressource**, um zu sehen, wie stark eine Ressource genutzt wurde
-- Filtern Sie nach **Zeitraum**, um einen bestimmten Zeitabschnitt zu ueberpruefen
+### Eine Transaktion erstatten
 
-> [!TIP]
-> Verwenden Sie die Transaktionsliste, um zu ueberpruefen, ob die Abrechnung fuer Ihre Ressourcen korrekt konfiguriert ist. Starten Sie eine Testsitzung und pruefen Sie, ob die erwarteten Credits berechnet wurden.
+1. Öffnen Sie das Aktionsmenü der Transaktion und wählen Sie **Transaktion erstatten**.
+2. Prüfen Sie den **Betrag**. Sie können auch nur einen Teil zurückgeben.
+3. Klicken Sie auf **Erstattung**. Das Geld ist sofort auf dem Guthaben der Person.
+
+Eine Erstattung ändert das Guthaben in Attraccess. Sie schickt kein Geld auf eine Bankkarte zurück.
+
+## Alle Zahlungen als Liste
+
+1. Öffnen Sie **CSV-Export** in der Seitenleiste.
+2. Wählen Sie den Zeitraum, zum Beispiel **Letzter Monat**.
+3. Klicken Sie bei **Zahlungen** auf **Konfigurieren & Exportieren**.
+
+Die Datei enthält die Zahlungen, Erstattungen und Zustände aller Personen.
 
 ## Erforderliche Berechtigung
 
-Das Einsehen aller Transaktionen erfordert die Berechtigung **Abrechnung verwalten**. Regulaere Benutzer koennen ihre eigene Transaktionshistorie auf ihrer Kontoseite einsehen.
+| Sie möchten                               | Berechtigung                                                 |
+| ----------------------------------------- | ------------------------------------------------------------ |
+| Eigene Transaktionen sehen                | keine                                                        |
+| Transaktionen anderer sehen und erstatten | **Abrechnung verwalten**                                     |
+| Alle Zahlungen exportieren                | **Ressourcen-Berichte exportieren** und **Abrechnung lesen** |
+
+> [!TIP]
+> Neue Preise eingerichtet? Machen Sie eine kurze Testsitzung und sehen Sie sich ihre Transaktion an.
 
 ## Siehe auch
 
-- [Abrechnung Ueberblick](billing/overview.md) -- Wie die Abrechnung funktioniert
-- [Abrechnungskonfiguration](billing/configuration.md) -- Abrechnung fuer Ressourcen einrichten
-- [Nutzungsverfolgung](resources/usage-tracking.md) -- Sitzungsverfolgung
-- [Berechtigungen](user-management/permissions.md) -- Systemberechtigungen
+- [Abrechnung im Überblick](billing/overview.md)
+- [Preise einer Maschine](billing/configuration.md)
+- [Nutzungsverfolgung](resources/usage-tracking.md)

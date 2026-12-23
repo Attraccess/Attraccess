@@ -3,12 +3,14 @@ import { MemoryRouter } from 'react-router-dom';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { CompanionSettingsPage } from './index';
+import { failedQuery, retryingQuery } from '../../../test-utils/failedQuery';
 const state = vi.hoisted(() => ({
   devices: [] as { id: number; name: string; appVersion?: string; lastConnection: string }[],
   details: {} as Record<number, { connected?: boolean; appVersion?: string }>,
   manifest: undefined as
     undefined | { version: string; platforms: { platform: string; arch: string; filename: string }[] },
   loading: false,
+  failure: undefined as object | undefined,
   manifestLoading: false,
   rename: vi.fn(),
   remove: vi.fn(),
@@ -21,7 +23,7 @@ const state = vi.hoisted(() => ({
 }));
 vi.mock('@attraccess/react-query-client', () => ({
   UseListCompanionDevicesKeyFn: () => ['devices'],
-  useListCompanionDevices: () => ({ data: state.devices, isLoading: state.loading }),
+  useListCompanionDevices: () => state.failure ?? { data: state.devices, isLoading: state.loading },
   useGetCompanionVersions: () => ({ data: state.manifest, isLoading: state.manifestLoading }),
   useGetCompanionDevice: ({ path: { id } }: { path: { id: number } }) => ({ data: state.details[id] }),
   useRenameCompanionDevice: (_mutationKey: unknown, options: typeof state.renameOptions) => {
@@ -56,15 +58,25 @@ vi.mock('../../../components/toastProvider', () => ({
 vi.mock('../../../api', () => ({ getBaseUrl: () => 'https://api.example.test' }));
 beforeEach(() => {
   vi.clearAllMocks();
-  Object.assign(state, { devices: [], details: {}, manifest: undefined, loading: false, manifestLoading: false });
+  Object.assign(state, {
+    devices: [],
+    details: {},
+    manifest: undefined,
+    loading: false,
+    manifestLoading: false,
+    failure: undefined,
+  });
 });
 afterEach(cleanup);
-function show() {
-  return render(
+function page() {
+  return (
     <MemoryRouter>
       <CompanionSettingsPage />
-    </MemoryRouter>,
+    </MemoryRouter>
   );
+}
+function show() {
+  return render(page());
 }
 it('shows an empty download state and setup instructions after loading', () => {
   state.loading = true;
@@ -156,4 +168,29 @@ it('confirms removal, reports failures and ignores invalid version strings', asy
   act(() => state.deleteOptions.onSuccess());
   expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['devices'] });
   expect(state.success).toHaveBeenCalledWith({ title: 'devices.delete.success' });
+});
+
+it('shows that the devices could not be loaded, with a retry', () => {
+  const failure = failedQuery();
+  state.failure = failure;
+  show();
+  expect(screen.getByText('Could not load the entries')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(failure.refetch).toHaveBeenCalled();
+});
+
+it('keeps the loaded list, also an empty one, and warns when a refresh failed', () => {
+  state.failure = failedQuery({ data: [] });
+  show();
+  expect(screen.getByRole('alert').textContent).toContain('refreshError');
+  expect(screen.queryByText('Could not load the entries')).toBeNull();
+});
+
+it('keeps the error while a retry or poll runs', () => {
+  state.failure = failedQuery();
+  const view = show();
+  state.failure = retryingQuery();
+  view.rerender(page());
+  expect(screen.getByText('Could not load the entries')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Retry' })).toHaveAttribute('data-pending', 'true');
 });

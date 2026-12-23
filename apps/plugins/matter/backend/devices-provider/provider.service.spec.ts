@@ -79,6 +79,9 @@ describe('the Matter devices', () => {
       // 17 umlauts are 34 bytes: more than a device keeps.
       await expect(h.provider.rename('30', 'ü'.repeat(17))).rejects.toMatchObject({ status: 400 });
       expect(write).not.toHaveBeenCalled();
+      await expect(h.provider.rename('30', 'ü'.repeat(17))).rejects.toMatchObject({
+        response: { text: { de: expect.stringContaining('höchstens 32 Bytes') } },
+      });
       await h.provider.rename('30', '  Basement hub ');
       expect(write).toHaveBeenCalledWith('30', { endpointId: 0, label: 'Basement hub' }, null);
     });

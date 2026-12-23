@@ -1,126 +1,142 @@
 # Attractap Setup
 
-<!-- llms-description: Guide to connect a new Attractap reader to your network, pair it with Attraccess and assign resources to it. -->
+<!-- llms-description: Set up a new Attractap reader step by step: PIN, network and server, pairing, choosing its machines, plus reader settings and network status. -->
 
-This guide walks you through pairing a new Attractap reader in Attraccess and assigning it to a resource.
+From a new reader to a working one in four steps. You need a running Attraccess server and the permission **Update Resources**.
 
-## Prerequisites
+```mermaid
+flowchart LR
+  accTitle: The four steps of the setup
+  a[1. PIN, network, server] --> b[2. Pair]
+  b --> c[3. Choose machines]
+  c --> d[4. Try a card]
+```
 
-Before you begin, make sure:
+## Step 1: Give the reader its PIN, network and server
 
-- Your Attraccess server is running and accessible
-- The Attractap reader is powered on and can reach your server over the network (Wi-Fi or Ethernet)
-- You have administrator permissions in Attraccess
+| Way                        | Reader              | You need                                                                                 |
+| -------------------------- | ------------------- | ---------------------------------------------------------------------------------------- |
+| **Over USB**               | All with a USB port | USB cable, Chrome or Edge on a computer. Also installs the firmware.                     |
+| **On the reader's screen** | Touch               | Nothing else. A new reader shows its settings by itself.                                 |
+| **Over Bluetooth**         | All                 | Chrome or Edge on a computer, or Chrome on Android. See [below](#set-up-over-bluetooth). |
 
-## Step 1: Give the Reader Its PIN, Network and Server
+**Over USB:**
 
-A new reader (freshly flashed, or reset) needs a PIN, its network and the address of your Attraccess server. There are three ways to set them:
+1. Open **Devices** > **Attractap Readers** and click **Set up Attractap**.
+2. Plug the reader into your computer and click **Connect via USB**. Choose the reader in the browser's list.
+3. On the **Firmware** tab, choose your model and click **Install Now**. Skip this if the reader already has firmware.
+4. Set a PIN with 4 digits. It protects the settings of the reader. Note it down.
+5. On the **Network** tab, choose your Wi-Fi and enter its password. A Lite needs only its network cable.
+6. On the **Server** tab, click **Apply current server**.
 
-- **Over USB** with the web flasher: open **Devices** > **Attractap Readers**, choose **Set up Attractap** and click **Connect via USB**. It installs the firmware and then configures the PIN, Wi-Fi and server (Serial Configurator).
-- **On the reader itself** (Attractap Touch): a reader without a server address shows its settings on the screen. Enter the Wi-Fi network, the server and a PIN there.
-- **Over Bluetooth**, without a cable (firmware 2.11.0 or later): see below.
-
-Ethernet variants (Attractap Lite) take their address from DHCP as soon as the cable is plugged in; they only need the PIN and the server.
+![The setup dialog with the buttons for connecting over USB and Bluetooth](../../_media/app/en/attractap-setup.webp)
 
 ### Set up over Bluetooth
 
-A reader that is **not paired yet** opens its Bluetooth setup by itself:
+A reader that has firmware but is **not paired yet** can be set up without a cable. First open its Bluetooth setup:
 
-| Reader                             | How the setup opens                                                                                                                                                                                                                                                                  | What it shows                                                                                                                                                                                                  |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Attractap Touch** (and Touch V2) | For 10 minutes after every start. Later, press **Bluetooth setup** under **Settings** on the connecting screen for another 10 minutes. The settings screen of a reader without a server and the pairing-code screen have no such button: restart the reader to open the setup again. | On the settings, connecting or pairing-code screen: "Bluetooth setup open · 09:41" and its name, for example "Attractap Touch 71C8"; and "Bluetooth setup: browser connected" while your browser is connected. |
-| **Attractap Lite**                 | For 10 minutes after every power-up. Unplug and plug in again for another 10 minutes.                                                                                                                                                                                                | The LED ring pulses blue twice every 1.5 seconds; it stays blue while your browser is connected. The pairing colours take priority. See the [LED Guide](attractap/led-guide.md).                               |
-| **BLE Bridge**                     | Hold its button for 3 seconds.                                                                                                                                                                                                                                                       | See [BLE Bridge](attractap/ble-bridge.md).                                                                                                                                                                     |
+| Reader         | How to open it for 10 minutes                                                     | You see                                                                 |
+| -------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| **Touch**      | Switch it on, or tap **Bluetooth setup** on the screen that says it is connecting | "Bluetooth setup open" and its name, for example "Attractap Touch 71C8" |
+| **Lite**       | Plug it in                                                                        | The ring pulses blue twice, again and again                             |
+| **BLE Bridge** | Hold its button for 3 seconds                                                     | The Bluetooth light flashes twice, again and again                      |
 
-1. In Attraccess, open **Devices** > **Attractap Readers**, choose **Set up Attractap** and click **Set up over Bluetooth**.
-2. Pick the reader in the browser's list. Its name is "Attractap Touch", "Attractap Lite" or "Attractap Bridge" followed by four characters; a Touch shows its name on the screen. If your computer or phone asks to pair over Bluetooth, accept within about 30 seconds.
-3. Set the PIN, then the Wi-Fi network (not on the Lite) and the server. The Firmware tab is not offered over Bluetooth: firmware is installed over USB or updated over the network.
-4. Continue with step 2: the reader asks to be paired.
+1. Open **Devices** > **Attractap Readers**, click **Set up Attractap** and then **Set up over Bluetooth**.
+2. Choose the reader in the browser's list. If your computer or phone asks whether to pair, accept within 30 seconds.
+3. Set the PIN, the network and the server as with USB.
 
-The setup closes after 10 minutes, about 10 seconds after the reader is paired (your browser then shows **Setup complete**), or when the reader restarts. A paired reader never opens it and shows no **Bluetooth setup** button. The connection is encrypted (Bluetooth LE Secure Connections), so the Wi-Fi password is never sent in clear text, and the same PIN rules apply as over USB. See [Reader Security](attractap/reader-security.md#setup-over-bluetooth).
-
-| Browser                                 | Bluetooth setup                                          |
-| --------------------------------------- | -------------------------------------------------------- |
-| Chrome or Edge on Windows, macOS, Linux | Supported                                                |
-| Chrome on Android                       | Supported                                                |
-| Firefox, Safari, any browser on iOS     | Not supported: use USB with Chrome or Edge on a computer |
+The connection is encrypted, so nobody nearby can read your Wi-Fi password. The setup closes by itself once the reader is paired; your browser then shows **Setup complete**.
 
 > [!NOTE]
-> The page must be opened over HTTPS (or `localhost`); browsers only offer Bluetooth to secure pages. While the setup is open, plugins cannot use the reader's Bluetooth yet; they get it once the setup has closed.
+> Attraccess must be opened over HTTPS for this. Firefox, Safari and iPhones cannot use Bluetooth here. In Brave, first switch on `brave://flags/#brave-web-bluetooth-api`.
 
-## Step 2: Pair the Reader with Attraccess
+## Step 2: Pair the reader with Attraccess
 
-A reader cannot register itself. It shows a rotating code and an admin approves it once.
+The reader now shows a code. Approve it once in Attraccess:
 
-1. Make sure the reader knows your server address. A reader without credentials then goes straight
-   to pairing and shows a code (Touch: on the screen and as a QR code; Lite: as a colour pattern
-   on the LED ring and in the web flasher).
-2. Scan the QR code with your phone, or open the readers page in Attraccess (**Devices** >
-   **Attractap Readers**), click **Pair** on the waiting reader in the **Not paired** list and enter
-   the code.
-3. Optionally enter a name (for example "Laser Cutter Reader") and click **Approve**.
+1. Scan the QR code on the reader with your phone, or open **Devices** > **Attractap Readers** and click **Pair** next to the reader under **Not paired**.
+2. Enter the code from the reader. A Lite shows colours instead; compare them.
+3. Give the reader a name and click **Approve**.
 
-The reader connects and is ready. See [Reader Pairing](attractap/pairing.md) for details, the Lite
-LED pattern, security notes and what to do after the upgrade to firmware 2.6.0, when every reader pairs again.
+Everything about codes, colours and replacing a reader: [Pairing](attractap/pairing.md).
+
+## Step 3: Assign resources to the reader
+
+After pairing, the settings of the reader open by themselves. Later: **⋮** > **Edit** in the list of readers.
+
+1. Open the **Resources** tab.
+2. Choose the machines and doors people should use at this reader. A Touch shows up to 10. A Lite has exactly one.
+3. Click **Save Changes**.
+
+![The Resources tab of a reader with its machines](../../_media/app/en/attractap-reader-resources.webp)
 
 > [!NOTE]
-> You need the `resources.update` permission to approve a reader. A reader that signs in with a token
-> (any firmware older than 1.8.0, and a reader on 1.8.0 to 2.5.x that was never paired) cannot pair. It
-> updates its firmware over the air first, then shows its pairing code.
+> For a Touch with many machines: people scroll through the list. A second reader close to the machines is often easier.
 
-## Step 3: Assign Resources to the Reader
+## Step 4: Try it
 
-After pairing the reader, you need to assign which resource(s) it controls:
+1. Hold a [registered card](attractap/rfid-cards.md) against the reader.
+2. Start and stop a machine. How it works at the reader: [Using the Attractap reader](attractap/using-the-reader.md).
 
-1. Open the reader you just paired (it opens automatically; later use **Edit** on its row)
-2. Open the **Resources** tab
-3. Select the resource (machine or door) that this reader should control
-4. Click **Save Changes**
+## Change the settings later
 
-> [!TIP]
-> A single reader can be assigned to one resource. If you need to control multiple machines, set up a separate reader for each one.
+### In Attraccess
 
-<!-- TODO: Screenshot of assigning a resource to a reader -->
+![The General tab of a reader](../../_media/app/en/attractap-reader-general.webp)
+
+| Tab                | What you can do there                                                                                              |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------ |
+| **General**        | Change the name, the brightness of the lights (Lite), and Bluetooth for plugins                                    |
+| **Resources**      | Choose machines and doors                                                                                          |
+| **Reader display** | Decide [which plugin notes this reader shows](attractap/reader-ui.md#admin-settings). Changes are saved at once.   |
+| **Pairing**        | [Remove the pairing or pair again](attractap/pairing.md#remove-pairing-pair-again). Works at once, without saving. |
+
+**Delete** in the **⋮** menu removes a reader for good. To use it again you have to pair it again. This needs the permission **Delete Resources**.
 
 ### Optional: Allow plugins to use Bluetooth
 
-On the **General** tab of the reader editor, the switch **Allow plugins to use Bluetooth** is off by default. When this is on, plugins with the `BLE_TRANSPORT` permission can scan for nearby Bluetooth devices of the kinds they support and connect to the devices they have set up. Turning it off immediately ends their Bluetooth connections through this reader. Plugins can only use the Bluetooth profiles they registered themselves; see [Bluetooth Transport for Plugins](plugins/ble-transport.md).
+Some plugins, for example for door locks, reach their devices through the Bluetooth of a reader. To allow this, switch on **Allow plugins to use Bluetooth** on the **General** tab. It is off by default. Switching it off ends these connections at once. Signing in with cards keeps working.
 
-Plugin Bluetooth needs a paired reader (step 2) running firmware **2.5.0 or later**. Update older readers over the air (OTA) from the server; see [Firmware Updates](attractap/firmware-updates.md). On older firmware the switch has no effect and plugins get `READER_UNSUPPORTED`; on a reader that is not paired they get `READER_OFFLINE`. A reader runs one Bluetooth connection at a time: while one plugin uses it, other plugins are refused with `READER_BUSY` and try again later. Card login and the rest of the reader keep working during Bluetooth use.
+### On a Touch reader
 
-## Step 4: Test the Setup
+Pull down the handle at the top edge of the screen:
 
-1. Hold a registered RFID card to the reader
-2. The reader should communicate with the backend and show an access decision on its display
-3. If the card is linked to a user with permission for the assigned resource, access is granted
+- **Settings:** server, Wi-Fi, a new PIN and the **Beeper**. Asks for the device PIN.
+- **Network:** [how good the connection is](#network-status). Asks for the device PIN.
+- **Reboot:** restarts the reader after a question.
 
-## Connection Details
-
-The reader communicates with the Attraccess backend via WebSocket. The connection is established automatically when the reader starts up.
-
-| Detail             | Description                                                                                                          |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------- |
-| **Protocol**       | WebSocket (WS/WSS)                                                                                                   |
-| **Connection**     | Persistent, auto-reconnect on disconnection                                                                          |
-| **Authentication** | Mutually authenticated TLS 1.3 inside the WebSocket, using the key and certificate issued when the reader was paired |
-
-> [!NOTE]
-> If your Attraccess server uses HTTPS, the reader will connect via secure WebSocket (WSS). Make sure your SSL certificate is valid.
+![The question before a restart](../../_media/attractap/en/reboot-confirm.webp)
 
 ## Troubleshooting
 
-| Problem                                    | Solution                                                                                                                                                                                                        |
-| ------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Reader display shows "No connection"       | Check network connectivity and verify the Attraccess server URL                                                                                                                                                 |
-| Reader not appearing in Attraccess         | Ensure the reader is on the same network and can reach the backend. A reverse proxy must pass the `Sec-WebSocket-Protocol` header                                                                               |
-| Code is rejected                           | The code changes every 30 seconds; enter the one currently shown. If a correctly read code keeps failing, check your network                                                                                    |
-| Reader list is empty after a server update | The release that removes token sign-in (Attractap firmware 2.6.0) deletes every reader record. Pair each reader again, see [After the upgrade](attractap/pairing.md#after-the-upgrade-every-reader-pairs-again) |
-| Card scan has no response                  | Verify the RFID card is registered and the reader has an assigned resource                                                                                                                                      |
+| Problem                                                  | Solution                                                                                                                                                              |
+| -------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| The reader does not connect                              | Check network and server address in its settings. The reader must be able to reach your Attraccess address.                                                           |
+| **Secure connection failed. Check the server or proxy.** | Your HTTPS certificate or your [reverse proxy](attractap/pairing.md#reverse-proxies) is not set up correctly. Self-signed certificates do not work.                   |
+| **Server could not be verified**                         | The reader was paired with another Attraccess server. If you really moved it, remove the pairing and [pair it again](attractap/pairing.md#remove-pairing-pair-again). |
+| The code is rejected                                     | It changes every 30 seconds. Enter the one you see now.                                                                                                               |
+| **No resources available**                               | Assign machines or doors to the reader (step 3).                                                                                                                      |
+| **Sign-in failed** for a card                            | Check under **RFID-Cards** that the card is registered and active.                                                                                                    |
+| A reader is listed under **Stale Attractaps**            | It has not connected for more than 24 hours. Check power and network.                                                                                                 |
+| The browser does not find the reader over Bluetooth      | Open the Bluetooth setup again, stay close to the reader and allow Bluetooth for the page in the browser.                                                             |
 
-## See Also
+### Network status
 
-- [Overview](attractap/overview.md) -- What is Attractap?
-- [Reader Pairing](attractap/pairing.md) -- Approve readers, security and operations
-- [Hardware](attractap/hardware.md) -- Hardware variants and components
-- [RFID Cards](attractap/rfid-cards.md) -- Register and manage RFID cards
-- [Resources](resources/overview.md) -- Manage machines and doors
+On a Touch, a badge at the top right shows a problem: **! NET** is a weak connection, **x NET** is none. For details pull down the handle at the top edge, tap **Network** and enter the device PIN.
+
+| Value                                          | Good to know                                                                  |
+| ---------------------------------------------- | ----------------------------------------------------------------------------- |
+| **Connection quality**                         | **Good**, **Degraded** or **Offline**: the same as the badge                  |
+| **Latest ping**, **Average ping**              | How long the server takes to answer. The lower the better.                    |
+| **Ping trend**                                 | Above zero: the connection is getting slower                                  |
+| **Reconnects**                                 | How often the connection was lost in the last minute. Often means weak Wi-Fi. |
+| **Send failures**, **timeouts**, **Ping loss** | Anything above zero for a longer time points to Wi-Fi or network problems     |
+
+**Not available** means that there is no measurement yet.
+
+### Diagnostics and serial console
+
+If a reader restarts by itself again and again, these help our support or your developers:
+
+- **⋮** > **Diagnostics** in the list of readers shows why a reader restarted and offers its crash reports as a download.
+- **Serial Console** above the list shows the log of a reader that is connected over USB.

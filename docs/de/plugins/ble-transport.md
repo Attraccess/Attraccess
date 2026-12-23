@@ -2,7 +2,52 @@
 
 <!-- llms-description: Der BLE-Transportvertrag für Backend-Plugins auf Attractap-Readern: Profile, Service-Daten in Advertisements, Endpunkte, Sitzungen, Beobachtungen, Fehler, Grenzwerte und Tests mit dem Fake. -->
 
-Backend-Plugins mit der Berechtigung `BLE_TRANSPORT` können über Attractap-Reader mit Bluetooth-Low-Energy-Geräten (BLE) sprechen. Der Transport ist bewusst **keine** rohe GATT-Schnittstelle: Jede Operation läuft über ein Profil, das Ihr Plugin registriert hat, und einen Endpunkt, den Ihr Plugin besitzt. Der Kern setzt die Grenzen durch; Ihr Plugin liefert die herstellerspezifische Semantik.
+Ihr Plugin möchte mit einem Gerät sprechen, das Bluetooth Low Energy (BLE) kann, etwa mit einem Türschloss. Der Server steht dafür meist zu weit weg. Ein Attractap-Reader nicht: Er hängt neben der Tür. Ihr Plugin fragt also den Server, und der Reader übernimmt die Funkarbeit.
+
+```mermaid
+flowchart LR
+  accTitle: Der Weg vom Plugin zum Bluetooth-Gerät
+  P[Ihr Plugin] -->|context.ble| A[Attraccess]
+  A -->|verschlüsselt| R[Attractap-Reader<br>oder BLE Bridge]
+  R -->|Bluetooth| D[Gerät]
+```
+
+Vier Wörter sollten Sie kennen:
+
+| Wort         | Bedeutung                                                                                                       |
+| ------------ | --------------------------------------------------------------------------------------------------------------- |
+| **Profil**   | Was Ihr Plugin mit einer Art von Gerät tun darf: welche Werte es liest und schreibt. Sie registrieren es einmal |
+| **Scan**     | Der Reader sieht sich um und listet die Geräte auf, die zum Profil passen                                       |
+| **Endpunkt** | Ein Gerät an einem Reader, für Ihr Plugin gespeichert                                                           |
+| **Sitzung**  | Eine Verbindung zu einem Endpunkt, für kurze Zeit geöffnet                                                      |
+
+Das ist bewusst **keine** rohe GATT-Schnittstelle: Jede Operation läuft über ein Profil und einen Endpunkt Ihres Plugins. Attraccess setzt die Grenzen durch, und Ihr Plugin kennt das Gerät.
+
+## Das kleinste Beispiel
+
+Ergänzen Sie `BLE_TRANSPORT` unter `permissions` in `plugin.json` und bitten Sie einen Administrator, für einen Reader **Bluetooth-Nutzung durch Plugins erlauben** einzuschalten. Dann, mit `const ble = context.ble`:
+
+```ts
+// In register(context): sagen, was Sie mit dieser Art von Gerät tun möchten.
+ble.registerProfile({
+  id: 'thermometer',
+  advertisement: { namePrefix: 'Thermo' },
+  services: [
+    { uuid: '1809', characteristics: [{ key: 'temperature', uuid: '2a1c', operations: ['read'], maxReadBytes: 13 }] },
+  ],
+});
+
+// Später, zum Beispiel aus Ihrer Verwaltungsseite: finden, merken, lesen.
+const [reader] = await ble.listReaders();
+const [found] = await ble.scan(reader.readerId, 'thermometer');
+const endpoint = await ble.createEndpoint({
+  readerId: reader.readerId,
+  address: found.address,
+  addressType: found.addressType,
+  profileId: 'thermometer',
+});
+const bytes = await ble.withSession(endpoint.id, (session) => session.read('temperature'));
+```
 
 > [!NOTE]
 > Für Plugin-Bluetooth brauchen Reader die Attractap-Firmware **2.5.0 oder neuer**. Mit älterer Firmware enden `scan` und `openSession` mit `READER_UNSUPPORTED`. Service-Daten (siehe unten) werden separat über `capabilities.ble.serviceData` ausgehandelt, nicht über die Version. `TRANSPORT_UNAVAILABLE` tritt nur auf Hosts ohne Reader-Transport auf (zum Beispiel auf einem Test-Host); wiederholen Sie den Fehler nicht in einer engen Schleife.
@@ -21,7 +66,7 @@ Die Durchsetzung läuft immer im Host. Die Prüffunktionen sind aus dem SDK expo
 
 Plugin-Bluetooth funktioniert nur an [gekoppelten Readern](attractap/pairing.md), die über die verschlüsselte Reader-Verbindung mit dem Server sprechen. Die Reader-Firmware lehnt BLE-Befehle auf dem Kopplungskanal und vor der Anmeldung des Readers ab. Ein nicht gekoppelter Reader kann sich gar nicht verbinden; der Host meldet ihn als `READER_OFFLINE` ohne Detail.
 
-> [!IMPORTANT]
+> [!WARNING]
 > Die Funkverbindung zwischen Reader und Gerät hat **keine Sicherheit auf Bluetooth-Ebene**. Die Reader-Firmware ist ohne BLE-Sicherheit gebaut (`CONFIG_BT_NIMBLE_SECURITY_ENABLE` ist aus): Sie koppelt sich nie mit einem Gerät (kein Pairing, kein Bonding), und die BLE-Verbindung ist nicht verschlüsselt. Jeder in Funkreichweite kann den Verkehr mitschneiden. Sind Nutzdaten sensibel (Benutzercodes, Schlüssel, Entsperrbefehle), muss Ihr Plugin sie selbst verschlüsseln und authentifizieren, zum Beispiel mit der Sicherheit des Geräteprotokolls.
 
 Administratoren behalten die Kontrolle: Ein Reader ist für Plugins standardmäßig gesperrt (eine [Attractap BLE Bridge](attractap/ble-bridge.md) ist von Anfang an freigegeben, siehe unten). Ein Administrator aktiviert **Bluetooth-Nutzung durch Plugins erlauben** im Reader-Editor (Tab Allgemein). Beim Ausschalten enden alle BLE-Sitzungen von Plugins auf diesem Reader sofort; vorhandene Endpunkte bleiben bestehen, aber Scans, neue Endpunkte und Sitzungen scheitern mit `READER_ACCESS_DENIED`.
@@ -126,7 +171,7 @@ Scanergebnisse und Beobachtungsereignisse enthalten sie als `serviceData: [{ uui
 - **Beobachtungen.** `changed` berücksichtigt auch Service-Daten: Ändert ein Gerät nur seine Service-Daten, meldet es `changed: true` mit den neuen Daten.
 - **Fähigkeit.** Firmware, die Service-Daten melden kann, kündigt `READER_FIRMWARE_INFO.capabilities.ble.serviceData: 1` an. Der Host handelt sie aus; hängen Sie Ihre Entscheidung nicht an einer Firmware-Version auf.
 - **Alte Firmware.** Ein `scan` mit `serviceDataUuids`-Filter endet mit `READER_UNSUPPORTED` und Detail `no-service-data`; eine Beobachtung meldet den Reader `unsupported` mit diesem Detail. Profile ohne Service-Daten-Filter sind nicht betroffen.
-- **Firmware-Anforderung.** Das braucht die veröffentlichte Reader- oder Bridge-Firmware mit Service-Daten-Unterstützung. Reader- und Bridge-Build teilen den Code, beide erhalten sie also mit demselben Release; aktualisieren Sie sie über das Netzwerk.
+- **Aktualisieren.** Reader und BLE Bridges erhalten Service-Daten mit demselben Firmware-Release; aktualisieren Sie sie über das Netzwerk.
 
 ## Advertisement-Beobachtung
 
@@ -207,6 +252,23 @@ const result = await ble.withSession(
   },
   { leaseMs: 20_000 },
 );
+```
+
+```mermaid
+sequenceDiagram
+  accTitle: Was während einer Sitzung geschieht
+  participant P as Ihr Plugin
+  participant R as Reader
+  participant D as Gerät
+  P->>R: Sitzung öffnen
+  R->>D: verbinden
+  P->>R: „status“ abonnieren
+  P->>R: „command“ schreiben
+  R->>D: schreiben
+  D-->>R: Benachrichtigung
+  R-->>P: next() hat den Wert
+  P->>R: Funktion ist zu Ende
+  R->>D: trennen
 ```
 
 `openSession(endpointId, { signal, leaseMs, connectTimeoutMs })` liefert eine Sitzung; `withSession` öffnet eine, führt Ihre Funktion aus und **schließt die Sitzung immer**, auch wenn Ihre Funktion wirft oder das Signal abbricht. Bevorzugen Sie es.
@@ -321,7 +383,7 @@ Die Reader-Firmware (2.5.0 oder neuer) meldet Plugin-Bluetooth beim Verbinden an
   - `firmware-info-pending`: Der Reader ist verbunden, hat seine Firmware aber noch nicht gemeldet. Versuchen Sie es kurz danach erneut.
   - `ble-init-failed`: Der Reader konnte seinen Bluetooth-Stack nicht starten. Starten Sie den Reader neu, wenn der Fehler bleibt.
   - kein Detail: Der Reader ist nicht verbunden (ein nicht gekoppelter Reader verbindet sich nie; siehe [Vertrauensgrenze](#vertrauensgrenze)).
-- **Latenz.** Jede Operation, auf die Sie warten, läuft vom Server zum Reader und zurück, über WLAN typischerweise 0,2 s (Reader-Firmware 2.5.1 oder neuer; davor 0,3 s). Ein Protokoll, das nach jedem Stück auf eine Bestätigung wartet, ist durch diesen Roundtrip begrenzt: gemessen mit 512-Byte-Stücken, die jeweils per Benachrichtigung bestätigt werden, etwa 2,7 KiB/s (vor 2.5.1: 1,8 KiB/s). Schicken Sie große Datenmengen als Schreiben ohne Antwort in Stücken von `session.mtu - 3` Bytes (höchstens `maxWriteBytes` der Characteristic) und lassen Sie mehrere Stücke unbestätigt: mit 8 offenen Stücken erreichte dieselbe Übertragung etwa 18 KiB/s (vor 2.5.1: 12 KiB/s), rund 1 MB pro Minute.
+- **Latenz.** Jede Operation, auf die Sie warten, läuft vom Server zum Reader und zurück, über WLAN typischerweise 0,2 s (Reader-Firmware 2.5.1 oder neuer; davor 0,3 s). Ein Protokoll, das nach jedem Stück auf eine Bestätigung wartet, ist durch diesen Roundtrip begrenzt: Mit 512-Byte-Stücken, die jeweils per Benachrichtigung bestätigt werden, erreicht es etwa 2,7 KiB/s (vor 2.5.1: 1,8 KiB/s). Schicken Sie große Datenmengen als Schreiben ohne Antwort in Stücken von `session.mtu - 3` Bytes (höchstens `maxWriteBytes` der Characteristic) und lassen Sie mehrere Stücke unbestätigt: mit 8 offenen Stücken erreicht dieselbe Übertragung etwa 18 KiB/s (vor 2.5.1: 12 KiB/s), rund 1 MB pro Minute.
 - **Abbrechen auf dem Reader.** Ein abgebrochener `scan` oder `openSession` endet sofort, aber der Reader bleibt belegt, bis er die abgebrochene Anfrage beantwortet hat (der Abbruch selbst hat keine Antwort), meist einen Roundtrip lang (0,2 s; vor Firmware 2.5.1 0,3 s). Ein `scan` oder `openSession` in diesem Fenster endet mit `READER_BUSY` (wiederholbar); versuchen Sie es nach einer kurzen Pause erneut.
 - **Firmware-Updates.** Startet ein Reader ein Firmware-Update, beendet er seine BLE-Sitzung (`disconnected`) und lehnt neue BLE-Arbeit bis zum Neustart mit `READER_BUSY` (Detail `ota`) ab.
 
@@ -461,4 +523,8 @@ expect(watch.readers()).toEqual([{ readerId: 1, status: 'offline' }]);
 
 ## Der Fake und echte Reader
 
-Fake und Host teilen dieselbe Validierung und werden von einer gemeinsamen Vertrags-Testsuite geprüft. Sie läuft gegen den Fake, gegen den Host mit einem Testtreiber und gegen den Host mit dem echten Reader-Treiber, der mit einem simulierten Reader spricht. Ein Plugin, dessen Tests gegen den Fake bestehen, verhält sich an einem echten Reader genauso; dort aktiviert ein Administrator **Bluetooth-Nutzung durch Plugins erlauben** an einem Reader mit Firmware 2.5.0 oder neuer. Profile mit Service-Daten-Filter brauchen zusätzlich Firmware, die `capabilities.ble.serviceData` meldet.
+Der Fake nutzt dieselbe Validierung, dieselben Fehlercodes und dieselben Schließgründe wie der Host. Was Ihr Plugin am Fake lernt, gilt deshalb auch an einem echten Reader. Dafür brauchen Sie drei Dinge:
+
+- Firmware 2.5.0 oder neuer;
+- **Bluetooth-Nutzung durch Plugins erlauben**, von einem Administrator eingeschaltet;
+- für Profile mit Service-Daten-Filter eine Firmware, die `capabilities.ble.serviceData` meldet.

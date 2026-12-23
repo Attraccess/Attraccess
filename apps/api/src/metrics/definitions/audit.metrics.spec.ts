@@ -1,4 +1,4 @@
-import { Registry } from 'prom-client';
+import { Registry } from '@prometheus-io/client';
 import { CORE_AUDIT_DOMAINS } from '../../audit/policies/domains';
 import { AUDIT_DROP_REASONS, createAuditMetrics } from './audit.metrics';
 

@@ -7,6 +7,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { MaintenanceManagement } from './index';
 import { ResourceMaintenanceUpsertModal } from './upsert';
 import { RequestMaintenanceButton } from './request';
+import { failedQuery } from '../../../../test-utils/failedQuery';
 vi.mock('../../../../hooks/useAuth', () => ({ useAuth: () => ({ isAuthenticated: true }) }));
 const state = vi.hoisted(() => ({
   now: new Date('2026-09-01T10:00:00.000Z'),
@@ -18,6 +19,7 @@ const state = vi.hoisted(() => ({
   done: vi.fn(),
   invalidate: vi.fn(),
   error: undefined as Error | undefined,
+  failure: undefined as object | undefined,
   licensed: true,
   licenseQuery: undefined as object | undefined,
   manager: false,
@@ -31,7 +33,7 @@ vi.mock('@tanstack/react-query', () => ({
 vi.mock('@attraccess/react-query-client', () => ({
   useFindMaintenances: (...args: unknown[]) => {
     state.query(...withoutPlaceholderData(args));
-    return { data: { data: state.rows } };
+    return state.failure ?? { data: { data: state.rows } };
   },
   useFindMaintenancesKey: 'maintenances',
   useListMaintenanceRequestsKey: 'requests',
@@ -72,6 +74,7 @@ beforeEach(() => {
     { id: 3, startTime: '2026-09-02T10:00:00Z', endTime: '2026-09-03T10:00:00Z', reason: 'Future service' },
   ];
   state.error = undefined;
+  state.failure = undefined;
   state.licensed = true;
   state.licenseQuery = undefined;
   state.manager = false;
@@ -241,4 +244,17 @@ it.each([
   state.licenseQuery = licenseQuery;
   render(<RequestMaintenanceButton resourceId={7} />);
   expect(screen.queryByRole('button')).toBeNull();
+});
+
+it('shows that the maintenances could not be loaded, with a retry', () => {
+  const failure = failedQuery();
+  state.failure = failure;
+  render(
+    <MemoryRouter>
+      <MaintenanceManagement resourceId={7} />
+    </MemoryRouter>,
+  );
+  expect(screen.getByText('The maintenance periods could not be loaded.')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(failure.refetch).toHaveBeenCalled();
 });

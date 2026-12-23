@@ -90,8 +90,11 @@ describe('EffectivePermissionsGuard', () => {
 });
 
 describe('OpenAPI extensions', () => {
-  // `@nestjs/swagger` stores extensions under this key and merges them into the operation.
-  const extensionOf = (handler: unknown) => Reflect.getMetadata('swagger/apiExtension', handler as object) ?? {};
+  // `@nestjs/swagger` stores extensions under this key and merges the class's and the method's into the operation.
+  const extensionOf = (handler: unknown, type: object = ClassLevel) => ({
+    ...Reflect.getMetadata('swagger/apiExtension', type),
+    ...Reflect.getMetadata('swagger/apiExtension', handler as object),
+  });
 
   @Auth('resources.update')
   class ClassLevel {
@@ -176,7 +179,7 @@ describe('OpenAPI extensions', () => {
         return true;
       }
     }
-    expect(extensionOf(Excluded.prototype.run)['x-mcp-exclude']).toEqual({ reason: 'whole class' });
+    expect(extensionOf(Excluded.prototype.run, Excluded)['x-mcp-exclude']).toEqual({ reason: 'whole class' });
   });
 });
 

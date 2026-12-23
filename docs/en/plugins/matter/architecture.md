@@ -5,7 +5,22 @@
 > [!NOTE]
 > Only available when the **Matter** plugin is installed. See [Installing Plugins](plugins/installing-plugins.md).
 
-> **What exists.** A versioned contract, a standalone sidecar, and a plugin that connects to it securely, keeps the Matter fabric in the Attraccess database, commissions devices, shows them [live](plugins/matter/data-model.md), writes their history to the audit log and sends [direct commands](plugins/matter/data-model.md#direct-commands). [Flows](plugins/matter/flow-node.md) use the devices: they start from them, read their values, wait for them and control them. Thread and firmware updates follow later (see [What comes later](#what-comes-later)). Matter On/Off is not a machine-safety control.
+Matter is a standard for smart home devices of many makers. Attraccess speaks it with the help of a second program next to it, the **sidecar**. This page is for developers: it shows the parts, who stores what, and how they talk. To set Matter up, read the [operator guide](plugins/matter/operator.md) instead.
+
+```mermaid
+flowchart TD
+  accTitle: The parts of the Matter integration
+  B[Browser] --> A[Attraccess]
+  A --- P[Matter plugin<br>stores the data]
+  P -->|REST and WebSocket| S[Matter sidecar<br>speaks Matter]
+  S <-->|your network| D[Matter devices]
+  P --> DB[(Database)]
+```
+
+What the parts do together: they commission devices, show them [live](plugins/matter/data-model.md), write their history to the audit log, send [direct commands](plugins/matter/data-model.md#direct-commands) and let [flows](plugins/matter/flow-node.md) use them. Thread and firmware updates of Matter devices are [not supported](#not-supported).
+
+> [!WARNING]
+> Matter On/Off is not a machine-safety control.
 
 ## Plugin plus sidecar
 
@@ -22,7 +37,7 @@ Because the sidecar is a separate process, a sidecar crash, restart or version p
 
 **The sidecar owns behaviour, not data.**
 
-- It runs matter.js: commissioning, attestation, secure sessions (CASE), subscriptions, commands, events, attribute reads and writes (today the only write is the device name, its NodeLabel).
+- It runs matter.js: commissioning, attestation, secure sessions (CASE), subscriptions, commands, events, attribute reads and writes (the only write is the device name, its NodeLabel).
 - It derives the health of each device: `reachable`, `sleeping`, `stale`, `unreachable` or `faulted`, with a reason.
 - It serves the live device list from matter.js data.
 - Its matter.js storage is a driver that forwards every read and write to the plugin. It writes nothing to disk.
@@ -65,10 +80,26 @@ The plugin opens all connections. The sidecar never connects to Attraccess.
 1. **REST** requests under `/v1/`.
 2. The **event stream**, a WebSocket at `/v1/events`.
 3. The **storage channel**, a WebSocket at `/v1/storage`.
+4. The **Bluetooth channel**, a WebSocket at `/v1/commissioning/ble`, open only while a device is commissioned over Bluetooth.
 
-All three use the same service token, release headers and [wire version](#one-wire-version-strict-release-combinations).
+All of them use the same service token, release headers and [wire version](#one-wire-version-strict-release-combinations).
 
 ### The storage channel
+
+```mermaid
+sequenceDiagram
+  accTitle: How the sidecar stores something
+  participant P as Matter plugin
+  participant S as Sidecar
+  P->>S: attach
+  S->>P: get, keys, values
+  P-->>S: data of the fabric
+  S-->>P: attached, Matter runs
+  S->>P: commit
+  Note over P: saved in the database
+  P-->>S: done
+  P->>S: detach (plugin stops)
+```
 
 The plugin connects and sends `attach`. The sidecar then sends storage requests (`get`, `keys`, `values`, `contexts`, `commit`), each with an ID, and the plugin answers each one. A `commit` is a transaction: all changes or none, and it is answered only after the database committed it. When Matter runs, the sidecar sends `attached` with the state of the fabric. A stopping plugin sends `detach`, so the sidecar can write out what it still holds.
 
@@ -76,6 +107,16 @@ The plugin connects and sends `attach`. The sidecar then sends storage requests 
 - **Timeouts.** If a request fails or gets no answer within 10 seconds, the sidecar closes the channel and pauses Matter. The plugin attaches again after a delay that grows with each attempt.
 - **Secrets.** Storage traffic carries the fabric secrets. It is allowed only over TLS or loopback. Otherwise it is refused with `insecure_transport`, even with `MATTER_SIDECAR_ALLOW_INSECURE_REMOTE`.
 - **Size.** One message is at most 16 MiB.
+
+### The Bluetooth channel
+
+A new Wi-Fi device is not in the network yet, so it is commissioned over Bluetooth. The sidecar runs the whole commissioning; a **carrier** (the administrator's browser or an Attractap reader) only moves bytes to and from the device.
+
+The plugin opens one channel per commissioning session and sends `attach` with the session ID. The sidecar then sends `connect`, `write`, `read` and `disconnect` requests, and the plugin passes them to the carrier. Data from the device arrives as `indication`. Setup codes and Wi-Fi passwords cannot be read on the way: the traffic is encrypted between the sidecar and the device.
+
+- The plugin has 30 seconds to attach a carrier; each request must be answered within 45 seconds.
+- When the carrier loses the device or the channel closes, the session ends.
+- `release` says that the carrier is no longer needed.
 
 ## One wire version, strict release combinations
 
@@ -89,15 +130,15 @@ A matching wire version is not enough. Attraccess, the Matter plugin and the sid
 | Attraccess     | `^2.1.0-beta.0` (prereleases of a matching version are accepted) |
 | Matter plugin  | `0.5.4`, with or without a prerelease or build suffix            |
 | Matter sidecar | `0.5.4`, with or without a prerelease or build suffix            |
-| matter.js      | exactly `0.18.0` (plugin and sidecar share one release)          |
+| matter.js      | exactly `0.18.2` (plugin and sidecar share one release)          |
 
-The plugin's `attraccess.host` (`package.json`) and `attraccessVersion.min` (`plugin.json`) are derived from the same table, and a test checks that they match. Plugin and sidecar versions match on `major.minor.patch`, because publishing changes the suffix (see the [operator guide](plugins/matter/operator.md#an-incompatible-combination)). Every new `major.minor.patch` of the plugin or sidecar needs a table update; otherwise the sidecar rejects it. An incompatible change therefore needs at least a new patch number, never only a new suffix. The Attraccess range is deliberately a range, so a new Attraccess 2.x release does not by itself require a sidecar release.
+The plugin's `attraccess.host` (`package.json`) and `attraccessVersion.min` (`plugin.json`) are derived from the same table and must match it. Plugin and sidecar versions match on `major.minor.patch`, because publishing changes the suffix (see the [operator guide](plugins/matter/operator.md#an-incompatible-combination)). Every new `major.minor.patch` of the plugin or sidecar needs a table update; otherwise the sidecar rejects it. An incompatible change therefore needs at least a new patch number, never only a new suffix. The Attraccess range is deliberately a range, so a new Attraccess 2.x release does not by itself require a sidecar release.
 
 Release headers are compatibility information, **not authentication**; authentication is the service token (see [Security model](#security-model)). A mismatched sidecar must be upgraded or downgraded.
 
 ## Versioned REST and WebSocket contract
 
-The contract covers eight feature families: `health`, `fabric`, `commissioning`, `inventory`, `commands`, `subscriptions`, `thread` and `ota`. Operations for families that are not implemented yet are still defined and validate their input, so later tickets only fill in behavior.
+The contract covers eight feature families: `health`, `fabric`, `commissioning`, `inventory`, `commands`, `subscriptions`, `thread` and `ota`. Operations of families that are not available are defined as well and validate their input.
 
 Unversioned endpoints (`/health/live`, `/health/ready`, `/version`) need no compatibility headers, so operators can troubleshoot (all but the two health probes still need the token). Everything under `/v1/` needs the token and these headers:
 
@@ -141,7 +182,7 @@ Every error uses one envelope: `{ "error": { "code", "message", "correlationId",
 | `storage_unavailable`              | 503       | No storage is attached: Matter is paused. Retryable                                                            |
 | `timeout`                          | 504       | The request deadline passed                                                                                    |
 
-`GET /v1/capabilities` lists each family with `defined`, `available` and, when unavailable, a `reason`. In this release `health`, `fabric`, `commissioning`, `inventory`, `commands` and `subscriptions` are available; `thread` and `ota` are not. A request for an unavailable family is validated and then answered with `unsupported_capability`. Placeholders never fake success: no fake commissioning, no empty inventory presented as authoritative, no fake completed command.
+`GET /v1/capabilities` lists each family with `defined`, `available` and, when unavailable, a `reason`. `health`, `fabric`, `commissioning`, `inventory`, `commands` and `subscriptions` are available; `thread` and `ota` are not. A request for an unavailable family is validated and then answered with `unsupported_capability`. Placeholders never fake success: no fake commissioning, no empty inventory presented as authoritative, no fake completed command.
 
 **Timeouts and physical commands.** Requested, accepted and reported outcomes are distinct values. When a request for a physical operation times out, the result is reported as `uncertain` with `retryable: false`. An ambiguous physical command is never retried automatically.
 
@@ -149,7 +190,7 @@ Every error uses one envelope: `{ "error": { "code", "message", "correlationId",
 
 **Attribute reads** (`POST /v1/nodes/{nodeId}/attributes/read`, family `subscriptions`, up to 16 profile attributes of one endpoint) read fresh values from the device, not from the subscription cache, return them with `observedAt` and publish them as `device.state` events with `source: "read"`. They change nothing on the device.
 
-The attributes the sidecar forwards and the plugin may read or write are defined once in the contract (`PROFILE_CLUSTERS` in `libs/matter-contract`, published as `x-profile-attributes` in the OpenAPI document; `all` means every attribute of the cluster except the global ones from 0xFFF8). Writes also refuse the security and fabric clusters. A plugin test fails when a profile reads or writes anything outside the set.
+The attributes the sidecar forwards and the plugin may read or write are defined once in the contract (`PROFILE_CLUSTERS` in `libs/matter-contract`, published as `x-profile-attributes` in the OpenAPI document; `all` means every attribute of the cluster except the global ones from 0xFFF8). Writes also refuse the security and fabric clusters. Profiles must not read or write anything outside the set.
 
 ## Fabric states
 
@@ -164,7 +205,7 @@ Without attached storage the request answers `503 storage_unavailable`. The side
 
 ## Events, ordering, replay and duplicates
 
-Every event carries an event ID, schema version, timestamp, correlation context, stream instance ID and sequence number. Events the sidecar raises itself carry a correlation context with empty initiator fields. Initial lifecycle and capability events use the same envelope as future feature events.
+Every event carries an event ID, schema version, timestamp, correlation context, stream instance ID and sequence number. Events the sidecar raises itself carry a correlation context with empty initiator fields. All events use the same envelope.
 
 - **Ordering** is guaranteed only within one sidecar run (one stream instance ID). Ordering across restarts is not promised.
 - **Delivery is at least once.** Consumers must drop duplicates by event ID.
@@ -188,7 +229,7 @@ The sidecar controls physical equipment, so it never trusts a caller by network 
 - **Bind address and Host allow-list.** By default the sidecar binds to `127.0.0.1` and accepts only loopback `Host` names. `MATTER_SIDECAR_BIND_HOST` opts into another address; then `MATTER_SIDECAR_ALLOWED_HOSTS` (a comma-separated list of the host names clients use) is required, and any other `Host` is refused with 403.
 - **TLS.** `MATTER_SIDECAR_TLS_CERT_FILE` and `MATTER_SIDECAR_TLS_KEY_FILE` (both or neither) make the sidecar serve HTTPS and WSS. A non-loopback bind **without** TLS is refused at startup unless `MATTER_SIDECAR_ALLOW_INSECURE_REMOTE=true` is set explicitly; the sidecar then logs a warning, and Matter does not run: the [storage channel](#the-storage-channel) is refused, also behind a TLS-terminating reverse proxy. Certificates are read at start-up; renewing them needs a restart. Mutual TLS is not supported.
 - Commissioning secrets (setup codes) and Thread dataset material appear only in requests, never in responses, events, health output or logs. Fabric secrets travel only over the [storage channel](#the-storage-channel), which needs TLS or loopback, and the plugin encrypts them before it stores them.
-- A generic Matter "On" cannot authorize operating a machine. Direct commands need their own permission, and power-on (later also unlock and unbolt) an explicit confirmation as well (see [Permissions](plugins/matter/permissions.md#confirmation-for-direct-commands)).
+- A generic Matter "On" cannot authorize operating a machine. Direct commands need their own permission, and power-on, unlock and unbolt an explicit confirmation as well (see [Permissions](plugins/matter/permissions.md#confirmation-for-direct-commands)).
 
 ## The plugin connects to the sidecar
 
@@ -218,9 +259,8 @@ The plugin starts the connection without waiting for the sidecar. **A missing, r
 
 `pnpm nx run matter-contract:export-contracts` writes OpenAPI 3.1 and JSON Schema documents to `dist/contracts/matter/` (`openapi.json`, `json-schema.json`); `openapi.json` also carries `x-compatibility` and `x-profile-attributes`. The output is deterministic, ignored by Git and never committed. `pnpm nx run matter-contract:test-artifacts` validates them with example payloads.
 
-## What comes later
+## Not supported
 
-- [ATT-1000](https://linear.app/attraccess/issue/ATT-1000): production packaging and deployment.
-- Later Matter feature tickets: the bridge model, Thread and OTA. The sidecar still answers `unsupported_capability` for Thread and OTA.
+- **Thread networks and firmware updates (OTA)** of Matter devices. The contract defines both, and the sidecar answers `unsupported_capability`.
 
 See also the [operator guide](plugins/matter/operator.md).

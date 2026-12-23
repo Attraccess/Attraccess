@@ -5,68 +5,43 @@
 > [!NOTE]
 > Nur verfügbar, wenn das Plugin **Status Wall** installiert ist. Siehe [Plugins installieren](plugins/installing-plugins.md).
 
-Eine Statuswand ist eine Vollbildseite für einen großen Bildschirm in einer Werkstatt oder Halle. Jede Maschine ist
-eine Kachel mit ihrem Bild, eingerahmt in einer Ampelfarbe, damit man quer durch den Raum sieht, was frei ist:
+Eine Statuswand ist eine Seite für einen großen Bildschirm, zum Beispiel am Eingang. Alle sehen quer durch den Raum, welche Maschinen frei sind. Niemand muss sich anmelden.
 
-| Farbe | Symbol             | Bedeutung                                           |
-| ----- | ------------------ | --------------------------------------------------- |
-| Grün  | Haken              | Frei: niemand benutzt sie.                          |
-| Gelb  | Ein/Aus            | In Benutzung, mit der bisherigen Dauer der Sitzung. |
-| Rot   | Schraubenschlüssel | In Wartung, mit der bisherigen Dauer.               |
+![Eine Statuswand mit einer Kachel je Maschine, grün, gelb oder rot eingerahmt](../../../_media/app/de/status-wall-display.webp)
 
-Die Kopfzeile zeigt den Namen der Wand, die Zahl der Maschinen je Zustand und die Uhrzeit. Die Kacheln passen immer
-auf den Bildschirm, ob die Wand 4 oder 60 Maschinen zeigt, und behalten ihren Platz (nach Namen sortiert).
+| Farbe | Bedeutung                                     |
+| ----- | --------------------------------------------- |
+| Grün  | **Frei**: Niemand benutzt sie                 |
+| Gelb  | **In Benutzung**, mit der Zeit seit dem Start |
+| Rot   | **Wartung**, mit der Zeit seit deren Beginn   |
 
-## Voraussetzungen
-
-- Attraccess 2.0 oder neuer und das Plugin `status-wall`, installiert wie in
-  [Plugins installieren](plugins/installing-plugins.md) beschrieben. Es braucht `PLUGIN_STORAGE` (eigene Tabelle),
-  `ACCESS_RESOURCES` (Maschinenzustände) und `LISTEN_EVENTS` (Live-Aktualisierung).
-- Zum Einrichten von Wänden die Berechtigung **Statuswände verwalten** (`status-wall.walls.manage`). Administratoren
-  und Ressourcenverwalter haben sie standardmäßig.
+Die Kacheln füllen den Bildschirm immer aus, ob es 4 Maschinen sind oder 60.
 
 ## Eine Wand einrichten
 
 1. Öffnen Sie **Statuswände** in der Seitenleiste und wählen Sie **Neue Statuswand**.
-2. Geben Sie einen Namen ein und wählen Sie, was die Wand zeigt: **alle Ressourcen** oder einzelne Ressourcengruppen und
-   Ressourcen. Eine Gruppe zeigt jede Maschine, die gerade zu ihr gehört.
-   Wählen können Sie nur Ressourcen und Gruppen, die Sie selbst sehen dürfen (siehe
-   [Wer die Maschinenliste sehen darf](settings/overview.md#sichtbarkeit-der-maschinenliste)), und **alle Ressourcen**
-   können Sie nur speichern, wenn Ihre eigene Maschinenliste nicht eingeschränkt ist. Eine gewählte Gruppe zeigt alle
-   ihre Maschinen, auch solche, die Sie selbst nicht sehen dürfen, und **alle Ressourcen** zeigt auch Maschinen, die nur
-   in verborgenen Ressourcengruppen liegen.
+2. Geben Sie einen Namen ein.
+3. Wählen Sie, was sie zeigt: **Alle Ressourcen zeigen** oder nur bestimmte Gruppen und Ressourcen.
+4. Wählen Sie **Erstellen**. Der Link der Wand erscheint.
+5. Öffnen Sie den Link im Browser des großen Bildschirms.
+6. Ein Doppelklick auf die Wand schaltet auf Vollbild.
 
-   Beim Speichern wird die ganze Auswahl geprüft, auch was früher oder von jemand anderem gespeichert wurde. Enthält
-   eine Wand eine Ressource oder eine Gruppe, die Sie nicht mehr sehen dürfen, können Sie sie erst
-   speichern (auch nur zum Umbenennen), nachdem Sie den Eintrag entfernt haben. Der Dialog führt ihn nicht auf: Wählen Sie bei Ressourcen
-   **Auswahl leeren** und wählen Sie sie neu aus, bei Gruppen **Aus der Auswahl entfernen**. Das ändert, was die Wand
-   zeigt. Soll sie so bleiben, bitten Sie jemanden, der alles darauf sehen darf, sie zu bearbeiten. Gelöschte Ressourcen
-   und Gruppen verhindern das Speichern nicht. Solange **alle Ressourcen** eingeschaltet ist, wirken früher gewählte
-   Gruppen und Ressourcen nicht und werden nicht geprüft.
+![Der Dialog für eine neue Statuswand mit Name und Auswahl der Ressourcen](../../../_media/app/de/status-wall-create.webp)
 
-3. Speichern Sie. Der Dialog zeigt den Link der Wand. Öffnen Sie ihn auf dem Bildschirm oder kopieren Sie ihn in dessen Browser.
+Sie können mehrere Wände einrichten, zum Beispiel eine je Halle. Eine Wand mit einer Gruppe zeigt auch Maschinen, die Sie der Gruppe später hinzufügen.
 
-Sie können beliebig viele Wände einrichten, zum Beispiel eine je Halle. Das **⋮**-Menü einer Wand öffnet sie, zeigt
-ihren Link erneut, bearbeitet sie, erstellt einen neuen Link oder löscht sie.
-
-Ein Doppelklick auf die Wand schaltet auf dem Bildschirm in den Vollbildmodus. Die Seite hält die Anzeige wach, wo der
-Browser es erlaubt.
+Sie brauchen die Berechtigung **Statuswände verwalten**. Administratoren und Ressourcenmanager haben sie von Anfang an.
 
 ## Der Link
 
-Der Link enthält ein langes zufälliges Geheimnis und braucht kein Konto, ein Bildschirm muss sich also nie anmelden.
-Wer den Link hat, sieht die Wand. Eine Wand zeigt nur Namen, Bilder und Zustände der Maschinen: nie, wer eine Maschine
-benutzt oder warum sie in Wartung ist.
+> [!WARNING]
+> Wer den Link hat, kann die Wand sehen. Sie zeigt Namen, Bilder und Zustände der Maschinen, aber nie, wer sie benutzt oder warum eine in Wartung ist.
 
-- **Neuer Link** ersetzt das Geheimnis. Bildschirme mit dem alten Link zeigen „Dieser Link ist nicht mehr gültig“ und
-  brauchen den neuen.
-- **Löschen** entfernt die Wand; ihr Link funktioniert sofort nicht mehr.
-- Links sind auf 120 Abrufe pro Minute je Bildschirm und Wand begrenzt, weit mehr als ein Bildschirm braucht.
+Sie finden den Link im Menü **⋮** der Wand unter **Link anzeigen** wieder. **Neuer Link** ersetzt ihn: Bildschirme mit dem alten zeigen dann „Dieser Link ist nicht mehr gültig“. **Löschen** entfernt die Wand samt Link.
 
-## Wie sie aktuell bleibt
+## Gut zu wissen
 
-Der Bildschirm bekommt eine Nachricht vom Server, sobald eine Sitzung beginnt, übernommen wird oder endet oder eine
-Wartung angelegt oder beendet wird, und lädt die Wand innerhalb etwa einer Sekunde neu. Zusätzlich lädt er jede Minute
-neu; so erscheinen neue Namen und Bilder, Maschinen, die einer Gruppe hinzugefügt wurden, und Wartungen, die zu einer
-geplanten Zeit beginnen. Ist der Server nicht erreichbar, zeigt die Wand weiter den letzten Stand mit einem Symbol
-„keine Verbindung“ in der Kopfzeile.
+- **Live:** Eine Änderung erscheint nach etwa einer Sekunde. Neue Namen und Bilder brauchen bis zu einer Minute.
+- **Keine Verbindung:** Die Wand behält den letzten Stand und zeigt oben ein Symbol.
+- **Verborgene Maschinen:** Sie können nur Maschinen und Gruppen wählen, die Sie selbst sehen dürfen. Eine Gruppe zeigt aber alle ihre Maschinen, auch für Sie verborgene, und **Alle Ressourcen zeigen** geht nur, wenn Ihre eigene Liste vollständig ist (siehe [Sichtbarkeit der Maschinenliste](settings/overview.md#sichtbarkeit-der-maschinenliste)).
+- **Eine Wand lässt sich nicht speichern**, wenn sie etwas enthält, das Sie nicht mehr sehen dürfen. Leeren Sie die Auswahl und wählen Sie neu, oder bitten Sie jemanden, der alles sehen darf.

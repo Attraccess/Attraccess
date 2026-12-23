@@ -1,5 +1,5 @@
 import { Spinner } from '@heroui/react';
-import { useTranslations } from '@attraccess/plugins-frontend-ui';
+import { useTranslations, useDataTableQuery } from '@attraccess/plugins-frontend-ui';
 import {
   useGetAdminPasswordPolicy,
   useListPasswordPolicyOverrides,
@@ -41,7 +41,18 @@ export function SecuritySection() {
   const { data: rateLimit, isLoading: isRateLimitLoading } = useGetAuthRateLimitSettings();
   const { data: twoFactor } = useGetTwoFactorPolicy();
   const { data: savedDomains, isLoading: isDomainsLoading } = useGetLocalSignupDomainWhitelist();
-  const { data: overrides = [] } = useListPasswordPolicyOverrides();
+  const overridesQuery = useListPasswordPolicyOverrides();
+  const { isLoading: areOverridesLoading, error: overridesLoadError } = useDataTableQuery(overridesQuery);
+  // A failed refresh counts as unknown too: an override another admin stored meanwhile would still read as "inherits",
+  // and the editor would save its fields over it.
+  const overridesError =
+    overridesLoadError ??
+    (overridesQuery.isError
+      ? {
+          onRetry: () => void overridesQuery.refetch(),
+          isRetrying: overridesQuery.isFetching || overridesQuery.isPaused,
+        }
+      : null);
 
   // Loading only. Folding `!policy || !rateLimit` in here conflated "not arrived yet" with "arrived
   // empty": on error `isLoading` goes false while the data stays undefined, so the spinner became
@@ -87,7 +98,8 @@ export function SecuritySection() {
 
       <PasswordPolicySettings
         policy={policy}
-        overrides={overrides}
+        overrides={overridesQuery.data}
+        overridesState={{ isLoading: areOverridesLoading, error: overridesError }}
         policyDraft={drafts.policyDraft}
         setPolicyDraft={drafts.setPolicyDraft}
       />

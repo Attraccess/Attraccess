@@ -1,6 +1,6 @@
 import '@testing-library/jest-dom/vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, fireEvent, act, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   useGetAdminPasswordPolicy,
   useListPasswordPolicyOverrides,
@@ -15,6 +15,7 @@ import {
 import { SecuritySection } from './index';
 import userEvent from '@testing-library/user-event';
 
+import { failedQuery } from '../../../../test-utils/failedQuery';
 const feedback = vi.hoisted(() => ({
   invalidate: vi.fn(() => Promise.resolve()),
   cache: vi.fn(),
@@ -456,5 +457,45 @@ describe('SecuritySection', () => {
     network.isSaveDisabled = true;
     render(<SecuritySection />);
     expect(saveButton()).toBeDisabled();
+  });
+
+  describe('role overrides that are not known', () => {
+    type OverridesQuery = ReturnType<typeof useListPasswordPolicyOverrides>;
+    const mockOverrides = (query: object) =>
+      vi.mocked(useListPasswordPolicyOverrides).mockReturnValue(query as unknown as OverridesQuery);
+
+    afterEach(() => mockOverrides({ data: [] }));
+
+    it.each([
+      { when: 'the first load failed', data: undefined },
+      { when: 'a refresh failed', data: [] },
+    ])('shows no role as inheriting and offers a retry when $when', ({ data }) => {
+      const failure = failedQuery({ data });
+      mockOverrides(failure);
+
+      render(<SecuritySection />);
+
+      expect(screen.getByText('Could not load the entries')).toBeInTheDocument();
+      expect(screen.queryByTestId('policy-override-row-admin')).not.toBeInTheDocument();
+      expect(screen.queryByText('overrides.statusInherits')).not.toBeInTheDocument();
+      expect(screen.getByTestId('policy-row-minLength')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+      expect(failure.refetch).toHaveBeenCalled();
+    });
+
+    it('shows the retry of a failed refresh as pending while it runs', () => {
+      mockOverrides(failedQuery({ data: [], isFetching: true }));
+      render(<SecuritySection />);
+      expect(screen.getByRole('button', { name: 'Retry' })).toHaveAttribute('data-pending', 'true');
+    });
+
+    it('shows no role while they load', () => {
+      mockOverrides({ data: undefined, isLoading: true });
+      render(<SecuritySection />);
+      const table = screen.getByTestId('policy-overrides-table');
+      expect(within(table).getByRole('progressbar')).toBeInTheDocument();
+      expect(screen.queryByTestId('policy-override-row-admin')).not.toBeInTheDocument();
+      expect(screen.getByTestId('policy-row-minLength')).toBeInTheDocument();
+    });
   });
 });

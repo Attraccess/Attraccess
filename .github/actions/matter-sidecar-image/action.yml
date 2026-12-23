@@ -89,7 +89,7 @@ runs:
 
     - name: Build
       id: build
-      uses: docker/build-push-action@b66d8774c665b789105b440514f0c97e6f19b06f
+      uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
       with:
         context: .
         file: apps/matter-sidecar/Dockerfile

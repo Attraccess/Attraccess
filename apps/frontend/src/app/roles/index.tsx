@@ -1,5 +1,11 @@
 import React, { useState } from 'react';
-import { PageAction, PageHeader, TableDataLoadingIndicator, useTranslations } from '@attraccess/plugins-frontend-ui';
+import {
+  PageAction,
+  PageHeader,
+  TableDataLoadingIndicator,
+  useDataTableQuery,
+  useTranslations,
+} from '@attraccess/plugins-frontend-ui';
 import { PlusIcon, ShieldIcon } from 'lucide-react';
 import { RoleWithUsageDto, useListPermissions, useListRoles } from '@attraccess/react-query-client';
 import { RoleFormDrawer } from './role-form-drawer';
@@ -12,7 +18,9 @@ import de from './de.json';
 export const RolesPage: React.FC = () => {
   const { t } = useTranslations({ en, de });
 
-  const { data: roles, isLoading } = useListRoles();
+  const rolesQuery = useListRoles();
+  const { data: roles } = rolesQuery;
+  const { isLoading, error } = useDataTableQuery(rolesQuery);
   const { data: permissions } = useListPermissions();
 
   const [formRole, setFormRole] = useState<RoleWithUsageDto | null>(null);
@@ -52,6 +60,7 @@ export const RolesPage: React.FC = () => {
         ) : (
           <RolesSectionTable
             roles={roles ?? []}
+            error={error}
             permissions={permissions}
             onEdit={openForm}
             onDelete={setRoleToDelete}

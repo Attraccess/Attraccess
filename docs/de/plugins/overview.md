@@ -1,57 +1,42 @@
 # Plugins
 
-<!-- llms-description: Stellt das Plugin-System vor, das Attraccess um Frontend-Seiten und Backend-Endpunkte erweitert, mit Verwaltung und SDKs. -->
+<!-- llms-description: Katalog der offiziellen Attraccess-Plugins: was jedes kann, für wen es gedacht ist und ob es eine Lizenz braucht. -->
 
-Das Plugin-System ermoeglicht es Ihnen, Attraccess um zusaetzliche Funktionen zu erweitern. Plugins koennen neue Seiten im Frontend, neue API-Endpunkte im Backend oder beides hinzufuegen.
+Ein Plugin ergänzt Attraccess um etwas, das nicht jede Werkstatt braucht, zum Beispiel Reservierungen oder schaltbare Steckdosen. Ein Administrator installiert die gewünschten Plugins mit wenigen Klicks.
 
-## Was sind Plugins?
+![Die Liste der installierten Plugins mit Version, Berechtigungen und Status](../../_media/app/de/plugins-list.webp)
 
-Plugins sind eigenstaendige Erweiterungen, die sich in Attraccess integrieren. Sie werden als Dateien ueber die Weboberflaeche hochgeladen und koennen jederzeit aktiviert oder deaktiviert werden.
+## Welches Plugin brauche ich?
 
-Ein Plugin kann:
+```mermaid
+flowchart TD
+  accTitle: Welches Plugin zu welchem Wunsch passt
+  want{Was möchten Sie?}
+  want -- Maschinen vorab buchen --> reservations[Reservierungen]
+  want -- Freie Maschinen auf einem Bildschirm zeigen --> wall[Statuswand]
+  want -- Etwas schalten oder messen --> device{Welches Gerät?}
+  device -- Shelly --> shelly[Shelly]
+  device -- Matter-Logo --> matter[Matter]
+  device -- WAGO-CC100-Controller --> wago[WAGO]
+```
 
-- Neue **Seiten und Komponenten** zum Attraccess-Frontend hinzufuegen
-- Neue **API-Endpunkte** zum Backend hinzufuegen
-- Sowohl Frontend- als auch Backend-Funktionalitaet kombinieren
+| Plugin                                                 | Was es kann                                                                                                              | Für wen                                                    | Bezahlte Lizenz |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------- | --------------- |
+| [**Reservierungen**](plugins/reservations/overview.md) | Mitglieder buchen eine Maschine für eine bestimmte Zeit, im Web oder am Reader.                                          | Werkstätten, in denen mehrere auf dieselbe Maschine warten | Ja              |
+| [**Statuswand**](plugins/status-wall/overview.md)      | Zeigt auf einem großen Bildschirm, welche Maschinen frei, in Benutzung oder in Wartung sind. Niemand muss sich anmelden. | Eingang, Flur, Website                                     | Nein            |
+| [**Matter**](plugins/matter/overview.md)               | Bindet Steckdosen, Lampen, Schlösser, Sensoren und andere Geräte mit Matter-Logo ein, egal von welcher Marke.            | Alle, die mit handelsüblichen Geräten schalten oder messen | Nein            |
+| [**Shelly**](plugins/shelly/overview.md)               | Findet und schaltet Shelly-Geräte, richtet sie ein und liest ihre Messwerte aus.                                         | Alle mit Shelly-Geräten                                    | Nein            |
+| [**WAGO**](plugins/wago/overview.md)                   | Bindet WAGO-CC100-Controller mit ihren Eingängen, Ausgängen und Zählern ein.                                             | Anlagen im Schaltschrank                                   | Ja              |
+| [**RabbitMQ**](plugins/rabbitmq/overview.md)           | Ergänzt die Seite eines MQTT-Servers um Status, Benutzer und Verbindungen eines RabbitMQ-Brokers.                        | Administratoren, die RabbitMQ betreiben                    | Nein            |
 
-## Plugin-Verwaltung
+„Bezahlte Lizenz“ heißt: Das Plugin braucht ein eigenes [Lizenzmodul](plugins/installing-plugins.md#lizenz-fehlt). Die kostenlose Community-Lizenz enthält es nicht.
 
-Plugins werden im Bereich **Plugins** der **Einstellungen** verwaltet. Von dort aus koennen Administratoren:
+## Ein Plugin installieren
 
-- Alle installierten Plugins einsehen
-- Neue Plugins hochladen
-- Plugins aktivieren oder deaktivieren
-- Plugins entfernen
+Nur Administratoren können Plugins installieren und entfernen: siehe [Plugins installieren](plugins/installing-plugins.md).
 
-<!-- TODO: Screenshot der Plugin-Verwaltungsseite -->
+Neben den offiziellen gibt es Community-Plugins anderer Herausgeber. Ein Plugin läuft mit den Rechten, die Sie beim Installieren bestätigen. Installieren Sie deshalb nur, was Sie für vertrauenswürdig halten.
 
-> [!NOTE]
-> Die Plugin-Verwaltung erfordert Administratorzugang. Regulaere Benutzer koennen keine Plugins installieren, aktivieren oder entfernen.
+## Ein eigenes Plugin bauen
 
-## Plugin-SDKs
-
-Attraccess stellt SDKs fuer die Plugin-Entwicklung bereit:
-
-| SDK                                | Verwendung                                             |
-| ---------------------------------- | ------------------------------------------------------ |
-| `@attraccess/plugins-frontend-sdk` | Frontend-Erweiterungen erstellen (Seiten, Komponenten) |
-| `@attraccess/plugins-backend-sdk`  | Backend-Erweiterungen erstellen (API-Endpunkte)        |
-
-Weitere Informationen zur Plugin-Entwicklung finden Sie unter [Plugins entwickeln](plugins/developing-plugins.md).
-
-## Umgebungsvariablen
-
-Das Plugin-Verhalten kann ueber Umgebungsvariablen konfiguriert werden:
-
-| Variable          | Standard               | Beschreibung                                   |
-| ----------------- | ---------------------- | ---------------------------------------------- |
-| `PLUGIN_DIR`      | `/app/storage/plugins` | Verzeichnis, in dem Plugins gespeichert werden |
-| `DISABLE_PLUGINS` | `false`                | Das gesamte Plugin-System deaktivieren         |
-
-Siehe [Umgebungsvariablen](installation/environment-variables.md) fuer die vollstaendige Liste.
-
-## Siehe auch
-
-- [Plugins installieren](plugins/installing-plugins.md) -- Plugins hochladen und verwalten
-- [Plugins entwickeln](plugins/developing-plugins.md) -- Eigene Plugins erstellen
-- [Umgebungsvariablen](installation/environment-variables.md) -- Plugin-bezogene Einstellungen
+Entwickler beginnen mit [Ihr erstes Plugin](plugins/first-plugin.md) und [Plugins entwickeln](plugins/developing-plugins.md). Wo Plugins gespeichert werden und wie sich alle auf einmal abschalten lassen, steht bei den [Umgebungsvariablen](installation/environment-variables.md#plugins).

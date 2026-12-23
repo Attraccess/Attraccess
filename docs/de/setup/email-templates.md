@@ -1,59 +1,56 @@
 # E-Mail-Vorlagen
 
-<!-- llms-description: E-Mail-Vorlagen von Attraccess verwalten und anpassen, inklusive verfügbarer Vorlagen, Plugin-Vorlagen und Platzhalter. -->
+<!-- llms-description: Texte, Übersetzungen und Aussehen der E-Mails von Attraccess ändern, mit visuellem Editor, Variablen und globalem Layout. -->
 
-Attraccess verwendet E-Mail-Vorlagen für automatisierte Nachrichten wie Registrierungsbestätigungen und Passwort-Zurücksetzungen. Sie können diese Vorlagen an Ihre Organisation anpassen.
+Attraccess bringt fertige E-Mails mit, und Sie müssen nichts daran ändern. Sollen sie nach Ihrer Werkstatt klingen oder Ihre eigenen Regeln und Ansprechpartner nennen, können Sie bei jeder Text und Aussehen anpassen. Sie brauchen dafür die Berechtigung **Systemeinstellungen verwalten**.
 
-## Vorlagen verwalten
+![Liste der E-Mail-Vorlagen](../../_media/app/de/email-templates.webp)
 
-Öffnen Sie **Einstellungen** in der Seitenleiste, wählen Sie den Bereich **E-Mail** und öffnen Sie **Vorlagen**. Sie benötigen die Berechtigung **Systemkonfiguration verwalten**.
+## Eine E-Mail ändern
 
-<!-- TODO: Screenshot der E-Mail-Vorlagen-Seite einfügen -->
+![Editor für die Einladungs-E-Mail](../../_media/app/de/email-template-editor.webp)
 
-## Verfügbare Vorlagen
+1. Öffnen Sie **Einstellungen** > **E-Mail** > **Vorlagen**.
+2. Wählen Sie die E-Mail.
+3. Ändern Sie **Betreff** und Text.
+4. Klicken Sie auf **Speichern**.
 
-Attraccess enthält Standardvorlagen für:
+**Standard wiederherstellen** holt den ursprünglichen Text und seine Übersetzungen zurück. Ihre eigenen Änderungen gehen dabei verloren.
 
-- **Registrierungsbestätigung** – Wird nach der Kontoerstellung gesendet
-- **Passwort zurücksetzen** – Link zum Zurücksetzen des Passworts
-- **E-Mail-Verifizierung** – Bestätigung der E-Mail-Adresse
-- **Projekteinladung** – Einladung zu einem Projekt
+## Namen und Links einfügen
 
-## Plugin-Vorlagen
+Eine Variable ist ein Platzhalter, den Attraccess beim Senden ausfüllt. Klicken Sie auf **Variablen**, um zu sehen, welche es in einer E-Mail gibt, und auf eine davon, um sie zu kopieren.
 
-Plugins können eigene E-Mail-Vorlagen mitbringen (das [Reservierungs-Plugin](plugins/reservations/overview.md) etwa für Buchungsbestätigungen und
-Erinnerungen). Sie stehen in derselben Liste nach den Kernvorlagen, mit einem Chip **Plugin: &lt;Name&gt;**
-gekennzeichnet, und werden genauso bearbeitet und übersetzt. Ist eine Plugin-Vorlage einmal gespeichert, gehört sie
-Ihnen: Plugin-Upgrades lassen Ihre Fassung unverändert, neue Standardtexte eines Plugin-Updates überschreiben sie also
-nicht. Mit **Standard wiederherstellen** übernehmen Sie die aktuellen Standardtexte und Übersetzungen des Plugins.
+| Variable                                  | Wird zu                                          |
+| ----------------------------------------- | ------------------------------------------------ |
+| `{{user.displayName}}`                    | Name des Empfängers, ohne Namen der Benutzername |
+| `{{user.firstName}}`, `{{user.lastName}}` | Vor- und Nachname, können leer sein              |
+| `{{user.username}}`, `{{user.email}}`     | Benutzername und E-Mail-Adresse                  |
 
-## Vorlagen bearbeiten
+Datum und Uhrzeit kommen fertig lesbar an, in dem Format, das der Empfänger in seinem Konto gewählt hat.
 
-1. Wählen Sie eine Vorlage aus der Liste
-2. Bearbeiten Sie Betreff und Inhalt
-3. Verwenden Sie Platzhalter für dynamische Inhalte
-4. Speichern Sie die Änderungen
+> [!WARNING]
+> Lassen Sie in E-Mails wie **E-Mail Verifizierung**, **Passwort Zurücksetzen** und **Benutzereinladung** die Schaltfläche oder den Link stehen. Sonst kann niemand bestätigen, zurücksetzen oder annehmen.
 
-## Platzhalter
+## Eine E-Mail übersetzen
 
-Vorlagen unterstützen Platzhalter, die beim Versand automatisch ersetzt werden:
+1. Öffnen Sie die E-Mail und klicken Sie auf **Übersetzungen**.
+2. Fehlt Ihre Sprache, klicken Sie auf **Sprache hinzufügen**.
+3. Füllen Sie die Texte aus und klicken Sie auf **Übersetzungen speichern**.
 
-| Platzhalter                               | Beschreibung                                                          |
-| ----------------------------------------- | --------------------------------------------------------------------- |
-| `{{user.displayName}}`                    | Name des Empfängers: „Vorname Nachname“, ersatzweise der Benutzername |
-| `{{user.firstName}}`, `{{user.lastName}}` | Vor- und Nachname des Empfängers (kann leer sein)                     |
-| `{{user.username}}`                       | Benutzername des Empfängers                                           |
-| `{{inviter.displayName}}`                 | Anzeigename des Einladenden (Projekteinladung)                        |
-| `{{email}}`                               | E-Mail-Adresse des Empfängers                                         |
-| `{{link}}`                                | Aktionslink (Bestätigung, Zurücksetzung etc.)                         |
-| `{{appName}}`                             | Name der Anwendung                                                    |
+Alle erhalten die E-Mail in der Sprache ihres Kontos. Fehlt eine Übersetzung, wird der ursprüngliche Text verwendet.
 
-Platzhalter für Datum und Uhrzeit kommen bereits formatiert an, Vorlagen müssen also nichts selbst formatieren: `{{usage.startTime}}` und `{{usage.endTime}}` (Nutzungsquittung), `{{session.endedAt}}` (Sitzung beendet) und `{{session.endsAt}}` (Sitzung endet bald). Sie lesen sich wie `18.12.2026, 12:38 MEZ` (Deutsch) oder `18 Dec 2026, 12:38 CET` (Englisch), in der Zeitzone des Servers (`TZ`), oder im Format des Datums- und Zeit-Sprachcodes, den der Empfänger in seinem Konto gewählt hat.
+## Das Aussehen aller E-Mails ändern
 
-> [!NOTE]
-> Die Standardvorlagen begrüßen den Empfänger mit `user.displayName`. Vorlagen, die Sie vorher angepasst haben, begrüßen weiterhin mit `user.username`; sie werden nicht aktualisiert. Verwenden Sie für die neue Anrede **Auf Standard zurücksetzen** oder ersetzen Sie in Ihrer Vorlage `user.username` durch `user.displayName`.
+![Editor für das globale Layout](../../_media/app/de/email-layout.webp)
+
+Der Rahmen mit Kopf, Fuß und Farben ist für alle E-Mails gleich. Sie ändern ihn unter **Einstellungen** > **E-Mail** > **Globales Layout**. **Standard wiederherstellen** ersetzt Ihr Layout. Bewahren Sie deshalb vorher eine Kopie auf.
+
+## E-Mails von Plugins
+
+Plugins wie [Reservierungen](plugins/reservations/overview.md) und [Matter](plugins/matter/overview.md) bringen eigene E-Mails mit. Sie sind in der Liste mit **Plugin** gekennzeichnet und funktionieren genauso. Ein Update des Plugins ändert E-Mails nicht, die schon in Ihrer Liste stehen. Mit **Standard wiederherstellen** holen Sie seine neuesten Texte.
 
 ## Siehe auch
 
-- [E-Mail / SMTP](setup/smtp-email.md)
-- [Ersteinrichtung](setup/first-time-setup.md)
+- [E-Mail](setup/smtp-email.md): Ihren Mailserver verbinden
+- [Branding](setup/branding.md)

@@ -1,6 +1,6 @@
 // Prometheus metric definitions for the cron subsystem
 // FEATURE: Metrics — cron job duration, run counter, and last-run/last-success gauges
-import { Counter, Gauge, Histogram, Registry } from 'prom-client';
+import { Counter, Gauge, Histogram, Registry } from '@prometheus-io/client';
 
 export interface CronMetrics {
   duration: Histogram<'job_name'>;

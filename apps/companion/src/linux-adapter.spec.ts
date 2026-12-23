@@ -1,5 +1,5 @@
 // jest.mock is hoisted before imports — keep it here.
-/* eslint-disable import/first */
+/* eslint-disable import-x/first */
 jest.mock('electron', () => ({
   app: {
     relaunch: jest.fn(),
@@ -25,7 +25,7 @@ jest.mock('./linux-lock', () => ({
 import { LinuxAdapter } from './linux-adapter';
 import { app } from 'electron';
 import * as fs from 'fs';
-/* eslint-enable import/first */
+/* eslint-enable import-x/first */
 
 beforeEach(() => {
   jest.clearAllMocks();

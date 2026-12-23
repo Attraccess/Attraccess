@@ -2,9 +2,91 @@
 
 <!-- llms-description: Für Plugin-Entwickler: Geräte mit context.devices und getDeviceUi() für Flows und die gemeinsamen Geräteseiten anbieten, mit abgesicherten Testaktionen, Umbenennen, Löschen und Live-Updates. -->
 
-Ein Plugin, das mit Hardware spricht, bietet seine Geräte Attraccess an. Sie erscheinen dann auf der [Geräteseite](devices/overview.md), in der Kachel **Geräte** einer Ressource und in den sechs [Geräteknoten](flows/device-nodes.md). Das Plugin baut dafür keine Flow-Knoten und keine Kachel, und auch keine Liste und keine Geräteseite: Hinzufügen, Anzeigen, Testen und Bearbeiten eines Geräts geschehen auf den [Seiten von Attraccess](#seiten-für-ihre-geräte), und das Plugin steckt seine eigenen Teile dort ein.
+Spricht Ihr Plugin mit einer Lampe, einem Schloss oder einem Stromzähler? Dann bieten Sie es Attraccess als **Gerät** an. Es erscheint auf der [Geräteseite](devices/overview.md), in der Kachel **Geräte** einer Ressource und in den sechs [Geräteknoten](flows/device-nodes.md) für Flows. Sie schreiben eine Klasse, den **Anbieter**. Liste, Geräteseite, Kachel und Flow-Knoten bringt Attraccess mit.
 
-**Verfügbar ab Attraccess 2.1.0-beta.0.** Setzen Sie `attraccessVersion.min` auf `2.1.0-beta.0` (npm: `attraccess.host` auf `^2.1.0-beta.0`) und verwenden Sie `@attraccess/plugins-backend-sdk` aus derselben Version.
+```mermaid
+flowchart LR
+  accTitle: Zwischen der Hardware und den Menschen
+  H[Hardware<br>Lampe, Schloss, Zähler] <--> P[Ihr Anbieter<br>beschreibt, meldet, schaltet]
+  P <--> A[Attraccess]
+  A --> D[Geräteseiten]
+  A --> R[Ressourcenseite]
+  A --> F[Flows]
+```
+
+> [!WARNING]
+> Geräte brauchen Attraccess 2.1.0-beta.0 oder neuer. Setzen Sie `attraccessVersion.min` auf `2.1.0-beta.0` (npm: `attraccess.host` auf `^2.1.0-beta.0`) und verwenden Sie `@attraccess/plugins-backend-sdk` aus derselben Version. Sind Plugins neu für Sie? Beginnen Sie mit [Ihr erstes Plugin](plugins/first-plugin.md).
+
+## Der kleinste Anbieter
+
+Eine Lampe, die sich schalten lässt:
+
+```ts
+import {
+  MAIN_DEVICE_PART,
+  deviceReading,
+  type DeviceActionRequest,
+  type DeviceActionResult,
+  type DeviceDescription,
+  type DeviceObserver,
+  type DeviceProvider,
+} from '@attraccess/plugins-backend-sdk';
+
+export class LampProvider implements DeviceProvider {
+  readonly name = 'Demo lamp';
+  private on = false;
+  private readonly observers = new Set<DeviceObserver>();
+
+  private readonly lamp: DeviceDescription = {
+    id: 'lamp-1',
+    name: 'Desk lamp',
+    health: { state: 'reachable', reason: null, since: null },
+    parts: [
+      {
+        key: MAIN_DEVICE_PART,
+        name: { en: 'Lamp', de: 'Lampe' },
+        states: [{ key: 'on', name: { en: 'State', de: 'Zustand' }, type: 'boolean' }],
+        events: [],
+        actions: [{ key: 'toggle', name: { en: 'Toggle', de: 'Umschalten' }, timeoutSeconds: 5, confirms: true }],
+      },
+    ],
+  };
+
+  async list() {
+    return [this.lamp];
+  }
+
+  async describe(deviceId: string) {
+    return deviceId === this.lamp.id ? this.lamp : null;
+  }
+
+  observe(_deviceId: string, observer: DeviceObserver) {
+    this.observers.add(observer);
+    observer.snapshot(this.lamp, [this.reading()]);
+    return { release: () => void this.observers.delete(observer) };
+  }
+
+  async execute({ deviceId, action }: DeviceActionRequest): Promise<DeviceActionResult> {
+    if (deviceId !== this.lamp.id || action !== 'toggle') return { outcome: 'refused', reason: 'unknown_action' };
+    this.on = !this.on;
+    for (const observer of this.observers) observer.readings([this.reading()], { live: true });
+    return { outcome: 'confirmed' };
+  }
+
+  private reading() {
+    return { part: MAIN_DEVICE_PART, state: 'on', reading: deviceReading(this.on) };
+  }
+}
+```
+
+Registrieren Sie ihn beim Start Ihres Plugins, in `onModuleInit` eines Service (siehe [Ihr erstes Plugin](plugins/first-plugin.md)):
+
+```ts
+const registration = context.devices.register(new LampProvider());
+registration.setReady(true);
+```
+
+Die Lampe steht jetzt auf der Geräteseite, lässt sich dort ausprobieren und in Flows verwenden. Der Rest dieser Seite erklärt die einzelnen Teile.
 
 ## Wer macht was
 
@@ -91,6 +173,24 @@ Regeln:
 - `removable: true` lässt die Geräteseite **Löschen** anbieten, `renamable: true` ein Namensfeld unter **Einstellungen**. Ohne sie bietet die Seite beides nicht an. Die zugehörigen Methoden des Anbieters werden dann aufgerufen, siehe [Umbenennen und löschen](#umbenennen-und-löschen).
 - Für das Gerät selbst gibt es keinen `link`: Die Seite hat Attraccess.
 - `health` ist `reachable`, `sleeping`, `stale`, `unreachable`, `faulted` oder `unknown`. Verwenden Sie nur, was zutrifft.
+
+### Alles, was eine Beschreibung enthalten kann
+
+| Feld                          | Wozu es dient                                                                                                                                                                                                   |
+| ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Teil: `secondary`             | Der Teil enthält nur, was zum ganzen Gerät gehört, etwa seine Batterie. Neben anderen Teilen ist er nie vorausgewählt                                                                                           |
+| Zustand: `type`               | `boolean`, `number`, `enum`, `text` oder `datetime`                                                                                                                                                             |
+| Zustand: `options`            | Die Werte eines `enum`. Bei `boolean` freiwillige Namen für `'true'` und `'false'`                                                                                                                              |
+| Zustand: `unit`, `min`, `max` | Stehen neben dem Wert und in den Knoteneinstellungen                                                                                                                                                            |
+| Ereignis: `filters`           | Felder der Ereignisdaten, die ein Flow vergleichen kann: `choice`, `text` oder `number`                                                                                                                         |
+| Ereignis: `recoversMissed`    | Sie können Ereignisse nachmelden, die geschahen, während Sie das Gerät nicht hörten (`missed: true`)                                                                                                            |
+| Aktion: `arguments`           | `text` (auf Wunsch `multiline`), `number` (`min`, `max`, `step`, `unit` und `control`: `slider`, `position` oder `colorTemperature`), `boolean`, `choice`, `color` (`#rrggbb`) oder `duration` (ganze Sekunden) |
+| Argument: `required`          | Ohne die Angabe darf das Argument leer bleiben und wird dann nicht an `execute` übergeben                                                                                                                       |
+| Aktion: `timeoutSeconds`      | Wie lange Attraccess auf das Ergebnis wartet. `null` wartet ohne Grenze. Antworten Sie früher, wenn Sie mehr wissen                                                                                             |
+| Aktion: `confirms`            | Das Gerät kann die Aktion bestätigen. Bei `false` gilt `sent` als erledigt                                                                                                                                      |
+| Aktion: `guard`               | Siehe [Testaktionen und `guard`](#testaktionen-und-guard)                                                                                                                                                       |
+
+### Wenn Sie keine Auskunft geben können
 
 `list()` und `describe()` **werfen einen Fehler**, wenn gerade niemand Auskunft geben kann. Eine leere Liste heißt „es gibt keine“, und `null` heißt „dieses Gerät gibt es nicht mehr“: Attraccess zeigt Flow-Knoten dann als defekt an.
 
@@ -193,6 +293,21 @@ export class RelayProvider implements DeviceProvider {
 
 ### Beobachten
 
+```mermaid
+sequenceDiagram
+  accTitle: Was ein Anbieter sagt, während ein Gerät beobachtet wird
+  participant P as Ihr Anbieter
+  participant A as Attraccess
+  A->>P: observe("lamp-1")
+  P->>A: snapshot: Sie ist aus
+  P->>A: readings, live: Sie ist an
+  Note over A: kann einen Flow starten
+  P->>A: interrupted
+  Note over A: Wert ist nur „zuletzt bekannt“
+  P->>A: snapshot: Sie ist aus
+  Note over A: ein Ausgangswert, startet nichts
+```
+
 Attraccess ruft `observe` auf, solange ein Flow das Gerät verwendet oder jemand es ansieht. Sagen Sie dem Beobachter:
 
 | Aufruf                                         | Bedeutung                                                                                                                                                                                                                    |
@@ -212,7 +327,9 @@ Die Beobachtung, die Sie zurückgeben, hat `release()`; danach sagen Sie nichts 
 
 Verwenden Sie die Hilfsfunktionen `deviceReading(value, details)` und `unavailableReading(reason, known?)`. **Ein unbekannter Wert ist nie 0, aus oder ein leerer Text.** Nach diesen Werten werden Sitzungen abgerechnet.
 
-`read` fragt das Gerät jetzt. Es antwortet nie mit einem älteren Wert; kommt innerhalb von `timeoutMs` keine Antwort, gibt es keinen Wert.
+Übliche Gründe sind `not_reported`, `stale`, `device_unreachable`, `timeout` und `provider_unavailable`; ein eigener Code oder Satz geht auch. `nothing_yet` sagt, dass es noch nichts zu melden gibt, etwa bei einem Schloss, das noch nie Alarm hatte. Der erste Wert danach gilt als Änderung.
+
+`read` ist freiwillig. Lassen Sie es weg, wenn kein Zustand `readable` ist. `read` fragt das Gerät jetzt. Es antwortet nie mit einem älteren Wert; kommt innerhalb von `timeoutMs` keine Antwort, gibt es keinen Wert.
 
 ### Aktionen
 
@@ -235,7 +352,19 @@ Attraccess prüft die Angaben gegen Ihre Beschreibung, bevor es `execute` aufruf
 
 ### Umbenennen und löschen
 
-`rename(deviceId, name)` wird nur für ein Gerät aufgerufen, das `renamable: true` sagt, und `remove(deviceId)` nur für eines mit `removable: true`. Werfen Sie einen Fehler, wenn es nicht geht: Die Person sieht ihn, und das Gerät bleibt. Ein Anbieter kann zusätzlich zu `resources.update` weitere Berechtigungen verlangen: `permissions = { rename: [...], remove: [...], execute: [...], read: [...] }` (`DeviceProvider.permissions`). `execute` gilt für das Ausprobieren einer Aktion auf der Geräteseite, `read` für **Jetzt auslesen**. Attraccess antwortet mit 403, bevor es Ihre Methode aufruft, wenn der Person eine der genannten fehlt. Nennen Sie die Berechtigungen, die die eigenen Endpunkte Ihres Plugins für dasselbe verlangen, damit die Geräteseite kein Weg an ihnen vorbei ist. Flows sind davon nicht betroffen. Matter und CESentry nutzen das. Sagen Sie Attraccess nach `remove` mit `registration.changed()` (oder `observer.device(null)`) Bescheid, damit Flows und Seiten es bemerken. Attraccess fragt vor **Löschen** nach, nennt die Flows, die das Gerät verwenden, und schreibt beide Aktionen ins [Audit-Protokoll](settings/audit-log.md#geräte-aller-herkünfte).
+`rename(deviceId, name)` wird nur für ein Gerät aufgerufen, das `renamable: true` sagt, und `remove(deviceId)` nur für eines mit `removable: true`. Attraccess fragt vor **Löschen** nach, nennt die Flows, die das Gerät verwenden, und schreibt beide Aktionen ins [Audit-Protokoll](settings/audit-log.md#geräte-aller-herkünfte).
+
+- **Es geht nicht?** Werfen Sie einen Fehler. Die Person sieht ihn, und das Gerät bleibt. Ein fehlgeschlagenes `rename` bleibt auf der Karte stehen, bis der Name geändert oder erneut gespeichert wird.
+- **Eigener Fehlertext für `rename`:** Werfen Sie einen HTTP-Fehler von NestJS, dessen Antwort `text: { en, de }` enthält. Die Karte zeigt diesen Text in der Sprache der Person, sonst die Meldung des Fehlers. Ausnahme ist ein 403: Den formuliert Attraccess selbst. Ein fehlgeschlagenes `remove` zeigt immer die Meldung des Fehlers.
+- **Nach `remove`:** Rufen Sie `registration.changed()` (oder `observer.device(null)`) auf, damit Flows und Seiten es bemerken.
+
+**Weitere Berechtigungen.** Ein Anbieter kann zusätzlich zu `resources.update` weitere Berechtigungen verlangen:
+
+```ts
+readonly permissions = { rename: ['demo.devices.manage'], remove: ['demo.devices.manage'], execute: [], read: [] };
+```
+
+`execute` gilt für das Ausprobieren einer Aktion auf der Geräteseite, `read` für **Jetzt auslesen**. Attraccess antwortet mit 403, bevor es Ihre Methode aufruft, wenn der Person eine davon fehlt. Nennen Sie die Berechtigungen, die die eigenen Endpunkte Ihres Plugins für dasselbe verlangen, damit die Geräteseite kein Weg an ihnen vorbei ist. Flows sind davon nicht betroffen.
 
 ### Testaktionen und `guard`
 
@@ -264,6 +393,8 @@ Attraccess hat **einen Satz Seiten** für die Geräte aller Anbieter:
 | Auswahl **Gerät hinzufügen** | öffnet sich über der Liste           | Ein Eintrag je Geräteart jedes aktiven Plugins                              |
 | Seite zum Hinzufügen         | `/devices/new/<Anbieter>`            | Die Schritte einer Geräteart, von Ihrem Plugin gezeichnet                   |
 | Geräteseite                  | `/devices/<Anbieter>/<ID>`           | Tabs **Übersicht**, **Einstellungen**, **Flows** und die Tabs Ihres Plugins |
+
+![Die Seite eines Geräts mit den Tabs Übersicht, Einstellungen und Flows, seinen aktuellen Werten und Testaktionen](../../_media/app/de/devices-page.webp)
 
 Die **Übersicht** (aktuelle Werte mit **Jetzt auslesen**, Testaktionen, Ereignisse), das Namensfeld und **Löschen** kommen aus der Beschreibung Ihres Backends. Ihr **Frontend**-Plugin ergänzt, was nur es wissen kann, mit `getDeviceUi()` aus dem Frontend-SDK (`@attraccess/plugins-frontend-sdk`):
 

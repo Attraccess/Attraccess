@@ -26,3 +26,11 @@ log:
 
 publish:
   allow_offline: true # set offline to true to allow publish offline
+
+# Nx sets a placeholder npm token for the local registry; Verdaccio 7 rejects a token it cannot decode unless the API
+# uses JWT, where it counts as anonymous.
+security:
+  api:
+    jwt:
+      sign:
+        expiresIn: 7d

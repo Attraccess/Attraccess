@@ -399,12 +399,16 @@ export class BookingFlowService {
     return { ...state, start, day, near: localMinutesOfDay(at, clock.timeZone) };
   }
 
-  /** A tap on the bar chooses the start; for a running booking, which keeps its start, it chooses the end. */
+  /**
+   * A tap on the bar, or where a slide along it ended, puts the middle of the booking there: the free start closest to
+   * that, as on the web. A running booking keeps its start, so there it chooses the end.
+   */
   private async onBar(ctx: FlowContext, state: FlowState, minute: number): Promise<Answer> {
     const tapped = (state.bar ?? 0) + minute;
     const old = state.booking === undefined ? undefined : await this.changedBooking(ctx, state.booking);
     if (!old?.running) {
-      const next = await this.openTime(ctx, { ...state, start: tapped });
+      const middle = Math.round((state.minutes ?? 0) / 2);
+      const next = await this.openTime(ctx, { ...state, start: tapped - middle });
       if (!('key' in next)) return next;
       // Other days keep the time closest to the start that was really chosen.
       const { start } = next.state as FlowState;

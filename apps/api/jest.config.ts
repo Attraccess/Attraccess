@@ -21,7 +21,6 @@ module.exports = {
   // Database integration tests and bcrypt exceed their per-test timeouts under the default worker count.
   maxWorkers: 3,
   moduleNameMapper: {
-    '^lodash-es$': 'lodash',
     '^@node-saml/passport-saml$': '<rootDir>/src/test/mocks/node-saml-passport-saml.ts',
     '^mjml$': '<rootDir>/src/test/mocks/mjml.ts',
   },

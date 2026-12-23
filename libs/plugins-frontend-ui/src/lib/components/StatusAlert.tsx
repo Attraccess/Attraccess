@@ -11,12 +11,14 @@ interface StatusAlertProps {
   status: 'default' | 'accent' | 'success' | 'warning' | 'danger';
   title?: ReactNode;
   children?: ReactNode;
+  /** `alert` announces it to screen readers when it appears, for a failure that no toast reports. */
+  role?: 'alert';
   'data-cy'?: string;
 }
 
-export function StatusAlert({ status, title, children, 'data-cy': dataCy }: Readonly<StatusAlertProps>) {
+export function StatusAlert({ status, title, children, role, 'data-cy': dataCy }: Readonly<StatusAlertProps>) {
   return (
-    <Alert status={status}>
+    <Alert status={status} role={role}>
       <AlertStatusIcon status={status} />
       <AlertContent>
         {title !== undefined && <AlertTitle>{title}</AlertTitle>}

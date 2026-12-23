@@ -191,7 +191,7 @@ describe('exported artifacts', () => {
         attraccess: '^2.0.0',
         plugin: '0.1.0',
         sidecar: '0.1.0',
-        matterJs: '0.18.0',
+        matterJs: '0.18.2',
       }),
     ).toBe(true);
     expect(
@@ -200,7 +200,7 @@ describe('exported artifacts', () => {
         attraccess: '^2.0.0',
         plugin: '0.1.0',
         sidecar: '0.1.0',
-        matterJs: '0.18.0',
+        matterJs: '0.18.2',
       }),
     ).toBe(false);
   });

@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import {
   cpSync,
   existsSync,
@@ -13,7 +12,6 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
-import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -38,7 +36,7 @@ function patchedCopy(name) {
   return directory;
 }
 
-const tar = createRequire(join(patchedCopy('node-gyp'), 'package.json'))('tar');
+const tar = createRequire(join(patchedCopy('@balena/compose-parser'), 'package.json'))('tar');
 
 async function tarball(name, files) {
   const cwd = mkdtempSync(join(scratch, 'source-'));
@@ -58,49 +56,6 @@ test('the lockfile has no tar older than 8', () => {
     versions.filter((major) => major < 8),
     [],
   );
-});
-
-test('patched node-gyp downloads, verifies and extracts the Node headers', async () => {
-  const version = '99.0.0';
-  const archive = readFileSync(
-    await tarball('headers.tar.gz', {
-      [`node-v${version}/include/node/node.h`]: '// node.h',
-      [`node-v${version}/include/node/README.md`]: 'not a header',
-    }),
-  );
-  let checksum = createHash('sha256').update(archive).digest('hex');
-  const server = createServer((request, response) => {
-    if (request.url.endsWith('SHASUMS256.txt')) return response.end(`${checksum}  node-v${version}-headers.tar.gz\n`);
-    if (request.url.endsWith('-headers.tar.gz')) return response.end(archive);
-    response.statusCode = 404;
-    return response.end();
-  });
-  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
-  const distUrl = `http://127.0.0.1:${server.address().port}`;
-  const install = (devdir) =>
-    run(
-      process.execPath,
-      [
-        join(patchedCopy('node-gyp'), 'bin/node-gyp.js'),
-        'install',
-        `--target=${version}`,
-        `--dist-url=${distUrl}`,
-        `--devdir=${devdir}`,
-      ],
-      // The outer package manager's settings (npm_config_*) must not choose the version or the dist URL.
-      { env: { PATH: process.env.PATH, HOME: scratch } },
-    );
-  try {
-    const devdir = join(scratch, 'devdir');
-    await install(devdir);
-    assert.equal(readFileSync(join(devdir, version, 'include/node/node.h'), 'utf8'), '// node.h');
-    assert.equal(existsSync(join(devdir, version, 'include/node/README.md')), false);
-
-    checksum = '0'.repeat(64);
-    await assert.rejects(install(join(scratch, 'tampered')), /checksum/);
-  } finally {
-    server.close();
-  }
 });
 
 test('patched @balena/compose-parser extracts its downloaded binary', async () => {

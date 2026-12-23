@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ProjectUsageCharts } from './index';
+import { failedQuery } from '../../../../../test-utils/failedQuery';
 const state = vi.hoisted(() => ({
   data: undefined as
     | undefined
@@ -18,12 +19,14 @@ const state = vi.hoisted(() => ({
         }[];
       },
   loading: false,
+  failure: undefined as object | undefined,
   active: true,
   lineData: [] as unknown[],
   barData: [] as unknown[],
   // last props per series dataKey / axis id, so the configured chart series and axes can be checked
   lines: {} as Record<string, Record<string, unknown>>,
   bars: {} as Record<string, Record<string, unknown>>,
+  cursors: [] as unknown[],
   yAxes: {} as Record<string, { tickFormatter?: (value: number) => string }>,
 }));
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
@@ -37,7 +40,7 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   }))()),
 }));
 vi.mock('@attraccess/react-query-client', () => ({
-  useGetProjectUsageStats: () => ({ data: state.data, isLoading: state.loading }),
+  useGetProjectUsageStats: () => state.failure ?? { data: state.data, isLoading: state.loading },
 }));
 // Replace chart layout/hover machinery while exercising the actual supplied tooltip renderers and transformed data.
 vi.mock('recharts', () => ({
@@ -50,8 +53,9 @@ vi.mock('recharts', () => ({
     state.barData = data;
     return <section aria-label="top-resources">{children}</section>;
   },
-  Tooltip: ({ content }: { content: (props: unknown) => ReactNode }) =>
-    content({
+  Tooltip: ({ content, cursor }: { content: (props: unknown) => ReactNode; cursor?: unknown }) => {
+    state.cursors.push(cursor);
+    return content({
       active: state.active,
       label: 'Selected point',
       payload: [
@@ -59,7 +63,8 @@ vi.mock('recharts', () => ({
         { dataKey: 'personHours', name: 'Duration', value: 12.345 },
         { name: 'Missing', value: null },
       ],
-    }),
+    });
+  },
   CartesianGrid: () => null,
   XAxis: () => null,
   YAxis: (props: { yAxisId?: string; tickFormatter?: (value: number) => string }) => {
@@ -78,6 +83,7 @@ vi.mock('recharts', () => ({
   Rectangle: () => null,
 }));
 beforeEach(() => {
+  state.failure = undefined;
   state.data = undefined;
   state.loading = false;
   state.active = true;
@@ -85,6 +91,7 @@ beforeEach(() => {
   state.barData = [];
   state.lines = {};
   state.bars = {};
+  state.cursors = [];
   state.yAxes = {};
 });
 afterEach(cleanup);
@@ -115,6 +122,8 @@ it('converts minor currency units, preserves invalid date labels and displays re
     { date: 'Unknown', personHours: 0, machineHours: 0, sessions: 0, spend: 0 },
   ]);
   expect(state.barData).toEqual([{ ...state.data.topResources[0], personHours: 100 / 60, machineHours: 0.75 }]);
+  // Without a stroke of its own, recharts frames the hovered band in light grey.
+  expect(state.cursors[1]).toEqual({ fill: 'var(--surface-secondary)', stroke: 'none' });
   // resource, sessions, person hours, machine hours, spend
   const row = screen.getByText('Lathe').closest('tr');
   expect(Array.from(row?.querySelectorAll('th, td') ?? [], (cell) => cell.textContent)).toEqual([
@@ -173,4 +182,15 @@ it('hides tooltips when no point is active', () => {
   render(<ProjectUsageCharts projectId={7} />);
   expect(screen.queryByText('Selected point')).toBeNull();
   expect(screen.getByText('JPY 100')).toBeTruthy();
+});
+
+it('shows the load error with a retry in both cards instead of the empty states', () => {
+  const failure = failedQuery();
+  state.failure = failure;
+  render(<ProjectUsageCharts projectId={5} />);
+  expect(screen.getAllByText('Could not load the entries')).toHaveLength(2);
+  expect(screen.queryByText('charts.timeSeries.empty')).toBeNull();
+  expect(screen.queryByText('charts.topResources.empty')).toBeNull();
+  screen.getAllByRole('button', { name: 'Retry' }).forEach((button) => button.click());
+  expect(failure.refetch).toHaveBeenCalledTimes(2);
 });

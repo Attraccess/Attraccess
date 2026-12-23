@@ -53,3 +53,26 @@ it('shows the example expression of a template field as it is written', () => {
     'for example {{device.value}}.',
   );
 });
+
+// The device nodes get the same labels from the API (`failureBehaviorProperty`).
+it.each([
+  [
+    'en',
+    nodesEn,
+    { 'fail-flow': 'Fail flow', 'failure-output': 'Use failure output', 'log-and-continue': 'Log and continue' },
+  ],
+  [
+    'de',
+    nodesDe,
+    {
+      'fail-flow': 'Flow abbrechen',
+      'failure-output': 'Fehlerausgang nutzen',
+      'log-and-continue': 'Protokollieren und weiter',
+    },
+  ],
+])('names the On failure options of End active session like the other nodes do (%s)', (_, nodes, labels) => {
+  const setting = nodes.nodes.output.resource.usage['end-session'].config.failureBehavior;
+  expect(setting.enum).toEqual(labels);
+  for (const label of Object.values(labels)) expect(setting.helpText).toContain(label);
+  expect(nodes.nodes.failureEdgeNeverFires.fix).toBe(labels['failure-output']);
+});

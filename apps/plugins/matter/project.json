@@ -43,7 +43,7 @@
         "{workspaceRoot}/libs/plugins-backend-sdk/src/**/*",
         "{workspaceRoot}/libs/matter-contract/src/**/*",
         {
-          "externalDependencies": ["typescript"]
+          "externalDependencies": ["typescript", "@typescript/native"]
         }
       ],
       "options": {
@@ -56,6 +56,7 @@
       "inputs": [
         "{projectRoot}/frontend/**/*",
         "{projectRoot}/shared/**/*",
+        "{workspaceRoot}/libs/matter-contract/src/**/*",
         "{workspaceRoot}/libs/plugins-frontend-sdk/src/**/*",
         "{workspaceRoot}/libs/plugins-frontend-ui/src/**/*"
       ],

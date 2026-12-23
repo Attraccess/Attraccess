@@ -59,6 +59,7 @@ import { CommissioningSessionResponse } from '../model';
 import { requireDeliveryCredentials } from '../model';
 
 import { WagoCommissioningSessions } from '../sessions/sessions';
+import { attemptStartupTask, type WagoStartupFailure } from '../sessions/startup-recovery';
 
 export abstract class WagoCommissioningPlatform extends WagoCommissioningSessions {
   protected async verifyManagementKey(
@@ -421,21 +422,31 @@ export abstract class WagoCommissioningPlatform extends WagoCommissioningSession
     );
   }
 
-  protected async reconcileDiscovery(): Promise<void> {
-    for (let skip = 0; ; skip += 100) {
+  protected async reconcileDiscovery(): Promise<WagoStartupFailure[]> {
+    const failures: WagoStartupFailure[] = [];
+    for (let skip = 0; !this.startup?.stopped; skip += 100) {
       const page = await this.sessions.find({ orderBy: [{ field: 'id' }], limit: 100, offset: skip });
       for (const session of page) {
+        if (this.startup?.stopped) break;
         if (session.state !== 'awaiting_discovery' || session.enrollmentId === null) continue;
-        const controller = await openWagoStorage(this.context).controllers.findOne({
-          where: {
-            hardwareId: session.hardwareId,
-            mqttServerId: session.mqttServerId,
-            enrollmentId: session.enrollmentId,
-          },
-        });
-        if (controller?.trustState === 'untrusted') await this.claimDiscovered(controller);
+        failures.push(...(await attemptStartupTask(() => this.replayDiscovery(session.id))));
       }
-      if (page.length < 100) return;
+      if (page.length < 100) break;
     }
+    return failures;
+  }
+
+  /** Claims the controller whose announcement was saved for this session, unless a claim is no longer due. */
+  protected async replayDiscovery(sessionId: number): Promise<void> {
+    const session = await this.sessions.get(sessionId);
+    if (!session || session.state !== 'awaiting_discovery' || session.enrollmentId === null) return;
+    const controller = await openWagoStorage(this.context).controllers.findOne({
+      where: {
+        hardwareId: session.hardwareId,
+        mqttServerId: session.mqttServerId,
+        enrollmentId: session.enrollmentId,
+      },
+    });
+    if (controller?.trustState === 'untrusted') await this.claimDiscovered(controller, { wait: false });
   }
 }

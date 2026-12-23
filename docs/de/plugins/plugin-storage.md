@@ -2,17 +2,64 @@
 
 <!-- llms-description: Wie ein Plugin eigene Daten ohne Datenbankzugriff hält: Tabellen deklarieren, neutrale Migrationen mitliefern, den Record-Port context.storage nutzen, Transaktionen, Fehler und Test-Fakes. -->
 
-Ein Plugin hat **keinen Datenbankzugriff**. Es kann keine Verbindung öffnen, kein SQL ausführen, kein TypeORM nutzen und
-keine Kerntabelle erreichen. Was es für eigene Daten braucht, _deklariert_ es: Tabellen in einem backend-neutralen
-Schema, neutrale Migrationen dafür und zur Laufzeit den **Record-Port** `context.storage`. Engine, DDL, Transaktionen,
-Migrationsverwaltung und Backups gehören dem Host, der damit frei bleibt, eine andere Engine zu betreiben.
+Muss sich Ihr Plugin etwas merken? Dann beschreiben Sie die Tabellen, die Sie brauchen, und Attraccess legt sie an und kümmert sich darum. Ihr Code liest und schreibt Zeilen über `context.storage`. Die Datenbank sieht er nie: keine Verbindung, kein SQL, keine Kerntabellen.
+
+```mermaid
+flowchart LR
+  accTitle: Von der Deklaration zu den gespeicherten Daten
+  D[Ihre Deklaration<br>Tabellen, Migrationen] --> H[Attraccess<br>legt die Tabellen an]
+  C[Ihr Code] --> S[context.storage]
+  S --> H
+  H --> DB[(Datenbank)]
+```
+
+Datenbank-Engine, Tabellen, Transaktionen, Migrationsverlauf und Backups gehören Attraccess.
 
 > [!TIP]
 > Speicher ist optional. Ein Plugin, das nichts speichert oder nur liest, was die Host-Ports bieten (`hostData`,
 > `resourceAccess`), deklariert nichts und braucht dafür keine Berechtigung.
 
-Kommen Sie von 1.x? Lesen Sie zuerst [Plugins auf SDK 2.0 umstellen](plugins/migrating-to-2.md); dort werden TypeORM-
-Entitäten und -Migrationen Schritt für Schritt auf dieses Modell übertragen.
+Kommen Sie von 1.x? Lesen Sie zuerst [Plugins auf SDK 2.0 umstellen](plugins/migrating-to-2.md).
+
+## Das kleinste Beispiel
+
+Ergänzen Sie `PLUGIN_STORAGE` unter `permissions` in `plugin.json`. Dann:
+
+```ts
+import { definePluginStorage, f, step, table } from '@attraccess/plugins-backend-sdk';
+import type { PluginBackendModule, PluginContext } from '@attraccess/plugins-backend-sdk';
+
+const notes = table({ id: f.id(), text: f.string({ length: 200 }) });
+
+const storage = definePluginStorage({
+  tables: { notes },
+  migrations: [{ version: 1, name: 'create-notes', steps: [step.createTable('notes', notes)] }],
+});
+
+class NotesService {
+  constructor(private readonly context: PluginContext) {}
+
+  async onModuleInit() {
+    const db = this.context.storage.open(storage);
+    await db.notes.insert({ text: 'Hello' });
+    this.context.logger.log(`${await db.notes.count()} notes`);
+  }
+}
+
+class NotesModule {}
+
+const plugin: PluginBackendModule = {
+  storage,
+  register: (context) => ({
+    module: NotesModule,
+    providers: [{ provide: NotesService, useFactory: () => new NotesService(context) }],
+  }),
+};
+
+export default plugin;
+```
+
+Jeder Start fügt eine Zeile hinzu und protokolliert, wie viele es sind. Nach einem Neustart und nach einem Update des Plugins sind sie noch da.
 
 ## Überblick
 
@@ -24,7 +71,7 @@ Entitäten und -Migrationen Schritt für Schritt auf dieses Modell übertragen.
 | Transaktionen | `context.persistence.transaction(async (scope) => ...)`; geben Sie `{ scope }` an jeden Aufruf, der teilnehmen soll.     |
 | Host          | Erzeugt das DDL, führt die Migrationen aus, führt je Plugin einen Schemastand, sichert und entfernt die Daten.           |
 
-Alles wird von `@attraccess/plugins-backend-sdk` exportiert. Es gibt keinen Engine-Unterpfad.
+Alles wird von `@attraccess/plugins-backend-sdk` exportiert.
 
 ## 1. Tabellen und Migrationen deklarieren
 
@@ -137,6 +184,16 @@ Der Host übersetzt jeden Schritt in der angegebenen Reihenfolge in DDL für die
 **Datenschritt** läuft nach den Schritten seiner Version und erhält den Record-Port Ihrer eigenen Tabellen (`tables`)
 und sonst nichts: kein SQL, keine Host-Ports. Version `1` ist die **Baseline**: Sie muss genau das Layout beschreiben,
 das Ihr erstes Release angelegt hat.
+
+```mermaid
+flowchart LR
+  accTitle: Was beim Start mit Migrationen geschieht
+  A[Plugin startet] --> B{Neue Versionen?}
+  B -->|nein| E[Plugin-Code läuft]
+  B -->|ja| C[Alle in einer<br>Transaktion ausführen]
+  C -->|gelungen| E
+  C -->|gescheitert| F[Alles zurücknehmen,<br>Plugin als fehlgeschlagen<br>markieren]
+```
 
 Alle ausstehenden Versionen laufen zusammen mit ihren Verlaufseinträgen in **einer** Alles-oder-nichts-Transaktion:
 Scheitert Version 3, wird auch Version 2 desselben Laufs zurückgerollt, und der nächste Start versucht beide erneut. Es
@@ -348,13 +405,13 @@ await context.persistence.transaction(async (scope) => {
 
 Regeln:
 
-- `work` kurz halten und auf Speicherzugriffe und lesende Host-Port-Aufrufe beschränken. Keine HTTP-, MQTT-, E-Mail-
+- Halten Sie `work` kurz und beschränken Sie es auf Speicherzugriffe und lesende Host-Port-Aufrufe. Keine HTTP-, MQTT-, E-Mail-
   oder andere Ein-/Ausgabe darin; solche Effekte registrieren Sie mit `scope.afterCommit`.
-- `transaction`-Aufrufe nicht verschachteln: Der Host weist das ab. Geben Sie den `scope` an Hilfsfunktionen weiter.
+- Verschachteln Sie `transaction`-Aufrufe nicht: Der Host weist das ab. Geben Sie den `scope` an Hilfsfunktionen weiter.
 - Geben Sie `{ scope }` an jeden Schreibaufruf in `work`. Ein Schreibaufruf ohne Scope wird mit `PluginStorageInvalid`
   abgewiesen. Nur ein Lesezugriff ohne Scope läuft außerhalb der Transaktion, und er sieht die noch nicht committeten
   Schreibvorgänge von `work` **nicht**.
-- In `work` nicht auf Kern-Vorgänge warten, die schreiben (Sitzungsstart oder -ende).
+- Warten Sie in `work` nicht auf Kern-Vorgänge, die schreiben (Sitzungsstart oder -ende).
 - Wie der Host Transaktionen ordnet, ist ein Detail der Engine. Unter PostgreSQL nimmt jede Transaktion eines Plugins
   zuerst eine Sperre dieses Plugins in der Datenbank (ein Advisory Lock auf Transaktionsebene), daher gilt die
   Reihenfolge auch über mehrere API-Instanzen hinweg. Arbeit des Kerns und andere Plugins warten nicht darauf. Eine
@@ -398,8 +455,7 @@ const context = { ...fakeContext, storage: fake.storage, persistence: fake.persi
 // fake.rows('widgets') liefert die committeten Zeilen für Prüfungen; fake.reset() leert die Tabellen.
 ```
 
-Lassen Sie Ihren Service in Unit-Tests dagegen laufen. Verhalten, das nur eine echte Engine zeigt (Sperren, große
-Tabellen), decken die Conformance-Tests des Hosts für den Port ab; Ihre Tests müssen daher keine Datenbank starten.
+Lassen Sie Ihren Service in Unit-Tests dagegen laufen; eine Datenbank müssen Sie nie starten. Was nur eine echte Engine zeigt, etwa das Warten auf eine Sperre oder die Geschwindigkeit großer Tabellen, zeigt der Fake nicht.
 
 ## Ablehnungen
 

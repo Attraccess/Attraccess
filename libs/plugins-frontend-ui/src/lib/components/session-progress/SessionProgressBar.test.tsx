@@ -25,7 +25,8 @@ describe('SessionProgressBar', () => {
   it('moves the fill with a transform, not its width', () => {
     render(<SessionProgressBar startedAt={start} endsAt={end} label="x" />);
     const fill = document.querySelector<HTMLElement>('[data-cy="session-progress-fill"]');
-    expect(fill?.style.transform).toBe('translateX(-75.00%)');
+    // The style object shortens the number, as browsers do.
+    expect(fill?.style.transform).toBe('translateX(-75%)');
     expect(fill?.style.width).toBe('');
   });
 

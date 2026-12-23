@@ -1,75 +1,47 @@
 # Monitoring einrichten
 
-<!-- llms-description: So aktivieren Sie den Metriken-Endpunkt und erzeugen den API-Schlüssel, mit dem Prometheus Attraccess abruft. -->
+<!-- llms-description: Wie Sie den API-Schlüssel erzeugen, testen, ersetzen und entfernen, mit dem Prometheus die Metriken von Attraccess liest. -->
 
-Diese Anleitung erklärt, wie Sie den Metriken-Endpunkt in Attraccess aktivieren und den API-Schlüssel generieren, den Prometheus zum Abrufen der Metriken verwendet.
-
-## Voraussetzungen
-
-- Administrator-Berechtigungen in Attraccess
+Metriken sind Zahlen über Ihren Server, zum Beispiel wie viele Reader online sind. [Prometheus und Grafana](monitoring/prometheus-grafana.md) machen daraus Diagramme und Alarme. Attraccess gibt sie nur an Programme aus, die einen Schlüssel kennen, damit Fremde sie nicht lesen. Diese Seite zeigt, wie Sie ihn erzeugen. Sie brauchen die Berechtigung **Systemeinstellungen verwalten**.
 
 ## Metriken aktivieren
 
-1. Öffnen Sie **Einstellungen** in der Seitenleiste
-2. Wählen Sie den Bereich **Überwachung**
-3. Klicken Sie auf **API-Schlüssel generieren**
-4. Kopieren Sie den angezeigten API-Schlüssel und speichern Sie ihn sicher
+1. Öffnen Sie **Einstellungen → Überwachung**.
+2. Klicken Sie auf **API-Schlüssel generieren**.
+3. Kopieren Sie den Schlüssel und bewahren Sie ihn sicher auf. Er wird nur einmal angezeigt.
 
-> [!WARNING]
-> Der API-Schlüssel wird nur einmal angezeigt. Wenn Sie ihn verlieren, müssen Sie einen neuen generieren. Das Generieren eines neuen Schlüssels macht den vorherigen ungültig.
+![Der Bereich Überwachung mit dem Metriken-Endpunkt, dem Schlüssel und den Schaltern](../../_media/app/de/settings-monitoring.webp)
 
-## Metriken-Endpunkt
+Als Nächstes: [Starten Sie Prometheus und Grafana](monitoring/prometheus-grafana.md) und geben Sie ihnen den Schlüssel.
 
-Nach der Aktivierung stellt Attraccess Metriken bereit unter:
+## Testen
 
-```
-GET /api/metrics
-```
-
-### Authentifizierung
-
-Der Endpunkt akzeptiert den API-Schlüssel auf zwei Arten:
-
-| Methode                      | Beispiel                                    |
-| ---------------------------- | ------------------------------------------- |
-| **Bearer-Token** (empfohlen) | `Authorization: Bearer <Ihr-API-Schlüssel>` |
-| **Query-Parameter**          | `/api/metrics?api_key=<Ihr-API-Schlüssel>`  |
-
-### Endpunkt testen
-
-Sie können den Endpunkt mit curl überprüfen:
+Die Metriken stehen unter `/api/metrics`. Das Programm sendet den Schlüssel als Bearer-Token:
 
 ```bash
-curl -H "Authorization: Bearer <Ihr-API-Schlüssel>" https://ihre-attraccess-url/api/metrics
+curl -H "Authorization: Bearer <Ihr-API-Schlüssel>" https://attraccess.example.com/api/metrics
 ```
 
-Sie sollten eine Prometheus-formatierte Metrikausgabe wie diese sehen:
+Sie sollten viele Zeilen wie diese sehen:
 
 ```
-# HELP http_requests_total Total number of HTTP requests
-# TYPE http_requests_total counter
-http_requests_total{method="GET",route="/api/resources",status_code="200"} 42
-...
+# HELP attraccess_http_requests_total Total number of HTTP requests
+# TYPE attraccess_http_requests_total counter
+attraccess_http_requests_total{method="GET",route="/api/resources",status_code="200",auth_method="session"} 42
 ```
+
+| Antwort                                  | Was sie bedeutet                                    |
+| ---------------------------------------- | --------------------------------------------------- |
+| `401`                                    | Der Schlüssel ist falsch oder fehlt in der Anfrage. |
+| `403` mit „Metrics endpoint is disabled“ | In Attraccess wurde noch kein Schlüssel erzeugt.    |
 
 ## API-Schlüssel verwalten
 
-| Aktion             | Vorgehensweise                                                                                  |
-| ------------------ | ----------------------------------------------------------------------------------------------- |
-| **Generieren**     | Einstellungen > Überwachung > API-Schlüssel generieren                                          |
-| **Neu generieren** | Einstellungen > Überwachung > API-Schlüssel neu generieren (macht den alten Schlüssel ungültig) |
-| **Entfernen**      | Einstellungen > Überwachung > API-Schlüssel entfernen (deaktiviert den Endpunkt)                |
+| Schaltfläche                     | Was passiert                                                                                              |
+| -------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| **API-Schlüssel neu generieren** | Sie erhalten einen neuen Schlüssel. Der alte gilt sofort nicht mehr; geben Sie Prometheus also den neuen. |
+| **API-Schlüssel entfernen**      | Niemand kann die Metriken mehr lesen, bis Sie einen neuen Schlüssel erzeugen.                             |
 
-> [!NOTE]
-> Das Entfernen des API-Schlüssels deaktiviert den Metriken-Endpunkt vollständig. Prometheus kann keine Metriken mehr abrufen, bis ein neuer Schlüssel generiert wird.
+## Wählen, was gemessen wird
 
-## Nächste Schritte
-
-- [Prometheus & Grafana konfigurieren](monitoring/prometheus-grafana.md), um mit der Erfassung und Visualisierung von Metriken zu beginnen
-- [Alle verfügbaren Metriken anzeigen](monitoring/metrics-reference.md)
-
-## Siehe auch
-
-- [Überblick](monitoring/overview.md) -- Was Monitoring bietet
-- [Prometheus & Grafana](monitoring/prometheus-grafana.md) -- Infrastruktur-Einrichtung
-- [Metriken-Referenz](monitoring/metrics-reference.md) -- Vollständige Metrikliste
+Unter **Timing-Metriken pro Subsystem** können Sie einzelne Gruppen abschalten. Alle sind an, außer **Datenbank-Query-Timing**: Es erzeugt sehr viele Zahlen und ist mit **Hohe Last** markiert. Schalten Sie es nur ein, während Sie langsame Abfragen suchen. **Schwellwert für langsame Queries** legt fest, ab welcher Dauer eine Abfrage als langsam zählt (am Anfang 0,5 Sekunden).

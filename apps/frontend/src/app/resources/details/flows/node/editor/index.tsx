@@ -293,7 +293,13 @@ export function NodeEditor(props: Props) {
             <AdvancedSettings
               defaultExpanded={hasChangedAdvancedSetting(advanced, currentData?.data ?? {})}
               overrides={overrides.map(({ name, path }) => ({
-                label: fieldLabel(localizeProperty(properties[name], language), resolvedSchema.type, name, t),
+                label: fieldLabel(
+                  localizeProperty(properties[name], language),
+                  resolvedSchema.type,
+                  name,
+                  t,
+                  tNodeExists,
+                ),
                 path,
               }))}
             >

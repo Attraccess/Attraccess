@@ -5,7 +5,7 @@ import {
   type PluginBleWatchEvent,
 } from '@attraccess/plugins-backend-sdk';
 import type { LoggerService } from '@nestjs/common';
-import { Registry } from 'prom-client';
+import { Registry } from '@prometheus-io/client';
 import { createPluginBleMetrics } from '../../metrics/definitions/plugin-ble.metrics';
 import type { BleWatchDriverEvent } from './ble-transport-driver';
 import { createHostBleHarness, type HostBleHarness } from './__test__/ble-host-harness.test-fixture';

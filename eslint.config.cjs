@@ -201,3 +201,5 @@ module.exports.iconButtonHasLabelConfig = iconButtonHasLabelConfig;
 module.exports.pluginStorageBoundaryConfig = pluginStorageBoundaryConfig;
 // Projects that add nx's flat/react after the base config re-enable layout rules; they end with this again.
 module.exports.prettierConfig = prettierConfig;
+// Read on use: only the React projects load these plugins.
+module.exports.reactConfig = () => require('./tools/eslint-rules/react.config.cjs');

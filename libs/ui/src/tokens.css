@@ -17,6 +17,9 @@
     --muted: #5d6b6e;
     --default: #edf1f1;
     --default-foreground: var(--foreground);
+    /* HeroUI 3.2.9 paints tab tracks and secondary fields with its own translucent `--fill`; keep them themed. */
+    --fill: var(--default);
+    --fill-hover: var(--default-hover);
 
     --accent: #256d7b;
     --accent-foreground: #ffffff;
@@ -63,6 +66,8 @@
     --muted: #afc0c3;
     --default: #304348;
     --default-foreground: var(--foreground);
+    --fill: var(--default);
+    --fill-hover: var(--default-hover);
     --border: #42575c;
     --separator: #34484d;
     --field-background: var(--surface);
@@ -88,6 +93,21 @@
     --chart-machine: #a3d48f;
     --chart-machine-active: #bee3ad;
     --chart-spend: #c3a0e0;
+  }
+
+  /* A `.dark` below the root (the React Flow canvas) takes HeroUI's dark shadows again, a ring and a drop shadow
+     since 3.2.9. The root does not: the light block's `:root` values win there. */
+  :not(:root):is(.dark, [data-theme='dark']) {
+    --surface-shadow: 0 0 0 0 transparent inset;
+    --field-shadow: 0 0 0 0 transparent inset;
+  }
+}
+
+/* HeroUI 3.2.9 removes the shadow of filled cards, which is what draws their border here. */
+@layer components {
+  .card--secondary,
+  .card--tertiary {
+    box-shadow: var(--surface-shadow);
   }
 }
 

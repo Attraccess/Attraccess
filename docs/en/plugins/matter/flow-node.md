@@ -1,63 +1,74 @@
 # Matter: Devices in Flows
 
-<!-- llms-description: How Matter devices are used in flows: their parts, values, lock events and commands as devices, the fields of lock events, billing from an energy counter, sleeping devices and locks. -->
+<!-- llms-description: Use Matter devices in flows: switch a machine, read values, react to a door lock, bill energy, and what happens when a device does not answer. -->
 
 > [!NOTE]
 > Only available when the **Matter** plugin is installed. See [Installing Plugins](plugins/installing-plugins.md).
 
-Every Matter device in the fabric is a [device](devices/overview.md) in Attraccess. You find it on the page **All devices** and use it in [flows](flows/overview.md) with the [device nodes](flows/device-nodes.md): start a flow from it, read a value, wait for it or control it. The settings, outputs and results of the nodes are described there. This page covers what is special about Matter.
+In a [flow](flows/overview.md), a Matter device works like every other device: it can start the flow, give a value or be switched. This page explains what is special about Matter. The nodes themselves are described under [Device Nodes](flows/device-nodes.md).
 
-## Parts, values and commands
+```mermaid
+flowchart LR
+  accTitle: Switching on a machine when a session starts
+  start[Somebody starts the machine] --> control[Control device: plug on]
+  control -->|Done| run[The session begins]
+  control -->|Failed| msg[Tell somebody]
+```
 
-- A **part** is an endpoint of the Matter device, for example one socket of a power strip. It is shown with its name, or what it is, and its number, such as "Left socket (1)". **Whole device (0)** has what concerns the device as a whole, for example the battery.
-- The **states** are the values of the [profiles](plugins/matter/profiles.md), named "Profile: Value", for example "Energy: Energy imported" in kWh. You never need a cluster or attribute ID.
-- The **actions** are the commands of the profiles, with the same arguments and limits as on the [device page](plugins/matter/admin-ui.md#controls). A command the device does not have is not offered.
-- **Events** come from door locks only, see [below](#events-of-a-lock).
-- A device behind a **bridge** is a part of the bridge. If the bridge cannot reach it, its values are not available, even when the bridge still answers with an old one.
+## Switch a machine with a plug
 
-Flows remember a device by its Matter node ID and a part by its endpoint number. After a factory reset or a new commissioning, the device has a new node ID. Select it again in the flow nodes.
+1. Open the machine and its **Flows**.
+2. Add **Control device** after the node for the start of the session.
+3. Choose the plug, the part (the socket) and **On**.
+4. Do the same with **Off** after the node for the end of the session.
+5. Save the flow and start the machine once to see that it works.
 
-## Reading values
-
-- **Device, now** asks the device for the value. Use it for billing.
-- **Battery devices that sleep cannot answer at once.** Use **Last known value** for them, but not for billing.
-- Values that Attraccess works out itself, such as the health of the device or the condition of a lock, are always the last known ones.
+A device with several sockets has one **part** for each. **Whole device** holds what belongs to all of them, such as the battery.
 
 ## Controlling a device
 
-- An action counts as **done** when the device reports the state you asked for. For a command that no value of the device shows, it is enough that the device accepted it.
-- A door lock may take up to 30 seconds. Without a clear answer the action has failed, although the device **may have acted**. Connect the output **Failed**, for example to notify somebody.
-- A command is **never sent twice**, not even after a timeout, a lost connection or a restart.
-- A jammed lock (reason `device_faulted`) and a lock that asks for a PIN (`pin_required`) refuse the command before anything is sent.
-- The commands appear in the [history of the device](plugins/matter/data-model.md#actuation-history).
+- The node is **Done** when the device reports that it has switched. A door lock can take up to 30 seconds.
+- Without a clear answer the node has **Failed**, although the device **may have switched**. Connect **Failed**, for example to a notification.
+- Attraccess never sends a command twice by itself.
 
 > [!WARNING]
-> Switches, lights and other actuators are for convenience, **not a safety function**: people and machines must never depend on a flow for their safety. A lock command opens a door, and **a flow unlocks without asking again**. Check who can start and edit the flow.
+> **On failure** is set to **Fail flow** at first. If the device can't be reached, no session begins, and a running session **is not ended**. See [When a node fails](flows/device-nodes.md#when-a-node-fails).
+
+> [!WARNING]
+> Matter devices are **not a safety function**: the safety of people and machines must never depend on a flow. A flow also **unlocks doors without asking again**. Check who may start and edit it.
+
+## Reading a value
+
+Under **Read from** you choose how fresh the value has to be:
+
+| Choice               | Use it for                                                                        |
+| -------------------- | --------------------------------------------------------------------------------- |
+| **Device, now**      | Billing, and everything that has to be exact. The device is asked at that moment. |
+| **Last known value** | Battery devices that sleep and can't answer at once. Never use it for billing.    |
+
+**To bill the energy of a session**, use the value **Energy: Energy imported** (in kWh) with **Device, now** and follow [Bill a session from the counter of a device](flows/energy-metering.md#bill-a-session-from-the-counter-of-a-device).
 
 ## Events of a lock
 
-The node [Device event](flows/device-nodes.md#device-event) offers these events of a door lock. Except for the last one, you can limit them, for example to one kind of alarm. The fields are under `device.data`:
+Door locks can start a flow with the node [**Device event**](flows/device-nodes.md#device-event), for example when somebody unlocks the door at the keypad. The values are in `device.data`:
 
-| Event                  | Key                           | Fields in `device.data`                                                    |
-| ---------------------- | ----------------------------- | -------------------------------------------------------------------------- |
-| **Alarm**              | `doorLock.alarm`              | `alarm`                                                                    |
-| **Door state changed** | `doorLock.doorStateChange`    | `doorState`                                                                |
-| **Locked or unlocked** | `doorLock.lockOperation`      | `operationType`, `operationSource`, `userIndex`, `fabricIndex`             |
-| **Operation failed**   | `doorLock.lockOperationError` | the same, and `operationError`                                             |
-| **Lock user changed**  | `doorLock.lockUserChange`     | `dataType`, `dataOperation`, `operationSource`, `userIndex`, `fabricIndex` |
+| Event                  | Values in `device.data`                                                    |
+| ---------------------- | -------------------------------------------------------------------------- |
+| **Alarm**              | `alarm`                                                                    |
+| **Door state changed** | `doorState`                                                                |
+| **Locked or unlocked** | `operationType`, `operationSource`, `userIndex`, `fabricIndex`             |
+| **Operation failed**   | the same, and `operationError`                                             |
+| **Lock user changed**  | `dataType`, `dataOperation`, `operationSource`, `userIndex`, `fabricIndex` |
 
-For example, `{{device.data.operationSource}}` is `keypad` when somebody used the keypad. PINs and other credentials are never part of an event.
+`{{device.data.operationSource}}` is `keypad`, for example, when somebody used the keypad. A PIN is never part of an event.
 
-Every event starts a flow at most once, also when the lock sends it again. A lock keeps its events for a while: the node can also start for events that happened while Attraccess was not connected.
+A lock keeps its events for a while. With **Also start for events missed while disconnected**, the flow also runs for what happened while Attraccess was not connected, just later.
 
-## When the sidecar is not connected
+## When it does not work
 
-Without the [sidecar](plugins/matter/operator.md), no Matter device can be read, switched or heard. Values are then not available, actions fail, and nothing starts a flow. When it is connected again, the first value of every device is a new starting point; see [After an interruption](flows/device-nodes.md#after-an-interruption).
+- **The device was reset or added again**: choose it again in every node. For Attraccess it is a new device.
+- **The sidecar is not connected**: no Matter device can be read or switched, and none starts a flow. See [If the sidecar is not connected](plugins/matter/admin-ui.md#if-the-sidecar-is-not-connected).
+- **A device behind a bridge is missing or unavailable**: it is a part of the bridge. Check the bridge and its app.
+- **A lock refuses to unlock**: it is jammed, or it [needs a PIN](plugins/matter/door-locks.md).
 
-## Bill a session from an energy counter
-
-Use "Energy: Energy imported" as described in [Bill a session from the counter of a device](flows/energy-metering.md#bill-a-session-from-the-counter-of-a-device). The value is in kWh, so set the price per kWh. Keep **Read from** on **Device, now**.
-
-## Permissions
-
-Using Matter devices in flows needs **Manage Resources** (`resources.update`) and **no Matter permission**. Whoever may edit flows sees every Matter device of the fabric, can read its values, can see who or what operated a lock (the source and the user's number in the lock), and can control every device, door locks included. See [Matter: Permissions](plugins/matter/permissions.md) and [Matter: Door Locks](plugins/matter/door-locks.md).
+You need the permission **Update Resources** to edit flows. It is enough to use every Matter device, including door locks (see [Permissions](plugins/matter/permissions.md)).

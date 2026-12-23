@@ -1,4 +1,4 @@
-import { PageHeader, TabsListContainer } from '@attraccess/plugins-frontend-ui';
+import { PageHeader, TabsListContainer, useDataTableQuery } from '@attraccess/plugins-frontend-ui';
 import { Spinner, Tab, TabList, TabPanel, Tabs } from '@heroui/react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
@@ -28,16 +28,11 @@ import {
   toEditableForm,
 } from './editor/formPayloads';
 import { NotFound } from '../not-found';
-import { DEFAULT_RETRIES } from '../../api/queryClient';
 import { useFormsTranslations } from './useFormsTranslations';
 
 type EditorTab = 'form' | 'submissions';
 
 const statusOf = (error: unknown) => (error as { status?: number } | null)?.status;
-
-/** A missing or deleted form stays missing; other failures are retried as usual. */
-const retryFormLookup = (failureCount: number, error: unknown) =>
-  statusOf(error) !== 404 && failureCount < DEFAULT_RETRIES;
 
 /** The form a create starts from: `?scope=resource&resourceId=N` preselects the resource it was opened from. */
 function initialForm(searchParams: URLSearchParams): EditableForm {
@@ -46,6 +41,21 @@ function initialForm(searchParams: URLSearchParams): EditableForm {
     return { ...EMPTY_FORM, scope: FormScope.RESOURCE, resourceId, fields: [] };
   }
   return { ...EMPTY_FORM, fields: [] };
+}
+
+interface AppliedResourcesState {
+  data?: unknown[];
+  isFetching: boolean;
+  isPaused: boolean;
+  isError: boolean;
+}
+
+/**
+ * How many resources the form reaches, or undefined when that is unknown: until a refresh succeeds the list may be
+ * from before the last change of the scope.
+ */
+function knownResourceCount({ data, isFetching, isPaused, isError }: AppliedResourcesState) {
+  return isFetching || isPaused || isError ? undefined : data?.length;
 }
 
 /** Creates and edits a form of any scope, shows where it applies and its submissions. */
@@ -66,18 +76,19 @@ export function FormEditorPage() {
     error: formError,
   } = useFormsGetOne({ path: { formId: numericFormId } }, undefined, {
     enabled: !isCreateMode && isValidFormId,
-    retry: retryFormLookup,
   });
-  const { data: appliedResources } = useFormsListResources({ path: { formId: numericFormId } }, undefined, {
+  const appliedResourcesQuery = useFormsListResources({ path: { formId: numericFormId } }, undefined, {
     enabled: !isCreateMode && isValidFormId,
-    retry: retryFormLookup,
   });
+  const { data: appliedResources } = appliedResourcesQuery;
+  const appliedResourcesState = useDataTableQuery(appliedResourcesQuery, { resetKey: numericFormId });
+  const appliedResourceCount = knownResourceCount(appliedResourcesQuery);
   // The API answers 404 for a deleted form but still lists its submissions; an unknown id has neither.
   const isFormMissing = !isCreateMode && statusOf(formError) === 404;
   const { data: deletedFormSubmissions, isLoading: isLoadingDeletedForm } = useFormsListSubmissions(
     { path: { formId: numericFormId }, query: { page: 1, limit: 1 } },
     undefined,
-    { enabled: isFormMissing && isValidFormId, retry: retryFormLookup },
+    { enabled: isFormMissing && isValidFormId },
   );
 
   const formName = formResponse?.name ?? '';
@@ -184,7 +195,7 @@ export function FormEditorPage() {
     <FormEditorBody
       form={form}
       setForm={setForm}
-      appliedResources={isCreateMode ? undefined : appliedResources}
+      appliesTo={isCreateMode ? undefined : { resources: appliedResources, ...appliedResourcesState }}
       hasUnsavedChanges={hasUnsavedChanges}
       isSaving={createForm.isPending || updateForm.isPending}
       onSave={handleSave}
@@ -207,9 +218,12 @@ export function FormEditorPage() {
             confirm: {
               title: t('editor.deleteConfirmTitle', { formName }),
               // Every resource the form reaches, switched-off ones included: a delete removes it from all of them.
-              message: appliedResources?.length
-                ? t('editor.deleteConfirmDescription', { count: appliedResources.length })
-                : t('editor.deleteConfirmDescriptionNone'),
+              message:
+                appliedResourceCount === undefined
+                  ? t('editor.deleteConfirmDescriptionUnknown')
+                  : appliedResourceCount
+                    ? t('editor.deleteConfirmDescription', { count: appliedResourceCount })
+                    : t('editor.deleteConfirmDescriptionNone'),
               cancelLabel: t('editor.deleteCancel'),
               'data-cy': 'form-editor-delete-dialog',
               confirmDataCy: 'form-editor-delete-confirm',

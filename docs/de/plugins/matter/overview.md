@@ -1,75 +1,71 @@
 # Matter
 
-<!-- llms-description: Das Plugin Matter verbindet Attraccess mit einem separaten Matter-Sidecar, der mit Matter-Geräten spricht; Überblick, Voraussetzungen und Links zu den Anleitungen. -->
+<!-- llms-description: Was Matter ist, wie Attraccess damit Steckdosen, Lampen, Schlösser und Sensoren steuert, was Sie brauchen, und die ersten Schritte. -->
 
 > [!NOTE]
 > Nur verfügbar, wenn das Plugin **Matter** installiert ist. Siehe [Plugins installieren](plugins/installing-plugins.md).
 
-Das Plugin **Matter** ist die Grundlage für die Unterstützung von Matter-Smart-Home-Geräten in Attraccess. Es verbindet
-sich mit einem separaten **Matter-Sidecar**-Prozess, der als Einziger den Matter-Stack ausführt. Die Matter-Fabric liegt
-in der Datenbank von Attraccess. In Betrieb genommene Geräte werden live mit ihren
-[Standard-Fähigkeitsprofilen](plugins/matter/profiles.md) (Schalter, Sensoren, Batterie, Energie) und normalisierten
-Werten aufgelistet. Benutzer mit `matter.devices.command-direct` können **Testbefehle** (Ein, Aus, Umschalten,
-Dimmstufe) von der Geräteseite oder über die API an ein Gerät senden; siehe
-[Direkte Befehle](plugins/matter/data-model.md#direkte-befehle). In
-[Flows](plugins/matter/flow-node.md) steuern Sie die Geräte, starten durch sie, lesen ihre Werte und warten auf sie, zum Beispiel um eine Sitzung nach einem Energiezähler abzurechnen. Ein/Aus ist keine Maschinensicherheitssteuerung.
+Matter ist eine gemeinsame Sprache für smarte Geräte. Steckdosen, Lampen, Schlösser oder Sensoren mit dem Matter-Logo funktionieren mit Attraccess, egal von welcher Marke. Damit schalten Sie Maschinen, messen ihren Verbrauch, öffnen Türen und sehen Messwerte.
+
+```mermaid
+flowchart LR
+  accTitle: Wie Attraccess Matter-Geräte erreicht
+  app[Attraccess] <--> sidecar[Matter-Sidecar: der Dolmetscher]
+  sidecar <--> plug[Steckdose]
+  sidecar <--> lock[Türschloss]
+  sidecar <--> sensor[Sensor]
+```
+
+Der **Sidecar** ist ein kleines Programm, das neben Attraccess läuft. Er übersetzt zwischen Attraccess und den Geräten und muss deshalb im selben Netzwerk sein wie sie.
+
+![Eine Steckdose mit Zustand, Leistung und Energie und den Tasten zum Testen](../../../_media/app/de/matter-device.webp)
+
+## Was Sie brauchen
+
+- Attraccess 2.1 oder neuer mit dem Plugin **Matter**. Es braucht keine bezahlte Lizenz.
+- Den **Sidecar**. In der üblichen Installation mit Docker Compose ist er schon enthalten (siehe [Betriebsanleitung](plugins/matter/operator.md)).
+- Geräte mit Matter-Logo, die **WLAN oder ein Netzwerkkabel** nutzen. Geräte, die nur **Thread** können, lassen sich noch nicht hinzufügen.
+- Für neue WLAN-Geräte: Chrome oder Edge auf einem Computer oder Android-Handy in der Nähe des Geräts, oder einen Attractap-Reader in der Nähe.
+
+## Erste Schritte
+
+1. Installieren Sie das Plugin und [starten Sie neu](plugins/installing-plugins.md#neustart-zum-Übernehmen-von-Änderungen).
+2. Prüfen Sie unter **Einstellungen → Matter → Infrastruktur**, dass der Sidecar **Verbunden** ist.
+3. [Richten Sie Matter](plugins/matter/admin-ui.md#matter-einrichten) einmal ein.
+4. [Fügen Sie ein Gerät hinzu](plugins/matter/commissioning.md).
+5. [Verwenden Sie es in einem Flow](plugins/matter/flow-node.md), zum Beispiel um eine Maschine einzuschalten, wenn jemand sie startet.
 
 > [!WARNING]
-> **Das Löschen der Plugin-Daten löscht die Matter-Fabric endgültig.** Das Deinstallieren behält die Daten des Plugins
-> und damit die Fabric, egal wie es installiert wurde; eine erneute Installation setzt mit ihnen fort. Nur wenn Sie die
-> Daten zusätzlich löschen (im Bestätigungsdialog oder später unter **Daten entfernter Plugins**), wird die Fabric
-> gelöscht, und danach müssen alle Geräte auf Werkseinstellungen zurückgesetzt werden. Die Matter-Daten sind geschützt:
-> Zum Löschen muss der Plugin-Name zur Bestätigung eingegeben werden. Erstellen Sie vorher eine
-> [Datenbanksicherung](plugins/matter/backup-restore.md). Deaktivieren oder Aktualisieren des Plugins erhält die Fabric.
-> Siehe [Deaktivieren, Aktualisieren und Deinstallieren](plugins/matter/data-model.md#deaktivieren-aktualisieren-und-deinstallieren).
+> Matter-Geräte sind für den Komfort, **keine Sicherheitsfunktion**. Verlassen Sie sich nie darauf, um Menschen oder Maschinen zu schützen.
 
-## Voraussetzungen
+> [!WARNING]
+> Löschen Sie die **Daten** des Plugins, müssen alle Geräte zurückgesetzt und neu hinzugefügt werden. Entfernen oder aktualisieren Sie nur das Plugin, bleiben sie erhalten. Erstellen Sie vorher ein [Backup](plugins/matter/backup-restore.md).
 
-- Attraccess 2.1.0-beta.0 oder neuer und das Plugin `matter`, installiert wie unter
-  [Plugins installieren](plugins/installing-plugins.md) beschrieben. Es benötigt die Berechtigungen `PLUGIN_STORAGE`
-  und `MANAGE_SECRETS`, `SEND_NOTIFICATIONS` und `READ_USERS` für Batteriehinweise sowie `BLE_TRANSPORT` für die
-  Inbetriebnahme über Bluetooth. Automatische Updates installieren nie eine Version, die mehr Berechtigungen verlangt
-  als bestätigt: Eine Administratorin oder ein Administrator muss sie erst bestätigen.
-- Das Upgrade einer 1.x-Installation (SQLite) übernimmt die Daten des Plugins nicht: Das Plugin startet auf
-  PostgreSQL leer und muss neu eingerichtet werden (siehe
-  [Umzug von SQLite auf PostgreSQL](installation/updating.md#umzug-von-sqlite-auf-postgresql)).
-- Der **Matter-Sidecar**, ein separater Node.js-Prozess oder Container (Node.js `>=26.13.0 <27`), den Sie selbst bauen,
-  absichern und betreiben. Attraccess spricht ihn mit einem Service-Token an, über Loopback oder TLS. Siehe die
-  [Betriebsanleitung](plugins/matter/operator.md).
-- Netzwerkzugriff vom Sidecar zu Ihren Matter-Geräten (mDNS und UDP), sobald eine Fabric existiert.
+## Matter-Begriffe einfach erklärt
 
-## Wo es erscheint
+| Begriff              | Bedeutung                                                                                                                                                  |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Fabric**           | Das private Vertrauensnetz zwischen Attraccess und Ihren Geräten. Jede App hat ihr eigenes, und ein Gerät kann zu mehreren gehören.                        |
+| **Sidecar**          | Das Programm, das für Attraccess Matter spricht.                                                                                                           |
+| **Einrichtungscode** | Der QR-Code oder die 11- oder 21-stellige Nummer auf dem Gerät oder der Verpackung. Er beweist, dass das Gerät Ihnen gehört. Attraccess speichert ihn nie. |
+| **Freigabecode**     | Ein Code aus einer anderen App, etwa Apple Home, die das Gerät schon steuert. Er gilt einige Minuten.                                                      |
+| **Teil**             | Ein Gerät kann mehrere Teile haben, die einzeln arbeiten, etwa die zwei Dosen einer Steckdosenleiste.                                                      |
+| **Attestierung**     | Die Prüfung, ob ein Gerät echt und zertifiziert ist.                                                                                                       |
 
-Matter hat keinen Eintrag in der Seitenleiste. Seine Geräte stehen in der Liste aller Geräte (**Geräte → Alle Geräte**,
-Filter **Herkunft** = **Matter**), werden mit **Gerät hinzufügen** → **Matter-Gerät** hinzugefügt und haben die übliche
-Geräteseite mit den zusätzlichen Tabs **Teile**, **Details** und **Verlauf**. Was Matter als Ganzes betrifft, ist der
-Bereich **Matter** unter **Einstellungen** mit Tabs für das Netzwerk (die Fabric), Thread-Netzwerk, Infrastruktur
-(Verbindungseinstellungen zum Sidecar), Batterien, Systemzustand und Software-Updates.
+In der App erklärt das **?** neben einem Begriff mehr.
 
-## Auf der Ressourcenseite
+## Alle Seiten
 
-Personen mit **Ressourcen verwalten** sehen die Matter-Geräte, die die Flows einer Ressource verwenden, in der Kachel [Geräte](devices/overview.md#geräte-auf-der-ressourcenseite) ihrer Detailseite. Unter **Handlungsbedarf** steht ein Gerät, das nicht erreichbar ist, sich nicht rechtzeitig gemeldet hat, eine Störung oder einen Alarm meldet, eine schwache Batterie hat oder nicht mehr in der Fabric ist. Ein schlafendes Gerät (eines, das Strom spart und selten meldet) ist in Ordnung.
+| Ich möchte …                                            | Seite                                                               |
+| ------------------------------------------------------- | ------------------------------------------------------------------- |
+| ein Gerät hinzufügen, teilen oder entfernen             | [Hinzufügen, Teilen und Entfernen](plugins/matter/commissioning.md) |
+| mich auf Geräteseite und in Einstellungen zurechtfinden | [Geräte und Einstellungen](plugins/matter/admin-ui.md)              |
+| wissen, was eine Geräteart kann                         | [Was Matter-Geräte können](plugins/matter/profiles.md)              |
+| automatisch schalten, messen und reagieren              | [Geräte in Flows](plugins/matter/flow-node.md)                      |
+| Türen öffnen                                            | [Türschlösser](plugins/matter/door-locks.md)                        |
+| vor leeren Batterien, Rauch oder Wasser gewarnt werden  | [Batterien und Alarme](plugins/matter/batteries.md)                 |
+| festlegen, wer was darf                                 | [Berechtigungen](plugins/matter/permissions.md)                     |
+| alles sichern oder auf einen neuen Server umziehen      | [Backup und Wiederherstellung](plugins/matter/backup-restore.md)    |
+| den Sidecar betreiben                                   | [Betriebsanleitung](plugins/matter/operator.md)                     |
 
-## Matter-Begriffe in einfachen Worten
-
-Die Verwaltungsseite erklärt diese Begriffe dort, wo sie zuerst vorkommen, in einem sichtbaren Satz. Ein **?**-Knopf
-daneben öffnet mehr Details; er funktioniert mit Maus, Touch und Tastatur (Enter oder Leertaste).
-
-| Begriff          | In einfachen Worten                                                                                                                                                                                                                                                 |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Fabric           | Das sichere Matter-Netz Ihrer Attraccess-Installation: die Geräte, die ihr vertrauen, und ihre Schlüssel. Jede Matter-App hat ihre eigene Fabric, und ein Gerät kann zu mehreren gleichzeitig gehören.                                                              |
-| Sidecar          | Ein kleiner eigener Dienst, der für Attraccess per Matter mit den Geräten spricht. Er muss im selben Netzwerk wie die Geräte sein. Er selbst speichert nichts.                                                                                                      |
-| Inbetriebnahme   | Ein Matter-Gerät zu Attraccess hinzufügen, damit Attraccess es steuern kann. Attraccess prüft das Gerät, gibt ihm die Schlüssel der Fabric und liest aus, welche Teile es hat.                                                                                      |
-| Einrichtungscode | Der QR-Code oder die 11- oder 21-stellige Nummer, die einem neuen Gerät beiliegt. Er zeigt, dass Sie das Gerät in der Hand haben. Attraccess nutzt ihn einmal und speichert ihn nie.                                                                                |
-| Freigabecode     | Ein befristeter Code aus einer anderen Matter-App (Apple Home, Google Home, SmartThings, Home Assistant) für ein Gerät, das diese App schon steuert. Er funktioniert ein paar Minuten lang wie ein Einrichtungscode. Matter nennt ihn auch manuellen Kopplungscode. |
-| Teil (Endpunkt)  | Ein Gerät kann mehrere Teile haben, die für sich arbeiten, zum Beispiel die zwei Steckdosen einer Steckdosenleiste. Attraccess schaltet oder liest jedes Teil einzeln. In Matter heißt ein Teil Endpunkt.                                                           |
-| Attestierung     | Die Prüfung des Gerätezertifikats, um sicherzugehen, dass es ein echtes, zertifiziertes Matter-Gerät ist. Ein Gerät, das sie nicht besteht, lässt sich nur mit einer Entwicklungs-Ausnahme hinzufügen.                                                              |
-
-## In diesem Bereich
-
-- [Architektur](plugins/matter/architecture.md): wer was besitzt, Vertrag, Fehler und Ereignisse
-- [Geräte in Flows](plugins/matter/flow-node.md): Teile, Werte, Schlossereignisse und Befehle in Flows
-- [Verwaltungsseite](plugins/matter/admin-ui.md): wo die Teile von Matter sind (Geräteseiten und Bereich unter Einstellungen), Berechtigungen und degradierte Zustände
-- [Betriebsanleitung](plugins/matter/operator.md): Sidecar bauen und starten, Konfiguration, Attraccess verbinden
-- [Datenmodell und Verlauf](plugins/matter/data-model.md): Geräte, Namen, Zustand, Befehle und Verlauf
-- [Backup und Wiederherstellung](plugins/matter/backup-restore.md): Matter ist Teil der Datenbanksicherung von Attraccess
+Für Entwickler: [Architektur](plugins/matter/architecture.md) und [Datenmodell und Verlauf](plugins/matter/data-model.md).

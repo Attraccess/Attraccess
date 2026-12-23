@@ -1,5 +1,11 @@
 import { Card, Spinner } from '@heroui/react';
-import { DataTable, DataTableColumn, useTranslations } from '@attraccess/plugins-frontend-ui';
+import {
+  DataTable,
+  DataTableColumn,
+  useTranslations,
+  useDataTableQuery,
+  StatusAlert,
+} from '@attraccess/plugins-frontend-ui';
 import { CompanionDevice, useListCompanionDevices, useGetCompanionVersions } from '@attraccess/react-query-client';
 import { DeviceRow } from './DeviceRow';
 import en from './en.json';
@@ -11,9 +17,11 @@ interface CompanionDevicesCardProps {
 
 export function CompanionDevicesCard({ onRenameStart }: CompanionDevicesCardProps) {
   const { t } = useTranslations({ en, de });
-  const { data: devices, isLoading: devicesLoading } = useListCompanionDevices({}, undefined, {
+  const devicesQuery = useListCompanionDevices({}, undefined, {
     refetchInterval: 30000,
   });
+  const { data: devices } = devicesQuery;
+  const { isLoading, error } = useDataTableQuery(devicesQuery);
   const { data: manifest } = useGetCompanionVersions();
   // DeviceRow renders the cells (it loads each device's live status); the columns define headers, sort and search.
   const columns: DataTableColumn<CompanionDevice>[] = [
@@ -48,8 +56,9 @@ export function CompanionDevicesCard({ onRenameStart }: CompanionDevicesCardProp
         <span className="text-base font-semibold">{t('devices.title')}</span>
         <span className="text-sm text-default-500">{t('devices.subtitle')}</span>
       </Card.Header>
-      <Card.Content>
-        {devicesLoading ? (
+      <Card.Content className="flex flex-col gap-4">
+        {devicesQuery.isError && devices && <StatusAlert status="warning" role="alert" title={t('refreshError')} />}
+        {isLoading ? (
           <div className="flex justify-center py-6">
             <Spinner size="sm" />
           </div>
@@ -58,6 +67,7 @@ export function CompanionDevicesCard({ onRenameStart }: CompanionDevicesCardProp
             aria-label={t('devices.title')}
             columns={columns}
             rows={devices}
+            error={error}
             search
             urlPrefix="devices"
             dependencies={[manifest?.version, onRenameStart]}

@@ -7,6 +7,7 @@ import {
   PageHeader,
   TableRowActions,
   useTranslations,
+  useDataTableQuery,
 } from '@attraccess/plugins-frontend-ui';
 import { useNavigate } from 'react-router-dom';
 
@@ -27,7 +28,9 @@ export function EmailTemplatesPage() {
   // The Email settings section — these editors are sub-routes of it and navigate to its siblings.
   const basePath = '/settings/email';
 
-  const { data: emailTemplates, isLoading } = useEmailTemplateControllerFindAll();
+  const templatesQuery = useEmailTemplateControllerFindAll();
+  const { data: emailTemplates } = templatesQuery;
+  const templatesState = useDataTableQuery(templatesQuery);
 
   const editorPath = useCallback((type: string) => `${basePath}/templates/${type}`, [basePath]);
   const openEditor = useCallback((type: string) => navigate(editorPath(type)), [navigate, editorPath]);
@@ -97,7 +100,7 @@ export function EmailTemplatesPage() {
         aria-label="Email templates table"
         columns={columns}
         rows={tableItems}
-        isLoading={isLoading}
+        {...templatesState}
         getRowId={(item) => item.key}
         search
         getRowHref={(item) => editorPath(item.key)}

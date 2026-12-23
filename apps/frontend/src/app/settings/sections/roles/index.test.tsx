@@ -4,9 +4,11 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { RolesSection } from './index';
 
+import { failedQuery, retryingQuery } from '../../../../test-utils/failedQuery';
 const hoisted = vi.hoisted(() => ({
   locale: 'en',
   rolesLoading: false,
+  failure: undefined as object | undefined,
   listPermissions: vi.fn(() => ({ data: [] })),
   roles: [
     {
@@ -23,10 +25,11 @@ const hoisted = vi.hoisted(() => ({
 
 vi.mock('@attraccess/react-query-client', () => ({
   useListPermissions: hoisted.listPermissions,
-  useListRoles: () => ({
-    data: hoisted.rolesLoading ? undefined : hoisted.roles,
-    isLoading: hoisted.rolesLoading,
-  }),
+  useListRoles: () =>
+    hoisted.failure ?? {
+      data: hoisted.rolesLoading ? undefined : hoisted.roles,
+      isLoading: hoisted.rolesLoading,
+    },
 }));
 
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
@@ -65,6 +68,7 @@ describe('RolesSection', () => {
   beforeEach(() => {
     hoisted.locale = 'en';
     hoisted.rolesLoading = false;
+    hoisted.failure = undefined;
     hoisted.listPermissions.mockClear();
   });
 
@@ -95,5 +99,32 @@ describe('RolesSection', () => {
     rerender(renderRolesSection());
 
     expect(sourceChip()).toHaveTextContent('Eigene');
+  });
+
+  it('shows that the roles could not be loaded, with a retry', () => {
+    const failure = failedQuery();
+    hoisted.failure = failure;
+    const { getByText, getByRole } = render(
+      <MemoryRouter>
+        <RolesSection />
+      </MemoryRouter>,
+    );
+    expect(getByText('Could not load the entries')).toBeInTheDocument();
+    getByRole('button', { name: 'Retry' }).click();
+    expect(failure.refetch).toHaveBeenCalled();
+  });
+
+  it('keeps the error while a retry runs', () => {
+    const page = () => (
+      <MemoryRouter>
+        <RolesSection />
+      </MemoryRouter>
+    );
+    hoisted.failure = failedQuery();
+    const { getByText, getByRole, rerender } = render(page());
+    hoisted.failure = retryingQuery();
+    rerender(page());
+    expect(getByText('Could not load the entries')).toBeInTheDocument();
+    expect(getByRole('button', { name: 'Retry' })).toHaveAttribute('data-pending', 'true');
   });
 });

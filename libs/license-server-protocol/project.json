@@ -12,7 +12,7 @@
         "default",
         "{workspaceRoot}/tsconfig.base.json",
         {
-          "externalDependencies": ["typescript"]
+          "externalDependencies": ["typescript", "@typescript/native"]
         }
       ],
       "options": {

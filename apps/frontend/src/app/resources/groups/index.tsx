@@ -14,7 +14,7 @@ import {
   useResourceGroupsGetMany,
   useResourceGroupsRemoveResource,
 } from '@attraccess/react-query-client';
-import { Button, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { Button, useTranslations, useDataTableQuery } from '@attraccess/plugins-frontend-ui';
 import { useQueryClient } from '@tanstack/react-query';
 import en from './en.json';
 import de from './de.json';
@@ -31,8 +31,22 @@ export function ManageResourceGroups({ resourceId, hideHeader, ...rest }: Readon
   const queryClient = useQueryClient();
   const toast = useToastMessage();
 
-  const { data: resource } = useGetOneResourceById({ path: { id: resourceId } });
-  const { data: groups } = useResourceGroupsGetMany();
+  const resourceQuery = useGetOneResourceById({ path: { id: resourceId } });
+  const groupsQuery = useResourceGroupsGetMany();
+  const { data: resource } = resourceQuery;
+  const { data: groups } = groupsQuery;
+  // Without the resource every group would look unassigned, so the table needs both.
+  const resourceState = useDataTableQuery(resourceQuery, { resetKey: resourceId });
+  const groupsState = useDataTableQuery(groupsQuery);
+  const failures = [resourceState.error, groupsState.error].filter((failure) => failure !== null);
+  const error =
+    failures.length > 0
+      ? {
+          onRetry: () => failures.forEach((failure) => failure.onRetry?.()),
+          isRetrying: failures.some((failure) => failure.isRetrying),
+        }
+      : null;
+  const isLoading = !error && (resourceState.isLoading || groupsState.isLoading);
 
   const [pendingGroupIds, setPendingGroupIds] = useState<ReadonlySet<number>>(new Set());
 
@@ -121,7 +135,9 @@ export function ManageResourceGroups({ resourceId, hideHeader, ...rest }: Readon
     <ResourceGroupUpsertModal onUpserted={onGroupCreated}>
       {(onOpen: () => void) => (
         <ResourceGroupsTable
-          groups={sortedGroups}
+          groups={error || isLoading ? [] : sortedGroups}
+          isLoading={isLoading}
+          error={error}
           assignedIds={assignedIds}
           pendingGroupIds={pendingGroupIds}
           resourceName={resourceName}

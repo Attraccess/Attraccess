@@ -3,9 +3,11 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import userEvent from '@testing-library/user-event';
 import { PasskeysCard } from './index';
+import { failedQuery, retryingQuery } from '../../../test-utils/failedQuery';
 const state = vi.hoisted(() => ({
   supported: true,
   loading: false,
+  failure: undefined as object | undefined,
   keys: [] as { id: number; name: string; lastUsedAt?: string }[],
   getOptions: vi.fn(),
   register: vi.fn(),
@@ -38,7 +40,7 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   useGetIdentityCheckOptions: () => ({ data: state.options, isError: false, refetch: state.refetchOptions }),
   getPasskeyRegistrationOptions: state.getOptions,
   verifyPasskeyRegistration: state.verify,
-  useListPasskeys: () => ({ data: state.keys, isLoading: state.loading, refetch: state.refetch }),
+  useListPasskeys: () => state.failure ?? { data: state.keys, isLoading: state.loading, refetch: state.refetch },
   useDeletePasskey: () => ({ mutateAsync: state.remove }),
 }));
 beforeEach(() => {
@@ -46,6 +48,7 @@ beforeEach(() => {
   state.options = { requirement: 'not_required', methods: [], twoFactorCodeRequired: false };
   state.supported = true;
   state.loading = false;
+  state.failure = undefined;
   state.keys = [];
   state.getOptions.mockResolvedValue({ data: { options: { challenge: 'challenge' } } });
   state.register.mockResolvedValue({ id: 'credential' });
@@ -159,4 +162,25 @@ it('deletes a passkey only after the confirmation, not on cancel', async () => {
   await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
   expect(state.remove).not.toHaveBeenCalled();
+});
+
+it('shows that the passkeys could not be loaded, with a retry', () => {
+  const failure = failedQuery();
+  state.failure = failure;
+  render(<PasskeysCard />, { wrapper: MemoryRouter });
+  expect(screen.getByText('Could not load the entries')).toBeTruthy();
+  expect(screen.queryByText('empty')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(failure.refetch).toHaveBeenCalled();
+  expect(screen.getByRole('button', { name: 'actions.add' })).toBeTruthy();
+});
+
+it('keeps the error and the add form while a retry runs', () => {
+  state.failure = failedQuery();
+  const view = render(<PasskeysCard />, { wrapper: MemoryRouter });
+  state.failure = retryingQuery();
+  view.rerender(<PasskeysCard />);
+  expect(screen.getByText('Could not load the entries')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Retry' }).getAttribute('data-pending')).toBe('true');
+  expect(screen.getByRole('button', { name: 'actions.add' })).toBeTruthy();
 });

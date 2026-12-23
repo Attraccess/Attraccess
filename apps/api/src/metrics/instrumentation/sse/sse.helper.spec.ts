@@ -1,6 +1,6 @@
 // Unit tests for SseInstrumentation wrapper recording active connections, messages, and duration
 // FEATURE: Metrics — Server-Sent Events instrumentation
-import { Registry } from 'prom-client';
+import { Registry } from '@prometheus-io/client';
 import { Subject } from 'rxjs';
 import { createSseMetrics } from '../../definitions/sse.metrics';
 import { MetricsToggleService } from '../../settings/metrics-toggle.service';

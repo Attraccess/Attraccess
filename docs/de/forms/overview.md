@@ -1,97 +1,71 @@
 # Formulare
 
-<!-- llms-description: Stellt Formulare vor, die bei der Ressourcennutzung abgefragt werden, inklusive Geltungsbereich, Anzeigezeitpunkten, Feldtypen (auch Fotos) und Einreichungen. -->
+<!-- llms-description: Formulare fragen beim Start oder Ende einer Sitzung nach Angaben oder einer Bestätigung, für eine Maschine, eine Gruppe oder alle Maschinen. -->
 
-Mit Formularen können Sie Informationen von Benutzern erfassen, wenn diese mit einer Ressource interagieren. Sie legen ein Formular einmal an und wählen, wo es gilt: für eine Ressource, für alle Ressourcen einer Ressourcengruppe oder für alle Ressourcen. Ein Formular kann zu verschiedenen Zeitpunkten während einer Nutzungssitzung verlangt werden.
+Mit Formularen fragen Sie im richtigen Moment nach: eine Sicherheitsprüfung vor dem Start, die Materialmenge am Ende, ein Foto, wenn etwas kaputt ist.
 
-## Was sind Formulare?
+![Ein Formular, das vor dem Start der Sitzung erscheint, mit einer Auswahl, einem Schalter und einer Zahl](../../_media/app/de/forms-fill-in.webp)
 
-Ein Formular ist eine Sammlung von Feldern, die Benutzer während der Ressourcennutzung ausfüllen. Zum Beispiel möchten Sie vielleicht Folgendes erfassen:
-
-- Das Material, das auf einem Lasercutter verwendet wird
-- Das Gewicht des verbrauchten Filaments auf einem 3D-Drucker
-- Eine Projektreferenz für Abrechnungszwecke
+Sie legen ein Formular einmal an und wählen, wo es gilt. [Formulare erstellen](forms/creating-forms.md) zeigt, wie das geht.
 
 ## Wo ein Formular gilt
 
-Jedes Formular hat einen **Geltungsbereich**:
+```mermaid
+flowchart TD
+  accTitle: Globale Formulare, Gruppen- und Ressourcen-Formulare
+  G[Globales Formular] --> L[Laser]
+  G --> P1[Drucker 1]
+  G --> P2[Drucker 2]
+  Q[Gruppe: 3D-Drucker] --> P1
+  Q --> P2
+  R[Ressource: Laser] --> L
+```
 
-| Geltungsbereich | Das Formular gilt für                                                                                                          |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| **Ressource**   | Eine Ressource                                                                                                                 |
-| **Gruppe**      | Alle Ressourcen einer [Ressourcengruppe](resources/resource-groups.md), auch für Ressourcen, die später zur Gruppe hinzukommen |
-| **Global**      | Alle Ressourcen                                                                                                                |
+| Geltungsbereich | Das Formular gilt für                                                                  |
+| --------------- | -------------------------------------------------------------------------------------- |
+| **Ressource**   | Eine Ressource                                                                         |
+| **Gruppe**      | Alle Ressourcen einer [Gruppe](resources/resource-groups.md), auch später hinzugefügte |
+| **Global**      | Alle Ressourcen                                                                        |
 
-Wenn Sie ein Formular bearbeiten, ändert es sich überall, wo es gilt, in der Web-App und auf Attractap-Lesegeräten. Sie müssen denselben Fragebogen nicht auf zehn Maschinen pflegen.
+Gelten mehrere Formulare, füllen Personen sie nacheinander aus: zuerst globale, dann die der Gruppen, dann die der Maschine selbst. Dasselbe Formular kommt nie doppelt.
 
-> [!NOTE]
-> Die Gruppenmitgliedschaft bestimmt, welche Gruppenformulare eine Ressource abfragt. Fügen Sie eine Ressource einer Gruppe hinzu, gelten ab dann die Formulare der Gruppe für sie. Entfernen Sie sie, gelten sie nicht mehr.
+Türen zeigen keine Formulare.
 
-Erreicht eine Ressource dasselbe Formular mehrfach, zum Beispiel über zwei Gruppen, wird es nur einmal abgefragt. Sind mehrere Formulare verlangt, kommen zuerst die globalen Formulare, dann die Gruppenformulare, dann die eigenen Formulare der Ressource.
+## Wann ein Formular erscheint
 
-### Ein Formular für eine Ressource abschalten oder anpassen
+| Moment                              | Beispiel                                                                                                                     |
+| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| **Sitzungsstart**                   | „Tragen Sie eine Schutzbrille?“                                                                                              |
+| **Übernahme**                       | „In welchem Zustand haben Sie die Maschine vorgefunden?“                                                                     |
+| **Sitzungsende**                    | „Wie viel Material haben Sie verbraucht?“                                                                                    |
+| **Projektwechsel (Aufteilung)**     | Jemand [teilt die eigene Sitzung](resources/usage-tracking.md#das-projekt-einer-laufenden-sitzung-wechseln) auf Projekte auf |
+| **Projektänderung (ganze Sitzung)** | Jemand bucht die ganze Sitzung auf ein anderes Projekt um                                                                    |
 
-Unter **Einstellungen** → **Formulare** einer Ressource sehen Sie alle Formulare, die für sie gelten, auch geerbte Gruppen- und globale Formulare. Für jedes Formular können Sie:
+Ein Formular ohne einen dieser Momente erscheint nie. [Endet eine Sitzung von selbst](resources/usage-tracking.md#automatisches-stoppen-und-sitzung-verlängern), entfällt das Formular für das Ende.
 
-- **Es abschalten** für diese Ressource. Überall sonst gilt das Formular weiter.
-- **Festlegen, wann es verlangt wird.** Wählen Sie für Sitzungsstart, Sitzungsübernahme, Sitzungsende, Projektwechsel (Aufteilung) und Projektänderung (ganze Sitzung) jeweils **Erben** (Standard des Formulars), **Erforderlich** oder **Nicht erforderlich**.
-
-Nur diese Einstellungen können je Ressource abweichen. Name und Felder sind überall gleich, wo das Formular gilt.
-
-## Wann werden Formulare angezeigt?
-
-Ein Formular legt für jeden Zeitpunkt im Nutzungszyklus einen Standard fest. Eine Ressource kann diese Standards anpassen (siehe oben):
-
-| Auslöser                            | Wann es erscheint                                                                                                                                                                                                                           |
-| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Sitzungsstart**                   | Wenn ein Benutzer die Nutzung der Ressource startet                                                                                                                                                                                         |
-| **Sitzungsübernahme**               | Wenn ein Benutzer eine aktive Sitzung eines anderen Benutzers übernimmt                                                                                                                                                                     |
-| **Sitzungsende**                    | Wenn ein Benutzer seine Nutzungssitzung beendet                                                                                                                                                                                             |
-| **Projektwechsel (Aufteilung)**     | Wenn ein Benutzer seine laufende Sitzung [auf Projekte aufteilt](resources/usage-tracking.md#das-projekt-einer-laufenden-sitzung-wechseln). Die Antworten gehören zum Abschnitt, der dabei beginnt. Andere Formulare werden nicht verlangt. |
-| **Projektänderung (ganze Sitzung)** | Wenn ein Benutzer seine ganze laufende Sitzung einem anderen Projekt zuordnet. Die Antworten gehören zur laufenden Sitzung. Andere Formulare werden nicht verlangt.                                                                         |
-
-> [!TIP]
-> Verwenden Sie **Sitzungsende**-Formulare, um Daten zu erfassen, die erst nach der Nutzung bekannt sind, wie Materialverbrauch oder Druckergebnisse.
+Sie können ein Formular [für eine einzelne Maschine](forms/creating-forms.md#ausnahmen-für-eine-maschine) ausschalten oder seine Momente ändern.
 
 ## Feldtypen
 
-Formulare unterstützen die folgenden Feldtypen:
+| Typ               | Geeignet für                                                               |
+| ----------------- | -------------------------------------------------------------------------- |
+| **Text**          | Kurze Notizen oder längere Beschreibungen                                  |
+| **Zahl**          | Gewicht, Länge, Menge                                                      |
+| **Ja / Nein**     | Bestätigungen. Ist das Feld ein Pflichtfeld, geht es nur mit **Ja** weiter |
+| **Einzelauswahl** | Ein Eintrag aus einer Liste, zum Beispiel das Material                     |
+| **Bild**          | Fotos, zum Beispiel von einem Schaden                                      |
 
-| Typ               | Beschreibung                         | Beispiel                                                                               |
-| ----------------- | ------------------------------------ | -------------------------------------------------------------------------------------- |
-| **Text**          | Freitexteingabe                      | Materialname, Anmerkungen                                                              |
-| **Zahl**          | Numerische Eingabe                   | Dauer, Gewicht, Menge                                                                  |
-| **Ja / Nein**     | Schalter (Ja/Nein)                   | "Arbeitsplatz aufgeräumt?", "Sicherheitscheck durchgeführt?", "Ich akzeptiere die AGB" |
-| **Einzelauswahl** | Dropdown mit vordefinierten Optionen | Materialtyp, Projektauswahl                                                            |
-| **Bild**          | Ein oder mehrere Fotos (bis zu 10)   | Foto eines Schadens, des fertigen Teils                                                |
+## Antworten
 
-> [!TIP]
-> Ein **Ja / Nein**-Feld, das als **Pflichtfeld** markiert ist, muss auf **Ja** (aktiviert) gesetzt werden, bevor das Formular abgesendet werden kann. Dies eignet sich ideal dazu, Benutzer zum Akzeptieren der AGB oder zur Bestätigung von Sicherheitshinweisen zu zwingen. Details siehe [Formulare erstellen](forms/creating-forms.md).
+Die Antworten gehören zur Sitzung. Sie sehen sie in der [Nutzungshistorie](resources/usage-tracking.md#nutzungshistorie) der Maschine und für alle Maschinen zusammen auf dem Tab **Einreichungen** des Formulars. Wenn Sie das Formular später ändern, bleiben alte Antworten, wie sie waren.
 
-Mit einem **Bild**-Feld nehmen Benutzer im Web Fotos auf oder laden sie hoch, an einem Touchleser fügen sie diese per QR-Code vom Smartphone aus hinzu. Die Fotos sehen nur der Absender und Benutzer mit der Berechtigung **Ressourcen verwalten**. Details sowie Hinweise zu Datenschutz und Speicher stehen unter [Formulare erstellen](forms/creating-forms.md).
+Auch [Flows](flows/overview.md) können die Antworten verwenden, zum Beispiel um Material abzurechnen.
 
-Formulare werden bei Maschinen-Ressourcen angezeigt. Ein Formular, das zu keinem Zeitpunkt verlangt wird, wird nie angezeigt.
+## An Attractap-Lesern
 
-## Formulare auf Attractap-Lesegeräten
-
-Lesegeräte laden die Felder eines Formulars live, Änderungen kommen also bei der nächsten Abfrage an. Ein Lesegerät zeigt höchstens vier Formulare auf einmal. Sind mehr Formulare verlangt, fragt das Lesegerät die nächsten ab, sobald die ersten ausgefüllt sind. Die Sitzung startet oder endet erst, wenn alle ausgefüllt sind. Dafür ist eine Lesegeräte-Firmware nötig, die das unterstützt; ältere Firmware bleibt nach den ersten vier Formularen stehen. Ältere Firmware kann außerdem keine **Bild**-Felder anzeigen: optionale werden übersprungen, ein erforderliches muss in der Web-App ausgefüllt werden.
-
-## Formulareinreichungen
-
-Alle Formulareinreichungen werden automatisch mit der zugehörigen Nutzungssitzung verknüpft und damit mit der Ressource, an der sie abgegeben wurden. Administratoren können die eingereichten Daten in der Nutzungshistorie der Ressource einsehen, und alle Einreichungen eines Formulars über alle Ressourcen hinweg im Tab **Einreichungen** des Formulars, bei Bedarf nach Ressource gefiltert.
-
-Jede Einreichung speichert eine Kopie der Felder, wie sie beim Absenden waren. Spätere Änderungen am Formular ändern frühere Antworten nicht.
-
-Wenn Sie ein Formular löschen, gilt es nirgends mehr, seine Einreichungen bleiben aber in der Nutzungshistorie und, nur lesend, unter der bisherigen Adresse des Formulars sichtbar.
-
-<!-- TODO: Screenshot einer Formulareinreichung in der Nutzungshistorie -->
-
-> [!NOTE]
-> Formulardaten können auch von [Flows](flows/overview.md) verwendet werden. So können Sie Automatisierungen erstellen, die auf Benutzereingaben reagieren -- zum Beispiel Abrechnungsposten basierend auf dem ausgewählten Material setzen.
+Touch-Leser zeigen dieselben Formulare. Für Fotos zeigt der Leser einen QR-Code, und die Person fotografiert mit ihrem Smartphone. Leser mit älterer Firmware können das nicht. Ein Formular mit einem Pflichtfoto muss dann in der Web-App ausgefüllt werden.
 
 ## Siehe auch
 
-- [Formulare erstellen](forms/creating-forms.md) -- Formulare erstellen und konfigurieren
-- [Nutzungsverfolgung](resources/usage-tracking.md) -- Formulareinreichungen anzeigen
-- [Flows-Überblick](flows/overview.md) -- Automatisierung mit Formulardaten
-- [Abrechnung](billing/overview.md) -- Formulare zur Kostenerfassung nutzen
+- [Formulare erstellen](forms/creating-forms.md)
+- [Nutzungsverfolgung](resources/usage-tracking.md)

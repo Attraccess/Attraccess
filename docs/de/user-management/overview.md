@@ -1,78 +1,76 @@
 # Benutzerverwaltung
 
-<!-- llms-description: Überblick über die Benutzerverwaltung: Konten anlegen, Berechtigungen vergeben und Anmeldemethoden als Administrator konfigurieren. -->
+<!-- llms-description: Benutzerkonten finden, bearbeiten, deaktivieren und löschen, Passwörter setzen und was Sie bei Konten mit mehr Berechtigungen als Ihren ändern dürfen. -->
 
-Die Benutzerverwaltung ermöglicht es Administratoren, Benutzerkonten zu erstellen, Berechtigungen zu vergeben und Anmeldemethoden zu konfigurieren.
+Hier helfen Sie Personen, die nicht hineinkommen, geben ihnen mehr Rechte oder sperren jemanden aus, der gegangen ist. Unter **Benutzer** in der Seitenleiste finden Sie alle, die ein Konto haben. Sie brauchen dafür die Berechtigung **Benutzer lesen**.
 
-## Zugriff
+![Benutzerliste mit Namen, Rollen und Anmeldeart](../../_media/app/de/users-list.webp)
 
-Navigieren Sie zu **Benutzer** in der Seitenleiste. Sie benötigen die Berechtigung **Benutzer verwalten**.
+Suchen Sie nach dem Namen, oder zeigen Sie mit **Filter** nur Personen mit einer bestimmten Rolle, mit unbestätigter E-Mail-Adresse oder von einem bestimmten SSO-Anbieter. Ein Klick auf eine Zeile öffnet die Person.
 
-<!-- TODO: Screenshot der Benutzerliste einfügen -->
+## Die Seite eines Benutzers
 
-## Funktionen
+![Seite eines Benutzers mit Profil, Sicherheit, Rollen und Kontozugang](../../_media/app/de/users-details.webp)
 
-### Benutzerliste
+| Bereich                          | Was Sie dort tun                                                                                                                      | Berechtigung                               |
+| -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| **Profil**                       | Name, Benutzername und E-Mail-Adresse ändern. Eine neue Adresse muss bestätigt sein, bevor sich die Person wieder anmelden kann.      | **Benutzer bearbeiten**                    |
+| **Sicherheit**                   | Ein neues Passwort festlegen. Die Person wird überall abgemeldet.                                                                     | **Benutzer bearbeiten**                    |
+| **Rollen & Berechtigungen**      | [Rollen geben oder entziehen](user-management/permissions.md#einem-benutzer-eine-rolle-geben)                                         | **Benutzerrollen verwalten**               |
+| **Effektive Berechtigungen**     | Sehen, was die Person mit allen Rollen zusammen darf                                                                                  | **Benutzerrollen verwalten**               |
+| **Zwei-Faktor-Anmeldung**        | [Jemandem helfen, der die Authenticator-App verloren hat](user-management/two-factor-auth.md#wiederherstellung-durch-administratoren) | **Zwei-Faktor-Anmeldung wiederherstellen** |
+| **Kontozugang**                  | [Das Konto deaktivieren oder aktivieren](#benutzer-deaktivieren)                                                                      | **Benutzer bearbeiten**                    |
+| **Benutzer löschen**             | [Das Konto löschen](#benutzer-löschen)                                                                                                | **Benutzer löschen**                       |
+| **RFID-Karten verwalten** (oben) | [Karten](attractap/rfid-cards.md) der Person ansehen, hinzufügen, sperren und entfernen                                               | **RFID-Karten von Benutzern verwalten**    |
 
-Die Benutzerliste zeigt alle registrierten Benutzer mit:
+Namen von Personen mit Single Sign-on lassen sich hier nicht ändern: Sie kommen vom Anmeldedienst. Ihre eigene E-Mail-Adresse und Ihr Passwort ändern Sie auf Ihrer [Kontoseite](end-user/account.md).
 
-- Name (Vor- und Nachname, ersatzweise der Benutzername) mit dem Benutzernamen darunter sowie E-Mail
-- Anmeldemethode (Passwort oder SSO-Anbieter)
-- Systemberechtigungen
+## Benutzer deaktivieren
 
-Die Liste kann durchsucht und seitenweise durchblättert werden.
+Deaktivieren Sie ein Konto, wenn jemand eine Zeit lang keinen Zugang haben soll. Dabei geht nichts verloren.
 
-### Benutzerdetails
+![Rückfrage vor dem Deaktivieren eines Benutzers](../../_media/app/de/users-disable.webp)
 
-Klicken Sie auf einen Benutzer, um seine Details zu sehen und zu bearbeiten:
+1. Öffnen Sie den Benutzer.
+2. Klicken Sie unter **Kontozugang** auf **Benutzer deaktivieren** und bestätigen Sie.
 
-- Kontoinformationen (Benutzername, optionaler Vor- und Nachname, E-Mail). Administratoren mit der Berechtigung **Benutzer bearbeiten** können den Namen ändern; er wird in ganz Attraccess statt des Benutzernamens angezeigt, ohne Namen dient der Benutzername als Ersatz. Namen von Benutzern, die sich per SSO anmelden, sind schreibgeschützt, weil der Identity Provider sie verwaltet.
-- Anmeldemethoden (lokales Passwort, SSO-Verknüpfungen)
-- Systemberechtigungen
-- Verknüpfte RFID-Karten
+Ab dann gilt:
 
-### Benutzer deaktivieren
+- Die Person wird überall abgemeldet und kann sich nicht mehr anmelden, auch nicht mit Passkey oder Single Sign-on.
+- Ihre Karten werden an den Readern abgelehnt.
+- Ihre API-Tokens und verbundenen KI-Assistenten funktionieren nicht mehr.
 
-Wer die Berechtigung **Benutzer bearbeiten** hat, etwa ein **Benutzer-Verwalter**, kann einen anderen Benutzer auf dessen Seite unter **Kontozugang** deaktivieren. Das gilt auch für Administratoren, solange ein anderer aktiver Administrator bleibt. Ein deaktivierter Benutzer ist auf seiner Seite und in der Benutzerliste als **Deaktiviert** gekennzeichnet.
+**Benutzer aktivieren** auf derselben Seite macht alles rückgängig. Ein KI-Assistent muss eventuell neu verbunden werden.
 
-Solange ein Benutzer deaktiviert ist:
+## Benutzer löschen
 
-- Er kann sich weder mit Passwort noch mit Passkey oder SSO anmelden. Die Anmeldeseite zeigt „Konto deaktiviert“, aber nur nach korrekten Anmeldedaten; ein falsches Passwort erhält die übliche Fehlermeldung.
-- Seine Sitzungen enden: Das Deaktivieren meldet ihn überall ab, und eine noch geöffnete App oder ein Browser kehrt bei der nächsten Anfrage zur Anmeldeseite zurück.
-- Seine persönlichen API-Tokens und sein MCP-Zugang werden abgelehnt. Die Tokens bleiben erhalten und funktionieren wieder, sobald der Benutzer aktiviert ist. Ein MCP-Client, der seinen Zugang während der Deaktivierung erneuern wollte, muss neu verbunden werden.
-- Seine RFID-Karten werden an Attractap-Lesern wie eine inaktive Karte abgelehnt. Die Karten bleiben verknüpft.
+> [!WARNING]
+> Beim Löschen werden die persönlichen Daten endgültig entfernt. Das lässt sich nicht rückgängig machen. Frühere Sitzungen bleiben ohne den Namen der Person in den Aufzeichnungen.
 
-Das Deaktivieren muss bestätigt werden. Mit **Benutzer aktivieren** auf derselben Seite wird der Benutzer wieder aktiviert; er meldet sich danach neu an. Sie können Ihr eigenes Konto nicht deaktivieren, und auch nicht den letzten aktiven Administrator. Deaktivierte Administratoren zählen nicht als Administratoren: Der letzte aktive Administrator kann auch nicht gelöscht werden oder die Administratorrolle verlieren.
+1. Öffnen Sie den Benutzer.
+2. Klicken Sie auf **Benutzer löschen** und bestätigen Sie.
 
-Jede Änderung wird im Audit-Log als **Benutzer deaktiviert** oder **Benutzer aktiviert** festgehalten.
+Das geht nicht, solange die Person eine laufende Sitzung hat.
 
-### Benutzer mit mehr Berechtigungen als Sie
+## Benutzer mit mehr Berechtigungen als Sie
 
-Sie können das Passwort eines Benutzers setzen, seine E-Mail-Adresse ändern oder ihn löschen, wenn Sie jede [Berechtigung](user-management/permissions.md) haben, die dieser Benutzer hat. Gleiche Berechtigungen genügen. Ein **Benutzer-Verwalter** kann also gewöhnlichen Benutzern helfen, aber keinem Administrator. Dabei zählen auch:
+Sie können nur dann das Passwort festlegen, die E-Mail-Adresse ändern oder jemanden löschen, wenn Sie alle Berechtigungen dieser Person selbst haben. Ein **Benutzer-Verwalter** kann also Mitgliedern helfen, aber keinem Administrator.
 
-- Berechtigungen von [Plugins, die gerade nicht geladen sind](user-management/permissions.md#wenn-ein-plugin-deinstalliert-ist-oder-nicht-lädt), und alle Berechtigungen eines deaktivierten Benutzers.
-- Bei einem API-Token oder MCP-Zugang nur die Berechtigungen, die er selbst umfasst. Ein Token nur mit `users.update` kann keinen Benutzer zurücksetzen, der `resources.read` hat.
-- Die mitgelieferte Rolle **Benutzer-Verwalter** enthält `resources.read` nicht. Benutzer-Verwalter haben es normalerweise über die Standardrolle **Benutzer**; ohne sie können sie Konten mit dieser Berechtigung nicht ändern.
-
-Ihr eigenes Passwort und Ihre eigene E-Mail-Adresse ändern Sie auf Ihrer [Kontoseite](end-user/account.md), nicht auf Ihrer Benutzerseite.
+Ihr eigenes Konto können Sie hier weder deaktivieren noch löschen, ebenso wenig den letzten aktiven Administrator.
 
 > [!TIP]
-> Behalten Sie mindestens zwei Administratoren oder stellen Sie sicher, dass der E-Mail-Versand funktioniert. Ein einziger Administrator, der sein Passwort vergisst, kann nur **Passwort vergessen** nutzen; ein Benutzer-Verwalter kann es nicht zurücksetzen.
+> Behalten Sie mindestens zwei Administratoren. Wer allein ist und das Passwort vergisst, kann nur **Passwort vergessen?** nutzen, und dafür muss der [E-Mail-Versand](setup/smtp-email.md) funktionieren. So kommt ein zweiter dazu: [Die Rolle Administrator](user-management/permissions.md#die-rolle-administrator).
 
-### Anmeldemethoden
+## Sonderfälle beim Vergleich der Berechtigungen
 
-Jeder Benutzer kann mehrere Anmeldemethoden haben:
+- Auch Berechtigungen von [nicht geladenen Plugins](user-management/permissions.md#wenn-ein-plugin-deinstalliert-ist-oder-nicht-lädt) und alle Berechtigungen eines deaktivierten Benutzers zählen mit.
+- Bei einem API-Token oder einem verbundenen KI-Assistenten zählen nur die Berechtigungen dieses Tokens.
+- Die Rolle **Benutzer-Verwalter** enthält **Ressourcen lesen** nicht. Diese Berechtigung kommt normalerweise mit der Rolle **Benutzer**. Ohne sie kann ein Benutzer-Verwalter keine Mitglieder ändern.
 
-| Methode              | Beschreibung                             |
-| -------------------- | ---------------------------------------- |
-| **Lokales Passwort** | Benutzername/E-Mail und Passwort         |
-| **SSO (OIDC)**       | Anmeldung über einen OIDC-Anbieter       |
-| **SSO (SAML)**       | Anmeldung über einen SAML-Anbieter       |
-| **TOTP**             | Zwei-Faktor-Authentifizierung als Zusatz |
-
-## Nächste Schritte
+## Siehe auch
 
 - [Benutzer anlegen](user-management/creating-users.md)
-- [Berechtigungen](user-management/permissions.md)
-- [SSO einrichten](user-management/sso-overview.md)
+- [Rollen und Berechtigungen](user-management/permissions.md)
+- [Single Sign-on](user-management/sso-overview.md)
 - [Zwei-Faktor-Authentifizierung](user-management/two-factor-auth.md)
+- [Audit-Protokoll](settings/audit-log.md): wer welches Konto geändert hat

@@ -1,13 +1,19 @@
 // One of the readers page's paired-reader tables: the active readers or those that stopped connecting
 // FEATURE: reader tables sort and filter like every other table
 import { Card } from '@heroui/react';
-import { DataTable, EmptyState, PageHeader, useTranslations } from '@attraccess/plugins-frontend-ui';
+import {
+  DataTable,
+  EmptyState,
+  PageHeader,
+  useTranslations,
+  type DataTableQueryState,
+} from '@attraccess/plugins-frontend-ui';
 import type { Attractap, AttractapConversionState, AttractapFirmware } from '@attraccess/react-query-client';
 import { useAttractapReaderColumns } from './useAttractapReaderColumns';
 import de from './de.json';
 import en from './en.json';
 
-interface AttractapReadersTableProps {
+interface AttractapReadersTableProps extends DataTableQueryState {
   kind: 'active' | 'stale';
   readers: Attractap[];
   firmwares: AttractapFirmware[] | undefined;
@@ -19,7 +25,7 @@ interface AttractapReadersTableProps {
 }
 
 export function AttractapReadersTable(props: Readonly<AttractapReadersTableProps>) {
-  const { kind, readers, firmwares, conversion, showEmptyHint, onEdit, onDelete } = props;
+  const { kind, readers, isLoading, error, firmwares, conversion, showEmptyHint, onEdit, onDelete } = props;
   const { t } = useTranslations({ de, en });
   const columns = useAttractapReaderColumns({ firmwares, conversion, onEdit, onDelete });
 
@@ -33,6 +39,8 @@ export function AttractapReadersTable(props: Readonly<AttractapReadersTableProps
           aria-label={`${kind} attractaps`}
           columns={columns}
           rows={readers}
+          isLoading={isLoading}
+          error={error}
           search
           urlPrefix={kind}
           defaultSort={

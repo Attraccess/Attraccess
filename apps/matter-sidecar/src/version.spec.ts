@@ -23,11 +23,11 @@ describe('version metadata', () => {
   });
 
   it('builds the version report', () => {
-    const info = versionInfo('0.18.0', 'abcdef0123456789abcdef');
+    const info = versionInfo('0.18.2', 'abcdef0123456789abcdef');
     expect(info).toEqual({
       build: { version: `${SIDECAR_VERSION}+abcdef012345`, commit: 'abcdef0123456789abcdef' },
       sidecar: SIDECAR_VERSION,
-      matterJs: '0.18.0',
+      matterJs: '0.18.2',
       wireVersion: WIRE_VERSION,
     });
     expect(buildCommit()).toBe('unknown');

@@ -28,9 +28,8 @@ import * as path from 'path';
  *
  */
 
-// typescript@7's package exports no longer expose the classic compiler API to the type
-// system, but it is still there at runtime. Require it untyped rather than pull in a
-// second parser just for this check.
+// `typescript` is the 6.x package with the classic compiler API (see "TypeScript 6 and 7" in CONTRIBUTING.md).
+// Required untyped, as this check only touches a few of its functions.
 export const ts = require('typescript');
 
 /** Loose stand-in for ts.Node — the typed API is unavailable, see above. */

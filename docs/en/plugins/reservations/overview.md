@@ -1,59 +1,57 @@
 # Reservations
 
-<!-- llms-description: The Reservations plugin lets members book a resource for a time window; overview, prerequisites and links to member, administrator and API pages. -->
+<!-- llms-description: The Reservations plugin lets members book a machine for a time window: how a booking runs, what you need and where it appears. -->
 
 > [!NOTE]
 > Only available when the **Reservations** plugin is installed. See [Installing Plugins](plugins/installing-plugins.md).
 
-The **Reservations** plugin lets members book a resource for a specific time window in advance. While a booking is
-active, nobody else can start the resource. Starting shortly before someone else's booking asks for a confirmation.
-On machines with several parallel sessions a booking holds only one slot (see
-[Machines with several parallel sessions](plugins/reservations/using-reservations.md#machines-with-several-parallel-sessions)).
+With this plugin members book a machine for a certain time, on the web or at the reader. While a booking runs, nobody else can start the machine.
 
-The plugin never ends, locks or takes over a running session. It only blocks or asks before a session **starts**
-and sends notifications. Reservations are disabled by default and are enabled per resource. On resources where they
-are not enabled, nothing changes.
+It is worth it for machines that are often taken: nobody comes for nothing. For machines that are usually free, leave it out. Every booking also blocks the machine for others, even if the person comes late.
 
-## Prerequisites
+![The calendar of the week with a row for each machine and its bookings](../../../_media/app/en/reservations-calendar.webp)
 
-- A paid Attraccess license that includes the **`reservations`** license module. The Reservations plugin is a
-  commercial add-on: the community key for non-profit use alone does **not** unlock it. A Reservations license key can
-  be added next to the community key under **Settings → General → License keys**, and the installation keeps everything
-  the community key grants (see [License keys](settings/overview.md#license-keys)). Without the module the plugin is
-  not loaded and appears in **Settings → Plugins** as **License missing**. After you add a valid license key with the
-  module, Attraccess restarts and loads the plugin. See
-  [Installing Plugins](plugins/installing-plugins.md#license-missing). Licenses:
-  [contact@attraccess.com](mailto:contact@attraccess.com).
-- Attraccess 2.1 or newer for version 0.3 of the plugin.
-- Upgrading a 1.x (SQLite) installation does not move the plugin's data: the plugin starts empty on PostgreSQL and
-  has to be set up again (see [Moving from SQLite to PostgreSQL](installation/updating.md#moving-from-sqlite-to-postgresql)).
-- The `reservations` plugin, installed as described in [Installing Plugins](plugins/installing-plugins.md). The
-  permissions it requests are listed in [Administering Reservations](plugins/reservations/administration.md#installing-the-plugin).
-- Optional: a working [SMTP configuration](setup/smtp-email.md) for email notices. Without it, in-app and push
-  notifications still work.
+## The life of a booking
 
-## Where it appears
+```mermaid
+flowchart TD
+  accTitle: The life of a booking
+  book[You choose a time] --> approval{Approval needed?}
+  approval -- Yes --> waiting[Waiting for approval]
+  waiting -- Manager approves --> confirmed[Confirmed]
+  approval -- No --> confirmed
+  confirmed --> coming[Two days before: Are you still coming?]
+  coming --> start[You start the machine: checked in]
+  coming -- Nobody starts it --> released[Released for others]
+  start --> done[Completed]
+```
 
-- A compact **This week** section on the resource detail page.
-- A **Reservations** page in the sidebar: a calendar (day, week, month) of your bookings; resource managers also see
-  every booking of their resources and a **To approve** tab.
-- A **Reservations** group in the resource settings.
-- Attractap readers with a display, which show booking notes and ask follow-up questions (see
-  [Reader Display](attractap/reader-ui.md)). On an Attractap Touch with firmware 2.23.0 or newer, members also
-  [book, change and cancel](attractap/using-the-reader.md#reserve-a-machine) there.
-- **Calendar feeds (iCal)** on the user's account page, plus notifications and email links.
+If you don't answer the question two days before, the booking simply stays.
 
-## In this section
+## What it does and doesn't do
 
-| Page                                                                 | For            | Covers                                                                            |
-| -------------------------------------------------------------------- | -------------- | --------------------------------------------------------------------------------- |
-| [Using Reservations](plugins/reservations/using-reservations.md)     | Members        | Booking, changing, check-in, approval, start protection, readers, feeds           |
-| [Administering Reservations](plugins/reservations/administration.md) | Administrators | Installation, per-resource settings, time zone (`TZ`), email templates, audit log |
-| [Reservations API](plugins/reservations/api.md)                      | Integrators    | REST endpoints and error codes                                                    |
+- It **never ends or takes over** a running session. It only acts when somebody wants to start.
+- It is off for every machine until a manager [switches it on](plugins/reservations/administration.md#enabling-reservations-for-a-resource).
+- A booking does not allow you to use a machine. You still need the [introduction](resources/introductions.md).
 
-## See also
+## Where you find it
 
-- [Resources overview](resources/overview.md)
-- [Maintenance](resources/maintenance.md)
-- [Reader display](attractap/reader-ui.md)
-- [Developing Plugins](plugins/developing-plugins.md)
+| Where                           | What                                                         |
+| ------------------------------- | ------------------------------------------------------------ |
+| The page of a machine           | **This week**: book, your bookings, who is next              |
+| **Reservations** in the sidebar | The calendar; managers also find **To approve** here         |
+| Your dashboard                  | The tile **Upcoming reservations**, which you add yourself   |
+| Attractap reader with a display | When the machine is reserved; on the Touch you can also book |
+| Your account page               | **Calendar feeds (iCal)** for your own calendar app          |
+
+## What you need
+
+- A paid licence with the module `reservations`. The free community licence does not include it (see [License missing](plugins/installing-plugins.md#license-missing)). You can add the key next to your community key. Licences: [contact@attraccess.com](mailto:contact@attraccess.com).
+- Attraccess 2.1 or newer.
+- For emails: a working [email server](setup/smtp-email.md). Without it, messages in the app and on the phone still work.
+
+## Read on
+
+- **Members:** [Using Reservations](plugins/reservations/using-reservations.md)
+- **Administrators:** [Administering Reservations](plugins/reservations/administration.md)
+- **Developers:** [Reservations API](plugins/reservations/api.md)

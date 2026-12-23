@@ -42,7 +42,8 @@
       "form": "Form",
       "submissions": "Submissions"
     },
-    "deleteConfirmDescriptionNone": "The form does not apply to any resource. Its submissions are kept and stay visible in the usage history."
+    "deleteConfirmDescriptionNone": "The form does not apply to any resource. Its submissions are kept and stay visible in the usage history.",
+    "deleteConfirmDescriptionUnknown": "The form is removed from every resource it applies to. Its submissions are kept and stay visible in the usage history."
   },
   "fields": {
     "label": "Label",
@@ -153,7 +154,8 @@
       "projectSwitch": "On project switch (split)",
       "projectReassign": "On project change (whole session)"
     },
-    "switchedOff": "{{count}} switched off"
+    "switchedOff": "{{count}} switched off",
+    "heading": "Applies to"
   },
   "submissions": {
     "tableLabel": "Submissions",

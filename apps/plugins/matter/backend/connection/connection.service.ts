@@ -76,7 +76,7 @@ export class MatterConnectionService implements OnModuleInit, OnModuleDestroy, O
       this.connection.configure(await this.settings.clientConfig());
     } catch (error) {
       if (!(error instanceof CredentialUnreadableError)) throw error;
-      this.connection.misconfigure(error.message);
+      this.connection.misconfigure(error.message, error.errorCause, error.technicalDetail);
     }
   }
 

@@ -4,6 +4,7 @@ import {
   DateTimeDisplay,
   StandardModal,
   useTranslations,
+  type DataTableQueryState,
 } from '@attraccess/plugins-frontend-ui';
 import { Button, ModalBody, ModalFooter, ModalHeader, ModalHeading } from '@heroui/react';
 import { IntroductionStatusChip } from '../../IntroductionStatusChip';
@@ -14,14 +15,13 @@ import de from './de.json';
 
 const ROWS_PER_PAGE = 10;
 
-interface Props {
+interface Props extends DataTableQueryState {
   isOpen: boolean;
   onClose: () => void;
-  isLoading: boolean;
   history: ResourceIntroductionHistoryItem[];
 }
 export function IntroductionHistoryModal(props: Readonly<Props>) {
-  const { isOpen, history, onClose } = props;
+  const { isOpen, history, isLoading, error, onClose } = props;
 
   const { t } = useTranslations({ en, de });
 
@@ -66,6 +66,8 @@ export function IntroductionHistoryModal(props: Readonly<Props>) {
               aria-label={t('table.ariaLabel')}
               columns={columns}
               rows={history}
+              isLoading={isLoading}
+              error={error}
               pageSize={ROWS_PER_PAGE}
               defaultSort={{ column: 'date', direction: 'descending' }}
               persistInUrl={false}

@@ -1,85 +1,80 @@
 # Anmeldung
 
-<!-- llms-description: Die Anmeldemöglichkeiten bei Attraccess: Passwort, SSO, Zwei-Faktor-Authentifizierung, Registrierung und Passwort zurücksetzen. -->
+<!-- llms-description: Wie Sie sich mit Passwort, Passkey, Firmenkonto oder Authenticator-Code anmelden, ein Konto erstellen und ein vergessenes Passwort zurücksetzen. -->
 
-Diese Seite erklärt die verschiedenen Möglichkeiten, sich bei Attraccess anzumelden.
+Öffnen Sie die Adresse von Attraccess in Ihrem Browser; Sie erhalten sie von Ihrer Werkstatt. Welche Möglichkeiten zur Anmeldung Sie sehen, hängt davon ab, was Ihre Werkstatt anbietet.
 
-## Anmeldung mit E-Mail oder Benutzername und Passwort
+| Die Anmeldeseite                                                                                                                                                                      | Der Code aus Ihrer Authenticator-App                                                                        |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| ![Anmeldeseite mit Feldern für E-Mail oder Benutzername und Passwort, einer Passkey-Schaltfläche und einer Schaltfläche für das Firmenkonto](../../_media/app/de/end-user-login.webp) | ![Zweiter Schritt mit einem Feld für den sechsstelligen Code](../../_media/app/de/end-user-login-code.webp) |
 
-1. Öffnen Sie Attraccess in Ihrem Browser
-2. Geben Sie Ihren **Benutzernamen oder Ihre E-Mail-Adresse** ein
-3. Geben Sie Ihr **Passwort** ein
-4. Klicken Sie auf **Anmelden**
+## Anmelden
 
-<!-- TODO: Screenshot der Anmeldeseite -->
+**Mit Ihrem Passwort**
 
-## Anmeldung mit SSO
+1. Geben Sie Ihre E-Mail-Adresse oder Ihren Benutzernamen und Ihr Passwort ein
+2. Wählen Sie **Anmelden**
 
-Wenn Ihre Organisation einen Single-Sign-On-(SSO-)Anbieter konfiguriert hat, sehen Sie zusätzliche Schaltflächen auf der Anmeldeseite für den Identitätsanbieter Ihres Unternehmens oder Ihrer Hochschule (z. B. Microsoft Entra ID oder Keycloak).
+Sehen Sie die Felder nicht, wählen Sie zuerst **Anmelden mit E-Mail oder Benutzername und Passwort**.
 
-1. Klicken Sie auf die **SSO-Schaltfläche** Ihres Anbieters
-2. Sie werden zur Anmeldeseite Ihres Anbieters weitergeleitet
-3. Melden Sie sich mit Ihren Anbieter-Zugangsdaten an
-4. Sie werden zurück zu Attraccess weitergeleitet
+**Mit Ihrem Firmen- oder Hochschulkonto**
 
-<!-- TODO: Screenshot der SSO-Schaltflächen auf der Anmeldeseite -->
+1. Wählen Sie **Anmelden mit …**
+2. Melden Sie sich auf der Seite Ihrer Organisation an. Danach sind Sie wieder in Attraccess
 
-## Zwei-Faktor-Authentifizierung (2FA)
+Meldet Attraccess, dass es schon ein Konto mit Ihrer E-Mail-Adresse gibt, geben Sie einmal dessen Passwort ein und wählen Sie **Konto verknüpfen**.
 
-Wenn die Zwei-Faktor-Authentifizierung für Ihr Konto aktiviert ist, werden Sie nach dem Absenden Ihrer Zugangsdaten nach einem zusätzlichen Code gefragt.
+**Mit einem Passkey**
 
-1. Geben Sie Ihre E-Mail-Adresse oder Ihren Benutzernamen und Ihr Passwort ein und klicken Sie auf **Anmelden**
-2. Öffnen Sie Ihre **Authenticator-App** (z. B. Google Authenticator, Microsoft Authenticator, Authy)
-3. Geben Sie den **sechsstelligen Code** ein, der in der App angezeigt wird
-4. Klicken Sie auf **Bestätigen**
+Wählen Sie **Mit Passkey anmelden** und bestätigen Sie mit Fingerabdruck, Gesicht oder dem Code Ihres Geräts. Einen Passkey richten Sie in [Ihrem Konto](end-user/account.md#passkeys) ein.
 
-> [!NOTE]
-> Der Code ändert sich alle 30 Sekunden. Stellen Sie sicher, dass Sie den aktuellen Code eingeben. Wenn der Code abgelehnt wird, warten Sie auf den nächsten und versuchen Sie es erneut.
+## Den Zwei-Faktor-Code eingeben
+
+Nutzen Sie die Zwei-Faktor-Authentifizierung, fragt Attraccess nach dem Passwort noch nach einem Code.
+
+1. Öffnen Sie die Authenticator-App auf Ihrem Smartphone
+2. Geben Sie die sechs Ziffern ein, die sie anzeigt. Nach der letzten richtigen Ziffer sind Sie angemeldet
+
+Der Code ändert sich alle 30 Sekunden. Wird er abgelehnt, warten Sie auf den nächsten.
 
 ### Mit einem Wiederherstellungscode anmelden
 
-Wenn Sie Ihre Authenticator-App nicht verwenden können, nutzen Sie stattdessen einen Ihrer Wiederherstellungscodes.
+Wenn Sie Ihr Smartphone nicht zur Hand haben:
 
-1. Klicken Sie im Zwei-Faktor-Schritt auf **Wiederherstellungscode verwenden**
-2. Geben Sie einen Ihrer Wiederherstellungscodes ein (`XXXXX-XXXXX`; Groß- und Kleinschreibung, Leerzeichen und Bindestriche werden ignoriert)
-3. Klicken Sie auf **Code bestätigen**
+1. Wählen Sie **Wiederherstellungscode verwenden**
+2. Geben Sie einen der Wiederherstellungscodes ein, die Sie beim Einrichten der Zwei-Faktor-Authentifizierung gespeichert haben
+3. Wählen Sie **Code bestätigen**
 
-Jeder Code funktioniert nur einmal. Sie erhalten eine Sicherheits-E-Mail, die zeigt, wie viele Codes noch übrig sind. Haben Sie keine Codes mehr, bitten Sie einen Administrator, Ihre Zwei-Faktor-Anmeldung wiederherzustellen. Sie erhalten persönlich einen einmaligen Code, den Sie genauso eingeben. Danach werden Sie aufgefordert, eine neue Authenticator-App einzurichten, bevor Sie fortfahren können. Schließen Sie das in derselben Sitzung ab: Endet sie vorher, bitten Sie um einen neuen Code. Melden Sie sich in der Zwischenzeit mit Ihrer alten Authenticator-App oder einem Ihrer eigenen Wiederherstellungscodes an, wird die Wiederherstellung abgebrochen, alle Ihre Sitzungen enden und die alte App bleibt gültig. Siehe [Zwei-Faktor-Authentifizierung](user-management/two-factor-auth.md#wiederherstellungscodes).
+Jeder Code funktioniert einmal. Danach sagt Ihnen eine E-Mail, wie viele noch übrig sind.
 
-## Neues Konto registrieren
+**Keine Codes mehr?** Fragen Sie einen Administrator. Er gibt Ihnen persönlich einen einmaligen Code, den Sie genauso eingeben. Danach richten Sie Ihre Authenticator-App gleich neu ein. Brechen Sie dabei ab, bitten Sie um einen neuen Code. Melden Sie sich in der Zwischenzeit auf dem normalen Weg an, wird der einmalige Code ungültig, und Sie werden überall abgemeldet. Mehr dazu unter [Zwei-Faktor-Authentifizierung](user-management/two-factor-auth.md#wiederherstellungscodes).
 
-Wenn die Selbstregistrierung aktiviert ist, können Sie ein neues Konto erstellen:
+## Ein Konto erstellen
 
-1. Klicken Sie auf der Anmeldeseite auf **Konto erstellen**
-2. Füllen Sie Ihre Daten aus (Benutzername, E-Mail, Passwort und dessen Bestätigung)
-3. Klicken Sie auf **Konto erstellen**
-4. Sie landen auf dem Bildschirm **Prüfen Sie Ihre E-Mails**, der die verwendete Adresse anzeigt. Öffnen Sie den Aktivierungslink in dieser E-Mail und melden Sie sich danach an
-   - Keine E-Mail erhalten? Klicken Sie auf **E-Mail erneut senden** oder prüfen Sie Ihren Spam-Ordner
-   - Falsche Adresse? Klicken Sie auf **E-Mail-Adresse ändern** und geben Sie die richtige ein. Ein neuer Link wird gesendet, der alte Link funktioniert nicht mehr
-   - Vor der Aktivierung versucht, sich anzumelden? Nach Eingabe des Passworts bietet die Fehlermeldung auf der Anmeldeseite **Verifizierungs-E-Mail erneut senden** und **E-Mail-Adresse ändern** an
+**Sie haben eine Einladung per E-Mail erhalten:** Öffnen Sie den Link, wählen Sie ein Passwort und dann **Einladung akzeptieren**. Sie sind angemeldet.
 
-> [!NOTE]
-> Manche Organisationen deaktivieren die Selbstregistrierung. Fragen Sie in diesem Fall Ihren Administrator, wie Sie Zugang erhalten.
+**Ohne Einladung:**
+
+1. Wählen Sie **Konto erstellen**
+2. Füllen Sie die Felder aus und wählen Sie **Konto erstellen**
+3. Öffnen Sie die E-Mail von Attraccess und wählen Sie den Link darin
+4. Melden Sie sich an
+
+Fehlt **Konto erstellen**, legt Ihre Werkstatt die Konten selbst an. Fragen Sie das Werkstattpersonal.
+
+**Keine E-Mail?** Sehen Sie im Spam-Ordner nach oder wählen Sie **E-Mail erneut senden**. Haben Sie sich bei der Adresse vertippt, wählen Sie **E-Mail-Adresse ändern**: Sie erhalten einen neuen Link, der alte funktioniert dann nicht mehr.
 
 ## Passwort vergessen
 
-Wenn Sie Ihr Passwort vergessen haben:
+1. Wählen Sie **Passwort vergessen?**
+2. Geben Sie Ihre E-Mail-Adresse ein und wählen Sie **Passwort-Reset-Link senden**
+3. Öffnen Sie den Link in der E-Mail. Er gilt 24 Stunden
+4. Wählen Sie ein neues Passwort
 
-1. Klicken Sie auf **Passwort vergessen** auf der Anmeldeseite
-2. Geben Sie Ihre **E-Mail-Adresse** ein
-3. Klicken Sie auf **Link senden**
-4. Prüfen Sie Ihre E-Mails auf einen Link zum Zurücksetzen des Passworts
-5. Klicken Sie auf den Link und legen Sie ein neues Passwort fest
-
-Attraccess zeigt immer dieselbe Meldung, egal ob zu der Adresse ein Konto existiert. Nach mehreren Anfragen in kurzer Zeit werden eine Weile keine weiteren E-Mails gesendet. Der neueste Link, den Sie erhalten haben, bleibt 24 Stunden gültig. Verwenden Sie diesen.
-
-Wenn Sie sich über Ihre Organisation anmelden (SSO), erhalten Sie keine E-Mail zum Zurücksetzen. Ändern Sie Ihr Passwort stattdessen dort.
-
-> [!WARNING]
-> Wenn Sie die E-Mail nicht erhalten, prüfen Sie Ihren Spam-Ordner. Wenn das Problem weiterhin besteht, wenden Sie sich an Ihren Administrator.
+> [!NOTE]
+> **Keine E-Mail?** Sehen Sie im Spam-Ordner nach. Nach mehreren Anfragen hintereinander werden eine Weile keine E-Mails mehr gesendet; verwenden Sie dann den neuesten Link, den Sie haben. Melden Sie sich mit Ihrem Firmenkonto an, erhalten Sie keine E-Mail: Ändern Sie das Passwort dort. Sonst fragen Sie einen Administrator.
 
 ## Siehe auch
 
-- [Mein Konto](end-user/account.md) – Kontoeinstellungen verwalten
-- [Ressourcen nutzen](end-user/using-resources.md) – Maschinen und Werkzeuge nutzen
-- [Zwei-Faktor-Authentifizierung](user-management/two-factor-auth.md) – 2FA einrichten
+- [Mein Konto](end-user/account.md)
+- [Ressourcen nutzen](end-user/using-resources.md)

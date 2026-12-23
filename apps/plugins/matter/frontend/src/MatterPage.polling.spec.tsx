@@ -35,7 +35,7 @@ const entry = {
   attraccess: '^2.0.0',
   plugin: '0.5.1-alpha.0',
   sidecar: '0.5.1-alpha.0',
-  matterJs: '0.18.0',
+  matterJs: '0.18.2',
 };
 const baseStatus: ConnectionStatus = {
   state: 'not_configured',

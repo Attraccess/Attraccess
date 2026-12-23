@@ -91,6 +91,57 @@ namespace
         screen.destroy();
     }
 
+    lv_point_t fingerAt{0, 0};
+    bool fingerDown = false;
+
+    void readFinger(lv_indev_t *, lv_indev_data_t *data)
+    {
+        data->point = fingerAt;
+        data->state = fingerDown ? LV_INDEV_STATE_PRESSED : LV_INDEV_STATE_RELEASED;
+    }
+
+    // Sliding along the day bar draws the preview without objects of its own: many slides take nothing from the pool.
+    void slideWithoutGrowth()
+    {
+        lv_indev_t *finger = lv_indev_create();
+        lv_indev_set_type(finger, LV_INDEV_TYPE_POINTER);
+        lv_indev_set_read_cb(finger, readFinger);
+        const auto touch = [&](int x, int y, bool down) {
+            fingerAt = {x, y};
+            fingerDown = down;
+            lv_indev_read(finger);
+            lv_refr_now(nullptr);
+        };
+        PluginScreen screen;
+        screen.init();
+        lv_obj_t *home = lv_screen_active();
+        lv_screen_load(screen.getScreen());
+        int sent = 0;
+        // Not sent, so the page takes the next slide too.
+        screen.setOnTap([&](const char *, bool, int32_t) {
+            sent++;
+            return false;
+        });
+        if (!screen.show(load("time-de"))) fail("time-de does not show");
+        lv_obj_update_layout(screen.getScreen());
+        lv_area_t at;
+        lv_obj_get_coords(screen.timeline(), &at);
+        const int y = at.y1 + 20;
+        size_t settled = 0;
+        for (int round = 0; round < ROUNDS; round++)
+        {
+            touch(at.x1 + 380, y, true);
+            for (int x = 380; x >= 0; x -= 20) touch(at.x1 + x, y, true);
+            touch(at.x1 - 40, y, false);
+            if (round == 1) settled = poolFree();
+        }
+        if (sent != ROUNDS) fail("a slide sends once: " + std::to_string(sent) + " for " + std::to_string(ROUNDS));
+        if (poolFree() + 256 < settled) fail("sliding leaks: " + std::to_string(settled) + " -> " + std::to_string(poolFree()));
+        lv_screen_load(home);
+        screen.destroy();
+        lv_indev_delete(finger);
+    }
+
     // A nearly full pool: the page is refused, and the reader goes on.
     void refuseWhenFull()
     {
@@ -127,6 +178,7 @@ int main()
     }
     if (poolFree() + 512 < settled) fail("opening and closing leaks: " + std::to_string(settled) + " -> " + std::to_string(poolFree()));
     replaceInPlace({"suggestions-de", "time-de", "calendar-today-de", "months-de", "result-de"});
+    slideWithoutGrowth();
     refuseWhenFull();
     if (lv_mem_test() != LV_RESULT_OK) fail("LVGL memory pool integrity");
     if (poolFree() + 1024 < settled) fail("pool memory is missing at the end");

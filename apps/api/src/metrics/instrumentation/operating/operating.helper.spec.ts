@@ -1,6 +1,6 @@
 // Unit tests for the operating-timeline metrics recorder (ATT-1024)
 // FEATURE: Metrics — machine operating timeline observability
-import { Registry } from 'prom-client';
+import { Registry } from '@prometheus-io/client';
 import { createOperatingMetrics } from '../../definitions/operating.metrics';
 import { MetricsToggleService } from '../../settings/metrics-toggle.service';
 import { OperatingMetricsRecorder } from './operating.helper';

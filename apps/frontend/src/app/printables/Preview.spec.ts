@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { disposeMeshGroup, fitDistance, partsBounds, toGeometry } from './Preview';
+import { createPrintMaterial, disposeMeshGroup, fitDistance, partsBounds, toGeometry } from './Preview';
 import type { Mesh } from './stl';
 import { BODY_COLOR } from './download';
 
@@ -121,5 +121,15 @@ describe('fitDistance', () => {
   it('backs off for a taller model so all of it stays in view', () => {
     const cover = new THREE.Box3(new THREE.Vector3(-27, -27, -0.8), new THREE.Vector3(27, 27, 60.8));
     expect(fitDistance(cover)).toBeGreaterThan(150);
+  });
+});
+
+describe('createPrintMaterial', () => {
+  it('leaves the ambient light out of the reflections', () => {
+    const material = createPrintMaterial(BODY_COLOR, 0.75);
+    const shader = { fragmentShader: THREE.ShaderLib.standard.fragmentShader };
+    material.onBeforeCompile(shader as THREE.WebGLProgramParametersWithUniforms, {} as THREE.WebGLRenderer);
+    // Fails if three renames the chunk, which would silently turn the replacement into a no-op.
+    expect(shader.fragmentShader).toContain('radiance = vec3( 0.0 );\n#include <lights_fragment_maps>');
   });
 });

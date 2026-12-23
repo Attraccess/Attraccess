@@ -1,6 +1,6 @@
-import { useEffect, useMemo } from 'react';
+import { useMemo } from 'react';
 import { Skeleton } from '@heroui/react';
-import { DataTable, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { DataTable, useTranslations, useDataTableQuery, StatusAlert } from '@attraccess/plugins-frontend-ui';
 import { useListMcpOAuthGrants, useListPermissions, useRevokeMcpOAuthGrant } from '@attraccess/react-query-client';
 import type { McpOAuthGrantDto } from '@attraccess/react-query-client';
 import { useToastMessage } from '../../../components/toastProvider';
@@ -10,7 +10,7 @@ import en from './en.json';
 import de from './de.json';
 
 interface McpGrantsCardProps {
-  /** OAuth sign-in works on this deployment. Without it the card only shows up while old grants exist. */
+  /** OAuth sign-in works on this deployment. Without it the card only shows up while old grants exist or cannot be loaded. */
   oauthEnabled: boolean;
 }
 
@@ -19,12 +19,12 @@ export function McpGrantsCard({ oauthEnabled }: McpGrantsCardProps) {
   const { t } = useTranslations({ en, de });
   const { showToast } = useToastMessage();
   const { permissionLabel } = useRbacCatalogTranslations();
-  const {
-    data: grants,
-    isPending,
-    isError,
-    refetch,
-  } = useListMcpOAuthGrants<McpOAuthGrantDto[]>({}, undefined, { retry: false });
+  const grantsQuery = useListMcpOAuthGrants<McpOAuthGrantDto[]>();
+  const { data: grants, refetch } = grantsQuery;
+  const { isLoading, error } = useDataTableQuery(grantsQuery, {
+    errorMessage: { title: t('grants.errors.loadFailed') },
+  });
+  const isRefreshFailed = grantsQuery.isError && grants !== undefined;
   const { mutateAsync: revokeGrant, isPending: isRevoking } = useRevokeMcpOAuthGrant();
   // Plugin permissions are named by the catalog entry, not by their key.
   const { data: catalog } = useListPermissions();
@@ -32,10 +32,6 @@ export function McpGrantsCard({ oauthEnabled }: McpGrantsCardProps) {
     const byKey = new Map((catalog ?? []).map((permission) => [permission.key, permission]));
     return (key: string) => permissionLabel(byKey.get(key) ?? { key });
   }, [catalog, permissionLabel]);
-
-  useEffect(() => {
-    if (isError) showToast({ title: t('grants.errors.loadFailed'), type: 'error' });
-  }, [isError, showToast, t]);
 
   const revoke = async (grant: McpOAuthGrantDto) => {
     try {
@@ -50,9 +46,10 @@ export function McpGrantsCard({ oauthEnabled }: McpGrantsCardProps) {
 
   const columns = useMcpGrantColumns({ labelOf, isRevoking, onRevoke: revoke });
 
-  if (isPending) return <Skeleton className="h-10 w-full" />;
+  if (isLoading) return <Skeleton className="h-10 w-full" />;
   const rows = grants ?? [];
-  if (!oauthEnabled && rows.length === 0) return null;
+  // Grants that could not be loaded may exist and must stay revocable, so a failure shows even without OAuth.
+  if (!oauthEnabled && rows.length === 0 && !error && !isRefreshFailed) return null;
 
   return (
     <div className="flex flex-col gap-4" data-cy="mcp-grants-card">
@@ -60,7 +57,9 @@ export function McpGrantsCard({ oauthEnabled }: McpGrantsCardProps) {
         <div className="text-sm font-medium">{t('grants.title')}</div>
         <div className="text-sm text-default-500">{t('grants.description')}</div>
       </div>
+      {isRefreshFailed && <StatusAlert status="warning" role="alert" title={t('grants.refreshError')} />}
       <DataTable
+        error={error}
         aria-label={t('grants.title')}
         columns={columns}
         rows={rows}

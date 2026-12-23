@@ -1,13 +1,12 @@
 import { AlertStatusIcon, Button } from '@attraccess/plugins-frontend-ui';
 import { Alert, AlertContent, AlertDescription } from '@heroui/react';
 import { Dispatch, SetStateAction } from 'react';
-import type { FormAppliedResourceDto } from '@attraccess/react-query-client';
 import { FormPreview } from '../components/FormPreview';
 import { EditableForm } from '../types';
 import { FormFieldsSection } from './FormFieldsSection';
 import { FormSettingsSections } from './FormSettingsSections';
 import { FormScopeSection } from './FormScopeSection';
-import { FormAppliesToSection } from './FormAppliesToSection';
+import { FormAppliesToSection, type FormAppliesToSectionProps } from './FormAppliesToSection';
 import { hasScopeOwner, hasValidImageFields } from './formPayloads';
 import { useFormsTranslations } from '../useFormsTranslations';
 
@@ -15,7 +14,7 @@ interface FormEditorBodyProps {
   form: EditableForm;
   setForm: Dispatch<SetStateAction<EditableForm>>;
   /** Where a saved form applies; absent while creating. */
-  appliedResources?: FormAppliedResourceDto[];
+  appliesTo?: FormAppliesToSectionProps;
   hasUnsavedChanges: boolean;
   isSaving: boolean;
   onSave: () => void;
@@ -25,13 +24,13 @@ interface FormEditorBodyProps {
 export function FormEditorBody({
   form,
   setForm,
-  appliedResources,
+  appliesTo,
   hasUnsavedChanges,
   isSaving,
   onSave,
 }: Readonly<FormEditorBodyProps>) {
   const { t } = useFormsTranslations();
-  const activeResourceCount = (appliedResources ?? []).filter((resource) => !resource.disabled).length;
+  const activeResourceCount = (appliesTo?.resources ?? []).filter((resource) => !resource.disabled).length;
   const canSave = form.name !== '' && form.fields.length > 0 && hasScopeOwner(form) && hasValidImageFields(form);
 
   return (
@@ -55,7 +54,7 @@ export function FormEditorBody({
           onFieldsChange={(update) => setForm((prev) => ({ ...prev, fields: update(prev.fields) }))}
         />
 
-        {appliedResources && <FormAppliesToSection resources={appliedResources} />}
+        {appliesTo && <FormAppliesToSection {...appliesTo} />}
 
         <div className="flex items-center justify-between pt-6 border-t border-default-200">
           {hasUnsavedChanges ? <span className="text-sm text-warning-500">{t('editor.unsaved')}</span> : <span />}

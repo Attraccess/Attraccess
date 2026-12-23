@@ -27,6 +27,33 @@ function Combination({ entry }: Readonly<{ entry: SupportedCombination | Record<
   );
 }
 
+type LastErrorInfo = NonNullable<ConnectionStatus['lastError']>;
+
+/**
+ * "Last error": what happened in the user's language, with the technical part below. A failure this page cannot name,
+ * such as from an older backend, shows its message as it is.
+ */
+function LastError({ error }: Readonly<{ error: LastErrorInfo }>) {
+  const { t, tExists } = useMatterTranslations();
+  const key = error.cause === 'sidecar' ? `status.errorCode.${error.code}` : `status.errorCause.${error.cause}`;
+  const isKnown = tExists(key);
+  return (
+    <StatusAlert status="warning" title={t('status.lastError')} data-cy="matter-last-error">
+      <span className="mt:block mt:wrap-anywhere">{isKnown ? t(key) : error.message}</span>
+      {isKnown && error.detail && (
+        <span className="mt:block mt:text-xs mt:wrap-anywhere" data-cy="matter-last-error-detail">
+          {t('status.technicalDetail')}: {error.detail}
+        </span>
+      )}
+      {error.correlationId && (
+        <span className="mt:block mt:text-xs">
+          {t('status.correlationId')}: {error.correlationId}
+        </span>
+      )}
+    </StatusAlert>
+  );
+}
+
 export function StatusCard({
   status,
   canManage,
@@ -81,16 +108,7 @@ export function StatusCard({
             {status.wireVersion}
           </Fact>
         </dl>
-        {error && (
-          <StatusAlert status="warning" title={t('status.lastError')} data-cy="matter-last-error">
-            {error.message}
-            {error.correlationId && (
-              <span className="mt:block mt:text-xs">
-                {t('status.correlationId')}: {error.correlationId}
-              </span>
-            )}
-          </StatusAlert>
-        )}
+        {error && <LastError error={error} />}
         {status.reason === 'incompatible' && (
           <div data-cy="matter-compatibility">
             {received && (

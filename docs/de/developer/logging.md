@@ -2,9 +2,23 @@
 
 <!-- llms-description: Wie die API Logs mit RoutedLogger an Ziele leitet, inklusive Treiber-Registrierung und Start-Lebenszyklus. -->
 
-Services und Plugins verwenden weiterhin `Logger` aus `@nestjs/common`. `RoutedLogger` erweitert Nests `ConsoleLogger`, um Argumentauswertung und effektiven Ebenenfilter der installierten Version 11.1.28 wiederzuverwenden. Nachrichtenobjekte, Kontext, Ebene, ISO-Zeitstempel und übergebene Stacks gelangen unverändert an Winstons Logger im Object-Modus. Eine eigene API für Log-Aufrufe ist nicht nötig. Siehe [Betriebskonfiguration](installation/environment-variables.md#api-anwendungslogs).
+Die API schreibt ihr Log an ein oder mehrere **Ziele**: die Konsole, eine Datei oder ein Ziel, das Sie ergänzen. Services und Plugins merken davon nichts. Sie verwenden den gewöhnlichen `Logger` aus `@nestjs/common`.
 
-`nest-winston` wurde geprüft: Feste Argumentpositionen verlieren variadische Parameter, und die Objektauswertung extrahiert `message`/`level`, statt beliebige Nest-Nachrichtenobjekte zu bewahren. Der kleine lokale Adapter verwendet deshalb Nest direkt. Winston übernimmt Transportverteilung und Pufferung. Der Konsolentreiber nutzt Winston Console mit Nest-Formatierung. Der Dateitreiber nutzt Winston Stream mit einem UTF-8-Dateistream im Append-Modus, leitet Streamfehler weiter und wartet beim Herunterfahren auf Schreibvorgänge. Winston File unterdrückt im Dateinamenmodus derzeit Fehler des zugrunde liegenden Schreibstreams und reicht dafür allein nicht aus.
+```mermaid
+flowchart LR
+  accTitle: Der Weg eines Log-Eintrags vom Service zu seinen Zielen
+  S[Service oder Plugin<br>Logger] --> R[RoutedLogger<br>filtert nach Ebene] --> W[Winston<br>verteilt Kopien]
+  W --> C[console]
+  W --> F[file]
+  W --> X[Ihr Treiber]
+```
+
+Welche Ziele benutzt werden, legen Umgebungsvariablen fest, siehe [API-Anwendungslogs](installation/environment-variables.md#api-anwendungslogs).
+
+`RoutedLogger` erweitert Nests `ConsoleLogger`; Argumente und Ebenen verhalten sich deshalb genau wie in Nest. Er gibt Nachrichten unverändert weiter, zusammen mit Kontext, Ebene, ISO-Zeitstempel und Stack. Winston verteilt und puffert sie:
+
+- **console** nutzt Winston Console mit der Formatierung von Nest. `error` und `fatal` gehen an stderr.
+- **file** hängt UTF-8-Text ohne Farben an eine Datei an. Der Treiber meldet Schreibfehler und wartet beim Herunterfahren auf offene Schreibvorgänge.
 
 ## Einen Treiber registrieren
 
@@ -43,5 +57,3 @@ Der Writable-Hook `_final(callback)` schließt ausstehende Schreibvorgänge ab; 
 ## Start und Lebenszyklus
 
 Vor der ersten Bootstrap-Meldung wird Nests Logpuffer aktiviert. Nachdem der minimale Konfigurationskontext `.env` geladen hat, wird das Prozessrouting einmal initialisiert und der Puffer einmal geleert. Alle weiteren Kontexte teilen diesen Logger. Plugin-Konfiguration und Migrationen erfolgen weiterhin vor dem AppModule-Import. Nur die endgültige Anwendung enthält `withLoggingLifecycle`; dessen Shutdown-Hook wartet auf die Transports. Temporäre Kontexte besitzen die gemeinsamen Ziele nicht. Bei Startfehlern leert der Main-Handler den Puffer auf die Konsole, falls Routing noch nicht verfügbar ist, oder schließt den konfigurierten Logger vor dem Beenden ab.
-
-`routed-logger.spec.ts` prüft die Registrierung eines dritten Treibers ohne Änderungen an Aufrufen oder Router sowie Argumentauswertung, Filter, fail2ban-Format, Dateipfade, Anhängen, Fehlerisolierung und Flush-Verhalten mit der installierten Nest-Version. `process-logging.spec.ts` prüft den Shutdown mit echten Nest-Kontexten.

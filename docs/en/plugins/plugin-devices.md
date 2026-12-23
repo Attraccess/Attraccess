@@ -2,9 +2,91 @@
 
 <!-- llms-description: For plugin developers: offer devices to flows and the shared device pages with context.devices and getDeviceUi(), including guarded test actions, rename, delete and live updates. -->
 
-A plugin that talks to hardware offers its devices to Attraccess. They then appear on the [Devices page](devices/overview.md), in the **Devices** tile of a resource and in the six [device nodes](flows/device-nodes.md). The plugin builds no flow nodes and no tile for them, and no list or device page either: adding, viewing, testing and editing a device happen on the [pages of Attraccess](#pages-for-your-devices), and the plugin plugs its own pieces into them.
+Does your plugin talk to a lamp, a lock or a power meter? Then offer it to Attraccess as a **device**. It appears on the [Devices page](devices/overview.md), in the **Devices** tile of a resource and in the six [device nodes](flows/device-nodes.md) for flows. You write one class, the **provider**. Attraccess brings the list, the device page, the tile and the flow nodes.
 
-**Available from Attraccess 2.1.0-beta.0.** Set `attraccessVersion.min` to `2.1.0-beta.0` (npm: `attraccess.host` to `^2.1.0-beta.0`) and use `@attraccess/plugins-backend-sdk` from the same version.
+```mermaid
+flowchart LR
+  accTitle: Between the hardware and the people
+  H[Hardware<br>lamp, lock, meter] <--> P[Your provider<br>describes, reports, acts]
+  P <--> A[Attraccess]
+  A --> D[Device pages]
+  A --> R[Resource page]
+  A --> F[Flows]
+```
+
+> [!WARNING]
+> Devices need Attraccess 2.1.0-beta.0 or newer. Set `attraccessVersion.min` to `2.1.0-beta.0` (npm: `attraccess.host` to `^2.1.0-beta.0`) and use `@attraccess/plugins-backend-sdk` from the same version. New to plugins? Start with [Your First Plugin](plugins/first-plugin.md).
+
+## The smallest provider
+
+One lamp that can be switched:
+
+```ts
+import {
+  MAIN_DEVICE_PART,
+  deviceReading,
+  type DeviceActionRequest,
+  type DeviceActionResult,
+  type DeviceDescription,
+  type DeviceObserver,
+  type DeviceProvider,
+} from '@attraccess/plugins-backend-sdk';
+
+export class LampProvider implements DeviceProvider {
+  readonly name = 'Demo lamp';
+  private on = false;
+  private readonly observers = new Set<DeviceObserver>();
+
+  private readonly lamp: DeviceDescription = {
+    id: 'lamp-1',
+    name: 'Desk lamp',
+    health: { state: 'reachable', reason: null, since: null },
+    parts: [
+      {
+        key: MAIN_DEVICE_PART,
+        name: { en: 'Lamp', de: 'Lampe' },
+        states: [{ key: 'on', name: { en: 'State', de: 'Zustand' }, type: 'boolean' }],
+        events: [],
+        actions: [{ key: 'toggle', name: { en: 'Toggle', de: 'Umschalten' }, timeoutSeconds: 5, confirms: true }],
+      },
+    ],
+  };
+
+  async list() {
+    return [this.lamp];
+  }
+
+  async describe(deviceId: string) {
+    return deviceId === this.lamp.id ? this.lamp : null;
+  }
+
+  observe(_deviceId: string, observer: DeviceObserver) {
+    this.observers.add(observer);
+    observer.snapshot(this.lamp, [this.reading()]);
+    return { release: () => void this.observers.delete(observer) };
+  }
+
+  async execute({ deviceId, action }: DeviceActionRequest): Promise<DeviceActionResult> {
+    if (deviceId !== this.lamp.id || action !== 'toggle') return { outcome: 'refused', reason: 'unknown_action' };
+    this.on = !this.on;
+    for (const observer of this.observers) observer.readings([this.reading()], { live: true });
+    return { outcome: 'confirmed' };
+  }
+
+  private reading() {
+    return { part: MAIN_DEVICE_PART, state: 'on', reading: deviceReading(this.on) };
+  }
+}
+```
+
+Register it when your plugin starts, in `onModuleInit` of a service (see [Your First Plugin](plugins/first-plugin.md)):
+
+```ts
+const registration = context.devices.register(new LampProvider());
+registration.setReady(true);
+```
+
+The lamp is now listed on the Devices page, can be tried out there, and can be used in flows. The rest of this page explains each part.
 
 ## Who does what
 
@@ -91,6 +173,24 @@ Rules:
 - `removable: true` makes the device page offer **Delete**, and `renamable: true` a name field under **Settings**. Without them the page offers neither. The matching methods of the provider are then called, see [Rename and delete](#rename-and-delete).
 - There is no `link` for the device itself: Attraccess has the page.
 - `health` is `reachable`, `sleeping`, `stale`, `unreachable`, `faulted` or `unknown`. Use only those that apply.
+
+### Everything a description can hold
+
+| Field                       | What it is for                                                                                                                                                                                            |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Part: `secondary`           | The part holds only what belongs to the whole device, such as its battery. It is never preselected next to other parts                                                                                    |
+| State: `type`               | `boolean`, `number`, `enum`, `text` or `datetime`                                                                                                                                                         |
+| State: `options`            | The values of an `enum`. For a `boolean`, optional names of `'true'` and `'false'`                                                                                                                        |
+| State: `unit`, `min`, `max` | Shown next to the value and used in the node settings                                                                                                                                                     |
+| Event: `filters`            | Fields of the event's data that a flow can compare: `choice`, `text` or `number`                                                                                                                          |
+| Event: `recoversMissed`     | You can report events that happened while you could not hear the device (`missed: true`)                                                                                                                  |
+| Action: `arguments`         | `text` (optional `multiline`), `number` (`min`, `max`, `step`, `unit`, and `control`: `slider`, `position` or `colorTemperature`), `boolean`, `choice`, `color` (`#rrggbb`) or `duration` (whole seconds) |
+| Argument: `required`        | Without it the argument may stay empty and is then not passed to `execute`                                                                                                                                |
+| Action: `timeoutSeconds`    | How long Attraccess waits for the outcome. `null` waits without a limit. Answer earlier when you know more                                                                                                |
+| Action: `confirms`          | The device can confirm the action. With `false`, `sent` counts as done                                                                                                                                    |
+| Action: `guard`             | See [Test actions and `guard`](#test-actions-and-guard)                                                                                                                                                   |
+
+### When you cannot answer
 
 `list()` and `describe()` **throw** when nobody can say now. An empty list means "there are none", and `null` means "this device no longer exists": Attraccess then shows flow nodes as broken.
 
@@ -193,6 +293,21 @@ export class RelayProvider implements DeviceProvider {
 
 ### Observe
 
+```mermaid
+sequenceDiagram
+  accTitle: What a provider says while a device is observed
+  participant P as Your provider
+  participant A as Attraccess
+  A->>P: observe("lamp-1")
+  P->>A: snapshot: it is off
+  P->>A: readings, live: it is on
+  Note over A: may start a flow
+  P->>A: interrupted
+  Note over A: value is only "last known"
+  P->>A: snapshot: it is off
+  Note over A: a starting point, starts nothing
+```
+
 Attraccess calls `observe` while a flow uses the device or somebody looks at it. Tell the observer:
 
 | Call                                           | Meaning                                                                                                                                                                                                            |
@@ -212,7 +327,9 @@ The observation you return has `release()`; say nothing more after it. Two metho
 
 Use the helpers `deviceReading(value, details)` and `unavailableReading(reason, known?)`. **A value that is not known is never 0, off or an empty text.** Sessions are billed with these values.
 
-`read` asks the device now. It never answers with an older value; if there is no answer within `timeoutMs`, there is no value.
+Usual reasons are `not_reported`, `stale`, `device_unreachable`, `timeout` and `provider_unavailable`; a code or sentence of your own is allowed too. `nothing_yet` says that there is nothing to report so far, for example a lock that never had an alarm. The first value after it counts as a change.
+
+`read` is optional. Leave it out when no state is `readable`. `read` asks the device now. It never answers with an older value; if there is no answer within `timeoutMs`, there is no value.
 
 ### Actions
 
@@ -235,7 +352,19 @@ Attraccess checks the arguments against your description before it calls `execut
 
 ### Rename and delete
 
-`rename(deviceId, name)` is only called for a device that says `renamable: true`, and `remove(deviceId)` only for one that says `removable: true`. Throw when it cannot be done: the person sees the error and the device stays. A provider can also name permissions that are needed on top of `resources.update`: `permissions = { rename: [...], remove: [...], execute: [...], read: [...] }` (`DeviceProvider.permissions`). `execute` is for trying an action on the device page, `read` for **Read now**. Attraccess answers 403 before it calls your method when the person lacks any of the listed ones. Name the permissions your plugin's own endpoints for the same things need, so the device page is no way around them. Flows are not affected. Matter and CESentry use this. After `remove`, tell Attraccess with `registration.changed()` (or `observer.device(null)`) so that flows and pages notice. Attraccess asks for a confirmation before **Delete**, names the flows that use the device, and records both actions in the [audit log](settings/audit-log.md#devices-of-all-sources).
+`rename(deviceId, name)` is only called for a device that says `renamable: true`, and `remove(deviceId)` only for one that says `removable: true`. Attraccess asks for a confirmation before **Delete**, names the flows that use the device, and records both actions in the [audit log](settings/audit-log.md#devices-of-all-sources).
+
+- **It cannot be done?** Throw. The person sees the error and the device stays. A failed `rename` stays on the card until the name is edited or saved again.
+- **Your own error text for `rename`:** throw an HTTP error of NestJS whose body carries `text: { en, de }`. The card shows that text in the person's language, otherwise the error's message. A 403 is the exception: Attraccess words it itself. A failed `remove` always shows the error's message.
+- **After `remove`:** call `registration.changed()` (or `observer.device(null)`) so that flows and pages notice.
+
+**More permissions.** A provider can ask for permissions on top of `resources.update`:
+
+```ts
+readonly permissions = { rename: ['demo.devices.manage'], remove: ['demo.devices.manage'], execute: [], read: [] };
+```
+
+`execute` is for trying an action on the device page, `read` for **Read now**. Attraccess answers 403 before it calls your method when the person lacks one of them. Name the permissions your plugin's own endpoints for the same things need, so that the device page is no way around them. Flows are not affected.
 
 ### Test actions and `guard`
 
@@ -264,6 +393,8 @@ Attraccess has **one set of pages** for the devices of all providers:
 | **Add device** picker | opens over the list            | One entry for every kind of device of every active plugin              |
 | Add page              | `/devices/new/<provider>`      | The steps of one kind, rendered by your plugin                         |
 | Device page           | `/devices/<provider>/<id>`     | Tabs **Overview**, **Settings**, **Flows** and the tabs of your plugin |
+
+![The page of a device with the tabs Overview, Settings and Flows, its current values and its test actions](../../_media/app/en/devices-page.webp)
 
 The **Overview** (current values with **Read now**, test actions, events) and the name field and **Delete** come from your backend description. Your **frontend** plugin adds what only it can know by implementing `getDeviceUi()` of the frontend SDK (`@attraccess/plugins-frontend-sdk`):
 

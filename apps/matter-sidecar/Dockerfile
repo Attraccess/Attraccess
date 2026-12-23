@@ -19,7 +19,7 @@ WORKDIR /app
 # Dependencies first, for layer caching (Corepack resolves pnpm from the root package.json packageManager).
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY patches/ patches/
-RUN npm install -g corepack@0.36.0 && corepack enable && pnpm install --frozen-lockfile --ignore-scripts
+RUN npm install -g corepack@0.37.0 && corepack enable && pnpm install --frozen-lockfile --ignore-scripts
 
 COPY . .
 
@@ -39,7 +39,7 @@ FROM node:${NODE_VERSION}-${NODE_VERSION_NAME}-slim AS deps
 
 WORKDIR /deploy
 COPY --from=builder /deploy /deploy
-RUN npm install -g corepack@0.36.0 && corepack enable && \
+RUN npm install -g corepack@0.37.0 && corepack enable && \
     pnpm install --prod --frozen-lockfile --ignore-scripts && \
     rm -rf /deploy/node_modules/.pnpm/node_modules/.bin
 
