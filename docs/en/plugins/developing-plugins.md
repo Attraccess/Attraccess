@@ -2376,8 +2376,10 @@ A table whose rows you hold yourself gets the same error state from
 returns `isLoading` and `error` for `DataTable`. The error and its retry stay
 while a retry or poll fetches again, and go away once data arrives or
 `resetKey` (what the query asks for) changes. With data on screen `error` is
-null, so say yourself that a refresh failed, for example with a warning
-`StatusAlert`. `DataTableLoadError` shows the same error outside a table. Both
+null, so say yourself that a refresh failed, for example with
+`<StatusAlert status="warning" role="alert" title={…} />` above the table; the
+`role` announces it to screen readers. `DataTableLoadError` shows the same error
+outside a table. The hook, `DataTableLoadError` and the `role` of `StatusAlert`
 exist since Attraccess 2.1.0; declare that as the minimum.
 
 ```tsx

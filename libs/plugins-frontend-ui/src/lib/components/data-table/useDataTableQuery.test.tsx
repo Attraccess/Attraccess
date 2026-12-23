@@ -16,7 +16,13 @@ function renderQuery(request: (userId: number) => Promise<string[]>) {
   return renderHook(
     ({ userId }: { userId: number }) => {
       const query = useQuery({ queryKey: ['items', userId], queryFn: () => request(userId) });
-      return { query, table: useDataTableQuery(query, { resetKey: userId, errorMessage: { title: 'No items' } }) };
+      return {
+        query,
+        table: useDataTableQuery(query, {
+          resetKey: userId,
+          errorMessage: { title: 'No items', description: 'Later' },
+        }),
+      };
     },
     {
       initialProps: { userId: 1 },
@@ -45,7 +51,9 @@ describe('useDataTableQuery', () => {
     const { result } = renderQuery(request);
 
     expect(result.current.table).toEqual({ isLoading: true, error: null });
-    await waitFor(() => expect(result.current.table.error).toMatchObject({ title: 'No items', isRetrying: false }));
+    await waitFor(() =>
+      expect(result.current.table.error).toMatchObject({ title: 'No items', description: 'Later', isRetrying: false }),
+    );
 
     act(() => result.current.table.error?.onRetry?.());
     await waitFor(() => expect(result.current.table.error?.isRetrying).toBe(true));

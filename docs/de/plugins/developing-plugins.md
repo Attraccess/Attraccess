@@ -2141,10 +2141,12 @@ der Abfrage und liefert `isLoading` und `error` für `DataTable`. Der Fehler und
 seine Schaltfläche zum Wiederholen bleiben stehen, während ein neuer Versuch
 oder Poll läuft, und verschwinden, sobald Daten da sind oder sich `resetKey`
 (wonach die Abfrage fragt) ändert. Solange Daten angezeigt werden, ist `error`
-null; dass eine Aktualisierung fehlschlug, sagen Sie selbst, etwa mit einem
-`StatusAlert` als Warnung. `DataTableLoadError` zeigt denselben Fehler
-außerhalb einer Tabelle. Beides gibt es seit Attraccess 2.1.0; geben Sie diese
-Version als Minimum an.
+null; dass eine Aktualisierung fehlschlug, sagen Sie selbst, etwa mit
+`<StatusAlert status="warning" role="alert" title={…} />` über der Tabelle; durch
+`role` lesen Screenreader die Meldung vor. `DataTableLoadError` zeigt denselben
+Fehler außerhalb einer Tabelle. Den Hook, `DataTableLoadError` und `role` an
+`StatusAlert` gibt es seit Attraccess 2.1.0; geben Sie diese Version als Minimum
+an.
 
 ```tsx
 const query = useListServers<Server[]>();

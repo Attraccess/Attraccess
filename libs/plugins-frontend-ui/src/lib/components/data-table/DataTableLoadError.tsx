@@ -1,4 +1,4 @@
-// What a data table shows when its rows failed to load: the error and, when possible, a retry button
+// What a data table, or a card outside one, shows when its data failed to load: the error and, if possible, a retry
 // FEATURE: every table explains why it shows no rows
 import { Button } from '@heroui/react';
 import { CircleAlertIcon, RotateCwIcon } from 'lucide-react';
@@ -13,6 +13,7 @@ export interface DataTableLoadErrorProps {
   'data-cy'?: string;
 }
 
+/** The load error of a `DataTable`, also for content outside a table that loads from a query, such as a chart card. */
 export function DataTableLoadError({ error, 'data-cy': dataCy }: Readonly<DataTableLoadErrorProps>) {
   const { t } = useTranslations({ en, de });
   return (
@@ -20,7 +21,7 @@ export function DataTableLoadError({ error, 'data-cy': dataCy }: Readonly<DataTa
       <div role="alert" className="flex flex-col items-center gap-2">
         <CircleAlertIcon size={36} className="text-danger" />
         <div>
-          <p className="text-sm font-medium text-balance">{error.title ?? t('loadError.title')}</p>
+          <p className="text-sm font-medium text-balance text-foreground">{error.title ?? t('loadError.title')}</p>
           {error.description && <p className="text-sm text-default-500">{error.description}</p>}
         </div>
       </div>

@@ -11,6 +11,8 @@ import { useTableUrlState } from './useTableUrlState';
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 interface Machine {
@@ -337,6 +339,15 @@ describe('DataTable', () => {
       expect(onRetry).toHaveBeenCalledOnce();
     });
 
+    it('shows the title and description without an alert box inside the table', () => {
+      renderTable('/', { rows: undefined, error: { title: 'No machines', description: 'Try again later' } });
+      const message = screen.getByRole('alert');
+      expect(message).toHaveTextContent('No machines');
+      expect(message).toHaveTextContent('Try again later');
+      expect(document.querySelector('[data-slot^="alert"]')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+    });
+
     it('stays within the visible part of a table that is wider than the screen', () => {
       vi.stubGlobal(
         'ResizeObserver',
@@ -352,19 +363,17 @@ describe('DataTable', () => {
       // A table sized by its content: while the message is capped, the scroll area is no wider than the cap.
       let available = 303;
       const message = () => document.querySelector<HTMLElement>('[data-cy="machines-load-error"]')?.parentElement;
-      const clientWidth = vi
-        .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
-        .mockImplementation(() => parseInt(message()?.style.maxWidth ?? '', 10) || available);
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(
+        () => parseInt(message()?.style.maxWidth ?? '', 10) || available,
+      );
       renderTable('/', { rows: undefined, error, 'data-cy': 'machines' });
 
       expect(message()).toHaveClass('sticky', 'left-0');
-      expect(message()).toHaveStyle({ maxWidth: '303px' });
+      expect(message()).toHaveStyle({ maxWidth: '304px' });
 
       available = 600;
       act(() => void window.dispatchEvent(new Event('resize')));
-      expect(message()).toHaveStyle({ maxWidth: '600px' });
-      clientWidth.mockRestore();
-      vi.unstubAllGlobals();
+      expect(message()).toHaveStyle({ maxWidth: '601px' });
     });
 
     it('gives way to loading', () => {

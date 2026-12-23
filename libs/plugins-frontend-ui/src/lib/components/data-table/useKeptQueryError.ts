@@ -1,5 +1,5 @@
 // Keeps a list query's error on screen while it fetches again
-// FEATURE: a failed server table keeps its error and Retry instead of flipping to a spinner or other rows
+// FEATURE: a failed table keeps its error and Retry instead of flipping to a spinner or other rows
 import { useState } from 'react';
 
 /**
