@@ -117,9 +117,12 @@ const loaded = async (page, selector) => {
       [...document.querySelectorAll('.spinner, .skeleton')].some((element) => element.checkVisibility()) ||
       [...document.images].some((image) => !image.complete) ||
       /Loading readers|Reader werden geladen/.test(document.body.textContent);
-    if (busy) window.quietSince = undefined;
-    else window.quietSince ??= Date.now();
-    return !busy && Date.now() - window.quietSince > 1000;
+    if (busy) {
+      window.quietSince = undefined;
+      return false;
+    }
+    window.quietSince ??= Date.now();
+    return Date.now() - window.quietSince > 1000;
   });
 };
 /** Room for a whole dialog, so that nothing in it has to scroll. */

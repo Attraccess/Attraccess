@@ -47,27 +47,31 @@ async function onceLicensed(...request) {
 }
 
 let warnings = 0;
+/** JSON, or a form when the body is FormData. */
+function requestOf(method, token, body) {
+  const headers = { Origin: APP_URL };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (!body || body instanceof FormData) return { method, headers, body };
+  return { method, headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+}
+
+/** Stops the seeding, unless the demo can do without this request. */
+function refused(message, optional) {
+  if (!optional) throw new Error(message);
+  warnings += 1;
+  console.warn(`skipped: ${message}`);
+  return null;
+}
+
 /** One signed-in person; call(method, path, body) sends JSON, or a form when the body is FormData. */
 async function signIn(person) {
   let token = null;
   const call = async (method, url, body, { optional = false } = {}) => {
-    const form = body instanceof FormData;
-    const response = await fetch(`${APP_URL}/api${url}`, {
-      method,
-      headers: {
-        Origin: APP_URL,
-        ...(token && { Authorization: `Bearer ${token}` }),
-        ...(body && !form && { 'Content-Type': 'application/json' }),
-      },
-      body: form ? body : body && JSON.stringify(body),
-    });
+    const response = await fetch(`${APP_URL}/api${url}`, requestOf(method, token, body));
     const text = await response.text();
     if (!response.ok) {
-      const message = `${method} ${url} as ${person ?? 'nobody'}: ${response.status} ${text.slice(0, 300)}`;
-      if (!optional) throw new Error(message);
-      warnings += 1;
-      console.warn(`skipped: ${message}`);
-      return null;
+      const who = person ?? 'nobody';
+      return refused(`${method} ${url} as ${who}: ${response.status} ${text.slice(0, 300)}`, optional);
     }
     return text ? JSON.parse(text) : null;
   };

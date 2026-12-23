@@ -79,45 +79,57 @@ async function settle(page) {
   await page.waitForTimeout(400);
 }
 
+const resolve = (value, ...args) => (typeof value === 'function' ? value(...args) : value);
+
+async function openShot(page, shot, tools) {
+  if (shot.path) await page.goto(await resolve(shot.path, page));
+  await settle(page);
+  if (shot.run) await shot.run(page, tools);
+  await settle(page);
+}
+
+/** The area around `box` with some room on every side, but never more than the window shows. */
+function clipAround(box, window, { padding = 12, maxHeight = Infinity }) {
+  const x = Math.max(0, box.x - padding);
+  const y = Math.max(0, box.y - padding);
+  return {
+    x,
+    y,
+    width: Math.min(window.width - x, box.x + box.width + padding - x),
+    height: Math.min(maxHeight, window.height - y, box.y + box.height + padding - y),
+  };
+}
+
+async function photograph(page, shot, tools) {
+  if (!shot.clip) return page.screenshot({ fullPage: shot.fullPage ?? false });
+  const target = typeof shot.clip === 'function' ? shot.clip(page, tools) : page.locator(shot.clip).first();
+  await target.scrollIntoViewIfNeeded();
+  const box = await target.boundingBox();
+  if (!box) throw new Error('The part to show is not visible');
+  return page.screenshot({ clip: clipAround(box, page.viewportSize(), shot) });
+}
+
+async function save(image, language, name) {
+  const file = path.join(OUTPUT, language, `${name}.webp`);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  await sharp(image).webp({ quality: 82, effort: 6 }).toFile(file);
+  console.log(`ok   ${language}/${name} (${Math.round(fs.statSync(file).size / 1024)} KB)`);
+}
+
 /**
  * A shot: { name, path?, as?, viewport?, run?, clip?, padding?, maxHeight?, fullPage? }
  *   as        person from demo.mjs (default "admin"), null = signed out
  *   run       async (page, { language, t }) => void: open dialogs, fill fields. t(de, en) picks the text on screen.
- *   clip      selector, or (page, { t }) => Locator: only this part of the page
+ *   clip      selector, or (page, { language, t }) => Locator: only this part of the page
  */
 async function take(context, shot, language) {
   const page = await context.newPage();
   page.setDefaultTimeout(6000);
   page.setDefaultNavigationTimeout(20000);
-  const t = (de, en) => (language === 'de' ? de : en);
+  const tools = { language, t: (de, en) => (language === 'de' ? de : en) };
   try {
-    if (shot.path) await page.goto(typeof shot.path === 'function' ? await shot.path(page) : shot.path);
-    await settle(page);
-    if (shot.run) await shot.run(page, { language, t });
-    await settle(page);
-    let image;
-    if (shot.clip) {
-      const target = typeof shot.clip === 'function' ? shot.clip(page, { t }) : page.locator(shot.clip).first();
-      await target.scrollIntoViewIfNeeded();
-      const box = await target.boundingBox();
-      if (!box) throw new Error('The part to show is not visible');
-      const { width, height } = page.viewportSize();
-      const pad = shot.padding ?? 12;
-      const x = Math.max(0, box.x - pad);
-      const y = Math.max(0, box.y - pad);
-      image = await page.screenshot({
-        clip: {
-          x,
-          y,
-          width: Math.min(width - x, box.x + box.width + pad - x),
-          height: Math.min(shot.maxHeight ?? Infinity, height - y, box.y + box.height + pad - y),
-        },
-      });
-    } else image = await page.screenshot({ fullPage: shot.fullPage ?? false });
-    const file = path.join(OUTPUT, language, `${shot.name}.webp`);
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    await sharp(image).webp({ quality: 82, effort: 6 }).toFile(file);
-    console.log(`ok   ${language}/${shot.name} (${Math.round(fs.statSync(file).size / 1024)} KB)`);
+    await openShot(page, shot, tools);
+    await save(await photograph(page, shot, tools), language, shot.name);
     return true;
   } catch (error) {
     console.error(`FAIL ${language}/${shot.name}: ${String(error.message).split('\n').slice(0, 4).join(' | ')}`);
@@ -147,13 +159,15 @@ let failed = 0;
 for (const language of Object.keys(LANGUAGES).filter((name) => !options.lang || name === options.lang)) {
   const contexts = new Map();
   const queue = [...wanted];
+  /** The signed-in browser session a shot needs; shots of the same person and size share it. */
+  const contextFor = ({ as: person = 'admin', viewport = 'desktop' }) => {
+    const key = `${person}/${viewport}`;
+    if (!contexts.has(key)) contexts.set(key, openContext(browser, language, viewport, person));
+    return contexts.get(key);
+  };
   const worker = async () => {
     for (let shot = queue.shift(); shot; shot = queue.shift()) {
-      const person = shot.as === undefined ? 'admin' : shot.as;
-      const viewport = shot.viewport ?? 'desktop';
-      const key = `${person}/${viewport}`;
-      if (!contexts.has(key)) contexts.set(key, openContext(browser, language, viewport, person));
-      if (!(await take(await contexts.get(key), shot, language))) failed += 1;
+      if (!(await take(await contextFor(shot), shot, language))) failed += 1;
     }
   };
   await Promise.all(Array.from({ length: PARALLEL }, worker));
