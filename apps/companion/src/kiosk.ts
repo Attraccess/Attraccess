@@ -111,6 +111,10 @@ export function registerLockShortcuts(): void {
 }
 
 export function showKioskOverlay(): void {
+  // Somebody closed the resource panel while the PC was unlocked: without a new window it would stay open to everybody.
+  if ((!state.kioskWindow || state.kioskWindow.isDestroyed()) && state.authenticatedPayload) {
+    openKiosk(state.authenticatedPayload);
+  }
   const win = state.kioskWindow;
   if (!win || win.isDestroyed()) return;
 

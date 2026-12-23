@@ -112,6 +112,17 @@ it.each(['darwin', 'win32', 'linux'])('locks and releases every display safely o
   expect(secondary.destroy).toHaveBeenCalledTimes(1);
   expect(main.hide).toHaveBeenCalledTimes(1);
 });
+it('locks the PC again after somebody closed the resource panel', () => {
+  openKiosk(payload);
+  reopenKiosk();
+  windows()[0].destroy();
+  expect(state.kioskWindow).toBeNull();
+  showKioskOverlay();
+  const lockScreen = windows()[1];
+  expect(lockScreen.loadURL).toHaveBeenCalledWith('https://workspace.test/kiosk/resources/7?autoLogoff=30');
+  expect(lockScreen.show).toHaveBeenCalled();
+  expect(state.kioskLocked).toBe(true);
+});
 it('reuses the resource window, reloads via a blank page and reopens it unlocked', async () => {
   openKiosk(payload);
   const main = windows()[0];
