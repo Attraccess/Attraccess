@@ -105,9 +105,9 @@ rating and package.
   global sourcing (it buys from Espressif's distributors and holds the parts for the order) or send a
   consignment. JLCPCB may also offer it as a pre-order on the part page: you pay an
   estimate, JLCPCB sets the final price within 48 hours and refunds or bills the difference, and from then on the
-  pre-order cannot be cancelled. Plan for about two months: in December 2026, JLCPCB's supplier quoted 40
-  working days for a pre-order and JLCPCB asked by email to confirm that delivery time (answering no cancels
-  the pre-order with a refund). Distributors were no faster then: DigiKey had none and expected stock in May
+  pre-order cannot be cancelled. In December 2026, JLCPCB's supplier quoted 40 working days for a pre-order
+  and JLCPCB asked by email to confirm that delivery time (answering no cancels the pre-order with a refund).
+  The parts then arrived after two and a half weeks, so the quote is an upper bound, but plan with it. Distributors were no faster then: DigiKey had none and expected stock in May
   2027 (23 weeks factory lead time), and Mouser did not list it. Only brokers showed stock; their chips can be
   fake or relabelled, so buy there only with a traceable date code and silicon revision. JLCPCB does not mix a
   pre-order and your own consigned parts for the same part number in one assembly order. The assembly order can only be submitted once the parts are in your JLCPCB parts

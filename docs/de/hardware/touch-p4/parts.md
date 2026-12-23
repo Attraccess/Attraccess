@@ -109,9 +109,10 @@ Bauteil mit gleichem Wert, gleicher Spannungsfestigkeit und gleichem Gehäuse.
   die Bestellung bereit) oder senden Sie eine Kundenbeistellung.
   JLCPCB bietet ihn auf der Bauteilseite eventuell auch als Vorbestellung an: Sie zahlen einen Schätzpreis,
   JLCPCB legt innerhalb von 48 Stunden den endgültigen Preis fest und erstattet oder berechnet die Differenz,
-  und ab dann lässt sich die Vorbestellung nicht mehr stornieren. Planen Sie etwa zwei Monate ein: Im Dezember
-  2026 nannte JLCPCBs Lieferant 40 Arbeitstage für eine Vorbestellung, und JLCPCB bat per E-Mail, diese
-  Lieferzeit zu bestätigen (wer ablehnt, bekommt die Vorbestellung storniert und erstattet). Distributoren waren
+  und ab dann lässt sich die Vorbestellung nicht mehr stornieren. Im Dezember 2026 nannte JLCPCBs Lieferant
+  40 Arbeitstage für eine Vorbestellung, und JLCPCB bat per E-Mail, diese Lieferzeit zu bestätigen (wer
+  ablehnt, bekommt die Vorbestellung storniert und erstattet). Die Bauteile kamen dann nach zweieinhalb Wochen
+  an; die genannte Zeit ist also eine Obergrenze, planen Sie aber mit ihr. Distributoren waren
   damals nicht schneller: DigiKey hatte keinen und erwartete Bestand im Mai 2027 (23 Wochen Lieferzeit ab Werk),
   Mouser führte ihn nicht. Nur Broker zeigten Bestand; deren Chips können gefälscht oder umgelabelt sein, kaufen
   Sie dort also nur mit nachvollziehbarem Date Code und Silizium-Revision. JLCPCB mischt für dieselbe
