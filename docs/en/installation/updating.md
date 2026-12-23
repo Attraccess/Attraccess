@@ -75,7 +75,7 @@ The update keeps users, resources, bookings, readers, cards and plugins. These a
    It is safe to delete them now. Remove them from your compose file, .env file or hosting panel, then start again.
    ```
 
-   The container may restart a few times and repeat the message. That is harmless.
+   The container restarts and repeats the message until the variables are gone. That is harmless.
 
 4. **Delete these variables** (see [Where to delete them](#where-to-delete-them)) and start again. A variable without a value counts as deleted.
 5. Sign in and check **Settings → General** and **Settings → Security**. If the log of the first start said that a value was invalid and was not copied, enter it there.
@@ -254,7 +254,7 @@ Use a **new folder** for the restic repository, not the folder of the Duplicati 
 
 **3. Take a last Duplicati backup.** Once balena has applied the variables, stop the `attraccess` service in the balena dashboard (step 1 of [Before you upgrade](#before-you-upgrade)): stopping it before step 2 is not enough, because applying the variables can start it again. Run the job with its **Start** button on the Duplicati home page and wait until it succeeds. This backup holds the untouched `attraccess.sqlite`. Leave `attraccess` stopped until the update.
 
-**4. Update the device** to the new release.
+**4. Update the device to version 2.0.3** and let it start once: this version imports the SQLite file. A newer release stops on a device that still uses SQLite. Update to the newest release afterwards, as described in [Updating a balena device](installation/balena-update.md).
 
 **5. Check the sidecar.** Its log shows `backups enabled: schedule …`, and Attraccess starts. The start only checks the settings themselves (present and valid), not that the target works, so run a first backup right away and list it:
 

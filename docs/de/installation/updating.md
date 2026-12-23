@@ -77,7 +77,7 @@ Benutzer, Ressourcen, Buchungen, Reader, Karten und Plugins bleiben erhalten. Fo
    It is safe to delete them now. Remove them from your compose file, .env file or hosting panel, then start again.
    ```
 
-   Der Container startet vielleicht einige Male neu und wiederholt die Meldung. Das schadet nicht.
+   Der Container startet immer wieder neu und wiederholt die Meldung, bis die Variablen gelöscht sind. Das schadet nicht.
 
 4. **Löschen Sie diese Variablen** (siehe [Wo Sie die Variablen löschen](#wo-sie-die-variablen-löschen)) und starten Sie erneut. Eine Variable ohne Wert gilt als gelöscht.
 5. Melden Sie sich an und prüfen Sie **Einstellungen → Allgemein** und **Einstellungen → Sicherheit**. Hat das Log des ersten Starts gemeldet, dass ein Wert ungültig war und nicht übernommen wurde, tragen Sie ihn dort ein.
@@ -256,7 +256,7 @@ Nutzen Sie für das restic-Repository einen **neuen Ordner**, nicht den Ordner d
 
 **3. Ein letztes Duplicati-Backup erstellen.** Sobald balena die Variablen übernommen hat, stoppen Sie den Dienst `attraccess` im balena-Dashboard (Schritt 1 von [Vor dem Upgrade](#vor-dem-upgrade)): Ihn vor Schritt 2 zu stoppen reicht nicht, denn das Übernehmen der Variablen kann ihn wieder starten. Starten Sie den Job auf der Startseite von Duplicati mit seiner Schaltfläche **Start** und warten Sie, bis er erfolgreich ist. Dieses Backup enthält die unveränderte `attraccess.sqlite`. Lassen Sie `attraccess` bis zum Update gestoppt.
 
-**4. Aktualisieren Sie das Gerät** auf das neue Release.
+**4. Aktualisieren Sie das Gerät auf Version 2.0.3** und lassen Sie es einmal starten: Diese Version importiert die SQLite-Datei. Ein neueres Release hält auf einem Gerät an, das noch SQLite nutzt. Aktualisieren Sie danach auf das neueste Release, wie in [balena-Gerät aktualisieren](installation/balena-update.md) beschrieben.
 
 **5. Den Sidecar prüfen.** Sein Log zeigt `backups enabled: schedule …`, und Attraccess startet. Der Start prüft nur die Einstellungen selbst (vorhanden und gültig), nicht, ob das Ziel funktioniert; führen Sie daher gleich ein erstes Backup aus und listen Sie es auf:
 
