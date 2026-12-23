@@ -195,14 +195,20 @@ namespace
         open();
         touch(chosen, y, true);
         touch(at.x1 + 100, y, true);
+        touch(at.x1 + 100, y, false);
+        expect(sent.size() == 3 && primaryAt(chosen, y) && !primaryAt(at.x1 + 100, y),
+               name + ": a slide that does not count shows the chosen hour again");
+        open();
+        touch(chosen, y, true);
+        touch(at.x1 + 100, y, true);
         lv_indev_wait_release(finger); // the press is lost: LVGL tells the bar when the finger lets go
         touch(at.x1 + 100, y, false);
-        expect(sent.size() == 2 && primaryAt(chosen, y), name + ": a lost press sends nothing and shows the chosen hour");
+        expect(sent.size() == 3 && primaryAt(chosen, y), name + ": a lost press sends nothing and shows the chosen hour");
         touch(chosen, y, true);
         touch(at.x1 + 100, y, true);
         open();
         touch(at.x1 + 100, y, false);
-        expect(sent.size() == 2 && primaryAt(chosen, y), name + ": a new page ends the slide");
+        expect(sent.size() == 3 && primaryAt(chosen, y), name + ": a new page ends the slide");
         // The answer to a slide is awaited: the next one sends nothing.
         answer = true;
         touch(chosen, y, true);
@@ -211,7 +217,8 @@ namespace
         touch(chosen, y, true);
         touch(at.x1 + 300, y, true);
         touch(at.x1 + 300, y, false);
-        expect(sent.size() == 3, name + ": no slide while the answer is awaited, sent " + std::to_string(sent.size()));
+        expect(sent.size() == 4, name + ": no slide while the answer is awaited, sent " + std::to_string(sent.size()));
+        expect(primaryAt(at.x1 + 100, y) && !primaryAt(at.x1 + 300, y), name + ": the first slid hour stays");
         lv_screen_load(lv_obj_create(nullptr));
         screen.destroy();
     }
