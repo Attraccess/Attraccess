@@ -46,7 +46,7 @@ Sie können mehrere Dienste hinzufügen. Jeder erhält auf der Anmeldeseite eine
 ![Liste der Anmeldedienste in den Einstellungen](../../_media/app/de/sso-providers.webp)
 
 > [!WARNING]
-> Wenn Sie einen Dienst löschen, kann sich niemand mehr damit anmelden.
+> Wenn Sie [einen Dienst löschen](user-management/sso-overview.md#einen-dienst-löschen), kann sich niemand mehr damit anmelden.
 
 ## Berechtigungszuordnung
 
@@ -83,6 +83,21 @@ Danach meldet sich die Person nur noch per SSO an; das alte Passwort wird entfer
 - **Noch kein Passwort?** Legen Sie zuerst auf der Anmeldeseite über **Passwort vergessen?** eines fest.
 - **Dreimal falsch oder zehn Minuten vorbei?** Melden Sie sich erneut per SSO an, dann öffnet sich ein neues Fenster.
 - Ein Konto lässt sich nur mit einem Dienst verknüpfen.
+
+## Einen Dienst löschen
+
+1. Öffnen Sie **Einstellungen** > **Single Sign-on**.
+2. Öffnen Sie das Menü des Dienstes und wählen Sie **Löschen**.
+3. Haben Personen Rollen von diesem Dienst, wählen Sie, was damit geschieht, und klicken Sie auf **Löschen**.
+
+| Auswahl                          | Was passiert                                                                                   |
+| -------------------------------- | ---------------------------------------------------------------------------------------------- |
+| **Als manuelle Rollen behalten** | Niemand verliert Zugriff. Sie können die Rollen später von Hand entziehen.                     |
+| **Rollen löschen**               | Die Personen verlieren diese Rollen sofort. Auf anderem Weg erhaltene Rollen bleiben bestehen. |
+
+- Für **Rollen löschen** brauchen Sie zusätzlich die Berechtigung **Benutzerrollen verwalten** und alle Berechtigungen dieser Rollen.
+- Der letzte Administrator behält die Rolle **Administrator**, als manuelle Rolle.
+- Haben zwei Dienste jemandem dieselbe Rolle gegeben und Sie löschen den ersten samt Rollen, gibt der zweite sie bei der nächsten Synchronisierung wieder.
 
 ## Auch beim Dienst abmelden
 
