@@ -1,149 +1,102 @@
 # CSV Export
 
-<!-- llms-description: Export resource usage, resource hours and billing data as CSV: permissions, choosing columns, templates, available fields and file format. -->
+<!-- llms-description: Download usage, hours and payments as a CSV file: choose period and columns, save templates, and what the figures mean. -->
 
-Export resource usage, resource hours and billing data as a CSV file for analysis, reporting, accounting, or upload into other systems. You decide which columns the file contains, what their headers are called, and in which order they appear. Saved **templates** make the same setup reusable.
+Do you need the numbers outside Attraccess, for example for an invoice, a funding report or your yearly statistics? Download your usage and billing data as a CSV file and open it in Excel, LibreOffice or your accounting software. You choose the period and the columns.
 
-## Permissions
-
-| Export                     | Required permissions                                                           |
-| -------------------------- | ------------------------------------------------------------------------------ |
-| **Resource usage**         | `resources.reports.export`                                                     |
-| **Resource hours summary** | `resources.reports.export`                                                     |
-| **Billing transactions**   | `resources.reports.export` and `billing.read` (and the billing license module) |
-
-The **CSV Export** sidebar entry and the CSV export pages need `resources.reports.export`. Billing permissions alone (for example `billing.manage` or `billing.read`) grant nothing in this area, and neither does `resources.update`. The built-in **Billing Manager** role includes `resources.reports.export`. The landing page only shows the export types you may use; the billing transactions export is hidden and its page denies access if you lack `billing.read` or the billing license module. The API applies the same rules.
+![The CSV Export page with the choice of the period and the export types](../../_media/app/en/resources-csv-export.webp)
 
 ## Exporting Data
 
-1. Open the **CSV Export** page from the sidebar navigation.
-2. Pick a date range with a preset (e.g. _Last 30 days_) or choose a custom range.
-3. Click the card of the export type you want. This opens the configuration page of that export (`/csv-export/resource-usage-hours`, `/csv-export/resource-hours-summary` or `/csv-export/billing-transactions`).
-4. Choose a template or configure the columns (see below). The preview shows the first rows exactly as they will appear in the file.
-5. Click **Download CSV**. The file is downloaded to your computer once all data is loaded.
+1. Open **CSV Export** in the sidebar.
+2. Choose the period, for example **Last month**, or **Custom**.
+3. Click **Configure & Export** on the export you need.
+4. Check the preview. If you like, change the [columns](#choosing-columns) or pick a [template](#templates).
+5. Click **Download CSV**.
 
-The date range is part of the page address (`?start=…&end=…`), so reloading the page or sharing the link keeps it. If the range in the address is missing or invalid, the last 30 days are used. The back arrow next to the page title returns to the range selection.
+| Export                     | Contains                                                   | Permission                                                                                |
+| -------------------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| **Resource Usage**         | One row per session: who, when, how long, notes            | **Export Resource Reports**                                                               |
+| **Resource Hours Summary** | One row per machine: sessions, person hours, machine hours | **Export Resource Reports**                                                               |
+| **Billing Transactions**   | One row per payment, charge or refund                      | **Export Resource Reports** and **Read Billing**, plus the billing module in your license |
 
-<!-- TODO: Screenshot of CSV export configuration page -->
+> [!WARNING]
+> The files can contain names, email addresses and notes. Treat them as personal data.
 
-## Configuring Columns
+## Choosing Columns
 
-Without a template the export starts with the default columns of its type. Below the template section you can change them:
+![The column settings of an export: field, header and buttons to move or remove a column](../../_media/app/en/resources-csv-columns.webp)
 
-- **Field column**: pick any available data field. Use **Add field column**.
-- **Constant column**: writes the same fixed value on every row, e.g. a cost center or an organization ID required by the target system. Use **Add constant column**. A constant may be empty.
-- **Header**: each column has its own header. If you leave it empty, the default label of the field is used (shown as placeholder).
-- **Order**: use the arrow buttons to move a column up or down. The file contains the columns in exactly this order.
-- **Remove**: removes the column from the export.
+- **Add field column** adds data, for example the user's email address.
+- **Add constant column** writes the same value into every row, for example a cost center.
+- **Header** is the title of the column in the file. Leave it empty to use the standard title.
+- The arrows move a column, the bin removes it.
 
-The download is disabled while there are no columns, no rows, or while data is loading.
+### Group by User and Resource
 
-### Group by User and Resource (resource usage)
-
-When this option is ticked, the preview and the file contain one row per user and resource instead of one row per session:
-
-- **Usage in Minutes / Hours**, **Total Session Duration (ms)** and **Total Operating Duration (ms)** add up the sessions of the row. The total operating duration stays empty when the resource has no operating data.
-- **Sessions** counts the sessions. A session that was [split between projects](resources/usage-tracking.md#split-from-now) counts once.
-- **First Start Time (ISO)** and **Last End Time (ISO)** show when the earliest session started and the latest one ended.
-- Rows are sorted by resource name, then by user. Sessions of deleted users form one row per resource.
-- Fields that only make sense for a single session (start and end times, notes, supervisor, Session ID, Continued from Session ID) are not offered. A column you configured with one of them, by hand or from a template, is marked **Not available in current data** and stays empty in the file.
-
-The preview groups only the rows loaded so far. **Download CSV** loads every page first, so the file covers the whole range. Untick the option to get one row per session again.
+With this option, **Resource Usage** contains one row per person and machine instead of one row per session. The times are added up, and **Sessions** shows how many there were. Columns that belong to a single session, such as notes, stay empty.
 
 ## Templates
 
-A template stores the complete column setup (fields, constants, custom headers, order) under a name. Templates belong to one export type and are **shared with everyone** who may use the CSV export. Template names are unique per export type. Templates of the billing transactions export are only listed and editable for users who may use that export (`resources.reports.export`, `billing.read` and the billing license module); everyone else does not see them, and the API denies direct access.
+A template saves your columns, so the next export takes only a few clicks.
 
-- **Select** a template to load its columns into the editor. **No template (default columns)** restores the defaults.
-- **Save as new template** asks for a name and stores the current setup.
-- **Save changes** overwrites the selected template with the current setup. The name can be edited before saving.
-- **Delete template** removes the template for everyone after you confirm.
-
-You can keep editing after loading a template without saving. The download always uses what you currently see in the editor. If a template with that name already exists, an error is shown and nothing is saved.
+- **Save as new template** saves the current columns under a name.
+- **Active template** loads a template. **Save changes** overwrites it, **Delete template** removes it.
 
 > [!NOTE]
-> If a template contains a field that is missing from the current data (for example a resource metadata key that no resource in the selected range has), the column is still exported with its header and empty values. The editor marks it as _Not available in current data_ and keeps it in the template.
+> Everybody who may use the export shares the templates. Changes and deletions affect everybody.
 
-## Available Fields
+A template can contain a field that no row has at the moment. It is marked **Not available in current data** and stays empty in the file.
 
-### Resource usage
+## What the Figures Mean
 
-| Field                             | Description                                                                                                                        |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| Resource ID / Resource Name       | The resource that was used                                                                                                         |
-| User ID / User Name               | The user of the session                                                                                                            |
-| **User Email**                    | Email address of the user                                                                                                          |
-| **User External ID**              | The external identifier of the user (e.g. from your SSO provider)                                                                  |
-| Start Time / End Time             | Formatted for your locale (also available as ISO timestamps)                                                                       |
-| Usage in Minutes / Hours          | Length of the session                                                                                                              |
-| Exact Session Duration (ms)       | Session length in milliseconds                                                                                                     |
-| Operating Duration (ms, session)  | Operating time attributed to the session (if operating data is available)                                                          |
-| Operating Data Status             | Whether the operating duration is final, provisional, or unavailable                                                               |
-| Start Notes / End Notes           | Notes entered at the start and end of the session                                                                                  |
-| Supervisor ID / Supervisor Name   | The supervising user, if any                                                                                                       |
-| **Supervisor Email**              | Email address of the supervising user                                                                                              |
-| Session ID                        | The ID of the usage record                                                                                                         |
-| Continued from Session ID (split) | The ID of the previous part, on a record created by a [project split](resources/usage-tracking.md#split-from-now); otherwise empty |
-| **Resource metadata: \<key\>**    | One field for every metadata key found on the resources in the loaded rows                                                         |
-
-With **Group by User and Resource** ticked, the export also offers **Sessions**, **First Start Time (ISO)** and **Last End Time (ISO)**, and leaves out the per-session fields (see Group by User and Resource above).
-
-### Resource hours summary
-
-One row per resource: every resource with at least one usage session or one recorded operating interval that overlaps the selected range, including resources deleted since. Use it to compare **person hours** with **machine hours** (see [Machine hours and person hours](resources/usage-tracking.md#machine-hours-and-person-hours)).
-
-| Field                             | Description                                                                                                                                                                                  |
-| --------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Resource ID / Resource Name       | The resource                                                                                                                                                                                 |
-| Sessions                          | Number of usage sessions that overlap the range; a session [split between projects](resources/usage-tracking.md#split-from-now) counts once                                                  |
-| Person Hours                      | The durations of all sessions added up. Sessions that run at the same time count each                                                                                                        |
-| Machine Hours with a Session      | Time in which at least one session was running. Overlapping sessions count once                                                                                                              |
-| Machine Running Time (Hours)      | Time the machine was recorded as running, with or without a session. Empty if the resource has no operating data                                                                             |
-| Running Outside a Session (Hours) | Part of the running time without any session (not selected by default). Empty if the resource has no operating data                                                                          |
-| Operating Data Status             | _Provisional_ if the range has not ended yet, so the values can still change. _Unavailable_ without operating data. Both, separated by `;`, when both apply; empty when the values are final |
-| **Resource metadata: \<key\>**    | One field for every metadata key found on the resources in the loaded rows                                                                                                                   |
-
-The hours are decimal numbers formatted for your locale. The export is limited to `resources.reports.export`; without it the request is refused.
-
-> [!IMPORTANT]
-> **The two resource exports treat the date range differently, so their totals are not directly comparable.**
->
-> - **Resource usage** contains the sessions that **start** within the range, each with its **full** duration, even if it ends after the range.
-> - **Resource hours summary** **clips** every session and operating interval to the range (and to the current time for ranges that end in the future). A session that started before the range counts only from the start of the range.
->
-> A session that spans the end of the range is therefore counted completely in the usage export, but only partly in the summary. The usage export always contains person time; one row per session (or per user and resource when grouped), parallel sessions are not merged.
-
-### Billing transactions
-
-| Field                                                   | Description                                                           |
-| ------------------------------------------------------- | --------------------------------------------------------------------- |
-| ID, Created at, Amount, Status, External reference      | The transaction                                                       |
-| User, **User ID**, **User Email**, **User External ID** | The user who was charged                                              |
-| Initiator, **Initiator Email**                          | The user who initiated the transaction                                |
-| Resource / Usage                                        | Name of the resource of the related usage                             |
-| Refund of / Correction of                               | Related transaction IDs                                               |
-| Items                                                   | Invoice items                                                         |
-| **Resource metadata: \<key\>**                          | One field for every metadata key of the resource of the related usage |
-
-Resource metadata values are written as text. Objects and lists are written as JSON.
-
-> [!NOTE]
-> Regular user endpoints never include email addresses; only the CSV export data contains them. Everyone who may use the billing export (see above) gets the email fields filled.
-
-## CSV File Format
-
-- Columns are separated by a semicolon (`;`), lines by a line feed. The separator is not configurable.
-- Cells and headers containing a semicolon, a double quote, or a line break are enclosed in double quotes. Double quotes inside a cell are doubled (`"` becomes `""`), as spreadsheet applications expect.
-- Missing values are written as empty cells.
-- Values are written unchanged, including values that start with `=`, `+`, `-` or `@`, so target systems receive the original data.
+[Machine hours and person hours](resources/usage-tracking.md#machine-hours-and-person-hours) explains the difference between the two.
 
 > [!WARNING]
-> Some fields contain text entered by users (for example session notes, user names or resource metadata). A spreadsheet application may interpret such a value as a formula. Only open exports in a spreadsheet application you trust, and do not enable external content or macros for them.
+> The totals of the two resource exports are not the same, because they treat the period differently:
+>
+> - **Resource Usage** contains every session that **starts** in the period, with its full length.
+> - **Resource Hours Summary** counts only the time **inside** the period.
+>
+> Example: a session from 23:00 on 31 March to 02:00 on 1 April counts 3 hours in the usage export for March, but only 1 hour in the summary.
 
-> [!TIP]
-> You can open the CSV file in spreadsheet applications like Microsoft Excel, Google Sheets, or LibreOffice Calc for further analysis.
+### Resource Usage
+
+Besides names, times and notes, you can add these fields:
+
+| Field                                 | Meaning                                                                                                     |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| **User Email**, **User External ID**  | Email address, and the ID from your sign-in provider                                                        |
+| **Supervisor Name**                   | Who [supervised](resources/introductions.md#supervision-mode) the session                                   |
+| **Operating Duration (ms, session)**  | How long the machine was really running, in milliseconds                                                    |
+| **Continued from Session ID (split)** | The earlier part of a session that was [split between projects](resources/usage-tracking.md#split-from-now) |
+| **Resource metadata: …**              | Your own [metadata](resources/creating-resources.md#changing-the-settings) of the machine                   |
+
+### Resource Hours Summary
+
+Every machine with at least one session or recorded running time in the period gets a row, also if it was deleted since.
+
+| Field                                 | Meaning                                                                              |
+| ------------------------------------- | ------------------------------------------------------------------------------------ |
+| **Sessions**                          | Number of sessions. A split session counts once                                      |
+| **Person Hours**                      | All sessions added up                                                                |
+| **Machine Hours with a Session**      | Time in which at least one session was running                                       |
+| **Machine Running Time (Hours)**      | Time the machine was really running. Empty if no flow reports it                     |
+| **Running Outside a Session (Hours)** | The part of it without a session. You can add this column                            |
+| **Operating Data Status**             | **Provisional** if the period is not over yet, **Unavailable** without running times |
+
+### Billing Transactions
+
+The file contains amount, person, who triggered the transaction, status, the machine and the items. **Refund of** and **Correction of** show the ID of the original transaction. More about this under [Billing transactions](billing/transactions.md).
+
+## Opening the File
+
+The columns are separated by semicolons. Excel, LibreOffice Calc and Google Sheets open the file directly.
+
+> [!WARNING]
+> Notes and names are typed in by users. A spreadsheet could read such a text as a formula. Do not allow external content or macros when you open the file.
 
 ## See Also
 
-- [Usage Tracking](resources/usage-tracking.md)
-- [Resources Overview](resources/overview.md)
+- [Usage tracking](resources/usage-tracking.md)
+- [Billing](billing/overview.md)

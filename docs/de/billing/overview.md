@@ -1,50 +1,91 @@
 # Abrechnung
 
-<!-- llms-description: Stellt die Abrechnung vor: Credits werden bei Ressourcennutzung abgezogen; Credit-System, Zahlungsintegration und nötige Berechtigung. -->
+<!-- llms-description: Wie das Bezahlen für Maschinen funktioniert: Guthaben und Preise, Aufladen mit SumUp, was Administratoren tun und welche Berechtigungen nötig sind. -->
 
-Attraccess verfuegt ueber ein Abrechnungssystem, mit dem Sie die Nutzung von Ressourcen berechnen koennen. Credits werden automatisch vom Konto der Benutzer abgezogen, wenn diese Ressourcen verwenden.
+Mit der Abrechnung bezahlt jede Person, was sie verbraucht, zum Beispiel Strom, Material und Verschleiß. Jede Person hat ein Guthaben in Attraccess: Man lädt es auf, und jede Sitzung zieht ihren Preis davon ab.
 
-## Wie die Abrechnung funktioniert
+![Ihr Guthaben und Ihre Transaktionen](../../_media/app/de/billing-own.webp)
 
-Das Abrechnungssystem basiert auf **Credits**. Jeder Benutzer hat ein Credit-Guthaben. Wenn ein Benutzer eine Nutzungssitzung an einer Ressource mit aktivierter Abrechnung beendet, werden Credits automatisch von seinem Guthaben abgezogen.
-
-Es gibt zwei Abrechnungsmodelle:
-
-| Abrechnungsmodell | Funktionsweise                                                                    |
-| ----------------- | --------------------------------------------------------------------------------- |
-| **Pro Nutzung**   | Ein Pauschalbetrag wird pro Nutzungssitzung berechnet, unabhaengig von der Dauer. |
-| **Pro Minute**    | Credits werden basierend auf der Nutzungsdauer der Ressource berechnet.           |
-
-Sie koennen beide Modelle fuer dieselbe Ressource konfigurieren. In diesem Fall wird dem Benutzer die Pauschalgebuehr **plus** die zeitbasierte Gebuehr berechnet.
-
-## Credit-System
-
-- Jeder Benutzer hat ein **Credit-Guthaben**, das in seinem Konto angezeigt wird
-- Credits werden automatisch abgezogen, wenn eine Nutzungssitzung endet
-- Wenn ein Benutzer nicht genuegend Credits hat, kann die Sitzung dennoch aufgezeichnet werden (je nach Konfiguration)
-- Administratoren koennen Credit-Guthaben manuell anpassen
-
-<!-- TODO: Screenshot des Benutzer-Credit-Guthabens -->
-
-## Zahlungsintegration
-
-Attraccess unterstuetzt **SumUp** als Zahlungsanbieter. Wenn SumUp konfiguriert ist, koennen Benutzer Credits ueber die Anwendung kaufen.
-
-Ist ein SumUp-Zahlungsterminal eingerichtet, koennen Benutzer auch [am Attractap-Leser aufladen](attractap/using-the-reader.md#guthaben-aufladen). Attraccess waehlt das Terminal automatisch; es gilt fuer alle Leser.
+```mermaid
+flowchart LR
+  accTitle: Vom Aufladen zum Bezahlen
+  topup[Guthaben aufladen] --> balance[Ihr Guthaben]
+  balance --> session[Maschine nutzen]
+  session --> charge[Preis wird am Ende abgezogen]
+```
 
 > [!NOTE]
-> SumUp sendet seine Zahlungs-Callbacks an die **Oeffentliche Internet-URL** unter [Einstellungen → Anwendungseinstellungen](settings/overview.md#anwendungseinstellungen); SumUp erhält nur dann eine Callback-Adresse, wenn diese URL mit `https://` beginnt.
+> Die Abrechnung ist ein lizenziertes Modul. Ohne sie gibt es in der Seitenleiste kein **Zahlungen**. Siehe [Lizenzschlüssel](settings/overview.md#lizenzschlüssel).
+
+## Für alle
+
+- **Guthaben sehen:** Klicken Sie in der Seitenleiste auf **Zahlungen**. Darunter stehen Ihre Zahlungen; klicken Sie auf eine, um zu sehen, [woraus sie besteht](billing/transactions.md).
+- **Preis einer Maschine sehen:** Schauen Sie auf die Kachel **Preise** auf der Seite der Maschine.
+- **Starten:** Ihr Guthaben muss für die Gebühr pro Nutzung und eine Minute reichen. Sonst wird der Start abgelehnt, und Sie müssen erst aufladen.
+- **Während eine Sitzung läuft**, kann das Guthaben unter null fallen. Laden Sie dann vor der nächsten Sitzung auf.
+
+### Guthaben aufladen
+
+![Die Karte zum Aufladen mit Lesegerät und Betrag](../../_media/app/de/billing-top-up.webp)
+
+1. Klicken Sie in der Seitenleiste auf **Zahlungen**.
+2. Wählen Sie das Geldkarten-Lesegerät, vor dem Sie stehen, und den Betrag.
+3. Klicken Sie auf **Jetzt … aufladen**. Der Betrag erscheint auf dem Lesegerät.
+4. Bezahlen Sie dort mit Ihrer Bankkarte. Es kann bis zu einer Minute dauern, bis das Geld auf Ihrem Guthaben ist.
+
+Sie können auch [an einem Attractap-Reader aufladen](attractap/using-the-reader.md#guthaben-aufladen). Steht dort **Aufladen nicht verfügbar**, ist kein Lesegerät eingerichtet; fragen Sie einen Administrator.
+
+## Für Administratoren
+
+| Sie möchten                                         | Wo                                                                |
+| --------------------------------------------------- | ----------------------------------------------------------------- |
+| Festlegen, was eine Maschine kostet                 | [Preise einer Maschine](billing/configuration.md)                 |
+| Bargeld auf ein Guthaben buchen oder es korrigieren | [Ein Guthaben von Hand ändern](#ein-guthaben-von-hand-ändern)     |
+| Jemandem Rabatt geben                               | [Rabatte und kostenlose Nutzung](#rabatte-und-kostenlose-nutzung) |
+| Geld zurückgeben                                    | [Erstatten](billing/transactions.md#eine-transaktion-erstatten)   |
+| Kartenzahlung annehmen                              | [Kartenzahlung mit SumUp](#kartenzahlung-mit-sumup)               |
+| Eine Liste aller Zahlungen bekommen                 | [Exportieren](billing/transactions.md#alle-zahlungen-als-liste)   |
+
+Bis auf Preise und Liste finden Sie das unter **Zahlungen → Verwaltung**. Wählen Sie dort zuerst oben die Person.
+
+![Die Zahlungsverwaltung mit einer gewählten Person](../../_media/app/de/billing-administration.webp)
+
+### Ein Guthaben von Hand ändern
+
+1. Öffnen Sie **Zahlungen → Verwaltung** und wählen Sie die Person.
+2. Geben Sie unter **Manuelle Transaktionen** den **Betrag** ein. Ein Minus zieht Geld ab.
+3. Klicken Sie auf **Transaktion erstellen**.
+
+Sie können nicht mehr abziehen, als die Person hat.
+
+### Rabatte und kostenlose Nutzung
+
+Der **Zahlungsfaktor** sagt, wie viel Prozent des Preises eine Person bezahlt: 100 ist der volle Preis, 50 die Hälfte, 0 ist kostenlos. Ändern Sie ihn und klicken Sie auf **Aktualisieren**. Er gilt ab der nächsten Sitzung.
+
+### Kartenzahlung mit SumUp
+
+Sie brauchen ein SumUp-Konto und ein Karten-Lesegerät von SumUp.
+
+1. Öffnen Sie **Zahlungen → Verwaltung** und klicken Sie auf **SumUp**.
+2. Fügen Sie unter **Zugangsdaten** den **API-Schlüssel** aus der SumUp-Konsole ein und klicken Sie auf **Speichern**.
+3. Wählen Sie unter **Konfiguration** die **Währung** und klicken Sie auf **Speichern**.
+4. Klicken Sie auf **Karten-Lesegerät einrichten**, geben Sie den Pairing-Code vom Display des Lesegeräts ein und einen Namen, den man wiedererkennt, zum Beispiel „Theke“.
+
+> [!WARNING]
+> SumUp meldet über das Internet zurück, wenn eine Zahlung fertig ist. Unter [Einstellungen → Allgemein](settings/overview.md#anwendungseinstellungen) muss die **Öffentliche Internet-URL** deshalb eine Adresse sein, die mit `https://` beginnt und von außen erreichbar ist.
 
 ## Erforderliche Berechtigung
 
-Um die Abrechnung zu konfigurieren und alle Transaktionen einzusehen, benoetigt ein Benutzer die Berechtigung **Abrechnung verwalten**. Siehe [Berechtigungen](user-management/permissions.md) fuer Details.
+| Berechtigung             | Was sie erlaubt                                                                   |
+| ------------------------ | --------------------------------------------------------------------------------- |
+| keine                    | Das eigene Guthaben und die eigenen Transaktionen sehen, aufladen                 |
+| **Abrechnung verwalten** | Preise, Guthaben, Rabatte, Erstattungen und SumUp sehen und ändern                |
+| **Abrechnung lesen**     | Zusammen mit **Ressourcen-Berichte exportieren**: die Zahlungen aller exportieren |
 
-> [!TIP]
-> Regulaere Benutzer koennen ihr eigenes Credit-Guthaben und ihre Transaktionshistorie jederzeit einsehen, auch ohne die Berechtigung "Abrechnung verwalten".
+Die Rolle **Abrechnungs-Verwalter** hat beide. Siehe [Berechtigungen](user-management/permissions.md).
 
 ## Siehe auch
 
-- [Abrechnungskonfiguration](billing/configuration.md) -- Abrechnung fuer Ressourcen einrichten
-- [Transaktionen](billing/transactions.md) -- Abrechnungshistorie einsehen
-- [Nutzungsverfolgung](resources/usage-tracking.md) -- Wie Sitzungen erfasst werden
-- [Berechtigungen](user-management/permissions.md) -- Systemberechtigungen
+- [Preise einer Maschine](billing/configuration.md)
+- [Transaktionen](billing/transactions.md)
+- [Nutzungsverfolgung](resources/usage-tracking.md)

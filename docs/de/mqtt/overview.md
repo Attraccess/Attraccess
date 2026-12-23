@@ -1,56 +1,59 @@
 # MQTT & IoT
 
-<!-- llms-description: Stellt MQTT und IoT vor: Nutzen mit Attraccess, Funktionsweise und wie aus Topics Geräte werden, die Flows verwenden. -->
+<!-- llms-description: Erklärt MQTT in einfachen Worten am Bild eines Postamts und zeigt den Weg vom MQTT-Server zu Geräten, die Flows verwenden. -->
 
-MQTT ist ein leichtgewichtiges Nachrichtenprotokoll, das häufig in IoT-Anwendungen (Internet of Things) eingesetzt wird. Attraccess kann sich mit MQTT-Brokern verbinden, um Befehle und Statusmeldungen mit Maschinensteuerungen, Sensoren und anderen Geräten in Produktionsbetrieben und Laboren auszutauschen.
+Über MQTT schicken sich Geräte kurze Nachrichten. Smarte Steckdosen, Sensoren und Maschinensteuerungen nutzen es, und Attraccess kann so mit ihnen sprechen.
 
 ## Was ist MQTT?
 
-MQTT (Message Queuing Telemetry Transport) ist ein Protokoll zum Senden und Empfangen kleiner Nachrichten zwischen Geräten. Es arbeitet nach dem Publish/Subscribe-Modell:
+Stellen Sie sich ein **Postamt mit beschrifteten Fächern** vor:
 
-- **Publish** -- Ein Gerät sendet eine Nachricht an ein Topic (z. B. `werkstatt/laser/strom`)
-- **Subscribe** -- Ein Gerät lauscht auf Nachrichten zu einem Topic
-- **Broker** -- Ein Server, der Nachrichten zwischen Sendern und Empfängern vermittelt
+- Eine Steckdose legt einen Zettel in das Fach `werkstatt/laser/leistung`: „38 W“.
+- Alle, die nach diesem Fach gefragt haben, bekommen sofort eine Kopie, auch Attraccess.
+- Zum Schalten legt Attraccess den Zettel „ON“ in das Fach, auf das die Steckdose achtet.
 
-## Warum MQTT mit Attraccess verwenden?
+Niemand muss die anderen kennen. Alle brauchen nur die Adresse des Postamts und die Beschriftung des Fachs.
 
-| Anwendungsfall         | Beschreibung                                                                            |
-| ---------------------- | --------------------------------------------------------------------------------------- |
-| **Maschinensteuerung** | Maschinen ein-/ausschalten, wenn ein Benutzer eine Nutzungssitzung startet oder beendet |
-| **Sensorüberwachung**  | Daten von Sensoren empfangen (Temperatur, Stromverbrauch etc.)                          |
-| **Abrechnung**         | Die Energie abrechnen, die eine Steckdose zählt                                         |
-| **Automatisierung**    | Aktionen nach Maschinenzuständen oder Benutzeraktivitäten auslösen                      |
+```mermaid
+flowchart LR
+  accTitle: Der MQTT-Server gibt Nachrichten zwischen Geräten und Attraccess weiter, wie ein Postamt
+  plug[Smarte Steckdose] -->|"38 W"| server{{MQTT-Server<br/>das Postamt}}
+  sensor[Türsensor] -->|"offen"| server
+  server <-->|"bekommt die Zettel,<br/>sendet ON"| attraccess[Attraccess]
+```
+
+| MQTT-Wort                     | Im Bild                                                                                 |
+| ----------------------------- | --------------------------------------------------------------------------------------- |
+| **MQTT-Server, Broker**       | Das Postamt. Es gibt die Nachrichten weiter                                             |
+| **Topic**                     | Die Beschriftung eines Fachs, zum Beispiel `werkstatt/laser/leistung`                   |
+| **Nutzlast (Payload)**        | Was auf dem Zettel steht, zum Beispiel `ON` oder `{"power": 38}`                        |
+| **Veröffentlichen (Publish)** | Einen Zettel in ein Fach legen                                                          |
+| **Abonnieren (Subscribe)**    | Um eine Kopie von allem bitten, was in ein Fach kommt. `#` heißt „alle Fächer darunter“ |
+| **Aufbewahrt (Retained)**     | Der letzte Zettel bleibt am Fach hängen, damit ihn auch sieht, wer später fragt         |
+
+## Was brauche ich?
+
+- **Einen MQTT-Server.** Attraccess enthält keinen. [Mosquitto](mqtt/server-setup.md#mosquitto-mit-docker) ist kostenlos und läuft neben Attraccess.
+- **Geräte, die MQTT sprechen**, zum Beispiel Tasmota-Steckdosen, Zigbee2MQTT oder ESPHome-Platinen.
+
+Ein [Shelly](plugins/shelly/overview.md) oder ein [Matter-Gerät](plugins/matter/overview.md) braucht kein MQTT.
+
+## Der Weg zum ersten Gerät
+
+```mermaid
+flowchart LR
+  accTitle: Vom MQTT-Server zum ersten Flow
+  server[MQTT-Server<br/>verbinden] --> join[Steckdose damit<br/>verbinden] --> device[Gerät<br/>hinzufügen] --> flow[Flow<br/>bauen]
+```
+
+1. [Verbinden Sie den MQTT-Server](mqtt/server-setup.md).
+2. Tragen Sie denselben Server in den Einstellungen der Steckdose oder des Sensors ein.
+3. [Fügen Sie das MQTT-Gerät hinzu](devices/mqtt-devices.md). Viele Geräte findet Attraccess von selbst.
+4. [Verwenden Sie es in einem Flow](mqtt/examples.md), zum Beispiel um eine Maschine mit einer Sitzung einzuschalten.
+
+Topics schreiben Sie nur einmal auf, im Gerät. Flows sagen nur noch „Laser-Steckdose einschalten“.
 
 > [!WARNING]
 > MQTT und Flows sind keine Sicherheitsfunktion. Not-Halt, Türverriegelungen und anderer Schutz für Menschen gehören in die Maschine selbst.
 
-## Wie es in Attraccess funktioniert
-
-1. Sie verbinden Attraccess mit einem MQTT-Broker (siehe [Server einrichten](mqtt/server-setup.md)).
-2. Sie legen ein [MQTT-Gerät](devices/mqtt-devices.md) an und sagen Attraccess, welche Topics es nutzt: **Zustände** (die letzte Nachricht ist der aktuelle Wert), **Ereignisse** (jede Nachricht zählt) und **Aktionen** (Attraccess sendet eine Nachricht). Bei vielen Geräten [findet Attraccess das selbst heraus](devices/mqtt-devices.md#geräte-suchen).
-3. [Flows](flows/overview.md) verwenden das Gerät mit den sechs [Geräteknoten](flows/device-nodes.md): starten, wenn sich ein Wert ändert, einen Wert lesen, warten oder eine Aktion ausführen.
-
-Topics und Nachrichten stehen so nur an einer Stelle, im Gerät. Flows wählen nur noch das Gerät und zum Beispiel „Einschalten“.
-
-> [!NOTE]
-> Attraccess enthält keinen integrierten MQTT-Broker. Sie müssen einen separaten Broker wie Mosquitto, RabbitMQ oder HiveMQ betreiben.
-
-## Erste Schritte
-
-1. Richten Sie einen MQTT-Broker ein (oder verwenden Sie einen vorhandenen)
-2. [Verbinden Sie Attraccess mit dem Broker](mqtt/server-setup.md)
-3. Verbinden Sie Ihre Maschinen und Sensoren mit demselben Broker
-4. Legen Sie die Geräte unter **Geräte** → **Alle Geräte** an und testen Sie sie dort
-5. Verwenden Sie sie in Flows, siehe die [Beispiele](mqtt/examples.md)
-
-> [!TIP]
-> Verbinden Sie für einen Pilotbetrieb eine Maschinensteuerung oder ein Relais mit Ihrem MQTT-Broker und erstellen Sie einen Flow, der die Maschine während einer autorisierten Nutzungssitzung freigibt.
-
-## Siehe auch
-
-- [Systemwarnungen](settings/system-alerts.md) -- Hinweis an die Verantwortlichen, wenn ein Broker 5 Minuten lang unerreichbar bleibt
-- [Server einrichten](mqtt/server-setup.md) -- Attraccess mit einem MQTT-Broker verbinden
-- [Beispiele](mqtt/examples.md) -- Praktische MQTT-Integrationsbeispiele
-- [MQTT-Geräte](devices/mqtt-devices.md) -- Alle Einstellungen eines MQTT-Geräts
-- [Flows & Automatisierung](flows/overview.md) -- Automatisierungs-Workflows erstellen
-- [Geräteknoten](flows/device-nodes.md) -- Geräte in Flows verwenden
+Ist der MQTT-Server 5 Minuten lang nicht erreichbar, erhalten die Verantwortlichen eine [Systemwarnung](settings/system-alerts.md).

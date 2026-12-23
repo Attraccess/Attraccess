@@ -1,170 +1,124 @@
 # MQTT Server Setup
 
-<!-- llms-description: How to add and test an MQTT broker connection in Attraccess, including common brokers, multiple servers and connection status. -->
+<!-- llms-description: How to connect Attraccess to an MQTT server and test the connection, what its status means, and how to run Mosquitto or use RabbitMQ. -->
 
-This guide explains how to connect Attraccess to an MQTT broker so you can use MQTT devices in Attraccess and in your flows.
+Connect Attraccess to your MQTT server once, then add as many [MQTT devices](devices/mqtt-devices.md) as you like. New to MQTT? Read [what MQTT is](devices/mqtt/overview.md) first. No MQTT server yet? [Start Mosquitto](#mosquitto-with-docker).
 
-## Prerequisites
-
-Before you begin, you need:
-
-- A running MQTT broker (see [Common Brokers](#common-brokers) below)
-- The broker's hostname, port, and credentials
-- Administrator permissions in Attraccess
+You need the permission **Update Resources** (`resources.update`).
 
 ## Adding an MQTT Server
 
-1. Open the **Devices** group in the sidebar
-2. Click on **MQTT Servers**
-3. Click **Add New Server**. A three-step wizard opens:
-   1. **Address**: name, host, port and whether to use TLS. With TLS on you can also set the CA certificate, a certificate hostname and, for a trusted network only, skip the certificate check.
-   2. **Login**: username and password if the broker needs them. Under **Advanced** you find the client ID and the default QoS and retain settings.
-   3. **Test & save**: Attraccess tests the connection on its own as soon as you arrive. **Test again** repeats it. **Save** is the main button when the test passed. When it failed, **Save anyway** stays available, because the broker may only be reachable later.
+![The first step of the wizard with name, host and port of the MQTT server](../../../_media/app/en/mqtt-server-new.webp)
 
-| Field        | Description                               | Example                          |
-| ------------ | ----------------------------------------- | -------------------------------- |
-| **Name**     | A descriptive name for this connection    | `Production Broker`              |
-| **Host**     | Hostname or IP address of the MQTT broker | `mqtt.example.com`               |
-| **Port**     | A whole number from 1 to 65535            | `1883` (default) or `8883` (TLS) |
-| **Username** | Login username (if required)              | `attraccess`                     |
-| **Password** | Login password (if required)              |                                  |
-| **Use TLS**  | Enable encrypted connection               | Recommended for production       |
+1. Open **Devices** → **MQTT Servers** and press **Add New Server**.
+2. **Address**: enter a name, the host and the port. The port is usually `1883`, or `8883` with **Use TLS/SSL**, the encrypted connection.
+3. **Login**: enter the username and password if the server asks for them.
+4. **Test & save**: Attraccess tests the connection at once. Press **Save**. If the test failed, **Save anyway** still works, for example when the server is not running yet.
 
-Step 1 checks the name, host and port before you can continue. Username, password and client ID must not contain control characters such as line breaks. After saving, Attraccess opens the new server's page.
+The server alone does nothing yet. Next, [add an MQTT device](devices/mqtt-devices.md).
 
-<!-- TODO: Screenshot of the Add MQTT Server wizard -->
+> [!WARNING]
+> **Give every connection its own client ID.** If the field **Client ID** under **Advanced** (in the step **Login**) is empty, Attraccess always uses `attraccess-client`. An MQTT server allows each ID only once and throws the older connection out, so the two connect and disconnect in turns. Enter a different ID, for example `attraccess-lab`, when a second Attraccess uses the same MQTT server or when you add the same server twice.
 
-## Editing a Server
+## Test the connection
 
-Select a server in the list to edit it. The page groups the settings in cards: **Connection**, **Login** and, with TLS on, **TLS**. **Advanced**, the **SCADA feed** and the **Message explorer** are collapsed sections below them. The header shows the live [connection status](#connection-status) next to the name, with **Test connection** and **Save**. After saving you return to the server list.
+**Test connection** checks what is in the form, saved or not. It changes nothing and does not disturb the running connection.
 
-A saved password is never shown. Leave the field empty to keep it, type a new one to replace it, or tick **Clear saved password** to remove it.
+```mermaid
+flowchart LR
+  accTitle: What the connection test checks one after the other
+  dns[DNS<br/>is the name known?] --> tcp[TCP<br/>does the port answer?]
+  tcp --> tls[TLS<br/>is the certificate valid?]
+  tls --> login[Login<br/>is the password right?]
+```
 
-## Client ID
+The step that failed tells you where to look:
 
-A broker keeps only one connection per client ID. Under **Advanced** you choose which ID each running Attraccess server (API instance) uses:
+| Step      | What to check                                                                |
+| --------- | ---------------------------------------------------------------------------- |
+| **DNS**   | The host name is spelled correctly. Try the IP address                       |
+| **TCP**   | The MQTT server runs, the port is right and no firewall blocks it            |
+| **TLS**   | The certificate. Without TLS on the server, turn **Use TLS/SSL** off         |
+| **Login** | Username and password, and whether the server only allows certain client IDs |
 
-| Option                      | Client ID                                                                                                                     |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| **Automatic** (default)     | A random ID per server, new at each start, such as `attraccess-3f9c1a7b2e04`                                                  |
-| **Same ID for all servers** | Exactly the ID you enter. Only one server can be connected at a time, so use it only with a single API instance               |
-| **Own ID for each server**  | The ID you list for each server name. The form offers the servers running now. A server without an entry uses an automatic ID |
-| **ID plus server name**     | The ID you enter with the server name before or after it, such as `workshop-api-1`. The form shows a preview                  |
+If you changed the address or TLS settings, type the password again to test: the saved one is never sent to another address. A server that only allows certain client IDs can refuse the test although the connection works: the test uses your client ID plus `-test-` and a random part.
 
-Choose one of the last three when the broker only admits certain client IDs. The server name is [`ATTRACCESS_INSTANCE_NAME`](installation/environment-variables.md), or the host name and port without it. For the last two options, give every server a name that differs from the others and stays the same after a restart.
+## Connection Status
 
-## Testing the Connection
+| Status          | Meaning                                                                       |
+| --------------- | ----------------------------------------------------------------------------- |
+| **Connected**   | All is well                                                                   |
+| **Connecting…** | Attraccess is trying to connect                                               |
+| **Error**       | The last attempt failed. The reason is shown below it                         |
+| **Not in use**  | Nothing uses this server at the moment, so there is no connection. No problem |
+| **Unknown**     | The status could not be loaded. It is tried again by itself                   |
 
-**Test connection** checks the settings step by step, whether or not they are saved:
+If a server stays disconnected for 5 minutes, everyone with **Update Resources** gets a [system alert](settings/system-alerts.md).
 
-| Step      | What it checks                                  |
-| --------- | ----------------------------------------------- |
-| **DNS**   | The host name resolves to an address            |
-| **TCP**   | The port accepts a connection                   |
-| **TLS**   | The certificate and handshake, only with TLS on |
-| **Login** | The broker accepts the username and password    |
+## Change or delete a server
 
-A failed test names the step that failed and shows the error, such as `ECONNREFUSED` or a certificate problem. The steps after it show as not run. The test uses the values in the form, not the saved ones. On the edit page, a test without a typed password uses the saved one, but only sends it to the saved host and port with the saved TLS settings. After changing those, type the password to test. Changing the form after a test marks the result as outdated. A test changes nothing and does not disturb the server's running connection.
+Select the server in the list. The page has the same settings, plus the [SCADA feed](devices/mqtt/sparkplug-b.md), the [Message explorer](devices/mqtt/message-explorer.md) and, with its plugin, [RabbitMQ](plugins/rabbitmq/overview.md).
 
-> [!NOTE]
-> If the test fails, check that the hostname, port and credentials are correct and that your firewall allows traffic on the MQTT port.
+- **Password**: a saved password is never shown. Leave the field empty to keep it, or tick **Clear saved password** to remove it.
+- **Advanced**: client ID and the defaults for QoS (how carefully a message is delivered) and retain. Leave QoS and retain as they are unless your device asks for something else.
+- **Delete** is refused while devices use the server. Attraccess lists them.
 
-> [!NOTE]
-> A broker that only accepts certain client IDs can refuse the test even though the server works. The test connects with the client ID this server uses plus a `-test-` suffix and a random part, so that it never takes over the server's real connection. Allow that pattern on the broker, or ignore the login result.
+With TLS you can add your own CA certificate and a certificate host name. Skip the certificate check only in a network you trust: the connection can then be read by somebody in between.
 
-> [!TIP]
-> The server alone does nothing yet. Next, [add an MQTT device](devices/mqtt-devices.md) for what is connected to it.
+## Which MQTT server?
 
-## Common Brokers
-
-Here are some popular MQTT brokers you can use with Attraccess:
-
-| Broker        | Description                                                 | Default Port |
-| ------------- | ----------------------------------------------------------- | ------------ |
-| **Mosquitto** | Lightweight, open-source broker. Easy to set up with Docker | `1883`       |
-| **RabbitMQ**  | Full-featured message broker with MQTT plugin               | `1883`       |
-| **HiveMQ**    | Enterprise MQTT broker with a free community edition        | `1883`       |
+| Server        | Good for                                                                             |
+| ------------- | ------------------------------------------------------------------------------------ |
+| **Mosquitto** | Most workshops: small, free, and everything in Attraccess works with it              |
+| **RabbitMQ**  | Those who already run it. [Some things work differently](#rabbitmq-with-mqtt-plugin) |
+| **HiveMQ**    | Large companies                                                                      |
 
 ### Mosquitto with Docker
 
-The easiest way to run an MQTT broker is with Mosquitto in Docker:
+1. Create the file `mosquitto/mosquitto.conf`:
 
-```yaml
-services:
-  mosquitto:
-    image: eclipse-mosquitto:2
-    ports:
-      - '1883:1883'
-    volumes:
-      - mosquitto-data:/mosquitto/data
-      - mosquitto-config:/mosquitto/config
+   ```ini
+   listener 1883
+   password_file /mosquitto/config/passwords
+   persistence true
+   persistence_location /mosquitto/data/
+   ```
 
-volumes:
-  mosquitto-data:
-  mosquitto-config:
-```
+2. Add Mosquitto to your `docker-compose.yml`, for example the one of Attraccess:
 
-> [!TIP]
-> If you are already running Attraccess with Docker Compose, you can add the Mosquitto service to the same `docker-compose.yml` file.
+   ```yaml
+   services:
+     mosquitto:
+       image: eclipse-mosquitto:2
+       restart: unless-stopped
+       ports:
+         - '1883:1883'
+       volumes:
+         - ./mosquitto:/mosquitto/config
+         - mosquitto-data:/mosquitto/data
+
+   volumes:
+     mosquitto-data:
+   ```
+
+3. Create a user and choose a password, then start it:
+
+   ```bash
+   docker compose run --rm mosquitto mosquitto_passwd -c -b /mosquitto/config/passwords attraccess <password>
+   docker compose up -d mosquitto
+   ```
+
+4. In Attraccess, use the IP address of the computer as host, port `1883`, and this user. In the same `docker-compose.yml`, the host is `mosquitto`.
 
 ### RabbitMQ with MQTT Plugin
 
-If you already use RabbitMQ, enable the MQTT plugin:
+Switch on MQTT in RabbitMQ. It then listens on port `1883`:
 
 ```bash
 rabbitmq-plugins enable rabbitmq_mqtt
 ```
 
-RabbitMQ then accepts MQTT connections on port `1883` by default.
+> [!WARNING]
+> **RabbitMQ hands out kept (retained) messages only for an exact topic, not for a search with `+` or `#`.** This is why [Find devices](devices/mqtt-devices.md#find-devices) usually finds nothing, and why the message explorer and the suggestions in the device form show only messages that arrive from now on. Add devices with a [template](devices/mqtt-devices.md#templates) instead. Devices you have added work normally.
 
-For the [SCADA feed](devices/mqtt/sparkplug-b.md#rabbitmq-as-the-broker), also switch on the plugin's Sparkplug mode in `rabbitmq.conf` and restart RabbitMQ; otherwise `spBv1.0/...` topics arrive as `spBv1/0/...`. On a broker already in use, read the [note on AMQP routing keys](devices/mqtt/sparkplug-b.md#rabbitmq-as-the-broker) first:
-
-```ini
-mqtt.sparkplug = true
-```
-
-## Multiple Servers
-
-You can connect Attraccess to multiple MQTT brokers. This is useful when:
-
-- Different machines use different brokers
-- You have separate brokers for production and testing
-- Production areas or labs use separate networks
-
-## Connection Status
-
-The server list has a **Status** column, and the server page shows the same status next to the name. It refreshes about every 5 seconds while the page is visible, and you can sort the list by it (errors first).
-
-| Status          | Description                                                                                             |
-| --------------- | ------------------------------------------------------------------------------------------------------- |
-| **Connected**   | Attraccess is connected to the broker                                                                   |
-| **Connecting…** | Attraccess is attempting to connect or reconnect. The list shows since when it has been retrying        |
-| **Error**       | The last attempt failed. The error message is shown under the status                                    |
-| **Not in use**  | Nothing subscribes to the server right now, so Attraccess holds no connection to it. This is no problem |
-| **Unknown**     | The status could not be loaded. The next refresh tries again                                            |
-
-With several Attraccess instances the status is the worst one of them.
-
-If a broker stays disconnected for 5 minutes, the users who hold `resources.update` receive a [system alert](settings/system-alerts.md) that links to the server. It closes when Attraccess reconnects. Deleting a server or disconnecting it on purpose raises no alert.
-
-## Managing RabbitMQ from Attraccess
-
-With the **RabbitMQ plugin** installed, every MQTT server's page shows a **RabbitMQ** card: with the broker's panels when Attraccess detects a RabbitMQ management API, otherwise with the reason, **Detect again** and the management port. See [RabbitMQ](plugins/rabbitmq/overview.md) for the panels, required RabbitMQ user tags and Attraccess permissions.
-
-## Troubleshooting
-
-| Problem               | Solution                                                                    |
-| --------------------- | --------------------------------------------------------------------------- |
-| Connection refused    | Verify the host and port are correct. Check that the broker is running      |
-| Authentication failed | Double-check the username and password                                      |
-| Timeout               | Ensure the broker is reachable from the Attraccess server (check firewalls) |
-| TLS errors            | Verify your TLS configuration and certificates                              |
-
-## See Also
-
-- [Overview](devices/mqtt/overview.md) -- What is MQTT?
-- [Message Explorer](devices/mqtt/message-explorer.md) -- Watch and publish live MQTT messages
-- [Examples](devices/mqtt/examples.md) -- Practical MQTT integration examples
-- [MQTT Devices](devices/mqtt-devices.md) -- Turn topics into devices
-- [Flows & Automation](flows/overview.md) -- Create automation workflows
-- [Environment Variables](installation/environment-variables.md) -- Server configuration
+For the [SCADA feed](devices/mqtt/sparkplug-b.md#rabbitmq-as-the-broker), also set `mqtt.sparkplug = true` in `rabbitmq.conf`. On a RabbitMQ that is already in use, read the note there first.

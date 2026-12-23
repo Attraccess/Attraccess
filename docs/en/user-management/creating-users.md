@@ -1,52 +1,86 @@
 # Creating Users
 
-<!-- llms-description: The ways users get an account: self-registration, SSO registration, project invitations and creation by an administrator, and what an account can reach before its email is verified. -->
+<!-- llms-description: The four ways to get an account (invitation, CSV import, self-registration, single sign-on), and what an account can do before its email address is confirmed. -->
 
-There are several ways to create new users in Attraccess.
+There are four ways to get an account. For a few people, invite them one by one. For a whole class, import a list. In an open workshop, let people register themselves. If your organization has its own sign-in service, use that. You can use all of them side by side.
 
-## Self-Registration
+```mermaid
+flowchart TD
+  accTitle: Four ways to get an account
+  A["You invite one person"] --> K["Account with the role User"]
+  B["You import a CSV list"] --> K
+  C["Person registers on the sign-in page"] --> K
+  D["Person signs in with SSO"] --> K
+  K --> R["You add more roles if needed"]
+```
 
-Users can register themselves on the login page:
+Every new account gets the role **User**: it can sign in and see machines, but not manage anything. For more, [give the person a role](user-management/permissions.md#give-a-user-a-role).
 
-1. Open the Attraccess login page
-2. Click **Register**
-3. Enter username, email and password, and optionally your first and last name
-4. Confirm the email address via the link sent
+## Invite One Person
 
-Self-registration is open by default: the signup domain whitelist (**Settings** > **Security** > **Allowed signup domains**) is `*`. Remove `*` and list your domains to restrict it, or leave the list empty to disable self-registration. See [Default registration and visibility policy](setup/first-time-setup.md#default-registration-and-visibility-policy).
+You need the permission **Create Users**, and [email](setup/smtp-email.md) must be set up.
 
-After registration, the user gets the default `user` role. It holds only **Read Resources**, and what that shows depends on [Machine List Visibility](settings/overview.md#machine-list-visibility): on fresh installations a new account sees only the machines that allow or require supervised use until it is introduced. An administrator must assign [permissions](user-management/permissions.md) for the user to access advanced features.
+![Invitation dialog with username, name and email filled in](../../_media/app/en/users-invite.webp)
 
-### What an account can reach before its email is verified
+1. Open **Users** in the sidebar.
+2. Click **Invite user**.
+3. Enter the username and the email address. First and last name are optional.
+4. Click **Invite**.
 
-- **Password sign-in and passkey sign-in refuse an account whose email address is not verified.** A self-registered account that has not clicked its link gets no session, so it sees no machines and no data. It can only use the sign-in page's flows that need no account session: verify the email, resend the verification email, change the unverified email address (with its password, not while two-factor authentication is enabled), and reset the password.
-- **SSO accounts can be unverified.** When the identity provider reports `email_verified=false` and the email address is not yet taken, the first sign-in still creates the account with an unverified email and signs it in. It has the default `user` role like any other account, plus any roles your [permission mapping](user-management/sso-overview.md#permission-mapping) grants: with **Everyone with Read Resources** it sees all machines, with **Only people introduced to a machine** only the machines that allow or require supervised use until it is introduced.
-- **Changing the email address clears the verified flag, but existing sessions, API tokens and MCP tokens keep working.** This applies to a change by the user and by an administrator. Password and passkey sign-in is refused again on the next sign-in until the new address is verified; SSO sign-in is not affected.
+The person gets an email with a link and chooses a password there. That also confirms the email address.
 
-These rules describe the current behaviour; they are not changed by the machine list visibility setting.
+## Invite Many People from a CSV File
 
-## SSO Registration
+![CSV import with the columns of the file assigned to the fields](../../_media/app/en/users-invite-csv.webp)
 
-If an [SSO provider](user-management/sso-overview.md) is configured, users can log in via the SSO provider. An account is automatically created on first login. First and last name come from the identity provider (see [SSO OIDC](user-management/sso-oidc.md#names)) and are updated on every login.
+1. Click **Invite user** and open the tab **CSV import**.
+2. Click **Select file**. The first line of the file must contain the column names.
+3. Choose which column holds the email address and which the username. Both are required.
+4. Optional: choose the columns for first name, last name and role.
+5. Check the preview and click **Invite**.
 
-## Project Invitations
+If a row has a mistake, for example a username that is taken, nobody is invited and a table shows the rows and reasons. Correct the file, or click **Invite skipping failed rows**.
 
-Users can be invited to Attraccess via [project invitations](projects/team-management.md). They receive an email with an invitation link.
+The **role column** holds the key of a role, for example `resource-manager` (see [Roles](user-management/permissions.md#roles-that-come-with-attraccess)). You need the permission **Manage User Roles** for it, and you can only give roles whose permissions you have yourself.
 
-## Names
+## Let People Register Themselves
 
-First and last name are optional everywhere an account is created: self-registration, first-time setup, single invitations, CSV invitations and creation by an administrator. Where a name is set, Attraccess shows "First Last" instead of the username (for example in lists, search, emails, notifications and on the reader); the username appears as secondary text where there is room. Without a name, the username is shown as before. Each name has at most 100 characters; blank values are stored as not set. Users change their own name under **My Account**, administrators under **Users** > the user > **Profile**.
+![Registration form on the sign-in page](../../_media/app/en/users-register.webp)
 
-## CSV Invitations
+1. The person opens the sign-in page and clicks **Create an account**.
+2. They fill in the form and click **Create account**.
+3. They click the link in the confirmation email. Until then they cannot sign in.
 
-When you invite users from a CSV file, map the columns for username, email and, optionally, **first name** and **last name** in the field mapping. The preview shows the mapped names. Rows without a name column value create users without a name.
+You decide who may register, under **Settings** > **Security** > **Allowed signup domains**:
 
-## Creating Users as Administrator
+![Setting for the allowed signup domains](../../_media/app/en/users-signup-domains.webp)
 
-As an administrator with the **Manage Users** permission, you can manage users in the [User Management](user-management/overview.md) section.
+| List                | Who can register                                   |
+| ------------------- | -------------------------------------------------- |
+| `*` (default)       | Anyone, with any email address                     |
+| One or more domains | Only people with an email address at one of them   |
+| Empty               | Nobody. Invitations and single sign-on still work. |
+
+## Accounts from Single Sign-On
+
+With [single sign-on](user-management/sso-overview.md), the account is created when the person signs in for the first time. The name comes from your organization's sign-in service and is updated at every sign-in.
+
+## Usernames, Names and Passwords
+
+- **Username:** 3 to 32 letters, digits, underscores, hyphens and dots.
+- **First and last name:** optional, at most 100 characters each. Attraccess shows the name instead of the username wherever there is one.
+- **Password:** at least 12 characters, not easy to guess, not known from a data leak and not similar to the username or email address. You can change these rules under **Settings** > **Security**.
+
+If your license limits the number of users, you cannot invite anyone once the limit is reached.
+
+## What an Account Can Reach Before Its Email Is Verified
+
+- **Registered with a password:** nothing. The person can only confirm the address, ask for a new email, correct the address or reset the password.
+- **Created through single sign-on:** the account works right away, even if the sign-in service reports the address as unconfirmed.
+- **Address changed later:** sign-in with password or passkey is refused until the new address is confirmed. Open sessions, API tokens and single sign-on keep working.
 
 ## See Also
 
-- [Permissions](user-management/permissions.md)
-- [SSO Overview](user-management/sso-overview.md)
-- [First-Time Setup](setup/first-time-setup.md)
+- [User Management](user-management/overview.md)
+- [Roles and Permissions](user-management/permissions.md)
+- [Default registration and visibility policy](setup/first-time-setup.md#default-registration-and-visibility-policy)

@@ -1,74 +1,63 @@
-# Email / SMTP Configuration
+# Email
 
-<!-- llms-description: Configure the SMTP email server Attraccess uses for verification, password resets and invitations, with provider examples and Mailpit testing. -->
+<!-- llms-description: Connect Attraccess to your mail server, with values for Gmail, Outlook 365, Mailgun and SendGrid, a local test server and help when sending fails. -->
 
-Attraccess needs an email server (SMTP) to send emails – for example, for account verification, password resets and invitations.
+Attraccess sends confirmations, invitations, password resets and notifications by email. For this it needs a mail account to send from.
 
-## Configure Settings
+![Email settings with mail server, port, username and sender](../../_media/app/en/email-settings.webp)
 
-Navigate to **Settings** in the sidebar and open the **Email** section.
+## Connect Your Mail Server
 
-### SMTP Server
+You need the permission **Manage System Settings**.
 
-| Field        | Description            | Example                |
-| ------------ | ---------------------- | ---------------------- |
-| **Service**  | `SMTP` or `Outlook365` | `SMTP`                 |
-| **Host**     | SMTP server hostname   | `smtp.gmail.com`       |
-| **Port**     | SMTP port              | `587`                  |
-| **Secure**   | Enable TLS             | `true`                 |
-| **User**     | Login name             | `user@example.com`     |
-| **Password** | SMTP password          |                        |
-| **From**     | Sender address         | `no-reply@example.com` |
+1. Open **Settings** > **Email**.
+2. Under **Service**, choose **SMTP**, or **Outlook 365** if your email is at Microsoft.
+3. Enter **Host** and **Port** from the table below or from your provider.
+4. Turn on **Use TLS** only for port 465.
+5. Enter **Username** and **Password** if your server needs them.
+6. Enter the **From address**: people see it as the sender.
+7. Save. Attraccess sends a test message to the From address and only saves if that works.
 
-### Microsoft Outlook 365
+| Provider    | Host                                      | Port | Use TLS |
+| ----------- | ----------------------------------------- | ---- | ------- |
+| Gmail       | `smtp.gmail.com`                          | 587  | Off     |
+| Outlook 365 | filled in when you choose **Outlook 365** |      |         |
+| Mailgun     | `smtp.mailgun.org`                        | 587  | Off     |
+| SendGrid    | `smtp.sendgrid.net`                       | 587  | Off     |
 
-Select `Outlook365` as the service. Host, port and secure are set automatically:
-
-- Host: `smtp.office365.com`
-- Port: `587`
-
-You only need to provide user, password and sender address.
-
-## Common SMTP Providers
-
-| Provider          | Host                 | Port  | Secure |
-| ----------------- | -------------------- | ----- | ------ |
-| Gmail             | `smtp.gmail.com`     | `587` | Yes    |
-| Outlook/Office365 | `smtp.office365.com` | `587` | Yes    |
-| Mailgun           | `smtp.mailgun.org`   | `587` | Yes    |
-| SendGrid          | `smtp.sendgrid.net`  | `587` | Yes    |
+On port 587 the connection is encrypted as well: it starts unencrypted and switches over.
 
 > [!TIP]
-> With Gmail, you may need to create an **App Password** if two-factor authentication is enabled.
+> Gmail needs an **app password** instead of your normal one if you use two-step verification there.
 
-## Local Testing with Mailpit
+The password is never shown again. Leave the field empty to keep the stored one.
 
-For testing, you can use [Mailpit](https://github.com/axllent/mailpit) as a local email server:
+## When Sending Fails
+
+If emails fail repeatedly, everyone with **Manage System Settings** gets a [system alert](settings/system-alerts.md) in the app. It goes away after the next successful email or when you save the settings again.
+
+| Message                         | What to check                                               |
+| ------------------------------- | ----------------------------------------------------------- |
+| Could not connect, or timed out | Host, port and the firewall of your server                  |
+| DNS lookup failed               | The spelling of the host                                    |
+| TLS/SSL error                   | **Use TLS**: on for port 465, off for port 587              |
+| Authentication failed           | Username and password, or whether an app password is needed |
+
+## Try It Out without Real Emails
+
+[Mailpit](https://github.com/axllent/mailpit) catches all emails and shows them in the browser. Add it to your `docker-compose.yml`:
 
 ```yaml
 services:
   mailpit:
     image: axllent/mailpit
     ports:
-      - '1025:1025' # SMTP
-      - '8025:8025' # Web interface
+      - '8025:8025'
 ```
 
-Then use these SMTP settings:
-
-- Host: `mailpit`
-- Port: `1025`
-- Secure: `false`
-- No user/password needed
-
-The web interface at `http://your-server:8025` shows all sent emails.
-
-## When Sending Fails
-
-If Attraccess repeatedly cannot reach or log in to the SMTP server, the users who hold `system.settings.manage` receive a [system alert](settings/system-alerts.md) as a push and in-app notification (not by email). It closes after the next successful send or when you save the SMTP settings.
+Enter host `mailpit` and port `1025`, with **Use TLS** off and no username or password. You find the emails at `http://your-server:8025`.
 
 ## See Also
 
-- [First-Time Setup](setup/first-time-setup.md)
-- [Email Templates](setup/email-templates.md)
-- [Settings](settings/overview.md)
+- [Email Templates](setup/email-templates.md): change the texts
+- [Setup Wizard](setup/first-time-setup.md)

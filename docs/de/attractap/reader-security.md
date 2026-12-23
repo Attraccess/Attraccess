@@ -1,254 +1,203 @@
-# Reader-Sicherheit (Secure-Boot-Schlüssel)
+# Reader-Sicherheit
 
-<!-- llms-description: Wie Attractap-Touch-V2-Reader über das Netzwerk gesichert werden, damit sie nur mit Ihren Schlüsseln signierte Firmware akzeptieren, samt Schlüssel-Backup und Grenzen des Schutzes. -->
+<!-- llms-description: Für wen sich das Sichern eines Attractap-Readers mit Secure Boot lohnt und für wen nicht, welche Nachteile es hat, und wie Sie Schlüssel erstellen und einen Reader sichern. -->
 
-Attractap-Touch-V2-Reader können **gesichert** werden: Danach akzeptieren sie nur noch Firmware, die
-von _Ihrer_ Installation signiert ist, und ihr Flash und ihr Einstellungsspeicher sind verschlüsselt.
-Diese Seite beschreibt die Schlüssel, die Ihre Installation dafür braucht, wie Sie einen Reader über das
-Netzwerk sicherst und wogegen ein gesicherter Reader schützt und wogegen nicht.
+Ein Reader hängt offen neben der Maschine oder sogar draußen an der Tür. Wer lange genug mit ihm allein ist, kann ihn öffnen und eigene Software aufspielen. **Sichern** verhindert genau das: Ein gesicherter Reader startet nur Software von Ihrem eigenen Attraccess-Server.
 
-> **Verfügbarkeit:** Die Schaltfläche **Diesen Reader sichern** erscheint nur bei Reader-Varianten, deren
-> sichere Firmware auf echter Hardware geprüft ist. Bis dahin ist sie ausgeblendet und die Reader bleiben,
-> wie sie sind; die Schlüssel können Sie schon jetzt erstellen und sichern.
+**Die meisten Werkstätten brauchen das nicht.** Es ist für Türen und Maschinen gedacht, bei denen ein Einbruch großen Schaden anrichten würde. Und es hat seinen Preis: Es gilt für immer, und Sie müssen über Jahre auf die Schlüssel aufpassen.
 
-## Identität und Sicherheitsstatus des Readers
+## Brauche ich das?
 
-Die Identität eines Readers ist der P-256-Schlüssel, den er selbst erzeugt und dem Ihre Installation
-vertraut, sobald ein Admin ihn [gekoppelt](attractap/pairing.md) hat. Auf einem Reader mit sicherer
-Firmware schützen Flash-Verschlüsselung und NVS-Verschlüsselung diesen Schlüssel.
+Mit einem manipulierten **normalen** Reader könnte jemand:
 
-Ein sicherer Reader meldet bei jeder Verbindung seine Sicherheitseinstellungen (eFuses), und der Tab
-**Kopplung** im Reader-Editor zeigt **Gesichert** oder **Nicht gesichert** samt den Einstellungen, die
-nicht passen (siehe [Sichere Reader](attractap/pairing.md#sichere-reader)). Für **Gesichert** braucht der Server außerdem die Fingerabdrücke der Secure-Boot-Schlüssel des Readers,
-die er beim Sichern des Readers speichert (siehe [Einen Reader sichern](#einen-reader-sichern)). Ein
-Reader mit sicherer Firmware ohne diese Fingerabdrücke, zum Beispiel ein Reader aus dem Gerätelabor,
-zeigt **Nicht gesichert**.
+- Ihr WLAN-Passwort und den Schlüssel auslesen, mit dem sich der Reader anmeldet
+- eine Maschine starten oder eine Tür öffnen, die zu diesem Reader gehört, im Namen der Person, die gerade ihre Karte vorhält
+- Karten kopieren, die an diesem Reader registriert oder gelöscht werden
 
-Reader-Liste und Reader-Editor zeigen diese Chips:
+Ein **gesicherter** Reader verhindert das alles.
 
-| Chip                                      | Bedeutung                                                                                                                                                |
-| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Gesichert**                             | Der letzte Sicherheitsbericht passte zum sicheren Release-Profil und zu den Secure-Boot-Schlüsseln, die diese Installation gespeichert hat.              |
-| **Laborschlüssel (nicht gesichert)**      | Der Reader läuft mit einem Gerätelabor-Build, signiert mit den öffentlichen Laborschlüsseln. Jeder kann Firmware dafür signieren; er wird nie gesichert. |
-| Sicherungsschritt (z. B. **Übertragung**) | Für diesen Reader läuft gerade **Diesen Reader sichern**.                                                                                                |
+Auch ein manipulierter Reader kann keine sichere Karte kopieren, die nur zum Anmelden benutzt wird. Und er erreicht nie Maschinen, die nicht zu ihm gehören.
 
-Öffnen Sie **Einstellungen → Reader-Sicherheit** (Berechtigung `system.settings.manage`).
+```mermaid
+flowchart TD
+  accTitle: Soll ich diesen Reader sichern
+  harm{Würde ein Einbruch an dieser Tür oder Maschine großen Schaden anrichten?} -- Nein --> normal[Normaler Reader genügt]
+  harm -- Ja --> seen{Kann jemand unbemerkt am Reader arbeiten?}
+  seen -- Nein --> normal
+  seen -- Ja --> keys{Passt jemand über Jahre auf die Schlüssel auf?}
+  keys -- Ja --> secure[Reader sichern]
+  keys -- Nein --> move[Besser: Reader dorthin hängen, wo man ihn sieht]
+```
+
+| Ihre Situation                                                                           | Unser Rat                                                                                                                                                                                           |
+| ---------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Makerspace, Schule oder Verein, wo man sich kennt und die Reader in der Werkstatt hängen | **Nicht sichern.** Aufwand und Risiko sind größer als der Nutzen.                                                                                                                                   |
+| Reader draußen oder in einem leeren Flur, an der Tür zu teurer Ausstattung               | **Überlegen.** Prüfen Sie zuerst, ob der Reader woanders hängen kann.                                                                                                                               |
+| Gefahrstoffe, ein Serverraum oder Vorschriften, die Schutz gegen Manipulation verlangen  | **Sichern.** Schützen Sie auch die Tür, das Schloss und seine Kabel: Dafür bewirkt ein gesicherter Reader nichts.                                                                                   |
+| Sie sorgen sich nur, dass Karten beim Registrieren kopiert werden                        | **Nicht sichern.** Erlauben Sie das [Registrieren nur an einem Reader, den Sie im Blick haben](attractap/rfid-cards.md#welche-reader-karten-registrieren-und-zurücksetzen-dürfen), etwa am Empfang. |
+
+**Das handeln Sie sich ein:**
+
+- **Es gibt kein Zurück.** Ein gesicherter Reader bleibt gesichert und gehört für immer zu Ihrer Installation. Sie können ihn nicht weiterverkaufen oder verleihen.
+- **Sie dürfen die Schlüssel nicht verlieren.** Ohne sie bekommt der Reader nie wieder ein Update.
+- **Reparieren wird schwerer.** Die Firmware lässt sich nicht mehr per USB aufspielen.
+- **Es kann schiefgehen.** Fällt beim Sichern im falschen Moment der Strom aus, ist der Reader unter Umständen für immer kaputt.
+
+**Nicht jeder Reader lässt sich sichern.** Öffnen Sie seine Einstellungen und den Tab **Kopplung**: Fehlt dort die Schaltfläche **Diesen Reader sichern**, kann diese Version von Attraccess ihn nicht sichern.
+
+Mehr dazu, wie viel Schutz angemessen ist: [Wie viel Sicherheit brauche ich?](best-practices/security.md)
+
+## So funktioniert es
+
+```mermaid
+flowchart LR
+  accTitle: Was Secure Boot bedeutet
+  own[Update von Ihrem Server, mit Ihrem Siegel] --> check{Reader prüft das Siegel}
+  foreign[Andere Software, ohne Ihr Siegel] --> check
+  check -- Richtiges Siegel --> run[Reader startet]
+  check -- Kein oder falsches Siegel --> stop[Reader startet sie nicht]
+```
+
+Das „Siegel“ ist eine digitale Signatur. Ihr Server erstellt sie mit dem **Signaturschlüssel**; das passende Schloss dazu ist im Reader **für immer** eingebrannt. Außerdem ist alles verschlüsselt, was auf einem gesicherten Reader gespeichert ist.
+
+> [!WARNING]
+> **Das Sichern lässt sich nicht rückgängig machen.** Verlieren Sie später alle Schlüssel, bekommt der Reader nie wieder ein Update. Lesen Sie diese Seite zu Ende, bevor Sie anfangen.
+
+Verschlüsselt mit dem Server spricht jeder [gekoppelte](attractap/pairing.md) Reader, ob gesichert oder nicht.
 
 ## Die zwei Schlüssel
 
-| Schlüssel                       | Zweck                                                                                                                                                                                                                |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Signaturschlüssel**           | Signiert die Firmware, die Ihre Reader akzeptieren. Der Server speichert ihn verschlüsselt mit einem aus `AUTH_SESSION_SECRET` abgeleiteten Schlüssel.                                                               |
-| **Wiederherstellungsschlüssel** | Ein Ersatz, dem jeder gesicherte Reader ebenfalls vertraut. Sie laden ihn einmal herunter, bewahren ihn offline auf und weisen nach, dass Sie ihn haben. Dann löscht der Server seine Kopie des privaten Schlüssels. |
-
-Beide sind RSA-3072-Schlüssel. Die Seite zeigt nur ihre Fingerabdrücke.
+| Schlüssel                       | Wofür                                                                  | Wo er liegt                                                         |
+| ------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| **Signaturschlüssel**           | Versiegelt die Updates für Ihre Reader                                 | Auf Ihrem Server und in dem Backup, das Sie herunterladen           |
+| **Wiederherstellungsschlüssel** | Der Ersatz. Auch ihm vertraut jeder gesicherte Reader, für den Notfall | **Nur bei Ihnen.** Der Server löscht seine Kopie nach einer Prüfung |
 
 ## Einrichten
 
-1. Klicken Sie auf **Schlüssel erstellen**. Der Status lautet _Schlüssel erstellt, Prüfung des Wiederherstellungsschlüssels offen_.
-2. Klicken Sie auf **Wiederherstellungsschlüssel herunterladen**, wählen Sie eine Passphrase mit mindestens
-   12 Zeichen (zweimal eingeben) und bewahren Sie Datei und Passphrase sicher auf. Der Download lässt sich
-   wiederholen, bis die Prüfung bestanden ist.
-3. Klicken Sie auf **Wiederherstellungsschlüssel prüfen**, laden Sie die Datei hoch und geben Sie die Passphrase ein.
-   Passt sie, löscht der Server seine Kopie des privaten Wiederherstellungsschlüssels und der Status
-   wird **Bereit**.
+Öffnen Sie **Einstellungen** > **Reader-Sicherheit**. Sie brauchen die Berechtigung **Systemeinstellungen verwalten**.
 
-Vor Schritt 3 kann kein Reader gesichert werden. Das erzwingt der Server, nicht nur die Seite.
+![Die Schlüssel mit ihrem Status und den Schaltflächen für den Wiederherstellungsschlüssel](../../_media/app/de/attractap-security-keys.webp)
+
+1. Klicken Sie auf **Schlüssel erstellen**.
+2. Klicken Sie auf **Wiederherstellungsschlüssel herunterladen**, und wählen Sie eine Passphrase mit mindestens 12 Zeichen.
+3. Bewahren Sie Datei und Passphrase sicher auf, **nicht auf dem Server**: zum Beispiel auf einem USB-Stick im Tresor.
+4. Klicken Sie auf **Wiederherstellungsschlüssel prüfen**, wählen Sie die Datei, und geben Sie die Passphrase ein. Der Status wird **Bereit**.
+5. Klicken Sie auf **Backup des Signaturschlüssels herunterladen**, und bewahren Sie es genauso sicher auf.
+
+Bevor Schritt 4 geklappt hat, lässt sich kein Reader sichern.
 
 ## Backup
 
-- **Backup des Signaturschlüssels herunterladen** ist möglich, sobald Schlüssel existieren. Es verlangt
-  eine Passphrase mit mindestens 12 Zeichen (zweimal eingeben), genau wie beim Wiederherstellungsschlüssel.
-  Bewahren Sie Datei und Passphrase auf.
-- Sichern Sie außerdem `AUTH_SESSION_SECRET` (ohne ihn lassen sich die gespeicherten Schlüssel nicht
-  entschlüsseln), die Datenbank und die Wiederherstellungsdatei samt Passphrase.
-- Datenbank-Backups von vor der Prüfung enthalten noch den privaten Wiederherstellungsschlüssel,
-  verschlüsselt mit `AUTH_SESSION_SECRET`. Schützen Sie sie wie die Wiederherstellungsdatei.
+Bewahren Sie alles hier auf. Lagern Sie die beiden Schlüsseldateien getrennt voneinander. Jede Datei ist ohne ihre Passphrase wertlos.
 
-> **Warnung:** Der Signaturschlüssel des Servers geht verloren, wenn die Datenbank oder
-> `AUTH_SESSION_SECRET` verloren geht. Haben Sie dann weder ein Backup des Signaturschlüssels noch den
-> Wiederherstellungsschlüssel, können gesicherte Reader nie wieder aktualisiert werden.
+- den **Wiederherstellungsschlüssel** und seine Passphrase
+- das **Backup des Signaturschlüssels** und seine Passphrase
+- die **Datenbank** und **`AUTH_SESSION_SECRET`**, immer zusammen
 
-Die heruntergeladenen Dateien sind verschlüsselte PKCS#8-PEM-Dateien. `openssl` liest sie mit der
-Passphrase. `espsecure` kann verschlüsselte Schlüssel nicht lesen, entschlüssele deshalb zuerst eine
-temporäre Kopie, zum Beispiel um eine Notfall-Firmware mit dem Wiederherstellungsschlüssel zu signieren
-(Syntax von esptool 5.x; ältere Versionen nutzen `espsecure.py sign_data`):
+> [!WARNING]
+> Geht die Datenbank oder `AUTH_SESSION_SECRET` verloren, ist auch der Signaturschlüssel auf dem Server verloren. Haben Sie dann weder das Backup des Signaturschlüssels noch den Wiederherstellungsschlüssel, **können Ihre gesicherten Reader nie wieder aktualisiert werden**.
 
-```bash
-umask 077                                    # nur Sie können die unverschlüsselte Kopie lesen
-openssl pkey -in attraccess-recovery-key.pem -out /dev/shm/recovery-key-plain.pem   # fragt nach der Passphrase
-espsecure sign-data --version 2 --keyfile /dev/shm/recovery-key-plain.pem --output app-signed.bin app.bin
-rm /dev/shm/recovery-key-plain.pem           # /dev/shm liegt im Arbeitsspeicher, nichts landet auf der Platte
-```
+Sicherungen der Datenbank von **vor** der Prüfung enthalten den Wiederherstellungsschlüssel noch, verschlüsselt. Schützen Sie sie genauso gut.
 
 ## Wiederherstellen
 
-**Wiederherstellen** akzeptiert ein Backup des Signaturschlüssels oder die Wiederherstellungsdatei,
-jeweils mit Passphrase, so wie sie von dieser Seite heruntergeladen wurden (unverschlüsselte
-Schlüsseldateien und die öffentlichen Laborschlüssel werden abgelehnt). Es ist nur möglich, wenn die
-Installation keinen nutzbaren Signaturschlüssel hat (keinen, oder einen, der sich nicht mehr
-entschlüsseln lässt, weil sich `AUTH_SESSION_SECRET` geändert hat) oder kein Reader mit dem aktuellen
-gesichert ist. Existieren schon Schlüssel, ersetzt die Wiederherstellung den aktuellen
-Signaturschlüssel. Sind Reader mit einem Schlüssel gesichert, der sich nicht mehr entschlüsseln lässt,
-wird nur ein Schlüssel angenommen, dem diese Reader vertrauen (das Backup des Signaturschlüssels oder
-die Wiederherstellungsdatei).
+**Wiederherstellen** holt den Signaturschlüssel zurück, aus seinem Backup oder aus dem Wiederherstellungsschlüssel. Das geht nur, wenn der Server keinen brauchbaren Signaturschlüssel hat oder kein Reader mit dem aktuellen gesichert ist.
 
-Nach einer Wiederherstellung aus der **Wiederherstellungsdatei** wird dieser Schlüssel zum
-Signaturschlüssel (die Reader vertrauen ihm als zweitem Schlüssel) und es wird ein **neuer
-Wiederherstellungsschlüssel** erzeugt. Der Status zeigt _Wiederhergestellt, Prüfung des
-Wiederherstellungsschlüssels offen_, bis der neue Wiederherstellungsschlüssel die Prüfung bestanden hat;
-vorher kann kein weiterer Reader gesichert werden.
+- **Aus dem Backup des Signaturschlüssels:** Alles ist wie vorher.
+- **Aus dem Wiederherstellungsschlüssel:** Er wird zum neuen Signaturschlüssel, und Sie bekommen einen **neuen** Wiederherstellungsschlüssel. Laden Sie ihn herunter, und prüfen Sie ihn wie beim Einrichten; erst dann können Sie weitere Reader sichern.
 
-Eine Wiederherstellung aus einem **Backup des Signaturschlüssels** ersetzt nur den Signaturschlüssel;
-Wiederherstellungsschlüssel und sein Status bleiben unverändert. Ein Schlüssel, der bereits der
-Signaturschlüssel ist, wird abgelehnt, ebenso die Wiederherstellungsdatei, wenn sie als Backup des
-Signaturschlüssels hochgeladen wird. Hat die Installation keinen nutzbaren Wiederherstellungsschlüssel,
-wird ein neuer erzeugt, der die Prüfung bestehen muss.
-
-**Schlüssel neu erzeugen** ersetzt beide Schlüssel, Wiederherstellungsdateien und Backups der alten
-Schlüssel sind danach nutzlos. Es ist nur möglich, solange bei keinem Reader die Schlüssel dieser
-Installation eingebrannt sind.
+**Schlüssel neu erzeugen** ersetzt beide Schlüssel. Alte Backups sind danach wertlos. Das geht nur, solange kein Reader damit gesichert ist.
 
 ## Einen Reader sichern
 
-Das Sichern macht aus einem gekoppelten Reader mit der normalen (einfachen) Firmware einen gesicherten
-Reader, über das Netzwerk und ohne ihn zu öffnen. Der Reader behält seine Kopplung und seine Einstellungen.
+Name, Kopplung und Einstellungen des Readers bleiben erhalten.
 
 ### Bevor Sie anfangen
 
-Die Schaltfläche **Diesen Reader sichern** liegt im Tab **Kopplung** des Reader-Editors, im
-Sicherheitsbereich. Sie ist deaktiviert, und ein Tooltip nennt den Grund, solange nicht alles hiervon gilt:
-
-- Sie haben die Berechtigung `system.settings.manage`.
-- Die Schlüssel sind **Bereit**: Die Prüfung des Wiederherstellungsschlüssels ist bestanden (das erzwingt
-  der Server).
+- Die Schlüssel sind **Bereit**, und Sie haben [alles gesichert](#backup).
 - Der Reader ist gekoppelt und online.
-- Die Firmware des Readers unterstützt das Sichern (aktualisieren Sie sie zuerst, wenn der Tooltip das sagt).
-- Der Reader läuft mit einem Release-Build einer regulären Variante: kein Entwicklungs-, Demo-, Debug-
-  oder Labor-Build.
-- Gerade wird kein anderer Reader gesichert. Eine Installation sichert immer nur einen Reader gleichzeitig.
+- Seine Stromversorgung ist zuverlässig, und **niemand zieht den Stecker**, bis alles fertig ist.
+- Es wird gerade kein anderer Reader gesichert.
 
-Stellen Sie außerdem sicher, dass
-
-- der Reader während des ganzen Ablaufs zuverlässig mit Strom versorgt ist und niemand ihn absteckt;
-- Sie ein **Backup des Signaturschlüssels** und den **Wiederherstellungsschlüssel** samt Passphrasen haben,
-  dazu Backups der Datenbank und von `AUTH_SESSION_SECRET` (siehe [Backup](#backup)). Ohne sie lässt sich
-  ein gesicherter Reader unter Umständen nie wieder aktualisieren.
+Fehlt etwas, ist die Schaltfläche grau und nennt den Grund.
 
 ### Ablauf
 
-1. Klicken Sie auf **Diesen Reader sichern**. Eine Warnung erklärt die Risiken: die zwei kurzen Zeiträume, in
-   denen ein Stromausfall den Reader unbrauchbar machen kann, dass der Reader Strom behalten muss, dass er
-   danach nicht mehr aus dem Browser oder per USB geflasht werden kann, dass er nur noch von dieser
-   Installation signierte Updates annimmt und dass ein Umzug in eine andere Installation nicht unterstützt
-   wird. Die Warnung erinnert Sie auch an Ihre Schlüssel-Backups.
-2. Geben Sie zur Bestätigung den Namen des Readers ein.
-3. Klicken Sie auf **Vorabprüfung starten**. Der Server fordert vom Reader einen Vorabprüfungs-Bericht an und
-   zeigt das Ergebnis als Liste: Chip, Flash-Größe, Partitionstabelle, freie Schlüsselblöcke, Secure Boot
-   und Flash-Verschlüsselung noch aus, freier Speicher, Variante und Firmware-Profil. Am Reader wird
-   dabei noch nichts verändert. Schlägt eine Prüfung fehl, kann der Ablauf nicht starten.
-4. Klicken Sie auf **Starten**. Die Fortschrittsansicht aktualisiert sich etwa alle 2 Sekunden und zeigt den
-   aktuellen Schritt und den Übertragungsfortschritt in Prozent.
+1. Öffnen Sie die Einstellungen des Readers und dort den Tab **Kopplung**.
+2. Klicken Sie auf **Diesen Reader sichern**, und lesen Sie die Warnung.
+3. Geben Sie den Namen des Readers ein, und klicken Sie auf **Vorabprüfung starten**. Dabei wird nur geprüft und noch nichts geändert.
+4. Ist alles in Ordnung, klicken Sie auf **Starten**.
+5. Warten Sie auf **Gesichert**. Die Seite zeigt jeden Schritt.
 
-Der Ablauf durchläuft diese Schritte:
-
-| Schritt                    | Was passiert                                                                                                                                                                                                                                                                          |
-| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Vorabprüfung**           | Der Reader meldet seine Hardware und Sicherheitseinstellungen, der Server prüft sie.                                                                                                                                                                                                  |
-| **Übertragung**            | Der Reader lädt die sichere Firmware und den Bootloader herunter, beide von dieser Installation signiert, legt ein Backup seiner Kopplung und Einstellungen an und prüft beide Signaturen.                                                                                            |
-| **Schlüssel eingebrannt**  | Der Server hat die Fingerabdrücke von Signatur- und Wiederherstellungsschlüssel gespeichert. Der Reader schreibt sie dauerhaft in seine eFuses und meldet zurück, was er dort gelesen hat. Danach macht er die alte Firmware unstartbar, schreibt den neuen Bootloader und prüft ihn. |
-| **Bootloader geschrieben** | Der Reader hat den neuen Bootloader als geschrieben gemeldet und startet mit ihm neu.                                                                                                                                                                                                 |
-| **Verschlüsselung**        | Der neue Bootloader schaltet Secure Boot ein und verschlüsselt den Flash. Der Reader ist in diesem Schritt offline.                                                                                                                                                                   |
-| **Migration**              | Die sichere Firmware verschlüsselt den Einstellungsspeicher, stellt Kopplung und Einstellungen aus dem Backup wieder her, prüft sie, löscht das Backup und sperrt den Leseschutz der eFuses.                                                                                          |
-| **Gesichert**              | Der Reader verbindet sich wieder und sein Sicherheitsbericht besteht die Prüfung.                                                                                                                                                                                                     |
-
-Der Server speichert die Schlüssel-Fingerabdrücke, _bevor_ er den Reader anweist, sie zu schreiben, und er
-speichert die Rückmeldung des Readers, bevor er weitermacht. Meldet der Reader andere Werte, bricht der
-Ablauf mit _Schlüssel stimmen nicht überein_ ab.
+```mermaid
+flowchart TD
+  accTitle: Bis wann Sie abbrechen können
+  a[Vorabprüfung und Übertragung] --> b[Schlüssel eingebrannt]
+  b -- Ab hier kein Zurück --> c[Bootloader geschrieben, Verschlüsselung, Migration]
+  c --> d[Gesichert]
+  a -. Abbrechen möglich .-> stop[Reader bleibt, wie er war]
+```
 
 ### Nicht abstecken: die zwei kritischen Zeiträume
 
-In zwei Zeiträumen kann ein Stromausfall den Reader unbrauchbar machen. Der Reader zeigt vor jedem davon
-bildschirmfüllend **Nicht abstecken**; nach dem Neustart in den neuen Bootloader bleibt sein Bildschirm dunkel, bis
-Verschlüsselung und Migration fertig sind. Die Fortschrittsansicht zeigt den Hinweis **Reader nicht abstecken**
-ab _Schlüssel eingebrannt_ bis zum Ende von _Migration_:
+> [!WARNING]
+> Verliert der Reader in einem dieser Momente den Strom, kann er **für immer kaputt** sein. Die Seite und der Reader zeigen **Nicht abstecken**.
+>
+> 1. **Während der Bootloader geschrieben wird** (der Schritt heißt dann noch **Schlüssel eingebrannt**)
+> 2. **Während der Speicher verschlüsselt wird** (**Verschlüsselung** und **Migration**). Der Bildschirm kann dabei einige Minuten dunkel bleiben.
 
-1. **Schreiben des Bootloaders** (während der Schritt noch _Schlüssel eingebrannt_ anzeigt): etwa _N_
-   Sekunden (wird noch gemessen).
-2. **Einschalten von Secure Boot und Verschlüsseln des Flashs** (_Verschlüsselung_ und direkt danach
-   _Migration_): etwa _N_ Minuten (wird noch gemessen).
+Zu allen anderen Zeiten schadet eine Unterbrechung nicht. Der Vorgang wartet und geht weiter, wenn der Reader wieder da ist.
 
-Außerhalb dieser Zeiträume schadet eine Unterbrechung nicht: Der Ablauf pausiert und geht weiter, sobald
-der Reader wieder da ist.
+### Wenn etwas schiefgeht
 
-### Abbrechen, Fehler und erneuter Versuch
-
-- **Abbrechen** ist möglich, bis die Schlüssel eingebrannt sind (_Vorabprüfung_ und _Übertragung_). Der
-  Reader löscht, was er heruntergeladen hat, und läuft mit seiner bisherigen Firmware weiter.
-- **Geht der Reader offline**, bevor der Bootloader geschrieben ist, pausiert der Ablauf nur. Verbindet er
-  sich wieder, geht es dort weiter, wo er aufgehört hat, zum Beispiel an derselben Stelle der Übertragung.
-- **Fehlgeschlagen** zeigt den Grund, zum Beispiel eine fehlgeschlagene Vorabprüfung, eine ungültige
-  Signatur, ein abgelehntes oder abweichendes Einbrennen der Schlüssel oder eine fehlgeschlagene
-  Sicherheitsprüfung nach dem Sichern. **Erneut versuchen** wird angeboten, wenn es sicher ist: wenn der
-  Ablauf fehlschlug, bevor der Bootloader geschrieben war. Nach dem Einbrennen der Schlüssel prüft ein
-  erneuter Versuch die heruntergeladene Firmware noch einmal und macht dort weiter.
-- **Unterbrochen** heißt: Der Reader ist seit mehr als 15 Minuten offline, nachdem der Bootloader
-  geschrieben wurde, und noch nicht gesichert. Er hat womöglich in einem kritischen Zeitraum den Strom
-  verloren. Bringen Sie ihn wieder online; verbindet er sich, geht der Ablauf mit dem weiter, was der Reader
-  meldet. Tut er es nicht, muss er vermutlich ersetzt werden.
+| Sie sehen                         | Das hilft                                                                                                                                                                             |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sie haben es sich anders überlegt | **Abbrechen** geht, bis die Schlüssel eingebrannt sind. Der Reader läuft weiter wie vorher.                                                                                           |
+| **Fehlgeschlagen**                | Lesen Sie den Grund. Gibt es die Schaltfläche **Erneut versuchen**, ist das ungefährlich.                                                                                             |
+| **Unterbrochen**                  | Der Reader ist in der zweiten Hälfte seit mehr als 15 Minuten weg. Schalten Sie ihn wieder ein; verbindet er sich, geht es weiter. Wenn nicht, muss er wahrscheinlich ersetzt werden. |
 
 ### Nach dem Sichern
 
-- Der Reader startet nur noch Firmware, die diese Installation signiert hat. Updates kommen wie gewohnt
-  über das Netzwerk; der Server signiert jedes Update für diesen Reader und bietet nie eines mit einer
-  niedrigeren Sicherheitsversion an, als der Reader schon hat.
-- Der Reader lässt sich nicht mehr aus dem Browser oder per USB flashen und hat keine USB-Konsole.
-- Hat der Server keinen Schlüssel mehr, dem der Reader vertraut (zum Beispiel nach dem Verlust der
-  Datenbank ohne Backup), zeigt der Reader-Editor **Kein Signaturschlüssel für diesen Reader**, und der
-  Reader bekommt keine Updates mehr. Stellen Sie das Backup des Signaturschlüssels oder die
-  Wiederherstellungsdatei wieder her (siehe [Wiederherstellen](#wiederherstellen)).
-- Sie können das Registrieren und Zurücksetzen von Karten auf gesicherte Reader beschränken: Wählen Sie unter
-  **Einstellungen → RFID-Kartenregistrierung** die Option **Nur gesicherten Readern** (siehe
-  [RFID-Karten](attractap/rfid-cards.md#welche-reader-karten-registrieren-und-zurücksetzen-dürfen)).
-- Ein gesicherter Reader gehört zu dieser Installation. Ihn oder die Schlüssel in eine andere Installation
-  umzuziehen wird nicht unterstützt. Das Entfernen der Kopplung macht das Sichern nicht rückgängig; der
-  Reader kann wieder mit derselben Installation gekoppelt werden.
+Das ändert sich **für immer**:
+
+- Der Reader nimmt nur noch Updates von **Ihrer** Installation an. Sie kommen weiterhin von selbst.
+- Er lässt sich nicht mehr per USB flashen oder einrichten.
+- Er kann nicht zu einer anderen Attraccess-Installation umziehen. Auch das Entfernen der Kopplung ändert daran nichts.
+
+Zeigt ein Reader **Kein Signaturschlüssel für diesen Reader**, bekommt er keine Updates mehr. [Stellen Sie den Signaturschlüssel wieder her](#wiederherstellen).
+
+Jetzt können Sie auch nur noch gesicherte Reader Karten beschreiben lassen: [Welche Reader Karten registrieren und zurücksetzen dürfen](attractap/rfid-cards.md#welche-reader-karten-registrieren-und-zurücksetzen-dürfen).
+
+## Identität und Sicherheitsstatus des Readers
+
+Bei jeder Verbindung meldet ein gesicherter Reader seine Sicherheitseinstellungen. Der Server vergleicht sie und zeigt das Ergebnis in der Liste der Reader und im Tab **Kopplung**:
+
+| Anzeige                              | Bedeutung                                                                                                         |
+| ------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| **Gesichert**                        | Alles passt, und der Reader hat Ihre Schlüssel.                                                                   |
+| **Nicht gesichert**                  | Etwas passt nicht. Im Tab **Kopplung** steht, was.                                                                |
+| **Laborschlüssel (nicht gesichert)** | Auf dem Reader läuft Software für Entwickler. Updates dafür kann jeder erstellen. Nutzen Sie ihn nicht im Alltag. |
+| Nichts                               | Ein normaler Reader ohne diesen zusätzlichen Schutz.                                                              |
 
 ## Einrichtung per Bluetooth
 
-Reader nehmen PIN, WLAN und Serveradresse per Bluetooth an ([Attractap Einrichtung](attractap/setup.md#per-bluetooth-einrichten)),
-gesicherte Reader ebenfalls, denn sie haben keine USB-Einrichtung:
+Ein neuer Reader lässt sich [per Bluetooth einrichten](attractap/setup.md#per-bluetooth-einrichten). So ist das geschützt:
 
-- Nur solange der Reader **nicht gekoppelt** ist: Ein gekoppelter Reader öffnet die Bluetooth-Einrichtung nie.
-- Nur über eine **verschlüsselte** Verbindung (Bluetooth LE Secure Connections). Jedes Einrichtungsfenster nutzt
-  eine neue Bluetooth-Adresse und speichert keine Kopplung: Ein Computer koppelt sich für jedes Fenster neu.
-- Mit **denselben PIN-Regeln** wie per USB: Sobald eine PIN gesetzt ist, braucht jede Änderung sie.
-- Nach **5 falschen PINs** lehnt der Reader jeden Befehl ab, der die PIN braucht, auch die richtige, bis jemand am
-  Gerät ihn zurücksetzt: kurz vom Strom trennen oder beim Touch **Bluetooth-Einrichtung** drücken, sobald das
-  Fenster geschlossen ist. Eigene Neustarts des Readers behalten den Zähler.
-- Ein gesicherter Reader hat weiterhin **keinen USB-Konfigurator**: Seine USB-Konsole bleibt aus.
+- Nur ein **nicht gekoppelter** Reader öffnet diese Einrichtung, für 10 Minuten. Ein gekoppelter öffnet sie nie.
+- Die Verbindung ist verschlüsselt.
+- Ist eine PIN gesetzt, kann ohne sie niemand etwas ändern. Nach **5 falschen PINs** lehnt der Reader auch die richtige ab, bis Sie ihn kurz ausstecken oder an ihm wieder auf **Bluetooth-Einrichtung** tippen.
 
-Da ein ungekoppelter Reader die Einrichtung nach dem Start 10 Minuten lang von selbst öffnet, kann ihn in dieser
-Zeit jeder in Bluetooth-Reichweite einrichten, solange keine PIN gesetzt ist; ist sie gesetzt, geht es nur mit
-ihr. Beim Touch ist das nicht mehr, als seine Einstellungen auf dem Display ohnehin erlauben; ein Lite oder ein
-gesicherter Reader, die bisher ein Kabel brauchten oder gar keine Einrichtung hatten, lassen sich jetzt aus der
-Nähe einrichten. Setzen Sie die PIN zuerst. Für einen gekoppelten Reader gilt das nie. Ein so eingerichteter Reader
-kann trotzdem nichts tun, bis ein Admin seine Kopplung in Attraccess freigibt: Geben Sie nur den Reader frei, den
-Sie erwarten (vergleichen Sie Code oder Farbmuster).
+> [!WARNING]
+> Solange **keine PIN** gesetzt ist, können alle in der Nähe den Reader in diesen 10 Minuten einrichten. Setzen Sie deshalb zuerst die PIN. Auch dann kann so ein Reader nichts, bevor Sie ihn freigeben: Geben Sie nur einen Reader frei, dessen Code oder Farben Sie selbst verglichen haben.
 
 ## Angreifermodell und Grenzen
 
-Ein gesicherter Reader schützt gegen einen Angreifer, der das Gehäuse öffnen und bis zu etwa 7 Tage mit
-üblichen Werkzeugen und einem Budget von etwa 1.000 EUR daran arbeiten kann: Ein solcher Angreifer soll
-keine eigene Firmware darauf ausführen, seinen Kopplungsschlüssel oder seine Einstellungen nicht aus dem
-Flash lesen und ihn nicht als gesichert ausgeben können.
+Das Sichern schützt gegen jemanden, der einen Reader mitnimmt, ihn öffnet und mit üblichem Werkzeug daran arbeitet, etwa eine Woche lang und mit etwa 1.000 Euro. Diese Person soll keine eigene Software darauf starten, keine Schlüssel auslesen und ihn nicht als gesichert ausgeben können.
 
-Was er nicht verspricht:
+Es schützt **nicht** gegen:
 
-- Keinen Schutz gegen Fehlerinjektion (Glitching), Seitenkanal- oder invasive Angriffe auf den Chip. Das
-  schließt das Espressif-Advisory AR2026-005 ein.
-- Der Sicherheitsbericht ist die eigene Aussage des Readers, gelesen von seiner Firmware, keine
-  Remote-Attestierung: Ein Reader, dessen Firmware mit einem der obigen Angriffe ersetzt wurde, könnte
-  alles melden.
-- Widerruf und Rotation der Schlüssel bereits gesicherter Reader werden noch nicht unterstützt.
-- Ein gesicherter Reader kann nicht in eine andere Installation umziehen.
+- Angriffe auf den Chip selbst mit Spezialgerät, zum Beispiel gezielte Störungen seiner Stromversorgung. Dazu gehört auch der Herstellerhinweis AR2026-005.
+- einen Reader, der lügt. Den Status meldet der Reader selbst. Wurde seine Software durch so einen Angriff ersetzt, kann er alles melden.
+- gestohlene Schlüssel. Die Schlüssel in einem gesicherten Reader lassen sich nicht austauschen oder widerrufen.
+
+Technische Einzelheiten: [Attractap-Interna](developer/attractap-internals.md).

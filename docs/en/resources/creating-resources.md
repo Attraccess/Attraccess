@@ -1,121 +1,140 @@
 # Creating Resources
 
-<!-- llms-description: How to create, edit and delete a resource, which requires the Manage Resources permission. -->
+<!-- llms-description: How to create, set up and delete a machine or door: shared use, takeover, time limits, door options, pictures and health messages. -->
 
-You need the **Manage Resources** permission to create new resources.
+Before anybody can start a machine or open a door with Attraccess, Attraccess has to know it, as a **resource**. That takes only a name and a type. Everything else is set afterwards in its settings.
+
+Which settings suit which machine: [Setting Up Machines Well](best-practices/machines.md).
 
 ## Creating a New Resource
 
-1. Navigate to the resource overview (home page)
-2. Click the **+** button
-3. Fill in the form:
+You need the **Create Resources** permission.
 
-| Field                                                      | Required | Description                                                                                                                               |
-| ---------------------------------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| **Name**                                                   | Yes      | Resource name (e.g. "Laser Cutter Trotec")                                                                                                |
-| **Type**                                                   | Yes      | Machine or Door                                                                                                                           |
-| **Description**                                            | No       | Detailed description                                                                                                                      |
-| **Image**                                                  | No       | Photo of the resource (JPG, PNG)                                                                                                          |
-| **Allow Takeover**                                         | No       | Next user can take over session without the previous user ending it. Only takes effect when **Max parallel sessions** is 1                |
-| **Max parallel sessions**                                  | No       | Machines only: how many people may use the machine at the same time (1–1000, default 1). Doors ignore this setting                        |
-| **Max session time**                                       | No       | Machines only: the longest a session may run (1 minute to 30 days, as hours and minutes). Empty means no limit. Doors ignore this setting |
-| **Require duration estimate**                              | No       | Machines only: users must say how long they will use the machine at most when they start. Doors ignore this setting                       |
-| **Default estimate for readers that cannot ask (minutes)** | No       | Machines only: used when an estimate is required and no max session time is set. Default 60 minutes                                       |
+1. Open **Resources** in the sidebar.
+2. Click **Create resource**.
+3. Enter a **Name** and choose **Machine** or **Door**.
+4. Click **Create and open**. To add several in a row, open the arrow next to it and choose **Create and add another**.
 
-4. Click **Save**
+![The Create resource panel with a name and the choice between Machine and Door](../../_media/app/en/resources-create.webp)
 
-<!-- TODO: Add screenshot of creation form -->
+> [!TIP]
+> Nobody can use the new resource yet, except people who manage resources. The next step is to [introduce people](resources/introductions.md).
 
-### Pictures at the reader
+## Changing the Settings
 
-The **Image** of a resource also shows on an [Attractap Touch reader](attractap/using-the-reader.md#pictures-of-resources) with firmware 2.26.0 or later. The server prepares it for the small screen and cuts it around the main object: a saliency model (U²-Netp, Apache-2.0 licence) looks for the thing that stands out in the photograph, and each size of the picture is cut with a little space around it. When it finds nothing, the picture is cut from the centre. Nothing leaves your server; the model runs on its CPU.
+You need the **Update Resources** permission.
 
-- Photograph the **machine or door itself**, filling most of the picture, in good light and **without people** in the frame: the model picks whatever stands out, and a person in front of the machine can take its place.
-- Use a landscape or square photo of at least 480 x 480 pixels. JPEG, PNG and WebP work, up to 50 megapixels.
-- After you replace or remove the picture, readers show the new one within moments.
+1. Open the resource and its **Settings** tab.
+2. Choose a setting, or type a word into **Find a setting…**.
+3. Change it and click **Save changes**.
 
-![Two test pictures, one per row: the photograph with the box the model found in green, then a square cut from the centre and one cut around the box, and on the right a wide header cut from the centre above one cut around the box. The cuts around the box keep the machine in view; the tall machine of the upper row is still cut at the top and bottom in the wide header.](../../_media/attractap/resource-pictures-crop-example.png)
+![The Settings page of a resource with a search field and the groups General and Access and usage](../../_media/app/en/resources-settings.webp)
 
-> [!NOTE]
-> The header of the details on the reader is wide (480 x 190 pixels). A tall machine does not fit into it: the header shows the middle of the machine, cut at the top and bottom. There is no setting for the cut. If you want a different one, upload a different picture, for example one taken from further away or with the machine filling a landscape frame.
+| Setting                        | What you do there                                                                                                             |
+| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| **Details**                    | Name, description and [picture](#pictures-at-the-reader)                                                                      |
+| **Resource type and behavior** | Shared use, takeover and time limits of a [machine](#machine-options), or the options of a [door](#door-options)              |
+| **Metadata**                   | Your own notes as name and value, for example a cost center. The [CSV export](resources/csv-export.md) and flows can use them |
+| **Retraining**                 | When [introductions expire](resources/introductions.md#retraining)                                                            |
+| **Supervision**                | Whether people may or must work [under supervision](resources/introductions.md#supervision-mode)                              |
+| **Reader display**             | What plugins show on Attractap readers                                                                                        |
+| **Groups**                     | The [groups](resources/resource-groups.md) of the resource                                                                    |
+| **Forms**                      | [Forms](forms/overview.md) people fill in                                                                                     |
+| **Flows**                      | [Flows](flows/overview.md), for example to switch the power                                                                   |
+| **Health notifications**       | When a device problem is [reported](#health-notifications)                                                                    |
+| **Diagnostics**                | When the machine was recorded as running or idle                                                                              |
+
+## Machine Options
+
+Open **Settings** → **Resource type and behavior**.
+
+![Machine options: the Machine OK question, takeover, number of parallel sessions, maximum session time and duration estimate](../../_media/app/en/resources-behavior-machine.webp)
+
+### Allow Takeover
+
+With **Allow Takeover**, the next person can take over the machine without waiting for the current one to end their session. Good for machines where people forget to sign off. The old session ends, a new one starts, and the previous person is notified.
+
+Takeover only works while **Max parallel sessions** is 1.
 
 ### Max Parallel Sessions
 
-By default, a machine can be used by one person at a time. If a machine can safely be used by several people simultaneously (for example a workbench or a shared tool station), raise **Max parallel sessions** in the resource settings under **Resource type and behavior** (with **Machine** selected), next to **Allow Takeover**.
+Raise **Max parallel sessions** when several people can safely work at the same machine at the same time, for example at a workbench. The default is 1, the maximum 1000.
 
-- With the limit at **1** (the default), only one person can use the machine at a time.
-- With a limit of **N**, up to N different people can each have their own active session at the same time. Each person can only have one active session per machine.
-- When as many people as allowed are using the machine, further starts are refused with the message **Machine is full**.
-- **Allow Takeover** only applies when the limit is 1. On a machine with a higher limit, takeover is not offered.
-- Introduction, permission, [supervision mode](resources/introductions.md), forms, balance, maintenance and health state are checked for each person individually.
-
-You can lower the limit at any time. Running sessions are never ended automatically; new starts are blocked until fewer sessions than the limit are active. If the new limit is below the number of currently active sessions, the settings page shows a hint. Raising the limit above 1 also shows a warning about flows.
+- Everybody has their own session, and only one per machine.
+- When all places are taken, others see **Full** and cannot start.
+- You can lower the number at any time. Running sessions continue.
 
 > [!WARNING]
-> [Flows](flows/overview.md) run for every session start, stop and project change, so a flow that switches power off when a session ends cuts the power for everybody on the machine unless it checks the number of active sessions. Meters and running time are split fairly between the people using the machine at the same time; the per-use fee and session time stay per person. Read [Shared machines](resources/usage-tracking.md#shared-machines-parallel-sessions) before enabling parallel sessions on a machine with power control or metered billing.
+> [Flows](flows/overview.md) run for every single session. A flow that switches off the power at the end of a session cuts it for everybody else, too, unless it checks the [number of active sessions](flows/payloads-variables-templates.md#active-sessions-on-shared-machines). The settings page warns you and offers **Check the flows**.
+
+How costs are shared is explained under [Shared machines](resources/usage-tracking.md#shared-machines-parallel-sessions).
 
 ### Max Session Time and Duration Estimate
 
-These settings stop people from blocking a machine for ever. You find them in the resource settings under **Resource type and behavior** (with **Machine** selected), next to **Max parallel sessions**. Doors ignore them and do not show them.
+Both settings keep a machine from being blocked forever.
 
-- **Max session time** is the longest a session may run. The server ends every session that reaches it, automatically.
-- **Require duration estimate** makes the web app and capable readers ask, when a session starts (also on takeover, QR link and supervised start), how long the person will use the machine at most. The machine stops automatically when that time is up at the latest. While the session runs, the person can extend it with **+1 h**, **+2 h**, **+4 h**, **+6 h**, **+12 h**, **+24 h** or **Extend to maximum**.
-- When both are set, neither the estimate nor any extension can take the session past the max session time. An estimate above the max is refused.
-- **Default estimate for readers that cannot ask (minutes)** applies only when an estimate is required and no max session time is set. Readers that cannot ask (Attractap Lite Ethernet, the GL-S10 bridge, plugin readers and touch readers with older firmware) never refuse a start for a missing estimate. Their sessions end at the max session time, or at the default estimate when there is no max (60 minutes if you leave it empty). The default estimate must not be longer than the max session time.
+- **Max session time** is the longest a session may run, up to 720 hours (30 days). Empty means no limit.
+- **Require duration estimate** asks everybody at the start how long they need. The session ends after that time. People can [extend it](resources/usage-tracking.md#automatic-stop-and-extending-a-session) while it runs, but never past the max session time.
+- **Default estimate for readers that cannot ask (minutes)** is used by readers without a screen when there is no max session time. Empty means 60 minutes.
 
-The deadline is fixed when a session starts. Changing these settings affects only sessions started afterwards; running sessions are not changed. With parallel sessions, every person's session has its own deadline; a takeover gives the new person a fresh deadline (and requires their estimate). API clients that start sessions must send `estimatedDurationMinutes` on resources that require an estimate (see the [API reference](developer/api-reference.md#session-duration-and-extension)).
+Changes apply to sessions started afterwards.
 
 > [!WARNING]
-> The automatic stop is a normal session end: [flows](flows/overview.md) run their stop branch, so a flow that switches power off cuts the power at the deadline, even in the middle of a job. Be careful with long jobs such as 3D prints and with shared machines (parallel sessions), where one person's automatic end runs the stop flow for the machine. Set generous limits, or make the flow check the number of active sessions. Billing is unchanged: the session simply ends at that time.
+> When the time is up, the session ends like any other. A flow that switches off the power does so even in the middle of a job. Set generous limits for long jobs such as 3D prints.
 
-### Door Options
+### Ask 'Machine OK?' When a Session Ends
 
-A door offers **Lock** and **Unlock** by default. In the resource settings under **Resource type and behavior** (with **Door** selected) you can change that:
+This question is on for every machine. See [“Is the machine OK?”](resources/maintenance.md#is-the-machine-ok-when-a-session-ends).
 
-- **Separate Unlock and Unlatch** adds a third action, **Unlatch**, for doors whose lock and latch are opened in two steps.
-- **Access only** is for doors that cannot stay unlocked, for example one that opens briefly and closes again by itself. The door then has a single action, **Open**. Lock and unlatch are not offered and are refused from every place: the web app, readers and the API.
+## Door Options
 
-The two options cannot be combined: while one is on, the other is disabled. Only doors can be access only.
+A door has the buttons **Unlock** and **Lock**. You can change that under **Settings** → **Resource type and behavior**:
 
-An Open is recorded as an unlock, so the usage history shows it as **Opened** and [flows](flows/overview.md) with the **Door unlocked** trigger run for it. The flow editor of an access-only door offers only that door trigger: its **Door locked** and **Door unlatched** triggers would never run. The history label follows the door's current setting: while a door is access only, the unlocks recorded before also show as **Opened**, and once the option is off again, its Opens show as **Unlocked**. Attractap readers with older firmware show **Unlock** for an access-only door; it opens the door. Their **Lock** is refused.
+| Option                          | Buttons                           | Use it for                                           |
+| ------------------------------- | --------------------------------- | ---------------------------------------------------- |
+| None                            | **Unlock**, **Lock**              | A door that stays unlocked until somebody locks it   |
+| **Separate Unlock and Unlatch** | **Unlock**, **Lock**, **Unlatch** | A door whose lock and latch open in two steps        |
+| **Access only**                 | **Open**                          | A door that opens briefly and closes again by itself |
 
-### Health Notifications
+![The page of a door with the buttons Lock, Unlock and Unlatch](../../_media/app/en/resources-door.webp)
 
-A resource that reports a [health](flows/node-types.md#health-changed) problem notifies the users with the **Manage Resource Maintenance** permission and the introducers and maintainers of the resource and its groups. They are notified by email, browser push and a message in the open app, as each of them chose under **Account** → **Notifications** → **Resource health**. A device that drops off for a few seconds would send "degraded" and "recovered" right after each other. The grace period prevents that.
+You can choose only one of the two options. What the buttons do is set in a [flow](flows/overview.md). An **Open** runs the flows for **Door unlocked** and appears in the history as **Opened**.
 
-In the resource settings under **Automation and support** → **Health notifications**, set the **Grace period (seconds)**. It applies to machines and doors. The default is 60 seconds, the maximum 86400 (24 hours).
+## Pictures at the Reader
 
-- A problem must last the whole grace period before **Resource degraded** is sent. The message shows the reason that applies at that moment.
-- If the problem is over within the grace period, nothing is sent: neither "degraded" nor "recovered".
-- After "degraded" was sent, **Resource recovered** is sent immediately when the problem is over.
-- **0** notifies every change immediately.
-- The period counts the time without interruption and starts again with every new problem. A device that keeps dropping off for less than the grace period is never reported. Lower the value if you want to hear about that.
-- A resource can have several health sources. Each has its own grace period timer and its own messages, so "recovered" for one source can arrive while another one still has a problem.
-- A changed value applies from the next problem on.
+The picture of a resource also appears on [Attractap Touch readers](attractap/using-the-reader.md#pictures-of-resources). Attraccess cuts it to fit the small screen and looks for the main object by itself. This happens on your own server.
 
-Only the notifications wait. The health state, the block on new sessions, the [Health Changed](flows/node-types.md#health-changed) flow trigger, Attractap readers, plugins, SCADA (Sparkplug B), the user interface and the audit log change immediately.
+- Photograph the machine itself, large in the frame, in good light and without people.
+- Use a landscape or square photo of at least 480 × 480 pixels (JPEG, PNG or WebP).
+- If a tall machine is cut off, upload a photo taken from further away.
+
+![Two photos with the found machine marked by a green box, and next to each the cut from the center and the better cut around the box](../../_media/attractap/resource-pictures-crop-example.png)
+
+## Health Notifications
+
+When a connected device [reports a problem](flows/node-types.md#health-changed), the resource is blocked at once. Attraccess then tells its introducers and maintainers and everybody with **Manage Resource Maintenance**.
+
+Some devices drop off for a few seconds and come back. The **Grace period (seconds)** under **Settings** → **Health notifications** keeps such short dropouts from causing messages:
+
+- A problem is reported only when it lasts longer than the grace period. The default is 60 seconds, the maximum 86400 (24 hours).
+- **0** reports every problem at once.
+- A device that keeps dropping off for less than the grace period is never reported. Lower the value if you want to know.
 
 > [!NOTE]
-> Waiting notifications are kept in the memory of the API. A restart drops them: that problem is not reported as degraded, although its later recovery can still be reported. With several API instances, a recovery that another instance processes can send "recovered" although no "degraded" was sent.
-
-## Editing a Resource
-
-1. Open the resource [detail page](resources/resource-details.md)
-2. Open the **Settings** tab (people who may manage resources)
-3. Change the desired fields
-4. Save the changes
+> Restarting the server drops messages that are still waiting.
 
 ## Deleting a Resource
 
-1. Open the resource detail page
-2. Click **Delete**
-3. Confirm the deletion
+You need the **Delete Resources** permission.
+
+1. Open the resource.
+2. Open the **⋮** menu and choose **Delete**.
+3. Confirm.
 
 > [!WARNING]
-> Deleting a resource also removes all associated introductions, usage history and flows. This action cannot be undone.
+> You cannot undo this. The resource, its history and its settings disappear from the app. Its past hours still count in the [Resource Hours Summary](resources/csv-export.md#resource-hours-summary) export.
 
 ## See Also
 
-- [Detail Page](resources/resource-details.md)
-- [Adding Documentation](resources/documentation.md)
-- [Managing Introductions](resources/introductions.md)
+- [The page of a resource](resources/resource-details.md)
+- [QR codes](resources/qr-codes.md)

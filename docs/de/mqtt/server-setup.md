@@ -1,170 +1,124 @@
 # MQTT-Server einrichten
 
-<!-- llms-description: So verbinden Sie Attraccess mit einem MQTT-Broker und testen die Verbindung, inklusive gängiger Broker und mehrerer Server. -->
+<!-- llms-description: So verbinden Sie Attraccess mit einem MQTT-Server und testen die Verbindung, was der Status bedeutet und wie Sie Mosquitto betreiben oder RabbitMQ nutzen. -->
 
-Diese Anleitung erklärt, wie Sie Attraccess mit einem MQTT-Broker verbinden, um MQTT-Geräte in Attraccess und in Ihren Flows zu nutzen.
+Verbinden Sie Attraccess einmal mit Ihrem MQTT-Server, danach fügen Sie beliebig viele [MQTT-Geräte](devices/mqtt-devices.md) hinzu. MQTT ist neu für Sie? Lesen Sie zuerst, [was MQTT ist](mqtt/overview.md). Noch kein MQTT-Server? [Starten Sie Mosquitto](#mosquitto-mit-docker).
 
-## Voraussetzungen
-
-Bevor Sie beginnen, benötigen Sie:
-
-- Einen laufenden MQTT-Broker (siehe [Gängige Broker](#gängige-broker) weiter unten)
-- Den Hostnamen, Port und die Zugangsdaten des Brokers
-- Administratorberechtigungen in Attraccess
+Sie brauchen die Berechtigung **Ressourcen bearbeiten** (`resources.update`).
 
 ## MQTT-Server hinzufügen
 
-1. Öffnen Sie die Gruppe **Geräte** in der Seitenleiste
-2. Klicken Sie auf **MQTT-Server**
-3. Klicken Sie auf **Neuen Server hinzufügen**. Ein Assistent mit drei Schritten öffnet sich:
-   1. **Adresse**: Name, Host, Port und ob TLS verwendet wird. Mit TLS können Sie zusätzlich das CA-Zertifikat, einen Zertifikats-Hostnamen und, nur in einem vertrauenswürdigen Netzwerk, die Zertifikatsprüfung überspringen.
-   2. **Anmeldung**: Benutzername und Passwort, falls der Broker sie verlangt. Unter **Erweitert** finden Sie die Client-ID sowie die Standard-QoS- und Retain-Einstellungen.
-   3. **Testen & speichern**: Attraccess testet die Verbindung selbst, sobald Sie den Schritt öffnen. **Erneut testen** wiederholt den Test. **Speichern** ist die Hauptschaltfläche, wenn der Test bestanden wurde. Ist er fehlgeschlagen, bleibt **Trotzdem speichern** möglich, weil der Broker vielleicht erst später erreichbar ist.
+![Der erste Schritt des Assistenten mit Name, Host und Port des MQTT-Servers](../../_media/app/de/mqtt-server-new.webp)
 
-| Feld              | Beschreibung                                 | Beispiel                            |
-| ----------------- | -------------------------------------------- | ----------------------------------- |
-| **Name**          | Ein beschreibender Name für diese Verbindung | `Produktions-Broker`                |
-| **Host**          | Hostname oder IP-Adresse des MQTT-Brokers    | `mqtt.example.com`                  |
-| **Port**          | Eine ganze Zahl von 1 bis 65535              | `1883` (Standard) oder `8883` (TLS) |
-| **Benutzername**  | Anmelde-Benutzername (falls erforderlich)    | `attraccess`                        |
-| **Passwort**      | Anmelde-Passwort (falls erforderlich)        |                                     |
-| **TLS verwenden** | Verschlüsselte Verbindung aktivieren         | Für Produktionsumgebungen empfohlen |
+1. Öffnen Sie **Geräte** → **MQTT-Server** und klicken Sie auf **Neuen Server hinzufügen**.
+2. **Adresse**: Tragen Sie Name, Host und Port ein. Der Port ist meist `1883`, oder `8883` mit **TLS/SSL verwenden**, der verschlüsselten Verbindung.
+3. **Anmeldung**: Tragen Sie Benutzername und Passwort ein, falls der Server sie verlangt.
+4. **Testen & speichern**: Attraccess testet die Verbindung sofort. Klicken Sie auf **Speichern**. Ist der Test fehlgeschlagen, geht auch **Trotzdem speichern**, zum Beispiel wenn der Server noch nicht läuft.
 
-Schritt 1 prüft Name, Host und Port, bevor Sie weitergehen können. Benutzername, Passwort und Client-ID dürfen keine Steuerzeichen wie Zeilenumbrüche enthalten. Nach dem Speichern öffnet Attraccess die Seite des neuen Servers.
+Der Server allein tut noch nichts. [Fügen Sie als Nächstes ein MQTT-Gerät hinzu](devices/mqtt-devices.md).
 
-<!-- TODO: Screenshot des Assistenten "MQTT-Server hinzufügen" -->
-
-## Server bearbeiten
-
-Wählen Sie einen Server in der Liste, um ihn zu bearbeiten. Die Seite gruppiert die Einstellungen in Karten: **Verbindung**, **Anmeldung** und, mit TLS, **TLS**. **Erweitert**, der **SCADA-Feed** und der **Nachrichten-Explorer** sind eingeklappte Bereiche darunter. Die Kopfzeile zeigt neben dem Namen den aktuellen [Verbindungsstatus](#verbindungsstatus) sowie **Verbindung testen** und **Speichern**. Nach dem Speichern kehren Sie zur Serverliste zurück.
-
-Ein gespeichertes Passwort wird nie angezeigt. Lassen Sie das Feld leer, um es zu behalten, tippen Sie ein neues, um es zu ersetzen, oder setzen Sie den Haken bei **Gespeichertes Passwort löschen**, um es zu entfernen.
-
-## Client-ID
-
-Ein Broker hält je Client-ID nur eine Verbindung. Unter **Erweitert** wählen Sie, welche ID jeder laufende Attraccess-Server (API-Instanz) verwendet:
-
-| Option                         | Client-ID                                                                                                                                             |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Automatisch** (Standard)     | Eine zufällige ID je Server, bei jedem Start eine neue, z. B. `attraccess-3f9c1a7b2e04`                                                               |
-| **Gleiche ID für alle Server** | Genau die ID, die Sie eingeben. Es kann immer nur ein Server verbunden sein, also nur für eine einzelne API-Instanz geeignet                          |
-| **Eigene ID für jeden Server** | Die ID, die Sie je Servername eintragen. Das Formular schlägt die gerade laufenden Server vor. Ein Server ohne Eintrag verwendet eine automatische ID |
-| **ID plus Servername**         | Die ID, die Sie eingeben, mit dem Servernamen davor oder dahinter, z. B. `werkstatt-api-1`. Das Formular zeigt eine Vorschau                          |
-
-Wählen Sie eine der letzten drei Optionen, wenn der Broker nur bestimmte Client-IDs zulässt. Der Servername ist [`ATTRACCESS_INSTANCE_NAME`](installation/environment-variables.md), ohne diese Variable Hostname und Port. Geben Sie für die letzten beiden Optionen jedem Server einen Namen, der sich von den anderen unterscheidet und nach einem Neustart gleich bleibt.
+> [!WARNING]
+> **Geben Sie jeder Verbindung ihre eigene Client-ID.** Ist das Feld **Client-ID** unter **Erweitert** (im Schritt **Anmeldung**) leer, verwendet Attraccess immer `attraccess-client`. Ein MQTT-Server lässt jede ID nur einmal zu und wirft die ältere Verbindung hinaus, sodass sich beide abwechselnd verbinden und trennen. Tragen Sie eine andere ID ein, zum Beispiel `attraccess-labor`, wenn ein zweites Attraccess denselben MQTT-Server nutzt oder Sie denselben Server zweimal hinzufügen.
 
 ## Verbindung testen
 
-**Verbindung testen** prüft die Einstellungen Schritt für Schritt, gespeichert oder nicht:
+**Verbindung testen** prüft, was im Formular steht, gespeichert oder nicht. Der Test ändert nichts und stört die laufende Verbindung nicht.
 
-| Schritt       | Was geprüft wird                                 |
-| ------------- | ------------------------------------------------ |
-| **DNS**       | Der Hostname lässt sich in eine Adresse auflösen |
-| **TCP**       | Der Port nimmt eine Verbindung an                |
-| **TLS**       | Zertifikat und Handshake, nur mit TLS            |
-| **Anmeldung** | Der Broker akzeptiert Benutzername und Passwort  |
+```mermaid
+flowchart LR
+  accTitle: Was der Verbindungstest nacheinander prüft
+  dns[DNS<br/>Ist der Name bekannt?] --> tcp[TCP<br/>Antwortet der Port?]
+  tcp --> tls[TLS<br/>Ist das Zertifikat gültig?]
+  tls --> login[Anmeldung<br/>Stimmt das Passwort?]
+```
 
-Ein fehlgeschlagener Test nennt den Schritt, der scheiterte, und zeigt den Fehler, etwa `ECONNREFUSED` oder ein Zertifikatsproblem. Die folgenden Schritte erscheinen als nicht ausgeführt. Der Test verwendet die Werte aus dem Formular, nicht die gespeicherten. Auf der Bearbeiten-Seite nutzt ein Test ohne eingegebenes Passwort das gespeicherte, sendet es aber nur an den gespeicherten Host und Port mit den gespeicherten TLS-Einstellungen. Haben Sie diese geändert, geben Sie das Passwort zum Testen ein. Ändern Sie das Formular nach einem Test, gilt das Ergebnis als veraltet. Ein Test ändert nichts und stört die laufende Verbindung des Servers nicht.
+Der fehlgeschlagene Schritt sagt Ihnen, wo Sie suchen müssen:
 
-> [!NOTE]
-> Schlägt der Test fehl, prüfen Sie Hostname, Port und Zugangsdaten und ob Ihre Firewall den Datenverkehr auf dem MQTT-Port erlaubt.
+| Schritt       | Was Sie prüfen                                                                    |
+| ------------- | --------------------------------------------------------------------------------- |
+| **DNS**       | Ist der Hostname richtig geschrieben? Versuchen Sie die IP-Adresse                |
+| **TCP**       | Läuft der MQTT-Server, stimmt der Port, und blockiert keine Firewall?             |
+| **TLS**       | Das Zertifikat. Nutzt der Server kein TLS, schalten Sie **TLS/SSL verwenden** aus |
+| **Anmeldung** | Benutzername und Passwort, und ob der Server nur bestimmte Client-IDs zulässt     |
 
-> [!NOTE]
-> Ein Broker, der nur bestimmte Client-IDs zulässt, kann den Test ablehnen, obwohl der Server funktioniert. Der Test verbindet sich mit der Client-ID dieses Servers plus Suffix `-test-` und einem Zufallsteil, damit er nie die echte Verbindung des Servers übernimmt. Erlauben Sie dieses Muster am Broker oder ignorieren Sie das Anmelde-Ergebnis.
+Haben Sie die Adresse oder die TLS-Einstellungen geändert, geben Sie zum Testen das Passwort neu ein: Das gespeicherte wird nie an eine andere Adresse gesendet. Ein Server, der nur bestimmte Client-IDs zulässt, kann den Test ablehnen, obwohl die Verbindung funktioniert: Der Test verwendet Ihre Client-ID plus `-test-` und einen Zufallsteil.
 
-> [!TIP]
-> Der Server allein tut noch nichts. [Fügen Sie als Nächstes ein MQTT-Gerät hinzu](devices/mqtt-devices.md) für das, was mit ihm verbunden ist.
+## Verbindungsstatus
 
-## Gängige Broker
+| Status                 | Bedeutung                                                                         |
+| ---------------------- | --------------------------------------------------------------------------------- |
+| **Verbunden**          | Alles in Ordnung                                                                  |
+| **Verbindet …**        | Attraccess versucht, sich zu verbinden                                            |
+| **Fehler**             | Der letzte Versuch ist fehlgeschlagen. Der Grund steht darunter                   |
+| **Nicht in Benutzung** | Nichts nutzt diesen Server gerade, deshalb gibt es keine Verbindung. Kein Problem |
+| **Unbekannt**          | Der Status konnte nicht geladen werden. Attraccess versucht es von selbst erneut  |
 
-Hier sind einige beliebte MQTT-Broker, die Sie mit Attraccess verwenden können:
+Bleibt ein Server 5 Minuten lang getrennt, erhalten alle mit **Ressourcen bearbeiten** eine [Systemwarnung](settings/system-alerts.md).
 
-| Broker        | Beschreibung                                                            | Standard-Port |
-| ------------- | ----------------------------------------------------------------------- | ------------- |
-| **Mosquitto** | Leichtgewichtiger, quelloffener Broker. Einfach mit Docker einzurichten | `1883`        |
-| **RabbitMQ**  | Voll ausgestatteter Message-Broker mit MQTT-Plugin                      | `1883`        |
-| **HiveMQ**    | Enterprise-MQTT-Broker mit kostenloser Community Edition                | `1883`        |
+## Einen Server ändern oder löschen
+
+Wählen Sie den Server in der Liste. Seine Seite hat dieselben Einstellungen und dazu den [SCADA-Feed](mqtt/sparkplug-b.md), den [Nachrichten-Explorer](mqtt/message-explorer.md) und, mit dem Plugin, [RabbitMQ](plugins/rabbitmq/overview.md).
+
+- **Passwort**: Ein gespeichertes Passwort wird nie angezeigt. Lassen Sie das Feld leer, um es zu behalten, oder setzen Sie **Gespeichertes Passwort löschen**, um es zu entfernen.
+- **Erweitert**: Client-ID und die Vorgaben für QoS (wie sorgfältig eine Nachricht zugestellt wird) und Retain. Lassen Sie QoS und Retain, wie sie sind, außer Ihr Gerät verlangt etwas anderes.
+- **Löschen** wird abgelehnt, solange Geräte den Server verwenden. Attraccess nennt sie.
+
+Mit TLS können Sie ein eigenes CA-Zertifikat und einen Zertifikats-Hostnamen angeben. Überspringen Sie die Zertifikatsprüfung nur in einem Netzwerk, dem Sie vertrauen: Die Verbindung kann dann jemand dazwischen mitlesen.
+
+## Welcher MQTT-Server?
+
+| Server        | Gut für                                                                                |
+| ------------- | -------------------------------------------------------------------------------------- |
+| **Mosquitto** | Die meisten Werkstätten: klein, kostenlos, und alles in Attraccess funktioniert damit  |
+| **RabbitMQ**  | Alle, die es schon betreiben. [Manches funktioniert anders](#rabbitmq-mit-mqtt-plugin) |
+| **HiveMQ**    | Große Unternehmen                                                                      |
 
 ### Mosquitto mit Docker
 
-Der einfachste Weg, einen MQTT-Broker zu betreiben, ist Mosquitto in Docker:
+1. Legen Sie die Datei `mosquitto/mosquitto.conf` an:
 
-```yaml
-services:
-  mosquitto:
-    image: eclipse-mosquitto:2
-    ports:
-      - '1883:1883'
-    volumes:
-      - mosquitto-data:/mosquitto/data
-      - mosquitto-config:/mosquitto/config
+   ```ini
+   listener 1883
+   password_file /mosquitto/config/passwords
+   persistence true
+   persistence_location /mosquitto/data/
+   ```
 
-volumes:
-  mosquitto-data:
-  mosquitto-config:
-```
+2. Ergänzen Sie Mosquitto in Ihrer `docker-compose.yml`, zum Beispiel in der von Attraccess:
 
-> [!TIP]
-> Wenn Sie Attraccess bereits mit Docker Compose betreiben, können Sie den Mosquitto-Service in dieselbe `docker-compose.yml`-Datei aufnehmen.
+   ```yaml
+   services:
+     mosquitto:
+       image: eclipse-mosquitto:2
+       restart: unless-stopped
+       ports:
+         - '1883:1883'
+       volumes:
+         - ./mosquitto:/mosquitto/config
+         - mosquitto-data:/mosquitto/data
+
+   volumes:
+     mosquitto-data:
+   ```
+
+3. Legen Sie einen Benutzer mit einem Passwort Ihrer Wahl an und starten Sie Mosquitto:
+
+   ```bash
+   docker compose run --rm mosquitto mosquitto_passwd -c -b /mosquitto/config/passwords attraccess <Passwort>
+   docker compose up -d mosquitto
+   ```
+
+4. Tragen Sie in Attraccess die IP-Adresse des Rechners als Host ein, Port `1883` und diesen Benutzer. In derselben `docker-compose.yml` heißt der Host `mosquitto`.
 
 ### RabbitMQ mit MQTT-Plugin
 
-Wenn Sie bereits RabbitMQ verwenden, aktivieren Sie das MQTT-Plugin:
+Schalten Sie MQTT in RabbitMQ ein. Danach nimmt es Verbindungen auf Port `1883` an:
 
 ```bash
 rabbitmq-plugins enable rabbitmq_mqtt
 ```
 
-RabbitMQ akzeptiert dann MQTT-Verbindungen standardmäßig auf Port `1883`.
+> [!WARNING]
+> **RabbitMQ gibt aufbewahrte (retained) Nachrichten nur für ein genaues Topic heraus, nicht für eine Suche mit `+` oder `#`.** Deshalb findet [Geräte suchen](devices/mqtt-devices.md#geräte-suchen) meist nichts, und der Nachrichten-Explorer und die Vorschläge im Geräteformular zeigen nur Nachrichten, die ab jetzt ankommen. Fügen Sie Geräte stattdessen mit einer [Vorlage](devices/mqtt-devices.md#vorlagen) hinzu. Hinzugefügte Geräte funktionieren ganz normal.
 
-Für den [SCADA-Feed](mqtt/sparkplug-b.md#rabbitmq-als-broker) schalten Sie zusätzlich den Sparkplug-Modus des Plugins in `rabbitmq.conf` ein und starten RabbitMQ neu; sonst kommen `spBv1.0/...`-Topics als `spBv1/0/...` an. Auf einem Broker, der schon genutzt wird, lesen Sie vorher den [Hinweis zu AMQP-Routing-Keys](mqtt/sparkplug-b.md#rabbitmq-als-broker):
-
-```ini
-mqtt.sparkplug = true
-```
-
-## Mehrere Server
-
-Sie können Attraccess mit mehreren MQTT-Brokern verbinden. Dies ist nützlich, wenn:
-
-- Verschiedene Maschinen unterschiedliche Broker verwenden
-- Sie separate Broker für Produktion und Tests haben
-- Produktionsbereiche oder Labore separate Netzwerke verwenden
-
-## Verbindungsstatus
-
-Die Serverliste hat eine Spalte **Status**, und die Serverseite zeigt denselben Status neben dem Namen. Er aktualisiert sich etwa alle 5 Sekunden, solange die Seite sichtbar ist, und Sie können die Liste danach sortieren (Fehler zuerst).
-
-| Status                 | Beschreibung                                                                                                            |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| **Verbunden**          | Attraccess ist mit dem Broker verbunden                                                                                 |
-| **Verbindet …**        | Attraccess versucht, eine Verbindung herzustellen oder wiederherzustellen. Die Liste zeigt, seit wann der Versuch läuft |
-| **Fehler**             | Der letzte Versuch ist fehlgeschlagen. Die Fehlermeldung steht unter dem Status                                         |
-| **Nicht in Benutzung** | Nichts abonniert den Server gerade, deshalb hält Attraccess keine Verbindung zu ihm. Das ist kein Problem               |
-| **Unbekannt**          | Der Status konnte nicht geladen werden. Die nächste Aktualisierung versucht es erneut                                   |
-
-Bei mehreren Attraccess-Instanzen gilt der schlechteste Status aller Instanzen.
-
-Bleibt ein Broker 5 Minuten lang getrennt, erhalten die Benutzer mit der Berechtigung `resources.update` eine [Systemwarnung](settings/system-alerts.md), die auf den Server verlinkt. Sie schließt sich, wenn Attraccess sich wieder verbindet. Das Löschen eines Servers oder eine absichtliche Trennung löst keine Warnung aus.
-
-## RabbitMQ aus Attraccess verwalten
-
-Mit dem installierten **RabbitMQ-Plugin** zeigt die Seite jedes MQTT-Servers eine Karte **RabbitMQ**: mit den Bereichen des Brokers, wenn Attraccess eine RabbitMQ-Management-API erkennt, sonst mit dem Grund, **Erneut erkennen** und dem Management-Port. Die Bereiche, die nötigen RabbitMQ-Benutzer-Tags und Attraccess-Berechtigungen stehen unter [RabbitMQ](plugins/rabbitmq/overview.md).
-
-## Fehlerbehebung
-
-| Problem                          | Lösung                                                                                          |
-| -------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Verbindung abgelehnt             | Überprüfen Sie, ob Host und Port korrekt sind. Stellen Sie sicher, dass der Broker läuft        |
-| Authentifizierung fehlgeschlagen | Überprüfen Sie Benutzername und Passwort                                                        |
-| Zeitüberschreitung               | Stellen Sie sicher, dass der Broker vom Attraccess-Server aus erreichbar ist (Firewalls prüfen) |
-| TLS-Fehler                       | Überprüfen Sie Ihre TLS-Konfiguration und Zertifikate                                           |
-
-## Siehe auch
-
-- [Überblick](mqtt/overview.md) -- Was ist MQTT?
-- [Nachrichten-Explorer](mqtt/message-explorer.md) -- MQTT-Nachrichten live beobachten und senden
-- [Beispiele](mqtt/examples.md) -- Praktische MQTT-Integrationsbeispiele
-- [MQTT-Geräte](devices/mqtt-devices.md) -- Aus Topics Geräte machen
-- [Flows & Automatisierung](flows/overview.md) -- Automatisierungs-Workflows erstellen
-- [Umgebungsvariablen](installation/environment-variables.md) -- Serverkonfiguration
+Für den [SCADA-Feed](mqtt/sparkplug-b.md#rabbitmq-als-broker) setzen Sie zusätzlich `mqtt.sparkplug = true` in `rabbitmq.conf`. Auf einem RabbitMQ, das schon genutzt wird, lesen Sie vorher den Hinweis dort.

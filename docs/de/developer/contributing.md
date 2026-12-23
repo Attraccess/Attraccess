@@ -1,6 +1,6 @@
 # Mitwirken
 
-<!-- llms-description: Wie Sie zu Attraccess beitragen: Fork, Branch, Code-Stil, Tests, Issue-Tracking und Fehlermeldungen. -->
+<!-- llms-description: Wie Sie zu Attraccess beitragen: Fork, Branch, Commit-Nachrichten, Code-Stil, Tests und Fehlermeldungen. -->
 
 Attraccess ist ein Projekt mit öffentlich einsehbarem Quellcode (source-available) und begrüßt Beiträge von Anwendern, Integrationspartnern und Entwicklern. Diese Anleitung erklärt, wie Sie sich beteiligen können.
 
@@ -14,72 +14,68 @@ Der Quellcode wird auf GitHub gehostet:
 
 ## So können Sie beitragen
 
-### 1. Repository forken
-
-Erstellen Sie einen Fork des Attraccess-Repositorys auf GitHub.
-
-### 2. Fork klonen
-
-```bash
-git clone https://github.com/ihr-benutzername/Attraccess.git
-cd Attraccess
-pnpm install
+```mermaid
+flowchart LR
+  accTitle: Der Weg einer Änderung in Attraccess
+  I[Issue<br>Idee absprechen] --> B[Branch<br>in Ihrem Fork] --> C[Commit<br>Hook prüft] --> P[Pull Request<br>CI prüft] --> M[Übernommen]
 ```
 
-### 3. Feature-Branch erstellen
+1. Suchen Sie ein [Issue](https://github.com/attraccess/Attraccess/issues), das die Änderung beschreibt. Gibt es keines, legen Sie eines an und besprechen Sie die Idee zuerst.
+2. Forken Sie das Repository auf GitHub und richten Sie es ein, wie im [Entwickler-Überblick](developer/overview.md#erste-schritte) beschrieben.
+3. Erstellen Sie einen Branch:
 
-```bash
-git checkout -b feature/ihr-feature-name
+   ```bash
+   git checkout -b feature/ihr-feature-name
+   ```
+
+4. Nehmen Sie Ihre Änderung vor, mit Tests.
+5. Prüfen Sie alles, was Ihre Änderung berührt:
+
+   ```bash
+   pnpm nx affected -t typecheck,lint,test --base=origin/main
+   ```
+
+6. Committen Sie. Wie die Nachricht aussieht, steht [unten](#commit-nachrichten).
+7. Pushen Sie Ihren Branch, öffnen Sie einen Pull Request gegen `main` und beschreiben Sie, was sich ändert und warum.
+
+## Commit-Nachrichten
+
+Commits und Titel von Pull Requests folgen [Conventional Commits](https://www.conventionalcommits.org/de/v1.0.0/): `<Typ>(<Bereich, optional>): <was sich ändert>`, höchstens 120 Zeichen, auf Englisch. Zum Beispiel:
+
+```text
+feat: add Coolify-ready docker-compose
+fix(metrics): count reader connections once
 ```
 
-### 4. Änderungen vornehmen
-
-Entwickeln Sie Ihr Feature oder Ihren Fix. Beachten Sie die unten aufgeführten Code-Style-Richtlinien.
-
-### 5. Tests ausführen
-
-```bash
-pnpm nx test api
-pnpm nx test frontend
-```
-
-### 6. Pull Request erstellen
-
-Pushen Sie Ihren Branch und erstellen Sie einen Pull Request gegen den `main`-Branch des Original-Repositorys. Beschreiben Sie Ihre Änderungen klar in der Pull-Request-Beschreibung.
+Erlaubte Typen sind `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore` und `revert`. Ein Hook prüft Ihre Commits, die CI prüft die Commits und den Titel des Pull Requests.
 
 ## Code-Style
 
-- **Sprache:** TypeScript für den gesamten Frontend- und Backend-Code
-- **Linting:** ESLint ist für das Projekt konfiguriert. Führen Sie Linting vor dem Einreichen aus:
-  ```bash
-  pnpm nx lint api
-  pnpm nx lint frontend
-  ```
-- **Formatierung:** Prettier formatiert den Code. Der Pre-Commit-Hook formatiert die Dateien, die Sie für den Commit vormerken (`git add`); mit `pnpm format` formatieren Sie alles. Die CI prüft die Formatierung mit `pnpm format:check` und schlägt bei unformatierten Dateien fehl. Dateien, die Prettier nicht anfassen darf, stehen mit Begründung in `.prettierignore`.
-- Folgen Sie den bestehenden Codemustern und Konventionen in der Codebasis
+- **Sprache:** TypeScript für Frontend und Backend.
+- **Formatierung:** Prettier. Der Commit-Hook formatiert die Dateien, die Sie vormerken (`git add`); `pnpm format` formatiert alles. Die CI schlägt bei unformatierten Dateien fehl. Ausnahmen stehen in `.prettierignore`.
+- **Linting:** ESLint, zum Beispiel `pnpm nx lint api`.
+- **Dateigröße:** höchstens 600 Zeilen je Codedatei und 1.000 Zeilen je Testdatei.
+- **Dateinamen:** Zwei Dateien dürfen sich nicht nur in Groß- und Kleinschreibung unterscheiden.
+- **Importe:** keine Import-Zyklen zwischen Dateien.
+- **Generierter Code:** Committen Sie nie die [generierten API-Clients](developer/architecture.md#bibliotheken), und bearbeiten Sie `CHANGELOG.md` nie von Hand.
+
+`pnpm lint:files` prüft Dateigrößen, Dateinamen und Import-Zyklen. Gründe und Einzelheiten stehen in der [CONTRIBUTING.md](https://github.com/Attraccess/Attraccess/blob/main/CONTRIBUTING.md) (Englisch).
 
 ## Tests
 
-- **Framework:** Jest wird für Unit-Tests verwendet
-- Platzieren Sie Testdateien neben den Quelldateien, die sie testen (z. B. `my-service.spec.ts`)
-- Schreiben Sie Tests für neue Features und Bugfixes
-- `pnpm nx run api:test-alerting` führt den Prometheus-/Grafana-Alarmtest mit echten Containern (testcontainers) aus und benötigt Docker. Er gehört nicht zu `pnpm nx test api`; die CI führt ihn zusammen mit den anderen `test-*`-Targets aus, und er schlägt fehl, wenn Docker nicht verfügbar ist
+- Die API, die meisten Bibliotheken und die Backends der Plugins verwenden **Jest**. Das Frontend, die Frontends der Plugins und die Bibliothek `ui` verwenden **Vitest**. `pnpm nx test <Projekt>` startet das richtige.
+- Legen Sie einen Test neben die Datei, die er prüft, zum Beispiel `my-service.spec.ts`.
+- Schreiben Sie Tests für neue Funktionen und Fehlerbehebungen.
+- Tests mit Datenbank lesen `TEST_DATABASE_URL`, eine Administrator-Verbindung zu PostgreSQL. Jeder Test legt eine eigene Datenbank an.
+- `pnpm nx run api:test-alerting` prüft die Alarme von Prometheus und Grafana mit echten Containern. Der Test braucht Docker, schlägt ohne Docker fehl und gehört nicht zu `pnpm nx test api`.
 
 ## Dokumentationsseiten
 
 Jede Seite, die in `docs/en/_sidebar.md` oder `docs/de/_sidebar.md` verlinkt ist, braucht für `llms.txt` eine einsätzige Beschreibung in der Sprache der Seite, als HTML-Kommentar direkt unter der ersten Überschrift: `<!-- llms-description: ... -->`. Nach dem Hinzufügen einer Seite oder einer Änderung an Seitenleiste oder Beschreibung führen Sie `node scripts/docs/generate-llms-txt.mjs` aus und committen die aktualisierte `docs/llms.txt`; `lint` und `test` schlagen sonst fehl. Siehe [KI-Agenten](developer/ai-agents.md).
 
-## Issue-Tracking
-
-Issues werden auf GitHub verfolgt:
-
-**[github.com/attraccess/Attraccess/issues](https://github.com/attraccess/Attraccess/issues)**
-
-Prüfen Sie vor Beginn der Arbeit an einem Feature, ob bereits ein Issue existiert. Falls nicht, erstellen Sie eines, um die Änderung vor der Implementierung zu besprechen.
-
 ## Fehler melden
 
-Wenn Sie einen Fehler melden, geben Sie bitte Folgendes an:
+Erstellen Sie ein [GitHub-Issue](https://github.com/attraccess/Attraccess/issues) und geben Sie an:
 
 - Schritte zur Reproduktion des Problems
 - Erwartetes Verhalten
@@ -97,6 +93,6 @@ Feature-Anfragen sind willkommen. Erstellen Sie ein GitHub-Issue mit dem Label "
 
 ## Siehe auch
 
-- [Entwickler-Überblick](developer/overview.md) – Erste Schritte in der Entwicklung
-- [Architektur](developer/architecture.md) – Projektstruktur
-- [API-Referenz](developer/api-reference.md) – REST-API-Dokumentation
+- [Entwickler-Überblick](developer/overview.md): Erste Schritte in der Entwicklung
+- [Architektur](developer/architecture.md): Projektstruktur
+- [API-Referenz](developer/api-reference.md): REST-API-Dokumentation
