@@ -10,6 +10,7 @@ const state = vi.hoisted(() => ({
     | undefined
     | {
         available: boolean;
+        url?: string | null;
         stepsCompleted?: { app?: boolean; smtp?: boolean; admin?: boolean; adminEmailVerified?: boolean };
       },
 }));
@@ -107,4 +108,11 @@ it('opens the administrator step only after the address, the mail server and the
   // The missing step opens by itself.
   fireEvent.click(await screen.findByRole('button', { name: 'Save URL first-time-setup' }));
   expect(adminStep()).toBeEnabled();
+});
+it('goes on to the administrator after a reload when the address is already stored', async () => {
+  state.status = { available: true, url: 'https://space.example', stepsCompleted: { app: false, smtp: true } };
+  show();
+  fireEvent.click(screen.getByRole('button', { name: 'steps.license' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Save license' }));
+  expect(await screen.findByRole('button', { name: 'Create admin' })).toBeTruthy();
 });

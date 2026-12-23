@@ -82,9 +82,11 @@ export function FirstTimeSetupPage() {
   const goToStep4 = useCallback(() => {
     setLocalCompleted((prev) => ({ ...prev, license: true }));
     // Steps can be opened in any order: a missing earlier one comes before the admin.
-    const missing = stepCompleted[3] ? -1 : stepCompleted.slice(0, 2).indexOf(false);
+    // After a reload the server reports the address and the license as one step: a stored address counts by itself.
+    const earlier = [stepCompleted[0] || Boolean(setupStatus?.url), stepCompleted[1]];
+    const missing = stepCompleted[3] ? -1 : earlier.indexOf(false);
     setCurrentStep(missing >= 0 ? WIZARD_STEPS[missing] : 'step-4');
-  }, [stepCompleted]);
+  }, [setupStatus?.url, stepCompleted]);
   const goToStep5 = useCallback(() => setCurrentStep('step-5'), []);
   const adminEmailVerified = !!setupStatus?.stepsCompleted?.adminEmailVerified;
   const isAdminStepOverwrite = stepCompleted[3] && !adminEmailVerified;
