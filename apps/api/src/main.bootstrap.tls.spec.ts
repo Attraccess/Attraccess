@@ -2,7 +2,7 @@ import { Controller, Get, Logger, Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { SubscribeMessage, WebSocketGateway } from '@nestjs/websockets';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { request as httpRequest } from 'http';
 import { request as httpsRequest } from 'https';
 import type { AddressInfo } from 'net';
@@ -152,12 +152,15 @@ describe('bootstrap with SSL settings', () => {
         .end();
     });
 
-  const peerCertificate = (port: number) =>
+  const peerCertificate = (port: number, ca: string | Buffer) =>
     new Promise<DetailedPeerCertificate>((resolve, reject) => {
-      const socket = connect({ host: '127.0.0.1', port, rejectUnauthorized: false }, () => {
-        resolve(socket.getPeerCertificate(true));
-        socket.destroy();
-      }).on('error', reject);
+      const socket = connect(
+        { host: '127.0.0.1', port, servername: 'localhost', ca, allowPartialTrustChain: true },
+        () => {
+          resolve(socket.getPeerCertificate(true));
+          socket.destroy();
+        },
+      ).on('error', reject);
     });
 
   const logged = (spy: jest.SpyInstance) => spy.mock.calls.map(([message]) => String(message)).join('\n');
@@ -174,7 +177,7 @@ describe('bootstrap with SSL settings', () => {
     const port = await start();
 
     await expect(get(port, httpsRequest as typeof httpRequest, own.ca)).resolves.toBe('{"pong":true}');
-    const served = await peerCertificate(port);
+    const served = await peerCertificate(port, own.ca);
     expect(served.fingerprint256).toBe(new X509Certificate(own.cert).fingerprint256);
     expect(served.issuerCertificate.fingerprint256).toBe(new X509Certificate(own.ca).fingerprint256);
     await expect(get(port, httpRequest)).rejects.toThrow();
@@ -237,9 +240,10 @@ describe('bootstrap with SSL settings', () => {
 
   it('serves the same self-signed certificate after a restart', async () => {
     process.env.SSL_GENERATE_SELF_SIGNED_CERTIFICATES = 'true';
-    const first = await peerCertificate(await start());
+    const storedCertificate = () => readFileSync(join(storage, 'access.example.pem'));
+    const first = await peerCertificate(await start(), storedCertificate());
     await app?.close();
-    const second = await peerCertificate(await start());
+    const second = await peerCertificate(await start(), storedCertificate());
     expect(first.subjectaltname).toContain('DNS:access.example');
     expect(second.fingerprint256).toBe(first.fingerprint256);
   });
