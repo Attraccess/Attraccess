@@ -26,7 +26,12 @@ describe('AttractapSessionHandler – session + flow button', () => {
     sendBinaryData: jest.Mock;
   };
   let mockUsersService: { findOne: jest.Mock };
-  let mockResourceUsageService: { startSession: jest.Mock; endSession: jest.Mock; getActiveSession: jest.Mock };
+  let mockResourceUsageService: {
+    startSession: jest.Mock;
+    resolveStartRequest: jest.Mock;
+    endSession: jest.Mock;
+    getActiveSession: jest.Mock;
+  };
   let mockResourceFlowsExecutorService: { pressButton: jest.Mock };
   let mockSumUpService: { getIsEnabled: jest.Mock };
   let mockResourceActionGuard: { validateResourceAction: jest.Mock };

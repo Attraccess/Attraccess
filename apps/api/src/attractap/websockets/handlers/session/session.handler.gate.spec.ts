@@ -132,7 +132,7 @@ describe('AttractapSessionHandler and the pre-start gate', () => {
     });
   });
 
-  it('passes a takeover the server does not confirm to the gate and the start as a plain start', async () => {
+  it('passes the resolved kind of start on to the gate and the start', async () => {
     const { handler, gate, usage, socket } = setup();
     usage.resolveStartRequest.mockResolvedValue({ forceTakeOver: false });
     Object.assign((handler as any).formsHandler, { askToStartAgain: jest.fn().mockResolvedValue(false) });

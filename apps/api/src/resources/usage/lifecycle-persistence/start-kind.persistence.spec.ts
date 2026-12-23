@@ -15,7 +15,7 @@ import { usageInternals } from '../sessions/fixtures/compose.test-fixture';
 
 jest.setTimeout(60_000);
 
-/** ATT-1712: the running sessions of a machine decide whether a request is a start or a takeover. */
+/** ATT-1712: the forms of starts and takeovers. */
 describe('Start and takeover of a machine with forms', () => {
   const scope = createUsageLifecyclePersistenceAroundExternalFlowsFixture();
   // The "Safety checklist" form of the fixture is the start form; the second one is the takeover form.
@@ -55,8 +55,8 @@ describe('Start and takeover of a machine with forms', () => {
     jest.restoreAllMocks();
   });
 
-  describe('on an idle machine with forceTakeOver set', () => {
-    it('asks for the start forms and creates no session without them', async () => {
+  describe('uses the start forms on an idle machine', () => {
+    it('needs their answers before a session exists', async () => {
       await expect(scope.usage.startSession(1, scope.users[0], { forceTakeOver: true })).rejects.toBeInstanceOf(
         MissingFormSubmissionException,
       );
@@ -65,7 +65,7 @@ describe('Start and takeover of a machine with forms', () => {
       expect(triggers()).toEqual([]);
     });
 
-    it('does not accept the takeover form in place of the start form', async () => {
+    it('needs the start form answered', async () => {
       await expect(
         scope.usage.startSession(1, scope.users[0], {
           forceTakeOver: true,
@@ -77,7 +77,7 @@ describe('Start and takeover of a machine with forms', () => {
     });
 
     it.each([true, false])(
-      'starts with the start form answered and keeps it as a start submission (allowTakeOver=%s)',
+      'starts with them answered and keeps a start submission (allowTakeOver=%s)',
       async (allowTakeOver) => {
         await scope.source.getRepository(Resource).update(1, { allowTakeOver });
 
@@ -154,7 +154,7 @@ describe('Start and takeover of a machine with forms', () => {
 
   it('resolves an unknown resource as a start and leaves other requests as they are', async () => {
     await expect(resolve(true, 999)).resolves.toEqual({ forceTakeOver: false });
-    const request = { notes: 'as is' };
+    const request = { forceTakeOver: false };
     await expect(scope.usage.resolveStartRequest(1, request)).resolves.toBe(request);
   });
 });
