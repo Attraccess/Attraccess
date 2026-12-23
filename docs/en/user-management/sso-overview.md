@@ -90,7 +90,7 @@ Afterwards the person signs in with SSO only; the old password is removed.
 2. Open the menu of the service and choose **Delete**.
 3. If people got roles from it, choose what happens to them, then click **Delete**.
 
-- **Keep as manual roles**: Nobody loses access. You can take the roles away by hand later.
+- **Keep as manual roles**: People keep these roles. You can take them away by hand later, except **User** and **Administrator**.
 - **Delete roles**: People lose these roles at once. Roles they also got by hand remain.
   - You also need the permission **Manage User Roles** and all permissions of these roles.
   - The last administrator keeps the **Administrator** role, as a manual role.
