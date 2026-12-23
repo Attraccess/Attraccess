@@ -38,6 +38,22 @@ export function disposeMeshGroup(scene: THREE.Scene, group: THREE.Mesh[]): void 
   }
 }
 
+/**
+ * A matte material that shows the print colour as it is. Since three 0.188 the ambient light is also mirrored by the
+ * surface, which washes the colour out; the scene has no environment map, so dropping that radiance changes nothing
+ * else.
+ */
+export function createPrintMaterial(color: THREE.ColorRepresentation, roughness: number): THREE.MeshStandardMaterial {
+  const material = new THREE.MeshStandardMaterial({ color, roughness, metalness: 0 });
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <lights_fragment_maps>',
+      'radiance = vec3( 0.0 );\n#include <lights_fragment_maps>',
+    );
+  };
+  return material;
+}
+
 /** Vertical field of view of the preview camera, in degrees. */
 const FOV = 35;
 /** Where the camera starts, looking at the origin from the front and above. */
@@ -155,14 +171,8 @@ export function Preview({ body, accent, ariaLabel }: PreviewProps) {
     const bodyGeometry = toGeometry(body);
     const accentGeometry = toGeometry(accent);
     const group: THREE.Mesh[] = [
-      new THREE.Mesh(
-        bodyGeometry,
-        new THREE.MeshStandardMaterial({ color: BODY_COLOR, roughness: 0.75, metalness: 0 }),
-      ),
-      new THREE.Mesh(
-        accentGeometry,
-        new THREE.MeshStandardMaterial({ color: LETTER_COLOR, roughness: 0.55, metalness: 0 }),
-      ),
+      new THREE.Mesh(bodyGeometry, createPrintMaterial(BODY_COLOR, 0.75)),
+      new THREE.Mesh(accentGeometry, createPrintMaterial(LETTER_COLOR, 0.55)),
     ];
 
     // Centre the assembly on the origin so it orbits about itself, and back the camera off far
