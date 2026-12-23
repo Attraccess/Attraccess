@@ -182,23 +182,25 @@ export class UsageResourceGate {
 
   /** Owners, supervisors, resource managers and maintainers may end a session; returns whether `user` owns it. */
   async assertMayEndSession(activeSession: UsageSession, user: UsageSessionUser): Promise<boolean> {
-    // Prefer already-populated effectivePermissions on the request-bound user (set by SessionStrategy)
-    const userPermissions =
-      (user as AuthenticatedUser).effectivePermissions ?? (await this.rbacService.getEffectivePermissions(user.id));
-    const canUpdateResources = userPermissions.has('resources.update');
     const isSessionOwner = activeSession.user.id === user.id;
     // The supervisor of a supervised session may end it as well.
     const isSupervisor = activeSession.supervisorUserId != null && activeSession.supervisorUserId === user.id;
 
-    if (!isSessionOwner && !isSupervisor && !canUpdateResources) {
-      const canMaintain = await this.resourceIntroducersService.canMaintain(activeSession.resourceId, user.id, true);
-      if (!canMaintain) {
-        this.logger.warn(
-          `User ${user.id} not authorized to end session ${activeSession.id} owned by user ${activeSession.user.id}`,
-        );
-        throw new NotAllowedToEndSessionError();
-      }
+    if (!isSessionOwner && !isSupervisor && !(await this.mayManageMachine(activeSession.resourceId, user))) {
+      this.logger.warn(
+        `User ${user.id} not authorized to end session ${activeSession.id} owned by user ${activeSession.user.id}`,
+      );
+      throw new NotAllowedToEndSessionError();
     }
     return isSessionOwner;
+  }
+
+  /** Resource managers, and introducers and maintainers of the resource or one of its groups. */
+  async mayManageMachine(resourceId: number, user: Pick<UsageSessionUser, 'id'>): Promise<boolean> {
+    // Prefer already-populated effectivePermissions on the request-bound user (set by SessionStrategy)
+    const userPermissions =
+      (user as AuthenticatedUser).effectivePermissions ?? (await this.rbacService.getEffectivePermissions(user.id));
+    if (userPermissions.has('resources.update')) return true;
+    return this.resourceIntroducersService.canMaintain(resourceId, user.id, true);
   }
 }

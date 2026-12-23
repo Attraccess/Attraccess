@@ -1,3 +1,4 @@
+import type { FailedSessionEndAction } from './failed-session-end';
 import type { BillingTransactionRecord } from './billing-ledger';
 import type { ProjectSwitchCharging } from './project-switch-charging';
 import { ResourceFormAction } from './form';
@@ -33,6 +34,7 @@ export interface UsageSessionResource {
   requireSessionDurationEstimate?: boolean;
   defaultSessionDurationEstimateMinutes?: number | null;
   askMaintenanceCheckOnSessionEnd?: boolean;
+  failedSessionEndAction?: FailedSessionEndAction;
   allowTakeOver?: boolean;
   supervisionMode?: SupervisionMode;
   separateUnlockAndUnlatch?: boolean | null;

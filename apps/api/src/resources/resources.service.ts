@@ -1,4 +1,5 @@
 import {
+  FailedSessionEndAction,
   SupervisionMode,
   type AuditAuthenticationMethod as AuthenticationMethod,
   type ResourceRecord,
@@ -61,6 +62,7 @@ export function resourceAuditSnapshot(resource: ResourceRecord) {
     imageFilename: resource.imageFilename,
     allowTakeOver: resource.allowTakeOver,
     askMaintenanceCheckOnSessionEnd: resource.askMaintenanceCheckOnSessionEnd,
+    failedSessionEndAction: resource.failedSessionEndAction,
     healthNotificationGracePeriodSeconds: resource.healthNotificationGracePeriodSeconds,
     maxParallelSessions: resource.maxParallelSessions,
     maxSessionDurationMinutes: resource.maxSessionDurationMinutes,
@@ -99,6 +101,7 @@ export function applyResourceFields(resource: ResourceRecord, dto: UpdateResourc
   if (dto.allowTakeOver !== undefined) resource.allowTakeOver = dto.allowTakeOver;
   if (dto.askMaintenanceCheckOnSessionEnd !== undefined)
     resource.askMaintenanceCheckOnSessionEnd = dto.askMaintenanceCheckOnSessionEnd;
+  if (dto.failedSessionEndAction !== undefined) resource.failedSessionEndAction = dto.failedSessionEndAction;
   if (dto.healthNotificationGracePeriodSeconds !== undefined)
     resource.healthNotificationGracePeriodSeconds = dto.healthNotificationGracePeriodSeconds;
   if (dto.maxParallelSessions !== undefined) resource.maxParallelSessions = dto.maxParallelSessions;
@@ -144,6 +147,7 @@ export function resourceUpdateAuditDetails(
     ...(before.askMaintenanceCheckOnSessionEnd !== updatedResource.askMaintenanceCheckOnSessionEnd
       ? ['askMaintenanceCheckOnSessionEnd']
       : []),
+    ...(before.failedSessionEndAction !== updatedResource.failedSessionEndAction ? ['failedSessionEndAction'] : []),
     ...(before.healthNotificationGracePeriodSeconds !== updatedResource.healthNotificationGracePeriodSeconds
       ? ['healthNotificationGracePeriodSeconds']
       : []),
@@ -288,6 +292,7 @@ export class ResourcesService {
       documentationUrl: dto.documentationUrl || null,
       allowTakeOver: dto.allowTakeOver || false,
       askMaintenanceCheckOnSessionEnd: dto.askMaintenanceCheckOnSessionEnd ?? true,
+      failedSessionEndAction: dto.failedSessionEndAction ?? FailedSessionEndAction.REQUEST_MAINTENANCE,
       healthNotificationGracePeriodSeconds: dto.healthNotificationGracePeriodSeconds ?? 60,
       maxParallelSessions: dto.maxParallelSessions ?? 1,
       ...durationSettings,

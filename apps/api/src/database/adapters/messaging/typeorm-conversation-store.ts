@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { DataSource, MoreThan, Not, Repository } from 'typeorm';
+import { DataSource, In, MoreThan, Not, Repository } from 'typeorm';
 import { Conversation, ConversationParticipant, Message, Resource, User } from '@attraccess/database-entities';
 import {
   ConversationParticipation,
@@ -65,6 +65,8 @@ export class TypeOrmConversationStore implements ConversationStore {
       conversationUpdatedAt: row.conversation.updatedAt,
       introductionResourceId: row.conversation.introductionResourceId,
       introductionRequesterId: row.conversation.introductionRequesterId,
+      machineHelpResourceId: row.conversation.machineHelpResourceId,
+      machineHelpRequesterId: row.conversation.machineHelpRequesterId,
     }));
   }
 
@@ -82,12 +84,18 @@ export class TypeOrmConversationStore implements ConversationStore {
     return (await this.users.findOne({ where: { id: userId } })) !== null;
   }
 
+  async activeUserIds(userIds: number[]): Promise<number[]> {
+    if (userIds.length === 0) return [];
+    const rows = await this.users.find({ where: { id: In(userIds), isDisabled: false }, select: { id: true } });
+    return rows.map((row) => row.id);
+  }
+
   async findOneToOneConversation(userIdA: number, userIdB: number): Promise<ConversationRecord | null> {
     const row = await this.participants
       .createQueryBuilder('participant')
       .innerJoin('participant.conversation', 'conversation')
       .select('participant.conversationId', 'conversationId')
-      .where('conversation.introductionResourceId IS NULL')
+      .where('conversation.introductionResourceId IS NULL AND conversation.machineHelpResourceId IS NULL')
       .groupBy('participant.conversationId')
       .having('COUNT(*) = 2')
       .andHaving('SUM(CASE WHEN participant.userId IN (:...ids) THEN 1 ELSE 0 END) = 2', {
@@ -120,8 +128,33 @@ export class TypeOrmConversationStore implements ConversationStore {
     requesterId: number,
     introducerIds: number[],
   ): Promise<ConversationRecord> {
+    return this.getOrCreateGroupConversation(
+      { introductionResourceId: resourceId, introductionRequesterId: requesterId },
+      [requesterId, ...introducerIds],
+    );
+  }
+
+  getOrCreateMachineHelpConversation(
+    resourceId: number,
+    requesterId: number,
+    managerIds: number[],
+  ): Promise<ConversationRecord> {
+    return this.getOrCreateGroupConversation(
+      { machineHelpResourceId: resourceId, machineHelpRequesterId: requesterId },
+      [requesterId, ...managerIds],
+    );
+  }
+
+  private getOrCreateGroupConversation(
+    key: Partial<
+      Pick<
+        Conversation,
+        'introductionResourceId' | 'introductionRequesterId' | 'machineHelpResourceId' | 'machineHelpRequesterId'
+      >
+    >,
+    participantIds: number[],
+  ): Promise<ConversationRecord> {
     return this.dataSource.transaction(async (manager) => {
-      const key = { introductionResourceId: resourceId, introductionRequesterId: requesterId };
       // A concurrent insert of the same key makes this one wait and then do nothing, so both read the same row.
       await manager
         .createQueryBuilder()
@@ -136,7 +169,7 @@ export class TypeOrmConversationStore implements ConversationStore {
         .createQueryBuilder()
         .insert()
         .into(ConversationParticipant)
-        .values([requesterId, ...introducerIds].map((userId) => ({ conversationId: conversation.id, userId })))
+        .values(participantIds.map((userId) => ({ conversationId: conversation.id, userId })))
         .orIgnore()
         .execute();
       return toConversation(conversation);
@@ -169,9 +202,8 @@ export class TypeOrmConversationStore implements ConversationStore {
         .select('1')
         .where('participant.conversationId = conversation.id AND participant.userId IN (:...introducerIds)')
         .getQuery();
-      query.andWhere(`((${inGroup}) OR (conversation.introductionResourceId IS NULL AND EXISTS (${withIntroducer})))`, {
-        introducerIds,
-      });
+      const isDirect = 'conversation.introductionResourceId IS NULL AND conversation.machineHelpResourceId IS NULL';
+      query.andWhere(`((${inGroup}) OR (${isDirect} AND EXISTS (${withIntroducer})))`, { introducerIds });
     }
     return (await query.getOne())?.createdAt ?? null;
   }

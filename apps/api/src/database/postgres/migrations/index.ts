@@ -43,6 +43,8 @@ import { SystemAlertEmailTemplate1797800000001 } from './1797800000001-system-al
 import { MqttServerDropManagementPort1797900000000 } from './1797900000000-mqtt-server-drop-management-port';
 import { DeviceWithoutTypeAndModel1797900000001 } from './1797900000001-device-without-type-and-model';
 import { FlowEditLease1798000000000 } from './1798000000000-flow-edit-lease';
+import { FailedSessionEnd1798300000000 } from './1798300000000-failed-session-end';
+import { MachineHelpConversations1798300000001 } from './1798300000001-machine-help-conversations';
 
 /** The released PostgreSQL migration track, in order. Later schema changes are appended here as new migrations. */
 export const postgresMigrations = [
@@ -91,4 +93,6 @@ export const postgresMigrations = [
   MqttServerDropManagementPort1797900000000,
   DeviceWithoutTypeAndModel1797900000001,
   FlowEditLease1798000000000,
+  FailedSessionEnd1798300000000,
+  MachineHelpConversations1798300000001,
 ];

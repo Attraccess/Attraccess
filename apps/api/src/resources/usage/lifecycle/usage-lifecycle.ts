@@ -254,8 +254,14 @@ export class UsageLifecycle {
     }
   }
 
-  async abortLifecycleAttempt(attemptId: string, resourceId: number): Promise<void> {
+  /** `alsoRecord` writes what has to be stored about the aborted attempt, in the transaction that removes it. */
+  async abortLifecycleAttempt(
+    attemptId: string,
+    resourceId: number,
+    alsoRecord?: (scope: TransactionScope) => Promise<void>,
+  ): Promise<void> {
     const aborted = await this.transaction(async (scope) => {
+      await alsoRecord?.(scope);
       const attempt = await this.sessions.findAttempt(attemptId, resourceId, scope);
       if (!attempt) return false;
       await this.discardAttemptState(scope, attempt);

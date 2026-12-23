@@ -361,11 +361,15 @@ describe('settleFlowBranches', () => {
     await expect(settleFlowBranches([reject(20, flowError), reject(1, new Error('plain'))])).rejects.toBe(flowError);
   });
 
-  it('prefers an ExternalEffectFailureError over a FlowExecutionError that came first', async () => {
-    const external = new ExternalEffectFailureError('down', undefined);
+  it('prefers a FlowExecutionError over an ExternalEffectFailureError that came first', async () => {
+    const refusal = new FlowExecutionError('stop');
     await expect(
-      settleFlowBranches([reject(20, external), reject(1, new FlowExecutionError('stop')), reject(5, new Error('x'))]),
-    ).rejects.toBe(external);
+      settleFlowBranches([
+        reject(20, refusal),
+        reject(1, new ExternalEffectFailureError('down', undefined)),
+        reject(5, new Error('x')),
+      ]),
+    ).rejects.toBe(refusal);
   });
 
   it('keeps the first error of the same rank', async () => {

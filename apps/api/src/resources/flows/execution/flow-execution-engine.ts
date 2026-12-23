@@ -38,10 +38,13 @@ import { randomBytes } from 'crypto';
 import { testRunIdOf, testRunOf } from '../edit-session/test-draft';
 import { receiversToRun } from './link-receivers';
 
-/** Lifecycle-fatal errors outrank ordinary ones, so a branch failing first cannot mask them. */
+/**
+ * Lifecycle-fatal errors outrank ordinary ones, so a branch failing first cannot mask them. A refusal somebody built
+ * into the flow comes first: a failed device may be overridden (a session ends anyway), the refusal never.
+ */
 function flowErrorRank(error: unknown): number {
-  if (error instanceof ExternalEffectFailureError) return 2;
-  if (error instanceof FlowExecutionError) return 1;
+  if (error instanceof FlowExecutionError) return 2;
+  if (error instanceof ExternalEffectFailureError) return 1;
   return 0;
 }
 

@@ -129,6 +129,7 @@ describe('ResourceUsageService', () => {
     it.each([
       {
         failure: 'an acknowledgement timeout',
+        thrown: { failureKind: 'acknowledgement-timeout', details: { usageId: 1, canForceEnd: false } },
         error: new ExternalEffectFailureError(
           'MQTT acknowledgement timed out',
           new Error('MQTT acknowledgement timed out'),
@@ -137,14 +138,15 @@ describe('ResourceUsageService', () => {
       },
       {
         failure: 'an error node failure',
+        thrown: new FlowExecutionError('Bitte die Tür schließen'),
         error: new FlowExecutionError('Bitte die Tür schließen'),
       },
-    ])('leaves the session active when $failure is propagated', async ({ error }) => {
+    ])('leaves the session active when $failure is propagated', async ({ error, thrown }) => {
       ownSession();
       const end = jest.spyOn(scope.store, 'endSessionIfOpen');
       scope.flows.runFlow.mockRejectedValueOnce(error);
 
-      await expect(scope.service.endSession(1, owner, { notes: 'Auto-ended' })).rejects.toBe(error);
+      await expect(scope.service.endSession(1, owner, { notes: 'Auto-ended' })).rejects.toMatchObject(thrown);
 
       expect(scope.events.emitAsync).not.toHaveBeenCalled();
       expect(emitted(scope, ResourceUsageSessionEndedEvent.EVENT_NAME)).toEqual([]);

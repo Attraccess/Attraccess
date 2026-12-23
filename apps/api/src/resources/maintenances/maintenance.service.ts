@@ -234,11 +234,12 @@ export class ResourceMaintenanceService {
   /**
    * Start a maintenance now, unless the resource already has an active one ({@link MaintenanceAlreadyActiveError}).
    * The check and the insert hold the resource's maintenance lock, so simultaneous starts create one maintenance.
+   * Without a user the system started it.
    */
   async startMaintenanceNow(
     resourceId: number,
     input: { reason?: string | null; expectedDurationMinutes?: number | null },
-    userId: number,
+    userId: number | undefined,
     context?: ResourcePersistenceContext,
   ): Promise<ResourceMaintenanceRecord> {
     const start = async (scope: ResourcePersistenceContext) => {
