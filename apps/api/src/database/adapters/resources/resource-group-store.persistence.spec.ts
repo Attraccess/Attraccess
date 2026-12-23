@@ -1,10 +1,12 @@
 import { closeTestDataSource, createTestDataSource } from '../../../test-utils/test-database';
 import type { DataSource } from 'typeorm';
+import type { ExecutionContext } from '@nestjs/common';
 import { Resource, User } from '@attraccess/database-entities';
 import { IntroductionHistoryAction, ResourceIntroducerType, ResourceType } from '@attraccess/application-models';
 import { TypeOrmResourceGroupIntroducerStore, TypeOrmResourceGroupStore } from './resource-group-store.adapter';
 import { TypeOrmResourceIntroductionStore } from './resource-introduction-store.adapter';
 import { legacyEngineTransactionScope } from '../common/legacy-engine-transaction';
+import { IsResourceGroupIntroducerGuard } from '../../../resources/groups/introductions/isIntroducerGuard';
 
 describe('resource group stores on real PostgreSQL', () => {
   let source: DataSource;
@@ -122,5 +124,22 @@ describe('resource group stores on real PostgreSQL', () => {
     expect(await introducers.list(group.id)).toEqual([]);
     expect(await introducers.findGroupName(group.id)).toBe('Wood');
     expect(await introducers.findGroupName(999)).toBeNull();
+  });
+
+  it.each(['GET', 'POST'])('lets introducers, but not maintainers, manage group introductions (%s)', async (method) => {
+    const group = await newGroup('Wood');
+    const guard = new IsResourceGroupIntroducerGuard(introducers);
+    const request = {
+      user: { id: userId, effectivePermissions: new Set() },
+      method,
+      params: { groupId: String(group.id) },
+    };
+    const context = { switchToHttp: () => ({ getRequest: () => request }) } as ExecutionContext;
+
+    await introducers.insert(group.id, userId, ResourceIntroducerType.MAINTAINER);
+    expect(await guard.canActivate(context)).toBe(false);
+
+    await introducers.insert(group.id, userId, ResourceIntroducerType.INTRODUCER);
+    expect(await guard.canActivate(context)).toBe(true);
   });
 });

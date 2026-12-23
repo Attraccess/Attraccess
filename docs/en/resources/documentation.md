@@ -35,7 +35,7 @@ You need the **Manage Resources** permission to add or edit documentation.
 ### URL Documentation
 
 1. Select **URL** as the type
-2. Enter the full URL to the external documentation
+2. Enter the full URL to the external documentation. It must start with `http://` or `https://`; internal addresses such as `http://wiki/manual` work too. If Attraccess itself runs over HTTPS, use an `https://` address: browsers do not show `http://` pages inside an HTTPS page
 3. Click **Save**
 
 <!-- TODO: Screenshot of URL documentation form -->
