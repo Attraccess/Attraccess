@@ -70,6 +70,7 @@
   "lockout": {
     "lockedUntil": "Gesperrt bis {{time}}",
     "description": "Zu viele falsche Passwörter. Nach dem Entsperren kann die Person es sofort wieder versuchen.",
+    "ownDescription": "Zu viele falsche Passwörter. Die Sperre endet von selbst, oder eine andere Administratorin oder ein anderer Administrator hebt sie auf.",
     "unlock": "Entsperren",
     "loadError": "Es konnte nicht geprüft werden, ob das Konto gesperrt ist. Laden Sie die Seite neu.",
     "success": {

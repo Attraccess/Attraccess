@@ -76,7 +76,9 @@ vi.mock('./components/permissionsForm', () => ({
     return <div>Permission editor</div>;
   },
 }));
-vi.mock('./components/AccountLockoutNotice', () => ({ AccountLockoutNotice: () => null }));
+vi.mock('./components/AccountLockoutNotice', () => ({
+  AccountLockoutNotice: ({ userId }: { userId: number }) => <div>Account lock {userId}</div>,
+}));
 vi.mock('./components/setPasswordForm', () => ({ SetPasswordForm: () => <div>Password editor</div> }));
 vi.mock('./components/changeUsername', () => ({ ChangeUsernameForm: () => <div>Username editor</div> }));
 vi.mock('./components/changeName', () => ({ ChangeNameForm: () => <div>Name editor</div> }));
@@ -329,6 +331,7 @@ it('shows a Disabled chip in the header of a disabled user only', () => {
   expect(screen.getByText('disabledChip')).toBeTruthy();
   expect(screen.getByText('Access editor')).toBeTruthy();
   expect(screen.getByText('Two-factor recovery 7')).toBeTruthy();
+  expect(screen.getByText('Account lock 7')).toBeTruthy();
   view.unmount();
   state.user = { id: 7, username: 'Ada', authenticationDetails: [], isDisabled: false };
   show();

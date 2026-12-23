@@ -96,8 +96,12 @@ export class UserAdministrationService {
     return this.bruteForce.lockedUntil(await this.getUser(id));
   }
 
-  /** Lets a user who was locked out by wrong passwords try again at once. */
+  /**
+   * Lets a user who was locked out by wrong passwords try again at once. Never your own account: the lock is what stops
+   * somebody at an open session from guessing its password.
+   */
   async unlock(id: number, actor: AuthenticatedUser, origin: AuditOrigin): Promise<void> {
+    if (actor.id === id) throw new BadRequestException('CannotUnlockOwnAccount');
     await this.rbacService.assertMayControlAccount(actor, id);
     await this.bruteForce.unlockAccount(await this.getUser(id));
     await this.record('user_unlocked', id, origin);

@@ -81,7 +81,7 @@ Eine Sperre endet von selbst, wenn die Sperrdauer vorbei ist. So lassen Sie eine
 1. Öffnen Sie die Person unter **Benutzer**. Solange das Konto gesperrt ist, steht unter **Sicherheit** **Gesperrt bis** mit der Uhrzeit.
 2. Klicken Sie auf **Entsperren**. Die Person kann sich sofort wieder anmelden.
 
-Sie brauchen **Benutzer bearbeiten** und können niemanden entsperren, der [mehr Berechtigungen hat als Sie](user-management/overview.md#benutzer-mit-mehr-berechtigungen-als-sie). Ist eine Internetadresse wegen vieler Versuche mit verschiedenen Namen gesperrt, bleibt diese Sperre bestehen.
+Sie brauchen **Benutzer bearbeiten** und können weder sich selbst entsperren noch jemanden, der [mehr Berechtigungen hat als Sie](user-management/overview.md#benutzer-mit-mehr-berechtigungen-als-sie). Ist eine Internetadresse wegen vieler Versuche mit verschiedenen Namen gesperrt, bleibt diese Sperre bestehen.
 
 ### Grenzen für Anfragen, die E-Mails auslösen
 

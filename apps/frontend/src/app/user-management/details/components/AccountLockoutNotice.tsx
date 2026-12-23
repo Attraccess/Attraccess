@@ -1,5 +1,11 @@
 import { Alert, AlertContent, AlertDescription, AlertTitle } from '@heroui/react';
-import { AlertStatusIcon, Button, useDateTimeFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
+import {
+  AlertStatusIcon,
+  Button,
+  StatusAlert,
+  useDateTimeFormatter,
+  useTranslations,
+} from '@attraccess/plugins-frontend-ui';
 import { ApiError, UseGetUserLockoutKeyFn, useGetUserLockout, useUnlockUser } from '@attraccess/react-query-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { useToastMessage } from '../../../../components/toastProvider';
@@ -15,7 +21,10 @@ interface Props {
   userId: number;
 }
 
-/** Shows that an account is locked after too many wrong passwords, and unlocks it. Hidden without `users.update`. */
+/**
+ * Shows that an account is locked after too many wrong passwords, and unlocks it (never your own). Hidden without
+ * `users.update`.
+ */
 export function AccountLockoutNotice({ userId }: Readonly<Props>) {
   const { t, tExists } = useTranslations({
     en: { ...en, apiErrors: API_ERROR_TRANSLATIONS_EN },
@@ -24,7 +33,8 @@ export function AccountLockoutNotice({ userId }: Readonly<Props>) {
   const toast = useToastMessage();
   const queryClient = useQueryClient();
   const formatDateTime = useDateTimeFormatter();
-  const { hasPermission } = useAuth();
+  const { hasPermission, user } = useAuth();
+  const isSelf = user?.id === userId;
   const mayUnlock = hasPermission('users.update');
 
   const { data: lockout, isLoadingError } = useGetUserLockout({ path: { id: userId } }, undefined, {
@@ -46,12 +56,9 @@ export function AccountLockoutNotice({ userId }: Readonly<Props>) {
   // Without the answer, showing nothing would read as "not locked".
   if (mayUnlock && isLoadingError) {
     return (
-      <Alert status="danger" data-cy="user-details-lockout-error">
-        <AlertStatusIcon status="danger" />
-        <AlertContent>
-          <AlertDescription>{t('lockout.loadError')}</AlertDescription>
-        </AlertContent>
-      </Alert>
+      <StatusAlert status="danger" data-cy="user-details-lockout-error">
+        {t('lockout.loadError')}
+      </StatusAlert>
     );
   }
 
@@ -62,17 +69,19 @@ export function AccountLockoutNotice({ userId }: Readonly<Props>) {
       <AlertStatusIcon status="warning" />
       <AlertContent>
         <AlertTitle>{t('lockout.lockedUntil', { time: formatDateTime(lockout.lockedUntil) })}</AlertTitle>
-        <AlertDescription>{t('lockout.description')}</AlertDescription>
-        <Button
-          variant="secondary"
-          size="sm"
-          className="mt-2"
-          isPending={isPending}
-          onPress={() => unlock({ path: { id: userId } })}
-          data-cy="admin-unlock-user-button"
-        >
-          {t('lockout.unlock')}
-        </Button>
+        <AlertDescription>{t(isSelf ? 'lockout.ownDescription' : 'lockout.description')}</AlertDescription>
+        {!isSelf && (
+          <Button
+            variant="secondary"
+            size="sm"
+            className="mt-2"
+            isPending={isPending}
+            onPress={() => unlock({ path: { id: userId } })}
+            data-cy="admin-unlock-user-button"
+          >
+            {t('lockout.unlock')}
+          </Button>
+        )}
       </AlertContent>
     </Alert>
   );

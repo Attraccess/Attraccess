@@ -81,7 +81,7 @@ A block ends by itself when the lockout duration is over. To let a person in soo
 1. Open the person under **Users**. While the account is locked, **Security** shows **Locked until** and the time.
 2. Click **Unlock**. The person can sign in again at once.
 
-You need **Update Users**, and you cannot unlock [someone with more permissions than you](user-management/overview.md#users-with-more-permissions-than-you). If an internet address is blocked because of many attempts with different names, that block stays.
+You need **Update Users**, and you cannot unlock yourself or [someone with more permissions than you](user-management/overview.md#users-with-more-permissions-than-you). If an internet address is blocked because of many attempts with different names, that block stays.
 
 ### Limits on requests that send email
 

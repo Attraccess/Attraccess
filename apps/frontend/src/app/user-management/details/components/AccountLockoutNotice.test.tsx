@@ -8,6 +8,7 @@ import { AccountLockoutNotice } from './AccountLockoutNotice';
 const state = vi.hoisted(() => ({
   lockedUntil: null as string | null,
   permissions: ['users.update'] as string[],
+  me: 1,
   isLoadingError: false,
   enabled: undefined as boolean | undefined,
   unlock: vi.fn(),
@@ -30,7 +31,10 @@ vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
   },
 }));
 vi.mock('../../../../hooks/useAuth', () => ({
-  useAuth: () => ({ hasPermission: (permission: string) => state.permissions.includes(permission) }),
+  useAuth: () => ({
+    user: { id: state.me },
+    hasPermission: (permission: string) => state.permissions.includes(permission),
+  }),
 }));
 vi.mock('../../../../components/toastProvider', () => ({
   useToastMessage: () => ({ success: state.success, apiError: state.apiError }),
@@ -49,6 +53,7 @@ beforeEach(() => {
   state.lockedUntil = '2030-05-04T10:15:00.000Z';
   state.permissions = ['users.update'];
   state.isLoadingError = false;
+  state.me = 1;
 });
 afterEach(cleanup);
 
@@ -66,6 +71,14 @@ it('shows how long the account is locked and unlocks it', async () => {
   const refusal = new Error('UserPermissionsExceedYourOwn');
   act(() => state.options.onError(refusal));
   expect(state.apiError).toHaveBeenCalledWith(expect.objectContaining({ error: refusal }));
+});
+
+it('shows the lock of your own account without a way to lift it', () => {
+  state.me = 7;
+  mount();
+  expect(screen.getByText(/^Locked until .*2030/)).toBeInTheDocument();
+  expect(screen.getByText(/another administrator can lift it/)).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Unlock' })).not.toBeInTheDocument();
 });
 
 it('shows nothing for an account that is not locked', () => {

@@ -338,6 +338,7 @@ export class UsersAdminController {
     operationId: 'unlockUser',
   })
   @ApiResponse({ status: 204, description: 'The user can sign in again.' })
+  @ApiResponse({ status: 400, description: 'CannotUnlockOwnAccount: another administrator has to unlock you.' })
   @ApiResponse({ status: 403, description: PERMISSIONS_EXCEED })
   @ApiResponse({ status: 404, description: 'User not found.', type: UserNotFoundException })
   @NotAnMcpTool('Credential flow: lifts the protection against guessing the password of another user')

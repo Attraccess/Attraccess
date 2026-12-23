@@ -141,6 +141,9 @@ describe('unlocking a user', () => {
 
     expect((await unlock(adminId, member)).status).toBe(403);
     expect((await http().get(`/users/${adminId}/lockout`).set('Authorization', member)).status).toBe(403);
+    // The lock also stops somebody at an open session from guessing its password.
+    const own = await unlock(adminId, admin);
+    expect([own.status, own.body.message]).toEqual([400, 'CannotUnlockOwnAccount']);
     expect((await unlock(999_999, admin)).status).toBe(404);
     const user = await http().get(`/users/${memberId}`).set('Authorization', admin);
     expect(user.body).not.toHaveProperty('lockedUntil');
