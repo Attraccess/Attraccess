@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import {
@@ -7,6 +9,7 @@ import {
   SUPPORTED_DATABASE_TYPES,
   describeLocation,
   isLocalHost,
+  loadEnvironmentFile,
   parseDatabaseType,
   postgresProvider,
   resolveDatabaseProvider,
@@ -141,4 +144,16 @@ test('the seed and main secret commands refuse an unsupported DATABASE_TYPE befo
     assert.notEqual(result.status, 0);
     assert.match(result.stderr, /Unsupported DATABASE_TYPE "oracle"/);
   }
+});
+
+test('operator commands read the .env of a source checkout, as the API does', (t) => {
+  const directory = mkdtempSync(path.join(tmpdir(), 'env-'));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const file = path.join(directory, '.env');
+  const env = { MAIN_SECRET_DIR: '/already/set' };
+  loadEnvironmentFile(env, file);
+  assert.deepEqual(env, { MAIN_SECRET_DIR: '/already/set' });
+  writeFileSync(file, 'STORAGE_ROOT="/data/storage"\nMAIN_SECRET_DIR=/from/file\n');
+  loadEnvironmentFile(env, file);
+  assert.deepEqual(env, { MAIN_SECRET_DIR: '/already/set', STORAGE_ROOT: '/data/storage' });
 });
