@@ -3,6 +3,7 @@ import { BrowserWindow, globalShortcut, Menu, screen, session } from 'electron';
 import { attraccessLogoSvg } from './logo-svg';
 import { osAdapter } from './platform-adapter';
 import { state } from './state';
+import { appLanguage, t } from './translate';
 import { openWizardWindow } from './wizard-window';
 
 // blocker pages that cover secondary displays while the kiosk is locked
@@ -30,11 +31,11 @@ function addSecondaryOverlay(x: number, y: number, width: number, height: number
   else overlay.setFullScreen(true);
   // Centered "Locked by" + Attraccess lockup. color: drives the wordmark.
   const blockerHtml =
-    `<!doctype html><html lang="en"><head><meta name="viewport" content="width=device-width,initial-scale=1">` +
+    `<!doctype html><html lang="${appLanguage()}"><head><meta name="viewport" content="width=device-width,initial-scale=1">` +
     `<meta name="color-scheme" content="light"></head><body style="margin:0;min-height:100vh;box-sizing:border-box;` +
     `border-top:6px solid #256D7B;display:flex;flex-direction:column;align-items:center;justify-content:center;` +
     `gap:1.25rem;background:#ffffff;color:#256D7B">` +
-    `<span style="font:500 14px/1 system-ui,sans-serif;letter-spacing:.06em;color:#536369">Locked by</span>` +
+    `<span style="font:500 14px/1 system-ui,sans-serif;letter-spacing:.06em;color:#536369">${t('lockScreen.lockedBy')}</span>` +
     `<div style="width:38vw;max-width:520px">${attraccessLogoSvg}</div></body></html>`;
   overlay.loadURL('data:text/html;charset=utf-8,' + encodeURIComponent(blockerHtml));
   overlay.on('closed', () => {
@@ -203,9 +204,9 @@ export function openKiosk(payload: CompanionAuthenticatedDto): void {
   win.webContents.on('context-menu', () => {
     // ponytail: isPinSet guard — no PIN means verifyPin always fails, skip rather than show a stuck dialog
     const items = state.adminOverride
-      ? [{ label: 'Disable Admin Override', click: () => state.onAdminOverrideDisable?.() }]
+      ? [{ label: t('adminOverride.disable'), click: () => state.onAdminOverrideDisable?.() }]
       : state.pinHash
-        ? [{ label: 'Admin Override…', click: () => openWizardWindow({ requirePin: 'admin-override' }) }]
+        ? [{ label: t('adminOverride.enable'), click: () => openWizardWindow({ requirePin: 'admin-override' }) }]
         : [];
     if (items.length) Menu.buildFromTemplate(items).popup({ window: win });
   });

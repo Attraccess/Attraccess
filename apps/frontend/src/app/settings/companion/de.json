@@ -16,17 +16,19 @@
       "offline": "Offline"
     },
     "actions": {
-      "rename": "Umbenennen",
+      "edit": "Bearbeiten",
       "delete": "Löschen"
     },
-    "rename": {
-      "title": "Gerät umbenennen",
-      "placeholder": "Gerätename",
+    "edit": {
+      "title": "„{{name}}“ bearbeiten",
+      "name": "Name",
+      "namePlaceholder": "Gerätename",
+      "autoLogoff": "Automatische Abmeldung (Sekunden)",
+      "autoLogoffHint": "Meldet eine Person am Sperrbildschirm dieses PCs ab, wenn ihn so lange niemand bedient. {{min}} bis {{max}} Sekunden; gilt, sobald der Sperrbildschirm das nächste Mal geladen wird.",
       "save": "Speichern",
       "cancel": "Abbrechen",
-      "label": "Neuer Name für \"{{name}}\"",
-      "success": "Gerät umbenannt",
-      "error": "Umbenennen fehlgeschlagen"
+      "success": "Gerät gespeichert",
+      "error": "Gerät konnte nicht gespeichert werden"
     },
     "delete": {
       "success": "Gerät gelöscht",
@@ -71,7 +73,7 @@
       },
       "name": {
         "title": "Gerät benennen",
-        "description": "Klicken Sie in der Tabelle auf \"Umbenennen\", um dem Gerät einen erkennbaren Namen zu geben."
+        "description": "Öffnen Sie in der Tabelle das Menü des Geräts und wählen Sie \"Bearbeiten\", um ihm einen erkennbaren Namen zu geben."
       },
       "flow": {
         "title": "Flow-Knoten hinzufügen",

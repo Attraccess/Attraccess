@@ -1,4 +1,8 @@
-import type { CompanionControlledResource, CompanionDeviceRecord } from '@attraccess/application-models';
+import type {
+  CompanionControlledResource,
+  CompanionDeviceChanges,
+  CompanionDeviceRecord,
+} from '@attraccess/application-models';
 import type { CompanionDeviceStore } from './companion-device.port';
 
 /** In-memory CompanionDeviceStore for unit tests. */
@@ -15,6 +19,7 @@ export class FakeCompanionDeviceStore implements CompanionDeviceStore {
       tokenHash: input.tokenHash,
       resources: [],
       locked: false,
+      autoLogoffSeconds: 30,
       lastConnection: now,
       firstConnection: now,
       appVersion: null,
@@ -44,10 +49,10 @@ export class FakeCompanionDeviceStore implements CompanionDeviceStore {
     if (device) device.locked = locked;
   }
 
-  async renameDevice(id: number, name: string): Promise<CompanionDeviceRecord> {
+  async updateDevice(id: number, changes: CompanionDeviceChanges): Promise<CompanionDeviceRecord> {
     const device = this.devices.get(id);
     if (!device) throw new Error(`Companion device ${id} not found`);
-    device.name = name;
+    Object.assign(device, changes);
     return { ...device };
   }
 

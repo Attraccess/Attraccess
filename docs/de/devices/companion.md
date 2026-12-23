@@ -12,7 +12,7 @@ Die Companion-App läuft auf einem PC und verbindet ihn mit Attraccess. Der PC i
    2. Entpacken Sie sie und verschieben Sie **Attraccess Companion.app** in den Ordner **Programme**.
    3. Die App ist nicht von Apple notariell beglaubigt, deshalb blockiert macOS sie beim ersten Start. Versuchen Sie einmal, sie zu öffnen, und wählen Sie dann unter **Systemeinstellungen** → **Datenschutz & Sicherheit** die Option **Dennoch öffnen**.
 3. Geben Sie im Einrichtungsassistenten die Adresse Ihres Attraccess-Servers ein. Der PC registriert sich selbst und erscheint in der Tabelle **Registrierte Geräte**.
-4. Öffnen Sie das Menü in seiner Zeile und wählen Sie **Umbenennen**, um ihm einen erkennbaren Namen zu geben.
+4. Öffnen Sie das Menü in seiner Zeile und wählen Sie **Bearbeiten**, um ihm einen erkennbaren Namen zu geben.
 
 Wenn Sie viele PCs auf einmal einrichten, registrieren sich höchstens 20 PCs mit derselben IP-Adresse innerhalb von 10 Minuten und insgesamt höchstens 60 pro Stunde. Die übrigen warten und versuchen es von selbst erneut. Lassen Sie die App dort laufen, bis die Einrichtung abgeschlossen ist.
 
@@ -21,6 +21,14 @@ Ein Mac mit einer Companion-App aus dem früheren DMG aktualisiert sich nicht se
 Der PC steht nun unter **Geräte** → **Alle Geräte** und in der Geräteliste jedes Flow-Knotens. Beim Umbenennen behält er seinen Platz in Flows.
 
 **Löschen** beendet die Verbindung, und der PC kann sich nicht mehr verbinden. Flow-Knoten, die ihn verwenden, zeigen einen Fehler und schlagen fehl.
+
+## Automatische Abmeldung am Sperrbildschirm
+
+Am Sperrbildschirm des PCs melden sich Personen an, um eine Sitzung zu starten. Bedient ihn 30 Sekunden lang niemand, meldet er sie wieder ab. Die Zeit ändern Sie für jeden PC mit **Bearbeiten** in seiner Zeile: 10 bis 3600 Sekunden. Ausschalten lässt sie sich nicht. Die neue Zeit gilt, sobald der Sperrbildschirm das nächste Mal geladen wird; die App muss dafür nicht neu starten.
+
+## Sprache
+
+Auf einem PC mit deutscher Sprache ist die App deutsch, auf allen anderen englisch.
 
 ## Was Flows nutzen können
 
@@ -44,7 +52,7 @@ Der PC meldet diese Werte von selbst. Fragen lässt er sich nicht, deshalb liefe
 
 Im Flow lesen Sie sie zum Beispiel als `{{device.data.appName}}`. Die USB-Ereignisse haben die Filter **Hersteller-ID (dezimal)** und **Produkt-ID (dezimal)**. Programme zeigen diese IDs oft hexadezimal: Rechnen Sie sie vorher um (`0x0403` ist `1027`).
 
-Nach 15 Minuten ohne Eingabe gilt der PC als nicht mehr in Benutzung. Das ändern Sie in den Einstellungen der App (**Settings**), in ihrem Menü im Infobereich der Taskleiste. Dort schalten Sie auch ab, was der PC nicht melden soll.
+Nach 15 Minuten ohne Eingabe gilt der PC als nicht mehr in Benutzung. Das ändern Sie in den Einstellungen der App (**Einstellungen**), in ihrem Menü im Infobereich der Taskleiste. Dort schalten Sie auch ab, was der PC nicht melden soll.
 
 > [!NOTE]
 > Der Name des Programms im Vordergrund und angeschlossene USB-Geräte können personenbezogene Daten sein. Informieren Sie die Personen, die den PC benutzen, und schalten Sie ab, was Sie nicht brauchen.

@@ -1,8 +1,9 @@
 import { EventEmitter } from 'events';
-import { BrowserWindow, globalShortcut, Menu, session } from 'electron';
+import { app, BrowserWindow, dialog, globalShortcut, Menu, session } from 'electron';
 import { state } from './state';
 import { openKiosk, reopenKiosk, showKioskOverlay, hideKioskOverlay, reloadKiosk } from './kiosk';
 import { openWizardWindow } from './wizard-window';
+import { setupAppMenu } from './app-menu';
 import { setupTray, setTrayState } from './tray';
 jest.mock('./platform-adapter', () => ({
   osAdapter: { lockShortcuts: () => ['Alt+Tab'], tryOsLock: jest.fn().mockResolvedValue(true), onUnlock: jest.fn() },
@@ -17,11 +18,11 @@ jest.mock('electron', () => ({
     ],
   },
   globalShortcut: { register: jest.fn(), unregisterAll: jest.fn() },
-  Menu: { buildFromTemplate: jest.fn((items) => ({ items, popup: jest.fn() })) },
+  Menu: { setApplicationMenu: jest.fn(), buildFromTemplate: jest.fn((items) => ({ items, popup: jest.fn() })) },
   Tray: jest.fn(() => ({ setImage: jest.fn(), setContextMenu: jest.fn(), setToolTip: jest.fn() })),
   nativeImage: { createFromBuffer: jest.fn() },
   dialog: { showMessageBox: jest.fn() },
-  app: { getVersion: () => '1.0', quit: jest.fn() },
+  app: { getLocale: jest.fn(() => 'en-US'), getVersion: () => '1.0', quit: jest.fn() },
 }));
 function makeWindow(options: unknown) {
   const win = Object.assign(new EventEmitter(), {
@@ -135,14 +136,16 @@ it('reuses settings windows but recreates an elevated PIN dialog with isolated w
   expect(first.options).toMatchObject({
     webPreferences: { nodeIntegration: false, contextIsolation: true, devTools: false },
   });
-  expect(first.loadFile).toHaveBeenCalledWith(expect.stringContaining('renderer/dist/index.html'));
+  expect(first.loadFile).toHaveBeenCalledWith(expect.stringContaining('renderer/dist/index.html'), {
+    query: { lang: 'en' },
+  });
   openWizardWindow();
   expect(first.focus).toHaveBeenCalledTimes(1);
   process.env.COMPANION_DEV_RENDERER_URL = 'http://localhost:4999';
   openWizardWindow({ requirePin: 'admin-override' });
   const pin = windows()[1];
   expect(first.destroy).toHaveBeenCalledTimes(1);
-  expect(pin.loadURL).toHaveBeenCalledWith('http://localhost:4999');
+  expect(pin.loadURL).toHaveBeenCalledWith('http://localhost:4999?lang=en');
   expect(pin.setAlwaysOnTop).toHaveBeenCalledWith(true, 'screen-saver');
   pin.webContents.emit('did-finish-load');
   expect(pin.webContents.send).toHaveBeenCalledWith('init', {
@@ -173,4 +176,34 @@ it('updates tray state and gates settings behind the configured PIN', () => {
   (items.find((item) => item.label === 'Disable Admin Override')?.click as () => void)();
   expect(state.onAdminOverrideDisable).toHaveBeenCalledTimes(1);
   expect(state.tray?.setToolTip).toHaveBeenCalledWith('Attraccess Companion — Laser (locked) — override active');
+});
+it('speaks German on a German PC: tray, context menu, menu bar, dialog, lock screen and setup window', () => {
+  jest.mocked(app.getLocale).mockReturnValue('de-AT');
+  try {
+    const templates = () => JSON.stringify(jest.mocked(Menu.buildFromTemplate).mock.calls);
+    setupTray();
+    setTrayState('locked');
+    expect(state.tray?.setToolTip).toHaveBeenLastCalledWith('Attraccess Companion — Laser (gesperrt)');
+    expect(templates()).toContain('Ressourcenansicht öffnen');
+    const items = jest.mocked(Menu.buildFromTemplate).mock.calls.at(-1)?.[0] ?? [];
+    (items.find((item) => item.label === 'Über')?.click as () => void)();
+    expect(dialog.showMessageBox).toHaveBeenCalled();
+
+    state.adminOverride = true;
+    openKiosk(payload);
+    windows()[0].webContents.emit('context-menu');
+    expect(templates()).toContain('Admin-Übersteuerung beenden');
+    showKioskOverlay();
+    const blocker = decodeURIComponent(windows()[1].loadURL.mock.calls[0][0]);
+    expect(blocker).toContain('Gesperrt durch');
+    expect(blocker).toContain('<html lang="de">');
+
+    setupAppMenu();
+    expect(templates()).toContain('Bearbeiten');
+
+    openWizardWindow();
+    expect(windows().at(-1)?.loadFile).toHaveBeenCalledWith(expect.any(String), { query: { lang: 'de' } });
+  } finally {
+    jest.mocked(app.getLocale).mockReturnValue('en-US');
+  }
 });

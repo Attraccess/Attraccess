@@ -5,7 +5,13 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { CompanionSettingsPage } from './index';
 import { failedQuery, retryingQuery } from '../../../test-utils/failedQuery';
 const state = vi.hoisted(() => ({
-  devices: [] as { id: number; name: string; appVersion?: string; lastConnection: string }[],
+  devices: [] as {
+    id: number;
+    name: string;
+    appVersion?: string;
+    autoLogoffSeconds?: number;
+    lastConnection: string;
+  }[],
   details: {} as Record<number, { connected?: boolean; appVersion?: string }>,
   manifest: undefined as
     undefined | { version: string; platforms: { platform: string; arch: string; filename: string }[] },
@@ -122,9 +128,9 @@ it('labels all supported platforms and points downloads at the API endpoint', ()
   expect(downloads).toHaveLength(6);
   expect(downloads[0]).toHaveAttribute('download', 'win32-x64.bin');
 });
-it('shows live connection/version status, trims renamed devices and refreshes the list', async () => {
+it('shows live connection/version status, edits name and automatic sign-out and refreshes the list', async () => {
   state.devices = [
-    { id: 1, name: 'Workshop PC', appVersion: '1.0.0', lastConnection: 'Yesterday' },
+    { id: 1, name: 'Workshop PC', appVersion: '1.0.0', autoLogoffSeconds: 30, lastConnection: 'Yesterday' },
     { id: 2, name: 'Offline PC', lastConnection: 'Last week' },
   ];
   state.details = { 1: { connected: true, appVersion: '1.1.0' } };
@@ -136,20 +142,33 @@ it('shows live connection/version status, trims renamed devices and refreshes th
   const row = screen.getByText('Workshop PC').closest('tr');
   expect(row).toBeTruthy();
   await userEvent.click(within(row as HTMLTableRowElement).getByRole('button', { name: 'Actions for Workshop PC' }));
-  await userEvent.click(screen.getByRole('menuitem', { name: 'devices.actions.rename' }));
-  const input = await screen.findByRole('textbox', { name: 'devices.rename.label' });
+  await userEvent.click(screen.getByRole('menuitem', { name: 'devices.actions.edit' }));
+  const input = await screen.findByRole('textbox', { name: 'devices.edit.name' });
   expect(input).toHaveValue('Workshop PC');
   fireEvent.change(input, { target: { value: '  ' } });
-  fireEvent.click(screen.getByRole('button', { name: 'devices.rename.save' }));
+  fireEvent.click(screen.getByRole('button', { name: 'devices.edit.save' }));
   expect(state.rename).not.toHaveBeenCalled();
   fireEvent.change(input, { target: { value: '  Tool PC  ' } });
+  const seconds = screen.getByRole('textbox', { name: 'devices.edit.autoLogoff' });
+  expect(seconds).toHaveValue('30');
+  // A value outside 10 to 3600 becomes the nearest allowed one.
+  await userEvent.clear(seconds);
+  await userEvent.type(seconds, '5');
+  await userEvent.tab();
+  expect(seconds).toHaveValue('10');
+  await userEvent.clear(seconds);
+  await userEvent.type(seconds, '90');
+  await userEvent.tab();
   fireEvent.keyDown(input, { key: 'Enter' });
-  expect(state.rename).toHaveBeenCalledWith({ path: { id: 1 }, body: { name: 'Tool PC' } });
+  expect(state.rename).toHaveBeenCalledExactlyOnceWith({
+    path: { id: 1 },
+    body: { name: 'Tool PC', autoLogoffSeconds: 90 },
+  });
   act(() => state.renameOptions.onError());
-  expect(state.error).toHaveBeenCalledWith({ title: 'devices.rename.error' });
+  expect(state.error).toHaveBeenCalledWith({ title: 'devices.edit.error' });
   act(() => state.renameOptions.onSuccess());
   expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['devices'] });
-  expect(state.success).toHaveBeenCalledWith({ title: 'devices.rename.success' });
+  expect(state.success).toHaveBeenCalledWith({ title: 'devices.edit.success' });
 });
 it('confirms removal, reports failures and ignores invalid version strings', async () => {
   state.devices = [{ id: 3, name: 'Old PC', appVersion: 'dev', lastConnection: 'Today' }];

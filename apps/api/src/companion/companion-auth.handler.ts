@@ -82,6 +82,7 @@ export class CompanionAuthHandler {
       name: device.name,
       resources,
       locked,
+      autoLogoffSeconds: device.autoLogoffSeconds,
     });
 
     this.logger.log(`Companion device ${id} authenticated successfully`);

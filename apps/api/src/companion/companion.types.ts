@@ -73,6 +73,22 @@ export class CompanionAuthenticatedDto {
 
   @ApiProperty({ description: 'Whether the device should be locked right now (persisted across restarts)' })
   locked!: boolean;
+
+  @ApiProperty({
+    description:
+      'Seconds without input after which the lock screen signs a person out. Older servers do not send it: 30',
+    type: 'integer',
+    required: false,
+  })
+  autoLogoffSeconds?: number;
+}
+
+export class CompanionAutoLogoffChangedDto {
+  @ApiProperty({
+    description: 'Seconds without input after which the lock screen signs a person out',
+    type: 'integer',
+  })
+  autoLogoffSeconds!: number;
 }
 
 export class CompanionDeviceRenamedDto {
@@ -158,6 +174,7 @@ export enum CompanionEventType {
   COMPANION_IDLE = 'COMPANION_IDLE',
   COMPANION_ACTIVE = 'COMPANION_ACTIVE',
   COMPANION_DEVICE_RENAMED = 'COMPANION_DEVICE_RENAMED',
+  COMPANION_AUTO_LOGOFF_CHANGED = 'COMPANION_AUTO_LOGOFF_CHANGED',
   COMPANION_FOREGROUND_APP = 'COMPANION_FOREGROUND_APP',
   COMPANION_USB_CONNECTED = 'COMPANION_USB_CONNECTED',
   COMPANION_USB_DISCONNECTED = 'COMPANION_USB_DISCONNECTED',

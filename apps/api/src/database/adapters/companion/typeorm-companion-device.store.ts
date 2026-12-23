@@ -4,6 +4,7 @@ import { CompanionDevice, ResourceFlowNode } from '@attraccess/database-entities
 import {
   ResourceFlowNodeType,
   type CompanionControlledResource,
+  type CompanionDeviceChanges,
   type CompanionDeviceRecord,
 } from '@attraccess/application-models';
 import { Repository } from 'typeorm';
@@ -17,6 +18,7 @@ function toRecord(entity: CompanionDevice): CompanionDeviceRecord {
     tokenHash: entity.tokenHash,
     resources: (entity.resources ?? []).map((resource) => ({ ...resource })),
     locked: entity.locked,
+    autoLogoffSeconds: entity.autoLogoffSeconds,
     lastConnection: entity.lastConnection,
     firstConnection: entity.firstConnection,
     appVersion: entity.appVersion,
@@ -53,8 +55,9 @@ export class TypeOrmCompanionDeviceStore implements CompanionDeviceStore {
     await this.devices.update(id, { locked });
   }
 
-  async renameDevice(id: number, name: string): Promise<CompanionDeviceRecord> {
-    await this.devices.update(id, { name });
+  async updateDevice(id: number, changes: CompanionDeviceChanges): Promise<CompanionDeviceRecord> {
+    // Without a field to set, TypeORM refuses the update.
+    if (Object.values(changes).some((value) => value !== undefined)) await this.devices.update(id, changes);
     return toRecord(await this.devices.findOneOrFail({ where: { id } }));
   }
 

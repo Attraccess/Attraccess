@@ -16,17 +16,19 @@
       "offline": "Offline"
     },
     "actions": {
-      "rename": "Rename",
+      "edit": "Edit",
       "delete": "Delete"
     },
-    "rename": {
-      "title": "Rename Device",
-      "placeholder": "Device name",
+    "edit": {
+      "title": "Edit “{{name}}”",
+      "name": "Name",
+      "namePlaceholder": "Device name",
+      "autoLogoff": "Automatic sign-out (seconds)",
+      "autoLogoffHint": "Signs a person out at the lock screen of this PC when nobody uses it for this long. {{min}} to {{max}} seconds; it applies the next time the lock screen loads.",
       "save": "Save",
       "cancel": "Cancel",
-      "label": "New name for \"{{name}}\"",
-      "success": "Device renamed",
-      "error": "Failed to rename device"
+      "success": "Device saved",
+      "error": "Failed to save the device"
     },
     "delete": {
       "success": "Device deleted",
@@ -71,7 +73,7 @@
       },
       "name": {
         "title": "Name the device",
-        "description": "Click Rename in the table to give the device a recognisable name."
+        "description": "In the table, open the menu of the device and choose \"Edit\" to give it a recognizable name."
       },
       "flow": {
         "title": "Add a flow node",
