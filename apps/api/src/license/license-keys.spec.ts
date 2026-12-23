@@ -13,7 +13,7 @@ import { PluginLicenseWatcher } from '../plugin-system/license/plugin-license-wa
 import { PluginModule } from '../plugin-system/plugin.module';
 import { PluginService } from '../plugin-system/plugin.service';
 import { LICENSE_KEY_CHANGED_EVENT } from '../settings/constants';
-import type { LicenseKeyCheck } from '../settings/license-key-check';
+import type { LicenseKeyCheck, StoredLicenseCheck } from '../settings/license-key-check';
 import { SettingsService } from '../settings/settings.service';
 import { AddLicenseKeyDto } from './dtos/license-key.dto';
 import { LicenseKeysController } from './license-keys.controller';
@@ -34,6 +34,7 @@ describe('license key administration', () => {
   let events: { emit: jest.Mock };
   let audit: { record: jest.Mock };
   let keyCheck: LicenseKeyCheck;
+  let storedCheck: StoredLicenseCheck;
 
   beforeEach(async () => {
     stored = [];
@@ -52,7 +53,10 @@ describe('license key administration', () => {
         stored = change([...stored]);
       }),
       getUrl: jest.fn(async () => 'https://attraccess.example'),
-      useLicenseKeyCheck: jest.fn((check: LicenseKeyCheck) => (keyCheck = check)),
+      useLicenseChecks: jest.fn((checks: { key: LicenseKeyCheck; stored: StoredLicenseCheck }) => {
+        keyCheck = checks.key;
+        storedCheck = checks.stored;
+      }),
     };
     const config = { LICENSO_PUBLIC_KEY: 'public' };
     const moduleRef = await Test.createTestingModule({
@@ -94,6 +98,14 @@ describe('license key administration', () => {
     await expect(keyCheck('expired-key', null)).rejects.toMatchObject({ response: { code: 'LICENSE_KEY_INVALID' } });
     await keyCheck('sso-key', 'https://new.example/');
     expect(verifyLicense).toHaveBeenLastCalledWith('sso-key', 'public', expect.stringContaining('new.example'));
+  });
+
+  it('tells the setup whether the stored keys give a valid license, pasted or from the license server', async () => {
+    expect(await storedCheck()).toBe(false);
+    stored = ['expired-key'];
+    expect(await storedCheck()).toBe(false);
+    managed = { instanceId: 'inst', version: 1, keys: [{ lid: 'l', key: 'sso-key' }] };
+    expect(await storedCheck()).toBe(true);
   });
 
   it('trims the key and refuses a blank one', async () => {

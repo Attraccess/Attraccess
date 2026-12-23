@@ -2,7 +2,7 @@ import { ApiProperty } from '@nestjs/swagger';
 
 export class FirstTimeSetupStepsDto {
   @ApiProperty({
-    description: 'Whether the app settings step (URLs and license) is completed.',
+    description: 'Whether the application address is stored.',
     example: true,
   })
   app!: boolean;
@@ -12,6 +12,12 @@ export class FirstTimeSetupStepsDto {
     example: false,
   })
   smtp!: boolean;
+
+  @ApiProperty({
+    description: 'Whether the stored license keys together give a valid license. A stored key alone is not enough.',
+    example: false,
+  })
+  license!: boolean;
 
   @ApiProperty({
     description: 'Whether at least one admin user has been created.',

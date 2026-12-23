@@ -42,7 +42,7 @@ import { UpdateSmtpSettingsDto } from './dto/update-smtp-settings.dto';
 import { METRICS_TOGGLE_INVALIDATOR, MetricsToggleInvalidator } from './metrics-toggle-invalidator.token';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 
-import type { LicenseKeyCheck } from './license-key-check';
+import type { LicenseKeyCheck, StoredLicenseCheck } from './license-key-check';
 import {
   changeStoredLicenseKeys,
   readManagedLicenseKeyState,
@@ -109,6 +109,7 @@ export function parsePositiveFloat(raw: string | null, fallback: number): number
 export class SettingsService {
   private licenseKeyWrites: Promise<unknown> = Promise.resolve();
   private licenseKeyCheck: LicenseKeyCheck | null = null;
+  private storedLicenseCheck: StoredLicenseCheck | null = null;
 
   constructor(
     @Inject(SETUP_ACCOUNT_STATS)
@@ -223,9 +224,10 @@ export class SettingsService {
   }
 
   async getFirstTimeSetupStatus(): Promise<FirstTimeSetupStatusDto> {
-    const [app, smtp, userCount, verifiedAdminCount] = await Promise.all([
+    const [app, smtp, licensed, userCount, verifiedAdminCount] = await Promise.all([
       this.getAppSettings(),
       this.smtpSettingsService.getSettings(),
+      this.storedLicenseCheck?.() ?? false,
       this.accounts.countAccounts(),
       this.accounts.countVerifiedAccounts(),
     ]);
@@ -233,12 +235,13 @@ export class SettingsService {
     const adminEmailVerified = userCount > 0 && verifiedAdminCount > 0;
 
     const stepsCompleted: FirstTimeSetupStepsDto = {
-      app: !!app.url?.trim() && app.licenseKeyConfigured === true,
+      app: !!app.url?.trim(),
       smtp:
         !!smtp.from?.trim() &&
         (!smtp.passConfigured || !!smtp.user?.trim()) &&
         (smtp.service === SmtpServiceType.Outlook365 ||
           (smtp.service === SmtpServiceType.SMTP && !!smtp.host?.trim() && !!smtp.port)),
+      license: licensed,
       admin: userCount > 0,
       adminEmailVerified,
     };
@@ -260,9 +263,10 @@ export class SettingsService {
     return { app, smtp, server };
   }
 
-  /** The license module depends on this one, so it hands its check over when it starts. */
-  useLicenseKeyCheck(check: LicenseKeyCheck): void {
-    this.licenseKeyCheck = check;
+  /** The license module depends on this one, so it hands its checks over when it starts. */
+  useLicenseChecks(checks: { key: LicenseKeyCheck; stored: StoredLicenseCheck }): void {
+    this.licenseKeyCheck = checks.key;
+    this.storedLicenseCheck = checks.stored;
   }
 
   async updateSystemSettings(update: UpdateSystemSettingsDto): Promise<SystemSettingsDto> {
