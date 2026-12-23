@@ -4,8 +4,6 @@ import type { Constraints, ProfileGroup, ProfileKey, ProfileWarning, SafetyClass
 
 /** Whether this plugin can serve the profile on this endpoint, from its clusters, attributes and features. */
 export type Support = 'supported' | 'partial' | 'unsupported';
-/** Informational only: whether Attraccess tested this product with this profile. It never gates usage. */
-export type TestedStatus = 'tested_by_attraccess' | 'not_tested';
 /** Why a value is unknown. */
 export type UnknownReason = 'not_reported' | 'null_from_device' | 'malformed' | 'out_of_range' | 'unsupported_feature';
 export type CommandUnavailableReason = 'not_accepted' | 'faulted' | 'unreachable' | 'feature_missing';
@@ -59,7 +57,6 @@ export interface MatchedProfileView {
   variant: string | null;
   variantLabelKey: string | null;
   support: Support;
-  tested: TestedStatus;
   /** What is absent: `attribute:<cluster>.<attribute>`, `feature:<cluster>.<feature>`. */
   missing: string[];
   safetyClass: SafetyClass;

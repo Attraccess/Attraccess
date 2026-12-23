@@ -4,10 +4,8 @@ import {
   PROFILE_CATALOGUE,
   PROFILE_GROUPS,
   PROFILE_KEYS,
-  TESTED_BY_ATTRACCESS,
   catalogueExport,
   primaryProfileOf,
-  testedStatus,
 } from '../../shared/profiles';
 import { normalizerFor } from './normalize';
 
@@ -79,27 +77,10 @@ describe('standard profile catalogue', () => {
     expect(primaryProfileOf('somethingElse')).toBe('generic');
   });
 
-  it('lists the tested products and reports tested status without gating anything', () => {
-    expect(TESTED_BY_ATTRACCESS).toEqual([{ vendorId: 5428, productId: 4361, profileKey: 'onOff' }]);
-    expect(testedStatus(5428, 4361, 'onOff')).toBe('tested_by_attraccess');
-    expect(testedStatus(5428, 4361, 'battery')).toBe('not_tested');
-    expect(testedStatus(1, 2, 'onOff')).toBe('not_tested');
-    const list = [{ vendorId: 1, productId: 2, profileKey: 'onOff' as const }];
-    expect(testedStatus(1, 2, 'onOff', list)).toBe('tested_by_attraccess');
-    expect(testedStatus(1, 2, 'battery', list)).toBe('not_tested');
-    expect(testedStatus(null, null, 'onOff', list)).toBe('not_tested');
-  });
-
-  it('exports each profile with the products Attraccess tested it with', () => {
-    const list = [{ vendorId: 1, productId: 2, profileKey: 'onOff' as const }];
-    const exported = catalogueExport(PROFILE_CATALOGUE, list);
-    expect(exported.map((profile) => profile.key)).toEqual(PROFILE_CATALOGUE.map((profile) => profile.key));
-    expect(exported.find((profile) => profile.key === 'onOff')?.testedByAttraccess).toEqual([
-      { vendorId: 1, productId: 2 },
-    ]);
-    expect(exported.find((profile) => profile.key === 'battery')?.testedByAttraccess).toEqual([]);
-    const shipped = catalogueExport(PROFILE_CATALOGUE).filter((profile) => profile.testedByAttraccess.length > 0);
-    expect(shipped.map((profile) => profile.key)).toEqual(['onOff']);
+  it('exports every profile in catalogue order', () => {
+    expect(catalogueExport(PROFILE_CATALOGUE).map((profile) => profile.key)).toEqual(
+      PROFILE_CATALOGUE.map((profile) => profile.key),
+    );
   });
 
   it('describes the availability rules of every command in the order they are checked', () => {

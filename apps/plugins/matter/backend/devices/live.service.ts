@@ -110,8 +110,6 @@ export function endpointView(
 ): EndpointView {
   const input = matchInputOf(endpoint);
   const context = {
-    vendorId: node.vendorId,
-    productId: node.productId,
     health: health ? { state: health.state, since: health.stateSince } : null,
     endpointReachable: endpointReachable ?? reachableFrom(endpoint.bridged?.reachable),
   };

@@ -27,8 +27,6 @@ function entriesOf(fixture: EndpointFixture, freshness: StateEntryInput['freshne
 function evaluate(fixture: EndpointFixture, context: Partial<CapabilityContext> = {}): CapabilityState[] {
   const matches = matchProfiles({ clusters: fixture.clusters, deviceTypeIds: fixture.deviceTypeIds });
   return capabilityStates(matches, entriesOf(fixture), {
-    vendorId: fixture.vendorId,
-    productId: fixture.productId,
     health: { state: 'reachable', since: OBSERVED },
     ...context,
   });
@@ -64,8 +62,6 @@ describe('standard profile conformance', () => {
         : entry,
     );
     const states = capabilityStates(matches, entries, {
-      vendorId: null,
-      productId: null,
       health: { state: 'reachable', since: OBSERVED },
     });
     expect(valueOf(byKey(states, 'temperature'), 'temperature')).toMatchObject({ fault, quality: 'fault' });
@@ -84,8 +80,6 @@ describe('standard profile conformance', () => {
     const commandsWith = (entries: StateEntryInput[]) =>
       byKey(
         capabilityStates(matches, entries, {
-          vendorId: null,
-          productId: null,
           health: { state: 'reachable', since: OBSERVED },
         }),
         'onOff',
@@ -112,7 +106,7 @@ describe('standard profile conformance', () => {
       ['electricalPower', 'supported'],
       ['health', 'supported'],
     ]);
-    expect(byKey(states, 'onOff')).toMatchObject({ variant: 'plug', safetyClass: 'non_safety', tested: 'not_tested' });
+    expect(byKey(states, 'onOff')).toMatchObject({ variant: 'plug', safetyClass: 'non_safety' });
     expect(valueOf(byKey(states, 'onOff'), 'on')).toMatchObject({ value: true, unit: null, unknownReason: null });
     expect(valueOf(byKey(states, 'temperature'), 'temperature')).toMatchObject({
       value: 21.4,
