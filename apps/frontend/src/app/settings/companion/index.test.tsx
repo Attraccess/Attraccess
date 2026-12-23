@@ -159,9 +159,11 @@ it('shows live connection/version status, edits name and automatic sign-out and 
   expect(screen.getByText('devices.edit.autoLogoffError')).toBeTruthy();
   expect(state.rename).not.toHaveBeenCalled();
   await userEvent.clear(seconds);
-  await userEvent.type(seconds, '90');
-  await userEvent.tab();
-  fireEvent.keyDown(input, { key: 'Enter' });
+  // Enter saves from the time too, with the value just typed.
+  await userEvent.type(seconds, '5{Enter}');
+  expect(state.rename).not.toHaveBeenCalled();
+  await userEvent.clear(seconds);
+  await userEvent.type(seconds, '90{Enter}');
   expect(state.rename).toHaveBeenCalledExactlyOnceWith({
     path: { id: 1 },
     body: { name: 'Tool PC', autoLogoffSeconds: 90 },

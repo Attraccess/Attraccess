@@ -119,7 +119,7 @@ it('saves trimmed details and visibility, refreshes the group and reports errors
   fireEvent.click(screen.getByRole('button', { name: 'Save Changes' }));
   expect(state.update).toHaveBeenLastCalledWith({
     path: { id: 7 },
-    body: { name: 'New workshop', description: undefined, isHidden: true, ...savedRule },
+    body: { name: 'New workshop', description: '', isHidden: true, ...savedRule },
   });
 });
 it('requires delete confirmation and navigates away after success', async () => {

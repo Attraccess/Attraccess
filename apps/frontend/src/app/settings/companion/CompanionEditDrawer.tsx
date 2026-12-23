@@ -5,6 +5,7 @@ import {
   DrawerHeader,
   DrawerHeading,
   FieldError,
+  Form,
   Input,
   Label,
   NumberField,
@@ -63,7 +64,7 @@ export function CompanionEditDrawer({ device, onClose }: CompanionEditDrawerProp
   const isValid = !!name.trim() && isTimeValid;
 
   const handleSave = () => {
-    if (!device || !isValid) return;
+    if (!device || !isValid || isPending) return;
     save({ path: { id: device.id }, body: { name: name.trim(), autoLogoffSeconds } });
   };
 
@@ -79,46 +80,47 @@ export function CompanionEditDrawer({ device, onClose }: CompanionEditDrawerProp
           {t('devices.edit.title', { name: startedDevice?.name ?? '' })}
         </DrawerHeading>
       </DrawerHeader>
-      <DrawerBody className="flex flex-col gap-4">
-        <TextField
-          value={name}
-          onChange={setName}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') handleSave();
-          }}
-          isRequired
-          autoFocus
-        >
-          <Label>{t('devices.edit.name')}</Label>
-          <Input placeholder={t('devices.edit.namePlaceholder')} />
-        </TextField>
-        <NumberField
-          value={autoLogoffSeconds}
-          onChange={setAutoLogoffSeconds}
-          minValue={min}
-          maxValue={max}
-          // Say that a time is out of range instead of silently saving the nearest allowed one.
-          commitBehavior="validate"
-          isInvalid={!isTimeValid}
-          formatOptions={{ maximumFractionDigits: 0, useGrouping: false }}
-          isRequired
-        >
-          <Label>{t('devices.edit.autoLogoff')}</Label>
-          <NumberFieldGroup>
-            <NumberFieldInput />
-          </NumberFieldGroup>
-          <Description>{t('devices.edit.autoLogoffHint', { min, max })}</Description>
-          <FieldError>{t('devices.edit.autoLogoffError', { min, max })}</FieldError>
-        </NumberField>
-      </DrawerBody>
-      <DrawerFooter>
-        <Button variant="ghost" onPress={onClose}>
-          {t('devices.edit.cancel')}
-        </Button>
-        <Button variant="primary" isDisabled={!isValid} isPending={isPending} onPress={handleSave}>
-          {t('devices.edit.save')}
-        </Button>
-      </DrawerFooter>
+      <Form
+        validationBehavior="aria"
+        onSubmit={(event) => {
+          event.preventDefault();
+          handleSave();
+        }}
+        className="contents"
+      >
+        <DrawerBody className="flex flex-col gap-4">
+          <TextField value={name} onChange={setName} isRequired autoFocus>
+            <Label>{t('devices.edit.name')}</Label>
+            <Input placeholder={t('devices.edit.namePlaceholder')} />
+          </TextField>
+          <NumberField
+            value={autoLogoffSeconds}
+            onChange={setAutoLogoffSeconds}
+            minValue={min}
+            maxValue={max}
+            // Say that a time is out of range instead of silently saving the nearest allowed one.
+            commitBehavior="validate"
+            isInvalid={!isTimeValid}
+            formatOptions={{ maximumFractionDigits: 0, useGrouping: false }}
+            isRequired
+          >
+            <Label>{t('devices.edit.autoLogoff')}</Label>
+            <NumberFieldGroup>
+              <NumberFieldInput />
+            </NumberFieldGroup>
+            <Description>{t('devices.edit.autoLogoffHint', { min, max })}</Description>
+            <FieldError>{t('devices.edit.autoLogoffError', { min, max })}</FieldError>
+          </NumberField>
+        </DrawerBody>
+        <DrawerFooter>
+          <Button variant="ghost" onPress={onClose}>
+            {t('devices.edit.cancel')}
+          </Button>
+          <Button variant="primary" isDisabled={!isValid} isPending={isPending} type="submit">
+            {t('devices.edit.save')}
+          </Button>
+        </DrawerFooter>
+      </Form>
     </StandardDrawer>
   );
 }

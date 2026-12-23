@@ -75,7 +75,7 @@ export function GroupDetailsForm(
 
     await updateGroup({
       path: { id: groupId },
-      body: { name: name.trim(), description: description.trim() || undefined, isHidden, ...retrainingRule },
+      body: { name: name.trim(), description: description.trim(), isHidden, ...retrainingRule },
     });
   };
 
@@ -135,13 +135,13 @@ export function GroupDetailsForm(
             <Input placeholder={t('form.fields.name.placeholder')} data-cy="group-details-form-name-input" />
           </TextField>
 
-          <TextArea
-            aria-label={t('form.fields.description.label')}
-            placeholder={t('form.fields.description.placeholder')}
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            data-cy="group-details-form-description-input"
-          />
+          <TextField value={description} onChange={setDescription} className="w-full">
+            <Label>{t('form.fields.description.label')}</Label>
+            <TextArea
+              placeholder={t('form.fields.description.placeholder')}
+              data-cy="group-details-form-description-input"
+            />
+          </TextField>
         </section>
 
         <section className="w-full flex flex-col gap-4">
