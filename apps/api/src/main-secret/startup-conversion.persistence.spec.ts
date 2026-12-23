@@ -244,6 +244,22 @@ describe('the main secret at startup', () => {
     expect(rows.map(({ value }) => encryption.decrypt(value))).toEqual(values.map((_, i) => `value ${i}`));
   });
 
+  it('accepts that the rows of a table change their order while they are converted', async () => {
+    await earlierInstallation();
+    // One full page: the long value has to move to the next page, the short one after it stays on this one.
+    await client.query('CREATE TABLE plugin_order ("a" text, "b" text)');
+    const insert = (a: string | null, b: string | null) =>
+      client.query('INSERT INTO plugin_order VALUES ($1, $2)', [a, b]);
+    await insert(encryptToken(old.content, 'x'.repeat(1100)), null);
+    await insert(null, encryptToken(old.content, 'short'));
+    for (let i = 0; i < 3; i++) await insert('y'.repeat(1900), null);
+    process.env.AUTH_SESSION_SECRET = OLD_SECRET;
+    await expect(migrateDatabaseAtStartup()).rejects.toMatchObject({ variables: ['AUTH_SESSION_SECRET'] });
+    const { rows } = await client.query(`SELECT a, b FROM plugin_order WHERE a LIKE 'v1.%' OR b IS NOT NULL`);
+    expect(rows.map(({ a }) => a === null)).toEqual([true, false]);
+    expect(reader().decrypt(rows[0].b)).toBe('short');
+  });
+
   it.each([
     [undefined, { state: 'plain', closed: [] }, 'which is not set'],
     [OLD_SECRET, { state: 'unreadable', closed: ['setting.value'] }, 'opens no value of the SQLite file'],

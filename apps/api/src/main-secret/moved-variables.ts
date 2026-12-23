@@ -140,8 +140,8 @@ export class RemovedVariablesError extends Error {
         closed
           ? `Some stored values cannot be read, neither with the main secret nor with AUTH_SESSION_SECRET. ${closed} ` +
             'If an earlier version ran with another AUTH_SESSION_SECRET after the update, set that one and start once ' +
-            'more before you delete it. Otherwise enter these credentials again. Everything else is stored under the ' +
-            'new main secret.'
+            'more before you delete it. Otherwise enter these credentials again once Attraccess runs. Everything else ' +
+            'is stored under the new main secret.'
           : 'Your data is ready for this version: everything is stored under the new main secret, which this start has ' +
             'checked.',
         'The values an existing installation had in its variables were copied to Settings at the conversion. A value ' +

@@ -4,6 +4,7 @@
 // It does not list columns. It scans every text and JSON column of every table for encrypted tokens, so data of
 // disabled or removed plugins and data inside JSON documents are found too. The caller owns the transaction: when
 // anything cannot be read, this throws and the caller rolls back.
+import { isDeepStrictEqual } from 'node:util';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -267,7 +268,8 @@ export async function reencryptDatabase(client, { from, to, pluginIds = [], clos
   const replace = ({ plaintext, pluginId }) => encryptToken(newKey(pluginId), plaintext);
   const written = await scan(client, tables, keys, tokenReader(from, pluginIds), replace, closed);
   const verified = await scan(client, tables, keys, tokenReader([to], pluginIds), null, closed && []);
-  if (JSON.stringify(verified) !== JSON.stringify(written)) {
+  // Column by column: an update can move a row, so the second scan may meet the columns in another order.
+  if (!isDeepStrictEqual(verified, written)) {
     throw new Error('The check of the re-encrypted values failed.');
   }
   return written;
