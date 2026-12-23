@@ -175,7 +175,7 @@ test('nightly publishes plugins and the image from one gate and never moves nigh
   assertSidecarImageBeforePublish(steps, publish, 'next');
   // npm trusted publishing authenticates through OIDC; the plan sets the dist-tag itself.
   assert.equal(publish.env, undefined);
-  assert.equal(nightly.permissions['id-token'], 'write');
+  assert.equal(jobs['publish-plugins'].permissions['id-token'], 'write');
   const build = steps.find((step) => /--target=build/.test(step.run ?? ''));
   assert.ok(steps.indexOf(build) < steps.indexOf(publish), 'plugins build before they publish');
   assert.equal(build.env, undefined);
@@ -690,12 +690,12 @@ test('manual builds use the dispatch ref without accepting a separate checkout r
     assert.equal(reusable.on.workflow_call?.inputs?.ref, undefined);
     for (const job of Object.values(reusable.jobs)) {
       for (const step of job.steps) {
-        if (step.uses === 'actions/checkout@v7') assert.equal(step.with?.ref, undefined);
+        if (step.uses?.startsWith('actions/checkout@')) assert.equal(step.with?.ref, undefined);
       }
     }
   }
   for (const job of ['test', 'plugins', 'balena']) {
-    const checkout = jobs[job].steps.find((step) => step.uses === 'actions/checkout@v7');
+    const checkout = jobs[job].steps.find((step) => step.uses?.startsWith('actions/checkout@'));
     assert.equal(checkout.with?.ref, undefined);
   }
   assert.equal(jobs['build-attractap-desktop'], undefined);
@@ -814,7 +814,7 @@ test('the lab hardware tests run one shard per reader on prebuilt images, and a 
   assert.equal(jobs.hil.steps[download].with.path, '${{ env.HIL_IMAGES }}');
   assert.deepEqual(jobs.result.needs, ['images', 'hil']);
   // Reading the run's jobs needs actions: read, in this workflow and in every caller.
-  assert.equal(workflow('attractap-lab-hil').permissions.actions, 'read');
+  assert.equal(jobs.hil.permissions.actions, 'read');
   for (const caller of ['docker-nightly-latest', 'release']) {
     assert.equal(workflow(caller).jobs['attractap-lab-hil'].permissions?.actions, 'read', caller);
   }
@@ -822,4 +822,161 @@ test('the lab hardware tests run one shard per reader on prebuilt images, and a 
   const python = (steps) => steps.find((step) => step.uses?.startsWith('actions/setup-python'))?.with['python-version'];
   assert.equal(python(jobs.images.steps), python(action('setup').runs.steps));
   assert.ok(jobs.images.steps.some((step) => step.uses === './.github/actions/esp-idf-toolchain'));
+});
+
+const workflowFiles = fs.readdirSync('.github/workflows').map((name) => `.github/workflows/${name}`);
+const actionFiles = fs.readdirSync('.github/actions').map((name) => `.github/actions/${name}/action.yml`);
+const read = (file) => fs.readFileSync(file, 'utf8');
+const workflows = Object.fromEntries(workflowFiles.map((file) => [path.basename(file, '.yml'), parse(read(file))]));
+/** The jobs that call a reusable workflow of this repository, with the called workflow's name. */
+const calls = Object.entries(workflows).flatMap(([name, { jobs }]) =>
+  Object.entries(jobs)
+    .filter(([, job]) => job.uses?.startsWith('./.github/workflows/'))
+    .map(([id, job]) => ({ name, id, job, called: path.basename(job.uses, '.yml') })),
+);
+
+test('every outside action is pinned to a full commit SHA with its version', () => {
+  for (const file of [...workflowFiles, ...actionFiles]) {
+    const text = read(file);
+    const lines = [...text.matchAll(/^\s*(?:- )?uses:\s*(\S+)(.*)$/gm)];
+    const parsed = parse(text);
+    const jobs = Object.values(parsed.jobs ?? {});
+    const steps = [...jobs.flatMap((job) => job.steps ?? []), ...(parsed.runs?.steps ?? [])];
+    // Nothing may hide from the line check below, for example in a flow mapping.
+    assert.equal(lines.length, [...jobs, ...steps].filter((entry) => entry.uses).length, file);
+    for (const [, reference, comment] of lines) {
+      if (reference.startsWith('./')) continue;
+      assert.match(reference, /^[\w.-]+(\/[\w.-]+)+@[0-9a-f]{40}$/, `${file}: ${reference}`);
+      assert.match(comment, /^ # v\d+\.\d+\.\d+$/, `${file}: ${reference} needs its version as a comment`);
+    }
+  }
+});
+
+test('reusable workflows get their secrets by name', () => {
+  // What each caller passes. Release, nightly and lab paths do not run on pull requests, so a missing secret would
+  // only show there.
+  const readOnly = ['NX_CACHE_TOKEN_RO'];
+  const cache = [...readOnly, 'NX_CACHE_TOKEN_RW'];
+  const windows = ['WINDOWS_CERT_BASE64', 'WINDOWS_CERT_PASSWORD'];
+  const lab = ['TS_OAUTH_CLIENT_ID', 'TS_AUDIENCE', 'LAB_SSH_PRIVATE_KEY', 'LAB_SSH_KNOWN_HOSTS'];
+  const publishing = {
+    'build-companion': [...cache, ...windows],
+    'build-attractap-firmware': cache,
+    'attractap-lab-hil': lab,
+  };
+  const expected = {
+    'pull-requests': {
+      'build-companion': readOnly,
+      'build-attractap-firmware': readOnly,
+      'test-attractap-firmware': readOnly,
+    },
+    companion: { 'build-companion': readOnly },
+    'balena-manual': { 'build-companion': [...readOnly, ...windows], 'build-attractap-firmware': readOnly },
+    'main-deliverables-cache': { firmware: cache, companion: [...cache, ...windows] },
+    'docker-nightly-latest': publishing,
+    release: publishing,
+  };
+  const passed = {};
+  for (const { name, id, job, called } of calls) {
+    assert.notEqual(job.secrets, 'inherit', `${name}: ${id}`);
+    const declared = workflows[called].on.workflow_call.secrets ?? {};
+    for (const [secret, value] of Object.entries(job.secrets ?? {})) {
+      assert.ok(declared[secret], `${called} does not declare ${secret}, which ${name}: ${id} passes`);
+      assert.equal(value, `\${{ secrets.${secret} }}`, `${name}: ${id}`);
+    }
+    (passed[name] ??= {})[id] = Object.keys(job.secrets ?? {});
+  }
+  assert.deepEqual(passed, expected);
+  for (const called of new Set(calls.map((call) => call.called))) {
+    const { on, jobs } = workflows[called];
+    const declared = on.workflow_call.secrets ?? {};
+    const used = [...JSON.stringify(jobs).matchAll(/secrets\.(\w+)/g)].map((match) => match[1]);
+    for (const secret of used.filter((secret) => secret !== 'GITHUB_TOKEN')) {
+      assert.ok(declared[secret], `${called} uses ${secret} without declaring it`);
+    }
+    // Callers without a secret (pull requests without the write token, say) must still be able to call.
+    for (const [secret, options] of Object.entries(declared)) assert.equal(options.required, false, secret);
+  }
+  assert.equal(workflows['attractap-lab-hil'].jobs.hil.environment, 'attractap-lab');
+});
+
+test('workflows default to a read-only token', () => {
+  for (const [name, { permissions }] of Object.entries(workflows)) {
+    assert.deepEqual(permissions, { contents: 'read' }, name);
+  }
+});
+
+test('a job that calls a reusable workflow grants what that workflow asks for', () => {
+  const levels = { none: 0, read: 1, write: 2 };
+  for (const { name, id, job, called } of calls) {
+    const granted = job.permissions ?? workflows[name].permissions;
+    for (const [calledId, calledJob] of Object.entries(workflows[called].jobs)) {
+      const requested = calledJob.permissions ?? workflows[called].permissions;
+      for (const [scope, level] of Object.entries(requested)) {
+        assert.ok(
+          levels[granted[scope] ?? 'none'] >= levels[level],
+          `${name}: ${id} must grant ${scope}: ${level} for ${called}: ${calledId}`,
+        );
+      }
+    }
+  }
+});
+
+test('no script has inputs, secrets or event values pasted into it', () => {
+  const banned = /\b(inputs|secrets)\b|github\.(event\b|head_ref|ref_name)/;
+  const expressions = (text) => [...String(text).matchAll(/\$\{\{(.*?)\}\}/gs)].map((match) => match[1]);
+  const isBanned = (text) => expressions(text).some((expression) => banned.test(expression));
+  for (const file of [...workflowFiles, ...actionFiles]) {
+    const parsed = parse(read(file));
+    const jobs = Object.values(parsed.jobs ?? {});
+    const steps = [...jobs.flatMap((job) => job.steps ?? []), ...(parsed.runs?.steps ?? [])];
+    // An env variable made from such a value is one too when a script names it as ${{ env.NAME }}.
+    const tainted = [parsed, ...jobs, ...steps]
+      .flatMap((entry) => Object.entries(entry.env ?? {}))
+      .filter(([, value]) => isBanned(value))
+      .map(([name]) => name);
+    for (const step of steps) {
+      for (const expression of expressions(step.run ?? '')) {
+        assert.doesNotMatch(expression, banned, `${file}: ${step.name ?? step.run}`);
+        for (const name of tainted) {
+          assert.doesNotMatch(expression, new RegExp(`env\\.${name}\\b`), `${file}: ${step.name ?? step.run}`);
+        }
+      }
+    }
+  }
+});
+
+test('the Nx cache credentials are set only on the jobs that call Nx', () => {
+  const server = 'NX_SELF_HOSTED_REMOTE_CACHE_SERVER';
+  const token = 'NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN';
+  const cached = [
+    'pull-requests',
+    'docker-nightly-latest',
+    'release',
+    'create-release',
+    'main-nx-cache',
+    'attractap-firmware',
+    'build-companion-binaries',
+  ];
+  const callsNx = /\bnx (run|run-many|affected|release|show)\b|ci-test-projects\.mjs|crap-score\/ci\.mjs/;
+  for (const [name, { env, jobs }] of Object.entries(workflows)) {
+    assert.ok(!Object.keys(env ?? {}).some((key) => key.startsWith('NX_SELF_HOSTED')), `${name}: workflow env`);
+    if (!cached.includes(name)) continue;
+    for (const [id, job] of Object.entries(jobs)) {
+      const runs = (job.steps ?? []).flatMap((step) => [
+        // Comments may name Nx commands.
+        (step.run ?? '').replace(/^\s*#.*$/gm, ''),
+        // The firmware action runs its Nx targets for the tests, and for a build of all variants.
+        step.uses === './.github/actions/build-attractap-firmware' && step.with?.build === 'false' ? 'nx run' : '',
+      ]);
+      // The version check builds pull request code and gets no cache credentials.
+      const wanted = id !== 'wago-runtime-version' && runs.some((run) => callsNx.test(run));
+      assert.equal(server in (job.env ?? {}), wanted, `${name}: ${id}`);
+      assert.equal(token in (job.env ?? {}), wanted, `${name}: ${id}`);
+    }
+  }
+});
+
+test('pull request and merge queue runs hold no Docker Hub credentials', () => {
+  assert.doesNotMatch(read('.github/workflows/pull-requests.yml'), /docker ?hub/i);
 });

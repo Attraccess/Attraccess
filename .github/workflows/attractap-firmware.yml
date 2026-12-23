@@ -11,6 +11,11 @@ on:
         description: 'Run the firmware and NFC card emulator host tests'
         type: boolean
         default: true
+    secrets:
+      NX_CACHE_TOKEN_RO:
+        required: false
+      NX_CACHE_TOKEN_RW:
+        required: false
   workflow_dispatch:
     inputs:
       build:
@@ -25,10 +30,6 @@ on:
 permissions:
   contents: read
 
-env:
-  NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
-  NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ (((github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main') || github.event_name == 'release') && secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}
-
 jobs:
   # The release variants, read from build_firmwares.py, so the matrix cannot drift from the script.
   variants:
@@ -40,7 +41,7 @@ jobs:
       list: ${{ steps.list.outputs.list }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           sparse-checkout: apps/attractap/firmware/build_firmwares.py
           sparse-checkout-cone-mode: false
@@ -69,7 +70,7 @@ jobs:
         variant: ${{ fromJSON(needs.variants.outputs.list) }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # The host tests run on a runner of their own (or in a call of their own), so image jobs need not wait for them.
       - uses: ./.github/actions/build-attractap-firmware
@@ -78,7 +79,7 @@ jobs:
           variant: ${{ matrix.variant }}
 
       - name: Upload variant output
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: attractap-firmware-part-${{ matrix.variant }}-${{ github.run_id }}
           path: apps/attractap/firmware/firmware_output/
@@ -94,7 +95,7 @@ jobs:
       contents: read
     steps:
       - name: Download variant outputs
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: attractap-firmware-part-*-${{ github.run_id }}
           path: parts
@@ -122,7 +123,7 @@ jobs:
           echo "Merged $(jq '.firmwares | length' firmware_output/firmwares.json) firmwares:"
           ls -la firmware_output
       - name: Upload firmware artifacts
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: attractap-firmware-${{ github.run_id }}
           path: firmware_output/
@@ -134,9 +135,12 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    env:
+      NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ (((github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main') || github.event_name == 'release') && secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - uses: ./.github/actions/build-attractap-firmware
         with:

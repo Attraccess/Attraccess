@@ -20,8 +20,6 @@ on:
 
 permissions:
   contents: read
-  # npm trusted publishing (OIDC) — no long-lived npm token.
-  id-token: write
 
 # One release at a time: each run pushes a release commit and tag, and an older run publishing last would move
 # the npm dist-tag back to its version.
@@ -30,10 +28,6 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # Nx remote cache — writable only when dispatched on main; a dispatch against
-  # any other ref reads but cannot plant artifacts.
-  NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
-  NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ github.ref == 'refs/heads/main' && secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}
   # Prereleases ("1.11.0-beta.0", "prerelease", "preminor", ...) go to the `next` dist-tag so `latest` stays on the
   # newest stable. Passed to `nx release publish --tag`; setting npm's `tag` config instead also redirects the
   # `npm view` nx runs before publishing, which then fails with E404 for a missing `next`.
@@ -42,19 +36,28 @@ env:
 jobs:
   release:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # npm trusted publishing (OIDC) — no long-lived npm token.
+      id-token: write
+    env:
+      # Nx remote cache — writable only when dispatched on main; a dispatch against
+      # any other ref reads but cannot plant artifacts.
+      NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ github.ref == 'refs/heads/main' && secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}
     steps:
       # Mint a short-lived GitHub App installation token. The App is added as a
       # bypass actor on the `main` ruleset, so its pushes skip the PR-required
       # and required-signatures rules that block nx release's direct push.
       - name: Generate GitHub App token
         id: app-token
-        uses: actions/create-github-app-token@v3
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           app-id: ${{ secrets.RELEASE_APP_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
 
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           token: ${{ steps.app-token.outputs.token }}

@@ -5,35 +5,49 @@ name: Build Companion Binaries
 # (Linux and macOS on Linux runners, Windows on a Windows runner) and uploads
 # them as artifacts named companion-{platform}-<run_id>. The macOS ZIPs are
 # ad-hoc signed with rcodesign, not notarized. No macOS runner is used.
-# Callers must pass `secrets: inherit` so signing secrets are available.
+# Callers pass the secrets listed below by name. Every caller that writes the Nx
+# cache or ships a binary passes the WINDOWS_* signing secrets: the cache key of
+# companion:build does not know whether the build was signed. Pull request
+# callers pass only the read-only cache token.
 
 on:
   workflow_call:
+    secrets:
+      NX_CACHE_TOKEN_RO:
+        required: false
+      NX_CACHE_TOKEN_RW:
+        required: false
+      WINDOWS_CERT_BASE64:
+        required: false
+      WINDOWS_CERT_PASSWORD:
+        required: false
 
-env:
-  # Nx remote cache. github.event_name and github.ref here are the caller's, so
-  # PR and manual-dispatch callers read only; push-to-main, the scheduled nightly
-  # and release callers write. The ref check has to be push/schedule-specific —
-  # a release event's ref is the
-  # tag — and it is what stops a future push-triggered caller on some other
-  # branch from inheriting a write credential.
-  #
-  # The Linux and Windows jobs below run the same nx command on two different
-  # OSes and share one cache, so every cached target reached from here must
-  # either be platform-independent or carry a platform input. companion:build is
-  # the one that is not — electron-builder emits host-only artifacts — so it
-  # declares a runtime input in apps/companion/project.json. The macOS job runs
-  # on Linux too but uses its own target, companion:build-macos, so it never
-  # shares a cache entry with the Linux build. Check that before adding a
-  # target here, or a runner will restore the wrong binaries.
-  NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
-  NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ (((github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main') || github.event_name == 'release') && secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}
+permissions:
+  contents: read
 
 jobs:
   build-companion-linux:
     runs-on: ubuntu-latest
+    env:
+      # Nx remote cache. github.event_name and github.ref here are the caller's, so
+      # PR and manual-dispatch callers read only; push-to-main, the scheduled nightly
+      # and release callers write. The ref check has to be push/schedule-specific —
+      # a release event's ref is the
+      # tag — and it is what stops a future push-triggered caller on some other
+      # branch from inheriting a write credential.
+      #
+      # The Linux and Windows jobs run the same nx command on two different
+      # OSes and share one cache, so every cached target reached from here must
+      # either be platform-independent or carry a platform input. companion:build is
+      # the one that is not — electron-builder emits host-only artifacts — so it
+      # declares a runtime input in apps/companion/project.json. The macOS job runs
+      # on Linux too but uses its own target, companion:build-macos, so it never
+      # shares a cache entry with the Linux build. Check that before adding a
+      # target here, or a runner will restore the wrong binaries.
+      NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ (((github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main') || github.event_name == 'release') && secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
         with:
           esp-idf: 'false'
@@ -44,7 +58,7 @@ jobs:
       - name: Build Linux companion (x64 + arm64)
         run: pnpm nx run companion:build
       - name: Upload Linux artifacts
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: companion-linux-${{ github.run_id }}
           path: |
@@ -58,13 +72,15 @@ jobs:
     # Developer account. A Developer ID would only add secrets to that hook, not a macOS runner.
     runs-on: ubuntu-latest
     env:
+      NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ (((github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main') || github.event_name == 'release') && secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}
       # Not named RCODESIGN_*: rcodesign reads that prefix as its own configuration and fails with "configuration file error".
       APPLE_CODESIGN_VERSION: 0.29.0
       # SHA-256 of apple-codesign-<version>-x86_64-unknown-linux-musl.tar.gz from
       # https://github.com/indygreg/apple-platform-rs/releases (its published .sha256 file)
       APPLE_CODESIGN_SHA256: dbe85cedd8ee4217b64e9a0e4c2aef92ab8bcaaa41f20bde99781ff02e600002
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
         with:
           esp-idf: 'false'
@@ -82,7 +98,7 @@ jobs:
       - name: Verify macOS ZIPs
         run: bash apps/companion/tools/verify-macos-zips.sh apps/companion/dist
       - name: Upload macOS artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: companion-macos-${{ github.run_id }}
           path: |
@@ -93,9 +109,11 @@ jobs:
   build-companion-windows:
     runs-on: windows-latest
     env:
+      NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ (((github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main') || github.event_name == 'release') && secrets.NX_CACHE_TOKEN_RW || secrets.NX_CACHE_TOKEN_RO }}
       HAS_WINDOWS_CERT: ${{ secrets.WINDOWS_CERT_BASE64 != '' }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
         with:
           esp-idf: 'false'
@@ -109,7 +127,7 @@ jobs:
         shell: bash
         run: pnpm nx run companion:build
       - name: Upload Windows artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: companion-windows-${{ github.run_id }}
           path: apps/companion/dist/companion_win_x64.exe

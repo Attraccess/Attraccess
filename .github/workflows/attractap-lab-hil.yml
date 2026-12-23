@@ -38,6 +38,15 @@ on:
         type: number
         required: false
         default: 0
+    secrets:
+      TS_OAUTH_CLIENT_ID:
+        required: false
+      TS_AUDIENCE:
+        required: false
+      LAB_SSH_PRIVATE_KEY:
+        required: false
+      LAB_SSH_KNOWN_HOSTS:
+        required: false
   workflow_dispatch:
     inputs:
       pytest-args:
@@ -48,9 +57,6 @@ on:
 
 permissions:
   contents: read
-  id-token: write
-  # The hardware jobs read the run's jobs to wait for their images (hil/wait-for-images.sh).
-  actions: read
 
 # No concurrency group: it would cancel queued runs (and so block a release).
 # Runs queue for their place in `labgrid-client session` instead. Each variant
@@ -72,11 +78,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       # Only ESP-IDF, not the whole workspace setup: the builds need no Node.js packages. Python as the setup action
       # pins it, which the ESP-IDF cache key holds.
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.15'
       - uses: ./.github/actions/esp-idf-toolchain
@@ -90,7 +96,7 @@ jobs:
           . "$HOME/esp/esp-idf/export.sh" >/dev/null
           apps/attractap-lab/hil/build-images.sh "$PART" "$RUNNER_TEMP/hil-images"
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: attractap-lab-hil-images-${{ matrix.name }}-${{ github.run_id }}
           path: ${{ runner.temp }}/hil-images/
@@ -131,6 +137,13 @@ jobs:
             images: '{touch-v2-secure-lab,emulator}'
     runs-on: ubuntu-latest
     environment: attractap-lab
+    # Every caller of this workflow must grant at least these.
+    permissions:
+      contents: read
+      # Tailscale workload identity (OIDC).
+      id-token: write
+      # The job reads the run's jobs to wait for its images (hil/wait-for-images.sh).
+      actions: read
     # The image builds (about 10 min), up to ATTRACTAP_LAB_WAIT_MINUTES (or wait-minutes, at most 160) for the reader,
     # and the tests (about 30 min). A caller that waits longer gets 215.
     timeout-minutes: ${{ inputs.wait-minutes && 215 || 90 }}
@@ -161,7 +174,7 @@ jobs:
             fi
           done
 
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - uses: ./.github/actions/start-postgres
       # Not to build: the API symbolizes the reader's coredumps with ESP-IDF's esp-coredump and GDB
@@ -182,7 +195,7 @@ jobs:
           echo "$RUNNER_TEMP/labgrid/bin" >> "$GITHUB_PATH"
           echo "LAB_PYTHON=$RUNNER_TEMP/labgrid/bin/python" >> "$GITHUB_ENV"
 
-      - uses: tailscale/github-action@v4
+      - uses: tailscale/github-action@064b10558093f38325e838ddea35486bdc6b1d5c # v4.4.0
         with:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           audience: ${{ secrets.TS_AUDIENCE }}
@@ -206,7 +219,7 @@ jobs:
           IMAGES: ${{ matrix.images }}
         run: apps/attractap-lab/hil/wait-for-images.sh
 
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: attractap-lab-hil-images-${{ matrix.images }}-${{ github.run_id }}
           path: ${{ env.HIL_IMAGES }}
@@ -235,7 +248,7 @@ jobs:
         continue-on-error: true
         run: apps/attractap-lab/hil/give-back-place.sh
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: attractap-lab-hil-${{ matrix.variant }}-${{ matrix.profile }}-${{ github.run_id }}

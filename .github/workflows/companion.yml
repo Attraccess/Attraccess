@@ -5,27 +5,31 @@ on:
 
 permissions:
   contents: read
-  pull-requests: write
 
 jobs:
   build-companion:
     uses: ./.github/workflows/build-companion-binaries.yml
-    secrets: inherit
+    secrets:
+      NX_CACHE_TOKEN_RO: ${{ secrets.NX_CACHE_TOKEN_RO }}
 
   pr-comment:
     if: github.event_name == 'pull_request'
     needs: [build-companion]
     runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
     steps:
       - name: Build PR comment body
         id: comment-body
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           set -euo pipefail
           out="$(mktemp)"
           {
             echo "## Companion app artifacts"
             echo ""
-            echo "Commit \`${{ github.event.pull_request.head.sha }}\` · workflow run [\`${{ github.run_id }}\`](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})"
+            echo "Commit \`$HEAD_SHA\` · workflow run [\`${{ github.run_id }}\`](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }})"
             echo ""
             echo "Binaries (Linux unsigned, macOS ad-hoc signed, Windows signed only when the certificate secrets are set) are available in the [workflow artifacts](https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}):"
             echo ""
@@ -42,7 +46,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: Post sticky PR comment with companion artifacts
-        uses: marocchino/sticky-pull-request-comment@v4
+        uses: marocchino/sticky-pull-request-comment@c3e6139e1aa911ef0265c0fbefdcf036f68acdfe # v4.0.2
         with:
           header: companion-artifacts
           message: ${{ steps.comment-body.outputs.body }}

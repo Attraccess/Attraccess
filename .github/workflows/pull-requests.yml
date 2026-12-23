@@ -8,27 +8,12 @@ on:
 
 env:
   GHCR_IMAGE_NAME: ${{ vars.GHCR_IMAGE_NAME }}
-  DOCKERHUB_IMAGE_NAME: ${{ vars.DOCKERHUB_IMAGE_NAME }}
   DOCKER_BUILDKIT: 1
   # merge_group has no pull_request payload; base_sha is the queue target (main).
   NX_AFFECTED_BASE: ${{ github.event_name == 'merge_group' && github.event.merge_group.base_sha || format('origin/{0}', github.event.pull_request.base.ref) }}
-  # Self-hosted Nx remote cache (jappyjan/nx-cache-server). Fork PRs get no
-  # secrets, so the server URL resolves to '' and caching turns itself off.
-  # PR and merge-queue builds only ever get the read-only token: only the four
-  # workflows in nx.json sharedGlobals are part of the Nx hash, so a PR that
-  # could write would be able to plant an artifact under a hash main later
-  # restores (CVE-2025-36852).
-  # Kill switch: clear the NX_CACHE_URL repo variable to disable the cache
-  # everywhere. Nx exits 1 when the server is unreachable or rejects a token —
-  # it does not degrade to "no cache" — so clear it before taking the server
-  # down or rotating tokens.
-  NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
-  NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RO }}
 
 permissions:
   contents: read
-  packages: write
-  pull-requests: write
 
 # A push to a PR cancels that PR's previous run. A superseded run can never
 # count toward a merge, yet it holds its runners, which a few
@@ -106,7 +91,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - uses: ./.github/actions/setup
@@ -123,12 +108,9 @@ jobs:
     # Nx remote cache credentials.
     permissions:
       contents: read
-    env:
-      NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ''
-      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ''
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -136,7 +118,7 @@ jobs:
       # each checkout itself, so no workspace install happens here. No `cache: pnpm`: without an install on the fast
       # path the store never exists, and setup-node then fails its post step ("Path Validation Error").
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
       - name: Test CC100 runtime version check
@@ -146,9 +128,22 @@ jobs:
 
   lint-and-typecheck:
     runs-on: ubuntu-latest
+    env:
+      # Self-hosted Nx remote cache (jappyjan/nx-cache-server). Fork PRs get no
+      # secrets, so the server URL resolves to '' and caching turns itself off.
+      # PR and merge-queue builds only ever get the read-only token: only the four
+      # workflows in nx.json sharedGlobals are part of the Nx hash, so a PR that
+      # could write would be able to plant an artifact under a hash main later
+      # restores (CVE-2025-36852).
+      # Kill switch: clear the NX_CACHE_URL repo variable to disable the cache
+      # everywhere. Nx exits 1 when the server is unreachable or rejects a token —
+      # it does not degrade to "no cache" — so clear it before taking the server
+      # down or rotating tokens.
+      NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RO }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - uses: ./.github/actions/setup
@@ -194,7 +189,7 @@ jobs:
         run: |
           exclude="$(node scripts/ci/ci-nx-exclude.mjs lint)"
           echo "Excluding: $exclude"
-          pnpm nx affected --target=lint --parallel=5 --base=${{ env.NX_AFFECTED_BASE }} --exclude="$exclude"
+          pnpm nx affected --target=lint --parallel=5 --base="$NX_AFFECTED_BASE" --exclude="$exclude"
       # Always repo-wide, also for this file: the skip list, with a reason per group, is .prettierignore. Late and also
       # after a failed step: formatting and the lint and typecheck results must not hide each other.
       - name: Check formatting
@@ -213,9 +208,12 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    env:
+      NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RO }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -256,13 +254,15 @@ jobs:
             core-rest,
           ]
     env:
+      NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RO }}
       DATABASE_TYPE: postgres
       DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/attraccess
       # Admin connection the tests create one database per test from.
       TEST_DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/postgres
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - uses: ./.github/actions/start-postgres
@@ -281,11 +281,13 @@ jobs:
     needs: [test, plugins]
     runs-on: ubuntu-latest
     env:
+      NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RO }}
       DATABASE_TYPE: postgres
       DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/attraccess
       TEST_DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/postgres
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - uses: ./.github/actions/start-postgres
@@ -293,16 +295,16 @@ jobs:
         with:
           esp-idf: 'false'
       - name: Download the test shards' coverage
-        uses: actions/download-artifact@v8
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: coverage-*
           path: coverage
           merge-multiple: true
       - name: Enforce CRAP score limit for affected JS/TS projects
-        run: node scripts/crap-score/ci.mjs --base=${{ env.NX_AFFECTED_BASE }}
+        run: node scripts/crap-score/ci.mjs --base="$NX_AFFECTED_BASE"
       - name: Upload CRAP reports
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: crap-score-reports
           path: coverage/crap/
@@ -320,6 +322,8 @@ jobs:
       matrix:
         shard: [plugin-wago-test-1, plugin-wago-test-2, plugin-wago-test-3, plugin-wago-test-4, plugins-rest]
     env:
+      NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RO }}
       DATABASE_TYPE: postgres
       DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/attraccess
       # Admin connection the tests create one database per test from.
@@ -327,7 +331,7 @@ jobs:
       REST: ${{ matrix.shard == 'plugins-rest' }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - uses: ./.github/actions/start-postgres
@@ -360,7 +364,7 @@ jobs:
         if: env.REST == 'true'
         id: plugin-affected
         run: |
-          count=$(pnpm nx show projects --affected --base=${{ env.NX_AFFECTED_BASE }} --exclude='*,!tag:type:plugin' | wc -l | tr -d ' ')
+          count=$(pnpm nx show projects --affected --base="$NX_AFFECTED_BASE" --exclude='*,!tag:type:plugin' | wc -l | tr -d ' ')
           echo "count=$count" >> "$GITHUB_OUTPUT"
       - name: Run cross-project UI guard for plugin changes
         if: env.REST == 'true' && steps.plugin-affected.outputs.count != '0'
@@ -373,7 +377,7 @@ jobs:
         if: matrix.shard == 'plugin-wago-test-3'
         id: wago-reliability
         run: |
-          if pnpm nx show projects --affected --base=${{ env.NX_AFFECTED_BASE }} | grep -Eqx 'plugin-wago|api'; then
+          if pnpm nx show projects --affected --base="$NX_AFFECTED_BASE" | grep -Eqx 'plugin-wago|api'; then
             echo "affected=true" >> "$GITHUB_OUTPUT"
           else
             echo "affected=false" >> "$GITHUB_OUTPUT"
@@ -393,9 +397,12 @@ jobs:
     # concurrent runners for well under a minute of work. Every step runs, so one failure does not hide another.
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RO }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - name: Test Attractap firmware version check
@@ -403,10 +410,10 @@ jobs:
         run: node --test apps/attractap/firmware/tools/check-version.test.mjs
       - name: Ensure Attractap firmware version was bumped
         if: ${{ !cancelled() }}
-        run: node apps/attractap/firmware/tools/check-version.mjs "${{ env.NX_AFFECTED_BASE }}"
+        run: node apps/attractap/firmware/tools/check-version.mjs "$NX_AFFECTED_BASE"
       - name: Ensure the secure-profile secure_version never decreases
         if: ${{ !cancelled() }}
-        run: python3 -I apps/attractap/firmware/tools/check_secure_profile.py --base-ref "${{ env.NX_AFFECTED_BASE }}"
+        run: python3 -I apps/attractap/firmware/tools/check_secure_profile.py --base-ref "$NX_AFFECTED_BASE"
       - name: Run fail2ban smoke test
         if: ${{ !cancelled() }}
         run: ./scripts/ci/fail2ban-smoke.sh
@@ -467,9 +474,12 @@ jobs:
     permissions:
       contents: read
       packages: write
+    env:
+      NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RO }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - name: Detect Matter sidecar changes
@@ -501,17 +511,19 @@ jobs:
       - name: Compute image tags
         id: tags
         if: steps.changes.outputs.changed == 'true'
+        env:
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           set -euo pipefail
-          if [[ "${{ github.event_name }}" == "pull_request" && "${{ github.event.pull_request.head.repo.full_name }}" != "${{ github.repository }}" ]]; then
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" && "$HEAD_REPOSITORY" != "$GITHUB_REPOSITORY" ]]; then
             echo "push=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           sha="${GITHUB_SHA:0:7}"
-          if [[ "${{ github.event_name }}" == "merge_group" ]]; then suffix="mq-${sha}"; else suffix="pr-${{ github.event.pull_request.number }}-${sha}"; fi
+          if [[ "$GITHUB_EVENT_NAME" == "merge_group" ]]; then suffix="mq-${sha}"; else suffix="pr-${PR_NUMBER}-${sha}"; fi
           tags=()
           [[ -n "$GHCR_IMAGE_NAME" ]] && tags+=("ghcr.io/${GHCR_IMAGE_NAME%/*}/matter-sidecar:${suffix}")
-          [[ -n "$DOCKERHUB_IMAGE_NAME" ]] && tags+=("${DOCKERHUB_IMAGE_NAME%/*}/matter-sidecar:${suffix}")
           if [[ ${#tags[@]} -eq 0 ]]; then echo "push=false" >> "$GITHUB_OUTPUT"; exit 0; fi
           echo "push=true" >> "$GITHUB_OUTPUT"
           { echo "tags<<EOF"; printf '%s\n' "${tags[@]}"; echo "EOF"; } >> "$GITHUB_OUTPUT"
@@ -523,19 +535,19 @@ jobs:
           setup-builder: 'false'
           tags: ${{ steps.tags.outputs.tags }}
           ghcr-token: ${{ secrets.GITHUB_TOKEN }}
-          dockerhub-username: ${{ secrets.DOCKERHUB_USERNAME }}
-          dockerhub-token: ${{ secrets.DOCKERHUB_TOKEN }}
 
   browser-e2e:
     runs-on: ubuntu-latest
     env:
+      NX_SELF_HOSTED_REMOTE_CACHE_SERVER: ${{ secrets.NX_CACHE_TOKEN_RO && vars.NX_CACHE_URL || '' }}
+      NX_SELF_HOSTED_REMOTE_CACHE_ACCESS_TOKEN: ${{ secrets.NX_CACHE_TOKEN_RO }}
       DATABASE_TYPE: postgres
       DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/attraccess
       # Admin connection the tests create one database per test from.
       TEST_DATABASE_URL: postgres://attraccess:attraccess@127.0.0.1:5432/postgres
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - uses: ./.github/actions/start-postgres
@@ -545,7 +557,7 @@ jobs:
       - name: Resolve Playwright version
         id: playwright
         run: echo "version=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
           key: playwright-node-${{ runner.os }}-${{ steps.playwright.outputs.version }}
@@ -556,20 +568,23 @@ jobs:
 
   build-companion:
     uses: ./.github/workflows/build-companion-binaries.yml
-    secrets: inherit
+    secrets:
+      NX_CACHE_TOKEN_RO: ${{ secrets.NX_CACHE_TOKEN_RO }}
 
   # Two calls, so the image build waits only for the firmware build, not for the host tests.
   build-attractap-firmware:
     uses: ./.github/workflows/attractap-firmware.yml
     with:
       test: false
-    secrets: inherit
+    secrets:
+      NX_CACHE_TOKEN_RO: ${{ secrets.NX_CACHE_TOKEN_RO }}
 
   test-attractap-firmware:
     uses: ./.github/workflows/attractap-firmware.yml
     with:
       build: false
-    secrets: inherit
+    secrets:
+      NX_CACHE_TOKEN_RO: ${{ secrets.NX_CACHE_TOKEN_RO }}
 
   containerize:
     # Build the preview image while core/plugin/simulator checks run. The
@@ -577,9 +592,14 @@ jobs:
     needs: [build-companion, build-attractap-firmware]
     if: always() && !failure() && !cancelled()
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # The preview image on GHCR and the PR comment that names it.
+      packages: write
+      pull-requests: write
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - uses: ./.github/actions/download-attractap-firmware
 
@@ -591,11 +611,13 @@ jobs:
 
       - name: Set image tag suffix
         id: image-tag
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          if [[ "${{ github.event_name }}" == "merge_group" ]]; then
+          if [[ "$GITHUB_EVENT_NAME" == "merge_group" ]]; then
             echo "suffix=mq-${{ steps.vars.outputs.SHORT_SHA }}" >> "$GITHUB_OUTPUT"
           else
-            echo "suffix=pr-${{ github.event.pull_request.number }}-${{ steps.vars.outputs.SHORT_SHA }}" >> "$GITHUB_OUTPUT"
+            echo "suffix=pr-${PR_NUMBER}-${{ steps.vars.outputs.SHORT_SHA }}" >> "$GITHUB_OUTPUT"
           fi
 
       # Fork PRs get no repository secrets and no repository variables
@@ -605,10 +627,12 @@ jobs:
       # artifacts still get validated.
       - name: Compute image tags
         id: tags
+        env:
+          HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
         run: |
           set -euo pipefail
           suffix="${{ steps.image-tag.outputs.suffix }}"
-          if [[ "${{ github.event_name }}" == "pull_request" && "${{ github.event.pull_request.head.repo.full_name }}" != "${{ github.repository }}" ]]; then
+          if [[ "$GITHUB_EVENT_NAME" == "pull_request" && "$HEAD_REPOSITORY" != "$GITHUB_REPOSITORY" ]]; then
             echo "push=false" >> "$GITHUB_OUTPUT"
             echo "tags=attraccess:${suffix}" >> "$GITHUB_OUTPUT"
           else
@@ -616,7 +640,6 @@ jobs:
             {
               echo "tags<<EOF"
               echo "ghcr.io/${{ env.GHCR_IMAGE_NAME }}:${suffix}"
-              echo "${{ env.DOCKERHUB_IMAGE_NAME }}:${suffix}"
               echo "EOF"
             } >> "$GITHUB_OUTPUT"
           fi
@@ -628,24 +651,21 @@ jobs:
           tags: ${{ steps.tags.outputs.tags }}
           push: ${{ steps.tags.outputs.push }}
           ghcr-token: ${{ secrets.GITHUB_TOKEN }}
-          dockerhub-username: ${{ secrets.DOCKERHUB_USERNAME }}
-          dockerhub-token: ${{ secrets.DOCKERHUB_TOKEN }}
 
       # Fork PRs only get a read-only GITHUB_TOKEN, so posting the comment
       # would fail with "Resource not accessible by integration" — skip it there.
       - name: Post image URL comment to PR
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-        uses: actions/github-script@v9
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
         with:
           script: |
             github.rest.issues.createComment({
               issue_number: context.issue.number,
               owner: context.repo.owner,
               repo: context.repo.repo,
-              body: `🐳 Docker images built and pushed:
+              body: `🐳 Docker image built and pushed:
 
             GitHub Container Registry: \`ghcr.io/${{ env.GHCR_IMAGE_NAME }}:${{ steps.image-tag.outputs.suffix }}\`
-            Docker Hub: \`${{ env.DOCKERHUB_IMAGE_NAME }}:${{ steps.image-tag.outputs.suffix }}\`
 
             Image Digest: \`${{ steps.build-and-push.outputs.digest }}\``
             })
@@ -662,7 +682,7 @@ jobs:
       contents: read
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -677,4 +697,6 @@ jobs:
           fi
       - name: Scan the server image
         if: steps.changes.outputs.changed == 'true'
-        run: scripts/ci/trivy-scan.sh "ghcr.io/$GHCR_IMAGE_NAME:pr-${{ github.event.pull_request.number }}-${GITHUB_SHA:0:7}"
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: scripts/ci/trivy-scan.sh "ghcr.io/$GHCR_IMAGE_NAME:pr-${PR_NUMBER}-${GITHUB_SHA:0:7}"
