@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import {
   Alert,
   Button,
@@ -20,6 +20,7 @@ import {
   SsoProvider,
   useDeleteOneSsoProvider,
   useGetSsoProviderRoleImpact,
+  useGetSsoProviderRoleImpactKey,
 } from '@attraccess/react-query-client';
 import { useToastMessage } from '../../../components/toastProvider';
 import en from './en.json';
@@ -48,22 +49,36 @@ export function DeleteSSOProviderModal({ provider, onClose }: Readonly<Props>) {
     gcTime: 0,
     staleTime: 0,
     retry: false,
+    // a reload replaces the choice with the loading state, so returning to the tab must not start one
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
+  const loadFailed = impact.isError && !impact.isFetching;
   const data = impact.isFetching || impact.isError ? undefined : impact.data;
   const mustChoose = (data?.affectedUserCount ?? 0) > 0;
+  // a reload may refuse what was chosen before it
+  const choice = handling === 'delete' && data?.deleteRolesRefusal ? null : handling;
 
   const deleteProvider = useDeleteOneSsoProvider();
 
-  // deleted by someone else: there is nothing left to ask, and the list behind the dialog is out of date
-  const closeAsGone = useCallback(async () => {
-    warning({ title: t('deleteModal.alreadyDeleted') });
+  // providers, users, their roles and the role counts all change with a deletion; only the question about the provider
+  // that is gone must not be asked again
+  const closeAndRefresh = async () => {
     onClose();
-    await queryClient.invalidateQueries();
-  }, [onClose, queryClient, t, warning]);
+    await queryClient.invalidateQueries({
+      predicate: ({ queryKey }) => queryKey[0] !== useGetSsoProviderRoleImpactKey,
+    });
+  };
+
+  // deleted by someone else: there is nothing left to ask, and the list behind the dialog is out of date
+  const closeAsGone = async () => {
+    warning({ title: t('deleteModal.alreadyDeleted') });
+    await closeAndRefresh();
+  };
   const isGone = (impact.error as ApiError | null)?.status === 404;
   useEffect(() => {
     if (isGone) void closeAsGone();
-  }, [isGone]); // eslint-disable-line react-hooks/exhaustive-deps -- once, not on every new callback identity
+  }, [isGone]); // eslint-disable-line react-hooks/exhaustive-deps -- once, not on every render
 
   const handleDelete = async () => {
     if (!data) return;
@@ -72,31 +87,33 @@ export function DeleteSSOProviderModal({ provider, onClose }: Readonly<Props>) {
     try {
       await deleteProvider.mutateAsync({
         path: { id: provider.id },
-        query: { roleHandling: mustChoose ? (handling ?? undefined) : unaskedHandling },
+        query: { roleHandling: mustChoose ? (choice ?? undefined) : unaskedHandling },
       });
     } catch (error) {
-      if ((error as ApiError).status === 404) {
-        await closeAsGone();
-      } else if ((error as ApiError).status === 409) {
+      const { status } = error as ApiError;
+      if (status === 404) return closeAsGone();
+      if (status === 409) {
         setHandling(null);
         setRolesAppeared(true);
         await impact.refetch();
-      } else if (!licenseRefusal(error)) {
-        showError({
-          title: t('errorGeneric'),
-          description: error instanceof Error ? error.message : t('failedToDelete'),
-        });
+        return;
       }
+      if (licenseRefusal(error)) return;
+      // the roles or the user's own permissions changed meanwhile: the reloaded dialog says why it is refused
+      if (status === 403 && (await impact.refetch()).data?.deleteRolesRefusal) return;
+      showError({
+        title: t('errorGeneric'),
+        description: error instanceof Error ? error.message : t('failedToDelete'),
+      });
       return;
     }
     success({ title: t('providerDeleted'), description: t('providerDeletedDesc') });
-    onClose();
-    // providers, users, their roles and the role counts all change with this
-    await queryClient.invalidateQueries();
+    await closeAndRefresh();
   };
 
   return (
-    <StandardModal isOpen onOpenChange={(open) => !open && onClose()} size="md">
+    // stays open while deleting, so that its result is not lost
+    <StandardModal isOpen onOpenChange={(open) => !open && !deleteProvider.isPending && onClose()} size="md">
       {({ close }) => (
         <>
           <ModalHeader>
@@ -106,15 +123,15 @@ export function DeleteSSOProviderModal({ provider, onClose }: Readonly<Props>) {
             <div className="flex flex-col gap-4">
               <p>{t('deleteConfirmation', { name: provider.name })}</p>
 
-              {impact.isFetching ? (
-                <div className="flex items-center gap-2" data-cy="sso-provider-delete-loading">
+              {!data && !loadFailed ? (
+                <div role="status" className="flex items-center gap-2" data-cy="sso-provider-delete-loading">
                   <Spinner size="sm" />
                   <span>{t('deleteModal.loading')}</span>
                 </div>
               ) : null}
 
-              {impact.isError && !impact.isFetching ? (
-                <Alert status="danger">
+              {loadFailed ? (
+                <Alert status="danger" role="alert">
                   <Alert.Indicator />
                   <Alert.Content>
                     <Alert.Description>{t('deleteModal.loadFailed')}</Alert.Description>
@@ -128,7 +145,7 @@ export function DeleteSSOProviderModal({ provider, onClose }: Readonly<Props>) {
               {data && mustChoose ? (
                 <>
                   {rolesAppeared ? (
-                    <Alert status="warning">
+                    <Alert status="warning" role="alert">
                       <Alert.Indicator />
                       <Alert.Content>
                         <Alert.Description>{t('deleteModal.choiceRequired')}</Alert.Description>
@@ -138,7 +155,18 @@ export function DeleteSSOProviderModal({ provider, onClose }: Readonly<Props>) {
                   <p data-cy="sso-provider-delete-affected">
                     {t('deleteModal.affected', { count: data.affectedUserCount })}
                   </p>
-                  <RadioGroup value={handling} onChange={(value) => setHandling(value as RoleHandling)}>
+                  {/* not inside the disabled option, which would dim the reason until it cannot be read */}
+                  {data.deleteRolesRefusal ? (
+                    <Alert status="warning">
+                      <Alert.Indicator />
+                      <Alert.Content>
+                        <Alert.Description id={refusalId}>
+                          {t(`deleteModal.refusal.${data.deleteRolesRefusal}`)}
+                        </Alert.Description>
+                      </Alert.Content>
+                    </Alert>
+                  ) : null}
+                  <RadioGroup value={choice} onChange={(value) => setHandling(value as RoleHandling)}>
                     <Label className="sr-only">{t('deleteModal.choiceLabel')}</Label>
                     {HANDLINGS.map((option) => {
                       const refused = option === 'delete' && !!data.deleteRolesRefusal;
@@ -161,30 +189,19 @@ export function DeleteSSOProviderModal({ provider, onClose }: Readonly<Props>) {
                       );
                     })}
                   </RadioGroup>
-                  {/* not inside the disabled option, which would dim the reason until it cannot be read */}
-                  {data.deleteRolesRefusal ? (
-                    <Alert status="warning">
-                      <Alert.Indicator />
-                      <Alert.Content>
-                        <Alert.Description id={refusalId}>
-                          {t(`deleteModal.refusal.${data.deleteRolesRefusal}`)}
-                        </Alert.Description>
-                      </Alert.Content>
-                    </Alert>
-                  ) : null}
                 </>
               ) : null}
             </div>
           </ModalBody>
           <ModalFooter>
-            <Button variant="ghost" onPress={close}>
+            <Button variant="ghost" onPress={close} isDisabled={deleteProvider.isPending}>
               {t('cancel')}
             </Button>
             <Button
               variant="danger"
               onPress={handleDelete}
               isPending={deleteProvider.isPending}
-              isDisabled={!data || (mustChoose && !handling)}
+              isDisabled={!data || (mustChoose && !choice)}
               data-cy="sso-provider-delete-confirm-button"
             >
               {t('deleteText')}

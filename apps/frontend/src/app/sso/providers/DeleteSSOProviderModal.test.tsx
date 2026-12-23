@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { focusManager, QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useTranslationState } from '@attraccess/plugins-frontend-ui';
 import type { SsoProvider } from '@attraccess/react-query-client';
@@ -19,6 +19,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@attraccess/react-query-client', async () => {
   const { useQuery, useMutation } = await import('@tanstack/react-query');
   return {
+    useGetSsoProviderRoleImpactKey: 'impact',
     useGetSsoProviderRoleImpact: (_params: unknown, _key: unknown, options: object) =>
       useQuery({ queryKey: ['impact'], queryFn: mocks.impact, ...options }),
     useDeleteOneSsoProvider: () => useMutation({ mutationFn: mocks.mutateAsync }),
@@ -39,10 +40,18 @@ const impact = (affectedUserCount: number, overrides: object = {}) => ({
   deleteRolesRefusal: null,
   ...overrides,
 });
+const failure = (message: string, status: number) => Object.assign(new Error(message), { status });
 const onClose = vi.fn();
+const loadList = vi.fn(async () => []);
+/** Any list on the page behind the dialog. */
+const ListBehind = () => {
+  useQuery({ queryKey: ['users'], queryFn: loadList });
+  return null;
+};
 const open = () =>
   render(
     <QueryClientProvider client={new QueryClient()}>
+      <ListBehind />
       <DeleteSSOProviderModal provider={{ id: 7, name: 'Company', type: 'OIDC' } as SsoProvider} onClose={onClose} />
     </QueryClientProvider>,
   );
@@ -58,27 +67,36 @@ describe('DeleteSSOProviderModal', () => {
     mocks.success.mockReset();
     mocks.warning.mockReset();
     mocks.error.mockReset();
+    mocks.licenseRefusal.mockReset().mockReturnValue(false);
     onClose.mockReset();
+    loadList.mockClear();
   });
   afterEach(() => {
     cleanup();
     useTranslationState.setState({ language: 'en' });
   });
 
-  it('shows the count, preselects nothing and deletes with the chosen handling', async () => {
+  it.each([
+    ['convert', keep],
+    ['delete', remove],
+  ])('shows the count, preselects nothing and deletes with the chosen handling (%s)', async (handling, option) => {
     open();
 
     expect(await screen.findByText(/^3 users hold roles from this provider/)).toBeInTheDocument();
     expect(keep()).not.toBeChecked();
     expect(remove()).not.toBeChecked();
     expect(confirm()).toBeDisabled();
+    expect(remove()).toHaveAccessibleDescription(expect.stringContaining('last administrator keeps their role'));
 
-    await userEvent.click(remove());
+    await userEvent.click(option());
     await userEvent.click(confirm());
 
     await waitFor(() => expect(onClose).toHaveBeenCalled());
-    expect(sent()).toEqual({ path: { id: 7 }, query: { roleHandling: 'delete' } });
+    expect(sent()).toEqual({ path: { id: 7 }, query: { roleHandling: handling } });
     expect(mocks.success).toHaveBeenCalled();
+    // the page behind is reloaded, the question about the deleted provider is not asked again
+    await waitFor(() => expect(loadList).toHaveBeenCalledTimes(2));
+    expect(mocks.impact).toHaveBeenCalledTimes(1);
   });
 
   it.each([
@@ -115,22 +133,25 @@ describe('DeleteSSOProviderModal', () => {
     expect(await screen.findByText(/^3 users/)).toBeInTheDocument();
   });
 
-  it('disables "delete roles" with the reason', async () => {
-    mocks.impact.mockResolvedValue(impact(1, { deleteRolesRefusal: 'MISSING_ROLE_MANAGEMENT' }));
+  it.each([
+    ['MISSING_ROLE_MANAGEMENT', 'needs the permission “Manage User Roles”'],
+    ['ROLES_EXCEED_OWN_PERMISSIONS', 'grant permissions you do not have'],
+  ])('disables "delete roles" with the reason (%s)', async (deleteRolesRefusal, text) => {
+    mocks.impact.mockResolvedValue(impact(1, { deleteRolesRefusal }));
     open();
 
     expect(await screen.findByText(/^1 user holds roles/)).toBeInTheDocument();
     expect(remove()).toBeDisabled();
     expect(keep()).toBeEnabled();
-    const reason = screen.getByText(/needs the permission to manage role assignments/);
+    const reason = screen.getByText(text, { exact: false });
     // readable outside the dimmed option, and still announced with it
     expect(remove()).not.toContainElement(reason);
-    expect(remove()).toHaveAccessibleDescription(expect.stringContaining('manage role assignments'));
+    expect(remove()).toHaveAccessibleDescription(expect.stringContaining(text));
   });
 
   it('reloads and offers the choice when roles appeared meanwhile', async () => {
     mocks.impact.mockResolvedValueOnce(impact(0)).mockResolvedValue(impact(2));
-    mocks.mutateAsync.mockRejectedValueOnce(Object.assign(new Error('Conflict'), { status: 409 }));
+    mocks.mutateAsync.mockRejectedValueOnce(failure('Conflict', 409));
     open();
 
     await waitFor(() => expect(confirm()).toBeEnabled());
@@ -144,7 +165,7 @@ describe('DeleteSSOProviderModal', () => {
   });
 
   it.each(['loading the number', 'deleting'])('closes when %s finds the provider already deleted', async (when) => {
-    const gone = Object.assign(new Error('Not Found'), { status: 404 });
+    const gone = failure('Not Found', 404);
     mocks.impact.mockResolvedValue(impact(0));
     if (when === 'deleting') mocks.mutateAsync.mockRejectedValueOnce(gone);
     else mocks.impact.mockRejectedValue(gone);
@@ -159,6 +180,7 @@ describe('DeleteSSOProviderModal', () => {
     expect(mocks.warning).toHaveBeenCalledWith({ title: 'This provider had already been deleted.' });
     expect(mocks.error).not.toHaveBeenCalled();
     expect(mocks.success).not.toHaveBeenCalled();
+    await waitFor(() => expect(loadList).toHaveBeenCalledTimes(2));
   });
 
   it('stays open and reports other failures', async () => {
@@ -171,6 +193,101 @@ describe('DeleteSSOProviderModal', () => {
 
     await waitFor(() => expect(mocks.error).toHaveBeenCalledWith(expect.objectContaining({ description: 'Nope' })));
     expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('does not trust the old number when reloading it after a conflict fails', async () => {
+    mocks.impact.mockResolvedValueOnce(impact(0)).mockRejectedValue(new Error('offline'));
+    mocks.mutateAsync.mockRejectedValueOnce(failure('Conflict', 409));
+    open();
+
+    await waitFor(() => expect(confirm()).toBeEnabled());
+    await userEvent.click(confirm());
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Could not check who is affected');
+    expect(confirm()).toBeDisabled();
+  });
+
+  it('reloads and says why when deleting the roles is refused meanwhile', async () => {
+    mocks.impact
+      .mockResolvedValueOnce(impact(2))
+      .mockResolvedValue(impact(2, { deleteRolesRefusal: 'ROLES_EXCEED_OWN_PERMISSIONS' }));
+    mocks.mutateAsync.mockRejectedValueOnce(failure('Forbidden', 403));
+    open();
+
+    await screen.findByText(/^2 users/);
+    await userEvent.click(remove());
+    await userEvent.click(confirm());
+
+    expect(await screen.findByText(/grant permissions you do not have/)).toBeInTheDocument();
+    expect(remove()).not.toBeChecked();
+    expect(confirm()).toBeDisabled();
+    expect(mocks.error).not.toHaveBeenCalled();
+  });
+
+  it('reports a refusal that the reloaded dialog does not explain', async () => {
+    mocks.mutateAsync.mockRejectedValueOnce(failure('Forbidden', 403));
+    open();
+
+    await screen.findByText(/^3 users/);
+    await userEvent.click(keep());
+    await userEvent.click(confirm());
+
+    await waitFor(() =>
+      expect(mocks.error).toHaveBeenCalledWith(expect.objectContaining({ description: 'Forbidden' })),
+    );
+  });
+
+  it('leaves a license refusal to the shared license message', async () => {
+    const refusal = failure('Forbidden', 403);
+    mocks.mutateAsync.mockRejectedValueOnce(refusal);
+    mocks.licenseRefusal.mockReturnValue(true);
+    open();
+
+    await screen.findByText(/^3 users/);
+    await userEvent.click(keep());
+    await userEvent.click(confirm());
+
+    await waitFor(() => expect(mocks.licenseRefusal).toHaveBeenCalledWith(refusal));
+    expect(mocks.error).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it('closes on Cancel without deleting', async () => {
+    open();
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(mocks.mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it('cannot be closed while deleting, so that the result is not lost', async () => {
+    let finish!: () => void;
+    mocks.mutateAsync.mockReturnValue(new Promise<void>((resolve) => (finish = resolve)));
+    mocks.impact.mockResolvedValue(impact(0));
+    open();
+
+    await waitFor(() => expect(confirm()).toBeEnabled());
+    await userEvent.click(confirm());
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled());
+    await userEvent.keyboard('{Escape}');
+    expect(onClose).not.toHaveBeenCalled();
+
+    finish();
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+  });
+
+  it('keeps the choice when the user returns to the tab', async () => {
+    open();
+    await screen.findByText(/^3 users/);
+    await userEvent.click(keep());
+
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+    await waitFor(() => expect(loadList).toHaveBeenCalledTimes(2));
+    focusManager.setFocused(undefined);
+
+    expect(mocks.impact).toHaveBeenCalledTimes(1);
+    expect(keep()).toBeChecked();
   });
 
   it('asks in German', async () => {

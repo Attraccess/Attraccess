@@ -155,21 +155,21 @@
     "choiceLabel": "Roles from this provider",
     "convert": {
       "label": "Keep as manual roles",
-      "description": "Nobody loses access. Afterwards the roles can be removed by hand like any manually assigned role."
+      "description": "Users keep their roles. From then on these count as manually assigned."
     },
     "delete": {
       "label": "Delete roles",
       "description": "Users lose the roles immediately. The last administrator keeps their role as a manual role."
     },
     "refusal": {
-      "MISSING_ROLE_MANAGEMENT": "You cannot delete the roles: this needs the permission to manage role assignments.",
+      "MISSING_ROLE_MANAGEMENT": "You cannot delete the roles: this needs the permission “Manage User Roles”.",
       "ROLES_EXCEED_OWN_PERMISSIONS": "You cannot delete the roles: they grant permissions you do not have."
     },
     "loading": "Checking who is affected…",
     "loadFailed": "Could not check who is affected. The provider cannot be deleted until this is known.",
     "retry": "Try again",
     "alreadyDeleted": "This provider had already been deleted.",
-    "choiceRequired": "Users received roles from this provider in the meantime. Please choose what happens to them.",
+    "choiceRequired": "Users received roles from this provider in the meantime. Please choose what happens to these roles.",
     "affected": {
       "one": "{{count}} user holds roles from this provider. What should happen to these roles?",
       "many": "{{count}} users hold roles from this provider. What should happen to these roles?"
