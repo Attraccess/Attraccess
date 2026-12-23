@@ -13,7 +13,7 @@ const state = vi.hoisted(() => ({
   toast: { success: vi.fn(), warning: vi.fn(), apiError: vi.fn(), error: vi.fn() },
   onEnded: vi.fn(),
   onSuccess: vi.fn(),
-  onError: undefined as undefined | ReturnType<typeof vi.fn>,
+  onError: undefined as undefined | (() => void),
 }));
 
 vi.mock('@attraccess/react-query-client', async () => {

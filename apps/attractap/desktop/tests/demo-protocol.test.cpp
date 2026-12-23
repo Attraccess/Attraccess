@@ -360,6 +360,8 @@ int main(int argc, char **argv)
     assert(cnc()["isUnderMaintenance"] == false && cnc()["status"] == "free");
     // ATT-1760: the first end of a session on the CNC fails, the next try ends it, and so does a forced one at once.
     const auto startCnc = [&]() {
+        // Its start form first: only the required fields.
+        exchange(R"({"data":{"type":"RESOURCE_USAGE_FORM_SUBMIT_PAGE","payload":{"resourceId":1,"action":"start","formId":10,"offset":0,"answers":[{"fieldId":101,"value":"Holz"},{"fieldId":102,"value":"10"},{"fieldId":104,"value":true}]}}})");
         startReply.clear();
         exchange(R"({"data":{"type":"START_RESOURCE_USAGE_SESSION","payload":{"resourceId":1,"requestId":5}}})");
         return cnc()["ownUsageSession"]["id"].as<uint32_t>();

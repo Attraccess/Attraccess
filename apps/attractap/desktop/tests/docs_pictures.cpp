@@ -409,7 +409,7 @@ private:
         tap(Message::EndSession);
         answer("STOP_RESOURCE_USAGE_SESSION", std::string(R"("success":false,"error":"SESSION_END_DEVICE_FAILED","failure":{"kind":"no-answer","deviceName":")") +
             t("Laser plug", "Laser-Steckdose") + R"(","usageId":71,"canForceEnd":true,"canContactManager":true})");
-        take("session-not-ended", Display::sessionEndFailureScreen, {t("Laser plug", "Laser-Steckdose")});
+        take("session-not-ended", Display::sessionEndFailureScreen, {t("Device: Laser plug", "Gerät: Laser-Steckdose")});
     }
     void usageEndForm()
     {
