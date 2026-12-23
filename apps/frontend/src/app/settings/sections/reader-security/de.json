@@ -1,7 +1,7 @@
 {
-  "title": "Reader-Sicherheit",
-  "description": "Schlüssel, um Attractap-Reader über das Netzwerk abzusichern. Abgesicherte Reader akzeptieren nur Updates, die mit diesen Schlüsseln signiert sind.",
-  "warning": "Der Signaturschlüssel geht verloren, wenn die Datenbank oder AUTH_SESSION_SECRET und zugleich jedes Backup des Signaturschlüssels verloren gehen. Geht dann auch der Wiederherstellungsschlüssel verloren, können abgesicherte Reader nie wieder aktualisiert werden. Bewahren Sie die Wiederherstellungsdatei und ein Backup des Signaturschlüssels samt ihrer Passphrasen sicher und getrennt voneinander auf.",
+  "title": "Attractap-Sicherheit",
+  "description": "Schlüssel, um jeden Attractap (RFID-Terminal) über das Netzwerk abzusichern. Ein abgesicherter Attractap akzeptiert nur Updates, die mit diesen Schlüsseln signiert sind.",
+  "warning": "Der Signaturschlüssel geht verloren, wenn die Datenbank oder AUTH_SESSION_SECRET und zugleich jedes Backup des Signaturschlüssels verloren gehen. Geht dann auch der Wiederherstellungsschlüssel verloren, können abgesicherte Attractaps nie wieder aktualisiert werden. Bewahren Sie die Wiederherstellungsdatei und ein Backup des Signaturschlüssels samt ihrer Passphrasen sicher und getrennt voneinander auf.",
   "loadFailed": "Der Schlüsselstatus konnte nicht geladen werden.",
   "retry": "Erneut versuchen",
   "error": "Das hat nicht geklappt",
@@ -27,11 +27,11 @@
     "restore": "Wiederherstellen",
     "regenerate": "Schlüssel neu erzeugen"
   },
-  "locked": "Bei {{count}} Reader(n) sind Secure-Boot-Digests eingebrannt, deshalb können die Schlüssel nicht neu erzeugt werden.",
+  "locked": "Bei {{count}} Attractap(s) sind Secure-Boot-Digests eingebrannt, deshalb können die Schlüssel nicht neu erzeugt werden.",
   "whatToBackup": {
     "title": "Was gesichert werden muss",
     "secret": "AUTH_SESSION_SECRET: ohne ihn lassen sich die gespeicherten Schlüssel nicht entschlüsseln.",
-    "database": "Die Datenbank mit dem verschlüsselten Signaturschlüssel und den Reader-Einträgen.",
+    "database": "Die Datenbank mit dem verschlüsselten Signaturschlüssel und den Attractap-Einträgen.",
     "recovery": "Die Wiederherstellungsdatei und ihre Passphrase.",
     "signingBackup": "Ein Backup des Signaturschlüssels und seine Passphrase."
   },
@@ -56,7 +56,7 @@
   },
   "check": {
     "title": "Wiederherstellungsschlüssel prüfen",
-    "description": "Laden Sie die heruntergeladene Wiederherstellungsdatei hoch und geben Sie ihre Passphrase ein. Passt sie, löscht der Server seine Kopie des Wiederherstellungsschlüssels und Reader können abgesichert werden.",
+    "description": "Laden Sie die heruntergeladene Wiederherstellungsdatei hoch und geben Sie ihre Passphrase ein. Passt sie, löscht der Server seine Kopie des Wiederherstellungsschlüssels und Attractaps können abgesichert werden.",
     "submit": "Prüfen"
   },
   "restore": {
@@ -72,7 +72,7 @@
   },
   "regenerate": {
     "title": "Schlüssel neu erzeugen?",
-    "description": "Das ersetzt beide Schlüssel. Heruntergeladene Wiederherstellungsdateien und Backups der alten Schlüssel nützen dann nichts mehr. Das geht nur, solange bei keinem Reader die Schlüssel dieser Installation eingebrannt sind.",
+    "description": "Das ersetzt beide Schlüssel. Heruntergeladene Wiederherstellungsdateien und Backups der alten Schlüssel nützen dann nichts mehr. Das geht nur, solange bei keinem Attractap die Schlüssel dieser Installation eingebrannt sind.",
     "confirm": "Neu erzeugen"
   },
   "toast": {

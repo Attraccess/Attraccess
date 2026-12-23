@@ -13,7 +13,7 @@
     },
     "pending_approval": {
       "title": "Wartet auf Freigabe — {{code}}",
-      "description": "Klicken Sie auf „Freigeben“, um dieses Lesegerät zu Attraccess hinzuzufügen.",
+      "description": "Klicken Sie auf „Freigeben“, um diesen Attractap zu Attraccess hinzuzufügen.",
       "approve": "Freigeben"
     },
     "authenticated": {
@@ -55,7 +55,7 @@
   "apiDataDoesNotMatchesServer": {
     "alert": {
       "title": "Server-Einstellungen veraltet",
-      "description": "Der Leser zeigt auf einen anderen Server als diesen ({{hostname}}:{{port}} {{protocolEmoji}}). Wenden Sie den aktuellen Server an, um das zu beheben.",
+      "description": "Der Attractap zeigt auf einen anderen Server als diesen ({{hostname}}:{{port}} {{protocolEmoji}}). Wenden Sie den aktuellen Server an, um das zu beheben.",
       "button": "Aktuellen Server anwenden"
     }
   },

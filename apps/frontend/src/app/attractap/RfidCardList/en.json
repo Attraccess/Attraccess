@@ -1,6 +1,6 @@
 {
   "nfcCards": "RFID Cards",
-  "readers": "Attractap Readers",
+  "readers": "Attractaps",
   "noNfcCardsFound": "No RFID Cards found",
   "nfcCardsTable": {
     "headers": {
@@ -42,7 +42,7 @@
     },
     "deleteUidOnlyModal": {
       "title": "Delete UID-only card",
-      "description": "You are about to delete the UID-only RFID Card with the ID {{id}}. Nothing is written to such a card, so no reader is needed. This action cannot be undone."
+      "description": "You are about to delete the UID-only RFID Card with the ID {{id}}. Nothing is written to such a card, so no Attractap is needed. This action cannot be undone."
     }
   },
   "enroll": "Enroll RFID Card",

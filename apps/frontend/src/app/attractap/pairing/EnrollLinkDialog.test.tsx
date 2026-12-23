@@ -51,7 +51,7 @@ describe('EnrollLinkDialog', () => {
   it('tells a signed-in user without permission and removes the link when closed', async () => {
     mount('/resources?enroll=K7P3XQ', { canEnroll: false });
     expect(dialog).not.toHaveBeenCalled();
-    expect(await screen.findByText(/does not have permission to approve readers/)).toBeInTheDocument();
+    expect(await screen.findByText(/does not have permission to approve Attractaps/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: /close|schließen/i }));
     expect(currentUrl()).toHaveTextContent(/^\/resources$/);
   });

@@ -52,13 +52,13 @@
         "allDevices": "All devices",
         "globalFlows": "Flows",
         "forms": "Forms",
-        "attractapReaders": "Attractap Readers",
+        "attractapReaders": "Attractap (RFID terminal)",
         "mqttServers": "MQTT Servers",
         "companion": "Companion App",
         "balena": "Balena"
       },
       "shortItems": {
-        "attractapReaders": "Readers",
+        "attractapReaders": "Attractaps",
         "mqttServers": "MQTT",
         "companion": "Companion"
       }

@@ -1,6 +1,6 @@
 {
   "nfcCards": "RFID-Karten",
-  "readers": "Attractap-Reader",
+  "readers": "Attractaps",
   "noNfcCardsFound": "Keine RFID-Karten gefunden",
   "nfcCardsTable": {
     "headers": {

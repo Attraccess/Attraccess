@@ -47,7 +47,7 @@
     "machine": {
       "maintenanceCheck": {
         "label": "Beim Sitzungsende „Maschine in Ordnung?“ fragen",
-        "description": "Bevor jemand die eigene Sitzung beendet, fragen die Web-App und Attractap-Touch-Reader, ob die Maschine in Ordnung ist oder gewartet werden muss. Wer ihre Wartung verwaltet, wird nicht gefragt."
+        "description": "Bevor jemand die eigene Sitzung beendet, fragen die Web-App und jeder Attractap Touch, ob die Maschine in Ordnung ist oder gewartet werden muss. Wer ihre Wartung verwaltet, wird nicht gefragt."
       },
       "allowTakeOver": {
         "label": "Übernahme erlauben",
@@ -74,8 +74,8 @@
           "description": "Beim Start einer Sitzung wird gefragt, wie lange die Maschine höchstens genutzt wird. Die Sitzung endet automatisch, wenn diese Zeit abgelaufen ist; während der Nutzung kann verlängert werden. Das Beenden kann die Maschine über Flows ausschalten und so lange Aufträge wie 3D-Drucke abbrechen."
         },
         "defaultEstimate": {
-          "label": "Standardschätzung für Reader, die nicht nachfragen können (Minuten)",
-          "description": "Reader, die keine Schätzung abfragen können (Reader ohne Display, ältere Firmware), starten mit dieser Dauer. Leer bedeutet 60 Minuten.",
+          "label": "Standardschätzung für Attractaps, die nicht nachfragen können (Minuten)",
+          "description": "Ein Attractap (RFID-Terminal), der keine Schätzung abfragen kann (ohne Display, ältere Firmware), startet mit dieser Dauer. Leer bedeutet 60 Minuten.",
           "tooLong": "Die Standardschätzung darf nicht länger als die maximale Sitzungsdauer sein."
         }
       }

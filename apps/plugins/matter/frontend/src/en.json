@@ -438,20 +438,20 @@
         }
       },
       "reader": {
-        "label": "Reader",
-        "none": "No reader is set up for this. An administrator can turn on “Allow plugins to use Bluetooth” on a reader.",
+        "label": "Attractap",
+        "none": "No Attractap (RFID terminal) is set up for this. An administrator can turn on “Allow plugins to use Bluetooth” on an Attractap.",
         "unavailable": "Offline or needs an update",
-        "table": "Devices near the reader",
+        "table": "Devices near the Attractap",
         "scanning": "Looking for devices…",
-        "empty": "No device in pairing mode found. Move the reader closer and search again.",
+        "empty": "No device in pairing mode found. Move the Attractap closer and search again.",
         "scanAgain": "Search again",
         "scanFailed": "Search failed",
         "noResults": "No results.",
         "matchesCode": "Matches the code",
         "signalLabel": "Signal: {{signal}}",
         "foundBy": "Found by {{reader}}",
-        "listFailed": "The readers could not be loaded",
-        "noneAvailable": "No reader is reachable right now. Check that it is on and up to date.",
+        "listFailed": "The Attractaps could not be loaded",
+        "noneAvailable": "No Attractap is reachable right now. Check that it is on and up to date.",
         "signal": {
           "strong": "Strong",
           "medium": "Medium",
@@ -460,12 +460,12 @@
         }
       },
       "scanError": {
-        "reader_busy": "The reader is busy. Search again in a moment.",
-        "reader_offline": "The reader is offline. Check its power and network.",
-        "reader_firmware": "The reader's software is too old. Ask an administrator to update Attraccess; the reader then updates itself.",
-        "reader_access_denied": "This reader no longer allows plugins to use Bluetooth. An administrator can turn it back on.",
+        "reader_busy": "The Attractap is busy. Search again in a moment.",
+        "reader_offline": "The Attractap is offline. Check its power and network.",
+        "reader_firmware": "The Attractap's software is too old. Ask an administrator to update Attraccess; the Attractap then updates itself.",
+        "reader_access_denied": "This Attractap no longer allows plugins to use Bluetooth. An administrator can turn it back on.",
         "ble_unavailable": "Bluetooth is not available on this server.",
-        "carrier_error": "The reader did not answer. Search again."
+        "carrier_error": "The Attractap did not answer. Search again."
       },
       "wifi": {
         "title": "Wi-Fi for the device",
@@ -477,7 +477,7 @@
       },
       "noCarrier": {
         "title": "Bluetooth cannot be used here",
-        "body": "Open this page in Chrome or Edge, or ask an administrator to allow plugins to use Bluetooth on a reader.",
+        "body": "Open this page in Chrome or Edge, or ask an administrator to allow plugins to use Bluetooth on an Attractap (RFID terminal).",
         "insecure": "Bluetooth in this browser needs the secure address of Attraccess. Ask an administrator."
       },
       "searchNetwork": "It's already on my network",
@@ -485,22 +485,22 @@
       "notFound": "The device did not answer on the network, so Attraccess continues over Bluetooth.",
       "via": {
         "browser": "Connects through this browser.",
-        "reader": "Connects through an Attractap reader.",
-        "readerNamed": "Connects through the reader “{{reader}}”."
+        "reader": "Connects through an Attractap.",
+        "readerNamed": "Connects through the Attractap “{{reader}}”."
       },
       "use": {
         "browser": "Use this browser instead",
-        "reader": "Use a reader instead"
+        "reader": "Use an Attractap instead"
       },
       "chooseAndStart": "Choose device and add"
     },
     "carrier": {
-      "reader_busy": "The reader was busy. Try again in a moment.",
-      "reader_offline": "The reader went offline. Check its power and network, then try again.",
-      "reader_firmware": "The reader's software is too old. Ask an administrator to update Attraccess; the reader then updates itself.",
-      "reader_access_denied": "This reader no longer allows plugins to use Bluetooth. An administrator can turn it back on.",
-      "out_of_range": "The device was out of range. Move the reader or this computer closer and try again.",
-      "endpoint_conflict": "Another plugin uses this device on that reader. Remove it there, then try again.",
+      "reader_busy": "The Attractap was busy. Try again in a moment.",
+      "reader_offline": "The Attractap went offline. Check its power and network, then try again.",
+      "reader_firmware": "The Attractap's software is too old. Ask an administrator to update Attraccess; the Attractap then updates itself.",
+      "reader_access_denied": "This Attractap no longer allows plugins to use Bluetooth. An administrator can turn it back on.",
+      "out_of_range": "The device was out of range. Move the Attractap or this computer closer and try again.",
+      "endpoint_conflict": "Another plugin uses this device on that Attractap. Remove it there, then try again.",
       "disconnected": "The device ended the Bluetooth connection. Put it back into pairing mode and try again.",
       "browser_gone": "This tab was closed or reloaded. Try again and keep it open until the device is added.",
       "browser_failed": "The browser could not connect. Check that Bluetooth is on and the device is in pairing mode.",

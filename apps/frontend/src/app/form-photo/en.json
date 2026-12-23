@@ -5,10 +5,10 @@
     "many": "You can add {{count}} more photos."
   },
   "removeError": "The photo could not be removed. Try again.",
-  "done": "Done, you can go back to the reader.",
-  "doneUsedUp": "Done, all photos are added. You can go back to the reader.",
+  "done": "Done, you can go back to the Attractap.",
+  "doneUsedUp": "Done, all photos are added. You can go back to the Attractap.",
   "expiredTitle": "Link expired",
-  "expired": "This link has expired — open the form on the reader again.",
+  "expired": "This link has expired — open the form on the Attractap again.",
   "loadErrorTitle": "Page not available",
   "loadError": "The page could not be loaded. Check your connection and try again."
 }

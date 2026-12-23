@@ -1,6 +1,6 @@
 {
   "heading": "Netzwerkbeschränkung",
-  "description": "Ausgewählte Ressourcen-Aktionen nur aus dem lokalen Netzwerk erlauben. Reader und Automatisierungen sind nie betroffen.",
+  "description": "Ausgewählte Ressourcen-Aktionen nur aus dem lokalen Netzwerk erlauben. Attractaps und Automatisierungen sind nie betroffen.",
   "loading": "Netzwerkbeschränkung wird geladen…",
   "loadFailed": "Die Einstellungen der Netzwerkbeschränkung konnten nicht geladen werden. Laden Sie die Seite neu und versuchen Sie es erneut.",
   "detected": {

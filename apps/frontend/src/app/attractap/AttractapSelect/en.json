@@ -1,22 +1,22 @@
 {
-  "loading": "Loading readers...",
+  "loading": "Loading Attractaps...",
   "bleBridgeLabel": "{{name}} (Bluetooth bridge)",
   "empty": {
     "noConnectedReader": {
-      "title": "No paired reader connected",
-      "description": "No paired Attractap is connected right now. Readers must be paired before they can be used here; an administrator pairs them on the Attractap Readers page under \"Not paired\". If a paired reader is switched off, switch it on and wait until it is online."
+      "title": "No paired Attractap connected",
+      "description": "No paired Attractap (RFID terminal) is connected right now. An Attractap must be paired before it can be used here; an administrator pairs it on the \"Attractap (RFID terminal)\" page under \"Not paired\". If a paired Attractap is switched off, switch it on and wait until it is online."
     },
     "firmwareUpdateRequired": {
       "title": "Firmware update required",
-      "description": "The connected Attractap readers need firmware 2.0.0 or later to enroll and reset RFID cards. They are offered the update automatically."
+      "description": "The connected Attractaps need firmware 2.0.0 or later to enroll and reset RFID cards. They are offered the update automatically."
     },
     "noCardEnrollment": {
-      "title": "No suitable reader",
-      "description": "None of the connected Attractap readers can enroll or reset RFID cards."
+      "title": "No suitable Attractap",
+      "description": "None of the connected Attractaps can enroll or reset RFID cards."
     },
     "notAllowed": {
-      "title": "No reader allowed",
-      "description": "None of the connected Attractap readers is allowed to enroll or reset RFID cards. An administrator can allow readers under Settings → RFID card enrollment."
+      "title": "No Attractap allowed",
+      "description": "None of the connected Attractaps is allowed to enroll or reset RFID cards. An administrator can allow Attractaps under Settings → RFID card enrollment."
     }
   }
 }

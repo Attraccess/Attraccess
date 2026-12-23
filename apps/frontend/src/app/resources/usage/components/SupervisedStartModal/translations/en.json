@@ -1,11 +1,11 @@
 {
   "title": "Supervisor required",
   "select": {
-    "description": "This session needs supervision. Ask an introducer to approve it, or have them authenticate with their card at a reader.",
+    "description": "This session needs supervision. Ask an introducer to approve it, or have them authenticate with their card at an Attractap.",
     "empty": "No authorized supervisors are currently available.",
     "people": "Ask an introducer",
-    "readers": "Authenticate at a reader",
-    "otherReaders": "Other readers",
+    "readers": "Authenticate at an Attractap",
+    "otherReaders": "Other Attractaps",
     "readerHint": "An introducer can approve by tapping their card.",
     "role": {
       "introducer": "Introducer"

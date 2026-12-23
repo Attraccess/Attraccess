@@ -26,7 +26,7 @@
     "releaseDecisions": "Gewährte und abgelehnte Startversuche, mit Gründen",
     "meters": "Zählerstände und Verbrauch je Sitzung",
     "maintenance": "Aktive und fällige Wartungen sowie offene Anfragen",
-    "deviceHealth": "Leser jeder Ressource: zugewiesen und online"
+    "deviceHealth": "Attractaps jeder Ressource: zugewiesen und online"
   },
   "pluginCategory": "Plugin: {{name}}",
   "pluginPersonalNote": "Enthält personenbezogene Daten und ist daher aus, bis es eingeschaltet wird. Seine personenbezogenen Werte brauchen zusätzlich die Einstellung für personenbezogene Daten.",

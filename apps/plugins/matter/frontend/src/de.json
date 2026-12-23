@@ -438,20 +438,20 @@
         }
       },
       "reader": {
-        "label": "Reader",
-        "none": "Dafür ist kein Reader eingerichtet. Ein Administrator kann an einem Reader „Bluetooth-Nutzung durch Plugins erlauben“ einschalten.",
+        "label": "Attractap",
+        "none": "Dafür ist kein Attractap (RFID-Terminal) eingerichtet. Ein Administrator kann an einem Attractap „Bluetooth-Nutzung durch Plugins erlauben“ einschalten.",
         "unavailable": "Offline oder braucht ein Update",
-        "table": "Geräte in der Nähe des Readers",
+        "table": "Geräte in der Nähe des Attractaps",
         "scanning": "Suche nach Geräten …",
-        "empty": "Kein Gerät im Kopplungsmodus gefunden. Bringen Sie den Reader näher und suchen Sie erneut.",
+        "empty": "Kein Gerät im Kopplungsmodus gefunden. Bringen Sie den Attractap näher und suchen Sie erneut.",
         "scanAgain": "Erneut suchen",
         "scanFailed": "Suche fehlgeschlagen",
         "noResults": "Keine Ergebnisse.",
         "matchesCode": "Passt zum Code",
         "signalLabel": "Signal: {{signal}}",
         "foundBy": "Gefunden von {{reader}}",
-        "listFailed": "Die Reader konnten nicht geladen werden",
-        "noneAvailable": "Gerade ist kein Reader erreichbar. Prüfen Sie, ob er an und aktuell ist.",
+        "listFailed": "Die Attractaps konnten nicht geladen werden",
+        "noneAvailable": "Gerade ist kein Attractap erreichbar. Prüfen Sie, ob er an und aktuell ist.",
         "signal": {
           "strong": "Stark",
           "medium": "Mittel",
@@ -460,12 +460,12 @@
         }
       },
       "scanError": {
-        "reader_busy": "Der Reader ist beschäftigt. Suchen Sie gleich noch einmal.",
-        "reader_offline": "Der Reader ist offline. Prüfen Sie Strom und Netzwerk.",
-        "reader_firmware": "Die Software des Readers ist zu alt. Bitten Sie einen Administrator, Attraccess zu aktualisieren; der Reader aktualisiert sich dann selbst.",
-        "reader_access_denied": "Dieser Reader erlaubt Plugins kein Bluetooth mehr. Ein Administrator kann es wieder einschalten.",
+        "reader_busy": "Der Attractap ist beschäftigt. Suchen Sie gleich noch einmal.",
+        "reader_offline": "Der Attractap ist offline. Prüfen Sie Strom und Netzwerk.",
+        "reader_firmware": "Die Software des Attractaps ist zu alt. Bitten Sie einen Administrator, Attraccess zu aktualisieren; der Attractap aktualisiert sich dann selbst.",
+        "reader_access_denied": "Dieser Attractap erlaubt Plugins kein Bluetooth mehr. Ein Administrator kann es wieder einschalten.",
         "ble_unavailable": "Auf diesem Server ist Bluetooth nicht verfügbar.",
-        "carrier_error": "Der Reader hat nicht geantwortet. Suchen Sie erneut."
+        "carrier_error": "Der Attractap hat nicht geantwortet. Suchen Sie erneut."
       },
       "wifi": {
         "title": "WLAN für das Gerät",
@@ -477,7 +477,7 @@
       },
       "noCarrier": {
         "title": "Bluetooth lässt sich hier nicht nutzen",
-        "body": "Öffnen Sie diese Seite in Chrome oder Edge, oder bitten Sie einen Administrator, an einem Reader Bluetooth für Plugins zu erlauben.",
+        "body": "Öffnen Sie diese Seite in Chrome oder Edge, oder bitten Sie einen Administrator, an einem Attractap (RFID-Terminal) Bluetooth für Plugins zu erlauben.",
         "insecure": "Bluetooth im Browser braucht die sichere Adresse von Attraccess. Fragen Sie einen Administrator."
       },
       "searchNetwork": "Es ist schon in meinem Netzwerk",
@@ -485,22 +485,22 @@
       "notFound": "Das Gerät hat im Netzwerk nicht geantwortet, deshalb geht es über Bluetooth weiter.",
       "via": {
         "browser": "Verbindung über diesen Browser.",
-        "reader": "Verbindung über einen Attractap-Reader.",
-        "readerNamed": "Verbindung über den Reader „{{reader}}“."
+        "reader": "Verbindung über einen Attractap.",
+        "readerNamed": "Verbindung über den Attractap „{{reader}}“."
       },
       "use": {
         "browser": "Stattdessen diesen Browser nutzen",
-        "reader": "Stattdessen einen Reader nutzen"
+        "reader": "Stattdessen einen Attractap nutzen"
       },
       "chooseAndStart": "Gerät wählen und hinzufügen"
     },
     "carrier": {
-      "reader_busy": "Der Reader war beschäftigt. Versuchen Sie es gleich noch einmal.",
-      "reader_offline": "Der Reader ist offline gegangen. Prüfen Sie Strom und Netzwerk und versuchen Sie es erneut.",
-      "reader_firmware": "Die Software des Readers ist zu alt. Bitten Sie einen Administrator, Attraccess zu aktualisieren; der Reader aktualisiert sich dann selbst.",
-      "reader_access_denied": "Dieser Reader erlaubt Plugins kein Bluetooth mehr. Ein Administrator kann es wieder einschalten.",
-      "out_of_range": "Das Gerät war außer Reichweite. Bringen Sie den Reader oder diesen Computer näher und versuchen Sie es erneut.",
-      "endpoint_conflict": "Ein anderes Plugin nutzt dieses Gerät an diesem Reader. Entfernen Sie es dort und versuchen Sie es erneut.",
+      "reader_busy": "Der Attractap war beschäftigt. Versuchen Sie es gleich noch einmal.",
+      "reader_offline": "Der Attractap ist offline gegangen. Prüfen Sie Strom und Netzwerk und versuchen Sie es erneut.",
+      "reader_firmware": "Die Software des Attractaps ist zu alt. Bitten Sie einen Administrator, Attraccess zu aktualisieren; der Attractap aktualisiert sich dann selbst.",
+      "reader_access_denied": "Dieser Attractap erlaubt Plugins kein Bluetooth mehr. Ein Administrator kann es wieder einschalten.",
+      "out_of_range": "Das Gerät war außer Reichweite. Bringen Sie den Attractap oder diesen Computer näher und versuchen Sie es erneut.",
+      "endpoint_conflict": "Ein anderes Plugin nutzt dieses Gerät an diesem Attractap. Entfernen Sie es dort und versuchen Sie es erneut.",
       "disconnected": "Das Gerät hat die Bluetooth-Verbindung beendet. Versetzen Sie es wieder in den Kopplungsmodus und versuchen Sie es erneut.",
       "browser_gone": "Dieser Tab wurde geschlossen oder neu geladen. Versuchen Sie es erneut und lassen Sie ihn offen, bis das Gerät hinzugefügt ist.",
       "browser_failed": "Der Browser konnte sich nicht verbinden. Prüfen Sie, ob Bluetooth an und das Gerät im Kopplungsmodus ist.",

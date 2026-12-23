@@ -1,6 +1,6 @@
 {
   "title": "Attractap Einrichtung",
-  "subtitle": "Firmware installieren und Leser konfigurieren",
+  "subtitle": "Firmware installieren und Attractap (RFID-Terminal) konfigurieren",
   "connection": {
     "connected": {
       "serial": "Per USB verbunden",
