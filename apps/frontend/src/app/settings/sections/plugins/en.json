@@ -19,6 +19,10 @@
       "tooltip": "Not on Attraccess's approved package-source allowlist. Review the source and requested permissions before installing."
     }
   },
+  "installedFromFile": {
+    "label": "Installed from file",
+    "tooltip": "Attraccess cannot check where this plugin comes from. Only install files from a source you trust."
+  },
   "marketplace": {
     "title": "Plugin marketplace",
     "description": "Find compatible plugins from configured package registries.",
@@ -304,9 +308,18 @@
   },
   "pluginData": {
     "summary": "{{tables}}, {{readers}}, {{bleEndpoints}}",
-    "tableCount": { "one": "1 table", "many": "{{count}} tables" },
-    "readerCount": { "one": "1 reader", "many": "{{count}} readers" },
-    "bleEndpointCount": { "one": "1 BLE endpoint", "many": "{{count}} BLE endpoints" },
+    "tableCount": {
+      "one": "1 table",
+      "many": "{{count}} tables"
+    },
+    "readerCount": {
+      "one": "1 reader",
+      "many": "{{count}} readers"
+    },
+    "bleEndpointCount": {
+      "one": "1 BLE endpoint",
+      "many": "{{count}} BLE endpoints"
+    },
     "protected": "Protected data",
     "protectedDescription": "{{pluginName}} protects its data:",
     "confirmLabel": "Type {{pluginName}} to confirm",

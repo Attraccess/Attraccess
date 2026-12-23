@@ -19,6 +19,10 @@
       "tooltip": "Nicht in der freigegebenen Paketquellen-Whitelist von Attraccess. Prüfen Sie Quelle und angeforderte Berechtigungen vor der Installation."
     }
   },
+  "installedFromFile": {
+    "label": "Aus Datei installiert",
+    "tooltip": "Attraccess kann nicht prüfen, woher dieses Plugin kommt. Installieren Sie nur Dateien aus einer Quelle, der Sie vertrauen."
+  },
   "marketplace": {
     "title": "Plugin-Marktplatz",
     "description": "Kompatible Plugins aus konfigurierten Paket-Registries finden.",
@@ -304,9 +308,18 @@
   },
   "pluginData": {
     "summary": "{{tables}}, {{readers}}, {{bleEndpoints}}",
-    "tableCount": { "one": "1 Tabelle", "many": "{{count}} Tabellen" },
-    "readerCount": { "one": "1 Reader", "many": "{{count}} Reader" },
-    "bleEndpointCount": { "one": "1 BLE-Endpunkt", "many": "{{count}} BLE-Endpunkte" },
+    "tableCount": {
+      "one": "1 Tabelle",
+      "many": "{{count}} Tabellen"
+    },
+    "readerCount": {
+      "one": "1 Reader",
+      "many": "{{count}} Reader"
+    },
+    "bleEndpointCount": {
+      "one": "1 BLE-Endpunkt",
+      "many": "{{count}} BLE-Endpunkte"
+    },
     "protected": "Geschützte Daten",
     "protectedDescription": "{{pluginName}} schützt seine Daten:",
     "confirmLabel": "Geben Sie {{pluginName}} zur Bestätigung ein",
