@@ -103,7 +103,7 @@ for (const backend of ['PostgreSQL', 'Valkey'] as const) {
       } as unknown as SsoSamlConfigurationRecord;
       const metrics = { authSsoLoginFailuresTotal: { inc: failures } } as unknown as MetricsService;
       const cookie = new SamlLoginCookie({
-        get: () => ({ AUTH_SESSION_SECRET: 'saml-binding-secret' }),
+        get: () => ({ MAIN_SECRET: 'saml-binding-secret' }),
       } as unknown as ConfigService);
       guard = new SSOSamlGuard(
         {

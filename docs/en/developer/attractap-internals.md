@@ -54,7 +54,7 @@ sequenceDiagram
 - **The code** is derived from the reader key, the CA key and both nonces (SHA-256), and shown as six characters of `23456789ABCDEFGHJKMNPQRSTUVWXYZ`. For a Lite, eight colours out of six come from the same digest. Because the server commits to its nonce first, somebody in the middle cannot search for a matching code; the codes on both sides differ and the approval fails.
 - The QR code opens `<application URL>/?enroll=<code>`. It is missing if no application URL is set.
 - A code is also valid during the next round. The Lite and the bridge print it on the serial console as `Enrollment: code=XXX-XXX`.
-- The CA is created once per installation and cannot be rotated. The server certificate renews itself. CA and server key are stored encrypted with a key derived from `AUTH_SESSION_SECRET`.
+- The CA is created once per installation and cannot be rotated. The server certificate renews itself. CA and server key are stored encrypted with a key derived from the [main secret](settings/security.md#main-secret).
 
 ### Limits
 
@@ -68,7 +68,7 @@ sequenceDiagram
 | Wrong codes per administrator            | 5 per minute                 |
 | Old readers that update at the same time | 50                           |
 
-The address is the one behind `TRUST_PROXY`. Several API instances share pending pairings through `VALKEY_URL`.
+The address is the one behind the [trusted proxies](settings/security.md#reverse-proxies-and-the-real-client-ip). Several API instances share pending pairings through `VALKEY_URL`.
 
 ### Older firmware
 

@@ -53,7 +53,7 @@ function buildStack(db: DataSource) {
   const rbac = createMock<RbacService>({ getEffectivePermissions: async () => new Set<string>() });
   const emailService = createMock<EmailService>();
   const tokenHash = new TokenHashService({
-    get: () => ({ AUTH_SESSION_SECRET: 'single-use-token-secret' }),
+    get: () => ({ MAIN_SECRET: 'single-use-token-secret' }),
   } as never);
   const users = composeUsersService(
     db.getRepository(User),

@@ -60,7 +60,7 @@ describe('MCP OAuth rules', () => {
     expect(randomSecret('mcp_at_')).not.toBe(first);
   });
 
-  describe('MCP_OAUTH_CLIENTS', () => {
+  describe('the pre-registered clients', () => {
     it('is optional', () => {
       expect(parseStaticClients(undefined)).toEqual([]);
       expect(parseStaticClients('  ')).toEqual([]);

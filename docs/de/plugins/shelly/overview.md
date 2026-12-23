@@ -124,11 +124,11 @@ Alles steht auf der Seite des Shelly (**Geräte** → **Alle Geräte**):
 
 Ein Passwort schützt die Weboberfläche des Shelly. Attraccess speichert es verschlüsselt, zeigt es nie wieder an und verwendet es für alles, was es mit dem Gerät tut. Die Karte **Shelly-Verbindung** sagt, wie es steht:
 
-| Anzeige                 | Was zu tun ist                                                                                                        |
-| ----------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| **Passwort hinterlegt** | Nichts                                                                                                                |
-| **Passwort fehlt**      | Tragen Sie es unter **Shelly-Admin-Passwort** ein und klicken Sie auf **Prüfen und hinterlegen**                      |
-| **Passwort abgelehnt**  | Es wurde am Shelly geändert. Tragen Sie das neue ein. Das passiert auch, wenn sich `AUTH_SESSION_SECRET` geändert hat |
+| Anzeige                 | Was zu tun ist                                                                                   |
+| ----------------------- | ------------------------------------------------------------------------------------------------ |
+| **Passwort hinterlegt** | Nichts                                                                                           |
+| **Passwort fehlt**      | Tragen Sie es unter **Shelly-Admin-Passwort** ein und klicken Sie auf **Prüfen und hinterlegen** |
+| **Passwort abgelehnt**  | Es wurde am Shelly geändert. Tragen Sie das neue ein.                                            |
 
 Nach dem Zurücksetzen auf Werkseinstellungen hat der Shelly kein Passwort mehr, und Attraccess vergisst das alte.
 

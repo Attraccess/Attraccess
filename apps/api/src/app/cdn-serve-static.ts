@@ -1,6 +1,7 @@
 import { ServeStaticModuleOptions } from '@nestjs/serve-static';
 import type { ServerResponse } from 'http';
 import { extname } from 'path';
+import { serverSettings } from '../settings/server-settings';
 
 /** The only extensions the CDN serves with their own type; every stored upload is one of these pictures. */
 const IMAGE_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp']);
@@ -18,7 +19,11 @@ export const CDN_CONTENT_SECURITY_POLICY =
 export function setCdnHeaders(res: ServerResponse, filePath: string): void {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Content-Security-Policy', CDN_CONTENT_SECURITY_POLICY);
-  if (!IMAGE_EXTENSIONS.has(extname(filePath).toLowerCase())) {
+  if (IMAGE_EXTENSIONS.has(extname(filePath).toLowerCase())) {
+    // Every upload gets a new random name, so a kept copy never goes stale.
+    const seconds = Math.round(serverSettings().imageCacheMaxAgeDays * 24 * 60 * 60);
+    res.setHeader('Cache-Control', `public, max-age=${seconds}`);
+  } else {
     res.setHeader('Content-Type', 'application/octet-stream');
     res.setHeader('Content-Disposition', 'attachment');
   }

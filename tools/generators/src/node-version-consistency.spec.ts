@@ -69,33 +69,6 @@ describe('Node.js version consistency', () => {
     });
   });
 
-  describe('hetzner-dns-updater Dockerfile', () => {
-    let dockerfileContent: string;
-
-    beforeAll(() => {
-      dockerfileContent = readFile('tools/hetzner-dns-updater/Dockerfile');
-    });
-
-    it('should set NODE_VERSION ARG matching .nvmrc', () => {
-      const match = dockerfileContent.match(/ARG\s+NODE_VERSION=(\S+)/);
-      expect(match).not.toBeNull();
-      expect(match![1]).toBe(nvmrcVersion);
-    });
-
-    it('should use NODE_VERSION in FROM', () => {
-      expect(dockerfileContent).toContain('FROM node:${NODE_VERSION}-alpine');
-    });
-
-    it(`should reference Node ${EXPECTED_NODE_MAJOR}+ in comments`, () => {
-      expect(dockerfileContent).toContain(`Node ${EXPECTED_NODE_MAJOR}+`);
-    });
-
-    it('should not reference an older Node.js major version in comments', () => {
-      const olderMajorRefs = dockerfileContent.match(/Node\s+(1[0-9]|2[0-3])\+/g);
-      expect(olderMajorRefs).toBeNull();
-    });
-  });
-
   describe('config-ui Dockerfile', () => {
     let dockerfileContent: string;
 
@@ -227,7 +200,6 @@ describe('Node.js version consistency', () => {
   describe('no stale Node.js version references', () => {
     const filesToCheck = [
       'Dockerfile',
-      'tools/hetzner-dns-updater/Dockerfile',
       'tools/config-ui/Dockerfile',
       '.github/actions/setup/action.yml',
       '.github/actions/docker-build-push/action.yml',
@@ -253,18 +225,16 @@ describe('Node.js version consistency', () => {
       expect(match![1]).toBe(nvmrcVersion);
     });
 
-    it('hetzner Dockerfile default NODE_VERSION matches .nvmrc exactly', () => {
-      const dockerfile = readFile('tools/hetzner-dns-updater/Dockerfile');
-      const match = dockerfile.match(/ARG\s+NODE_VERSION=(\S+)/);
-      expect(match).not.toBeNull();
-      expect(match![1]).toBe(nvmrcVersion);
-    });
-
     it('config-ui Dockerfile default NODE_VERSION matches .nvmrc exactly', () => {
       const dockerfile = readFile('tools/config-ui/Dockerfile');
       const match = dockerfile.match(/ARG\s+NODE_VERSION=(\S+)/);
       expect(match).not.toBeNull();
       expect(match![1]).toBe(nvmrcVersion);
+    });
+
+    it('docker/setup Dockerfile default NODE_VERSION matches .nvmrc exactly', () => {
+      const match = readFile('docker/setup/Dockerfile').match(/ARG\s+NODE_VERSION=(\S+)/);
+      expect(match?.[1]).toBe(nvmrcVersion);
     });
 
     it('package.json engines.node major matches .nvmrc major', () => {

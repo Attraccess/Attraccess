@@ -1,6 +1,7 @@
 import { ConfigService } from '@nestjs/config';
 import type { Request, Response } from 'express';
 import { SamlLoginCookie } from './saml-login-cookie';
+import { cookieSigningSecret } from '../../../../main-secret/main-secret';
 import { SignedCookieValue } from '../signed-cookie-value';
 
 /** Just enough of an Express response to keep Set-Cookie headers the way Express does. */
@@ -20,7 +21,7 @@ function fakeResponse(existing: string[] = []) {
 }
 
 describe('SamlLoginCookie.withdraw', () => {
-  const cookie = new SamlLoginCookie({ get: () => ({ AUTH_SESSION_SECRET: 'secret' }) } as unknown as ConfigService);
+  const cookie = new SamlLoginCookie({ get: () => ({ MAIN_SECRET: 'secret' }) } as unknown as ConfigService);
 
   it('takes back the cookie a failed start added, so the browser keeps the sign-in it had', () => {
     const { res, setCookies } = fakeResponse();
@@ -49,7 +50,7 @@ describe('SamlLoginCookie.withdraw', () => {
 });
 
 describe('SamlLoginCookie.take', () => {
-  const cookie = new SamlLoginCookie({ get: () => ({ AUTH_SESSION_SECRET: 'secret' }) } as unknown as ConfigService);
+  const cookie = new SamlLoginCookie({ get: () => ({ MAIN_SECRET: 'secret' }) } as unknown as ConfigService);
   const take = (value: unknown) =>
     cookie.take(
       { cookies: { [SamlLoginCookie.NAME]: value } } as unknown as Request,
@@ -66,7 +67,7 @@ describe('SamlLoginCookie.take', () => {
   };
 
   it('returns the sign-in a correctly signed cookie names', () => {
-    expect(take(new SignedCookieValue('secret').sign(valid))).toEqual(valid);
+    expect(take(new SignedCookieValue(cookieSigningSecret('secret')).sign(valid))).toEqual(valid);
   });
 
   it.each([
@@ -75,6 +76,6 @@ describe('SamlLoginCookie.take', () => {
     ['null', null],
     ['a string', 'state'],
   ])('refuses a correctly signed cookie with %s', (_name, payload) => {
-    expect(take(new SignedCookieValue('secret').sign(payload))).toBeNull();
+    expect(take(new SignedCookieValue(cookieSigningSecret('secret')).sign(payload))).toBeNull();
   });
 });

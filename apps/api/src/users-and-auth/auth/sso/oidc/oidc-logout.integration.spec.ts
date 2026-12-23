@@ -9,6 +9,7 @@ import { SsoLogoutService } from '../sso-logout.service';
 import { SessionService } from '../../session.service';
 import { SSOService } from '../sso.service';
 import { SessionStore } from '../../session-store/session-store';
+import { SERVER_SETTINGS_DEFAULTS, useServerSettings } from '../../../../settings/server-settings';
 import { SettingsService } from '../../../../settings/settings.service';
 import { EncryptionService } from '../../../../encryption/encryption.service';
 
@@ -117,6 +118,16 @@ describe('Signed OIDC logout with a local discovery/JWKS provider', () => {
       .setProtectedHeader({ alg: algorithm, kid })
       .sign(signingKey);
   };
+
+  it('returns to the separate frontend address when Settings has one', async () => {
+    await expect(service.returnURL()).resolves.toBe('https://app.example/');
+    useServerSettings({ ...SERVER_SETTINGS_DEFAULTS, frontendUrl: 'https://frontend.example' });
+    try {
+      await expect(service.returnURL()).resolves.toBe('https://frontend.example/');
+    } finally {
+      useServerSettings(SERVER_SETTINGS_DEFAULTS);
+    }
+  });
 
   it('validates signed server notifications without a cookie, follows both identifiers, and makes duplicates idempotent', async () => {
     const signed = await token();

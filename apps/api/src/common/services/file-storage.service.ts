@@ -17,6 +17,7 @@ import {
   MAX_STORED_IMAGE_PIXELS,
   openUploadedImage,
 } from '../images/uploaded-image';
+import { serverSettings } from '../../settings/server-settings';
 
 /**
  * How each accepted format is saved again: in the same format (PNG keeps its transparency), with the extension of
@@ -74,7 +75,7 @@ export class FileStorageService implements OnModuleInit {
     file: FileUpload,
     options?: { maxSize?: number; allowedTypes?: AllowedMimeType[] },
   ): Promise<void> {
-    const maxSize = options?.maxSize ?? this.storageConfig.maxFileSize;
+    const maxSize = options?.maxSize ?? serverSettings().maxFileSizeBytes;
     const allowedTypes = options?.allowedTypes ?? this.storageConfig.allowedMimeTypes;
 
     // Check file size

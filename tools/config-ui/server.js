@@ -25,7 +25,10 @@ function checkAuth(req) {
   if (!authHeader.startsWith('Basic ')) return false;
 
   const decoded = Buffer.from(authHeader.slice(6), 'base64').toString('utf-8');
-  const [user, pass] = decoded.split(':');
+  // The password may contain colons, the user name may not (RFC 7617).
+  const separator = decoded.indexOf(':');
+  if (separator < 0) return false;
+  const [user, pass] = [decoded.slice(0, separator), decoded.slice(separator + 1)];
   return timingSafeEqual(user, username) && timingSafeEqual(pass, password);
 }
 
@@ -151,6 +154,7 @@ async function handleRequest(req, res) {
     '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
     '/dns.js': ['dns.js', 'text/javascript; charset=utf-8'],
     '/prometheus.js': ['prometheus.js', 'text/javascript; charset=utf-8'],
+    '/domain.js': ['domain.js', 'text/javascript; charset=utf-8'],
   };
   if (method === 'GET' && Object.hasOwn(assets, pathname)) {
     const [file, contentType] = assets[pathname];
@@ -191,11 +195,13 @@ function main() {
   const dnsmasqModule = require('./modules/dnsmasq');
   const prometheusModule = require('./modules/prometheus');
 
-  dnsmasqModule.init();
-  prometheusModule.init();
+  const hetznerModule = require('./modules/hetzner');
+  const proxyModule = require('./modules/proxy');
 
-  registerModule(dnsmasqModule);
-  registerModule(prometheusModule);
+  for (const mod of [dnsmasqModule, prometheusModule, hetznerModule, proxyModule]) {
+    mod.init();
+    registerModule(mod);
+  }
 
   const server = http.createServer((req, res) => {
     handleRequest(req, res).catch((err) => {

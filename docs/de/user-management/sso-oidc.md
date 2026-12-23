@@ -123,7 +123,7 @@ Für [Überall abmelden](user-management/sso-overview.md#auch-beim-dienst-abmeld
 
 Eine solche Meldung beendet nur die Sitzungen dieser Person bei diesem Dienst. API-Tokens und andere Sitzungen bleiben.
 
-Laufen die Webseite von Attraccess und die API unter verschiedenen Adressen, setzen Sie außerdem `ATTRACCESS_FRONTEND_URL` (siehe [Umgebungsvariablen](installation/environment-variables.md)).
+Laufen die Webseite von Attraccess und die API unter verschiedenen Adressen, tragen Sie außerdem unter **Einstellungen → Allgemein** die [separate Adresse der Weboberfläche](settings/overview.md#adresse-uploads-und-bild-cache) ein.
 
 ## Siehe auch
 

@@ -11,15 +11,15 @@ Für Matter brauchen Sie kein eigenes Backup. Alles liegt in der Datenbank von A
 flowchart LR
   accTitle: Was Sie brauchen, um Matter wiederherzustellen
   db[Backup der Datenbank] --> restored[Alle Geräte sind wieder da]
-  key[Dasselbe AUTH_SESSION_SECRET] --> restored
+  key[Der Speicherordner mit dem Hauptgeheimnis] --> restored
 ```
 
 > [!WARNING]
-> **Ein Backup funktioniert nur zusammen mit seinem `AUTH_SESSION_SECRET`.** Verlieren oder ändern Sie diesen Schlüssel, müssen alle Geräte zurückgesetzt und neu hinzugefügt werden. Bewahren Sie ihn an einem sicheren Ort außerhalb des Servers auf, zum Beispiel zusammen mit Ihrer `.env`-Datei.
+> **Ein Backup funktioniert nur zusammen mit dem [Hauptgeheimnis](settings/security.md#hauptgeheimnis) derselben Installation**, das im Speicherordner liegt. Sichern Sie beides zusammen. Geht es verloren, müssen alle Geräte zurückgesetzt und neu hinzugefügt werden.
 
 ## Wiederherstellen
 
-1. [Stellen Sie die Datenbank wieder her](installation/backup-restore.md), mit demselben `AUTH_SESSION_SECRET`.
+1. [Stellen Sie die Datenbank und den Speicherordner](installation/backup-restore.md) aus demselben Backup wieder her.
 2. Starten Sie Attraccess und den Sidecar. Der Sidecar darf neu und leer sein.
 3. Öffnen Sie **Einstellungen → Matter → Systemzustand** und prüfen Sie, dass alles **In Ordnung** ist.
 4. Prüfen Sie Ihre Geräte unter **Geräte → Alle Geräte**.
@@ -37,7 +37,7 @@ flowchart LR
 
 ## Auf einen neuen Server umziehen
 
-1. Stellen Sie die Datenbank auf dem neuen Server wieder her, mit demselben `AUTH_SESSION_SECRET`.
+1. Stellen Sie die Datenbank und den Speicherordner auf dem neuen Server wieder her.
 2. Betreiben Sie einen [Sidecar](plugins/matter/operator.md) im selben Netzwerk wie die Geräte.
 3. Haben sich seine Adresse oder sein Token geändert, tragen Sie die neuen unter **Einstellungen → Matter → Infrastruktur** ein.
 

@@ -6,6 +6,7 @@
 import { readFileSync } from 'node:fs';
 import { parse } from '@balena/compose-parser';
 import { backupGateProblems } from './balena-backup-gate.mjs';
+import { setupGateProblems } from './balena-setup-gate.mjs';
 import { matterSidecarProblems } from './matter-sidecar-manifests.mjs';
 
 const file = process.argv[2] ?? 'docker-compose.balena.yml';
@@ -27,11 +28,12 @@ try {
   for (const service of ['postgres', 'backup']) {
     if (!new RegExp(`^ {2}${service}:`, 'm').test(code)) problems.push(`has no ${service} service`);
   }
-  if (!/^ {2}attraccess:[\s\S]*?depends_on:\s*\n\s+- postgres/m.test(code)) {
+  if (!(Array.isArray(services.attraccess?.depends_on) && services.attraccess.depends_on.includes('postgres'))) {
     problems.push('the attraccess service must depend on postgres (short form)');
   }
   problems.push(...backupGateProblems({ services, code, dockerfile: readFileSync('Dockerfile', 'utf8') }));
-  // The Matter sidecar (ATT-1000): the token is a device variable, so the file must not set it.
+  problems.push(...setupGateProblems({ services, code }));
+  // The Matter sidecar (ATT-1000): the setup service provides the token, so the file must not set it.
   problems.push(...matterSidecarProblems(services, { tokenFromDeployment: true }));
   if (problems.length) throw new Error(problems.join('\n  '));
   console.log(`✓ ${file} is balena-compatible`);

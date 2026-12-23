@@ -22,7 +22,9 @@ import cookieParser from 'cookie-parser';
 import { PersistenceErrorFilter } from './exceptions/persistence-error.filter';
 import { PersistenceReadOnlyFilter } from './exceptions/persistence-read-only.filter';
 import { ValkeyUnavailableFilter } from './exceptions/valkey-unavailable.filter';
-import { isValidTrustProxyValue, resolveTrustProxySetting } from './trust-proxy';
+import { trustsProxy } from './device-enrollment/client-address';
+import { cookieSigningSecret, loadMainSecret } from './main-secret/main-secret';
+import { serverSettings } from './settings/server-settings';
 import { HttpsOptions } from '@nestjs/common/interfaces/external/https-options.interface';
 import { existsSync } from 'fs';
 import { readFile, writeFile } from 'fs/promises';
@@ -56,7 +58,7 @@ export function configureBootstrapApi(app: NestExpressApplication, appConfig: Ap
   app.useWebSocketAdapter(createWsAdapter(app));
 
   // Only SAML state uses a session; OIDC uses its own signed state cookie.
-  app.use(samlSession(appConfig.AUTH_SESSION_SECRET));
+  app.use(samlSession(cookieSigningSecret(appConfig.MAIN_SECRET)));
 
   bootstrapLogger.log(`🚀 Application is running with global prefix: ${globalPrefix}`);
   bootstrapLogger.log(`📝 Enabled log levels: ${appConfig.LOG_LEVELS.join(', ')}`);
@@ -98,7 +100,7 @@ export function configureBootstrapApi(app: NestExpressApplication, appConfig: Ap
   return { globalPrefix, documentFactory };
 }
 
-export function configureBootstrapHttp(app: NestExpressApplication, appConfig: AppConfigType, bootstrapLogger: Logger) {
+export function configureBootstrapHttp(app: NestExpressApplication) {
   // Registered before the body parser and the static mounts (which only attach while the app
   // initialises), so a host-less target is answered before anything reads or serves it.
   app.use(rejectEmptyAuthorityTargets);
@@ -107,25 +109,10 @@ export function configureBootstrapHttp(app: NestExpressApplication, appConfig: A
   // draft for conflict detection, exceeding Express's default 100 KiB limit.
   app.useBodyParser('json', { limit: '10mb' });
 
-  // Behind a reverse proxy, X-Forwarded-For only reflects the real client IP when Express is told
-  // how many proxy hops to trust. Without this, auth rate limiting buckets every request under the
-  // proxy IP. Opt-in via TRUST_PROXY (default off) so a misconfiguration can never be self-spoofed.
-  const trustProxyRaw = appConfig.TRUST_PROXY;
-  const trustProxyValid = isValidTrustProxyValue(trustProxyRaw);
-  if (trustProxyRaw && !trustProxyValid) {
-    bootstrapLogger.warn(
-      `Invalid TRUST_PROXY value "${trustProxyRaw}"; trusting no proxy. ` +
-        'Use a hop count (e.g. "1"), "true"/"false", or a comma-separated list of IPs/CIDRs/presets (loopback, linklocal, uniquelocal).',
-    );
-  }
-  const trustProxy = trustProxyValid ? resolveTrustProxySetting(trustProxyRaw) : false;
-  try {
-    app.set('trust proxy', trustProxy);
-    bootstrapLogger.log(`Express "trust proxy" set to: ${JSON.stringify(trustProxy)}`);
-  } catch (error) {
-    bootstrapLogger.error(`Failed to apply TRUST_PROXY "${trustProxyRaw}"; trusting no proxy.`, error as Error);
-    app.set('trust proxy', false);
-  }
+  // Behind a reverse proxy, X-Forwarded-For only reflects the real client IP when Express knows which hops to trust.
+  // Without this, auth rate limiting buckets every request under the proxy IP. Off by default, so a client can never
+  // forge its own address. A function, because the setting can change while the server runs.
+  app.set('trust proxy', (address: string, hop: number) => trustsProxy(serverSettings().trustProxy, address, hop));
 
   app.useGlobalFilters(
     new ValkeyUnavailableFilter(new PersistenceErrorFilter(new PersistenceReadOnlyFilter(app.get(HttpAdapterHost)))),
@@ -164,14 +151,8 @@ export async function loadBootstrapTls(
 
   if (appConfig.SSL_GENERATE_SELF_SIGNED_CERTIFICATES) {
     const storageDir = storageConfig.root;
-    const host = backendUrlFromDb ?? appConfig.ATTRACCESS_URL;
-    if (!host) {
-      throw new Error(
-        'Backend URL is required to generate self-signed certificates. Configure it in Settings or set ATTRACCESS_URL.',
-      );
-    }
-    const hostUrl = new URL(host);
-    const domain = hostUrl.hostname;
+    // Before the first-time setup there is no address yet: the certificate is then for this machine only.
+    const domain = backendUrlFromDb ? new URL(backendUrlFromDb).hostname : 'localhost';
 
     if (!existsSync(`${domain}.pem`) || !existsSync(`${domain}.key`)) {
       bootstrapLogger.log('Generating self-signed certificates...');
@@ -300,13 +281,13 @@ export async function bootstrap() {
   if (earlyConfig.PLUGIN_DIR) await NpmPluginService.recoverBackups();
   bootstrapLogger.log('PluginSystem configured.');
 
-  // PostgreSQL is the only database. Before anything reads it: wait for it to accept connections and apply the core
-  // migrations under the migration lock, the import of an existing SQLite installation included (nothing is served,
-  // no plugin runs, until that is done).
-  if (!skipDatabaseMigrations) {
-    const { migrateDatabaseAtStartup } = await import('./database/postgres/postgres-startup-migrations');
-    await migrateDatabaseAtStartup();
-  }
+  // PostgreSQL is the only database. Before anything reads it: wait for it to accept connections, apply the core
+  // migrations and move an earlier installation to its main secret (nothing is served, no plugin runs, until that is
+  // done). A stop in here happens before the boot guard, so it never disables a plugin.
+  const { migrateDatabaseAtStartup } = await import('./database/postgres/postgres-startup-migrations');
+  await migrateDatabaseAtStartup();
+  // The configuration context was read before the secret existed.
+  earlyConfig = { ...earlyConfig, MAIN_SECRET: loadMainSecret() };
 
   const shouldGuardPluginLifecycle = !earlyConfig.DISABLE_PLUGINS && Boolean(earlyConfig.PLUGIN_DIR);
 
@@ -352,13 +333,12 @@ export async function bootstrap() {
 
   let appConfig: AppConfigType;
   let storageConfig: StorageConfigType;
-  let backendUrlFromDb: string;
+  let backendUrlFromDb: string | undefined;
   try {
     appConfig = appForConfig.get(ConfigService).get<AppConfigType>('app');
     storageConfig = appForConfig.get(ConfigService).get<StorageConfigType>('storage');
-    backendUrlFromDb = skipDatabaseMigrations
-      ? appConfig.ATTRACCESS_URL
-      : await appForConfig.get(SettingsService).getUrl();
+    // Without a database (the Swagger export) every setting reads as unset.
+    backendUrlFromDb = (await appForConfig.get(SettingsService).getUrl()) ?? undefined;
   } catch (error) {
     await closeAfterStartupFailure(appForConfig, bootstrapLogger);
     throw error;
@@ -382,7 +362,7 @@ export async function bootstrap() {
       ? PluginModule.attributeLifecycleHooks(app)
       : () => undefined;
 
-    configureBootstrapHttp(app, appConfig, bootstrapLogger);
+    configureBootstrapHttp(app);
 
     if (skipDatabaseMigrations) {
       bootstrapLogger.log('Skipping database migrations.');

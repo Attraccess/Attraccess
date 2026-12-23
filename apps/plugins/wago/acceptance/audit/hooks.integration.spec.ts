@@ -61,7 +61,7 @@ describe('composed WAGO hooks through the host audit bridge and the plugin recor
       password: privateValue,
     });
     const encryption = new EncryptionService(
-      new ConfigService({ app: { AUTH_SESSION_SECRET: 'isolated-audit-fixture-encryption-key' } }),
+      new ConfigService({ app: { MAIN_SECRET: 'isolated-audit-fixture-encryption-key' } }),
     );
     state.context = {
       manifest: { id: pluginId, name: 'wago-fixture', version: '1.0.0', pluginDirectory: state.directory },

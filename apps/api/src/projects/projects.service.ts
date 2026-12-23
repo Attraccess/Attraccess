@@ -261,22 +261,18 @@ export class ProjectsService {
       project.name = data.name;
     }
 
-    if (data.logo ?? data.deleteLogo) {
-      if (project.logo) {
-        await this.fileStorageService.deleteFile(`projects/${project.id}`, project.logo);
-        project.logo = null;
-      }
-
-      if (data.logo) {
-        project = await this.setLogo(project, data.logo);
-      }
-    }
+    if (data.logo) project = await this.setLogo(project, data.logo);
+    else if (data.deleteLogo) project.logo = null;
 
     const saved = await this.projects.updateDetails(project.id, {
       name: project.name,
       description: project.description,
       logo: project.logo,
     });
+    // Last: a refused upload or a failed save must leave the current logo in place.
+    if (beforeLogo && beforeLogo !== saved.logo) {
+      await this.fileStorageService.deleteFile(`projects/${saved.id}`, beforeLogo);
+    }
     const changedFields = [
       ...(beforeName !== saved.name ? ['name'] : []),
       ...(data.description !== undefined && data.description !== beforeDescription ? ['description'] : []),

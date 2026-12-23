@@ -27,9 +27,7 @@ flowchart LR
        volumes:
          - attraccess-storage:/app/storage
        environment:
-         - AUTH_SESSION_SECRET=${AUTH_SESSION_SECRET}
          - DATABASE_URL=postgres://attraccess:${POSTGRES_PASSWORD}@postgres:5432/attraccess
-         - ATTRACCESS_URL=${ATTRACCESS_URL}
          - TZ=${TZ:-UTC}
        depends_on:
          postgres:
@@ -60,15 +58,12 @@ flowchart LR
 
 Legen Sie unter dem Editor im Bereich **Environment variables** diese Werte an:
 
-| Name                  | Wert                                                                                                     |
-| --------------------- | -------------------------------------------------------------------------------------------------------- |
-| `AUTH_SESSION_SECRET` | Ein langer zufälliger Schlüssel, zum Beispiel aus `openssl rand -base64 32`                              |
-| `POSTGRES_PASSWORD`   | Ein neues Passwort für die Datenbank, nur Buchstaben und Ziffern                                         |
-| `ATTRACCESS_URL`      | Die Adresse, die später in den Browser eingegeben wird, zum Beispiel `https://attraccess.ihre-domain.de` |
-| `TZ`                  | Ihre Zeitzone, zum Beispiel `Europe/Berlin`                                                              |
+| Name                | Wert                                                             |
+| ------------------- | ---------------------------------------------------------------- |
+| `POSTGRES_PASSWORD` | Ein neues Passwort für die Datenbank, nur Buchstaben und Ziffern |
+| `TZ`                | Ihre Zeitzone, zum Beispiel `Europe/Berlin`                      |
 
-> [!WARNING]
-> Bewahren Sie eine Kopie dieser Werte sicher auf und ändern Sie `AUTH_SESSION_SECRET` später nicht. Gespeicherte Passwörter und Kartenschlüssel lassen sich nur damit lesen.
+Die Adresse und alle anderen Einstellungen geben Sie im Browser ein.
 
 Um eine der [anderen Variablen](installation/environment-variables.md) zu nutzen, ergänzen Sie dafür auch eine Zeile unter `environment:` des Dienstes `attraccess`.
 
@@ -78,11 +73,14 @@ Klicken Sie auf **Deploy the stack**. Portainer lädt und startet alles.
 
 ## 4. Ersteinrichtung
 
-Öffnen Sie `http://ihr-server:3000` im Browser und folgen Sie dem [Einrichtungsassistenten](setup/first-time-setup.md). [Richten Sie danach HTTPS ein](installation/ssl-setup.md).
+Öffnen Sie `http://ihr-server:3000` im Browser und folgen Sie dem [Einrichtungsassistenten](setup/first-time-setup.md). [Richten Sie danach HTTPS ein](installation/ssl-setup.md), dazu ein [Backup](installation/backup-restore.md) der Datenbank **und** des Volumes `attraccess-storage`: Dort bewahrt Attraccess sein [Hauptgeheimnis](settings/security.md#hauptgeheimnis) auf.
 
 ## Stack aktualisieren
 
 Lesen Sie zuerst [Aktualisierung](installation/updating.md) und erstellen Sie ein [Backup](installation/backup-restore.md).
+
+> [!WARNING]
+> Setzt Ihr Stack noch Variablen wie `AUTH_SESSION_SECRET`, braucht das Update zwei Starts. Lesen Sie [Weniger Umgebungsvariablen](installation/updating.md#weniger-umgebungsvariablen), bevor Sie neu bereitstellen.
 
 1. Gehen Sie zu **Stacks** → `attraccess` → **Editor**.
 2. Klicken Sie auf **Update the stack**.

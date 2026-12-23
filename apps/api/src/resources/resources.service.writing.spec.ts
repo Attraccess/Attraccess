@@ -389,6 +389,17 @@ describe('ResourcesService', () => {
       );
     });
 
+    it('keeps the current picture when the new one is refused', async () => {
+      const resource = createMockResource({ id: 1, imageFilename: 'old.png' });
+      jest.spyOn(updateResourceScope.service, 'getResourceById').mockResolvedValue(resource);
+      updateResourceScope.mockResourceImageService.saveImage.mockRejectedValueOnce(new Error('refused'));
+      updateResourceScope.mockResourceImageService.deleteImage.mockClear();
+
+      await expect(updateResourceScope.service.updateResource(1, {}, {} as never)).rejects.toThrow('refused');
+
+      expect(updateResourceScope.mockResourceImageService.deleteImage).not.toHaveBeenCalled();
+    });
+
     it.each([
       ['uploaded', { imageFilename: null }, 'resource-1.png', false],
       ['replaced', { imageFilename: 'old.png' }, 'new.png', false],
