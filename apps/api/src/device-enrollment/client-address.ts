@@ -22,8 +22,8 @@ export function compileTrust(setting: TrustProxySetting): TrustFn {
   const entries: string[] = [];
   for (const token of setting.split(',')) {
     const entry = token.trim();
-    // Preset names are case-sensitive in Express (proxy-addr); match it exactly.
-    entries.push(...(Object.hasOwn(PRESETS, entry) ? PRESETS[entry] : [entry]));
+    const preset = entry.toLowerCase();
+    entries.push(...(Object.hasOwn(PRESETS, preset) ? PRESETS[preset] : [entry]));
   }
   return createCidrMatcher(entries);
 }
