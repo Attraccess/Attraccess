@@ -125,7 +125,8 @@ Wurde `AUTH_SESSION_SECRET` irgendwann geändert, ohne die Daten umzustellen, ge
 
   ```bash
   docker compose run --rm --no-deps -T --entrypoint sh attraccess -c \
-    'umask 077 && mkdir -p /app/storage/secrets && cat > /app/storage/secrets/previous-secrets.json' <<'EOF'
+    'umask 077 && mkdir -p /app/storage/secrets && cat > /app/storage/secrets/previous-secrets.json \
+     && chown -R 10001:10001 /app/storage/secrets' <<'EOF'
   [{ "kind": "session-secret", "secret": "DAS-FRUEHERE-GEHEIMNIS" }]
   EOF
   ```

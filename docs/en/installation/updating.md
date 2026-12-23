@@ -123,7 +123,8 @@ If `AUTH_SESSION_SECRET` was changed at some time without converting the data, s
 
   ```bash
   docker compose run --rm --no-deps -T --entrypoint sh attraccess -c \
-    'umask 077 && mkdir -p /app/storage/secrets && cat > /app/storage/secrets/previous-secrets.json' <<'EOF'
+    'umask 077 && mkdir -p /app/storage/secrets && cat > /app/storage/secrets/previous-secrets.json \
+     && chown -R 10001:10001 /app/storage/secrets' <<'EOF'
   [{ "kind": "session-secret", "secret": "THE-EARLIER-SECRET" }]
   EOF
   ```
