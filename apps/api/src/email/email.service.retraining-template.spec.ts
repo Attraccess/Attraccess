@@ -6,7 +6,7 @@ import { EmailService } from './email.service';
 
 jest.mock('nodemailer', () => ({ createTransport: jest.fn() }));
 // The suite-wide MJML mock hands the input through, which hides what MJML drops. This test needs the real compiler.
-jest.mock('mjml', () => jest.requireActual('../../../../node_modules/mjml/lib/index.js'));
+jest.mock('mjml', () => jest.requireActual('mjml/lib/index.js'));
 
 const AGE = 'Your training has reached its maximum age';
 const INACTIVITY = 'You have not used this resource for the configured period';
