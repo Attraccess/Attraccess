@@ -89,6 +89,19 @@ Läuft noch eine Sitzung von Ihnen woanders, steht das unter Ihrem Namen, zum Be
 - **! NET** oder **x NET** oben rechts: Der Reader hat eine schlechte oder keine Verbindung. Warten Sie einen Moment; er verbindet sich von selbst wieder. Eine laufende Sitzung geht weiter.
 - **Status nicht verfügbar:** Der Reader konnte die Maschinen nicht laden und hat Sie abgemeldet. Legen Sie Ihre Karte noch einmal auf.
 
+### Die Sitzung lässt sich nicht beenden
+
+Tut das Gerät, das die Maschine ausschaltet, nicht das Verlangte, zeigt der Reader **Sitzung nicht beendet**. Ihre Sitzung läuft dann weiter und kostet weiter.
+
+![„Sitzung nicht beendet“ mit dem Grund und den Schaltflächen Erneut versuchen, Verantwortliche benachrichtigen, Zurück und Trotzdem beenden](../../_media/attractap/de/session-not-ended.webp)
+
+1. Tippen Sie auf **Erneut versuchen**. Je nach Maschine beendet der zweite Fehlversuch die Sitzung trotzdem. Die Maschine geht dann in Wartung, oder ihr Team wird gebeten, nach ihr zu sehen.
+2. Mit **Verantwortliche benachrichtigen** schicken Sie eine fertige Nachricht an alle, die die Maschine verwalten.
+3. Verwalten Sie die Maschine selbst? Dann beendet **Trotzdem beenden** die Sitzung ohne das Gerät.
+
+> [!WARNING]
+> Nach einem solchen Ende ist die Maschine möglicherweise noch an. Schalten Sie sie von Hand aus.
+
 ## Guthaben, Preise und Kosten
 
 Kostet die Nutzung bei Ihnen Geld, steht der Preis auf der Schaltfläche **Start**. Alles Weitere zeigen diese Seiten:

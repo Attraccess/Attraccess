@@ -67,6 +67,18 @@ Wenn jemand die eigene Sitzung beendet, fragt Attraccess: **Ist die Maschine in 
 - Wer die Wartung der Maschine verwaltet, wird nicht gefragt.
 - So schalten Sie die Frage ab: Öffnen Sie **Einstellungen** → **Ressourcentyp und Verhalten** und schalten Sie **Beim Sitzungsende „Maschine in Ordnung?“ fragen** aus.
 
+### Wenn sich eine Sitzung nicht beenden lässt
+
+Ein Gerät, das die Maschine ausschalten soll, kann nicht erreichbar sein. Die Sitzung läuft dann weiter, und man kann es erneut versuchen. Klappt auch der zweite Versuch nicht, beendet Attraccess die Sitzung, damit niemand weiter dafür bezahlt. Die Maschine ist möglicherweise noch an, deshalb sollte jemand nachsehen. Sie wählen, was geschieht:
+
+| Auswahl                          | Nach dem zweiten Fehlversuch                                             |
+| -------------------------------- | ------------------------------------------------------------------------ |
+| **Beenden und Wartung starten**  | Die Sitzung endet, und die Maschine ist sofort gesperrt                  |
+| **Beenden und Wartung anfragen** | Die Sitzung endet, und Sie erhalten eine Anfrage. Das ist voreingestellt |
+| **Sitzung laufen lassen**        | Nichts endet. Man kann es beliebig oft versuchen                         |
+
+Sie finden das unter **Einstellungen** → **Ressourcentyp und Verhalten** → **Wenn ein Gerät das Beenden einer Sitzung verhindert**. Mehr dazu: [Wenn sich eine Sitzung nicht beenden lässt](resources/usage-tracking.md#wenn-sich-eine-sitzung-nicht-beenden-lässt).
+
 ## Wartungspläne
 
 Mit einem Zeitplan muss niemand mehr eine Liste führen, wann die nächste Wartung fällig ist. Er zählt Stunden, Sitzungen oder Tage und startet von selbst eine Wartung, wenn die Grenze erreicht ist.
