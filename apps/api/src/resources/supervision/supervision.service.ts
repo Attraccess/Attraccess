@@ -157,6 +157,7 @@ export class SupervisionService {
     const request = await this.claimForDecision(requestId);
 
     try {
+      request.dto = await this.resourceUsageService.resolveStartRequest(request.resourceId, request.dto);
       // The approval is a start for the requester, so the pre-start hooks apply (a confirm blocks, see PreStartService).
       await this.preStart.gateSupervision(request.resourceId, request.requester, request.dto, supervisor.id);
       const session = await this.resourceUsageService.startSession(request.resourceId, request.requester, request.dto, {

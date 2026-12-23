@@ -1566,7 +1566,7 @@ const sessionEndHook: SessionEndHook = async (ctx) => ({
   blocked with "Temporarily unavailable".
 - A `block` whose `reason` is invalid (missing, spoofing a core status, or using a host code such as
   `CONFIRMATION_REQUIRED`, `CONFIRMATION_UNAVAILABLE`, `HOOK_UNAVAILABLE`, `STEP_EXPIRED`, `STEP_UNKNOWN` or
-  `FORM_PHOTO_UNSUPPORTED`) still blocks, even under fail open, with "Temporarily unavailable". It is audited and
+  `FORM_PHOTO_UNSUPPORTED`, `MACHINE_FREE_AGAIN`) still blocks, even under fail open, with "Temporarily unavailable". It is audited and
   does not count towards the circuit breaker.
 - After 5 consecutive failures a circuit breaker opens for that plugin: the failure policy is applied without
   calling the hook, after 60 s the next call goes through as a probe and closes the breaker when it succeeds, and

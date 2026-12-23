@@ -21,6 +21,8 @@ import type { NetworkRestrictionConfig } from './network-restriction.config';
 
 let allowedForUser: NetworkRestrictedAction[] = [];
 let accessOnlyDoor = false;
+let sessionLimit = 1;
+let runningSession: object | null = null;
 
 class FakeAuth implements CanActivate {
   canActivate(context: ExecutionContext) {
@@ -60,6 +62,9 @@ describe('network restriction on the resource action endpoints', () => {
   beforeEach(async () => {
     allowedForUser = [];
     accessOnlyDoor = false;
+    // A machine in use, so a request with forceTakeOver is a takeover.
+    sessionLimit = 1;
+    runningSession = { id: 1 };
     config = {
       enabled: true,
       allowedRanges: ['10.0.0.0/8', '127.0.0.0/8', '::1/128'],
@@ -79,7 +84,14 @@ describe('network restriction on the resource action endpoints', () => {
         },
         {
           provide: ResourceUsageService,
-          useValue: { ...sideEffects, isAccessOnlyDoor: async () => accessOnlyDoor },
+          useValue: {
+            ...sideEffects,
+            isAccessOnlyDoor: async () => accessOnlyDoor,
+            resolveStartRequest: ResourceUsageService.prototype.resolveStartRequest.bind({
+              lifecycle: { getSessionLimit: async () => sessionLimit },
+              records: { getActiveSession: async () => runningSession },
+            } as never),
+          },
         },
         { provide: ResourceActivityVisibilityService, useValue: {} },
         // Machine list visibility (ATT-843) is not what this spec tests: every machine is visible here.
@@ -246,6 +258,44 @@ describe('network restriction on the resource action endpoints', () => {
       .set('x-real-ip', '203.0.113.9')
       .send({ forceTakeOver: true, readerId: 3 });
     expect(allowed.status).toBe(201);
+  });
+
+  describe.each([
+    ['an idle machine', 1, null],
+    ['a shared machine with sessions', 2, { id: 1 }],
+  ])('with forceTakeOver on %s', (_name, limit, running) => {
+    beforeEach(() => {
+      sessionLimit = limit;
+      runningSession = running;
+    });
+
+    const post = (path: string, body: object) =>
+      request(app.getHttpServer()).post(path).set('x-real-ip', '203.0.113.9').send(body);
+
+    it('judges the request as usage.start', async () => {
+      allowedForUser = [NetworkRestrictedAction.UsageTakeover];
+      const refused = await post('/resources/5/usage/start', { forceTakeOver: true });
+      expect(refused.status).toBe(403);
+      expect(refused.body.action).toBe('usage.start');
+      expect(sideEffects.startSession).not.toHaveBeenCalled();
+    });
+
+    it('hands the pre-start gate and the start a plain start', async () => {
+      allowedForUser = [NetworkRestrictedAction.UsageStart];
+      expect((await post('/resources/5/usage/start', { forceTakeOver: true })).status).toBe(201);
+      expect(sideEffects.gateHttp.mock.calls[0][2]).toMatchObject({ forceTakeOver: false });
+      expect(sideEffects.startSession.mock.calls[0][2]).toMatchObject({ forceTakeOver: false });
+    });
+
+    it('asks a supervised request for supervision.request only and stores a plain start', async () => {
+      allowedForUser = [NetworkRestrictedAction.SupervisionRequest];
+      const response = await post('/resources/5/usage/supervision/request', {
+        forceTakeOver: true,
+        supervisorUserId: 2,
+      });
+      expect(response.status).toBe(201);
+      expect(sideEffects.requestSupervisedSession.mock.calls[0][2]).toMatchObject({ forceTakeOver: false });
+    });
   });
 
   it('judges an unlock of an access-only door as door.open, because it opens the door', async () => {

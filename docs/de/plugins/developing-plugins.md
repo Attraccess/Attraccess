@@ -1267,7 +1267,7 @@ const sessionEndHook: SessionEndHook = async (ctx) => ({
   closed**: Der Start wird mit „Vorübergehend nicht startbar“ blockiert.
 - Ein `block` mit ungültigem `reason` (fehlend, einen Kernstatus nachahmend oder mit einem Host-Code wie
   `CONFIRMATION_REQUIRED`, `CONFIRMATION_UNAVAILABLE`, `HOOK_UNAVAILABLE`, `STEP_EXPIRED`, `STEP_UNKNOWN` oder
-  `FORM_PHOTO_UNSUPPORTED`) blockiert trotzdem, auch bei fail open, mit „Vorübergehend nicht startbar“. Er wird
+  `FORM_PHOTO_UNSUPPORTED`, `MACHINE_FREE_AGAIN`) blockiert trotzdem, auch bei fail open, mit „Vorübergehend nicht startbar“. Er wird
   protokolliert und zählt nicht für den Circuit Breaker.
 - Nach 5 aufeinanderfolgenden Fehlern öffnet ein Circuit Breaker für das Plugin: Die Ausfallrichtlinie gilt, ohne
   den Hook aufzurufen; nach 60 s geht der nächste Aufruf als Probe durch und schließt den Breaker, wenn er gelingt;

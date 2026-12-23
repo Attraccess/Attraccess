@@ -220,7 +220,7 @@ export class UsageSessionStartPreparation {
 
         let formSubmissions: UsageFormSubmissionDraft[] = [];
         if (resource.type === ResourceType.Machine) {
-          const action = dto.forceTakeOver && !sharedMachine ? ResourceFormAction.TAKEOVER : ResourceFormAction.START;
+          const action = existingActiveSession ? ResourceFormAction.TAKEOVER : ResourceFormAction.START;
           formSubmissions = await this.resourceFormsService.prepareRequiredSubmissions({
             resourceId,
             action,

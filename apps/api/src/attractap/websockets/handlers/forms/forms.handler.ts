@@ -113,6 +113,23 @@ export class AttractapFormsHandler {
     this.clearFormDraft(socket, resourceId, action);
   }
 
+  /**
+   * Touch firmware drops a form request for another action than its pending one. So when a start needs start forms
+   * the reader is not asking for, it is told to start again. Returns whether that reply was sent.
+   */
+  public async askToStartAgain(
+    socket: AuthenticatedWebSocket,
+    resourceId: number,
+    reject: (payload: { error: string; reason: unknown }) => Promise<unknown>,
+  ): Promise<boolean> {
+    this.clearFormDraft(socket, resourceId, ResourceFormAction.TAKEOVER);
+    const forms = await this.resourceFormsService.getFormsForAction(resourceId, ResourceFormAction.START);
+    if (!forms.length) return false;
+    const language = socket.state.cardSession?.language;
+    await reject({ error: 'START_BLOCKED', reason: hostReason('MACHINE_FREE_AGAIN', language) });
+    return true;
+  }
+
   public async ensureFormsSatisfied({
     socket,
     resourceId,

@@ -81,6 +81,9 @@ describe('ATT-545 attractap paged form session flow (server does not re-request 
   let startSession: jest.Mock;
   let endSession: jest.Mock;
   let createRequest: jest.Mock;
+  let sendResourceList: jest.Mock;
+  let sessionLimit: number;
+  let runningSession: object | null;
   let verifyLicense: jest.Mock;
   let imageStore: InMemoryFormImageStore;
   let handoffs: {
@@ -98,6 +101,10 @@ describe('ATT-545 attractap paged form session flow (server does not re-request 
 
   beforeEach(async () => {
     startSession = jest.fn().mockResolvedValue({ id: 999 });
+    sendResourceList = jest.fn();
+    // A machine in use, so a START with forceTakeOver is a takeover.
+    sessionLimit = 1;
+    runningSession = { id: 1 };
     createRequest = jest.fn().mockResolvedValue({ id: 1 });
     verifyLicense = jest.fn().mockResolvedValue({});
     endSession = jest
@@ -147,11 +154,22 @@ describe('ATT-545 attractap paged form session flow (server does not re-request 
         { provide: ResourceActionGuard, useValue: { validateResourceAction: jest.fn().mockResolvedValue(true) } },
         { provide: AttractapService, useValue: { findReaderById: jest.fn().mockResolvedValue(null) } },
         { provide: UsersService, useValue: { findOne: jest.fn().mockResolvedValue({ id: 7 }) } },
-        { provide: ResourceUsageService, useValue: { startSession, endSession } },
+        {
+          provide: ResourceUsageService,
+          useValue: {
+            startSession,
+            endSession,
+            // The real rule, on the running session this test sets.
+            resolveStartRequest: ResourceUsageService.prototype.resolveStartRequest.bind({
+              lifecycle: { getSessionLimit: async () => sessionLimit },
+              records: { getActiveSession: async () => runningSession },
+            } as never),
+          },
+        },
         { provide: ResourceFlowsExecutorService, useValue: {} },
         { provide: SumUpService, useValue: { getIsEnabled: jest.fn().mockResolvedValue(false) } },
         { provide: BillingService, useValue: { getResourceUsageCharge: jest.fn().mockResolvedValue(null) } },
-        { provide: ResourceListService, useValue: { sendResourceListToSocket: jest.fn() } },
+        { provide: ResourceListService, useValue: { sendResourceListToSocket: sendResourceList } },
         { provide: SupervisionService, useValue: { settleByCard: jest.fn() } },
         {
           provide: ReaderStartGate,
@@ -306,6 +324,74 @@ describe('ATT-545 attractap paged form session flow (server does not re-request 
       requestId: 17,
       maintenanceRequestFiled: false,
     });
+  });
+
+  describe.each([
+    ['an idle machine', 1, null],
+    ['a shared machine with sessions', 2, { id: 1 }],
+  ])('a START with forceTakeOver on %s', (_name, limit, running) => {
+    const claim = { payload: { resourceId: RESOURCE_ID, requestId: 4, forceTakeOver: true } } as AttractapEvent['data'];
+    const plain = { payload: { resourceId: RESOURCE_ID, requestId: 5 } } as AttractapEvent['data'];
+    const lastReply = (socket: any) => socket.sendMessage.mock.calls.at(-1)[0].data;
+
+    beforeEach(() => {
+      sessionLimit = limit;
+      runningSession = running;
+    });
+
+    it('is answered at once with a refreshed list when there are start forms, and Start then asks them', async () => {
+      const socket = makeSocket();
+
+      await sessionHandler.handleStartResourceUsageSession(socket, claim);
+
+      expect(sentTypes(socket)).toEqual([AttractapEventType.START_RESOURCE_USAGE_SESSION]);
+      expect(lastReply(socket).payload).toEqual({
+        error: 'START_BLOCKED',
+        reason: expect.objectContaining({ code: 'MACHINE_FREE_AGAIN', title: 'Machine is free now' }),
+        requestId: 4,
+      });
+      expect(sendResourceList).toHaveBeenCalledWith(socket, { resourceIds: new Set([RESOURCE_ID]) });
+      expect(socket.state.formsPresented ?? {}).toEqual({});
+      expect(startSession).not.toHaveBeenCalled();
+
+      await sessionHandler.handleStartResourceUsageSession(socket, plain);
+
+      expect(lastReply(socket)).toMatchObject({
+        type: AttractapEventType.RESOURCE_USAGE_FORM_REQUEST,
+        payload: { action: ResourceFormAction.START, requestId: 5 },
+      });
+      expect(startSession).not.toHaveBeenCalled();
+    });
+
+    it('starts normally when there are no start forms', async () => {
+      formStore.findRequiredForAction.mockResolvedValue([]);
+      const socket = makeSocket();
+
+      await sessionHandler.handleStartResourceUsageSession(socket, claim);
+
+      expect(startSession.mock.calls[0][2]).toMatchObject({ forceTakeOver: false, formSubmissions: [] });
+      expect(lastReply(socket).payload).toEqual({ success: true, requestId: 4 });
+    });
+  });
+
+  it('drops the takeover answers when the session ends between two takeover requests', async () => {
+    form.isRequiredOnResourceUsageTakeOver = true;
+    const socket = makeSocket();
+    const claim = { payload: { resourceId: RESOURCE_ID, forceTakeOver: true } } as AttractapEvent['data'];
+    await sessionHandler.handleStartResourceUsageSession(socket, claim);
+    const key = `${RESOURCE_ID}:${ResourceFormAction.TAKEOVER}`;
+    expect(socket.state.formsPresented[key]).toEqual([FORM_ID]);
+
+    runningSession = null;
+    await sessionHandler.handleStartResourceUsageSession(socket, claim);
+
+    expect(socket.state.formsPresented[key]).toBeUndefined();
+    expect(socket.sendMessage.mock.calls.at(-1)[0].data.payload).toMatchObject({
+      error: 'START_BLOCKED',
+      reason: { code: 'MACHINE_FREE_AGAIN' },
+    });
+    expect(startSession).not.toHaveBeenCalled();
+    form.isRequiredOnResourceUsageTakeOver = false;
   });
 
   it('starts with an empty form after cancellation', async () => {

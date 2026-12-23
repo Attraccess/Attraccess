@@ -209,6 +209,17 @@ export class ResourceUsageService implements OnModuleInit, OnModuleDestroy {
     return this.preparation.precheckStart(resourceId, user, dto, supervisorUserId);
   }
 
+  /**
+   * The start request as it stands now: `forceTakeOver` stays set only on a single-session machine with a running
+   * session. Call it once per request and pass the result to every later step.
+   */
+  async resolveStartRequest<T extends { forceTakeOver?: boolean }>(resourceId: number, dto: T): Promise<T> {
+    if (!dto.forceTakeOver) return dto;
+    const sharedMachine = (await this.lifecycle.getSessionLimit(undefined, resourceId)) > 1;
+    const takeover = !sharedMachine && (await this.records.getActiveSession(resourceId)) !== null;
+    return takeover ? dto : { ...dto, forceTakeOver: false };
+  }
+
   findStartSetupRefusals(resourceId: number) {
     return this.preparation.findSetupRefusals(resourceId);
   }

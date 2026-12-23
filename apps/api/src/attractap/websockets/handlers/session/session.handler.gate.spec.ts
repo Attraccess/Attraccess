@@ -18,6 +18,7 @@ function setup() {
   const usage = {
     startSession: jest.fn().mockResolvedValue({}),
     endSession: jest.fn().mockResolvedValue({ id: 99, userId: 1 }),
+    resolveStartRequest: jest.fn(async (_resourceId: number, request: object) => request),
   };
   const cardSessions = new CardSessionService();
   Object.assign(handler, {
@@ -129,6 +130,18 @@ describe('AttractapSessionHandler and the pre-start gate', () => {
       stepId: 'k3J9vQ2mXc8LrT0aW5yZbQ',
       supervisorUserId: undefined,
     });
+  });
+
+  it('passes a takeover the server does not confirm to the gate and the start as a plain start', async () => {
+    const { handler, gate, usage, socket } = setup();
+    usage.resolveStartRequest.mockResolvedValue({ forceTakeOver: false });
+    Object.assign((handler as any).formsHandler, { askToStartAgain: jest.fn().mockResolvedValue(false) });
+
+    await handler.handleStartResourceUsageSession(socket, start({ forceTakeOver: true }));
+
+    expect(gate.run.mock.calls[0][1]).toMatchObject({ forceTakeOver: false });
+    expect(usage.startSession.mock.calls[0][2]).toMatchObject({ forceTakeOver: false });
+    expect((handler as any).formsHandler.ensureFormsSatisfied.mock.calls[0][0]).toMatchObject({ action: 'start' });
   });
 
   it('answers a precheck refusal from the gate like the same refusal from startSession', async () => {

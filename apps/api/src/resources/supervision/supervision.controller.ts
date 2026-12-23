@@ -11,6 +11,7 @@ import { SseInstrumentation } from '../../metrics/instrumentation/sse/sse.helper
 import { ResourceUsageResponseDto } from '../usage/dtos/resource-usage-response.dto';
 import { usageSessionResponseFor, type UsageSessionResponse } from '../usage/dtos/usage-session-response';
 import { SupervisionService } from './supervision.service';
+import { ResourceUsageService } from '../usage/sessions/resource-usage.service';
 import { SupervisionLiveService } from './supervision-live.service';
 import { RequestSupervisedSessionDto } from './dtos/requestSupervisedSession.dto';
 import { SupervisionRequestDto } from './dtos/supervisionRequest.dto';
@@ -27,6 +28,7 @@ export class SupervisionController {
     private readonly supervisionLive: SupervisionLiveService,
     private readonly sse: SseInstrumentation,
     private readonly networkRestriction: NetworkRestrictionService,
+    private readonly resourceUsageService: ResourceUsageService,
     @Optional() private readonly decisions?: ReleaseDecisionService,
   ) {}
 
@@ -52,10 +54,12 @@ export class SupervisionController {
     @Req() req: AuthenticatedRequest,
     @Res({ passthrough: true }) res: Response,
   ): Promise<UsageSessionResponse> {
+    let start = dto;
     try {
       await this.networkRestriction.assertAllowed(req, NetworkRestrictedAction.SupervisionRequest, resourceId);
+      start = await this.resourceUsageService.resolveStartRequest(resourceId, dto);
       // The approved request starts the session with this payload, so a takeover in it is judged as a takeover too.
-      if (dto.forceTakeOver) {
+      if (start.forceTakeOver) {
         await this.networkRestriction.assertAllowed(req, NetworkRestrictedAction.UsageTakeover, resourceId);
       }
     } catch (error) {
@@ -69,7 +73,7 @@ export class SupervisionController {
     res.on('close', onClose);
     try {
       return usageSessionResponseFor(req.user)(
-        await this.supervisionService.requestSupervisedSession(resourceId, req.user, dto, controller.signal),
+        await this.supervisionService.requestSupervisedSession(resourceId, req.user, start, controller.signal),
       );
     } finally {
       res.off('close', onClose);
