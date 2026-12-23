@@ -5,7 +5,7 @@
 // Usage: node main-secret.mjs show
 //        node main-secret.mjs change [--dry-run]
 //   Docker image:    node /app/dist/apps/api/scripts/main-secret.mjs show
-//   Source checkout: pnpm nx run api:main-secret -- show
+//   Source checkout: node apps/api/scripts/main-secret.mjs show (not through Nx, which stores the output of a target)
 // `change` needs every API instance stopped and a database backup. It re-encrypts all data in one transaction, like the
 // conversion at startup. If it is interrupted, the next start of the API finishes it. On a balena device (with
 // SERVICE_SECRETS_DIR) it runs while the server runs: the next start of all services moves the data.
@@ -29,6 +29,7 @@ import {
   mainKeyring,
   mainSecretDirectory,
   readMainSecret,
+  readPreviousSecrets,
   rememberPreviousSecret,
   replaceMainSecret,
 } from './lib/main-secret.mjs';
@@ -67,6 +68,13 @@ export async function changeMainSecret(
   // A check only reads, so it may run beside the server.
   if (!dryRun) await assertNoServerRuns(db);
   if (!(await matchesKeyCheckOfDatabase(db, current))) {
+    for (const { kind, secret: earlier } of readPreviousSecrets(directory)) {
+      if (kind !== 'main' || !(await matchesKeyCheckOfDatabase(db, earlier))) continue;
+      throw new MainSecretRefusedError(
+        'An earlier change of the main secret is not finished. Start Attraccess once to finish it; run this again ' +
+          'afterwards only if you want another new secret.',
+      );
+    }
     throw new MainSecretRefusedError(`The main secret in ${directory} does not belong to this database.`);
   }
   const from = [mainKeyring(current)];
@@ -129,6 +137,11 @@ async function main() {
   const { command, dryRun } = parseArgs(process.argv.slice(2));
   const directory = mainSecretDirectory();
   if (command === 'show') {
+    if (process.env.NX_TASK_TARGET_TARGET === 'main-secret') {
+      throw new MainSecretRefusedError(
+        'Nx would keep a copy of the main secret in its cache. Run "node apps/api/scripts/main-secret.mjs show" instead.',
+      );
+    }
     console.log(storedSecret(directory));
     return;
   }

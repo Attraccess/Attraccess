@@ -50,7 +50,7 @@ To see the main secret, for example to keep a copy in a password manager:
 docker compose exec attraccess node /app/dist/apps/api/scripts/main-secret.mjs show
 ```
 
-From a source installation: `pnpm nx run api:main-secret -- show`. Whoever knows the main secret and has a copy of the database can read everything stored in it, so treat it like a password.
+From a source installation, in the repository root: `node apps/api/scripts/main-secret.mjs show`. Whoever knows the main secret and has a copy of the database can read everything stored in it, so treat it like a password.
 
 ### Changing the main secret
 

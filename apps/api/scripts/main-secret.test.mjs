@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import { createRequire, syncBuiltinESMExports } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -16,6 +17,8 @@ import {
   mainKeyring,
   readMainSecret,
   readPreviousSecrets,
+  rememberPreviousSecret,
+  replaceMainSecret,
 } from './lib/main-secret.mjs';
 import { coverageEnvironment, createTestDatabase, skipWithoutPostgres } from './lib/test-postgres.mjs';
 import { changeAtNextStart, changeMainSecret, parseArgs } from './main-secret.mjs';
@@ -52,6 +55,24 @@ test('creates one owner-only secret, also when several callers race', async (t) 
   const secret = ensureMainSecret(directory);
   assert.match(secret, /^[A-Za-z0-9_-]{43}$/);
   assert.equal(ensureMainSecret(directory), secret);
+  assert.equal((await stat(join(directory, 'main-secret'))).mode & 0o777, 0o600);
+});
+
+test('uses a folder of another user whose mode cannot be changed', async (t) => {
+  const directory = await folder(t);
+  await mkdir(directory, { mode: 0o755 });
+  const fs = createRequire(import.meta.url)('node:fs');
+  const chmod = t.mock.method(fs, 'chmodSync', () => {
+    throw Object.assign(new Error('EPERM'), { code: 'EPERM' });
+  });
+  syncBuiltinESMExports();
+  try {
+    assert.match(ensureMainSecret(directory), /^[A-Za-z0-9_-]{43}$/);
+    assert.equal(chmod.mock.callCount(), 1);
+  } finally {
+    chmod.mock.restore();
+    syncBuiltinESMExports();
+  }
   assert.equal((await stat(join(directory, 'main-secret'))).mode & 0o777, 0o600);
 });
 
@@ -113,6 +134,18 @@ test('shows the stored secret and nothing when there is none', async (t) => {
   assert.equal(run().stdout, `${secret}\n`);
 });
 
+test('does not show the secret to Nx, which would keep it in its cache', async (t) => {
+  const directory = await folder(t);
+  const secret = ensureMainSecret(directory);
+  const { status, stdout, stderr } = spawnSync(process.execPath, [SCRIPT, 'show'], {
+    encoding: 'utf8',
+    env: { ...process.env, ...coverageEnvironment(), MAIN_SECRET_DIR: directory, NX_TASK_TARGET_TARGET: 'main-secret' },
+  });
+  assert.equal(status, 1);
+  assert.match(stderr, /node apps\/api\/scripts\/main-secret\.mjs show/);
+  assert.ok(!`${stdout}${stderr}`.includes(secret));
+});
+
 test('changes the secret, keeps the previous one and never prints either', opts, async (t) => {
   const { directory, secret, db, url, card } = await installation(t);
   const run = (...args) =>
@@ -153,6 +186,11 @@ test('changes nothing when a value cannot be read, a server runs or the secret i
   await assert.rejects(() => changeMainSecret(db, { directory, dryRun: true }), /nfc_card\.key \(id 2\)/);
   assert.equal(readMainSecret(directory), secret);
   assert.equal(await card(), before);
+
+  // The files were changed, the database not yet: starting Attraccess finishes that.
+  rememberPreviousSecret(directory, { kind: 'main', secret });
+  replaceMainSecret(directory, createMainSecret());
+  await assert.rejects(() => changeMainSecret(db, { directory }), /Start Attraccess once to finish it/);
 
   await writeKeyCheck(db, createMainSecret());
   await assert.rejects(() => changeMainSecret(db, { directory }), /does not belong to this database/);

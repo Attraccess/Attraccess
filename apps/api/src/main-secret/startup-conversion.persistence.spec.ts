@@ -43,6 +43,7 @@ describe('the main secret at startup', () => {
       'MAIN_SECRET_DIR',
       'ATTRACCESS_BASE_DOMAIN',
       'ATTRACCESS_LEFTOVER_VARIABLES',
+      'SERVICE_URL_ATTRACCESS',
     ]) {
       delete process.env[name];
     }
@@ -154,6 +155,8 @@ describe('the main secret at startup', () => {
     before = await contents();
     const failure = await migrateDatabaseAtStartup().catch((error: Error) => error.message);
     expect(failure).toMatch(/setting\.value \(id \d+\)/);
+    // The secret is right for the rest, so the message must not ask for another one.
+    expect(failure).toContain('opens the stored data, but not all of it');
     expect(failure).not.toContain(damaged);
     expect(failure).not.toContain(OLD_SECRET);
     expect(await contents()).toBe(before);
@@ -242,6 +245,16 @@ describe('the main secret at startup', () => {
     );
     await migrateDatabaseAtStartup();
     expect(await setting('app', 'backend_url')).toBe('https://other.example.org');
+  });
+
+  it('takes the address of a Coolify service when ATTRACCESS_URL is not set', async () => {
+    await earlierInstallation();
+    await store('app', 'backend_url', 'https://settings.example');
+    process.env.AUTH_SESSION_SECRET = OLD_SECRET;
+    process.env.SERVICE_URL_ATTRACCESS = 'https://coolify.example,https://second.example';
+    await expect(migrateDatabaseAtStartup()).rejects.toMatchObject({ variables: ['AUTH_SESSION_SECRET'] });
+    expect(await setting('app', 'backend_url')).toBe('https://settings.example');
+    expect(JSON.parse((await setting('server', 'trusted_origins')) as string)).toEqual(['https://coolify.example']);
   });
 
   it('does not change the trusted proxies of an existing installation for a base domain', async () => {

@@ -21,6 +21,8 @@ import {
 } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 
+const DOCS_URL = 'https://docs.attraccess.com/#/en/installation/updating?id=fewer-environment-variables';
+
 export const MAIN_SECRET_FILE = 'main-secret';
 /** Secrets the data was written with before: JSON array of { kind, secret }, newest first. Older backups need them. */
 export const PREVIOUS_SECRETS_FILE = 'previous-secrets.json';
@@ -45,13 +47,16 @@ export function readMainSecret(directory) {
     content = readFileSync(join(directory, MAIN_SECRET_FILE), 'utf8').trim();
   } catch (error) {
     if (error.code === 'ENOENT') return null;
-    throw new Error(`The main secret in ${directory} cannot be read (${error.code ?? 'unknown error'}).`, {
-      cause: error,
-    });
+    throw new Error(
+      `The main secret in ${directory} cannot be read (${error.code ?? 'unknown error'}). More: ${DOCS_URL}`,
+      {
+        cause: error,
+      },
+    );
   }
   if (!MAIN_SECRET_FORMAT.test(content)) {
     throw new Error(
-      `The main secret file in ${directory} is damaged. Restore it from a backup; do not delete it while the database holds data.`,
+      `The main secret file in ${directory} is damaged. Restore it from a backup; do not delete it while the database holds data. More: ${DOCS_URL}`,
     );
   }
   return content;
@@ -81,13 +86,27 @@ function ensureDirectory(directory) {
     mkdirSync(directory, { recursive: true, mode: 0o700 });
     ownLike(directory, dirname(directory));
   }
-  chmodSync(directory, 0o700);
+  if ((statSync(directory).mode & 0o777) === 0o700) return;
+  try {
+    chmodSync(directory, 0o700);
+  } catch {
+    // A folder of another user (a new volume, a network share). Its files are owner-only whatever its mode is.
+  }
 }
 
 /** Writes a complete, synced, owner-only file next to its target and returns its path. */
 function writeTemporary(directory, name, content) {
   const path = join(directory, `.${name}.${randomBytes(6).toString('hex')}`);
-  const handle = openSync(path, 'wx', 0o600);
+  let handle;
+  try {
+    handle = openSync(path, 'wx', 0o600);
+  } catch (error) {
+    throw new Error(
+      `The main secret cannot be stored in ${directory} (${error.code ?? 'unknown error'}). The folder must be ` +
+        `writable for the user Attraccess runs as (${process.getuid?.() ?? 'unknown'}).`,
+      { cause: error },
+    );
+  }
   try {
     writeSync(handle, content);
     fsyncSync(handle);

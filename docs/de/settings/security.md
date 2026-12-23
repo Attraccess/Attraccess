@@ -50,7 +50,7 @@ So zeigen Sie das Hauptgeheimnis an, zum Beispiel für eine Kopie im Passwortman
 docker compose exec attraccess node /app/dist/apps/api/scripts/main-secret.mjs show
 ```
 
-Bei einer Installation aus dem Quellcode: `pnpm nx run api:main-secret -- show`. Wer das Hauptgeheimnis kennt und eine Kopie der Datenbank hat, kann alles darin Gespeicherte lesen. Behandeln Sie es wie ein Passwort.
+Bei einer Installation aus dem Quellcode, im Wurzelverzeichnis des Repositorys: `node apps/api/scripts/main-secret.mjs show`. Wer das Hauptgeheimnis kennt und eine Kopie der Datenbank hat, kann alles darin Gespeicherte lesen. Behandeln Sie es wie ein Passwort.
 
 ### Hauptgeheimnis ändern
 

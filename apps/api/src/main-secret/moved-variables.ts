@@ -33,6 +33,9 @@ export function movedValues(env: Env): MovedValues {
   for (const name of MOVED_VARIABLES) if (isSet(env[name])) values[name] = env[name];
   // Earlier versions fell back to the address the frontend was built with.
   if (!values.ATTRACCESS_URL && isSet(env.VITE_ATTRACCESS_URL)) values.ATTRACCESS_URL = env.VITE_ATTRACCESS_URL;
+  // Coolify's name for the address of the service. Its template used to set ATTRACCESS_URL from it.
+  const coolifyUrl = env.SERVICE_URL_ATTRACCESS?.split(',')[0].trim();
+  if (!values.ATTRACCESS_URL && originOfUrl(coolifyUrl)) values.ATTRACCESS_URL = coolifyUrl;
   return values;
 }
 

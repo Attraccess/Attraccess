@@ -43,8 +43,12 @@ import {
 
 const logger = new Logger('MainSecret');
 
-/** Whether an earlier SQLite installation still has to be imported, and whether the known secrets open its data. */
-export type PendingSqlite = 'none' | 'plain' | 'readable' | 'unreadable';
+/** An earlier SQLite installation that still has to be imported, and what the known secrets open of its data. */
+export interface PendingSqlite {
+  state: 'none' | 'plain' | 'readable' | 'unreadable';
+  /** The places (`table.column`) of the values that stay closed. */
+  closed: string[];
+}
 type InspectPendingSqlite = (keyrings: Keyring[]) => Promise<PendingSqlite>;
 
 /** The values of the moved variables at the conversion, so a restored older backup is converted with them again. */
@@ -66,6 +70,12 @@ const ASK_FOR_SESSION_SECRET =
 const wrongSessionSecret = (detail: string) =>
   'AUTH_SESSION_SECRET is not the secret this database was written with, or a stored value is damaged. Set it to the ' +
   `value this installation used before and start again. Nothing was changed. ${detail}`;
+
+const partlyUnreadable = (detail: string) =>
+  `AUTH_SESSION_SECRET opens the stored data, but not all of it. ${detail} These values are damaged, or were written ` +
+  'with an earlier value of AUTH_SESSION_SECRET. Start the earlier version again and enter these credentials once ' +
+  'more or delete them there, or make the earlier secret known to this version (see the page below). Nothing was ' +
+  'changed.';
 
 const missingMainSecret = (directory: string) =>
   `The main secret of this installation is missing: there is no file "main-secret" in ${directory}, but the database ` +
@@ -125,10 +135,15 @@ async function prepareConversion(
   const sqlite = await inspectPendingSqlite(keyrings);
   const encrypted = await hasEncryptedData(client);
   const sessionSecrets = sources.filter(({ kind }) => kind === 'session-secret');
-  if (sessionSecrets.length === 0 && (sqlite !== 'none' || encrypted)) {
+  if (sessionSecrets.length === 0 && (sqlite.state !== 'none' || encrypted)) {
     throw new MainSecretError(ASK_FOR_SESSION_SECRET);
   }
-  if (sqlite === 'unreadable') throw new MainSecretError(wrongSessionSecret('It opens no value of the SQLite file.'));
+  if (sqlite.state === 'unreadable') {
+    throw new MainSecretError(wrongSessionSecret('It opens no value of the SQLite file.'));
+  }
+  if (sqlite.closed.length > 0) {
+    throw new MainSecretError(partlyUnreadable(`In the SQLite file: ${sqlite.closed.join(', ')}.`));
+  }
   let usable = sessionSecrets[0];
   if (encrypted) {
     const opened = await explainUnreadable(() => rehearse(client, env, keyrings));
@@ -136,7 +151,7 @@ async function prepareConversion(
     usable = sources.find((source, index) => source.kind === 'session-secret' && opened.has(index)) ?? usable;
   }
   // Checked before anything changes: a value earlier versions refused still stops the start.
-  readMovedSettings(await valuesToMove(client, env, directory, sqlite !== 'none'), () => undefined);
+  readMovedSettings(await valuesToMove(client, env, directory, sqlite.state !== 'none'), () => undefined);
 
   // Released migrations encrypt with this variable; the conversion below reads what they write.
   const original = env.AUTH_SESSION_SECRET;
@@ -166,7 +181,8 @@ async function explainUnreadable<T>(work: () => Promise<T>): Promise<T> {
     return await work();
   } catch (error) {
     if (error instanceof UnreadableDataError) {
-      throw new MainSecretError(wrongSessionSecret(error.message), { cause: error });
+      const explain = error.readable > 0 ? partlyUnreadable : wrongSessionSecret;
+      throw new MainSecretError(explain(error.message), { cause: error });
     }
     throw error;
   }
