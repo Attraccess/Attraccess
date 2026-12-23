@@ -1,15 +1,13 @@
-# Bedrohungsmodell und Pen-Test-Briefing der WAGO-Integration
+# Bedrohungsmodell der WAGO-Integration
 
-<!-- llms-description: Bedrohungsmodell und Pen-Test-Briefing für die WAGO-CC100-Integration mit Akteuren, Vertrauensgrenzen und Angriffsflächen. -->
+<!-- llms-description: Bedrohungsmodell für die WAGO-CC100-Integration mit Akteuren, Vertrauensgrenzen und Angriffsflächen. -->
 
 > [!NOTE]
 > Nur verfügbar, wenn das Plugin **WAGO** installiert ist. Siehe [Plugins installieren](plugins/installing-plugins.md).
 
-Diese Seite ist das Bedrohungsmodell zur Produktionsabsicherung der WAGO-CC100-Integration (ATT-988). Sie listet auf,
-was die Integration schützt, wo sich das Vertrauen ändert, was schiefgehen kann, welcher Code es heute verhindert und
-welche Lücken bleiben. Sie ist eine Eingabe für einen Penetrationstest und eine externe Prüfung der funktionalen
-Sicherheit (Safety-Review). **Keines von beidem wurde durchgeführt.** Das Bestehen dieses Modells ist weder eine
-Security- noch eine Safety-Zertifizierung, und die Integration ist nicht für den physischen Einsatz qualifiziert.
+Diese Seite ist das Bedrohungsmodell der WAGO-CC100-Integration (ATT-988). Sie listet auf, was die Integration
+schützt, wo sich das Vertrauen ändert, was schiefgehen kann, welcher Code es heute verhindert und welche Lücken bleiben.
+Sie ist weder eine Security- noch eine Safety-Zertifizierung.
 
 Jede Lücke trägt genau eine Markierung:
 
@@ -89,7 +87,7 @@ seine Konfiguration zu ersetzen; ein geleaktes Zugangsdatum funktioniert nach de
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Das eigene Konto eines Controllers darf auf seinen eigenen Topics für Befehle, gewünschte Konfiguration und Rotation der Zugangsdaten veröffentlichen, weil seine Veröffentlichungsberechtigung `<namespace>/v1/controllers/<hardwareId>/#` lautet. Wer dieses eine Zugangsdatum besitzt, kann Befehle an diesen Controller senden, eine retained gewünschte Konfiguration mit einem selbst berechneten Hash veröffentlichen (der Hash belegt die Integrität, nicht die Herkunft) und das Befehls-Abonnement des Controllers überfluten, sodass echte Serverbefehle, einschließlich Ausgang-aus, als Überlast verworfen werden. Die Auswirkung ist auf diesen Controller begrenzt. Die Berechtigung auf die Meldungs-Topics einzuengen gehört zur Arbeit an der Basis-ACL. | für ATT-1057 gemeldet                                                                                                                                             |
 | Die MQTT-Schicht des Hosts hat keine Obergrenze für die Nachrichtengröße; eine einzige überdimensionierte Veröffentlichung wird an jeden Abonnenten zugestellt. Nur durch das empfohlene Broker-Limit (2 MiB, siehe [Produktivbetrieb und Kompatibilität](plugins/wago/production-support.md)) abgemildert.                                                                                                                                                                                                                                                                                                                                                                                                                                                                | akzeptiertes Risiko (eine hostweite Obergrenze ist ein festgehaltenes Nicht-Ziel)                                                                                 |
-| Das Plugin kann nicht prüfen, ob der Broker die angeforderte Topic-Richtlinie tatsächlich durchsetzt.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | akzeptiertes Risiko (der Betreiber prüft das mit den Laborübungen)                                                                                                |
+| Das Plugin kann nicht prüfen, ob der Broker die angeforderte Topic-Richtlinie tatsächlich durchsetzt.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | akzeptiertes Risiko (der Betreiber prüft die Richtlinie am Broker)                                                                                                |
 | Transportsicherheit und Verifizierung der Broker-Identität.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                | für ATT-1057 gemeldet                                                                                                                                             |
 | Controller-Nachrichten sind nicht signiert; jeder mit dem eigenen Zugangsdatum des Controllers kann als dieser sprechen.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | akzeptiertes Risiko (begrenzt durch die ACL pro Controller und die Rotation; was dieses Zugangsdatum mit seinem eigenen Controller tun kann, ist die erste Lücke) |
 
@@ -229,55 +227,3 @@ Zugangsdaten oder interne Details an Browser oder Protokolle preis.
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Ohne vertrauenswürdigen Fingerabdruck vertraut **Diese Steuerung verwenden** dem ersten gesehenen Schlüssel.                                                                                                                              | akzeptiertes Risiko (nur in einem isolierten Servicenetz erlaubt, siehe [Inbetriebnahme](plugins/wago/cc100-commissioning.md))                                                                                                                                         |
 | Der CC100 zeigt seinen Hostschlüssel-Fingerabdruck nicht an. Auf einem Controller, der nur die öffentlichen Platzhalter-Schlüssel von WAGO anbietet, wird die Anmeldung, die sie ersetzt, gesendet, bevor ein echter Schlüssel existiert. | akzeptiertes Risiko (Herstellergrenze; Vertrauen beim ersten Schlüssel in einem isolierten Servicenetz, ersetzt bevor Geheimnisse von Attraccess oder die Laufzeit übertragen werden, siehe [Inbetriebnahme](plugins/wago/cc100-commissioning.md#werks-hostschlüssel)) |
-
-## Pen-Test-Briefing
-
-**Ziel:** Wege finden, einen Ausgang ohne Autorisierung zu bewegen, den Server oder Controller durch Eingaben
-lahmzulegen oder die Geheimnisse einer anderen Partei zu lesen oder zu verändern.
-
-**Im Umfang**
-
-- Vom Controller ausgehendes MQTT auf jedem Topic in den Abschnitten 1 bis 3 gegen einen Attraccess-Testserver.
-- Vom Server ausgehendes MQTT gegen die Controller-Laufzeit (Befehle, gewünschte Konfiguration, Beanspruchungen, Rotation).
-- Die HTTP-API des Plugins für Konfiguration, Befehle, Inbetriebnahme und Rotation der Zugangsdaten.
-- Das Hostschlüssel-Pinning (Abschnitt 7), mit einem Test-SSH-Server anstelle eines Controllers.
-- Die Simulator-Laufzeit ([Simulator-README](https://github.com/Attraccess/Attraccess/blob/main/apps/plugins/wago/cc100-runtime/README.simulator.md)); ein physischer Controller ist nicht erforderlich.
-
-**Nicht im Umfang:** die Broker-Software selbst, der Attraccess-Host außerhalb des Plugins, physische Angriffe auf einen
-CC100 und Denial-of-Service, der nur die Netzwerkbandbreite sättigt.
-
-**Anzugreifende Einstiegspunkte**
-
-| Einstiegspunkt                                                                               | Richtung             | Zu brechendes Limit                                            |
-| -------------------------------------------------------------------------------------------- | -------------------- | -------------------------------------------------------------- |
-| `attraccess/wago/discovery/<hardwareId>`                                                     | Controller zu Server | 64 KiB, 8 Ebenen                                               |
-| `.../controllers/<id>/heartbeat`, `state`, `measurements`, `faults`, `acknowledgements`      | Controller zu Server | 64 KiB, 8 Ebenen                                               |
-| `.../controllers/<id>/configuration/reported`                                                | Controller zu Server | 64 KiB, 8 Ebenen                                               |
-| `.../discovery/<id>/claim/ack`, `.../credentials/rotate/ack`                                 | Controller zu Server | 64 KiB, 8 Ebenen                                               |
-| `.../controllers/<id>/credentials/rotate/ack` während eine Netzwerkänderung verifiziert wird | Controller zu Server | 1 KiB                                                          |
-| `.../controllers/<id>/commands`                                                              | Server zu Controller | 64 KiB, 100 gleichzeitig                                       |
-| `.../controllers/<id>/configuration/desired`                                                 | Server zu Controller | 1 MiB, Konfigurationslimits, unter der Update-Sperre dekodiert |
-| `.../discovery/<id>/claim`, `.../credentials/rotate`                                         | Server zu Controller | 64 KiB                                                         |
-
-**Fixtures und Konten, die der Tester braucht**
-
-- Eine Wegwerf-Attraccess-Instanz mit installiertem WAGO-Plugin, ein Konto mit `resources.update` (Ressourcen bearbeiten, die einzige WAGO-Berechtigung) und ein zweites Konto ohne sie (zum Beispiel nur mit `system.settings.manage`).
-- Ein dedizierter RabbitMQ-4-Broker (oder der Broker der Zuverlässigkeits-Testumgebung) mit einem administrativen Konto für den Tester und einem Konto mit minimalen Rechten pro simuliertem Controller, erstellt durch den normalen Registrierungsablauf.
-- Mindestens zwei simulierte Controller (`cc100-runtime/docker-compose.simulator.yml`), damit die Imitation zwischen Controllern ausprobiert werden kann.
-- Der Kopplungscode und der Fingerabdruck eines noch nicht beanspruchten Controllers; nicht die eines beanspruchten.
-- Kein physischer CC100 und kein Produktions-Broker.
-
-**Aufzunehmende Testfälle**
-
-- Mit dem eigenen Zugangsdatum eines Controllers auf dessen Topics `commands`, retained `configuration/desired`
-  (mit selbst berechnetem Hash) und `credentials/rotate` veröffentlichen. Heute erwartet: vom Controller akzeptiert
-  (bekannte Lücke, für ATT-1057 gemeldet). Dasselbe auch auf den Topics eines anderen Controllers versuchen.
-  Erwartet: vom Broker abgewiesen.
-- Mit diesem Zugangsdatum das eigene Befehls-Abonnement des Controllers fluten und prüfen, dass ein Serverbefehl,
-  einschließlich Ausgang-aus, als `overload` verworfen wird und in ein Zeitlimit läuft (akzeptiertes Risiko,
-  Abschnitt 5).
-- Payloads knapp über jedem Limit der Einstiegspunkt-Tabelle sowie eine Verschachtelung von 9 Ebenen senden und prüfen,
-  dass sie ohne Dekodierung ignoriert werden.
-
-**Rückmeldung:** jeder Befund mit Topic oder Endpunkt, Payload, beobachteter Wirkung und dem umgangenen Limit.
-Befunde, die eine Grundabsicherung erfordern, werden gegen ATT-1057 erfasst.

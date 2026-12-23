@@ -63,8 +63,7 @@ when the device has the feature. Door locks are described in [Matter: Door Locks
 batteries in [Matter: Batteries and Alarms](plugins/matter/batteries.md).
 
 `GET /matter/profiles` returns the catalogue in this order: for each profile its clusters, device types, features,
-values with units and constraints, commands with their arguments, confirmation requirement (`confirmation`) and availability rules (`availabilityRules`), safety class, label keys and `testedByAttraccess`
-(the products Attraccess tested it with).
+values with units and constraints, commands with their arguments, confirmation requirement (`confirmation`) and availability rules (`availabilityRules`), safety class and label keys.
 
 ### Actuators are never safety functions
 
@@ -88,13 +87,12 @@ lock keeps the primary profile `lock` and a bridge's aggregator endpoint `bridge
 profile is `generic`. Device types pick the variant (plug, light, relay), the primary profile and exclude a few
 meanings of a shared cluster; they never decide whether a profile matches.
 
-## Support and tested
+## Support
 
 | Field     | Values                                                           | Meaning                                                                                                                                                                            |
 | --------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `support` | `supported`, `partial`, `unsupported`                            | Whether the plugin can serve the profile on this endpoint. `partial`: an expected attribute (such as a sensor's measuring range) is missing; the values that are there still work. |
 | `missing` | `attribute:<cluster>.<attribute>`, `feature:<cluster>.<feature>` | What the endpoint lacks for the profile. An optional attribute (such as Basic Information `Reachable` on endpoint 0) is listed here but keeps `supported`                          |
-| `tested`  | `tested_by_attraccess`, `not_tested`                             | Information only: whether Attraccess tested this product with this profile. It never limits what you can do with a device.                                                         |
 
 ## Values
 
@@ -174,11 +172,11 @@ the confirmation window (10 s) also ends as `contradicted`, because the level ha
 
 ## API
 
-| Endpoint                                                | Profiles in the response                                                                                   |
-| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `GET /matter/nodes/:nodeId`                             | Each endpoint's `profile` (primary) and `profiles`: every match with support, tested, missing and commands |
-| `GET /matter/nodes/:nodeId/endpoints/:endpointId/state` | `states`, plus `capabilities`: every match with its normalized values                                      |
-| `GET /matter/profiles`                                  | The catalogue                                                                                              |
-| `GET /matter/overview`                                  | Every battery (lowest first) and every value that is an alarm now, across all devices                      |
+| Endpoint                                                | Profiles in the response                                                                           |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| `GET /matter/nodes/:nodeId`                             | Each endpoint's `profile` (primary) and `profiles`: every match with support, missing and commands |
+| `GET /matter/nodes/:nodeId/endpoints/:endpointId/state` | `states`, plus `capabilities`: every match with its normalized values                              |
+| `GET /matter/profiles`                                  | The catalogue                                                                                      |
+| `GET /matter/overview`                                  | Every battery (lowest first) and every value that is an alarm now, across all devices              |
 
 All of them need `matter.devices.read` (see [Permissions](plugins/matter/permissions.md)).

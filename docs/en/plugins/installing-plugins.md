@@ -71,11 +71,11 @@ the reason "Plugin was disabled after an incomplete startup with no attributable
 
 Official plugins are published to npm under these dist-tags:
 
-| Tag      | Moved by               | Contents                                                                                                                                    |
-| -------- | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `latest` | Attraccess releases    | The plugin version published with an Attraccess release. **A release host's marketplace shows and installs this version.**                  |
-| `next`   | Nightly builds of main | Builds from green, hardware-gated main builds, versioned like `0.2.0-nightly.1180.1` (the plugin version, then `-nightly.<run>.<attempt>`). |
-| `alpha`  | Nobody (legacy)        | Frozen builds from before release channels existed.                                                                                         |
+| Tag      | Moved by               | Contents                                                                                                                   |
+| -------- | ---------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| `latest` | Attraccess releases    | The plugin version published with an Attraccess release. **A release host's marketplace shows and installs this version.** |
+| `next`   | Nightly builds of main | Builds from main, versioned like `0.2.0-nightly.1180.1` (the plugin version, then `-nightly.<run>.<attempt>`).             |
+| `alpha`  | Nobody (legacy)        | Frozen builds from before release channels existed.                                                                        |
 
 ### Which channel a host uses
 

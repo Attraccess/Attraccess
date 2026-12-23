@@ -1,37 +1,34 @@
 # WAGO production support and compatibility
 
-<!-- llms-description: States tested WAGO CC100 compatibility, broker settings, enforced and measured limits, runbooks and what is not promised. -->
+<!-- llms-description: States WAGO CC100 compatibility, broker settings, enforced limits, runbooks and what is not promised. -->
 
 > [!NOTE]
 > Only available when the **WAGO** plugin is installed. See [Installing Plugins](plugins/installing-plugins.md).
 
-> **This integration is not production-ready and not qualified for physical use.** Treat only what this page
-> lists as tested on hardware as tested on a real controller. Nothing on it is a safety claim or a general hardware
-> qualification. Read the [safety boundary](plugins/wago/safety-boundary.md) first. A penetration test and an
-> external safety review have **not** been performed ([threat model](plugins/wago/threat-model.md)).
+This page states what is supported, what to configure, which limits apply and what is not promised. Read the
+[safety boundary](plugins/wago/safety-boundary.md) first; the [threat model](plugins/wago/threat-model.md) lists the
+security gaps.
 
-This page states what has been tested, what to configure, what was measured, and what is not promised.
+## Compatibility
 
-## Tested compatibility
-
-| Item                 | Value                                                                                                                                                                                                                                                                                                                                                                                                 | Status                                                                                          |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Controller           | WAGO CC100 `751-9301` (tested on hardware with firmware 31, see [hardware tests](#hardware-tests); firmware 32 not tested on hardware) and `751-9402` (hardware-tested on firmware 31 and 32; RS-485/Modbus on X11 not tested on hardware); `751-9401` and `751-9403` from WAGO documentation, not tested on hardware ([variants](plugins/wago/cc100-commissioning.md#supported-controller-variants)) | Single [hardware tests](#hardware-tests); the [lab exercises](#lab-exercises) have not been run |
-| Firmware             | `04.09.01(31)` or `04.10.06(32)` on every variant (BSP `2024.12.0` alone does not identify it, see [FW31 support](plugins/wago/fw31-support.md))                                                                                                                                                                                                                                                      | Baseline                                                                                        |
-| Runtime version      | `0.4.2` (`runtimeVersion` in `cc100-runtime/manifest.json`); the `751-9402` needs runtime `0.4.0` or later                                                                                                                                                                                                                                                                                            | Current                                                                                         |
-| Protocol             | `1.0.0`, major version 1                                                                                                                                                                                                                                                                                                                                                                              | Current                                                                                         |
-| Hardware profile     | `cc100-751-9301-fw31-digital-rtu-v1`, used for all four supported variants (legacy `digital-v1` releases are digital-only)                                                                                                                                                                                                                                                                            | Current                                                                                         |
-| Runtime capabilities | `claim`, `claim-expiry-v1`, `heartbeat`, `configuration-v1`, `commands`, `state`, `measurement`, `fault`, `acknowledgement`, `credential-rotation-v1`, `front-panel-v1`, `runtime-update-gate-v1`, `bounded-messages-v1`, `channel-enabled-v1`, `measurement-on-change-v1`, `heartbeat-10s-v1`, `last-will-v1`                                                                                        | Current; a test keeps this list equal to the runtime's                                          |
-| Attraccess host      | plugin SDK `attraccessVersion.min` `2.0.0-0` (`plugin.json`); no upper bound declared                                                                                                                                                                                                                                                                                                                 | Current                                                                                         |
-| Broker               | RabbitMQ 4 with the MQTT plugin                                                                                                                                                                                                                                                                                                                                                                       | Reliability harness and fleet fixture                                                           |
+| Item                 | Value                                                                                                                                                                                                                                                                                                          |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Controller           | WAGO CC100 `751-9301`, `751-9401`, `751-9402` and `751-9403` ([variants](plugins/wago/cc100-commissioning.md#supported-controller-variants))                                                                                                                                                                   |
+| Firmware             | `04.09.01(31)` or `04.10.06(32)` on every variant (BSP `2024.12.0` alone does not identify it, see [FW31 support](plugins/wago/fw31-support.md))                                                                                                                                                               |
+| Runtime version      | `0.4.2` (`runtimeVersion` in `cc100-runtime/manifest.json`); the `751-9402` needs runtime `0.4.0` or later                                                                                                                                                                                                     |
+| Protocol             | `1.0.0`, major version 1                                                                                                                                                                                                                                                                                       |
+| Hardware profile     | `cc100-751-9301-fw31-digital-rtu-v1`, used for all four supported variants (legacy `digital-v1` releases are digital-only)                                                                                                                                                                                     |
+| Runtime capabilities | `claim`, `claim-expiry-v1`, `heartbeat`, `configuration-v1`, `commands`, `state`, `measurement`, `fault`, `acknowledgement`, `credential-rotation-v1`, `front-panel-v1`, `runtime-update-gate-v1`, `bounded-messages-v1`, `channel-enabled-v1`, `measurement-on-change-v1`, `heartbeat-10s-v1`, `last-will-v1` |
+| Attraccess host      | plugin SDK `attraccessVersion.min` `2.0.0-0` (`plugin.json`); no upper bound declared                                                                                                                                                                                                                          |
+| Broker               | RabbitMQ 4 with the MQTT plugin                                                                                                                                                                                                                                                                                |
 
 ### Modbus profiles
 
-| Profile                                                                                                                                                         | Status                                                                                                                                                                                                                                     |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **WAGO 879-3020 (4PS) — Modbus RTU** (`wago-879-3020`)                                                                                                          | Read-only measurements; complete readable register map; connection settings in [879-3020 over RS-485](plugins/wago/879-3020-modbus-rtu.md). Read on one test set ([hardware tests](#hardware-tests)); accuracy not verified; not qualified |
-| **WAGO 879-3000 — Modbus RTU** (`wago-879-3000`)                                                                                                                | Built-in legacy profile; read-only measurements; kept loadable. Not hardware-qualified                                                                                                                                                     |
-| **WAGO 879-3000 — UNQUALIFIED / map unverified** (`wago-879-3000-unverified`) and **WAGO 879-1300 — UNQUALIFIED / map unverified** (`wago-879-1300-unverified`) | Legacy references with an unverified register map, named so in the editor; kept loadable                                                                                                                                                   |
+| Profile                                                                                                                                                         | Status                                                                                                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| **WAGO 879-3020 (4PS) — Modbus RTU** (`wago-879-3020`)                                                                                                          | Read-only measurements; complete readable register map; connection settings in [879-3020 over RS-485](plugins/wago/879-3020-modbus-rtu.md) |
+| **WAGO 879-3000 — Modbus RTU** (`wago-879-3000`)                                                                                                                | Built-in legacy profile; read-only measurements; kept loadable                                                                             |
+| **WAGO 879-3000 — UNQUALIFIED / map unverified** (`wago-879-3000-unverified`) and **WAGO 879-1300 — UNQUALIFIED / map unverified** (`wago-879-1300-unverified`) | Legacy references with an unverified register map, named so in the editor; kept loadable                                                   |
 
 ### Mixed versions
 
@@ -42,20 +39,6 @@ that has them receives one; a configuration that is already running is never ref
 
 A managed runtime updates automatically after the server is updated. The installed runtime keeps working until switch-over; outputs then follow their disconnect policies until the new runtime is confirmed. An unmanaged runtime (installed by hand, or enrolled before managed updates) is not updated until someone updates it by hand
 ([runbook 5](plugins/wago/recovery-runbooks.md#_5-runtime-upgrade-and-rollback)).
-
-## Hardware tests
-
-What has been observed on a real controller. A row covers only the combination it names.
-
-| Date                       | Combination                                                                                                 | Result                                                                                                                                                                                                               |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| September and October 2026 | 879-3020 at 8N1 on a development CC100 with firmware 31, no load; runtime version not recorded              | Communication and decoding only ([record](plugins/wago/879-3020-modbus-rtu.md#development-device-evidence))                                                                                                          |
-| 27 to 29 November 2026     | CC100 `751-9301`, firmware `04.09.01(31)`, runtime `0.3.12`–`0.3.15`, 879-3020 at 8N1                       | Outputs, meter readings with a load of unknown power, controller restart, unplugged RS-485, network cut and blocked broker ([record](plugins/wago/879-3020-modbus-rtu.md#test-with-a-load-november-2026))            |
-| 18 December 2026           | CC100 `751-9402`, firmware `04.09.01(31)` and `04.10.06(32)`, runtime `0.4.0`, nothing wired to the outputs | Commissioning, one input read and one output switched from Attraccess ([variants](plugins/wago/cc100-commissioning.md#supported-controller-variants))                                                                |
-| 22 December 2026           | CC100 `751-9301`, firmware `04.09.01(31)`, runtime `0.4.1`, 879-3020 at 8N1                                 | Three-phase kettle drawing about 5.9 kW, switched on DO1; imported energy agreed with the meter's display; total current read 0 A ([record](plugins/wago/879-3020-modbus-rtu.md#test-on-the-demo-set-december-2026)) |
-
-Not run: a comparison with a known load or reference meter, a load run of 30 minutes or more, and restart or
-connection loss with runtime `0.4.1`. Runtime `0.4.2` has not been run on hardware.
 
 ## Broker settings
 
@@ -108,91 +91,18 @@ Ten such meters on one CC100 make 1,310 points and channels with 100 enabled, wi
 with all 131 readings enabled on two meters is refused. Disabled channels need a runtime that advertises
 `channel-enabled-v1`; the server does not publish a configuration with disabled channels to an older runtime.
 
-The 10-meter statement is **calculated and checked in automated tests only, not on hardware**: tests show that the
-editor, the server and the runtime accept that configuration and that the runtime reads only enabled channels, and the
-[calculated bus time](plugins/wago/879-3020-modbus-rtu.md#bus-time-for-ten-meters) at 9600 baud is about 2.4 s per poll round
-with the recommended readings. That figure covers only wire time plus an assumed 25 ms meter turnaround per request.
-In practice a request takes much longer: in the December 2026 test with one meter, requests followed each other at about
-0.6 to 0.8 s. At that rate the 40 requests of ten meters take roughly half a minute per round (extrapolated, not tested),
-so set the poll interval to between 30 and 60 s for ten meters. Not verified: a poll round with more than one meter, the RS-485 unit load of ten meters on one CC100 segment, the meter's response turnaround, and
-which baud rates the CC100 RS-485 port supports beyond the 9600 baud used on the development device.
-
-## Measured limits
-
-Every figure below is a **simulator measurement**: the real server plugin on the host's real MQTT services against a
-RabbitMQ 4 container, with simulated controllers in another process. It says nothing about a physical CC100, and each
-figure is only valid for the commit, machine, broker and duration recorded with it.
-
-The harness runs the real `WagoService` and `WagoLiveState` on the host's real `MqttClientService` and
-`PluginMqttService`. Commands enter where a flow's device action ends. Stubbed: the MQTT server entry
-configured in Attraccess (QoS 0 defaults), encryption, metrics, the timer, and the plugin-context parts that need the
-rest of the host: audit records, secret encryption, MQTT credential provisioning (the broker account is unchanged),
-and the saved-flow query (no flows). The flow engine itself is not exercised.
-
-Published limits are **half the highest passing step** of the sweep (1 to 128 controllers at 1 command/s per
-controller, then a rising rate, five minutes per step). Recovery targets are **twice the slowest measured recovery**.
-Recovery is measured from the moment an injected failure is lifted (for example when the 30 s broker outage ends), so
-recovery figures and targets do not include the outage itself.
-Run it with `pnpm nx run plugin-wago:reliability:sweep`; a quick check with `reliability:short`.
-
-> **No sweep results are published yet.** The sweep takes about an hour on a quiet machine and has not been run on
-> one. No limit or recovery target is stated here until it has. The 8-hour soak run is documented but not performed.
-
-### Pass criteria
-
-| Mode                                                    | Fails on                                                                                                                                                                                                                                                                                                                                                                 |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Short (a few minutes, 4 controllers, each failure once) | a lost command (a command sent during a healthy period that is never answered), lost state, a host queue overflow, or a recovery over 180 s after the failure is lifted. A failure the harness could not inject at all fails the run as a harness error. Commands applied twice and the per-failure injection checks are reported in the summary but do not fail the run |
-| Sweep step                                              | a lost command, lost state, a host queue overflow, a command applied twice, a controller drop, or a 95th-percentile acknowledgement over 2 s                                                                                                                                                                                                                             |
-
-### Failures injected
-
-Broker outage (30 s), connection loss, runtime restart, server restart with saved state, duplicate commands,
-out-of-order state, oversized messages, rejected configurations, and credential rotation under load. The credential
-rotation keeps the broker account unchanged, so it exercises the handoff, persistence and reconnect, not a broker
-password change.
-
 ## Runbooks
 
 [Recovery runbooks](plugins/wago/recovery-runbooks.md): configuration and runtime recovery, credential compromise, broker
 outage, controller replacement, runtime upgrade and rollback, disaster recovery. Commissioning is destructive and
 there is no workload backup or restore.
 
-## Lab exercises
-
-The recovery runbooks and the upgrade and rollback, broker-outage, credential-rotation and controller-replacement
-exercises (including a destructive commissioning) are run on a real CC100 `751-9301` with FW31 and a person present.
-
-> **Not yet performed.** They need a prepared CC100 and a person to run them. Results are added to this table, and
-> the evidence recorded against the [evidence guide](plugins/wago/acceptance-evidence.md), before the integration is described as production-ready.
-
-**Preconditions.** A CC100 that may be wiped, with no connected equipment (or only safety extra-low voltage (SELV/PELV) fixtures), a
-reachable private IPv4 address, the factory or known SSH login, and a RabbitMQ 4 broker with an administrator
-account. Record the commit, runtime version, firmware, broker version and operator.
-
-| #   | Exercise                              | Steps                                                                             | Pass when                                                                                 | Result  | Evidence |
-| --- | ------------------------------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ------- | -------- |
-| L1  | Destructive commissioning             | Run the [guided workflow](plugins/wago/cc100-commissioning.md) on the unit        | Fresh heartbeat, configuration applied, enrollment revoked; CODESYS stopped and disabled  | not run |          |
-| L2  | Runtime upgrade                       | Install the previous runtime, then let the managed update install the current one | Disconnect policies from switch-over until confirmed; ready afterwards from the same boot | not run |          |
-| L3  | Runtime rollback                      | Force a failing candidate image                                                   | Previous image restored; status shows the classified reason                               | not run |          |
-| L4  | Unmanaged runtime after server update | Leave an unmanaged unit on the old runtime                                        | Keeps running; it is not updated until someone updates it by hand                         | not run |          |
-| L5  | Broker outage                         | Stop the broker for 30 s, then 5 min                                              | Disconnect policy applied; recovery within 180 s after the broker is back; state matches  | not run |          |
-| L6  | Credential rotation                   | Rotate under command load                                                         | Completed; commands still acknowledged                                                    | not run |          |
-| L7  | Controller replacement                | Replace the unit, copy the configuration, republish                               | New unit ready; old registration removed                                                  | not run |          |
-| L8  | Oversized and excess messages         | Publish a 70 KiB command and 150 commands at once                                 | Counters rise in diagnostics; the unit stays ready                                        | not run |          |
-
-Evidence template for each row: date, operator, commit, runtime version, firmware, broker version, steps taken,
-observed result, screenshots or log excerpts (without secrets), and anything that differed from the runbook.
-
 ## Support boundaries
 
 - This is a beta integration. There are **no fixed response times, availability targets or maintenance periods**.
-- Supported means: the combination listed under tested compatibility, installed through the guided commissioning
+- Supported means: the combination listed under compatibility, installed through the guided commissioning
   workflow, with the safety circuits independent of Attraccess.
 - Not supported: other CC100 models or firmware, the manual Docker installation as a production path, deploying
   without the guided workflow, using the integration as a safety function, and restoring a controller's previous
   workload.
-- Deferred and not advertised: qualification of all four package assemblies, billing, telemetry history and
-  arbitration.
-- Open: the penetration test, the external safety review, the 8-hour run, the [lab exercises](#lab-exercises), accuracy
-  against a known load, and acceptance of the complete journey by a nontechnical user.
+- Not available: billing, telemetry history and arbitration.

@@ -107,8 +107,7 @@ eine Maschine einschaltet, fragt vorher nach. Es folgen **Einstellungen** und **
 
 - die **Teile** des Geräts. Jedes Teil zeigt seine eigene Bezeichnung oder, ohne eine, Typ und Nummer (etwa „Steckdose
   (Teil 1)“). Es zeigt seine Fähigkeiten: jedes zugeordnete [Standardprofil](plugins/matter/profiles.md) mit Werten und
-  Einheiten, **Unterstützt** oder **Teilweise unterstützt**, **Von Attraccess getestet** oder **Nicht von Attraccess
-  getestet** (nur zur Information) und den Grund für unbekannte Werte. Ein nicht gemeldeter Wert heißt „unbekannt“, nie 0.
+  Einheiten, **Unterstützt** oder **Teilweise unterstützt** und den Grund für unbekannte Werte. Ein nicht gemeldeter Wert heißt „unbekannt“, nie 0.
   Ein Alarm (Rauch, Wasser, ein verklemmtes Schloss) ist ein roter Chip, ein Wert, der Aufmerksamkeit braucht (schwache
   Batterie, angelehnte Tür), ein gelber. Jede Fähigkeit zeigt den Warnhinweis, den ihr Profil nennt:
   jedes Schloss allen, die das Gerät sehen, einen **Warnhinweis zur physischen Sicherheit** (wer es

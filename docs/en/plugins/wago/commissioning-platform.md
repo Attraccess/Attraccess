@@ -6,11 +6,7 @@
 As of **2026-09-06**, commissioning is destructive. Existing applications and
 workloads may stop working or be erased. Attraccess does not preserve, back up,
 or restore preexisting CODESYS applications, retained PLC data, other workloads,
-or their host settings. The [earlier preservation decision and vendor-source
-findings](plugins/wago/fw31-support.md) remain history. Tests use temporary files and fake
-device transports; **no physical I/O, firmware-reboot or management-hardening
-acceptance is claimed** by these tests. What has been tested on hardware is listed under
-[production support](plugins/wago/production-support.md#hardware-tests).
+or their host settings. The [earlier preservation decision](plugins/wago/fw31-support.md) remains history.
 
 ## Guided delivery
 
@@ -46,18 +42,14 @@ reused. Retry requires fresh credentials and destructive-install approval.
 Inspecting prerequisites remains read-only and optional; saved reports never
 authorize preparation without the current request and its server-side checks.
 
-The current path requires local Docker client/daemon binaries and the firmware's
-Docker/runtime tools. An `install-vendor-runtime` report selects the vendor
-`config_docker install` command; in the captured FW31 implementation this only
-checks activation state and downloads or extracts nothing. Its install-status
-getter is not a binary/version inventory. Absent binaries/tools remain unsupported.
-A running, boot-enabled Docker daemon is not unconditionally deactivated or
-reinstalled. Before vendor install/activation, preparation independently checks
-the boot medium and rejects an empty result or `sd-card`. It verifies that the
-executable `S99_docker` resolves to `/etc/init.d/dockerd`, the activation getter
-returns `active`, and the daemon reports Docker `25.0.4`.
-See the [exact-source findings](plugins/wago/fw31-support.md#exact-extension-source-and-captured-fw31-evidence)
-for captured behavior and the remaining dependency-provenance limits.
+The current path requires local Docker client/daemon binaries and the firmware's Docker/runtime tools. An
+`install-vendor-runtime` report selects the vendor `config_docker install` command; on FW31 this only
+checks activation state and downloads or extracts nothing. Its install-status getter is not a
+binary/version inventory. Absent binaries/tools remain unsupported. A running, boot-enabled Docker daemon
+is not unconditionally deactivated or reinstalled. Before vendor install/activation, preparation
+independently checks the boot medium and rejects an empty result or `sd-card`. It verifies that the
+executable `S99_docker` resolves to `/etc/init.d/dockerd`, the activation getter returns `active`, and
+the daemon reports Docker `25.0.4`.
 
 ## Hardware and reboot boundary
 
@@ -119,8 +111,7 @@ ownership; `/recover` reconciles its tokened journal and credentials. An unclaim
 session can then retry delivery, while a claimed session requires registration
 removal and a new session. Only a fresh approved installation recreates enablement.
 There is no re-enable button or marker-edit step. Missing ownership or failed
-cleanup remains a blocker. Boot ordering and fixture success do not establish
-physical reboot behavior. The
+cleanup remains a blocker. The
 [2026-09-06 security supersession](plugins/wago/fw31-support.md#security-follow-up-on-2026-09-06)
 records the replaced intermediate restart policy.
 
@@ -128,7 +119,6 @@ Preflight verifies permissions as UID/GID 10001, without supplementary groups or
 capabilities, using compatible privilege tooling and no-new-privileges. It tests
 DIN read and DOUT read/write access without writing register test values.
 Missing tooling, missing registers and unverifiable permissions fail closed.
-Persistent software setup still requires physical reboot validation.
 
 Preparation explicitly stops both vendor runtime selections before forcing
 selection `0`. It verifies absent PLC processes, a regular `rtsversion` containing
@@ -149,7 +139,7 @@ DOUT descriptors, including paths aliasing the same device/inode. An owned runti
 process is exempt only after full Docker ID, namespace mapping and cgroup checks.
 Unknown or failed observations block startup. These are repeated observations,
 not protection against every privileged host writer racing a check; exclusive
-ownership remains an operating and physical-qualification requirement.
+ownership remains an operating requirement.
 
 Configuration directories and locks must have the expected root ownership,
 restrictive permissions and file types. Boot publication uses a unique regular
@@ -191,17 +181,14 @@ provision=none
 qualification=required
 ```
 
-Current provisioning states include `prepare-controller` and
-`install-vendor-runtime`. Supported preparation can resolve `codesys-active`,
-`codesys-boot-enabled` and `uid10001-access-denied`; these observations are not
-unconditional UI blockers. Unsupported firmware/components, missing registers,
-unknown ownership and independent output writers remain blockers.
-Historical `qualification=required` reports and old provisioning states remain
-readable. `software-supported` means the report found a preparation path through
-the expected vendor tools/getters; it is not a byte/build attestation of the
-entire FW31 dependency set or physical qualification. An already running daemon
-with no preparation path can still report `qualification=required`, as above.
-Incomplete or unknown report fields are not an empty workload.
+Current provisioning states include `prepare-controller` and `install-vendor-runtime`. Supported
+preparation can resolve `codesys-active`, `codesys-boot-enabled` and `uid10001-access-denied`; these
+observations are not unconditional UI blockers. Unsupported firmware/components, missing registers,
+unknown ownership and independent output writers remain blockers. Historical `qualification=required`
+reports and old provisioning states remain readable. `software-supported` means the report found a
+preparation path through the expected vendor tools/getters; it is not a byte/build check of the entire
+FW31 dependency set. An already running daemon with no preparation path can still report
+`qualification=required`, as above. Incomplete or unknown report fields are not an empty workload.
 
 The platform activation endpoint retains the existing
 `reviewedDockerActivation: true` contract for explicitly reviewed destructive
@@ -235,25 +222,18 @@ status does not make supported Docker/I/O preparation unavailable.
 
 Container start, cleanup or `codesysState=disabled` alone is not completion.
 Require a fresh permanent heartbeat, enrollment revocation, matching applied
-configuration and current runtime `state.readiness`. Physical qualification and
-the remaining management baseline must be shown accurately.
+configuration and current runtime `state.readiness`.
 
-## Source evidence and decision history
+## Vendor references
 
 WAGO's [direct I/O guide](https://github.com/WAGO/cc100-howtos/blob/main/HowTo_Access_Onboard_IO/README.md)
 documents the exact registers, packed decimal access and least-significant bit
 mapping. The official [CC100 firmware SDK](https://github.com/WAGO/cc100-firmware-sdk/tree/b2a09cc66ad07af54a34701d6cfc90f31aca5cd0)
-provides the vendor Docker, runtime and boot contracts inspected during the
-original review. That revision is FW30-V04.08.09, not blanket FW31 evidence.
-The later exact-source audit separately inspected hashed, captured FW31 Docker,
-runtime and boot files. Its findings supersede assumptions about archive extraction
-from the older SDK variants; the current [support ledger](plugins/wago/fw31-support.md#exact-extension-source-and-captured-fw31-evidence)
-records the capture provenance and distinguishes it from the unofficial extension.
+provides the vendor Docker, runtime and boot scripts (that revision is FW30-V04.08.09).
 
 Vendor activation can change boot links, routing, firewall and storage; the
 vendor deactivate/remove actions are not general inverses. The destructive
 product decision removes the obligation to restore old workloads/settings. It
 does not remove component compatibility checks, durable operation ownership,
-postcondition verification, minimum I/O privileges or physical acceptance.
-The [FW31 support record](plugins/wago/fw31-support.md) preserves the original findings
-and explicitly identifies their supersession.
+postcondition verification or minimum I/O privileges. The
+[FW31 support record](plugins/wago/fw31-support.md) keeps the decision history.

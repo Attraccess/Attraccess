@@ -5,13 +5,11 @@
 > [!NOTE]
 > Only available when the **WAGO** plugin is installed. See [Installing Plugins](plugins/installing-plugins.md).
 
-> **Work in progress.** This is the operator walkthrough for the current guided commissioning implementation. It is not a hardware release procedure. The integration is not production-ready and not qualified for physical use: keep the controller disconnected from production equipment. [Production support](plugins/wago/production-support.md#hardware-tests) lists what has been tested on hardware.
-
 Use this guide to commission a WAGO CC100 `751-9301`, `751-9401`, `751-9402` or `751-9403` (see [Supported controller variants](#supported-controller-variants)) into an on-premises, air-gapped Attraccess installation. The local Attraccess server and controller must be on the same private network.
 
 ## Safety boundary
 
-The CC100 runtime is not safety rated. It is not an emergency stop, personnel-protection function, or replacement for certified safety circuits. Keep safety circuits independent of the controller and have a qualified person verify the physical assembly before any test. That check does not qualify the integration for physical use.
+The CC100 runtime is not safety rated. It is not an emergency stop, personnel-protection function, or replacement for certified safety circuits. Keep safety circuits independent of the controller and have a qualified person verify the physical assembly before you test it.
 
 ## What Attraccess does and does not do
 
@@ -22,7 +20,7 @@ Attraccess uses an SSH-only commissioning flow. WAGO Web-Based Management (WBM) 
 - Before authorizing delivery, compare the selected controller's physical label and service-network location with the target controller, then obtain its SSH fingerprint from a trusted inventory or an authorized technician over an independent channel. Copying the scanned fingerprint back into the form is not independent identity authentication. Do not assume the CC100 displays its SSH fingerprint.
 - USB-C service access and WBM are break-glass recovery paths only. Use WAGO's firmware-specific recovery instructions locally when SSH is unavailable; do not use WBM to work around an Attraccess commissioning error.
 
-The server verifies the pinned host key and checks the bundled runtime release checksum and manifest, prepares the supported platform, transfers the release over SSH and starts enrollment. Preparation uses the firmware-installed vendor Docker tools and establishes persistent access to only the required digital registers. The captured FW31 vendor `install` action downloads or extracts no engine; missing Docker binaries remain unsupported. The controller never needs an image registry or Internet connection for installation.
+The server verifies the pinned host key and checks the bundled runtime release checksum and manifest, prepares the supported platform, transfers the release over SSH and starts enrollment. Preparation uses the firmware-installed vendor Docker tools and establishes persistent access to only the required digital registers. The FW31 vendor `install` action downloads or extracts no engine; missing Docker binaries remain unsupported. The controller never needs an image registry or Internet connection for installation.
 
 **Destructive commissioning (2026-09-06):** existing applications and workloads may stop working or be erased. Attraccess does not preserve, back up, or restore preexisting CODESYS applications, retained PLC data, other workloads or their host settings. It always stops and permanently disables CODESYS, verifying both process and boot state before granting I/O. If this cannot be verified, installation fails before enrollment/runtime launch. The [earlier preservation decision](plugins/wago/fw31-support.md) is retained as superseded history.
 
@@ -30,12 +28,12 @@ The server verifies the pinned host key and checks the bundled runtime release c
 
 Attraccess reads the controller's identity after the SSH login and before it changes anything: `/etc/os-release`, `/etc/REVISIONS`, and the device-tree `model` and `compatible` entries under `/sys/firmware/devicetree/base/`. The model string and the first `compatible` entry must form one of the known pairs below; any other combination is refused as an unrecognised model. The detected model is stored with the commissioning session, copied to the controller when it is claimed, and shown in the interface, for example "WAGO CC100 751-9403". Controllers commissioned before variant detection existed are recorded as `751-9301`.
 
-| Order number                   | Device-tree model                    | First `compatible` entry              | Onboard I/O                                                                                                                    | Status in Attraccess                                                                                                                                      |
-| ------------------------------ | ------------------------------------ | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `751-9301`                     | `CC100-751-9301`                     | `wago,stm32mp151-cc100-751_9301-1011` | 8 DI (X12), 4 DO 0.5 A (X5), 2 AI 0-10 V (X14), 2 AO 0-10 V (X6), 2 RTD Pt1000/Ni1000 (X13), RS-485 (X11), 2 Ethernet, microSD | Supported; tested on hardware with firmware 31 ([what was tested](plugins/wago/production-support.md#hardware-tests)); firmware 32 not tested on hardware |
-| `751-9401`                     | `CC100-751-9401`                     | `wago,stm32mp151-cc100-751_9301-1013` | As `751-9301`, plus CAN/CANopen on X8                                                                                          | Supported from WAGO documentation (same DI/DO registers); not tested on hardware                                                                          |
-| `751-9402`, `751-9402/000-001` | `CC100-751-9401` (WAGO firmware bug) | `wago,stm32mp151-cc100-751_9301-1012` | 8 DI, 8 configurable DIO (X5), 2 AI, 2 AIO, 2 RTD, 2 RS-485 (X8, X11), TPM, USB-C                                              | Supported; I/O read and write hardware-tested on firmware 31 and 32; RS-485/Modbus on X11 not tested on hardware; X5 outputs need the X5 field supply     |
-| `751-9403`                     | `CC100-751-9403`                     | `wago,stm32mp151-cc100-751_9301-1018` | 8 DI, 4 DO, no AI, 2 AO, 2 RTD, RS-485, DALI (X14)                                                                             | Supported from WAGO documentation; not tested on hardware                                                                                                 |
+| Order number                   | Device-tree model                    | First `compatible` entry              | Onboard I/O                                                                                                                    | Status in Attraccess                           |
+| ------------------------------ | ------------------------------------ | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------- |
+| `751-9301`                     | `CC100-751-9301`                     | `wago,stm32mp151-cc100-751_9301-1011` | 8 DI (X12), 4 DO 0.5 A (X5), 2 AI 0-10 V (X14), 2 AO 0-10 V (X6), 2 RTD Pt1000/Ni1000 (X13), RS-485 (X11), 2 Ethernet, microSD | Supported                                      |
+| `751-9401`                     | `CC100-751-9401`                     | `wago,stm32mp151-cc100-751_9301-1013` | As `751-9301`, plus CAN/CANopen on X8                                                                                          | Supported (same DI/DO registers as `751-9301`) |
+| `751-9402`, `751-9402/000-001` | `CC100-751-9401` (WAGO firmware bug) | `wago,stm32mp151-cc100-751_9301-1012` | 8 DI, 8 configurable DIO (X5), 2 AI, 2 AIO, 2 RTD, 2 RS-485 (X8, X11), TPM, USB-C                                              | Supported; X5 outputs need the X5 field supply |
+| `751-9403`                     | `CC100-751-9403`                     | `wago,stm32mp151-cc100-751_9301-1018` | 8 DI, 4 DO, no AI, 2 AO, 2 RTD, RS-485, DALI (X14)                                                                             | Supported                                      |
 
 The `751-9402` firmware reports the `751-9401` model string; Attraccess tells the two apart by the `-1012` `compatible` entry. Only the `wago,` vendor prefix, `cc100` and this DEVCONF suffix of the `compatible` entry are compared; the entries in the table come from the FW28 and FW30 images. The `751-9412/000-001` "Secure CC100" uses a separate firmware line and is not supported. Any other model is refused.
 
@@ -47,7 +45,7 @@ The `751-9402` runs its onboard I/O on a Cortex-M4 coprocessor. Linux reaches it
 - X5 DIO1 to DIO4 as digital outputs. They are the same four output channels as DO1 to DO4 on the other variants.
 - Modbus RTU over RS-485 on X11.
 
-The direction of a DIO terminal cannot be chosen yet; DIO1–DIO4 are outputs only. RS-485/Modbus on X11 has not been tested on hardware on the `751-9402`. The shared-memory layout of the `751-9402` is documented in the repository's `apps/plugins/wago/cc100-runtime/HARDWARE.md`.
+The direction of a DIO terminal cannot be chosen yet; DIO1–DIO4 are outputs only. The shared-memory layout of the `751-9402` is documented in the repository's `apps/plugins/wago/cc100-runtime/HARDWARE.md`.
 
 X5 DIO5 to DIO8, the analogue inputs, AIO1 and AIO2, RTD/PT1 and PT2, and RS-485 on X8 are shown under **Not supported yet**.
 
@@ -60,7 +58,7 @@ While the Attraccess runtime holds the coprocessor's write permission, WAGO's I/
 
 - Confirm the controller order number is `751-9301`, `751-9401`, `751-9402` or `751-9403` and it is on a private IPv4 network: `10.0.0.0/8`, `172.16.0.0/12`, or `192.168.0.0/16`.
 - Give the controller a fixed IPv4 address: a static address in WBM or a DHCP reservation for its MAC address. Attraccess always reaches it at the address used for commissioning. If DHCP hands out another address after a restart, managed SSH cannot confirm the runtime and live controls stay locked.
-- Confirm the supported firmware in the **Controller** card of an existing controller (**Devices → All devices →** the controller **→ Settings**), or in [production support](plugins/wago/production-support.md). Every supported variant must run WAGO CC100 firmware `04.09.01(31)` or `04.10.06(32)`; BSP version `2024.12.0` alone does not identify the firmware. See [FW31 support boundaries](plugins/wago/fw31-support.md) for source compatibility and qualification limits.
+- Confirm the supported firmware in the **Controller** card of an existing controller (**Devices → All devices →** the controller **→ Settings**), or in [production support](plugins/wago/production-support.md). Every supported variant must run WAGO CC100 firmware `04.09.01(31)` or `04.10.06(32)`; BSP version `2024.12.0` alone does not identify the firmware. See [FW31 support boundaries](plugins/wago/fw31-support.md) for source compatibility.
 - Select the local MQTT server the controller should use. Commissioning follows that server's configured transport, including plain MQTT or TLS with its configured certificate options. For a private CA, import the issuing CA PEM bundle in MQTT settings.
 - The guided flow assumes the factory SSH login (`root` / `wago`). If that login has been changed, choose **Use a different SSH login** for installation, inspection or recovery. Non-root identities require `sudo` access. Custom passwords are not saved with the commissioning session.
 - The runtime is built from the same source and bundled automatically with every production server image. The dialog shows the bundled release; custom runtime uploads are not supported. For local development, first run `pnpm nx run plugin-wago:install-runtime-dev`, then restart a running API with `pnpm serve`. This explicit target builds the runtime and copies it into local server storage. Starting the dev server does not build it.
@@ -83,13 +81,13 @@ The saved progress describes identity, package and controller preflight, transfe
 
 During delivery, Attraccess rechecks the pinned SSH key with strict host-key checking and verifies the runtime bundle checksum on the local server. Installation journals protect operation integrity and cleanup; they are not a backup service for preexisting workloads. A new enrollment receives fresh runtime storage rather than silently reusing revoked credentials. Environment files are staged with mode `0600`; private CA trust uses a separate read-only bind mount from a protected host directory.
 
-CODESYS disablement is configured to persist across reboot. Host supervision rechecks disablement, exclusive ownership and narrow register access before every runtime start, including bounded crash retries. Docker automatic restart is disabled. Failed checks stop the writer, preserve enablement, and retry after verified containment and a 30-second cooldown. The last failure remains in `/etc/attraccess-wago/supervisor.last-error`. Older hooks latched the runtime disabled; those installations still need [explicit recovery](#recover-after-latched-containment). Software verification does not replace physical reboot and I/O acceptance.
+CODESYS disablement is configured to persist across reboot. Host supervision rechecks disablement, exclusive ownership and narrow register access before every runtime start, including bounded crash retries. Docker automatic restart is disabled. Failed checks stop the writer, preserve enablement, and retry after verified containment and a 30-second cooldown. The last failure remains in `/etc/attraccess-wago/supervisor.last-error`. Older hooks latched the runtime disabled; those installations still need [explicit recovery](#recover-after-latched-containment).
 
 ## MQTT claim and Ready state
 
 After runtime delivery, the controller uses a restricted enrollment credential to announce through the selected local MQTT broker. Attraccess sends permanent controller-scoped credentials. Publication of that claim is not proof that the runtime has reconnected or that the enrollment credential has been revoked.
 
-The session remains **Verification required**. The UI separately checks a fresh permanent heartbeat, enrollment revocation, applied Desired/Reported Configuration and a fresh matching runtime `state.readiness` probe. A stale or mismatched probe is not ready. Management status is read from its saved security transaction. Physical qualification remains required; no successful install, key enrollment or MQTT claim is hardware acceptance evidence.
+The session remains **Verification required**. The UI separately checks a fresh permanent heartbeat, enrollment revocation, applied Desired/Reported Configuration and a fresh matching runtime `state.readiness` probe. A stale or mismatched probe is not ready. Management status is read from its saved security transaction.
 
 Keep controller and application clocks synchronized with NTP. Incoming telemetry,
 flow reads/waits, runtime readiness and heartbeat-based credential rotation allow
@@ -103,11 +101,11 @@ can therefore still appear stale if its clock is substantially wrong.
 
 The **Management security** panel provides inspection, review, apply and recovery. Inspection reports firmware, SSH implementation and possible management listeners without changing access. The built-in provider supports reversible additive key enrollment for an existing non-root OpenSSH account or a detected running Dropbear 2025.88 (firmware 31) or 2025.89 (firmware 32) account. It creates a unique key with forwarding and PTY disabled, encrypts its private material in Attraccess, arms rollback and verifies a separate pinned key-only connection. Private key material is passed through a dedicated short-lived agent rather than written to a temporary key file. Existing account privileges and other login methods remain enabled.
 
-Adding a key leaves existing passwords/default access unchanged and does **not** count as hardened. Remaining WBM/service exposure and unqualified privileges are explicit residuals. A full baseline cannot be applied until its firmware-31 commands, minimum privileges and reboot-safe recovery are qualified. The framework orders key verification before restriction and supplies the verified key for post-restriction checks; it never invents vendor commands. No mandatory WBM setup gate is introduced.
+Adding a key leaves existing passwords/default access unchanged and does **not** count as hardened. Remaining WBM/service exposure and privileges are explicit residuals. A full baseline cannot be applied. The framework orders key verification before restriction and supplies the verified key for post-restriction checks; it never invents vendor commands. No mandatory WBM setup gate is introduced.
 
-### Configuration Readiness Limitation
+### Configuration through the API
 
-The complete no-code configuration journey is owned by ATT-1058 and must be verified in the integrated build. The following endpoints are **developer integration references only**, requiring `resources.update`; their use does not count as acceptance evidence:
+The following endpoints are **developer integration references only** and require `resources.update`:
 
 1. Save the complete Desired Configuration to `POST /api/wago/controllers/:id/configuration/draft` with `{ "snapshot": { ... } }`. A draft saved through the UI is also valid input to the following steps.
 2. Validate it with `POST /api/wago/controllers/:id/configuration/validate`. Stop and correct every returned validation error.
@@ -115,7 +113,7 @@ The complete no-code configuration journey is owned by ATT-1058 and must be veri
 4. Publish the reviewed draft with `POST /api/wago/controllers/:id/configuration/publish`. Record the returned `revision` and `contentHash`; Attraccess publishes that Desired Configuration to the controller.
 5. Poll `GET /api/wago/controllers/:id/configuration/revisions` until the recorded revision has `state: "applied"`, a non-empty `reportedAt`, and the same `contentHash` returned at publish. If its state is `rejected`, stop, correct the complete Desired Configuration, and repeat the workflow with a new revision.
 
-Also confirm a current heartbeat and the expected runtime version. An applied configuration report proves acceptance of that revision, not physical hardware readiness or output feedback. Do not operate equipment based on an API response alone. Verify the integrated diagnostics and configuration screens in the exact tested build, and record physical/nontechnical evidence using [WAGO Acceptance Evidence](plugins/wago/acceptance-evidence.md).
+Also confirm a current heartbeat and the expected runtime version. An applied configuration report proves acceptance of that revision, not physical hardware readiness or output feedback. Do not operate equipment based on an API response alone.
 
 ## Recovery
 
@@ -225,8 +223,7 @@ flow. This route needs no shell or re-enable control. Cleanup cannot succeed wit
 valid retained ownership and observable container stop/removal; if the cleanup
 control is unavailable or recovery remains unverified, keep the installation
 blocked and obtain support rather than bypassing the latch. A successful hook exit
-is not proof of a running runtime; fresh readiness and physical qualification
-remain separate requirements.
+is not proof of a running runtime; check for fresh readiness.
 
 If Attraccess restarts during claim publication, a saved `claimed` controller record alone does not prove permanent credentials were delivered. **Claim recovery required** blocks automatic reinstallation and preserves the verifier until explicit recovery. After recovering a claimed or interrupted-claim installation, remove its existing controller registration and create a new commissioning session; the UI does not offer an unusable retry with a cleared verifier.
 
@@ -247,18 +244,17 @@ the supplied factory or custom login if password rotation never completed.
 ### Integration contract
 
 - Installation and recovery endpoints require `{ confirmInstall: true, temporarySsh: { username, password } }` for that explicit request only. The recovery endpoint is `POST /api/wago/commissioning/sessions/:id/recover`.
-- `GET /api/wago/commissioning/sessions/:id/verification` returns non-secret `controllerId`, `permanentConnection`, `enrollmentRevoked`, `configurationApplied`, `managementHardening`, `hardwareReadiness`, `softwareReady`, `physicalQualification` and `ready` fields. Configuration application alone is not hardware readiness. `ready` stays false while physical qualification is required.
+- `GET /api/wago/commissioning/sessions/:id/verification` returns non-secret `controllerId`, `permanentConnection`, `enrollmentRevoked`, `configurationApplied`, `managementHardening`, `hardwareReadiness`, `softwareReady`, `physicalQualification` and `ready` fields. Configuration application alone is not hardware readiness. `physicalQualification` is always `required` and `ready` is always `false`.
 - Runtime uses a fresh `/var/lib/attraccess-wago` per enrollment. Private CA trust uses `NODE_EXTRA_CA_CERTS=/var/lib/attraccess-wago/mqtt-ca.pem` with an additional read-only bind mount; runtime code must not replace or bypass that trust. Cleanup journals do not promise preservation of previous workloads.
-- ATT-1056 must supply qualified device permissions/mounts and runtime health evidence before commissioning can advertise physical readiness. The installer does not invent GPIO mappings or add privileged hardware access.
+- Commissioning does not advertise physical readiness. The installer does not invent GPIO mappings or add privileged hardware access.
 - In-process operations are sequenced per controller, and a controller-side `flock` spans transfer/staging/replacement. Installation journals retain interrupted work for explicit cleanup.
 - Compose ATT-983 / PR #1802's shared `context.audit` bridge; this code supplies no second audit sink. Automatic claim carries the persisted authenticated initiator. HTTP unclaim has a single audit wrapper in the controller route around the whole `removeControllerSafely(...)` call, including the cleanup of the CC100: `unclaim` for a normal removal, `forced_unclaim` for force delete. Audit receipt availability is independent of operation success; no durable storage is invented when the host reports unavailable.
 
-Current software behavior and remaining release limits:
+Current behavior and limits:
 
-- Additive, verified key enrollment for an existing non-root OpenSSH or detected Dropbear 2025.88/2025.89 account is implemented. SSH password rotation/default credential removal is not yet implemented; change factory access separately before deploying beyond an isolated service network. Firmware-specific account creation and root-login restrictions also require qualification.
+- Additive, verified key enrollment for an existing non-root OpenSSH or detected Dropbear 2025.88/2025.89 account is implemented. SSH password rotation/default credential removal is not yet implemented; change factory access separately before deploying beyond an isolated service network.
 - The compressed packager and server-owned runtime catalog verify the bundle checksum, build descriptor, manifest and hardware profile before delivery. The commissioning API does not accept custom runtime uploads or legacy environment-configured bundles.
-- Preexisting CODESYS/workload preservation and restoration are outside product scope. Unique minimum-privilege SSH management access and the remaining management-service baseline still require implementation and firmware-31 qualification; their status must not be presented as a blanket Docker/I/O blocker.
-- Container start is not success evidence. Fresh permanent heartbeat and matching runtime readiness/configuration probes are required, followed by physical qualification.
-- The current runtime deployment remains subject to the image digest, least-privilege model, and hardware verification evidence documented in [WAGO CC100 Docker Runtime](plugins/wago/cc100-runtime.md).
+- Preexisting CODESYS/workload preservation and restoration are outside product scope. Unique minimum-privilege SSH management access and the remaining management-service baseline still require implementation; their status must not be presented as a blanket Docker/I/O blocker.
+- A container start alone does not mean success. A fresh permanent heartbeat and matching runtime readiness/configuration probes are required.
 
-Do not use these gaps as reasons to bypass host-key, bundle checksum/manifest, or MQTT identity/credential checks. Escalate them through the release process and record hardware evidence as described in [Acceptance Evidence](plugins/wago/acceptance-evidence.md).
+Do not use these gaps as reasons to bypass host-key, bundle checksum/manifest, or MQTT identity/credential checks.

@@ -111,8 +111,6 @@ Any 32–512 printable ASCII characters work (no spaces). Treat the token like a
 
 Commissioning verifies each device against the production certificate roots and Certification Declaration signers of the CSA Distributed Compliance Ledger (DCL). The sidecar build ships a snapshot as `apps/matter-sidecar/trust/dcl-seed.json` (with its `builtAt` date), so it works offline. When the DCL is reachable the sidecar refreshes the data (production entries only) and keeps it in memory; after a restart it starts from the shipped snapshot again. That needs optional outbound HTTPS from the sidecar to the CSA DCL; set `MATTER_SIDECAR_DCL_REFRESH=false` to forbid it. Revocation data is only as fresh as the last refresh or seed build.
 
-**Release checklist:** before each Matter release run `node apps/matter-sidecar/scripts/refresh-dcl-seed.mjs` (it needs access to the DCL), commit the changed `dcl-seed.json` and confirm that `builtAt` is recent.
-
 Setup and sharing codes are secrets: the sidecar redacts them from its logs and never stores them. See [Commissioning](plugins/matter/commissioning.md).
 
 ## Connect Attraccess to the sidecar
@@ -251,19 +249,3 @@ The connection settings are kept. Then:
 - Failed authentications are logged at warn level (rate-limited) and never include the token or the header value. Setup codes, Wi-Fi credentials, Thread datasets and fabric secrets never appear in logs, events or health output.
 - [Bluetooth commissioning](plugins/matter/commissioning.md#commissioning-over-bluetooth) needs no Bluetooth hardware on the sidecar's host. The admin's browser or an Attractap reader carries the Bluetooth link, and the plugin relays its bytes over one WebSocket per attempt (`/v1/commissioning/ble`). They are encrypted by the Matter pairing session (PASE).
 - Certificates and token files are read at start-up. Renew or rotate them with a restart.
-
-## Checks and generated documents
-
-```bash
-pnpm nx run-many -t lint,typecheck,test -p matter-contract,matter-sidecar
-pnpm nx run matter-sidecar:test-integration   # real local HTTP and WebSocket, simulated Matter features
-pnpm nx run matter-sidecar:test-built         # the built process
-pnpm nx run matter-contract:export-contracts  # writes dist/contracts/matter/
-pnpm nx run matter-contract:test-artifacts
-pnpm nx run-many -t lint,typecheck,test,e2e,pack-test -p plugin-matter   # e2e runs the plugin against the real sidecar, including SIGTERM/SIGKILL
-pnpm nx run matter-sidecar:docker-build       # the container image, as attraccess/matter-sidecar:local
-pnpm nx run plugin-matter:smoke-image         # the plugin against that image: restart, upgrade, mismatch, shutdown, idle
-pnpm nx run @attraccess/source:check-matter-compose   # the sidecar service in the Coolify file and the Compose examples
-```
-
-The tests simulate Matter features and devices. Real commissioning, devices, Thread and OTA are untested until later tickets.

@@ -103,8 +103,8 @@ for a confirmation first. **Settings** and **Flows** come next, then the Matter 
 
 - the **parts** of the device. Each part shows its own label or, without one, its type and number (such as "Socket
   (part 1)"). It shows its capabilities: every matched [standard profile](plugins/matter/profiles.md) with its values and
-  units, **Supported** or **Partially supported**, **Tested by Attraccess** or **Not tested by Attraccess** (information
-  only), and why a value is unknown. A value that is not reported reads "unknown", never 0. An alarm (smoke, a leak, a
+  units, **Supported** or **Partially supported**, and why a value is unknown. A value that is not reported reads
+  "unknown", never 0. An alarm (smoke, a leak, a
   jammed lock) is a red chip, a value that asks for attention (low battery, a door left ajar) a yellow one. Each
   capability shows the warning its profile names: every lock a **physical-security
   warning** to everyone who can see the device (whoever can unlock it opens a door), switches, lights and other

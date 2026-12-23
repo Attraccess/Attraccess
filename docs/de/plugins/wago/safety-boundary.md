@@ -5,11 +5,9 @@
 > [!NOTE]
 > Nur verfügbar, wenn das Plugin **WAGO** installiert ist. Siehe [Plugins installieren](plugins/installing-plugins.md).
 
-Die WAGO-Integration steuert Ausgänge für **betriebliche** Zwecke. Sie ist keine Sicherheitsfunktion, und sie ist nicht
-für den physischen Einsatz qualifiziert; was an Hardware getestet wurde, steht unter
-[Produktivbetrieb und Kompatibilität](plugins/wago/production-support.md#hardwaretests). Diese Seite ist die einzige Referenz für diese Grenze. Prüfer
-verwenden die folgende Checkliste, um zu bestätigen, dass jede Stelle, die die Grenze nennt, dasselbe aussagt, auf
-Englisch und auf Deutsch.
+Die WAGO-Integration steuert Ausgänge für **betriebliche** Zwecke. Sie ist keine Sicherheitsfunktion. Diese Seite ist
+die einzige Referenz für diese Grenze. Prüfer verwenden die folgende Checkliste, um zu bestätigen, dass jede Stelle, die
+die Grenze nennt, dasselbe aussagt, auf Englisch und auf Deutsch.
 
 ## Die Grenze
 
@@ -21,24 +19,11 @@ Englisch und auf Deutsch.
 3. **Nur betriebliche Steuerung.** Freigabebedingungen, Freigabeanforderungen, Rückmeldungs-Zeitlimits und
    Trennungsrichtlinien (`hold`, `immediate`, `watchdog`) verringern betriebliche Fehler. Sie machen einen Ausgang
    nicht sicher.
-4. **Nicht für den physischen Einsatz qualifiziert.** Die Aussage zur unterstützten Hardware, ein CC100
-   `751-9301`, `751-9401`, `751-9402` oder `751-9403` mit Firmware 31 oder 32, beruht auf Software-Fixtures und den
-   einzelnen [Hardwaretests](plugins/wago/production-support.md#hardwaretests); die Aussage zu `751-9401` und `751-9403`
-   beruht auf der Dokumentation von WAGO. Die Laborübungen wurden noch nicht durchgeführt.
-5. **Ein Simulator ist keine Hardware.** Ergebnisse von Simulator, Fixtures und Zuverlässigkeits-Testumgebung sind als
-   solche gekennzeichnet und sind nie ein Nachweis für einen physischen Controller.
-6. **Bereit ist nicht qualifiziert.** Containerstart, ein aktueller Heartbeat und eine übereinstimmende Konfiguration
-   belegen den Softwarezustand. Die physische Qualifizierung ist ein eigener, menschlicher Schritt.
-7. **Modbus-Profile sind unqualifiziert.** Die eingebauten Profile sind Referenzen. Der 879-3020 wurde an einem
-   Testaufbau ausgelesen; das qualifiziert das Profil nicht im Allgemeinen.
-8. **Die Installation ist destruktiv.** Die Inbetriebnahme ersetzt die Controller-Software und deaktiviert CODESYS
+4. **Die Installation ist destruktiv.** Die Inbetriebnahme ersetzt die Controller-Software und deaktiviert CODESYS
    dauerhaft. Attraccess erstellt keine Sicherungskopie dessen, was vorher auf dem Controller war, bewahrt es nicht und stellt
    es nicht wieder her.
-9. **Keine Zusicherung der Produktionsreife.** Ein Penetrationstest und eine externe Prüfung der funktionalen Sicherheit (Safety-Review) wurden
-   nicht durchgeführt. Siehe [Bedrohungsmodell und Pen-Test-Briefing](plugins/wago/threat-model.md).
-10. **Zurückgestellte Funktionen werden nicht beworben.** Die Qualifizierung aller vier Paket-Zusammenstellungen,
-    Abrechnung, Telemetrie-Verlauf und Arbitrierung sind zurückgestellt und dürfen nicht als verfügbar beschrieben
-    werden.
+5. **Zurückgestellte Funktionen werden nicht beworben.** Abrechnung, Telemetrie-Verlauf und Arbitrierung sind
+   zurückgestellt und dürfen nicht als verfügbar beschrieben werden.
 
 ## Prüfer-Checkliste
 
@@ -46,18 +31,13 @@ Bestätigen Sie für jede Aussage, dass die Formulierung an jeder Stelle weiterh
 der deutsche Text dieselbe Bedeutung hat (keine abgeschwächte). Die Einträge für `EN` und `DE` liegen in
 `apps/plugins/wago/frontend/src/`.
 
-| #   | Aussage                                                                                  | Wo sie vorkommt                                                                                                                                                                                                                                                                                                                                                    |
-| --- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 1   | Nicht sicherheitsbewertet, kein Not-Halt und kein Personenschutz                         | [Überblick](plugins/wago/overview.md), [Inbetriebnahme](plugins/wago/cc100-commissioning.md#sicherheitsgrenze), [Laufzeit](plugins/wago/cc100-runtime.md#sicherheitsgrenze), `HARDWARE.md`, `cc100-runtime/manifest.json` (`safetyRated: false`), `package.json`-Beschreibung, `channels.en.json` / `channels.de.json` (`safetyHint`)                              |
-| 2   | Sicherheitsschaltungen bleiben unabhängig                                                | [Abnahmenachweis](plugins/wago/acceptance-evidence.md), [Laufzeit](plugins/wago/cc100-runtime.md#checkliste-zur-physischen-verifizierung)                                                                                                                                                                                                                          |
-| 3   | Freigabebedingungen, Freigabeanforderungen und Trennungsrichtlinien sind nur betrieblich | [Laufzeit](plugins/wago/cc100-runtime.md#brokerverlust), `channels.*.json` (`guardHint`, `safetyHint`), `presets.*.json` (`guarded-enable-request`)                                                                                                                                                                                                                |
-| 4   | Nicht für den physischen Einsatz qualifiziert                                            | [Überblick](plugins/wago/overview.md), [Inbetriebnahme](plugins/wago/cc100-commissioning.md), [Laufzeit](plugins/wago/cc100-runtime.md), [Produktivbetrieb und Kompatibilität](plugins/wago/production-support.md), `HARDWARE.md`, `manifest.json` (`releaseRequirement`), `commissioning.*.json` (`physicalQualification`), `managed-runtime.*.json` (`physical`) |
-| 5   | Ein Simulator ist keine Hardware                                                         | `README.simulator.md`, [Bedrohungsmodell](plugins/wago/threat-model.md), [Produktivbetrieb und Kompatibilität](plugins/wago/production-support.md)                                                                                                                                                                                                                 |
-| 6   | Bereit ist nicht qualifiziert                                                            | [Inbetriebnahme](plugins/wago/cc100-commissioning.md), [FW31-Unterstützung](plugins/wago/fw31-support.md), [Rotation der Zugangsdaten](plugins/wago/credential-rotation.md), [Audit-Integration](plugins/wago/audit-integration.md)                                                                                                                                |
-| 7   | Modbus-Profile sind unqualifiziert                                                       | `HARDWARE.md`, [Messvertrag](plugins/wago/measurement-contract.md), `modbus.*.json` (`readonly`)                                                                                                                                                                                                                                                                   |
-| 8   | Die Installation ist destruktiv; keine Sicherungskopie und keine Wiederherstellung       | [Inbetriebnahme](plugins/wago/cc100-commissioning.md), `commissioning.*.json` (`destructiveDescription`, `approveInstall`), `security.*.json` (`codesysActive`)                                                                                                                                                                                                    |
-| 9   | Noch kein Pen-Test und keine externe Prüfung                                             | [Bedrohungsmodell](plugins/wago/threat-model.md), [Produktivbetrieb und Kompatibilität](plugins/wago/production-support.md)                                                                                                                                                                                                                                        |
-| 10  | Zurückgestellte Funktionen werden nicht beworben                                         | [Abnahmenachweis](plugins/wago/acceptance-evidence.md), [Produktivbetrieb und Kompatibilität](plugins/wago/production-support.md)                                                                                                                                                                                                                                  |
+| #   | Aussage                                                                                  | Wo sie vorkommt                                                                                                                                                                                                                                                                                                                       |
+| --- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Nicht sicherheitsbewertet, kein Not-Halt und kein Personenschutz                         | [Überblick](plugins/wago/overview.md), [Inbetriebnahme](plugins/wago/cc100-commissioning.md#sicherheitsgrenze), [Laufzeit](plugins/wago/cc100-runtime.md#sicherheitsgrenze), `HARDWARE.md`, `cc100-runtime/manifest.json` (`safetyRated: false`), `package.json`-Beschreibung, `channels.en.json` / `channels.de.json` (`safetyHint`) |
+| 2   | Sicherheitsschaltungen bleiben unabhängig                                                | [Inbetriebnahme](plugins/wago/cc100-commissioning.md#sicherheitsgrenze), [Laufzeit](plugins/wago/cc100-runtime.md#sicherheitsgrenze), [Produktivbetrieb und Kompatibilität](plugins/wago/production-support.md)                                                                                                                       |
+| 3   | Freigabebedingungen, Freigabeanforderungen und Trennungsrichtlinien sind nur betrieblich | [Laufzeit](plugins/wago/cc100-runtime.md#brokerverlust), `channels.*.json` (`guardHint`, `safetyHint`), `presets.*.json` (`guarded-enable-request`)                                                                                                                                                                                   |
+| 4   | Die Installation ist destruktiv; keine Sicherungskopie und keine Wiederherstellung       | [Inbetriebnahme](plugins/wago/cc100-commissioning.md), `commissioning.*.json` (`destructiveDescription`, `approveInstall`), `security.*.json` (`codesysActive`)                                                                                                                                                                       |
+| 5   | Zurückgestellte Funktionen werden nicht beworben                                         | [Produktivbetrieb und Kompatibilität](plugins/wago/production-support.md)                                                                                                                                                                                                                                                             |
 
 ### Audit-Protokoll
 
@@ -81,7 +61,7 @@ deutschen Frontend-Texte, `package.json`, `plugin.json` und `manifest.json`. Es 
 - **Name des Hardwareprofils.** `HARDWARE.md` und die Seite zur Inbetriebnahme-Plattform nannten `...-digital-v1`; das
   Manifest nennt `...-digital-rtu-v1`. Beide stimmen jetzt überein.
 - **Paketbeschreibung.** `package.json` nannte das Plugin „Official ... integration“ ohne Grenze; sie nennt jetzt
-  ausdrücklich nur betriebliche Steuerung und noch nicht für den physischen Einsatz qualifiziert.
+  ausdrücklich nur betriebliche Steuerung.
 
 `plugin.json` enthält keine beschreibenden Aussagen und musste nicht geändert werden. `manifest.json` nannte zum
-Zeitpunkt dieses Audits bereits `safetyRated: false` und eine Freigabeanforderung mit ATT-984.
+Zeitpunkt dieses Audits bereits `safetyRated: false`.

@@ -1,14 +1,13 @@
-# WAGO integration threat model and pen-test brief
+# WAGO integration threat model
 
-<!-- llms-description: Threat model and pen-test brief for the WAGO CC100 integration, covering actors, trust boundaries and attack surfaces. -->
+<!-- llms-description: Threat model for the WAGO CC100 integration, covering actors, trust boundaries and attack surfaces. -->
 
 > [!NOTE]
 > Only available when the **WAGO** plugin is installed. See [Installing Plugins](plugins/installing-plugins.md).
 
-This page is the production-assurance threat model for the WAGO CC100 integration (ATT-988). It lists what the
-integration protects, where trust changes, what can go wrong, which code stops it today, and which gaps remain.
-It is an input for a penetration test and an external safety review. **Neither has been performed.** Passing
-this model is not a security or safety certification, and the integration is not qualified for physical use.
+This page is the threat model for the WAGO CC100 integration (ATT-988). It lists what the integration protects, where
+trust changes, what can go wrong, which code stops it today, and which gaps remain. It is not a security or safety
+certification.
 
 Every gap carries one tag:
 
@@ -87,7 +86,7 @@ controller's own subscriptions.
 | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | A controller's own account may publish on its own command, desired-configuration and credential-rotation topics, because its publish grant is `<namespace>/v1/controllers/<hardwareId>/#`. Whoever holds that one credential can send commands to that controller, publish a retained desired configuration with a hash they computed themselves (the hash proves integrity, not origin), and flood the controller's command subscription so real server commands, including output-off, are dropped as overload. The effect is limited to that controller. Narrowing the grant to the report topics is baseline ACL work. | reported for ATT-1057                                                                                                              |
 | The host's MQTT layer has no message-size cap; one oversized publish is delivered to every subscriber. Mitigated only by the recommended broker limit (2 MiB, see [production support](plugins/wago/production-support.md)).                                                                                                                                                                                                                                                                                                                                                                                               | accepted risk (host-wide cap is a recorded non-goal)                                                                               |
-| The plugin cannot verify that the broker actually enforces the topic policy it requested.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | accepted risk (operator verifies with the lab exercises)                                                                           |
+| The plugin cannot verify that the broker actually enforces the topic policy it requested.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  | accepted risk (the operator verifies the policy on the broker)                                                                     |
 | Transport security and broker identity verification.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       | reported for ATT-1057                                                                                                              |
 | Controller messages are not signed; anyone with the controller's own credential can speak as it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | accepted risk (bounded by the per-controller ACL and rotation; what that credential can do to its own controller is the first gap) |
 
@@ -222,53 +221,3 @@ host-key algorithm; raw SSH output leaks credentials or internal details into th
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Without a trusted fingerprint, **Use this controller** trusts the first key seen.                                                                                                         | accepted risk (allowed only on an isolated service network, see [commissioning](plugins/wago/cc100-commissioning.md))                                                                                                        |
 | The CC100 does not display its host-key fingerprint. On a controller that serves only WAGO's public placeholder keys, the login that replaces them is sent before any genuine key exists. | accepted risk (vendor limitation; first-key trust on an isolated service network, replaced before any Attraccess secret or runtime is delivered, see [commissioning](plugins/wago/cc100-commissioning.md#factory-host-keys)) |
-
-## Pen-test brief
-
-**Goal:** find ways to move an output without being authorised, to deny service to the server or controller with
-input, or to read or alter another party's secrets.
-
-**In scope**
-
-- Controller-originated MQTT on every topic in sections 1 to 3 against a test Attraccess server.
-- Server-originated MQTT against the controller runtime (commands, desired configuration, claims, rotation).
-- The plugin HTTP API for configuration, commands, commissioning and credential rotation.
-- Host-key pinning (section 7), with a test SSH server standing in for a controller.
-- The simulator runtime ([simulator README](https://github.com/Attraccess/Attraccess/blob/main/apps/plugins/wago/cc100-runtime/README.simulator.md)); no physical controller is required.
-
-**Out of scope:** the broker software itself, the Attraccess host outside the plugin, physical attacks on a CC100,
-and denial of service that only saturates network bandwidth.
-
-**Entry points to attack**
-
-| Entry point                                                                             | Direction            | Limit to try to break                               |
-| --------------------------------------------------------------------------------------- | -------------------- | --------------------------------------------------- |
-| `attraccess/wago/discovery/<hardwareId>`                                                | controller to server | 64 KiB, 8 levels                                    |
-| `.../controllers/<id>/heartbeat`, `state`, `measurements`, `faults`, `acknowledgements` | controller to server | 64 KiB, 8 levels                                    |
-| `.../controllers/<id>/configuration/reported`                                           | controller to server | 64 KiB, 8 levels                                    |
-| `.../discovery/<id>/claim/ack`, `.../credentials/rotate/ack`                            | controller to server | 64 KiB, 8 levels                                    |
-| `.../controllers/<id>/credentials/rotate/ack` while a network change is verified        | controller to server | 1 KiB                                               |
-| `.../controllers/<id>/commands`                                                         | server to controller | 64 KiB, 100 at once                                 |
-| `.../controllers/<id>/configuration/desired`                                            | server to controller | 1 MiB, config limits, decoded under the update lock |
-| `.../discovery/<id>/claim`, `.../credentials/rotate`                                    | server to controller | 64 KiB                                              |
-
-**Fixtures and accounts the tester needs**
-
-- A disposable Attraccess instance with the WAGO plugin installed, an account with `resources.update` (Update Resources, the only WAGO permission), and a second account without it (for example one with only `system.settings.manage`).
-- A dedicated RabbitMQ 4 broker (or the reliability harness broker) with an administrative account for the tester, and one low-privilege account per simulated controller created by the normal enrollment flow.
-- At least two simulated controllers (`cc100-runtime/docker-compose.simulator.yml`) so cross-controller impersonation can be tried.
-- The pairing code and fingerprint of one unclaimed controller; none of a claimed one.
-- No physical CC100 and no production broker.
-
-**Test cases to include**
-
-- With one controller's own credential, publish on that controller's `commands`, retained `configuration/desired`
-  (with a self-computed hash) and `credentials/rotate` topics. Expected today: accepted by the controller (known gap,
-  reported for ATT-1057). Also try the same on another controller's topics. Expected: refused by the broker.
-- With that credential, flood the controller's own command subscription and check that a server command, including
-  output-off, is dropped as `overload` and times out (accepted risk, section 5).
-- Send payloads just over each limit in the entry-point table, and nesting of 9 levels, and check they are ignored
-  without decoding.
-
-**Report back:** each finding with the topic or endpoint, payload, observed effect and the limit it bypasses.
-Findings that need baseline hardening are filed against ATT-1057.

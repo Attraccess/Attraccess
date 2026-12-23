@@ -108,7 +108,7 @@
     - [WAGO-CC100-Docker-Laufzeit](plugins/wago/cc100-runtime.md)
     - [WAGO-Produktivbetrieb und Kompatibilität](plugins/wago/production-support.md)
     - [WAGO-Wiederherstellungs-Runbooks](plugins/wago/recovery-runbooks.md)
-    - [WAGO-Bedrohungsmodell und Pen-Test-Briefing](plugins/wago/threat-model.md)
+    - [WAGO-Bedrohungsmodell](plugins/wago/threat-model.md)
     - [WAGO-Sicherheitsgrenze](plugins/wago/safety-boundary.md)
   - **Matter**
     - [Überblick](plugins/matter/overview.md)

@@ -111,8 +111,6 @@ Jede Folge von 32–512 druckbaren ASCII-Zeichen (ohne Leerzeichen) funktioniert
 
 Die Inbetriebnahme prüft jedes Gerät gegen die Produktions-Zertifikatswurzeln und Certification-Declaration-Signer des CSA Distributed Compliance Ledger (DCL). Der Sidecar-Build enthält einen Schnappschuss als `apps/matter-sidecar/trust/dcl-seed.json` (mit Datum `builtAt`), daher funktioniert er offline. Ist das DCL erreichbar, aktualisiert der Sidecar die Daten (nur Produktionseinträge) und hält sie im Arbeitsspeicher; nach einem Neustart beginnt er wieder beim mitgelieferten Schnappschuss. Das braucht optional ausgehendes HTTPS vom Sidecar zum CSA-DCL; mit `MATTER_SIDECAR_DCL_REFRESH=false` unterbinden Sie das. Widerrufsdaten sind nur so frisch wie die letzte Aktualisierung oder der Seed-Build.
 
-**Release-Checkliste:** Führen Sie vor jedem Matter-Release `node apps/matter-sidecar/scripts/refresh-dcl-seed.mjs` aus (braucht Zugriff auf das DCL), committen Sie die geänderte `dcl-seed.json` und prüfen Sie, dass `builtAt` aktuell ist.
-
 Setup- und Freigabecodes sind Geheimnisse: Der Sidecar schwärzt sie in seinen Logs und speichert sie nie. Siehe [Inbetriebnahme](plugins/matter/commissioning.md).
 
 ## Attraccess mit dem Sidecar verbinden
@@ -251,19 +249,3 @@ Die Verbindungseinstellungen bleiben erhalten. Danach:
 - Fehlgeschlagene Authentifizierungen werden auf Warn-Ebene protokolliert (ratenbegrenzt) und enthalten nie das Token oder den Header-Wert. Setup-Codes, WLAN-Zugangsdaten, Thread-Datasets und Fabric-Geheimnisse erscheinen nie in Logs, Events oder Health-Ausgaben.
 - Die [Inbetriebnahme über Bluetooth](plugins/matter/commissioning.md#inbetriebnahme-über-bluetooth) braucht keine Bluetooth-Hardware am Host des Sidecars. Der Browser des Administrators oder ein Attractap-Reader trägt die Bluetooth-Verbindung, und das Plugin reicht ihre Bytes über einen WebSocket je Versuch weiter (`/v1/commissioning/ble`). Sie sind durch die Matter-Kopplungssitzung (PASE) verschlüsselt.
 - Zertifikate und Token-Dateien werden beim Start gelesen. Erneuern oder rotieren Sie sie mit einem Neustart.
-
-## Prüfungen und erzeugte Dokumente
-
-```bash
-pnpm nx run-many -t lint,typecheck,test -p matter-contract,matter-sidecar
-pnpm nx run matter-sidecar:test-integration   # echtes lokales HTTP und WebSocket, simulierte Matter-Funktionen
-pnpm nx run matter-sidecar:test-built         # der gebaute Prozess
-pnpm nx run matter-contract:export-contracts  # schreibt dist/contracts/matter/
-pnpm nx run matter-contract:test-artifacts
-pnpm nx run-many -t lint,typecheck,test,e2e,pack-test -p plugin-matter   # e2e startet das Plugin gegen den echten Sidecar, einschließlich SIGTERM/SIGKILL
-pnpm nx run matter-sidecar:docker-build       # das Container-Image, als attraccess/matter-sidecar:local
-pnpm nx run plugin-matter:smoke-image         # das Plugin gegen dieses Image: Neustart, Update, falsche Version, Beenden, Leerlauf
-pnpm nx run @attraccess/source:check-matter-compose   # der Sidecar-Dienst in der Coolify-Datei und den Compose-Beispielen
-```
-
-Die Tests simulieren Matter-Funktionen und -Geräte. Echtes Commissioning, echte Geräte, Thread und OTA bleiben bis zu späteren Tickets ungetestet.

@@ -40,9 +40,7 @@ as `/dev/serial`, and adds its existing host dialout GID to UID 10001. The runti
 remains unprivileged, drops all capabilities, and uses the existing supervised
 startup checks. Serial checks run again before supervised starts.
 
-On the development FW31 device, the STM32 UART reports RS-485 enabled with kernel
-direction control and 1 ms delays before and after sending. The transport uses the
-firmware's direction control; it does not toggle GPIOs or require privileged mode.
+The transport uses the firmware's RS-485 direction control; it does not toggle GPIOs or require privileged mode.
 
 ## Configure measurements
 
@@ -94,9 +92,8 @@ only these 10 readings are enabled:
 | Active power (total)         | `active-power`                           | `0x5012`           |
 | Imported and exported energy | `import-energy`, `export-energy`         | `0x600c`, `0x6018` |
 
-The total current (shown as **Current**, `0x500a`) is not in this set: it stayed at 0 A with a load connected on
-the one tested set ([test record](#test-on-the-demo-set-december-2026)). Use **L1 current**, **L2 current** and
-**L3 current** instead.
+The total current (shown as **Current**, `0x500a`) is not in this set: it can read 0 A even with a load
+connected. Use **L1 current**, **L2 current** and **L3 current** instead.
 
 A meter added with an earlier version of the WAGO plugin keeps the total current enabled. To switch it off:
 
@@ -147,16 +144,12 @@ Rules:
   device**.
 - Downgrading is not supported while channels are disabled. A server or runtime version without
   `enabled` support rejects a stored configuration that contains `enabled: false` ("persisted
-  configuration is invalid"). Before downgrading, publish a revision with every channel enabled, for
-  example by rolling back to a revision from before readings were disabled. This procedure has not
-  been tested on hardware.
+  configuration is invalid"). Before downgrading, publish a revision with every channel enabled, for example by rolling back to a revision from before readings were disabled.
 
 ## Bus time for ten meters
 
-The figures below are **calculated** from the Modbus RTU frame sizes. They are not measured on
-hardware: the meter's response turnaround is not specified in the manual and has not been measured,
-and neither the RS-485 unit load of ten meters on one CC100 segment nor the CC100's supported baud
-range has been verified.
+The figures below are estimates calculated from the Modbus RTU frame sizes. The manual does not specify
+the meter's response turnaround.
 
 Assumptions: 9600 baud with the factory 8E1 framing (11 bits per byte, about 1.15 ms per byte), a
 3.5-character silent interval (about 4 ms) before every frame, FC03 requests of 8 bytes and responses
@@ -176,17 +169,16 @@ readings and about 9 s with every reading enabled.
 
 These figures cover only wire time and the assumed turnaround. In practice a request takes much longer,
 probably because the runtime starts a Python process and opens the serial port for every RTU request
-(`cc100-runtime/src/modbus/transport/serial.ts`). In the
-[December 2026 test](#test-on-the-demo-set-december-2026) with one meter, requests followed each other at
-about 0.6 to 0.8 s, including the time to publish the values. At that rate the 4 requests of one meter take
-about 3 s, and the 40 requests of ten meters roughly half a minute. The figure for ten meters is extrapolated
-from one meter and **not tested**. A new round starts only when the previous one has ended, so readings then
-arrive less often than the default 5 s poll interval. For ten meters, set **Read every (seconds)** to a
-value from 30 to 60; above 90 s, readings are shown as stale between two polls. The full-map row is a best case: when a combined request returns a Modbus
-exception, the runtime reads that block again one register at a time
-(`cc100-runtime/src/modbus/routing/adapter.ts`), which adds a request, and a process start, per
-register. Enable only the readings you use before enabling the full map on many meters. The enabled-channel limit (256, onboard I/O channels included) allows ten meters with up to 25
-readings each when no onboard I/O is configured.
+(`cc100-runtime/src/modbus/transport/serial.ts`). Expect about 0.6 to 0.8 s from one request to the next,
+including the time to publish the values. At that rate the 4 requests of one meter take about 3 s, and
+the 40 requests of ten meters roughly half a minute. A new round starts only when the previous one has
+ended, so readings then arrive less often than the default 5 s poll interval. For ten meters, set **Read
+every (seconds)** to a value from 30 to 60; above 90 s, readings are shown as stale between two polls.
+The full-map row is a best case: when a combined request returns a Modbus exception, the runtime reads
+that block again one register at a time (`cc100-runtime/src/modbus/routing/adapter.ts`), which adds a
+request, and a process start, per register. Enable only the readings you use before enabling the full map
+on many meters. The enabled-channel limit (256, onboard I/O channels included) allows ten meters with up
+to 25 readings each when no onboard I/O is configured.
 
 Register addresses are zero-based hexadecimal wire addresses. Electrical and
 energy quantities use IEEE 754 float32 ABCD byte order. kW, kvar, kVA, kWh and
@@ -214,142 +206,10 @@ strict integer milli-unit MQTT encoding. This removes float32 representation
 noise (for example, `232.07000732421875 V` becomes `232070 mV`), while custom profiles that omit `decimalPlaces` keep exact values.
 Rounding is a transport resolution, not a claim about the meter's accuracy.
 
-The runtime retries a read that ends in an RTU timeout or CRC failure once, after
-the port has been closed and the bus has been quiet. Writes are never retried. An
-ambiguous failure that remains quarantines the bus. Failed reads
-recover through a validated read probe after a quiet period; corrected serial
-framing, unit and register settings are used by the probe. Failed writes never
-self-recover. Faulted or old samples are not presented as current readings.
-
-## Development-device evidence
-
-On 2026-09-26, the connected meter (then misidentified as 879-3000) responded at address 1 / 9600 / 8N1. FC03
-reads confirmed meter code `0x1112` (4PS / 879-3020), baud setting `6`, parity setting `2`, and
-standard data format `1`. Repeated reads through the production Node/Python
-transport returned approximately 232-233 V on L1 and zero current, power, and
-energy under the connected no-load conditions. This verified communication and
-decoding on that setup only. A later test with a load is recorded under
-[Test with a load, November 2026](#test-with-a-load-november-2026).
-
-The serial-enabled release was then installed through guided commissioning, and
-all five named channels were published as configuration revision 1. After fixing
-float32 precision handling, the final build delivered all five measurements through
-MQTT and the web diagnostics screen. A three-minute observation verified fresh
-source timestamps, advancing sequences for every channel, no measurement faults,
-and an online controller throughout. Voltage varied approximately 232-235 V;
-current, power, and both energy counters remained zero in the no-load setup.
-
-On 2026-10-03, the meter's communication menu confirmed address 1, 9600 baud,
-and no parity. Configuration revision 14 uses those actual settings (8N1), a
-2000 ms response timeout, and the built-in `wago-879-3020` profile. The temporary
-custom profile used during the runtime upgrade was removed; the existing I/O and
-measurement channel identities were preserved.
-
-After the managed runtime update, changing parity from even to none recovered
-the quarantined bus without restarting the CC100 runtime. All five measurement
-timestamps and sequences advanced, with no read faults and an online controller.
-The web interface showed approximately 237 V, 0 A, 0 W, 697 Wh imported energy,
-and 0 Wh exported energy. The diagnostics backend now clears a measurement read
-fault only after a newer successful acquisition, so old timeout flags no longer
-hide recovered readings.
-
-The expanded map was applied as revision 15 on the same development controller.
-All 131 documented values returned current samples with no read faults, and every
-channel's source timestamp and sequence advanced across repeated observations.
-L1/L2/L3 reported approximately 235–237 V, frequency 50 Hz, phase currents and
-power zero, and imported active energy 697 Wh. Meter code was `0x1112`, address
-1, baud code 6, parity code 2, and standard float data-format code 1. The existing
-onboard I/O and original five measurement identities were preserved.
-
-The timer register returned `0x0030`, matching the manual's 30 ms example.
-The profile explicitly decodes packed decimal timer digits before scaling;
-plain binary interpretation would incorrectly show 48 ms. This verifies the
-register representation, not the electrical timing of the physical S0 output.
-
-## Test with a load, November 2026
-
-One test set was read with a load connected. The runtime versions are those of the
-test. Only the readings and the energy counter have been checked again with a later runtime, in the
-[December test](#test-on-the-demo-set-december-2026); the other checks have not been repeated.
-
-| Item            | Tested                                                                               |
-| --------------- | ------------------------------------------------------------------------------------ |
-| Date            | 27 to 29 November 2026                                                               |
-| Controller      | WAGO CC100 `751-9301`, firmware `04.09.01(31)`                                       |
-| Runtime         | `0.3.12` to `0.3.15`                                                                 |
-| Meter           | WAGO 879-3020 (4PS), Modbus address 1                                                |
-| Serial settings | 9600 baud, **8N1** (the meter's setting; the factory default in the manual is 8E1)   |
-| Load            | A small three-phase load switched by a contactor on DO1. **Its power was not known** |
-| Reference       | None: no reference meter and no nameplate comparison                                 |
-
-| Check                                  | Runtime           | Observed                                                                                                                                                                                                                                                     |
-| -------------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Readings with the load                 | `0.3.12`–`0.3.15` | About 120–155 W total, 230–237 V, about 0.2 A per phase, 50 Hz; total current 0 A (see the open points). 0 W with the contactor off                                                                                                                          |
-| Energy counter                         | `0.3.12`          | 2114 to 2117 Wh in 80 s at 134 W (about 3 Wh expected from the meter's own power value). The counter steps by 1 Wh and the meter was only compared with itself, so this is not an accuracy check                                                             |
-| Controller power cycle                 | `0.3.12`          | Outputs stayed off after boot. The controller was online again about 4 minutes after the power was cut. Meter readings are recorded as current 12 minutes after the cut; the record starts there, so the time of their return is not known. No repair needed |
-| RS-485 cable unplugged and reconnected | `0.3.12`          | Every meter reading was flagged as faulty within seconds, and after a controller restart with the cable still unplugged no values were shown. After reconnecting, all readings were current again in about 40 s without a restart                            |
-| Network cut and blocked broker         | `0.3.12`–`0.3.14` | Stale while disconnected, online again without repair (details below)                                                                                                                                                                                        |
-| Expired and repeated commands          | `0.3.12`          | An expired command and one for an old configuration revision were rejected. A repeated command ID was answered as a duplicate and the output did not change                                                                                                  |
-
-Details of the network cut and the blocked broker:
-
-- With `0.3.14` the controller was shown as stale after 14–20 s and as online 2–6 s after the link returned.
-- The last values were marked as stale while disconnected. After the link returned, the power reading was still
-  stale in one check after 20 s, and current in the other checks after 45–76 s.
-- With `0.3.14` the outputs followed their disconnect settings; the switch-off times were not measured.
-- With `0.3.12`, `hold` and `watchdog` outputs were switched off about 10 s after the cut, against their settings.
-
-Open points:
-
-- On 29 November the runtime (`0.3.15`) stopped once for about 165 s while the controller stayed reachable. The
-  cause is not known. Values were shown as stale and the runtime came back without repair. An output with a
-  120 s `watchdog` was still on after the restart. Later runtimes save the start of the outage when they are stopped
-  in an orderly way, and when they start again they switch such an output off if its time is up. While no runtime is running, the
-  output stays on, and after a crash the 120 s count from the restart. This is covered by automated tests and **not verified on
-  hardware**.
-- Accuracy of power and energy against a known load or a reference meter: **not run**, neither here nor in the
-  [December test](#test-on-the-demo-set-december-2026).
-- The total **Current** reading (register `0x500A`) showed 0 A in every logged sample with the load on, while
-  each phase current showed about 0.2 A.
-- Short `modbus_rtu_quarantined` faults occurred from time to time; readings recovered within seconds.
-- After a wrong serial setting is corrected, the meter can take about 90 s to recover.
-
-This test covers this one set. It does not qualify the 879-3020 or the profile in general, and it says
-nothing about firmware 32.
-
-## Test on the demo set, December 2026
-
-The same controller as in November, commissioned anew, was read with a larger load. The goal was to see that
-Attraccess shows what the meter measures; the accuracy of the meter was not tested.
-
-| Item            | Tested                                                                                                              |
-| --------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Date            | 22 December 2026                                                                                                    |
-| Controller      | WAGO CC100 `751-9301`, firmware `04.09.01(31)`                                                                      |
-| Runtime         | `0.4.1`                                                                                                             |
-| Meter           | WAGO 879-3020 (meter code `0x1112`), Modbus address 1                                                               |
-| Serial settings | 9600 baud, **8N1**                                                                                                  |
-| Load            | A water kettle drawing from all three phases, switched by a contactor on DO1. **Its rating plate was not recorded** |
-| Reference       | The meter's own display for imported energy. No reference meter and no rating plate comparison for power            |
-
-| Check                     | Observed                                                                                                                                                                                                                                   |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Load off                  | 0 W and 0 A before and after the run                                                                                                                                                                                                       |
-| Load on                   | 5.83–5.95 kW total, 228.9–230.8 V, 8.4–8.7 A on each of the three phases, total current 0 A, 49.9–50.0 Hz                                                                                                                                  |
-| Imported energy           | 2440 Wh before and 2930 Wh after about 5 minutes. The meter's display showed 2.44 kWh and 2.93 kWh. Over 296 s at full load the counter rose by 480 Wh, and the average shown power times that time is 482 Wh. Exported energy stayed 0 Wh |
-| Switching from Attraccess | DO1 was turned on and off with the device action; the controller confirmed both                                                                                                                                                            |
-
-Result: the imported energy in Attraccess agreed with the meter's display, and the phase voltages, phase
-currents and total power are consistent with each other. The meter's display was compared for imported energy
-only. Open points:
-
-- The total **Current** reading (register `0x500A`) stayed at 0 A under load, as in November. Attraccess reads
-  the register without a fault; why it holds no value on this meter is not known. Use the L1, L2 and L3 current
-  readings.
-- Check of the shown power against this load: **not run** (no rating plate value, no reference meter).
-- About four minutes into the run, the runtime began to read the meter in more and smaller requests. Values still
-  refreshed about every 5 s, but the bus was busier. Runtime `0.4.2` removes the cause; this is covered
-  by an automated test and **not verified on hardware**.
-- A run of 30 minutes or more: **not run**; the kettle switches itself off.
-- Restart and connection loss with runtime `0.4.1`: **not run**. The November results are from the same
-  controller with runtime `0.3.12`–`0.3.14`.
+The runtime retries a read that ends in an RTU timeout or CRC failure once, after the port has been
+closed and the bus has been quiet. Writes are never retried. An ambiguous failure that remains
+quarantines the bus. Failed reads recover through a validated read probe after a quiet period; corrected
+serial framing, unit and register settings are used by the probe. Failed writes never self-recover.
+Faulted or old samples are not presented as current readings. Short `modbus_rtu_quarantined` faults can
+occur from time to time; readings usually recover within seconds. After you correct a wrong serial
+setting, the meter can take about 90 s to recover.

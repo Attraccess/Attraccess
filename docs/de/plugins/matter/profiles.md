@@ -65,8 +65,7 @@ die Öffnung eines Ventils), erscheint nur, wenn das Gerät das Feature hat. Tü
 [Matter: Türschlösser](plugins/matter/door-locks.md), Batterien [Matter: Batterien und Alarme](plugins/matter/batteries.md).
 
 `GET /matter/profiles` liefert den Katalog in dieser Reihenfolge: für jedes Profil Cluster, Gerätetypen, Features,
-Werte mit Einheiten und Grenzen, Befehle mit ihren Argumenten, ihrer Bestätigungspflicht (`confirmation`) und Verfügbarkeitsregeln (`availabilityRules`), Sicherheitsklasse, Übersetzungsschlüssel und
-`testedByAttraccess` (die Produkte, mit denen Attraccess es getestet hat).
+Werte mit Einheiten und Grenzen, Befehle mit ihren Argumenten, ihrer Bestätigungspflicht (`confirmation`) und Verfügbarkeitsregeln (`availabilityRules`), Sicherheitsklasse und Übersetzungsschlüssel.
 
 ### Aktoren sind nie Sicherheitsfunktionen
 
@@ -92,13 +91,12 @@ verständlichen Worten. Ein Türschloss behält das primäre Profil `lock`, der 
 und das primäre Profil und schließen einzelne Bedeutungen eines gemeinsamen Clusters aus; ob ein Profil passt,
 entscheiden sie nie.
 
-## Unterstützung und Teststatus
+## Unterstützung
 
 | Feld      | Werte                                                            | Bedeutung                                                                                                                                                                                |
 | --------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `support` | `supported`, `partial`, `unsupported`                            | Ob das Plugin das Profil auf diesem Endpoint bedienen kann. `partial`: Ein erwartetes Attribut (etwa der Messbereich eines Sensors) fehlt; die vorhandenen Werte funktionieren trotzdem. |
 | `missing` | `attribute:<cluster>.<attribute>`, `feature:<cluster>.<feature>` | Was dem Endpoint für das Profil fehlt. Ein optionales Attribut (etwa Basic Information `Reachable` auf Endpoint 0) steht hier, das Profil bleibt aber `supported`                        |
-| `tested`  | `tested_by_attraccess`, `not_tested`                             | Nur zur Information: ob Attraccess dieses Produkt mit diesem Profil getestet hat. Es schränkt nie ein, was Sie mit einem Gerät tun können.                                               |
 
 ## Werte
 
@@ -183,11 +181,11 @@ erreicht ist. Ohne `transitionTime` nutzt das Gerät seine eigene Ein/Aus-Überg
 
 ## API
 
-| Endpunkt                                                | Profile in der Antwort                                                                                                    |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| `GET /matter/nodes/:nodeId`                             | Für jeden Endpoint `profile` (primär) und `profiles`: jeder Treffer mit Unterstützung, Teststatus, Fehlendem und Befehlen |
-| `GET /matter/nodes/:nodeId/endpoints/:endpointId/state` | `states`, dazu `capabilities`: jeder Treffer mit seinen normalisierten Werten                                             |
-| `GET /matter/profiles`                                  | Der Katalog                                                                                                               |
-| `GET /matter/overview`                                  | Alle Batterien (die schwächste zuerst) und alle Werte, die gerade ein Alarm sind, über alle Geräte                        |
+| Endpunkt                                                | Profile in der Antwort                                                                                        |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `GET /matter/nodes/:nodeId`                             | Für jeden Endpoint `profile` (primär) und `profiles`: jeder Treffer mit Unterstützung, Fehlendem und Befehlen |
+| `GET /matter/nodes/:nodeId/endpoints/:endpointId/state` | `states`, dazu `capabilities`: jeder Treffer mit seinen normalisierten Werten                                 |
+| `GET /matter/profiles`                                  | Der Katalog                                                                                                   |
+| `GET /matter/overview`                                  | Alle Batterien (die schwächste zuerst) und alle Werte, die gerade ein Alarm sind, über alle Geräte            |
 
 Alle brauchen `matter.devices.read` (siehe [Berechtigungen](plugins/matter/permissions.md)).

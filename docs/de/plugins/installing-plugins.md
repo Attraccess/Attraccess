@@ -78,7 +78,7 @@ Offizielle Plugins werden auf npm unter diesen Dist-Tags veröffentlicht:
 | Tag      | Gesetzt von               | Inhalt                                                                                                                                       |
 | -------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
 | `latest` | Attraccess-Releases       | Die mit einem Attraccess-Release veröffentlichte Plugin-Version. **Der Marktplatz eines Release-Hosts zeigt und installiert diese Version.** |
-| `next`   | Nightly-Builds von `main` | Builds aus erfolgreichen, hardwaregeprüften `main`-Builds, z. B. `0.2.0-nightly.1180.1` (Plugin-Version, dann `-nightly.<Lauf>.<Versuch>`).  |
+| `next`   | Nightly-Builds von `main` | Builds aus `main`, z. B. `0.2.0-nightly.1180.1` (Plugin-Version, dann `-nightly.<Lauf>.<Versuch>`).                                          |
 | `alpha`  | Niemand (veraltet)        | Eingefrorene Builds aus der Zeit vor den Release-Kanälen.                                                                                    |
 
 ### Welchen Kanal ein Host verwendet

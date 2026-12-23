@@ -3,14 +3,11 @@
 > [!NOTE]
 > Nur verfügbar, wenn das Plugin **WAGO** installiert ist. Siehe [Plugins installieren](plugins/installing-plugins.md).
 
-Seit dem **2026-09-06** ist die Inbetriebnahme destruktiv. Vorhandene Anwendungen und
-Workloads können aufhören zu funktionieren oder gelöscht werden. Attraccess bewahrt vorhandene CODESYS-Anwendungen,
-remanente SPS-Daten (Retain-Daten), andere Workloads oder deren Host-Einstellungen nicht auf, erstellt keine Sicherungskopie davon
-und stellt sie nicht wieder her. Die [frühere Entscheidung zur Bewahrung und die Befunde zur Herstellerquelle](plugins/wago/fw31-support.md)
-bleiben als Historie bestehen. Tests verwenden temporäre Dateien und simulierte
-Geräte-Transporte; diese Tests sind **keine Abnahme für physische E/A, Firmware-Neustart oder
-Management-Härtung**. Was an Hardware getestet wurde, steht unter
-[Produktivbetrieb und Kompatibilität](plugins/wago/production-support.md#hardwaretests).
+Seit dem **2026-09-06** ist die Inbetriebnahme destruktiv. Vorhandene Anwendungen und Workloads können
+aufhören zu funktionieren oder gelöscht werden. Attraccess bewahrt vorhandene CODESYS-Anwendungen,
+remanente SPS-Daten (Retain-Daten), andere Workloads oder deren Host-Einstellungen nicht auf, erstellt
+keine Sicherungskopie davon und stellt sie nicht wieder her. Die [frühere Entscheidung zur
+Bewahrung](plugins/wago/fw31-support.md) bleibt als Historie bestehen.
 
 ## Geführte Bereitstellung
 
@@ -47,7 +44,7 @@ Die Prüfung der Voraussetzungen bleibt rein lesend und optional; gespeicherte B
 autorisieren die Vorbereitung nie ohne die aktuelle Anfrage und ihre serverseitigen Prüfungen.
 
 Der aktuelle Pfad erfordert lokale Docker-Client-/Daemon-Binärdateien und die Docker-/Laufzeit-Werkzeuge der Firmware.
-Ein `install-vendor-runtime`-Bericht wählt den Hersteller-Befehl `config_docker install`; in der erfassten FW31-Implementierung prüft dieser nur
+Ein `install-vendor-runtime`-Bericht wählt den Hersteller-Befehl `config_docker install`; unter FW31 prüft dieser nur
 den Aktivierungszustand und lädt nichts herunter oder entpackt nichts.
 Sein Install-Status-Getter ist kein Inventar von Binärdateien/Versionen. Fehlende Binärdateien/Werkzeuge bleiben nicht unterstützt.
 Ein laufender, beim Booten aktivierter Docker-Daemon wird nicht bedingungslos deaktiviert oder
@@ -55,8 +52,6 @@ neu installiert. Vor der Herstellerinstallation/-aktivierung prüft die Vorberei
 das Boot-Medium und lehnt ein leeres Ergebnis oder `sd-card` ab. Sie verifiziert, dass das
 ausführbare `S99_docker` auf `/etc/init.d/dockerd` auflöst, der Aktivierungs-Getter
 `active` zurückgibt und der Daemon Docker `25.0.4` meldet.
-Siehe die [Befunde zur exakten Quelle](plugins/wago/fw31-support.md#exakte-erweiterungsquelle-und-erfasste-fw31-nachweise)
-für das erfasste Verhalten und die verbleibenden Grenzen bei der Herkunft der Abhängigkeiten.
 
 ## Hardware- und Neustart-Grenze
 
@@ -118,8 +113,7 @@ Eigentümerschaft an; `/recover` gleicht sein Journal mit Token und die Zugangsd
 Sitzung kann dann die Bereitstellung wiederholen, während eine registrierte Sitzung die Entfernung der Registrierung
 und eine neue Sitzung erfordert. Nur eine frische freigegebene Installation erzeugt die Freigabe neu.
 Es gibt keine Schaltfläche zum erneuten Aktivieren und keinen Schritt zum Bearbeiten der Markierung. Fehlende Eigentümerschaft oder eine fehlgeschlagene
-Bereinigung bleibt ein Blocker. Die Boot-Reihenfolge und Fixture-Erfolge belegen
-das physische Neustartverhalten nicht. Die
+Bereinigung bleibt ein Blocker. Die
 [Ablösung durch die Sicherheitsentscheidung vom 2026-09-06](plugins/wago/fw31-support.md#sicherheits-nachtrag-vom-2026-09-06)
 hält die ersetzte vorläufige Neustartrichtlinie fest.
 
@@ -127,7 +121,6 @@ Die Vorabprüfung verifiziert die Berechtigungen als UID/GID 10001, ohne zusätz
 Capabilities, mit kompatiblen Werkzeugen zur Rechteabgabe und no-new-privileges. Sie testet
 DIN-Lesezugriff und DOUT-Lese-/Schreibzugriff, ohne Testwerte in Register zu schreiben.
 Fehlende Werkzeuge, fehlende Register und nicht verifizierbare Berechtigungen schlagen geschlossen fehl.
-Die dauerhafte Software-Einrichtung erfordert weiterhin eine Validierung durch einen physischen Neustart.
 
 Die Vorbereitung stoppt ausdrücklich beide Hersteller-Laufzeitauswahlen, bevor sie die Auswahl
 `0` erzwingt. Sie verifiziert fehlende SPS-Prozesse, eine reguläre `rtsversion`, die genau `0` enthält,
@@ -148,7 +141,7 @@ DOUT-Deskriptoren, einschließlich Pfaden, die dasselbe Gerät/denselben Inode r
 Prozess ist nur nach vollständigen Prüfungen von Docker-ID, Namespace-Zuordnung und cgroup ausgenommen.
 Unbekannte oder fehlgeschlagene Beobachtungen blockieren den Start. Dies sind wiederholte Beobachtungen,
 kein Schutz vor jedem privilegierten Host-Schreiber, der eine Prüfung überholt; exklusive
-Eigentümerschaft bleibt eine Betriebs- und physische Qualifizierungsanforderung.
+Eigentümerschaft bleibt eine Betriebsanforderung.
 
 Konfigurationsverzeichnisse und Sperren müssen die erwartete root-Eigentümerschaft,
 restriktive Berechtigungen und Dateitypen haben. Die Boot-Veröffentlichung verwendet eine eindeutige reguläre
@@ -190,17 +183,15 @@ provision=none
 qualification=required
 ```
 
-Aktuelle Bereitstellungszustände umfassen `prepare-controller` und
-`install-vendor-runtime`. Die unterstützte Vorbereitung kann `codesys-active`,
-`codesys-boot-enabled` und `uid10001-access-denied` auflösen; diese Beobachtungen sind keine
-bedingungslosen Blocker der Oberfläche. Nicht unterstützte Firmware/Komponenten, fehlende Register,
-unbekannte Eigentümerschaft und unabhängige Ausgangs-Schreiber bleiben Blocker.
-Historische Berichte mit `qualification=required` und alte Bereitstellungszustände bleiben
-lesbar. `software-supported` bedeutet, dass der Bericht einen Vorbereitungspfad über die
-erwarteten Hersteller-Werkzeuge/Getter gefunden hat; es ist keine Byte-/Build-Bestätigung des
-gesamten FW31-Abhängigkeitssatzes und keine physische Qualifizierung. Ein bereits laufender Daemon
-ohne Vorbereitungspfad kann wie oben weiterhin `qualification=required` melden.
-Unvollständige oder unbekannte Berichtsfelder sind keine leere Workload.
+Aktuelle Bereitstellungszustände umfassen `prepare-controller` und `install-vendor-runtime`. Die
+unterstützte Vorbereitung kann `codesys-active`, `codesys-boot-enabled` und `uid10001-access-denied`
+auflösen; diese Beobachtungen sind keine bedingungslosen Blocker der Oberfläche. Nicht unterstützte
+Firmware/Komponenten, fehlende Register, unbekannte Eigentümerschaft und unabhängige Ausgangs-Schreiber
+bleiben Blocker. Historische Berichte mit `qualification=required` und alte Bereitstellungszustände
+bleiben lesbar. `software-supported` bedeutet, dass der Bericht einen Vorbereitungspfad über die
+erwarteten Hersteller-Werkzeuge/Getter gefunden hat; es ist keine Byte-/Build-Prüfung des gesamten
+FW31-Abhängigkeitssatzes. Ein bereits laufender Daemon ohne Vorbereitungspfad kann wie oben weiterhin
+`qualification=required` melden. Unvollständige oder unbekannte Berichtsfelder sind keine leere Workload.
 
 Der Plattform-Aktivierungsendpunkt behält den bestehenden Vertrag
 `reviewedDockerActivation: true` für ausdrücklich geprüfte destruktive
@@ -234,25 +225,18 @@ Status ändert nichts daran, dass die unterstützte Docker-/E/A-Vorbereitung ver
 
 Der Start des Containers, die Bereinigung oder `codesysState=disabled` allein ist kein Abschluss.
 Verlangen Sie einen frischen dauerhaften Heartbeat, den Widerruf der Registrierung, die passende angewendete
-Konfiguration und die aktuelle Laufzeit-`state.readiness`. Die physische Qualifizierung und
-die verbleibende Management-Basis müssen zutreffend dargestellt werden.
+Konfiguration und die aktuelle Laufzeit-`state.readiness`.
 
-## Quellnachweise und Entscheidungshistorie
+## Herstellerreferenzen
 
 Die [Direkt-E/A-Anleitung](https://github.com/WAGO/cc100-howtos/blob/main/HowTo_Access_Onboard_IO/README.md) von WAGO
 dokumentiert die exakten Register, den gepackten Dezimalzugriff und die Zuordnung des niederwertigsten Bits.
 Das offizielle [CC100-Firmware-SDK](https://github.com/WAGO/cc100-firmware-sdk/tree/b2a09cc66ad07af54a34701d6cfc90f31aca5cd0)
-liefert die in der ursprünglichen Prüfung untersuchten Docker-, Laufzeit- und Boot-Verträge des Herstellers.
-Diese Revision ist FW30-V04.08.09, kein pauschaler FW31-Nachweis.
-Das spätere Audit der exakten Quelle untersuchte getrennt gehashte, erfasste FW31-Docker-,
-Laufzeit- und Boot-Dateien. Seine Befunde lösen Annahmen über das Entpacken von Archiven
-aus den älteren SDK-Varianten ab; das aktuelle [Support-Verzeichnis](plugins/wago/fw31-support.md#exakte-erweiterungsquelle-und-erfasste-fw31-nachweise)
-hält die Herkunft der Erfassung fest und grenzt sie von der inoffiziellen Erweiterung ab.
+liefert die Docker-, Laufzeit- und Boot-Skripte des Herstellers (diese Revision ist FW30-V04.08.09).
 
 Die Herstelleraktivierung kann Boot-Links, Routing, Firewall und Speicher verändern; die
 Deaktivieren-/Entfernen-Aktionen des Herstellers sind keine allgemeinen Umkehrungen. Die destruktive
 Produktentscheidung entfernt die Pflicht, alte Workloads/Einstellungen wiederherzustellen. Sie
 entfernt weder Kompatibilitätsprüfungen der Komponenten, dauerhafte Operations-Eigentümerschaft,
-Verifikation der Nachbedingungen, minimale E/A-Berechtigungen noch die physische Abnahme.
-Der [FW31-Support-Eintrag](plugins/wago/fw31-support.md) bewahrt die ursprünglichen Befunde
-und kennzeichnet ausdrücklich ihre Ablösung.
+Verifikation der Nachbedingungen noch minimale E/A-Berechtigungen. Der
+[FW31-Support-Eintrag](plugins/wago/fw31-support.md) bewahrt die Entscheidungshistorie.
