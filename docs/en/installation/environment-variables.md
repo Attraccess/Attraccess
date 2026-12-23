@@ -125,7 +125,7 @@ Attraccess can check new passwords against [known data leaks](settings/security.
 | `READER_UI_BREAKER_THRESHOLD` | `5`                      | After this many failures in a row, a plugin is no longer asked for its reader screens for a while                                                            |
 
 > [!WARNING]
-> For `DISABLE_PLUGINS`, `RESTART_BY_EXIT` and `SSL_GENERATE_SELF_SIGNED_CERTIFICATES`, **every** value means "on", even `false`. To switch one off, remove the line.
+> For `DISABLE_PLUGINS` and `RESTART_BY_EXIT`, **every** value means "on", even `false`. To switch one off, remove the line.
 
 ## License Server and Telemetry
 
@@ -139,8 +139,9 @@ Attraccess can check new passwords against [known data leaks](settings/security.
 
 | Variable                                | Default | Description                                                                                                                             |
 | --------------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| `SSL_GENERATE_SELF_SIGNED_CERTIFICATES` | off     | Any value: Attraccess uses a certificate it made itself. [Only for tests](installation/ssl-setup.md#option-2-self-signed-certificates). |
-| `SSL_KEY_FILE`, `SSL_CERT_FILE`         | –       | Have no effect. Use a [reverse proxy](installation/ssl-setup.md) for your own certificate.                                              |
+| `SSL_GENERATE_SELF_SIGNED_CERTIFICATES` | `false` | `true`: Attraccess uses a certificate it made itself. [Only for tests](installation/ssl-setup.md#option-2-self-signed-certificates).    |
+| `SSL_KEY_FILE`                          | –       | Key of [your own certificate](installation/ssl-setup.md#option-3-your-own-certificate), without a password. Not behind a reverse proxy. |
+| `SSL_CERT_FILE`                         | –       | Your own certificate, then the intermediate ones. Always set both files; the port then answers only `https`.                            |
 
 ## Matter sidecar
 

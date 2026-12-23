@@ -257,6 +257,14 @@ The bundled dashboards and rules are copied again at every start, so changes to 
 - **Dashboards:** create your own in Grafana, outside the folder **Attraccess**. They are kept.
 - **Prometheus settings:** mount your own file over `/etc/prometheus/prometheus.yml`, for example in a `docker-compose.override.yml`.
 
+**If Attraccess uses [your own certificate](installation/ssl-setup.md#option-3-your-own-certificate) without a proxy**, Prometheus must ask over `https`. Add two settings to the job `attraccess` in your own file:
+
+```yaml
+scheme: https
+tls_config:
+  server_name: attraccess.your-domain.com # the name in your certificate
+```
+
 ## Exposing Prometheus Externally (Optional)
 
 You normally don't need to open Prometheus; Grafana reaches it inside the Docker network. To look at it from the server itself, add this to the `prometheus` service:

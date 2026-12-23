@@ -1,6 +1,6 @@
 # SSL Setup
 
-<!-- llms-description: How to give Attraccess an HTTPS address with Nginx Proxy Manager or Traefik, and how to use a self-signed certificate for tests. -->
+<!-- llms-description: How to give Attraccess an HTTPS address with Nginx Proxy Manager or Traefik, how to use your own certificate, and a self-signed one for tests. -->
 
 HTTPS encrypts the connection between the browser and Attraccess. Use it for everything except a first try: [single sign-on](user-management/sso-oidc.md), passkeys and the app on phones don't work without it.
 
@@ -67,17 +67,50 @@ Then set the [trusted proxies](settings/security.md#reverse-proxies-and-the-real
 
 ## Option 2: Self-Signed Certificates
 
-Only for tests. Attraccess creates a certificate for itself, and every browser warns about it.
+Only for tests. Attraccess creates a certificate for itself, and every browser warns about it. Attractap readers do not accept it.
 
 1. Set the **Application URL** in Attraccess first; the certificate is made for its domain and for `localhost`. Before the first-time setup, the certificate is for `localhost` only: restart Attraccess after the setup.
 2. Set `SSL_GENERATE_SELF_SIGNED_CERTIFICATES=true` in `.env` and restart Attraccess.
 3. Open Attraccess with `https://` and accept the warning.
 
-To switch it off, remove the line. The value `false` does not switch it off.
+The certificate stays the same after a restart. Attraccess makes a new one at a start when the address has changed or when 30 days or less are left.
 
-## Your own certificate
+To switch it off, remove the line or set it to `false`.
 
-Attraccess cannot load a certificate file itself. Give your certificate to the reverse proxy, for example in Nginx Proxy Manager under **SSL Certificates** → **Custom**.
+## Option 3: Your Own Certificate
+
+**With a reverse proxy:** give your certificate to the proxy, for example in Nginx Proxy Manager under **SSL Certificates** → **Custom**. Do not set the variables below: Attraccess then answers only `https`, and the proxy no longer reaches it.
+
+**Without a proxy:** Attraccess uses the certificate itself.
+
+1. Put two files into a folder `ssl` next to your `docker-compose.yml`:
+   - `fullchain.pem`: the certificate of your server first, then the intermediate ones
+   - `privkey.pem`: the key, without a password
+2. Make them readable for user `10001`. Attraccess runs as this user in the Docker image.
+
+   ```bash
+   sudo chown 10001 ssl/fullchain.pem ssl/privkey.pem
+   sudo chmod 400 ssl/privkey.pem
+   ```
+
+3. Add these lines to the service `attraccess`:
+
+   ```yaml
+   services:
+     attraccess:
+       volumes:
+         - ./ssl:/certs:ro
+       environment:
+         SSL_CERT_FILE: /certs/fullchain.pem
+         SSL_KEY_FILE: /certs/privkey.pem
+   ```
+
+4. Run `docker compose up -d` and open Attraccess with `https://`. The port now answers only `https`.
+5. Set **Settings → General → Application URL** to this address.
+
+Restart Attraccess after every renewal of the certificate: it reads the files only at the start.
+
+If Attraccess does not start, the last lines of `docker compose logs attraccess` name the variable, the file and the problem.
 
 ## See Also
 

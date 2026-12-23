@@ -27,15 +27,16 @@ Wenn Sie die Systemeinstellungen verwalten dürfen, weist Sie auf jeder Seite ei
 3. Wählen Sie eine Zeit, in der keine Maschine benutzt wird.
 4. Prüfen Sie in dieser Tabelle, ob Ihr Update besondere Schritte braucht:
 
-| Sie aktualisieren von                          | Lesen Sie zuerst                                                                                                                                                           |
-| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Jeder Version, die `AUTH_SESSION_SECRET` setzt | [Weniger Umgebungsvariablen](#weniger-umgebungsvariablen). **Jede Installation** muss einmal einige Variablen löschen.                                                     |
-| balena                                         | [balena-Gerät aktualisieren](installation/balena-update.md)                                                                                                                |
-| Einer Version vor **2.1**                      | [Flows arbeiten jetzt mit Geräten](#flows-arbeiten-jetzt-mit-geräten). Manche Flows werden vielleicht gestoppt, und alle Plugin-Knoten werden entfernt.                    |
-| Einer Version **1.x**                          | [Umzug von SQLite auf PostgreSQL](#umzug-von-sqlite-auf-postgresql). Sie brauchen einen Datenbankdienst, und Plugins beginnen leer.                                        |
-| Einer Version vor dem Lizenzserver             | [Lizenzserver und Telemetrie](#lizenzserver-und-telemetrie-nach-einem-update). Er startet von selbst.                                                                      |
-| Attractap-Firmware vor **2.6.0**               | [Jeder Reader koppelt neu](attractap/pairing.md#nach-dem-upgrade-jeder-reader-koppelt-neu). Der erste Start löscht alle Reader mit Namen, Verknüpfungen und Einstellungen. |
-| balena mit **Duplicati**                       | [Von Duplicati zum restic-Sidecar](#balena-von-duplicati-zum-restic-sidecar). Ohne die neuen Backup-Einstellungen startet Attraccess nicht.                                |
+| Sie aktualisieren von                             | Lesen Sie zuerst                                                                                                                                                           |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Jeder Version, die `AUTH_SESSION_SECRET` setzt    | [Weniger Umgebungsvariablen](#weniger-umgebungsvariablen). **Jede Installation** muss einmal einige Variablen löschen.                                                     |
+| balena                                            | [balena-Gerät aktualisieren](installation/balena-update.md)                                                                                                                |
+| Jeder Version, die eine Variable mit `SSL_` setzt | [SSL-Einstellungen wirken jetzt](#ssl-einstellungen-wirken-jetzt). Attraccess wechselt vielleicht zwischen `http` und `https` oder startet nicht.                          |
+| Einer Version vor **2.1**                         | [Flows arbeiten jetzt mit Geräten](#flows-arbeiten-jetzt-mit-geräten). Manche Flows werden vielleicht gestoppt, und alle Plugin-Knoten werden entfernt.                    |
+| Einer Version **1.x**                             | [Umzug von SQLite auf PostgreSQL](#umzug-von-sqlite-auf-postgresql). Sie brauchen einen Datenbankdienst, und Plugins beginnen leer.                                        |
+| Einer Version vor dem Lizenzserver                | [Lizenzserver und Telemetrie](#lizenzserver-und-telemetrie-nach-einem-update). Er startet von selbst.                                                                      |
+| Attractap-Firmware vor **2.6.0**                  | [Jeder Reader koppelt neu](attractap/pairing.md#nach-dem-upgrade-jeder-reader-koppelt-neu). Der erste Start löscht alle Reader mit Namen, Verknüpfungen und Einstellungen. |
+| balena mit **Duplicati**                          | [Von Duplicati zum restic-Sidecar](#balena-von-duplicati-zum-restic-sidecar). Ohne die neuen Backup-Einstellungen startet Attraccess nicht.                                |
 
 > [!WARNING]
 > **Attraccess hält an, bis die alten Variablen gelöscht sind.** Es braucht jetzt nur noch `DATABASE_URL`. Behalten Sie `AUTH_SESSION_SECRET` für den ersten Start, und lesen Sie [Weniger Umgebungsvariablen](#weniger-umgebungsvariablen), **bevor** Sie aktualisieren.
@@ -206,6 +207,24 @@ Wurde `AUTH_SESSION_SECRET` irgendwann geändert, ohne die Daten umzustellen, ge
 Stoppen Sie Attraccess, stellen Sie die Datenbank **und** das Speicherverzeichnis aus dem Backup von vor dem Update wieder her, setzen Sie die alten Variablen wieder und starten Sie die vorherige Version. Alles, was seit dem Backup passiert ist, geht verloren.
 
 Sie können ein Datenbank-Backup von vor dem Update auch in der neuen Version wiederherstellen. Attraccess stellt es dann noch einmal um. Das alte Geheimnis findet es im Speicherverzeichnis (`secrets/previous-secrets.json`). Fehlt dieser Ordner, zum Beispiel weil Sie auch den alten Speicher wiederhergestellt haben, setzen Sie `AUTH_SESSION_SECRET` noch einmal für einen Start und löschen es danach.
+
+## SSL-Einstellungen wirken jetzt
+
+Nur wenn Sie eine Variable setzen, die mit `SSL_` beginnt. Prüfen Sie sie vor der Aktualisierung:
+
+| Sie haben gesetzt                                                              | Was zu tun ist                                                                                    |
+| ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| `SSL_KEY_FILE` und `SSL_CERT_FILE`, hinter einem Proxy mit HTTPS               | Entfernen Sie beide. Sonst erreicht der Proxy Attraccess nicht mehr.                              |
+| `SSL_KEY_FILE` und `SSL_CERT_FILE`, ohne Proxy                                 | Folgen Sie den Schritten unten. Der Port antwortet jetzt nur noch mit `https`.                    |
+| `SSL_GENERATE_SELF_SIGNED_CERTIFICATES=false`                                  | Das bedeutet jetzt „aus“, und aus `https` wird `http`. Setzen Sie `true`, um `https` zu behalten. |
+| Nur eine der beiden Dateien, oder Dateien und ein selbst-signiertes Zertifikat | Attraccess startet nicht. [Wählen Sie eine Option](installation/ssl-setup.md).                    |
+
+Wenn Attraccess jetzt Ihr eigenes Zertifikat nutzt:
+
+1. Prüfen Sie, dass Ihre Dateien [lesbar und vollständig](installation/ssl-setup.md#option-3-ihr-eigenes-zertifikat) sind.
+2. Stellen Sie nach dem Update **Einstellungen → Allgemein → Anwendungs-URL** auf die `https`-Adresse.
+3. Stellen Sie Ihre [Attractap-Reader](attractap/setup.md) auf SSL um. Sie akzeptieren nur Zertifikate einer öffentlichen Stelle wie Let's Encrypt.
+4. Falls Sie Prometheus nutzen, [setzen Sie `scheme: https`](monitoring/prometheus-grafana.md#anpassen-der-gebündelten-konfigurationen).
 
 ## Flows arbeiten jetzt mit Geräten
 
