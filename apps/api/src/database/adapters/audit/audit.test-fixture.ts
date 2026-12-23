@@ -24,7 +24,12 @@ export const createTestAuditMetrics = (): AuditMetrics => createAuditMetrics(new
 export async function droppedRecords(metrics: AuditMetrics): Promise<Record<string, number>> {
   const { values } = await metrics.recordsDropped.get();
   return Object.fromEntries(
-    values.filter(({ value }) => value > 0).map(({ labels, value }) => [`${labels.domain}:${labels.reason}`, value]),
+    values
+      .filter(({ value }) => value > 0)
+      .map(({ labels, value }) => {
+        const { domain, reason } = labels as Record<'domain' | 'reason', string>;
+        return [`${domain}:${reason}`, value];
+      }),
   );
 }
 

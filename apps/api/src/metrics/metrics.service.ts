@@ -66,8 +66,9 @@ export class MetricsService implements OnModuleInit {
 
   constructor(@Inject(GAUGE_COUNT_READER) private readonly gaugeCounts: GaugeCountReader) {
     this.registry = new Registry();
-    collectDefaultMetrics({ register: this.registry });
-    // prom-client did not export these two; leave them out so /metrics keeps the same series.
+    // prom-client did not export the event loop utilization; leave it out so /metrics keeps the same series. Its sampling
+    // timer cannot be stopped, so it gets the longest delay a timer takes instead of the default 100 ms.
+    collectDefaultMetrics({ register: this.registry, eventLoopUtilizationTimeout: 2 ** 31 - 1 });
     this.registry.removeSingleMetric('nodejs_eventloop_utilization_summary');
     this.registry.removeSingleMetric('nodejs_eventloop_utilization_histogram');
     const identity = createIdentityMetrics(this.registry);

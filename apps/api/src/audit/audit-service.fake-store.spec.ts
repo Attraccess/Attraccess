@@ -83,7 +83,10 @@ const dropped = async (metrics: ReturnType<typeof setup>['metrics']) =>
   Object.fromEntries(
     (await metrics.recordsDropped.get()).values
       .filter(({ value }) => value > 0)
-      .map(({ labels, value }) => [`${labels.domain}:${labels.reason}`, value]),
+      .map(({ labels, value }) => {
+        const { domain, reason } = labels as Record<'domain' | 'reason', string>;
+        return [`${domain}:${reason}`, value];
+      }),
   );
 
 describe('AuditService on a fake audit store', () => {
