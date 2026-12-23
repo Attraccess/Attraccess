@@ -1,4 +1,5 @@
 import { X509Certificate } from 'crypto';
+import { selfSignedCertificate } from '../test/self-signed-certificate.test-fixture';
 import { certificateCoversHost, certificateHost } from './certificate-host';
 import { generateCertificate } from './tls-files.test-fixture';
 
@@ -27,5 +28,10 @@ describe('certificateCoversHost', () => {
 
     expect(['access.example', '192.168.1.5', 'fd00::5'].map(covered)).toEqual([true, true, true]);
     expect(['other.example', '192.168.1.6', 'fd00::6'].map(covered)).toEqual([false, false, false]);
+  });
+
+  it('ignores the common name, as browsers do', async () => {
+    const { cert } = await selfSignedCertificate('access.example');
+    expect(certificateCoversHost(new X509Certificate(cert), 'access.example')).toBe(false);
   });
 });

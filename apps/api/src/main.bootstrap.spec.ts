@@ -124,7 +124,6 @@ describe('API bootstrap ordering and configuration', () => {
     });
     delete process.env.SKIP_DATABASE_MIGRATIONS;
     appConfig.DISABLE_PLUGINS = false;
-    appConfig.SSL_GENERATE_SELF_SIGNED_CERTIFICATES = false;
     useServerSettings(SERVER_SETTINGS_DEFAULTS);
     datasource.isInitialized = false;
     datasource.showMigrations.mockResolvedValue(true);

@@ -106,7 +106,16 @@ describe('bootstrap with SSL settings', () => {
       }),
     );
     process.env = { ...previousEnv, STORAGE_ROOT: storage, MAIN_SECRET_DIR: join(previousEnv.STORAGE_ROOT, 'secrets') };
-    delete process.env.PLUGIN_DIR;
+    // Not taken over from the shell the tests run in.
+    for (const name of [
+      'PLUGIN_DIR',
+      'DISABLE_PLUGINS',
+      'SSL_CERT_FILE',
+      'SSL_KEY_FILE',
+      'SSL_GENERATE_SELF_SIGNED_CERTIFICATES',
+    ]) {
+      delete process.env[name];
+    }
     mockApplicationUrl.current = 'https://access.example';
     log = jest.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
     warn = jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
@@ -177,7 +186,8 @@ describe('bootstrap with SSL settings', () => {
     const port = await start();
 
     await expect(get(port, httpsRequest as typeof httpRequest, own.ca)).resolves.toBe('{"pong":true}');
-    const served = await peerCertificate(port, own.ca);
+    // Trusting only the server certificate: with the authority trusted, Node would add the issuer by itself.
+    const served = await peerCertificate(port, own.cert);
     expect(served.fingerprint256).toBe(new X509Certificate(own.cert).fingerprint256);
     expect(served.issuerCertificate.fingerprint256).toBe(new X509Certificate(own.ca).fingerprint256);
     await expect(get(port, httpRequest)).rejects.toThrow();
@@ -261,5 +271,25 @@ describe('bootstrap with SSL settings', () => {
     expect(existsSync(join(storage, 'plugins', PLUGIN_BOOT_GUARD_FILE))).toBe(false);
     expect(PluginService.recordBootFailure(error)).toBe(false);
     expect(pluginsDisabledByNextStart()).toBeUndefined();
+  });
+
+  it('keeps the boot guard of an earlier start when this one ran without plugins', async () => {
+    process.env.SSL_GENERATE_SELF_SIGNED_CERTIFICATES = 'true';
+    process.env.DISABLE_PLUGINS = 'true';
+    mkdirSync(join(storage, 'access.example.key'));
+    const guard = join(storage, 'plugins', PLUGIN_BOOT_GUARD_FILE);
+    writeFileSync(guard, '[]');
+
+    await expect(bootstrap()).rejects.toMatchObject({ syscall: 'rename' });
+    expect(existsSync(guard)).toBe(true);
+  });
+
+  it('reports the certificate problem even when the boot guard cannot be cleared', async () => {
+    process.env.SSL_GENERATE_SELF_SIGNED_CERTIFICATES = 'true';
+    mkdirSync(join(storage, 'access.example.key'));
+    jest.spyOn(PluginService, 'clearBootGuard').mockImplementationOnce(() => {
+      throw new Error('guard');
+    });
+    await expect(bootstrap()).rejects.toMatchObject({ syscall: 'rename' });
   });
 });
