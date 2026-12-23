@@ -1,9 +1,8 @@
 // What a data table shows when its rows failed to load: the error and, when possible, a retry button
 // FEATURE: every table explains why it shows no rows
 import { Button } from '@heroui/react';
-import { RotateCwIcon } from 'lucide-react';
+import { CircleAlertIcon, RotateCwIcon } from 'lucide-react';
 import { useTranslations } from '../../i18n';
-import { StatusAlert } from '../StatusAlert';
 import type { DataTableErrorState } from './types';
 import en from './en.json';
 import de from './de.json';
@@ -17,10 +16,14 @@ export interface DataTableLoadErrorProps {
 export function DataTableLoadError({ error, 'data-cy': dataCy }: Readonly<DataTableLoadErrorProps>) {
   const { t } = useTranslations({ en, de });
   return (
-    <div className="flex flex-col items-center gap-3 py-4" data-cy={dataCy && `${dataCy}-load-error`}>
-      <StatusAlert status="danger" role="alert" title={error.title ?? t('loadError.title')}>
-        {error.description}
-      </StatusAlert>
+    <div className="flex flex-col items-center gap-2 px-4 py-6 text-center" data-cy={dataCy && `${dataCy}-load-error`}>
+      <div role="alert" className="flex flex-col items-center gap-2">
+        <CircleAlertIcon size={36} className="text-danger" />
+        <div>
+          <p className="text-sm font-medium">{error.title ?? t('loadError.title')}</p>
+          {error.description && <p className="text-sm text-default-500">{error.description}</p>}
+        </div>
+      </div>
       {error.onRetry && (
         <Button
           size="sm"
