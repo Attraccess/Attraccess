@@ -25,6 +25,7 @@
       "namePlaceholder": "Gerätename",
       "autoLogoff": "Automatische Abmeldung (Sekunden)",
       "autoLogoffHint": "Meldet eine Person am Sperrbildschirm dieses PCs ab, wenn ihn so lange niemand bedient. {{min}} bis {{max}} Sekunden; gilt, sobald der Sperrbildschirm das nächste Mal geladen wird.",
+      "autoLogoffError": "Geben Sie eine ganze Zahl von {{min}} bis {{max}} ein.",
       "save": "Speichern",
       "cancel": "Abbrechen",
       "success": "Gerät gespeichert",

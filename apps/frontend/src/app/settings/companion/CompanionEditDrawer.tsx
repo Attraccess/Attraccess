@@ -4,6 +4,7 @@ import {
   DrawerFooter,
   DrawerHeader,
   DrawerHeading,
+  FieldError,
   Input,
   Label,
   NumberField,
@@ -58,8 +59,8 @@ export function CompanionEditDrawer({ device, onClose }: CompanionEditDrawerProp
     },
   });
 
-  const isValid =
-    !!name.trim() && Number.isInteger(autoLogoffSeconds) && autoLogoffSeconds >= min && autoLogoffSeconds <= max;
+  const isTimeValid = Number.isInteger(autoLogoffSeconds) && autoLogoffSeconds >= min && autoLogoffSeconds <= max;
+  const isValid = !!name.trim() && isTimeValid;
 
   const handleSave = () => {
     if (!device || !isValid) return;
@@ -96,7 +97,10 @@ export function CompanionEditDrawer({ device, onClose }: CompanionEditDrawerProp
           onChange={setAutoLogoffSeconds}
           minValue={min}
           maxValue={max}
-          formatOptions={{ maximumFractionDigits: 0 }}
+          // Say that a time is out of range instead of silently saving the nearest allowed one.
+          commitBehavior="validate"
+          isInvalid={!isTimeValid}
+          formatOptions={{ maximumFractionDigits: 0, useGrouping: false }}
           isRequired
         >
           <Label>{t('devices.edit.autoLogoff')}</Label>
@@ -104,6 +108,7 @@ export function CompanionEditDrawer({ device, onClose }: CompanionEditDrawerProp
             <NumberFieldInput />
           </NumberFieldGroup>
           <Description>{t('devices.edit.autoLogoffHint', { min, max })}</Description>
+          <FieldError>{t('devices.edit.autoLogoffError', { min, max })}</FieldError>
         </NumberField>
       </DrawerBody>
       <DrawerFooter>

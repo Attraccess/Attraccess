@@ -25,6 +25,7 @@
       "namePlaceholder": "Device name",
       "autoLogoff": "Automatic sign-out (seconds)",
       "autoLogoffHint": "Signs a person out at the lock screen of this PC when nobody uses it for this long. {{min}} to {{max}} seconds; it applies the next time the lock screen loads.",
+      "autoLogoffError": "Enter a whole number from {{min}} to {{max}}.",
       "save": "Save",
       "cancel": "Cancel",
       "success": "Device saved",

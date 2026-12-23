@@ -151,11 +151,13 @@ it('shows live connection/version status, edits name and automatic sign-out and 
   fireEvent.change(input, { target: { value: '  Tool PC  ' } });
   const seconds = screen.getByRole('textbox', { name: 'devices.edit.autoLogoff' });
   expect(seconds).toHaveValue('30');
-  // A value outside 10 to 3600 becomes the nearest allowed one.
+  // A value outside 10 to 3600 is refused with a reason, not silently replaced, also right after typing.
   await userEvent.clear(seconds);
   await userEvent.type(seconds, '5');
-  await userEvent.tab();
-  expect(seconds).toHaveValue('10');
+  await userEvent.click(screen.getByRole('button', { name: 'devices.edit.save' }));
+  expect(seconds).toHaveValue('5');
+  expect(screen.getByText('devices.edit.autoLogoffError')).toBeTruthy();
+  expect(state.rename).not.toHaveBeenCalled();
   await userEvent.clear(seconds);
   await userEvent.type(seconds, '90');
   await userEvent.tab();
