@@ -1,66 +1,54 @@
 # Dokumentation
 
-<!-- llms-description: Wie Sie einer Ressource Dokumentation für die sichere Bedienung hinzufügen, inklusive Dokumentationstypen und Anzeige. -->
+<!-- llms-description: Wie Sie einer Ressource eine Anleitung oder den Link zu einem Handbuch hinterlegen und so schreiben, dass sie auch am Leser gut lesbar ist. -->
 
-Jede Ressource in Attraccess kann mit einer Dokumentation versehen werden, um Benutzern die sichere und korrekte Bedienung zu erleichtern.
+Gedruckte Handbücher verschwinden, und dann wird geraten. Geben Sie jeder Maschine ihre eigene Anleitung: direkt in Attraccess geschrieben oder als Link zu einem vorhandenen Handbuch. Personen finden sie auf der Seite der Maschine unter **Vor dem Start** und am Touch-Leser.
 
-## Dokumentationstypen
+![Der Editor für die Dokumentation mit dem Typ und dem Text der Anleitung](../../_media/app/de/resources-documentation.webp)
 
-Es gibt zwei Möglichkeiten, eine Dokumentation zu einer Ressource hinzuzufügen:
+## Dokumentation hinzufügen oder ändern
 
-| Typ          | Beschreibung                                                                                                                                        |
-| ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Markdown** | Dokumentation direkt in Attraccess mit dem integrierten Markdown-Editor schreiben. Unterstützt Überschriften, Listen, Bilder und formatierten Text. |
-| **URL**      | Link zu einer externen Dokumentationsquelle (z.B. Herstellerhandbuch, Wiki-Seite oder geteiltes Dokument).                                          |
+Sie benötigen die Berechtigung **Ressourcen bearbeiten**.
 
-## Dokumentation hinzufuegen
+1. Öffnen Sie die Ressource.
+2. Wählen Sie in der Kachel **Einstellungen** den Eintrag **Dokumentation**.
+3. Wählen Sie den Typ:
+   - **Markdown**, wenn Sie den Text hier schreiben möchten
+   - **URL**, wenn Sie auf eine Seite oder ein PDF verweisen möchten
+4. Geben Sie den Text oder die Adresse ein. **Vorschau** zeigt, wie Ihr Text aussehen wird.
+5. Klicken Sie auf **Speichern**.
 
-Sie benötigen die Berechtigung **Ressourcen verwalten**, um Dokumentationen hinzuzufügen oder zu bearbeiten.
+## Text schreiben
 
-1. Öffnen Sie die [Detailseite](resources/resource-details.md) der Ressource
-2. Klicken Sie auf **Dokumentation** in der Aktionsleiste
-3. Wählen Sie den Dokumentationstyp:
+Markdown ist einfacher Text mit ein paar Zeichen für die Gestaltung:
 
-### Markdown-Dokumentation
-
-1. Wählen Sie **Markdown** als Typ
-2. Verwenden Sie den integrierten Editor, um Ihre Dokumentation zu schreiben
-3. Klicken Sie auf **Speichern**
-
-<!-- TODO: Screenshot des Markdown-Editors einfügen -->
+| Sie schreiben                                   | Sie erhalten               |
+| ----------------------------------------------- | -------------------------- |
+| `# Sicherheit`                                  | Eine Überschrift           |
+| `**niemals**`                                   | **niemals** in Fettschrift |
+| `- Schutzbrille tragen`                         | Einen Punkt in einer Liste |
+| `[Handbuch](https://example.com/handbuch)`      | Einen Link                 |
+| `![Roter Knopf](https://example.com/knopf.jpg)` | Ein Bild mit Beschreibung  |
 
 > [!TIP]
-> Der Markdown-Editor unterstützt gängige Formatierungen wie Überschriften, fetten Text, Listen, Links und Bilder. Sie können damit Bedienungsanleitungen, Sicherheitshinweise oder Wartungsanleitungen erstellen.
+> Beginnen Sie mit den Sicherheitshinweisen. Personen ohne Einweisung können sie über **Zuerst die Sicherheitsregeln lesen** öffnen.
 
-### URL-Dokumentation
+## Auf ein Handbuch verweisen
 
-1. Wählen Sie **URL** als Typ
-2. Geben Sie die vollständige URL zur externen Dokumentation ein. Sie muss mit `http://` oder `https://` beginnen; interne Adressen wie `http://wiki/manual` funktionieren ebenfalls. Läuft Attraccess selbst über HTTPS, verwenden Sie eine `https://`-Adresse: Browser zeigen `http://`-Seiten innerhalb einer HTTPS-Seite nicht an
-3. Klicken Sie auf **Speichern**
+- Die Adresse muss mit `https://` oder `http://` beginnen. Wenn Sie Attraccess mit `https://` öffnen, verwenden Sie auch hier eine `https://`-Adresse. Browser zeigen `http://`-Seiten darin nicht an.
+- Achten Sie darauf, dass alle, die die Seite brauchen, sie öffnen können.
 
-<!-- TODO: Screenshot des URL-Dokumentationsformulars einfügen -->
+## Am Touch-Leser
 
-> [!NOTE]
-> Bei URL-Dokumentation werden Benutzer auf den externen Link weitergeleitet, wenn sie die Dokumentation der Ressource aufrufen. Stellen Sie sicher, dass die URL für alle Benutzer zugänglich ist, die sie benötigen.
+Personen können den Text auch [an einem Attractap-Touch-Leser lesen](attractap/using-the-reader.md#die-anleitung-lesen). So klappt es am besten:
 
-## Dokumentation anzeigen
-
-Jeder Benutzer kann die Dokumentation einer Ressource einsehen, indem er die [Detailseite](resources/resource-details.md) öffnet und in der Aktionsleiste auf **Dokumentation** klickt.
-
-### An einem Attractap-Touch-Leser
-
-Touch-Leser mit Firmware 2.22.0 oder neuer bieten die Dokumentation in den Details einer Ressource an, siehe [Die Anleitung lesen](attractap/using-the-reader.md#die-anleitung-lesen). Damit ein Markdown-Text auf dem kleinen Bildschirm gut lesbar ist:
-
-- **Überschriften** werden zu Kapiteln. Beginnen Sie mit den Sicherheitshinweisen.
-- **Bilder** (JPEG, PNG, WebP) lädt und verkleinert Ihr Server, je Bild bis 8 MB und 40 Megapixel. Er lädt sie nur von öffentlichen Internetadressen; ein Bild aus Ihrem internen Netz, ein SVG oder eine Animation erscheint als Beschreibung. Schreiben Sie deshalb immer eine.
-- **Tabellen** mit bis zu vier Spalten bleiben Tabellen, breitere werden zeilenweise gezeigt.
-- Etwa **60 KB** Text werden gezeigt. Den Rest bietet der Leser auf dem Handy an.
-- **URL**-Dokumentation wird als QR-Code angeboten; Webseiten und PDFs zeigt der Leser nicht.
-
-Die QR-Codes brauchen die **Anwendungs-URL** aus den [Einstellungen](settings/overview.md).
+- **Überschriften** werden zu Kapiteln.
+- **Bilder** müssen als JPEG, PNG oder WebP mit höchstens 8 MB vorliegen und im öffentlichen Internet erreichbar sein. Von allen anderen zeigt der Leser nur die Beschreibung. Schreiben Sie deshalb immer eine.
+- **Tabellen** sollten höchstens vier Spalten haben.
+- Der Leser zeigt etwa 60 KB Text. Den Rest bietet er auf dem Smartphone an.
+- Eine **URL** erscheint als QR-Code für das Smartphone. Dafür muss die **Anwendungs-URL** in den [Einstellungen](settings/overview.md) stimmen.
 
 ## Siehe auch
 
-- [Detailseite](resources/resource-details.md)
-- [Ressourcen erstellen](resources/creating-resources.md)
+- [Die Seite einer Ressource](resources/resource-details.md)
 - [Einweisungen](resources/introductions.md)

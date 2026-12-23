@@ -1,5 +1,5 @@
 import { emptyResponsesAsNull } from './empty-response';
-import type { Client } from './lib/requests/client/index.js';
+import type { Client } from './lib/requests/runtime.gen.js';
 
 type ResponseInterceptor = (response: Response) => Promise<Response>;
 

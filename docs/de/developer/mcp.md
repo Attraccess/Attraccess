@@ -2,15 +2,41 @@
 
 <!-- llms-description: Erklärt, wie MCP-Clients per API-Token oder OAuth verbunden werden, wie Berechtigungen die Tools bestimmen und wie Sie eine App widerrufen. -->
 
-Attraccess stellt seine REST-API als [Model-Context-Protocol](https://modelcontextprotocol.io/)-Server (MCP) bereit. KI-Clients wie Claude Code, MCP Inspector oder eigene Agenten können damit nach denselben Regeln wie jeder andere Zugriff Daten lesen und ändern.
+Verbinden Sie einen KI-Assistenten wie Claude Code mit Attraccess und stellen Sie ihm Fragen wie „Welche Maschinen sind frei?“ oder Aufgaben wie „Setze den Lasercutter in Wartung“. Der Assistent arbeitet unter Ihrem Namen und kann nie mehr, als Sie selbst dürfen.
 
-- **Endpunkt:** `https://<ihre-attraccess-adresse>/api/mcp` (Streamable HTTP, nur Tools). Angemeldete Nutzer finden die genaue URL mit Kopier-Button und den dort möglichen Anmeldewegen unter Konto → Erweitert → KI-Clients (MCP).
+Die Verbindung nutzt das [Model Context Protocol](https://modelcontextprotocol.io/) (MCP), eine gemeinsame Sprache zwischen KI-Assistenten und anderen Programmen.
+
+```mermaid
+sequenceDiagram
+  accTitle: Ein KI-Assistent beantwortet eine Frage mit Daten aus Attraccess
+  participant Y as Sie
+  participant K as KI-Assistent
+  participant A as Attraccess
+  Y->>K: Welche Maschinen sind frei?
+  K->>A: ruft das Tool getAllResources auf
+  A->>A: prüft Ihre Berechtigungen
+  A-->>K: die Maschinen, die Sie sehen dürfen
+  K-->>Y: Der 3D-Drucker und die Bandsäge
+```
+
+Es gibt zwei Wege:
+
+| Weg                                         | Wählen Sie ihn, wenn                                                                        | Voraussetzung                                      |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| [OAuth](#mit-oauth-verbinden)               | der Assistent eine Anmeldung anbietet. Sie stimmen im Browser zu und müssen nichts kopieren | eine `https`-Adresse (oder localhost)              |
+| [API-Token](#mit-einem-api-token-verbinden) | der Assistent oder Ihr eigener Agent nur ein festes Token senden kann                       | die Berechtigung `users.api-tokens.manage`, Valkey |
+
+Die Adresse Ihrer Instanz finden Sie mit Kopierschaltfläche und den dort möglichen Anmeldewegen unter **Konto → Erweitert → KI-Clients (MCP)**.
+
+Gut zu wissen:
+
+- **Endpunkt:** `https://<ihre-attraccess-adresse>/api/mcp` (Streamable HTTP, nur Tools).
 - **Tools:** ein Tool pro REST-Operation. Der Tool-Name ist die Operation-ID aus dem OpenAPI-Dokument (zum Beispiel `getAllResources`). Die Tools werden aus der laufenden API erzeugt und passen deshalb immer zu ihr. Ein Client sieht nur die Tools, die seine Berechtigungen erlauben: Ein Tool, das er nicht nutzen könnte, erscheint nicht in der Liste, und sein Aufruf schlägt fehl wie der Aufruf eines unbekannten Tools.
 - **Jeder Aufruf ist ein REST-Aufruf.** Validierung, Berechtigungsprüfung, Audit-Log-Einträge und Fehlermeldungen entsprechen genau dem REST-Endpunkt. Ein REST-Fehler (400, 403, 404, ...) kommt als Tool-Fehler mit HTTP-Status und Meldung zurück.
 
 ## Mit einem API-Token verbinden
 
-1. Erstellen Sie unter **Konto → Erweitert → API-Tokens** einen Token (dafür brauchen Sie die Berechtigung `users.api-tokens.manage`) und geben Sie ihm nur die Berechtigungen, die der Client braucht ([API-Referenz](developer/api-reference.md)).
+1. Erstellen Sie unter **Konto → Erweitert → API-Tokens** einen Token (dafür brauchen Sie die Berechtigung `users.api-tokens.manage`) und geben Sie ihm nur die Berechtigungen, die der Client braucht ([API-Referenz](developer/api-reference.md#authentifizierung)).
 2. Senden Sie ihn als `Authorization: Bearer <token>`.
 
 ```bash
@@ -43,6 +69,24 @@ Ein Client kann die benötigten Berechtigungen als durch Leerzeichen getrennten 
 Ein OAuth-Zugriffstoken funktioniert nur unter `/api/mcp`. REST-Endpunkte lehnen ihn ab.
 
 Pro IP-Adresse (bei IPv6 pro /64-Netz) erlauben die Endpunkte 600 Anfragen pro Minute unter `/api/mcp` (jede Nachricht eines JSON-RPC-Batches zählt), 60 pro Minute an den Discovery-, Autorisierungs-, Token- und Zustimmungsendpunkten und 20 Registrierungen pro Stunde. Mit einem API-Token zählt jeder Tool-Aufruf einmal gegen das eigene REST-Anfragelimit des Tokens, ebenso jede MCP-Anfrage ohne Tool-Aufruf.
+
+```mermaid
+sequenceDiagram
+  accTitle: Wie eine App per OAuth Zugriff bekommt
+  participant C as KI-App
+  participant A as Attraccess
+  participant Y as Sie
+  C->>A: Aufruf ohne Zugangsdaten
+  A-->>C: 401 mit der Adresse für die Anmeldung
+  C->>A: registriert sich selbst
+  C->>Y: öffnet die Zustimmungsseite im Browser
+  Y->>A: meldet sich an, wählt Berechtigungen, Erlauben
+  A-->>C: einmaliger Code
+  C->>A: tauscht den Code ein
+  A-->>C: Zugriffstoken und Refresh-Token
+```
+
+Gilt die [Netzwerkbeschränkung](settings/security.md#netzwerkbeschränkung) für eine Aktion, wird ein Tool-Aufruf von außerhalb Ihrer Netzwerke wie jede andere Anfrage mit `403` abgelehnt.
 
 ### Verbundene Apps
 

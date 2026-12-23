@@ -1,7 +1,13 @@
 import { Chip } from '@heroui/react';
 import { PencilIcon } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { DataTable, DataTableColumn, TableRowActions, useTranslations } from '@attraccess/plugins-frontend-ui';
+import {
+  DataTable,
+  DataTableColumn,
+  TableRowActions,
+  useTranslations,
+  type DataTableQueryState,
+} from '@attraccess/plugins-frontend-ui';
 import { PasswordPolicyDto, PasswordPolicyOverrideDto, PasswordPolicyRole } from '@attraccess/react-query-client';
 import { SettingsRow } from '../../../components/SettingsRow';
 import { POLICY_FIELD_KEYS } from '../policy-fields';
@@ -17,19 +23,20 @@ interface OverrideRow {
   count: number;
 }
 
-interface PasswordPolicyOverridesProps {
+interface PasswordPolicyOverridesProps extends DataTableQueryState {
   /** The stored global policy; the section loads it. */
   policy: PasswordPolicyDto;
-  /** The stored per-role overrides; the section loads them. */
-  overrides: PasswordPolicyOverrideDto[];
+  /** The stored per-role overrides; the section loads them. `undefined` while loading or after a failed load; outdated while `error` is set. */
+  overrides: PasswordPolicyOverrideDto[] | undefined;
 }
 
-export function PasswordPolicyOverrides({ policy, overrides }: PasswordPolicyOverridesProps) {
+export function PasswordPolicyOverrides({ policy, overrides, isLoading, error }: PasswordPolicyOverridesProps) {
   const { t } = useTranslations({ en, de });
   const [editingRole, setEditingRole] = useState<PasswordPolicyRole | null>(null);
-  const overridesByRole = useMemo(() => new Map(overrides.map((row) => [row.role, row])), [overrides]);
+  const overridesByRole = useMemo(() => new Map((overrides ?? []).map((row) => [row.role, row])), [overrides]);
 
-  const rows: OverrideRow[] = OVERRIDE_ROLES.map((role) => {
+  // No role rows on unknown data: they would read as "inherits" and open the editor without the stored override.
+  const rows: OverrideRow[] = (overrides && !error ? OVERRIDE_ROLES : []).map((role) => {
     const row = overridesByRole.get(role);
     const count = row ? POLICY_FIELD_KEYS.filter((key) => row[key as keyof typeof row] !== null).length : 0;
     return { role, count };
@@ -74,11 +81,13 @@ export function PasswordPolicyOverrides({ policy, overrides }: PasswordPolicyOve
     <>
       <SettingsRow stacked label={t('overrides.title')} hint={t('overrides.subtitle')}>
         {/* One row per overridable role, in role order. */}
-        <div data-testid="policy-overrides-table">
+        <div className="w-full" data-testid="policy-overrides-table">
           <DataTable<OverrideRow>
             aria-label={t('overrides.title')}
             columns={columns}
             rows={rows}
+            isLoading={isLoading}
+            error={error}
             getRowId={(row) => row.role}
             rowProps={(row) => ({
               'data-testid': `policy-override-row-${row.role}`,

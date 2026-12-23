@@ -1,57 +1,56 @@
 # Team Management
 
-<!-- llms-description: Invite members to a project, accept invitations, manage team roles and remove members. -->
+<!-- llms-description: Invite people to a project, accept or decline an invitation, and remove members. -->
 
-Projects support team-based collaboration. You can invite members, manage roles, and coordinate who works on your project.
+Invite others so that you all see the project and can link your sessions to it. Only the owner of a project manages its team.
 
-## Inviting Members
+```mermaid
+sequenceDiagram
+  accTitle: From invitation to member
+  participant O as Owner
+  participant A as Attraccess
+  participant P as Invited person
+  O->>A: Sends an invitation
+  A->>P: Notification and email
+  P->>A: Accepts on the Projects page
+  A->>P: Sees the project
+```
 
-1. Open your project from the **Projects** page
-2. Go to the **Team** tab
-3. Click **Invite Member**
-4. Enter the email address of the person you want to invite
-5. Click **Send Invitation**
+## Inviting Somebody
 
-<!-- TODO: Screenshot of the invite member dialog -->
+1. Open your project and click **Team members**.
+2. Click **Invite member**.
+3. Search for the person under **User**. They need an account in Attraccess.
+4. Click **Send invitation**.
 
-The invited person will receive an email with a link to accept the invitation.
+![The Invite member dialog with the fields User and Role](../../_media/app/en/projects-invite.webp)
+
+Until the person answers, the invitation is listed under **Pending invitations**. You can **Resend** it or use **Cancel invitation**.
+
+![The team page of a project with a pending invitation and the members](../../_media/app/en/projects-team.webp)
 
 > [!NOTE]
-> The invited user must have an Attraccess account. If they do not have one yet, they need to register first before they can accept the invitation.
+> If no emails arrive, check the [email settings](setup/smtp-email.md). The invitation also works without the email. You can send 20 invitations per hour, and one person can receive 5 per hour.
 
 ## Accepting an Invitation
 
-When you receive a project invitation:
+1. Open **Projects** in the sidebar.
+2. Under **Project invitations**, click **Accept** or **Decline**.
 
-1. Open the invitation email
-2. Click the **Accept Invitation** link
-3. You will be redirected to Attraccess and added to the project
+![The Projects page with an invitation and the buttons Accept and Decline](../../_media/app/en/projects-invitation.webp)
 
-> [!TIP]
-> Check your spam folder if you do not see the invitation email. Ask your administrator to verify the [SMTP settings](setup/smtp-email.md) if emails are not being delivered.
+## What Members Can Do
 
-## Managing Team Roles
+Every member has the role **Viewer**: they see the project, its figures and its sessions, and can link their own sessions to it. Changing, archiving and deleting the project, and managing the team, is up to the owner.
 
-Project owners can manage team member roles:
+## Removing a Member
 
-1. Open the project from the **Projects** page
-2. Go to the **Team** tab
-3. Click on a team member to view or change their role
+1. Open the project and click **Team members**.
+2. Click **Remove** next to the person and confirm.
 
-<!-- TODO: Screenshot of team member list with roles -->
-
-## Removing Members
-
-1. Open the project and go to the **Team** tab
-2. Click the remove icon next to the member you want to remove
-3. Confirm the removal
-
-> [!NOTE]
-> Removing a member from a project does not delete their usage history. Past sessions linked to the project remain in the records.
+The person no longer sees the project. Their sessions stay in it.
 
 ## See Also
 
-- [Projects Overview](projects/overview.md) -- What projects are and how they work
-- [Creating Projects](projects/creating-projects.md) -- How to create a project
-- [Email / SMTP](setup/smtp-email.md) -- Email configuration for invitations
-- [User Management](user-management/overview.md) -- Managing user accounts
+- [Projects](projects/overview.md)
+- [Creating projects](projects/creating-projects.md)

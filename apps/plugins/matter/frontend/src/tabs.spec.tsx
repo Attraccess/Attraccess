@@ -169,7 +169,7 @@ describe('Health', () => {
     expect(screen.getByTestId('matter-health-storage')).toHaveAttribute('data-level', 'ok');
     expect(screen.getByTestId('matter-health-compatibility')).toHaveAttribute('data-level', 'ok');
     expect(screen.getByTestId('matter-health-versions')).toHaveTextContent(
-      'Sidecar 0.4.0-alpha.0, matter.js 0.18.0, wire version 1.',
+      'Sidecar 0.4.0-alpha.0, matter.js 0.18.2, wire version 1.',
     );
     expect(screen.queryByTestId('matter-health-connection-fix')).not.toBeInTheDocument();
   });

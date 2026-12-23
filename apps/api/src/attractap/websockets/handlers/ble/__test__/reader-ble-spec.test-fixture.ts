@@ -1,6 +1,6 @@
 import type { PluginBleContext } from '@attraccess/plugins-backend-sdk';
 import type { LoggerService } from '@nestjs/common';
-import { Registry } from 'prom-client';
+import { Registry } from '@prometheus-io/client';
 import { createPluginBleMetrics, type PluginBleMetrics } from '../../../../../metrics/definitions/plugin-ble.metrics';
 import {
   createHostBleHarness,

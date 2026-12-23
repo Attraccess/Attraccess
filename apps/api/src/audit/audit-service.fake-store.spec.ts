@@ -1,6 +1,6 @@
 import type { AuditEntry, AuditEntryDraft } from '@attraccess/application-models';
 import { Logger, ServiceUnavailableException } from '@nestjs/common';
-import { Registry } from 'prom-client';
+import { Registry } from '@prometheus-io/client';
 import { createAuditMetrics } from '../metrics/definitions/audit.metrics';
 import type { SettingsStoreService } from '../settings/settings-store.service';
 import {
@@ -83,7 +83,10 @@ const dropped = async (metrics: ReturnType<typeof setup>['metrics']) =>
   Object.fromEntries(
     (await metrics.recordsDropped.get()).values
       .filter(({ value }) => value > 0)
-      .map(({ labels, value }) => [`${labels.domain}:${labels.reason}`, value]),
+      .map(({ labels, value }) => {
+        const { domain, reason } = labels as Record<'domain' | 'reason', string>;
+        return [`${domain}:${reason}`, value];
+      }),
   );
 
 describe('AuditService on a fake audit store', () => {

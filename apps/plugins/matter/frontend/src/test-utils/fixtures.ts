@@ -16,7 +16,7 @@ export const SUPPORTED = {
   attraccess: '^2.0.0',
   plugin: '0.4.0-alpha.0',
   sidecar: '0.4.0-alpha.0',
-  matterJs: '0.18.0',
+  matterJs: '0.18.2',
 };
 
 export const status = (overrides: Partial<ConnectionStatus> = {}): ConnectionStatus => ({
@@ -26,7 +26,7 @@ export const status = (overrides: Partial<ConnectionStatus> = {}): ConnectionSta
   since: '2026-11-06T10:00:00.000Z',
   lastError: null,
   nextRetryAt: null,
-  sidecar: { sidecar: '0.4.0-alpha.0', matterJs: '0.18.0', wireVersion: 1, build: { version: '0.4.0-alpha.0' } },
+  sidecar: { sidecar: '0.4.0-alpha.0', matterJs: '0.18.2', wireVersion: 1, build: { version: '0.4.0-alpha.0' } },
   wireVersion: 1,
   capabilities: {
     capabilities: [

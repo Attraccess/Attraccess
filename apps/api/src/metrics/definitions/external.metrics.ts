@@ -1,6 +1,6 @@
 // Prometheus metric definitions for outbound external call instrumentation
 // FEATURE: Metrics — external call duration and error counters per target+operation
-import { Counter, Histogram, Registry } from 'prom-client';
+import { Counter, Histogram, Registry } from '@prometheus-io/client';
 
 export interface ExternalMetrics {
   callDuration: Histogram<'target' | 'operation' | 'status'>;

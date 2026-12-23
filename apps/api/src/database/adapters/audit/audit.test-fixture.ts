@@ -10,7 +10,7 @@ import type { DataSource } from 'typeorm';
 import { closeTestDataSource, createTestDataSource } from '../../../test-utils/test-database';
 import { registerPluginAuditDomains, resetPluginAuditRegistry } from '../../../plugin-system/audit/audit-registry';
 import { SettingsStoreService } from '../../../settings/settings-store.service';
-import { Registry } from 'prom-client';
+import { Registry } from '@prometheus-io/client';
 import { AuditMetrics, createAuditMetrics } from '../../../metrics/definitions/audit.metrics';
 import { AuditService } from '../../../audit/audit.service';
 import { createPostgresAuditService } from './postgres-audit-service.test-fixture';
@@ -24,7 +24,12 @@ export const createTestAuditMetrics = (): AuditMetrics => createAuditMetrics(new
 export async function droppedRecords(metrics: AuditMetrics): Promise<Record<string, number>> {
   const { values } = await metrics.recordsDropped.get();
   return Object.fromEntries(
-    values.filter(({ value }) => value > 0).map(({ labels, value }) => [`${labels.domain}:${labels.reason}`, value]),
+    values
+      .filter(({ value }) => value > 0)
+      .map(({ labels, value }) => {
+        const { domain, reason } = labels as Record<'domain' | 'reason', string>;
+        return [`${domain}:${reason}`, value];
+      }),
   );
 }
 

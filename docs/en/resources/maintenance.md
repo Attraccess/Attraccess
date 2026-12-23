@@ -1,148 +1,117 @@
 # Maintenance
 
-<!-- llms-description: Track resource maintenance with manual records and automated maintenance schedules, including the required permissions. -->
+<!-- llms-description: Block a machine for maintenance, let people report problems, and set up schedules that start a maintenance by usage hours, sessions or time. -->
 
-Attraccess helps you keep track of maintenance for your resources. You can create manual maintenance records and set up automated maintenance schedules that trigger based on usage or time.
+Keep track of what needs care: block a machine at once, plan work ahead, let people report problems, and let Attraccess remind you by itself.
+
+![The Maintenance tab: the numbers at a glance, an open request with the buttons Start maintenance and Dismiss, and the upcoming maintenance](../../_media/app/en/resources-maintenance.webp)
+
+> [!NOTE]
+> Everything on this page needs the **maintenance** module in your license.
+
+While a maintenance is active, nobody can start a session, except the people who may manage maintenance. They can still use the machine to repair and test it. A session that is already running continues.
 
 ## Permissions
 
-You can manage the maintenance of a resource if you have the **Manage Resource Maintenance** permission (`resources.maintenance.manage`), or if you are an [introducer or maintainer](resources/introductions.md) of the resource or of one of its groups.
+You can manage the maintenance of a resource if you are its [introducer or maintainer](resources/introductions.md#roles), directly or through a group, or if you have the **Manage Resource Maintenance** permission.
 
-## Manual Maintenance
+## Blocking a Machine Right Now
 
-Manual maintenance records track individual maintenance tasks performed on a resource.
+1. Open the resource.
+2. Click **Instant maintenance**.
+3. Enter a reason if you like. Everybody can read it, also at the reader.
+4. Click **Start now**.
 
-### Creating a Maintenance Record
+![The Instant maintenance dialog with a reason](../../_media/app/en/resources-instant-maintenance.webp)
 
-1. Open the [detail page](resources/resource-details.md) of the resource
-2. Open the **Maintenance** tab
-3. Click **New Maintenance**
-4. Fill in the details:
+When the work is done, open the **Maintenance** tab and click **Mark as done**. Only then can others use the machine again. You can also [do both at a Touch reader](attractap/using-the-reader.md#maintenance-at-the-reader).
 
-| Field            | Required | Description                                                     |
-| ---------------- | -------- | --------------------------------------------------------------- |
-| **Reason**       | Yes      | What maintenance is being performed                             |
-| **Start Time**   | Yes      | When maintenance begins                                         |
-| **Expected end** | No       | When you expect to be done. Shown to users for information only |
+## Planning a Maintenance
 
-5. Click **Save**
+1. Open the **Maintenance** tab of the resource.
+2. Click **New maintenance**.
+3. Choose the **Start time**. If you know how long it takes, turn on **Expected end known?** and enter the **Expected end**.
+4. Enter a reason if you like and click **Save**.
 
-A maintenance blocks the resource from its start until someone completes it, whatever the expected end says. When the expected end passes, the maintenance stays active and is marked **Overdue**. A maintenance with a start time in the future is listed as upcoming and does not block the resource until it starts.
+The machine is blocked from the start time on. The expected end is only information for others: the machine stays blocked until somebody clicks **Mark as done**, and is marked **Overdue** in the meantime.
 
-> [!NOTE]
-> This also applies to the API: an `endTime` sent when creating a maintenance is only the expected end. To record maintenance that already happened, create it and then finish it.
+## Maintenance Requests
 
-<!-- TODO: Screenshot of creating a maintenance record -->
+Everybody who notices a problem can report it. You then decide what to do.
 
-### Completing a Maintenance Record
+```mermaid
+flowchart TD
+  accTitle: What happens to a reported problem
+  A[Somebody reports a problem] --> B[Introducers and maintainers are notified]
+  B --> C{Your decision}
+  C -->|Start maintenance| D[Machine is blocked]
+  C -->|Dismiss| E[Machine stays in use]
+  D -->|Mark as done| F[Machine is free again]
+```
 
-1. Open the resource detail page
-2. Find the open maintenance record on the **Maintenance** tab
-3. Click **Mark as done**
-4. The completion time and completing user are recorded automatically. The end time becomes the completion time, replacing the expected end
+- **To report:** click **Report a problem** on the page of the resource, describe **What's wrong?** and click **Send request**. This also works [at a Touch reader](attractap/using-the-reader.md#report-a-problem).
+- **To decide:** open the **Maintenance** tab, then click **Start maintenance** or **Dismiss**.
 
-On an Attractap Touch reader, you can [start and finish a maintenance](attractap/using-the-reader.md#maintenance-at-the-reader) directly at the machine.
-
-You can complete an active maintenance before or after its expected end. A maintenance that has not started yet cannot be completed.
-
-### Maintenance Record Details
-
-Each maintenance record contains:
-
-| Field                  | Description                                                                           |
-| ---------------------- | ------------------------------------------------------------------------------------- |
-| **Start Time**         | When maintenance started                                                              |
-| **End / expected end** | The expected end while the maintenance is open; when it was completed once it is done |
-| **Completed At**       | When the maintenance was marked as done                                               |
-| **Reason**             | Description of the maintenance work                                                   |
-| **Created By**         | User who created the record                                                           |
-| **Completed By**       | User who marked it as complete                                                        |
-
-## Maintenance requests
+![The Request maintenance dialog with a short description of the problem](../../_media/app/en/resources-report-problem.webp)
 
 > [!NOTE]
-> Maintenance requests need the **maintenance** license module.
-
-Anyone who notices a problem can ask for maintenance. A request notifies the people who can manage the resource's maintenance, who then turn it into a maintenance or dismiss it. People who can manage the maintenance themselves are not offered to file one.
-
-- **In the web app:** open the resource's detail page, click **Report a problem**, describe what is wrong (at least 3 characters) and send the request. The web app does not show this button while a maintenance is active.
-- **On an Attractap Touch reader:** sign in with your card, open the resource and tap [Report a problem](attractap/using-the-reader.md#report-a-problem).
-
-People who may manage the maintenance handle these requests in the web app or [at the Touch reader](attractap/using-the-reader.md#manage-a-machine). The reason of a maintenance is visible to everybody at the reader, also without signing in; that includes the text of a request you turn into a maintenance.
+> If you start a maintenance from a request, the text of the request becomes its reason. Everybody can read it.
 
 ### “Is the machine OK?” when a session ends
 
-Before you end **your own** session, Attraccess asks **Is the machine OK?**:
+When people end their own session, Attraccess asks **Is the machine OK?** With **Needs maintenance** they describe the problem, and it reaches you as a request as soon as the session has ended.
 
-- **Machine is OK** ends the session as usual.
-- **Needs maintenance** asks **What's wrong?** (at least 3 characters). After **Continue**, the session ends and your maintenance request is filed.
-- **Cancel** keeps the session running.
+![The question Is the machine OK with the answers Machine is OK and Needs maintenance](../../_media/app/en/resources-machine-ok.webp)
 
-The question comes before any end-of-use forms (and after the notes, if you chose **End with Notes**). The request is filed only once the session has ended: if you cancel a form, or ending fails, nothing is sent. If the session ends but the request cannot be sent, you get a warning; use **Report a problem** instead.
+- The question comes in the web app and on Attractap Touch readers. It does not come when a session ends by itself, through **End all**, a QR code or a flow.
+- People who manage the maintenance of the machine are not asked.
+- To turn it off, open **Settings** → **Resource type and behavior** and switch off **Ask 'Machine OK?' when a session ends**.
 
-The web app asks when you end your session with the session controls of a resource (on its detail page, on a pinned resource on the dashboard, or on its kiosk page). Attractap Touch readers ask when you stop your session. It is not asked when you end or take over someone else's session, and not by the active-sessions banner, the **My sessions** dashboard widget, QR code links that stop a session, kiosk sign-out, automatic session ends or flows. The check is part of the user interface only: API clients and readers with older firmware end sessions without it. Attractap Lite readers have no screen and never ask.
+## Maintenance Schedules
 
-The question is **on by default** for every resource. To turn it off for one resource, open its **Settings** → **Resource type and behavior** (with **Machine** selected) and switch off **Ask 'Machine OK?' when a session ends**. The switch is shown only with the maintenance license module.
+With a schedule, nobody has to keep a list of when the next service is due. It counts hours, sessions or days and starts a maintenance by itself when the limit is reached.
 
-## Automated Maintenance Schedules
+```mermaid
+flowchart LR
+  accTitle: When a scheduled maintenance becomes due
+  A[Schedule counts] -->|limit reached| B[Machine is blocked]
+  B -->|Mark as done| C[Count starts at zero]
+  C --> A
+```
 
-Maintenance schedules automatically create maintenance reminders based on usage or time. This helps ensure resources are maintained regularly.
+> [!WARNING]
+> When the limit is reached, the machine is blocked right away. A running session continues, but nobody can start a new one until you click **Mark as done**.
 
 ### Creating a Schedule
 
-1. Open the resource detail page
-2. Open the **Maintenance** tab and find the maintenance schedules
-3. Click **New Schedule**
-4. Select a trigger type and configure it
+1. Open the **Maintenance** tab of the resource.
+2. Click **New schedule**.
+3. Enter a **Name**, for example "Clean the lens".
+4. Choose the **Trigger type** and the limit.
+5. Click **Save**.
 
-<!-- TODO: Screenshot of creating a maintenance schedule -->
+![The form for a new schedule with name, trigger type and limit](../../_media/app/en/resources-maintenance-schedule.webp)
 
-### Trigger Types
+| Trigger type      | Counts                             | Example            |
+| ----------------- | ---------------------------------- | ------------------ |
+| **Usage hours**   | How long the machine has been used | Every 50 hours     |
+| **Usage count**   | How many sessions there have been  | Every 200 sessions |
+| **Time interval** | How much time has passed           | Every 90 days      |
 
-| Trigger Type      | Description                                                                    | Example                              |
-| ----------------- | ------------------------------------------------------------------------------ | ------------------------------------ |
-| **USAGE_HOURS**   | Triggers after the resource has been used for a specified number of hours      | Maintenance every 100 hours of usage |
-| **USAGE_COUNT**   | Triggers after a specified number of usage sessions                            | Maintenance every 500 sessions       |
-| **TIME_INTERVAL** | Triggers after a specified amount of wall clock time (days, hours, or minutes) | Maintenance every 30 days            |
+For **Usage hours** you also choose what counts as use:
 
-### Schedule Settings
+- **Session duration**: the time of all sessions.
+- **Operating duration**: the time the machine was really running, even without a session. A [flow](flows/overview.md) must report when the machine runs.
 
-| Setting            | Description                                                                     |
-| ------------------ | ------------------------------------------------------------------------------- |
-| **Trigger Type**   | One of USAGE_HOURS, USAGE_COUNT, or TIME_INTERVAL                               |
-| **Trigger Value**  | The threshold that triggers maintenance (e.g. 100 hours, 500 sessions, 30 days) |
-| **Duration Basis** | For duration schedules: session duration or machine operating duration          |
-| **Enabled**        | Whether the schedule is currently active                                        |
+A machine can have several schedules, for example every 50 hours and every 6 months. Attraccess checks them every few minutes. The first count starts when the resource was created.
 
-Session duration counts usage sessions. Operating duration counts recorded machine operation, including time without an active user session. Existing schedules keep session duration; session history is never converted into operating history.
+In the menu of a schedule you can **Edit**, **Pause**, **Resume** or **Delete** it. A paused schedule does not block the machine, but keeps counting.
 
-Both bases include live elapsed time from open intervals. Only time after the last maintenance completion counts toward the next cycle: a session or operating interval that crosses that timestamp is split at the timestamp, without rounding. Before the first completion, the baseline is the resource's creation time. The periodic evaluation runs every five minutes, so detecting a crossed threshold can lag by that interval.
+## What Needs Attention
 
-> [!NOTE]
-> Disabling a schedule pauses reminders, not duration accumulation. Re-enabling it includes time since the unchanged maintenance baseline.
-
-### How Automated Schedules Work
-
-1. The schedule monitors the configured trigger (usage hours, session count, or elapsed time)
-2. When the threshold is reached, a maintenance reminder is created
-3. A resource manager completes the maintenance and marks the record as done
-4. The counter resets and the schedule begins tracking toward the next threshold
-
-> [!TIP]
-> You can combine multiple schedules on the same resource. For example, set one schedule for every 100 usage hours and another for every 6 months, whichever comes first.
-
-## Progress and what needs attention
-
-Every enabled schedule shows how far it is, for example **Lens cleaning · 17 of 20 h**, as a progress bar: in the **Maintenance** tile of the resource's [detail page](resources/resource-details.md) and on the **Maintenance** tab. From 85 % the bar turns to the warning colour.
-
-For people who may manage maintenance, **Needs attention** on the detail page lists:
-
-- every open maintenance request, with a button to handle it
-- a maintenance that starts within the next 7 days
-- every schedule that has reached 100 %
+People who manage maintenance see the progress of every schedule on the page of the resource. From 85 % the bar changes its color. **Needs attention** lists open requests, maintenance in the next 7 days and schedules that are due.
 
 ## See Also
 
-- [Detail Page](resources/resource-details.md)
-- [Usage Tracking](resources/usage-tracking.md)
-- [Resources Overview](resources/overview.md)
+- [The page of a resource](resources/resource-details.md)
+- [Health notifications](resources/creating-resources.md#health-notifications): when a device reports a problem

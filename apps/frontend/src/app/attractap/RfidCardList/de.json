@@ -55,5 +55,6 @@
     "enroll": "Registrieren"
   },
   "userCards": "RFID-Karten — {{name}}",
-  "errorFetchCards": "RFID-Karten konnten nicht geladen werden"
+  "errorFetchCards": "RFID-Karten konnten nicht geladen werden",
+  "refreshError": "Die RFID-Karten konnten nicht neu geladen werden. Die Liste ist möglicherweise nicht aktuell."
 }

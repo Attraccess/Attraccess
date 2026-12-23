@@ -40,6 +40,7 @@
     "errors": {
       "loadFailed": "Could not load the connected AI apps",
       "revokeFailed": "Could not revoke the app"
-    }
+    },
+    "refreshError": "The connected AI apps could not be reloaded. The list may be out of date."
   }
 }

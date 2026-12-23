@@ -1,55 +1,61 @@
 # System alerts and notification centre
 
-<!-- llms-description: How Attraccess tells the people who can fix it about persistent SSO, email and MQTT failures, and how the notification centre keeps every notification. -->
+<!-- llms-description: How Attraccess tells the people who can fix it about lasting SSO, email and MQTT failures, and how the notification centre keeps every notification. -->
 
-When something keeps failing in the background, such as the permission re-sync with an identity provider, sending email, or the connection to an MQTT broker, Attraccess raises a **system alert**. The alert goes to the people who can fix the problem, links to the page where they can fix it, and closes on its own once the problem is gone.
+If something keeps failing in the background, such as sending email, Attraccess tells the people who can fix it. A **system alert** links to the page where the problem is fixed, and closes by itself once it is gone.
 
-## Who is told
+![A red banner at the top of the page: Emails cannot be sent, with the button Fix it](../../_media/app/en/settings-system-alert-banner.webp)
 
-An alert reaches every active user (not disabled, not deleted) who holds the permission needed to fix it:
+```mermaid
+flowchart LR
+  accTitle: Life of a system alert
+  fail[Something keeps failing] --> open[Alert: banner, email, push]
+  open --> fix[You click Fix it]
+  fix --> resolved[It works again: Resolved]
+```
 
-| Problem                                                             | Permission               | Link                                         |
-| ------------------------------------------------------------------- | ------------------------ | -------------------------------------------- |
-| OIDC permission re-sync fails                                       | `system.sso.manage`      | The provider's page under **Settings → SSO** |
-| Email cannot be sent (SMTP server unreachable or refuses the login) | `system.settings.manage` | **Settings → Email**                         |
-| An MQTT broker stays unreachable                                    | `resources.update`       | The broker's page under **Devices → MQTT**   |
+## What to do
 
-If nobody holds the permission, all active administrators are told instead. The same rule decides who sees the alert banner.
+1. Click **Fix it** in the banner. You land on the right settings page.
+2. Correct the setting, or repair the server the alert names.
+3. The banner disappears by itself as soon as it works again.
 
-## When an alert opens
+The banner cannot be dismissed. Yellow is a warning, red is critical. With several alerts, it shows the most important one; **Show all** opens the notification centre.
 
-A single failure does not raise an alert. An alert opens when the failure persists:
+## Who is told, and when
 
-- **SSO re-sync**: at least 3 failed re-sync attempts of the provider over at least 10 minutes. A session ended because the provider revoked it is not a failure. A successful re-sync, or deleting the provider, closes the alert.
-- **Email**: 2 failed attempts to reach or use the SMTP server. A recipient the server refuses does not count. A successful send, or saving the SMTP settings, closes the alert.
-- **MQTT**: the broker stays disconnected for 5 minutes. The alert closes when Attraccess reconnects. Deleting the server or disconnecting it on purpose raises nothing. With several API instances, the alert stays open until every instance that saw the failure has reconnected; an instance that stopped running no longer counts.
+A single failure raises no alert. The problem has to last:
+
+| Problem                                              | An alert opens after                        | Goes to everyone with      | It closes when                                   |
+| ---------------------------------------------------- | ------------------------------------------- | -------------------------- | ------------------------------------------------ |
+| Emails cannot be sent                                | 2 failed attempts                           | **Manage System Settings** | an email is sent, or you save the email settings |
+| An MQTT broker cannot be reached                     | 5 minutes without a connection              | **Update Resources**       | Attraccess is connected again                    |
+| Roles from an SSO provider can't be refreshed (OIDC) | 3 failed attempts within 10 minutes or more | **Manage SSO**             | a refresh works, or you delete the provider      |
+
+If nobody has the permission, all administrators are told. Deleting or disconnecting an MQTT server on purpose raises no alert, and neither does a single recipient the mail server refuses.
 
 ## How you are told
 
-When an alert opens, each recipient gets a notification of the **System alerts** category: an email, a push notification and an in-app message, each of which can be turned off under **My account → Notifications**. The email channel is skipped for an email alert, because it could not be delivered anyway.
+You get an email, a push notification and a message in the app. Switch each of them on or off under **My account → Notifications**, in the category **System alerts**. If email itself is broken, there is of course no email.
 
-While the alert stays open, a reminder goes out at most once every 24 hours. It updates the existing entry in the notification centre and marks it unread again instead of adding a new one. When the alert closes, its entries are marked **Resolved**; no further email or push notification is sent.
-
-Alerts and their emails never contain passwords, tokens, URLs from error messages or raw server responses. The error detail is limited to a short code such as `HTTP 401` or `ECONNREFUSED`.
-
-## Alert banner
-
-As long as an alert is open, a banner on every page shows it to the people who can fix it: amber for a warning, red for a critical problem. The banner cannot be dismissed. **Fix it** opens the page where the problem is fixed. With several open alerts, the banner shows the most important one and **Show all** opens the notification centre.
+While the problem lasts, you are reminded once every 24 hours at most.
 
 ## Notification centre
 
-The bell in the sidebar (or in the top bar on phones) opens the notification centre. It keeps every notification Attraccess sent you, whichever channels you turned on, for 90 days. Open system alerts are pinned to the top and show how long and how often the failure occurred. Selecting an entry marks it read and opens its page, if it has one; **Mark all as read** clears the badge.
+The bell in the sidebar (on a phone: at the top) opens the notification centre. It keeps everything Attraccess told you for 90 days, even if you switched off email and push.
 
-## Monitoring
+![The notification centre with an open system alert at the top](../../_media/app/en/settings-system-alert-centre.webp)
 
-Two metrics follow the alerts (see the [Metrics Reference](monitoring/metrics-reference.md)):
+- Open system alerts are at the top and show since when and how often the problem occurred.
+- Click an entry to mark it as read and open its page. **Mark all as read** clears the number on the bell.
 
-- `attraccess_operational_alerts_total{type,event}` counts alerts that were opened, notified (including reminders) and resolved.
-- `attraccess_operational_alerts_open{type}` is the number of open alerts per type.
+## For monitoring
+
+Prometheus can watch the alerts too: `attraccess_operational_alerts_open` is the number of open alerts, `attraccess_operational_alerts_total` counts opened, notified and resolved ones. See the [Metrics Reference](monitoring/metrics-reference.md).
 
 ## See Also
 
 - [My Account](end-user/account.md)
-- [OIDC Setup](user-management/sso-oidc.md)
-- [Email / SMTP Configuration](setup/smtp-email.md)
+- [Email / SMTP](setup/smtp-email.md)
 - [MQTT Server Setup](devices/mqtt/server-setup.md)
+- [OIDC Setup](user-management/sso-oidc.md)

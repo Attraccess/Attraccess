@@ -43,7 +43,7 @@
         "{workspaceRoot}/libs/plugins-backend-sdk/src/**/*",
         "{workspaceRoot}/libs/matter-contract/src/**/*",
         {
-          "externalDependencies": ["typescript"]
+          "externalDependencies": ["typescript", "@typescript/native"]
         }
       ],
       "options": {

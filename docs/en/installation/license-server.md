@@ -1,63 +1,76 @@
 # License server and telemetry
 
-<!-- llms-description: How Attraccess receives, extends and removes licenses from the license server, exactly which data an instance sends and how to opt out. -->
+<!-- llms-description: How licenses reach Attraccess from the license server by themselves, exactly which data your installation sends, and how to switch it off. -->
 
-Attraccess instances can get their licenses online from the Attraccess license server. A new, extended or changed license arrives by itself, and a removed one leaves the instance the next time it connects. The same connection sends a daily telemetry report. Every instance keeps working fully offline.
+Attraccess can fetch its licenses from our license server, so nobody has to copy keys. Over the same connection it sends one report a day with counts, never with names. Both are on from the start, and both [can be switched off](#opting-out).
 
-> [!IMPORTANT]
-> **Upgrading to a version with this feature starts the connection without anyone doing anything.** After the upgrade, the instance registers at `https://license.attraccess.com` in the background and sends one telemetry report per day. To prevent this, set the [environment variables](#opting-out) **before** you update (see [Updating](installation/updating.md#license-server-and-telemetry-after-an-upgrade)).
+```mermaid
+flowchart LR
+  accTitle: What goes between Attraccess and the license server
+  A[Your Attraccess] -->|address, version, daily counts| S[License server]
+  S -->|signed licenses| A
+```
+
+Attraccess never depends on it. If the server cannot be reached, everything keeps working with the licenses you have.
+
+> [!WARNING]
+> An update from a version without this feature starts the connection by itself. To prevent it, [switch it off](#opting-out) **before** you update.
 
 ## How licenses arrive
 
-1. The instance registers at the license server once. It sends its URL and version and gets an **instance ID** and a secret back. **Settings → General → License server** shows the instance ID; the secret is never shown.
-2. The operator of the license server marks the instance as **verified** and assigns a license to it. Only verified instances get licenses.
-3. The server tells the instance that its licenses changed (through a connection the instance opens itself), and the instance fetches a signed list of keys. This happens within seconds. As a fallback the instance asks once an hour, and **Sync now** asks immediately.
-4. Extending or changing a license on the server replaces its key in the list. Removing a license, or unverifying the instance, removes the key at the next connection.
+1. Attraccess registers by itself. You see its **Instance ID** under **Settings → General → License server**.
+2. Send this ID to whoever gives you the license. They approve your installation and assign the license.
+3. The license arrives within seconds. **Sync now** fetches it at once if you don't want to wait.
 
-The list is signed. Attraccess checks the signature with the public key built into the software, and applies a list only when it is for this instance and newer than the one it has. Each key is still verified on its own, exactly like a pasted key. If a change affects which plugins load (for example Reservations), Attraccess restarts automatically, as for a pasted key.
+An extended license replaces the old one by itself, and a withdrawn one disappears. If the change decides whether a plugin may run, Attraccess restarts briefly.
 
-The URL the instance reports is the **Application URL** in the settings. Licenses are bound to it. When it changes, the server issues the keys again for the new URL at the next sync.
+Licenses belong to the **Application URL** in your settings. If you change it, the server issues them for the new address at the next sync.
 
 ## Managed and manual keys
 
-**Settings → General → License keys** marks every key as **Managed** or **Manual**.
+| Mark        | Where it comes from                                             | Who removes it                                      |
+| ----------- | --------------------------------------------------------------- | --------------------------------------------------- |
+| **Managed** | From the license server                                         | Only the license server. There is no delete button. |
+| **Manual**  | You [pasted it](settings/overview.md#license-keys). At most 20. | Only you                                            |
 
-- **Manual** keys are the ones you paste. They are never changed by the license server, and you remove them yourself. Up to 20 can be stored.
-- **Managed** keys come from the license server. You cannot remove them in Attraccess (the API refuses with `LICENSE_KEY_MANAGED`); the license server removes them. They do not count against the 20 manual keys.
+Both kinds count together. Keys you pasted earlier stay as they are. To switch over, ask for a license on the server, then remove the manual key.
 
-Both kinds count together, like several manual keys do (see [License keys](settings/overview.md#license-keys)).
+No internet at all? Switch the license server off and keep pasting keys.
 
-**Existing customers:** your keys stay manual and keep working unchanged. To move over, ask for your instance to be verified and a license assigned on the server, then remove the manual key.
+## When a key expires
 
-**Air-gapped installs** can opt out and keep pasting keys.
+Its benefits end right away, and plugins that need it stop.
+
+> [!WARNING]
+> If keys are stored but **none** of them is valid any more, Attraccess does not start again after the next restart. Add a valid key in time.
+
+## Opting out
+
+Set one of these [environment variables](installation/environment-variables.md) and restart Attraccess:
+
+| Variable                       | What it does                                                    |
+| ------------------------------ | --------------------------------------------------------------- |
+| `TELEMETRY_ENABLED=false`      | No daily report. Licenses still arrive by themselves.           |
+| `LICENSE_SERVER_ENABLED=false` | No contact with the license server at all. You paste your keys. |
+
+The **License server** card in the settings shows what is switched off.
+
+> [!NOTE]
+> With the license server off, a managed key that is already there stays until it expires.
 
 ## What is sent
 
-The instance sends data only to the license server (`LICENSE_SERVER_URL`).
+### Registration
 
-### Registration (once, and again if the server no longer knows the instance)
+Once, and again if the server no longer knows your installation: the application URL, the Attraccess version and the version of the protocol.
 
-| Field             | Content                                           |
-| ----------------- | ------------------------------------------------- |
-| `url`             | The application URL from the settings, or nothing |
-| `version`         | The Attraccess version                            |
-| `protocolVersion` | The version of this protocol                      |
+### Sync
 
-The server also sees the IP address of the request.
+Every hour, when the server reports a change, and when you press **Sync now**: the application URL, the Attraccess version and the version of the license list you have. Nothing about users, resources or use.
 
-### Sync (every hour, on a change notice and on **Sync now**)
+### Telemetry
 
-| Field                 | Content                                           |
-| --------------------- | ------------------------------------------------- |
-| `url`                 | The application URL from the settings, or nothing |
-| `version`             | The Attraccess version                            |
-| `knownKeyListVersion` | The version of the key list the instance has      |
-
-The request is authenticated with the instance secret. Nothing about your users, resources or usage is in it.
-
-### Telemetry (at most once per UTC day)
-
-Only counts, totals and install facts. No email address, name, user ID or free text is ever part of it.
+At most once a day (UTC). Only counts, totals and facts about the installation. No email address, name, user ID or free text.
 
 | Field                       | Content                                                                                   |
 | --------------------------- | ----------------------------------------------------------------------------------------- |
@@ -82,37 +95,14 @@ Only counts, totals and install facts. No email address, name, user ID or free t
 | `license.usage.users`       | The number of users (`count`) and the user limit (`limit`, `null` when unlimited)         |
 | `license.usage.resources`   | The number of resources (`count`) and the resource limit (`limit`, `null` when unlimited) |
 
-The server answers a second report for the same day with "already received"; the instance treats that as success. Instances that are not verified (open-source and non-profit installations included) send telemetry as well.
+Installations without a license, and non-profit ones, send this report too.
 
-## How often
-
-- Registration: once.
-- Sync: when the server notifies the instance, every hour, and on **Sync now**.
-- Telemetry: at most once per UTC day. After a failure it tries again with the next hourly sync.
-- If the server cannot be reached, the instance keeps what it has, shows **Unreachable** with the last sync time, and tries again with growing pauses (30 seconds up to one hour). It never delays the start or any request.
-
-## Opting out
-
-| Variable                 | Default                          | Effect                                                                                                                                |
-| ------------------------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `LICENSE_SERVER_ENABLED` | `true`                           | `false` turns off registration, sync, the event connection and telemetry. The instance makes no request to the license server at all. |
-| `TELEMETRY_ENABLED`      | `true`                           | `false` sends no telemetry. The license sync keeps working.                                                                           |
-| `LICENSE_SERVER_URL`     | `https://license.attraccess.com` | The address of the license server.                                                                                                    |
-
-Settings → General → License server says **Disabled by LICENSE_SERVER_ENABLED** when the license server is off, and whether telemetry is on or off.
-
-> [!NOTE]
-> With the license server off, nothing removes a managed key that is already stored: it keeps granting its benefits until it expires. To have withdrawn licenses removed, turn the license server on until one sync has run.
-
-## When a key expires
-
-A license key that expires while Attraccess runs stops granting its benefits right away, and the plugins that need it are re-evaluated, without waiting for a restart. Attraccess still refuses to start when keys are stored and none of them is valid. That includes an offline instance whose only managed key has expired.
+If the server cannot be reached, Attraccess tries again with growing pauses, from 30 seconds up to one hour.
 
 ## Privacy / GDPR
 
-- **The data is not anonymous.** The license server stores every report together with the URL of the instance and a stable instance ID. The server also sees the IP address of each request.
-- For companies, associations and others, the URL usually names an organization. **For hobbyists and sole traders the URL and IP address can be personal data under the GDPR.** The license server's operator is the controller of this data; mention it in your own privacy notice if that applies to you.
-- Telemetry contains counts, totals and install facts only, never email addresses, names, user IDs or free text.
-- **Retention: 24 months.** Reports are deleted automatically after that.
-- **Upgrading starts the connection by itself.** An instance that is updated to this version contacts the license server without anyone acting, unless it is switched off with the environment variables above before.
-- To stop it: set `TELEMETRY_ENABLED=false` (no telemetry, licenses still sync) or `LICENSE_SERVER_ENABLED=false` (no contact at all). To have the data stored for an instance deleted, contact the operator of the license server with the instance ID.
+- **The data is not anonymous.** The license server stores each report together with the address of your installation and its instance ID. It also sees the IP address of each request.
+- The address usually names an organization. **For private persons and sole traders, address and IP address can be personal data under the GDPR.**
+- The operator of the license server is the controller of this data. If it applies to you, mention it in your own privacy notice.
+- Reports are deleted automatically after **24 months**.
+- To have the data of your installation deleted, send your instance ID to the operator of the license server.

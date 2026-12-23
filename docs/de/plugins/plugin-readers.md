@@ -2,16 +2,27 @@
 
 <!-- llms-description: Wie Backend-Plugins mit READER_DEVICES eigene Kartenleser registrieren, ihnen eine Tür mit der Option „Nur Zutritt“ zuweisen und sie per Karte öffnen. -->
 
-Ein Backend-Plugin, das einen Kartenleser besitzt (zum Beispiel einen NFC-Leser in einer Türeinheit), kann ihn bei
-Attraccess als **Plugin-Reader** registrieren. Ein Plugin-Reader verhält sich wie ein Attractap-Reader ohne Display: Ihm
-wird eine Ressource zugewiesen, und eine daran gehaltene Karte führt die eine Aktion aus, die der Reader auf dieser
-Ressource ausführen darf. Attraccess führt diese Aktion mit denselben Prüfungen wie an einem Attractap-Reader aus,
-trägt sie für den Karteninhaber in den Verlauf der Ressource ein, startet die Flows der Ressource und schreibt einen
-Audit-Eintrag.
+Besitzt Ihr Plugin einen Kartenleser, zum Beispiel in einer Türeinheit? Dann registrieren Sie ihn bei Attraccess als **Plugin-Reader**. Er arbeitet wie ein Attractap-Reader ohne Display: Sie weisen ihm eine Tür zu, und eine daran gehaltene Karte öffnet diese Tür, wenn der Karteninhaber das darf.
 
-Derzeit bedient ein Plugin-Reader **Türen mit der Option „Nur Zutritt“**, und seine einzige Aktion ist **Öffnen**.
-Öffnen wird wie das Entriegeln der Tür gespeichert und gemeldet (`DoorUnlock`) und startet die Flows des Auslösers „Tür
-entriegelt“.
+```mermaid
+sequenceDiagram
+  accTitle: Eine Tür mit einem Plugin-Reader öffnen
+  participant C as Karte
+  participant P as Ihr Plugin
+  participant A as Attraccess
+  C->>P: wird an den Reader gehalten
+  P->>A: cards.authenticate
+  A-->>P: Nachweis, 30 Sekunden gültig
+  P->>A: readers.tap mit dem Nachweis
+  Note over A: prüft den Zugang, speichert ihn,<br>startet die Flows der Tür
+  A-->>P: ok
+  P->>C: öffnet die Tür
+```
+
+Attraccess prüft dasselbe wie an einem Attractap-Reader, trägt die Aktion für den Karteninhaber in den Verlauf der Ressource ein, startet die Flows der Ressource und schreibt einen Audit-Eintrag.
+
+> [!NOTE]
+> Ein Plugin-Reader bedient **Türen mit der Option „Nur Zutritt“**, und seine einzige Aktion ist **Öffnen**. Öffnen wird wie das Entriegeln der Tür gespeichert und gemeldet (`DoorUnlock`) und startet die Flows des Auslösers „Tür entriegelt“.
 
 ## Berechtigung
 
@@ -31,13 +42,13 @@ reader.“_
 Ohne die Berechtigung wirft das Lesen von `context.readers` einen `PluginPermissionError`. `context.readers` ist im Typ
 optional, weil ältere Hosts es nicht anbieten.
 
-## Reader
+## Einen Reader registrieren
 
 ```ts
 const readers = context.readers;
 
 await readers.register({
-  deviceId: 'unit-1a2b', // Ihre eigene Id des Geräts; dieselbe wie `device` in cards.authenticate
+  deviceId: 'unit-1a2b', // Ihre eigene ID des Geräts; dieselbe wie `device` in cards.authenticate
   name: 'Werkstatt Seiteneingang',
   capabilities: { resourceTypes: ['door'], actions: ['open'] },
 });
@@ -47,10 +58,10 @@ await readers.assignResource('unit-1a2b', resourceId); // zum Beispiel aus Ihrer
 
 | Aufruf                                       | Bedeutung                                                                                                                     |
 | -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `register(input)`                            | Legt den Reader an oder aktualisiert Name und Fähigkeiten des Readers mit dieser Geräte-Id.                                   |
+| `register(input)`                            | Legt den Reader an oder aktualisiert Name und Fähigkeiten des Readers mit dieser Geräte-ID.                                   |
 | `update(deviceId, { name?, capabilities? })` | Ändert einen Reader. Fähigkeiten, die die zugewiesene Ressource nicht mehr erlauben, heben die Zuweisung auf.                 |
 | `remove(deviceId)`                           | Entfernt den Reader und seine Zuweisung. Idempotent.                                                                          |
-| `get(deviceId)` / `list()`                   | Nur die Reader Ihres Plugins; `get` liefert `null` für eine unbekannte Geräte-Id.                                             |
+| `get(deviceId)` / `list()`                   | Nur die Reader Ihres Plugins; `get` liefert `null` für eine unbekannte Geräte-ID.                                             |
 | `assignResource(deviceId, resourceId)`       | Weist dem Reader seine Ressource zu und ersetzt eine vorherige.                                                               |
 | `unassignResource(deviceId)`                 | Hebt die Zuweisung auf. Idempotent.                                                                                           |
 | `listAssignableResources(capabilities)`      | Die Ressourcen, die einem Reader mit diesen Fähigkeiten zugewiesen werden können (`id`, `name`, `type`), nach Namen sortiert. |
@@ -64,16 +75,16 @@ Die Verwaltungsaufrufe werden mit einem `PluginReaderError` mit einem dieser sta
 
 | Code                   | Bedeutung                                                                                      |
 | ---------------------- | ---------------------------------------------------------------------------------------------- |
-| `INVALID_ARGUMENT`     | Eine Geräte-Id, ein Name, Fähigkeiten oder eine Ressourcen-Id, die die Prüfung nicht bestehen. |
-| `READER_NOT_FOUND`     | Ihr Plugin hat keinen Reader mit dieser Geräte-Id.                                             |
+| `INVALID_ARGUMENT`     | Eine Geräte-ID, ein Name, Fähigkeiten oder eine Ressourcen-ID, die die Prüfung nicht bestehen. |
+| `READER_NOT_FOUND`     | Ihr Plugin hat keinen Reader mit dieser Geräte-ID.                                             |
 | `LIMIT_REACHED`        | Ihr Plugin hat bereits 200 Reader.                                                             |
-| `RESOURCE_NOT_FOUND`   | Es gibt keine Ressource mit dieser Id.                                                         |
+| `RESOURCE_NOT_FOUND`   | Es gibt keine Ressource mit dieser ID.                                                         |
 | `RESOURCE_NOT_ALLOWED` | Die Fähigkeiten des Readers erlauben weder den Ressourcentyp noch eine ihrer Aktionen.         |
 
 Ein Fehler im Host (zum Beispiel eine nicht erreichbare Datenbank) wird mit einem allgemeinen `Error` ohne Details
 abgelehnt; versuchen Sie es später erneut.
 
-## Erst authentifizieren, dann tappen
+## Erst authentifizieren, dann öffnen
 
 Eine an Ihr Gerät gehaltene Karte wird in zwei Schritten verarbeitet:
 
@@ -94,8 +105,8 @@ if (context.readers && result.card.authentication) {
 ```
 
 Die Prüfung `if (context.readers && result.card.authentication)` ist die Funktionserkennung: Hosts, die älter als
-Plugin-Reader sind, bieten beides nicht an. Das Plugin handelt nie mit einer bloßen Benutzer-Id: Nur eine Karte, die am
-selben Gerät vom selben Plugin authentifiziert wurde, kann getappt werden.
+Plugin-Reader sind, bieten beides nicht an. Das Plugin handelt nie mit einer bloßen Benutzer-ID: Nur eine Karte, die am
+selben Gerät vom selben Plugin authentifiziert wurde, kann eine Aktion auslösen.
 
 Öffnen Sie die Tür nur, wenn `tap` mit `ok: true` aufgelöst wurde. Das Ergebnis nennt Aktion, Ressource und
 Karteninhaber:
@@ -105,7 +116,7 @@ Karteninhaber:
 ```
 
 `tap` wird für jedes Ergebnis aufgelöst. Abgelehnt wird es nur bei einer fehlerhaften Anfrage Ihres Plugins
-(`TypeError`: keine Geräte-Id, keine Authentifizierung) oder bei einem Fehler im Host (ein allgemeiner `Error`;
+(`TypeError`: keine Geräte-ID, keine Authentifizierung) oder bei einem Fehler im Host (ein allgemeiner `Error`;
 versuchen Sie es später mit einer neuen Authentifizierung).
 
 ### Ablehnungsgründe
@@ -117,15 +128,15 @@ versuchen Sie es später mit einer neuen Authentifizierung).
 | `AUTHENTICATION_INVALID` | Die Authentifizierung ist unbekannt, bereits verwendet oder stammt von einem anderen Gerät oder Plugin.                                                                         |
 | `AUTHENTICATION_EXPIRED` | Die Authentifizierung ist älter als 30 Sekunden. Authentifizieren Sie die Karte erneut.                                                                                         |
 | `BUSY`                   | Ein anderer Tap an diesem Reader läuft noch. Versuchen Sie es mit einer neuen Authentifizierung erneut.                                                                         |
-| `READER_NOT_FOUND`       | Ihr Plugin hat keinen Reader mit dieser Geräte-Id.                                                                                                                              |
+| `READER_NOT_FOUND`       | Ihr Plugin hat keinen Reader mit dieser Geräte-ID.                                                                                                                              |
 | `NO_RESOURCE`            | Dem Reader ist keine Ressource zugewiesen.                                                                                                                                      |
 | `ACTION_NOT_ALLOWED`     | Keine Aktion des Readers ist auf seiner Ressource erlaubt, zum Beispiel ist die Tür nicht mehr „Nur Zutritt“.                                                                   |
 | `ACCESS_DENIED`          | Der Karteninhaber darf die Ressource nicht nutzen: keine Berechtigung, keine Einweisung, das Konto ist deaktiviert oder die Karte wurde seit der Authentifizierung deaktiviert. |
 | `MAINTENANCE`            | Die Ressource ist in Wartung oder als fehlerhaft gemeldet, und der Karteninhaber darf keine Wartung verwalten.                                                                  |
 | `FLOW_FAILED`            | Die Aktion wurde gespeichert, aber ein daran hängender Flow ist fehlgeschlagen. Nicht wiederholen: Das speichert sie erneut.                                                    |
 
-Jeder Tap verbraucht seine Authentifizierung, auch ein abgelehnter. Jeder Tap an einem Reader mit bekannter Geräte-Id
-wird ins Audit-Log geschrieben („Karte an einen Plugin-Reader gehalten“), mit Plugin-Id, Geräte-Id, Ressource, Karte,
+Jeder Tap verbraucht seine Authentifizierung, auch ein abgelehnter. Jeder Tap an einem Reader mit bekannter Geräte-ID
+wird ins Audit-Log geschrieben („Karte an einen Plugin-Reader gehalten“), mit Plugin-ID, Geräte-ID, Ressource, Karte,
 Inhaber und Ergebnis oder Grund. Die Authentifizierung selbst wird nie protokolliert.
 
 ## Grenzwerte
@@ -135,7 +146,7 @@ Inhaber und Ergebnis oder Grund. Die Authentifizierung selbst wird nie protokoll
 | Grenzwert                          | Wert                                   |
 | ---------------------------------- | -------------------------------------- |
 | Reader pro Plugin                  | 200                                    |
-| Geräte-Id                          | 1 bis 200 Zeichen, keine Steuerzeichen |
+| Geräte-ID                          | 1 bis 200 Zeichen, keine Steuerzeichen |
 | Name                               | 1 bis 100 Zeichen, keine Steuerzeichen |
 | Ressourcen pro Reader              | 1                                      |
 | Gültigkeit einer Authentifizierung | 30 s                                   |

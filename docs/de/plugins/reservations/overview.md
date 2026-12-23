@@ -1,62 +1,57 @@
 # Reservierungen
 
-<!-- llms-description: Das Plugin Reservierungen lässt Mitglieder eine Ressource für ein Zeitfenster buchen; Überblick, Voraussetzungen und Links zu Mitglieder-, Administrations- und API-Seiten. -->
+<!-- llms-description: Mit dem Plugin Reservierungen buchen Mitglieder eine Maschine für eine Zeit: wie eine Buchung abläuft, was Sie brauchen, wo es erscheint. -->
 
 > [!NOTE]
 > Nur verfügbar, wenn das Plugin **Reservierungen** installiert ist. Siehe [Plugins installieren](plugins/installing-plugins.md).
 
-Mit dem Plugin **Reservierungen** buchen Mitglieder eine Ressource im Voraus für ein bestimmtes Zeitfenster. Solange
-eine Buchung aktiv ist, kann niemand sonst die Ressource starten. Wer kurz vor der Buchung einer anderen Person
-startet, wird um eine Bestätigung gebeten.
-Bei Maschinen mit mehreren parallelen Sitzungen belegt eine Buchung nur einen Platz (siehe
-[Maschinen mit mehreren parallelen Sitzungen](plugins/reservations/using-reservations.md#maschinen-mit-mehreren-parallelen-sitzungen)).
+Mit diesem Plugin buchen Mitglieder eine Maschine für eine bestimmte Zeit, im Web oder am Reader. Solange eine Buchung läuft, kann niemand anderes die Maschine starten.
 
-Das Plugin beendet, sperrt oder übernimmt niemals eine laufende Sitzung. Es blockiert oder fragt nur vor dem
-**Start** einer Sitzung und versendet Benachrichtigungen. Reservierungen sind standardmäßig deaktiviert und werden pro
-Ressource aktiviert. Bei Ressourcen ohne aktivierte Reservierungen ändert sich nichts.
+Das lohnt sich für Maschinen, die oft belegt sind: Niemand kommt umsonst. Lassen Sie es bei Maschinen weg, die meistens frei sind. Jede Buchung sperrt die Maschine auch für die anderen, selbst wenn die Person zu spät kommt.
 
-## Voraussetzungen
+![Der Kalender der Woche mit einer Zeile je Maschine und ihren Buchungen](../../../_media/app/de/reservations-calendar.webp)
 
-- Eine bezahlte Attraccess-Lizenz, die das Lizenzmodul **`reservations`** enthält. Das Plugin Reservierungen ist ein
-  kommerzielles Add-on: Der Community-Schlüssel für gemeinnützige Nutzung allein schaltet es **nicht** frei. Ein
-  Lizenzschlüssel für Reservierungen kann unter **Einstellungen → Allgemein → Lizenzschlüssel** neben dem
-  Community-Schlüssel hinzugefügt werden, und die Installation behält alles, was der Community-Schlüssel gewährt (siehe
-  [Lizenzschlüssel](settings/overview.md#lizenzschlüssel)). Ohne das Modul wird das Plugin nicht geladen und erscheint
-  in **Einstellungen → Plugins** als **Lizenz fehlt**. Fügen Sie einen gültigen Lizenzschlüssel mit dem Modul hinzu,
-  startet Attraccess neu und lädt das Plugin. Siehe
-  [Plugins installieren](plugins/installing-plugins.md#lizenz-fehlt). Lizenzen:
-  [contact@attraccess.com](mailto:contact@attraccess.com).
-- Attraccess 2.1 oder neuer für Version 0.3 des Plugins.
-- Das Upgrade einer 1.x-Installation (SQLite) übernimmt die Daten des Plugins nicht: Das Plugin startet auf
-  PostgreSQL leer und muss neu eingerichtet werden (siehe
-  [Umzug von SQLite auf PostgreSQL](installation/updating.md#umzug-von-sqlite-auf-postgresql)).
-- Das Plugin `reservations`, installiert wie unter [Plugins installieren](plugins/installing-plugins.md) beschrieben.
-  Die angeforderten Berechtigungen stehen unter [Reservierungen administrieren](plugins/reservations/administration.md#plugin-installieren).
-- Optional: eine funktionierende [SMTP-Konfiguration](setup/smtp-email.md) für E-Mail-Hinweise. Ohne sie funktionieren
-  In-App- und Push-Benachrichtigungen weiterhin.
+## So läuft eine Buchung ab
 
-## Wo es erscheint
+```mermaid
+flowchart TD
+  accTitle: So läuft eine Buchung ab
+  book[Sie wählen eine Zeit] --> approval{Genehmigung nötig?}
+  approval -- Ja --> waiting[Wartet auf Genehmigung]
+  waiting -- Wird genehmigt --> confirmed[Bestätigt]
+  approval -- Nein --> confirmed
+  confirmed --> coming[Zwei Tage vorher: Kommen Sie noch?]
+  coming --> start[Sie starten die Maschine: eingecheckt]
+  coming -- Niemand startet --> released[Für andere freigegeben]
+  start --> done[Abgeschlossen]
+```
 
-- Ein kompakter Bereich **Diese Woche** auf der Detailseite der Ressource.
-- Eine Seite **Reservierungen** in der Seitenleiste: ein Kalender (Tag, Woche, Monat) Ihrer Buchungen; Verwaltende
-  einer Ressource sehen dort auch alle Buchungen ihrer Ressourcen und einen Tab **Zu genehmigen**.
-- Eine Gruppe **Reservierungen** in den Ressourceneinstellungen.
-- Attractap-Reader mit Bildschirm, die Buchungshinweise zeigen und Rückfragen stellen (siehe
-  [Reader-Anzeige](attractap/reader-ui.md)). An einem Attractap Touch ab Firmware 2.23.0 können Mitglieder dort auch
-  [buchen, ändern und stornieren](attractap/using-the-reader.md#eine-maschine-reservieren).
-- **Kalender-Feeds (iCal)** auf der Kontoseite des Benutzers, dazu Benachrichtigungen und Links in E-Mails.
+Beantworten Sie die Frage zwei Tage vorher nicht, bleibt die Buchung einfach bestehen.
 
-## In diesem Bereich
+## Was es tut und was nicht
 
-| Seite                                                                   | Für             | Inhalt                                                                                 |
-| ----------------------------------------------------------------------- | --------------- | -------------------------------------------------------------------------------------- |
-| [Reservierungen nutzen](plugins/reservations/using-reservations.md)     | Mitglieder      | Buchen, Ändern, Check-in, Genehmigung, Startschutz, Reader, Feeds                      |
-| [Reservierungen administrieren](plugins/reservations/administration.md) | Administratoren | Installation, Einstellungen pro Ressource, Zeitzone (`TZ`), E-Mail-Vorlagen, Audit-Log |
-| [Reservierungs-API](plugins/reservations/api.md)                        | Integratoren    | REST-Endpunkte und Fehlercodes                                                         |
+- Es **beendet oder übernimmt nie** eine laufende Sitzung. Es greift nur ein, wenn jemand starten möchte.
+- Es ist für jede Maschine ausgeschaltet, bis eine verwaltende Person es [einschaltet](plugins/reservations/administration.md#reservierungen-für-eine-ressource-aktivieren).
+- Eine Buchung erlaubt Ihnen nicht, eine Maschine zu benutzen. Die [Einweisung](resources/introductions.md) brauchen Sie trotzdem.
 
-## Siehe auch
+## Wo Sie es finden
 
-- [Ressourcen-Übersicht](resources/overview.md)
-- [Wartung](resources/maintenance.md)
-- [Reader-Anzeige](attractap/reader-ui.md)
-- [Plugins entwickeln](plugins/developing-plugins.md)
+| Wo                                     | Was                                                                   |
+| -------------------------------------- | --------------------------------------------------------------------- |
+| Seite einer Maschine                   | **Diese Woche**: buchen, Ihre Buchungen, wer als Nächstes dran ist    |
+| **Reservierungen** in der Seitenleiste | Der Kalender; verwaltende Personen finden hier auch **Zu genehmigen** |
+| Ihr Dashboard                          | Die Kachel **Anstehende Reservierungen**, die Sie selbst hinzufügen   |
+| Attractap-Reader mit Display           | Wann die Maschine reserviert ist; am Touch können Sie auch buchen     |
+| Ihre Kontoseite                        | **Kalender-Feeds (iCal)** für Ihre eigene Kalender-App                |
+
+## Was Sie brauchen
+
+- Eine bezahlte Lizenz mit dem Modul `reservations`. Die kostenlose Community-Lizenz enthält es nicht (siehe [Lizenz fehlt](plugins/installing-plugins.md#lizenz-fehlt)). Sie können den Schlüssel zusätzlich zu Ihrem Community-Schlüssel eintragen. Lizenzen: [contact@attraccess.com](mailto:contact@attraccess.com).
+- Attraccess 2.1 oder neuer.
+- Für E-Mails: ein eingerichteter [E-Mail-Server](setup/smtp-email.md). Ohne ihn kommen Nachrichten trotzdem in der App und auf dem Handy an.
+
+## Weiterlesen
+
+- **Mitglieder:** [Reservierungen nutzen](plugins/reservations/using-reservations.md)
+- **Administratoren:** [Reservierungen administrieren](plugins/reservations/administration.md)
+- **Entwickler:** [Reservierungs-API](plugins/reservations/api.md)

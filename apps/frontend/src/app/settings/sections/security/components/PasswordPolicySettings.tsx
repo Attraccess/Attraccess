@@ -5,7 +5,7 @@ import {
   NumberFieldIncrementButton,
   NumberFieldInput,
 } from '@heroui/react';
-import { LabeledSwitch, StatusAlert, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { LabeledSwitch, StatusAlert, useTranslations, type DataTableQueryState } from '@attraccess/plugins-frontend-ui';
 import { PasswordPolicyDto, PasswordPolicyOverrideDto } from '@attraccess/react-query-client';
 import { SettingsRow } from '../../../components/SettingsRow';
 import { POLICY_BOOL_FIELDS, POLICY_NUMBER_FIELDS } from '../policy-fields';
@@ -18,12 +18,15 @@ import de from '../de.json';
 interface PasswordPolicySettingsProps extends Pick<SecurityDrafts, 'policyDraft' | 'setPolicyDraft'> {
   /** The stored policy; `undefined` once settled means the request failed. */
   policy: PasswordPolicyDto | undefined;
-  overrides: PasswordPolicyOverrideDto[];
+  /** `undefined` while loading or after a failed load. */
+  overrides: PasswordPolicyOverrideDto[] | undefined;
+  overridesState: DataTableQueryState;
 }
 
 export function PasswordPolicySettings({
   policy,
   overrides,
+  overridesState,
   policyDraft,
   setPolicyDraft,
 }: PasswordPolicySettingsProps) {
@@ -75,7 +78,7 @@ export function PasswordPolicySettings({
             </SettingsRow>
           ))}
 
-          <PasswordPolicyOverrides policy={policy} overrides={overrides} />
+          <PasswordPolicyOverrides policy={policy} overrides={overrides} {...overridesState} />
         </>
       )}
     </div>

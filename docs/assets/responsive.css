@@ -6,13 +6,176 @@
     display: none !important;
   }
 
-  /* Push content right to clear the sidebar toggle strip (32px wide) */
+  /* Top bar: menu button, name, language, color mode */
+  :root {
+    --top-bar-height: 52px; /* TOP_BAR_HEIGHT in app.js */
+  }
+  html {
+    scroll-padding-top: calc(var(--top-bar-height) + 12px);
+  }
+  body {
+    padding-top: var(--top-bar-height);
+  }
+  .top-bar {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 100;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    height: var(--top-bar-height);
+    padding-left: 52px;
+    background: var(--sidebar-background);
+    border-bottom: 1px solid var(--sidebar-border-color);
+  }
+  .top-bar-name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    color: var(--sidebar-name-color);
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .lang-switcher,
+  .theme-toggle {
+    top: 6px;
+    box-sizing: border-box;
+    height: 40px;
+    z-index: 101;
+    background: transparent;
+    border-color: transparent;
+  }
+  .lang-switcher {
+    right: 52px;
+    align-items: center;
+  }
+  .lang-switcher a {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    min-width: 40px;
+    height: 34px;
+    padding: 0 8px;
+  }
+  .theme-toggle {
+    right: 6px;
+    width: 44px;
+    padding: 0;
+  }
+
+  /* Menu: lies over the page, below the top bar */
+  body .sidebar-toggle,
+  body.close .sidebar-toggle,
+  html[data-theme='dark'] .sidebar-toggle {
+    top: 4px;
+    bottom: auto;
+    left: 4px;
+    z-index: 101;
+    width: 44px;
+    max-width: none;
+    height: 44px;
+    padding: 0;
+    background: transparent !important;
+    color: var(--theme-color);
+    transform: none;
+  }
+  body .sidebar-toggle .sidebar-toggle-button {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    color: inherit;
+  }
+  .sidebar-toggle:focus-visible {
+    outline: 2px solid var(--theme-color);
+  }
+  body .sidebar {
+    top: var(--top-bar-height);
+    z-index: 90;
+    box-sizing: border-box;
+    width: min(320px, 86vw);
+    height: calc(100dvh - var(--top-bar-height));
+    /* Closed, it can't be reached with the keyboard or a screen reader either */
+    visibility: hidden;
+  }
+  body.close .sidebar {
+    visibility: visible;
+    transform: translateX(100%);
+  }
+  body.close .sidebar + .content {
+    transform: none;
+  }
+  body.close main::after {
+    content: '';
+    position: fixed;
+    inset: var(--top-bar-height) 0 0;
+    z-index: 80;
+    background: rgb(0 0 0 / 45%);
+  }
+  html:has(body.close) {
+    overflow: hidden;
+  }
+  .sidebar .app-name {
+    display: none; /* the top bar shows it */
+  }
+  /* iPhones zoom into the page when a field with smaller text gets the focus */
+  .sidebar .search input[type='search'] {
+    font-size: 16px;
+  }
+  /* Room to scroll the last item clear of a browser toolbar that lies over the page, as in some iPhone browsers */
+  .sidebar .sidebar-nav {
+    padding-bottom: 96px;
+  }
+  .sidebar-nav a {
+    padding-block: 7px !important;
+  }
+  .sidebar-nav > ul > li > p {
+    margin: 0;
+  }
+  .sidebar-nav > ul > li > p > strong {
+    min-height: 44px;
+  }
+  .sidebar-nav li.folder > strong,
+  .sidebar-nav li.folder > p > strong {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  /* An arrow shows that a title opens a group */
+  .sidebar-nav li.folder > strong::after,
+  .sidebar-nav li.folder > p > strong::after {
+    content: '';
+    width: 7px;
+    height: 7px;
+    flex: none;
+    margin: 0 6px;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(-45deg);
+    transition: transform 0.15s ease;
+  }
+  /* Nested groups reach the edge of the menu; their arrows line up with the others */
+  .sidebar-nav li li.folder > strong::after,
+  .sidebar-nav li li.folder > p > strong::after {
+    margin-right: 31px;
+  }
+  .sidebar-nav li.folder.open > strong::after,
+  .sidebar-nav li.folder.open > p > strong::after {
+    transform: rotate(45deg);
+  }
+
+  /* The theme hides what sticks out of main. iPhones then also cut off the menu button, which sits above main in the
+     top bar, so only the content may hide it. */
+  main {
+    overflow: visible;
+  }
   section.content {
-    padding-left: 40px !important;
-    padding-right: 8px !important;
+    overflow-x: clip;
+    padding: 0 !important;
   }
   .markdown-section {
-    padding: 0 8px !important;
+    padding: 0 16px !important;
     max-width: 100% !important;
     font-size: 15px;
   }
@@ -94,24 +257,6 @@
     padding: 12px 20px;
   }
 
-  /* Lang switcher + theme toggle: bottom bar on mobile */
-  .lang-switcher,
-  .theme-toggle {
-    position: fixed;
-    top: auto;
-    bottom: 16px;
-    z-index: 100;
-  }
-  .lang-switcher {
-    right: 16px;
-    left: auto;
-  }
-  .theme-toggle {
-    right: auto;
-    left: 16px;
-    padding: 6px 12px;
-  }
-
   /* Alert/callout boxes: tighter padding */
   .markdown-section .tip,
   .markdown-section .warn,
@@ -124,11 +269,6 @@
     margin-left: 0;
     margin-right: 0;
     padding: 8px 14px;
-  }
-
-  /* Bottom padding so pagination clears the floating toggles */
-  .docsify-pagination-container {
-    margin-bottom: 56px !important;
   }
 }
 

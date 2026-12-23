@@ -28,8 +28,8 @@ describe('ResetReportMetricsCollector', () => {
   let collector: ResetReportMetricsCollector;
   let nextId = 1;
 
-  const registry = new (jest.requireActual('prom-client').Registry)();
-  const { Gauge } = jest.requireActual('prom-client');
+  const registry = new (jest.requireActual('@prometheus-io/client').Registry)();
+  const { Gauge } = jest.requireActual('@prometheus-io/client');
 
   async function insert(reader: number, reason: string, createdAt: string) {
     await source.query(

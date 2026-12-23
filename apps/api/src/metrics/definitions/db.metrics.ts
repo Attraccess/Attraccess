@@ -1,6 +1,6 @@
 // Prometheus metric definitions for the database query subsystem
 // FEATURE: Metrics — DB query duration, errors, slow queries, and pool size
-import { Counter, Gauge, Histogram, Registry } from 'prom-client';
+import { Counter, Gauge, Histogram, Registry } from '@prometheus-io/client';
 
 export interface DbMetrics {
   queryDuration: Histogram<'entity' | 'method'>;

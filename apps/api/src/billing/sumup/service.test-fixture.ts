@@ -22,7 +22,7 @@ jest.mock('@sumup/sdk', () => {
         list: mockReadersList,
         create: mockReadersCreate,
         delete: mockReadersDelete,
-        createCheckout: mockReadersCreateCheckout,
+        checkouts: { create: mockReadersCreateCheckout },
       },
       transactions: { get: mockTransactionsGet },
     })),

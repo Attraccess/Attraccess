@@ -4,6 +4,8 @@ import {
   PageHeader,
   TableRowActions,
   useTranslations,
+  useDataTableQuery,
+  StatusAlert,
 } from '@attraccess/plugins-frontend-ui';
 import en from './en.json';
 import de from './de.json';
@@ -30,9 +32,11 @@ export function SumUpReadersCard(props: Omit<CardProps, 'children'>) {
   const toast = useToastMessage();
   const queryClient = useQueryClient();
 
-  const { data: readers } = useGetSumUpReaders({}, undefined, {
+  const readersQuery = useGetSumUpReaders({}, undefined, {
     refetchInterval: 5000,
   });
+  const { data: readers } = readersQuery;
+  const readersState = useDataTableQuery(readersQuery);
 
   const { data: configuration } = useGetSumUpConfiguration();
 
@@ -117,8 +121,10 @@ export function SumUpReadersCard(props: Omit<CardProps, 'children'>) {
         />
       </Card.Header>
 
-      <Card.Content>
+      <Card.Content className="flex flex-col gap-4">
+        {readersQuery.isError && readers && <StatusAlert status="warning" role="alert" title={t('refreshError')} />}
         <DataTable
+          {...readersState}
           aria-label={t('table.ariaLabel')}
           columns={columns}
           rows={readers}

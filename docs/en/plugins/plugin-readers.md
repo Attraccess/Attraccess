@@ -2,14 +2,27 @@
 
 <!-- llms-description: How backend plugins with READER_DEVICES register card readers, assign an access-only door and open it with a card authenticated on the device. -->
 
-A backend plugin that owns a card reader (for example an NFC reader built into a door unit) can register it with
-Attraccess as a **plugin reader**. A plugin reader behaves like an Attractap reader without a display: it is assigned one
-resource, and a card held to it runs the one action the reader may run on that resource. Attraccess runs that action
-with the same checks as on an Attractap reader, records it in the resource history for the card owner, runs the
-resource's flows and writes an audit entry.
+Does your plugin own a card reader, for example an NFC reader built into a door unit? Then register it with Attraccess as a **plugin reader**. It works like an Attractap reader without a display: you assign it one door, and a card held to it opens that door, if the card owner may do so.
 
-Today a plugin reader serves **access-only doors** and its only action is **Open**. Open is stored and reported like an
-unlock of the door (`DoorUnlock`) and starts the flows of the "door unlocked" trigger.
+```mermaid
+sequenceDiagram
+  accTitle: Opening a door with a plugin reader
+  participant C as Card
+  participant P as Your plugin
+  participant A as Attraccess
+  C->>P: is held to the reader
+  P->>A: cards.authenticate
+  A-->>P: proof, valid for 30 seconds
+  P->>A: readers.tap with the proof
+  Note over A: checks access, records it,<br>starts the flows of the door
+  A-->>P: ok
+  P->>C: opens the door
+```
+
+Attraccess makes the same checks as on an Attractap reader, writes the action into the resource history for the card owner, runs the resource's flows and writes an audit entry.
+
+> [!NOTE]
+> A plugin reader serves **access-only doors**, and its only action is **Open**. Open is stored and reported like an unlock of the door (`DoorUnlock`) and starts the flows of the "door unlocked" trigger.
 
 ## Permission
 
@@ -28,7 +41,7 @@ reader runs its action on that resource for the card owner, with the same checks
 Without the permission, reading `context.readers` throws `PluginPermissionError`. `context.readers` is optional in the
 type, because hosts predating it do not provide it.
 
-## Readers
+## Register a reader
 
 ```ts
 const readers = context.readers;

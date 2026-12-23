@@ -3,9 +3,8 @@ import * as path from 'path';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-// typescript@7's package exports no longer expose the classic compiler API to the type
-// system, but it is still there at runtime. Require it untyped rather than pull in a
-// second parser just for this check.
+// `typescript` is the 6.x package with the classic compiler API (see "TypeScript 6 and 7" in CONTRIBUTING.md).
+// Required untyped, as this check only touches a few of its functions.
 export const ts = require('typescript');
 
 function listSourceFiles(dir: string, out: string[] = []): string[] {
@@ -200,9 +199,6 @@ function emitsCss(compiled: { build(candidates: string[]): string }, className: 
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-// typescript@7's package exports no longer expose the classic compiler API to the type
-// system, but it is still there at runtime. Require it untyped rather than pull in a
-// second parser just for this check.
 const tailwind = require('tailwindcss');
 
 const ROOT = path.resolve(__dirname, '..', '..', '..');

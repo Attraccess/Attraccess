@@ -1,142 +1,150 @@
 # Einweisungen
 
-<!-- llms-description: Erklärt Einweisungen (Sicherheitsunterweisungen für den Zugang zu einer Ressource), ihre Rollen sowie Erteilen, Entziehen und Verwalten. -->
+<!-- llms-description: Wie Personen eine Maschine nutzen dürfen: Einweisungen erteilen und entziehen, Einweiser, Sammeleinweisung, Beaufsichtigung und Nachschulung. -->
 
-Eine Einweisung ist eine Sicherheitsunterweisung, die einem Benutzer den Zugang zu einer Ressource gewährt. Bevor ein Benutzer eine Nutzungssitzung starten kann, muss er für die Ressource (oder eine Gruppe, die die Ressource enthält) eingewiesen sein.
+Mit einer Einweisung bestätigen Sie, dass jemand eine Maschine sicher bedienen kann. Ohne sie kann niemand eine Sitzung starten.
 
-## So funktionieren Einweisungen
-
-Einweisungen folgen einem einfachen Modell:
-
-- **Einweiser** sind vertrauenswürdige Benutzer, die anderen den Zugang gewähren oder entziehen können
-- **Benutzer** erhalten eine Einweisung und können die Ressource anschließend nutzen
-
-Ein Benutzer, der nicht eingewiesen wurde, kann keine Nutzungssitzung an der Ressource starten.
-
-Einige Ressourcen können außerdem **beaufsichtigte Nutzung** erlauben oder erfordern. In einer beaufsichtigten Sitzung startet der Benutzer die Sitzung, während eine qualifizierte **Aufsicht** anwesend ist. Nur ein Einweiser für die Ressource, einschließlich eines Einweisers einer passenden Ressourcengruppe, darf die Aufsicht übernehmen. Beaufsichtigung ist hilfreich für Trainings, erste Versuche oder Ressourcen, bei denen eine zweite anwesende Person vorgeschrieben ist.
-
-## Rollen
-
-| Rolle                   | Berechtigungen                                                                                     |
-| ----------------------- | -------------------------------------------------------------------------------------------------- |
-| **Benutzer**            | Ressource nach erfolgter Einweisung nutzen                                                         |
-| **Wartender**           | Ressource nutzen und steuern sowie Wartungen verwalten — kann jedoch keine Einweisungen erteilen   |
-| **Einweiser**           | Alles, was ein Wartender darf, plus Einweisungen für andere Benutzer erteilen und entziehen        |
-| **Ressourcenverwalter** | Alle oben genannten Rechte, plus Einweiser/Wartende verwalten und Ressourceneinstellungen anpassen |
-
-Bei beaufsichtigten Sitzungen ist die Aufsicht ein Einweiser, der die Sitzung bestätigt und für die Beaufsichtigung verantwortlich bleibt. Ein Wartender oder Ressourcenverwalter darf nur beaufsichtigen, wenn er zusätzlich Einweiser ist.
-
-> [!NOTE]
-> **Einweiser vs. Wartender:** Beide können die Maschine bedienen und in den Wartungsmodus versetzen (oder daraus entfernen). Der Unterschied: Nur ein **Einweiser** kann anderen Benutzern Einweisungen erteilen. Verwenden Sie **Wartender** für Personen, die die Maschine warten, aber nicht über den Zugang anderer entscheiden sollen.
+```mermaid
+flowchart TD
+  accTitle: Von nicht eingewiesen zu darf die Maschine nutzen
+  A[Nicht eingewiesen] -->|fragt an| B[Einweiser erklärt die Maschine]
+  B -->|erteilt die Einweisung| C[Darf die Maschine nutzen]
+  A -->|arbeitet unter Aufsicht| D[Genug beaufsichtigte Sitzungen]
+  D -->|automatisch| C
+  C -->|Nachschulung fällig| B
+```
 
 ## Einweisung erteilen
 
-Sie benötigen die Rolle **Einweiser** oder **Ressourcenverwalter** für die jeweilige Ressource.
+Sie müssen Einweiser der Ressource sein oder die Berechtigung **Ressourcen-Zugriff verwalten** haben.
 
-1. Öffnen Sie die [Detailseite](resources/resource-details.md) der Ressource
-2. Öffnen Sie den Tab **Personen**
-3. Klicken Sie auf **Einweisung hinzufügen**
-4. Suchen Sie den Benutzer und wählen Sie ihn aus
-5. Fügen Sie optional einen Kommentar hinzu (z.B. "Sicherheitsschulung am 15.01.2025 abgeschlossen")
-6. Bestätigen Sie
+1. Öffnen Sie die Ressource und den Tab **Personen**.
+2. Klicken Sie auf **Einweisung gewähren**.
+3. Wählen Sie den **Benutzer**. Wenn Sie möchten, schreiben Sie einen Kommentar, zum Beispiel „Sicherheitseinweisung am 15. März“.
+4. Klicken Sie auf **Bestätigen**. Die Person wird benachrichtigt.
 
-<!-- TODO: Screenshot einer Einweisungserteilung einfügen -->
+![Der Tab Personen: alle, die die Maschine nutzen dürfen, mit ihrer Rolle und der Art der Einweisung](../../_media/app/de/resources-people.webp)
 
-An einem Attractap-Touch-Leser können Sie außerdem [eine Person per Karte oder mehrere Personen nacheinander einweisen](attractap/using-the-reader.md#am-leser-einweisen).
+Sie können Personen auch [am Attractap-Touch-Leser einweisen](attractap/using-the-reader.md#am-leser-einweisen), mit deren Karte.
+
+## Viele Personen auf einmal einweisen
+
+Nach einer Sicherheitseinweisung für viele Personen tragen sich alle selbst mit dem Smartphone ein:
+
+1. Klicken Sie auf dem Tab **Personen** auf **Einweisung gewähren** und wählen Sie **Sammeleinweisung (QR-Code)**.
+2. Wenn auch Karten möglich sein sollen, schalten Sie die Option für den Leser ein und wählen Sie einen Leser.
+3. Klicken Sie auf **Starten** und zeigen Sie den Bildschirm allen, zum Beispiel über einen Beamer.
+4. Alle scannen den QR-Code, melden sich an und geben den sechsstelligen Code ein. Ihre Namen erscheinen in der Liste.
+5. Klicken Sie auf **Sammeleinweisung beenden**, wenn alle dabei sind.
+
+![Eine laufende Sammeleinweisung mit dem QR-Code, dem sechsstelligen Code und der verbleibenden Zeit](../../_media/app/de/resources-mass-introduction.webp)
+
+Der QR-Code gilt 15 Minuten. Der sechsstellige Code ändert sich alle 15 Sekunden, damit nur Anwesende teilnehmen können. Als Einweiser werden Sie eingetragen.
 
 ## Um eine Einweisung bitten
 
-Öffnen Sie die [Detailseite](resources/resource-details.md) einer Ressource, für die Sie nicht eingewiesen sind. Die Aktionskarte nennt die Einweiser und bietet **… fragen** (ein Einweiser) oder **Die Einweiser fragen** (mehrere). Attraccess öffnet unter **Nachrichten** eine Unterhaltung mit einer vorbereiteten ersten Nachricht; Sie können sie vor dem Senden ändern.
+Wer nicht eingewiesen ist, sieht auf der Seite der Maschine **Sie brauchen zuerst eine Einweisung** und die Namen der Einweiser. **… fragen** oder **Die Einweiser fragen** öffnet eine Unterhaltung mit einer fertigen Nachricht. **Zuerst die Sicherheitsregeln lesen** öffnet die [Dokumentation](resources/documentation.md).
 
-- Bei **einem Einweiser** ist es Ihre gewöhnliche Zweier-Unterhaltung mit ihm.
-- Bei **mehreren** ist es eine Gruppenunterhaltung mit Ihnen und allen. Sie gehört zu Ihnen und dieser Ressource: Wer erneut fragt, landet wieder dort, und inzwischen ernannte Einweiser kommen hinzu.
+![Die Seite einer Maschine für jemanden ohne Einweisung, mit der Schaltfläche, um den Einweiser zu fragen](../../_media/app/de/resources-introduction-needed.webp)
 
-Sie können auch [an einem Attractap-Touch-Leser fragen](attractap/using-the-reader.md#eine-einweisung-anfragen). Die Nachricht geht immer an alle Einweiser und landet in derselben Unterhaltung.
+Gibt es mehrere Einweiser, führen sie alle eine gemeinsame Unterhaltung mit der Person. Nur die Beteiligten können sie lesen. Auch [am Touch-Leser](attractap/using-the-reader.md#eine-einweisung-anfragen) kann man fragen.
 
-Nur die Teilnehmenden können eine Unterhaltung lesen. In einer Gruppe sehen alle, wer welche Nachricht geschrieben hat, und werden wie bei jeder Nachricht benachrichtigt. Andere Gruppen lassen sich nicht anlegen, verlassen oder umbenennen.
+## Rollen
+
+|                                     | Eingewiesene Person | Wartender | Einweiser |  Ressourcen-Verwalter   |
+| ----------------------------------- | :-----------------: | :-------: | :-------: | :---------------------: |
+| Maschine nutzen                     |         Ja          |    Ja     |    Ja     |           Ja            |
+| Wartung starten und beenden         |                     |    Ja     |    Ja     |           Ja            |
+| Sitzungen anderer beenden           |                     |    Ja     |    Ja     |           Ja            |
+| Einweisungen erteilen und entziehen |                     |           |    Ja     |           Ja            |
+| Andere beaufsichtigen               |                     |           |    Ja     | Nur wenn auch Einweiser |
+| Einweiser und Wartende ernennen     |                     |           |           |           Ja            |
+
+Einweiser und Wartende ernennen Sie für eine Ressource oder für eine [Gruppe](resources/resource-groups.md):
+
+1. Öffnen Sie den Tab **Personen**.
+2. Klicken Sie auf **Als Einweiser ernennen** oder **Als Wartenden ernennen**.
+3. Wählen Sie die Person und klicken Sie auf **Bestätigen**.
+
+## Einweisungen für eine Gruppe
+
+Sie können Personen für eine ganze [Ressourcengruppe](resources/resource-groups.md) einweisen, zum Beispiel für alle 3D-Drucker. Sie dürfen dann jede Ressource darin nutzen, auch später hinzugefügte. Auf dem Tab **Personen** einer Ressource steht **Eingewiesen über …** bei ihnen.
+
+> [!NOTE]
+> Wenn Sie eine Ressource aus der Gruppe nehmen, können Personen, die nur über die Gruppe eingewiesen sind, sie nicht mehr nutzen.
 
 ## Einweisung entziehen
 
-1. Öffnen Sie die Detailseite der Ressource
-2. Öffnen Sie den Tab **Personen**
-3. Finden Sie den Benutzer in der Liste
-4. Klicken Sie auf **Entziehen**
-5. Fügen Sie optional einen Kommentar mit der Begründung hinzu
-6. Bestätigen Sie
+1. Öffnen Sie auf dem Tab **Personen** das Menü **⋮** in der Zeile der Person.
+2. Wählen Sie **Einweisung widerrufen** oder, wenn die Person auch über eine Gruppe eingewiesen ist, **Direkte Einweisung widerrufen**.
+3. Schreiben Sie bei Bedarf einen Kommentar und bestätigen Sie.
 
 > [!WARNING]
-> Das Entziehen einer Einweisung entzieht dem Benutzer sofort die Möglichkeit, neue Sitzungen an der Ressource zu starten. Falls der Benutzer gerade eine aktive Sitzung hat, wird diese nicht unterbrochen.
+> Die Person kann ab sofort keine neuen Sitzungen starten. Eine laufende Sitzung geht weiter.
 
-## Einweiser und Wartende verwalten
-
-Ressourcenverwalter können Benutzer zur Einweiser- oder Wartenden-Rolle befördern:
-
-1. Öffnen Sie die Detailseite der Ressource
-2. Öffnen Sie den Tab **Personen**
-3. Klicken Sie auf **Als Einweiser ernennen** (volle Rechte) oder **Als Wartenden ernennen** (nur Wartung und Maschinensteuerung)
-4. Wählen Sie den Benutzer aus
-
-Die Rolle jeder Person wird in der Spalte **Rolle** angezeigt, und Sie können die Liste nach Einweisern oder Wartenden filtern. Das Entziehen einer Rolle entfernt die Berechtigungen sofort.
-
-## Gruppeneinweisungen
-
-Statt Benutzer einzeln für jede Ressource einzuweisen, können Sie sie für eine [Ressourcengruppe](resources/resource-groups.md) einweisen. Eine Gruppeneinweisung gewährt Zugang zu **allen Ressourcen** in dieser Gruppe.
-
-Das ist praktisch, wenn Sie mehrere ähnliche Ressourcen haben, zum Beispiel alle 3D-Drucker oder alle Lasercutter.
-
-> [!NOTE]
-> Wenn ein Benutzer über eine Gruppe eingewiesen ist, behält er den Zugang zu allen Ressourcen der Gruppe, bis die Gruppeneinweisung entzogen wird. Das Entfernen einer Ressource aus der Gruppe entzieht dem Benutzer ebenfalls den Zugang zu dieser Ressource (sofern der Zugang nur über die Gruppe erteilt wurde).
+Im selben Menü finden Sie **Einweisung erneut gewähren**, **Einweiser-Status entziehen** und **Wartenden-Status entziehen**. **Verlauf anzeigen** zeigt, wer die Einweisung wann erteilt oder entzogen hat, mit Kommentar.
 
 ## Beaufsichtigungsmodus
 
-Ressourcenverwalter können für jede Ressource festlegen, wie Einweisungen und Beaufsichtigung zusammenwirken:
+Manche Maschinen sind zu gefährlich, um allein daran zu arbeiten, andere lernt man am besten mit jemandem neben sich. In beiden Fällen können Sie eine zweite Person im Raum verlangen. Das stellen Sie unter **Einstellungen** → **Beaufsichtigung** ein.
 
-| Modus                            | Bedeutung                                                                                                                                             |
-| -------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Einweisung erforderlich**      | Nur eingewiesene Benutzer dürfen eine Sitzung starten. Dies ist das Standardverhalten.                                                                |
-| **Beaufsichtigung erlaubt**      | Eingewiesene Benutzer dürfen selbst starten. Nicht eingewiesene Benutzer dürfen eine beaufsichtigte Sitzung starten, wenn eine Aufsicht anwesend ist. |
-| **Beaufsichtigung erforderlich** | Jede Sitzung erfordert eine anwesende Aufsicht, auch für eingewiesene Benutzer.                                                                       |
+![Die Einstellungen zur Beaufsichtigung mit den drei Modi und der automatischen Einweisung](../../_media/app/de/resources-supervision.webp)
 
-Bei einer Maschine mit [parallelen Sitzungen](resources/creating-resources.md#maximale-parallele-sitzungen) ist eine beaufsichtigte Sitzung eine Sitzung (die der beaufsichtigten Person) mit verknüpfter Aufsicht. Die Aufsicht zählt nicht zum Limit, kann beliebig viele Sitzungen an derselben Maschine beaufsichtigen und gleichzeitig eine eigene Sitzung haben. Die beaufsichtigte Person darf an dieser Maschine noch keine Sitzung haben. Ein Leser kann für die Beaufsichtigung vorbereitet werden, solange mindestens ein Platz frei ist.
+| Modus                            | Eingewiesene Personen  | Alle anderen                |
+| -------------------------------- | ---------------------- | --------------------------- |
+| **Einweisung erforderlich**      | Dürfen allein starten  | Können nicht starten        |
+| **Beaufsichtigung erlaubt**      | Dürfen allein starten  | Dürfen mit Aufsicht starten |
+| **Beaufsichtigung erforderlich** | Brauchen eine Aufsicht | Brauchen eine Aufsicht      |
 
-Beaufsichtigte Sitzungen werden im Nutzungsverlauf mit der Aufsicht gespeichert. Dadurch ist sichtbar, wer die Sitzung beaufsichtigt hat, und beaufsichtigte Trainings- oder Probenutzungen lassen sich von regulären selbstständigen Nutzungen unterscheiden.
+Beaufsichtigen können nur Einweiser der Ressource oder ihrer Gruppe. So startet eine beaufsichtigte Sitzung:
 
-## Automatische Einweisung
+```mermaid
+sequenceDiagram
+  accTitle: So startet eine beaufsichtigte Sitzung
+  participant P as Person
+  participant A as Attraccess
+  participant E as Einweiser
+  P->>A: Startet die Maschine
+  A->>P: Wer beaufsichtigt Sie?
+  P->>A: Wählt Einweiser oder Leser
+  A->>E: Bittet um Freigabe
+  E->>A: Gibt frei oder legt die Karte am Leser auf
+  A->>P: Sitzung beginnt
+```
 
-Eine Ressource kann automatisch eine Einweisung erteilen, nachdem ein Benutzer genügend beaufsichtigte Sitzungen abgeschlossen hat. Ressourcenverwalter konfigurieren:
+Der Einweiser hat 30 Sekunden Zeit. Danach kann die Person erneut fragen. In der Historie steht, wer die Sitzung beaufsichtigt hat.
 
-- **Beaufsichtigte Sitzungen bis zur Einweisung**: die Anzahl abgeschlossener beaufsichtigter Sitzungen, nach der der Benutzer automatisch eingewiesen wird
-- **Einweisung erteilen für**: ob die automatische Einweisung für diese Ressource oder für eine ausgewählte Ressourcengruppe gilt
+### Automatische Einweisung
 
-Wenn das Ziel **diese Ressource** ist, zählen nur beaufsichtigte Sitzungen an dieser Ressource. Wenn das Ziel **eine Ressourcengruppe** ist, zählen beaufsichtigte Sitzungen über Ressourcen dieser Gruppe hinweg, und der Benutzer erhält beim Erreichen des Schwellenwerts eine Gruppeneinweisung.
+Nach genügend beaufsichtigten Sitzungen kann Attraccess Personen automatisch einweisen:
 
-Die automatische Einweisung kann deaktiviert werden, indem der Schwellenwert leer bleibt.
+1. Öffnen Sie **Einstellungen** → **Beaufsichtigung**.
+2. Tragen Sie unter **Beaufsichtigte Sitzungen bis zur Einweisung** eine Zahl ein. Leer schaltet die Funktion aus.
+3. Wählen Sie unter **Einweisung erteilen für** entweder **Diese Ressource** oder **Eine Ressourcengruppe**. Bei einer Gruppe zählen beaufsichtigte Sitzungen an allen ihren Ressourcen.
+4. Klicken Sie auf **Änderungen speichern**.
 
-## Protokoll (Audit Trail)
+## Nachschulung
 
-Jede Einweisungsänderung wird protokolliert mit:
+Was man nicht benutzt, vergisst man, und manche Vorschriften verlangen regelmäßige Schulungen. Einweisungen können deshalb ablaufen, zum Beispiel nach einem Jahr oder wenn jemand die Maschine lange nicht genutzt hat. Öffnen Sie **Einstellungen** → **Nachschulung**:
 
-| Feld            | Beschreibung                    |
-| --------------- | ------------------------------- |
-| **Zeitstempel** | Wann die Aktion stattfand       |
-| **Benutzer**    | Wer die Aktion durchgeführt hat |
-| **Aktion**      | Erteilung oder Entzug           |
-| **Kommentar**   | Optionale Begründung oder Notiz |
+![Die Einstellungen zur Nachschulung: Tage seit der Einweisung, Tage ohne Nutzung und ob der Zugriff gesperrt wird](../../_media/app/de/resources-retraining.webp)
 
-Dieses Protokoll ist auf der Detailseite der Ressource einsehbar und ermöglicht die Nachverfolgung, wer wann Zugang erteilt oder entzogen hat.
+- **Nachschulung nach (Tagen seit Einweisung)** zählt ab der letzten Einweisung.
+- **Nachschulung nach Inaktivität (Tage)** zählt ab der letzten Nutzung.
+- Wenn Sie beides ausfüllen, gilt der frühere Zeitpunkt. Lassen Sie beide Felder leer, wenn Einweisungen nicht ablaufen sollen.
+
+Ist die Nachschulung fällig, bekommt die Person eine E-Mail, und an der Maschine steht **Nachschulung fällig**. Sie kann die Maschine weiter nutzen, außer Sie schalten **Zugriff bis zur Nachschulung sperren** ein.
+
+Nach der Nachschulung öffnet ein Einweiser das Menü **⋮** in der Zeile der Person und wählt **Einweisung erneut gewähren**. Die Zeit beginnt dann von vorn.
+
+Einweiser, Wartende und Personen mit **Ressourcen bearbeiten** werden nicht gesperrt. Das gilt auch für Personen, die noch eine zweite, gültige Einweisung haben. Für Einweisungen über eine Gruppe zählt die [Nachschulungsregel der Gruppe](resources/resource-groups.md#gruppe-erstellen).
 
 ## Wer die Listen sehen darf
 
-Zugangsinformationen zu lesen setzt eine Anmeldung voraus:
-
-- Die **vollständigen Listen** (Einweisungen, Einweiser, Wartende und Verlauf einer Ressource) sehen Benutzer mit **Ressourcen bearbeiten** (`resources.update`) oder **Ressourcen-Zugriff verwalten** (`resources.access.manage`) sowie Einweiser der Ressource oder einer ihrer Gruppen. Das ist dieselbe Regel wie beim Reiter **Personen**.
-- **Prüfungen auf Einweiser-Status** (ob ein Benutzer einweisen darf) antworten nur für Sie selbst. Benutzer mit **Ressourcen bearbeiten** oder **Ressourcen-Zugriff verwalten** können nach beliebigen Personen fragen; alle anderen erhalten `403`.
-- **Nur Namen:** Alle mit **Ressourcen lesen** (`resources.read`) sehen Benutzernamen und Rolle (Einweiser oder Wartender) der Einweiser einer Ressource, auch wenn sie über Gruppen geerbt sind. Noch nicht eingewiesene Personen erfahren so, wen sie fragen können. Bei der [Sichtbarkeit der Maschinenliste](settings/overview.md#sichtbarkeit-der-maschinenliste) **Nur in eine Maschine eingewiesene Personen** gilt das nur für Maschinen, die Sie sehen dürfen; bei einer verborgenen Maschine antwortet die Anfrage mit `404`. Maschinen, die beaufsichtigte Nutzung erlauben oder erfordern, bleiben für alle sichtbar. E-Mail-Adressen sind nicht enthalten.
-
-Wer sehen darf, welche Ressource in Benutzung ist, regelt eine eigene [Systemeinstellung](settings/overview.md#sichtbarkeit-der-ressourcennutzung).
+- Den Tab **Personen** sehen Einweiser der Ressource oder ihrer Gruppen und Personen mit **Ressourcen bearbeiten** oder **Ressourcen-Zugriff verwalten**.
+- Wer eine Ressource sieht, sieht auch die Namen ihrer Einweiser und Wartenden und weiß so, wen man fragen kann. E-Mail-Adressen werden nicht angezeigt.
 
 ## Siehe auch
 
-- [Detailseite](resources/resource-details.md)
-- [Ressourcengruppen](resources/resource-groups.md)
-- [Nutzungsverfolgung](resources/usage-tracking.md)
+- [Sitzungen und Historie](resources/usage-tracking.md)
+- [Sichtbarkeit der Maschinenliste](settings/overview.md#sichtbarkeit-der-maschinenliste)

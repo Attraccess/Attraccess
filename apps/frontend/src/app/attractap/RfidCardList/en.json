@@ -55,5 +55,6 @@
     "enroll": "Enroll"
   },
   "userCards": "RFID Cards — {{name}}",
-  "errorFetchCards": "Could not load RFID cards"
+  "errorFetchCards": "Could not load RFID cards",
+  "refreshError": "The RFID cards could not be reloaded. The list may be out of date."
 }

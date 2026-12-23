@@ -1,6 +1,6 @@
 // Prometheus metric definitions for audit persistence
 // FEATURE: Metrics — audit records that were not stored, by domain and reason
-import { Counter, Registry } from 'prom-client';
+import { Counter, Registry } from '@prometheus-io/client';
 import { CORE_AUDIT_DOMAINS } from '../../audit/policies/domains';
 
 export const AUDIT_DROP_REASONS = [

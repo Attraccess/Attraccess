@@ -5,7 +5,9 @@ import { dirname, resolve } from 'node:path';
 const environment = { ...process.env };
 delete environment.FORCE_COLOR;
 const require = createRequire(import.meta.url);
-const tsc = resolve(dirname(require.resolve('typescript/package.json')), require('typescript/package.json').bin.tsc);
+// `typescript` is the 6.x bridge for tools that need the old compiler API; the native compiler is `@typescript/native`.
+const compiler = '@typescript/native/package.json';
+const tsc = resolve(dirname(require.resolve(compiler)), require(compiler).bin.tsc);
 const result = spawnSync(
   process.execPath,
   [tsc, '--noEmit', '--pretty', 'false', '-p', 'apps/plugins/wago/frontend/tsconfig.tests.json'],

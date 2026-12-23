@@ -1,18 +1,18 @@
 // Prometheus metric definitions for the plugin BLE transport (context.ble through Attractap readers)
 // FEATURE: Metrics — BLE operations, sessions, rejections and notifications. Labels stay low-cardinality:
 // reader, endpoint and session ids appear only in logs.
-import { Counter, Gauge, Histogram, Registry } from 'prom-client';
+import { Counter, Gauge, Histogram, Registry } from '@prometheus-io/client';
 
 export interface PluginBleMetrics {
   operations: Counter<'operation' | 'outcome'>;
   operationDuration: Histogram<'operation'>;
-  sessionsActive: Gauge;
+  sessionsActive: Gauge<string>;
   sessionCloses: Counter<'reason'>;
   rejections: Counter<'code'>;
   notifications: Counter<'outcome'>;
-  watchesActive: Gauge;
-  watchEventsReceived: Counter;
-  watchEventsRouted: Counter;
+  watchesActive: Gauge<string>;
+  watchEventsReceived: Counter<string>;
+  watchEventsRouted: Counter<string>;
   watchEventsDropped: Counter<'reason'>;
 }
 

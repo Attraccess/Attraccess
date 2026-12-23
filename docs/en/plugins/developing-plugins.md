@@ -1,49 +1,84 @@
 # Developing Plugins
 
-<!-- llms-description: Developer guide to building Attraccess plugins: anatomy, SDKs, backend plugins, dependencies and reader UI integration. -->
+<!-- llms-description: Reference for plugin developers: anatomy, SDKs, backend and frontend building blocks, reader UI, packaging and publishing. -->
 
-Attraccess plugins extend the platform with new API endpoints, background
-behaviour, and UI pages — without forking the core. A plugin can ship a
-**backend** half, a **frontend** half, or both, published as an npm package and
-installed through the admin [Plugins](plugins/installing-plugins.md) page.
-
-## Official plugin classification
-
-Plugin packages are Community by default. Attraccess marks a package Official only when it is installed from the public npm registry (`https://registry.npmjs.org`) and its name starts with `@attraccess/plugin-`. npm only lets members of the `attraccess` npm organization publish to the `@attraccess` scope, so the scope is what proves the package comes from Attraccess. Package metadata (such as an `official` flag) cannot grant this label, and the same name served by any other registry or mirror stays Community. The rule lives in `apps/api/src/plugin-system/plugin-classification.service.ts`.
-
-Official packages are published from this repository's GitHub Actions workflows through npm trusted publishing, so each version carries a provenance attestation that links it to the commit and workflow that built it. Official means maintained by Attraccess; it does not imply a security sandbox or guarantee of safety. Installers must still review the source and requested permissions.
-
-This guide is a complete walkthrough. It follows a working example —
-**`plugin-hello-world`** — that exercises every core capability: a backend
-controller, an injected repository, a typed event handler, and a frontend route.
+A plugin extends Attraccess without changing Attraccess itself: new pages, new API addresses, automatic reactions. It has a **backend** half that runs in the server, a **frontend** half that runs in the browser, or both.
 
 > [!TIP]
-> The full source is in the repository at
-> [`examples/plugin-hello-world`](https://github.com/Attraccess/Attraccess/tree/main/examples/plugin-hello-world).
-> Clone it, run `npm install && npm run build && npm pack ./package`, and use
-> the resulting npm tarball to see it running before you write your own.
+> New to plugins? Build and install one first: [Your First Plugin](plugins/first-plugin.md) shows how the parts fit together. This page is the reference.
+
+```mermaid
+flowchart TD
+  accTitle: How the two halves of a plugin meet Attraccess
+  subgraph Browser
+    HW[Attraccess web app] <--> F[Frontend half<br>pages, slots, widgets]
+  end
+  subgraph Server
+    HA[Attraccess API] <--> C[PluginContext<br>checks permissions] <--> B[Backend half<br>routes, events, hooks]
+  end
+  F -->|HTTP| B
+```
+
+The backend half reaches Attraccess only through the **PluginContext**, which checks a declared permission at every door.
+
+## Find what you need
+
+| I want to …                                       | Read                                                                                               |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| build my first plugin                             | [Your First Plugin](plugins/first-plugin.md)                                                       |
+| write the manifest                                | [Anatomy of a plugin](#anatomy-of-a-plugin)                                                        |
+| add an API address                                | [Backend plugins](#backend-plugins)                                                                |
+| know which permission I need                      | [Backend plugin permissions](#backend-plugin-permissions)                                          |
+| protect my routes with permissions of my own      | [Plugin-declared RBAC permissions](#plugin-declared-rbac-permissions)                              |
+| react when somebody uses a machine                | [Typed system events](#typed-system-events)                                                        |
+| read users, machines or settings                  | [Host data](#host-data), [Resource access queries](#resource-access-queries)                       |
+| save data of my own                               | [Persistence](#persistence), [Plugin Storage](plugins/plugin-storage.md)                           |
+| save a password or token                          | [Secrets](#secrets)                                                                                |
+| send a message to users                           | [Notifications](#notifications), [Email templates](#email-templates)                               |
+| use MQTT                                          | [MQTT subscriptions](#mqtt-subscriptions)                                                          |
+| connect devices                                   | [Devices from Plugins](plugins/plugin-devices.md), [Bluetooth Transport](plugins/ble-transport.md) |
+| read cards on devices of my own                   | [Card Authentication](plugins/card-authentication.md), [Plugin Readers](plugins/plugin-readers.md) |
+| add a step to flows                               | [Flow nodes](#flow-nodes)                                                                          |
+| ask or stop somebody before a start               | [Pre-start hook](#pre-start-hook)                                                                  |
+| show something on card readers                    | [Reader UI and start hooks](#reader-ui-and-start-hooks)                                            |
+| add a page or a sidebar entry                     | [Frontend plugins](#frontend-plugins), [Routes](#routes)                                           |
+| add something to an existing page                 | [Slots](#slots-embedded-extension-points)                                                          |
+| offer a dashboard widget                          | [Dashboard widgets](#dashboard-widgets)                                                            |
+| build tables, dialogs and buttons like Attraccess | [Shared UI components](#shared-ui-components)                                                      |
+| translate my plugin                               | [Translations](#translations-and-language-switching)                                               |
+| require a license                                 | [License requirements](#license-requirements)                                                      |
+| pack and publish                                  | [Build, pack, and install](#build-pack-and-install)                                                |
+| move an older plugin to SDK 2                     | [Migrating Plugins to SDK 2.0](plugins/migrating-to-2.md)                                          |
 
 ## Plugin SDKs
 
-| SDK                                | Install Command                                   | Purpose                                                     |
-| ---------------------------------- | ------------------------------------------------- | ----------------------------------------------------------- |
-| `@attraccess/plugins-backend-sdk`  | `npm install -D @attraccess/plugins-backend-sdk`  | Backend modules, `PluginContext`, typed events, permissions |
-| `@attraccess/plugins-frontend-sdk` | `npm install -D @attraccess/plugins-frontend-sdk` | Frontend plugin contract and route types                    |
+| Package                            | Install command                                   | Purpose                                                                   |
+| ---------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------- |
+| `@attraccess/plugins-backend-sdk`  | `npm install -D @attraccess/plugins-backend-sdk`  | Backend modules, `PluginContext`, typed events, permissions, test helpers |
+| `@attraccess/plugins-frontend-sdk` | `npm install -D @attraccess/plugins-frontend-sdk` | Frontend plugin contract, routes, slots, API client                       |
+| `@attraccess/plugins-frontend-ui`  | `npm install -D @attraccess/plugins-frontend-ui`  | The UI components and translation hooks Attraccess itself uses            |
 
-Both SDKs are needed only at build time (types). They are not bundled into the
-shipped artifact.
+Install them for development only. The running Attraccess server supplies the backend SDK and the UI library; do not bundle them (see [Packaging the backend](#packaging-the-backend) and [Packaging the frontend](#packaging-the-frontend)). The frontend SDK is small and is bundled with your code.
 
 ## Anatomy of a plugin
 
-Every npm plugin has a `package.json` at its root and one or
-both build outputs:
+```mermaid
+flowchart TD
+  accTitle: The files of a plugin package
+  P[Plugin package] --> M["package.json (npm)<br>plugin.json (ZIP)"]
+  P --> B["dist/index.js<br>backend, CommonJS"]
+  P --> F["frontend/remoteEntry.js<br>frontend, ES module"]
+  F --> S["frontend/style.css<br>styles"]
+```
 
-```
-my-plugin/
-├── package.json                # npm and Attraccess metadata (required)
-├── dist/index.js               # backend entry (CommonJS) — optional
-└── frontend/remoteEntry.js     # frontend entry (ESM federation remote) — optional
-```
+A package needs a manifest and at least one of the two halves. The manifest depends on how the plugin is installed:
+
+| Installed from                          | Manifest                                   |
+| --------------------------------------- | ------------------------------------------ |
+| An npm registry (marketplace)           | `package.json` with an `attraccess` object |
+| A ZIP file, or a folder in `PLUGIN_DIR` | `plugin.json` in the root of the archive   |
+
+Ship both files if you want to offer both ways.
 
 ### Package metadata
 
@@ -73,17 +108,51 @@ keyword and an `attraccess` object:
 }
 ```
 
-| Field                                        | Required     | Notes                                                                                                       |
-| -------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------- |
-| `name`                                       | yes          | Immutable npm package identifier.                                                                           |
-| `version`                                    | yes          | Your plugin's semantic version.                                                                             |
-| `attraccess.backend` / `attraccess.frontend` | at least one | Relative package entry point.                                                                               |
-| `attraccess.styles`                          | no           | Stylesheet alongside the frontend entry point.                                                              |
-| `attraccess.dashboardPaths`                  | no           | Sidebar paths users may pin to their dashboard. See [Dashboard pins](#dashboard-pins).                      |
-| `attraccess.dashboardWidgets`                | no           | Ids of the dashboard widgets the plugin offers. See [Dashboard widgets](#dashboard-widgets).                |
-| `attraccess.host`                            | yes          | Compatible Attraccess host semver range.                                                                    |
-| `attraccess.permissions`                     | no           | Backend capabilities you need (see [Permissions](#backend-plugin-permissions)). Defaults to `[]`.           |
-| `attraccess.license`                         | no           | License modules or a valid license the plugin requires (see [License requirements](#license-requirements)). |
+| Field                                                | Required     | Notes                                                                                                       |
+| ---------------------------------------------------- | ------------ | ----------------------------------------------------------------------------------------------------------- |
+| `name`                                               | yes          | Immutable npm package identifier.                                                                           |
+| `version`                                            | yes          | Your plugin's semantic version.                                                                             |
+| `keywords`                                           | yes          | Must contain `attraccess-plugin`; the marketplace finds plugins by it.                                      |
+| `peerDependencies`                                   | yes          | The SDK of each half you ship, with the same range as in `attraccess.sdk`.                                  |
+| `attraccess.displayName`                             | yes          | Name shown to people.                                                                                       |
+| `attraccess.description`                             | no           | One sentence about the plugin.                                                                              |
+| `attraccess.host`                                    | yes          | Range of compatible Attraccess versions. Its lowest version must be `2.0.0-0` or later.                     |
+| `attraccess.sdk.backend` / `attraccess.sdk.frontend` | per half     | Range of the SDK versions the half was built for.                                                           |
+| `attraccess.backend` / `attraccess.frontend`         | at least one | Entry point, relative to the package, without `..`.                                                         |
+| `attraccess.styles`                                  | no           | Stylesheet. Must lie in the folder of the frontend entry point.                                             |
+| `attraccess.dashboardPaths`                          | no           | Sidebar paths users may pin to their dashboard. See [Dashboard pins](#dashboard-pins).                      |
+| `attraccess.dashboardWidgets`                        | no           | Ids of the dashboard widgets the plugin offers. See [Dashboard widgets](#dashboard-widgets).                |
+| `attraccess.permissions`                             | no           | Backend capabilities you need (see [Permissions](#backend-plugin-permissions)). Defaults to `[]`.           |
+| `attraccess.license`                                 | no           | License modules or a valid license the plugin requires (see [License requirements](#license-requirements)). |
+| `attraccess.dependencies`                            | no           | Other plugins this one needs (see [Dependencies](#dependencies-on-other-attraccess-plugins)).               |
+
+A package with an npm lifecycle script (`preinstall`, `install`, `postinstall`, `prepare` or `prepublishOnly`) is refused.
+
+### The plugin.json manifest
+
+A ZIP plugin, or a plugin in the plugins folder, says the same in `plugin.json`:
+
+```json
+{
+  "name": "plugin-hello-world",
+  "version": "1.0.0",
+  "main": {
+    "backend": { "directory": "dist", "entryPoint": "index.js" },
+    "frontend": {
+      "directory": "frontend",
+      "entryPoint": "remoteEntry.js",
+      "styles": "style.css",
+      "dashboardPaths": ["/hello-world"]
+    }
+  },
+  "attraccessVersion": { "min": "2.0.0-0" },
+  "permissions": ["READ_USERS", "LISTEN_EVENTS"]
+}
+```
+
+- `attraccessVersion` needs at least one of `min`, `max` and `exact`.
+- `main.backend` and `main.frontend` are each optional, but one must be there. `styles`, `dashboardPaths` and `dashboardWidgets` belong to `main.frontend`.
+- `permissions`, `license` and `dependencies` mean the same as in `package.json`.
 
 ## Dependencies on other Attraccess plugins
 
@@ -221,27 +290,19 @@ graph, so your controllers and providers behave like first-class parts of the
 API.
 
 ```ts
-import type { PluginBackendModule, PluginContext, SystemEvent } from '@attraccess/plugins-backend-sdk';
+import type { PluginBackendModule, PluginContext } from '@attraccess/plugins-backend-sdk';
+import { Auth, PLUGIN_CONTEXT, SystemEvent } from '@attraccess/plugins-backend-sdk';
 import { Controller, DynamicModule, Get, Inject, Injectable, OnModuleInit } from '@nestjs/common';
-
-// The host hands each plugin its PluginContext under this token. Recreate it
-// locally (do not import the value) so the artifact has no runtime dependency on
-// the SDK root: Symbol.for() resolves against the process-global registry, so
-// this is the exact same symbol the host uses.
-const PLUGIN_CONTEXT = Symbol.for('attraccess.plugin.context');
-
-// SystemEvent is imported as a TYPE only (erased at build time); supply the enum
-// value as a string-literal cast to keep the artifact SDK-free at runtime.
-const RESOURCE_USAGE_STARTED = 'RESOURCE_USAGE_STARTED' as SystemEvent;
 
 @Injectable()
 class HelloWorldService implements OnModuleInit {
+  // The host hands each plugin its PluginContext under this token.
   constructor(@Inject(PLUGIN_CONTEXT) private readonly context: PluginContext) {}
 
   onModuleInit(): void {
     // Subscribe to a typed host event. Requires the LISTEN_EVENTS permission.
-    this.context.onEvent(RESOURCE_USAGE_STARTED, ({ resource, user }) => {
-      this.context.logger.log(`Resource ${resource.id} usage started by user ${user.id} — hello!`);
+    this.context.onEvent(SystemEvent.RESOURCE_USAGE_STARTED, ({ resource, user }) => {
+      this.context.logger.log(`Resource ${resource.id} usage started by user ${user.id}`);
     });
   }
 
@@ -253,9 +314,11 @@ class HelloWorldService implements OnModuleInit {
   }
 }
 
+@Auth() // only signed-in users
 @Controller('hello-world')
 class HelloWorldController {
-  constructor(private readonly service: HelloWorldService) {}
+  // Always inject by an explicit token: esbuild writes no type metadata, so Nest cannot guess it.
+  constructor(@Inject(HelloWorldService) private readonly service: HelloWorldService) {}
 
   @Get('greetings')
   async greetings(): Promise<{ greetings: string[] }> {
@@ -278,53 +341,49 @@ const plugin: PluginBackendModule = {
 export default plugin;
 ```
 
-### Errors during startup
+Attraccess puts `/api` in front of your controller path, so this example answers at `GET /api/hello-world/greetings`.
 
-A throw or a rejected promise in `onModuleInit` or `onApplicationBootstrap`, of any class of your module or of a module
-it imports, **disables your plugin**: Attraccess restarts without it and shows the message under **Settings → Plugins**
-(see [A plugin that fails during startup](plugins/installing-plugins.md#a-plugin-that-fails-during-startup)). A global
-module, or one your plugin shares with the host or another plugin, is not assigned to your plugin this way. If Attraccess
-cannot tell the plugin from the stack trace either, a failure there can disable all active plugins.
-
-Do not let a missing optional dependency, such as an MQTT server that is not configured or a broker that cannot be
-reached, throw out of these hooks. Catch the error, log it and keep running. If it affects particular resources, you can
-also report it through [resource health](#resource-health). This also covers errors of host services you await. The host
-does not retry a failed `context.mqtt.subscribe`, so retry it yourself if you need the messages later. A call to a broker
-that cannot be reached takes several seconds to fail, and delays the startup if you await it. A promise you start without
-awaiting it, a timer or an event handler is not covered: an error there is yours to catch.
+> [!WARNING]
+> A route without `@Auth()`, `@AuthAny()` or `@SessionAuth()` is open to everybody who can reach the server. Put one on every controller, see [Using the keys](#using-the-keys).
 
 ### The PluginContext
 
 `register(context)` receives a `PluginContext` — your gateway to the host:
 
-| Member                                                    | Purpose                                                                                                                                                              | Permission               |
-| --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| `context.manifest`                                        | Your plugin's name, version, id, directory.                                                                                                                          | none                     |
-| `context.hostVersion`                                     | Version of the running Attraccess host (the one plugin compatibility is checked against). Optional: hosts older than 1.11.0 do not set it, so handle `undefined`.    | none                     |
-| `context.logger`                                          | Logger prefixed with your plugin name.                                                                                                                               | none                     |
-| `context.storage`                                         | Record port for the tables your plugin declares. See [Plugin Storage](plugins/plugin-storage.md).                                                                    | `PLUGIN_STORAGE`         |
-| `context.persistence`                                     | Atomic transactions over your storage and host ports, with a post-commit hook. See [Persistence](#persistence).                                                      | `PLUGIN_STORAGE`         |
-| `context.hostData`                                        | Read-only lookups of host data (resources, users, settings, flow nodes) as neutral models. See [Host data](#host-data).                                              | per group (see below)    |
-| `context.onEvent(event, handler)`                         | Subscribe to a typed `SystemEvent`.                                                                                                                                  | `LISTEN_EVENTS`          |
-| `context.emitEvent(event, payload)`                       | Emit a typed `SystemEvent`.                                                                                                                                          | `EMIT_EVENTS`            |
-| `context.events`                                          | The raw shared event bus (restricted surface).                                                                                                                       | per-method               |
-| `context.get(token)`                                      | Resolve an arbitrary host provider by token.                                                                                                                         | `RESOLVE_HOST_PROVIDERS` |
-| `context.getMqttServerConfig(serverId)`                   | Resolve an MQTT server's connection config + resolved (decrypted) credentials.                                                                                       | `ACCESS_MQTT_SERVERS`    |
-| `context.mqtt.subscribe(serverId, topicFilter, handler)`  | Subscribe through the host's shared MQTT connection; resolves after broker acknowledgement.                                                                          | `ACCESS_MQTT_SERVERS`    |
-| `context.mqtt.publish(serverId, topic, payload, options)` | Publish through the host's shared MQTT connection.                                                                                                                   | `ACCESS_MQTT_SERVERS`    |
-| `context.notifications.dispatch(request)`                 | Notify users under a category your plugin declared. See [Notifications](#notifications).                                                                             | `SEND_NOTIFICATIONS`     |
-| `context.startBlocked.invalidate({ resourceId })`         | Tell open resource pages that your `startBlockedQuery` answer changed. See [Start-blocked state](#start-blocked-state).                                              | `ACCESS_HOOKS`           |
-| `context.resourceAccess`                                  | Read-only authorization, maintenance and session queries. See [Resource access](#resource-access-queries).                                                           | `ACCESS_RESOURCES`       |
-| `context.license`                                         | Query the license (`getLicense`, `hasModule`, `verify`). Optional: older hosts do not provide it. See [License requirements](#license-requirements).                 | none                     |
-| `context.ble`                                             | Bluetooth transport through Attractap readers: profiles, endpoints, sessions. See [Bluetooth Transport for Plugins](plugins/ble-transport.md).                       | `BLE_TRANSPORT`          |
-| `context.cards`                                           | Authenticate NFC cards held to your plugin's own devices. See [Card Authentication for Plugins](plugins/card-authentication.md).                                     | `CARD_AUTHENTICATION`    |
-| `context.devices`                                         | Offer the devices of your plugin to flows, the device pages and resource pages. From Attraccess 2.1.0-beta.0. See [Devices from Plugins](plugins/plugin-devices.md). | none                     |
-| `context.resourceHealth`                                  | Set, clear and list your plugin's own health entries on resources. Optional: older hosts do not provide it. See [Resource health](#resource-health).                 | `REPORT_RESOURCE_HEALTH` |
-| `context.readers`                                         | Register your plugin's own card readers and run their action on their resource for a card authenticated on them. See [Plugin Readers](plugins/plugin-readers.md).    | `READER_DEVICES`         |
-| `context.scada`                                           | Add your plugin's own data to the SCADA feed. Optional: older hosts do not provide it. See [SCADA feed data](#scada-feed-data).                                      | `PUBLISH_SCADA_DATA`     |
-| `context.audit`                                           | Record entries in the audit domains your plugin declares, and read your own entries back. See [Audit entries](#audit-entries).                                       | none (`auditDomains`)    |
+| Member                                                    | Purpose                                                                                                                                                                        | Permission               |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------ |
+| `context.manifest`                                        | Your plugin's name, version, id and directory.                                                                                                                                 | none                     |
+| `context.hostVersion`                                     | Version of the running Attraccess host, the one plugin compatibility is checked against. Optional in the type, so handle `undefined`.                                          | none                     |
+| `context.logger`                                          | Logger prefixed with your plugin name.                                                                                                                                         | none                     |
+| `context.storage`                                         | Record port for the tables your plugin declares. See [Plugin Storage](plugins/plugin-storage.md).                                                                              | `PLUGIN_STORAGE`         |
+| `context.persistence`                                     | Atomic transactions over your storage and host ports, with a post-commit hook. See [Persistence](#persistence).                                                                | `PLUGIN_STORAGE`         |
+| `context.secrets`                                         | Encrypt and decrypt passwords and tokens of your plugin. See [Secrets](#secrets).                                                                                              | `MANAGE_SECRETS`         |
+| `context.hostData`                                        | Read-only lookups of host data (resources, users, settings, flow nodes) as neutral models. See [Host data](#host-data).                                                        | per group (see below)    |
+| `context.onEvent(event, handler)`                         | Subscribe to a typed `SystemEvent`.                                                                                                                                            | `LISTEN_EVENTS`          |
+| `context.emitEvent(event, payload)`                       | Emit a typed `SystemEvent`.                                                                                                                                                    | `EMIT_EVENTS`            |
+| `context.events`                                          | The raw shared event bus (restricted surface).                                                                                                                                 | per-method               |
+| `context.get(token)`                                      | Resolve an arbitrary host provider by token.                                                                                                                                   | `RESOLVE_HOST_PROVIDERS` |
+| `context.getMqttServerConfig(serverId)`                   | Resolve an MQTT server's connection settings including the decrypted password, or `null` for an unknown server.                                                                | `ACCESS_MQTT_SERVERS`    |
+| `context.mqtt.subscribe(serverId, topicFilter, handler)`  | Subscribe through the host's shared MQTT connection; resolves after broker acknowledgement.                                                                                    | `ACCESS_MQTT_SERVERS`    |
+| `context.mqtt.publish(serverId, topic, payload, options)` | Publish through the host's shared MQTT connection.                                                                                                                             | `ACCESS_MQTT_SERVERS`    |
+| `context.mqtt.refreshConnection?.(serverId)`              | Reconnect with the current server settings and restore all subscriptions, for example after a changed password. Optional: check before use.                                    | `ACCESS_MQTT_SERVERS`    |
+| `context.getMqttCredentialProvisioning()`                 | Create, rotate and revoke broker accounts for your devices. See [Broker accounts for devices](#broker-accounts-for-devices).                                                   | `ACCESS_MQTT_SERVERS`    |
+| `context.flows.trigger(nodeType, matches, payload)`       | Start the flows that contain a trigger node of your plugin. See [Flow nodes](#flow-nodes).                                                                                     | `TRIGGER_FLOWS`          |
+| `context.liveUpdates`                                     | Push changes to open pages. Optional: check before use. See [Live updates](#live-updates).                                                                                     | none                     |
+| `context.notifications.dispatch(request)`                 | Notify users under a category your plugin declared. See [Notifications](#notifications).                                                                                       | `SEND_NOTIFICATIONS`     |
+| `context.startBlocked.invalidate({ resourceId })`         | Tell open resource pages that your `startBlockedQuery` answer changed. See [Start-blocked state](#start-blocked-state).                                                        | `ACCESS_HOOKS`           |
+| `context.readerUi.invalidate({ resourceId?, readerId? })` | Draw your widgets on card readers again. See [Reader UI](#reader-ui-and-start-hooks).                                                                                          | `READER_UI`              |
+| `context.resourceAccess`                                  | Read-only authorization, maintenance and session queries. See [Resource access](#resource-access-queries).                                                                     | `ACCESS_RESOURCES`       |
+| `context.license`                                         | Query the license (`getLicense`, `hasModule`, `verify`). Optional: older hosts do not provide it. See [License requirements](#license-requirements).                           | none                     |
+| `context.ble`                                             | Bluetooth transport through Attractap readers: profiles, endpoints, sessions. See [Bluetooth Transport for Plugins](plugins/ble-transport.md).                                 | `BLE_TRANSPORT`          |
+| `context.cards`                                           | Authenticate NFC cards held to your plugin's own devices. See [Card Authentication for Plugins](plugins/card-authentication.md).                                               | `CARD_AUTHENTICATION`    |
+| `context.devices`                                         | Offer the devices of your plugin to flows, the device pages and resource pages. Needs Attraccess 2.1.0-beta.0 or later. See [Devices from Plugins](plugins/plugin-devices.md). | none                     |
+| `context.resourceHealth`                                  | Set, clear and list your plugin's own health entries on resources. Optional: older hosts do not provide it. See [Resource health](#resource-health).                           | `REPORT_RESOURCE_HEALTH` |
+| `context.readers`                                         | Register your plugin's own card readers and run their action on their resource for a card authenticated on them. See [Plugin Readers](plugins/plugin-readers.md).              | `READER_DEVICES`         |
+| `context.scada`                                           | Add your plugin's own data to the SCADA feed. Optional: older hosts do not provide it. See [SCADA feed data](#scada-feed-data).                                                | `PUBLISH_SCADA_DATA`     |
+| `context.audit`                                           | Record entries in the audit domains your plugin declares, and read your own entries back. See [Audit entries](#audit-entries).                                                 | none (`auditDomains`)    |
 
-> [!IMPORTANT]
+> [!WARNING]
 > A plugin has no database access. Keep data of your own in declared tables through `context.storage`
 > (see [Plugin Storage](plugins/plugin-storage.md)) and read host data through the host ports. Never open your own
 > database connection or instantiate a second `EventEmitter`. The SDK has no TypeORM, no `DataSource`, no
@@ -344,11 +403,12 @@ naming the missing permission.
 | `ACCESS_RESOURCES`       | `context.hostData.resources` — read resources — and the read-only `context.resourceAccess` queries. See [Resource access](#resource-access-queries).                                                                                                |
 | `READ_SETTINGS`          | `context.hostData.settings` — read application settings.                                                                                                                                                                                            |
 | `PLUGIN_STORAGE`         | `context.storage` and `context.persistence`: the declared tables of your own plugin and transactions over them. No access to core tables. See [Plugin Storage](plugins/plugin-storage.md).                                                          |
+| `MANAGE_SECRETS`         | `context.secrets` — encrypt and decrypt secret material of your plugin. See [Secrets](#secrets).                                                                                                                                                    |
 | `TRIGGER_FLOWS`          | `context.flows.trigger(...)` and `context.hostData.flows` (flow node lookups).                                                                                                                                                                      |
 | `EMIT_EVENTS`            | `context.emitEvent(...)` and `context.events.emit(...)` / `emitAsync(...)`.                                                                                                                                                                         |
 | `LISTEN_EVENTS`          | `context.onEvent(...)` and `context.events.on(...)` / `once(...)` / ...                                                                                                                                                                             |
 | `RESOLVE_HOST_PROVIDERS` | `context.get(token)` — resolve arbitrary host services by token.                                                                                                                                                                                    |
-| `ACCESS_MQTT_SERVERS`    | `context.getMqttServerConfig(serverId)`, `context.mqtt.subscribe(...)`, and `context.mqtt.publish(...)` — access an MQTT server through the host's pooled connection.                                                                               |
+| `ACCESS_MQTT_SERVERS`    | `context.getMqttServerConfig(serverId)`, everything in `context.mqtt` and `context.getMqttCredentialProvisioning()` — use an MQTT server through the host's shared connection and read its credentials.                                             |
 | `READER_UI`              | `context.readerUi.invalidate(...)` and the `readerUi` provider — show widgets on Attractap reader screens. See [Reader UI](#reader-ui-and-start-hooks).                                                                                             |
 | `ACCESS_HOOKS`           | The `preStartHook`, `sessionEndHook`, `startBlockedQuery` and `startCapacityHook` — ask for a confirmation or block a session start, and show a blocked start in the UI. See [Reader UI](#reader-ui-and-start-hooks).                               |
 | `SEND_NOTIFICATIONS`     | `context.notifications.dispatch(...)` — send in-app, push and email notifications under categories the plugin declares, and declare editable email templates. See [Notifications](#notifications).                                                  |
@@ -358,134 +418,22 @@ naming the missing permission.
 | `REPORT_RESOURCE_HEALTH` | `context.resourceHealth` — set and clear your plugin's own health entries on resources. See [Resource health](#resource-health).                                                                                                                    |
 | `PUBLISH_SCADA_DATA`     | `context.scada` — publish your plugin's own data to SCADA systems, and get the pseudonym a feed uses for a user. See [SCADA feed data](#scada-feed-data).                                                                                           |
 
-### SCADA feed data
+What the permissions do not open:
 
-Attraccess publishes a [Sparkplug B feed](devices/mqtt/sparkplug-b.md) for SCADA systems. With `PUBLISH_SCADA_DATA`, `context.scada` adds your plugin's own typed data to it, on resources and on devices of your own.
+- `PLUGIN_STORAGE` covers your **own** declared tables only. It does not include `READ_USERS`,
+  `ACCESS_RESOURCES`, `READ_SETTINGS` or `TRIGGER_FLOWS`: each `hostData` group checks its own permission when a
+  method is called. There is no way to read arbitrary host tables.
+- The event bus is exposed as a **restricted** surface. Only `emit`/`emitAsync`
+  (under `EMIT_EVENTS`) and the listener methods `on`, `once`, `addListener`,
+  `prependListener`, `prependOnceListener`, `many`, `prependMany`, `onAny`,
+  `prependAny`, `off`, `offAny`, `removeListener`, `waitFor` (under
+  `LISTEN_EVENTS`) are available. Bulk operations like `removeAllListeners` are
+  not exposed.
+- Declaring an unknown permission value makes the plugin fail to load.
 
-```ts
-const scada = context.scada;
-if (!scada) return; // an older host
-const target = { deviceKey: 'cc100-1' }; // or { resourceId: 42 }
-
-await scada.define({
-  target,
-  metrics: [
-    {
-      name: 'Online',
-      type: 'Boolean',
-      description: { en: 'The controller is reachable', de: 'Der Controller ist erreichbar' },
-      personal: false,
-    },
-    {
-      name: 'Holder',
-      type: 'String',
-      description: { en: 'Who booked the machine', de: 'Wer die Maschine gebucht hat' },
-      personal: true,
-    },
-  ],
-});
-await scada.set(target, { Online: true });
-const declared = await scada.list(); // reconcile after a restart
-await scada.remove(target);
-```
-
-- A **resource target** adds the metrics to the device `resource-<id>` as `Plugins/<pluginName>/<name>`. A **device key** creates your own device `plugin-<pluginName>-<key>`, with the metrics under your names. Give it an `Info/Name` metric.
-- Types are `Boolean`, `Int32`, `Int64`, `UInt64`, `Double`, `String` and `DateTime` (a `Date` or UTC milliseconds). `null` publishes a metric without a value. `Int64` and `UInt64` take safe integers; strings have at most 1024 characters.
-- A name has at most 128 characters: segments of letters, digits, spaces, `_`, `.` and `-`, each starting with a letter or digit, separated by `/`. A device key has 1 to 64 of `A-Z`, `a-z`, `0-9`, `_`, `.` and `-`, starting with a letter or digit. A target holds up to 100 metrics. A plugin can declare up to 1000 targets: `define()` throws for a new target beyond that, while targets you already have can still be declared again. Remove targets you no longer need with `remove()`.
-- You cannot write core metrics or another plugin's metrics. On a resource, names that start like a core namespace (`State/`, `Session/`, `Release/`, `Meter/`, `Info/` and the others) or `Plugins/` are refused. On your own device, `Plugins/`, `Node Control/` and `bdSeq` are refused.
-- `define` replaces the target's metrics and keeps the values of metrics whose name, type and `personal` stay. Adding, removing or retyping a published metric gives the device a new birth. `set` changes only the values you pass; a change is published as device data. Setting a metric you did not declare, a wrong value type, an invalid name or key throws. A resource that does not exist is skipped.
-- `description` needs a non-empty English and German text of at most 500 characters each.
-- `personal: true` marks a value that names or describes a person. You write it per feed, see [personal values](#personal-values-in-the-scada-feed). Mark every value that could identify somebody. If even one of your metrics is personal, your plugin's data is off in every feed until an operator switches it on in the data categories.
-- The host stores definitions and values, so births and rebirths never ask your plugin again, and they survive restarts. The values are used by every API instance. The calls succeed whether or not a feed is enabled or licensed.
-- Operators can switch your plugin's data off per feed. Disabling the plugin, or a version of it without `PUBLISH_SCADA_DATA`, takes its metrics out of the feed; uninstalling it deletes them. Deleting a resource deletes what plugins declared on it; deleting an MQTT server deletes what plugins wrote for its feed.
-- Your metric names and types are your contract with the SCADA projects built on them. Do not rename or retype them lightly.
-- Optional on the context: older hosts do not provide `context.scada`; check before use. A host that does not know `PUBLISH_SCADA_DATA` refuses a manifest that requests it, so set `attraccessVersion.min` to match.
-
-#### Personal values in the SCADA feed
-
-There is one feed per MQTT server, and each has its own _Personal data_ setting: _Off_, _Pseudonym_ or _Name_. So a personal value has no single right form. You write it once for each feed, in the form its `feed.personalData` asks for. This is what you write with `setPersonal(feed, …)`:
-
-- `off`: nothing. The feed leaves your personal metrics out, and a write for it does nothing.
-- `pseudonym`: no name, and nothing else that identifies a person. Refer to a user only by `pseudonym(feed, userId)`, for example in a text.
-- `name`: the value with names.
-
-```ts
-import type { PluginScadaFeed } from '@attraccess/plugins-backend-sdk';
-
-// The define() above also declares Holder (String, personal: true).
-// holderName and holderUserId are your plugin's own data.
-const publish = async (feeds: PluginScadaFeed[]) => {
-  for (const feed of feeds) {
-    if (feed.personalData === 'off') continue;
-    const who = feed.personalData === 'name' ? holderName : await scada.pseudonym(feed, holderUserId);
-    if (who === null) continue; // the feed changed meanwhile; you are called again
-    await scada.setPersonal(feed, target, { Holder: `Booked by ${who}` });
-  }
-};
-const stopWatching = scada.watchFeeds(publish); // in onApplicationBootstrap
-```
-
-- `watchFeeds(listener)` calls your listener with the enabled feeds soon after you register it, and again whenever one is switched on or off, its setting changes, or its pseudonyms are regenerated. `feeds()` returns the same list once. The listener runs on every API instance. If it throws, the error is logged and it is called again at the next check, within about a minute.
-- When your own data changes (another person books the machine), call the same function again: `await publish(await scada.feeds())`. Call `stopWatching()` when your module shuts down.
-- `pseudonym(feed, userId)` returns the code the feed also uses in Attraccess's own user metrics, so a SCADA system can tell that both mean the same person. Each feed has its own codes: never reuse a code or a pseudonymous text of one feed for another. It returns `null` unless the feed is set to `pseudonym` and unchanged since you got it.
-- A feed publishes only what you wrote for it under its present setting. Its `version` changes when its setting changes, also back to an earlier one, when it is switched off and on again, and when its pseudonyms are regenerated. Each time, the host deletes the personal values plugins wrote for that feed, as it does when the MQTT server is deleted. Your personal metrics then have no value, as for a new feed, until you write them again when `watchFeeds` reports the new version. `setPersonal` with an outdated `feed` does nothing, so a late write cannot put a name into a feed that has switched to pseudonyms.
-- `set()` throws for a personal metric, and `setPersonal()` for any other. To clear a personal value, write `null` with `setPersonal()`.
-- `setPersonal()` checks the call first: a target you did not declare (a resource that does not exist is skipped), a metric you did not declare or that is not personal, or a value of the wrong type throws, whatever the feed. A valid write for a feed that is off, not licensed, disabled or has changed since you got it does nothing.
-- Without the license module `scada`, `feeds()` returns an empty list, `watchFeeds` reports no feeds, `pseudonym()` returns `null` and `setPersonal()` does nothing. After your plugin is uninstalled, its code that still runs gets no feeds and no pseudonyms.
-- With `PUBLISH_SCADA_DATA`, a plugin can ask for the pseudonym of any user in a _Pseudonym_ feed, so it can tell who is behind a code. Operators should grant this permission only to plugins they trust; do not use it for anything but writing your own values.
-- Attraccess **cannot check** what you write. Whether a _Pseudonym_ feed stays free of names depends on your plugin.
-
-### Audit entries
-
-A plugin that declares `auditDomains` on its backend module records entries through `context.audit`. The host checks
-each entry against the declaration: only declared actions, subject types and bounded detail fields are accepted.
-
-```ts
-await context.audit?.record({
-  action: 'my-plugin.door_opened',
-  operationId,
-  principal, // the user who acted, or PLUGIN_AUDIT_SYSTEM_PRINCIPAL
-  outcome: 'succeeded',
-  subject: { type: 'my-plugin.door', id: 42 },
-  details: { origin: 'keypad' },
-});
-```
-
-- **Who is recorded.** Record the user only for an action that user started. Something the plugin decided by itself
-  is recorded with `PLUGIN_AUDIT_SYSTEM_PRINCIPAL`. So is a security fact the plugin only observed, such as a door lock
-  operated at its keypad or by another system: record it as the system with a detail that says where it came from,
-  never as an Attraccess user who did not act.
-- **Reading your own entries.** `context.audit.query(...)` returns the calling plugin's own entries, newest first, at
-  most 100 per page (`PLUGIN_AUDIT_QUERY_MAX_LIMIT`). Filter by `domain`, `action`, `actionPrefix`, `outcome`,
-  `subject` (`{ type, id? }`), `from` and `to`; pass the `nextCursor` of a page as `cursor` for the next one. A filter
-  that names another plugin's or a core domain, action or subject type matches nothing. Entries older than the
-  configured retention are never returned. The answer is `{ status: 'unavailable' }` when the audit log cannot be read
-  right now: never treat that as "no entries".
-- **Optional on the context.** Older hosts have no `query`; check for it before use.
-
-### Resource health
-
-A resource is unhealthy while any of its health entries is unhealthy, and an unhealthy resource blocks usage for users without maintenance permission. With `REPORT_RESOURCE_HEALTH`, `context.resourceHealth` lets a plugin keep entries of its own:
-
-```ts
-await context.resourceHealth.report({
-  resourceId,
-  key: 'device-7-offline',
-  status: 'unhealthy',
-  reason: 'Device 7 cannot be reached',
-});
-await context.resourceHealth.clear(resourceId, 'device-7-offline');
-const mine = await context.resourceHealth.list(); // reconcile after a restart
-```
-
-- The host stores the entry as `plugin:<pluginName>:<key>` with the source `plugin`. A key has 1 to 64 characters of `a-z`, `0-9`, `.`, `_` and `-`, and starts with a letter or digit. An invalid key throws.
-- A change of status notifies maintainers and introducers like a manual change does; a problem only after the resource's [health notification grace period](resources/creating-resources.md#health-notifications). Reporting the status an entry already has notifies nobody. `clear` of an unhealthy entry counts as recovered.
-- The reason is trimmed, cut to 500 characters and dropped for `healthy`.
-- A plugin only ever sees and changes its own entries. Manual entries, flow entries and the entries of other plugins are untouched, so a manual unhealthy entry keeps the resource unhealthy.
-- An unknown resource is skipped. Administrators can clear a plugin entry by hand; report it again if the state persists.
-- Uninstalling the plugin clears its entries. Disabling it keeps them.
-- Only plugins write identifiers starting with `plugin:`: a flow or device report for such an identifier is ignored, so it cannot take over a plugin's entry. After an uninstall, the plugin's reports are ignored until the host restarts.
-- Optional on the context: older hosts do not provide `context.resourceHealth`; check before use. A host that does not know `REPORT_RESOURCE_HEALTH` refuses a manifest that requests it, so set `attraccessVersion.min` to match.
+> [!WARNING]
+> Request the minimum set of permissions your plugin needs. Administrators see
+> every permission a plugin requests on the Plugins page before trusting it.
 
 ### Plugin-declared RBAC permissions
 
@@ -494,9 +442,6 @@ different thing: they decide which **users and API tokens** may call your routes
 your live topics. A plugin can declare its own keys instead of reusing broad core keys such as
 `system.plugins.manage`. The host adds them to the permission catalog, so administrators see them in the role editor
 and the API-token picker, grouped under the plugin's name.
-
-Every host that loads SDK 2 plugins supports plugin-declared keys, so the `attraccessVersion.min` of `2.0.0-0` that
-SDK 2 requires already covers them.
 
 #### Declaring keys
 
@@ -607,7 +552,19 @@ export class WidgetsController {
 }
 ```
 
-A route without the key answers `403` before your handler runs. API tokens work as for core keys: a token's scope
+A route needs one of these decorators, or it is open to everybody:
+
+| Decorator                | Who gets in                                              |
+| ------------------------ | -------------------------------------------------------- |
+| `@Auth()`                | Any signed-in user or API token                          |
+| `@Auth(KEY_A, KEY_B)`    | Callers who hold **all** the keys                        |
+| `@AuthAny(KEY_A, KEY_B)` | Callers who hold **at least one** of the keys            |
+| `@SessionAuth(KEY)`      | Only people signed in to the web app, never an API token |
+
+Routes that API tokens may call are also offered to AI assistants as [MCP tools](developer/mcp.md). Add
+`@NotAnMcpTool('reason')` to a route that handles secrets.
+
+Without the key, the route answers `403` before your handler runs. API tokens work as for core keys: a token's scope
 may only contain keys its owner holds, and a request gets the keys in both the scope and the owner's current
 permissions. `context.resourceAccess.hasPermission(principal, WIDGETS_READ)` accepts the keys as well.
 
@@ -647,48 +604,24 @@ does not pull in the backend SDK.
 Holders of any plugin key count as **privileged** for two-factor authentication, like every key outside
 `resources.*`. If your deployment requires 2FA for privileged users, granting a plugin key requires them to enroll.
 
-### MQTT subscriptions
+### Errors during startup
 
-Use `context.mqtt` rather than creating your own MQTT client. The host manages
-the broker connection, reconnects, and broker subscriptions. Topic filters
-support MQTT `+` and `#` wildcards. The handler receives the raw payload as a
-`Buffer`; retained messages are delivered by the broker when it accepts the
-subscription.
+A throw or a rejected promise in `onModuleInit` or `onApplicationBootstrap`, of any class of your module or of a module
+it imports, **disables your plugin**: Attraccess restarts without it and shows the message under **Settings → Plugins**
+(see [A plugin that fails during startup](plugins/installing-plugins.md#a-plugin-that-fails-during-startup)). A global
+module, or one your plugin shares with the host or another plugin, is not assigned to your plugin this way. If Attraccess
+cannot tell the plugin from the stack trace either, a failure there can disable all active plugins.
 
-```ts
-const subscription = await context.mqtt.subscribe(1, 'devices/+/state', ({ topic, payload }) => {
-  context.logger.log(`${topic}: ${payload.toString()}`);
-});
-
-await context.mqtt.publish(1, 'devices/kitchen/set', '{"on":true}', { qos: 1 });
-subscription.unsubscribe();
-```
-
-Handlers are isolated: an exception is logged with the plugin scope and does
-not interrupt MQTT delivery to other plugins. All remaining subscriptions are
-also removed automatically when the plugin module is destroyed.
-
-A few notes on the boundary:
-
-- `PLUGIN_STORAGE` covers your **own** declared tables only. It does not include `READ_USERS`,
-  `ACCESS_RESOURCES`, `READ_SETTINGS` or `TRIGGER_FLOWS`: each `hostData` group checks its own permission when a
-  method is called. There is no way to read arbitrary host tables.
-- The event bus is exposed as a **restricted** surface. Only `emit`/`emitAsync`
-  (under `EMIT_EVENTS`) and the listener methods `on`, `once`, `addListener`,
-  `prependListener`, `prependOnceListener`, `many`, `prependMany`, `onAny`,
-  `prependAny`, `off`, `offAny`, `removeListener`, `waitFor` (under
-  `LISTEN_EVENTS`) are available. Bulk operations like `removeAllListeners` are
-  not exposed.
-- Declaring an unknown permission value makes the plugin fail to load.
-
-> [!WARNING]
-> Request the minimum set of permissions your plugin needs. Administrators see
-> every permission a plugin requests on the Plugins page before trusting it.
+Do not let a missing optional dependency, such as an MQTT server that is not configured or a broker that cannot be
+reached, throw out of these hooks. Catch the error, log it and keep running. If it affects particular resources, you can
+also report it through [resource health](#resource-health). This also covers errors of host services you await. The host
+does not retry a failed `context.mqtt.subscribe`, so retry it yourself if you need the messages later. A call to a broker
+that cannot be reached takes several seconds to fail, and delays the startup if you await it. A promise you start without
+awaiting it, a timer or an event handler is not covered: an error there is yours to catch.
 
 ### Typed system events
 
-Alongside the raw `context.events` bus, the context exposes a **typed** seam for
-the host's `SystemEvent`s with compile-time-checked payloads:
+Attraccess tells plugins what happens, for example when somebody starts using a machine:
 
 - `context.onEvent(event, handler)` — subscribe; the handler receives the typed
   payload and returns a `SystemEventSubscription` whose `off()` detaches it.
@@ -712,135 +645,36 @@ The host emits at least `SystemEvent.RESOURCE_USAGE_STARTED` and
 that throws is **isolated** by the host — its error is logged and never breaks
 the core flow that emitted the event.
 
-Further events for plugins that follow maintenance, health and live sessions
-(all require `LISTEN_EVENTS`, payloads are `Date`-typed as in the SDK):
+Further events (all require `LISTEN_EVENTS`, times are `Date` values):
 
-| Event                                           | Payload                                                                                           | Fires                                                                                                                                                                                                                                                                                 |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SystemEvent.MAINTENANCE_CHANGED`               | `{ resourceId, maintenanceId, action: 'created' \| 'updated' \| 'finished', startTime, endTime }` | After a maintenance window was created or finished. Core currently emits `created` and `finished` only; `updated` is reserved for a future edit path. `endTime` is the expected end (or `null`) on `created` and the completion time on `finished`; a maintenance never ends by time. |
-| `SystemEvent.RESOURCE_HEALTH_CHANGED`           | `{ resourceId, status, previousStatus, reason, identifier }`                                      | Only on a real status transition of a health entry.                                                                                                                                                                                                                                   |
-| `SystemEvent.RESOURCE_USAGE_SESSION_STARTED`    | `{ resourceId, usageId, userId, startTime, supervisorUserId }`                                    | A user started a session on an idle resource (not a takeover). `supervisorUserId` is set for supervised starts.                                                                                                                                                                       |
-| `SystemEvent.RESOURCE_USAGE_SESSION_TAKEN_OVER` | `{ resourceId, usageId, userId, startTime, previousUsageId, previousUserId }`                     | A user took over a running session. Fires for the **new** user.                                                                                                                                                                                                                       |
-| `SystemEvent.RESOURCE_USAGE_SESSION_ENDED`      | `{ resourceId, usageId, userId, startTime, endTime, reason: 'ended' \| 'taken_over' }`            | A session ended, explicitly or because it was taken over.                                                                                                                                                                                                                             |
+| Event                                           | Payload                                                                                           | Fires                                                                                                                                                                                                                                              |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SystemEvent.MAINTENANCE_CHANGED`               | `{ resourceId, maintenanceId, action: 'created' \| 'updated' \| 'finished', startTime, endTime }` | After a maintenance window was created or finished. Only `created` and `finished` are sent. `endTime` is the expected end (or `null`) on `created` and the completion time on `finished`; a maintenance never ends by time.                        |
+| `SystemEvent.RESOURCE_HEALTH_CHANGED`           | `{ resourceId, status, previousStatus, reason, identifier }`                                      | Only on a real status transition of a health entry.                                                                                                                                                                                                |
+| `SystemEvent.RESOURCE_USAGE_SESSION_STARTED`    | `{ resourceId, usageId, userId, startTime, supervisorUserId }`                                    | A user started a session on an idle resource (not a takeover). `supervisorUserId` is set for supervised starts.                                                                                                                                    |
+| `SystemEvent.RESOURCE_USAGE_SESSION_TAKEN_OVER` | `{ resourceId, usageId, userId, startTime, previousUsageId, previousUserId }`                     | A user took over a running session. Fires for the **new** user.                                                                                                                                                                                    |
+| `SystemEvent.RESOURCE_USAGE_SESSION_ENDED`      | `{ resourceId, usageId, userId, startTime, endTime, reason: 'ended' \| 'taken_over' }`            | A session ended, explicitly or because it was taken over.                                                                                                                                                                                          |
+| `SystemEvent.RESOURCE_SESSION_LIMIT_CHANGED`    | `{ resourceId, previousLimit, newLimit, actorUserId }`                                            | After commit, when the effective session limit of a resource changed (`maxParallelSessions`, or a type change that changes the limit). The limit is 1 for doors and other non-machine types. `actorUserId` is `null` when no user made the change. |
 
-`SystemEvent.RESOURCE_SESSION_LIMIT_CHANGED` carries a `ResourceSessionLimitChangedPayload`:
+### Host data
 
-| Event                                        | Payload                                                | Fires                                                                                                                                                                                                                                              |
-| -------------------------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SystemEvent.RESOURCE_SESSION_LIMIT_CHANGED` | `{ resourceId, previousLimit, newLimit, actorUserId }` | After commit, when the effective session limit of a resource changed (`maxParallelSessions`, or a type change that changes the limit). The limit is 1 for doors and other non-machine types. `actorUserId` is `null` when no user made the change. |
+`context.hostData` answers read-only questions about host data with neutral models and plain values, never entities or
+query handles. Each group checks its own permission when a method is called.
 
-### Notifications
+| Group                | Permission         | Methods                                                                                                                                                                                                                                                                                                 |
+| -------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `hostData.resources` | `ACCESS_RESOURCES` | `get(id, scope?)` (a `PluginResourceModel` or `null`; with a transaction scope it reads inside that transaction), `getNames(ids)`, `filterVisible(userId, ids, { seeAll? })`, `filterRequiringSupervision(ids)`, `listIdsInGroups(groupIds)`, `countUnhealthyEntries(id)`, `listIntroducerUserIds(id)`. |
+| `hostData.users`     | `READ_USERS`       | `getUsernames(ids)` (kept for compatibility), `getDisplayNames(ids)` (a map of user id to display name: "First Last", or the username), `getLocales(ids)`, `isActive(id)` (exists, not deleted, not disabled), `listIdsWithAnyPermission(keys)`.                                                        |
+| `hostData.settings`  | `READ_SETTINGS`    | `getApp(key)`: the trimmed value of an application setting, or `null`.                                                                                                                                                                                                                                  |
+| `hostData.flows`     | `TRIGGER_FLOWS`    | `findNodes(query)`: flow nodes by `type`, `typePrefix`, `dataEquals`, `dataIn`, `resourceId`, `excludeResourceId`, `excludeFlowId`, `orderById` and `limit`, as `{ id, type, resourceId, resourceName, flowId, flowName, data }`.                                                                       |
 
-With `SEND_NOTIFICATIONS` a plugin notifies users in the app, by push and by
-email, respecting each user's notification preferences. Declare the categories
-on the backend module and dispatch under their short ids:
+`hostData.resources.filterVisible` is **deprecated**: it applies only the hidden-group rule, not the machine list setting.
+Its behaviour is unchanged for existing plugins; use [Machine visibility](#machine-visibility) instead.
 
-```ts
-const plugin: PluginBackendModule = {
-  notificationCategories: [{ id: 'reminders', label: { en: 'Reminders', de: 'Erinnerungen' } }],
-  register(context) {
-    // keep `context` and call notify(context, ...) from your handlers
-    return { module: MyPluginModule };
-  },
-};
-
-async function notify(context: PluginContext, userId: number) {
-  await context.notifications.dispatch({
-    category: 'reminders',
-    recipients: [userId],
-    title: 'Your booking starts soon',
-    body: 'Booking #12 starts at 14:00.',
-    url: '/reservations/12', // relative to the application URL
-    severity: 'info', // or 'warning'
-    dedupeKey: 'reservations:reminder:12', // collapses repeated push messages
-    // an email template your plugin declared, see Email templates below
-    email: { template: 'reminder', variables: { booking: { id: 12, start: '14:00' } } },
-  });
-}
-```
-
-- A category id is short and unique within the plugin (lowercase letters, digits, `-`, `_`). The host namespaces it as
-  `plugin.<pluginName>.<id>` and lists it, with your `label`, in every user's notification preferences under the
-  plugin's name. Dispatching an undeclared category is rejected. Declaring categories without `SEND_NOTIFICATIONS`
-  quarantines the plugin at load time.
-- Unknown user ids are skipped and duplicates are collapsed. An email is only sent when `email` is set and the
-  recipient's preferences allow email for the category. The host renders it inside the global email layout.
-  Prefer an [email template](#email-templates): admins can edit it. Raw content (`email: { subject, text, html? }`)
-  remains possible for mails that must not be edited; `html` is a trusted fragment, `text` is used (escaped) when
-  `html` is omitted.
-- Dispatching is not transactional: if it fails, the plugin decides whether to retry. The reservations plugin claims
-  a "sent" flag first and never retries, so its notices are at most once.
-
-### Email templates
-
-Mails a plugin sends should be editable like the system's own mails. A plugin declares its templates on the backend
-module, and the host stores, lists and renders them with the same mechanism as the core templates: the global layout,
-per-locale translations, the editor under **Settings → Email → Templates**, and the `{{t "key" "default"}}` helper.
-Declaring templates requires `SEND_NOTIFICATIONS`; without it the plugin is quarantined at load time.
-
-```ts
-const plugin: PluginBackendModule = {
-  notificationCategories: [{ id: 'reminders', label: { en: 'Reminders', de: 'Erinnerungen' } }],
-  emailTemplates: [
-    {
-      id: 'reminder', // short id; the stored key is plugin.<pluginName>.reminder
-      label: { en: 'Booking reminder', de: 'Buchungserinnerung' }, // name in the template list
-      variables: ['booking.id', 'booking.start'], // offered in the editor ("Variables")
-      subject: '{{t "subject" "Reminder: booking {id}" id=booking.id}}',
-      body: `<mj-section><mj-column>
-  <mj-text>{{t "greeting" "Hello {name}," name=user.displayName}}</mj-text>
-  <mj-text>{{t "body" "Your booking starts at {start}." start=booking.start}}</mj-text>
-  <mj-button href="{{host.frontend}}/reservations/{{booking.id}}">{{t "open" "Open booking"}}</mj-button>
-</mj-column></mj-section>`,
-      translations: {
-        de: {
-          subject: 'Erinnerung: Buchung {id}',
-          greeting: 'Hallo {name},',
-          body: 'Ihre Buchung beginnt um {start}.',
-          open: 'Buchung öffnen',
-        },
-      },
-    },
-  ],
-  register: (context) => ({ module: MyPluginModule }),
-};
-
-await context.notifications.dispatch({
-  category: 'reminders',
-  recipients: [userId],
-  title: 'Your booking starts soon',
-  body: 'Booking #12 starts at 14:00.',
-  email: { template: 'reminder', variables: { booking: { id: 12, start: '14:00' } } },
-});
-```
-
-- **Declaration.** `subject` is a Handlebars string (usually one `t` call), `body` an MJML **fragment** without an
-  `<mjml>` root, which the host places in the global layout. English texts are the inline defaults of the `t` calls;
-  `translations.de` is required and must contain every `t` key (the plugin is quarantined otherwise). More locales may
-  be added next to `de`. Ids use lowercase letters, digits, `-` and `_`, and are unique within the plugin. Subject and
-  body must be valid Handlebars using only `t` and the built-in helpers (`if`, `unless`, `each`, `with`); partials and
-  decorators are not supported. Any declaration error, including a Handlebars syntax error, quarantines the plugin at
-  load time, so none of its hooks, categories or templates are registered.
-- **Variables.** `user.*`, `host.*` and `url` are always available; your `variables` object is merged next to them and
-  can never replace them. Values are HTML-escaped by the `t` helper and by `{{ }}`. List every variable the editor
-  should offer in `variables`. The locale of the recipient decides the language; a plugin never picks it.
-- **Storing and upgrades.** The host stores a declared template at startup, the first time its plugin is loaded with
-  it, together with the shipped translations. From then on the stored template belongs to the admins: subject, body
-  and translations are **never overwritten**, so their edits (including deleted translations) survive restarts and
-  plugin upgrades, and new defaults a plugin update ships do not replace the stored ones. Only the variable list
-  follows the declaration. One exception: list the bodies earlier plugin versions shipped in `previousBodies`, and the
-  host replaces a stored body that still equals one of them exactly with the new `body`; a body an admin edited stays.
-  Subjects work the same way with `previousSubjects`. Translations work the same way with `previousTranslations`, a map of locale and key to the earlier shipped texts
-  (`{ de: { greeting: ['Hallo du'] } }`): a stored translation that still equals one of them exactly moves to the
-  declared text, an edited one stays.
-  **Reset to default** in the editor restores the currently declared version with its shipped
-  translations. Templates of a plugin that is disabled or uninstalled stay stored but are neither listed nor sendable.
-- **Admin UI.** Plugin templates appear in the same template list as core templates, after them, grouped by plugin
-  and marked with the plugin's name; the editor, the translations dialog and the reset action work the same way.
-- **Sending.** `email: { template, variables }` goes through `notifications.dispatch`, so each recipient's
-  preferences for the category apply. Sending a template the plugin did not declare is rejected. An invalid MJML body is
-  logged and the template is not registered, while the plugin's other templates still work. The application URL must
-  be configured (as for every core mail).
+`PluginUserModel` (`id`, `username`, `firstName`, `lastName`, `displayName`, `locale`, `isDisabled`; `displayName` is the computed "First Last" or the username, show it to people) and `PluginResourceModel` (`id`, `name`, `type`,
+`description`, `allowTakeOver`, `maxParallelSessions`, `supervisionMode`) come from `@attraccess/application-models` and
+are re-exported by the SDK root. They are also the payload of the `RESOURCE_USAGE_STARTED` and `RESOURCE_USAGE_ENDED`
+events and the user of `AuthenticatedRequest` (`AuthenticatedUser`, with the same name fields): tokens, contact data and other account fields never reach plugin code.
 
 ### Resource access queries
 
@@ -967,26 +801,6 @@ If losing your data does harm beyond your plugin, declare it protected with `pro
 without that confirmation; uninstalling with the data kept is never blocked. See
 [Protected data](plugins/plugin-storage.md#protected-data).
 
-### Host data
-
-`context.hostData` answers read-only questions about host data with neutral models and plain values, never entities or
-query handles. Each group checks its own permission when a method is called.
-
-| Group                | Permission         | Methods                                                                                                                                                                                                                                                                                                 |
-| -------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `hostData.resources` | `ACCESS_RESOURCES` | `get(id, scope?)` (a `PluginResourceModel` or `null`; with a transaction scope it reads inside that transaction), `getNames(ids)`, `filterVisible(userId, ids, { seeAll? })`, `filterRequiringSupervision(ids)`, `listIdsInGroups(groupIds)`, `countUnhealthyEntries(id)`, `listIntroducerUserIds(id)`. |
-| `hostData.users`     | `READ_USERS`       | `getUsernames(ids)` (kept for compatibility), `getDisplayNames(ids)` (a map of user id to display name: "First Last", or the username), `getLocales(ids)`, `isActive(id)` (exists, not deleted, not disabled), `listIdsWithAnyPermission(keys)`.                                                        |
-| `hostData.settings`  | `READ_SETTINGS`    | `getApp(key)`: the trimmed value of an application setting, or `null`.                                                                                                                                                                                                                                  |
-| `hostData.flows`     | `TRIGGER_FLOWS`    | `findNodes(query)`: flow nodes by `type`, `typePrefix`, `dataEquals`, `dataIn`, `resourceId`, `excludeResourceId`, `excludeFlowId`, `orderById` and `limit`, as `{ id, type, resourceId, resourceName, flowId, flowName, data }`.                                                                       |
-
-`hostData.resources.filterVisible` is **deprecated**: it applies only the hidden-group rule, not the machine list setting.
-Its behaviour is unchanged for existing plugins; use [Machine visibility](#machine-visibility) instead.
-
-`PluginUserModel` (`id`, `username`, `firstName`, `lastName`, `displayName`, `locale`, `isDisabled`; `displayName` is the computed "First Last" or the username, show it to people) and `PluginResourceModel` (`id`, `name`, `type`,
-`description`, `allowTakeOver`, `maxParallelSessions`, `supervisionMode`) come from `@attraccess/application-models` and
-are re-exported by the SDK root. They are also the payload of the `RESOURCE_USAGE_STARTED` and `RESOURCE_USAGE_ENDED`
-events and the user of `AuthenticatedRequest` (`AuthenticatedUser`, with the same name fields): tokens, contact data and other account fields never reach plugin code.
-
 ### Transactions
 
 `persistence.transaction(work)` (permission `PLUGIN_STORAGE`) runs `work(scope)` in one transaction. It commits when `work` resolves and rolls back when it throws, which makes
@@ -1021,10 +835,171 @@ session starts and ends and other plugins are not queued behind it. State a plug
 lock, a cache, a scheduler) is not shared between instances; the reservations plugin runs on a single instance for that
 reason (see [Reservations](plugins/reservations/administration.md#single-instance-operation)).
 
+### Secrets
+
+Never store a password or token as plain text. With `MANAGE_SECRETS`, the host encrypts it for you:
+
+```ts
+const stored = context.secrets.encrypt(token); // keep `stored` in your own table
+const token = context.secrets.decrypt(stored);
+```
+
+The key belongs to your plugin: no other plugin can read the value. It follows the plugin's name, so it stays readable
+after an update, or after a change from ZIP to npm. The host keeps nothing for you; save the encrypted text in your
+[storage](#persistence).
+
+### Notifications
+
+With `SEND_NOTIFICATIONS` a plugin notifies users in the app, by push and by
+email, respecting each user's notification preferences. Declare the categories
+on the backend module and dispatch under their short ids:
+
+```ts
+const plugin: PluginBackendModule = {
+  notificationCategories: [{ id: 'reminders', label: { en: 'Reminders', de: 'Erinnerungen' } }],
+  register(context) {
+    // keep `context` and call notify(context, ...) from your handlers
+    return { module: MyPluginModule };
+  },
+};
+
+async function notify(context: PluginContext, userId: number) {
+  await context.notifications.dispatch({
+    category: 'reminders',
+    recipients: [userId],
+    title: 'Your booking starts soon',
+    body: 'Booking #12 starts at 14:00.',
+    url: '/reservations/12', // relative to the application URL
+    severity: 'info', // or 'warning'
+    dedupeKey: 'reservations:reminder:12', // collapses repeated push messages
+    // an email template your plugin declared, see Email templates below
+    email: { template: 'reminder', variables: { booking: { id: 12, start: '14:00' } } },
+  });
+}
+```
+
+- A category id is short and unique within the plugin (lowercase letters, digits, `-`, `_`). The host namespaces it as
+  `plugin.<pluginName>.<id>` and lists it, with your `label`, in every user's notification preferences under the
+  plugin's name. Dispatching an undeclared category is rejected. Declaring categories without `SEND_NOTIFICATIONS`
+  quarantines the plugin at load time.
+- Unknown user ids are skipped and duplicates are collapsed. An email is only sent when `email` is set and the
+  recipient's preferences allow email for the category. The host renders it inside the global email layout.
+  Prefer an [email template](#email-templates): admins can edit it. Raw content (`email: { subject, text, html? }`)
+  remains possible for mails that must not be edited; `html` is a trusted fragment, `text` is used (escaped) when
+  `html` is omitted.
+- Dispatching is not transactional: if it fails, the plugin decides whether to retry. The reservations plugin claims
+  a "sent" flag first and never retries, so its notices are at most once.
+
+### Email templates
+
+Mails a plugin sends should be editable like the system's own mails. A plugin declares its templates on the backend
+module, and the host stores, lists and renders them with the same mechanism as the core templates: the global layout,
+per-locale translations, the editor under **Settings → Email → Templates**, and the `{{t "key" "default"}}` helper.
+Declaring templates requires `SEND_NOTIFICATIONS`; without it the plugin is quarantined at load time.
+
+```ts
+const plugin: PluginBackendModule = {
+  notificationCategories: [{ id: 'reminders', label: { en: 'Reminders', de: 'Erinnerungen' } }],
+  emailTemplates: [
+    {
+      id: 'reminder', // short id; the stored key is plugin.<pluginName>.reminder
+      label: { en: 'Booking reminder', de: 'Buchungserinnerung' }, // name in the template list
+      variables: ['booking.id', 'booking.start'], // offered in the editor ("Variables")
+      subject: '{{t "subject" "Reminder: booking {id}" id=booking.id}}',
+      body: `<mj-section><mj-column>
+  <mj-text>{{t "greeting" "Hello {name}," name=user.displayName}}</mj-text>
+  <mj-text>{{t "body" "Your booking starts at {start}." start=booking.start}}</mj-text>
+  <mj-button href="{{host.frontend}}/reservations/{{booking.id}}">{{t "open" "Open booking"}}</mj-button>
+</mj-column></mj-section>`,
+      translations: {
+        de: {
+          subject: 'Erinnerung: Buchung {id}',
+          greeting: 'Hallo {name},',
+          body: 'Ihre Buchung beginnt um {start}.',
+          open: 'Buchung öffnen',
+        },
+      },
+    },
+  ],
+  register: (context) => ({ module: MyPluginModule }),
+};
+
+await context.notifications.dispatch({
+  category: 'reminders',
+  recipients: [userId],
+  title: 'Your booking starts soon',
+  body: 'Booking #12 starts at 14:00.',
+  email: { template: 'reminder', variables: { booking: { id: 12, start: '14:00' } } },
+});
+```
+
+- **Declaration.** `subject` is a Handlebars string (usually one `t` call), `body` an MJML **fragment** without an
+  `<mjml>` root, which the host places in the global layout. English texts are the inline defaults of the `t` calls;
+  `translations.de` is required and must contain every `t` key (the plugin is quarantined otherwise). More locales may
+  be added next to `de`. Ids use lowercase letters, digits, `-` and `_`, and are unique within the plugin. Subject and
+  body must be valid Handlebars using only `t` and the built-in helpers (`if`, `unless`, `each`, `with`); partials and
+  decorators are not supported. Any declaration error, including a Handlebars syntax error, quarantines the plugin at
+  load time, so none of its hooks, categories or templates are registered.
+- **Variables.** `user.*`, `host.*` and `url` are always available; your `variables` object is merged next to them and
+  can never replace them. Values are HTML-escaped by the `t` helper and by `{{ }}`. List every variable the editor
+  should offer in `variables`. The locale of the recipient decides the language; a plugin never picks it.
+- **Storing and upgrades.** The host stores a declared template at startup, the first time its plugin is loaded with
+  it, together with the shipped translations. From then on the stored template belongs to the admins: subject, body
+  and translations are **never overwritten**, so their edits (including deleted translations) survive restarts and
+  plugin upgrades, and new defaults a plugin update ships do not replace the stored ones. Only the variable list
+  follows the declaration. One exception: list the bodies earlier plugin versions shipped in `previousBodies`, and the
+  host replaces a stored body that still equals one of them exactly with the new `body`; a body an admin edited stays.
+  Subjects work the same way with `previousSubjects`. Translations work the same way with `previousTranslations`, a map of locale and key to the earlier shipped texts
+  (`{ de: { greeting: ['Hallo du'] } }`): a stored translation that still equals one of them exactly moves to the
+  declared text, an edited one stays.
+  **Reset to default** in the editor restores the currently declared version with its shipped
+  translations. Templates of a plugin that is disabled or uninstalled stay stored but are neither listed nor sendable.
+- **Admin UI.** Plugin templates appear in the same template list as core templates, after them, grouped by plugin
+  and marked with the plugin's name; the editor, the translations dialog and the reset action work the same way.
+- **Sending.** `email: { template, variables }` goes through `notifications.dispatch`, so each recipient's
+  preferences for the category apply. Sending a template the plugin did not declare is rejected. An invalid MJML body is
+  logged and the template is not registered, while the plugin's other templates still work. The application URL must
+  be configured (as for every core mail).
+
+### MQTT subscriptions
+
+Use `context.mqtt` rather than creating your own MQTT client. The host manages
+the broker connection, reconnects, and broker subscriptions. Topic filters
+support MQTT `+` and `#` wildcards. The handler receives the raw payload as a
+`Buffer`; retained messages are delivered by the broker when it accepts the
+subscription.
+
+```ts
+const subscription = await context.mqtt.subscribe(1, 'devices/+/state', ({ topic, payload }) => {
+  context.logger.log(`${topic}: ${payload.toString()}`);
+});
+
+await context.mqtt.publish(1, 'devices/kitchen/set', '{"on":true}', { qos: 1 });
+subscription.unsubscribe();
+```
+
+Your handler gets one message at a time. While it works, up to 100 messages wait per subscription; further ones are
+dropped. Hand slow work to a queue of your own.
+
+Handlers are isolated: an exception is logged with the plugin scope and does
+not interrupt MQTT delivery to other plugins. All remaining subscriptions are
+also removed automatically when the plugin module is destroyed.
+
+#### Broker accounts for devices
+
+If your plugin sets up devices that connect to the broker themselves, let the broker plugin create an account per device
+instead of sharing one password. `context.getMqttCredentialProvisioning()` offers `availableProviders(mqttServerId)`,
+`provision(request)`, `rotate(request)` and `revoke(request)`. A request names the server, an `identity`, a `username`, a
+`vhost` and the topics the device may publish and subscribe to. The password is returned only by `provision` and
+`rotate`. Without a matching broker plugin the answer holds instructions a person can follow by hand.
+
+A broker plugin offers this service by exporting `credentialProvisioningProvider` on its backend module. The RabbitMQ
+plugin is the example.
+
 ### Flow nodes
 
-> [!IMPORTANT]
-> Devices are **not** offered as flow nodes. Register them with `context.devices`, and the device nodes of Attraccess work with them: see [Devices from Plugins](plugins/plugin-devices.md). The nodes described here are for things that are not devices. The update to 2.1.0-beta.0 removes the plugin nodes saved in existing flows once, see [Updating](installation/updating.md#flows-now-use-devices).
+> [!WARNING]
+> Devices are **not** offered as flow nodes. Register them with `context.devices`, and the device nodes of Attraccess work with them: see [Devices from Plugins](plugins/plugin-devices.md). The nodes described here are for things that are not devices.
 
 > [!NOTE]
 > The frontend part of a plugin does not add a sidebar item or a page for its devices. Attraccess has one list, one **Add device** picker and one device page for every provider; plug your pieces into them with `getDeviceUi()`, see [Devices from Plugins](plugins/plugin-devices.md#pages-for-your-devices). Settings that concern the plugin as a whole belong in the `admin.settings` [slot](#slots-embedded-extension-points).
@@ -1063,7 +1038,7 @@ const myNode: PluginFlowNodeDefinition = {
 
 Plugins that do not opt in to global flows never see `null` in `resourceId`. Nodes that do opt in must handle both cases. A resource can have several flows, so identify the owner of, for example, a channel by `flowId`, and tell the two kinds apart by `flowScope` (or `resourceId`), never by whether `flowId` is set.
 
-The same holds for the nodes that `context.hostData.flows.findNodes` returns: `flowId` and `flowName` are set for every node, `resourceId` is `null` only for global flows, and `excludeFlowId` leaves out one flow of either kind. Releases before several flows per resource passed `flowId: null` for resource flows.
+The same holds for the nodes that `context.hostData.flows.findNodes` returns: `flowId` and `flowName` are set for every node, `resourceId` is `null` only for global flows, and `excludeFlowId` leaves out one flow of either kind.
 
 #### Config schema hints
 
@@ -1138,11 +1113,140 @@ export const showMessage: PluginFlowExecutionNodeDefinition = {
 
 A plugin node's `execute` receives `context.flowRunId`, which is the same for every node of one run. Combine it with the node id for idempotency keys, so a node that sends something to a device never sends it twice for one run.
 
+### Resource health
+
+A resource is unhealthy while any of its health entries is unhealthy, and an unhealthy resource blocks usage for users without maintenance permission. With `REPORT_RESOURCE_HEALTH`, `context.resourceHealth` lets a plugin keep entries of its own:
+
+```ts
+await context.resourceHealth.report({
+  resourceId,
+  key: 'device-7-offline',
+  status: 'unhealthy',
+  reason: 'Device 7 cannot be reached',
+});
+await context.resourceHealth.clear(resourceId, 'device-7-offline');
+const mine = await context.resourceHealth.list(); // reconcile after a restart
+```
+
+- The host stores the entry as `plugin:<pluginName>:<key>` with the source `plugin`. A key has 1 to 64 characters of `a-z`, `0-9`, `.`, `_` and `-`, and starts with a letter or digit. An invalid key throws.
+- A change of status notifies maintainers and introducers like a manual change does; a problem only after the resource's [health notification grace period](resources/creating-resources.md#health-notifications). Reporting the status an entry already has notifies nobody. `clear` of an unhealthy entry counts as recovered.
+- The reason is trimmed, cut to 500 characters and dropped for `healthy`.
+- A plugin only ever sees and changes its own entries. Manual entries, flow entries and the entries of other plugins are untouched, so a manual unhealthy entry keeps the resource unhealthy.
+- An unknown resource is skipped. Administrators can clear a plugin entry by hand; report it again if the state persists.
+- Uninstalling the plugin clears its entries. Disabling it keeps them.
+- Only plugins write identifiers starting with `plugin:`: a flow or device report for such an identifier is ignored, so it cannot take over a plugin's entry. After an uninstall, the plugin's reports are ignored until the host restarts.
+- Optional on the context: older hosts do not provide `context.resourceHealth`; check before use. A host that does not know `REPORT_RESOURCE_HEALTH` refuses a manifest that requests it, so set `attraccessVersion.min` to match.
+
+### Audit entries
+
+A plugin that declares `auditDomains` on its backend module records entries through `context.audit`. The host checks
+each entry against the declaration: only declared actions, subject types and bounded detail fields are accepted.
+
+```ts
+await context.audit?.record({
+  action: 'my-plugin.door_opened',
+  operationId,
+  principal, // the user who acted, or PLUGIN_AUDIT_SYSTEM_PRINCIPAL
+  outcome: 'succeeded',
+  subject: { type: 'my-plugin.door', id: 42 },
+  details: { origin: 'keypad' },
+});
+```
+
+- **Who is recorded.** Record the user only for an action that user started. Something the plugin decided by itself
+  is recorded with `PLUGIN_AUDIT_SYSTEM_PRINCIPAL`. So is a security fact the plugin only observed, such as a door lock
+  operated at its keypad or by another system: record it as the system with a detail that says where it came from,
+  never as an Attraccess user who did not act.
+- **Reading your own entries.** `context.audit.query(...)` returns the calling plugin's own entries, newest first, at
+  most 100 per page (`PLUGIN_AUDIT_QUERY_MAX_LIMIT`). Filter by `domain`, `action`, `actionPrefix`, `outcome`,
+  `subject` (`{ type, id? }`), `from` and `to`; pass the `nextCursor` of a page as `cursor` for the next one. A filter
+  that names another plugin's or a core domain, action or subject type matches nothing. Entries older than the
+  configured retention are never returned. The answer is `{ status: 'unavailable' }` when the audit log cannot be read
+  right now: never treat that as "no entries".
+- **Optional on the context.** Older hosts have no `query`; check for it before use.
+
+### SCADA feed data
+
+Attraccess publishes a [Sparkplug B feed](devices/mqtt/sparkplug-b.md) for SCADA systems. With `PUBLISH_SCADA_DATA`, `context.scada` adds your plugin's own typed data to it, on resources and on devices of your own.
+
+```ts
+const scada = context.scada;
+if (!scada) return; // an older host
+const target = { deviceKey: 'cc100-1' }; // or { resourceId: 42 }
+
+await scada.define({
+  target,
+  metrics: [
+    {
+      name: 'Online',
+      type: 'Boolean',
+      description: { en: 'The controller is reachable', de: 'Der Controller ist erreichbar' },
+      personal: false,
+    },
+    {
+      name: 'Holder',
+      type: 'String',
+      description: { en: 'Who booked the machine', de: 'Wer die Maschine gebucht hat' },
+      personal: true,
+    },
+  ],
+});
+await scada.set(target, { Online: true });
+const declared = await scada.list(); // reconcile after a restart
+await scada.remove(target);
+```
+
+- A **resource target** adds the metrics to the device `resource-<id>` as `Plugins/<pluginName>/<name>`. A **device key** creates your own device `plugin-<pluginName>-<key>`, with the metrics under your names. Give it an `Info/Name` metric.
+- Types are `Boolean`, `Int32`, `Int64`, `UInt64`, `Double`, `String` and `DateTime` (a `Date` or UTC milliseconds). `null` publishes a metric without a value. `Int64` and `UInt64` take safe integers; strings have at most 1024 characters.
+- A name has at most 128 characters: segments of letters, digits, spaces, `_`, `.` and `-`, each starting with a letter or digit, separated by `/`. A device key has 1 to 64 of `A-Z`, `a-z`, `0-9`, `_`, `.` and `-`, starting with a letter or digit. A target holds up to 100 metrics. A plugin can declare up to 1000 targets: `define()` throws for a new target beyond that, while targets you already have can still be declared again. Remove targets you no longer need with `remove()`.
+- You cannot write core metrics or another plugin's metrics. On a resource, names that start like a core namespace (`State/`, `Session/`, `Release/`, `Meter/`, `Info/` and the others) or `Plugins/` are refused. On your own device, `Plugins/`, `Node Control/` and `bdSeq` are refused.
+- `define` replaces the target's metrics and keeps the values of metrics whose name, type and `personal` stay. Adding, removing or retyping a published metric gives the device a new birth. `set` changes only the values you pass; a change is published as device data. Setting a metric you did not declare, a wrong value type, an invalid name or key throws. A resource that does not exist is skipped.
+- `description` needs a non-empty English and German text of at most 500 characters each.
+- `personal: true` marks a value that names or describes a person. You write it per feed, see [personal values](#personal-values-in-the-scada-feed). Mark every value that could identify somebody. If even one of your metrics is personal, your plugin's data is off in every feed until an operator switches it on in the data categories.
+- The host stores definitions and values, so births and rebirths never ask your plugin again, and they survive restarts. The values are used by every API instance. The calls succeed whether or not a feed is enabled or licensed.
+- Operators can switch your plugin's data off per feed. Disabling the plugin, or a version of it without `PUBLISH_SCADA_DATA`, takes its metrics out of the feed; uninstalling it deletes them. Deleting a resource deletes what plugins declared on it; deleting an MQTT server deletes what plugins wrote for its feed.
+- Your metric names and types are your contract with the SCADA projects built on them. Do not rename or retype them lightly.
+- Optional on the context: older hosts do not provide `context.scada`; check before use. A host that does not know `PUBLISH_SCADA_DATA` refuses a manifest that requests it, so set `attraccessVersion.min` to match.
+
+#### Personal values in the SCADA feed
+
+There is one feed per MQTT server, and each has its own _Personal data_ setting: _Off_, _Pseudonym_ or _Name_. So a personal value has no single right form. You write it once for each feed, in the form its `feed.personalData` asks for. This is what you write with `setPersonal(feed, …)`:
+
+- `off`: nothing. The feed leaves your personal metrics out, and a write for it does nothing.
+- `pseudonym`: no name, and nothing else that identifies a person. Refer to a user only by `pseudonym(feed, userId)`, for example in a text.
+- `name`: the value with names.
+
+```ts
+import type { PluginScadaFeed } from '@attraccess/plugins-backend-sdk';
+
+// The define() above also declares Holder (String, personal: true).
+// holderName and holderUserId are your plugin's own data.
+const publish = async (feeds: PluginScadaFeed[]) => {
+  for (const feed of feeds) {
+    if (feed.personalData === 'off') continue;
+    const who = feed.personalData === 'name' ? holderName : await scada.pseudonym(feed, holderUserId);
+    if (who === null) continue; // the feed changed meanwhile; you are called again
+    await scada.setPersonal(feed, target, { Holder: `Booked by ${who}` });
+  }
+};
+const stopWatching = scada.watchFeeds(publish); // in onApplicationBootstrap
+```
+
+- `watchFeeds(listener)` calls your listener with the enabled feeds soon after you register it, and again whenever one is switched on or off, its setting changes, or its pseudonyms are regenerated. `feeds()` returns the same list once. The listener runs on every API instance. If it throws, the error is logged and it is called again at the next check, within about a minute.
+- When your own data changes (another person books the machine), call the same function again: `await publish(await scada.feeds())`. Call `stopWatching()` when your module shuts down.
+- `pseudonym(feed, userId)` returns the code the feed also uses in Attraccess's own user metrics, so a SCADA system can tell that both mean the same person. Each feed has its own codes: never reuse a code or a pseudonymous text of one feed for another. It returns `null` unless the feed is set to `pseudonym` and unchanged since you got it.
+- A feed publishes only what you wrote for it under its present setting. Its `version` changes when its setting changes, also back to an earlier one, when it is switched off and on again, and when its pseudonyms are regenerated. Each time, the host deletes the personal values plugins wrote for that feed, as it does when the MQTT server is deleted. Your personal metrics then have no value, as for a new feed, until you write them again when `watchFeeds` reports the new version. `setPersonal` with an outdated `feed` does nothing, so a late write cannot put a name into a feed that has switched to pseudonyms.
+- `set()` throws for a personal metric, and `setPersonal()` for any other. To clear a personal value, write `null` with `setPersonal()`.
+- `setPersonal()` checks the call first: a target you did not declare (a resource that does not exist is skipped), a metric you did not declare or that is not personal, or a value of the wrong type throws, whatever the feed. A valid write for a feed that is off, not licensed, disabled or has changed since you got it does nothing.
+- Without the license module `scada`, `feeds()` returns an empty list, `watchFeeds` reports no feeds, `pseudonym()` returns `null` and `setPersonal()` does nothing. After your plugin is uninstalled, its code that still runs gets no feeds and no pseudonyms.
+- With `PUBLISH_SCADA_DATA`, a plugin can ask for the pseudonym of any user in a _Pseudonym_ feed, so it can tell who is behind a code. Operators should grant this permission only to plugins they trust; do not use it for anything but writing your own values.
+- Attraccess **cannot check** what you write. Whether a _Pseudonym_ feed stays free of names depends on your plugin.
+
 ### Packaging the backend
 
 A backend plugin shares the host's NestJS runtime and event bus. For dependency-injection identities to line up, your build must use
 the _same_ copies of those packages the host already loaded — it must **not**
-bundle its own. Split dependencies into two groups:
+bundle its own. Attraccess refuses a backend that contains a database driver or an ORM such as TypeORM, more than 2000 script files or more than 128 MB. Split dependencies into two groups:
 
 | Dependency                                                                                                                                                | How to declare it                                  | Why                                                                                                                                           |
 | --------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1163,6 +1267,8 @@ esbuild backend/plugin.ts \
   --external:@attraccess/plugins-backend-sdk
 ```
 
+If you use WebSockets, also keep the optional packages `bufferutil` and `utf-8-validate` external.
+
 > [!WARNING]
 > If you bundle any of the externalized packages, your plugin may load without
 > errors but quietly fail to receive events or resolve host
@@ -1170,7 +1276,16 @@ esbuild backend/plugin.ts \
 
 ## Reader UI and start hooks
 
-Plugins can show small widgets on Attractap readers and add a confirmation step before a session starts.
+Plugins can show small widgets on Attractap readers and ask a question before a session starts.
+
+```mermaid
+flowchart LR
+  accTitle: From the plugin to the reader screen
+  P[Plugin<br>describes the content] --> H[Attraccess<br>checks and cleans it] --> R[Reader<br>draws it]
+  R -->|tap| H
+  H -->|onAction| P
+```
+
 A plugin only describes **data** (a "Reader UI schema v1" node tree). No plugin code runs on the reader; the
 host validates, sanitizes and renders it. Admins configure this under **Reader display**, see
 [Reader display](attractap/reader-ui.md).
@@ -1186,7 +1301,7 @@ host validates, sanitizes and renders it. Admins configure this under **Reader d
 | Re-render on change | `context.readerUi.invalidate({ resourceId?, readerId? })`                 | `READER_UI`    |
 
 A plugin that declares `readerUi` or a hook without the matching permission **fails to load** and is quarantined.
-The first-party [Reservations](plugins/reservations/overview.md) plugin is a real-world user of both hooks: its pre-start hook blocks or confirms starts around bookings, and its session-end hook asks the holder to keep or free the rest of a booking.
+The [Reservations](plugins/reservations/overview.md) plugin uses both hooks: its pre-start hook blocks or confirms starts around bookings, and its session-end hook asks the holder to keep or free the rest of a booking.
 See `examples/plugin-reader-ui` for a working example.
 
 ### Slots
@@ -1351,8 +1466,7 @@ user signs out or the plugin is switched off for the resource or the reader.
 ### Time zone on readers
 
 Readers show one clock: the time zone of the server (`TZ`; without it the system time zone, UTC in the Docker image). A plugin cannot choose another one, so
-write the times on your reader screens (for example "Free until 14:00") in the server's zone. The former
-`readerUi.getTimeZone` hook is gone; a plugin that still declares it loads as before and the host ignores it. Do not write
+write the times on your reader screens (for example "Free until 14:00") in the server's zone. Do not write
 the current time into your texts: the reader's footer shows it on every screen except the lock screen, the signed-out list
 and the session summary (which has no footer unless a plugin question is open over it), so "check in by 14:15" can be
 related to now.
@@ -1423,8 +1537,24 @@ const preStartHook: PreStartHook = async (ctx) => {
 };
 ```
 
+```mermaid
+sequenceDiagram
+  accTitle: A start with a question from a plugin
+  participant U as User
+  participant A as Attraccess
+  participant P as Plugin
+  U->>A: Start
+  A->>P: preStartHook
+  P-->>A: confirm: "Is the machine clean?"
+  A-->>U: shows the question
+  U->>A: Yes
+  A->>P: preStartHook, tidy-up confirmed
+  P-->>A: allow
+  A-->>U: The machine starts
+```
+
 One contract drives readers, the web UI, API clients and supervision approval. A hook returns `allow`, `confirm`
-or `block`; the `choose` and `info` start steps of the schema are reserved for a later version.
+or `block`.
 
 - `allow` starts normally. `block` refuses with `{ code, title, body }`, shown literally to the user (on Lite as
   the red "blocked" flash).
@@ -1602,6 +1732,18 @@ to merge your pages into the app router.
 > uses. Bundle your own prefixed utilities as described in
 > [Styling](#styling-bundle-your-own-css).
 
+```mermaid
+flowchart LR
+  accTitle: How the web app loads a frontend half
+  W[Web app] -->|loads| E[remoteEntry.js]
+  E -->|creates| C[Your plugin class]
+  C -->|getRoutes| R[Pages]
+  C -->|getSidebarItems| S[Sidebar]
+  C -->|getSlotContributions| X[Parts of other pages]
+```
+
+The smallest useful class:
+
 ```tsx
 import { Card, Chip, Spinner } from '@heroui/react';
 import { HandIcon } from 'lucide-react';
@@ -1667,12 +1809,23 @@ export default class HelloWorldPlugin implements AttraccessFrontendPlugin {
   onApiAuthStateChange(_authData: null | AttraccessFrontendPluginAuthData): void {}
   onApiEndpointChange(_endpoint: string): void {}
 
-  // Contribute pages to the app router.
+  // The pages of this plugin.
   getRoutes(): RouteConfig[] {
     return [{ path: '/hello-world', authRequired: true, element: <HelloWorldPage /> }];
   }
 }
 ```
+
+Every further method is optional:
+
+| Method                                                | What it adds                                                                       |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `getRoutes()`                                         | [Pages](#routes)                                                                   |
+| `getSidebarItems()`, `getSidebarGroups()`             | [Sidebar entries](#sidebar-entries-and-groups)                                     |
+| `onSidebarItemsChange(listener)`                      | Call the listener when your entries change, for example after a permission check   |
+| `getSlotContributions()`                              | [Parts of existing pages](#slots-embedded-extension-points)                        |
+| `getDashboardWidgets()`, `onDashboardWidgetsChange()` | [Dashboard widgets](#dashboard-widgets)                                            |
+| `getDeviceUi()`                                       | Your parts of the [device pages](plugins/plugin-devices.md#pages-for-your-devices) |
 
 ### Calling the API
 
@@ -1712,11 +1865,14 @@ route props (`path`, `element`, ...) with an `authRequired` field:
 | `true`                                     | Any logged-in user.                      |
 | `"resources.update"`                       | A single required RBAC permission key.   |
 | `["resources.update", "resources.create"]` | Any one of several RBAC permission keys. |
+| `[]`                                       | Nobody.                                  |
+
+Set `noLayout: true` for a page without sidebar and header, for example a wall display.
 
 See [Permissions](user-management/permissions.md) for the full list of available permission keys.
 
 The host wraps each plugin route in an error boundary and merges it with the
-core routes, so a route that throws cannot take down the rest of the app.
+core routes, so a route that throws cannot take down the rest of the app. A route protects only the page: your backend must check access itself.
 
 ### Sidebar entries and groups
 
@@ -1781,6 +1937,162 @@ The host collects all group declarations before placing entries. A plugin may
 also reference a group declared only by another plugin, but should declare the
 group itself if it needs to work independently. Without any declaration, the
 existing root fallback applies.
+
+### Slots (embedded extension points)
+
+Routes give a plugin its own pages. **Slots** let a plugin inject UI _into_ a
+host page at a well-known point, without the host knowing anything about the
+plugin. A slot is identified by a string id the host documents (just like a
+route `path`), and the host hands each contribution a small context object
+describing where it is mounted.
+
+Implement `getSlotContributions()` and return one entry per slot you target:
+
+```tsx
+// Type each contribution against the context the host documents for the slot,
+// so `context` is strongly typed with no runtime casting.
+interface MqttServerSlotContext { mqttServerId: number; [key: string]: unknown; }
+
+getSlotContributions(): PluginSlotContribution[] {
+  const contributions: PluginSlotContribution<MqttServerSlotContext>[] = [
+    {
+      slotId: 'mqtt.server.detail',           // host-documented id
+      key: 'my-plugin-mqtt-detail',           // stable key (optional)
+      render: (context) => <MyPanel mqttServerId={context.mqttServerId} />,
+    },
+  ];
+  return contributions;
+}
+```
+
+- `slotId` — the host extension point to render into. Unknown ids are ignored.
+- `render(context)` — returns the React node to embed. `context` is a plain
+  object whose keys the host documents per slot (e.g. the MQTT slots pass
+  `{ mqttServerId }`), so a contribution can scope itself to the right entity.
+  `PluginSlotContribution<Context>` is generic over that shape, so you type it
+  once and skip per-field casts; contributions for different slots still share
+  one `PluginSlotContribution[]` array.
+- The `key` is optional but doubles as the contribution's id in host error logs.
+- The host renders every matching contribution inside an error boundary, so a
+  throwing contribution is hidden and logged rather than breaking the host page.
+
+The slots:
+
+| Slot id                   | Where it renders                                                                        | Context                   |
+| ------------------------- | --------------------------------------------------------------------------------------- | ------------------------- |
+| `mqtt.server.detail`      | MQTT server detail/edit view (extensions section)                                       | `{ mqttServerId }`        |
+| `mqtt.server.list.row`    | MQTT server list, badge area next to the server name                                    | `{ mqttServerId }`        |
+| `resource.overview`       | Resource detail page, as a section ([see below](#resource-overview-sections))           | `{ resourceId }`          |
+| `resource.active-session` | Active-usage panel, directly after the host flow controls                               | `{ resourceId, usageId }` |
+| `resource.list.row`       | Resource list row, compact status area                                                  | `{ resourceId }`          |
+| `resource.settings`       | Resource settings page, shown to users who may manage the resource (`resources.update`) | `{ resourceId }`          |
+| `user.account`            | The signed-in user's own account page                                                   | `{ userId }`              |
+| `admin.settings`          | System settings index, only for users with the `system.settings.manage` permission      | `{}`                      |
+
+The slots `user.account` and `admin.settings` are rendered as **titled sections**:
+set `title` on the contribution (falls back to a generic plugin title). A
+`resource.settings` contribution becomes a group of the resource settings directory
+([see below](#entries-in-the-resource-settings-directory)). The constants `RESOURCE_OVERVIEW_SLOT`, `RESOURCE_ACTIVE_SESSION_SLOT`,
+`RESOURCE_LIST_ROW_SLOT`, `RESOURCE_SETTINGS_SLOT`, `USER_ACCOUNT_SLOT`, `ADMIN_SETTINGS_SLOT` and the context types
+(`ResourceSlotContext`, `ResourceActiveSessionSlotContext`, `UserSlotContext`, `AdminSettingsSlotContext`) are exported
+by `@attraccess/plugins-frontend-sdk`. The host only decides **where** a
+contribution is shown; your plugin's backend must still enforce permissions on its
+own API.
+
+#### Entries in the resource settings directory
+
+The resource settings page is a searchable directory of groups. A `resource.settings`
+contribution becomes **one group** of that directory. `settingsItems` is optional: give it
+to split the contribution's settings into several entries (type `ResourceSettingsContribution`):
+
+```tsx
+const settings: ResourceSettingsContribution = {
+  slotId: RESOURCE_SETTINGS_SLOT,
+  key: 'my-settings',
+  title: 'My plugin',
+  groupLabel: 'My plugin', // group heading, defaults to `title`
+  settingsItems: [
+    {
+      key: 'rules',
+      title: 'Rules',
+      description: 'One line shown in the directory',
+      icon: <GaugeIcon size={19} />,
+      searchTerms: ['buffer', 'limit'], // extra words the search matches
+      render: ({ resourceId }) => <RulesEditor resourceId={resourceId} />,
+    },
+  ],
+  // Required: shown as one entry by hosts that do not know `settingsItems`.
+  render: ({ resourceId }) => <AllSettings resourceId={resourceId} />,
+};
+```
+
+Each entry opens inline like the host's own entries, is found through its `title`,
+`description` and `searchTerms`, and is mounted when it is first opened. Give every entry
+its own Save button; entries do not share a form. A contribution **without** `settingsItems`
+appears as a single entry titled `title` that shows its `render()`. The host skips entries
+without a `key`, `title` or `render` function, and a contribution left with no usable entry
+falls back to that single entry. Only users with `resources.update` see the plugin groups,
+and a throwing entry never takes the page down.
+
+### Resource overview sections
+
+The resource detail page is made of sections: a card on wide screens, a small summary card that opens a drawer on
+phones and in the manager region. A `resource.overview` contribution describes one with `ResourceOverviewContribution`.
+All of these members are optional:
+
+| Member       | Meaning                                                                                                                |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------- |
+| `zone`       | `action` (inside the action card, no summary card), `schedule`, `reference` (default) or `manage` (implies `managers`) |
+| `audience`   | `everyone` (default) or `managers` (viewers with `resources.update`); ignored for the `manage` zone                    |
+| `title`      | Name of the card and drawer                                                                                            |
+| `icon`       | Icon of the card and drawer                                                                                            |
+| `useSection` | A React hook that returns what the page needs to know while the body is closed                                         |
+
+`render()` stays the body. `useSection(context)` returns:
+
+| Field       | Meaning                                                                                                                                     |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `isEmpty`   | Hide the section                                                                                                                            |
+| `isLoading` | Show a placeholder until there is a summary                                                                                                 |
+| `summary`   | `value`, optional `hint`, `count` (badge) and `tone` (`danger` or `warning`) of the summary card                                            |
+| `attention` | Entries of **Needs attention**: `id`, `severity` (`danger`, `warning`, `accent`), `title`, optional `detail` and `action` (`label`, `href`) |
+| `link`      | The section's main link (card header and drawer footer)                                                                                     |
+| `fact`      | An entry of the facts line below the resource name                                                                                          |
+
+All `href` values are in-app paths. The host calls the hook in one component per contribution, whenever the page is
+shown, so fetch only what the summary needs and keep dialogs that must appear on their own out of the body. A hook or
+body that throws hides only its own section.
+
+A `manage` section is always for managers: viewers without `resources.update` never see it, and its hook does not run
+for them, whatever `audience` says.
+
+```tsx
+const section: ResourceOverviewContribution = {
+  slotId: RESOURCE_OVERVIEW_SLOT,
+  key: 'my-plugin-controller',
+  zone: 'manage',
+  audience: 'managers',
+  title: 'Controller',
+  icon: <CpuIcon />,
+  useSection: ({ resourceId }) => useControllerSection(resourceId),
+  render: ({ resourceId }) => <ControllerDetails resourceId={resourceId} />,
+};
+
+function useControllerSection(resourceId: number): ResourceSectionState {
+  const { data, isPending } = useController(resourceId);
+  if (data === null) return { isEmpty: true };
+  return {
+    isLoading: isPending,
+    summary: data && { value: data.online ? 'Online' : 'Offline', tone: data.online ? undefined : 'danger' },
+    attention: data && !data.online ? [{ id: 'offline', severity: 'danger', title: 'Controller not reachable' }] : [],
+  };
+}
+```
+
+> [!NOTE]
+> For a contribution with neither `zone` nor `useSection`, the host renders its `render()` output unwrapped, without card or drawer, full width in the
+> reference area, below the summary cards on phones. It stays mounted while the page is shown, so it suits a watcher
+> that opens a dialog on its own. A body that renders nothing leaves no empty card.
 
 ### Dashboard pins
 
@@ -1888,11 +2200,10 @@ focused or clicked. Load your data as usual, but do not open dialogs, navigate
 or start anything (for example a timer that writes, or a request that changes
 data) when `isPreview` is set.
 
-#### Older widgets
+#### Defaults and availability
 
-All new fields are optional. A widget without `sizes` supports `medium` only,
-and a `render()` that takes no argument keeps working: it renders at its
-default size.
+A widget without `sizes` supports `medium` only,
+and a `render()` that takes no argument renders at its default size.
 
 A widget is offered only while your plugin is active, lists its id in the
 manifest and returns it from `getDashboardWidgets()`. The API refuses to add
@@ -1908,225 +2219,6 @@ until the user removes it.
 The Reservations plugin's `reservations-upcoming` widget
 (`apps/plugins/reservations/frontend/src/dashboard/`) is a complete example.
 
-### Slots (embedded extension points)
-
-Routes give a plugin its own pages. **Slots** let a plugin inject UI _into_ a
-host page at a well-known point, without the host knowing anything about the
-plugin. A slot is identified by a string id the host documents (just like a
-route `path`), and the host hands each contribution a small context object
-describing where it is mounted.
-
-Implement `getSlotContributions()` and return one entry per slot you target:
-
-```tsx
-// Type each contribution against the context the host documents for the slot,
-// so `context` is strongly typed with no runtime casting.
-interface MqttServerSlotContext { mqttServerId: number; [key: string]: unknown; }
-
-getSlotContributions(): PluginSlotContribution[] {
-  const contributions: PluginSlotContribution<MqttServerSlotContext>[] = [
-    {
-      slotId: 'mqtt.server.detail',           // host-documented id
-      key: 'my-plugin-mqtt-detail',           // stable key (optional)
-      render: (context) => <MyPanel mqttServerId={context.mqttServerId} />,
-    },
-  ];
-  return contributions;
-}
-```
-
-- `slotId` — the host extension point to render into. Unknown ids are ignored.
-- `render(context)` — returns the React node to embed. `context` is a plain
-  object whose keys the host documents per slot (e.g. the MQTT slots pass
-  `{ mqttServerId }`), so a contribution can scope itself to the right entity.
-  `PluginSlotContribution<Context>` is generic over that shape, so you type it
-  once and skip per-field casts; contributions for different slots still share
-  one `PluginSlotContribution[]` array.
-- The `key` is optional but doubles as the contribution's id in host error logs.
-- The host renders every matching contribution inside an error boundary, so a
-  throwing contribution is hidden and logged rather than breaking the host page.
-
-The slot contract is intentionally generic — the SDK carries no domain
-knowledge. Host slot ids available today:
-
-| Slot id                   | Where it renders                                                                        | Context                   |
-| ------------------------- | --------------------------------------------------------------------------------------- | ------------------------- |
-| `mqtt.server.detail`      | MQTT server detail/edit view (extensions section)                                       | `{ mqttServerId }`        |
-| `mqtt.server.list.row`    | MQTT server list, badge area next to the server name                                    | `{ mqttServerId }`        |
-| `resource.overview`       | Resource detail page, as a section ([see below](#resource-overview-sections))           | `{ resourceId }`          |
-| `resource.active-session` | Active-usage panel, directly after the host flow controls                               | `{ resourceId, usageId }` |
-| `resource.list.row`       | Resource list row, compact status area                                                  | `{ resourceId }`          |
-| `resource.settings`       | Resource settings page, shown to users who may manage the resource (`resources.update`) | `{ resourceId }`          |
-| `user.account`            | The signed-in user's own account page                                                   | `{ userId }`              |
-| `admin.settings`          | System settings index, only for users with the `system.settings.manage` permission      | `{}`                      |
-
-The slots `user.account` and `admin.settings` are rendered as **titled sections**:
-set `title` on the contribution (falls back to a generic plugin title). A
-`resource.settings` contribution becomes a group of the resource settings directory
-([see below](#entries-in-the-resource-settings-directory)). The constants `RESOURCE_OVERVIEW_SLOT`, `RESOURCE_SETTINGS_SLOT`,
-`USER_ACCOUNT_SLOT`, `ADMIN_SETTINGS_SLOT` and the context types
-(`ResourceSlotContext`, `UserSlotContext`, `AdminSettingsSlotContext`) are exported
-by `@attraccess/plugins-frontend-sdk`. The host only decides **where** a
-contribution is shown; your plugin's backend must still enforce permissions on its
-own API.
-
-#### Entries in the resource settings directory
-
-The resource settings page is a searchable directory of groups. A `resource.settings`
-contribution becomes **one group** of that directory. `settingsItems` is optional: give it
-to split the contribution's settings into several entries (type `ResourceSettingsContribution`):
-
-```tsx
-const settings: ResourceSettingsContribution = {
-  slotId: RESOURCE_SETTINGS_SLOT,
-  key: 'my-settings',
-  title: 'My plugin',
-  groupLabel: 'My plugin', // group heading, defaults to `title`
-  settingsItems: [
-    {
-      key: 'rules',
-      title: 'Rules',
-      description: 'One line shown in the directory',
-      icon: <GaugeIcon size={19} />,
-      searchTerms: ['buffer', 'limit'], // extra words the search matches
-      render: ({ resourceId }) => <RulesEditor resourceId={resourceId} />,
-    },
-  ],
-  // Required: shown as one entry by hosts that do not know `settingsItems`.
-  render: ({ resourceId }) => <AllSettings resourceId={resourceId} />,
-};
-```
-
-Each entry opens inline like the host's own entries, is found through its `title`,
-`description` and `searchTerms`, and is mounted when it is first opened. Give every entry
-its own Save button; entries do not share a form. A contribution **without** `settingsItems`
-appears as a single entry titled `title` that shows its `render()`. The host skips entries
-without a `key`, `title` or `render` function, and a contribution left with no usable entry
-falls back to that single entry. Only users with `resources.update` see the plugin groups,
-and a throwing entry never takes the page down.
-
-### Resource overview sections
-
-The resource detail page is made of sections: a card on wide screens, a small summary card that opens a drawer on
-phones and in the manager region. A `resource.overview` contribution describes one with `ResourceOverviewContribution`.
-All of these members are optional:
-
-| Member       | Meaning                                                                                                                |
-| ------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| `zone`       | `action` (inside the action card, no summary card), `schedule`, `reference` (default) or `manage` (implies `managers`) |
-| `audience`   | `everyone` (default) or `managers` (viewers with `resources.update`); ignored for the `manage` zone                    |
-| `title`      | Name of the card and drawer                                                                                            |
-| `icon`       | Icon of the card and drawer                                                                                            |
-| `useSection` | A React hook that returns what the page needs to know while the body is closed                                         |
-
-`render()` stays the body. `useSection(context)` returns:
-
-| Field       | Meaning                                                                                                                                     |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `isEmpty`   | Hide the section                                                                                                                            |
-| `isLoading` | Show a placeholder until there is a summary                                                                                                 |
-| `summary`   | `value`, optional `hint`, `count` (badge) and `tone` (`danger` or `warning`) of the summary card                                            |
-| `attention` | Entries of **Needs attention**: `id`, `severity` (`danger`, `warning`, `accent`), `title`, optional `detail` and `action` (`label`, `href`) |
-| `link`      | The section's main link (card header and drawer footer)                                                                                     |
-| `fact`      | An entry of the facts line below the resource name                                                                                          |
-
-All `href` values are in-app paths. The host calls the hook in one component per contribution, whenever the page is
-shown, so fetch only what the summary needs and keep dialogs that must appear on their own out of the body. A hook or
-body that throws hides only its own section.
-
-A `manage` section is always for managers: viewers without `resources.update` never see it, and its hook does not run
-for them, whatever `audience` says.
-
-```tsx
-const section: ResourceOverviewContribution = {
-  slotId: RESOURCE_OVERVIEW_SLOT,
-  key: 'my-plugin-controller',
-  zone: 'manage',
-  audience: 'managers',
-  title: 'Controller',
-  icon: <CpuIcon />,
-  useSection: ({ resourceId }) => useControllerSection(resourceId),
-  render: ({ resourceId }) => <ControllerDetails resourceId={resourceId} />,
-};
-
-function useControllerSection(resourceId: number): ResourceSectionState {
-  const { data, isPending } = useController(resourceId);
-  if (data === null) return { isEmpty: true };
-  return {
-    isLoading: isPending,
-    summary: data && { value: data.online ? 'Online' : 'Offline', tone: data.online ? undefined : 'danger' },
-    attention: data && !data.online ? [{ id: 'offline', severity: 'danger', title: 'Controller not reachable' }] : [],
-  };
-}
-```
-
-> [!NOTE]
-> A contribution with neither `zone` nor `useSection`, like every contribution written before these members
-> existed, keeps working: the host renders its `render()` output unwrapped, without card or drawer, full width in the
-> reference area, below the summary cards on phones. It stays mounted while the page is shown, so it suits a watcher
-> that opens a dialog on its own. A body that renders nothing leaves no empty card.
-
-### Translations and language switching
-
-Use the core `useTranslations` hook from `@attraccess/plugins-frontend-ui` with
-your plugin's own English and German catalogs. The hook reads the host's active
-language and updates mounted plugin pages, drawers and slot contributions when
-the user switches language. Plugins do not run language detection or maintain
-their own language preference.
-
-```tsx
-import { useTranslations } from '@attraccess/plugins-frontend-ui';
-import en from './en.json';
-import de from './de.json';
-
-export function DevicesPage() {
-  const { t } = useTranslations({ en, de });
-  return <h1>{t('title')}</h1>;
-}
-```
-
-Include every user-facing label, description, placeholder and accessibility label
-in both catalogs. Use `{{name}}` interpolation for dynamic values and `{ one,
-many }` messages with `t('key', { count })` for pluralization. Missing German
-keys fall back to English. Use the returned `language` for date and number
-formatting; keep user-entered names and protocol identifiers intact. For status
-messages retained in React state, store the translation key and parameters and
-translate during rendering so existing messages also switch language.
-
-Interpolated values are inserted as plain text, so a name such as `R&D <Lab>`
-reads exactly as entered; React escapes the text when rendering it. Pass
-`{ escapeValues: true }` only when the translated string is inserted as HTML,
-for example through `dangerouslySetInnerHTML` or an HTML string for a
-third-party API. Never put unescaped `t()` output into `dangerouslySetInnerHTML`;
-code that parses `t()` output as markup (tags, markdown, rich text) counts as
-HTML too.
-The option escapes only interpolated values: the catalog text itself, and values
-in triple-stache placeholders such as `{{{name}}}`, are never escaped. Earlier
-library versions HTML-escaped values by default; the old
-`{ escapeValues: false }` opt-out is still accepted but no longer needed.
-`I18nTransComponent` maps only the tags written in the catalog text to
-components; tag-shaped text in a value, such as `<bold>`, stays plain text,
-also in nested objects and arrays. Its templates may only insert values, not
-compare them in helpers. For
-retained local messages, store `{ key: 'saved', data: { name } }` and render
-`tMessage(message)`. Literal server errors passed to `tMessage` are preserved.
-
-**Share `@attraccess/plugins-frontend-ui` through module federation.** Bundling
-a private copy creates a separate language store and prevents automatic switching.
-The repository's `createPluginFederationConfig` already declares it with
-`import: false` and `generate: false`, so remotes always use the host's copy.
-External plugin builds must include the same shared entry:
-
-```ts
-'@attraccess/plugins-frontend-ui': {
-  requiredVersion: '*', import: false, generate: false,
-}
-```
-
-Declare `@attraccess/plugins-frontend-ui` as a peer dependency (`^2.0.0-0`). Every
-SDK 2.0 plugin already requires Attraccess `2.0.0-0` or later in `attraccess.host`
-and `attraccessVersion.min`, and those hosts share this module.
-
 ### Shared UI components
 
 `@attraccess/plugins-frontend-ui` also ships the host's UI building blocks, so
@@ -2138,6 +2230,7 @@ plugins look and behave like core instead of carrying their own copies:
 | `ConfirmableButton`                                     | A button that asks for confirmation in a `StatusDialog` before it runs its action  |
 | `TableRowActions`, `TableActionsColumnHeader`           | A table row's actions: ⋮ menu in the last column, headed "Actions"                 |
 | `DataTable`, `useTableUrlState`, `useServerTableQuery`  | Every table: sortable headers, search, filters, paging, empty and error states     |
+| `useDataTableQuery`, `DataTableLoadError`               | Loading and error state of a table whose rows you hold yourself                    |
 | `SelectableCardList`                                    | Picking one or several items from a responsive grid of cards; no radio or checkbox |
 | `DeleteConfirmationModal`                               | **Deprecated**: use `ConfirmableButton`                                            |
 | `StandardModal`, `StandardDrawer`                       | Richer modals and drawers (forms, lists)                                           |
@@ -2149,6 +2242,22 @@ plugins look and behave like core instead of carrying their own copies:
 | `QrScanner`, `QrScannerModal`                           | Scanning a QR code with the camera, in the page or in a dialog                     |
 | `DateTimeDisplay`, `useDateTimeFormatter`               | Dates and times that follow the user's date/time preferences                       |
 | `ModuleNotLicensed`                                     | A page or section whose license module is missing: what it lacks and what to do    |
+
+More building blocks from the same package:
+
+| Export                                                                                                                             | Use it for                                                                     |
+| ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `AttraccessUser`, `getUserInitials`, `UserSearch`                                                                                  | Showing a user, finding and choosing one                                       |
+| `ResourceSelector`                                                                                                                 | Choosing machines                                                              |
+| `FlowsUsingDevice`                                                                                                                 | The list of flows that use a device                                            |
+| `FileInput`, `StringListField`                                                                                                     | Choosing a file, editing a list of short texts                                 |
+| `RoutedTabs`, `TabsListContainer`                                                                                                  | Tabs with their own address; the scrollable tab list with translated labels    |
+| `DurationDisplay`, `SessionProgressBar`, `LiveDot`                                                                                 | A duration, the progress of a session, the dot of a running machine            |
+| `RollingNumber`, `GrowRow`                                                                                                         | Numbers and list rows that change smoothly                                     |
+| `I18nTransComponent`                                                                                                               | Translated text that contains links or bold parts                              |
+| `useDateTimeLocale`, `useDateTimePreferences`, `useFormatDateTime`, `useFormatedDuration`, `useNumberFormatter`, `useFormatNumber` | Dates, durations and numbers in the user's format                              |
+| `useDebounce`, `useNow`, `useUrlQuery`                                                                                             | Waiting until typing stops, the ticking current time, the query of the address |
+| `useMotionLevel`, `useChangePulse`, `useLeavingItems`                                                                              | Animations that follow the user's motion setting                               |
 
 Below 768 px the host shows the title and the back action of the first
 `PageHeader` on the page in its top bar. That header's heading then stays only
@@ -2374,6 +2483,24 @@ The rows default to the response's `data` and the total to its `total`;
 other values stable with `useCallback`, or the rows change on every render. Any
 table prop can be overridden after the spread, such as `emptyMessage`.
 
+A table whose rows you hold yourself gets the same error state from
+`useDataTableQuery(query, { errorMessage, resetKey })`: it takes the query's result and
+returns `isLoading` and `error` for `DataTable`. The error and its retry stay
+while a retry or poll fetches again, and go away once data arrives or
+`resetKey` (what the query asks for) changes. With data on screen `error` is
+null, so say yourself that a refresh failed, for example with
+`<StatusAlert status="warning" role="alert" title={…} />` above the table; the
+`role` announces it to screen readers. `DataTableLoadError` shows the same error
+outside a table. The hook, `DataTableLoadError` and the `role` of `StatusAlert`
+exist since Attraccess 2.1.0; declare that as the minimum.
+
+```tsx
+const query = useListServers<Server[]>();
+const state = useDataTableQuery(query);
+
+<DataTable {...state} aria-label={t('servers')} columns={columns} rows={query.data} />;
+```
+
 The `StandardModal` and `StandardDrawer` exports of
 `@attraccess/plugins-frontend-sdk` are **deprecated** re-exports of the
 components above; import them from `@attraccess/plugins-frontend-ui` instead.
@@ -2382,6 +2509,65 @@ Every Attraccess 2.0 host and `@attraccess/plugins-frontend-ui` 2.0 contain thes
 components unless noted otherwise above, so the `2.0.0-0` minimum an SDK 2.0 plugin declares anyway is enough.
 Components added in a later release need that release: raise `attraccess.host`,
 `attraccessVersion.min` and the peer dependency range accordingly.
+
+### Translations and language switching
+
+Use the core `useTranslations` hook from `@attraccess/plugins-frontend-ui` with
+your plugin's own English and German catalogs. The hook reads the host's active
+language and updates mounted plugin pages, drawers and slot contributions when
+the user switches language. Plugins do not run language detection or maintain
+their own language preference.
+
+```tsx
+import { useTranslations } from '@attraccess/plugins-frontend-ui';
+import en from './en.json';
+import de from './de.json';
+
+export function DevicesPage() {
+  const { t } = useTranslations({ en, de });
+  return <h1>{t('title')}</h1>;
+}
+```
+
+Include every user-facing label, description, placeholder and accessibility label
+in both catalogs. Use `{{name}}` interpolation for dynamic values and `{ one,
+many }` messages with `t('key', { count })` for pluralization. Missing German
+keys fall back to English. Use the returned `language` for date and number
+formatting; keep user-entered names and protocol identifiers intact. For status
+messages retained in React state, store the translation key and parameters and
+translate during rendering so existing messages also switch language.
+
+Interpolated values are inserted as plain text, so a name such as `R&D <Lab>`
+reads exactly as entered; React escapes the text when rendering it. Pass
+`{ escapeValues: true }` only when the translated string is inserted as HTML,
+for example through `dangerouslySetInnerHTML` or an HTML string for a
+third-party API. Never put unescaped `t()` output into `dangerouslySetInnerHTML`;
+code that parses `t()` output as markup (tags, markdown, rich text) counts as
+HTML too.
+The option escapes only interpolated values: the catalog text itself, and values
+in triple-stache placeholders such as `{{{name}}}`, are never escaped.
+`I18nTransComponent` maps only the tags written in the catalog text to
+components; tag-shaped text in a value, such as `<bold>`, stays plain text,
+also in nested objects and arrays. Its templates may only insert values, not
+compare them in helpers. For
+retained local messages, store `{ key: 'saved', data: { name } }` and render
+`tMessage(message)`. Literal server errors passed to `tMessage` are preserved.
+
+**Share `@attraccess/plugins-frontend-ui` through module federation.** Bundling
+a private copy creates a separate language store and prevents automatic switching.
+The repository's `createPluginFederationConfig` already declares it with
+`import: false` and `generate: false`, so remotes always use the host's copy.
+External plugin builds must include the same shared entry:
+
+```ts
+'@attraccess/plugins-frontend-ui': {
+  requiredVersion: '*', import: false, generate: false,
+}
+```
+
+Declare `@attraccess/plugins-frontend-ui` as a peer dependency (`^2.0.0-0`). Every
+SDK 2.0 plugin already requires Attraccess `2.0.0-0` or later in `attraccess.host`
+and `attraccessVersion.min`, and those hosts share this module.
 
 ### Packaging the frontend
 
@@ -2405,6 +2591,9 @@ import react from '@vitejs/plugin-react';
 import federation from '@originjs/vite-plugin-federation';
 import tailwindcss from '@tailwindcss/vite';
 
+// Attraccess brings its own copy of these packages; the plugin only refers to it.
+const host = { singleton: true, requiredVersion: '*', import: false, generate: false };
+
 export default defineConfig({
   plugins: [
     react(),
@@ -2413,9 +2602,16 @@ export default defineConfig({
       name: 'plugin-hello-world',
       filename: 'remoteEntry.js',
       exposes: { './plugin': './src/plugin.tsx' },
-      // Every host singleton the plugin imports at runtime. @heroui/react and
-      // lucide-react are listed here because the recommended UI uses them.
-      shared: ['react', 'react-dom', 'react-router-dom', '@heroui/react', 'lucide-react'],
+      // Every host package the plugin imports at runtime.
+      shared: {
+        react: host,
+        'react-dom': host,
+        'react-router-dom': host,
+        '@heroui/react': host,
+        'lucide-react': host,
+        '@tanstack/react-query': host,
+        '@attraccess/plugins-frontend-ui': host,
+      },
     }),
   ],
   build: {
@@ -2425,21 +2621,24 @@ export default defineConfig({
     // Emit remoteEntry.js and style.css at the output root, un-hashed, so the
     // manifest's entryPoint and styles fields resolve.
     assetsDir: '',
-    rollupOptions: { output: { assetFileNames: '[name][extname]' } },
+    rolldownOptions: { output: { assetFileNames: '[name][extname]' } },
   },
 });
 ```
 
-This emits `frontend/remoteEntry.js` (plus chunks) — point your manifest's
-`main.frontend.entryPoint` at it.
+`rolldownOptions` is the Vite 8 name; with Vite 7 or older write `rollupOptions`. Plugins inside the repository, and the
+hello-world example, get all this from `createPluginFederationConfig` in `apps/plugins/scripts/vite-federation.config.mjs`.
+
+This emits `frontend/remoteEntry.js` (plus chunks) — point `attraccess.frontend` in
+`package.json` (or `main.frontend` in `plugin.json`) at it.
 
 ### Styling: bundle your own CSS
 
 Your plugin renders inside the host DOM, but the host's stylesheet only
 contains the Tailwind utility classes used by the _host's own_ sources. Any
 class your plugin uses beyond that set would silently render unstyled — so
-every plugin bundles its own CSS and declares it in the manifest via
-`main.frontend.styles`. The host then injects it as a `<link>` when it loads
+every plugin bundles its own CSS and declares it in the manifest
+(`attraccess.styles` in `package.json`, `main.frontend.styles` in `plugin.json`). The host then injects it as a `<link>` when it loads
 your plugin.
 
 Your utilities must be **prefixed** (pick a short unique prefix, e.g. your
@@ -2480,43 +2679,67 @@ variants:
 ```
 
 With `cssCodeSplit: false` and the `assetFileNames` shown above, the build
-emits a single `frontend/style.css` — point `main.frontend.styles` at it.
+emits a single `frontend/style.css` — point the `styles` field of your manifest at it.
 HeroUI _components_ need none of this (they are styled by the host), only the
 utility classes in your own markup do.
 
+## Live updates
+
+Open pages can show changes at once, without asking again and again. The host shares its signed-in live connection with
+plugins: the backend registers a topic with `context.liveUpdates.register`, the frontend follows it with
+`usePluginLiveUpdates<T>`.
+
+Its optional `onUnavailable` callback reports topic rejection or transport
+interruption. Retain cached values as unavailable until a fresh snapshot arrives;
+do not start recurring REST polling. Cleanup and authentication ownership guard
+this callback in the same way as `onUpdate` and `onReconnect`.
+Declare plugin-local topics, validate identifiers and authorize every subscription
+on the backend; do not open a separate SSE or WebSocket for plugin UI updates.
+Authorization and source exceptions are redacted by the host. With
+`createSharedLiveSampler`, a pending read keeps its per-key guard until settlement
+even after final unsubscribe; recreated consumers receive fresh samples.
+The host recovers valid same-user credential rotation without clearing queries
+and retains the stream across same-batch cleanup/setup. Plugin event payloads
+have no local replay.
+See [Plugin live updates](https://github.com/Attraccess/Attraccess/blob/main/docs/development/live-updates.md#plugin-live-updates)
+for the contract and examples, including reconnection and cleanup.
+The [WAGO sampling schedule](https://github.com/Attraccess/Attraccess/blob/main/docs/development/live-updates.md#wago-sampling-schedule)
+lists the shared backend intervals for all nine WAGO topics.
+
 ## Build, pack, and install
 
-A combined plugin needs both halves built into an npm package. The example's
-[`build.mjs`](https://github.com/Attraccess/Attraccess/blob/main/examples/plugin-hello-world/build.mjs)
-does this end to end; the package contents must look like:
-
-```
-package/
-├── package.json                # npm and Attraccess metadata
-├── dist/index.js               # backend (CommonJS)
-└── frontend/                   # frontend federation remote
-    ├── remoteEntry.js
-    ├── style.css               # plugin-bundled CSS (main.frontend.styles)
-    └── ...chunks
+```mermaid
+flowchart TD
+  accTitle: From the source code to the running plugin
+  S[Source code] -->|build| P[Folder package/]
+  P -->|npm publish| N[npm registry]
+  P -->|zip| Z[ZIP file]
+  N --> I[Settings → Plugins]
+  Z --> I
+  I -->|Restart now| R[Plugin runs]
 ```
 
-> [!IMPORTANT]
-> [!IMPORTANT]
-> Run `npm pack ./package` and distribute the resulting `.tgz` file. Package
-> lifecycle scripts are not run by Attraccess during installation.
+**As an npm package**
 
-Then install it:
+1. Build both halves into a folder with a `package.json`. The [`build.mjs`](https://github.com/Attraccess/Attraccess/blob/main/examples/plugin-hello-world/build.mjs) of the example shows how.
+2. Check the package with `npm pack ./package`, then publish it to an npm-compatible registry.
+3. Open **Settings → Plugins → Install plugin → Browse marketplace** and choose the package and version.
+4. Check the requested permissions and confirm.
+5. Click **Restart now** in the **Restart required** banner. Only then your routes and pages are there.
 
-1. Publish the package to an npm-compatible registry.
-2. Open **Settings** > **Plugins**, select the registry package and version.
-   The server validates its package metadata, downloads and unpacks it, and
-   **restarts** to load the plugin.
-3. After the restart, your backend endpoints are live and your frontend routes
-   are reachable. Verify the requested permissions are listed on the Plugins
-   page.
+**As a ZIP file**
 
-See [Installing Plugins](plugins/installing-plugins.md) for managing and removing
-plugins.
+1. Build as above and put `plugin.json` next to the built folders.
+2. Pack the **contents** of the folder into a ZIP file.
+3. Upload it under **Settings → Plugins → Install plugin → Upload ZIP file** and restart.
+
+Attraccess never runs the npm scripts of a package, so ship built files. [Installing Plugins](plugins/installing-plugins.md) explains updates, removal and error messages.
+
+## Official plugin classification
+
+Plugin packages are Community by default. Attraccess marks a package Official only when it is installed from the public npm registry (`https://registry.npmjs.org`) and its name starts with `@attraccess/plugin-`. npm only lets members of the `attraccess` npm organization publish to the `@attraccess` scope, so the scope is what proves the package comes from Attraccess. Package metadata (such as an `official` flag) cannot grant this label, and the same name served by any other registry or mirror stays Community. The rule lives in `apps/api/src/plugin-system/plugin-classification.service.ts`.
+
+Official packages are published from this repository's GitHub Actions workflows through npm trusted publishing, so each version carries a provenance attestation that links it to the commit and workflow that built it. Official means maintained by Attraccess; it does not imply a security sandbox or guarantee of safety. Installers must still review the source and requested permissions.
 
 ## First-party plugins (nx apps in this repo)
 
@@ -2532,8 +2755,7 @@ so they share the workspace toolchain, caching and CI.
   `frontend/src/plugin.tsx`, …).
 - **nx tag:** every plugin app is tagged **`type:plugin`** in its `project.json`.
   CI's `plugins` job tests and packs every plugin app (selected by that tag), so
-  the generic full build skips them. Lint and typecheck no longer exclude plugin
-  apps. The exclusions for lint, typecheck and build live in one place,
+  the generic full build skips them. Lint and typecheck include plugin apps. The exclusions for lint, typecheck and build live in one place,
   `scripts/ci/ci-nx-exclude.mjs`. List the plugin apps any time with:
 
   ```bash
@@ -2545,14 +2767,14 @@ so they share the workspace toolchain, caching and CI.
   `vite-federation.config.mjs`, `verify-packed-plugin.mjs`). Each plugin's `project.json`
   wires them into nx targets:
 
-  For local development, build and install a plugin into the dev API's plugin
-  directory:
+  For local development, `pnpm serve --with-plugin=shelly` builds and installs plugins before the servers start.
+  To install one into a running setup:
 
   ```bash
   pnpm nx install-dev plugin-shelly
   ```
 
-  This target is available for Shelly, RabbitMQ and WAGO. `install-dev`
+  Every plugin app has this target. `install-dev`
   depends on `build` and always copies the resulting `package/` contents into
   `storage/plugins/<manifest-name>/`, replacing the previous local installation
   and removing stale files. It honors `PLUGIN_DIR`, then `STORAGE_ROOT` from the
@@ -2566,7 +2788,7 @@ so they share the workspace toolchain, caching and CI.
   | `build-backend`  | `package/dist/index.js` (esbuild, CommonJS, host packages externalized)        |
   | `build-frontend` | `package/frontend/remoteEntry.js` (Vite federation remote)                     |
   | `build`          | stages `package.json` and `plugin.json` in `package/` (depends on both builds) |
-  | `zip`            | `dist/plugin-<name>.zip` — uploadable in the Plugins UI                        |
+  | `zip`            | `dist/plugin-<name>.zip` — uploadable in the Plugins UI (not for Matter)       |
   | `pack`           | `dist/*.tgz` — the npm package artifact (depends on `build`)                   |
   | `pack-test`      | validates the packed tarball and loads its backend                             |
   | `publish`        | publishes a new package version to npm                                         |
@@ -2603,8 +2825,7 @@ so they share the workspace toolchain, caching and CI.
     (with a version other than the one the release will publish, a prerelease will do) and set up trusted
     publishing for `release.yml` before its first release. Only the `publish-plugins` job publishes, after the lab
     tests and the `plugins` job have passed.
-  - Nothing publishes to `alpha` any more; existing `alpha` tags are frozen. See
-    [Release channels](plugins/installing-plugins.md#release-channels).
+  - The tags are explained under [Release channels](plugins/installing-plugins.md#release-channels).
   - **Plugin load guard:** the `plugins` job of pull requests, nightlies and releases also runs
     `pnpm nx run api:verify-packed-plugins` after packing. It installs every packed plugin tarball under its npm
     package name (`@attraccess/plugin-<name>`) through the host's npm install path, boots a real API host on PostgreSQL
@@ -2631,29 +2852,9 @@ so they share the workspace toolchain, caching and CI.
 
 ## See Also
 
+- [Your First Plugin](plugins/first-plugin.md) — Build and install the example
 - [Plugins Overview](plugins/overview.md) — What are plugins?
 - [Installing Plugins](plugins/installing-plugins.md) — Upload and manage plugins
-- [Example plugin source](https://github.com/Attraccess/Attraccess/tree/main/examples/plugin-hello-world) — the `plugin-hello-world` walkthrough code
+- [Example plugin source](https://github.com/Attraccess/Attraccess/tree/main/examples/plugin-hello-world) — the code of `plugin-hello-world`
 - [Developer Guide](developer/overview.md) — Attraccess architecture and development
 - [API Reference](developer/api-reference.md) — Attraccess REST API
-
-## Live updates
-
-Use the backend SDK's `context.liveUpdates.register` and the frontend SDK's
-`usePluginLiveUpdates<T>` to share the host's authenticated live connection.
-Its optional `onUnavailable` callback reports topic rejection or transport
-interruption. Retain cached values as unavailable until a fresh snapshot arrives;
-do not start recurring REST polling. Cleanup and authentication ownership guard
-this callback in the same way as `onUpdate` and `onReconnect`.
-Declare plugin-local topics, validate identifiers and authorize every subscription
-on the backend; do not open a separate SSE or WebSocket for plugin UI updates.
-Authorization and source exceptions are redacted by the host. With
-`createSharedLiveSampler`, a pending read keeps its per-key guard until settlement
-even after final unsubscribe; recreated consumers receive fresh samples.
-The host recovers valid same-user credential rotation without clearing queries
-and retains the stream across same-batch cleanup/setup. Plugin event payloads
-have no local replay.
-See [Plugin live updates](https://github.com/Attraccess/Attraccess/blob/main/docs/development/live-updates.md#plugin-live-updates)
-for the contract and examples, including reconnection and cleanup.
-The [WAGO sampling schedule](https://github.com/Attraccess/Attraccess/blob/main/docs/development/live-updates.md#wago-sampling-schedule)
-lists the shared backend intervals for all nine WAGO topics.

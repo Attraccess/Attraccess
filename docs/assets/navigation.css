@@ -54,6 +54,22 @@ section.cover img {
   background: var(--table-head-background);
 }
 
+/* ===== Top bar, on phones only (responsive.css) ===== */
+.top-bar {
+  display: none;
+}
+
+/* ===== Menu ===== */
+/* As high as the visible page: 100vh also counts the part behind the toolbars of mobile browsers. */
+.sidebar {
+  height: 100dvh;
+  overscroll-behavior: contain;
+}
+/* The sidebar-collapse plugin adds an invisible button in the bottom left corner that pushes the page aside. */
+.sidebar-pin {
+  display: none;
+}
+
 /* ===== Dark Mode Toggle ===== */
 .theme-toggle {
   position: fixed;

@@ -1,4 +1,4 @@
-import type { Client } from './lib/requests/client/index.js';
+import type { Client } from './lib/requests/runtime.gen.js';
 
 /** The request an `ApiError` belongs to. */
 export interface ApiRequestOptions {
@@ -55,7 +55,7 @@ const STATUS_MESSAGES: Record<number, string> = {
 };
 
 /**
- * The hey-api client throws the bare response body. Wraps it in an `ApiError` so callers keep the HTTP status;
+ * The generated client throws the bare response body. Wraps it in an `ApiError` so callers keep the HTTP status;
  * network failures (no response) and errors of successful responses pass through unchanged.
  */
 export function throwApiErrors(client: Client): void {

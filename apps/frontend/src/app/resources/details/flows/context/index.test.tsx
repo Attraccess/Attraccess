@@ -1,7 +1,7 @@
 import '@testing-library/jest-dom/vitest';
 import { useEffect } from 'react';
 import { act, cleanup, render, screen } from '@testing-library/react';
-import { ReactFlow, type NodeProps } from '@xyflow/react';
+import { EdgeChangeset, NodeChangeset, ReactFlow, type NodeProps } from '@xyflow/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FlowProvider, useFlowContext, type FlowContextType } from './index';
 import { FlowEditSessionContext, type FlowEditSessionContextType } from '../editSession/flowEditSessionContext';
@@ -239,16 +239,36 @@ describe('in an edit session', () => {
     expect(context.readOnly).toBe(true);
     act(() => context.setNodes([{ id: 'one', type: 'trigger', position, data: {} }]));
 
-    act(() => context.onNodesChange([{ type: 'position', id: 'one', position: { x: 50, y: 50 } }]));
-    act(() => context.onNodesChange([{ type: 'remove', id: 'one' }]));
+    act(() => context.onNodesChange(new NodeChangeset([{ type: 'position', id: 'one', position: { x: 50, y: 50 } }])));
+    act(() => context.onNodesChange(new NodeChangeset([{ type: 'remove', id: 'one' }])));
     act(() => context.addNode({ id: 'two', type: 'action', position, data: {} }));
     act(() => context.removeNode('one'));
     act(() => context.onConnect({ source: 'one', target: 'one', sourceHandle: null, targetHandle: null }));
     expect(context.nodes).toEqual([{ id: 'one', type: 'trigger', position, data: {} }]);
     expect(context.edges).toEqual([]);
 
-    act(() => context.onNodesChange([{ type: 'select', id: 'one', selected: true }]));
+    act(() => context.onNodesChange(new NodeChangeset([{ type: 'select', id: 'one', selected: true }])));
     expect(context.nodes[0].selected).toBe(true);
+  });
+
+  it('lets a view-only canvas select edges, but remove them only while editing', () => {
+    const edge = { id: 'edge', source: 'one', target: 'two' };
+    const select = () => context.onEdgesChange(new EdgeChangeset([{ type: 'select', id: 'edge', selected: true }]));
+    const remove = () => context.onEdgesChange(new EdgeChangeset([{ type: 'remove', id: 'edge' }]));
+
+    showIn(true);
+    act(() => context.setEdges([edge]));
+    act(select);
+    act(remove);
+    expect(context.edges).toEqual([{ ...edge, selected: true }]);
+    cleanup();
+
+    showIn(false);
+    act(() => context.setEdges([edge]));
+    act(select);
+    expect(context.edges).toEqual([{ ...edge, selected: true }]);
+    act(remove);
+    expect(context.edges).toEqual([]);
   });
 
   it('tests the unsaved canvas, the whole flow or up to one node', async () => {

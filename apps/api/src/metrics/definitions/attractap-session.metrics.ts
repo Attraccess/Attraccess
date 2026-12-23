@@ -1,10 +1,10 @@
 // Prometheus metric definitions for encrypted Attractap reader sessions
 // FEATURE: Metrics — open sessions, handshake queue depth and failed handshakes by reason
-import { Counter, Gauge, Registry } from 'prom-client';
+import { Counter, Gauge, Registry } from '@prometheus-io/client';
 
 export interface AttractapSessionMetrics {
-  activeSessions: Gauge;
-  handshakeQueueDepth: Gauge;
+  activeSessions: Gauge<string>;
+  handshakeQueueDepth: Gauge<string>;
   handshakeFailures: Counter<'reason'>;
 }
 

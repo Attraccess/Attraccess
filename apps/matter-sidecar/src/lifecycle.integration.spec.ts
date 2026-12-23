@@ -94,7 +94,7 @@ describe('lifecycle', () => {
     const sidecar = createSidecar({
       config: configWith(),
       logger: createLogger(() => undefined),
-      loadPlatform: () => new Promise((resolve) => (finishLoading = () => resolve({ version: '0.18.0', close }))),
+      loadPlatform: () => new Promise((resolve) => (finishLoading = () => resolve({ version: '0.18.2', close }))),
     });
     const starting = sidecar.start();
     const rejected = expect(starting).rejects.toThrow('stopped while starting');
@@ -113,7 +113,7 @@ describe('lifecycle', () => {
     const sidecar = createSidecar({
       config: configWith(),
       logger: createLogger(() => undefined),
-      loadPlatform: async () => ({ version: '0.18.0', close }),
+      loadPlatform: async () => ({ version: '0.18.2', close }),
     });
     let port = 0;
     let stopping: Promise<void> = Promise.resolve();

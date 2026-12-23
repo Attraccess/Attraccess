@@ -1,121 +1,112 @@
 # MQTT-Beispiele
 
-<!-- llms-description: Praktische MQTT-Beispiele: ein Relais für eine Sitzung schalten, Temperaturwarnung, mehrere Geräte auf einmal und ein Gerät nach seinem Stand fragen. -->
+<!-- llms-description: Praktische MQTT-Beispiele: eine Maschine mit einer Sitzung schalten, Temperaturwarnung, mehrere Geräte auf einmal, ein Gerät nach seinem Stand fragen und auf jede Nachricht reagieren. -->
 
-Praktische Beispiele, wie Sie mit MQTT und Attraccess Maschinen steuern, Sensordaten empfangen und Geräte automatisieren.
+Fünf Rezepte für MQTT-Geräte in [Flows](flows/overview.md). Der Weg ist immer derselbe: Sie beschreiben das Gerät einmal als [MQTT-Gerät](devices/mqtt-devices.md) und verwenden es dann in einem Flow.
+
+Sie brauchen einen [verbundenen MQTT-Server](mqtt/server-setup.md). Die Topics hier sind Beispiele: Die Ihres Geräts sehen Sie im [Nachrichten-Explorer](mqtt/message-explorer.md).
+
+## Beispiel 1: Eine Maschine mit einer Sitzung schalten
+
+**Ziel:** Die Maschine bekommt Strom, wenn jemand eine Sitzung startet, und ist danach wieder aus.
+
+```mermaid
+flowchart LR
+  accTitle: Nutzung gestartet schaltet die Maschine ein, Nutzung beendet schaltet sie aus
+  started([Nutzung gestartet]) --> on[Gerät steuern<br/>Strom Laser: Einschalten]
+  stopped([Nutzung beendet]) --> off[Gerät steuern<br/>Strom Laser: Ausschalten]
+```
+
+1. [Fügen Sie die Steckdose oder das Relais hinzu](devices/mqtt-devices.md). Bei Tasmota, Zigbee2MQTT und ESPHome tippen Sie fast nichts ein. Für jedes andere Relais legen Sie zwei Aktionen fest:
+
+   | Aktion          | Topic                   | Nachricht |
+   | --------------- | ----------------------- | --------- |
+   | **Einschalten** | `werkstatt/laser/strom` | `ON`      |
+   | **Ausschalten** | `werkstatt/laser/strom` | `OFF`     |
+
+2. Meldet das Relais zurück, was es getan hat, tragen Sie dieses Topic unter **Das Gerät antwortet auf einem Topic** ein. Ohne es weiß Attraccess nur, dass die Nachricht gesendet wurde.
+3. Öffnen Sie die Flows der Maschine und bauen Sie den Flow aus dem Bild.
+4. Starten Sie eine Sitzung und sehen Sie nach, ob die Maschine Strom bekommt.
 
 > [!NOTE]
-> Alle Beispiele setzen voraus, dass Sie [einen MQTT-Broker verbunden](mqtt/server-setup.md) haben und die Grundlagen von [Flows](flows/overview.md) kennen. Der Weg ist immer derselbe: Sie beschreiben das Gerät einmal als [MQTT-Gerät](devices/mqtt-devices.md) und verwenden es dann in Flows mit den [Geräteknoten](flows/device-nodes.md).
-
-Wie die Nachrichten aussehen, hängt von Ihrem Gerät ab. Sehen Sie sie sich zuerst im [Nachrichten-Explorer](mqtt/message-explorer.md) an.
-
-## Beispiel 1: Maschinensteuerung über ein MQTT-Relais
-
-**Ziel:** Eine Maschine einschalten, wenn jemand die Nutzung startet, und ausschalten, wenn sie endet.
-
-**Sie benötigen** ein Relais oder eine Steckdose, die mit Ihrem MQTT-Broker verbunden ist und auf ein Topic wie `werkstatt/laser/strom` hört.
-
-### Das Gerät
-
-Legen Sie ein Gerät „Strom Laser“ mit Ihrem MQTT-Server als Verbindung und zwei Aktionen an:
-
-| Aktion          | Topic                   | Nachricht |
-| --------------- | ----------------------- | --------- |
-| **Einschalten** | `werkstatt/laser/strom` | `ON`      |
-| **Ausschalten** | `werkstatt/laser/strom` | `OFF`     |
-
-Meldet das Relais zurück, was es getan hat, tragen Sie dieses Topic unter **Das Gerät antwortet auf einem Topic** ein. Ohne es weiß Attraccess nur, dass die Nachricht gesendet wurde, nicht, dass das Relais geschaltet hat.
-
-Legen Sie auch den Zustand „Eingeschaltet“ an, wenn das Relais ihn auf einem Topic meldet, etwa `werkstatt/laser/zustand`. Flows und die Geräteseite können ihn dann nutzen.
-
-### Der Flow
-
-Erstellen Sie einen Flow in den Einstellungen des Lasercutters:
-
-1. **Nutzung gestartet** → **Gerät steuern**: „Strom Laser“, **Einschalten**.
-2. **Nutzung beendet** → **Gerät steuern**: „Strom Laser“, **Ausschalten**.
-
-An einer Maschine für mehrere Personen gleichzeitig ergänzen Sie ein [Wenn auf `activeSessions`](flows/payloads-variables-templates.md#aktive-sitzungen-auf-gemeinsam-genutzten-maschinen). Sonst wird die Maschine ausgeschaltet, während andere noch arbeiten.
-
-<!-- TODO: Screenshot des Stromsteuerungs-Flows im Editor -->
-
-> [!TIP]
-> Bei vielen Relais (Tasmota, Zigbee2MQTT, ESPHome) müssen Sie nichts eintippen: [Geräte suchen](devices/mqtt-devices.md#geräte-suchen) liest ihre Topics vom Broker. Shelly-Geräte haben [ein eigenes Plugin](plugins/shelly/overview.md).
+> An einer Maschine für mehrere Personen gleichzeitig ergänzen Sie ein [Wenn auf `activeSessions`](flows/payloads-variables-templates.md#aktive-sitzungen-auf-gemeinsam-genutzten-maschinen). Sonst wird die Maschine ausgeschaltet, während andere noch arbeiten.
 
 ## Beispiel 2: Temperaturwarnung
 
 **Ziel:** Eine Nachricht bekommen, wenn ein 3D-Drucker zu heiß wird.
 
-**Sie benötigen** einen Sensor, der an ein Topic wie `werkstatt/3ddrucker/temperatur` sendet. Übliche Nachrichten sind eine einfache Zahl (`42.5`) oder JSON (`{"value": 42.5}`).
+```mermaid
+flowchart LR
+  accTitle: Eine Temperatur über der Grenze sendet eine Nachricht
+  sensor([Gerätezustand geändert<br/>Temperatur steigt über 250 °C]) --> notify[Gerät steuern<br/>Nachricht senden]
+```
 
-### Das Gerät
+1. Legen Sie ein Gerät „3D-Drucker“ mit dem Zustand „Temperatur“ an:
 
-Legen Sie ein Gerät „3D-Drucker“ mit dem Zustand „Temperatur“ an:
+   | Feld                  | Wert                                                            |
+   | --------------------- | --------------------------------------------------------------- |
+   | **Topic**             | `werkstatt/3ddrucker/temperatur`                                |
+   | **Wo der Wert steht** | `value` bei `{"value": 42.5}`, leer bei der einfachen Zahl      |
+   | **Art des Werts**     | **Zahl**, Einheit `°C`                                          |
+   | **Veraltet nach**     | Etwas länger als die Zeit zwischen zwei Nachrichten des Sensors |
 
-| Feld                  | Wert                                                            |
-| --------------------- | --------------------------------------------------------------- |
-| **Topic**             | `werkstatt/3ddrucker/temperatur`                                |
-| **Wo der Wert steht** | `value` bei der JSON-Nachricht, leer bei der einfachen Zahl     |
-| **Art des Werts**     | **Zahl**                                                        |
-| **Einheit**           | `°C`                                                            |
-| **Veraltet nach**     | Etwas länger als die Zeit zwischen zwei Nachrichten des Sensors |
-
-### Der Flow
-
-1. **Gerätezustand geändert**: „3D-Drucker“, „Temperatur“, **Steigt über Grenze**, Grenze `250`, Hysterese `10`. Der Flow startet einmal, wenn die Temperatur über 250 °C steigt, und erst wieder, nachdem sie bei 240 °C oder weniger lag.
-2. **Gerät steuern** mit Ihrem Benachrichtigungsdienst, einem [Gerät mit Web-Schnittstelle](devices/http-devices.md#ein-gerät-mit-web-schnittstelle), und dem Text `{{device.deviceName}}: {{device.value}} {{device.unit}}`.
-
-Ein stummer Sensor ist kein kühler Drucker: Ergänzen Sie einen zweiten Flow mit **Geräteerreichbarkeit geändert**, der meldet, wenn das Gerät **Nicht erreichbar** oder **Veraltet** ist.
+2. Starten Sie den Flow mit **Gerätezustand geändert**: „Temperatur“, **Steigt über Grenze**, Grenze `250`, Hysterese `10`. Er startet einmal über 250 °C und erst wieder, nachdem die Temperatur bei 240 °C oder weniger lag.
+3. Senden Sie die Nachricht mit **Gerät steuern** und einem [Webdienst als Gerät](devices/http-devices.md#ein-gerät-mit-web-schnittstelle). Text: `{{device.deviceName}}: {{device.value}} {{device.unit}}`.
+4. Ein stummer Sensor ist kein kühler Drucker: Ergänzen Sie einen zweiten Flow, der mit **Geräteerreichbarkeit geändert** startet und **Nicht erreichbar** und **Veraltet** meldet.
 
 > [!WARNING]
 > Das ist eine Benachrichtigung und kein Brandschutz.
 
-<!-- TODO: Screenshot des Sensorüberwachungs-Flows -->
-
 ## Beispiel 3: Mehrere Geräte beim Start einer Sitzung
 
-**Ziel:** Beim Start einer Sitzung die Maschine, die Absaugung und das Licht einschalten.
+**Ziel:** Maschine, Absaugung und Licht gemeinsam einschalten.
 
-Legen Sie für jedes ein Gerät mit Aktionen wie in Beispiel 1 an. Verbinden Sie dann **Nutzung gestartet** mit drei Knoten **Gerät steuern**. Sie laufen gleichzeitig.
+```mermaid
+flowchart LR
+  accTitle: Nutzung gestartet schaltet drei Geräte gleichzeitig ein
+  started([Nutzung gestartet]) --> laser[Lasercutter<br/>Einschalten]
+  started --> extraction[Absaugung<br/>Einschalten]
+  started --> light[Raumlicht<br/>Einschalten]
+```
 
-| Gerät           | Topic                       | Nachricht |
-| --------------- | --------------------------- | --------- |
-| **Lasercutter** | `werkstatt/laser/strom`     | `ON`      |
-| **Absaugung**   | `werkstatt/absaugung/strom` | `ON`      |
-| **Raumlicht**   | `werkstatt/licht/zone3`     | `ON`      |
+1. Fügen Sie für jedes ein Gerät hinzu.
+2. Verbinden Sie **Nutzung gestartet** mit drei Knoten **Gerät steuern**. Sie laufen gleichzeitig.
+3. Lassen Sie **Bei Fehler** bei der Maschine auf **Flow abbrechen**, damit keine Sitzung ohne Strom startet. Beim Licht genügt **Protokollieren und weiter**.
+4. Machen Sie dasselbe mit **Nutzung beendet** und **Ausschalten**.
 
-Lassen Sie **Bei Fehler** bei der Maschine auf **Flow abbrechen**, damit keine Sitzung ohne Strom startet. Beim Licht genügt **Protokollieren und weiter**.
-
-Machen Sie dasselbe mit **Nutzung beendet** und der Aktion **Ausschalten**.
-
-> [!TIP]
-> Soll die Absaugung später anlaufen, setzen Sie einen Knoten [**Warten**](flows/node-types.md#warten) davor. Der Start der Sitzung wartet dann mit; halten Sie die Zeit kurz.
+Soll die Absaugung später anlaufen, setzen Sie einen Knoten [**Warten**](flows/node-types.md#warten) davor. Der Start der Sitzung wartet mit; halten Sie die Zeit kurz.
 
 ## Beispiel 4: Ein Gerät fragen und die Antwort verwenden
 
 **Ziel:** Den Energiezähler einer Tasmota-Steckdose genau dann lesen, wenn eine Sitzung startet und endet.
 
-Tasmota meldet den Zähler nur alle paar Minuten, antwortet aber sofort auf eine Frage. Geben Sie dem Gerät „Steckdose Laser“ eine Aktion:
+Tasmota meldet den Zähler nur alle paar Minuten, antwortet aber sofort auf eine Frage:
 
-| Feld                                    | Wert                      |
-| --------------------------------------- | ------------------------- |
-| **Name**                                | „Nach dem Zähler fragen“  |
-| **Topic**                               | `shop/plug/cmnd/Status`   |
-| **Nachricht**                           | `10`                      |
-| **Das Gerät antwortet auf einem Topic** | `shop/plug/stat/STATUS10` |
+```mermaid
+sequenceDiagram
+  accTitle: Attraccess fragt die Steckdose nach dem Zähler und bekommt die Antwort auf einem anderen Topic
+  participant A as Attraccess
+  participant P as Tasmota-Steckdose
+  A->>P: cmnd/plug/STATUS: 10
+  P-->>A: stat/plug/STATUS10: Zähler 12,71 kWh
+```
 
-Rechnen Sie damit ab wie unter [Eine Sitzung nach dem Zähler eines Geräts abrechnen](flows/energy-metering.md#eine-sitzung-nach-dem-zähler-eines-geräts-abrechnen) beschrieben, mit **Gerät steuern** anstelle von **Gerätezustand lesen** und `{{device.data.payload.StatusSNS.ENERGY.Total}}` als Wert in **Messung bereit** und **Zähler melden**.
+1. Geben Sie dem Gerät eine Aktion „Nach dem Zähler fragen“:
+
+   | Feld                                    | Wert                 |
+   | --------------------------------------- | -------------------- |
+   | **Topic**                               | `cmnd/plug/STATUS`   |
+   | **Nachricht**                           | `10`                 |
+   | **Das Gerät antwortet auf einem Topic** | `stat/plug/STATUS10` |
+
+2. Rechnen Sie damit ab wie unter [Eine Sitzung nach dem Zähler eines Geräts abrechnen](flows/energy-metering.md#eine-sitzung-nach-dem-zähler-eines-geräts-abrechnen) beschrieben, mit **Gerät steuern** anstelle von **Gerätezustand lesen** und `{{device.data.payload.StatusSNS.ENERGY.Total}}` als Wert.
 
 ## Beispiel 5: Auf jede Nachricht reagieren
 
 **Ziel:** Bei jedem gescannten Code oder jedem fertigen Teil etwas tun.
 
-Solche Nachrichten sind **Ereignisse**, keine Zustände: Derselbe Code zweimal bedeutet zwei Scans. Legen Sie am Gerät ein Ereignis mit dem Topic an und starten Sie den Flow mit **Geräteereignis**. Die Nachricht steht in `{{device.data.payload}}`, bei JSON zum Beispiel in `{{device.data.payload.code}}`.
+Solche Nachrichten sind **Ereignisse**, keine Zustände: Derselbe Code zweimal bedeutet zwei Scans.
 
-## Siehe auch
-
-- [Überblick](mqtt/overview.md) -- Was ist MQTT?
-- [Server einrichten](mqtt/server-setup.md) -- Attraccess mit einem MQTT-Broker verbinden
-- [MQTT-Geräte](devices/mqtt-devices.md) -- Alle Einstellungen, mit Tasmota, Zigbee2MQTT und ESPHome
-- [Geräteknoten](flows/device-nodes.md) -- Die hier verwendeten Knoten
-- [Flow-Editor](flows/flow-editor.md) -- Den visuellen Editor verwenden
+1. Fügen Sie dem Gerät ein [Ereignis](devices/mqtt-devices.md#ereignisse) mit dem Topic hinzu.
+2. Starten Sie den Flow mit **Geräteereignis**.
+3. Verwenden Sie die Nachricht als `{{device.data.payload}}`, bei JSON zum Beispiel als `{{device.data.payload.code}}`.

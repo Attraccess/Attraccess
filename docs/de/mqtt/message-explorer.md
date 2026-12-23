@@ -1,92 +1,54 @@
 # MQTT-Nachrichten-Explorer
 
-<!-- llms-description: Wie Sie MQTT-Nachrichten live ansehen und Testnachrichten für jeden eingerichteten MQTT-Server senden, wer den Explorer nutzen darf und wo Sie ihn finden. -->
+<!-- llms-description: Wie Sie MQTT-Nachrichten live ansehen und Testnachrichten für jeden eingerichteten MQTT-Server senden, auf der Serverseite und im Flow-Editor, mit den Grenzen. -->
 
-Mit dem Nachrichten-Explorer sehen Sie MQTT-Nachrichten live und senden Testnachrichten für jeden in Attraccess eingerichteten MQTT-Server. Er funktioniert mit jedem Broker (Mosquitto, RabbitMQ, EMQX, ...). Nutzen Sie ihn, um [MQTT-Geräte](devices/mqtt-devices.md) und Flows zu testen, die MQTT nutzen.
+Der Nachrichten-Explorer zeigt, was Ihre Geräte gerade über MQTT senden, und lässt Sie Testnachrichten senden. Damit finden Sie heraus, welche Topics ein Gerät nutzt oder warum ein Flow nicht startet.
 
-## Wer ihn nutzen kann
+![Der Nachrichten-Explorer mit dem Filter zigbee2mqtt/# und den Nachrichten von drei Steckdosen](../../_media/app/de/mqtt-explorer.webp)
 
-Alle, die Ressourcen bearbeiten dürfen (Berechtigung `resources.update`) -- dieselbe Berechtigung wie für die MQTT-Server-Seiten und den Flow-Editor. Andere Benutzer sehen den Explorer nicht, und der Server lehnt ihre Anfragen ab.
-
-> **Hinweis:** Die Nutzlasten der Nachrichten sind für alle mit dieser Berechtigung sichtbar. Senden Sie keine Geheimnisse an Topics, die Ressourcen-Bearbeiter nicht lesen sollen.
-
-## Wo Sie ihn finden
-
-### Auf der MQTT-Server-Seite
-
-Öffnen Sie **Geräte → MQTT-Server** und wählen Sie einen Server. Die Karte **Nachrichten-Explorer** zeigt Nachrichten dieses Servers.
-
-### Im Flow-Editor
-
-Klicken Sie in der Werkzeugleiste des Flow-Editors auf die Schaltfläche **MQTT-Explorer** (Antennen-Symbol). Sie erscheint, sobald mindestens ein MQTT-Server existiert.
-
-- Auf einem Desktop-Bildschirm öffnet sich der Explorer als Panel rechts neben der Arbeitsfläche. Die Arbeitsfläche bleibt voll nutzbar: Knoten bearbeiten, speichern und Knoteneinstellungen öffnen, während der Explorer offen ist.
-- Auf einem kleinen Bildschirm öffnet sich der Explorer als Seitenleiste (Drawer).
-- Der Server wird aus dem Flow vorausgewählt: der MQTT-Server, den die Geräte der meisten Knoten des Flows verwenden, einschließlich noch nicht gespeicherter Änderungen. Mit der Serverauswahl oben im Panel wechseln Sie den Server. Beim Wechsel wird ein laufendes Abonnement neu gestartet und das Protokoll geleert.
-- Der Topic-Filter beginnt mit dem ersten Topic, das die Geräte in Ihrem Flow verwenden, oder mit `#` (alle Topics), wenn sie keines verwenden.
-- Die Topics der Geräte in Ihrem Flow werden als Schaltflächen angeboten. Ein Klick füllt den Topic-Filter oder das Topic zum Senden. Topics mit Vorlagen (`{{ ... }}`) werden übersprungen.
-- Beim Schließen des Panels endet das Abonnement. Beim erneuten Öffnen beginnt es neu. Attraccess merkt sich im Browser, ob das Panel offen war.
-
-Beobachten und Senden ändern den Flow nicht.
-
-#### Ein Topic im Flow nutzen
-
-**Topic in diesem Flow nutzen** an einer Nachricht macht aus ihrem Topic einen Teil eines Geräts und setzt einen Knoten dafür auf die Arbeitsfläche:
-
-1. **Gerät**: Wählen Sie ein Gerät oder **Neues Gerät** und einen Namen.
-2. **Nutzen als**: **Zustand** (die letzte Nachricht ist der aktuelle Wert) oder **Ereignis** (jede Nachricht auf dem Topic ist ein Ereignis).
-3. Bei einem Zustand: **Wert in der Nachricht** (die ganze Nachricht oder ein Wert einer JSON-Nachricht), seine **Art** und Einheit.
-4. **Knoten**: Fügen Sie einen neuen Knoten hinzu oder nehmen Sie einen, der schon auf der Arbeitsfläche liegt.
-5. Klicken Sie auf **Topic nutzen**.
-
-Das Gerät wird sofort gespeichert. Der Flow ändert sich erst, wenn Sie im Editor auf **Speichern** klicken. Verfeinern können Sie das Gerät später unter **Geräte** → **Alle Geräte**.
+Sie brauchen die Berechtigung **Ressourcen bearbeiten** (`resources.update`). Alle mit dieser Berechtigung können alle Nachrichten Ihrer MQTT-Server lesen. Senden Sie deshalb keine Passwörter über MQTT.
 
 ## Nachrichten beobachten
 
-1. Geben Sie einen **Topic-Filter** ein (Standard `#`, alle Topics) und klicken Sie auf **Abonnieren**.
-2. Nachrichten erscheinen mit den neuesten zuerst. Das Protokoll behält die letzten 500 Nachrichten.
-3. **Pausieren** hält den Live-Stream an (in dieser Zeit gesendete Nachrichten werden nicht angezeigt), **Leeren** leert das Protokoll, **Filter anwenden** startet mit geändertem Filter ein neues Abonnement.
+1. Öffnen Sie **Geräte** → **MQTT-Server**, wählen Sie den Server und öffnen Sie den Bereich **Nachrichten-Explorer**.
+2. Tragen Sie einen **Topic-Filter** ein und klicken Sie auf **Abonnieren**. `#` zeigt alles. `zigbee2mqtt/#` zeigt nur, was unter `zigbee2mqtt` liegt. `+` steht für eine Ebene, wie in `devices/+/status`.
+3. Drücken Sie eine Taste am Gerät oder schalten Sie es: Seine Nachricht erscheint ganz oben.
 
-Nutzlasten werden als formatiertes JSON, als Text oder – bei Binärdaten – als Hex-Vorschau angezeigt. Lange Nutzlasten werden in der Anzeige nach 8 KiB abgeschnitten.
+**Pausieren** hält die Anzeige an; in dieser Zeit gesendete Nachrichten werden nicht angezeigt. **Leeren** leert die Liste. Haben Sie den Filter geändert, klicken Sie auf **Filter anwenden**.
 
-Behaltene Nachrichten (retained) kommen direkt nach dem Abonnieren an, aber nur, wenn der Explorer für den Filter ein neues Broker-Abonnement beginnt. Beobachtet bereits jemand denselben Filter auf demselben Server (oder hat vor weniger als 10 Sekunden damit aufgehört), schließen Sie sich diesem Abonnement an und sehen nur neue Nachrichten.
+Nachrichten, die der MQTT-Server aufbewahrt hat (retained), erscheinen direkt nach dem Abonnieren. Sie fehlen, wenn schon jemand denselben Filter beobachtet, und immer [mit RabbitMQ](mqtt/server-setup.md#rabbitmq-mit-mqtt-plugin).
 
-### Grenzen
+## Eine Testnachricht senden
 
-| Grenze                          | Wert                                                                                                                                                                                                             |
-| ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Topic-Filter                    | Platzhalter `+` und `#`, jeweils für eine ganze Ebene (`#` nur am Ende), bis 256 Byte. Steuerzeichen sowie geteilte oder exklusive Abonnements (`$share/...`, `$queue/...`, `$exclusive/...`) sind nicht erlaubt |
-| Topic (beim Veröffentlichen)    | Ohne `+` oder `#` und ohne Steuerzeichen, bis 1024 Byte                                                                                                                                                          |
-| Nutzlast (beim Beobachten)      | Nutzlasten über 64 KiB werden gekürzt (Hinweis **gekürzt**). Die Anzeige zeigt höchstens 8 KiB                                                                                                                   |
-| Nutzlast (beim Veröffentlichen) | Bis zu 256 KiB                                                                                                                                                                                                   |
-| Aktive Topics                   | Pro Viertelsekunde werden höchstens 50 Nachrichten (und etwa 512 KiB) ausgeliefert. Weitere Nachrichten werden verworfen, der Explorer zeigt die Anzahl                                                          |
-| Offene Explorer                 | Höchstens 8 beobachtete Filter pro Person gleichzeitig, über alle Browser-Tabs. Weitere Abonnements werden abgelehnt                                                                                             |
-| Fehlgeschlagene Abonnements     | Lehnt der Broker die Verbindung oder das Abonnement ab, meldet der Explorer den Live-Stream als nicht verfügbar und versucht diesen Filter 30 Sekunden lang nicht erneut                                         |
+1. Tragen Sie unter **Nachricht veröffentlichen** das **Topic** und die **Nutzlast** ein, zum Beispiel `ON`.
+2. Klicken Sie auf **Veröffentlichen**.
 
-Verwenden Sie auf stark ausgelasteten Brokern einen engen Filter wie `devices/+/status`.
+> [!WARNING]
+> Das ist eine echte Nachricht: Geräte, die auf das Topic hören, reagieren und schalten, und Flows können starten. Mit **Nachricht behalten (retain)** bewahrt der MQTT-Server die Nachricht auf und sendet sie jedem Gerät, das sich später verbindet, noch einmal. Lassen Sie das bei Befehlen aus.
 
-## Nachrichten senden
+## Im Flow-Editor
 
-Füllen Sie das **Topic** (ohne `+` oder `#`), eine optionale **Nutzlast**, die **QoS** und die Option **Nachricht behalten (retain)** aus und klicken Sie auf **Veröffentlichen**.
+Klicken Sie in der Werkzeugleiste des Flow-Editors auf **MQTT-Explorer** (die Antenne). Der Explorer öffnet sich neben dem Flow und bietet die Topics der Geräte in diesem Flow als Schaltflächen an. Die Schaltfläche erscheint, sobald mindestens ein MQTT-Server existiert.
 
-Eine Anfrage über die API ohne QoS oder Retain verwendet die Standardwerte des Servers für das Senden. Bei QoS 1 oder 2 schlägt das Senden fehl, wenn der Broker die Nachricht nicht innerhalb von 10 Sekunden bestätigt.
+**Topic in diesem Flow nutzen** an einer Nachricht macht aus ihrem Topic einen Teil eines Geräts und fügt einen Knoten dafür hinzu:
 
-Das Senden nutzt dieselbe Verbindung wie die Aktionen Ihrer Geräte. Die Nachricht verhält sich daher wie eine echte Nachricht: Geräte in Attraccess, die das Topic nutzen, nehmen sie als Wert oder Ereignis und starten Flows, und echte Geräte, die auf das Topic hören, reagieren. Bitte mit Vorsicht verwenden.
+1. Wählen Sie ein **Gerät** oder **Neues Gerät** und einen Namen.
+2. **Nutzen als**: **Zustand** (die letzte Nachricht ist der aktuelle Wert) oder **Ereignis** (jede Nachricht zählt).
+3. Wählen Sie bei einem Zustand den **Wert in der Nachricht**, seine **Art** und Einheit.
+4. Wählen Sie den **Knoten** und klicken Sie auf **Topic nutzen**.
 
-## Eigene Broker-Verbindung
+Das Gerät wird sofort gespeichert, der Flow erst, wenn Sie im Editor auf **Speichern** klicken.
 
-Zum Beobachten nutzt der Explorer nicht die Verbindung der Geräte und Flows. Für jeden beobachteten Filter öffnet er eine eigene, kurzlebige Verbindung zum Broker mit einer Client-ID, die mit `attraccess-x-` beginnt. Die Verbindung öffnet sich, sobald die erste Person den Filter beobachtet, wird von allen geteilt, die ihn beobachten, und schließt sich etwa 10 Sekunden nachdem die letzte Person aufgehört hat. Ein breiter Filter wie `#` bremst daher Ihre Flows nicht und löst sie nicht aus. Diese Verbindungen können in der Verbindungsliste des Brokers sichtbar sein.
+## Grenzen
 
-Ändern sich die Verbindungseinstellungen des MQTT-Servers (Host, Port, Zugangsdaten oder TLS) oder wird er gelöscht, schließen sich seine Explorer-Verbindungen. Offene Explorer verbinden sich innerhalb von etwa 10 Sekunden mit den neuen Einstellungen neu. Ein neuer Name oder geänderte Standardwerte zum Veröffentlichen lassen sie offen.
+| Was                 | Grenze                                                                                         |
+| ------------------- | ---------------------------------------------------------------------------------------------- |
+| Liste               | Die letzten 500 Nachrichten. Lange Nachrichten werden auf 8 KiB gekürzt                        |
+| Aktive Topics       | Höchstens 50 Nachrichten je Viertelsekunde. Der Explorer sagt, wie viele ausgelassen wurden    |
+| Beobachtete Filter  | 8 je Person gleichzeitig, über alle Browser-Tabs                                               |
+| Gesendete Nachricht | Bis zu 256 KiB                                                                                 |
+| Topic-Filter        | Geteilte und exklusive Abonnements (`$share/…`, `$queue/…`, `$exclusive/…`) sind nicht erlaubt |
 
-## Audit-Log
+Lehnt der MQTT-Server die Verbindung ab, meldet der Explorer, dass der Live-Stream nicht verfügbar ist. Warten Sie 30 Sekunden, bevor Sie es erneut versuchen.
 
-Abonnieren und Senden werden im Audit-Log protokolliert (Bereich **Administration**, Objekt **MQTT-Server**): das Topic, beim Senden zusätzlich Größe, QoS und Retain. Die Nutzlast wird nie aufgezeichnet.
-
-Ein Abonnement wird pro Person, Server und Filter höchstens einmal in 5 Minuten protokolliert. Pausieren, Fortsetzen oder Neuladen erzeugt daher nicht jedes Mal einen Eintrag. Lange Topics und Servernamen werden im Eintrag auf 256 Zeichen gekürzt.
-
-## Siehe auch
-
-- [MQTT-Server einrichten](mqtt/server-setup.md)
-- [Flow-Editor](flows/flow-editor.md)
-- [MQTT-Geräte](devices/mqtt-devices.md)
+Zum Beobachten nutzt der Explorer eine eigene Verbindung (Client-ID `attraccess-x-…`). Er bremst Ihre Flows also nicht und startet sie auch nicht. Beobachten und Senden stehen im [Audit-Protokoll](settings/audit-log.md), ohne den Inhalt der Nachrichten.
