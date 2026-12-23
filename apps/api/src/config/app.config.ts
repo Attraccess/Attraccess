@@ -65,6 +65,11 @@ function blankIsUnset<T extends z.ZodType>(schema: T) {
   return z.preprocess((value) => (typeof value === 'string' && value.trim() === '' ? undefined : value), schema);
 }
 
+/** Refuses a pasted key or certificate here: as a path, later messages would print it to the log. */
+const tlsFilePath = z
+  .string()
+  .refine((value) => !/-----BEGIN|[\r\n]/.test(value), 'must be the path of a file, not the content of the file');
+
 export const AppEnvSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
@@ -106,8 +111,8 @@ export const AppEnvSchema = z
     /** Serves https with a certificate the server creates itself. Not together with the owner's files below. */
     SSL_GENERATE_SELF_SIGNED_CERTIFICATES: blankIsUnset(z.stringbool().default(false)),
     /** The owner's private key and certificate (PEM), always both; checked at startup (see tls/configured-tls). */
-    SSL_KEY_FILE: blankIsUnset(z.string().optional()),
-    SSL_CERT_FILE: blankIsUnset(z.string().optional()),
+    SSL_KEY_FILE: blankIsUnset(tlsFilePath.optional()),
+    SSL_CERT_FILE: blankIsUnset(tlsFilePath.optional()),
     /** Plugin pre-start / session-end hook timeout; the host caps it at 3 s. */
     READER_UI_HOOK_TIMEOUT_MS: z.coerce.number().int().positive().default(READER_UI_TIMING.hookDefaultTimeoutMs),
     /** Consecutive hook failures that open a plugin's circuit breaker. */

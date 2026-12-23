@@ -1,11 +1,11 @@
 import type { Logger } from '@nestjs/common';
 import { createPrivateKey, randomUUID, X509Certificate } from 'crypto';
-import { chmod, readFile, rename, rm, writeFile } from 'fs/promises';
+import { chmod, readFile, rename, rm, stat, writeFile } from 'fs/promises';
 import { createCA, createCert } from 'mkcert';
 import { join } from 'path';
 import { createSecureContext } from 'tls';
 import { certificateCoversHost, certificateHost } from './certificate-host';
-import type { TlsPair } from './configured-tls';
+import { errorCode, type TlsPair } from './configured-tls';
 
 const VALIDITY_DAYS = 365;
 const RENEWAL_DAYS = 30;
@@ -19,7 +19,7 @@ async function readStoredPair(certPath: string, keyPath: string, host: string): 
   try {
     pair = { cert: await readFile(certPath), key: await readFile(keyPath) };
   } catch (error) {
-    const { code } = error as NodeJS.ErrnoException;
+    const code = errorCode(error);
     return {
       renewalReason: code === 'ENOENT' ? 'there is no stored one yet' : `the stored one cannot be read (${code})`,
     };
@@ -69,12 +69,17 @@ async function replaceFile(path: string, content: Buffer, mode: number): Promise
 }
 
 async function restrictKey(keyPath: string, logger: Logger): Promise<void> {
+  let problem: string | undefined;
   try {
     await chmod(keyPath, 0o600);
+    // Some file systems accept the change and ignore it.
+    const { mode } = await stat(keyPath);
+    if (mode & 0o077) problem = `its mode is still ${(mode & 0o777).toString(8)}`;
   } catch (error) {
-    const { code } = error as NodeJS.ErrnoException;
-    logger.warn(`Could not restrict ${keyPath} to its owner (${code}). Make sure that no other user can read it.`);
+    problem = errorCode(error);
   }
+  if (!problem) return;
+  logger.warn(`Could not restrict ${keyPath} to its owner (${problem}). Make sure that no other user can read it.`);
 }
 
 /** The self-signed certificate for the Application URL: the stored one while it fits, otherwise a new one. */

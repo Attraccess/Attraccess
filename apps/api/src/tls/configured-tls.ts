@@ -1,6 +1,6 @@
 import type { Logger } from '@nestjs/common';
 import { createPrivateKey, type KeyObject, X509Certificate } from 'crypto';
-import { readFile } from 'fs/promises';
+import { readFile, stat } from 'fs/promises';
 import { resolve } from 'path';
 import { createSecureContext } from 'tls';
 import type { AppConfigType } from '../config/app.config';
@@ -11,10 +11,13 @@ export type ConfiguredTls = TlsPair & { certificate: X509Certificate; certPath: 
 
 type FileVariable = 'SSL_CERT_FILE' | 'SSL_KEY_FILE';
 
+/** Far above any certificate chain; keeps a wrong path from filling the memory. */
+const MAX_FILE_BYTES = 1024 * 1024;
+
 const SWAPPED_HINT = 'Check that SSL_KEY_FILE and SSL_CERT_FILE are not swapped.';
 
 /** Names an error without its text, so nothing of a file can end up in a message. */
-function errorCode(error: unknown): string {
+export function errorCode(error: unknown): string {
   return (error as NodeJS.ErrnoException)?.code ?? 'unknown error';
 }
 
@@ -43,10 +46,13 @@ function readFailure(variable: FileVariable, path: string, error: unknown): Erro
 
 async function readConfiguredFile(variable: FileVariable, path: string): Promise<Buffer> {
   try {
-    return await readFile(path);
+    const stats = await stat(path);
+    // A pipe or device could block the start or never end. A folder gets its own message from readFile.
+    if (stats.isDirectory() || (stats.isFile() && stats.size <= MAX_FILE_BYTES)) return await readFile(path);
   } catch (error) {
     throw readFailure(variable, path, error);
   }
+  throw new Error(`${variable}: ${path} is not a regular file of at most 1 MB. Set the path of a PEM file.`);
 }
 
 function parseCertificate(cert: Buffer, path: string): X509Certificate {
@@ -54,16 +60,19 @@ function parseCertificate(cert: Buffer, path: string): X509Certificate {
   try {
     certificate = new X509Certificate(cert);
   } catch (error) {
-    throw new Error(`SSL_CERT_FILE: ${path} does not contain a valid certificate in PEM format. ${SWAPPED_HINT}`, {
-      cause: error,
-    });
+    throw new Error(
+      `SSL_CERT_FILE: ${path} does not contain a valid certificate in PEM format (${errorCode(error)}). Each certificate must start on its own line. ${SWAPPED_HINT}`,
+      {
+        cause: error,
+      },
+    );
   }
   try {
     // Also reads the intermediate certificates, and refuses a binary (DER) file.
     createSecureContext({ cert });
   } catch (error) {
     throw new Error(
-      `SSL_CERT_FILE: ${path} cannot be used (${errorCode(error)}). Every certificate in it must be complete and in PEM format.`,
+      `SSL_CERT_FILE: ${path} cannot be used (${errorCode(error)}). Every certificate in it must be complete, in PEM format and have a key that is long enough.`,
       { cause: error },
     );
   }
@@ -106,7 +115,9 @@ function assertPairMatches(tls: ConfiguredTls, privateKey: KeyObject, keyPath: s
 function warnAboutValidity({ certificate, certPath }: ConfiguredTls, logger: Logger): void {
   const now = Date.now();
   if (Date.parse(certificate.validTo) < now) {
-    logger.warn(`SSL_CERT_FILE: the certificate in ${certPath} expired on ${certificate.validTo}. Renew it.`);
+    logger.warn(
+      `SSL_CERT_FILE: the certificate in ${certPath} expired on ${certificate.validTo}. Renew it and restart Attraccess.`,
+    );
   } else if (Date.parse(certificate.validFrom) > now) {
     logger.warn(
       `SSL_CERT_FILE: the certificate in ${certPath} is only valid from ${certificate.validFrom}. Check the certificate and the clock of this server.`,
@@ -141,6 +152,6 @@ export function warnIfHostNotCovered(tls: ConfiguredTls, applicationUrl: string 
   const host = certificateHost(applicationUrl);
   if (!host || certificateCoversHost(tls.certificate, host)) return;
   logger.warn(
-    `SSL_CERT_FILE: the certificate in ${tls.certPath} is not valid for ${host}, the host of the Application URL. Browsers will warn about it.`,
+    `SSL_CERT_FILE: the certificate in ${tls.certPath} is not valid for ${host}, the host of the Application URL. Browsers will warn about it. Use a certificate for this host, or correct the Application URL in the settings.`,
   );
 }

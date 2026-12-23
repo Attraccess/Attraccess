@@ -33,6 +33,7 @@ describe('loadConfiguredTls', () => {
     );
     const reported = `${inspect(error)} ${JSON.stringify([logger.log.mock.calls, logger.warn.mock.calls])}`;
     expect(reported).not.toContain('-----BEGIN');
+    expect(reported).not.toContain('no pem content');
     for (const content of [own.key, own.cert, other.key]) expect(reported).not.toContain(content.split('\n')[1].trim());
     return error.message;
   }
@@ -85,6 +86,12 @@ describe('loadConfiguredTls', () => {
     await expect(refusal(folder)).resolves.toMatch(`SSL_CERT_FILE: ${folder} is a folder`);
   });
 
+  it('refuses a device and a file far too large for a certificate', async () => {
+    const large = writeTlsFile(directory, 'large.pem', Buffer.alloc(1024 * 1024 + 1));
+    await expect(refusal('/dev/null')).resolves.toMatch('SSL_CERT_FILE: /dev/null is not a regular file');
+    await expect(refusal(certPath, large)).resolves.toMatch(`SSL_KEY_FILE: ${large} is not a regular file of at most`);
+  });
+
   it('refuses text that is no certificate or no key', async () => {
     const text = writeTlsFile(directory, 'text.pem', 'no pem content');
     await expect(refusal(text)).resolves.toMatch(`SSL_CERT_FILE: ${text} does not contain a valid certificate`);
@@ -100,6 +107,8 @@ describe('loadConfiguredTls', () => {
       'damaged.pem',
       `${own.cert}\n-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n`,
     );
+    const joined = writeTlsFile(directory, 'joined.pem', `${own.cert.trimEnd()}${own.ca}`);
+    await expect(refusal(joined)).resolves.toMatch('must start on its own line');
     await expect(refusal(binary)).resolves.toMatch(`SSL_CERT_FILE: ${binary} cannot be used`);
     await expect(refusal(damaged)).resolves.toMatch(`SSL_CERT_FILE: ${damaged} cannot be used`);
   });

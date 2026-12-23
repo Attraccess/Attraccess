@@ -1,3 +1,4 @@
+import { inspect } from 'util';
 import { UPGRADE_DOCS_URL } from '../database/backend/database-type';
 import { resolveDatabaseBackend } from '../database/backend';
 import { loadMainSecret } from '../main-secret/main-secret';
@@ -103,6 +104,26 @@ describe('SSL configuration', () => {
     ],
   ])('refuses %j and names the variables', (env, message) => {
     expect(messages(env)).toEqual([expect.stringContaining(message)]);
+  });
+
+  it.each(['SSL_KEY_FILE', 'SSL_CERT_FILE'])('refuses pasted content in %s without repeating it', (name) => {
+    const previous = process.env;
+    const content = '-----BEGIN PRIVATE KEY-----\npasted-secret\n-----END PRIVATE KEY-----';
+    process.env = { ...previous, SSL_KEY_FILE: 'key.pem', SSL_CERT_FILE: 'cert.pem', [name]: content };
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    try {
+      let error: Error | undefined;
+      try {
+        appConfig();
+      } catch (reason) {
+        error = reason as Error;
+      }
+      expect(error?.message).toBe(`${name}: must be the path of a file, not the content of the file`);
+      expect(inspect([error, consoleError.mock.calls])).not.toContain('pasted-secret');
+    } finally {
+      process.env = previous;
+      jest.restoreAllMocks();
+    }
   });
 
   it('stops the start with the variable name for any other text', () => {

@@ -1,5 +1,5 @@
 import type { Logger } from '@nestjs/common';
-import { X509Certificate } from 'crypto';
+import { createPrivateKey, X509Certificate } from 'crypto';
 import * as fsPromises from 'fs/promises';
 import { chmodSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
@@ -60,14 +60,35 @@ describe('loadSelfSignedTls', () => {
     jest.mocked(fsPromises.chmod).mockRejectedValueOnce(Object.assign(new Error('no'), { code: 'EPERM' }));
     await expect(load()).resolves.toBeDefined();
     expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('EPERM'));
+    // Also created that way, not only restricted afterwards.
+    expect(mode(keyPath)).toBe(0o600);
+  });
+
+  it('warns when the storage accepts the restriction but ignores it', async () => {
+    await load();
+    expect(logger.warn).not.toHaveBeenCalled();
+    chmodSync(keyPath, 0o644);
+    jest.mocked(fsPromises.chmod).mockResolvedValueOnce(undefined);
+    await expect(load()).resolves.toBeDefined();
+    expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('still 644'));
+  });
+
+  it('serves the pair it created, even when another instance replaces the stored one', async () => {
+    jest.mocked(fsPromises.chmod).mockImplementationOnce(async () => {
+      writeFileSync(certPath, 'from another instance');
+      writeFileSync(keyPath, 'from another instance', { mode: 0o600 });
+    });
+    const { cert, key } = await load();
+    expect(new X509Certificate(cert).checkPrivateKey(createPrivateKey(key))).toBe(true);
   });
 
   it.each([
-    [334, true],
-    [336, false],
-  ])('after %i days the stored certificate is still served: %s', async (days, reused) => {
+    ['more than 30 days', 1000, true],
+    ['exactly 30 days', 0, false],
+  ])('with %s left (%i ms more), the stored certificate is still served: %s', async (_left, extra, reused) => {
     const first = await load();
-    jest.spyOn(Date, 'now').mockReturnValue(Date.now() + days * DAY_MS);
+    const validTo = Date.parse(new X509Certificate(first.cert).validTo);
+    jest.spyOn(Date, 'now').mockReturnValue(validTo - 30 * DAY_MS - extra);
     const second = await load();
     expect(second.cert.equals(first.cert)).toBe(reused);
   });
@@ -103,14 +124,15 @@ describe('loadSelfSignedTls', () => {
   });
 
   it.each([
-    ['https://other.example', 'other.example'],
-    ['https://192.168.1.5:3000', '192.168.1.5'],
-    ['https://[fd00::5]:3000', 'fd00::5'],
-    [undefined, 'localhost'],
-  ])('creates and reuses a certificate for %p that also covers this machine', async (url, host) => {
+    ['https://other.example', 'other.example', 'other.example.pem'],
+    ['https://192.168.1.5:3000', '192.168.1.5', '192.168.1.5.pem'],
+    ['https://[fd00::5]:3000', 'fd00::5', 'fd00--5.pem'],
+    [undefined, 'localhost', 'localhost.pem'],
+  ])('creates and reuses a certificate for %p that also covers this machine', async (url, host, file) => {
     // The default parameter would hide the missing address.
     const start = () => loadSelfSignedTls(storage, url, logger as unknown as Logger);
     const pair = await start();
+    expect(readdirSync(storage)).toContain(file);
     const certificate = new X509Certificate(pair.cert);
     for (const covered of [host, 'localhost', '127.0.0.1']) {
       expect(certificateCoversHost(certificate, covered)).toBe(true);
