@@ -139,7 +139,7 @@ test('does not show the secret to Nx, which would keep it in its cache', async (
   const secret = ensureMainSecret(directory);
   const { status, stdout, stderr } = spawnSync(process.execPath, [SCRIPT, 'show'], {
     encoding: 'utf8',
-    env: { ...process.env, ...coverageEnvironment(), MAIN_SECRET_DIR: directory, NX_TASK_TARGET_TARGET: 'main-secret' },
+    env: { ...process.env, MAIN_SECRET_DIR: directory, NX_TASK_TARGET_TARGET: 'main-secret' },
   });
   assert.equal(status, 1);
   assert.match(stderr, /node apps\/api\/scripts\/main-secret\.mjs show/);
