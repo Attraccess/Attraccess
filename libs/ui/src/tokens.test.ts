@@ -25,6 +25,6 @@ describe('theme tokens', () => {
   });
 
   it('keeps the border of filled cards', () => {
-    expect(rule('.card--tertiary')).toContain('box-shadow: var(--surface-shadow);');
+    expect(rule('.card--secondary,\n  .card--tertiary')).toContain('box-shadow: var(--surface-shadow);');
   });
 });

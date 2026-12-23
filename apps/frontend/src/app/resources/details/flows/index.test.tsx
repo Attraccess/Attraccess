@@ -389,7 +389,13 @@ it('adds catalog and dropped nodes, switches canvas mode and lays out the graph'
   fireEvent.click(screen.getByRole('button', { name: 'actions.modeSelect' }));
   expect(state.flowProps.selectionOnDrag).toBe(true);
   fireEvent.click(document.querySelector('svg.lucide-layout-grid')?.closest('button') as HTMLButtonElement);
-  expect(state.fit).toHaveBeenCalled();
+  expect(state.fit).toHaveBeenLastCalledWith({ padding: '4.545%' });
+  // Version 13 of React Flow has other defaults for these; the editor keeps those of version 12.
+  expect(state.flowProps).toMatchObject({
+    fitViewOptions: { padding: '4.545%' },
+    elevateEdgesOnSelect: false,
+    forceColorMode: 'light',
+  });
   expect(state.nodes.every((node) => Number.isFinite(node.position.x))).toBe(true);
 });
 
