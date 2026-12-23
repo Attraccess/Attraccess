@@ -150,5 +150,28 @@
   "signingAlgorithmsEmptyHint": "An empty list is saved as RS256",
   "emailAttributeKeysEmptyHint": "Built-in names used: {{{defaults}}}",
   "deleteConfirmTitle": "Delete {{name}}?",
-  "copyValue": "Copy {{name}}"
+  "copyValue": "Copy {{name}}",
+  "deleteModal": {
+    "choiceLabel": "Roles from this provider",
+    "convert": {
+      "label": "Keep as manual roles",
+      "description": "Nobody loses access. Afterwards the roles can be removed by hand like any manually assigned role."
+    },
+    "delete": {
+      "label": "Delete roles",
+      "description": "Users lose the roles immediately. The last administrator keeps their role as a manual role."
+    },
+    "refusal": {
+      "MISSING_ROLE_MANAGEMENT": "You cannot delete the roles: this needs the permission to manage role assignments.",
+      "ROLES_EXCEED_OWN_PERMISSIONS": "You cannot delete the roles: they grant permissions you do not have."
+    },
+    "loading": "Checking who is affected…",
+    "loadFailed": "Could not check who is affected. The provider cannot be deleted until this is known.",
+    "retry": "Try again",
+    "choiceRequired": "Users received roles from this provider in the meantime. Please choose what happens to them.",
+    "affected": {
+      "one": "{{count}} user holds roles from this provider. What should happen to these roles?",
+      "many": "{{count}} users hold roles from this provider. What should happen to these roles?"
+    }
+  }
 }
