@@ -149,7 +149,7 @@ The estimate puts the board 23 to 31 K above the room in typical use, depending 
 
 | # | Step | Pass |
 |---|---|---|
-| 1 | I2C0 scan | accelerometer at 0x19, register 0x0F reads 0x33 |
+| 1 | I2C0 scan | accelerometer at 0x19, register 0x0F reads 0x33. Board without U702 (left unplaced): nothing at 0x19; skip step 2 and the accelerometer in step 5 |
 | 2 | Three axes, board flat then standing | 1 g moves to the axis pointing down |
 | 3 | Hall switch: read expander P6. Bring the dock's magnet towards U703 (marked `DOCK`) from the component side; note the switch-on and switch-off distances. | P6 = 1 on the bench. On at 19 mm or more, off again at 45 mm at the latest. |
 | 4 | Reader on its dock with magnet; lift it off | P6 = 0 on the dock, 1 lifted |

@@ -87,7 +87,8 @@ No alternate was found for:
 - the LIS2DH12TR: the SC7A20H looks similar but has another pin order and would put VDD on a ground pad;
   ST's IIS2DHTR fits but had one piece in stock. ST's LIS2DE12TR (C155639) fits the board unchanged (same
   LGA-12 pins, I2C address and WHO_AM_I 0x33) but gives 8-bit data only (OUT_X_H, OUT_Y_H, OUT_Z_H;
-  15.6 mg per digit at ±2 g), enough for tamper detection; with one piece in stock it is not listed;
+  15.6 mg per digit at ±2 g), enough for tamper detection. It had one piece in stock in November 2026
+  and 126 in December 2026, when the LIS2DH12TR ran out at JLCPCB and LCSC;
 - the VCNL4040, the HY931147C (its PoE bridges are unusual), the FH12-40S (no identical land pattern)
   and the WAGO 250-202;
 - the eFuse TPS259470A: TI's TPS259470LRPWR has the same pins but latches off after a fault, and had no

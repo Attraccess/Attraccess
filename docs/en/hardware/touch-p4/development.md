@@ -260,8 +260,12 @@ Check before paying:
 - **Stock.** JLCPCB's parts list shows what it lacks. The ESP32-P4 (U201) is out of stock at JLCPCB and
   LCSC and has to be bought into JLCPCB's parts stock before the assembly order. From a few hundred
   boards on, the PoE module, PN532, ESP32-C5 module, LIS2DH12, DC jack and L103/L201 run short too
-  ([parts and sourcing](hardware/touch-p4/parts.md)). JLCPCB offers "Do not place" for a part it lacks:
-  only for a quote, never for an order.
+  ([parts and sourcing](hardware/touch-p4/parts.md)). JLCPCB places only the lines ticked under
+  "Select" in its BOM step; a saved project can come back with lines unticked, so check that every line
+  is ticked before NEXT. A line JLCPCB lacks has no tick box: NEXT then asks about the unselected parts,
+  and "Do not place" leaves that part off the order, to be fitted by hand later. The LIS2DH12 (U702) ran
+  out at JLCPCB and LCSC in December 2026; the LIS2DE12TR fits the board unchanged
+  ([parts and sourcing](hardware/touch-p4/parts.md)).
 - **DC terminal J103.** The WAGO 250-202 has two pins, the footprint four holes (it also takes the
   WAGO 2601-3102). Order remark: pins in the upper left and lower right hole, wire entry towards
   the edge with the two cut-away corners. The fabrication drawing shows the body outline.
@@ -274,8 +278,8 @@ Check before paying:
   Checked in JLCPCB's placement preview on 26 November 2026 (polarity marks against the nets): D101,
   D103, D105 (after the fix), D106, D601, D709, C103, C120, BZ701 and U102 sit right; the LEDs, U107,
   U204, U302, U601, U703, U704 and Y501 number their pins as JLCPCB's library does. D107 is
-  bidirectional. C103, C725 and C726 have new part numbers since (polymer capacitors, 29 November 2026) and are
-  not yet checked in the preview. **Check every polarised part in the preview again before each order:** a new part
+  bidirectional. C103, C725 and C726 have new part numbers since (polymer capacitors, 29 November 2026);
+  checked in the preview on 23 December 2026, they sit right. **Check every polarised part in the preview again before each order:** a new part
   number or a library change at JLCPCB can turn a part without any check here noticing.
 
 ## External design review

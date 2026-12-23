@@ -90,7 +90,8 @@ Keine Alternative gefunden für:
   ein Massepad legen; der IIS2DHTR von ST passt, hatte aber ein Stück auf Lager. Der LIS2DE12TR von ST
   (C155639) passt unverändert auf die Platine (gleiche LGA-12-Pins, I2C-Adresse und WHO_AM_I 0x33),
   liefert aber nur 8-Bit-Daten (OUT_X_H, OUT_Y_H, OUT_Z_H; 15,6 mg je Digit bei ±2 g), was für die
-  Manipulationserkennung genügt; mit einem Stück auf Lager wird er nicht aufgeführt;
+  Manipulationserkennung genügt. Er hatte im November 2026 ein Stück auf Lager und im Dezember 2026 126,
+  als der LIS2DH12TR bei JLCPCB und LCSC ausverkauft war;
 - den VCNL4040, den HY931147C (seine PoE-Brücken sind ungewöhnlich), den FH12-40S (kein identisches Land
   Pattern) und den WAGO 250-202;
 - den eFuse TPS259470A: Der TPS259470LRPWR von TI hat die gleichen Pins, schaltet aber nach einem Fehler

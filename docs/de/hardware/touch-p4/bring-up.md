@@ -149,7 +149,7 @@ Die Schätzung setzt die Platine im typischen Betrieb je nach Versorgung 23 bis 
 
 | # | Schritt | Bestanden |
 |---|---|---|
-| 1 | I2C0-Scan | Beschleunigungssensor bei 0x19, Register 0x0F liest 0x33 |
+| 1 | I2C0-Scan | Beschleunigungssensor bei 0x19, Register 0x0F liest 0x33. Platine ohne U702 (unbestückt gelassen): nichts bei 0x19; Schritt 2 und den Beschleunigungssensor in Schritt 5 auslassen |
 | 2 | Drei Achsen, Platine flach, dann stehend | 1 g wandert auf die Achse, die nach unten zeigt |
 | 3 | Hall-Schalter: P6 des Expanders lesen. Den Magneten des Docks von der Bestückungsseite an U703 (markiert `DOCK`) heranführen; Einschalt- und Ausschaltabstand notieren. | P6 = 1 auf der Werkbank. An bei 19 mm oder mehr, spätestens bei 45 mm wieder aus. |
 | 4 | Leser auf seinem Dock mit Magnet; abheben | P6 = 0 auf dem Dock, 1 abgehoben |

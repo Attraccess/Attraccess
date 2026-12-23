@@ -266,8 +266,13 @@ Vor dem Bezahlen prüfen:
 - **Lagerbestand.** JLCPCBs Bauteilliste zeigt, was nicht vorrätig ist. Der ESP32-P4 (U201) ist bei JLCPCB
   und LCSC nicht vorrätig und muss vor der Bestückungsbestellung in JLCPCBs Bauteillager gekauft werden.
   Ab einigen hundert Platinen reichen auch PoE-Modul, PN532, ESP32-C5-Modul, LIS2DH12, DC-Buchse und
-  L103/L201 nicht ([Bauteile und Beschaffung](hardware/touch-p4/parts.md)). JLCPCBs "Do not place" für ein
-  fehlendes Bauteil taugt nur für ein Angebot, nie für eine Bestellung.
+  L103/L201 nicht ([Bauteile und Beschaffung](hardware/touch-p4/parts.md)). JLCPCB bestückt nur die Zeilen,
+  die in seinem BOM-Schritt unter "Select" angehakt sind; ein gespeichertes Projekt kann mit nicht angehakten Zeilen
+  zurückkommen, prüfen Sie also vor NEXT, dass jede Zeile angehakt ist. Eine Zeile, die JLCPCB fehlt, hat
+  keinen Haken: NEXT fragt dann nach den nicht ausgewählten Bauteilen, und "Do not place" lässt das Bauteil
+  aus der Bestellung, es wird später von Hand bestückt. Der LIS2DH12 (U702) war im Dezember 2026 bei JLCPCB
+  und LCSC ausverkauft; der LIS2DE12TR passt unverändert auf die Platine
+  ([Bauteile und Beschaffung](hardware/touch-p4/parts.md)).
 - **DC-Klemme J103.** Die WAGO 250-202 hat zwei Pins, das Footprint vier Löcher (es nimmt auch die
   WAGO 2601-3102 auf). Bestellbemerkung: Pins im oberen linken und im unteren rechten Loch, Kabeleinführung
   zum Platinenrand mit den beiden abgeschnittenen Ecken. Die Fertigungszeichnung zeigt den Umriss des Körpers.
@@ -280,8 +285,8 @@ Vor dem Bezahlen prüfen:
   Geprüft in JLCPCBs Bestückungsvorschau am 26. November 2026 (Polaritätsmarken gegen die Netze): D101,
   D103, D105 (nach der Korrektur), D106, D601, D709, C103, C120, BZ701 und U102 sitzen richtig; die LEDs,
   U107, U204, U302, U601, U703, U704 und Y501 nummerieren ihre Pins wie JLCPCBs Bibliothek. D107 ist
-  bidirektional. C103, C725 und C726 haben seitdem neue Teilenummern (Polymerkondensatoren, 29. November 2026) und
-  sind noch nicht in der Vorschau geprüft. **Vor jeder Bestellung jedes gepolte Bauteil erneut in der Vorschau prüfen:** eine neue
+  bidirektional. C103, C725 und C726 haben seitdem neue Teilenummern (Polymerkondensatoren, 29. November 2026);
+  am 23. Dezember 2026 in der Vorschau geprüft, sitzen sie richtig. **Vor jeder Bestellung jedes gepolte Bauteil erneut in der Vorschau prüfen:** eine neue
   Teilenummer oder eine Änderung in JLCPCBs Bibliothek kann ein Bauteil drehen, ohne dass eine Prüfung hier
   es bemerkt.
 
