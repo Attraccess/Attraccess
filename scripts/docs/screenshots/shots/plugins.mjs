@@ -300,7 +300,7 @@ export default [
     name: 'matter-device-share',
     path: withAnswers({ ...readyFabric, ...device }, '/devices/matter/5/settings'),
     run: async (page) => {
-      await tall(page, 1100);
+      await tall(page, 950);
       await page.locator(cy('matter-share')).waitFor();
     },
     clip: 'main',
