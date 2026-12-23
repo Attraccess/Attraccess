@@ -29,7 +29,7 @@
     "@golevelup/ts-jest": "^3.0.1",
     "@heroui/react": "^3.2.9",
     "@heroui/styles": "^3.2.9",
-    "@internationalized/date": "3.12.4",
+    "@internationalized/date": "^3.12.4",
     "@licenso/client": "^1.2.0",
     "@licenso/manager": "^1.2.0",
     "@matter/main": "0.18.2",

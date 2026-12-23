@@ -250,7 +250,7 @@ importers:
         specifier: ^3.2.9
         version: 3.2.9(tailwindcss@4.3.5)
       '@internationalized/date':
-        specifier: 3.12.4
+        specifier: ^3.12.4
         version: 3.12.4
       '@licenso/client':
         specifier: ^1.2.0

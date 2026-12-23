@@ -11,7 +11,6 @@ module.exports = {
   },
   moduleFileExtensions: ['ts', 'js'],
   moduleNameMapper: {
-    // Same ESM-only mapping as the API's own jest config.
     '^@attraccess/(.*)$': '<rootDir>/../../../libs/$1/src/index.ts',
   },
 };

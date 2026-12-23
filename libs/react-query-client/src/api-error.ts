@@ -55,7 +55,7 @@ const STATUS_MESSAGES: Record<number, string> = {
 };
 
 /**
- * The hey-api client throws the bare response body. Wraps it in an `ApiError` so callers keep the HTTP status;
+ * The generated client throws the bare response body. Wraps it in an `ApiError` so callers keep the HTTP status;
  * network failures (no response) and errors of successful responses pass through unchanged.
  */
 export function throwApiErrors(client: Client): void {
