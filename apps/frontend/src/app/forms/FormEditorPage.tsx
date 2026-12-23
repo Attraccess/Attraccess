@@ -43,6 +43,21 @@ function initialForm(searchParams: URLSearchParams): EditableForm {
   return { ...EMPTY_FORM, fields: [] };
 }
 
+interface AppliedResourcesState {
+  data?: unknown[];
+  isFetching: boolean;
+  isPaused: boolean;
+  isError: boolean;
+}
+
+/**
+ * How many resources the form reaches, or undefined when that is unknown: until a refresh succeeds the list may be
+ * from before the last change of the scope.
+ */
+function knownResourceCount({ data, isFetching, isPaused, isError }: AppliedResourcesState) {
+  return isFetching || isPaused || isError ? undefined : data?.length;
+}
+
 /** Creates and edits a form of any scope, shows where it applies and its submissions. */
 export function FormEditorPage() {
   const { formId } = useParams<{ formId: string }>();
@@ -67,6 +82,7 @@ export function FormEditorPage() {
   });
   const { data: appliedResources } = appliedResourcesQuery;
   const appliedResourcesState = useDataTableQuery(appliedResourcesQuery, { resetKey: numericFormId });
+  const appliedResourceCount = knownResourceCount(appliedResourcesQuery);
   // The API answers 404 for a deleted form but still lists its submissions; an unknown id has neither.
   const isFormMissing = !isCreateMode && statusOf(formError) === 404;
   const { data: deletedFormSubmissions, isLoading: isLoadingDeletedForm } = useFormsListSubmissions(
@@ -202,15 +218,11 @@ export function FormEditorPage() {
             confirm: {
               title: t('editor.deleteConfirmTitle', { formName }),
               // Every resource the form reaches, switched-off ones included: a delete removes it from all of them.
-              // Until a refresh succeeds the list may be from before the last change of the scope.
               message:
-                !appliedResources ||
-                appliedResourcesQuery.isFetching ||
-                appliedResourcesQuery.isPaused ||
-                appliedResourcesQuery.isError
+                appliedResourceCount === undefined
                   ? t('editor.deleteConfirmDescriptionUnknown')
-                  : appliedResources.length
-                    ? t('editor.deleteConfirmDescription', { count: appliedResources.length })
+                  : appliedResourceCount
+                    ? t('editor.deleteConfirmDescription', { count: appliedResourceCount })
                     : t('editor.deleteConfirmDescriptionNone'),
               cancelLabel: t('editor.deleteCancel'),
               'data-cy': 'form-editor-delete-dialog',
