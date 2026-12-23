@@ -1,7 +1,7 @@
 // Which pictures an announced device stands for, from how the projects announce themselves. Nothing is guessed: a
 // device that is not recognised gets none.
 import type { DevicePictureKeys } from '@attraccess/plugins-backend-sdk';
-import type { AnnouncedEntity } from './announcement';
+import type { Config } from './abbreviations';
 import type { Group } from './found-device';
 
 /** Who ESPHome names as manufacturer of a device without a project. */
@@ -14,7 +14,22 @@ const COMPILE_TIME =
 /** Entries of Zigbee2MQTT that are no product. */
 const NO_PRODUCT = new Set(['Group', 'Bridge']);
 
+/** No control characters and no half of an emoji: PostgreSQL refuses to store such a text. */
+const STORABLE = /^[^\p{Cc}\p{Cs}]+$/u;
+
 const text = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
+
+/**
+ * What a group says about its device. Tasmota describes it in full in one of the announcements only, the others just
+ * name it: the first value said for a field counts.
+ */
+function deviceOf({ entities }: Group): Config {
+  const known: Config = {};
+  for (const { device } of entities)
+    for (const [field, value] of Object.entries(device ?? {}))
+      if (text(value) && !text(known[field])) known[field] = value;
+  return known;
+}
 
 /** `<description> (<model>)`: the last group of brackets, brackets inside it included. */
 function lastBracketed(value: string): string {
@@ -27,25 +42,24 @@ function lastBracketed(value: string): string {
   return '';
 }
 
-function zigbee2mqtt(device: Record<string, unknown>): DevicePictureKeys {
+function zigbee2mqtt(device: Config): DevicePictureKeys {
   const logo = 'zigbee2mqtt';
   const model = text(device.model);
   if (text(device.manufacturer) === 'Zigbee2MQTT' && NO_PRODUCT.has(model)) return { logo };
   // Since Zigbee2MQTT 2.0 the model has its own field.
   const product = text(device.model_id) || lastBracketed(model);
-  return product && product.length <= 200 ? { product, logo } : { logo };
+  return product.length <= 200 && STORABLE.test(product) ? { product, logo } : { logo };
 }
 
-function isEspHome(device: Record<string, unknown>): boolean {
+function isEspHome(device: Config): boolean {
   const version = text(device.sw_version);
   if (ESPHOME_VERSIONS.some((form) => form.test(version))) return true;
   return COMPILE_TIME.test(version) && ESPHOME_CHIP_MAKERS.has(text(device.manufacturer).toLowerCase());
 }
 
-function recognised(entities: readonly AnnouncedEntity[]): DevicePictureKeys | null {
-  const device = entities.find((entity) => entity.device !== null)?.device;
-  if (!device) return null;
-  if (entities.some(({ origin }) => origin?.name === 'Zigbee2MQTT')) return zigbee2mqtt(device);
+function recognised(group: Group): DevicePictureKeys | null {
+  const device = deviceOf(group);
+  if (group.entities.some(({ origin }) => origin?.name === 'Zigbee2MQTT')) return zigbee2mqtt(device);
   if (text(device.manufacturer) === 'Tasmota') return { logo: 'tasmota' };
   return isEspHome(device) ? { logo: 'esphome' } : null;
 }
@@ -54,14 +68,14 @@ function recognised(entities: readonly AnnouncedEntity[]): DevicePictureKeys | n
 export function recognisedPictures(groups: readonly Group[]): Map<Group, DevicePictureKeys> {
   const found = new Map<Group, DevicePictureKeys>();
   for (const group of groups) {
-    const picture = recognised(group.entities);
+    const picture = recognised(group);
     if (picture) found.set(group, picture);
   }
   // A sub-device of ESPHome says nothing about itself but which device it belongs to.
   for (const group of groups.filter((candidate) => !found.has(candidate))) {
-    const device = group.entities.find((entity) => entity.device !== null)?.device;
-    const via = text(device?.via_device);
-    if (!via || text(device?.sw_version) || group.entities.some(({ origin }) => origin !== null)) continue;
+    const device = deviceOf(group);
+    const via = text(device.via_device);
+    if (!via || text(device.sw_version) || group.entities.some(({ origin }) => origin !== null)) continue;
     const parent = groups.find((candidate) => candidate !== group && candidate.ids.has(via));
     if (parent && found.get(parent)?.logo === 'esphome') found.set(group, { logo: 'esphome' });
   }

@@ -12,12 +12,16 @@ import { heardEntities } from './announcements';
 import { grouped, type Group } from './found-device';
 import { recognisedPictures } from './recognised-picture';
 
+/** A device that is not recognised stays unknown: a connection that comes and goes must not search for it every time. */
+const LOOK_AGAIN_MS = 60 * 60 * 1000;
+
 const isUnknown = ({ definition }: MqttDeviceRecord) => definition.discoveryId !== null && !definition.picture;
 
 @Injectable()
 export class MqttDevicePictureLookupService implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly logger = new Logger(MqttDevicePictureLookupService.name);
   private readonly looking = new Map<number, Promise<void>>();
+  private readonly lookedAt = new Map<number, number>();
   private stopped = false;
   /** Announcements are kept by the broker and come at once. Shorter in tests. */
   listenMs = 4_000;
@@ -50,7 +54,9 @@ export class MqttDevicePictureLookupService implements OnApplicationBootstrap, O
 
   @OnEvent(MqttConnectionEvent.EVENT_NAME)
   async connectionChanged({ serverId, connected }: MqttConnectionEvent): Promise<void> {
-    if (connected) await this.lookUp(serverId);
+    const lookedAt = this.lookedAt.get(serverId);
+    if (!connected || (lookedAt !== undefined && Date.now() - lookedAt < LOOK_AGAIN_MS)) return;
+    await this.lookUp(serverId);
   }
 
   lookUp(serverId: number): Promise<void> {
@@ -74,6 +80,8 @@ export class MqttDevicePictureLookupService implements OnApplicationBootstrap, O
     const groups = grouped(await heardEntities(this.topics, serverId, DEFAULT_PREFIX, this.listenMs));
     if (this.stopped) return;
     await this.remember(serverId, groups, await this.unknownOn(serverId));
+    // What was heard before the connection was lost may not be all: the next connection looks again.
+    if (this.client.isConnected(serverId)) this.lookedAt.set(serverId, Date.now());
   }
 
   /** Gives every one of the devices that is among the announced ones what it is recognised by. */
@@ -83,7 +91,10 @@ export class MqttDevicePictureLookupService implements OnApplicationBootstrap, O
         const { discoveryId, picture: known } = definition;
         if (definition.serverId !== serverId || !discoveryId || !group.ids.has(discoveryId)) continue;
         if (known?.product === picture.product && known?.logo === picture.logo) continue;
-        await this.devices.setPicture(id, picture);
+        // One that cannot be stored must not keep the others from theirs.
+        await this.devices
+          .setPicture(id, picture)
+          .catch((error) => this.logger.warn(`The picture of MQTT device ${id} could not be remembered: ${error}`));
       }
     }
   }

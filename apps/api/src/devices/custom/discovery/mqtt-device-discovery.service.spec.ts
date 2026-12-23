@@ -6,6 +6,17 @@ import { FakeMqttBroker } from '../testing/fake-mqtt-broker.test-fixture';
 import { MqttTopicsService } from '../mqtt/mqtt-topics.service';
 import { UNSUPPORTED } from './unsupported';
 
+/** Until the check holds, or fails after two seconds. */
+async function eventually(check: () => Promise<void>): Promise<void> {
+  for (const end = Date.now() + 2_000; ; await new Promise((resolve) => setTimeout(resolve, 10))) {
+    try {
+      return await check();
+    } catch (error) {
+      if (Date.now() > end) throw error;
+    }
+  }
+}
+
 describe('MqttDeviceDiscoveryService', () => {
   let rig: CustomDeviceRig;
   beforeEach(() => {
@@ -482,6 +493,64 @@ describe('MqttDeviceDiscoveryService', () => {
         discoveryId: 'plug',
       });
       expect(rig.recorded.map(({ action }) => action)).toEqual(['custom_device.created']);
+    });
+
+    describe('without being asked', () => {
+      const picture = async (id: string) => (await rig.mqttDevices.record(id))?.definition.picture;
+      const connected = () => rig.pictureLookup.connectionChanged({ serverId: BROKER, connected: true } as never);
+
+      it('looks them up after a start, and stops listening', async () => {
+        const id = await rig.addMqtt({ serverId: BROKER, discoveryId: 'plug' });
+        plug();
+        rig.pictureLookup.onApplicationBootstrap();
+        await eventually(async () => expect(await picture(id)).toEqual(recognised));
+        expect(rig.broker.filters(BROKER)).toEqual([]);
+      });
+
+      it('looks them up once their server is connected, and not at every reconnect', async () => {
+        const id = await rig.addMqtt({ serverId: BROKER, discoveryId: 'plug' });
+        const strange = await rig.addMqtt({ serverId: BROKER, discoveryId: 'strange' });
+        plug();
+        await connected();
+        expect([await picture(id), await picture(strange)]).toEqual([recognised, undefined]);
+        const listen = jest.spyOn(rig.topics, 'listen');
+        await connected();
+        expect(listen).not.toHaveBeenCalled();
+      });
+
+      it('looks again when the connection was lost meanwhile', async () => {
+        await rig.addMqtt({ serverId: BROKER, discoveryId: 'plug' });
+        const first = connected();
+        await eventually(async () => expect(rig.broker.filters(BROKER)).not.toEqual([]));
+        rig.broker.disconnect(BROKER);
+        await first;
+        const listen = jest.spyOn(rig.topics, 'listen');
+        await connected();
+        expect(listen).toHaveBeenCalled();
+      });
+
+      it('goes on with the others when one cannot be stored', async () => {
+        const first = await rig.addMqtt({ serverId: BROKER, discoveryId: 'plug' }, 'First');
+        const second = await rig.addMqtt({ serverId: BROKER, discoveryId: 'plug' }, 'Second');
+        plug();
+        const store = rig.mqttDevices.setPicture.bind(rig.mqttDevices);
+        jest.spyOn(rig.mqttDevices, 'setPicture').mockImplementation(async (id, given) => {
+          if (id === first) throw new Error('refused');
+          await store(id, given);
+        });
+        await rig.pictureLookup.lookUp(BROKER);
+        expect([await picture(first), await picture(second)]).toEqual([undefined, recognised]);
+      });
+    });
+
+    it('knows ESPHome by the short names it announces', async () => {
+      announce('homeassistant/switch/esp/config', {
+        uniq_id: 'esp',
+        cmd_t: 'esp/set',
+        dev: { ids: 'esp', name: 'Esp', mf: 'Espressif', sw: '2025.5.0 (config hash 0x1a2b3c4d)' },
+      });
+      expect((await discover())[0].definition?.picture).toEqual({ logo: 'esphome' });
+      await rig.pictures.service.settled();
     });
 
     it('updates added devices with every search, also with a prefix of their own', async () => {

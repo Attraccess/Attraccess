@@ -8,6 +8,17 @@ const { runDeviceProviderContract } = require(resolve(sdkLib, 'plugin-devices-co
   runDeviceProviderContract: (name: string, createHarness: () => Promise<object>) => void;
 };
 
+describe('the pictures of MQTT devices', () => {
+  it.each(['esphome', 'tasmota', 'zigbee2mqtt'])('hands over the logo %s, which can be stored', async (key) => {
+    const rig = new CustomDeviceRig();
+    const subject = { provider: 'mqtt', deviceId: 'a', picture: { logo: key } };
+    await rig.pictures.service.view(subject);
+    await rig.pictures.service.settled();
+    expect((await rig.pictures.service.view(subject)).images).toEqual([expect.objectContaining({ source: 'logo' })]);
+    rig.stop();
+  });
+});
+
 const UNKNOWN_ID = '5f0f1d0e-6f0b-4a53-9a53-0a1b2c3d4e5f';
 
 const viaMqtt: MqttDeviceDefinitionInput = {

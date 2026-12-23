@@ -35,9 +35,19 @@ describe('recognisedPictures', () => {
     expect(zigbee(device)).toEqual({ logo: 'zigbee2mqtt' });
   });
 
-  it('knows Tasmota by its manufacturer', () => {
-    expect(of(entity({ manufacturer: 'Tasmota', model: 'Sonoff' }))).toEqual([{ logo: 'tasmota' }]);
+  it('knows Tasmota by its manufacturer, which only one of its announcements names', () => {
+    const relay = { ...entity({}), id: 'relay', device: { identifiers: ['DC4F22'] } };
+    const status = { ...entity({}), id: 'status', device: { identifiers: ['DC4F22'], manufacturer: 'Tasmota' } };
+    expect(of(relay, status)).toEqual([{ logo: 'tasmota' }]);
+    expect(of(status, relay)).toEqual([{ logo: 'tasmota' }]);
   });
+
+  it.each(['ZNCZ\u000002LM', 'ZNCZ\ud80002LM', 'x'.repeat(201)])(
+    'leaves out a model that cannot be kept',
+    (model_id) => {
+      expect(zigbee({ model_id })).toEqual({ logo: 'zigbee2mqtt' });
+    },
+  );
 
   it.each([
     { sw_version: '2025.1.0 (ESPHome 2025.1.0)' },
