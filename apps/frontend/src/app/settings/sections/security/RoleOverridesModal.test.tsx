@@ -16,13 +16,18 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   useTranslations: () => ({ t: (key: string) => key }),
 }));
 vi.mock('@tanstack/react-query', () => ({
-  useQueryClient: () => ({ invalidateQueries: vi.fn(), setQueryData: setList }),
+  useQueryClient: () => ({ invalidateQueries: refetchList, setQueryData: setList }),
 }));
 vi.mock('../../../../components/toastProvider', () => ({
   useToastMessage: () => ({ success: vi.fn(), error: vi.fn() }),
 }));
 
-const { upsert, remove, setList } = vi.hoisted(() => ({ upsert: vi.fn(), remove: vi.fn(), setList: vi.fn() }));
+const { upsert, remove, setList, refetchList } = vi.hoisted(() => ({
+  upsert: vi.fn(),
+  remove: vi.fn(),
+  setList: vi.fn(),
+  refetchList: vi.fn(),
+}));
 
 const GLOBAL_POLICY = {
   minLength: 12,
@@ -132,6 +137,7 @@ describe('RoleOverridesModal', () => {
     const listAfter = (current: object[] | undefined) => (setList.mock.lastCall?.[1] as Update)(current);
     const vars = { path: { role: 'admin' } } as never;
     const saved = { role: 'admin', minLength: 16 };
+    const other = { role: 'other', minLength: 20 };
 
     vi.mocked(useUpsertPasswordPolicyOverride).mock.lastCall?.[1]?.onSuccess?.(
       saved as never,
@@ -139,7 +145,11 @@ describe('RoleOverridesModal', () => {
       undefined,
       {} as never,
     );
-    expect(listAfter([{ role: 'admin', minLength: 14 }])).toEqual([saved]);
+    expect(setList.mock.lastCall?.[0]).toEqual(['overrides']);
+    expect(listAfter([{ role: 'admin', minLength: 14 }, other])).toEqual([other, saved]);
+    // The refetch after it cancels a request that is still running and would bring the old rows back.
+    expect(refetchList).toHaveBeenLastCalledWith({ queryKey: ['overrides'] });
+    expect(refetchList.mock.invocationCallOrder[0]).toBeGreaterThan(setList.mock.invocationCallOrder[0]);
     // A list that never loaded stays unknown.
     expect(listAfter(undefined)).toBeUndefined();
 
@@ -149,7 +159,8 @@ describe('RoleOverridesModal', () => {
       undefined,
       {} as never,
     );
-    expect(listAfter([saved])).toEqual([]);
+    expect(listAfter([saved, other])).toEqual([other]);
+    expect(refetchList).toHaveBeenCalledTimes(2);
   });
 
   it('removes the override when every field is turned back to inherit', async () => {

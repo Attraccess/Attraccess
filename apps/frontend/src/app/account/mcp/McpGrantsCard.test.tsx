@@ -170,7 +170,7 @@ it('warns when a refresh failed, also for an empty list without OAuth', () => {
   state.grants = [];
   state.error = true;
   render(<McpGrantsCard oauthEnabled={false} />, { wrapper: MemoryRouter });
-  expect(screen.getByText('grants.refreshError')).toBeTruthy();
+  expect(screen.getByRole('alert').textContent).toContain('grants.refreshError');
 });
 
 it('ships matching English and German strings', () => {

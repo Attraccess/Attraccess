@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { SumUpReadersCard } from './index';
 
-import { failedQuery } from '../../../../../test-utils/failedQuery';
+import { failedQuery, retryingQuery } from '../../../../../test-utils/failedQuery';
 const state = vi.hoisted(() => ({
   enabled: true,
   query: undefined as object | undefined,
@@ -76,6 +76,15 @@ it('keeps the readers after a failed refresh and says that they are not current'
   });
   render(<SumUpReadersCard />, { wrapper: MemoryRouter });
   expect(screen.getByText('Front desk')).toBeInTheDocument();
-  expect(screen.getByText(/may be out of date/)).toBeInTheDocument();
+  expect(screen.getByRole('alert')).toHaveTextContent(/may be out of date/);
   expect(screen.queryByText('Could not load the entries')).toBeNull();
+});
+
+it('keeps the error while a poll fetches again', () => {
+  state.query = failedQuery();
+  const view = render(<SumUpReadersCard />, { wrapper: MemoryRouter });
+  state.query = retryingQuery();
+  view.rerender(<SumUpReadersCard />);
+  expect(screen.getByText('Could not load the entries')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Retry' })).toHaveAttribute('data-pending', 'true');
 });

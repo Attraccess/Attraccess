@@ -113,13 +113,13 @@ it('keeps the tokens after a failed refresh and says that they are not current',
   state.tokens = [{ id: 1, name: 'CI', permissionKeys: [], lastUsedAt: null, expiresAt: null }];
   open();
   expect(screen.getByText('CI')).toBeTruthy();
-  expect(screen.getByText('refreshError')).toBeTruthy();
+  expect(screen.getByRole('alert').textContent).toContain('refreshError');
   expect(screen.queryByText('errors.loadFailed')).toBeNull();
 });
 it('keeps an empty list after a failed refresh, with the warning instead of the load error', () => {
   state.error = true;
   open();
-  expect(screen.getByText('refreshError')).toBeTruthy();
+  expect(screen.getByRole('alert').textContent).toContain('refreshError');
   expect(screen.getByText('empty')).toBeTruthy();
   expect(screen.queryByText('errors.loadFailed')).toBeNull();
 });

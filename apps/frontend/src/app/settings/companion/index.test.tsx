@@ -182,7 +182,7 @@ it('shows that the devices could not be loaded, with a retry', () => {
 it('keeps the loaded list, also an empty one, and warns when a refresh failed', () => {
   state.failure = failedQuery({ data: [] });
   show();
-  expect(screen.getByText('refreshError')).toBeTruthy();
+  expect(screen.getByRole('alert').textContent).toContain('refreshError');
   expect(screen.queryByText('Could not load the entries')).toBeNull();
 });
 

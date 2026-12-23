@@ -210,3 +210,17 @@ it('shows no group as unassigned while the resource loads', () => {
   expect(screen.getByRole('progressbar')).toBeTruthy();
   expect(screen.queryByText('Printers')).toBeNull();
 });
+
+it('retries both lists when both failed', async () => {
+  client.removeQueries();
+  const failure = failedQuery();
+  const request = vi.fn(() => Promise.reject(new Error('offline')));
+  state.groupsFailure = failure;
+  state.resourceRequest = request;
+  mount();
+  await waitFor(() => expect(request).toHaveBeenCalledOnce());
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Retry' })).not.toHaveAttribute('data-pending'));
+  await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  await waitFor(() => expect(request).toHaveBeenCalledTimes(2));
+  expect(failure.refetch).toHaveBeenCalledOnce();
+});

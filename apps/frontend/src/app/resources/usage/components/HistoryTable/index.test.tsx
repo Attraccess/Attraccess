@@ -27,23 +27,33 @@ vi.mock('../../../operatingDuration', () => ({
 vi.mock('../../../../../components/projectsSelect/index', () => ({ ProjectsSelect: () => null }));
 afterEach(cleanup);
 
-it('stops loading and offers a retry when the resource cannot be loaded', () => {
+const table = () => (
+  <HistoryTable
+    resourceId={7}
+    canUpdateResources={false}
+    onSessionClick={vi.fn()}
+    projectPlaceholder="-"
+    resolveProjectId={() => null}
+    updatingSessionIds={{}}
+    onProjectChange={vi.fn()}
+    canViewOperatingDuration={false}
+  />
+);
+
+it('stops loading and offers a retry when the resource cannot be loaded, then shows the history', () => {
+  state.resource = { data: undefined, isLoading: true };
+  const view = render(table(), { wrapper: MemoryRouter });
+  expect(screen.getByRole('progressbar')).toBeTruthy();
   const failure = failedQuery();
   state.resource = failure;
-  render(
-    <HistoryTable
-      resourceId={7}
-      canUpdateResources={false}
-      onSessionClick={vi.fn()}
-      projectPlaceholder="-"
-      resolveProjectId={() => null}
-      updatingSessionIds={{}}
-      onProjectChange={vi.fn()}
-      canViewOperatingDuration={false}
-    />,
-    { wrapper: MemoryRouter },
-  );
+  view.rerender(table());
   expect(screen.getByText('Error loading usage history. Please try again.')).toBeTruthy();
+  expect(screen.queryByRole('progressbar')).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
   expect(failure.refetch).toHaveBeenCalled();
+
+  state.resource = { data: { id: 7, type: 'machine' } };
+  view.rerender(table());
+  expect(screen.queryByText('Error loading usage history. Please try again.')).toBeNull();
+  expect(screen.getAllByRole('columnheader').length).toBeGreaterThan(1);
 });

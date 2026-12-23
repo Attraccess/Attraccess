@@ -83,10 +83,10 @@ export function RoleOverridesModal({ role, existing, globalPolicy, onClose }: Ro
 
   // Written to the list at once: until a refetch succeeds, the role would otherwise still read as before, and saving
   // it again would drop what was just stored.
-  const applyToList = (role: PasswordPolicyRole, saved: PasswordPolicyOverrideDto | null) => {
+  const applyToList = (changedRole: PasswordPolicyRole, saved: PasswordPolicyOverrideDto | null) => {
     queryClient.setQueryData<PasswordPolicyOverrideDto[]>(
       UseListPasswordPolicyOverridesKeyFn(),
-      (current) => current && [...current.filter((row) => row.role !== role), ...(saved ? [saved] : [])],
+      (current) => current && [...current.filter((row) => row.role !== changedRole), ...(saved ? [saved] : [])],
     );
     void queryClient.invalidateQueries({ queryKey: UseListPasswordPolicyOverridesKeyFn() });
   };

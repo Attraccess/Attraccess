@@ -483,6 +483,12 @@ describe('SecuritySection', () => {
       expect(failure.refetch).toHaveBeenCalled();
     });
 
+    it('shows the retry of a failed refresh as pending while it runs', () => {
+      mockOverrides(failedQuery({ data: [], isFetching: true }));
+      render(<SecuritySection />);
+      expect(screen.getByRole('button', { name: 'Retry' })).toHaveAttribute('data-pending', 'true');
+    });
+
     it('shows no role while they load', () => {
       mockOverrides({ data: undefined, isLoading: true });
       render(<SecuritySection />);

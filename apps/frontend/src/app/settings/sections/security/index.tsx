@@ -43,8 +43,8 @@ export function SecuritySection() {
   const { data: savedDomains, isLoading: isDomainsLoading } = useGetLocalSignupDomainWhitelist();
   const overridesQuery = useListPasswordPolicyOverrides();
   const { isLoading: areOverridesLoading, error: overridesLoadError } = useDataTableQuery(overridesQuery);
-  // A failed refresh counts as unknown too: an override saved just before would still read as "inherits", and the
-  // editor would save its fields over it.
+  // A failed refresh counts as unknown too: an override another admin stored meanwhile would still read as "inherits",
+  // and the editor would save its fields over it.
   const overridesError =
     overridesLoadError ??
     (overridesQuery.isError
