@@ -6,10 +6,12 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import { DataSource } from 'typeorm';
 import type { AuditRecorder } from '../../../audit/recorder/audit-event';
-import { LicenseGuard } from '../../../license/license.guard';
+import { LicenseGuard, REQUIRE_LICENSE_MODULE_KEY } from '../../../license/license.guard';
+import { LicenseModuleType } from '../../../license/license.service';
 import { SsoProviderAdministrationService } from '../../../users-and-auth/auth/sso/providers/provider-administration.service';
 import { SsoProviderDeletionController } from '../../../users-and-auth/auth/sso/sso-provider-deletion.controller';
 import { SSOService } from '../../../users-and-auth/auth/sso/sso.service';
+import { UserPermissionsChangedEvent } from '../../../users-and-auth/rbac/events/user-permissions-changed.event';
 import { RbacService } from '../../../users-and-auth/rbac/rbac.service';
 import { SsoProviderRolesService } from '../../../users-and-auth/rbac/sso-provider-roles.service';
 import { PostgresDatabaseFixture } from '../postgres-database.test-fixture';
@@ -34,6 +36,8 @@ describe('Deleting an SSO provider (API on real PostgreSQL)', () => {
   let providers: TypeOrmSsoProviderStore;
   let uow: ReturnType<typeof unitOfWorkFor>;
   let recorder: { record: jest.Mock };
+  const permissionsChanged = jest.fn();
+  const publish = jest.fn(async () => 1);
   let actor: { id: number; effectivePermissions: Set<string> };
 
   const query = (sql: string, parameters?: unknown[]) => source.query(sql, parameters);
@@ -69,7 +73,9 @@ describe('Deleting an SSO provider (API on real PostgreSQL)', () => {
     recorder = { record: jest.fn() };
     const audit = recorder as unknown as AuditRecorder;
     providers = new TypeOrmSsoProviderStore(source, audit);
-    rbac = new RbacService(store, uow, new EventEmitter2(), null, audit);
+    const events = new EventEmitter2();
+    events.on(UserPermissionsChangedEvent.EVENT_NAME, permissionsChanged);
+    rbac = new RbacService(store, uow, events, { publish } as never, audit);
     const sso = new SSOService(
       providers,
       { verifyLicense: async () => undefined } as never,
@@ -121,6 +127,8 @@ describe('Deleting an SSO provider (API on real PostgreSQL)', () => {
     actor = { id: 99, effectivePermissions: EVERYTHING };
     recorder.record.mockReset().mockResolvedValue({ status: 'recorded' });
     await rbac.invalidateAllPermissions();
+    permissionsChanged.mockClear();
+    publish.mockClear();
   });
 
   const auditedRoles = () => JSON.parse(recorder.record.mock.calls.at(-1)?.[0].details.roles);
@@ -137,16 +145,21 @@ describe('Deleting an SSO provider (API on real PostgreSQL)', () => {
     expect(await providerIds()).toEqual([9]);
     expect(await assignments()).toEqual(['11:2:sso:9', '12:2:manual:', '99:1:manual:']);
     expect(await rbac.getEffectivePermissions(10)).not.toContain('b.write');
+    expect(permissionsChanged).toHaveBeenCalledTimes(1);
+    expect(publish).toHaveBeenCalledTimes(1);
     expect(auditedRoles()).toEqual({ handling: 'delete', affectedUsers: 1, administratorKept: false });
   });
 
   it('"convert" keeps the roles as manual ones, which can then be revoked', async () => {
-    await sso(10, MEMBER);
+    await sso(10, MEMBER, 5, '2025-06-01T00:00:00Z');
     await expect(rbac.revokeRole(10, MEMBER, EVERYTHING)).rejects.toThrow('not manually assigned');
 
     await remove(SsoRoleHandling.CONVERT).expect(200);
 
     expect(await assignments()).toEqual(['10:2:manual:']);
+    expect(await query('SELECT "ssoProviderType", "externalValue", "createdAt" FROM "user_role"')).toEqual([
+      { ssoProviderType: null, externalValue: null, createdAt: new Date('2025-06-01T00:00:00Z') },
+    ]);
     await rbac.revokeRole(10, MEMBER, EVERYTHING);
     expect(await assignments()).toEqual([]);
   });
@@ -160,7 +173,10 @@ describe('Deleting an SSO provider (API on real PostgreSQL)', () => {
     expect(await assignments()).toEqual(['10:2:manual:']);
   });
 
-  it('counts users who are not deleted, but handles the assignments of deleted ones too', async () => {
+  it.each([
+    [SsoRoleHandling.DELETE, []],
+    [SsoRoleHandling.CONVERT, ['10:2:manual:', '11:2:manual:']],
+  ])('"%s" counts users who are not deleted, but handles those of deleted ones too', async (handling, left) => {
     await sso(10, MEMBER);
     await sso(11, MEMBER);
     await query('UPDATE "user" SET "deletedAt" = now() WHERE "id" = 11');
@@ -168,8 +184,9 @@ describe('Deleting an SSO provider (API on real PostgreSQL)', () => {
     await expect(impact().expect(200)).resolves.toMatchObject({
       body: { affectedUserCount: 1, hasRoleAssignments: true, deleteRolesRefusal: null },
     });
-    await remove(SsoRoleHandling.DELETE).expect(200);
-    expect(await assignments()).toEqual([]);
+    await remove(handling).expect(200);
+    expect(await assignments()).toEqual(left);
+    expect(auditedRoles()).toMatchObject({ handling, affectedUsers: 1 });
   });
 
   it('refuses without a choice while assignments exist, and needs none without them', async () => {
@@ -179,6 +196,7 @@ describe('Deleting an SSO provider (API on real PostgreSQL)', () => {
     await remove('keep').expect(400);
     expect(await providerIds()).toEqual([5, 9]);
     expect(await assignments()).toEqual(['10:2:sso:5']);
+    expect(permissionsChanged).not.toHaveBeenCalled();
 
     await remove(undefined, 9).expect(200);
     expect(await providerIds()).toEqual([5]);
@@ -198,6 +216,55 @@ describe('Deleting an SSO provider (API on real PostgreSQL)', () => {
     expect(await assignments()).toEqual(['10:2:sso:5']);
 
     await remove(SsoRoleHandling.CONVERT).expect(200);
+  });
+
+  it('needs system.sso.manage and the SSO license on both routes', async () => {
+    actor = { id: 99, effectivePermissions: new Set(['users.roles.manage', 'a.read', 'b.write']) };
+
+    await impact().expect(403);
+    await remove().expect(403);
+    expect(await providerIds()).toEqual([5, 9]);
+    expect(Reflect.getMetadata(REQUIRE_LICENSE_MODULE_KEY, SsoProviderDeletionController)).toBe(LicenseModuleType.SSO);
+  });
+
+  it('counts dormant permissions of an unloaded plugin towards the ceiling', async () => {
+    await query(
+      `INSERT INTO "permission" ("key", "label", "description", "category", "available") VALUES ('gone.plugin','x','x','x',false)`,
+    );
+    await query(`INSERT INTO "role_permission" ("roleId", "permissionKey") VALUES (2,'gone.plugin')`);
+    await sso(10, MEMBER);
+
+    await remove(SsoRoleHandling.DELETE).expect(403);
+    // holding a role with that permission raises the ceiling to it
+    await manual(99, MEMBER);
+    await remove(SsoRoleHandling.DELETE).expect(200);
+  });
+
+  it('answers 404 to a deletion that finds the provider gone, as its choice was not applied', async () => {
+    await sso(10, MEMBER);
+
+    const statuses = (await Promise.all([remove(SsoRoleHandling.CONVERT), remove(SsoRoleHandling.DELETE)])).map(
+      (response) => response.status,
+    );
+
+    expect(statuses.sort()).toEqual([200, 404]);
+    expect(recorder.record).toHaveBeenCalledTimes(1);
+  });
+
+  it('handles more assignments than PostgreSQL takes parameters', async () => {
+    await sso(10, MEMBER);
+    await sso(11, MEMBER);
+    const [{ id }] = await query('SELECT "id" FROM "user_role" WHERE "userId" = 10');
+    const ids = [id, ...Array.from({ length: 70_000 }, (_, index) => 1_000_000 + index)];
+
+    await uow.run(async (scope) => {
+      expect(await store.hasEnabledRoleHolder(MEMBER, ids, scope)).toBe(true);
+      await store.convertToManualAssignments(ids, scope);
+      expect(await store.findManualAssignment(10, MEMBER, scope)).toBeTruthy();
+      await store.removeAssignments(ids, scope);
+    });
+
+    expect(await assignments()).toEqual(['10:2:manual:', '11:2:sso:5']);
   });
 
   it('keeps the only administrator as a manual one', async () => {
@@ -240,6 +307,40 @@ describe('Deleting an SSO provider (API on real PostgreSQL)', () => {
     expect(await assignments()).toEqual(['11:1:manual:']);
   });
 
+  it('deletes the role of the acting user too when another enabled administrator remains', async () => {
+    await sso(10, ADMIN);
+    await sso(11, ADMIN, 9);
+    actor = { id: 10, effectivePermissions: EVERYTHING };
+
+    await remove(SsoRoleHandling.DELETE).expect(200);
+
+    expect(await assignments()).toEqual(['11:1:sso:9']);
+  });
+
+  it('keeps nobody when an administrator also holds the role manually', async () => {
+    await sso(10, ADMIN);
+    await manual(10, ADMIN);
+
+    await remove(SsoRoleHandling.DELETE).expect(200);
+
+    expect(await assignments()).toEqual(['10:1:manual:']);
+    expect(auditedRoles()).toMatchObject({ administratorKept: false });
+  });
+
+  it.each([
+    ['disabled', '"isDisabled" = true'],
+    ['deleted', '"deletedAt" = now()'],
+  ])('neither relies on nor keeps a %s administrator', async (_name, state) => {
+    await manual(12, ADMIN);
+    await sso(10, ADMIN, 5, '2024-01-01');
+    await sso(11, ADMIN, 5, '2025-01-01');
+    await query(`UPDATE "user" SET ${state} WHERE "id" IN (10, 12)`);
+
+    await remove(SsoRoleHandling.DELETE).expect(200);
+
+    expect(await assignments()).toEqual(['11:1:manual:', '12:1:manual:']);
+  });
+
   it('rolls everything back when the audit event cannot be recorded', async () => {
     await sso(10, MEMBER);
     recorder.record.mockRejectedValueOnce(new Error('audit unavailable'));
@@ -248,6 +349,7 @@ describe('Deleting an SSO provider (API on real PostgreSQL)', () => {
 
     expect(await providerIds()).toEqual([5, 9]);
     expect(await assignments()).toEqual(['10:2:sso:5']);
+    expect(permissionsChanged).not.toHaveBeenCalled();
   });
 
   it('rolls everything back when the role handling fails', async () => {
@@ -328,5 +430,73 @@ describe('Deleting an SSO provider (API on real PostgreSQL)', () => {
     await syncing;
     await expect(deletion).resolves.toMatchObject({ status: 200 });
     expect(await assignments()).toEqual([]);
+  });
+
+  it('waits for a revocation of the other administrator and then keeps the last one', async () => {
+    await sso(10, ADMIN);
+    await manual(11, ADMIN);
+    const revoked = gate();
+    const commit = gate();
+    const revoking = uow.run(async (scope) => {
+      expect(await store.isLastAdministrator(11, scope)).toBe(false);
+      await store.revokeManualAssignment(11, ADMIN, scope);
+      revoked.open();
+      await commit.closed;
+    });
+    await revoked.closed;
+
+    const deletion = remove(SsoRoleHandling.DELETE).then((response) => response);
+    expect(await settled(deletion)).toBe(false);
+    commit.open();
+
+    await revoking;
+    await expect(deletion).resolves.toMatchObject({ status: 200 });
+    expect(await assignments()).toEqual(['10:1:manual:']);
+  });
+
+  it('"convert" copes with the same role being assigned by hand at that moment', async () => {
+    await sso(10, MEMBER);
+    const assigned = gate();
+    const commit = gate();
+    const assigning = uow.run(async (scope) => {
+      await store.addManualAssignment(10, MEMBER, scope);
+      assigned.open();
+      await commit.closed;
+    });
+    await assigned.closed;
+
+    const deletion = remove(SsoRoleHandling.CONVERT).then((response) => response);
+    expect(await settled(deletion)).toBe(false);
+    commit.open();
+
+    await assigning;
+    await expect(deletion).resolves.toMatchObject({ status: 200 });
+    expect(await assignments()).toEqual(['10:2:manual:']);
+  });
+
+  it('makes an update that starts during the deletion wait and then find nothing', async () => {
+    const inside = gate();
+    const release = gate();
+    const deletion = providers.remove(
+      5,
+      async () => {
+        inside.open();
+        await release.closed;
+        return true;
+      },
+      () => ({}) as never,
+    );
+    await inside.closed;
+
+    const updating = providers.update(
+      5,
+      () => ({ provider: { name: 'Renamed' } }) as never,
+      () => null,
+    );
+    expect(await settled(updating)).toBe(false);
+    release.open();
+
+    await expect(deletion).resolves.toBe(true);
+    await expect(updating).resolves.toBeNull();
   });
 });
