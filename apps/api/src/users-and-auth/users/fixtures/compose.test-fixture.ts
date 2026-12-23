@@ -1,3 +1,4 @@
+import { MailRequestLimitService } from '../../rate-limiting/mail-request-limit.service';
 import { TypeOrmRbacStore } from '../../../database/adapters/users/typeorm-rbac.store';
 import { TypeOrmUserStore } from '../../../database/adapters/users/typeorm-user.store';
 import { unitOfWorkFor } from '../../../database/adapters/shared-unit-of-work';
@@ -35,7 +36,13 @@ export function composeUsersService(
     metricsService as never,
     rbacService as never,
   );
-  const directory = new UserDirectory(store, accounts, emailService as never, unitOfWork);
+  const directory = new UserDirectory(
+    store,
+    accounts,
+    emailService as never,
+    unitOfWork,
+    new MailRequestLimitService(),
+  );
   return new UsersService(
     store,
     licenseService as never,

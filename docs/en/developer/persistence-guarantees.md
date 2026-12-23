@@ -120,7 +120,9 @@ Process-local assumptions that a second replica would break:
   the same process (mass introductions and supervision are shared, see below).
 - The MQTT client connections and plugin event bus.
 - A Companion PC can only be reached from the instance it is connected to.
-- Rate-limit state when Valkey is not configured; with Valkey it is shared.
+- Rate-limit state, for example of sign-in, requests that send email, messages and MCP. It lives in process memory, also
+  with Valkey. Shared through Valkey are only the request limit of API tokens, the wrong-code counts of reader pairing
+  and mass introductions, and the password attempts per SSO account link. An account lockout is stored in the database.
 
 What PostgreSQL already provides for a shared database: the atomic balance and usage-integrity guarantees
 (constraints, triggers, advisory locks), single-winner claims on unique keys and atomic session and token rotation.
@@ -161,7 +163,7 @@ as before.
   user's streams on every instance. Other topics stay per process (follow-up).
 
 Still per process: the requester's blocked supervision call and a plugin BLE link routed through another instance
-(both fail cleanly when that instance dies, they are not migrated), the metrics gauges, rate limits without Valkey,
+(both fail cleanly when that instance dies, they are not migrated), the metrics gauges, most rate limits (see above),
 schedulers and the other live topics. Pub/sub is fire-and-forget: a message published while an instance reconnects is
 lost, so outcomes that matter (supervision results, expiries) are also kept in Valkey and looked up after the deadline. A
 revoked or re-paired reader credential does not rely on its message either: each instance caches credentials for at

@@ -37,6 +37,7 @@ const invitation = {
 } as unknown as ProjectInvitation;
 
 const cancel = vi.fn();
+const resend = vi.fn();
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -49,7 +50,7 @@ beforeEach(() => {
     mutateAsync: cancel,
   } as unknown as ReturnType<typeof useCancelProjectInvitation>);
   vi.mocked(useResendProjectInvitation).mockReturnValue({
-    mutateAsync: vi.fn(),
+    mutate: resend,
   } as unknown as ReturnType<typeof useResendProjectInvitation>);
 });
 afterEach(cleanup);
@@ -90,5 +91,20 @@ describe('TeamPendingInvitesCard: cancelling an invitation', () => {
 
     await waitFor(() => expect(cancel).toHaveBeenCalled());
     expect(screen.getByRole('alertdialog', { name: 'cancelInvitationConfirm.title' })).toBeInTheDocument();
+  });
+});
+
+describe('TeamPendingInvitesCard: resending an invitation', () => {
+  it('resends it and shows a refusal as a toast', async () => {
+    render(<TeamPendingInvitesCard projectId={PROJECT_ID} isOwner />);
+    await userEvent.click(screen.getByRole('button', { name: 'actions.resend' }));
+    expect(resend).toHaveBeenCalledWith({ path: { id: PROJECT_ID, invitationId: invitation.id } });
+
+    const options = vi.mocked(useResendProjectInvitation).mock.calls[0][1] as unknown as {
+      onError: (error: unknown) => void;
+    };
+    const refusal = new Error('Too Many Requests');
+    options.onError(refusal);
+    expect(toast.apiError).toHaveBeenCalledWith(expect.objectContaining({ error: refusal }));
   });
 });

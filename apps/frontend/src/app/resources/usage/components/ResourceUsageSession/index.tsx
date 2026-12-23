@@ -3,6 +3,7 @@ import { Spinner } from '@heroui/react';
 import { Clock } from 'lucide-react';
 import { useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useAuth } from '../../../../../hooks/useAuth';
+import { useResourceIntroducerNames } from '../../../../../hooks/useResourceIntroducerNames';
 import { ActiveSessionDisplay } from '../ActiveSessionDisplay';
 import { OtherUserSessionDisplay } from '../OtherUserSessionDisplay';
 import { ParallelSessionsDisplay } from '../ParallelSessionsDisplay';
@@ -11,7 +12,6 @@ import { RetrainingStatusBanner } from '../RetrainingStatusBanner';
 import { StartSessionControls } from '../StartSessionControls';
 import { FramedSessionContext } from '../SessionStatusCard/framedSessionContext';
 import {
-  useResourceIntroducersGetNames,
   useResourceUsageGetActiveSession,
   UseResourceUsageGetActiveSessionKeyFn,
   UseResourceUsageCanControlKeyFn,
@@ -42,6 +42,16 @@ import { isMaintenanceActive } from '../../../../../utils/maintenanceState';
 const START_BLOCKED_CHANGED_EVENT = 'resource.start_blocked_changed';
 // A flow was saved, switched or deleted: only the buttons of the resource's flows depend on it.
 const FLOWS_CHANGED_EVENT = 'resource.flow.changed';
+
+/**
+ * Whether a read has not answered since the card mounted. A read that failed without data (refused with 403, or a
+ * lasting error) counts as loading again whenever window focus or a live reconnect repeats it; a spinner then would
+ * remount the card and close its open drawers. A failure from before the card mounted does not count as an answer:
+ * start controls must not show while it is still unknown whether the machine is in use.
+ */
+function isFirstLoad(read: { isLoading: boolean; isFetchedAfterMount: boolean }): boolean {
+  return read.isLoading && !read.isFetchedAfterMount;
+}
 
 type ResourceUsageSessionProps = Omit<HTMLAttributes<HTMLElement>, 'children' | 'resource'> & {
   resourceId: number;
@@ -100,19 +110,13 @@ export function ResourceUsageSession({
     },
   });
 
-  const { data: access, isLoading: isLoadingIntroStatus } = useResourceUsageCanControl(
-    { path: { resourceId } },
-    undefined,
-  );
+  const accessRead = useResourceUsageCanControl({ path: { resourceId } }, undefined);
+  const access = accessRead.data;
 
-  const { data: introducers, isLoading: isLoadingIntroducers } = useResourceIntroducersGetNames({
-    path: { resourceId },
-  });
+  const { data: introducers, isLoading: isLoadingIntroducers } = useResourceIntroducerNames(resourceId);
 
-  const { data: activeSessionResponse, isLoading: isLoadingSession } = useResourceUsageGetActiveSession(
-    { path: { resourceId } },
-    undefined,
-  );
+  const activeSessionRead = useResourceUsageGetActiveSession({ path: { resourceId } }, undefined);
+  const activeSessionResponse = activeSessionRead.data;
 
   const activeSession = useMemo(() => activeSessionResponse?.usage, [activeSessionResponse]);
 
@@ -134,15 +138,17 @@ export function ResourceUsageSession({
   const isParallel = maxParallelSessions > 1 || activeSessionCount > 1;
 
   // Upcoming ones too, so the start controls give way to the maintenance notice the moment one starts.
-  const { data: maintenances, isLoading: isLoadingMaintenances } = useFindMaintenances({
+  const maintenancesRead = useFindMaintenances({
     path: { resourceId },
     query: { includeActive: true, includeUpcoming: true, includePast: false },
   });
+  const maintenances = maintenancesRead.data;
   const now = useMaintenanceNow(maintenances?.data);
   const isUnderMaintenance = (maintenances?.data ?? []).some((maintenance) => isMaintenanceActive(maintenance, now));
 
   // Wait for the maintenance read too, so start controls never flash up on a resource under maintenance.
-  const isLoading = isLoadingSession || isLoadingIntroStatus || isLoadingIntroducers || isLoadingMaintenances;
+  const isLoading =
+    isFirstLoad(activeSessionRead) || isFirstLoad(accessRead) || isLoadingIntroducers || isFirstLoad(maintenancesRead);
 
   const isIntroducer = useMemo(() => {
     return introducers?.some((introducer) => introducer.userId === user?.id);

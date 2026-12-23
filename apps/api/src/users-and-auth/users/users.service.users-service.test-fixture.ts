@@ -1,3 +1,4 @@
+import { MailRequestLimitService } from '../rate-limiting/mail-request-limit.service';
 import { Test, TestingModule } from '@nestjs/testing';
 import { EmailService } from '../../email/email.service';
 import { TokenHashService } from '../../encryption/token-hash.service';
@@ -56,6 +57,7 @@ export function registerUsersServiceFixture() {
         UsersService,
         UserAccounts,
         UserDirectory,
+        MailRequestLimitService,
         { provide: USER_STORE, useValue: store },
         { provide: UNIT_OF_WORK, useValue: uow },
         { provide: RBAC_STORE, useValue: rbacStore },

@@ -2,7 +2,8 @@ import { Separator, Spinner } from '@heroui/react';
 import { userIdentityFromDisplayName } from '../../utils/userIdentityFromDisplayName';
 import { Users } from 'lucide-react';
 import { useTranslations, AttraccessUser } from '@attraccess/plugins-frontend-ui';
-import { useResourceIntroducersGetNames, ResourceIntroducerType } from '@attraccess/react-query-client';
+import { ResourceIntroducerType } from '@attraccess/react-query-client';
+import { useResourceIntroducerNames } from '../../hooks/useResourceIntroducerNames';
 
 import de from './de.json';
 import en from './en.json';
@@ -30,10 +31,7 @@ export function ResourceIntroducersList({
 }: Readonly<ResourceIntroducersListProps>) {
   const { t } = useTranslations({ en, de });
 
-  // The names list is open to everyone who may view resources, so a not-yet-introduced user can see who to ask.
-  const { data: allIntroducers, isLoading } = useResourceIntroducersGetNames({ path: { resourceId } }, undefined, {
-    refetchInterval: 10000,
-  });
+  const { data: allIntroducers, isLoading } = useResourceIntroducerNames(resourceId, { poll: true });
   const introducers = type ? allIntroducers?.filter((introducer) => introducer.role === type) : allIntroducers;
 
   if (isLoading) {

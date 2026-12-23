@@ -20,6 +20,8 @@ export function ResendVerificationAction({ email, onEmailChange }: Readonly<Rese
     en: { ...en, api: API_ERROR_TRANSLATIONS_EN },
     de: { ...de, api: API_ERROR_TRANSLATIONS_DE },
   });
+  const [requestedFor, setRequestedFor] = useState('');
+  // The address can be edited while the request runs: its answer must not show next to another one.
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [error, setError] = useState<ApiErrorNotice | null>(null);
   const hasField = onEmailChange !== undefined;
@@ -29,7 +31,7 @@ export function ResendVerificationAction({ email, onEmailChange }: Readonly<Rese
   const resend = useResendVerificationEmail(undefined, {
     onSuccess: () => {
       setError(null);
-      setSentTo(trimmed);
+      setSentTo(requestedFor);
     },
     onError: (mutationError) => {
       setSentTo(null);
@@ -39,6 +41,8 @@ export function ResendVerificationAction({ email, onEmailChange }: Readonly<Rese
 
   const send = () => {
     if (!canSend || resend.isPending) return;
+    setRequestedFor(trimmed);
+    setSentTo(null);
     resend.mutate({ body: { email: trimmed } });
   };
 
@@ -52,6 +56,7 @@ export function ResendVerificationAction({ email, onEmailChange }: Readonly<Rese
             onChange={(value) => {
               onEmailChange(value);
               setError(null);
+              setSentTo(null);
             }}
           >
             <Label>{t('emailLabel')}</Label>
@@ -63,7 +68,8 @@ export function ResendVerificationAction({ email, onEmailChange }: Readonly<Rese
                 // Inside the login form Enter would sign in again instead of sending the mail.
                 if (event.key !== 'Enter') return;
                 event.preventDefault();
-                send();
+                // The answer comes fast: a held key would request one mail after the other.
+                if (!event.repeat) send();
               }}
             />
           </TextField>
@@ -77,10 +83,11 @@ export function ResendVerificationAction({ email, onEmailChange }: Readonly<Rese
           </AlertContent>
         </Alert>
       )}
-      {sentTo !== null && (
+      {sentTo === trimmed && (
         <Alert status="success" role="status" data-testid="resend-success-alert">
           <AlertContent>
-            <AlertTitle>{t('successTitle')}</AlertTitle>
+            {/* Inside the red login error its title color would win. */}
+            <AlertTitle className="text-success-soft-foreground">{t('successTitle')}</AlertTitle>
             <AlertDescription>
               {hasField ? t('successMessage') : t('successMessageKnownAddress', { email: sentTo })}
             </AlertDescription>

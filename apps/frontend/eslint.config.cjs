@@ -47,6 +47,11 @@ module.exports = [
           message:
             'Use a generated React Query hook instead of fetch(). If a direct request is necessary, disable this rule for that statement and explain why.',
         },
+        {
+          // ATT-1440: users without resources.read get a 403, and repeating it on mount looped the resource page.
+          selector: "ImportSpecifier[imported.name='useResourceIntroducersGetNames']",
+          message: 'Use useResourceIntroducerNames: it checks the permission and does not repeat a refused request.',
+        },
       ],
       ...reactCompilerRulesAsWarn,
     },

@@ -24,12 +24,14 @@ Diese Seite listet häufig auftretende Probleme und deren Lösungen auf.
 
 **Mögliche Ursachen und Lösungen:**
 
-| Ursache                   | Lösung                                                                                                                        |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| SMTP nicht konfiguriert   | Konfigurieren Sie Ihre SMTP-Einstellungen im Admin-Panel. Siehe [E-Mail / SMTP](setup/smtp-email.md).                         |
-| Falsche SMTP-Zugangsdaten | Überprüfen Sie, ob SMTP-Host, Port, Benutzername und Passwort korrekt sind.                                                   |
-| Firewall blockiert        | Stellen Sie sicher, dass Ihr Server den SMTP-Server auf dem konfigurierten Port erreichen kann (typischerweise 587 oder 465). |
-| E-Mails im Spam           | Prüfen Sie den Spam-/Junk-Ordner des Empfängers.                                                                              |
+| Ursache                   | Lösung                                                                                                                                                                                                                                                                                               |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| SMTP nicht konfiguriert   | Konfigurieren Sie Ihre SMTP-Einstellungen im Admin-Panel. Siehe [E-Mail / SMTP](setup/smtp-email.md).                                                                                                                                                                                                |
+| Falsche SMTP-Zugangsdaten | Überprüfen Sie, ob SMTP-Host, Port, Benutzername und Passwort korrekt sind.                                                                                                                                                                                                                          |
+| Firewall blockiert        | Stellen Sie sicher, dass Ihr Server den SMTP-Server auf dem konfigurierten Port erreichen kann (typischerweise 587 oder 465).                                                                                                                                                                        |
+| E-Mails im Spam           | Prüfen Sie den Spam-/Junk-Ordner des Empfängers.                                                                                                                                                                                                                                                     |
+| Zu oft angefordert        | Nach 5 E-Mails pro Stunde (10 in 24 Stunden) an eine Adresse werden eine Weile keine weiteren E-Mails zum Zurücksetzen oder Bestätigen gesendet. Der neueste Link bleibt gültig. Siehe [Grenzen für Anfragen, die E-Mails auslösen](settings/security.md#grenzen-für-anfragen-die-e-mails-auslösen). |
+| Anmeldung über SSO        | SSO-Benutzer erhalten keine E-Mail zum Zurücksetzen des Passworts. Sie ändern ihr Passwort beim Identity Provider.                                                                                                                                                                                   |
 
 > [!TIP]
 > Zum Testen können Sie [Mailpit](https://mailpit.axllent.org/) als lokales E-Mail-Test-Tool verwenden, um zu überprüfen, ob Attraccess E-Mails korrekt versendet.
@@ -59,6 +61,8 @@ Diese Seite listet häufig auftretende Probleme und deren Lösungen auf.
 2. Geben Sie Ihre E-Mail-Adresse ein
 3. Prüfen Sie Ihre E-Mails auf einen Link zum Zurücksetzen
 4. Legen Sie ein neues Passwort fest
+
+Die Seite zeigt für jede Adresse dieselbe Meldung. Haben Sie mehrmals angefragt, werden eine Weile keine weiteren E-Mails gesendet; verwenden Sie den neuesten Link, den Sie erhalten haben. Wenn Sie sich über SSO anmelden, erhalten Sie keine E-Mail zum Zurücksetzen.
 
 Wenn Sie die E-Mail zum Zurücksetzen nicht erhalten, wenden Sie sich an Ihren Administrator. Er kann ein neues Passwort für Sie setzen, wenn er mindestens dieselben Berechtigungen hat wie Sie. Sind Sie der einzige Administrator, muss der E-Mail-Versand funktionieren; siehe [E-Mails werden nicht gesendet](#e-mails-werden-nicht-gesendet).
 

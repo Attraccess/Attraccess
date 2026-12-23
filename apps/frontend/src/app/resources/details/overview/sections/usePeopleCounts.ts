@@ -1,10 +1,11 @@
-import { ResourceIntroducerType, useResourceIntroducersGetNames } from '@attraccess/react-query-client';
+import { ResourceIntroducerType } from '@attraccess/react-query-client';
+import { useResourceIntroducerNames } from '../../../../../hooks/useResourceIntroducerNames';
 import { usePeopleRows } from '../../../PeopleManagement/usePeopleRows';
 
 /** How many people are introduced, and who introduces. Shared by the People summary and body. */
 export function usePeopleCounts(resourceId: number) {
   const { rows, isLoading } = usePeopleRows({ target: { type: 'resource', id: resourceId } });
-  const { data: names } = useResourceIntroducersGetNames({ path: { resourceId } });
+  const { data: names } = useResourceIntroducerNames(resourceId);
 
   return {
     isLoading,

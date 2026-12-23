@@ -1,4 +1,5 @@
 import { BadRequestException, ServiceUnavailableException } from '@nestjs/common';
+import type { EmailService } from '../../email/email.service';
 
 const TRANSIENT_TRANSPORT_CODES: ReadonlySet<string> = new Set([
   'ECONNREFUSED',
@@ -30,4 +31,13 @@ export function mapEmailSendError(error: unknown): never {
     throw new ServiceUnavailableException('EmailSendFailed');
   }
   throw error;
+}
+
+/** Refuses a request that needs mail while mail is not configured, before anything depends on the account. */
+export async function assertMailConfigured(emailService: Pick<EmailService, 'assertSmtpConfigured'>): Promise<void> {
+  try {
+    await emailService.assertSmtpConfigured();
+  } catch (error) {
+    throw mapEmailSendError(error);
+  }
 }
