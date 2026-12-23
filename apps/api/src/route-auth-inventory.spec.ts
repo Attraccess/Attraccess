@@ -74,6 +74,16 @@ const REVIEWED_PUBLIC_ROUTES: Record<string, ReviewedPublicRoute> = {
     reason: 'first-time setup; refuses once setup is complete',
     credential: 'none',
   },
+  'LicenseServerSetupController.setupStatus': {
+    reason: 'license step of the first-time setup: Instance ID and connection state; refuses once an account exists',
+    credential: 'none',
+  },
+  'LicenseServerSetupController.setupCheck': {
+    reason:
+      'first-time setup: asks the license server for a license, at most once per 10 seconds for all callers; refuses ' +
+      'once an account exists',
+    credential: 'none',
+  },
   'McpController.handle': {
     reason: 'MCP endpoint: authenticates a bearer API token or MCP OAuth access token itself (401 otherwise)',
     credential: 'random-token',
