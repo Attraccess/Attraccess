@@ -448,6 +448,7 @@
     "configuration.clientSecretConfigured": "Client-Secret konfiguriert",
     "provider": "Identitätsanbieter",
     "changes": "Angewendete Änderungen",
+    "roles": "Rollen von diesem Anbieter",
     "method": "Methode",
     "mode": "Kopplungsart",
     "count": "Anzahl",
