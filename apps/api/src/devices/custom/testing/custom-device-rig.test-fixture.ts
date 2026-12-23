@@ -38,7 +38,7 @@ export class CustomDeviceRig {
   readonly mqttStore = new FakeMqttDeviceStore();
   readonly recorded: Parameters<AuditRecorder['record']>[0][] = [];
   readonly encryption = new EncryptionService({
-    get: () => ({ AUTH_SESSION_SECRET: 'a secret of this test' }),
+    get: () => ({ MAIN_SECRET: 'a secret of this test' }),
   } as unknown as ConfigService);
   readonly serverChecks = new MqttServerUpdateChecks();
   readonly registry = new DeviceProviderRegistry();

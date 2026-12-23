@@ -1,12 +1,11 @@
 import { Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import type { IncomingMessage } from 'http';
 import type { WebSocket } from 'ws';
 import { HandshakeRefusedError } from '../attractap/security/handshake-limiter';
 import { FixedWindowCounterStore, WindowCounterEntry } from '../common/rate-limiting/fixed-window-counter';
 import type { FixedWindowLimit } from '../common/rate-limiting/keyed-fixed-window-limiter';
-import type { AppConfigType } from '../config/app.config';
 import { addressBucket, resolveClientAddress } from '../device-enrollment/client-address';
+import { serverSettings } from '../settings/server-settings';
 
 export const COMPANION_MAX_FRAME_BYTES = 16 * 1024;
 /** The app sends whole messages. `ws` keeps an object per piece, so many tiny ones would use far more memory. */
@@ -26,7 +25,7 @@ const MAX_ADDRESS_ENTRIES = 10_000;
 const TOTAL = 'total';
 const WARNING_INTERVAL_MS = 60_000;
 
-const PROXY_HINT = 'If the PCs are behind a reverse proxy, set TRUST_PROXY.';
+const PROXY_HINT = 'If the PCs are behind a reverse proxy, set the trusted proxies under Settings → Security.';
 
 const CLOSE_POLICY_VIOLATION = 1008;
 const CLOSE_SERVER_ERROR = 1011;
@@ -176,8 +175,6 @@ export class CompanionConnectionLimits {
   /** Warning -> when it was last logged. */
   private readonly warnedAt = new Map<string, number>();
 
-  public constructor(private readonly config: ConfigService) {}
-
   public get unauthenticatedCount(): number {
     return this.unauthenticatedTotal;
   }
@@ -227,7 +224,7 @@ export class CompanionConnectionLimits {
   }
 
   private bucketOf(request: IncomingMessage): string {
-    return addressBucket(resolveClientAddress(request, this.config.get<AppConfigType>('app')?.TRUST_PROXY));
+    return addressBucket(resolveClientAddress(request, serverSettings().trustProxy));
   }
 
   /** Refused apps try again and again: each kind of warning is logged at most once a minute. */

@@ -14,7 +14,7 @@ const state = vi.hoisted(() => ({
   topic: 'details',
   groupKeys: [] as string[],
   pluginGroups: [] as { key: string; label: string; items: { key: string; content?: React.ReactNode }[] }[],
-  options: {} as { onSuccess: (resource: Resource) => void },
+  options: {} as { onSuccess: (resource: Resource) => void; onError: (error: unknown) => void },
 }));
 
 vi.mock('react-router-dom', () => ({ useParams: () => ({ id: '1' }), Navigate: () => null }));
@@ -177,4 +177,16 @@ it('marks an invalid grace period at the field', () => {
 
   expect(gracePeriod()).toHaveAttribute('aria-invalid', 'true');
   expect(screen.getByText('inputs.healthNotifications.gracePeriod.invalid')).toBeTruthy();
+});
+
+it('says that the image was refused, and keeps the reason of any other failed save', () => {
+  render(<ResourceSettingsPage />);
+  state.options.onError({ status: 413, message: 'Payload Too Large' });
+  expect(state.error).toHaveBeenLastCalledWith(
+    expect.objectContaining({ description: 'update.error.toast.imageRefused' }),
+  );
+  state.options.onError(new Error('offline'));
+  expect(state.error).toHaveBeenLastCalledWith(
+    expect.objectContaining({ description: 'update.error.toast.description offline' }),
+  );
 });

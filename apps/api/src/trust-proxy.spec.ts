@@ -1,4 +1,4 @@
-// Unit tests for TRUST_PROXY env parsing and validation helpers
+// Unit tests for trusted proxies parsing and validation helpers
 // FEATURE: Auth rate limiting — real client IP behind reverse proxy
 import { isValidTrustProxyValue, resolveTrustProxySetting } from './trust-proxy';
 

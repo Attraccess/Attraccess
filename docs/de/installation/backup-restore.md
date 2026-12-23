@@ -13,11 +13,14 @@ flowchart LR
   B --> O[An einem anderen Ort]
 ```
 
-| Teil             | Was darin steckt                                                                                                                                | Wie Sie ihn sichern            |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| **1. Datenbank** | Fast alles: Benutzer, Ressourcen, Sitzungen, Abrechnung, Einstellungen, Audit-Protokoll und die Daten aller Plugins                             | Täglich, mit `pg_dump`         |
-| **2. Speicher**  | Hochgeladene Bilder und Dokumente, installierte Plugins                                                                                         | Täglich, zusammen mit Teil 1   |
-| **3. `.env`**    | Ihre Einstellungen mit `AUTH_SESSION_SECRET` und dem Datenbankpasswort. Ohne diesen Schlüssel sind gespeicherte Passwörter und Karten verloren. | Einmal und nach jeder Änderung |
+| Teil             | Was darin steckt                                                                                                    | Wie Sie ihn sichern            |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| **1. Datenbank** | Fast alles: Benutzer, Ressourcen, Sitzungen, Abrechnung, Einstellungen, Audit-Protokoll und die Daten aller Plugins | Täglich, mit `pg_dump`         |
+| **2. Speicher**  | Das [Hauptgeheimnis](settings/security.md#hauptgeheimnis), hochgeladene Bilder und Dokumente, installierte Plugins  | Täglich, zusammen mit Teil 1   |
+| **3. `.env`**    | Ihre Variablen mit dem Datenbankpasswort                                                                            | Einmal und nach jeder Änderung |
+
+> [!WARNING]
+> **Ein Backup der Datenbank allein reicht nicht.** Lizenzschlüssel, Zugangsdaten sowie Karten- und Reader-Schlüssel liegen verschlüsselt in der Datenbank. Das [Hauptgeheimnis](settings/security.md#hauptgeheimnis), das sie öffnet, ist die Datei `secrets/main-secret` im Speicher. Stellen Sie die Datenbank ohne diese Datei wieder her, startet Attraccess nicht. Das gilt auch für Backup-Funktionen, die nur die Datenbank sichern, etwa die in Coolify eingebaute.
 
 > [!WARNING]
 > Kopieren Sie nicht die Dateien eines laufenden PostgreSQL. Eine solche Kopie ist oft defekt. Verwenden Sie immer `pg_dump`, wie hier gezeigt.
@@ -51,7 +54,15 @@ docker run --rm \
 cp .env backups/attraccess-env-$(date +%Y%m%d)
 ```
 
-Prüfen Sie mit `ls -lh backups`, ob die beiden großen Dateien da und nicht leer sind. Kopieren Sie sie dann auf **ein anderes Gerät**, zum Beispiel ein Netzlaufwerk oder in einen Cloud-Speicher.
+Prüfen Sie mit `ls -lh backups`, ob die beiden großen Dateien da und nicht leer sind. Die Speicher-Datei muss das Hauptgeheimnis enthalten; dieser Befehl muss `./secrets/main-secret` ausgeben:
+
+```bash
+tar tzf backups/attraccess-storage-$(date +%Y%m%d).tar.gz | grep main-secret
+```
+
+Wer beide Dateien hat, kann die gespeicherten Passwörter lesen. Bewahren Sie sie verschlüsselt oder an einem geschützten Ort auf.
+
+Kopieren Sie sie dann auf **ein anderes Gerät**, zum Beispiel ein Netzlaufwerk oder in einen Cloud-Speicher.
 
 > [!NOTE]
 > Installieren Sie keine Plugins und aktualisieren Sie Attraccess nicht, während ein Backup läuft. Die Datenbank ist dann gegen solche Änderungen gesperrt, und sie können fehlschlagen. Versuchen Sie es in dem Fall nach dem Backup noch einmal.
@@ -102,7 +113,8 @@ flowchart LR
 Bevor Sie beginnen:
 
 - Verwenden Sie die Attraccess-Version, mit der das Backup erstellt wurde, oder eine neuere. Eine ältere Version kann die Datenbank nicht öffnen.
-- `.env` muss den `AUTH_SESSION_SECRET` aus der Zeit des Backups enthalten.
+- Stellen Sie Datenbank und Speicher **aus demselben Backup** wieder her. Das Hauptgeheimnis im Speicher gehört zu dieser Datenbank. Attraccess prüft das bei jedem Start und ändert nichts, wenn beide nicht zusammenpassen.
+- **Eine Datenbank von vor der Umstellung auf das Hauptgeheimnis** wird beim nächsten Start noch einmal umgestellt. Das alte Secret dafür bewahrt Attraccess in `secrets/previous-secrets.json` auf. Fehlt dieser Ordner, etwa weil Sie auch den alten Speicher wiederhergestellt haben, setzen Sie `AUTH_SESSION_SECRET` für einen Start noch einmal auf den alten Wert. Siehe [Weniger Umgebungsvariablen](installation/updating.md#weniger-umgebungsvariablen).
 - **Auf einem neuen Server:** Kopieren Sie `docker-compose.yml` und `.env` dorthin und führen Sie `docker compose up --no-start` und `docker compose start postgres` aus.
 
 Ersetzen Sie `DATUM` durch das Datum in den Dateinamen:
@@ -133,8 +145,8 @@ Schlägt `dropdb` fehl, weil die Datenbank benutzt wird, ist noch ein anderer Di
 ## Coolify
 
 1. **Datenbank:** Öffnen Sie in Coolify den PostgreSQL-Dienst und gehen Sie zu **Backups**. Legen Sie einen Zeitplan und ein S3-Ziel fest. Wiederherstellen können Sie auf derselben Seite oder mit dem `pg_restore`-Befehl oben.
-2. **Speicher:** Das Datenbank-Backup von Coolify enthält ihn nicht. Sichern Sie ihn auf dem Coolify-Server mit dem Speicher-Befehl oben und dem Namen des Attraccess-Containers aus `docker ps`.
-3. **Einstellungen:** Kopieren Sie die Umgebungsvariablen des Dienstes an einen sicheren Ort, vor allem `SERVICE_BASE64_64_AUTHSESSION`. Das ist Ihr `AUTH_SESSION_SECRET`.
+2. **Speicher:** Das Datenbank-Backup von Coolify enthält ihn nicht, und ohne das Hauptgeheimnis darin **reicht es nicht aus**. Sichern Sie ihn auf dem Coolify-Server mit dem Speicher-Befehl oben und dem Namen des Attraccess-Containers aus `docker ps`.
+3. **Einstellungen:** Kopieren Sie die Umgebungsvariablen des Dienstes an einen sicheren Ort.
 
 Stattdessen können Sie den [Backup-Dienst von balena](#balena-restic-sidecar) in Ihren Stack aufnehmen. Ein fertiges Image gibt es nicht: Bauen Sie es aus `docker/backup` in unserem Repository, setzen Sie dieselben Variablen und `DATABASE_URL` und binden Sie die zu sichernden Volumes unter `/external-storage` ein.
 
@@ -150,9 +162,9 @@ flowchart LR
   C --> D[Alte Backups löschen]
 ```
 
-Das Backup enthält die Datenbank, den Speicher von Attraccess, den Proxy mit seinen Zertifikaten, RabbitMQ, zigbee2mqtt, Prometheus, Grafana, webhook-site und die Einstellungsseite des Geräts.
+Das Backup enthält die Datenbank, den Speicher von Attraccess, den Proxy mit seinen Zertifikaten, RabbitMQ, zigbee2mqtt, Prometheus, Grafana, webhook-site, die Einstellungsseite und das Hauptgeheimnis des Geräts.
 
-Es enthält **nicht** die Gerätevariablen. Kopieren Sie `AUTH_SESSION_SECRET` und die anderen Werte selbst an einen sicheren Ort.
+Es enthält **nicht** die Gerätevariablen. Kopieren Sie sie selbst an einen sicheren Ort, vor allem `BACKUP_PASSWORD`. Die ganze Einrichtung eines Geräts: [balena-Gerät einrichten](installation/balena-setup.md).
 
 > [!WARNING]
 > **Ohne Backup-Einstellungen startet Attraccess nicht.** So betreibt niemand aus Versehen ein Gerät ohne Backup. Möchten Sie wirklich keines, setzen Sie `BACKUP_DISABLED=true`.
@@ -222,11 +234,15 @@ Attraccess startet auch, wenn das Internet gerade ausgefallen ist.
 
 Zuerst kommt die Datenbank. Lässt sie sich nicht wiederherstellen, bleiben die übrigen Daten unberührt.
 
-**Auf einem neuen Gerät:** Starten Sie den Stack mit denselben `BACKUP_*`-Variablen (auch `BACKUP_HOST`, falls gesetzt) und dem alten `AUTH_SESSION_SECRET`. Führen Sie die Schritte oben dann **vor dem ersten nächtlichen Backup** aus, also vor 3:00 Uhr. Sonst wird die leere neue Installation zum neuesten Backup; wählen Sie in dem Fall das richtige anhand der Zeit.
+**Auf einem neuen Gerät:** Starten Sie den Stack mit denselben `BACKUP_*`-Variablen (auch `BACKUP_HOST`, falls gesetzt) und derselben `ATTRACCESS_BASE_DOMAIN`. Führen Sie die Schritte oben dann **vor dem ersten nächtlichen Backup** aus, also vor 3:00 Uhr. Sonst wird die leere neue Installation zum neuesten Backup; wählen Sie in dem Fall das richtige anhand der Zeit. Das Backup enthält das Hauptgeheimnis des alten Geräts: Starten Sie nach der Wiederherstellung **alle** Dienste neu, damit sie die zugehörigen Passwörter übernehmen. Siehe [Ein Gerät ersetzen](installation/balena-setup.md#ein-gerät-ersetzen).
 
 ## Matter
 
-Die Daten des [Matter-Plugins](plugins/matter/overview.md) liegen in der Datenbank, verschlüsselt mit `AUTH_SESSION_SECRET`. Das Backup enthält alles. Siehe [Matter: Backup und Wiederherstellung](plugins/matter/backup-restore.md).
+Die Daten des [Matter-Plugins](plugins/matter/overview.md) liegen in der Datenbank, verschlüsselt mit einem Schlüssel aus dem [Hauptgeheimnis](settings/security.md#hauptgeheimnis) im Speicher. Ein Backup von beidem enthält alles. Siehe [Matter: Backup und Wiederherstellung](plugins/matter/backup-restore.md).
+
+## Mehrere API-Instanzen
+
+Alle Instanzen einer Installation brauchen dasselbe Hauptgeheimnis. Lassen Sie sie den Speicherordner gemeinsam nutzen, oder wenigstens den Ordner aus `MAIN_SECRET_DIR`, und sichern Sie ihn einmal. Findet eine Instanz zu einer bestehenden Datenbank kein Hauptgeheimnis, hält sie mit einer Meldung an und erzeugt kein neues.
 
 ## Tipps
 

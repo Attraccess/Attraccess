@@ -1,3 +1,4 @@
+import { loadMainSecret } from '../../../main-secret/main-secret';
 import { SettingsService } from '../../../settings/settings.service';
 /**
  * SSO SAML integration e2e tests.
@@ -120,7 +121,6 @@ let userRepo: Repository<User>;
 
 beforeAll(async () => {
   // ── Database setup ─────────────────────────────────────────────────────────
-  process.env.AUTH_SESSION_SECRET = 'sso-saml-e2e-test-secret-must-be-long';
 
   dataSource = await createTestDataSource({ synchronize: true });
 
@@ -132,7 +132,7 @@ beforeAll(async () => {
 
   const mockConfigService = {
     get: (key: string): AppConfigType | undefined => {
-      if (key === 'app') return { AUTH_SESSION_SECRET: process.env.AUTH_SESSION_SECRET } as AppConfigType;
+      if (key === 'app') return { MAIN_SECRET: loadMainSecret() } as AppConfigType;
       return undefined;
     },
   } as unknown as ConfigService;

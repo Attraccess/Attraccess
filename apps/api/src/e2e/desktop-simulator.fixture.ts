@@ -1,3 +1,4 @@
+import { loadMainSecret } from '../main-secret/main-secret';
 import { ChildProcess, execFileSync, spawn } from 'child_process';
 import {
   appendFileSync,
@@ -106,7 +107,7 @@ export class DesktopFixture {
     private readonly approve?: (code: string) => Promise<boolean>,
   ) {
     if (!/^[a-z0-9-]+$/.test(scenario)) throw new Error('Invalid scenario name');
-    this.diagnostics.remember(process.env.AUTH_SESSION_SECRET);
+    this.diagnostics.remember(loadMainSecret());
     const artifacts = join(buildDirectory, 'real-api-artifacts');
     mkdirSync(artifacts, { recursive: true });
     this.screenshots = mkdtempSync(join(artifacts, `${scenario}-`));

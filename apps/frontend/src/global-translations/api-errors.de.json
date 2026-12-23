@@ -3,6 +3,10 @@
     "title": "Server Fehler",
     "description": "{{error}}"
   },
+  "LICENSE_KEY_INVALID": {
+    "title": "Lizenzschlüssel nicht gültig",
+    "description": "Prüfen Sie, ob der Schlüssel vollständig ist, nicht abgelaufen ist und für diese Anwendungs-URL ausgestellt wurde."
+  },
   "FLOW_EXECUTION_ERROR": {
     "title": "Fehler bei der Durchführung",
     "description": "{{error}}"
@@ -256,8 +260,8 @@
     "description": "Dieser Benutzer hat noch aktive Nutzungssitzungen. Beenden Sie diese, bevor das Konto gelöscht wird."
   },
   "This website is not approved to make changes": {
-    "title": "Website nicht freigegeben",
-    "description": "Änderungen von dieser Website werden abgelehnt. Öffnen Sie Attraccess über die übliche Adresse. Falls Sie das schon tun, bitten Sie eine Administratorin oder einen Administrator, die freigegebenen Websites in der Serverkonfiguration zu prüfen (siehe Sicherheitsdokumentation)."
+    "title": "Website nicht zugelassen",
+    "description": "Änderungen von dieser Website werden abgelehnt. Öffnen Sie Attraccess über die übliche Adresse. Falls Sie das schon tun, bitten Sie eine Administratorin oder einen Administrator, die zugelassenen Websites unter Einstellungen → Sicherheit zu prüfen."
   },
   "READER_OFFLINE": {
     "title": "Reader nicht verbunden",
@@ -454,5 +458,13 @@
   "OWN_SESSION_FORM_REQUIRED": {
     "title": "Formular erforderlich",
     "description": "Bei Ihrer eigenen Sitzung können Sie das Formular nicht überspringen. Bitte füllen Sie es aus, um die Sitzung zu beenden."
+  },
+  "FileUploadValidationError": {
+    "title": "Bild nicht angenommen",
+    "description": "Der Server hat das Bild nicht angenommen. Es ist möglicherweise größer als erlaubt oder kein lesbares JPEG-, PNG- oder WebP-Bild."
+  },
+  "File too large": {
+    "title": "Datei zu groß",
+    "description": "Die Datei ist größer, als dieser Server erlaubt. Wählen Sie eine kleinere."
   }
 }

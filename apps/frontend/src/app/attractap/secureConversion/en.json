@@ -28,7 +28,7 @@
     "noFlashing": "Afterwards the reader can no longer be flashed from the browser or over USB.",
     "signedOnly": "It only accepts updates signed by this installation.",
     "noMove": "Moving the reader to another installation is not supported.",
-    "backup": "Keep the signing key backup, the recovery key with their passphrases, the database and AUTH_SESSION_SECRET backed up. Without them the reader may never be updated again.",
+    "backup": "Keep the signing key backup, the recovery key with their passphrases, the database and the main secret (the file main-secret in the folder secrets of the storage volume, on balena in the volume main-secret) backed up. Without them the reader may never be updated again.",
     "continue": "Continue"
   },
   "start": {

@@ -1,4 +1,4 @@
-// Resolves the client address of a request using the same TRUST_PROXY policy as the HTTP server
+// Resolves the client address of a request using the same trusted-proxy setting as the HTTP server
 import { isIP } from 'net';
 import { IncomingMessage } from 'http';
 import { createCidrMatcher, normalizeAddress as normalize } from '../cidr-matcher';
@@ -22,15 +22,15 @@ export function compileTrust(setting: TrustProxySetting): TrustFn {
   const entries: string[] = [];
   for (const token of setting.split(',')) {
     const entry = token.trim();
-    // Preset names are case-sensitive in Express (proxy-addr); match it exactly.
-    entries.push(...(Object.hasOwn(PRESETS, entry) ? PRESETS[entry] : [entry]));
+    const preset = entry.toLowerCase();
+    entries.push(...(Object.hasOwn(PRESETS, preset) ? PRESETS[preset] : [entry]));
   }
   return createCidrMatcher(entries);
 }
 
 let compiled: { raw: string | null | undefined; trust: TrustFn } | undefined;
 
-/** Same rule as the HTTP server (main.bootstrap): an invalid TRUST_PROXY trusts no proxy. Compiled once per value. */
+/** Same rule as the HTTP server (main.bootstrap): an invalid setting trusts no proxy. Compiled once per value. */
 function trustFor(raw: string | null | undefined): TrustFn {
   if (compiled?.raw === raw) return compiled.trust;
   let trust = trustNothing;
@@ -45,9 +45,13 @@ function trustFor(raw: string | null | undefined): TrustFn {
   return trust;
 }
 
+/** Express' `trust proxy` function for the setting in use now. */
+export const trustsProxy = (raw: string, address: string, hop: number): boolean =>
+  trustFor(raw)(normalize(address), hop);
+
 /**
  * Walks X-Forwarded-For from the right while the hop is a trusted proxy, like Express' `req.ip`.
- * Without TRUST_PROXY the socket address is used and the header is ignored. Never throws: anything
+ * Without trusted proxies the socket address is used and the header is ignored. Never throws: anything
  * unexpected falls back to the socket address.
  */
 export function resolveClientAddress(request: IncomingMessage | undefined, trustProxyRaw?: string | null): string {

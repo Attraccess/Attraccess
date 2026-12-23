@@ -4,6 +4,8 @@ import {
   safeAuditOrigin,
   safeRequestedSpec,
 } from './policies/administration';
+import { SERVER_SETTINGS_DEFAULTS } from '../settings/server-settings';
+import { systemSettingChanges } from '../settings/settings-administration.service';
 
 const event: AdministrationAuditEvent = {
   action: 'mqtt_server.created',
@@ -303,5 +305,38 @@ describe('administration audit policy', () => {
     expect(
       projectAdministrationAuditEvent({ ...deleted, details: { ...deleted.details, tableNames: 'plugin_matter_x' } }),
     ).toBeNull();
+  });
+
+  it('keeps the record of long lists of origins and proxies as what was added and removed', () => {
+    const origins = Array.from({ length: 30 }, (_, i) => `https://kiosk_${i}.example`);
+    const server = { ...SERVER_SETTINGS_DEFAULTS, trustedOrigins: origins, trustProxy: '10.0.0.0/8' };
+    const settings = (change: object) => ({ app: {}, smtp: {}, server: { ...server, ...change } }) as never;
+    const audited = (change: object) =>
+      systemSettingChanges(settings({}), settings(change)).map(([settingKey, before, after]) => {
+        const details = { settingKey, before, after };
+        const kept = { ...event, action: 'settings.updated', subjectType: 'setting', details };
+        expect(projectAdministrationAuditEvent(kept as never)?.details).toEqual(details);
+        return details;
+      });
+
+    expect(audited({})).toEqual([]);
+    expect(audited({ trustedOrigins: [...origins.slice(1), 'https://new.example'] })).toEqual([
+      {
+        settingKey: 'server.trustedOrigins',
+        before: 'removed: https://kiosk_0.example',
+        after: 'added: https://new.example',
+      },
+    ]);
+    // The path is not recorded, that it changed is.
+    const address = { settingKey: 'server.frontendUrl', before: '', after: 'https://app.example' };
+    expect(audited({ frontendUrl: 'https://app.example/x' })).toEqual([address]);
+    const paths = ['x', 'y'].map((path) => settings({ frontendUrl: `https://app.example/${path}` }));
+    expect(systemSettingChanges(paths[0], paths[1])).toEqual([
+      ['server.frontendUrl', 'https://app.example', 'https://app.example'],
+    ]);
+    const proxies = Array.from({ length: 40 }, (_, i) => `192.168.${i}.0/24`).join(', ');
+    const [{ before, after }] = audited({ trustProxy: proxies });
+    expect(before).toBe('removed: 10.0.0.0/8');
+    expect(after).toMatch(/^added: 192\.168\.0\.0\/24, .*…$/);
   });
 });

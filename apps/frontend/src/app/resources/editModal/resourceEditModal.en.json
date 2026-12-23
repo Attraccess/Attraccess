@@ -191,7 +191,8 @@
     "error": {
       "toast": {
         "title": "Error Updating Resource",
-        "description": "Could not update the resource. Please try again."
+        "description": "Could not update the resource. Please try again.",
+        "imageRefused": "The server did not accept the image. It may be larger than allowed, or not a readable image."
       }
     }
   },

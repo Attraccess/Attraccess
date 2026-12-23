@@ -10,20 +10,20 @@ You see only the sections you may open. Most need the permission **Manage System
 
 ## Which section holds what
 
-| Section                  | What you do there                                                                                                     |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------- |
-| **General**              | Addresses, language, [license keys](#license-keys), [who sees machines](#machine-list-visibility) and their use       |
-| **Email**                | Connect a [mail server](setup/smtp-email.md) and edit the [email templates](setup/email-templates.md)                 |
-| **Messaging**            | [Message limits](#messaging-limits-and-push-keys) and the keys for push notifications                                 |
-| **About**                | Version, available update and key figures of this instance                                                            |
-| **Security**             | Two-factor requirement, registration, password rules, [network restriction](settings/security.md#network-restriction) |
-| **Reader security**      | [Security of the card readers](attractap/reader-security.md)                                                          |
-| **Roles**                | [Roles and their permissions](user-management/permissions.md)                                                         |
-| **Single sign-on**       | [Sign-in with an account from elsewhere](user-management/sso-overview.md) (needs **Manage SSO**)                      |
-| **Monitoring**           | Key and switches for [technical monitoring](monitoring/setup.md)                                                      |
-| **RFID card enrollment** | How [cards are set up](attractap/rfid-cards.md)                                                                       |
-| **Audit log**            | [Who changed what, and when](settings/audit-log.md)                                                                   |
-| **Plugins**              | [Install and update plugins](plugins/installing-plugins.md) (needs **Manage Plugins**)                                |
+| Section                  | What you do there                                                                                                                                                            |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **General**              | Addresses, language, [upload size](#address-uploads-and-image-cache), [license keys](#license-keys), [who sees machines](#machine-list-visibility) and their use             |
+| **Email**                | Connect a [mail server](setup/smtp-email.md) and edit the [email templates](setup/email-templates.md)                                                                        |
+| **Messaging**            | [Message limits](#messaging-limits-and-push-keys) and the keys for push notifications                                                                                        |
+| **About**                | Version, available update and key figures of this instance                                                                                                                   |
+| **Security**             | Two-factor requirement, registration, password rules, [connections](settings/security.md#approved-websites), [network restriction](settings/security.md#network-restriction) |
+| **Reader security**      | [Security of the card readers](attractap/reader-security.md)                                                                                                                 |
+| **Roles**                | [Roles and their permissions](user-management/permissions.md)                                                                                                                |
+| **Single sign-on**       | [Sign-in with an account from elsewhere](user-management/sso-overview.md) (needs **Manage SSO**)                                                                             |
+| **Monitoring**           | Key and switches for [technical monitoring](monitoring/setup.md)                                                                                                             |
+| **RFID card enrollment** | How [cards are set up](attractap/rfid-cards.md)                                                                                                                              |
+| **Audit log**            | [Who changed what, and when](settings/audit-log.md)                                                                                                                          |
+| **Plugins**              | [Install and update plugins](plugins/installing-plugins.md) (needs **Manage Plugins**)                                                                                       |
 
 Plugins can add sections of their own with the name of the plugin, for example **Matter**, **Shelly** or **WAGO**. There you find what concerns the whole plugin. Its devices are on the [device pages](devices/overview.md#the-device-page).
 
@@ -41,6 +41,19 @@ Open **Settings → General**.
 | **Application URL**         | The address people open Attraccess at. Links in emails are built from it.                                                                               |
 | **Public Internet URL**     | Only needed if payment services such as SumUp reach Attraccess at a different address.                                                                  |
 | **Default system language** | German or English for everyone without a language of their own. The language a person chose, or that of their browser, comes first. Readers use it too. |
+
+> [!WARNING]
+> **Changing the Application URL has consequences.** Passkeys have to be registered again, SSO providers need the new callback addresses, and licenses are bound to the address. Set up the new address first, then change it here.
+
+### Address, uploads and image cache
+
+| Setting                       | At the start | What it is for                                                                                                                                                                                                                    |
+| ----------------------------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Separate frontend address** | empty        | Only if the web pages run at another address than the Application URL. It is an [approved website](settings/security.md#approved-websites), and signing out with single sign-on and the consent page of AI assistants lead there. |
+| **Maximum upload size (MB)**  | 10           | The largest image people can upload, at most 100 MB                                                                                                                                                                               |
+| **Image cache (days)**        | 7            | How long browsers may keep uploaded images, up to 365 days                                                                                                                                                                        |
+
+Only what Attraccess needs before it can open its database, and a few technical options, are [environment variables](installation/environment-variables.md).
 
 ## License Keys
 

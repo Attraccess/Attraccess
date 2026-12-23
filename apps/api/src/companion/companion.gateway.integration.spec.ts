@@ -1,6 +1,6 @@
 // The companion endpoint through the real gateway, adapter and sockets. Only the device store is a fake.
 import { INestApplication } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { SERVER_SETTINGS_DEFAULTS, useServerSettings } from '../settings/server-settings';
 import { Test } from '@nestjs/testing';
 import * as bcrypt from 'bcrypt';
 import { AddressInfo } from 'net';
@@ -80,6 +80,8 @@ describe('companion connections through the real gateway', () => {
 
   beforeEach(async () => {
     clients = [];
+    // Every test client gets its address from X-Forwarded-For.
+    useServerSettings({ ...SERVER_SETTINGS_DEFAULTS, trustProxy: '1' });
     store = new FakeCompanionDeviceStore();
     const module = await Test.createTestingModule({
       providers: [
@@ -89,11 +91,6 @@ describe('companion connections through the real gateway', () => {
         CompanionService,
         CompanionConnectionLimits,
         { provide: COMPANION_DEVICE_STORE, useValue: store },
-        // Every test client gets its address from X-Forwarded-For.
-        {
-          provide: ConfigService,
-          useValue: { get: (key: string) => (key === 'app' ? { TRUST_PROXY: '1' } : undefined) },
-        },
       ],
     }).compile();
     app = module.createNestApplication({ logger: false });

@@ -351,9 +351,10 @@ export class LicenseService {
     return usesDevelopmentLicense(await this.getLicenseKeyStates());
   }
 
-  /** What `licenseKeys` would grant if they were stored. */
-  public async resolveKeys(licenseKeys: string[]): Promise<ResolvedLicenseKey[]> {
-    return resolveLicenseKeys(licenseKeys, () => this.settingsService.getUrl(), this.publicKeys(), this.logger);
+  /** What `licenseKeys` would grant if they were stored, together with `url` when it is about to change. */
+  public async resolveKeys(licenseKeys: string[], url: string | null = null): Promise<ResolvedLicenseKey[]> {
+    const getUrl = async () => url ?? (await this.settingsService.getUrl());
+    return resolveLicenseKeys(licenseKeys, getUrl, this.publicKeys(), this.logger);
   }
 
   /** {@link resolveKeys} for the stored keys, reused while nothing it depends on changed (see {@link memo}). */

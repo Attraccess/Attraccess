@@ -15,8 +15,9 @@ on:
       - 'apps/matter-sidecar/**'
       - 'apps/plugins/wago/cc100-runtime/Dockerfile'
       - 'docker/backup/**'
+      - 'docker/setup/**'
+      - 'apps/api/scripts/lib/main-secret.mjs'
       - 'tools/config-ui/**'
-      - 'tools/hetzner-dns-updater/**'
       - 'scripts/ci/trivy-scan.sh'
       - '.github/workflows/image-scan.yml'
   schedule:
@@ -56,9 +57,9 @@ jobs:
           - name: config-ui
             file: tools/config-ui/Dockerfile
             context: tools/config-ui
-          - name: hetzner-dns-updater
-            file: tools/hetzner-dns-updater/Dockerfile
-            context: tools/hetzner-dns-updater
+          - name: setup
+            file: docker/setup/Dockerfile
+            context: .
     steps:
       - uses: actions/checkout@v7
         with:

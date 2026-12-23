@@ -37,6 +37,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { PageHeader, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useToastMessage } from '../../../components/toastProvider';
+import { isFileRefused } from '../../../utils/apiError';
 import editorEn from '../editModal/resourceEditModal.en.json';
 import editorDe from '../editModal/resourceEditModal.de.json';
 import en from './en.json';
@@ -120,7 +121,9 @@ function ResourceSettingsEditor({ resourceId }: { resourceId: number }) {
     onError: (updateError) =>
       toast.error({
         title: t('update.error.toast.title'),
-        description: `${t('update.error.toast.description')} ${(updateError as Error).message}`,
+        description: isFileRefused(updateError)
+          ? t('update.error.toast.imageRefused')
+          : `${t('update.error.toast.description')} ${(updateError as Error).message}`,
       }),
   });
 

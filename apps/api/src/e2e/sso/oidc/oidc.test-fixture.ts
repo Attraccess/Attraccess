@@ -75,7 +75,6 @@ export function registerSsoOidcIntegrationE2eWithTestcontainersFixture() {
     oidcBaseUrl = `http://${container.getHost()}:${containerPort}/${ISSUER_ID}`;
 
     // ── 2. Set up the PostgreSQL database ───────────────────────────────────────
-    process.env.AUTH_SESSION_SECRET = 'sso-oidc-e2e-test-secret-must-be-long-enough';
 
     dataSource = await createTestDataSource({ synchronize: true });
 

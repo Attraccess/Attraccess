@@ -74,7 +74,7 @@ export function adminRecoveryFixture() {
     userWasReset: jest.fn().mockResolvedValue(undefined),
   };
   const tokenHash = new TokenHashService({
-    get: () => ({ AUTH_SESSION_SECRET: 'secret' }),
+    get: () => ({ MAIN_SECRET: 'secret' }),
   } as unknown as ConfigService);
   let service!: AdminRecoveryService;
 

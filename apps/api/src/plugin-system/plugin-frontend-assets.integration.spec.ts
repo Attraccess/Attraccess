@@ -16,6 +16,7 @@ import { AUDIT_RECORDER } from '../audit/recorder/audit-event';
 import { PluginService } from './plugin.service';
 import { PluginModule } from './plugin.module';
 import { MqttClientService } from '../mqtt/mqtt-client.service';
+import { ServerSettingsService } from '../settings/server-settings.service';
 import { MqttServerService } from '../mqtt/servers/mqtt-server.service';
 import { createTestDataSource, closeTestDataSource } from '../test-utils/test-database';
 
@@ -116,6 +117,8 @@ describe('plugin frontend module-federation route', () => {
     const moduleRef = await Test.createTestingModule({
       imports: [EventEmitterModule.forRoot(), HostModule, PluginModule.forRoot()],
     })
+      .overrideProvider(ServerSettingsService)
+      .useValue({})
       .overrideProvider(MqttClientService)
       .useValue({ subscribe: jest.fn(), unsubscribe: jest.fn(), publish: jest.fn() })
       .overrideProvider(MqttServerService)

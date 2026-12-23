@@ -29,23 +29,16 @@ mkdir attraccess && cd attraccess
 Legen Sie in diesem Ordner eine Datei `.env` an:
 
 ```bash
-AUTH_SESSION_SECRET=ihr-zufälliger-sicherer-Schlüssel
 POSTGRES_PASSWORD=ihr-Datenbankpasswort
-ATTRACCESS_URL=https://attraccess.ihre-domain.de
 TZ=Europe/Berlin
 ```
 
-| Wert                  | Was Sie eintragen                                                                                             |
-| --------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `AUTH_SESSION_SECRET` | Einen langen zufälligen Schlüssel. Erzeugen Sie ihn mit `openssl rand -base64 32`.                            |
-| `POSTGRES_PASSWORD`   | Ein neues Passwort für die Datenbank, nur Buchstaben und Ziffern. Erzeugen Sie es mit `openssl rand -hex 24`. |
-| `ATTRACCESS_URL`      | Die Adresse, die später in den Browser eingegeben wird                                                        |
-| `TZ`                  | Ihre Zeitzone, für E-Mails, Reservierungen und die Uhren der Reader                                           |
+| Wert                | Was Sie eintragen                                                                                             |
+| ------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `POSTGRES_PASSWORD` | Ein neues Passwort für die Datenbank, nur Buchstaben und Ziffern. Erzeugen Sie es mit `openssl rand -hex 24`. |
+| `TZ`                | Ihre Zeitzone, für E-Mails, Reservierungen und die Uhren der Reader                                           |
 
-> [!WARNING]
-> Bewahren Sie diese Datei sicher auf und ändern Sie `AUTH_SESSION_SECRET` später nicht. Gespeicherte Passwörter und Kartenschlüssel lassen sich nur damit lesen.
-
-Es gibt weitere Einstellungen, die Sie jetzt aber nicht brauchen: [alle Umgebungsvariablen](installation/environment-variables.md).
+Sein [Hauptgeheimnis](settings/security.md#hauptgeheimnis) erzeugt Attraccess selbst, und die Adresse und alles andere geben Sie im Browser ein. Es gibt weitere Variablen, die Sie jetzt aber nicht brauchen: [alle Umgebungsvariablen](installation/environment-variables.md).
 
 ## 3. Docker-Compose-Datei erstellen
 
@@ -124,19 +117,17 @@ Der erste Start dauert ein bis zwei Minuten. Mit `docker compose logs -f attracc
 
 Öffnen Sie `http://ihr-server:3000` im Browser und folgen Sie dem [Einrichtungsassistenten](setup/first-time-setup.md).
 
+Richten Sie danach ein [Backup](installation/backup-restore.md) der Datenbank **und** des Volumes `attraccess-storage` ein. Das Volume enthält das [Hauptgeheimnis](settings/security.md#hauptgeheimnis). Ohne es lassen sich gespeicherte Passwörter und Kartenschlüssel nicht lesen.
+
 ## Mit Reverse Proxy (empfohlen)
 
 Ein Reverse Proxy gibt Attraccess eine Adresse mit HTTPS. SSO, Passkeys und die App auf dem Handy brauchen das. Diese Datei enthält zusätzlich den Nginx Proxy Manager, den Sie per Mausklick einrichten.
 
-1. Ergänzen Sie in `.env` diese Zeile, damit Attraccess die [echten Adressen der Besucher](settings/security.md#reverse-proxies-und-die-echte-client-ip) sieht:
-
-   ```bash
-   TRUST_PROXY=1
-   ```
-
-2. Ersetzen Sie den Inhalt der `docker-compose.yml` durch die Datei unten.
-3. Führen Sie `docker compose up -d` aus.
-4. Legen Sie den Proxy-Host mit Zertifikat an, wie unter [SSL einrichten](installation/ssl-setup.md#nginx-proxy-manager) gezeigt.
+1. Ersetzen Sie den Inhalt der `docker-compose.yml` durch die Datei unten.
+2. Führen Sie `docker compose up -d` aus.
+3. Legen Sie den Proxy-Host mit Zertifikat an, wie unter [SSL einrichten](installation/ssl-setup.md#nginx-proxy-manager) gezeigt.
+4. Öffnen Sie Attraccess unter dieser Adresse und folgen Sie dem [Einrichtungsassistenten](setup/first-time-setup.md).
+5. Stellen Sie unter **Einstellungen → Sicherheit** die **Vertrauenswürdigen Proxys** auf `1`, damit Attraccess die [echten Adressen der Besucher](settings/security.md#reverse-proxies-und-die-echte-client-ip) sieht.
 
 ```yaml
 services:
@@ -239,7 +230,7 @@ flowchart LR
 ```
 
 > [!WARNING]
-> fail2ban funktioniert nur auf **Linux**-Servern. Hinter einem Reverse Proxy setzen Sie zuerst `TRUST_PROXY`. Sonst sperrt fail2ban den Proxy und damit alle.
+> fail2ban funktioniert nur auf **Linux**-Servern. Hinter einem Reverse Proxy stellen Sie zuerst die [vertrauenswürdigen Proxys](settings/security.md#reverse-proxies-und-die-echte-client-ip) ein. Sonst sperrt fail2ban den Proxy und damit alle.
 
 1. Laden Sie die Regeln in den Ordner Ihrer `docker-compose.yml`:
 

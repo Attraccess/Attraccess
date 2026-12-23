@@ -3,6 +3,10 @@
     "title": "Server Error",
     "description": "{{error}}"
   },
+  "LICENSE_KEY_INVALID": {
+    "title": "License key not valid",
+    "description": "Check that the key is complete, has not expired and was issued for this application URL."
+  },
   "FLOW_EXECUTION_ERROR": {
     "title": "Error during execution",
     "description": "{{error}}"
@@ -257,7 +261,7 @@
   },
   "This website is not approved to make changes": {
     "title": "Website not approved",
-    "description": "Changes from this website are refused. Open Attraccess at its usual address. If you already are, ask an administrator to check the approved websites in the server configuration (see the security documentation)."
+    "description": "Changes from this website are refused. Open Attraccess at its usual address. If you already are, ask an administrator to check the approved websites under Settings → Security."
   },
   "READER_OFFLINE": {
     "title": "Reader not connected",
@@ -454,5 +458,13 @@
   "OWN_SESSION_FORM_REQUIRED": {
     "title": "Form required",
     "description": "You cannot skip the form for your own session. Please fill it out to end the session."
+  },
+  "FileUploadValidationError": {
+    "title": "Image not accepted",
+    "description": "The server did not accept the image. It may be larger than allowed, or not a readable JPEG, PNG or WebP image."
+  },
+  "File too large": {
+    "title": "File too large",
+    "description": "The file is larger than this server allows. Choose a smaller one."
   }
 }

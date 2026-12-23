@@ -2,10 +2,10 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import * as crypto from 'crypto';
 import { CookieOptions, Request, Response } from 'express';
-import { AppConfigType } from '../../../../config/app.config';
 import { SAML_LOGIN_LIFETIME_MS, SamlLoginState } from './saml.types';
 import { SignedCookieValue } from '../signed-cookie-value';
 import type { SsoIdentityCheckBinding } from '../../identity-check/sso-identity-check-request';
+import { cookieSigningSecret, mainSecretOf } from '../../../../main-secret/main-secret';
 
 /**
  * The cookie that binds a SAML sign-in to the browser that started it.
@@ -15,7 +15,7 @@ import type { SsoIdentityCheckBinding } from '../../identity-check/sso-identity-
  * on the same registrable domain cannot plant its own sign-in. One pending sign-in per browser: starting another
  * overwrites it. It is single use: the callback clears it whatever the outcome.
  *
- * Value: a {@link SignedCookieValue} keyed with AUTH_SESSION_SECRET, like the OIDC state cookie.
+ * Value: a {@link SignedCookieValue} keyed from the main secret, like the OIDC state cookie.
  */
 @Injectable()
 export class SamlLoginCookie {
@@ -25,11 +25,7 @@ export class SamlLoginCookie {
   private readonly cookieValue: SignedCookieValue;
 
   constructor(configService: ConfigService) {
-    const secret = configService.get<AppConfigType>('app')?.AUTH_SESSION_SECRET ?? '';
-    this.cookieValue = new SignedCookieValue(secret);
-    if (!secret) {
-      this.logger.error('AUTH_SESSION_SECRET is not configured — SAML sign-in cookies use an empty signing key.');
-    }
+    this.cookieValue = new SignedCookieValue(cookieSigningSecret(mainSecretOf(configService)));
   }
 
   /** Starts a sign-in: a fresh AuthnRequest ID and RelayState handle, remembered in this browser's cookie. */

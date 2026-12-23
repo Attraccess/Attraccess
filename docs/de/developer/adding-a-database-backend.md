@@ -36,7 +36,7 @@ flowchart TD
    sind nur für PostgreSQL. Die veröffentlichten SQLite-Migrationen (`apps/api/src/database/migrations`) sind
    eingefroren: Ihr SQL und ihre Namen ändern sich nie.
 5. **Seeds und Werkzeuge anbinden**: einen Provider in `apps/api/scripts/lib/database-provider.mjs` ergänzen (Dev-Seed,
-   `reencrypt-card-keys`), `scripts/dev/check-database-type.sh` und die Migrations-Nx-Targets weiter nach `DATABASE_TYPE`
+   `main-secret`), `scripts/dev/check-database-type.sh` und die Migrations-Nx-Targets weiter nach `DATABASE_TYPE`
    wählen lassen und `apps/api/src/test-utils/test-database.ts` die neue Engine öffnen lassen.
 6. **Persistenz-Ports liefern.** Jeder Bereich hat bereits einen anwendungseigenen Port. Implementieren Sie ihn für die
    neue Engine, wo der gemeinsame Adapter nicht passt. Adapter teilen TypeORM-Code bei gleichem

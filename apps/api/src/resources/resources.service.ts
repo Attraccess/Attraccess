@@ -354,20 +354,15 @@ export class ResourcesService {
       throw new BadRequestException('Image and deleteImage cannot be used together');
     }
 
-    if (image) {
-      // Delete old image if it exists
-      if (resource.imageFilename) {
-        await this.resourceImageService.deleteImage(id, resource.imageFilename);
-      }
-      resource.imageFilename = await this.resourceImageService.saveImage(id, image);
-    }
-
-    if (dto.deleteImage && resource.imageFilename) {
-      await this.resourceImageService.deleteImage(id, resource.imageFilename);
-      resource.imageFilename = null;
-    }
+    const previousImage = resource.imageFilename;
+    if (image) resource.imageFilename = await this.resourceImageService.saveImage(id, image);
+    else if (dto.deleteImage) resource.imageFilename = null;
 
     const updatedResource = await this.store.save(resource);
+    // Last: a refused upload or a failed save must leave the current image in place.
+    if (previousImage && previousImage !== updatedResource.imageFilename) {
+      await this.resourceImageService.deleteImage(id, previousImage);
+    }
     this.eventEmitter.emit(ResourceChangedEvent.EVENT_NAME, new ResourceChangedEvent(updatedResource.id));
     const previousLimit = sessionLimitOf(before);
     const newLimit = sessionLimitOf(updatedResource);

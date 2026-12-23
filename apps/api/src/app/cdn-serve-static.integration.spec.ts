@@ -11,6 +11,7 @@ import { AddressInfo } from 'net';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { CDN_CONTENT_SECURITY_POLICY, cdnServeStaticOptions } from './cdn-serve-static';
+import { SERVER_SETTINGS_DEFAULTS, useServerSettings } from '../settings/server-settings';
 import { rejectEmptyAuthorityTargets } from './empty-authority-target';
 
 const SECRET = 'SECRET-2d81c6a0-outside-the-cdn-root';
@@ -117,6 +118,16 @@ describe('/cdn serve-static', () => {
       expect(res.headers['content-disposition']).toBeUndefined();
       expect(res.headers['x-content-type-options']).toBe('nosniff');
       expect(res.headers['content-security-policy']).toBe(CDN_CONTENT_SECURITY_POLICY);
+    });
+
+    it('lets browsers keep pictures as long as Settings says now', async () => {
+      useServerSettings({ ...SERVER_SETTINGS_DEFAULTS, imageCacheMaxAgeDays: 0.5 });
+      try {
+        const res = await rawGetWithHeaders('/cdn/resources/1/logo.png');
+        expect(res.headers['cache-control']).toBe('public, max-age=43200');
+      } finally {
+        useServerSettings(SERVER_SETTINGS_DEFAULTS);
+      }
     });
 
     it('sets a policy that sandboxes the document and allows no script', () => {

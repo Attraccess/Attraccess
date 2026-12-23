@@ -1,11 +1,13 @@
 {
   "label": "Datei hochladen",
   "dragAndDrop": "Ziehen Sie ein Bild hierher oder klicken Sie, um es auszuwählen",
-  "acceptedFormats": "Akzeptierte Formate: JPEG, PNG, WebP (max. {{maxSize}}MB)",
+  "acceptedFormats": "Akzeptierte Formate: JPEG, PNG, WebP",
   "preview": "{{fileName}} ({{fileSize}}MB)",
   "invalidFileType": "Ungültiger Dateityp",
   "invalidFileTypeDescription": "Bitte laden Sie ein gültiges Bild hoch ({{allowedTypes}})",
   "fileTooLarge": "Datei zu groß",
   "fileTooLargeDescription": "Die Dateigröße muss kleiner als {{maxSize}}MB sein",
-  "removeImage": "Bild entfernen"
+  "removeImage": "Bild entfernen",
+  "unreadable": "Bild kann nicht gelesen werden",
+  "unreadableDescription": "Wählen Sie eine andere Datei. Es wurde nichts geändert."
 }

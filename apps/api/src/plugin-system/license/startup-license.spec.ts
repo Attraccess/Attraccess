@@ -31,7 +31,7 @@ function memorySettings(failReads = false): StandaloneSettingsRows & { close: je
 }
 
 describe('evaluateStartupLicense', () => {
-  const appConfig = { AUTH_SESSION_SECRET: 'secret', LICENSO_PUBLIC_KEY: 'public' } as AppConfigType;
+  const appConfig = { MAIN_SECRET: 'secret', LICENSO_PUBLIC_KEY: 'public' } as AppConfigType;
   const logger = new Logger('test');
   let pluginsSpy: jest.SpyInstance;
   let settings: ReturnType<typeof memorySettings>;
@@ -74,7 +74,6 @@ describe('evaluateStartupLicense', () => {
 
     it('reports no license and never reads LICENSE_KEY from the environment', async () => {
       process.env.LICENSE_KEY = 'licenso-key';
-      process.env.ATTRACCESS_URL = 'https://attraccess.example';
       (verifyLicense as jest.Mock).mockResolvedValue({
         valid: true,
         payload: { cfg: { modules: { wago: true }, usageLimits: {} } },
