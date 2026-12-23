@@ -12,6 +12,7 @@ import {
 import { Button, ConfirmableButton, LabeledSwitch, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { useToastMessage } from '../../../components/toastProvider';
 import { useQueryClient } from '@tanstack/react-query';
+import { NO_RETRAINING_RULE, RetrainingRule, RetrainingRuleFields } from '../RetrainingRuleFields';
 import en from './translations/en.json';
 import de from './translations/de.json';
 import { useNavigate } from 'react-router-dom';
@@ -31,6 +32,7 @@ export function GroupDetailsForm(
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [isHidden, setIsHidden] = useState(false);
+  const [retrainingRule, setRetrainingRule] = useState<RetrainingRule>(NO_RETRAINING_RULE);
   const navigate = useNavigate();
 
   const { data: group, isLoading, error } = useResourceGroupsGetOne({ path: { id: groupId } });
@@ -59,6 +61,11 @@ export function GroupDetailsForm(
       setName(group.name);
       setDescription(group.description || '');
       setIsHidden(group.isHidden ?? false);
+      setRetrainingRule({
+        retrainingMaxAgeDays: group.retrainingMaxAgeDays ?? null,
+        retrainingMaxInactivityDays: group.retrainingMaxInactivityDays ?? null,
+        retrainingBlocksAccess: group.retrainingBlocksAccess ?? false,
+      });
     }
   }, [group]);
 
@@ -68,7 +75,7 @@ export function GroupDetailsForm(
 
     await updateGroup({
       path: { id: groupId },
-      body: { name: name.trim(), description: description.trim() || undefined, isHidden },
+      body: { name: name.trim(), description: description.trim() || undefined, isHidden, ...retrainingRule },
     });
   };
 
@@ -134,6 +141,11 @@ export function GroupDetailsForm(
             onChange={(e) => setDescription(e.target.value)}
             data-cy="group-details-form-description-input"
           />
+        </section>
+
+        <section className="w-full flex flex-col gap-4">
+          <h3 className="text-sm uppercase tracking-wide font-semibold text-default-700">{t('sections.retraining')}</h3>
+          <RetrainingRuleFields value={retrainingRule} onChange={setRetrainingRule} />
         </section>
 
         <section className="w-full flex flex-col gap-2">
