@@ -20,7 +20,7 @@ async function runCompilerFixture({ stdout = sample, stderr = '', status = 1 } =
   try {
     const script = join(directory, 'typecheck.mjs');
     await copyFile(new URL('./typecheck-frontend-tests.mjs', import.meta.url), script);
-    const compilerDirectory = join(directory, 'node_modules/typescript/bin');
+    const compilerDirectory = join(directory, 'node_modules/@typescript/native/bin');
     await mkdir(compilerDirectory, { recursive: true });
     await writeFile(
       join(compilerDirectory, '../package.json'),

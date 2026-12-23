@@ -146,8 +146,11 @@ describe('attributePluginLifecycleHooks', () => {
       }
     }
     Injectable()(Twice);
+    // Nest calls a hook once per module, so the instance is provided by two modules of the plugin.
+    const inner = moduleOf({ providers: [Twice], exports: [Twice] }, 'InnerModule');
     const plugin = moduleOf({
-      providers: [Twice, { provide: 'twice-again', useFactory: (twice: Twice) => twice, inject: [Twice] }],
+      imports: [inner],
+      providers: [{ provide: 'twice-again', useFactory: (twice: Twice) => twice, inject: [Twice] }],
     });
 
     expect(await failureOf(await boot({ broken: plugin }))).toMatchObject({ pluginDirectory: 'broken' });

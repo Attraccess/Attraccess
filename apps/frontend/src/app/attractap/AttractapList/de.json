@@ -8,7 +8,7 @@
     }
   },
   "error": {
-    "fetchReaders": "Attractap konnten nicht abgerufen werden",
+    "fetchReaders": "Die Attractaps konnten nicht geladen werden",
     "deleteReader": "Attractap konnte nicht gelöscht werden"
   },
   "table": {
@@ -41,5 +41,6 @@
   "connected": "Verbunden",
   "disconnected": "Nicht verbunden",
   "pairFirst": "Koppeln Sie den neuen Reader in der Liste „Nicht gekoppelt“, bevor Sie ihn einrichten.",
-  "bleBridge": "Bluetooth-Bridge"
+  "bleBridge": "Bluetooth-Bridge",
+  "refreshError": "Die Attractaps konnten nicht neu geladen werden. Die Liste ist möglicherweise nicht aktuell."
 }

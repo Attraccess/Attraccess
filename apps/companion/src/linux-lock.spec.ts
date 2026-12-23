@@ -1,5 +1,5 @@
 // jest.mock is hoisted before imports — keep it here.
-/* eslint-disable import/first */
+/* eslint-disable import-x/first */
 jest.mock('child_process', () => ({ execFile: jest.fn(), spawn: jest.fn() }));
 
 jest.mock('fs/promises', () => ({
@@ -11,7 +11,7 @@ jest.mock('fs/promises', () => ({
 import { execFile, spawn } from 'child_process';
 import * as fsp from 'fs/promises';
 import { tryLockSession, installDesktopAutostart, isAutostartInstalled, tryVtLock, releaseVtLock } from './linux-lock';
-/* eslint-enable import/first */
+/* eslint-enable import-x/first */
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const mockExecFile = execFile as unknown as jest.Mock<any>;

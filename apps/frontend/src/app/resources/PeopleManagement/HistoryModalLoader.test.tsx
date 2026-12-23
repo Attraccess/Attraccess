@@ -1,26 +1,34 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { HistoryModalLoader } from './HistoryModalLoader';
-const state = vi.hoisted(() => ({ resource: vi.fn(), group: vi.fn() }));
+import { failedQuery, retryingQuery } from '../../../test-utils/failedQuery';
+const state = vi.hoisted(() => ({
+  resource: vi.fn(),
+  group: vi.fn(),
+  resourceFailure: undefined as object | undefined,
+  groupFailure: undefined as object | undefined,
+}));
 vi.mock('@attraccess/react-query-client', () => ({
   useResourceIntroductionsGetHistory: (...args: unknown[]) => {
     state.resource(...args);
-    return { data: ['resource event'], isLoading: false };
+    return state.resourceFailure ?? { data: ['resource event'], isLoading: false };
   },
   useResourceGroupIntroductionsGetHistory: (...args: unknown[]) => {
     state.group(...args);
-    return { data: undefined, isLoading: true };
+    return state.groupFailure ?? { data: undefined, isLoading: true };
   },
 }));
 vi.mock('../../../components/IntroductionsManagement/history', () => ({
   IntroductionHistoryModal: ({
     history,
     isLoading,
+    error,
     isOpen,
     onClose,
   }: {
     history: unknown[];
     isLoading: boolean;
+    error: { onRetry?: () => void } | null;
     isOpen: boolean;
     onClose: () => void;
   }) =>
@@ -28,12 +36,15 @@ vi.mock('../../../components/IntroductionsManagement/history', () => ({
       <div>
         <output>{JSON.stringify({ history, isLoading })}</output>
         <button onClick={onClose}>Close history</button>
+        {error && <button onClick={error.onRetry}>Retry history</button>}
       </div>
     ) : null,
 }));
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
+  state.resourceFailure = undefined;
+  state.groupFailure = undefined;
 });
 it('only enables the active resource history and forwards close', () => {
   const close = vi.fn();
@@ -58,4 +69,27 @@ it.each([
   expect(state.resource).toHaveBeenCalledWith({ path: { resourceId: 8, userId } }, undefined, { enabled: false });
   expect(state.group).toHaveBeenCalledWith({ path: { groupId: 8, userId } }, undefined, { enabled: false });
   if (!isOpen) expect(screen.queryByRole('status')).toBeNull();
+});
+
+it.each(['resource', 'group'] as const)('hands the load error of the %s history and its retry to the table', (type) => {
+  const resourceFailure = failedQuery();
+  const groupFailure = failedQuery();
+  Object.assign(state, { resourceFailure, groupFailure });
+  render(<HistoryModalLoader target={{ type, id: 7 }} userId={3} isOpen onClose={vi.fn()} />);
+  fireEvent.click(screen.getByText('Retry history'));
+  expect(resourceFailure.refetch).toHaveBeenCalledTimes(type === 'resource' ? 1 : 0);
+  expect(groupFailure.refetch).toHaveBeenCalledTimes(type === 'group' ? 1 : 0);
+});
+
+it('does not show one person’s load error for the next one', () => {
+  state.resourceFailure = failedQuery();
+  const history = (userId: number) => (
+    <HistoryModalLoader target={{ type: 'resource', id: 7 }} userId={userId} isOpen onClose={vi.fn()} />
+  );
+  const view = render(history(3));
+  expect(screen.getByText('Retry history')).toBeTruthy();
+  state.resourceFailure = retryingQuery();
+  view.rerender(history(4));
+  expect(screen.queryByText('Retry history')).toBeNull();
+  expect(screen.getByRole('status')).toHaveTextContent('"isLoading":true');
 });

@@ -22,7 +22,7 @@ Das Image erscheint zusammen mit dem Matter-Plugin: Jede Nightly und jedes Relea
 
 **Host-Netzwerk (nur Linux).** Der Container nutzt `network_mode: host`: Matter findet und erreicht Geräte über mDNS und IPv6 im LAN, und ein Bridge-Netz eines Containers gibt das nicht weiter. Docker Desktop unter macOS und Windows hat kein echtes Host-Netzwerk, betreiben Sie ihn also auf einem Linux-Host. Attraccess bleibt in seinem eigenen Netz und erreicht den Sidecar über den Host als `https://host.docker.internal:8581` (`extra_hosts: host.docker.internal:host-gateway`).
 
-**Firewall.** Im Host-Netzwerk lauscht der Sidecar auf **allen Schnittstellen des Hosts** auf TCP 8581 (HTTPS; jede Anfrage außer den Health-Checks braucht das Token). Attraccess erreicht ihn aus seinem Docker-Netz über das Host-Gateway, daher sperrt eine Host-Firewall, die standardmäßig alles ablehnt (ufw, firewalld), auch Attraccess aus: **Erlauben Sie TCP 8581 aus den Docker-Bridge-Netzen** (zum Beispiel `ufw allow in from 172.16.0.0/12 to any port 8581 proto tcp`) und **sperren Sie ihn für das Internet** und andere nicht vertrauenswürdige Netze. Sonst zeigt die Matter-Seite **Eingeschränkt** – **Nicht erreichbar**. Sobald eine Fabric existiert, nutzt der Sidecar außerdem mDNS (UDP 5353) und einen beim Start gewählten UDP-Port für Matter (`MATTER_SIDECAR_MATTER_PORT`); erlauben Sie diese im LAN.
+**Firewall.** Im Host-Netzwerk lauscht der Sidecar auf **allen Schnittstellen des Hosts** auf TCP 8581 (HTTPS; jede Anfrage außer den Health-Checks braucht das Token). Attraccess erreicht ihn aus seinem Docker-Netz über das Host-Gateway, daher sperrt eine Host-Firewall, die standardmäßig alles ablehnt (ufw, firewalld), auch Attraccess aus: **Erlauben Sie TCP 8581 aus den Docker-Bridge-Netzen** (zum Beispiel `ufw allow in from 172.16.0.0/12 to any port 8581 proto tcp`) und **sperren Sie ihn für das Internet** und andere nicht vertrauenswürdige Netze. Sonst zeigt die Matter-Seite **Eingeschränkt** – **Nicht erreichbar**. Sobald eine Fabric existiert, nutzt der Sidecar außerdem mDNS (UDP 5353) und einen beim Start gewählten UDP-Port für Matter (`MATTER_SIDECAR_MATTER_PORT`); erlauben Sie diese nur aus dem LAN. Geben Sie einen festen Port vor, zum Beispiel `5540`, damit die Firewall-Regel ihn nennen kann. Die mitgelieferten Compose-Dateien reichen diese Variable nicht durch: Ergänzen Sie `MATTER_SIDECAR_MATTER_PORT: 5540` unter `environment` beim Dienst `matter-sidecar` (in der Coolify-Datei, die eine Liste verwendet: `- MATTER_SIDECAR_MATTER_PORT=5540`; bei balena als Gerätevariable).
 
 **TLS aus dem Token.** Ohne Zertifikatsdateien leitet der Sidecar Schlüssel und Zertifikat für TLS aus dem Token ab: Dasselbe Token ergibt immer dasselbe Zertifikat, Neustarts und neue Container ändern also nichts, und ein neues Token ergibt ein neues Zertifikat. Attraccess leitet die passende CA aus demselben Token ab und prüft Zertifikat und Hostnamen ganz normal; die Prüfung wird nie abgeschaltet. Das Zertifikat nennt die erlaubten Hosts sowie `localhost` und `127.0.0.1`. Zertifikatsdateien (`MATTER_SIDECAR_TLS_CERT_FILE`, `…_KEY_FILE`) haben immer Vorrang. Siehe [Sicherheitshinweise](#sicherheitshinweise).
 
@@ -193,14 +193,14 @@ Eine `/v1/`-Anfrage oder ein WebSocket-Upgrade auf `/v1/events`, `/v1/storage` o
     "details": {
       "received": { "wireVersion": 1, "attraccess": "1.10.0", "plugin": "0.5.4-alpha.0", "sidecar": "0.5.4-alpha.0" },
       "problems": [],
-      "running": { "sidecar": "0.5.4-alpha.0", "matterJs": "0.18.0" },
+      "running": { "sidecar": "0.5.4-alpha.0", "matterJs": "0.18.2" },
       "supported": [
         {
           "wireVersion": 1,
           "attraccess": "^2.1.0-beta.0",
           "plugin": "0.5.4-alpha.0",
           "sidecar": "0.5.4-alpha.0",
-          "matterJs": "0.18.0"
+          "matterJs": "0.18.2"
         }
       ]
     }
@@ -210,7 +210,7 @@ Eine `/v1/`-Anfrage oder ein WebSocket-Upgrade auf `/v1/events`, `/v1/storage` o
 
 Die Fehlermeldung ist englisch, weil sie Teil des Vertrags ist. Fehlerhafte oder fehlende Release-Werte werden nie zurückgegeben; sie erscheinen als `null` in `received` und stehen in `problems` (zum Beispiel `plugin:malformed`).
 
-Plugin- und Sidecar-Versionen werden nach `major.minor.patch` verglichen; ein Prerelease- oder Nightly-Suffix wird ignoriert. Das npm-Release `0.5.4` und Nightly-Builds wie `0.5.4-nightly.<run>.<attempt>` funktionieren daher mit einem Sidecar, der `0.5.4-alpha.0` meldet. Plugin-Pakete und Sidecars, die vor Einführung dieser Regel (ATT-1374) gebaut wurden, vergleichen weiterhin die vollständige Version, sodass eine Mischung aus alt und neu als `incompatible` erscheint. Ein alter Sidecar meldet dasselbe `0.5.4-alpha.0` und ist an der Version nicht zu erkennen: Vergleichen Sie `build.commit` aus `/version` mit dem Commit des installierten Plugin-Pakets (`gitHead` oder `attraccess.publishedCommit` im npm-Paket, zum Beispiel `npm view @attraccess/plugin-matter@<version> gitHead`). Bauen Sie den Sidecar immer aus diesem Commit (`git checkout <commit>`, dann [Bauen und starten](#bauen-und-starten)).
+Plugin- und Sidecar-Versionen werden nach `major.minor.patch` verglichen; ein Prerelease- oder Nightly-Suffix wird ignoriert. Das npm-Release `0.5.4` und Nightly-Builds wie `0.5.4-nightly.<run>.<attempt>` funktionieren daher mit einem Sidecar, der `0.5.4-alpha.0` meldet, sofern beide mit derselben matter.js-Version gebaut wurden; diese muss exakt übereinstimmen (`matterJs`). Plugin-Pakete und Sidecars, die vor Einführung dieser Regel (ATT-1374) gebaut wurden, vergleichen weiterhin die vollständige Version, sodass eine Mischung aus alt und neu als `incompatible` erscheint. Ein alter Sidecar meldet dasselbe `0.5.4-alpha.0` und ist an der Version nicht zu erkennen: Vergleichen Sie `build.commit` aus `/version` mit dem Commit des installierten Plugin-Pakets (`gitHead` oder `attraccess.publishedCommit` im npm-Paket, zum Beispiel `npm view @attraccess/plugin-matter@<version> gitHead`). Bauen Sie den Sidecar immer aus diesem Commit (`git checkout <commit>`, dann [Bauen und starten](#bauen-und-starten)).
 
 So beheben Sie es: Vergleichen Sie `received` mit `supported` und bringen Sie Attraccess, das Matter-Plugin oder den Sidecar **per Update oder Downgrade** auf einen Stand, bei dem alle drei einer unterstützten Kombination entsprechen. Mit `/version` sehen Sie, was der Sidecar ausführt. Eine falsche Wire-Version liefert HTTP 426 und nennt die unterstützte Version. Es gibt keinen Fallback auf eine andere Wire-Version: Ein nicht passender Sidecar braucht ein Update oder Downgrade.
 
@@ -266,4 +266,15 @@ pnpm nx run plugin-matter:smoke-image         # das Plugin gegen dieses Image: N
 pnpm nx run @attraccess/source:check-matter-compose   # der Sidecar-Dienst in der Coolify-Datei und den Compose-Beispielen
 ```
 
-Die Tests simulieren Matter-Funktionen und -Geräte. Echtes Commissioning, echte Geräte, Thread und OTA bleiben bis zu späteren Tickets ungetestet.
+Die automatisierten Tests simulieren Matter-Funktionen und -Geräte.
+
+## Mit echter Hardware getestet
+
+Ein Gerät wurde getestet: das **WAGO Home Relay 6A Wi-Fi (2757-1109)**, Firmware 3.0.0, mit einem aus dem Quellcode gebauten Attraccess 2.1.0-beta.0 (Commit 9fb8f363e), Matter-Plugin und Sidecar 0.5.4-alpha.0 und matter.js 0.18.0. Attraccess und der Sidecar liefen direkt auf einem Linux-Host, **nicht** als mitgelieferte Container. Die Ausgänge des Relais wurden nur anhand seines Klickens geprüft; die Kontakte wurden nicht gemessen, und an ihnen war nichts angeschlossen.
+
+- **Funktioniert hat:** das Hinzufügen über Bluetooth mit eingetipptem Einrichtungscode und einem Attractap-Reader (Attestierung verifiziert), das Schalten aus Attraccess, das Anzeigen von Änderungen aus Apple Home, das Einschalten bei Nutzungsbeginn und Ausschalten bei Nutzungsende über einen Flow (anhand des vom Relais gemeldeten Zustands geprüft, nicht am Klicken) und die Rückkehr ohne erneutes Hinzufügen nach Stromausfällen und nach Neustarts von Attraccess und des Sidecars.
+- **Nach einem Stromausfall** kam das Relais mit dem vorherigen Zustand der Ausgänge zurück: Ein Ausgang, der eingeschaltet war, schaltete sich wieder ein. **Eine daran angeschlossene Maschine kann also von selbst anlaufen, wenn der Strom zurückkommt**, auch wenn niemand da ist. Nach beiden Ausfällen mit eingeschaltetem Ausgang wurde nicht jedes Klicken der folgenden Befehle bestätigt; das Schalten nach einem solchen Ausfall ist daher nicht vollständig bestätigt.
+- **Solange das Relais nicht erreichbar war**, ließ sich eine Sitzung weder starten noch beenden, weil der Flow auf **Flow abbrechen** stand (siehe [Ein Gerät steuern](plugins/matter/flow-node.md#ein-gerät-steuern)).
+- **Nicht getestet:** das Scannen des QR-Codes, die beiden Eingänge des Relais, der Verlust des WLANs bei anliegender Spannung, das Modell 2757-1101, Thread und OTA-Updates.
+
+Auf dem Tab **Teile** der Geräteseite zeigen die beiden Schalter des Relais **Von Attraccess getestet**. Das Relais ist **keine Sicherheitsfunktion**.

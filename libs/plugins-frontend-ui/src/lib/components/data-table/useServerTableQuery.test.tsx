@@ -24,7 +24,7 @@ interface MachinePage {
   total: number;
 }
 
-/** The client options of a generated list hook, as `@hey-api` generates them. */
+/** The client options of a generated list hook, as the API client generator writes them. */
 interface ListMachinesOptions {
   path: { siteId: number };
   query?: {
@@ -58,6 +58,7 @@ interface QueryState {
   isLoading?: boolean;
   isError?: boolean;
   isFetching?: boolean;
+  isPaused?: boolean;
   isPlaceholderData?: boolean;
   error?: Error | null;
 }
@@ -221,9 +222,36 @@ describe('useServerTableQuery', () => {
     expect(query.refetch).toHaveBeenCalledOnce();
   });
 
+  it('shows a first load that waits for the network as loading, not as an empty list', () => {
+    query.result = { data: undefined, isLoading: false, isError: false, isFetching: false, isPaused: true };
+    open();
+    expect(screen.getByRole('progressbar')).toBeInTheDocument();
+    expect(screen.queryByText('None')).not.toBeInTheDocument();
+  });
+
   it('shows the retry as pending while the query fetches again', () => {
     query.result = { data: undefined, isLoading: false, isError: true, isFetching: true };
     open();
+    expect(screen.getByRole('button', { name: /Retry/ })).toHaveAttribute('data-pending', 'true');
+  });
+
+  it('keeps the error, with a pending retry, while the retry waits for the network', () => {
+    const page = () => (
+      <MemoryRouter>
+        <Machines />
+      </MemoryRouter>
+    );
+    query.result = { data: undefined, isLoading: false, isError: true, isFetching: false, error: new Error('x') };
+    const view = render(page());
+    query.result = {
+      data: undefined,
+      isLoading: false,
+      isError: false,
+      isFetching: false,
+      isPaused: true,
+      error: null,
+    };
+    view.rerender(page());
     expect(screen.getByRole('button', { name: /Retry/ })).toHaveAttribute('data-pending', 'true');
   });
 

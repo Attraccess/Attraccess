@@ -20,7 +20,6 @@ module.exports = {
   },
   moduleNameMapper: {
     '^@attraccess/(.*)$': '<rootDir>/libs/$1/src/index.ts',
-    '^lodash-es$': 'lodash',
     '^@node-saml/passport-saml$': '<rootDir>/apps/api/src/test/mocks/node-saml-passport-saml.ts',
     '^mjml$': '<rootDir>/apps/api/src/test/mocks/mjml.ts',
   },

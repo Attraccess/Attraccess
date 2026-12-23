@@ -173,10 +173,14 @@ const previewBuilders: Partial<Record<ResourceFlowNodeType, PreviewBuilder>> = {
   },
 
   [ResourceFlowNodeType.PROCESSING_IF]: (t, nodeData) => {
+    const { path, comparisonOperator, comparisonValue } = nodeData?.data ?? {};
     return [
       {
         label: t('nodes.processing.if.preview.summary'),
-        value: `${nodeData?.data.path ?? '-'} ${nodeData?.data.comparisonOperator} ${nodeData?.data.comparisonValue ?? '-'}`,
+        value:
+          path && comparisonOperator
+            ? `${path} ${comparisonOperator} ${(comparisonValue ?? '') === '' ? '-' : comparisonValue}`
+            : t('nodes.processing.if.preview.notConfigured'),
       },
     ];
   },

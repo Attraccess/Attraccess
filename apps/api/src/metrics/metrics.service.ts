@@ -1,5 +1,5 @@
 import { Inject, Injectable, Logger, OnModuleInit } from '@nestjs/common';
-import { Registry, collectDefaultMetrics, Counter, Gauge, Histogram } from 'prom-client';
+import { Registry, collectDefaultMetrics, Counter, Gauge, Histogram } from '@prometheus-io/client';
 import { PluginService } from '../plugin-system/plugin.service';
 import { createIdentityMetrics } from './definitions/identity.metrics';
 import { createResourcesMetrics } from './definitions/resources.metrics';
@@ -13,60 +13,64 @@ export class MetricsService implements OnModuleInit {
   public readonly registry: Registry;
   private readonly refreshers: Array<() => Promise<void>> = [];
 
-  public readonly authLoginTotal: Counter;
-  public readonly authActiveSessions: Gauge;
-  public readonly authSsoLoginTotal: Counter;
-  public readonly authSsoLoginFailuresTotal: Counter;
-  public readonly authSsoPermissionResyncTotal: Counter;
-  public readonly authSsoRefreshTokenMissingTotal: Counter;
-  public readonly auth2faUsageTotal: Counter;
+  public readonly authLoginTotal: Counter<string>;
+  public readonly authActiveSessions: Gauge<string>;
+  public readonly authSsoLoginTotal: Counter<string>;
+  public readonly authSsoLoginFailuresTotal: Counter<string>;
+  public readonly authSsoPermissionResyncTotal: Counter<string>;
+  public readonly authSsoRefreshTokenMissingTotal: Counter<string>;
+  public readonly auth2faUsageTotal: Counter<string>;
 
-  public readonly usersTotal: Gauge;
-  public readonly usersRegisteredTotal: Counter;
-  public readonly usersLocaleSyncsTotal: Counter;
-  public readonly usersPerLocale: Gauge;
+  public readonly usersTotal: Gauge<string>;
+  public readonly usersRegisteredTotal: Counter<string>;
+  public readonly usersLocaleSyncsTotal: Counter<string>;
+  public readonly usersPerLocale: Gauge<string>;
 
-  public readonly resourcesTotal: Gauge;
-  public readonly resourceUsageSessionsActive: Gauge;
-  public readonly resourceUsageSessionsTotal: Counter;
-  public readonly resourceUsageDurationSeconds: Histogram;
-  public readonly resourceGroupsTotal: Gauge;
-  public readonly resourceIntroductionsTotal: Counter;
-  public readonly resourceMaintenanceTotal: Counter;
-  public readonly resourceMaintenanceOverdue: Gauge;
+  public readonly resourcesTotal: Gauge<string>;
+  public readonly resourceUsageSessionsActive: Gauge<string>;
+  public readonly resourceUsageSessionsTotal: Counter<string>;
+  public readonly resourceUsageDurationSeconds: Histogram<string>;
+  public readonly resourceGroupsTotal: Gauge<string>;
+  public readonly resourceIntroductionsTotal: Counter<string>;
+  public readonly resourceMaintenanceTotal: Counter<string>;
+  public readonly resourceMaintenanceOverdue: Gauge<string>;
 
-  public readonly attractapDevicesConnected: Gauge;
-  public readonly readerUiOpenAlerts: Gauge;
-  public readonly attractapReaderConnected: Gauge;
-  public readonly attractapNfcTapsTotal: Counter;
-  public readonly attractapFirmwareUpdatesTotal: Counter;
-  public readonly attractapCrashReportsTotal: Counter;
-  public readonly attractapResetReportsLastHour: Gauge;
-  public readonly attractapResetReportReadersLastHour: Gauge;
+  public readonly attractapDevicesConnected: Gauge<string>;
+  public readonly readerUiOpenAlerts: Gauge<string>;
+  public readonly attractapReaderConnected: Gauge<string>;
+  public readonly attractapNfcTapsTotal: Counter<string>;
+  public readonly attractapFirmwareUpdatesTotal: Counter<string>;
+  public readonly attractapCrashReportsTotal: Counter<string>;
+  public readonly attractapResetReportsLastHour: Gauge<string>;
+  public readonly attractapResetReportReadersLastHour: Gauge<string>;
 
-  public readonly billingTransactionsTotal: Counter;
-  public readonly billingTransactionAmount: Histogram;
+  public readonly billingTransactionsTotal: Counter<string>;
+  public readonly billingTransactionAmount: Histogram<string>;
 
-  public readonly projectsTotal: Gauge;
+  public readonly projectsTotal: Gauge<string>;
 
-  public readonly emailSentTotal: Counter;
+  public readonly emailSentTotal: Counter<string>;
 
-  public readonly mqttServersTotal: Gauge;
-  public readonly mqttServersHealthy: Gauge;
-  public readonly operationalAlertsTotal: Counter;
-  public readonly operationalAlertsOpen: Gauge;
+  public readonly mqttServersTotal: Gauge<string>;
+  public readonly mqttServersHealthy: Gauge<string>;
+  public readonly operationalAlertsTotal: Counter<string>;
+  public readonly operationalAlertsOpen: Gauge<string>;
 
-  public readonly pluginsLoaded: Gauge;
+  public readonly pluginsLoaded: Gauge<string>;
 
-  public readonly companionDownloadsTotal: Counter;
+  public readonly companionDownloadsTotal: Counter<string>;
 
-  public readonly authorizationCacheRequestsTotal: Counter;
-  public readonly authorizationCacheSize: Gauge;
-  public readonly maintenanceUsageQueryWindowDays: Histogram;
+  public readonly authorizationCacheRequestsTotal: Counter<string>;
+  public readonly authorizationCacheSize: Gauge<string>;
+  public readonly maintenanceUsageQueryWindowDays: Histogram<string>;
 
   constructor(@Inject(GAUGE_COUNT_READER) private readonly gaugeCounts: GaugeCountReader) {
     this.registry = new Registry();
-    collectDefaultMetrics({ register: this.registry });
+    // prom-client did not export the event loop utilization; leave it out so /metrics keeps the same series. Its sampling
+    // timer cannot be stopped, so it gets the longest delay a timer takes instead of the default 100 ms.
+    collectDefaultMetrics({ register: this.registry, eventLoopUtilizationTimeout: 2 ** 31 - 1 });
+    this.registry.removeSingleMetric('nodejs_eventloop_utilization_summary');
+    this.registry.removeSingleMetric('nodejs_eventloop_utilization_histogram');
     const identity = createIdentityMetrics(this.registry);
     this.authLoginTotal = identity.authLoginTotal;
     this.authActiveSessions = identity.authActiveSessions;

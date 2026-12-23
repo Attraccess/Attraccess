@@ -1,5 +1,5 @@
 // jest.mock is hoisted before imports — keep it here.
-/* eslint-disable import/first */
+/* eslint-disable import-x/first */
 jest.mock('electron', () => ({
   app: { relaunch: jest.fn(), quit: jest.fn() },
   dialog: { showMessageBox: jest.fn().mockResolvedValue({ response: 0 }) },
@@ -29,7 +29,7 @@ import { MacosAdapter } from './macos-adapter';
 import { app, dialog, shell } from 'electron';
 import { execFileSync } from 'child_process';
 import * as fs from 'fs';
-/* eslint-enable import/first */
+/* eslint-enable import-x/first */
 
 const APP = '/Applications/Attraccess Companion.app';
 const TMP = '/private/tmp/attraccess-update-2.0.0-abc123';

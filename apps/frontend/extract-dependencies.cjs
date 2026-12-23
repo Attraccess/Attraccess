@@ -9,7 +9,9 @@ const path = require('path');
 // This script reads the root package.json and creates a detailed list of all dependencies
 
 // Process a single dependency using npm registry API
-async function processDependency(name, version) {
+async function processDependency(dependencyName, range) {
+  // An alias (`"typescript": "npm:@typescript/typescript6@^6.0.2"`) is listed as the package it installs.
+  const [, name = dependencyName, version = range] = /^npm:(.+)@([^@]+)$/.exec(range) ?? [];
   try {
     console.log('Processing:', name);
 

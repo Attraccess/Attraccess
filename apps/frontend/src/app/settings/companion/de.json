@@ -85,5 +85,6 @@
     "message": "Möchten Sie <bold>{{name}}</bold> wirklich löschen? Das Token wird widerrufen und eine aktive Verbindung wird beendet.",
     "confirm": "Löschen",
     "cancel": "Abbrechen"
-  }
+  },
+  "refreshError": "Die Geräte konnten nicht neu geladen werden. Die Liste ist möglicherweise nicht aktuell."
 }

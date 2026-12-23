@@ -232,7 +232,7 @@ services:
       - /var/lib/docker:/var/lib/docker:ro
 
   grafana:
-    image: grafana/grafana:13.4.0
+    image: grafana/grafana:13.4.1
     restart: unless-stopped
     environment:
       - SERVICE_FQDN_GRAFANA_3000

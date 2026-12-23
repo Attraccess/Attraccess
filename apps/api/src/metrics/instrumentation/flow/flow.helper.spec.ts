@@ -1,6 +1,6 @@
 // Unit tests for FlowTimer wrapper recording flow + node duration and execution counters
 // FEATURE: Metrics — resource flow execution instrumentation
-import { Registry } from 'prom-client';
+import { Registry } from '@prometheus-io/client';
 import { createFlowMetrics } from '../../definitions/flow.metrics';
 import { MetricsToggleService } from '../../settings/metrics-toggle.service';
 import { FlowTimer } from './flow.helper';

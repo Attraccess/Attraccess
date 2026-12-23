@@ -6,15 +6,17 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ProjectUsageHistory } from '.';
 
+import { failedQuery } from '../../../../../test-utils/failedQuery';
 const state = vi.hoisted(() => ({
   rows: [] as unknown[],
   total: undefined as number | undefined,
+  failure: undefined as object | undefined,
   query: vi.fn(),
 }));
 vi.mock('@attraccess/react-query-client', () => ({
   useGetProjectUsageHistory: (...args: unknown[]) => {
     state.query(...withoutPlaceholderData(args));
-    return { data: { total: state.total ?? state.rows.length, data: state.rows } };
+    return state.failure ?? { data: { total: state.total ?? state.rows.length, data: state.rows } };
   },
 }));
 vi.mock('../../../../resources/usage/components/UsageNotesModal', () => ({
@@ -39,6 +41,7 @@ vi.mock('../../../../resources/usage/components/UsageNotesModal', () => ({
 beforeEach(() => {
   vi.clearAllMocks();
   state.total = undefined;
+  state.failure = undefined;
   state.rows = [
     {
       id: 11,
@@ -116,4 +119,14 @@ it('sorts across all pages on the server and restores sort and page from the URL
     path: { id: 5 },
     query: { page: 1, limit: 10, sortBy: 'resource', sortDirection: 'asc' },
   });
+});
+
+it('shows that the history could not be loaded, with a retry', () => {
+  const failure = failedQuery();
+  state.failure = failure;
+  renderHistory();
+  expect(screen.queryByText('Laser cutter')).toBeNull();
+  expect(document.querySelector('[data-cy="project-usage-history-table-load-error"]')).not.toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(failure.refetch).toHaveBeenCalled();
 });

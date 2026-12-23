@@ -14,6 +14,9 @@ const state = vi.hoisted(() => ({
   toastError: vi.fn(),
   licenseToast: vi.fn(),
   cardsError: null as unknown,
+  cardsLoaded: false,
+  cardsLoading: false,
+  refetchCards: vi.fn(),
   enrollFails: null as unknown,
   resetFails: null as unknown,
   deleteUidOnly: vi.fn(),
@@ -24,8 +27,11 @@ const state = vi.hoisted(() => ({
 vi.mock('@attraccess/react-query-client', () => ({
   useGetAllCards: (params: unknown) => {
     state.cardsQuery(params);
-    if (state.cardsError) return { data: undefined, error: state.cardsError };
+    if (state.cardsLoading) return { data: undefined, error: null, isLoading: true };
+    if (state.cardsError && !state.cardsLoaded)
+      return { data: undefined, error: state.cardsError, refetch: state.refetchCards };
     return {
+      error: state.cardsError,
       data: [
         { id: 7, uid: 'AA-BB', isActive: true, createdAt: '2026-09-01T10:00:00Z', lastSeen: '2026-09-02T10:00:00Z' },
         { id: 8, uid: 'CC-DD', isActive: false },
@@ -131,6 +137,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   state.licensed = true;
   state.cardsError = null;
+  state.cardsLoaded = false;
+  state.cardsLoading = false;
   state.enrollFails = null;
   state.resetFails = null;
   state.deleteUidOnlyFails = null;
@@ -334,7 +342,7 @@ const licenseError = () =>
 it.each([
   { page: 'all cards', userId: undefined },
   { page: 'one user', userId: 23 },
-])('shows the license toast instead of the load error, again for each refused poll ($page)', ({ userId }) => {
+])('shows the license toast besides the error in the table, again for each refused poll ($page)', ({ userId }) => {
   state.cardsError = licenseError();
   const page = () => (
     <MemoryRouter>
@@ -348,22 +356,42 @@ it.each([
   expect(state.licenseToast).toHaveBeenLastCalledWith(
     expect.objectContaining({ code: LicenseRefusalCode.ModuleMissing, modules: ['attractap'] }),
   );
+  expect(screen.getByText('Could not load RFID cards')).toBeTruthy();
   expect(state.toastError).not.toHaveBeenCalled();
 });
 
 it.each([
   { kind: 'network error', error: new Error('Network down') },
   { kind: '403 without a license code', error: Object.assign(new Error('Forbidden'), { status: 403, body: {} }) },
-])('keeps the load error toast for failures that are not license refusals ($kind)', ({ error }) => {
+])('shows other load failures in the table instead of a toast or an empty list ($kind)', ({ error }) => {
   state.cardsError = error;
+  const page = () => (
+    <MemoryRouter>
+      <RfidCardList />
+    </MemoryRouter>
+  );
+  const view = render(page());
+  expect(screen.getByText('Could not load RFID cards')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(state.refetchCards).toHaveBeenCalledOnce();
+  // The next poll: TanStack Query is back to loading without an error.
+  state.cardsLoading = true;
+  view.rerender(page());
+  expect(screen.getByText('Could not load RFID cards')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Retry' })).toHaveAttribute('data-pending', 'true');
+  expect(state.toastError).not.toHaveBeenCalled();
+  expect(state.licenseToast).not.toHaveBeenCalled();
+});
+
+it('keeps the cards after a failed refresh and warns that the list may be out of date', () => {
+  state.cardsError = new Error('Network down');
+  state.cardsLoaded = true;
   render(
     <MemoryRouter>
       <RfidCardList />
     </MemoryRouter>,
   );
-  expect(state.toastError).toHaveBeenCalledWith({
-    title: 'Could not load RFID cards',
-    description: error.message,
-  });
-  expect(state.licenseToast).not.toHaveBeenCalled();
+  expect(screen.getByText('AA-BB')).toBeTruthy();
+  expect(screen.getByRole('alert')).toHaveTextContent('The RFID cards could not be reloaded.');
+  expect(screen.queryByText('Could not load RFID cards')).toBeNull();
 });

@@ -251,7 +251,7 @@ describe('families', () => {
       {
         build: { version: '1', commit: 'a' },
         sidecar: '1.0.0',
-        matterJs: '0.18.0',
+        matterJs: '0.18.2',
         wireVersion: 1,
       },
     ],

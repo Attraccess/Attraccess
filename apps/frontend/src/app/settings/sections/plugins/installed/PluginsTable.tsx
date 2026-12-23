@@ -1,4 +1,4 @@
-import { DataTable, DataTableColumn } from '@attraccess/plugins-frontend-ui';
+import { DataTable, DataTableColumn, useDataTableQuery } from '@attraccess/plugins-frontend-ui';
 import { LoadedPluginManifest, useGetPlugins } from '@attraccess/react-query-client';
 import type { FailedPlugin, MarketplaceDetailRequest, VersionPlugin } from '../types';
 import { usePluginsTranslations } from '../usePluginsTranslations';
@@ -14,7 +14,9 @@ interface Props {
 
 export function PluginsTable({ onShowError, onShowDetails, onManageVersion, onDelete }: Props) {
   const { t } = usePluginsTranslations();
-  const { data: plugins } = useGetPlugins();
+  const pluginsQuery = useGetPlugins();
+  const { data: plugins } = pluginsQuery;
+  const pluginsState = useDataTableQuery(pluginsQuery);
   const { installedByDirectory } = useInstalledNpmPlugins();
   const registryUrl = (plugin: LoadedPluginManifest) => installedByDirectory.get(plugin.pluginDirectory)?.registryUrl;
 
@@ -55,6 +57,7 @@ export function PluginsTable({ onShowError, onShowDetails, onManageVersion, onDe
       aria-label={t('title')}
       columns={columns}
       rows={plugins}
+      {...pluginsState}
       search
       urlPrefix="installed"
       // Arrow mode (child focus): arrow keys land on the row's actions trigger, and focus returns to that trigger

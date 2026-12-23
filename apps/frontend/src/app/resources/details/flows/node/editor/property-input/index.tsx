@@ -173,9 +173,9 @@ export function ArrayPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
         {arrayValue.map((row, index) => (
           <div
             key={index}
-            className={`grid ${readOnly ? 'grid-cols-1' : 'grid-cols-[1fr_auto]'} gap-2 items-start py-2 first:pt-0 last:pb-0`}
+            className={`grid ${readOnly ? 'grid-cols-1' : 'grid-cols-[1fr_auto]'} gap-2 items-start py-4 first:pt-0 last:pb-0`}
           >
-            <div className="flex flex-col gap-2 w-full">
+            <div className="flex flex-col gap-4 w-full">
               {items && items.type === 'object' && items.properties ? (
                 <>
                   {Object.entries(items.properties).map(([propName, propSchema]) => (
@@ -196,7 +196,6 @@ export function ArrayPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
                         onChange(newArrayValue as TValue, refreshesSchema);
                       }}
                       isRequired={items.required?.includes(propName) ?? false}
-                      hideLabel
                     />
                   ))}
                 </>
@@ -207,6 +206,7 @@ export function ArrayPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
                   tNodeExists={tNodeExists}
                   name={name + '.items'}
                   schema={items as unknown as Property<unknown>}
+                  fallbackLabel={`${label} ${index + 1}`}
                   value={row as unknown}
                   onChange={(newItemValue, refreshesSchema) => {
                     const newArrayValue = [...arrayValue];
@@ -214,7 +214,6 @@ export function ArrayPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
                     onChange(newArrayValue as TValue, refreshesSchema);
                   }}
                   isRequired={false}
-                  hideLabel
                 />
               ) : null}
             </div>
@@ -246,7 +245,7 @@ export function ArrayPropertyInput<TValue>(props: PropertyViewProps<TValue>) {
 
   return (
     <div className="flex flex-col gap-2 w-full">
-      {!hideLabel && <small>{label}</small>}
+      {!hideLabel && <span className="text-sm font-medium">{label}</span>}
       {description && <Description className="whitespace-pre-wrap">{description}</Description>}
       {content}
       {readOnly ? null : (
@@ -280,7 +279,7 @@ export function PropertyInput<TValue>(rawProps: Props<TValue>) {
     },
     [onChangeProp, schema.refreshesSchema, schema.readOnly],
   );
-  const label = fieldLabel(schema as Property<unknown>, nodeType, name, t);
+  const label = fieldLabel(schema as Property<unknown>, nodeType, name, t, tNodeExists, props.fallbackLabel);
 
   // A control kind shows the unit next to the value itself.
   const description = props.hideDescription

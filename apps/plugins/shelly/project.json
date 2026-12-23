@@ -42,7 +42,7 @@
         "{workspaceRoot}/libs/plugins-backend-sdk/src/**/*",
         "{workspaceRoot}/apps/api/src/**/*",
         {
-          "externalDependencies": ["typescript"]
+          "externalDependencies": ["typescript", "@typescript/native"]
         }
       ],
       "outputs": [],

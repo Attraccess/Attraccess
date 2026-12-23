@@ -6,10 +6,14 @@ import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-quer
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { HeroUIRouter } from '../../../test-utils/HeroUIRouter';
 import { ManageResourceGroups } from './index';
+import { failedQuery } from '../../../test-utils/failedQuery';
 const state = vi.hoisted(() => ({
   add: vi.fn(),
   remove: vi.fn(),
   error: vi.fn(),
+  groupsFailure: undefined as object | undefined,
+  refetchGroups: vi.fn(),
+  resourceRequest: undefined as (() => Promise<unknown>) | undefined,
   groups: [
     { id: 1, name: 'Printers', description: 'Additive manufacturing' },
     { id: 2, name: 'Workshop', description: '' },
@@ -23,9 +27,9 @@ vi.mock('@attraccess/react-query-client', () => ({
     useQuery({
       queryKey: ['resource', id],
       staleTime: Infinity,
-      queryFn: () => Promise.resolve({ id, name: 'Printer', groups: [state.groups[0]] }),
+      queryFn: state.resourceRequest ?? (() => Promise.resolve({ id, name: 'Printer', groups: [state.groups[0]] })),
     }),
-  useResourceGroupsGetMany: () => ({ data: state.groups }),
+  useResourceGroupsGetMany: () => state.groupsFailure ?? { data: state.groups, refetch: state.refetchGroups },
   useResourceGroupsAddResource: () => ({ mutateAsync: state.add }),
   useResourceGroupsRemoveResource: () => ({ mutateAsync: state.remove }),
 }));
@@ -42,6 +46,8 @@ vi.mock('../../resource-groups/upsertModal/resourceGroupUpsertModal', () => ({
 let client: QueryClient;
 beforeEach(() => {
   vi.clearAllMocks();
+  state.groupsFailure = undefined;
+  state.resourceRequest = undefined;
   state.add.mockResolvedValue(undefined);
   state.remove.mockResolvedValue(undefined);
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -163,4 +169,58 @@ it('lists the assigned groups first by default, each part alphabetically', () =>
   } finally {
     state.groups = groups;
   }
+});
+
+it('shows no group as unassigned when the resource cannot be loaded, and retries only the resource', async () => {
+  client.removeQueries();
+  let fail = true;
+  const request = vi.fn(() =>
+    fail
+      ? Promise.reject(new Error('offline'))
+      : Promise.resolve({ id: 7, name: 'Printer', groups: [state.groups[0]] }),
+  );
+  state.resourceRequest = request;
+  mount();
+  expect(await screen.findByText('Could not load the entries')).toBeTruthy();
+  expect(screen.queryByText('Printers')).toBeNull();
+  expect(screen.queryByRole('button', { name: /Add Printer/ })).toBeNull();
+  fail = false;
+  await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(await screen.findByRole('button', { name: 'Remove Printer from Printers' })).toBeTruthy();
+  expect(request).toHaveBeenCalledTimes(2);
+  expect(state.refetchGroups).not.toHaveBeenCalled();
+});
+
+it('shows that the groups could not be loaded, with a retry', async () => {
+  const failure = failedQuery();
+  const request = vi.fn();
+  state.groupsFailure = failure;
+  state.resourceRequest = request;
+  mount();
+  expect(await screen.findByText('Could not load the entries')).toBeTruthy();
+  await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(failure.refetch).toHaveBeenCalled();
+  expect(request).not.toHaveBeenCalled();
+});
+
+it('shows no group as unassigned while the resource loads', () => {
+  client.removeQueries();
+  state.resourceRequest = () => new Promise(() => undefined);
+  mount();
+  expect(screen.getByRole('progressbar')).toBeTruthy();
+  expect(screen.queryByText('Printers')).toBeNull();
+});
+
+it('retries both lists when both failed', async () => {
+  client.removeQueries();
+  const failure = failedQuery();
+  const request = vi.fn(() => Promise.reject(new Error('offline')));
+  state.groupsFailure = failure;
+  state.resourceRequest = request;
+  mount();
+  await waitFor(() => expect(request).toHaveBeenCalledOnce());
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Retry' })).not.toHaveAttribute('data-pending'));
+  await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  await waitFor(() => expect(request).toHaveBeenCalledTimes(2));
+  expect(failure.refetch).toHaveBeenCalledOnce();
 });

@@ -1,5 +1,5 @@
 diff --git a/lib/managers/docker.js b/lib/managers/docker.js
-index d8185951583e7f438a583d1bf029d01bc21ef506..5536c814a22d5c3b454fb844bbabbffc57d2124f 100644
+index d818595..5536c81 100644
 --- a/lib/managers/docker.js
 +++ b/lib/managers/docker.js
 @@ -1482,22 +1482,19 @@ export const extractTar = async (fullImageName, dir, options) => {

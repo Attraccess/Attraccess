@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { type Node, useNodesInitialized, useReactFlow } from '@xyflow/react';
+import { type FitViewOptions, type Node, useNodesInitialized, useReactFlow } from '@xyflow/react';
 import { markLocated } from './markLocated';
 import { useMissingNodeNotice } from './useMissingNodeNotice';
 
@@ -15,9 +15,11 @@ const elementOf = (nodeId: string): HTMLElement | undefined =>
 export function FlowNodeQuerySelection({
   nodes,
   setNodes,
+  fitViewOptions,
 }: {
   nodes: Node[];
   setNodes: (update: (nodes: Node[]) => Node[]) => void;
+  fitViewOptions: FitViewOptions;
 }) {
   const [params] = useSearchParams();
   const nodeId = params.get('node');
@@ -40,10 +42,10 @@ export function FlowNodeQuerySelection({
       return;
     }
     setNodes((current) => current.map((node) => ({ ...node, selected: node.id === nodeId })));
-    void fitView({ nodes: [{ id: nodeId }], duration: 300, maxZoom: 1 });
+    void fitView({ ...fitViewOptions, nodes: [{ id: nodeId }], duration: 300, maxZoom: 1 });
     const element = elementOf(nodeId);
     unmark.current = element ? markLocated(element) : null;
-  }, [nodeId, initialized, nodes, setNodes, fitView, tellMissing]);
+  }, [nodeId, initialized, nodes, setNodes, fitView, fitViewOptions, tellMissing]);
   useEffect(() => () => unmark.current?.(), []);
   return null;
 }

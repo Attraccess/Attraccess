@@ -314,7 +314,7 @@ histogram_quantile(0.95, sum by (trigger_type, le) (rate(attraccess_flow_executi
 
 ## Node.js-Laufzeit-Metriken
 
-Dies sind Standardmetriken, die automatisch von der [prom-client](https://github.com/siimon/prom-client)-Bibliothek erfasst werden:
+Dies sind Standardmetriken, die automatisch von der [@prometheus-io/client](https://github.com/prometheus/client_js)-Bibliothek erfasst werden:
 
 | Metrik                             | Typ     | Beschreibung                       |
 | ---------------------------------- | ------- | ---------------------------------- |

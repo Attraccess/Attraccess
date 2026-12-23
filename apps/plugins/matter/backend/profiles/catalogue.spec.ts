@@ -79,8 +79,10 @@ describe('standard profile catalogue', () => {
     expect(primaryProfileOf('somethingElse')).toBe('generic');
   });
 
-  it('ships an empty tested list and reports tested status without gating anything', () => {
-    expect(TESTED_BY_ATTRACCESS).toEqual([]);
+  it('lists the tested products and reports tested status without gating anything', () => {
+    expect(TESTED_BY_ATTRACCESS).toEqual([{ vendorId: 5428, productId: 4361, profileKey: 'onOff' }]);
+    expect(testedStatus(5428, 4361, 'onOff')).toBe('tested_by_attraccess');
+    expect(testedStatus(5428, 4361, 'battery')).toBe('not_tested');
     expect(testedStatus(1, 2, 'onOff')).toBe('not_tested');
     const list = [{ vendorId: 1, productId: 2, profileKey: 'onOff' as const }];
     expect(testedStatus(1, 2, 'onOff', list)).toBe('tested_by_attraccess');
@@ -96,7 +98,8 @@ describe('standard profile catalogue', () => {
       { vendorId: 1, productId: 2 },
     ]);
     expect(exported.find((profile) => profile.key === 'battery')?.testedByAttraccess).toEqual([]);
-    expect(catalogueExport(PROFILE_CATALOGUE).every((profile) => profile.testedByAttraccess.length === 0)).toBe(true);
+    const shipped = catalogueExport(PROFILE_CATALOGUE).filter((profile) => profile.testedByAttraccess.length > 0);
+    expect(shipped.map((profile) => profile.key)).toEqual(['onOff']);
   });
 
   it('describes the availability rules of every command in the order they are checked', () => {

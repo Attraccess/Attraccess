@@ -83,6 +83,8 @@ export interface Props<TValue> {
   onChange: (value: TValue, refreshesSchema?: boolean) => void;
   isRequired: boolean;
   hideLabel?: boolean;
+  /** Shown as the label when neither the schema nor the translations have one, instead of the setting's name. */
+  fallbackLabel?: string;
   /** The help text is shown elsewhere, e.g. above a field that switches between a value and an expression. */
   hideDescription?: boolean;
 }

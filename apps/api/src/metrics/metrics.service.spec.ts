@@ -55,6 +55,40 @@ describe('MetricsService', () => {
     });
   });
 
+  it('exports the default Node.js and process metrics prom-client had, and no others', () => {
+    const linuxOnly = ['process_heap_bytes', 'process_max_fds', 'process_open_fds', 'process_virtual_memory_bytes'];
+    const names = service.registry.getMetricsAsArray().map(({ name }) => name);
+    expect(names.filter((name) => /^(nodejs|process)_/.test(name) && !linuxOnly.includes(name)).sort()).toEqual([
+      'nodejs_active_handles',
+      'nodejs_active_handles_total',
+      'nodejs_active_requests',
+      'nodejs_active_requests_total',
+      'nodejs_active_resources',
+      'nodejs_active_resources_total',
+      'nodejs_eventloop_lag_max_seconds',
+      'nodejs_eventloop_lag_mean_seconds',
+      'nodejs_eventloop_lag_min_seconds',
+      'nodejs_eventloop_lag_p50_seconds',
+      'nodejs_eventloop_lag_p90_seconds',
+      'nodejs_eventloop_lag_p99_seconds',
+      'nodejs_eventloop_lag_seconds',
+      'nodejs_eventloop_lag_stddev_seconds',
+      'nodejs_external_memory_bytes',
+      'nodejs_gc_duration_seconds',
+      'nodejs_heap_size_total_bytes',
+      'nodejs_heap_size_used_bytes',
+      'nodejs_heap_space_size_available_bytes',
+      'nodejs_heap_space_size_total_bytes',
+      'nodejs_heap_space_size_used_bytes',
+      'nodejs_version_info',
+      'process_cpu_seconds_total',
+      'process_cpu_system_seconds_total',
+      'process_cpu_user_seconds_total',
+      'process_resident_memory_bytes',
+      'process_start_time_seconds',
+    ]);
+  });
+
   describe('metric help text (issue #10: billing histogram)', () => {
     it('billingTransactionAmount help mentions base currency units', async () => {
       const metrics = await service.getMetrics();

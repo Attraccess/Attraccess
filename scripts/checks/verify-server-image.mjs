@@ -13,8 +13,10 @@ export const devOnlyPackages = [
   '@nestjs/testing',
   '@typescript/typescript-linux-arm64',
   '@typescript/typescript-linux-x64',
+  '@typescript/typescript6',
   'identity-obj-proxy',
   'swagger-typescript-api',
+  'typescript',
 ];
 // Not a dependency of the API itself, but runtime packages (the mailer, mjml) bring their own copy.
 export const transitiveOnlyPackages = ['glob'];

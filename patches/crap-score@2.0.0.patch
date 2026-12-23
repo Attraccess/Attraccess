@@ -1,5 +1,5 @@
 diff --git a/dist/crap/html-report/html-report.service.js b/dist/crap/html-report/html-report.service.js
-index 6655fc63e18d1ec85f10ba4708f84066e22a2e29..ae23392acc990c8bb3296ff15eab4246f2f86b6b 100644
+index 6655fc6..ae23392 100644
 --- a/dist/crap/html-report/html-report.service.js
 +++ b/dist/crap/html-report/html-report.service.js
 @@ -60,7 +60,7 @@ let HtmlReportService = class HtmlReportService {
@@ -12,7 +12,7 @@ index 6655fc63e18d1ec85f10ba4708f84066e22a2e29..ae23392acc990c8bb3296ff15eab4246
          const result = pageTemplate({ functions, content: "overview", title: "CRAP", prismStyles, prismScript });
          await this.fileSystemService.writeHtmlReport(join(htmlReportDir, "index.html"), result, { logLevel: "log" });
 diff --git a/dist/crap/lint.service.js b/dist/crap/lint.service.js
-index 96bfae6ca0c6deba2c6513df4d847f57fd76b90c..516cd0868be000c3f056d54bc6019f0418d7cc03 100644
+index 96bfae6..516cd08 100644
 --- a/dist/crap/lint.service.js
 +++ b/dist/crap/lint.service.js
 @@ -8,7 +8,6 @@ var __metadata = (this && this.__metadata) || function (k, v) {

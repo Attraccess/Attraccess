@@ -40,6 +40,7 @@
     "errors": {
       "loadFailed": "Die verbundenen KI-Apps konnten nicht geladen werden",
       "revokeFailed": "Die App konnte nicht widerrufen werden"
-    }
+    },
+    "refreshError": "Die verbundenen KI-Apps konnten nicht neu geladen werden. Die Liste ist möglicherweise nicht aktuell."
   }
 }

@@ -84,8 +84,31 @@ static void runFields()
     CHECK(ui::parseScreenOpen(doc["payload"], 1000, screen) == ui::Verdict::Accept && screen.backIsAction, "time parses");
     const ui::TimelineSpec &t = screen.timeline;
     CHECK(screen.hasTimeline && !screen.hasCalendar && t.spanMinutes == 720 && t.cellCount == 48 && t.tickCount == 5 &&
-              t.legendCount == 5 && t.selected.set && t.selected.from == 450 && t.previous.to == 420,
+              t.legendCount == 5 && t.selected.set && t.selected.from == 450 && t.previous.to == 420 &&
+              t.drag == ui::TimelineDrag::Move,
           "timeline fields");
+    {
+        // Slides a newer server may know, and none at all, are taps only: the screen still shows.
+        JsonVariant bar;
+        for (JsonVariant node : doc["payload"]["body"]["c"].as<JsonArray>())
+            if (node["t"] == "timeline") bar = node;
+        bar["drag"] = "end";
+        CHECK(ui::parseScreenOpen(doc["payload"], 1000, screen) == ui::Verdict::Accept &&
+                  screen.timeline.drag == ui::TimelineDrag::End,
+              "drag end");
+        bar["drag"] = "resize";
+        CHECK(ui::parseScreenOpen(doc["payload"], 1000, screen) == ui::Verdict::Accept &&
+                  screen.timeline.drag == ui::TimelineDrag::None,
+              "an unknown drag is taps only");
+        bar["drag"] = 7;
+        CHECK(ui::parseScreenOpen(doc["payload"], 1000, screen) == ui::Verdict::Accept &&
+                  screen.timeline.drag == ui::TimelineDrag::None,
+              "a drag that is no text is taps only");
+        bar.remove("drag");
+        CHECK(ui::parseScreenOpen(doc["payload"], 1000, screen) == ui::Verdict::Accept &&
+                  screen.timeline.drag == ui::TimelineDrag::None,
+              "no drag, taps only");
+    }
     doc = load(dir / "calendar-six-weeks-en.json");
     CHECK(ui::parseScreenOpen(doc["payload"], 1000, screen) == ui::Verdict::Accept, "calendar parses");
     CHECK(screen.hasCalendar && screen.calendar.lead == 5 && screen.calendar.dayCount == 31 && screen.calendar.today == 1 &&
@@ -245,6 +268,37 @@ static void runTimelineGeometry()
     CHECK(ui::layoutLegend(wide, 1, 10, 440, true, x, line) == 1 && x[0] == 120, "legend centred");
 }
 
+static void runTimelineSlide()
+{
+    using ui::TimelineDrag;
+    const ui::TimelineGeometry g{440, 720};
+    CHECK(!ui::TimelineGeometry::startsSlide(5, 0) && ui::TimelineGeometry::startsSlide(6, 0) &&
+              ui::TimelineGeometry::startsSlide(-6, 2),
+          "a slide starts after a few pixels sideways");
+    CHECK(!ui::TimelineGeometry::startsSlide(8, 8) && !ui::TimelineGeometry::startsSlide(3, 20), "up or down is no slide");
+    CHECK(g.slideMinute(0) == 0 && g.slideMinute(220) == 360 && g.slideMinute(440) == 720, "minutes along the bar");
+    CHECK(g.slideMinute(-50) == 0 && g.slideMinute(900) == 720, "beside the bar counts as its ends");
+
+    const ui::TimelineRange hour{true, 120, 180};
+    ui::SlideBlock b = ui::slidePreview(TimelineDrag::Move, hour, 720, 400);
+    CHECK(b.shown && b.from == 370 && b.to == 430, "move: the middle under the finger, the length kept");
+    b = ui::slidePreview(TimelineDrag::Move, hour, 720, 10);
+    CHECK(b.shown && b.from == 0 && b.to == 60, "move: stops at the start of the bar");
+    b = ui::slidePreview(TimelineDrag::Move, hour, 720, 715);
+    CHECK(b.shown && b.from == 660 && b.to == 720, "move: stops at the end of the bar");
+    b = ui::slidePreview(TimelineDrag::Move, hour, 720, -40);
+    CHECK(b.shown && b.from == 0 && b.to == 60, "move: a minute before the bar");
+    b = ui::slidePreview(TimelineDrag::End, hour, 720, 300);
+    CHECK(b.shown && b.from == 120 && b.to == 300, "end: the start stays, the end follows");
+    b = ui::slidePreview(TimelineDrag::End, hour, 720, 60);
+    CHECK(b.shown && b.from == 120 && b.to == 120, "end: never before the start");
+    b = ui::slidePreview(TimelineDrag::End, hour, 720, 900);
+    CHECK(b.shown && b.to == 720, "end: stops at the end of the bar");
+    CHECK(!ui::slidePreview(TimelineDrag::Move, ui::TimelineRange{false, 0, 0}, 720, 300).shown,
+          "nothing chosen: only the line under the finger");
+    CHECK(!ui::slidePreview(TimelineDrag::None, hour, 720, 300).shown, "taps only: no block moves");
+}
+
 int main()
 {
     runFixtures();
@@ -253,6 +307,7 @@ int main()
     runFlow();
     runCalendarGeometry();
     runTimelineGeometry();
+    runTimelineSlide();
     if (failures) { std::cerr << failures << " failure(s)\n"; return 1; }
     std::cout << "ui-screen ok (ScreenRecord " << sizeof(ui::ScreenRecord) << " B, SlotRecord " << sizeof(ui::SlotRecord)
               << " B)\n";

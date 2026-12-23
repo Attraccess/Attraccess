@@ -11,7 +11,7 @@ import {
   RadioGroup,
   TextField,
 } from '@heroui/react';
-import { useMemo, useState, type FormEvent } from 'react';
+import { useContext, useMemo, useState, type FormEvent } from 'react';
 import { Button, StandardModal, useTranslations } from '@attraccess/plugins-frontend-ui';
 import type { MqttDeviceDefinition } from '@attraccess/application-models';
 import { useMqttDevicesGetAll, type ApiError } from '@attraccess/react-query-client';
@@ -20,6 +20,7 @@ import { useToastMessage } from '../../../../../components/toastProvider';
 import API_ERROR_TRANSLATIONS_DE from '../../../../../global-translations/api-errors.de.json';
 import API_ERROR_TRANSLATIONS_EN from '../../../../../global-translations/api-errors.en.json';
 import type { ExplorerMessage } from '../../../../mqtt/explorer/MqttMessageExplorer';
+import { FitViewOptionsContext } from '../canvas/fitViewOptionsContext';
 import { useFlowLayoutActions } from '../canvas/useFlowLayoutActions';
 import { useFlowContext } from '../context/index';
 import nodesDe from '../node/de.json';
@@ -60,7 +61,7 @@ export function UseTopicDialog({ serverId, message, onClose }: Readonly<Props>) 
   const { t: tNode } = useTranslations({ en: nodesEn, de: nodesDe });
   const toast = useToastMessage();
   const { nodes, updateNodeData } = useFlowContext();
-  const { addStartNode } = useFlowLayoutActions();
+  const { addStartNode } = useFlowLayoutActions(useContext(FitViewOptionsContext));
   const { data: allDevices } = useMqttDevicesGetAll();
   // An MQTT device uses one MQTT server: a topic of this one goes to a device on it, or to a new one.
   const devices = useMemo(

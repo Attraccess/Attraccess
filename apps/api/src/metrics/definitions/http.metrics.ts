@@ -1,6 +1,6 @@
 // Prometheus metric definitions for the HTTP subsystem
 // FEATURE: Metrics — HTTP request duration + request count
-import { Counter, Histogram, Registry } from 'prom-client';
+import { Counter, Histogram, Registry } from '@prometheus-io/client';
 
 export interface HttpMetrics {
   duration: Histogram<'method' | 'route' | 'status_code' | 'auth_method'>;

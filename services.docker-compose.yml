@@ -210,7 +210,7 @@ services:
   # without Pushover configured (ATT-539). Dashboards stay bind-mounted for live
   # editing; only provisioning is snapshotted here.
   grafana-provisioning-init:
-    image: grafana/grafana:13.4.0
+    image: grafana/grafana:13.4.1
     restart: 'no'
     user: root
     entrypoint: ['/bin/sh', '-c']
@@ -232,7 +232,7 @@ services:
       - grafana-provisioning:/grafana-provisioning
 
   grafana:
-    image: grafana/grafana:13.4.0
+    image: grafana/grafana:13.4.1
     ports:
       - '3001:3001'
     environment:

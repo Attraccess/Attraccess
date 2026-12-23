@@ -6,8 +6,8 @@ FROM node:${NODE_VERSION}-${NODE_VERSION_NAME} AS builder
 # System deps required for native Node modules and tooling
 # - python3/py3-pip: node-gyp and Python-based tooling
 # - python3-setuptools: provides the distutils shim on Python 3.12+ for
-#   node-gyp source builds of native modules (better-sqlite3, bcrypt) when no
-#   prebuilt binary matches the Node version
+#   node-gyp source builds of native modules when no prebuilt binary matches
+#   the platform (bcrypt and better-sqlite3 ship prebuilds for ours)
 # - build-base (make, g++, etc.): compile native deps when prebuilds are unavailable
 # - libstdc++: runtime for some native modules (e.g., sharp)
 RUN apt-get update && apt-get install -y \
@@ -28,7 +28,7 @@ COPY patches/ patches/
 
 # Install dependencies (Corepack resolves pnpm from root package.json packageManager;
 # Node 25 and later no longer bundle it)
-RUN npm install -g corepack@0.36.0 && corepack enable && pnpm install --frozen-lockfile
+RUN npm install -g corepack@0.37.0 && corepack enable && pnpm install --frozen-lockfile
 
 # Copy the rest of the application
 COPY . .
@@ -64,9 +64,9 @@ RUN case "$(uname -m)" in aarch64|arm64) ort_arch=arm64 ;; *) ort_arch=x64 ;; es
         ! -name libonnxruntime.so.1 ! -name onnxruntime_binding.node -exec rm -rf {} + ; \
     done
 
-# TypeScript 7 comes in as an optional peer (mjml, typeorm). Its native compiler never runs in the server and carries
-# the CVEs of the Go release it was built with.
-RUN rm -rf /app/deploy/api/node_modules/.pnpm/@typescript+typescript-*
+# TypeScript comes in as an optional peer (@nestjs/swagger, mjml, typeorm). The server never loads it.
+# scripts/checks/verify-server-image.mjs fails the image build if a copy is left.
+RUN rm -rf /app/deploy/api/node_modules/.pnpm/typescript@* /app/deploy/api/node_modules/.pnpm/@typescript+typescript*
 
 
 # esp-coredump and the ESP GDB binaries for server-side coredump symbolication. A stage of its own, because

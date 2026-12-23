@@ -1,6 +1,6 @@
 // Prometheus metric definitions for the Server-Sent Events subsystem
 // FEATURE: Metrics — SSE active connections, lifetime histogram, and message counter
-import { Counter, Gauge, Histogram, Registry } from 'prom-client';
+import { Counter, Gauge, Histogram, Registry } from '@prometheus-io/client';
 
 export interface SseMetrics {
   activeConnections: Gauge<'stream'>;

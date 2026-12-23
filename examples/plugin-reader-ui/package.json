@@ -24,7 +24,7 @@
   ],
   "peerDependencies": {
     "@attraccess/plugins-backend-sdk": "^2.0.0-0",
-    "@nestjs/common": "^11.0.0"
+    "@nestjs/common": "^12.0.0"
   },
   "attraccess": {
     "displayName": "Reader UI example",

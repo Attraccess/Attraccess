@@ -11,6 +11,8 @@ import { useTableUrlState } from './useTableUrlState';
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 interface Machine {
@@ -322,5 +324,75 @@ describe('DataTable', () => {
     await userEvent.type(search(), 'p');
     expect(rowNames()).toEqual(['Printer 2', 'Printer 10']);
     expect(url()).toBe('');
+  });
+
+  describe('load error', () => {
+    const error = { onRetry: vi.fn() };
+
+    it('renders with the default title and calls onRetry from its button', async () => {
+      const onRetry = vi.fn();
+      renderTable('/', { rows: undefined, error: { onRetry }, emptyMessage: 'Nothing here' });
+      // Announced: the failure can come without a user action, and no toast says so.
+      expect(screen.getByRole('alert')).toHaveTextContent('Could not load the entries');
+      expect(screen.queryByText('Nothing here')).not.toBeInTheDocument();
+      await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+      expect(onRetry).toHaveBeenCalledOnce();
+    });
+
+    it('shows the title and description without an alert box inside the table', () => {
+      renderTable('/', { rows: undefined, error: { title: 'No machines', description: 'Try again later' } });
+      const message = screen.getByRole('alert');
+      expect(message).toHaveTextContent('No machines');
+      expect(message).toHaveTextContent('Try again later');
+      expect(document.querySelector('[data-slot^="alert"]')).toBeNull();
+      expect(screen.queryByRole('button', { name: 'Retry' })).not.toBeInTheDocument();
+    });
+
+    it('stays within the visible part of a table that is wider than the screen', () => {
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          constructor(private readonly measure: (entries: unknown[]) => void) {}
+          observe() {
+            this.measure([]);
+          }
+          unobserve = vi.fn();
+          disconnect = vi.fn();
+        },
+      );
+      // A table sized by its content: while the message is capped, the scroll area is no wider than the cap.
+      let available = 303;
+      const message = () => document.querySelector<HTMLElement>('[data-cy="machines-load-error"]')?.parentElement;
+      vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockImplementation(
+        () => parseInt(message()?.style.maxWidth ?? '', 10) || available,
+      );
+      renderTable('/', { rows: undefined, error, 'data-cy': 'machines' });
+
+      expect(message()).toHaveClass('sticky', 'left-0');
+      expect(message()).toHaveStyle({ maxWidth: '304px' });
+
+      available = 600;
+      act(() => void window.dispatchEvent(new Event('resize')));
+      expect(message()).toHaveStyle({ maxWidth: '601px' });
+    });
+
+    it('gives way to loading', () => {
+      renderTable('/', { rows: undefined, error, isLoading: true, loadingLabel: 'Loading machines' });
+      expect(screen.getByRole('progressbar', { name: 'Loading machines' })).toBeInTheDocument();
+      expect(screen.queryByText('Could not load the entries')).not.toBeInTheDocument();
+    });
+
+    it('is hidden while there are rows', () => {
+      renderTable('/', { error });
+      expect(rowNames()).toHaveLength(4);
+      expect(screen.queryByText('Could not load the entries')).not.toBeInTheDocument();
+    });
+
+    it('beats the empty and the no-match states', () => {
+      renderTable('/?q=printer', { rows: [], error, emptyMessage: 'Nothing here' });
+      expect(screen.getByText('Could not load the entries')).toBeInTheDocument();
+      expect(screen.queryByText('No entries match your search')).not.toBeInTheDocument();
+      expect(screen.queryByText('Nothing here')).not.toBeInTheDocument();
+    });
   });
 });

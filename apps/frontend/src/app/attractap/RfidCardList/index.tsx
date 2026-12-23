@@ -20,6 +20,8 @@ import {
   StandardDrawer,
   StandardModal,
   useTranslations,
+  useDataTableQuery,
+  StatusAlert,
 } from '@attraccess/plugins-frontend-ui';
 import {
   useGetAllCards,
@@ -240,26 +242,23 @@ function NfcCardsTable({ userId }: { userId?: number }) {
     enabled: userId !== undefined && canReadUser,
   });
 
-  const {
-    data: cards,
-    error: cardsError,
-    isLoading: isLoadingCards,
-  } = useGetAllCards({ query: { userId } }, undefined, {
+  const cardsQuery = useGetAllCards({ query: { userId } }, undefined, {
     refetchInterval: 5000,
     enabled: userId === undefined || hasPermission('users.rfid-cards.manage'),
+  });
+  const { data: cards, error: cardsError } = cardsQuery;
+  const cardsState = useDataTableQuery(cardsQuery, {
+    errorMessage: { title: t('errorFetchCards') },
+    resetKey: userId,
   });
 
   const toast = useToastMessage();
 
   useEffect(() => {
-    // The license toast keeps one id per refusal, so the failing polls replace it instead of stacking.
-    if (cardsError && !toast.licenseRefusal(cardsError)) {
-      toast.error({
-        title: t('errorFetchCards'),
-        description: (cardsError as Error).message,
-      });
-    }
-  }, [cardsError, toast, t]);
+    // The license toast keeps one id per refusal, so the failing polls replace it instead of stacking. Other failures
+    // show in the table.
+    if (cardsError) toast.licenseRefusal(cardsError);
+  }, [cardsError, toast]);
 
   const [cardToDeleteId, setCardToDeleteId] = useState<number | null>(null);
   const columns = useNfcCardColumns(setCardToDeleteId);
@@ -306,11 +305,17 @@ function NfcCardsTable({ userId }: { userId?: number }) {
         cardId={cardToDeleteId}
       />
 
+      {cardsError && cards && (
+        <div className="mb-4">
+          <StatusAlert status="warning" role="alert" title={t('refreshError')} />
+        </div>
+      )}
+
       <DataTable
         aria-label={t('nfcCards')}
         columns={columns}
         rows={cards}
-        isLoading={isLoadingCards}
+        {...cardsState}
         search
         data-cy="nfc-card-list-table"
       />

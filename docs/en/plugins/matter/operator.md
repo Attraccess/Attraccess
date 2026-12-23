@@ -22,7 +22,7 @@ The image is published together with the Matter plugin: each nightly or release 
 
 **Host networking (Linux only).** The container uses `network_mode: host`: Matter finds and reaches devices with mDNS and IPv6 on the LAN, which a bridged container network does not pass on. Docker Desktop on macOS and Windows has no real host networking, so run it on a Linux host. Attraccess stays on its own network and reaches the sidecar through the host as `https://host.docker.internal:8581` (`extra_hosts: host.docker.internal:host-gateway`).
 
-**Firewall.** On the host network the sidecar listens on **all host interfaces** on TCP 8581 (HTTPS, every request but the health checks needs the token). Attraccess reaches it from its Docker network through the host gateway, so a default-deny host firewall (ufw, firewalld) blocks Attraccess too: **allow TCP 8581 from the Docker bridge networks** (for example `ufw allow in from 172.16.0.0/12 to any port 8581 proto tcp`) and **block it from the internet** and other untrusted networks. Otherwise the Matter page shows **Degraded** – **Unavailable**. Once a fabric exists, the sidecar also uses mDNS (UDP 5353) and a UDP port for Matter, chosen at start (`MATTER_SIDECAR_MATTER_PORT`); allow those on the LAN.
+**Firewall.** On the host network the sidecar listens on **all host interfaces** on TCP 8581 (HTTPS, every request but the health checks needs the token). Attraccess reaches it from its Docker network through the host gateway, so a default-deny host firewall (ufw, firewalld) blocks Attraccess too: **allow TCP 8581 from the Docker bridge networks** (for example `ufw allow in from 172.16.0.0/12 to any port 8581 proto tcp`) and **block it from the internet** and other untrusted networks. Otherwise the Matter page shows **Degraded** – **Unavailable**. Once a fabric exists, the sidecar also uses mDNS (UDP 5353) and a UDP port for Matter, chosen at start (`MATTER_SIDECAR_MATTER_PORT`); allow those from the LAN only. Set a fixed port, for example `5540`, so that the firewall rule can name it. The shipped Compose files do not pass this variable on: add `MATTER_SIDECAR_MATTER_PORT: 5540` to the `environment` of the `matter-sidecar` service (in the Coolify file, which uses a list: `- MATTER_SIDECAR_MATTER_PORT=5540`; on balena, set it as a device variable).
 
 **TLS from the token.** Without certificate files, the sidecar derives a TLS key and certificate from the token: the same token always gives the same certificate, so restarts and new containers change nothing, and a new token gives a new certificate. Attraccess derives the matching CA from the same token and checks the certificate and the host name normally; verification is never turned off. The certificate names the allowed hosts plus `localhost` and `127.0.0.1`. Certificate files (`MATTER_SIDECAR_TLS_CERT_FILE`, `…_KEY_FILE`) always take precedence. See [Security notes](#security-notes).
 
@@ -193,14 +193,14 @@ A `/v1/` request, or a WebSocket upgrade to `/v1/events`, `/v1/storage` or `/v1/
     "details": {
       "received": { "wireVersion": 1, "attraccess": "1.10.0", "plugin": "0.5.4-alpha.0", "sidecar": "0.5.4-alpha.0" },
       "problems": [],
-      "running": { "sidecar": "0.5.4-alpha.0", "matterJs": "0.18.0" },
+      "running": { "sidecar": "0.5.4-alpha.0", "matterJs": "0.18.2" },
       "supported": [
         {
           "wireVersion": 1,
           "attraccess": "^2.1.0-beta.0",
           "plugin": "0.5.4-alpha.0",
           "sidecar": "0.5.4-alpha.0",
-          "matterJs": "0.18.0"
+          "matterJs": "0.18.2"
         }
       ]
     }
@@ -210,7 +210,7 @@ A `/v1/` request, or a WebSocket upgrade to `/v1/events`, `/v1/storage` or `/v1/
 
 Malformed or missing release values are never echoed; they appear as `null` in `received` and are listed in `problems` (for example `plugin:malformed`).
 
-Plugin and sidecar versions are compared by `major.minor.patch`; a prerelease or nightly suffix is ignored. The npm release `0.5.4` and nightly builds such as `0.5.4-nightly.<run>.<attempt>` therefore work with a sidecar that reports `0.5.4-alpha.0`. Plugin packages and sidecars built before this rule was introduced (ATT-1374) still compare the full version, so a mix of old and new shows as `incompatible`. An old sidecar reports the same `0.5.4-alpha.0`, so its version does not tell it apart: compare `build.commit` from `/version` with the commit of the installed plugin package (`gitHead`, or `attraccess.publishedCommit`, in the npm package, for example `npm view @attraccess/plugin-matter@<version> gitHead`). Always build the sidecar from that commit (`git checkout <commit>`, then [Build and start](#build-and-start)).
+Plugin and sidecar versions are compared by `major.minor.patch`; a prerelease or nightly suffix is ignored. The npm release `0.5.4` and nightly builds such as `0.5.4-nightly.<run>.<attempt>` therefore work with a sidecar that reports `0.5.4-alpha.0`, as long as both were built with the same matter.js version, which must match exactly (`matterJs`). Plugin packages and sidecars built before this rule was introduced (ATT-1374) still compare the full version, so a mix of old and new shows as `incompatible`. An old sidecar reports the same `0.5.4-alpha.0`, so its version does not tell it apart: compare `build.commit` from `/version` with the commit of the installed plugin package (`gitHead`, or `attraccess.publishedCommit`, in the npm package, for example `npm view @attraccess/plugin-matter@<version> gitHead`). Always build the sidecar from that commit (`git checkout <commit>`, then [Build and start](#build-and-start)).
 
 To fix it, compare `received` with `supported`, then **upgrade or downgrade** Attraccess, the Matter plugin or the sidecar until all three match a supported combination. Use `/version` to see what the sidecar runs. A wrong wire version answers HTTP 426 and names the supported version. There is no fallback to another wire version: a mismatched sidecar must be upgraded or downgraded.
 
@@ -266,4 +266,15 @@ pnpm nx run plugin-matter:smoke-image         # the plugin against that image: r
 pnpm nx run @attraccess/source:check-matter-compose   # the sidecar service in the Coolify file and the Compose examples
 ```
 
-The tests simulate Matter features and devices. Real commissioning, devices, Thread and OTA are untested until later tickets.
+The automated tests simulate Matter features and devices.
+
+## Tested on real hardware
+
+One device was tested: the **WAGO Home Relay 6A Wi-Fi (2757-1109)**, firmware 3.0.0, with a source build of Attraccess 2.1.0-beta.0 (commit 9fb8f363e), the Matter plugin and sidecar 0.5.4-alpha.0 and matter.js 0.18.0. Attraccess and the sidecar ran directly on a Linux host, **not** as the shipped containers. The relay's outputs were checked by their click only; the contacts were not measured, and nothing was connected to them.
+
+- **Worked:** adding it with its typed setup code over Bluetooth through an Attractap reader (attestation verified), switching from Attraccess, seeing changes made in Apple Home, switching on at usage start and off at usage end through a flow (checked by the state the relay reported, not by its click), and coming back without being added again after power cuts and after restarts of Attraccess and of the sidecar.
+- **After a power cut** the relay came back with its outputs in the same state as before: an output that was on switched on again. **A machine connected to it can therefore start by itself when the power returns**, even with nobody there. After both cuts with the output on, not every click of the following commands was confirmed, so switching after such a cut is not fully confirmed.
+- **While the relay was unreachable**, a session could neither be started nor ended, because the flow was set to **Fail flow** (see [Controlling a device](plugins/matter/flow-node.md#controlling-a-device)).
+- **Not tested:** scanning the QR code, the relay's two inputs, the relay losing Wi-Fi while it stays powered, the model 2757-1101, Thread and OTA updates.
+
+On the **Parts** tab of the device page, the relay's two switches show **Tested by Attraccess**. The relay is **not a safety function**.

@@ -1,3 +1,6 @@
+/* React Flow 13 puts its styles in the `xyflow` layer. Its version 12 styles were unlayered and so beat Tailwind's
+   utilities; declaring the layer last keeps that. */
+@layer theme, base, components, utilities, xyflow;
 @import '@heroui/styles';
 @import '../../../libs/ui/src/tokens.css';
 @import '../../../libs/ui/src/win98/index.css';
