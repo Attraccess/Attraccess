@@ -1,6 +1,6 @@
 # Einrichtungsassistent
 
-<!-- llms-description: Führt durch den Einrichtungsassistenten beim ersten Start: Anwendungs- und E-Mail-Einstellungen, Lizenz, Administrator-Konto, E-Mail-Bestätigung sowie Standardrichtlinie für Registrierung und Sichtbarkeit. -->
+<!-- llms-description: Führt durch den Einrichtungsassistenten beim ersten Start: Adresse, E-Mail, Lizenz, Administrator-Konto, E-Mail-Bestätigung sowie Standardrichtlinie für Registrierung und Sichtbarkeit. -->
 
 Wenn Sie Attraccess zum ersten Mal starten und noch kein Benutzerkonto existiert, werden Sie automatisch zum Einrichtungsassistenten weitergeleitet. Dieser führt Sie durch die Grundkonfiguration in fünf Schritten.
 
