@@ -122,7 +122,10 @@ describe('DeleteSSOProviderModal', () => {
     expect(await screen.findByText(/^1 user holds roles/)).toBeInTheDocument();
     expect(remove()).toBeDisabled();
     expect(keep()).toBeEnabled();
-    expect(screen.getByText(/needs the permission to manage role assignments/)).toBeInTheDocument();
+    const reason = screen.getByText(/needs the permission to manage role assignments/);
+    // readable outside the dimmed option, and still announced with it
+    expect(remove()).not.toContainElement(reason);
+    expect(remove()).toHaveAccessibleDescription(expect.stringContaining('manage role assignments'));
   });
 
   it('reloads and offers the choice when roles appeared meanwhile', async () => {

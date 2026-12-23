@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 import {
   Alert,
   Button,
@@ -41,6 +41,7 @@ export function DeleteSSOProviderModal({ provider, onClose }: Readonly<Props>) {
   const { success, warning, error: showError, licenseRefusal } = useToastMessage();
   const [handling, setHandling] = useState<RoleHandling | null>(null);
   const [rolesAppeared, setRolesAppeared] = useState(false);
+  const refusalId = useId();
 
   // never a cached number: it decides what the user is asked
   const impact = useGetSsoProviderRoleImpact({ path: { id: provider.id } }, undefined, {
@@ -140,12 +141,13 @@ export function DeleteSSOProviderModal({ provider, onClose }: Readonly<Props>) {
                   <RadioGroup value={handling} onChange={(value) => setHandling(value as RoleHandling)}>
                     <Label className="sr-only">{t('deleteModal.choiceLabel')}</Label>
                     {HANDLINGS.map((option) => {
-                      const refusal = option === 'delete' ? data.deleteRolesRefusal : null;
+                      const refused = option === 'delete' && !!data.deleteRolesRefusal;
                       return (
                         <Radio
                           key={option}
                           value={option}
-                          isDisabled={!!refusal}
+                          isDisabled={refused}
+                          aria-describedby={refused ? refusalId : undefined}
                           data-cy={`sso-provider-delete-roles-${option}`}
                         >
                           <Radio.Content>
@@ -154,13 +156,22 @@ export function DeleteSSOProviderModal({ provider, onClose }: Readonly<Props>) {
                             </Radio.Control>
                             <Label>{t(`deleteModal.${option}.label`)}</Label>
                           </Radio.Content>
-                          <Description>
-                            {refusal ? t(`deleteModal.refusal.${refusal}`) : t(`deleteModal.${option}.description`)}
-                          </Description>
+                          <Description>{t(`deleteModal.${option}.description`)}</Description>
                         </Radio>
                       );
                     })}
                   </RadioGroup>
+                  {/* not inside the disabled option, which would dim the reason until it cannot be read */}
+                  {data.deleteRolesRefusal ? (
+                    <Alert status="warning">
+                      <Alert.Indicator />
+                      <Alert.Content>
+                        <Alert.Description id={refusalId}>
+                          {t(`deleteModal.refusal.${data.deleteRolesRefusal}`)}
+                        </Alert.Description>
+                      </Alert.Content>
+                    </Alert>
+                  ) : null}
                 </>
               ) : null}
             </div>
