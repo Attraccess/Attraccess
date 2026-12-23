@@ -123,7 +123,7 @@ For [Logout everywhere](user-management/sso-overview.md#sign-out-everywhere), re
 
 Such a message ends only the sessions of that person at this service. API tokens and other sessions stay.
 
-If the Attraccess web page and its API run on different addresses, also set `ATTRACCESS_FRONTEND_URL` (see [Environment Variables](installation/environment-variables.md)).
+If the Attraccess web page and its API run on different addresses, also enter the [separate frontend address](settings/overview.md#address-uploads-and-image-cache) under **Settings → General**.
 
 ## See Also
 

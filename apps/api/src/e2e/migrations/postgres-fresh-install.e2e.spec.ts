@@ -21,7 +21,6 @@ describe('Fresh PostgreSQL install (e2e)', () => {
   let lifecycle: LifecycleDatabase;
 
   beforeEach(async () => {
-    process.env.AUTH_SESSION_SECRET = process.env.AUTH_SESSION_SECRET || 'e2e-postgres-lifecycle-secret';
     lifecycle = await createLifecycleDatabase();
   });
 

@@ -20,6 +20,11 @@ Have ready:
 | **Public Internet URL**     | Only if outside services such as SumUp must reach Attraccess under a different address            |
 | **Default system language** | English or German                                                                                 |
 
+The address is filled in already: the one that is stored, for example on a balena device, otherwise the one in your browser. If the wizard says that the page is open at another address, that is fine during the setup. Sign in at the Application URL afterwards.
+
+> [!WARNING]
+> Passkeys belong to this address. If it changes later, people have to register them again.
+
 Click **Next**.
 
 ## Step 2: Email
@@ -54,6 +59,9 @@ This is your own account. It may do everything.
 2. Sign in.
 
 No email? Click **Entered something wrong? Correct your admin details.** and check the address. You can correct the administrator here until the address is confirmed. Everything else you change later under **Settings**.
+
+> [!TIP]
+> If Attraccess runs behind a reverse proxy, now set the [trusted proxies](settings/security.md#reverse-proxies-and-the-real-client-ip) under **Settings → Security**, so that it sees the addresses of your visitors.
 
 ## Default Registration and Visibility Policy
 

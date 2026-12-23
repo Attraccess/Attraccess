@@ -30,7 +30,7 @@ function setup() {
   const audit = {
     record: jest.fn(async (event: AuditEvent, scope?: TransactionScope) => void events.push({ event, scope })),
   };
-  const encryption = new EncryptionService({ get: () => ({ AUTH_SESSION_SECRET: 'test-secret' }) } as never);
+  const encryption = new EncryptionService({ get: () => ({ MAIN_SECRET: 'test-secret' }) } as never);
   const guard = { active: false, conversionActive: jest.fn(async () => guard.active) };
   const service = new SecureBootKeyService(store, unitOfWork, encryption, audit as never, guard);
   return { store, unitOfWork, events, service, audit, guard };

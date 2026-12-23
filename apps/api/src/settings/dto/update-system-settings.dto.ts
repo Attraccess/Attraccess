@@ -2,6 +2,7 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsOptional, ValidateNested } from 'class-validator';
 import { UpdateAppSettingsDto } from './update-app-settings.dto';
+import { UpdateServerSettingsDto } from './update-server-settings.dto';
 import { UpdateSmtpSettingsDto } from './update-smtp-settings.dto';
 
 export class UpdateSystemSettingsDto {
@@ -16,4 +17,13 @@ export class UpdateSystemSettingsDto {
   @Type(() => UpdateSmtpSettingsDto)
   @ApiPropertyOptional({ description: 'SMTP settings update', type: UpdateSmtpSettingsDto })
   smtp?: UpdateSmtpSettingsDto;
+
+  @IsOptional()
+  @ValidateNested()
+  @Type(() => UpdateServerSettingsDto)
+  @ApiPropertyOptional({
+    description: 'Update of the addresses, limits and connections of the server',
+    type: UpdateServerSettingsDto,
+  })
+  server?: UpdateServerSettingsDto;
 }

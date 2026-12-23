@@ -17,7 +17,6 @@ describe('ResourceImageService', () => {
       root: '/fake/storage/path',
       serveRoot: '/cdn',
     },
-    maxFileSize: 5 * 1024 * 1024,
     allowedMimeTypes: ['image/jpeg', 'image/png', 'image/gif'],
   };
 

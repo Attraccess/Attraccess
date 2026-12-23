@@ -3,28 +3,22 @@ import { EncryptionService, MAX_LEGACY_PLUGIN_KEYS } from './encryption.service'
 import { ConfigService } from '@nestjs/config';
 
 describe('EncryptionService', () => {
-  const originalSecret = process.env.AUTH_SESSION_SECRET;
+  let secret = 'the main secret of this test';
   let service: EncryptionService;
 
   beforeEach(async () => {
-    process.env.AUTH_SESSION_SECRET = 'test-secret-please-change-me';
     const moduleRef = await Test.createTestingModule({
       providers: [
         EncryptionService,
         {
           provide: ConfigService,
           useValue: {
-            get: (key: string) =>
-              key === 'app' ? { AUTH_SESSION_SECRET: process.env.AUTH_SESSION_SECRET } : undefined,
+            get: (key: string) => (key === 'app' ? { MAIN_SECRET: secret } : undefined),
           },
         },
       ],
     }).compile();
     service = moduleRef.get(EncryptionService);
-  });
-
-  afterAll(() => {
-    process.env.AUTH_SESSION_SECRET = originalSecret;
   });
 
   it('should round-trip encrypt/decrypt a simple string', () => {
@@ -99,15 +93,14 @@ describe('EncryptionService', () => {
 
   it('should fail decryption with wrong secret', async () => {
     const token = service.encrypt('do not leak');
-    process.env.AUTH_SESSION_SECRET = 'a-different-secret';
+    secret = 'another main secret';
     const moduleRef = await Test.createTestingModule({
       providers: [
         EncryptionService,
         {
           provide: ConfigService,
           useValue: {
-            get: (key: string) =>
-              key === 'app' ? { AUTH_SESSION_SECRET: process.env.AUTH_SESSION_SECRET } : undefined,
+            get: (key: string) => (key === 'app' ? { MAIN_SECRET: secret } : undefined),
           },
         },
       ],

@@ -92,10 +92,10 @@ Bewahren Sie alles hier auf. Lagern Sie die beiden Schlüsseldateien getrennt vo
 
 - den **Wiederherstellungsschlüssel** und seine Passphrase
 - das **Backup des Signaturschlüssels** und seine Passphrase
-- die **Datenbank** und **`AUTH_SESSION_SECRET`**, immer zusammen
+- die **Datenbank** und den **Speicherordner** mit dem [Hauptgeheimnis](settings/security.md#hauptgeheimnis), immer zusammen
 
 > [!WARNING]
-> Geht die Datenbank oder `AUTH_SESSION_SECRET` verloren, ist auch der Signaturschlüssel auf dem Server verloren. Haben Sie dann weder das Backup des Signaturschlüssels noch den Wiederherstellungsschlüssel, **können Ihre gesicherten Reader nie wieder aktualisiert werden**.
+> Geht die Datenbank oder das Hauptgeheimnis verloren, ist auch der Signaturschlüssel auf dem Server verloren. Haben Sie dann weder das Backup des Signaturschlüssels noch den Wiederherstellungsschlüssel, **können Ihre gesicherten Reader nie wieder aktualisiert werden**.
 
 Sicherungen der Datenbank von **vor** der Prüfung enthalten den Wiederherstellungsschlüssel noch, verschlüsselt. Schützen Sie sie genauso gut.
 

@@ -9,7 +9,6 @@ import { AuditModule } from '../audit/audit.module';
 import { ApprovedOriginsService } from '../common/security/approved-origins.service';
 import { SecurityModule } from '../common/security/security.module';
 import appConfiguration from '../config/app.config';
-import sessionConfig from '../config/session.config';
 import storageConfigObject from '../config/storage.config';
 import valkeyConfig from '../config/valkey.config';
 import { MetricsModule } from '../metrics/metrics.module';
@@ -23,11 +22,10 @@ import { SessionService } from './auth/session.service';
 import { UsersAndAuthModule } from './users-and-auth.module';
 
 // Config factories validate the environment when ConfigModule loads, not on import.
-process.env.AUTH_SESSION_SECRET ??= 'boot-spec-session-secret-0123456789abcdef';
 
 // Stands in for the global modules AppModule (app/app.module.ts) supplies; keep the two in step.
 const infrastructure = (): NonNullable<ModuleMetadata['imports']> => [
-  ConfigModule.forRoot({ load: [appConfiguration, storageConfigObject, sessionConfig, valkeyConfig], isGlobal: true }),
+  ConfigModule.forRoot({ load: [appConfiguration, storageConfigObject, valkeyConfig], isGlobal: true }),
   EventEmitterModule.forRoot(),
   testTypeOrmModule(),
   MetricsModule,

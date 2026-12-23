@@ -2,7 +2,8 @@
   "inputs": {
     "url": {
       "label": "Anwendungs-URL",
-      "description": "URL, unter der Benutzer Attraccess erreichen (für Weiterleitungen, Links und API-Callbacks)."
+      "description": "URL, unter der Benutzer Attraccess erreichen (für Weiterleitungen, Links und API-Callbacks).",
+      "opensElsewhere": "Diese Seite ist unter {{current}} geöffnet. Öffnen Sie Attraccess nach der Einrichtung unter der Anwendungs-URL: Unter anderen Adressen kann die Anmeldung abgelehnt werden."
     },
     "publicInternetUrl": {
       "label": "Öffentliche Internet-URL",

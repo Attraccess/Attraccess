@@ -21,6 +21,30 @@ METRICS_FILE="$STATUS_DIR/backup.prom"
 # BACKUP_HOST). A replacement device restores with the same value (the default works without setting anything).
 RESTIC_HOST="${BACKUP_HOST:-attraccess}"
 
+# balena: the setup service hands DATABASE_URL over in a file (docker/setup/README.md), so it is neither in the
+# environment of the container nor of a terminal in it. Every script reads the current file.
+SERVICE_SECRETS_DIR="${SERVICE_SECRETS_DIR:-/service-secrets}"
+# The device variables as this container got them, before the file replaces one of them.
+SETUP_INPUTS="$(env | grep -E '^(DATABASE_URL|POSTGRES_DB|POSTGRES_PASSWORD|POSTGRES_USER)=.' | LC_ALL=C sort | sha256sum)"
+load_service_environment() {
+  # shellcheck source=/dev/null
+  [ ! -r "$SERVICE_SECRETS_DIR/backup/env" ] || . "$SERVICE_SECRETS_DIR/backup/env"
+}
+load_service_environment
+
+# Waits until the setup service has handled these device variables. Without its volume there is nothing to wait for.
+wait_for_setup() {
+  [ -d "$SERVICE_SECRETS_DIR" ] || return 0
+  waited=0
+  until [ "$SETUP_INPUTS" = "$(cat "$SERVICE_SECRETS_DIR/backup/inputs" 2>/dev/null)" ]; do
+    [ $((waited % 30)) -ne 0 ] || log "waiting for the setup service (its log names what is missing)"
+    sleep 1 &
+    wait $!
+    waited=$((waited + 1))
+  done
+  load_service_environment
+}
+
 log() {
   printf '%s backup: %s\n' "$(date -u '+%Y-%m-%dT%H:%M:%SZ')" "$*"
 }

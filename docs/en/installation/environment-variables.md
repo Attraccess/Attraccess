@@ -1,6 +1,6 @@
 # Environment Variables
 
-<!-- llms-description: Reference of all environment variables of Attraccess: required values, addresses, database, storage, logs, sessions, plugins, license server, backups, Coolify and balena. -->
+<!-- llms-description: Reference of all environment variables of Attraccess: database, storage, logs, sessions, plugins, license server, backups, Coolify and balena, and where moved settings are now. -->
 
 Environment variables are the settings Attraccess reads **when it starts**. You need them for the technical side of the server. Everything else, for example the email server, languages and licenses, you set in the app under [Settings](settings/overview.md).
 
@@ -21,29 +21,36 @@ If a value is not valid, Attraccess does not start and says in its log which one
 
 ## Required Settings
 
-| Variable              | Description                                                                                                   |
-| --------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `AUTH_SESSION_SECRET` | A long random key, e.g. from `openssl rand -base64 32`. It protects sign-ins, stored passwords and card keys. |
-| `DATABASE_URL`        | The address of the [database](#database), e.g. `postgres://user:password@postgres:5432/attraccess`            |
+Attraccess needs only one variable. All others on this page are optional.
 
-> [!WARNING]
-> Keep `AUTH_SESSION_SECRET` together with your [backups](installation/backup-restore.md) and don't change it. If you have to, [read this first](settings/security.md#change-the-secret).
+| Variable       | Description                                                                                        |
+| -------------- | -------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL` | The address of the [database](#database), e.g. `postgres://user:password@postgres:5432/attraccess` |
 
-## Addresses and Network
+Attraccess creates its [main secret](settings/security.md#main-secret) itself. The address of the installation, proxy and sign-in options and upload limits are [settings in the browser](#moved-to-settings).
 
-| Variable                         | Default | Description                                                                                                                                                                                                                            |
-| -------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ATTRACCESS_URL`                 | –       | The address of Attraccess. It becomes an [approved website](settings/security.md#approved-websites). Links in emails use the **Application URL** from the settings instead.                                                            |
-| `ATTRACCESS_PUBLIC_INTERNET_URL` | –       | The address from the internet, if it is a different one. Also an approved website. SumUp uses **Public Internet URL** from the settings instead.                                                                                       |
-| `ATTRACCESS_FRONTEND_URL`        | –       | Only if the web pages run on their own server. Also an approved website, and the place people return to after signing out with single sign-on.                                                                                         |
-| `ATTRACCESS_TRUSTED_ORIGINS`     | –       | More [approved websites](settings/security.md#approved-websites), separated by commas, e.g. `https://portal.example.com`. No wildcards, no paths.                                                                                      |
-| `TRUST_PROXY`                    | –       | How many reverse proxies are in front of Attraccess: `1` for one (nginx, Traefik, Caddy), `2` for a CDN and a proxy. Or a list of their addresses. See [reverse proxies](settings/security.md#reverse-proxies-and-the-real-client-ip). |
-| `PORT`                           | `3000`  | The port Attraccess listens on inside the container                                                                                                                                                                                    |
-| `TZ`                             | –       | Your time zone, e.g. `Europe/Berlin`: for emails, reservations, the clocks of the readers and plugin updates. Without it, the image uses UTC.                                                                                          |
-| `MCP_OAUTH_CLIENTS`              | –       | Fixed programs that may connect [AI assistants](developer/mcp.md), as a JSON list. Rarely needed; most programs register themselves.                                                                                                   |
+## Moved to Settings
 
-> [!WARNING]
-> Behind a reverse proxy, always set `TRUST_PROXY`. Without it, all people, readers and PCs seem to come from the same address and share the limits for sign-ins, [pairing](attractap/pairing.md) and [companions](devices/companion.md). Don't enter more proxies than there are, or visitors can fake their address.
+These variables no longer exist. Attraccess does not start while one of them is set and names all of them in one message, see [Fewer environment variables](installation/updating.md#fewer-environment-variables). An existing installation copies the values to Settings on its first start with the new version.
+
+| Earlier variable                            | Where it is now                                                                                             |
+| ------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `AUTH_SESSION_SECRET`                       | Replaced by the [main secret](settings/security.md#main-secret), which Attraccess creates itself            |
+| `ATTRACCESS_URL`                            | **Settings → General**, **Application URL**                                                                 |
+| `ATTRACCESS_PUBLIC_INTERNET_URL`            | **Settings → General**, **Public Internet URL**                                                             |
+| `ATTRACCESS_FRONTEND_URL`                   | **Settings → General**, [separate frontend address](settings/overview.md#address-uploads-and-image-cache)   |
+| `MAX_FILE_SIZE_BYTES`, `CACHE_MAX_AGE_DAYS` | **Settings → General**, [upload size and image cache](settings/overview.md#address-uploads-and-image-cache) |
+| `ATTRACCESS_TRUSTED_ORIGINS`                | **Settings → Security**, [approved websites](settings/security.md#approved-websites)                        |
+| `TRUST_PROXY`                               | **Settings → Security**, [trusted proxies](settings/security.md#reverse-proxies-and-the-real-client-ip)     |
+| `SESSION_COOKIE_MAX_AGE`                    | **Settings → Security**, [age of the sign-in cookie](settings/security.md#session-configuration)            |
+| `MCP_OAUTH_CLIENTS`                         | **Settings → Security**, [MCP clients](developer/mcp.md#static-clients)                                     |
+
+## Network and Time
+
+| Variable | Default | Description                                                                                                                                   |
+| -------- | ------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `PORT`   | `3000`  | The port Attraccess listens on inside the container                                                                                           |
+| `TZ`     | –       | Your time zone, e.g. `Europe/Berlin`: for emails, reservations, the clocks of the readers and plugin updates. Without it, the image uses UTC. |
 
 ## Database
 
@@ -61,32 +68,14 @@ Attraccess stores its data in PostgreSQL. The [Docker Compose file](installation
 
 ### PostgreSQL on balena
 
-The stack brings the placeholder password `change-me`. **Replace it before the first start**: later, changing the variable has no effect on an existing database.
-
-Set both as device variables, with the same password:
-
-| Variable            | Value                                                                |
-| ------------------- | -------------------------------------------------------------------- |
-| `POSTGRES_PASSWORD` | Only letters and digits, e.g. from `openssl rand -hex 24`            |
-| `DATABASE_URL`      | `postgres://attraccess:<the same password>@postgres:5432/attraccess` |
-
-To change the password later:
-
-1. Open a terminal of the service `postgres` in balenaCloud (or `balena ssh <device-uuid> postgres`) and run:
-
-   ```bash
-   psql -U attraccess -d attraccess -c "ALTER USER attraccess WITH PASSWORD '<new password>'"
-   ```
-
-2. Set `POSTGRES_PASSWORD` and `DATABASE_URL` to the new password.
+The device creates the database password itself and passes it to every service that needs it, so there is nothing to set. The optional variables `POSTGRES_PASSWORD` and `DATABASE_URL` override it. See [Set up a balena device](installation/balena-setup.md).
 
 ## Storage
 
-| Variable              | Default        | Description                                                              |
-| --------------------- | -------------- | ------------------------------------------------------------------------ |
-| `STORAGE_ROOT`        | `/app/storage` | Folder for pictures, documents and plugins. Without Docker: `./storage`. |
-| `MAX_FILE_SIZE_BYTES` | `10485760`     | Largest file people can upload, in bytes (10 MB)                         |
-| `CACHE_MAX_AGE_DAYS`  | `7`            | How many days resized pictures are kept                                  |
+| Variable          | Default                  | Description                                                                                                                                                                                                                                           |
+| ----------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `STORAGE_ROOT`    | `/app/storage`           | Folder for pictures, documents, plugins and the main secret. Without Docker: `./storage`.                                                                                                                                                             |
+| `MAIN_SECRET_DIR` | `<STORAGE_ROOT>/secrets` | Folder of the [main secret](settings/security.md#main-secret). Only needed to keep it apart from the other files. It must be permanent, writable for Attraccess (user `10001` in the Docker image), part of your backup, and shared by all instances. |
 
 ## API application logs
 
@@ -102,13 +91,13 @@ You read the console with `docker compose logs -f attraccess`. A log file grows 
 
 | Variable                   | Default             | Description                                                                                                                                                                              |
 | -------------------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SESSION_COOKIE_MAX_AGE`   | `604800000`         | How long people stay signed in, in milliseconds (7 days)                                                                                                                                 |
 | `VALKEY_URL`               | –                   | Address of a Valkey or Redis server for sessions, e.g. `redis://valkey:6379` (`rediss://` with encryption). Without it, sessions are in the database. Coolify and balena set it for you. |
 | `ATTRACCESS_INSTANCE_NAME` | `<hostname>:<PORT>` | Name of this instance, only used with `VALKEY_URL`. Every instance needs its own, and it must stay the same after a restart. No `\|` in it.                                              |
 
 Most installations run Attraccess once and need none of this. If you run **several instances** behind a load balancer:
 
 - All of them need `VALKEY_URL` with the same server. Use a single Valkey server or one with Sentinel, not a cluster.
+- All of them must share the storage folder, which holds the main secret.
 - Keep Valkey in a private network and give it a password. It carries commands to the readers.
 - Restart all instances together when you update.
 
@@ -155,27 +144,27 @@ Attraccess can check new passwords against [known data leaks](settings/security.
 
 ## Matter sidecar
 
-Only for the [Matter plugin](plugins/matter/overview.md). How to set it up: [Docker Compose](installation/docker-compose.md#matter-sidecar) and the [operator guide](plugins/matter/operator.md#provided-by-the-deployment). With Coolify there is nothing to set.
+Only for the [Matter plugin](plugins/matter/overview.md). How to set it up: [Docker Compose](installation/docker-compose.md#matter-sidecar) and the [operator guide](plugins/matter/operator.md#provided-by-the-deployment). With Coolify and balena there is nothing to set.
 
-| Variable                         | Default                                    | Description                                                                                 |
-| -------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------- |
-| `MATTER_SIDECAR_AUTH_TOKEN`      | –                                          | The shared token, from `openssl rand -base64 48`. On balena, set it for all services.       |
-| `MATTER_SIDECAR_AUTH_TOKEN_FILE` | –                                          | A file with the token instead                                                               |
-| `MATTER_SIDECAR_URL`             | –                                          | Address of the sidecar, e.g. `https://host.docker.internal:8581`. The shipped files set it. |
-| `MATTER_SIDECAR_PORT`            | `8581`                                     | Port of the sidecar. On balena, change `MATTER_SIDECAR_URL` too.                            |
-| `MATTER_SIDECAR_CA_FILE`         | –                                          | CA file (PEM), only if the sidecar has a certificate of your own                            |
-| `MATTER_SIDECAR_IMAGE`           | `ghcr.io/attraccess/matter-sidecar:latest` | Image of the sidecar; `:next` with a nightly Attraccess                                     |
+| Variable                         | Default                                    | Description                                                                                                               |
+| -------------------------------- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| `MATTER_SIDECAR_AUTH_TOKEN`      | –                                          | The shared token, from `openssl rand -base64 48`. On balena, the device creates it; the variable is an optional override. |
+| `MATTER_SIDECAR_AUTH_TOKEN_FILE` | –                                          | A file with the token instead                                                                                             |
+| `MATTER_SIDECAR_URL`             | –                                          | Address of the sidecar, e.g. `https://host.docker.internal:8581`. The shipped files set it.                               |
+| `MATTER_SIDECAR_PORT`            | `8581`                                     | Port of the sidecar. On balena, change `MATTER_SIDECAR_URL` too.                                                          |
+| `MATTER_SIDECAR_CA_FILE`         | –                                          | CA file (PEM), only if the sidecar has a certificate of your own                                                          |
+| `MATTER_SIDECAR_IMAGE`           | `ghcr.io/attraccess/matter-sidecar:latest` | Image of the sidecar; `:next` with a nightly Attraccess                                                                   |
 
 ## Monitoring
 
 For [Prometheus and Grafana](monitoring/prometheus-grafana.md).
 
-| Variable                                       | Default          | Description                                                                                            |
-| ---------------------------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------ |
-| `PROMETHEUS_METRICS_API_KEY`                   | –                | The key from **Settings → Monitoring**                                                                 |
-| `PUSHOVER_API_TOKEN`, `PUSHOVER_USER_KEY`      | –                | Both set: Grafana sends alerts to your phone                                                           |
-| `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD` | `admin`, `admin` | First sign-in to Grafana (Coolify). On balena: `GF_SECURITY_ADMIN_USER`, `GF_SECURITY_ADMIN_PASSWORD`. |
-| `PROMETHEUS_RETENTION`                         | `30d`            | How long the numbers are kept (Coolify)                                                                |
+| Variable                                       | Default          | Description                                                                                                                        |
+| ---------------------------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `PROMETHEUS_METRICS_API_KEY`                   | –                | The key from **Settings → Monitoring**                                                                                             |
+| `PUSHOVER_API_TOKEN`, `PUSHOVER_USER_KEY`      | –                | Both set: Grafana sends alerts to your phone                                                                                       |
+| `GRAFANA_ADMIN_USER`, `GRAFANA_ADMIN_PASSWORD` | `admin`, `admin` | First sign-in to Grafana (Coolify). On balena, the device [creates the password](installation/balena-setup.md#show-the-passwords). |
+| `PROMETHEUS_RETENTION`                         | `30d`            | How long the numbers are kept (Coolify)                                                                                            |
 
 ## Backup sidecar (balena)
 
@@ -210,25 +199,29 @@ For [`coolify.docker-compose.yml`](installation/overview.md#coolify), besides th
 | `RABBITMQ_MQTT_WS_PORT` | `15675`                        | Port for MQTT over WebSocket                                                                         |
 | `RABBITMQ_AMQP_PORT`    | `5672`                         | Port for AMQP                                                                                        |
 
-Only `TZ`, `LOG_LEVELS`, `ATTRACCESS_PUBLIC_INTERNET_URL`, `LICENSE_SERVER_ENABLED` and `TELEMETRY_ENABLED` are passed on to Attraccess by themselves. For any other variable on this page, add a line under `environment:` of the service `attraccess`.
+Only `TZ`, `LOG_LEVELS`, `LICENSE_SERVER_ENABLED` and `TELEMETRY_ENABLED` are passed on to Attraccess by themselves. For any other variable on this page, add a line under `environment:` of the service `attraccess`.
 
 ## balena
 
-| Variable                                                      | Default              | Description                                                                                                                                    |
-| ------------------------------------------------------------- | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `MY_BALENA_API_TOKEN`                                         | –                    | Lets you [restart or shut down the device](installation/overview.md#restart-or-shut-down-the-device) in Attraccess                             |
-| `CONFIG_UI_PASSWORD`                                          | –                    | Password of the page for DNS and Prometheus settings on port 5380 of the device, at least 12 characters. Without it, that page does not start. |
-| `CONFIG_UI_USERNAME`                                          | `admin`              | User name of that page                                                                                                                         |
-| `CONFIG_UI_ALLOW_WEAK_PASSWORD`                               | –                    | `true` allows a shorter password. Not recommended.                                                                                             |
-| `DNS_SERVER_ENABLED`                                          | `false`              | `true`: the device answers DNS requests in your network                                                                                        |
-| `DNS_UPSTREAM_1`, `DNS_UPSTREAM_2`                            | `1.1.1.1`, `8.8.8.8` | Where it asks for all other names                                                                                                              |
-| `DNS_LOCAL_DOMAIN`                                            | –                    | Domain of your local network                                                                                                                   |
-| `DNS_LISTEN_ADDRESS`                                          | –                    | Address of the device on which it answers                                                                                                      |
-| `DNS_LOG_QUERIES`                                             | `false`              | `true` writes every request to the log                                                                                                         |
-| `HETZNER_DNS_UPDATER_ENABLED`                                 | –                    | `true`: keeps a DNS entry at Hetzner pointed at the local address of the device                                                                |
-| `HETZNER_API_TOKEN`, `HETZNER_ZONE_ID`, `HETZNER_RECORD_NAME` | –                    | Access, zone and name of that entry                                                                                                            |
-| `HETZNER_TTL`                                                 | `60`                 | How long others may remember the entry, in seconds                                                                                             |
-| `HETZNER_FORCE_IP`                                            | –                    | A fixed address instead of the one found                                                                                                       |
+A new device needs only `ATTRACCESS_BASE_DOMAIN` and the [backup settings](#backup-sidecar-balena). All variables with their meaning, also for passwords of your own: [Set up a balena device](installation/balena-setup.md#variables).
+
+| Variable                                  | Default               | Description                                                                                                                                           |
+| ----------------------------------------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ATTRACCESS_BASE_DOMAIN`                  | –                     | **Required for a new device.** The address of Attraccess, e.g. `makerspace.example.org`. The tools get addresses below it.                            |
+| `MY_BALENA_API_TOKEN`                     | –                     | Lets you [restart or shut down the device](installation/overview.md#restart-or-shut-down-the-device) in Attraccess                                    |
+| `CONFIG_UI_PASSWORD`                      | created by the device | A password of your own for the page with DNS and Prometheus settings on port 5380 of the device, at least 12 characters                               |
+| `CONFIG_UI_USERNAME`                      | `admin`               | User name of that page                                                                                                                                |
+| `CONFIG_UI_ALLOW_WEAK_PASSWORD`           | –                     | `true` allows a shorter password. Not recommended.                                                                                                    |
+| `DNS_SERVER_ENABLED`                      | `false`               | `true`: the device answers DNS requests in your network                                                                                               |
+| `DNS_UPSTREAM_1`, `DNS_UPSTREAM_2`        | `1.1.1.1`, `8.8.8.8`  | Where it asks for all other names                                                                                                                     |
+| `DNS_LOCAL_DOMAIN`                        | the base domain       | Domain of your local network                                                                                                                          |
+| `DNS_LISTEN_ADDRESS`                      | –                     | Address of the device on which it answers                                                                                                             |
+| `DNS_LOG_QUERIES`                         | `false`               | `true` writes every request to the log                                                                                                                |
+| `HETZNER_DNS_UPDATER_ENABLED`             | `false`               | `true`: keeps the DNS entries at Hetzner pointed at the local address of the device                                                                   |
+| `HETZNER_API_TOKEN`                       | –                     | Token of the Hetzner Console, for the DNS entries and the [certificate](installation/balena-setup.md#with-hetzner). The device finds the zone itself. |
+| `HETZNER_RECORD_NAME`                     | the base domain       | Another name for the DNS entries                                                                                                                      |
+| `HETZNER_TTL`, `HETZNER_INTERVAL_SECONDS` | `60`, `900`           | How long others may remember the entries, and how often they are checked, in seconds                                                                  |
+| `HETZNER_FORCE_IP`                        | –                     | A fixed address instead of the one found                                                                                                              |
 
 ## Static Files
 

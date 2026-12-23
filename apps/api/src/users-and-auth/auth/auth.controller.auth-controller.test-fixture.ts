@@ -1,7 +1,6 @@
 import { AUDIT_RECORDER } from '../../audit/recorder/audit-event';
 import { SsoLogoutService } from './sso/sso-logout.service';
 import { SettingsService } from '../../settings/settings.service';
-import { ConfigService } from '@nestjs/config';
 import { ApprovedOriginsService } from '../../common/security/approved-origins.service';
 import { Test, TestingModule } from '@nestjs/testing';
 import { CookieConfigService } from '../../common/services/cookie-config.service';
@@ -19,10 +18,10 @@ const passportRequest = require('passport/lib/http/request') as {
 };
 /** A real ApprovedOriginsService that approves only the given Settings application URL. */
 export function approvedOriginsFor(appUrl: string): ApprovedOriginsService {
-  return new ApprovedOriginsService(
-    { get: () => ({}) } as unknown as ConfigService,
-    { getUrl: async () => appUrl, getPublicInternetUrl: async () => null } as unknown as SettingsService,
-  );
+  return new ApprovedOriginsService({
+    getUrl: async () => appUrl,
+    getPublicInternetUrl: async () => null,
+  } as unknown as SettingsService);
 }
 
 export function registerAuthControllerFixture() {

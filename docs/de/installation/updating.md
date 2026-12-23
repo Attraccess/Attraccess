@@ -1,6 +1,6 @@
 # Aktualisierung
 
-<!-- llms-description: Attraccess mit Docker Compose, Portainer, Coolify oder Docker aktualisieren, was vorher zu tun ist und die besonderen Schritte für 2.1 (Flows) und den Umstieg von 1.x (SQLite). -->
+<!-- llms-description: Attraccess mit Docker, Portainer oder Coolify aktualisieren, welche Umgebungsvariablen Sie löschen und die besonderen Schritte für 2.1 (Flows) und den Umstieg von 1.x (SQLite). -->
 
 Aktualisierungen bringen Fehlerbehebungen, geschlossene Sicherheitslücken und neue Funktionen. Kleine, häufige Schritte gehen seltener schief als ein großer im Jahr.
 
@@ -27,13 +27,18 @@ Wenn Sie die Systemeinstellungen verwalten dürfen, weist Sie auf jeder Seite ei
 3. Wählen Sie eine Zeit, in der keine Maschine benutzt wird.
 4. Prüfen Sie in dieser Tabelle, ob Ihr Update besondere Schritte braucht:
 
-| Sie aktualisieren von              | Lesen Sie zuerst                                                                                                                                                           |
-| ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Einer Version vor **2.1**          | [Flows arbeiten jetzt mit Geräten](#flows-arbeiten-jetzt-mit-geräten). Manche Flows werden vielleicht gestoppt, und alle Plugin-Knoten werden entfernt.                    |
-| Einer Version **1.x**              | [Umzug von SQLite auf PostgreSQL](#umzug-von-sqlite-auf-postgresql). Sie brauchen einen Datenbankdienst, und Plugins beginnen leer.                                        |
-| Einer Version vor dem Lizenzserver | [Lizenzserver und Telemetrie](#lizenzserver-und-telemetrie-nach-einem-update). Er startet von selbst.                                                                      |
-| Attractap-Firmware vor **2.6.0**   | [Jeder Reader koppelt neu](attractap/pairing.md#nach-dem-upgrade-jeder-reader-koppelt-neu). Der erste Start löscht alle Reader mit Namen, Verknüpfungen und Einstellungen. |
-| balena mit **Duplicati**           | [Von Duplicati zum restic-Sidecar](#balena-von-duplicati-zum-restic-sidecar). Ohne die neuen Backup-Einstellungen startet Attraccess nicht.                                |
+| Sie aktualisieren von                          | Lesen Sie zuerst                                                                                                                                                           |
+| ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Jeder Version, die `AUTH_SESSION_SECRET` setzt | [Weniger Umgebungsvariablen](#weniger-umgebungsvariablen). **Jede Installation** muss einmal einige Variablen löschen.                                                     |
+| balena                                         | [balena-Gerät aktualisieren](installation/balena-update.md)                                                                                                                |
+| Einer Version vor **2.1**                      | [Flows arbeiten jetzt mit Geräten](#flows-arbeiten-jetzt-mit-geräten). Manche Flows werden vielleicht gestoppt, und alle Plugin-Knoten werden entfernt.                    |
+| Einer Version **1.x**                          | [Umzug von SQLite auf PostgreSQL](#umzug-von-sqlite-auf-postgresql). Sie brauchen einen Datenbankdienst, und Plugins beginnen leer.                                        |
+| Einer Version vor dem Lizenzserver             | [Lizenzserver und Telemetrie](#lizenzserver-und-telemetrie-nach-einem-update). Er startet von selbst.                                                                      |
+| Attractap-Firmware vor **2.6.0**               | [Jeder Reader koppelt neu](attractap/pairing.md#nach-dem-upgrade-jeder-reader-koppelt-neu). Der erste Start löscht alle Reader mit Namen, Verknüpfungen und Einstellungen. |
+| balena mit **Duplicati**                       | [Von Duplicati zum restic-Sidecar](#balena-von-duplicati-zum-restic-sidecar). Ohne die neuen Backup-Einstellungen startet Attraccess nicht.                                |
+
+> [!WARNING]
+> **Attraccess hält an, bis die alten Variablen gelöscht sind.** Es braucht jetzt nur noch `DATABASE_URL`. Behalten Sie `AUTH_SESSION_SECRET` für den ersten Start, und lesen Sie [Weniger Umgebungsvariablen](#weniger-umgebungsvariablen), **bevor** Sie aktualisieren.
 
 > [!WARNING]
 > **Das Update auf 2.1 kann Flows stoppen, die Maschinen schalten oder abrechnen.** Eine solche Maschine wird dann von Attraccess nicht mehr ausgeschaltet oder abgerechnet, bis Sie den Flow reparieren. Erstellen Sie zuerst ein Backup der Datenbank: Ohne Backup gibt es kein Zurück.
@@ -101,6 +106,107 @@ Führen Sie danach `docker compose up -d` aus.
 2. Brauchen Sie die alte Version zurück, stellen Sie das [Backup](installation/backup-restore.md) von vor dem Update wieder her **und** starten Sie die alte Version. Eine alte Version kann keine Datenbank öffnen, die eine neue geändert hat.
 3. Melden Sie uns das Problem auf [GitHub](https://github.com/Attraccess/Attraccess/issues).
 
+## Weniger Umgebungsvariablen
+
+Es sind jetzt weniger Einstellungen auszufüllen: Attraccess braucht nur noch `DATABASE_URL`. Sein [Hauptgeheimnis](settings/security.md#hauptgeheimnis) legt es selbst an und bewahrt es im Speicherverzeichnis auf, im Ordner `secrets`. Die Adresse, Anmelde- und Proxy-Optionen und Grenzen für Uploads sind Einstellungen im Browser. [In die Einstellungen umgezogen](installation/environment-variables.md#in-die-einstellungen-umgezogen) nennt für jeden Wert die neue Stelle.
+
+Diese Variablen gibt es nicht mehr: `AUTH_SESSION_SECRET`, `ATTRACCESS_URL`, `ATTRACCESS_PUBLIC_INTERNET_URL`, `ATTRACCESS_FRONTEND_URL`, `ATTRACCESS_TRUSTED_ORIGINS`, `TRUST_PROXY`, `SESSION_COOKIE_MAX_AGE`, `MAX_FILE_SIZE_BYTES`, `CACHE_MAX_AGE_DAYS` und `MCP_OAUTH_CLIENTS`.
+
+**Jede bestehende Installation muss einmal angepasst werden.** Das Update braucht zwei Starts: Der erste liest die alten Variablen noch und übernimmt ihre Werte, der zweite läuft ohne sie.
+
+> [!WARNING]
+>
+> - **Löschen Sie `AUTH_SESSION_SECRET` nicht vor dem ersten Start mit der neuen Version.** Ihre gespeicherten Passwörter und Schlüssel sind damit verschlüsselt.
+> - Eine Installation mit dem Tag `latest` bleibt nach dem Laden des Images stehen, bis Sie die Zeilen gelöscht haben. Werden Ihre Images automatisch aktualisiert, [legen Sie die Version fest](#eine-feste-version-festlegen), bis Sie Zeit dafür haben.
+> - **Jede Coolify-Installation ist betroffen**, auch wenn Sie nie eine Variable geändert haben: Die Compose-Datei setzt einige davon.
+> - Für ein balena-Gerät folgen Sie stattdessen [balena-Gerät aktualisieren](installation/balena-update.md).
+
+### Was danach neu eingerichtet werden muss
+
+Benutzer, Ressourcen, Buchungen, Reader, Karten und Plugins bleiben erhalten. Folgendes geht mit Absicht verloren, weil es am alten Geheimnis hing:
+
+- Alle werden abgemeldet und müssen sich neu anmelden.
+- API-Tokens und verbundene MCP-Clients: Legen Sie die Tokens neu an und verbinden Sie die Clients neu.
+- Zwei-Faktor-Wiederherstellungscodes: Benutzer erzeugen in ihrem Konto neue. Die Authenticator-App selbst funktioniert weiter.
+- Noch nicht geöffnete Links in E-Mails zum Zurücksetzen eines Passworts oder zum Bestätigen einer Adresse: Fordern Sie sie neu an.
+
+### In zwei Starts aktualisieren
+
+1. **Sichern Sie die Datenbank und das Speicherverzeichnis**, beide vom selben Zeitpunkt, siehe [Backup & Wiederherstellung](installation/backup-restore.md). Notieren Sie auch den Wert von `AUTH_SESSION_SECRET`.
+2. **Lassen Sie alle Variablen, wie sie sind**, holen Sie die neue Version und starten Sie sie. Attraccess prüft das alte Geheimnis, verschlüsselt alles in einem Schritt mit dem neuen Hauptgeheimnis und übernimmt die Werte der übrigen Variablen in die Einstellungen. Stimmt etwas nicht, ändert es nichts und sagt, was zu tun ist. Eine Adresse, die schon in den Einstellungen steht, bleibt; eine abweichende aus den Variablen wird eine [zugelassene Website](settings/security.md#zugelassene-websites).
+3. **Danach bleibt Attraccess mit einer einzigen Meldung stehen**, die jede noch gesetzte alte Variable nennt:
+
+   ```text
+   Attraccess does not start while these environment variables are set: AUTH_SESSION_SECRET, ATTRACCESS_URL.
+   Your data is ready for this version: …
+   It is safe to delete them now. Remove them from your compose file, .env file or hosting panel, then start again.
+   ```
+
+   Der Container startet immer wieder neu und wiederholt die Meldung, bis die Variablen gelöscht sind. Das schadet nicht.
+
+4. **Löschen Sie diese Variablen** (siehe [Wo Sie die Variablen löschen](#wo-sie-die-variablen-löschen)) und starten Sie erneut. Eine Variable ohne Wert gilt als gelöscht.
+5. Melden Sie sich an und prüfen Sie **Einstellungen → Allgemein** und **Einstellungen → Sicherheit**. Hat das Log des ersten Starts gemeldet, dass ein Wert ungültig war und nicht übernommen wurde, tragen Sie ihn dort ein.
+6. **Erstellen Sie ein neues Backup** der Datenbank und des Speicherverzeichnisses. Ab jetzt liegt das Hauptgeheimnis im Speicherverzeichnis: Ein Backup der Datenbank allein reicht nicht.
+
+Betreiben Sie mehrere API-Instanzen, stoppen Sie vor dem Update alle, geben Sie ihnen dasselbe Speicherverzeichnis und starten Sie zuerst eine. Siehe [Mehrere API-Instanzen](installation/backup-restore.md#mehrere-api-instanzen).
+
+### Wo Sie die Variablen löschen
+
+- **Docker Compose:** in `docker-compose.yml` die Zeilen unter `environment:` des Dienstes `attraccess` und dieselben Namen in `.env`. Führen Sie danach `docker compose up -d` aus.
+- **Klassisches Docker:** Lassen Sie die `-e`-Optionen weg und löschen Sie die Zeilen aus der Datei, die Sie mit `--env-file` übergeben. Erstellen Sie den Container mit denselben Volumes neu.
+- **Portainer:** Öffnen Sie **Stacks** → Ihren Stack → **Editor**, löschen Sie die Zeilen, löschen Sie die Namen auch unter **Environment variables** und klicken Sie auf **Update the stack**.
+- **Coolify:**
+  1. Öffnen Sie vor dem Deployment der neuen Version **Environment Variables** der Ressource und kopieren Sie den Wert von `SERVICE_BASE64_64_AUTHSESSION`. Das ist Ihr `AUTH_SESSION_SECRET`.
+  2. Lädt Coolify die Compose-Datei aus dem Git-Repository, übergibt die neue Datei das alte Geheimnis nicht mehr. Legen Sie für den ersten Start eine Variable `AUTH_SESSION_SECRET` mit dem kopierten Wert an. Haben Sie die Compose-Datei in Coolify eingefügt, lassen Sie ihre Zeilen für den ersten Start stehen.
+  3. Starten Sie das Deployment und warten Sie auf die Meldung aus Schritt 3 oben.
+  4. Löschen Sie `AUTH_SESSION_SECRET`, `ATTRACCESS_URL` und `ATTRACCESS_PUBLIC_INTERNET_URL` aus einer eingefügten Compose-Datei **und** unter **Environment Variables**: Coolify übergibt alles, was dort steht, an den Container. Behalten Sie die Zeile `SERVICE_FQDN_ATTRACCESS_3000`, sie verbindet Ihre Domain. Starten Sie das Deployment erneut.
+- **Eigener Server oder Installation aus dem Quellcode:** in der Datei `.env`, in der Service-Unit oder wo immer Sie die Variablen setzen.
+- **balena:** siehe [balena-Gerät aktualisieren](installation/balena-update.md).
+
+### Wenn der erste Start mit einer anderen Meldung stehen bleibt
+
+In diesen Fällen wurde nichts geändert. Beheben Sie die Ursache und starten Sie erneut.
+
+| Meldung                                                                                              | Was zu tun ist                                                                                                                                                                            |
+| ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `… holds data encrypted with AUTH_SESSION_SECRET, which is not set`                                  | Setzen Sie `AUTH_SESSION_SECRET` für diesen einen Start auf den Wert, den die frühere Version verwendet hat.                                                                              |
+| `AUTH_SESSION_SECRET is not the secret this database was written with, or a stored value is damaged` | Suchen Sie den Wert, den die frühere Version wirklich verwendet hat, zum Beispiel in Ihrem Backup oder im alten Container. Achten Sie auf Anführungszeichen und Leerzeichen.              |
+| `AUTH_SESSION_SECRET opens the stored data, but not all of it`                                       | Die Meldung nennt die Werte, die sich nicht öffnen lassen. Siehe [Werte mit einem früheren Geheimnis](#werte-mit-einem-früheren-geheimnis).                                               |
+| `These environment variables have an invalid value: …`                                               | Korrigieren Sie die Werte, oder löschen Sie diese Variablen und tragen Sie die Werte später in den Einstellungen ein.                                                                     |
+| `The main secret of this installation is missing`                                                    | Das Speicherverzeichnis gehört nicht zu dieser Datenbank. Binden Sie das richtige Volume ein, oder stellen Sie Speicher und Datenbank aus demselben Backup wieder her.                    |
+| `The main secret in … does not belong to this database`                                              | Stellen Sie Speicher und Datenbank aus demselben Backup wieder her.                                                                                                                       |
+| `The main secret file in … is damaged`, `The main secret in … cannot be read`                        | Prüfen Sie Besitzer und Rechte der Datei `secrets/main-secret`, oder stellen Sie Speicher und Datenbank aus demselben Backup wieder her. Löschen Sie die Datei nicht.                     |
+| `previous-secrets.json in … cannot be read`                                                          | Korrigieren Sie die Datei: Sie muss gültiges JSON sein, und der Benutzer, unter dem Attraccess läuft (`10001` im Docker-Image), muss sie lesen dürfen.                                    |
+| `The main secret cannot be stored in …`                                                              | Machen Sie das Speicherverzeichnis oder den Ordner aus `MAIN_SECRET_DIR` für den Benutzer beschreibbar, den die Meldung nennt (`10001` im Docker-Image): `chown -R 10001:10001 <Ordner>`. |
+| `This database has no main secret yet`                                                               | Diese Instanz läuft mit `SKIP_DATABASE_MIGRATIONS`. Starten Sie zuerst die Instanz, die die Migrationen ausführt.                                                                         |
+
+Steht in der Meldung aus Schritt 3 `Some stored values cannot be read`, hat eine frühere Version nach dem Update in die Datenbank geschrieben, oder ein Wert ist beschädigt. Werte, die sich mit dem aktuellen `AUTH_SESSION_SECRET` öffnen lassen, wurden übernommen. Setzen Sie für die genannten Werte das `AUTH_SESSION_SECRET`, das diese frühere Version verwendet hat, und starten Sie noch einmal, bevor Sie die Variablen löschen. Kennen Sie es nicht, löschen Sie die Variablen und geben Sie die Zugangsdaten neu ein, sobald Attraccess läuft.
+
+Auch eine **neue** Installation, die eine der alten Variablen setzt, bleibt mit der Meldung aus Schritt 3 stehen. Löschen Sie die Variable und starten Sie erneut.
+
+#### Werte mit einem früheren Geheimnis
+
+Wurde `AUTH_SESSION_SECRET` irgendwann geändert, ohne die Daten umzustellen, gehören einige gespeicherte Zugangsdaten noch zum Wert davor. Auch die frühere Version konnte sie nicht mehr verwenden. Dieselbe Meldung erscheint, wenn ein gespeicherter Wert beschädigt ist oder ein Text wie ein Name zufällig wie ein verschlüsselter Wert aussieht (`v1.` und viele Buchstaben). Wählen Sie einen Weg:
+
+- **Neu eingeben.** Starten Sie die frühere Version, öffnen Sie die genannten Stellen, geben Sie die Zugangsdaten noch einmal ein oder löschen Sie sie, ändern Sie einen Namen, der nur verschlüsselt aussieht, und aktualisieren Sie erneut.
+- **Attraccess auch das frühere Geheimnis geben**, wenn Sie es noch kennen. Speichern Sie es bei gestopptem Attraccess im Speicherverzeichnis und starten Sie danach wieder mit dem bisherigen `AUTH_SESSION_SECRET`:
+
+  ```bash
+  docker compose run --rm --no-deps -T --entrypoint sh attraccess -c \
+    'umask 077 && mkdir -p /app/storage/secrets && cat > /app/storage/secrets/previous-secrets.json \
+     && chown -R 10001:10001 /app/storage/secrets' <<'EOF'
+  [{ "kind": "session-secret", "secret": "DAS-FRUEHERE-GEHEIMNIS" }]
+  EOF
+  ```
+
+  Schreiben Sie ein `"` im Geheimnis als `\"` und ein `\` als `\\`.
+
+### Zurück zur Version davor
+
+Stoppen Sie Attraccess, stellen Sie die Datenbank **und** das Speicherverzeichnis aus dem Backup von vor dem Update wieder her, setzen Sie die alten Variablen wieder und starten Sie die vorherige Version. Alles, was seit dem Backup passiert ist, geht verloren.
+
+Sie können ein Datenbank-Backup von vor dem Update auch in der neuen Version wiederherstellen. Attraccess stellt es dann noch einmal um. Das alte Geheimnis findet es im Speicherverzeichnis (`secrets/previous-secrets.json`). Fehlt dieser Ordner, zum Beispiel weil Sie auch den alten Speicher wiederhergestellt haben, setzen Sie `AUTH_SESSION_SECRET` noch einmal für einen Start und löschen es danach.
+
 ## Flows arbeiten jetzt mit Geräten
 
 Ab Attraccess 2.1 arbeiten Flows mit [Geräten](devices/overview.md): einem Shelly, einem Matter-Schloss, einem Companion-PC oder einem Gerät, das Sie selbst anlegen, einem [HTTP-Gerät](devices/http-devices.md) oder einem [MQTT-Gerät](devices/mqtt-devices.md). Sechs [Geräteknoten](flows/device-nodes.md) ersetzen die MQTT-, HTTP- und Companion-Knoten und die Knoten von Plugins. Der erste Start von 2.1 wandelt alle Flows einmal um, auch Flows aus einer 1.x-Installation.
@@ -120,7 +226,7 @@ flowchart TD
 2. **Notieren Sie jeden Plugin-Knoten**, oder machen Sie Bildschirmfotos: das Gerät, was der Knoten tut, Grenzwerte und womit er verbunden ist. Diese Knoten und ihre Einstellungen sind nach dem Update weg. Exportieren Sie die Flows zusätzlich, um darin nachsehen zu können.
 3. **Beenden Sie alle Sitzungen und bringen Sie die Maschinen in einen sicheren Zustand.** Attraccess schaltet während des Updates nichts: Eine eingeschaltete Maschine bleibt an, und der Flow, der sie ausschalten würde, ist danach vielleicht gestoppt.
 4. Aktualisieren Sie die Plugins zusammen mit Attraccess. Die Plugins Shelly, Matter und WAGO bieten in ihren Versionen für 2.0 keine Geräte an. Fragen Sie die Anbieter anderer Plugins nach einer Version, die das tut.
-5. Lassen Sie `AUTH_SESSION_SECRET` unverändert. Attraccess verschlüsselt damit die Passwörter aus Ihren alten HTTP-Knoten. Fehlt es, obwohl es solche Passwörter gibt, schlägt der Start fehl, und nichts wird geändert.
+5. Lassen Sie `AUTH_SESSION_SECRET` für den ersten Start gesetzt, siehe [Weniger Umgebungsvariablen](#weniger-umgebungsvariablen). Fehlt es, schlägt der Start fehl, und nichts wird geändert.
 
 ### Was das Update macht
 
@@ -210,7 +316,9 @@ flowchart TD
 4. **Prüfen Sie den Speicherplatz.** Die alte Datei bleibt neben der neuen Datenbank liegen.
 5. **Prüfen Sie, ob Attraccess schreiben darf**, in den Speicherordner und in die SQLite-Datei. Eine schreibgeschützte Datei kann den Start verhindern (`attempt to write a readonly database`).
 6. **Notieren Sie, wie Ihre Plugins eingerichtet sind.** [Ihre Daten werden nicht übernommen](#plugin-daten-werden-nicht-übernommen).
-7. **Auf balena:** Richten Sie zuerst die [neuen Backups](#balena-von-duplicati-zum-restic-sidecar) ein. Das Update entfernt Duplicati samt seinen Backup-Jobs, und ohne die neuen Einstellungen startet Attraccess nicht.
+7. **Auf balena:** Richten Sie zuerst die [neuen Backups](#balena-von-duplicati-zum-restic-sidecar) ein und aktualisieren Sie dann auf **2.0.3**; diese Version kopiert die Daten. Eine neuere hält auf einem Gerät an, das noch SQLite nutzt.
+
+Lassen Sie `AUTH_SESSION_SECRET` und die anderen Variablen der alten Version für den ersten Start gesetzt. Attraccess braucht das alte Secret, um die kopierten Daten zu lesen, und nennt Ihnen danach, [welche Variablen Sie löschen](#weniger-umgebungsvariablen). Die Datei in `sqlite-backup` nutzt weiterhin das alte Secret. Bewahren Sie den Wert so lange auf wie die Datei.
 
 Laden Sie danach die neue Version wie oben beschrieben. Setzen Sie nicht `DATABASE_TYPE=sqlite`; Attraccess verweigert dann den Start.
 
@@ -318,7 +426,7 @@ Nehmen Sie für die neuen Backups einen **neuen Ordner**; die beiden Formate dü
 
 **3. Ein letztes Duplicati-Backup erstellen.** Sobald balena die Variablen übernommen hat, stoppen Sie den Dienst `attraccess` im balena-Dashboard. Ihn vor Schritt 2 zu stoppen reicht nicht, denn das Übernehmen der Variablen kann ihn wieder starten. Starten Sie dann den Job in Duplicati mit **Start** und warten Sie, bis er erfolgreich ist. Dieses Backup enthält die unveränderte `attraccess.sqlite`. Lassen Sie `attraccess` bis zum Update gestoppt.
 
-**4. Aktualisieren Sie das Gerät** auf das neue Release.
+**4. Aktualisieren Sie das Gerät auf Version 2.0.3** und lassen Sie es einmal starten: Diese Version kopiert die SQLite-Datei. Ein neueres Release hält auf einem Gerät an, das noch SQLite nutzt. Aktualisieren Sie danach auf das neueste Release, wie unter [balena-Gerät aktualisieren](installation/balena-update.md) beschrieben.
 
 **5. Das neue Backup prüfen.** Das Protokoll des Dienstes `backup` zeigt `backups enabled: schedule …`, und Attraccess startet. Attraccess prüft nur, ob die Einstellungen gültig sind, nicht, ob das Ziel funktioniert. Erstellen Sie deshalb gleich ein erstes Backup und listen Sie es auf:
 

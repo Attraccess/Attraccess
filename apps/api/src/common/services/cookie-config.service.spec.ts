@@ -1,6 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing';
-import { ConfigService } from '@nestjs/config';
 import { CookieConfigService } from './cookie-config.service';
+import { SERVER_SETTINGS_DEFAULTS, useServerSettings } from '../../settings/server-settings';
 import { SettingsService } from '../../settings/settings.service';
 import { Response } from 'express';
 
@@ -8,21 +8,12 @@ describe('CookieConfigService', () => {
   let service: CookieConfigService;
   let settingsService: jest.Mocked<Pick<SettingsService, 'getUrl'>>;
 
-  const sessionConfig = { SESSION_COOKIE_MAX_AGE: 86400000 };
+  const sessionCookieMaxAgeMs = 86400000;
 
   function buildModule() {
     return Test.createTestingModule({
       providers: [
         CookieConfigService,
-        {
-          provide: ConfigService,
-          useValue: {
-            get: jest.fn((key: string) => {
-              if (key === 'session') return sessionConfig;
-              return undefined;
-            }),
-          },
-        },
         {
           provide: SettingsService,
           useValue: {
@@ -33,7 +24,10 @@ describe('CookieConfigService', () => {
     }).compile();
   }
 
+  afterAll(() => useServerSettings(SERVER_SETTINGS_DEFAULTS));
+
   beforeEach(async () => {
+    useServerSettings({ ...SERVER_SETTINGS_DEFAULTS, sessionCookieMaxAgeMs });
     const module: TestingModule = await buildModule();
     service = module.get<CookieConfigService>(CookieConfigService);
     settingsService = module.get(SettingsService) as typeof settingsService;
@@ -79,7 +73,7 @@ describe('CookieConfigService', () => {
         expect.objectContaining({
           httpOnly: true,
           sameSite: 'strict',
-          maxAge: sessionConfig.SESSION_COOKIE_MAX_AGE,
+          maxAge: sessionCookieMaxAgeMs,
           path: '/',
         }),
       );

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ApiError,
   useApplyFirstTimeSetupSettings,
+  useGetFirstTimeSetupStatus,
   UseGetFirstTimeSetupStatusKeyFn,
   useGetSystemSettings,
   useGetSystemLanguage,
@@ -12,14 +13,22 @@ import {
   UseGetSystemLanguageKeyFn,
   useUpdateSystemSettings,
 } from '@attraccess/react-query-client';
-import { Form, TextField, Label, Input, Description, Spinner } from '@heroui/react';
-import { Button, PasswordInput, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { Form, TextField, Label, Input, Description, FieldError, Spinner } from '@heroui/react';
+import { Button, PasswordInput, StatusAlert, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { CommunityLicenseButton } from '../../../../components/CommunityLicenseButton';
 import { useToastMessage } from '../../../../components/toastProvider';
 import API_ERROR_TRANSLATIONS_DE from '../../../../global-translations/api-errors.de.json';
 import API_ERROR_TRANSLATIONS_EN from '../../../../global-translations/api-errors.en.json';
 import en from './en.json';
 import de from './de.json';
+
+function originOf(value: string): string | null {
+  try {
+    return new URL(value.trim()).origin;
+  } catch {
+    return null;
+  }
+}
 
 export type AppSettingsFormVariant = 'standalone' | 'wizard';
 
@@ -59,6 +68,17 @@ export function AppSettingsForm({ variant, endpoint, onNext }: AppSettingsFormPr
     }
   }, [variant, systemLanguage]);
 
+  // An address the installation already has (the domain of a device) wins over the one this page was opened at.
+  const { data: setupStatus } = useGetFirstTimeSetupStatus({}, undefined, { enabled: variant === 'wizard' });
+  const storedUrl = setupStatus?.url;
+  // Saved together with the language: then an empty public address was left empty on purpose.
+  const storedPublicUrl = setupStatus?.publicInternetUrl ?? (systemLanguage?.configured ? '' : storedUrl);
+  useEffect(() => {
+    if (variant !== 'wizard' || !storedUrl) return;
+    if (!hasEditedUrl.current) setUrl(storedUrl);
+    if (!hasEditedPublicInternetUrl.current) setPublicInternetUrl(storedPublicUrl ?? '');
+  }, [variant, storedUrl, storedPublicUrl]);
+
   useEffect(() => {
     if (variant !== 'standalone' || !settings) return;
     if (!hasEditedUrl.current) setUrl(settings.app.url ?? '');
@@ -79,8 +99,9 @@ export function AppSettingsForm({ variant, endpoint, onNext }: AppSettingsFormPr
           queryClient.invalidateQueries({ queryKey: UseGetFirstTimeSetupStatusKeyFn() });
         }
         hasEditedLanguage.current = false;
-        hasEditedUrl.current = false;
-        hasEditedPublicInternetUrl.current = false;
+        // The wizard stays on this page: what was just saved is newer than a status that is still loading.
+        hasEditedUrl.current = variant === 'wizard';
+        hasEditedPublicInternetUrl.current = variant === 'wizard';
         setLicenseKey('');
         if (variant === 'wizard') onNext?.();
       },
@@ -133,6 +154,9 @@ export function AppSettingsForm({ variant, endpoint, onNext }: AppSettingsFormPr
     isSaving,
   ]);
 
+  const urlOrigin = originOf(url);
+  const opensElsewhere = variant === 'wizard' && urlOrigin !== null && urlOrigin !== window.location.origin;
+
   const showLoading = variant === 'standalone' && isLoading;
 
   if (showLoading) {
@@ -165,7 +189,13 @@ export function AppSettingsForm({ variant, endpoint, onNext }: AppSettingsFormPr
         <Label>{t('inputs.url.label')}</Label>
         <Input type="url" />
         <Description>{t('inputs.url.description')}</Description>
+        <FieldError />
       </TextField>
+      {opensElsewhere && (
+        <StatusAlert status="warning">
+          {t('inputs.url.opensElsewhere', { current: window.location.origin })}
+        </StatusAlert>
+      )}
       <TextField
         isDisabled={isSaving}
         value={publicInternetUrl}
@@ -177,6 +207,7 @@ export function AppSettingsForm({ variant, endpoint, onNext }: AppSettingsFormPr
         <Label>{t('inputs.publicInternetUrl.label')}</Label>
         <Input type="url" />
         <Description>{t('inputs.publicInternetUrl.description')}</Description>
+        <FieldError />
       </TextField>
       <Select
         label={t('inputs.defaultLanguage.label')}

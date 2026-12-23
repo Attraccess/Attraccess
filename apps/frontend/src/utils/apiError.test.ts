@@ -139,7 +139,7 @@ describe('getTranslationKeyForApiError', () => {
 
   it.each([
     ['English', API_ERROR_TRANSLATIONS_EN, 'Website not approved'],
-    ['German', API_ERROR_TRANSLATIONS_DE, 'Website nicht freigegeben'],
+    ['German', API_ERROR_TRANSLATIONS_DE, 'Website nicht zugelassen'],
   ])('explains a refused cross-site write in %s', (_locale, translations, expectedTitle) => {
     const result = getTranslationKeyForApiError({
       error: { body: { message: 'This website is not approved to make changes' } } as unknown as Error,

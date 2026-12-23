@@ -45,7 +45,7 @@ async function setup(secret = 'test-secret', database?: DataSource) {
   }
   const keys = database.getRepository(AttractapSecureBootKey);
   const readers = database.getRepository(Attractap);
-  const encryption = new EncryptionService({ get: () => ({ AUTH_SESSION_SECRET: secret }) } as never);
+  const encryption = new EncryptionService({ get: () => ({ MAIN_SECRET: secret }) } as never);
   const events: AuditEvent[] = [];
   /** Per event: whether it was recorded with the scope of an active transaction, so it rolls back with it. */
   const inTransaction: boolean[] = [];
@@ -162,7 +162,7 @@ describe('SecureBootKeyService', () => {
     expect(state.signingKey?.fingerprint).toBe((await keys.findOneBy({ role: 'signing' }))?.fingerprint);
   });
 
-  it('fails cleanly, without key material, when AUTH_SESSION_SECRET is no longer the one the keys were stored with', async () => {
+  it('fails cleanly, without key material, when the main secret is no longer the one the keys were stored with', async () => {
     const { database, service } = await setup();
     await service.createKeys(ACTOR);
     const rotated = (await setup('another-secret', database)).service;
@@ -170,9 +170,9 @@ describe('SecureBootKeyService', () => {
     const failure = await rotated.downloadSigningKeyBackup(PASSPHRASE, ACTOR).catch((error: Error) => error);
 
     expect(failure).toBeInstanceOf(ConflictException);
-    expect((failure as Error).message).toContain('AUTH_SESSION_SECRET');
+    expect((failure as Error).message).toContain('main secret');
     expect((failure as Error).message).not.toContain('PRIVATE');
-    await expect(rotated.downloadRecoveryKey(PASSPHRASE, ACTOR)).rejects.toThrow('AUTH_SESSION_SECRET');
+    await expect(rotated.downloadRecoveryKey(PASSPHRASE, ACTOR)).rejects.toThrow('main secret');
   });
 
   it('checks the recovery file, then deletes the private key', async () => {
@@ -206,9 +206,7 @@ describe('SecureBootKeyService', () => {
     await service.createKeys(ACTOR);
     const recovery = (await database.getRepository(AttractapSecureBootKey).findOneByOrFail({ role: 'recovery' }))
       .privateKeyEncrypted as string;
-    const plain = new EncryptionService({ get: () => ({ AUTH_SESSION_SECRET: 'test-secret' }) } as never).decrypt(
-      recovery,
-    );
+    const plain = new EncryptionService({ get: () => ({ MAIN_SECRET: 'test-secret' }) } as never).decrypt(recovery);
 
     await expect(service.checkRecoveryKey(plain, 'any passphrase at all', ACTOR)).rejects.toThrow(
       'passphrase-protected',
@@ -302,7 +300,7 @@ describe('SecureBootKeyService', () => {
     await expect(service.restore('signing-backup', pem, PASSPHRASE, ACTOR)).rejects.toThrow('secured');
   });
 
-  it('lets the signing key backup replace a stored key that AUTH_SESSION_SECRET can no longer open', async () => {
+  it('lets the signing key backup replace a stored key that the main secret can no longer open', async () => {
     const { database, service, addReader } = await setup();
     await service.createKeys(ACTOR);
     const { pem } = await service.downloadSigningKeyBackup(PASSPHRASE, ACTOR);

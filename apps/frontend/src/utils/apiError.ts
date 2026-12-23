@@ -19,6 +19,15 @@ export function getApiErrorMessage(error: ApiError | Error): string {
   return String(((error as ApiError).body as { message?: string | string[] } | undefined)?.message ?? error.message);
 }
 
+/**
+ * Whether the server refused an uploaded file itself: too large or not a readable image. It does not say which of the
+ * two, and only administrators can read the upload limit. A proxy in front may answer 413 with a limit of its own.
+ */
+export function isFileRefused(error: unknown): boolean {
+  const { status, body } = (error ?? {}) as { status?: number; body?: { message?: unknown } };
+  return status === 413 || (status === 400 && body?.message === 'FileUploadValidationError');
+}
+
 /** A 403 for an action the user's network does not allow (the server's NETWORK_RESTRICTED error code). */
 export function isNetworkRestrictedError(error: unknown): boolean {
   const body = (error as ApiError | undefined)?.body as { code?: string; message?: unknown } | undefined;

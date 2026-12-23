@@ -72,7 +72,13 @@ rm -rf "$scratch"
 
 if [ -d "$DATA_DIR" ]; then
   log "restoring the volumes into $DATA_DIR"
+  # restic leaves files alone that the snapshot does not have. The addresses of a newer version would keep an earlier
+  # Nginx Proxy Manager from starting, and config-ui would take the ones that are gone for deleted by the operator.
+  rm -f "$DATA_DIR"/proxy/data/nginx/proxy_host/*.conf "$DATA_DIR/config-ui/proxy.json"
   restic restore "$snapshot" --host "$RESTIC_HOST" --target / --include "$DATA_DIR" ||
     fail "restoring the volumes failed (the database is already restored). Fix the cause and run the restore again with --force"
 fi
-log "restore SUCCEEDED - start the other services again"
+# The restored files bring the main secret and the logins of the time of the backup: let every service of the balena
+# stack wait until the setup service has applied them to this device.
+rm -f "$SERVICE_SECRETS_DIR"/*/inputs
+log "restore SUCCEEDED - now restart ALL services (on a balena device also setup, postgres and backup)"

@@ -1,34 +1,20 @@
 #!/usr/bin/env node
 /* eslint-disable no-console -- Command-line tool: its output is the point. */
 // Prints the card keys the API holds as JSON: [{label, uid, keyNo, hex, source}], decrypted with the
-// API's AUTH_SESSION_SECRET (same HKDF + AES-256-GCM as apps/api/src/encryption). Read-only.
-//   AUTH_SESSION_SECRET=... DATABASE_URL=postgres://... node dump-keys.mjs
-import { createDecipheriv, hkdfSync } from 'node:crypto';
+// main secret of the API. Read-only.
+//   STORAGE_ROOT=... DATABASE_URL=postgres://... node dump-keys.mjs
 // eslint-disable-next-line @nx/enforce-module-boundaries -- Lab tooling runs the API's database provider script as is; nothing is bundled.
 import { postgresProvider } from '../../api/scripts/lib/database-provider.mjs';
+// eslint-disable-next-line @nx/enforce-module-boundaries -- As above: the API's own keys and token format.
+import { decryptToken, mainKeyring, mainSecretDirectory, readMainSecret } from '../../api/scripts/lib/main-secret.mjs';
 
-const secret = (process.env.AUTH_SESSION_SECRET ?? '').trim();
+const secret = readMainSecret(mainSecretDirectory());
 if (!secret || !process.env.DATABASE_URL) {
-  console.error('usage: AUTH_SESSION_SECRET=... DATABASE_URL=... dump-keys.mjs');
+  console.error('usage: STORAGE_ROOT=<storage of the API> DATABASE_URL=... dump-keys.mjs');
   process.exit(2);
 }
-const key = Buffer.from(
-  hkdfSync(
-    'sha256',
-    Buffer.from(secret, 'utf8'),
-    Buffer.from('attraccess.encryption.salt'),
-    Buffer.from('attraccess|aes-256-gcm|content-encryption'),
-    32,
-  ),
-);
-const decrypt = (token) => {
-  if (!token) return null;
-  if (!token.startsWith('v1.')) return token;
-  const payload = Buffer.from(token.slice(3), 'base64url');
-  const d = createDecipheriv('aes-256-gcm', key, payload.subarray(0, 12));
-  d.setAuthTag(payload.subarray(payload.length - 16));
-  return Buffer.concat([d.update(payload.subarray(12, payload.length - 16)), d.final()]).toString('utf8');
-};
+const key = mainKeyring(secret).content;
+const decrypt = (token) => (token?.startsWith('v1.') ? decryptToken(key, token) : token || null);
 const db = await postgresProvider.open(postgresProvider.defaultLocation(process.env));
 const out = [];
 for (const r of await postgresProvider.all(db, 'SELECT id, uid, "keyNo", "key" FROM nfc_card')) {

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { imageUploadProblemFor, type ImageUploadProblem } from './imageUploadProblem';
-import { prepareFormImageFile } from './prepareFormImageFile';
+import { uploadFormImageFile } from './uploadFormImageFile';
 
 interface UseImageUploadsOptions {
   /** Uploads one file and returns the id of the stored image. */
@@ -14,7 +14,7 @@ interface UseImageUploadsOptions {
 }
 
 /**
- * Runs the uploads of an image field: at most the free places, each file checked (and shrunk when too large) and
+ * Runs the uploads of an image field: at most the free places, each file checked (and shrunk when it is very large or refused) and
  * uploaded on its own, with a spinner count and the last problem.
  */
 export function useImageUploads({ upload, onUploaded, remaining, onBusyChange }: UseImageUploadsOptions) {
@@ -38,7 +38,7 @@ export function useImageUploads({ upload, onUploaded, remaining, onBusyChange }:
     await Promise.all(
       accepted.map(async (file) => {
         try {
-          const imageId = await latest.current.upload(await prepareFormImageFile(file));
+          const imageId = await uploadFormImageFile(file, latest.current.upload);
           latest.current.onUploaded?.(imageId);
         } catch (error) {
           setProblem(imageUploadProblemFor(error));
