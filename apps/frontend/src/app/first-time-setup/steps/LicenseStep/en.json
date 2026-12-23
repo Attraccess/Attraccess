@@ -1,18 +1,63 @@
 {
   "title": "License",
-  "subtitle": "Activate Attraccess with a license key.",
-  "intro": "If you are a private user or non-profit organization, click the button below to use the free community license. Commercial users should paste their paid license key.",
-  "inputs": {
-    "licenseKey": {
-      "label": "License Key",
-      "description": "Paste your commercial license key, or use the community button above. If the key changes which plugins may load, the server restarts automatically."
-    }
+  "subtitle": "Activate Attraccess.",
+  "back": "Back",
+  "use": {
+    "question": "Do you use Attraccess privately or for a non-profit organization?",
+    "yes": "Yes, private or non-profit",
+    "no": "No, commercially"
   },
-  "actions": {
+  "community": {
+    "title": "Free community license",
+    "question": "Do you agree to the terms of the <link>Prosperity Public License</link>?",
+    "commercialNotice": "Commercial use beyond the 30-day trial requires a paid license.",
+    "confirm": "Yes, I qualify"
+  },
+  "keyQuestion": {
+    "title": "Commercial use requires a paid license",
+    "question": "Do you already have a license key?",
+    "yes": "Yes, enter key",
+    "no": "No"
+  },
+  "key": {
+    "label": "License key",
+    "description": "If the key changes which plugins may load, the server restarts automatically.",
     "save": "Save license"
+  },
+  "request": {
+    "title": "Request your license",
+    "intro": "Write to {{email}} and include your Instance ID. We assign your license, and it arrives here by itself.",
+    "loading": "Loading…",
+    "instanceId": "Instance ID",
+    "waiting": "Waiting for your license…",
+    "checkAgain": "Check again",
+    "notYet": {
+      "title": "No license yet",
+      "description": "It arrives here by itself as soon as it is assigned."
+    },
+    "connecting": "Connecting to the license server. Your Instance ID appears here in a moment.",
+    "off": {
+      "title": "The license server is switched off",
+      "description": "Write to {{email}}. You receive a license key by email and enter it here."
+    },
+    "unreachable": {
+      "title": "The license server cannot be reached",
+      "description": "Write to {{email}}. You receive a license key by email and enter it here."
+    },
+    "loadFailed": {
+      "title": "The connection to the license server could not be read",
+      "description": "Attraccess keeps trying. You can also enter a license key."
+    },
+    "enterKey": "Enter key",
+    "skip": "Continue without a license"
+  },
+  "received": {
+    "title": "License received",
+    "description": "Your license is active.",
+    "next": "Next"
   },
   "success": {
     "title": "License saved",
-    "description": "Your license key has been applied."
+    "description": "Your license is active."
   }
 }

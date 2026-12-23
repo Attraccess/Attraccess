@@ -1,0 +1,20 @@
+{
+  "writeEmail": "Write email",
+  "copy": "Copy",
+  "copyInstanceId": "Copy Instance ID",
+  "copied": "Instance ID copied",
+  "copyFailed": {
+    "title": "Could not copy",
+    "description": "Select the Instance ID and copy it yourself."
+  },
+  "mail": {
+    "subject": "License for Attraccess",
+    "greeting": "Hello,",
+    "request": "I would like to request a license for our Attraccess installation.",
+    "instanceId": "Instance ID",
+    "address": "Address",
+    "organization": "Organization",
+    "size": "Number of users and machines",
+    "features": "Features needed"
+  }
+}

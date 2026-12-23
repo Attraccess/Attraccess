@@ -12,8 +12,15 @@ const state = vi.hoisted(() => ({
     | {
         available: boolean;
         url?: string | null;
-        stepsCompleted?: { app?: boolean; smtp?: boolean; admin?: boolean; adminEmailVerified?: boolean };
+        stepsCompleted?: {
+          app?: boolean;
+          smtp?: boolean;
+          license?: boolean;
+          admin?: boolean;
+          adminEmailVerified?: boolean;
+        };
       },
+  statusOptions: undefined as unknown,
 }));
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),
@@ -21,7 +28,8 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
 }));
 vi.mock('@attraccess/react-query-client', () => ({
   useGetSystemLanguage: () => ({ data: { configured: state.languageConfigured } }),
-  useGetFirstTimeSetupStatus: () => {
+  useGetFirstTimeSetupStatus: (_client: unknown, _key: unknown, options: unknown) => {
+    state.statusOptions = options;
     const [, refresh] = useReducer((n: number) => n + 1, 0);
     state.refresh = refresh;
     return { data: state.status, isLoading: state.loading };
@@ -36,7 +44,20 @@ vi.mock('../settings/forms/SmtpSettingsForm', () => ({
   SmtpSettingsForm: ({ onNext }: { onNext: () => void }) => <button onClick={onNext}>Save SMTP</button>,
 }));
 vi.mock('./steps/LicenseStep', () => ({
-  LicenseStep: ({ onSuccess }: { onSuccess: () => void }) => <button onClick={onSuccess}>Save license</button>,
+  LicenseStep: ({
+    isLicensed,
+    onSuccess,
+    onSkip,
+  }: {
+    isLicensed: boolean;
+    onSuccess: () => void;
+    onSkip: () => void;
+  }) => (
+    <>
+      <button onClick={onSuccess}>{isLicensed ? 'Next' : 'Save license'}</button>
+      <button onClick={onSkip}>Skip license</button>
+    </>
+  ),
 }));
 vi.mock('./steps/CreateAdminStep', () => ({
   CreateAdminStep: ({ onSuccess, isOverwrite }: { onSuccess: () => void; isOverwrite: boolean }) => (
@@ -86,11 +107,16 @@ it('progresses through all five steps and allows correcting the administrator', 
   fireEvent.click(await screen.findByRole('button', { name: 'Correct admin' }));
   expect(await screen.findByRole('button', { name: 'Create admin' })).toBeTruthy();
 });
-it('resumes at the first unfinished step and exposes admin replacement until verification', async () => {
-  state.status = { available: true, stepsCompleted: { app: true, smtp: true, admin: true, adminEmailVerified: false } };
+it('resumes at the last step once the administrator exists, also without a license', async () => {
+  state.languageConfigured = true;
+  state.status = {
+    available: true,
+    stepsCompleted: { app: true, smtp: true, license: false, admin: true, adminEmailVerified: false },
+  };
   show();
   fireEvent.click(await screen.findByRole('button', { name: 'Correct admin' }));
   expect(await screen.findByRole('button', { name: 'Replace admin' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'steps.license' })).toBeDisabled();
 });
 it('keeps verification visible when an in-progress setup completes on the server', async () => {
   state.status = { available: true, stepsCompleted: { app: true, smtp: true, admin: true, adminEmailVerified: true } };
@@ -114,15 +140,16 @@ it('opens the administrator step only after the address, the mail server and the
 });
 it('goes on to the administrator after a reload when the address is already stored', async () => {
   state.languageConfigured = true;
-  state.status = { available: true, url: 'https://space.example', stepsCompleted: { app: false, smtp: true } };
+  state.status = { available: true, url: 'https://space.example', stepsCompleted: { app: true, smtp: true } };
   show();
   fireEvent.click(screen.getByRole('button', { name: 'steps.license' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Save license' }));
   expect(await screen.findByRole('button', { name: 'Create admin' })).toBeTruthy();
 });
 it('still asks for the first step when only the domain of the device is known', async () => {
-  state.status = { available: true, url: 'https://device.example', stepsCompleted: { app: false, smtp: true } };
+  state.status = { available: true, url: 'https://device.example', stepsCompleted: { app: true, smtp: true } };
   show();
+  expect(await screen.findByRole('button', { name: 'Save URL first-time-setup' })).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'steps.license' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Save license' }));
   expect(await screen.findByRole('button', { name: 'Save URL first-time-setup' })).toBeTruthy();
@@ -133,5 +160,40 @@ it('does not open a finished step again', async () => {
   fireEvent.click(screen.getByRole('button', { name: 'steps.license' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Save license' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Save SMTP' }));
+  expect(await screen.findByRole('button', { name: 'Create admin' })).toBeTruthy();
+});
+it('goes on to the administrator without a license, without marking the step as done', async () => {
+  state.languageConfigured = true;
+  state.status = { available: true, stepsCompleted: { app: true, smtp: true, license: false } };
+  show();
+  const licenseStep = screen.getByRole('button', { name: 'steps.license' });
+  expect(screen.getByRole('button', { name: 'steps.admin' })).toBeDisabled();
+  fireEvent.click(await screen.findByRole('button', { name: 'Skip license' }));
+  expect(await screen.findByRole('button', { name: 'Create admin' })).toBeTruthy();
+  expect(licenseStep.querySelector('.text-success')).toBeNull();
+  expect(screen.getByRole('button', { name: 'steps.smtp' }).querySelector('.text-success')).not.toBeNull();
+});
+it('opens the other missing steps first when the license is skipped early', async () => {
+  show();
+  fireEvent.click(screen.getByRole('button', { name: 'steps.license' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Skip license' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Save URL first-time-setup' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Save SMTP' }));
+  expect(await screen.findByRole('button', { name: 'Create admin' })).toBeTruthy();
+});
+it('marks the license step as done when a license arrives, and stays on it', async () => {
+  state.languageConfigured = true;
+  state.status = { available: true, stepsCompleted: { app: true, smtp: true, license: false } };
+  show();
+  expect(await screen.findByRole('button', { name: 'Save license' })).toBeTruthy();
+  const { refetchInterval } = state.statusOptions as {
+    refetchInterval: (query: { state: { data: unknown } }) => number | false;
+  };
+  expect(refetchInterval({ state: { data: state.status } })).toBeLessThanOrEqual(10_000);
+  state.status = { available: true, stepsCompleted: { app: true, smtp: true, license: true } };
+  expect(refetchInterval({ state: { data: state.status } })).toBe(false);
+  act(() => state.refresh());
+  expect(screen.getByRole('button', { name: 'steps.license' }).querySelector('.text-success')).not.toBeNull();
+  fireEvent.click(await screen.findByRole('button', { name: 'Next' }));
   expect(await screen.findByRole('button', { name: 'Create admin' })).toBeTruthy();
 });

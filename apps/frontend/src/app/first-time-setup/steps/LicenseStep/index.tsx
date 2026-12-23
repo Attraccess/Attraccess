@@ -1,98 +1,109 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
-import { Alert, AlertContent, AlertDescription, Form } from '@heroui/react';
+import { useEffect, useRef, useState } from 'react';
 import { KeyRoundIcon } from 'lucide-react';
-import { Button, PageHeader, PasswordInput, useTranslations } from '@attraccess/plugins-frontend-ui';
-import { useQueryClient } from '@tanstack/react-query';
-import {
-  ApiError,
-  useApplyFirstTimeSetupSettings,
-  UseGetFirstTimeSetupStatusKeyFn,
-  UseGetSystemSettingsKeyFn,
-} from '@attraccess/react-query-client';
-import { CommunityLicenseButton } from '../../../../components/CommunityLicenseButton';
-import { useToastMessage } from '../../../../components/toastProvider';
-import API_ERROR_TRANSLATIONS_DE from '../../../../global-translations/api-errors.de.json';
-import API_ERROR_TRANSLATIONS_EN from '../../../../global-translations/api-errors.en.json';
+import { Button, PageHeader, StatusAlert, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { CommunityLicense } from './CommunityLicense';
+import { LicenseKeyForm } from './LicenseKeyForm';
+import { LicenseRequest } from './LicenseRequest';
 import en from './en.json';
 import de from './de.json';
 
+type LicensePart = 'use' | 'community' | 'keyQuestion' | 'key' | 'request';
+
 export type LicenseStepProps = {
-  onSuccess?: () => void;
+  /** A valid license is there: pasted, or arrived from the license server. */
+  isLicensed: boolean;
+  /** The step is the open one. */
+  isActive: boolean;
+  /** The stored Application URL, for the license request. */
+  url?: string | null;
+  /** The license is saved, or the received one is confirmed. */
+  onSuccess: () => void;
+  /** Go on without a license. */
+  onSkip: () => void;
 };
 
-export function LicenseStep({ onSuccess }: LicenseStepProps) {
-  const { t, tExists } = useTranslations({
-    en: { ...en, api: API_ERROR_TRANSLATIONS_EN },
-    de: { ...de, api: API_ERROR_TRANSLATIONS_DE },
-  });
-  const toast = useToastMessage();
-  const queryClient = useQueryClient();
-  const formRef = useRef<HTMLFormElement>(null);
-  const [licenseKey, setLicenseKey] = useState('');
+/** One question at a time: community license, a key, or a request for a license that arrives by itself. */
+export function LicenseStep({ isLicensed, isActive, url, onSuccess, onSkip }: Readonly<LicenseStepProps>) {
+  const { t } = useTranslations({ en, de });
+  const [part, setPart] = useState<LicensePart>('use');
+  /** Where "Back" leads from the key form: it opens from two places. */
+  const [keyOpenedFrom, setKeyOpenedFrom] = useState<LicensePart>('keyQuestion');
+  const content = useRef<HTMLDivElement>(null);
+  const partWasOpened = useRef(false);
 
-  const mutateConfig = useMemo(
-    () => ({
-      onSuccess() {
-        toast.success({
-          title: t('success.title'),
-          description: t('success.description'),
-        });
-        queryClient.invalidateQueries({ queryKey: UseGetSystemSettingsKeyFn() });
-        queryClient.invalidateQueries({ queryKey: UseGetFirstTimeSetupStatusKeyFn() });
-        setLicenseKey('');
-        onSuccess?.();
-      },
-      onError(error: Error) {
-        toast.apiError({
-          error: error as ApiError,
-          t,
-          tExists,
-          baseTranslationKey: 'api',
-        });
-      },
-    }),
-    [t, tExists, toast, queryClient, onSuccess],
-  );
+  const open = (next: LicensePart) => {
+    partWasOpened.current = true;
+    setPart(next);
+  };
+  const openKeyForm = (from: LicensePart) => {
+    setKeyOpenedFrom(from);
+    open('key');
+  };
 
-  const { mutate: saveSettings, isPending } = useApplyFirstTimeSetupSettings(undefined, mutateConfig);
-
-  const handleSubmit = useCallback(() => {
-    const trimmed = licenseKey.trim();
-    if (!trimmed) return;
-    if (!formRef.current?.checkValidity()) return;
-    saveSettings({ body: { app: { licenseKey: trimmed } } });
-  }, [licenseKey, saveSettings]);
+  // The pressed button is gone with the part it belonged to: keyboard and screen reader go on at the new part.
+  useEffect(() => {
+    if (!partWasOpened.current) return;
+    partWasOpened.current = false;
+    content.current?.focus();
+  }, [part]);
 
   return (
     <div className="flex flex-col gap-4">
       <PageHeader title={t('title')} subtitle={t('subtitle')} icon={<KeyRoundIcon size={18} />} noMargin />
-      <Alert status="default">
-        <AlertContent>
-          <AlertDescription>{t('intro')}</AlertDescription>
-        </AlertContent>
-      </Alert>
-      <CommunityLicenseButton onAccept={setLicenseKey} isDisabled={isPending} />
-      <Form
-        ref={formRef}
-        onSubmit={(e) => {
-          e.preventDefault();
-          handleSubmit();
-        }}
-        className="flex flex-col gap-4"
-      >
-        <PasswordInput
-          label={t('inputs.licenseKey.label')}
-          description={t('inputs.licenseKey.description')}
-          value={licenseKey}
-          onChange={setLicenseKey}
-          autoComplete="off"
-          isRequired
-        />
-        <input type="submit" hidden />
-      </Form>
-      <Button variant="primary" onPress={handleSubmit} isPending={isPending} isDisabled={!licenseKey.trim()}>
-        {t('actions.save')}
-      </Button>
+      {isLicensed ? (
+        <div className="flex flex-col items-start gap-4" role="status">
+          <StatusAlert status="success" title={t('received.title')}>
+            {t('received.description')}
+          </StatusAlert>
+          <Button variant="primary" onPress={onSuccess} data-cy="setup-license-next">
+            {t('received.next')}
+          </Button>
+        </div>
+      ) : (
+        <div ref={content} tabIndex={-1} className="flex flex-col gap-4 outline-none" data-part={part}>
+          {part === 'use' && (
+            <>
+              <p>{t('use.question')}</p>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="primary" onPress={() => open('community')} data-cy="setup-license-non-profit">
+                  {t('use.yes')}
+                </Button>
+                <Button variant="secondary" onPress={() => open('keyQuestion')} data-cy="setup-license-commercial">
+                  {t('use.no')}
+                </Button>
+              </div>
+            </>
+          )}
+          {part === 'community' && <CommunityLicense onSuccess={onSuccess} onBack={() => open('use')} />}
+          {part === 'keyQuestion' && (
+            <>
+              <h3 className="font-semibold">{t('keyQuestion.title')}</h3>
+              <p>{t('keyQuestion.question')}</p>
+              <div className="flex flex-wrap gap-2">
+                <Button variant="primary" onPress={() => openKeyForm('keyQuestion')}>
+                  {t('keyQuestion.yes')}
+                </Button>
+                <Button variant="secondary" onPress={() => open('request')}>
+                  {t('keyQuestion.no')}
+                </Button>
+                <Button variant="ghost" onPress={() => open('use')}>
+                  {t('back')}
+                </Button>
+              </div>
+            </>
+          )}
+          {part === 'key' && <LicenseKeyForm onSuccess={onSuccess} onBack={() => open(keyOpenedFrom)} />}
+          {part === 'request' && (
+            <LicenseRequest
+              isActive={isActive}
+              url={url}
+              onEnterKey={() => openKeyForm('request')}
+              onSkip={onSkip}
+              onBack={() => open('keyQuestion')}
+            />
+          )}
+        </div>
+      )}
     </div>
   );
 }

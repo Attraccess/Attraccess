@@ -1,0 +1,20 @@
+{
+  "writeEmail": "E-Mail schreiben",
+  "copy": "Kopieren",
+  "copyInstanceId": "Instanz-ID kopieren",
+  "copied": "Instanz-ID kopiert",
+  "copyFailed": {
+    "title": "Kopieren nicht möglich",
+    "description": "Markieren Sie die Instanz-ID und kopieren Sie sie selbst."
+  },
+  "mail": {
+    "subject": "Lizenz für Attraccess",
+    "greeting": "Guten Tag,",
+    "request": "ich möchte eine Lizenz für unsere Attraccess-Installation anfragen.",
+    "instanceId": "Instanz-ID",
+    "address": "Adresse",
+    "organization": "Organisation",
+    "size": "Anzahl der Benutzer und Maschinen",
+    "features": "Benötigte Funktionen"
+  }
+}
