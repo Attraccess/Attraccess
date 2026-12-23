@@ -1,4 +1,4 @@
-// Products Attraccess tested with a profile. Filled by the physical acceptance matrix (ATT-1014). Informational only:
+// Products Attraccess tested on real hardware with a profile. Informational only:
 // an untested product with the standard clusters gets the same profiles and is fully usable.
 import { COMMAND_AVAILABILITY_RULES, type CommandAvailabilityRule, type TestedStatus } from './capability-state';
 import type { CommandDefinition, ProfileDefinition, ProfileKey } from './types';
@@ -9,7 +9,10 @@ export interface TestedProduct {
   profileKey: ProfileKey;
 }
 
-export const TESTED_BY_ATTRACCESS: readonly TestedProduct[] = [];
+export const TESTED_BY_ATTRACCESS: readonly TestedProduct[] = [
+  // WAGO Home Relay 6A Wi-Fi (2757-1109), firmware 3.0.0 (ATT-1014).
+  { vendorId: 0x1534, productId: 0x1109, profileKey: 'onOff' },
+];
 
 /** A profile of the catalogue export, with the products Attraccess tested it with (the `tested` source). */
 export type CatalogueProfile = Omit<ProfileDefinition, 'commands'> & {
