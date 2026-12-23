@@ -53,7 +53,7 @@ export function sessionRow(overrides: Record<string, unknown> = {}): InsertOf<'c
 export async function announceController(
   tables: WagoTestStorage['tables'],
   controller: Parameters<typeof controllerRow>[0] & { enrollmentId: number; mqttServerId: number },
-): Promise<void> {
+): ReturnType<WagoStorage['controllers']['insert']> {
   const { enrollmentId, hardwareId, mqttServerId } = controller;
   if (!(await tables.enrollments.get(enrollmentId)))
     await tables.enrollments.insert({
@@ -65,5 +65,5 @@ export async function announceController(
       createdAt: NOW,
       expiresAt: '2999-01-01T00:00:00.000Z',
     });
-  await tables.controllers.insert(controllerRow(controller));
+  return tables.controllers.insert(controllerRow(controller));
 }
