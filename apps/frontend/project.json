@@ -64,7 +64,7 @@
         "production",
         "^production",
         {
-          "externalDependencies": ["typescript"]
+          "externalDependencies": ["typescript", "@typescript/native"]
         }
       ],
       "options": {

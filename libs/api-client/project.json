@@ -14,7 +14,7 @@
         "!{projectRoot}/**/*.spec.ts",
         "!{projectRoot}/tsconfig.spec.json",
         {
-          "externalDependencies": ["typescript"]
+          "externalDependencies": ["typescript", "@typescript/native"]
         }
       ],
       "outputs": ["{options.outputPath}"],
