@@ -257,7 +257,7 @@
   },
   "This website is not approved to make changes": {
     "title": "Website not approved",
-    "description": "Changes from this website are refused. Open Attraccess at its usual address. If you already are, ask an administrator to check the approved websites in the server configuration (see the security documentation)."
+    "description": "Changes from this website are refused. Open Attraccess at its usual address. If you already are, ask an administrator to check the approved websites under Settings → Security."
   },
   "READER_OFFLINE": {
     "title": "Reader not connected",

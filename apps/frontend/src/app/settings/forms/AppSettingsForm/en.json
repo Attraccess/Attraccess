@@ -2,7 +2,8 @@
   "inputs": {
     "url": {
       "label": "Application URL",
-      "description": "The URL users access Attraccess at (used for redirects, links, and API callbacks)."
+      "description": "The URL users access Attraccess at (used for redirects, links, and API callbacks).",
+      "opensElsewhere": "This page is open at {{current}}. After the setup, open Attraccess at the application URL: signing in can be refused at other addresses."
     },
     "publicInternetUrl": {
       "label": "Public Internet URL",

@@ -96,11 +96,14 @@ it('keeps verification visible when an in-progress setup completes on the server
   act(() => state.refresh());
   expect(screen.queryByText('Home')).toBeNull();
 });
-it('opens the administrator step only after the license step stored its choices', async () => {
+it('opens the administrator step only after the address, the mail server and the license are stored', async () => {
+  state.status = { available: true, stepsCompleted: { smtp: true } };
   show();
   const adminStep = () => screen.getByRole('button', { name: 'steps.admin' });
-  expect(adminStep()).toBeDisabled();
   fireEvent.click(screen.getByRole('button', { name: 'steps.license' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Save license' }));
+  expect(adminStep()).toBeDisabled();
+  fireEvent.click(screen.getByRole('button', { name: 'steps.app' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Save URL first-time-setup' }));
   expect(adminStep()).toBeEnabled();
 });

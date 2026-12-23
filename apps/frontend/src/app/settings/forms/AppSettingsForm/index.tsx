@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ApiError,
   useApplyFirstTimeSetupSettings,
+  useGetFirstTimeSetupStatus,
   UseGetFirstTimeSetupStatusKeyFn,
   useGetSystemSettings,
   useGetSystemLanguage,
@@ -12,7 +13,18 @@ import {
   UseGetSystemLanguageKeyFn,
   useUpdateSystemSettings,
 } from '@attraccess/react-query-client';
-import { Form, TextField, Label, Input, Description, Spinner } from '@heroui/react';
+import {
+  Alert,
+  AlertContent,
+  AlertDescription,
+  Form,
+  TextField,
+  Label,
+  Input,
+  Description,
+  FieldError,
+  Spinner,
+} from '@heroui/react';
 import { Button, PasswordInput, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { CommunityLicenseButton } from '../../../../components/CommunityLicenseButton';
 import { useToastMessage } from '../../../../components/toastProvider';
@@ -20,6 +32,14 @@ import API_ERROR_TRANSLATIONS_DE from '../../../../global-translations/api-error
 import API_ERROR_TRANSLATIONS_EN from '../../../../global-translations/api-errors.en.json';
 import en from './en.json';
 import de from './de.json';
+
+function originOf(value: string): string | null {
+  try {
+    return new URL(value.trim()).origin;
+  } catch {
+    return null;
+  }
+}
 
 export type AppSettingsFormVariant = 'standalone' | 'wizard';
 
@@ -58,6 +78,15 @@ export function AppSettingsForm({ variant, endpoint, onNext }: AppSettingsFormPr
       setDefaultLanguage(systemLanguage.defaultLanguage);
     }
   }, [variant, systemLanguage]);
+
+  // An address the installation already has (the domain of a device) wins over the one this page was opened at.
+  const { data: setupStatus } = useGetFirstTimeSetupStatus({}, undefined, { enabled: variant === 'wizard' });
+  const storedUrl = setupStatus?.url;
+  useEffect(() => {
+    if (variant !== 'wizard' || !storedUrl) return;
+    if (!hasEditedUrl.current) setUrl(storedUrl);
+    if (!hasEditedPublicInternetUrl.current) setPublicInternetUrl(storedUrl);
+  }, [variant, storedUrl]);
 
   useEffect(() => {
     if (variant !== 'standalone' || !settings) return;
@@ -133,6 +162,9 @@ export function AppSettingsForm({ variant, endpoint, onNext }: AppSettingsFormPr
     isSaving,
   ]);
 
+  const urlOrigin = originOf(url);
+  const opensElsewhere = variant === 'wizard' && urlOrigin !== null && urlOrigin !== window.location.origin;
+
   const showLoading = variant === 'standalone' && isLoading;
 
   if (showLoading) {
@@ -165,7 +197,15 @@ export function AppSettingsForm({ variant, endpoint, onNext }: AppSettingsFormPr
         <Label>{t('inputs.url.label')}</Label>
         <Input type="url" />
         <Description>{t('inputs.url.description')}</Description>
+        <FieldError />
       </TextField>
+      {opensElsewhere && (
+        <Alert status="warning">
+          <AlertContent>
+            <AlertDescription>{t('inputs.url.opensElsewhere', { current: window.location.origin })}</AlertDescription>
+          </AlertContent>
+        </Alert>
+      )}
       <TextField
         isDisabled={isSaving}
         value={publicInternetUrl}
@@ -177,6 +217,7 @@ export function AppSettingsForm({ variant, endpoint, onNext }: AppSettingsFormPr
         <Label>{t('inputs.publicInternetUrl.label')}</Label>
         <Input type="url" />
         <Description>{t('inputs.publicInternetUrl.description')}</Description>
+        <FieldError />
       </TextField>
       <Select
         label={t('inputs.defaultLanguage.label')}

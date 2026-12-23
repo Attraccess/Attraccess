@@ -115,39 +115,36 @@ export function ImageUpload({
     [autoScale, hasAllowedType, validateFile],
   );
 
-  const handleFileChange = useCallback(
-    async (e: React.ChangeEvent<HTMLInputElement>) => {
-      const originalFile = e.target.files?.[0] || null;
-      if (!originalFile) {
-        setSelectedFile(null);
-        setPreviewUrl(null);
-        onChange(null);
-        return;
-      }
-
+  /**
+   * A file that cannot be used changes nothing: the image shown before stays the choice. `onChange(null)` would ask the
+   * owner to remove the current image.
+   */
+  const chooseFile = useCallback(
+    async (originalFile: File): Promise<void> => {
       try {
         const processed = await acceptFile(originalFile);
-        if (!processed) {
-          e.target.value = '';
-          setSelectedFile(null);
-          setPreviewUrl(null);
-          onChange(null);
+        if (processed) {
+          setSelectedFile(processed);
+          setPreviewUrl(URL.createObjectURL(processed));
+          onChange(processed);
           return;
         }
-
-        setSelectedFile(processed);
-        const url = URL.createObjectURL(processed);
-        setPreviewUrl(url);
-        onChange(processed);
       } catch (err) {
         console.error('Image processing failed', err);
-        e.target.value = '';
-        setSelectedFile(null);
-        setPreviewUrl(null);
-        onChange(null);
+        error({ title: t('unreadable'), description: t('unreadableDescription') });
       }
+      // Or choosing the same file again fires no change event.
+      if (fileInputRef.current) fileInputRef.current.value = '';
     },
-    [onChange, acceptFile],
+    [onChange, acceptFile, error, t],
+  );
+
+  const handleFileChange = useCallback(
+    async (e: React.ChangeEvent<HTMLInputElement>) => {
+      const originalFile = e.target.files?.[0];
+      if (originalFile) await chooseFile(originalFile);
+    },
+    [chooseFile],
   );
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
@@ -166,29 +163,9 @@ export function ImageUpload({
       setIsDragActive(false);
 
       const originalFile = e.dataTransfer.files[0];
-      if (!originalFile) return;
-
-      try {
-        const processed = await acceptFile(originalFile);
-        if (!processed) {
-          setSelectedFile(null);
-          setPreviewUrl(null);
-          onChange(null);
-          return;
-        }
-
-        setSelectedFile(processed);
-        const url = URL.createObjectURL(processed);
-        setPreviewUrl(url);
-        onChange(processed);
-      } catch (err) {
-        console.error('Image processing failed', err);
-        setSelectedFile(null);
-        setPreviewUrl(null);
-        onChange(null);
-      }
+      if (originalFile) await chooseFile(originalFile);
     },
-    [onChange, acceptFile],
+    [chooseFile],
   );
 
   const handleRemoveFile = useCallback(() => {

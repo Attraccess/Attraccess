@@ -7,5 +7,7 @@
   "invalidFileTypeDescription": "Bitte laden Sie ein gültiges Bild hoch ({{allowedTypes}})",
   "fileTooLarge": "Datei zu groß",
   "fileTooLargeDescription": "Die Dateigröße muss kleiner als {{maxSize}}MB sein",
-  "removeImage": "Bild entfernen"
+  "removeImage": "Bild entfernen",
+  "unreadable": "Bild kann nicht gelesen werden",
+  "unreadableDescription": "Wählen Sie eine andere Datei. Es wurde nichts geändert."
 }
