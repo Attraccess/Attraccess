@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { FirstTimeSetupPage } from './index';
 const state = vi.hoisted(() => ({
   loading: false,
+  languageConfigured: false,
   refresh: () => undefined as void,
   status: undefined as
     | undefined
@@ -19,6 +20,7 @@ vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await (() => ({ useTranslations: () => ({ t: (key: string) => key }) }))()),
 }));
 vi.mock('@attraccess/react-query-client', () => ({
+  useGetSystemLanguage: () => ({ data: { configured: state.languageConfigured } }),
   useGetFirstTimeSetupStatus: () => {
     const [, refresh] = useReducer((n: number) => n + 1, 0);
     state.refresh = refresh;
@@ -61,6 +63,7 @@ function show() {
 }
 beforeEach(() => {
   state.loading = false;
+  state.languageConfigured = false;
   state.status = { available: true };
 });
 afterEach(cleanup);
@@ -110,9 +113,25 @@ it('opens the administrator step only after the address, the mail server and the
   expect(adminStep()).toBeEnabled();
 });
 it('goes on to the administrator after a reload when the address is already stored', async () => {
+  state.languageConfigured = true;
   state.status = { available: true, url: 'https://space.example', stepsCompleted: { app: false, smtp: true } };
   show();
   fireEvent.click(screen.getByRole('button', { name: 'steps.license' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Save license' }));
+  expect(await screen.findByRole('button', { name: 'Create admin' })).toBeTruthy();
+});
+it('still asks for the first step when only the domain of the device is known', async () => {
+  state.status = { available: true, url: 'https://device.example', stepsCompleted: { app: false, smtp: true } };
+  show();
+  fireEvent.click(screen.getByRole('button', { name: 'steps.license' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Save license' }));
+  expect(await screen.findByRole('button', { name: 'Save URL first-time-setup' })).toBeTruthy();
+});
+it('does not open a finished step again', async () => {
+  show();
+  fireEvent.click(await screen.findByRole('button', { name: 'Save URL first-time-setup' }));
+  fireEvent.click(screen.getByRole('button', { name: 'steps.license' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Save license' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Save SMTP' }));
   expect(await screen.findByRole('button', { name: 'Create admin' })).toBeTruthy();
 });

@@ -247,6 +247,7 @@ export class SettingsService {
       available: userCount === 0 || (userCount === 1 && !adminEmailVerified),
       stepsCompleted,
       url: userCount === 0 ? (app.url ?? null) : null,
+      publicInternetUrl: userCount === 0 ? (app.publicInternetUrl ?? null) : null,
     };
   }
 

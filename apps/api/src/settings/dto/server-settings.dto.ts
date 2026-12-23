@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 
-/** How this installation is reached and what it does by itself. Saved values apply without a restart. */
+/** How this installation is reached, and its limits. Saved values apply without a restart. */
 export class ServerSettingsDto {
   @ApiProperty({
     type: String,

@@ -13,19 +13,8 @@ import {
   UseGetSystemLanguageKeyFn,
   useUpdateSystemSettings,
 } from '@attraccess/react-query-client';
-import {
-  Alert,
-  AlertContent,
-  AlertDescription,
-  Form,
-  TextField,
-  Label,
-  Input,
-  Description,
-  FieldError,
-  Spinner,
-} from '@heroui/react';
-import { Button, PasswordInput, useTranslations } from '@attraccess/plugins-frontend-ui';
+import { Form, TextField, Label, Input, Description, FieldError, Spinner } from '@heroui/react';
+import { Button, PasswordInput, StatusAlert, useTranslations } from '@attraccess/plugins-frontend-ui';
 import { CommunityLicenseButton } from '../../../../components/CommunityLicenseButton';
 import { useToastMessage } from '../../../../components/toastProvider';
 import API_ERROR_TRANSLATIONS_DE from '../../../../global-translations/api-errors.de.json';
@@ -82,11 +71,13 @@ export function AppSettingsForm({ variant, endpoint, onNext }: AppSettingsFormPr
   // An address the installation already has (the domain of a device) wins over the one this page was opened at.
   const { data: setupStatus } = useGetFirstTimeSetupStatus({}, undefined, { enabled: variant === 'wizard' });
   const storedUrl = setupStatus?.url;
+  // Saved together with the language: then an empty public address was left empty on purpose.
+  const storedPublicUrl = setupStatus?.publicInternetUrl ?? (systemLanguage?.configured ? '' : storedUrl);
   useEffect(() => {
     if (variant !== 'wizard' || !storedUrl) return;
     if (!hasEditedUrl.current) setUrl(storedUrl);
-    if (!hasEditedPublicInternetUrl.current) setPublicInternetUrl(storedUrl);
-  }, [variant, storedUrl]);
+    if (!hasEditedPublicInternetUrl.current) setPublicInternetUrl(storedPublicUrl ?? '');
+  }, [variant, storedUrl, storedPublicUrl]);
 
   useEffect(() => {
     if (variant !== 'standalone' || !settings) return;
@@ -108,8 +99,9 @@ export function AppSettingsForm({ variant, endpoint, onNext }: AppSettingsFormPr
           queryClient.invalidateQueries({ queryKey: UseGetFirstTimeSetupStatusKeyFn() });
         }
         hasEditedLanguage.current = false;
-        hasEditedUrl.current = false;
-        hasEditedPublicInternetUrl.current = false;
+        // The wizard stays on this page: what was just saved is newer than a status that is still loading.
+        hasEditedUrl.current = variant === 'wizard';
+        hasEditedPublicInternetUrl.current = variant === 'wizard';
         setLicenseKey('');
         if (variant === 'wizard') onNext?.();
       },
@@ -200,11 +192,9 @@ export function AppSettingsForm({ variant, endpoint, onNext }: AppSettingsFormPr
         <FieldError />
       </TextField>
       {opensElsewhere && (
-        <Alert status="warning">
-          <AlertContent>
-            <AlertDescription>{t('inputs.url.opensElsewhere', { current: window.location.origin })}</AlertDescription>
-          </AlertContent>
-        </Alert>
+        <StatusAlert status="warning">
+          {t('inputs.url.opensElsewhere', { current: window.location.origin })}
+        </StatusAlert>
       )}
       <TextField
         isDisabled={isSaving}

@@ -432,7 +432,10 @@ describe('SettingsService', () => {
         publicInternetUrl: null,
         licenseKeyConfigured: false,
       });
-      expect(await service.getFirstTimeSetupStatus()).toMatchObject({ url: 'https://device.example' });
+      expect(await service.getFirstTimeSetupStatus()).toMatchObject({
+        url: 'https://device.example',
+        publicInternetUrl: null,
+      });
       accounts.countAccounts.mockResolvedValue(1);
       expect(await service.getFirstTimeSetupStatus()).toMatchObject({ url: null });
     });

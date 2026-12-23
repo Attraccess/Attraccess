@@ -18,7 +18,7 @@ import { LicenseStep } from './steps/LicenseStep';
 import { VerifyEmailStep } from './steps/VerifyEmailStep';
 import en from './en.json';
 import de from './de.json';
-import { useGetFirstTimeSetupStatus } from '@attraccess/react-query-client';
+import { useGetFirstTimeSetupStatus, useGetSystemLanguage } from '@attraccess/react-query-client';
 
 const WIZARD_STEPS = ['step-1', 'step-2', 'step-3', 'step-4', 'step-5'] as const;
 type WizardStepKey = (typeof WIZARD_STEPS)[number];
@@ -32,6 +32,7 @@ export function FirstTimeSetupPage() {
   const [localCompleted, setLocalCompleted] = useState({ url: false, smtp: false, license: false });
 
   const { data: setupStatus, isLoading: isCheckingSetup } = useGetFirstTimeSetupStatus();
+  const { data: systemLanguage } = useGetSystemLanguage();
 
   if (setupStatus?.available) {
     hasSeenSetupAvailable.current = true;
@@ -71,22 +72,23 @@ export function FirstTimeSetupPage() {
     setCurrentStep(WIZARD_STEPS[firstIncompleteIndex]);
   }, [isCheckingSetup, firstIncompleteIndex, setupStatus]);
 
-  const goToStep2 = useCallback(() => {
-    setLocalCompleted((prev) => ({ ...prev, url: true }));
-    setCurrentStep('step-2');
-  }, []);
-  const goToStep3 = useCallback(() => {
-    setLocalCompleted((prev) => ({ ...prev, smtp: true }));
-    setCurrentStep('step-3');
-  }, []);
-  const goToStep4 = useCallback(() => {
-    setLocalCompleted((prev) => ({ ...prev, license: true }));
-    // Steps can be opened in any order: a missing earlier one comes before the admin.
-    // After a reload the server reports the address and the license as one step: a stored address counts by itself.
-    const earlier = [stepCompleted[0] || Boolean(setupStatus?.url), stepCompleted[1]];
-    const missing = stepCompleted[3] ? -1 : earlier.indexOf(false);
-    setCurrentStep(missing >= 0 ? WIZARD_STEPS[missing] : 'step-4');
-  }, [setupStatus?.url, stepCompleted]);
+  // Steps can be opened in any order: the first missing one comes next, the administrator last.
+  const finishStep = useCallback(
+    (step: keyof typeof localCompleted) => {
+      setLocalCompleted((prev) => ({ ...prev, [step]: true }));
+      // After a reload the server reports the address and the license as one step. The language is stored with the
+      // address; the address alone may come from the domain of the device.
+      const urlDone = stepCompleted[0] || Boolean(systemLanguage?.configured);
+      const done = { url: urlDone, smtp: stepCompleted[1], license: stepCompleted[2], [step]: true };
+      const missing = [done.url, done.smtp, done.license].indexOf(false);
+      setCurrentStep(missing >= 0 ? WIZARD_STEPS[missing] : 'step-4');
+    },
+    [systemLanguage?.configured, stepCompleted],
+  );
+  const finishUrl = useCallback(() => finishStep('url'), [finishStep]);
+  const finishSmtp = useCallback(() => finishStep('smtp'), [finishStep]);
+  const finishLicense = useCallback(() => finishStep('license'), [finishStep]);
+  const goToStep4 = useCallback(() => setCurrentStep('step-4'), []);
   const goToStep5 = useCallback(() => setCurrentStep('step-5'), []);
   const adminEmailVerified = !!setupStatus?.stepsCompleted?.adminEmailVerified;
   const isAdminStepOverwrite = stepCompleted[3] && !adminEmailVerified;
@@ -124,7 +126,7 @@ export function FirstTimeSetupPage() {
           </AccordionHeading>
           <AccordionPanel>
             <AccordionBody>
-              <AppSettingsForm variant="wizard" endpoint="first-time-setup" onNext={goToStep2} />
+              <AppSettingsForm variant="wizard" endpoint="first-time-setup" onNext={finishUrl} />
             </AccordionBody>
           </AccordionPanel>
         </AccordionItem>
@@ -139,7 +141,7 @@ export function FirstTimeSetupPage() {
           </AccordionHeading>
           <AccordionPanel>
             <AccordionBody>
-              <SmtpSettingsForm variant="wizard" endpoint="first-time-setup" onNext={goToStep3} />
+              <SmtpSettingsForm variant="wizard" endpoint="first-time-setup" onNext={finishSmtp} />
             </AccordionBody>
           </AccordionPanel>
         </AccordionItem>
@@ -154,7 +156,7 @@ export function FirstTimeSetupPage() {
           </AccordionHeading>
           <AccordionPanel>
             <AccordionBody>
-              <LicenseStep onSuccess={goToStep4} />
+              <LicenseStep onSuccess={finishLicense} />
             </AccordionBody>
           </AccordionPanel>
         </AccordionItem>

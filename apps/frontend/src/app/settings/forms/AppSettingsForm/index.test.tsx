@@ -6,7 +6,7 @@ const state = vi.hoisted(() => ({
   settings: { app: {} as Record<string, unknown> },
   loading: false,
   pending: false,
-  setupStatus: { url: null as string | null },
+  setupStatus: { url: null } as { url: string | null; publicInternetUrl?: string | null },
   systemLanguage: { defaultLanguage: 'en' as 'en' | 'de', configured: false },
   save: vi.fn(),
   setup: vi.fn(),
@@ -124,6 +124,28 @@ it('keeps the address the installation already has and says that this page is op
   );
   fireEvent.change(screen.getByLabelText('inputs.url.label'), { target: { value: window.location.origin } });
   expect(screen.queryByText('inputs.url.opensElsewhere')).toBeNull();
+});
+it('keeps the saved public address in the wizard when the setup status is loaded again', () => {
+  const wizard = <AppSettingsForm variant="wizard" endpoint="first-time-setup" />;
+  const view = render(wizard);
+  const publicUrl = () => screen.getByLabelText('inputs.publicInternetUrl.label');
+  fireEvent.change(screen.getByLabelText('inputs.url.label'), { target: { value: 'https://intern.example' } });
+  fireEvent.change(publicUrl(), { target: { value: 'https://public.example' } });
+  act(() => state.options.onSuccess());
+  state.setupStatus = { url: 'https://intern.example' };
+  view.rerender(<AppSettingsForm variant="wizard" endpoint="first-time-setup" />);
+  expect(screen.getByLabelText('inputs.url.label')).toHaveValue('https://intern.example');
+  expect(publicUrl()).toHaveValue('https://public.example');
+});
+it.each([
+  ['https://public.example', 'https://public.example'],
+  [null, ''],
+])('shows the saved public address %s after a reload', (publicInternetUrl, shown) => {
+  state.setupStatus = { url: 'https://intern.example', publicInternetUrl };
+  state.systemLanguage = { defaultLanguage: 'en', configured: true };
+  render(<AppSettingsForm variant="wizard" endpoint="first-time-setup" />);
+  expect(screen.getByLabelText('inputs.url.label')).toHaveValue('https://intern.example');
+  expect(screen.getByLabelText('inputs.publicInternetUrl.label')).toHaveValue(shown);
 });
 it('suggests German for a German setup browser locale and English for unsupported locales', () => {
   const language = Object.getOwnPropertyDescriptor(window.navigator, 'language');

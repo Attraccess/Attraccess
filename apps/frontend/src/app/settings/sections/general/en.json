@@ -1,6 +1,6 @@
 {
   "title": "General",
-  "description": "The URLs this instance is reached at, image uploads, its license keys, who can see the machine list, and who can see resource activity. Changes apply without a restart; other server instances follow within about a minute.",
+  "description": "The URLs this instance is reached at, image uploads, its license keys, who can see the machine list, and who can see resource activity. Apart from license keys, changes apply without a restart; other server instances follow within about a minute.",
   "loading": "Loading settings...",
   "loadFailed": "The settings could not be loaded. Reload the page to try again.",
   "inputs": {

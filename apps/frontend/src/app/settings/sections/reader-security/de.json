@@ -30,7 +30,7 @@
   "locked": "Bei {{count}} Reader(n) sind Secure-Boot-Digests eingebrannt, deshalb können die Schlüssel nicht neu erzeugt werden.",
   "whatToBackup": {
     "title": "Was gesichert werden muss",
-    "secret": "Das Hauptgeheimnis dieser Installation (die Datei main-secret im Ordner secrets des Storage-Volumes): Ohne es lassen sich die gespeicherten Schlüssel nicht entschlüsseln.",
+    "secret": "Das Hauptgeheimnis dieser Installation (die Datei main-secret im Ordner secrets des Storage-Volumes, bei balena im Volume main-secret): Ohne es lassen sich die gespeicherten Schlüssel nicht entschlüsseln.",
     "database": "Die Datenbank mit dem verschlüsselten Signaturschlüssel und den Reader-Einträgen.",
     "recovery": "Die Wiederherstellungsdatei und ihre Passphrase.",
     "signingBackup": "Ein Backup des Signaturschlüssels und seine Passphrase."

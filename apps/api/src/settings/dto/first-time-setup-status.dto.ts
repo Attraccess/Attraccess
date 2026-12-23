@@ -47,4 +47,11 @@ export class FirstTimeSetupStatusDto {
     nullable: true,
   })
   url!: string | null;
+
+  @ApiProperty({
+    description: 'The public internet URL that is already stored. Null without one, and after the setup.',
+    type: String,
+    nullable: true,
+  })
+  publicInternetUrl!: string | null;
 }

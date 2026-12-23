@@ -72,7 +72,7 @@
   },
   "whatToBackup": {
     "title": "What to back up",
-    "secret": "The main secret of this installation (the file main-secret in the folder secrets of the storage volume): without it the stored keys cannot be decrypted.",
+    "secret": "The main secret of this installation (the file main-secret in the folder secrets of the storage volume, on balena in the volume main-secret): without it the stored keys cannot be decrypted.",
     "database": "The database, which holds the encrypted signing key and the reader records.",
     "recovery": "The recovery key file and its passphrase.",
     "signingBackup": "A signing key backup and its passphrase."

@@ -36,7 +36,7 @@ export function SecuritySection() {
   const drafts = useSecurityDrafts();
   const network = useNetworkRestrictionDrafts();
   const serverAccess = useServerAccessDrafts();
-  // Every query of the section starts here, above the early return, so all five go out in one
+  // Every query of the section starts here, above the early return, so all of them go out in one
   // parallel round and the rows below get their data as props. Subscribing in the rows instead
   // delayed 2FA, the whitelist and the overrides until the gate opened, and refetched the policy
   // and the rate limit a second time on mount (the shared client has no `staleTime`).
