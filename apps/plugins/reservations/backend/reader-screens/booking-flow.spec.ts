@@ -1,4 +1,8 @@
-import { READER_UI_CAPABILITIES_NONE, READER_UI_SCREEN_LIMITS } from '@attraccess/plugins-backend-sdk';
+import {
+  READER_UI_CAPABILITIES_NONE,
+  READER_UI_SCREEN_LIMITS,
+  type ReaderUiNode,
+} from '@attraccess/plugins-backend-sdk';
 import { type BackgroundServices, createBackgroundServices } from '../testing/background-services.test-utils';
 import { type Harness, createHarness, principal } from '../testing/harness.test-utils';
 import { SCREEN_READER, TILE_READER, TestReader } from '../testing/reader.test-utils';
@@ -41,6 +45,12 @@ describe('booking at a reader', () => {
   };
   /** The latest suggestion of the day, then "Other time": the time screen at 18:00. */
   const lateOther = async (r: TestReader) => (await r.tapText('18:00-19:00')).tap('other');
+  /** The day bar of the open screen. */
+  const timelineOf = (r: TestReader) => {
+    const find = (node: ReaderUiNode): ReaderUiNode | undefined =>
+      node.t === 'timeline' ? node : 'c' in node ? node.c.map(find).find(Boolean) : undefined;
+    return r.screen ? find(r.screen.body) : undefined;
+  };
   const buttonsOf = async (r: TestReader) =>
     (await r.page()).flatMap((n) => (n.t === 'button' ? [`${n.id}:${n.text}`] : []));
 
@@ -95,7 +105,7 @@ describe('booking at a reader', () => {
       const r = await reader().tapPage('booking', id);
       expect(r.buttons().map((b) => b.id)).toEqual(['change', 'cancel']);
       await r.tap('change');
-      await r.send('bar', 16 * 60);
+      await r.send('bar', 16 * 60 + 30);
       expect(r.buttons().find((b) => b.id === 'save')?.disabled).toBe(true);
       await r.back();
       await r.tap('change');
@@ -388,13 +398,39 @@ describe('booking at a reader', () => {
     it('snaps a tap on the bar to the nearest free start and keeps it on other days', async () => {
       await book(BOB, '2026-06-01T15:00', '2026-06-01T18:00');
       const r = await lateOther(await reserveOn(reader()));
-      await r.send('bar', 8 * 60 - 20); // 15:40 is taken, 14:00 is closer than 18:00
+      // The middle at 15:40 means a start at 15:10, which is taken: 14:00 is closer than 18:00.
+      await r.send('bar', 8 * 60 - 20);
       expect(r.texts()).toContain('Mon 1 Jun, 14:00-15:00');
       await r.arrow('day', 'next');
       expect(r.texts()).toContain('Tue 2 Jun, 14:00-15:00');
       await r.tap('today');
       expect(r.buttons().find((b) => b.id === 'calendar')?.text).toBe('Today, 1 Jun');
       expect(r.buttons().find((b) => b.id === 'today')?.disabled).toBe(true);
+    });
+
+    it.each([
+      ['in the middle of the day', 4 * 60 + 30, 'Mon 1 Jun, 12:00-13:00'],
+      // Before 10:00 is already over.
+      ['at the start of the bar, before the first free start', 0, 'Mon 1 Jun, 10:00-11:00'],
+      ['at the end of the bar', 12 * 60, 'Mon 1 Jun, 19:00-20:00'],
+      ['on a taken time, closer to the free time after it', 9 * 60, 'Mon 1 Jun, 18:00-19:00'],
+    ])('puts the middle of the booking where the bar is tapped or let go: %s', async (_where, minute, chosen) => {
+      await book(BOB, '2026-06-01T15:00', '2026-06-01T18:00');
+      const r = await lateOther(await reserveOn(reader()));
+      await r.send('bar', minute);
+      expect(r.texts()).toContain(chosen);
+    });
+
+    it('lets a finger slide the booking along the bar, but not on a day without a free time', async () => {
+      for (const from of ['10:30', '14:00', '18:00']) {
+        await book(BOB, `2026-06-01T${from}`, `2026-06-01T${from === '18:00' ? 20 : Number(from.slice(0, 2)) + 4}:00`);
+      }
+      const r = await (await reserveOn(reader(), 2)).tap('other');
+      expect(timelineOf(r)).toMatchObject({ drag: 'move' });
+      await r.arrow('day', 'previous');
+      expect(r.texts()).toContain('Nothing free on this day for 1 h.');
+      expect(timelineOf(r)).toMatchObject({ t: 'timeline' });
+      expect(timelineOf(r)).not.toHaveProperty('drag');
     });
 
     it('skips closed days with the arrows', async () => {
@@ -674,7 +710,7 @@ describe('booking at a reader', () => {
       maintenance('2026-06-02T00:30', '2026-06-02T02:00');
       const r = await (await reserveOn(reader())).tap('other');
       await r.send('duration', 120);
-      await r.send('bar', 23 * 60);
+      await r.send('bar', 23 * 60 + 60);
       expect(r.texts()).toContain('Mon 1 Jun, 23:00 - Tue 2 Jun, 01:00');
       expect(r.texts().join(' ')).not.toContain('Maintenance');
       await r.tap('reserve');
@@ -742,10 +778,16 @@ describe('booking at a reader', () => {
       expect(h.notifier.onChanged).toHaveBeenCalledTimes(1);
     });
 
+    it('lets a finger slide a booking that has not started along the bar', async () => {
+      const { id } = await book(ALICE, '2026-06-02T14:00', '2026-06-02T15:00');
+      const r = await (await reader().tapPage('booking', id)).tap('change');
+      expect(timelineOf(r)).toMatchObject({ drag: 'move' });
+    });
+
     it('keeps the old time when the new one was taken', async () => {
       const { id } = await book(ALICE, '2026-06-02T14:00', '2026-06-02T15:00');
       const r = await (await reader().tapPage('booking', id)).tap('change');
-      await r.send('bar', 16 * 60);
+      await r.send('bar', 16 * 60 + 30);
       await book(BOB, '2026-06-02T16:00', '2026-06-02T17:00');
       await r.book('save');
       expect(r.texts()).toContain('16:00 was just taken. Nearest free time: 17:00.');
@@ -756,7 +798,7 @@ describe('booking at a reader', () => {
       const { id } = await book(ALICE, '2026-06-02T14:00', '2026-06-02T15:00');
       await h.enable(1, { approvalRequired: true });
       const r = await (await reader().tapPage('booking', id)).tap('change');
-      await r.send('bar', 16 * 60);
+      await r.send('bar', 16 * 60 + 30);
       const approval = 'A manager has to approve the new time. Until then you keep Tue 2 Jun, 14:00-15:00.';
       expect(r.texts()).not.toContain(approval);
       await r.tap('save');
@@ -785,7 +827,7 @@ describe('booking at a reader', () => {
     it('does not overwrite a change somebody made in the meantime', async () => {
       const { id } = await book(ALICE, '2026-06-02T14:00', '2026-06-02T15:00');
       const r = await (await reader().tapPage('booking', id)).tap('change');
-      await r.send('bar', 16 * 60);
+      await r.send('bar', 16 * 60 + 30);
       await h.changes.change(principal(ALICE), id, { startTime: new Date('2026-06-02T07:00:00Z') });
       await r.book('save');
       expect(r.notice).toBe('Your booking changed in the meantime. Please look at it again.');
@@ -845,6 +887,7 @@ describe('booking at a reader', () => {
       const r = await (await reader().tapPage('booking', id)).tap('change');
       expect(r.screen?.title).toBe('Change end time');
       expect(r.buttons().map((b) => b.id)).toEqual(['duration', 'duration', 'save']);
+      expect(timelineOf(r)).toMatchObject({ drag: 'end' });
       await r.send('bar', 10 * 60 + 15); // before now
       expect(r.texts()).toContain('Mon 1 Jun, 10:00-11:15');
       await r.send('bar', 13 * 60);

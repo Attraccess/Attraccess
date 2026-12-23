@@ -214,6 +214,15 @@ if [[ "${HIL_BLE:-}" == 1 ]]; then
     --outfile "$fixture/dist/index.js" >"$WORK/ble-fixture-build.log")
   cp "$ROOT/apps/attractap-lab/ble-fixture-plugin/plugin.json" "$fixture/"
 fi
+serve_args=()
+if [[ "${HIL_RESERVATIONS:-}" == 1 ]]; then
+  # Reservations plugin tests (test_z_reservations.py, opt-in): the plugin as built from this checkout, and a TEST
+  # license with its module (pnpm serve --license; the lab API is a development build), so it loads on first boot.
+  serve_args+=(--license=reservations)
+  (cd "$ROOT" && pnpm nx run plugin-reservations:build >"$WORK/reservations-build.log" 2>&1 &&
+    node apps/plugins/scripts/install-dev-plugin.mjs --src apps/plugins/reservations/package \
+      >>"$WORK/reservations-build.log" 2>&1) || fail "Cannot build the reservations plugin: see $WORK/reservations-build.log"
+fi
 ARTIFACTS="$(cd "$HERE/.." && pwd)/hil-artifacts"
 mkdir -p "$ARTIFACTS"
 export WIRETAP_FILE="$ARTIFACTS/wiretap.jsonl"
@@ -242,7 +251,7 @@ fi
 # process through pnpm serve and nx (the preload also loads, harmlessly, into those tools).
 set -m
 (cd "$ROOT" && PORT="$API_PORT" NODE_OPTIONS="--require $WIRETAP_PRELOAD --require $HERE/fake-sumup.cjs" \
-  exec pnpm serve --only=api >"$WORK/api.log" 2>&1) &
+  exec pnpm serve --only=api ${serve_args[@]+"${serve_args[@]}"} >"$WORK/api.log" 2>&1) &
 api_pid=$!
 set +m
 cleanup() {
@@ -284,7 +293,7 @@ GRPC_ENABLE_FORK_SUPPORT=0 PYTHONPATH="$HERE/../src:$HERE" LAB_PYTHON="$LAB_PYTH
   HIL_SHARD="${HIL_SHARD:-}" HIL_WSS="${HIL_WSS:-}" API_TLS_PORT="$API_TLS_PORT" HIL_WSS_TLS_MAX="${HIL_WSS_TLS_MAX:-}" \
   HIL_BLE="${HIL_BLE:-}" HIL_BLE_LONG="${HIL_BLE_LONG:-}" BLE_PERIPHERAL_ADDRESS="${BLE_PERIPHERAL_ADDRESS:-}" \
   SOLO_ADDRESS="${SOLO_ADDRESS:-}" SOLO_USER_CODE="${SOLO_USER_CODE:-}" \
-  HIL_BT_SETUP="${HIL_BT_SETUP:-}" BT_CENTRAL_PYTHON="${BT_CENTRAL_PYTHON:-}" \
+  HIL_BT_SETUP="${HIL_BT_SETUP:-}" BT_CENTRAL_PYTHON="${BT_CENTRAL_PYTHON:-}" HIL_RESERVATIONS="${HIL_RESERVATIONS:-}" \
   labgrid-client -x "$COORDINATOR" -p "$PLACE" session \
     --purpose "${HIL_PURPOSE:-Attractap HIL: NFC emulator tests}" --wait-timeout "${HIL_WAIT_TIMEOUT:-1800}" -- \
     bash "$HERE/run.sh" --in-session "$@"

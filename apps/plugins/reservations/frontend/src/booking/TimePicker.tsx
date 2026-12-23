@@ -1,7 +1,7 @@
 import { StatusAlert, TableDataLoadingIndicator } from '@attraccess/plugins-frontend-ui';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useReservationsTranslations } from '../i18n';
-import { startOptions, type WantedTime } from '../lib/bookingTime';
+import { spanFrom, startOptions, type WantedTime } from '../lib/bookingTime';
 import type { TimeSpan } from '../lib/types';
 import { useFormatters } from '../lib/useFormatters';
 import { LoadError } from '../shared/LoadError';
@@ -38,6 +38,9 @@ export function TimePicker(props: Readonly<Props>) {
   );
   const pick = (startTime: string) => onChange({ date: wanted.date, near: format.timeKey(startTime), startTime });
   const full = day !== undefined && !isLoading && day.starts.length === 0;
+  /** The start somebody drags along the bar, shown before it is picked. */
+  const [preview, setPreview] = useState<string | null>(null);
+  const shown = preview && day ? spanFrom(preview, day.durationMinutes) : span;
 
   return (
     <div className="rv:flex rv:flex-col rv:gap-3" data-cy="reservations-time-picker">
@@ -63,7 +66,14 @@ export function TimePicker(props: Readonly<Props>) {
           className={`rv:flex rv:flex-col rv:gap-3 ${isLoading ? 'rv:pointer-events-none rv:opacity-50' : ''}`}
           aria-busy={isLoading}
         >
-          <DayTimeline day={day} timezone={timezone} span={isLoading ? null : span} current={current} onPick={pick} />
+          <DayTimeline
+            day={day}
+            timezone={timezone}
+            span={isLoading ? null : span}
+            current={current}
+            onPick={isLoading ? undefined : pick}
+            onPreview={setPreview}
+          />
           {full ? (
             <StatusAlert status="warning">
               {t('booking.dayFull', { duration: format.duration(day.durationMinutes) })}
@@ -80,7 +90,11 @@ export function TimePicker(props: Readonly<Props>) {
           )}
         </div>
       )}
-      <p className="rv:text-sm rv:font-medium" aria-live="polite" data-cy="reservations-booking-chosen">
+      {/* The line shows a drag's preview too; only the time picked is announced, not every step of a drag. */}
+      <p className="rv:text-sm rv:font-medium" aria-hidden data-cy="reservations-booking-chosen">
+        {shown && !isLoading ? format.span(shown.startTime, shown.endTime) : ''}
+      </p>
+      <p className="rv:sr-only" aria-live="polite" data-cy="reservations-booking-chosen-announced">
         {span && !isLoading ? format.span(span.startTime, span.endTime) : ''}
       </p>
     </div>

@@ -53,6 +53,7 @@
         {
           "t": "timeline",
           "id": "bar",
+          "drag": "move",
           "spanMinutes": 720,
           "cells": "mmmmmmmmmmmmmmmmffffffffooooffffffffffffffffffff",
           "ticks": [

@@ -117,6 +117,15 @@ namespace ui
             return true;
         }
 
+        // A newer server may know more ways to slide: those are taps only here, as without `drag`.
+        TimelineDrag dragMode(const char *dm)
+        {
+            if (!dm) return TimelineDrag::None;
+            if (!strcmp(dm, "move")) return TimelineDrag::Move;
+            if (!strcmp(dm, "end")) return TimelineDrag::End;
+            return TimelineDrag::None;
+        }
+
         Verdict fillTimeline(ScreenRecord &screen, JsonObjectConst o, Node &node)
         {
             SlotRecord &rec = screen.tree;
@@ -131,6 +140,7 @@ namespace ui
             if (!takeRange(field(o, "selected"), span, t.selected, err) ||
                 !takeRange(field(o, "previous"), span, t.previous, err))
                 return err;
+            t.drag = dragMode(cstr(field(o, "drag"), nullptr));
             JsonArrayConst ticks = field(o, "ticks").as<JsonArrayConst>();
             JsonArrayConst legend = field(o, "legend").as<JsonArrayConst>();
             if (ticks.size() > static_cast<size_t>(MAX_TIMELINE_TICKS) ||

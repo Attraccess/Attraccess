@@ -18,6 +18,8 @@ namespace ui
     constexpr int DAYS_PER_WEEK = 7;
 
     enum class TimelineLegend : uint8_t { Free, Reserved, Maintenance, Own, Selected, Previous };
+    // What a finger sliding along the timeline does: nothing (taps only), move the chosen time, or move its end.
+    enum class TimelineDrag : uint8_t { None, Move, End };
 
     // Offsets point into the pool of the record.
     struct CalendarSpec
@@ -52,6 +54,7 @@ namespace ui
         uint16_t cells; // f free, r reserved, m maintenance, x unavailable, o own
         TimelineRange selected;
         TimelineRange previous;
+        TimelineDrag drag;
         struct Tick
         {
             uint16_t at;

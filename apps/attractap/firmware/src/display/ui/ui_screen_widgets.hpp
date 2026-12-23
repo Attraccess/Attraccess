@@ -21,6 +21,14 @@ namespace ui
         // What was tapped last, highlighted until the answer arrives; -1 = none.
         int busyDay = -1;
         int busyMinute = -1;
+        // A finger on a timeline with `drag`: where it went down, whether it slides, and the minute under it while it
+        // does (-1 = no slide). Only one message goes out, when it lets go. `slid` keeps the click after it from
+        // counting as a tap.
+        int pressX = 0, pressY = 0;
+        bool pressed = false;
+        bool sliding = false;
+        bool slid = false;
+        int dragMinute = -1;
         lv_obj_t *calendar = nullptr;
         lv_obj_t *timeline = nullptr;
     };

@@ -2,6 +2,7 @@ import {
   READER_UI_CALENDAR_MARKS,
   READER_UI_SCREEN_LIMITS,
   READER_UI_TIMELINE_CELLS,
+  READER_UI_TIMELINE_DRAG,
   READER_UI_TIMELINE_LEGEND,
   type ReaderUiCalendarNode,
   type ReaderUiTimelineNode,
@@ -86,6 +87,7 @@ export function timelineNode(n: NodeRecord): ReaderUiTimelineNode {
     cells,
     selected: range(n['selected'], spanMinutes),
     previous: range(n['previous'], spanMinutes),
+    drag: checkEnum(n['drag'], READER_UI_TIMELINE_DRAG),
     ticks: list(n['ticks'], LIMITS.maxTimelineTicks).map((tick) => ({
       at: required(record(tick)['at'], 0, spanMinutes),
       label: label(record(tick)['label'], LIMITS.maxTickChars),

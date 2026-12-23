@@ -387,6 +387,32 @@ describe('BookingModal', () => {
       expect(legend).not.toHaveTextContent('Your booking');
     });
 
+    it('drags the start along the bar and asks for the day once, on release', async () => {
+      const user = userEvent.setup();
+      const calls = mockFetch(bookingRoutes());
+      mount();
+      await otherTime(user);
+      const bar = await screen.findByRole('img', { name: /^Times of the day/ });
+      await waitFor(() => expect(byCy('reservations-booking-chosen')).toHaveTextContent(/08:00 AM/));
+      bar.getBoundingClientRect = () => ({ left: 0, width: 1200 }) as DOMRect;
+      const dayCalls = () => calls.filter((call) => call.path.endsWith('/booking/day')).length;
+      const before = dayCalls();
+      fireEvent.pointerDown(bar, { clientX: 50, pointerId: 1, isPrimary: true, button: 0 });
+      // Over the reserved time from 10:00: the block jumps to 12:00, then follows the pointer to 15:00.
+      fireEvent.pointerMove(bar, { clientX: 400, pointerId: 1 });
+      expect(byCy('reservations-booking-chosen')).toHaveTextContent(/12:00 PM.*01:00 PM/);
+      fireEvent.pointerMove(bar, { clientX: 720, pointerId: 1 });
+      expect(byCy('reservations-booking-chosen')).toHaveTextContent(/03:00 PM.*04:00 PM/);
+      // Screen readers hear only the time picked, not every step of the drag.
+      expect(byCy('reservations-booking-chosen-announced')).toHaveTextContent(/08:00 AM/);
+      expect(dayCalls()).toBe(before);
+      fireEvent.pointerUp(bar, { clientX: 720, pointerId: 1 });
+      fireEvent.click(bar, { clientX: 720 });
+      expect(await screen.findByRole('button', { name: /^Reserve 03:00 PM/ }, { timeout: 5000 })).toBeInTheDocument();
+      expect(byCy('reservations-booking-chosen-announced')).toHaveTextContent(/03:00 PM.*04:00 PM/);
+      expect(dayCalls()).toBe(before + 1);
+    });
+
     it('shows the end day of a booking over several days', async () => {
       const user = userEvent.setup();
       mockFetch(bookingRoutes({ durationMinutes: 2880, maxDurationMinutes: 2880 }));
