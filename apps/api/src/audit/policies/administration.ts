@@ -525,11 +525,15 @@ function safeNetworkRestrictionValue(key: string, value: string): boolean {
   return false;
 }
 
-/** Audit values of the server settings that are not plain numbers. Long lists end in an ellipsis. */
+/**
+ * Audit values of the server settings that are not plain numbers. A list too long for one value is recorded as what was
+ * removed and what was added; long values end in an ellipsis. The origins are the ones `URL.origin` returns: printable
+ * ASCII without the characters a host name cannot have.
+ */
 const SAFE_SERVER_VALUES: Readonly<Record<string, (value: string) => boolean>> = {
   'server.frontendUrl': (value) => value === safeAuditOrigin(value),
-  'server.trustedOrigins': (value) => /^[0-9A-Za-z:/.,[\]-]*…?$/.test(value),
-  'server.trustProxy': (value) => /^[0-9A-Za-z:/., ]*…?$/.test(value),
+  'server.trustedOrigins': (value) => /^(?:(?:removed|added): )?(?:(?![<>?#@|^%\\])[!-~])*…?$/.test(value),
+  'server.trustProxy': (value) => /^(?:(?:removed|added): )?[0-9A-Za-z:/., ]*…?$/.test(value),
   'server.mcpOauthClients': (value) => /^[0-9A-Za-z._~,-]*…?$/.test(value),
   'server.licenseServerEnabled': (value) => value === 'true' || value === 'false',
   'server.telemetryEnabled': (value) => value === 'true' || value === 'false',

@@ -44,6 +44,22 @@ import { parseStaticClients } from '../mcp/mcp-oauth-rules';
 /** An audit entry takes up to 256 characters. */
 const shortened = (value: string): string => (value.length > 250 ? `${value.slice(0, 249)}…` : value);
 
+/** Both lists when they fit into an entry, otherwise what was removed and added, so the end of a long list counts too. */
+function listChange(before: string[], after: string[], separator: string): [string, string] {
+  const full: [string, string] = [before.join(separator), after.join(separator)];
+  if (full[0] === full[1] || full.every((value) => value.length <= 250)) return full;
+  return [
+    shortened(`removed: ${before.filter((entry) => !after.includes(entry)).join(separator)}`),
+    shortened(`added: ${after.filter((entry) => !before.includes(entry)).join(separator)}`),
+  ];
+}
+
+const proxiesOf = (server: ServerSettingsDto): string[] =>
+  server.trustProxy
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter(Boolean);
+
 const mcpClientIds = (server: ServerSettingsDto): string =>
   shortened(
     parseStaticClients(server.mcpOauthClients)
@@ -76,12 +92,8 @@ export function systemSettingChanges(
       safeAuditOrigin(before.server.frontendUrl ?? ''),
       safeAuditOrigin(after.server.frontendUrl ?? ''),
     ],
-    [
-      'server.trustedOrigins',
-      shortened(before.server.trustedOrigins.join(',')),
-      shortened(after.server.trustedOrigins.join(',')),
-    ],
-    ['server.trustProxy', shortened(before.server.trustProxy), shortened(after.server.trustProxy)],
+    ['server.trustedOrigins', ...listChange(before.server.trustedOrigins, after.server.trustedOrigins, ',')],
+    ['server.trustProxy', ...listChange(proxiesOf(before.server), proxiesOf(after.server), ', ')],
     ['server.sessionCookieMaxAgeMs', before.server.sessionCookieMaxAgeMs, after.server.sessionCookieMaxAgeMs],
     ['server.maxFileSizeBytes', before.server.maxFileSizeBytes, after.server.maxFileSizeBytes],
     ['server.imageCacheMaxAgeDays', before.server.imageCacheMaxAgeDays, after.server.imageCacheMaxAgeDays],
