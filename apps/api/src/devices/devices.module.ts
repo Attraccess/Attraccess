@@ -5,8 +5,6 @@ import { LiveTopicsModule } from '../live-updates/live-topics.module';
 import { MqttPersistenceModule } from '../database/adapters/mqtt/mqtt-persistence.module';
 import { MqttModule } from '../mqtt/mqtt.module';
 import { ResourceListVisibilityModule } from '../resources/visibility/resource-list-visibility.module';
-import { SettingsModule } from '../settings/settings.module';
-import { SettingsService } from '../settings/settings.service';
 import { HttpDeviceActionsService } from './custom/actions/http-device-actions.service';
 import { MqttDeviceActionsService } from './custom/actions/mqtt-device-actions.service';
 import { CustomDeviceAuditService } from './custom/custom-device-audit.service';
@@ -35,7 +33,7 @@ import { ResourceDevicesService } from './directory/resource-devices.service';
 import { DevicePictureController } from './pictures/device-picture.controller';
 import { DevicePictureUploadService } from './pictures/device-picture-upload.service';
 import { DeviceUploadCleanupService } from './pictures/device-upload-cleanup.service';
-import { DevicePictureService, PICTURE_DOWNLOADS, type PictureDownloads } from './pictures/device-picture.service';
+import { DevicePictureService } from './pictures/device-picture.service';
 import { DeviceEvaluatorService } from './device-evaluator.service';
 import { DeviceWatchService } from './device-watch.service';
 import { DeviceControlService } from './flow/device-control.service';
@@ -57,7 +55,6 @@ import { DeviceProviderRegistry } from './provider-registry.service';
     ResourceListVisibilityModule,
     LiveTopicsModule,
     FileStorageModule,
-    SettingsModule,
   ],
   // Before the directory: `devices/http/:id` is no `devices/:provider/:deviceId`.
   controllers: [
@@ -95,13 +92,6 @@ import { DeviceProviderRegistry } from './provider-registry.service';
     DevicePictureService,
     DevicePictureUploadService,
     DeviceUploadCleanupService,
-    {
-      provide: PICTURE_DOWNLOADS,
-      useFactory: (settings: SettingsService): PictureDownloads => ({
-        enabled: async () => (await settings.getDevicePictureSettings()).downloadProductPictures,
-      }),
-      inject: [SettingsService],
-    },
     HttpDeviceProvider,
     MqttDeviceProvider,
     HttpPollsService,

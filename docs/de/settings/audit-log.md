@@ -77,7 +77,7 @@ Was jemand auf der [Seite eines Geräts](devices/overview.md#die-seite-eines-ger
 
 Ein Testlauf gilt als erfolgreich, wenn das Gerät ihn bestätigt hat oder er gesendet wurde und sich nicht bestätigen lässt; jedes andere Ergebnis gilt als fehlgeschlagen. Eine abgesicherte Aktion, die nicht bestätigt wurde, wird abgelehnt, bevor etwas gesendet wird, und nicht als Lauf erfasst. **Jetzt auslesen** und das Ansehen eines Geräts werden nicht erfasst. Bei einem HTTP- oder MQTT-Gerät werden zusätzlich die oben genannten `custom_device.*`-Ereignisse erfasst.
 
-Ein eigenes [Bild eines Geräts](devices/overview.md#bilder-der-geräte) wird in derselben Domäne als `device.picture_uploaded` (Gerätebild hochgeladen) und `device.picture_removed` (Gerätebild entfernt) festgehalten, mit Herkunft, Geräte-ID und Name. Das Umschalten von **Produktbilder herunterladen** wird als Änderung der Einstellungen festgehalten.
+Ein eigenes [Bild eines Geräts](devices/overview.md#bilder-der-geräte) wird in derselben Domäne als `device.picture_uploaded` (Gerätebild hochgeladen) und `device.picture_removed` (Gerätebild entfernt) festgehalten, mit Herkunft, Geräte-ID und Name.
 
 ## Exportieren
 

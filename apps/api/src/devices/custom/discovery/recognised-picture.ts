@@ -11,12 +11,6 @@ const ESPHOME_VERSIONS = [/\(ESPHome [^()]+\)$/, /^\S+ \(config hash 0x[0-9a-f]{
 /** `2025.1.0 (Jan  1 2025, 12:00:00)` or `(2025-01-01 12:00:00 +0100)`: only with a chip maker does it say ESPHome. */
 const COMPILE_TIME =
   /^\d{4}\.\d+\.\S+ \((?:[A-Z][a-z]{2} [ \d]\d \d{4}, \d\d:\d\d:\d\d|\d{4}-\d\d-\d\d \d\d:\d\d:\d\d(?: [+-]\d{4})?)\)$/;
-/** Entries of Zigbee2MQTT that are no product. */
-const NO_PRODUCT = new Set(['Group', 'Bridge']);
-
-/** No control characters and no half of an emoji: PostgreSQL refuses to store such a text. */
-const STORABLE = /^[^\p{Cc}\p{Cs}]+$/u;
-
 const text = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
 
 /**
@@ -31,26 +25,6 @@ function deviceOf(entities: Group['entities']): Config {
   return known;
 }
 
-/** `<description> (<model>)`: the last group of brackets, brackets inside it included. */
-function lastBracketed(value: string): string {
-  if (!value.endsWith(')')) return '';
-  let depth = 0;
-  for (let index = value.length - 1; index >= 0; index -= 1) {
-    if (value[index] === ')') depth += 1;
-    else if (value[index] === '(' && --depth === 0) return value.slice(index + 1, -1).trim();
-  }
-  return '';
-}
-
-function zigbee2mqtt(device: Config): DevicePictureKeys {
-  const logo = 'zigbee2mqtt';
-  const model = text(device.model);
-  if (text(device.manufacturer) === 'Zigbee2MQTT' && NO_PRODUCT.has(model)) return { logo };
-  // Since Zigbee2MQTT 2.0 the model has its own field.
-  const product = text(device.model_id) || lastBracketed(model);
-  return product.length <= 200 && STORABLE.test(product) ? { product, logo } : { logo };
-}
-
 function isEspHome(device: Config): boolean {
   const version = text(device.sw_version);
   if (ESPHOME_VERSIONS.some((form) => form.test(version))) return true;
@@ -59,8 +33,7 @@ function isEspHome(device: Config): boolean {
 
 function recognised(group: Group): DevicePictureKeys | null {
   // Another project may add entities to the same device, with a model of its own.
-  const zigbee = group.entities.filter(({ origin }) => origin?.name === 'Zigbee2MQTT');
-  if (zigbee.length > 0) return zigbee2mqtt(deviceOf(zigbee));
+  if (group.entities.some(({ origin }) => origin?.name === 'Zigbee2MQTT')) return { logo: 'zigbee2mqtt' };
   const device = deviceOf(group.entities);
   if (text(device.manufacturer) === 'Tasmota') return { logo: 'tasmota' };
   return isEspHome(device) ? { logo: 'esphome' } : null;

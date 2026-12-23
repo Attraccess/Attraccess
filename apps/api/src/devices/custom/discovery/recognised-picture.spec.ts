@@ -20,26 +20,16 @@ describe('recognisedPictures', () => {
   const esphome = { logo: 'esphome' };
 
   it.each([
-    ['2.x', { model_id: 'ZNCZ02LM', model: 'Mi smart plug' }, 'ZNCZ02LM'],
-    ['1.x', { model: 'Mi smart plug (ZNCZ02LM)' }, 'ZNCZ02LM'],
-    ['1.x with brackets in the model', { model: 'Plug (EU) (TS011F_plug_1 (v2))' }, 'TS011F_plug_1 (v2)'],
-  ])('takes the model of a Zigbee2MQTT %s device as the product', (_name, device, product) => {
-    expect(zigbee(device)).toEqual({ product, logo: 'zigbee2mqtt' });
-  });
-
-  it.each([
+    { model_id: 'ZNCZ02LM', model: 'Mi smart plug' },
+    { model: 'Mi smart plug (ZNCZ02LM)' },
     { manufacturer: 'Zigbee2MQTT', model: 'Group' },
-    { manufacturer: 'Zigbee2MQTT', model: 'Bridge', model_id: 'ignored' },
-    { model: 'No brackets' },
-  ])('gives %j only the logo', (device) => {
+  ])('gives a Zigbee2MQTT device only the logo, whatever it says of its model: %j', (device) => {
     expect(zigbee(device)).toEqual({ logo: 'zigbee2mqtt' });
   });
 
-  it('takes the product from Zigbee2MQTT when another project adds to the device', () => {
-    const other = entity({ model_id: 'other' }, { name: 'Bridge' });
-    expect(of(other, entity({ model: 'Plug (ZNCZ02LM)' }, { name: 'Zigbee2MQTT' }))).toEqual([
-      { product: 'ZNCZ02LM', logo: 'zigbee2mqtt' },
-    ]);
+  it('knows Zigbee2MQTT when another project adds to the device', () => {
+    const other = entity({ manufacturer: 'Tasmota' }, { name: 'Bridge' });
+    expect(of(other, entity({}, { name: 'Zigbee2MQTT' }))).toEqual([{ logo: 'zigbee2mqtt' }]);
   });
 
   it('knows Tasmota by its manufacturer, which only one of its announcements names', () => {
@@ -48,13 +38,6 @@ describe('recognisedPictures', () => {
     expect(of(relay, status)).toEqual([{ logo: 'tasmota' }]);
     expect(of(status, relay)).toEqual([{ logo: 'tasmota' }]);
   });
-
-  it.each(['ZNCZ\u000002LM', 'ZNCZ\ud80002LM', 'x'.repeat(201)])(
-    'leaves out a model that cannot be kept',
-    (model_id) => {
-      expect(zigbee({ model_id })).toEqual({ logo: 'zigbee2mqtt' });
-    },
-  );
 
   it.each([
     { sw_version: '2025.1.0 (ESPHome 2025.1.0)' },

@@ -29,7 +29,7 @@ An MQTT server is not a device. It is the way to reach devices: set it up once u
 Every device has a small picture next to its name: in the list, on its page, in the **Devices** tile of a resource, on the devices a search found and in the device picker of a flow node. Attraccess shows the first of these that it has:
 
 1. **Your own picture**, uploaded for this device.
-2. The **product picture**: MQTT devices from Zigbee2MQTT get the picture of their model from [zigbee2mqtt.io](https://www.zigbee2mqtt.io), the WAGO CC100 controller has its picture built in, and plugins can bring their own.
+2. The **product picture**: the WAGO CC100 controller has its picture built in, and plugins can bring their own. HTTP and MQTT devices have none; upload your own.
 3. The **logo** of the brand or project: Shelly, Tasmota, ESPHome or Zigbee2MQTT.
 4. A neutral device icon. Matter devices, HTTP devices, Companion PCs, CESentry locks and devices that Attraccess does not recognize show it.
 
@@ -37,9 +37,9 @@ Every device has a small picture next to its name: in the list, on its page, in 
 
 **What is recognized:** Attraccess reads this from the [announcement](devices/mqtt-devices.md#find-devices) of a device, and the templates for Tasmota, ESPHome and Zigbee2MQTT set the logo. It guesses nothing from names or topics. MQTT devices that you added from a search before are looked up again when their MQTT server is connected; if your topic prefix is not `homeassistant`, one search with your prefix does it.
 
-**Downloads from zigbee2mqtt.io:** Attraccess loads each model once, keeps the picture and serves it itself, so your browser never talks to that site and stored pictures also work without internet. The site sees the IP address of your server and the models it is asked for, including those of devices that were only found in a search. Switch this off under **Settings** → **General** → **Device pictures** → **Download product pictures** (permission **Manage System Settings**). Nothing is requested then; pictures that are already there stay.
+**No other sites:** Attraccess never loads a picture from another site for an HTTP or MQTT device. The logos come with Attraccess.
 
-A picture that is not there yet is fetched in the background and appears by itself. The logos and product pictures belong to their owners.
+A picture that is not there yet is prepared in the background and appears by itself. The logos and product pictures belong to their owners.
 
 ## Terms
 

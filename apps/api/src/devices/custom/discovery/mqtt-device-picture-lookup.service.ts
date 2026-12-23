@@ -97,7 +97,7 @@ export class MqttDevicePictureLookupService implements OnApplicationBootstrap, O
       for (const { id, definition } of devices) {
         const { discoveryId, picture: known } = definition;
         if (definition.serverId !== serverId || !discoveryId || !group.ids.has(discoveryId)) continue;
-        if (known?.product === picture.product && known?.logo === picture.logo) continue;
+        if (known?.logo === picture.logo) continue;
         // One that cannot be stored must not keep the others from theirs.
         await this.devices
           .setPicture(id, picture)

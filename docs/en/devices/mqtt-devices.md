@@ -141,7 +141,7 @@ The result is an ordinary MQTT device that you can change. Attraccess does not f
 
 **Not supported:** other kinds of entities, values that Home Assistant calculates with a longer template, light colors, white tones and effects, the tilt of slats, locks that need a code, on/off sensors that switch themselves off after a time, and messages that are not text. If a device reports its online state on several topics, only a part is taken over. The list shows what is left out and why.
 
-Found devices show a [picture](devices/overview.md#pictures-of-devices) if Attraccess recognizes them: the product picture for Zigbee2MQTT devices, else the logo of Zigbee2MQTT, Tasmota or ESPHome.
+Found devices show a [picture](devices/overview.md#pictures-of-devices) if Attraccess recognizes them: the logo of Zigbee2MQTT, Tasmota or ESPHome.
 
 ## Examples
 

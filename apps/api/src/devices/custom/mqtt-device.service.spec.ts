@@ -33,7 +33,7 @@ describe('MqttDeviceService', () => {
   afterEach(() => rig.stop());
 
   it('keeps what a device is recognised by when it is saved without it, as the form does', async () => {
-    const picture = { product: 'ZNCZ02LM', logo: 'zigbee2mqtt' };
+    const picture = { logo: 'zigbee2mqtt' };
     const { id } = await save({ serverId: BROKER, states: [state({}, 'a/b')], picture });
     const saved = await save({ serverId: BROKER, states: [state({}, 'a/c')] }, id);
     expect(saved.definition.picture).toEqual(picture);

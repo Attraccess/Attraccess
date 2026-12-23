@@ -22,7 +22,6 @@ import { SettingsRow } from '../../components/SettingsRow';
 import { SettingsSaveBar } from '../../components/SettingsSaveBar';
 import { LicenseKeys } from './LicenseKeys';
 import { LicenseServer } from './LicenseServer';
-import { DevicePictures } from './DevicePictures';
 import { useToastMessage } from '../../../../components/toastProvider';
 import API_ERROR_TRANSLATIONS_DE from '../../../../global-translations/api-errors.de.json';
 import API_ERROR_TRANSLATIONS_EN from '../../../../global-translations/api-errors.en.json';
@@ -323,7 +322,6 @@ export function GeneralSection() {
         {/* Outside the form: the keys save on their own, and the dialog's submit must not save this page. */}
         <LicenseKeys />
         <LicenseServer />
-        <DevicePictures />
       </div>
 
       <SettingsSaveBar

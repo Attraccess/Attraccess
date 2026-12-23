@@ -124,10 +124,6 @@ Die Einstellung liegt in den Systemeinstellungen. Instanzen, die sie nie gesetzt
 > [!NOTE]
 > Skripte und Plugins, die die Liste der Ressourcen in Benutzung, Einweisungen oder Einweiser ohne Anmeldung lesen, funktionieren nicht mehr. Melden Sie sich stattdessen mit einem [API-Token](developer/api-reference.md) an. Die vollständigen Einweisungs- und Einweiser-Listen sowie die Abfrage, ob eine andere Person einweisen darf, erfordern **Ressourcen bearbeiten**, **Ressourcen-Zugriff verwalten** oder die Rolle Einweiser der Ressource bzw. ihrer Gruppe.
 
-## Gerätebilder
-
-Unter **Allgemein** hat **Gerätebilder** den Schalter **Produktbilder herunterladen**, standardmäßig eingeschaltet. Damit lädt Attraccess die [Bilder](devices/overview.md#bilder-der-geräte) von Zigbee2MQTT-Geräten von zigbee2mqtt.io; diese Website sieht dann die IP-Adresse Ihres Servers und die Gerätemodelle. Ausgeschaltet wird nichts mehr angefragt; bereits gespeicherte Bilder bleiben. Zum Ändern ist die Berechtigung **Systemeinstellungen verwalten** (`system.settings.manage`) nötig; die Änderung wird im [Audit-Log](settings/audit-log.md) festgehalten.
-
 ## E-Mail-Einstellungen
 
 Konfigurieren Sie, wie Attraccess E-Mails versendet:

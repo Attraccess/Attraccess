@@ -623,7 +623,6 @@
     "smtp.passConfigured": "Email password configured",
     "smtp.passwordChanged": "Email password changed",
     "resources.activityVisibility": "Resource activity visibility",
-    "devices.downloadProductPictures": "Download product pictures",
     "resources.listVisibility": "Machine list visibility",
     "metrics.apiKeyConfigured": "Monitoring API key",
     "metrics.slowQueryThresholdSeconds": "Slow query threshold",

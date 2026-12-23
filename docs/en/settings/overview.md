@@ -124,10 +124,6 @@ The setting is stored in the system settings. Instances that never set it behave
 > [!NOTE]
 > Scripts and plugins that read the in-use list, introductions or introducers without signing in no longer work. Sign in with an [API token](developer/api-reference.md) instead. Reading the full introduction and introducer lists, and asking about another user's introducer status, requires **Update Resources**, **Manage Resource Access**, or being an introducer of the resource or its group.
 
-## Device Pictures
-
-Under **General**, **Device pictures** has the switch **Download product pictures**, on by default. It lets Attraccess load the [pictures](devices/overview.md#pictures-of-devices) of Zigbee2MQTT devices from zigbee2mqtt.io, which then sees the IP address of your server and the device models. Switching it off stops all requests; pictures that are already stored stay. Changing it requires the **Manage System Settings** (`system.settings.manage`) permission and is recorded in the [audit log](settings/audit-log.md).
-
 ## Email Settings
 
 Configure how Attraccess sends emails:

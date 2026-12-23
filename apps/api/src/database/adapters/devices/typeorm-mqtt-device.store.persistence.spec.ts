@@ -54,7 +54,7 @@ describe('TypeOrmMqttDeviceStore on real PostgreSQL', () => {
     const [plug, other] = [randomUUID(), randomUUID()];
     await store.create(plug, { name: 'Plug', definition });
     await store.create(other, { name: 'Other', definition });
-    const picture = { product: 'ZNCZ02LM', logo: 'zigbee2mqtt' };
+    const picture = { logo: 'zigbee2mqtt' };
     await store.setPicture(plug, picture);
     const changed = (await store.find(plug))?.definition;
     expect(changed).toEqual({ ...definition, picture });

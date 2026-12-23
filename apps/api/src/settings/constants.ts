@@ -107,13 +107,6 @@ export const RATE_LIMIT_DEFAULTS: RateLimitPolicy = {
   backoffMultiplier: 2,
 };
 
-export const DEVICES_PARENT = 'devices';
-
-export const DEVICES_KEYS = {
-  /** "false" stops Attraccess from downloading product pictures; anything else, also nothing, allows it. */
-  downloadProductPictures: 'download_product_pictures',
-} as const;
-
 export const PUSH_PARENT = 'push';
 
 export const PUSH_KEYS = {

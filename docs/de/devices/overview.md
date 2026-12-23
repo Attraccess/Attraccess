@@ -29,7 +29,7 @@ Ein MQTT-Server ist kein Gerät. Er ist der Weg zu den Geräten: Richten Sie ihn
 Jedes Gerät hat neben seinem Namen ein kleines Bild: in der Liste, auf seiner Seite, in der Kachel **Geräte** einer Ressource, bei den Geräten, die eine Suche gefunden hat, und in der Geräteauswahl eines Flow-Knotens. Attraccess zeigt das erste davon, das es hat:
 
 1. **Ihr eigenes Bild**, für dieses Gerät hochgeladen.
-2. Das **Produktbild**: MQTT-Geräte aus Zigbee2MQTT bekommen das Bild ihres Modells von [zigbee2mqtt.io](https://www.zigbee2mqtt.io), beim WAGO-Controller CC100 ist das Bild eingebaut, und Plugins können eigene mitbringen.
+2. Das **Produktbild**: beim WAGO-Controller CC100 ist das Bild eingebaut, und Plugins können eigene mitbringen. HTTP- und MQTT-Geräte haben keines; laden Sie ein eigenes hoch.
 3. Das **Logo** der Marke oder des Projekts: Shelly, Tasmota, ESPHome oder Zigbee2MQTT.
 4. Ein neutrales Gerätesymbol. Matter-Geräte, HTTP-Geräte, Companion-PCs, CESentry-Schlösser und Geräte, die Attraccess nicht erkennt, zeigen es.
 
@@ -37,9 +37,9 @@ Jedes Gerät hat neben seinem Namen ein kleines Bild: in der Liste, auf seiner S
 
 **Was erkannt wird:** Attraccess liest das aus der [Ankündigung](devices/mqtt-devices.md#geräte-suchen) eines Geräts, und die Vorlagen für Tasmota, ESPHome und Zigbee2MQTT setzen das Logo. Aus Namen oder Topics wird nichts erraten. MQTT-Geräte, die Sie früher aus einer Suche hinzugefügt haben, werden erneut nachgeschlagen, sobald ihr MQTT-Server verbunden ist; wenn Ihr Topic-Präfix nicht `homeassistant` ist, genügt eine Suche mit Ihrem Präfix.
 
-**Downloads von zigbee2mqtt.io:** Attraccess lädt jedes Modell einmal, behält das Bild und liefert es selbst aus. Ihr Browser spricht also nie mit dieser Website, und gespeicherte Bilder funktionieren auch ohne Internet. Die Website sieht die IP-Adresse Ihres Servers und die angefragten Modelle, auch von Geräten, die nur bei einer Suche gefunden wurden. Sie schalten das unter **Einstellungen** → **Allgemein** → **Gerätebilder** → **Produktbilder herunterladen** ab (Berechtigung **Systemeinstellungen verwalten**). Dann wird nichts angefragt; bereits vorhandene Bilder bleiben.
+**Keine fremden Websites:** Für HTTP- und MQTT-Geräte lädt Attraccess nie ein Bild von einer anderen Website. Die Logos sind Teil von Attraccess.
 
-Ein Bild, das noch fehlt, wird im Hintergrund geholt und erscheint von selbst. Logos und Produktbilder gehören ihren Inhabern.
+Ein Bild, das noch fehlt, wird im Hintergrund vorbereitet und erscheint von selbst. Logos und Produktbilder gehören ihren Inhabern.
 
 ## Begriffe
 

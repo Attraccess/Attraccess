@@ -1,6 +1,6 @@
 {
   "title": "Allgemein",
-  "description": "Die URLs, unter denen diese Instanz erreichbar ist, ihre Lizenzschlüssel, wer die Maschinenliste und wer die Ressourcennutzung sehen darf sowie ob Gerätebilder heruntergeladen werden.",
+  "description": "Die URLs, unter denen diese Instanz erreichbar ist, ihre Lizenzschlüssel sowie wer die Maschinenliste und wer die Ressourcennutzung sehen darf.",
   "loading": "Einstellungen werden geladen...",
   "inputs": {
     "url": {
@@ -42,12 +42,5 @@
   "success": {
     "title": "Einstellungen gespeichert",
     "description": "Ihre Änderungen wurden übernommen."
-  },
-  "devicePictures": {
-    "label": "Gerätebilder",
-    "switch": "Produktbilder herunterladen",
-    "hint": "Attraccess lädt Bilder von Zigbee2MQTT-Geräten von zigbee2mqtt.io und behält sie. Diese Website sieht dann die IP-Adresse dieses Servers und die Gerätemodelle, auch von Geräten, die nur bei einer Suche gefunden wurden. Bereits geladene Bilder bleiben erhalten.",
-    "saveError": "Die Einstellung konnte nicht gespeichert werden",
-    "loadFailed": "Die Einstellung konnte nicht geladen werden."
   }
 }

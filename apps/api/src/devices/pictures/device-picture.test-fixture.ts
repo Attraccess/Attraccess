@@ -95,7 +95,6 @@ export function testPictures(registry: DeviceProviderRegistry) {
   };
   const files = new FileStorageService({ get: () => storage } as unknown as ConfigService);
   const store = new FakeDevicePictureStore();
-  const downloads = { allowed: true, enabled: async () => downloads.allowed };
-  const service = new DevicePictureService(registry, files, store, downloads);
-  return { root, store, files, downloads, service };
+  const service = new DevicePictureService(registry, files, store);
+  return { root, store, files, service };
 }

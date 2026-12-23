@@ -1,4 +1,5 @@
 import { MqttDeviceDefinitionSchema, type MqttDeviceState } from '@attraccess/application-models';
+import { Socket } from 'node:net';
 import type { DiscoveredDeviceDto } from '../dto/discovery.dto';
 import { readingOf } from '../model/state-value';
 import { ACTOR, BROKER, CustomDeviceRig } from '../testing/custom-device-rig.test-fixture';
@@ -474,7 +475,7 @@ describe('MqttDeviceDiscoveryService', () => {
         o: { name: 'Zigbee2MQTT' },
         dev: { ids: 'plug', name: 'Plug', mf: 'Xiaomi', mdl: 'Mi smart plug', mdl_id: 'ZNCZ02LM', ...more },
       });
-    const recognised = { product: 'ZNCZ02LM', logo: 'zigbee2mqtt' };
+    const recognised = { logo: 'zigbee2mqtt' };
 
     it('names them for a found device and hands them over with what would be added', async () => {
       plug();
@@ -482,6 +483,23 @@ describe('MqttDeviceDiscoveryService', () => {
       expect(device.picture).toMatchObject({ provider: 'mqtt', ...recognised });
       expect(device.definition?.picture).toEqual(recognised);
       await rig.pictures.service.settled();
+    });
+
+    it('gives a Zigbee2MQTT device the bundled logo and makes no request to anyone', async () => {
+      const requests = [jest.spyOn(globalThis, 'fetch'), jest.spyOn(Socket.prototype, 'connect')];
+      plug();
+      const [device] = await discover();
+      const subject = { provider: 'mqtt', deviceId: 'a', picture: device.definition?.picture };
+      await rig.pictures.service.view(subject);
+      await rig.pictures.service.settled();
+      expect((await rig.pictures.service.view(subject)).images).toEqual([expect.objectContaining({ source: 'logo' })]);
+      // Also not for a product picture, should one ever be asked for.
+      const request = { kind: 'product' as const, key: 'ZNCZ02LM', signal: new AbortController().signal };
+      expect(await rig.mqtt.picture(request)).toBeNull();
+      for (const spy of requests) {
+        expect(spy).not.toHaveBeenCalled();
+        spy.mockRestore();
+      }
     });
 
     it('looks up devices that were added before, without changing anything else', async () => {

@@ -24,10 +24,8 @@ interface PictureCardProps {
 }
 
 /** Where the shown picture comes from, as a translation key. */
-function sourceKey({ device: { provider }, picture }: PictureCardProps): string {
-  const source = picture.images[0]?.source;
-  if (!source) return picture.pending ? 'pending' : 'none';
-  return source === 'product' && provider === 'mqtt' ? 'zigbee2mqtt' : source;
+function sourceKey(picture: PictureCardProps['picture']): string {
+  return picture.images[0]?.source ?? (picture.pending ? 'pending' : 'none');
 }
 
 /** "Picture": what stands for the device and where it comes from; an own picture can be uploaded for this device. */
@@ -97,7 +95,7 @@ export function PictureCard({ device, picture: known }: Readonly<PictureCardProp
       <Card.Content className="flex flex-row flex-wrap items-start gap-4">
         <DeviceThumbnail picture={picture} size="lg" />
         <div className="flex min-w-0 flex-1 basis-48 flex-col gap-2 text-sm">
-          <p data-cy="device-picture-source">{t(`picture.source.${sourceKey({ device, picture })}`)}</p>
+          <p data-cy="device-picture-source">{t(`picture.source.${sourceKey(picture)}`)}</p>
           <p className="text-muted">
             {isOwn ? t('picture.ownHint') : t('picture.hint')}{' '}
             {t('picture.formats', { maxSize: MAX_FILE_SIZE / 1024 / 1024 })}

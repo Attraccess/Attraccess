@@ -182,32 +182,6 @@ describe('DevicePictureService', () => {
     expect(asked.sort()).toEqual(['shop:logo:acme', 'shop:logo:acme', 'shop:product:saw']);
   });
 
-  it('does not start a download that waited while the setting was turned off', async () => {
-    register('mqtt', '');
-    const subject = { provider: 'mqtt', deviceId: '1', picture: { product: 'ZNCZ02LM' } };
-    const claim = pictures.store.claim.bind(pictures.store);
-    jest.spyOn(pictures.store, 'claim').mockImplementation((...given) => {
-      pictures.downloads.allowed = false;
-      return claim(...given);
-    });
-    await look(subject as never);
-    await pictures.service.settled();
-    expect(asked).toEqual([]);
-    expect([...pictures.store.rows.values()]).toMatchObject([{ status: 'pending', claimedUntil: null }]);
-  });
-
-  it('downloads nothing while the setting is off, and keeps what it has', async () => {
-    register('mqtt', '');
-    const subject = { provider: 'mqtt', deviceId: '1', picture: { product: 'ZNCZ02LM', logo: 'zigbee2mqtt' } };
-    pictures.downloads.allowed = false;
-    expect(sources(await lookAgain(subject))).toEqual(['logo']);
-    expect(asked).toEqual(['mqtt:logo:zigbee2mqtt']);
-    pictures.downloads.allowed = true;
-    expect(sources(await lookAgain(subject))).toEqual(['product', 'logo']);
-    pictures.downloads.allowed = false;
-    expect(sources(await look(subject))).toEqual(['product', 'logo']);
-  });
-
   it('puts an uploaded picture first, for that device only, until it is removed', async () => {
     register('shop');
     const file = { buffer: png, mimetype: 'image/png', originalname: 'a.png', size: png.length };

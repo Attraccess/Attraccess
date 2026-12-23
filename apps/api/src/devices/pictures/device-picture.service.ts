@@ -1,6 +1,5 @@
 // Which pictures stand for a device, and fetching the ones providers hand over. A page never waits for a picture: what
 // is not stored yet is fetched in the background, one instance at a time, and kept.
-import { MQTT_DEVICE_PROVIDER } from '@attraccess/application-models';
 import type { DevicePictureKind, DeviceProvider } from '@attraccess/plugins-backend-sdk';
 import { Inject, Injectable, Logger, type OnApplicationBootstrap } from '@nestjs/common';
 import { limitConcurrency } from '../../common/images/uploaded-image';
@@ -18,12 +17,6 @@ import {
   type UploadKey,
 } from './device-picture-store.port';
 
-/** Whether Attraccess may download product pictures from other sites (Settings, General). */
-export const PICTURE_DOWNLOADS = Symbol.for('attraccess.devices.picture-downloads');
-export interface PictureDownloads {
-  enabled(): Promise<boolean>;
-}
-
 /** `picture`: what the provider said, not looked at yet. */
 export interface PictureSubject {
   provider: string;
@@ -38,7 +31,7 @@ export const PICTURE_MAX_BYTES = 5 * 1024 * 1024;
 /** How long a provider may take to hand over one picture. */
 export const PICTURE_TIMEOUT_MS = 30_000;
 const CLAIM_MS = 2 * PICTURE_TIMEOUT_MS;
-/** Logos have slots of their own: those Attraccess ships must not queue behind downloads that hang. */
+/** Product pictures and logos have slots of their own: one kind that hangs does not hold up the other. */
 const PER_PROVIDER_AND_KIND = 2;
 const HOUR = 60 * 60 * 1000;
 const WEEK = 7 * 24 * HOUR;
@@ -51,9 +44,6 @@ export function pictureKeys(picture: unknown): { product: string | null; logo: s
   const { product, logo } = (typeof picture === 'object' && picture !== null ? picture : {}) as Record<string, unknown>;
   return { product: keyText(product), logo: keyText(logo) };
 }
-
-/** Only product pictures of MQTT devices come from another site. */
-const isDownload = ({ provider, kind }: PictureKey): boolean => provider === MQTT_DEVICE_PROVIDER && kind === 'product';
 
 function isDue(entry: PictureEntry | undefined, version: string, now: Date): boolean {
   if (!entry) return true;
@@ -79,7 +69,6 @@ export class DevicePictureService implements OnApplicationBootstrap {
     private readonly registry: DeviceProviderRegistry,
     private readonly files: FileStorageService,
     @Inject(DEVICE_PICTURE_STORE) private readonly store: DevicePictureStore,
-    @Inject(PICTURE_DOWNLOADS) private readonly downloads: PictureDownloads,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -150,11 +139,9 @@ export class DevicePictureService implements OnApplicationBootstrap {
     const uploadOf = new Map(uploads.map((upload) => [deviceIdOf(upload), upload.filename]));
     const now = new Date();
     const waiting = new Set<string>();
-    const needsSetting = [...keys.values()].some((key) => isDownload(key) && !entryOf.get(idOf(key))?.filename);
-    const mayDownload = needsSetting && (await this.downloads.enabled());
     for (const [id, key] of keys) {
       const registered = this.registry.get(key.provider);
-      if (!registered?.provider.picture || (isDownload(key) && !mayDownload)) continue;
+      if (!registered?.provider.picture) continue;
       const entry = entryOf.get(id);
       const due = isDue(entry, registered.version, now);
       if (!entry?.filename && (due || entry?.status === 'pending')) waiting.add(id);
@@ -192,9 +179,8 @@ export class DevicePictureService implements OnApplicationBootstrap {
     const now = new Date();
     const held = await this.store.claim(key, now, new Date(now.getTime() + CLAIM_MS));
     if (!held) return;
-    // Another instance may have answered since this one looked; the switch may have been turned since.
+    // Another instance may have answered since this one looked.
     if (!isDue({ ...held, claimedUntil: null }, version, now)) return this.store.release(key);
-    if (isDownload(key) && !(await this.downloads.enabled())) return this.store.release(key);
     let answer: PictureAnswer;
     try {
       const bytes = await this.ask(provider, key.kind, key.key);

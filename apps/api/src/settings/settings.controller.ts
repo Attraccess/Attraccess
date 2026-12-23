@@ -12,7 +12,6 @@ import { AuditSettingsDto, UpdateAuditSettingsDto } from './dto/audit-settings.d
 import { FirstTimeSetupStatusDto } from './dto/first-time-setup-status.dto';
 
 import { SystemSettingsDto } from './dto/system-settings.dto';
-import { DevicePictureSettingsDto } from './dto/device-picture-settings.dto';
 import { SystemLanguageDto } from './dto/system-language.dto';
 
 import { UpdateSystemSettingsDto } from './dto/update-system-settings.dto';
@@ -65,25 +64,6 @@ export class SettingsController {
   // Keep raw JSON for strict schema validation: global implicit conversion coerces "false" to true.
   async updateAuditSettings(@Body() body: unknown, @Req() req: AuthenticatedRequest): Promise<AuditSettingsDto> {
     return this.administration.updateAuditSettings(body, auditActorOf(req.user));
-  }
-
-  @Get('device-pictures')
-  @Auth('system.settings.manage')
-  @ApiOperation({ summary: 'Get the device picture settings', operationId: 'getDevicePictureSettings' })
-  @ApiResponse({ status: 200, type: DevicePictureSettingsDto })
-  getDevicePictureSettings(): Promise<DevicePictureSettingsDto> {
-    return this.settingsService.getDevicePictureSettings();
-  }
-
-  @Patch('device-pictures')
-  @Auth('system.settings.manage')
-  @ApiOperation({ summary: 'Update the device picture settings', operationId: 'updateDevicePictureSettings' })
-  @ApiResponse({ status: 200, type: DevicePictureSettingsDto })
-  updateDevicePictureSettings(
-    @Body() body: DevicePictureSettingsDto,
-    @Req() req: AuthenticatedRequest,
-  ): Promise<DevicePictureSettingsDto> {
-    return this.administration.updateDevicePictureSettings(body, auditActorOf(req.user));
   }
 
   @Get()

@@ -107,7 +107,7 @@ export const MqttDeviceDefinitionSchema = z
      * it out.
      */
     picture: z
-      .object({ product: z.string().min(1).max(200).optional(), logo: z.string().min(1).max(50).optional() })
+      .object({ logo: z.string().min(1).max(50).optional() })
       .strict()
       .optional(),
     /** The MQTT server the device is on. */

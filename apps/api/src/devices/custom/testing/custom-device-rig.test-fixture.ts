@@ -93,8 +93,6 @@ export class CustomDeviceRig {
       audit,
     );
     this.pictures = testPictures(this.registry);
-    // The MQTT provider is the real one: no test asks zigbee2mqtt.io.
-    this.pictures.downloads.allowed = false;
     this.pictureLookup = new MqttDevicePictureLookupService(this.mqttDevices, this.broker.service, this.topics);
     this.pictureLookup.listenMs = 30;
     this.discovery = new MqttDeviceDiscoveryService(

@@ -45,7 +45,7 @@ afterEach(() => {
 describe('PictureCard', () => {
   it.each([
     [[], 'none'],
-    [['product'], 'zigbee2mqtt'],
+    [['product'], 'product'],
     [['logo'], 'logo'],
   ] as const)('says where the picture %j comes from and offers only an upload', (sources, key) => {
     show(...sources);
@@ -59,7 +59,7 @@ describe('PictureCard', () => {
     expect(source()).toHaveTextContent('picture.source.pending');
     calls.fetched = pictureOf(['product']);
     rerender(card(pictureOf([], true)));
-    expect(source()).toHaveTextContent('picture.source.zigbee2mqtt');
+    expect(source()).toHaveTextContent('picture.source.product');
     expect(document.querySelector('img')).toHaveAttribute('src', '/cdn/product.webp');
   });
 

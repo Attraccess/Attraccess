@@ -22,9 +22,6 @@ vi.mock('@attraccess/react-query-client', () => ({
   useGetResourceVisibilitySettings: vi.fn(),
   UseGetResourceVisibilitySettingsKeyFn: () => ['visibility'],
   useUpdateResourceVisibilitySettings: vi.fn(),
-  useGetDevicePictureSettings: () => ({ data: { downloadProductPictures: true }, isError: false }),
-  UseGetDevicePictureSettingsKeyFn: () => ['device-pictures'],
-  useUpdateDevicePictureSettings: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 vi.mock('@attraccess/plugins-frontend-ui', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@attraccess/plugins-frontend-ui')>()),

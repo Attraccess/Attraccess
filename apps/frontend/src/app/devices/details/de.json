@@ -40,7 +40,6 @@
     "source": {
       "upload": "Ihr Bild",
       "product": "Produktbild",
-      "zigbee2mqtt": "Produktbild von zigbee2mqtt.io",
       "logo": "Logo",
       "none": "Kein Bild bekannt",
       "pending": "Das Bild wird geladen…"
