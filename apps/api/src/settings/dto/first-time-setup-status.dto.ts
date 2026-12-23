@@ -42,6 +42,14 @@ export class FirstTimeSetupStatusDto {
 
   @ApiProperty({
     description:
+      'The application URL that is already stored, for example from the domain of the device. Null without one, and after the setup.',
+    type: String,
+    nullable: true,
+  })
+  url!: string | null;
+
+  @ApiProperty({
+    description:
       'The choice already made in the setup about the license server. Null without one, and after the setup.',
     type: Boolean,
     nullable: true,

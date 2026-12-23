@@ -43,6 +43,7 @@ import { UpdateSmtpSettingsDto } from './dto/update-smtp-settings.dto';
 import { METRICS_TOGGLE_INVALIDATOR, MetricsToggleInvalidator } from './metrics-toggle-invalidator.token';
 import { EventEmitter2 } from '@nestjs/event-emitter';
 
+import type { LicenseKeyCheck } from './license-key-check';
 import {
   changeStoredLicenseKeys,
   readManagedLicenseKeyState,
@@ -110,6 +111,7 @@ export function parsePositiveFloat(raw: string | null, fallback: number): number
 @Injectable()
 export class SettingsService {
   private licenseKeyWrites: Promise<unknown> = Promise.resolve();
+  private licenseKeyCheck: LicenseKeyCheck | null = null;
 
   constructor(
     @Inject(SETUP_ACCOUNT_STATS)
@@ -248,6 +250,7 @@ export class SettingsService {
     return {
       available: userCount === 0 || (userCount === 1 && !adminEmailVerified),
       stepsCompleted,
+      url: userCount === 0 ? (app.url ?? null) : null,
       licenseServerEnabled: userCount === 0 ? server.licenseServerEnabled : null,
       telemetryEnabled: userCount === 0 ? server.telemetryEnabled : null,
     };
@@ -262,7 +265,15 @@ export class SettingsService {
     return { app, smtp, server };
   }
 
+  /** The license module depends on this one, so it hands its check over when it starts. */
+  useLicenseKeyCheck(check: LicenseKeyCheck): void {
+    this.licenseKeyCheck = check;
+  }
+
   async updateSystemSettings(update: UpdateSystemSettingsDto): Promise<SystemSettingsDto> {
+    // First: the server does not start again with an invalid key only, so it must not be stored.
+    const licenseKey = update.app?.licenseKey?.trim();
+    if (licenseKey) await this.licenseKeyCheck?.(licenseKey, update.app?.url ?? null);
     let licenseKeyStored = false;
     try {
       if (update.app) {

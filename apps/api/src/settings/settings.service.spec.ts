@@ -307,6 +307,17 @@ describe('SettingsService', () => {
     expect(events.emit).not.toHaveBeenCalledWith(LICENSE_KEY_CHANGED_EVENT);
   });
 
+  it('stores nothing of a request with an invalid license key', async () => {
+    const check = jest.fn().mockRejectedValue(new Error('not valid'));
+    service.useLicenseKeyCheck(check);
+    store.setPlainSetting.mockClear();
+    await expect(
+      service.updateSystemSettings({ app: { url: 'https://workspace.test', licenseKey: ' wrong ' } }),
+    ).rejects.toThrow('not valid');
+    expect(check).toHaveBeenCalledWith('wrong', 'https://workspace.test');
+    expect(store.setPlainSetting).not.toHaveBeenCalled();
+  });
+
   it('announces only successfully persisted language changes', async () => {
     await service.updateAppSettings({ defaultLanguage: 'en' });
     expect(events.emit).toHaveBeenCalledWith('settings.default-language', 'en');
@@ -409,9 +420,17 @@ describe('SettingsService', () => {
       expect(await service.getFirstTimeSetupStatus()).toMatchObject({
         licenseServerEnabled: false,
         telemetryEnabled: false,
+        url: null,
       });
+      jest.spyOn(service, 'getAppSettings').mockResolvedValue({
+        url: 'https://device.example',
+        publicInternetUrl: null,
+        licenseKeyConfigured: false,
+      });
+      expect(await service.getFirstTimeSetupStatus()).toMatchObject({ url: 'https://device.example' });
       accounts.countAccounts.mockResolvedValue(1);
       expect(await service.getFirstTimeSetupStatus()).toMatchObject({
+        url: null,
         licenseServerEnabled: null,
         telemetryEnabled: null,
       });
