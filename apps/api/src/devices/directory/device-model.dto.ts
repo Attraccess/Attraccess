@@ -1,4 +1,3 @@
-import { DevicePictureDto } from '../pictures/device-picture.dto';
 // What a provider says about a device, as the API passes it on.
 import {
   DEVICE_HEALTH_STATES,
@@ -16,6 +15,7 @@ import {
   type DeviceValue,
 } from '@attraccess/plugins-backend-sdk';
 import { ApiProperty, ApiPropertyOptional, type ApiPropertyOptions } from '@nestjs/swagger';
+import { DevicePictureDto } from '../pictures/device-picture.dto';
 
 const VALUE: ApiPropertyOptions = { oneOf: [{ type: 'number' }, { type: 'boolean' }, { type: 'string' }] };
 const ARGUMENT_TYPES = ['text', 'number', 'boolean', 'choice', 'color', 'duration'] as const;

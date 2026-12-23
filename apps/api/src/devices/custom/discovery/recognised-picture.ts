@@ -1,6 +1,6 @@
-// Which pictures an announced device stands for, from how the projects announce themselves. Nothing is guessed: a
+// Which logo an announced device gets, from how the projects announce themselves. Nothing is guessed: a
 // device that is not recognised gets none.
-import type { DevicePictureKeys } from '@attraccess/plugins-backend-sdk';
+import type { MqttDevicePicture } from '@attraccess/application-models';
 import type { Config } from './abbreviations';
 import type { Group } from './found-device';
 
@@ -11,6 +11,7 @@ const ESPHOME_VERSIONS = [/\(ESPHome [^()]+\)$/, /^\S+ \(config hash 0x[0-9a-f]{
 /** `2025.1.0 (Jan  1 2025, 12:00:00)` or `(2025-01-01 12:00:00 +0100)`: only with a chip maker does it say ESPHome. */
 const COMPILE_TIME =
   /^\d{4}\.\d+\.\S+ \((?:[A-Z][a-z]{2} [ \d]\d \d{4}, \d\d:\d\d:\d\d|\d{4}-\d\d-\d\d \d\d:\d\d:\d\d(?: [+-]\d{4})?)\)$/;
+
 const text = (value: unknown): string => (typeof value === 'string' ? value.trim() : '');
 
 /**
@@ -31,27 +32,28 @@ function isEspHome(device: Config): boolean {
   return COMPILE_TIME.test(version) && ESPHOME_CHIP_MAKERS.has(text(device.manufacturer).toLowerCase());
 }
 
-function recognised(group: Group): DevicePictureKeys | null {
-  // Another project may add entities to the same device, with a model of its own.
+function recognised(group: Group): MqttDevicePicture | null {
+  // Another project may add entities to the same device.
   if (group.entities.some(({ origin }) => origin?.name === 'Zigbee2MQTT')) return { logo: 'zigbee2mqtt' };
   const device = deviceOf(group.entities);
   if (text(device.manufacturer) === 'Tasmota') return { logo: 'tasmota' };
   return isEspHome(device) ? { logo: 'esphome' } : null;
 }
 
-/** The pictures of every group that is recognised. */
-export function recognisedPictures(groups: readonly Group[]): Map<Group, DevicePictureKeys> {
-  const found = new Map<Group, DevicePictureKeys>();
+/** The logo of every group that is recognised. */
+export function recognisedPictures(groups: readonly Group[]): Map<Group, MqttDevicePicture> {
+  const found = new Map<Group, MqttDevicePicture>();
   for (const group of groups) {
     const picture = recognised(group);
     if (picture) found.set(group, picture);
   }
+  const groupOf = new Map(groups.flatMap((group) => [...group.ids].map((id) => [id, group] as const)));
   // A sub-device of ESPHome says nothing about itself but which device it belongs to.
   for (const group of groups.filter((candidate) => !found.has(candidate))) {
     const device = deviceOf(group.entities);
     const via = text(device.via_device);
     if (!via || text(device.sw_version) || group.entities.some(({ origin }) => origin !== null)) continue;
-    const parent = groups.find((candidate) => candidate !== group && candidate.ids.has(via));
+    const parent = groupOf.get(via);
     if (parent && found.get(parent)?.logo === 'esphome') found.set(group, { logo: 'esphome' });
   }
   return found;

@@ -1,5 +1,6 @@
 // MQTT devices that were added before Attraccess kept what they are recognised by: looked up from the announcements the
 // broker keeps, in the background, when their server is connected.
+import type { MqttDevicePicture } from '@attraccess/application-models';
 import { Injectable, Logger, type OnApplicationBootstrap, type OnModuleDestroy } from '@nestjs/common';
 import { OnEvent } from '@nestjs/event-emitter';
 import { MqttClientService } from '../../../mqtt/mqtt-client.service';
@@ -86,14 +87,18 @@ export class MqttDevicePictureLookupService implements OnApplicationBootstrap, O
     if (this.stopped || (await this.unknownOn(serverId)).length === 0) return;
     const groups = grouped(await heardEntities(this.topics, serverId, DEFAULT_PREFIX, this.listenMs));
     if (this.stopped) return;
-    await this.remember(serverId, groups, await this.unknownOn(serverId));
+    await this.remember(serverId, recognisedPictures(groups), await this.unknownOn(serverId));
     // The next connection looks again when this one was lost, as that may not be all, and when nothing was announced yet.
     if (groups.length > 0 && this.client.isConnected(serverId)) this.lookedAt.set(serverId, Date.now());
   }
 
   /** Gives every one of the devices that is among the announced ones what it is recognised by. */
-  async remember(serverId: number, groups: readonly Group[], devices: readonly MqttDeviceRecord[]): Promise<void> {
-    for (const [group, picture] of recognisedPictures(groups)) {
+  async remember(
+    serverId: number,
+    recognised: ReadonlyMap<Group, MqttDevicePicture>,
+    devices: readonly MqttDeviceRecord[],
+  ): Promise<void> {
+    for (const [group, picture] of recognised) {
       for (const { id, definition } of devices) {
         const { discoveryId, picture: known } = definition;
         if (definition.serverId !== serverId || !discoveryId || !group.ids.has(discoveryId)) continue;

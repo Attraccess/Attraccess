@@ -26,8 +26,8 @@ export interface PictureSubject {
 
 const SHARED_DIRECTORY = 'device-pictures/shared';
 const UPLOAD_DIRECTORY = 'device-pictures/uploads';
-export const THUMBNAIL_EDGE = 256;
-export const PICTURE_MAX_BYTES = 5 * 1024 * 1024;
+const THUMBNAIL_EDGE = 256;
+const PICTURE_MAX_BYTES = 5 * 1024 * 1024;
 /** How long a provider may take to hand over one picture. */
 export const PICTURE_TIMEOUT_MS = 30_000;
 const CLAIM_MS = 2 * PICTURE_TIMEOUT_MS;
@@ -40,14 +40,17 @@ const keyText = (value: unknown): string | null =>
   typeof value === 'string' && value !== '' && value.length <= 200 && !value.includes('\0') ? value : null;
 
 /** The keys a provider named; whatever is unusable is left out. */
-export function pictureKeys(picture: unknown): { product: string | null; logo: string | null } {
+function pictureKeys(picture: unknown): { product: string | null; logo: string | null } {
   const { product, logo } = (typeof picture === 'object' && picture !== null ? picture : {}) as Record<string, unknown>;
   return { product: keyText(product), logo: keyText(logo) };
 }
 
+const isClaimed = (entry: PictureEntry | undefined, now: Date): boolean =>
+  !!entry?.claimedUntil && entry.claimedUntil > now;
+
 function isDue(entry: PictureEntry | undefined, version: string, now: Date): boolean {
   if (!entry) return true;
-  if (entry.claimedUntil && entry.claimedUntil > now) return false;
+  if (isClaimed(entry, now)) return false;
   if (entry.version !== version) return true;
   if (entry.status === 'ok') return false;
   return entry.status === 'pending' || !entry.retryAt || entry.retryAt <= now;
@@ -144,7 +147,8 @@ export class DevicePictureService implements OnApplicationBootstrap {
       if (!registered?.provider.picture) continue;
       const entry = entryOf.get(id);
       const due = isDue(entry, registered.version, now);
-      if (!entry?.filename && (due || entry?.status === 'pending')) waiting.add(id);
+      // Also one that had no answer before and is asked for again just now.
+      if (!entry?.filename && (due || isClaimed(entry, now) || entry?.status === 'pending')) waiting.add(id);
       if (fetch && due) this.request(key, registered);
     }
     return subjects.map((subject) => {

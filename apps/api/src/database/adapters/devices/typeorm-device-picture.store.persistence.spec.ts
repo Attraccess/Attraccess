@@ -4,8 +4,8 @@ import type { PictureKey } from '../../../devices/pictures/device-picture-store.
 import { closeTestDataSource, createTestDataSource } from '../../../test-utils/test-database';
 import { TypeOrmDevicePictureStore } from './typeorm-device-picture.store';
 
-const plug: PictureKey = { provider: 'mqtt', kind: 'product', key: 'ZNCZ02LM' };
-const logo: PictureKey = { provider: 'mqtt', kind: 'logo', key: 'zigbee2mqtt' };
+const plug: PictureKey = { provider: 'acme', kind: 'product', key: 'saw' };
+const logo: PictureKey = { provider: 'acme', kind: 'logo', key: 'acme' };
 const at = (second: number) => new Date(Date.UTC(2026, 0, 1, 0, 0, second));
 
 describe('TypeOrmDevicePictureStore on real PostgreSQL', () => {

@@ -79,11 +79,11 @@ export class MqttDeviceDiscoveryService {
     if (!(await this.connected(id))) return failed('broker_disconnected');
     try {
       const groups = grouped(await heardEntities(this.topics, id, prefix, this.listenMs));
+      const recognised = recognisedPictures(groups);
       // Every search also tells the devices that were added from it before what they are.
       await this.lookup
-        .remember(id, groups, added)
+        .remember(id, recognised, added)
         .catch((error) => this.logger.warn(`The pictures of added devices could not be remembered: ${error}`));
-      const recognised = recognisedPictures(groups);
       const found = groups.map((group) => foundDevice(group, id, language, recognised.get(group) ?? null));
       const pictures = await this.pictures.views(
         found.map(({ picture }) => ({ provider: MQTT_DEVICE_PROVIDER, picture })),

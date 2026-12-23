@@ -1,4 +1,4 @@
-import type { MqttDeviceDefinition } from '@attraccess/application-models';
+import type { MqttDeviceDefinition, MqttDevicePicture } from '@attraccess/application-models';
 import { MqttDevice } from '@attraccess/database-entities';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -35,7 +35,7 @@ export class TypeOrmMqttDeviceStore implements MqttDeviceStore {
     return this.rows.delete(id);
   }
 
-  async setPicture(id: string, picture: NonNullable<MqttDeviceDefinition['picture']>): Promise<void> {
+  async setPicture(id: string, picture: MqttDevicePicture): Promise<void> {
     await this.devices.query(
       `UPDATE "mqtt_device" SET "definition" = jsonb_set("definition", '{picture}', $2::jsonb) WHERE "id" = $1`,
       [id, JSON.stringify(picture)],

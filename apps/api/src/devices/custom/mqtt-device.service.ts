@@ -3,6 +3,7 @@ import {
   MQTT_DEVICE_PROVIDER,
   MqttDeviceDefinitionSchema,
   type MqttDeviceDefinition,
+  type MqttDevicePicture,
   type MqttServerRecord,
 } from '@attraccess/application-models';
 import { ConflictException, Inject, Injectable, type OnModuleInit } from '@nestjs/common';
@@ -108,7 +109,7 @@ export class MqttDeviceService implements OnModuleInit {
   }
 
   /** What the discovery recognised a device by. Changes nothing else: its observations go on. */
-  setPicture(id: string, picture: NonNullable<MqttDeviceDefinition['picture']>): Promise<void> {
+  setPicture(id: string, picture: MqttDevicePicture): Promise<void> {
     return this.devices.setPicture(id, picture);
   }
 

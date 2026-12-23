@@ -382,8 +382,10 @@ describe('the device management service with HTTP and MQTT devices', () => {
 
   it('deletes an HTTP device through its service, with one entry in the audit log', async () => {
     const deviceId = await httpDevice();
+    await rig.pictures.store.saveUpload({ provider: 'http', deviceId, filename: 'own.webp' });
     await service.remove({ provider: 'http', deviceId }, actor, none);
     expect(await rig.httpDevices.record(deviceId)).toBeNull();
+    expect(await rig.pictures.store.uploads([{ provider: 'http', deviceId }])).toEqual([]);
     expect(rig.recorded.map(({ action }) => action)).toEqual(['custom_device.created', 'custom_device.deleted']);
     expect(rig.recorded[1]).toMatchObject({ actor });
     expect(audit.record).not.toHaveBeenCalled();

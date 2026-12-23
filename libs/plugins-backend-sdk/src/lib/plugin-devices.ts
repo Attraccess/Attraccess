@@ -379,9 +379,9 @@ export interface DeviceProvider {
   /** Gives the device another name. Only called for a device that said `renamable`. Throw when it cannot be done. */
   rename?(deviceId: string, name: string): Promise<void>;
   /**
-   * A picture as PNG, JPEG or WebP; null when there is none. Attraccess asks in the background, shrinks the answer,
-   * keeps it and serves it itself: it is asked again only when the plugin's version changes, after a few days when the
-   * answer was null, and after an error. Throw when it cannot be found out now.
+   * A picture as PNG, JPEG or WebP of at most 5 MB, within 30 seconds; null when there is none. Attraccess asks in the
+   * background, shrinks the answer, keeps it and serves it itself: it is asked again only when the plugin's version
+   * changes, a week after the answer was null, and after an error. Throw when it cannot be found out now.
    */
   picture?(request: DevicePictureRequest): Promise<Uint8Array | null>;
 }

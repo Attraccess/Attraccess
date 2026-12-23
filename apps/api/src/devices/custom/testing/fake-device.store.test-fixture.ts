@@ -1,4 +1,4 @@
-import type { HttpDeviceDefinition, MqttDeviceDefinition } from '@attraccess/application-models';
+import type { HttpDeviceDefinition, MqttDeviceDefinition, MqttDevicePicture } from '@attraccess/application-models';
 import type { DeviceInput, DeviceStore, StoredDevice } from '../device-store.port';
 import type { HttpDeviceStore } from '../http-device-store.port';
 import type { MqttDeviceRecord, MqttDeviceStore } from '../mqtt-device-store.port';
@@ -37,7 +37,7 @@ export class FakeDeviceStore<Definition> implements DeviceStore<Definition> {
 export class FakeHttpDeviceStore extends FakeDeviceStore<HttpDeviceDefinition> implements HttpDeviceStore {}
 
 export class FakeMqttDeviceStore extends FakeDeviceStore<MqttDeviceDefinition> implements MqttDeviceStore {
-  async setPicture(id: string, picture: NonNullable<MqttDeviceDefinition['picture']>): Promise<void> {
+  async setPicture(id: string, picture: MqttDevicePicture): Promise<void> {
     const device = this.devices.get(id);
     if (device) device.definition.picture = picture;
   }

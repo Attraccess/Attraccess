@@ -548,11 +548,13 @@ describe('MqttDeviceDiscoveryService', () => {
       });
 
       it('looks again when the connection was lost meanwhile', async () => {
-        await rig.addMqtt({ serverId: BROKER, discoveryId: 'plug' });
+        const strange = await rig.addMqtt({ serverId: BROKER, discoveryId: 'strange' });
+        plug();
         const first = connected();
         await eventually(async () => expect(rig.broker.filters(BROKER)).not.toEqual([]));
         rig.broker.disconnect(BROKER);
         await first;
+        expect(await picture(strange)).toBeUndefined();
         const listen = jest.spyOn(rig.topics, 'listen');
         await connected();
         expect(listen).toHaveBeenCalled();

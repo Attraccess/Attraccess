@@ -148,6 +148,23 @@ describe('DevicePictureService', () => {
     expect(asked).toHaveLength(4);
   });
 
+  it('says that a picture is being fetched also when it had none before', async () => {
+    register('shop');
+    answer = async () => null;
+    await lookAgain();
+    for (const row of pictures.store.rows.values()) row.retryAt = new Date(Date.now() - 1);
+    let arrive: (bytes: Buffer) => void = () => undefined;
+    const arriving = new Promise<Buffer>((resolve) => (arrive = resolve));
+    answer = () => arriving;
+    expect((await look()).pending).toBe(true);
+    await new Promise(setImmediate);
+    expect([...pictures.store.rows.values()].every(({ claimedUntil }) => claimedUntil !== null)).toBe(true);
+    expect((await look()).pending).toBe(true);
+    arrive(png);
+    await pictures.service.settled();
+    expect(await look()).toMatchObject({ pending: false, images: [{ source: 'product' }, { source: 'logo' }] });
+  });
+
   it('asks a new version of the plugin again and keeps the old picture until it answers', async () => {
     const registration = register('shop');
     const before = await lookAgain();
