@@ -58,7 +58,7 @@ export function TeamPendingInvitesCard(props: Readonly<TeamPendingInvitesCardPro
     });
   }, [projectId, queryClient]);
 
-  const { mutateAsync: resendInvitation } = useResendProjectInvitation<ResendProjectInvitationMutationResult, ApiError>(
+  const { mutate: resendInvitation } = useResendProjectInvitation<ResendProjectInvitationMutationResult, ApiError>(
     undefined,
     {
       onSuccess: () => {
@@ -110,9 +110,9 @@ export function TeamPendingInvitesCard(props: Readonly<TeamPendingInvitesCardPro
         invitation={invitation}
         isLoadingResend={resendingId === invitation.id}
         isLoadingCancel={cancellingId === invitation.id}
-        onResend={async () => {
+        onResend={() => {
           setResendingId(invitation.id);
-          await resendInvitation({ path: { id: projectId, invitationId: invitation.id } });
+          resendInvitation({ path: { id: projectId, invitationId: invitation.id } });
         }}
         onCancel={async () => {
           setCancellingId(invitation.id);
@@ -139,7 +139,7 @@ type PendingInvitationRowProps = {
   invitation: ProjectInvitation;
   isLoadingResend: boolean;
   isLoadingCancel: boolean;
-  onResend: () => Promise<void>;
+  onResend: () => void;
   onCancel: () => Promise<void>;
 };
 
@@ -169,7 +169,7 @@ function PendingInvitationRow(props: Readonly<PendingInvitationRowProps>) {
         </span>
         {invitation.inviter && <span>{formatUserDisplayName(invitation.inviter)}</span>}
       </div>
-      <div className="flex items-center justify-end gap-2">
+      <div className="flex flex-wrap items-center justify-end gap-2">
         <Button
           variant="ghost"
 

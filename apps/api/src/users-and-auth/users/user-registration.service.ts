@@ -2,6 +2,8 @@ import { AuthenticationType, type UserRecord } from '@attraccess/application-mod
 
 import { Inject, Injectable, Logger } from '@nestjs/common';
 
+import type { TransactionContext } from '../../database/transaction-context';
+
 import { EmailService } from '../../email/email.service';
 
 import { AuthService } from '../auth/auth.service';
@@ -14,7 +16,13 @@ import { AcceptInvitationDto } from './dtos/acceptInvitation.dto';
 
 import { CreateUserDto } from './dtos/createUser.dto';
 
-import { mapEmailSendError } from './email-send-error.util';
+import { MailRequestLimitService, type MailboxUnit } from '../rate-limiting/mail-request-limit.service';
+
+import { MailboxLimitReachedException } from '../rate-limiting/exceptions';
+
+import { BackgroundMailRequests, stackWithoutAddress } from './background-mail-requests';
+
+import { assertMailConfigured, mapEmailSendError } from './email-send-error.util';
 
 import { SignupDomainService } from './signup-domain.service';
 
@@ -33,9 +41,12 @@ export class UserRegistrationService {
     protected readonly passwordPolicyService: PasswordPolicyService,
     protected readonly signupDomainService: SignupDomainService,
     @Inject(AUDIT_RECORDER) protected readonly audit: AuditRecorder,
+    protected readonly mailLimits: MailRequestLimitService,
   ) {}
 
   protected readonly logger = new Logger(UserRegistrationService.name);
+
+  readonly mailRequests = new BackgroundMailRequests(this.logger);
 
   protected firstTimeSetupOverwriteLock = Promise.resolve();
 
@@ -53,11 +64,7 @@ export class UserRegistrationService {
       throw new PasswordPolicyViolationException(policyResult.errors);
     }
 
-    try {
-      await this.emailService.assertSmtpConfigured();
-    } catch (error) {
-      throw mapEmailSendError(error);
-    }
+    await assertMailConfigured(this.emailService);
 
     const hashedPassword =
       body.strategy === AuthenticationType.LOCAL_PASSWORD
@@ -76,25 +83,36 @@ export class UserRegistrationService {
   public async verifyEmail(email: string, token: string): Promise<void> {
     this.logger.debug(`Verifying email for: ${email} with token: ${token.substring(0, 5)}...`);
     await this.authService.verifyEmail(email, token);
+    this.mailLimits.forget('verification', email);
     this.logger.debug(`Email verified successfully for: ${email}`);
   }
 
+  /** Answers everyone the same, like {@link UserPasswordService.requestPasswordReset}. */
   public async resendVerificationEmail(email: string): Promise<void> {
-    this.logger.debug(`Resend verification email requested for: ${email}`);
+    await assertMailConfigured(this.emailService);
+    this.mailRequests.start('Resend verification request', email, () => this.sendVerificationAgain(email));
+  }
 
+  private async sendVerificationAgain(email: string): Promise<void> {
     const user = await this.usersService.findOne({ email });
     if (!user || user.isEmailVerified) {
-      this.logger.debug(`No unverified user found for: ${email}`);
+      this.logger.debug('Verification email requested for an address without an unverified account');
       return;
     }
 
     try {
-      const verificationToken = await this.authService.generateEmailVerificationToken(user);
-      await this.emailService.sendVerificationEmail(user, verificationToken);
-      this.logger.debug(`Verification email resent to: ${email}`);
-    } catch (e) {
-      this.logger.error(`Error resending verification email for: ${email}`, e.stack);
-      throw mapEmailSendError(e);
+      // Counted before the token is created: over the limit the newest link keeps working.
+      await this.mailLimits.countMail('verification', user.email, async () => {
+        const verificationToken = await this.authService.generateEmailVerificationToken(user);
+        await this.emailService.sendVerificationEmail(user, verificationToken);
+        this.logger.debug(`Verification email resent to user ID: ${user.id}`);
+      });
+    } catch (error) {
+      if (error instanceof MailboxLimitReachedException) return;
+      this.logger.error(
+        `Could not resend the verification email to user ID: ${user.id}`,
+        stackWithoutAddress(error, user.email),
+      );
     }
   }
 
@@ -120,6 +138,7 @@ export class UserRegistrationService {
         password: body.password,
       },
     });
+    this.mailLimits.forget('verification', user.email);
     this.logger.debug(`Invitation accepted successfully for: ${body.email}`);
     return user;
   }
@@ -132,7 +151,12 @@ export class UserRegistrationService {
   ): Promise<UserRecord> {
     let existingAdmin: UserRecord | undefined;
 
-    const { user, verificationToken } = await this.usersService.withTransaction(async (manager) => {
+    let unit: MailboxUnit | undefined;
+    const giveBackMail = () => {
+      if (unit) this.mailLimits.giveBack(unit);
+    };
+
+    const createAccount = async (manager: TransactionContext) => {
       existingAdmin = overwriteFirstTimeAdmin
         ? await this.usersService.releaseFirstTimeSetupAdminIdentifiers(manager)
         : undefined;
@@ -150,6 +174,9 @@ export class UserRegistrationService {
         { excludedUserIdFromLicenseUsage: existingAdmin?.id },
       );
       this.logger.debug(`User created with ID: ${user.id}`);
+      // Only now is it sure that the address is free and gets a mail. Over the limit this throws and nothing is kept.
+      // `??=`: a database retry may run this again and must not count twice.
+      unit ??= this.mailLimits.takeMail('verification', user.email);
 
       this.logger.debug(`Adding authentication details for user ID: ${user.id}, strategy: ${body.strategy}`);
       const authenticationDetails = await this.authService.addAuthenticationDetails(
@@ -168,16 +195,23 @@ export class UserRegistrationService {
       this.logger.debug(`Generating email verification token for user ID: ${user.id}`);
       const verificationToken = await this.authService.generateEmailVerificationToken(user, manager);
       return { user, verificationToken };
-    });
+    };
+    const { user, verificationToken } = await this.usersService
+      .withTransaction(createAccount)
+      .catch((error: unknown) => {
+        giveBackMail();
+        throw error;
+      });
 
     try {
       this.logger.debug(`Sending verification email to user ID: ${user.id}`);
       await this.emailService.sendVerificationEmail(user, verificationToken);
       this.logger.debug(`Verification email sent to user ID: ${user.id}`);
     } catch (error) {
+      giveBackMail();
       this.logger.error(
-        `Error sending verification email for ${body.email}`,
-        error instanceof Error ? error.stack : String(error),
+        `Error sending verification email for user ID: ${user.id}`,
+        stackWithoutAddress(error, user.email),
       );
       try {
         if (existingAdmin) {

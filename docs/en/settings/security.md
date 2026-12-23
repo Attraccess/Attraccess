@@ -112,6 +112,31 @@ Rate limit triggers:
 
 A successful login, a successful SSO account link, or an admin unlock clears the lockout. Admin unlock is available via the user management UI.
 
+### Limits on requests that send email
+
+Some requests make Attraccess send an email, for example **Forgot password**. These have their own limits, so nobody can flood a mailbox. They count **every** request, also successful ones, and they are fixed: the settings above do not change them.
+
+| Requests                                                                                              | Limit                         | Counted per                     |
+| ----------------------------------------------------------------------------------------------------- | ----------------------------- | ------------------------------- |
+| Password reset, resend verification email, change the address of an unverified account (all together) | 30 in 15 minutes              | client IP (IPv6: `/64` network) |
+| Registration                                                                                          | 60 per hour                   | client IP (IPv6: `/64` network) |
+| Change the own email address, request the account deletion email (both together)                      | 10 per hour                   | signed-in user                  |
+| Password reset emails                                                                                 | 5 per hour and 10 in 24 hours | receiving mailbox               |
+| Verification emails                                                                                   | 5 per hour and 10 in 24 hours | receiving mailbox               |
+| Project invitations, sent or resent                                                                   | 20 per hour, and 5 per hour   | inviting user, and invited user |
+
+- **Over a sender or project invitation limit** the answer is `429 Too Many Requests` with a `Retry-After` header.
+- **Over a mailbox limit**, password reset and resend still give their usual answer, but no email is sent and the newest link stays valid. Registration and changing an email address answer `429` and change nothing. The server log gets a warning without the address.
+- Only emails that were really sent count towards a mailbox. Using a reset or verification link starts the count of that mailbox again.
+- Users with the permission `users.update` are exempt from the mailbox limit when they change email addresses. Inviting users as an administrator is not limited.
+- Requests refused by these limits write no [`AuthAudit` line](#auth-audit-log-format), so fail2ban does not count them.
+- The counters live in the memory of the API process. They reset on a restart, and several API instances count separately.
+
+Password reset and resend give everyone the same answer, whether or not an account exists, and answer before the email is sent. If sending fails, the person asking does not see it: check the server log and the [email settings](setup/smtp-email.md). Users who sign in through SSO get no reset email.
+
+> [!IMPORTANT]
+> Behind a reverse proxy, set `TRUST_PROXY` (see below). Without it all visitors share one client IP, and so one limit: for example 60 registrations per hour for everyone together.
+
 ### Identity check for account changes
 
 A signed-in user has to prove who they are again before these changes to their own account:

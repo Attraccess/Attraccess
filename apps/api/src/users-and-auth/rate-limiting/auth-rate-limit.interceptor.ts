@@ -15,7 +15,7 @@ import { isDatabaseBusyError } from '../../database/persistence-errors';
 import { BruteForceProtectionService } from './brute-force.service';
 import type { RateLimitScope } from './brute-force-policy';
 import { AuthAuditLogger, AuthAuditOutcome, AuthAuditType } from './auth-audit.logger';
-import { AccountLockedException, TooManyAuthAttemptsException } from './exceptions';
+import { AccountLockedException, MailboxLimitReachedException, TooManyAuthAttemptsException } from './exceptions';
 import {
   AUTH_RATE_LIMIT_METADATA,
   AUTH_RATE_LIMIT_OPTIONS_METADATA,
@@ -67,6 +67,10 @@ export class AuthRateLimitInterceptor implements NestInterceptor {
         );
       }),
       catchError((err: unknown) => {
+        if (err instanceof MailboxLimitReachedException) {
+          setRetryAfter(response, err);
+          return throwError(() => err);
+        }
         // A database that stayed busy says nothing about the attempt: it must not count toward a lockout.
         if (!isDatabaseBusyError(err)) {
           this.bruteForce

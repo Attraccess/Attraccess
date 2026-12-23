@@ -30,7 +30,7 @@ const { requestMutate, apiErrorToast, invalidate, ApiErrorMock, candidates } = v
 });
 
 vi.mock('../../../../../hooks/useAuth', () => ({
-  useAuth: () => ({ user: { id: 1, username: 'me' } }),
+  useAuth: () => ({ user: { id: 1, username: 'me' }, hasPermission: () => true }),
 }));
 
 vi.mock('../../../../../components/toastProvider', () => ({

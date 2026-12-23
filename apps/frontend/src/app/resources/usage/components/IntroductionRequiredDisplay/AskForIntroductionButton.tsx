@@ -3,12 +3,12 @@ import {
   ResourceIntroducerType,
   useGetOneResourceById,
   useMessagingRequestIntroduction,
-  useResourceIntroducersGetNames,
 } from '@attraccess/react-query-client';
 import { MessageCircleIcon } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useToastMessage } from '../../../../../components/toastProvider';
 import { useAuth } from '../../../../../hooks/useAuth';
+import { useResourceIntroducerNames } from '../../../../../hooks/useResourceIntroducerNames';
 import en from './translations/en.json';
 import de from './translations/de.json';
 
@@ -19,7 +19,7 @@ export function AskForIntroductionButton({ resourceId }: Readonly<{ resourceId: 
   const navigate = useNavigate();
   const toast = useToastMessage();
   const { data: resource } = useGetOneResourceById({ path: { id: resourceId } });
-  const { data: people } = useResourceIntroducersGetNames({ path: { resourceId } });
+  const { data: people } = useResourceIntroducerNames(resourceId);
   const introducers = (people ?? []).filter(
     (person) => person.role === ResourceIntroducerType.INTRODUCER && person.userId !== user?.id,
   );

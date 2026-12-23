@@ -1,3 +1,4 @@
+import { MailRequestLimitService } from '../rate-limiting/mail-request-limit.service';
 import { Logger, ValidationPipe } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
@@ -97,6 +98,7 @@ describe('POST /users/change-unverified-email (HTTP integration)', () => {
         UsersService,
         UserAccounts,
         UserDirectory,
+        MailRequestLimitService,
         BruteForceProtectionService,
         AuthRateLimitInterceptor,
         Reflector,

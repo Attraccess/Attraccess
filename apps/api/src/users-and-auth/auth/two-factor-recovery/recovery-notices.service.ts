@@ -8,6 +8,7 @@ import { SecurityNoticeEmailService } from '../../../email/security-notice-email
 import { EMAIL_RECIPIENT_DIRECTORY, type EmailRecipientDirectory } from '../../../email/email-recipient-directory.port';
 import { SettingsService } from '../../../settings/settings.service';
 import { emailDateTimeFormatter } from '../../../email/email-date-time';
+import { stackWithoutAddress } from '../../users/background-mail-requests';
 import * as de from './recovery-notices.de.json';
 import * as en from './recovery-notices.en.json';
 import type { RecoveryMethod } from './two-factor-recovery-store.port';
@@ -90,7 +91,8 @@ export class RecoveryNoticesService {
       });
     } catch (error) {
       this.logger.error(
-        `Failed to send the blocked password reset notice to user ${user.id}: ${(error as Error).message}`,
+        `Failed to send the blocked password reset notice to user ${user.id}`,
+        stackWithoutAddress(error, user.email),
       );
     }
   }

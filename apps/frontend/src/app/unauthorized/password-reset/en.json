@@ -4,10 +4,8 @@
   "mainButton": "Send password reset link",
   "success": {
     "title": "Password reset requested",
-    "description": "Please watch your E-Mail inbox"
+    "description": "If an account with a password exists for this address, you will receive an email with a link. Please also check your spam folder. After several requests, please wait a while and use the newest link you received."
   },
-  "error": {
-    "title": "Password Reset"
-  },
-  "emailLabel": "Email address"
+  "emailLabel": "Email address",
+  "invalidEmail": "Enter a valid email address."
 }
