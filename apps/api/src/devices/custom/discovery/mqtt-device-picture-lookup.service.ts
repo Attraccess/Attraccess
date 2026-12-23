@@ -4,6 +4,7 @@ import { Injectable, Logger, type OnApplicationBootstrap, type OnModuleDestroy }
 import { OnEvent } from '@nestjs/event-emitter';
 import { MqttClientService } from '../../../mqtt/mqtt-client.service';
 import { MqttConnectionEvent } from '../../../mqtt/mqtt-connection.event';
+import { MqttServerChangedEvent } from '../../../mqtt/mqtt-server-changed.event';
 import { DEFAULT_PREFIX } from '../dto/discovery.dto';
 import type { MqttDeviceRecord } from '../mqtt-device-store.port';
 import { MqttDeviceService } from '../mqtt-device.service';
@@ -59,6 +60,12 @@ export class MqttDevicePictureLookupService implements OnApplicationBootstrap, O
     await this.lookUp(serverId);
   }
 
+  /** It may be another broker now. */
+  @OnEvent(MqttServerChangedEvent.EVENT_NAME)
+  serverChanged({ serverId }: MqttServerChangedEvent): void {
+    this.lookedAt.delete(serverId);
+  }
+
   lookUp(serverId: number): Promise<void> {
     const known = this.looking.get(serverId);
     if (known) return known;
@@ -80,8 +87,8 @@ export class MqttDevicePictureLookupService implements OnApplicationBootstrap, O
     const groups = grouped(await heardEntities(this.topics, serverId, DEFAULT_PREFIX, this.listenMs));
     if (this.stopped) return;
     await this.remember(serverId, groups, await this.unknownOn(serverId));
-    // What was heard before the connection was lost may not be all: the next connection looks again.
-    if (this.client.isConnected(serverId)) this.lookedAt.set(serverId, Date.now());
+    // The next connection looks again when this one was lost, as that may not be all, and when nothing was announced yet.
+    if (groups.length > 0 && this.client.isConnected(serverId)) this.lookedAt.set(serverId, Date.now());
   }
 
   /** Gives every one of the devices that is among the announced ones what it is recognised by. */

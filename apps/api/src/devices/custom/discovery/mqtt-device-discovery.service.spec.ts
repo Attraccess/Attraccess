@@ -516,6 +516,17 @@ describe('MqttDeviceDiscoveryService', () => {
         const listen = jest.spyOn(rig.topics, 'listen');
         await connected();
         expect(listen).not.toHaveBeenCalled();
+        rig.pictureLookup.serverChanged({ serverId: BROKER });
+        await connected();
+        expect(listen).toHaveBeenCalled();
+      });
+
+      it('looks again when nothing was announced yet', async () => {
+        const id = await rig.addMqtt({ serverId: BROKER, discoveryId: 'plug' });
+        await connected();
+        plug();
+        await connected();
+        expect(await picture(id)).toEqual(recognised);
       });
 
       it('looks again when the connection was lost meanwhile', async () => {

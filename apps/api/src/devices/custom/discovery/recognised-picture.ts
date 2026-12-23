@@ -23,7 +23,7 @@ const text = (value: unknown): string => (typeof value === 'string' ? value.trim
  * What a group says about its device. Tasmota describes it in full in one of the announcements only, the others just
  * name it: the first value said for a field counts.
  */
-function deviceOf({ entities }: Group): Config {
+function deviceOf(entities: Group['entities']): Config {
   const known: Config = {};
   for (const { device } of entities)
     for (const [field, value] of Object.entries(device ?? {}))
@@ -58,8 +58,10 @@ function isEspHome(device: Config): boolean {
 }
 
 function recognised(group: Group): DevicePictureKeys | null {
-  const device = deviceOf(group);
-  if (group.entities.some(({ origin }) => origin?.name === 'Zigbee2MQTT')) return zigbee2mqtt(device);
+  // Another project may add entities to the same device, with a model of its own.
+  const zigbee = group.entities.filter(({ origin }) => origin?.name === 'Zigbee2MQTT');
+  if (zigbee.length > 0) return zigbee2mqtt(deviceOf(zigbee));
+  const device = deviceOf(group.entities);
   if (text(device.manufacturer) === 'Tasmota') return { logo: 'tasmota' };
   return isEspHome(device) ? { logo: 'esphome' } : null;
 }
@@ -73,7 +75,7 @@ export function recognisedPictures(groups: readonly Group[]): Map<Group, DeviceP
   }
   // A sub-device of ESPHome says nothing about itself but which device it belongs to.
   for (const group of groups.filter((candidate) => !found.has(candidate))) {
-    const device = deviceOf(group);
+    const device = deviceOf(group.entities);
     const via = text(device.via_device);
     if (!via || text(device.sw_version) || group.entities.some(({ origin }) => origin !== null)) continue;
     const parent = groups.find((candidate) => candidate !== group && candidate.ids.has(via));

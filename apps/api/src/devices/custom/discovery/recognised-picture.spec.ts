@@ -35,6 +35,13 @@ describe('recognisedPictures', () => {
     expect(zigbee(device)).toEqual({ logo: 'zigbee2mqtt' });
   });
 
+  it('takes the product from Zigbee2MQTT when another project adds to the device', () => {
+    const other = entity({ model_id: 'other' }, { name: 'Bridge' });
+    expect(of(other, entity({ model: 'Plug (ZNCZ02LM)' }, { name: 'Zigbee2MQTT' }))).toEqual([
+      { product: 'ZNCZ02LM', logo: 'zigbee2mqtt' },
+    ]);
+  });
+
   it('knows Tasmota by its manufacturer, which only one of its announcements names', () => {
     const relay = { ...entity({}), id: 'relay', device: { identifiers: ['DC4F22'] } };
     const status = { ...entity({}), id: 'status', device: { identifiers: ['DC4F22'], manufacturer: 'Tasmota' } };

@@ -22,6 +22,8 @@ export class DeviceUploadCleanupService implements OnModuleInit, OnModuleDestroy
 
   onModuleInit(): void {
     this.stopListening = this.registry.onChange(({ kind, key }) => {
+      // One that has just come back gets the whole time again.
+      if (kind === 'ready') this.forget(key);
       if (kind === 'changed' || kind === 'ready') this.later(key);
     });
   }
@@ -30,6 +32,11 @@ export class DeviceUploadCleanupService implements OnModuleInit, OnModuleDestroy
     this.stopListening();
     for (const timer of this.timers.values()) clearTimeout(timer);
     this.timers.clear();
+  }
+
+  private forget(provider: string): void {
+    clearTimeout(this.timers.get(provider));
+    this.timers.delete(provider);
   }
 
   private later(provider: string): void {

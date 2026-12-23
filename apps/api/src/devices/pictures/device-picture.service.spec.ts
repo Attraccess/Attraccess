@@ -250,6 +250,18 @@ describe('DevicePictureService', () => {
       expect(await pictures.store.uploadsOf('other')).toHaveLength(1);
     });
 
+    it('stay for the whole time again after the provider came back', async () => {
+      describeDevice = async () => null;
+      registration.changed();
+      await jest.advanceTimersByTimeAsync(59_000);
+      registration.setReady(false);
+      registration.setReady(true);
+      await jest.advanceTimersByTimeAsync(59_000);
+      expect(await left()).toBe(1);
+      await jest.advanceTimersByTimeAsync(1_000);
+      expect(await left()).toBe(0);
+    });
+
     it.each([
       [
         'has the device',

@@ -280,6 +280,24 @@ describe('FileStorageService', () => {
     });
   });
 
+  describe('exists', () => {
+    const answered = (error: Error | undefined) => {
+      const access = fs.access as jest.Mock;
+      if (error) access.mockRejectedValueOnce(error);
+      else access.mockResolvedValueOnce(undefined);
+      return service.exists('resources/123', 'image.jpg');
+    };
+
+    it('tells whether the file is there', async () => {
+      expect(await answered(undefined)).toBe(true);
+      expect(await answered(Object.assign(new Error('gone'), { code: 'ENOENT' }))).toBe(false);
+    });
+
+    it('does not call a file lost when the storage cannot be read', async () => {
+      await expect(answered(Object.assign(new Error('refused'), { code: 'EACCES' }))).rejects.toThrow('refused');
+    });
+  });
+
   describe('getFilePath', () => {
     it('should return the file path if file exists', async () => {
       const subDirectory = 'resources/123';

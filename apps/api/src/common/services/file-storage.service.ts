@@ -169,11 +169,15 @@ export class FileStorageService implements OnModuleInit {
     return this.saveThumbnail(file.buffer, subDirectory, maxEdge);
   }
 
+  /** Throws when the storage cannot say, as when it is not readable: such a file is not lost. */
   async exists(subDirectory: string, filename: string): Promise<boolean> {
-    return fs.access(this.resolveInStorage(subDirectory, filename)).then(
-      () => true,
-      () => false,
-    );
+    try {
+      await fs.access(this.resolveInStorage(subDirectory, filename));
+      return true;
+    } catch (error) {
+      if (error.code === 'ENOENT') return false;
+      throw error;
+    }
   }
 
   async deleteFile(subDirectory: string, filename: string): Promise<void> {
