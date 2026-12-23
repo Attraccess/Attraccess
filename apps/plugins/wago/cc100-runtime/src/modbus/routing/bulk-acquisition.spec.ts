@@ -255,10 +255,16 @@ describe('acquisition of a meter fleet with disabled readings', () => {
     }
   });
 
-  it('reads a reading enabled by a later configuration together with the others', async () => {
-    let clock = 1_000_000;
-    const now = jest.spyOn(Date, 'now').mockImplementation(() => clock);
-    try {
+  describe('returns to whole blocks', () => {
+    let clock: number;
+    let now: jest.SpyInstance;
+    beforeEach(() => {
+      clock = 1_000_000;
+      now = jest.spyOn(Date, 'now').mockImplementation(() => clock);
+    });
+    afterEach(() => now.mockRestore());
+
+    function meter() {
       const request = jest.fn(async (_unit: number, pdu: Buffer) => Buffer.alloc(pdu.readUInt16BE(3) * 2));
       const router = new ModbusDeviceRouter({ read: async () => 0, write: async () => undefined }, () => ({ request }));
       const requestsAt = async (at: number, snapshot: Snapshot) => {
@@ -267,19 +273,42 @@ describe('acquisition of a meter fleet with disabled readings', () => {
         for await (const reading of acquireMeasurements(snapshot, router)) expect(reading.ok).toBe(true);
         return request.mock.calls.length;
       };
+      return { request, router, requestsAt };
+    }
+
+    it('with a reading enabled by a later configuration', async () => {
+      const { router, requestsAt } = meter();
       const before: Snapshot = meterFleet(1);
       const after = structuredClone(before);
       for (const channel of after.logicalChannels) if (channel.id === 'meter-0.current') delete channel.enabled;
       router.configure(before);
       expect(await requestsAt(1_000_000, before)).toBe(4);
       router.configure(after);
-      // The total current closes the gap between the first two blocks.
-      expect(await requestsAt(1_002_000, after)).toBe(3);
-      expect(await requestsAt(1_005_000, after)).toBe(0);
-      expect(await requestsAt(1_007_000, after)).toBe(3);
-    } finally {
-      now.mockRestore();
-    }
+      // The new reading is read at once; the others keep their due time.
+      expect(await requestsAt(1_002_000, after)).toBe(1);
+      // From the next round on, the total current closes the gap between the first two blocks.
+      expect(await requestsAt(1_005_000, after)).toBe(3);
+      expect(await requestsAt(1_007_000, after)).toBe(0);
+      expect(await requestsAt(1_010_000, after)).toBe(3);
+    });
+
+    it('after a guard read one of its readings while a sweep was planned', async () => {
+      const { request, router, requestsAt } = meter();
+      const snapshot: Snapshot = meterFleet(1);
+      router.configure(snapshot);
+      expect(await requestsAt(1_000_000, snapshot)).toBe(4);
+      const guarded = snapshot.physicalPoints.find((point) => point.modbus?.measurementId === 'current-l2');
+      if (!guarded) throw new Error('missing current-l2');
+      let answer: (bytes: Buffer) => void = () => undefined;
+      request.mockImplementationOnce(() => new Promise<Buffer>((resolve) => (answer = resolve)));
+      const guardRead = router.read(guarded);
+      // The block around the busy reading is split, and the reading follows on its own.
+      expect(await requestsAt(1_005_000, snapshot)).toBe(5);
+      answer(Buffer.alloc(4));
+      await guardRead;
+      expect(await requestsAt(1_005_700, snapshot)).toBe(1);
+      expect(await requestsAt(1_010_000, snapshot)).toBe(4);
+    });
   });
 
   it('sends nothing on the bus for a meter whose readings are all disabled', async () => {

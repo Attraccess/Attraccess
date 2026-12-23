@@ -90,6 +90,10 @@ ordering, scaling, physical unit, kind and rollover modulus. Removed or changed
 sources get a new baseline; runtime restart also resets history. These totals
 are not a durable energy ledger. No built-in declares rollover.
 
+All Modbus readings are due on one schedule per runtime, counted from its first poll.
+Readings with the same interval therefore share request blocks. One that was enabled later,
+or was busy with a guard read, rejoins its block at the next scheduled poll.
+
 Configuration routing is prepared without mutation, then I/O is suspended and
 queued transactions are invalidated while the candidate snapshot is persisted.
 The snapshot and routing table are installed synchronously only after save
@@ -211,9 +215,9 @@ always match the actual meter. The previous 879-3000 and unverified
 879-3000/879-1300 catalog entries have been removed. Custom profiles remain available.
 
 One 879-3020 has been read under load, and its RS-485 cable has been unplugged and
-reconnected (records in ticket ATT-987). Still open: power and
-energy accuracy, other meters and meter models, and TCP hardware. One tested set and
-integrated software checks do not establish those broader claims.
+reconnected (records in ticket ATT-987). Still open: power and energy accuracy, other
+meters and meter models, and TCP hardware. One tested set and integrated software checks
+do not establish those broader claims.
 
 Tests: `backend/configuration/modbus-configuration.spec.ts` validates persisted models/bindings;
 `cc100-runtime/src/modbus/modbus.spec.ts` contains actual loopback TCP fixtures,
