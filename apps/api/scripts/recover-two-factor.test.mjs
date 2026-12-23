@@ -9,12 +9,7 @@ import { spawnSync } from 'node:child_process';
 import { writeKeyCheck } from './lib/convert-secrets.mjs';
 import { postgresProvider } from './lib/database-provider.mjs';
 import { createMainSecret, ensureMainSecret } from './lib/main-secret.mjs';
-import {
-  coverageEnvironment,
-  createTestDatabase,
-  skipWithoutPostgres,
-  TEST_DATABASE_URL,
-} from './lib/test-postgres.mjs';
+import { scriptEnvironment, createTestDatabase, skipWithoutPostgres, TEST_DATABASE_URL } from './lib/test-postgres.mjs';
 import {
   generateCode,
   hashRecoveryCode,
@@ -401,7 +396,7 @@ test('prints the code exactly once, without the secret, and exits 1 on a refusal
   );
   await writeKeyCheck(created.db, SECRET);
   const env = {
-    ...coverageEnvironment,
+    ...scriptEnvironment,
     PATH: process.env.PATH,
     DATABASE_URL: created.url,
     MAIN_SECRET_DIR: directory,

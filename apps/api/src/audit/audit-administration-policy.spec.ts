@@ -327,6 +327,13 @@ describe('administration audit policy', () => {
         after: 'added: https://new.example',
       },
     ]);
+    // The path is not recorded, that it changed is.
+    const address = { settingKey: 'server.frontendUrl', before: '', after: 'https://app.example' };
+    expect(audited({ frontendUrl: 'https://app.example/x' })).toEqual([address]);
+    const paths = ['x', 'y'].map((path) => settings({ frontendUrl: `https://app.example/${path}` }));
+    expect(systemSettingChanges(paths[0], paths[1])).toEqual([
+      ['server.frontendUrl', 'https://app.example', 'https://app.example'],
+    ]);
     const proxies = Array.from({ length: 40 }, (_, i) => `192.168.${i}.0/24`).join(', ');
     const [{ before, after }] = audited({ trustProxy: proxies });
     expect(before).toBe('removed: 10.0.0.0/8');

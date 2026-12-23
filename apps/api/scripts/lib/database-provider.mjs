@@ -60,7 +60,7 @@ export function resolveSsl(env = process.env) {
 }
 
 /** The `.env` the API of a source checkout reads. The production image has none. */
-const REPOSITORY_ENV_FILE = fileURLToPath(new URL('../../../../.env', import.meta.url));
+export const REPOSITORY_ENV_FILE = fileURLToPath(new URL('../../../../.env', import.meta.url));
 
 /**
  * The environment of the server, for an operator command. In a source checkout that is the `.env` of the repository;

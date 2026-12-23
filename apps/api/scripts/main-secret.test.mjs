@@ -22,7 +22,7 @@ import {
   replaceMainSecret,
   sessionSecretKeyring,
 } from './lib/main-secret.mjs';
-import { coverageEnvironment, createTestDatabase, skipWithoutPostgres } from './lib/test-postgres.mjs';
+import { scriptEnvironment, createTestDatabase, skipWithoutPostgres } from './lib/test-postgres.mjs';
 import { changeAtNextStart, changeMainSecret, parseArgs } from './main-secret.mjs';
 
 const opts = { skip: skipWithoutPostgres };
@@ -159,7 +159,7 @@ test('shows the stored secret and nothing when there is none', async (t) => {
   const directory = await folder(t);
   const run = () =>
     spawnSync(process.execPath, [SCRIPT, 'show'], {
-      env: { ...coverageEnvironment, PATH: process.env.PATH, MAIN_SECRET_DIR: directory },
+      env: { ...scriptEnvironment, PATH: process.env.PATH, MAIN_SECRET_DIR: directory },
       encoding: 'utf8',
     });
   const missing = run();
@@ -186,7 +186,7 @@ test('changes the secret, keeps the previous one and never prints either', opts,
   const { directory, secret, db, url, card } = await installation(t);
   const run = (...args) =>
     spawnSync(process.execPath, [SCRIPT, 'change', ...args], {
-      env: { ...coverageEnvironment, PATH: process.env.PATH, MAIN_SECRET_DIR: directory, DATABASE_URL: url },
+      env: { ...scriptEnvironment, PATH: process.env.PATH, MAIN_SECRET_DIR: directory, DATABASE_URL: url },
       encoding: 'utf8',
     });
 

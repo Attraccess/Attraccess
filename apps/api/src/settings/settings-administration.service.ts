@@ -105,6 +105,7 @@ export function systemSettingChanges(
         oldValue !== newValue ||
         (key === 'app.url' && before.app.url !== after.app.url) ||
         (key === 'app.publicInternetUrl' && before.app.publicInternetUrl !== after.app.publicInternetUrl) ||
+        (key === 'server.frontendUrl' && before.server.frontendUrl !== after.server.frontendUrl) ||
         (key === 'server.mcpOauthClients' && before.server.mcpOauthClients !== after.server.mcpOauthClients),
     )
     .map(([key, oldValue, newValue]) => [key, String(oldValue ?? ''), String(newValue ?? '')]);

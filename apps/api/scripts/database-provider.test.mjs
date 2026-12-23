@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
@@ -10,6 +10,7 @@ import {
   describeLocation,
   isLocalHost,
   loadEnvironmentFile,
+  REPOSITORY_ENV_FILE,
   parseDatabaseType,
   postgresProvider,
   resolveDatabaseProvider,
@@ -147,6 +148,8 @@ test('the seed and main secret commands refuse an unsupported DATABASE_TYPE befo
 });
 
 test('operator commands read the .env of a source checkout, as the API does', (t) => {
+  assert.ok(existsSync(path.join(path.dirname(REPOSITORY_ENV_FILE), 'pnpm-workspace.yaml')));
+  assert.equal(path.basename(REPOSITORY_ENV_FILE), '.env');
   const directory = mkdtempSync(path.join(tmpdir(), 'env-'));
   t.after(() => rmSync(directory, { recursive: true, force: true }));
   const file = path.join(directory, '.env');
