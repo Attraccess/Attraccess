@@ -3,6 +3,10 @@
     "title": "Server Error",
     "description": "{{error}}"
   },
+  "LICENSE_KEY_INVALID": {
+    "title": "License key not valid",
+    "description": "Check that the key is complete, has not expired and was issued for this application URL."
+  },
   "FLOW_EXECUTION_ERROR": {
     "title": "Error during execution",
     "description": "{{error}}"

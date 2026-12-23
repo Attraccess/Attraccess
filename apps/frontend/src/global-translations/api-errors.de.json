@@ -3,6 +3,10 @@
     "title": "Server Fehler",
     "description": "{{error}}"
   },
+  "LICENSE_KEY_INVALID": {
+    "title": "Lizenzschlüssel nicht gültig",
+    "description": "Prüfen Sie, ob der Schlüssel vollständig ist, nicht abgelaufen ist und für diese Anwendungs-URL ausgestellt wurde."
+  },
   "FLOW_EXECUTION_ERROR": {
     "title": "Fehler bei der Durchführung",
     "description": "{{error}}"
