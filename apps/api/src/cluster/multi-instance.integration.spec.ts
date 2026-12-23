@@ -118,6 +118,7 @@ describe('several API instances on one Valkey', () => {
       validateSupervisedStart: async () => undefined,
       assertSupportsSupervision: async () => ({ id: RESOURCE_ID }),
       getActiveSession: async () => null,
+      resolveStartRequest: async (_resourceId: number, dto: object) => dto,
       getActiveSessionsForResource: async () => [],
       startSession: async (resourceId: number, requester: { id: number }) => {
         startedSessions.push(requester.id);
