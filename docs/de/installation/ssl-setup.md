@@ -75,7 +75,11 @@ Nur für Tests. Attraccess erstellt sich selbst ein Zertifikat, und jeder Browse
 
 Das Zertifikat bleibt nach einem Neustart dasselbe. Attraccess erstellt beim Start ein neues, wenn sich die Adresse geändert hat oder 30 Tage oder weniger übrig sind.
 
-Zum Abschalten stellen Sie zuerst die **Anwendungs-URL** auf `http://` und melden sich ab, sonst können Sie sich danach nicht anmelden. Entfernen Sie dann die Zeile oder setzen Sie sie auf `false`, und führen Sie `docker compose up -d` aus.
+**So schalten Sie es ab:**
+
+1. Stellen Sie die **Anwendungs-URL** auf ihre `http://`-Adresse und melden Sie sich ab. Sonst können Sie sich danach nicht anmelden. Hinter einem Proxy mit HTTPS behalten Sie die `https://`-Adresse und lassen den Proxy nach Schritt 2 an `http` weiterleiten.
+2. Entfernen Sie die Zeile oder setzen Sie sie auf `false`, und führen Sie `docker compose up -d` aus.
+3. Wer sich dann noch nicht anmelden kann, löscht im Browser die Cookies dieser Adresse.
 
 ## Option 3: Ihr eigenes Zertifikat
 
@@ -107,7 +111,7 @@ Zum Abschalten stellen Sie zuerst die **Anwendungs-URL** auf `http://` und melde
 
 4. Führen Sie `docker compose up -d` aus und öffnen Sie Attraccess mit `https://` und demselben Port wie bisher, zum Beispiel `https://attraccess.ihre-domain.de:3000`. Der Port antwortet jetzt nur noch mit `https`.
 5. Stellen Sie **Einstellungen → Allgemein → Anwendungs-URL** auf diese Adresse.
-6. Stellen Sie Ihre Attractap-Reader auf SSL um; bis dahin sind sie offline. An einem [Touch-Reader](attractap/setup.md#an-einem-touch-reader): **Einstellungen** → **SSL verwenden**. Alle anderen: Verbinden Sie sie per USB und klicken Sie auf **Aktuellen Server anwenden**. Reader akzeptieren nur Zertifikate einer öffentlichen Stelle wie Let's Encrypt.
+6. Stellen Sie Ihre Attractap-Reader auf SSL um; bis dahin sind sie offline. An einem [Touch-Reader](attractap/setup.md#an-einem-touch-reader): **Einstellungen** → **API** → **SSL verwenden** → **Speichern**. Alle anderen: Verbinden Sie sie per USB und klicken Sie auf **Aktuellen Server anwenden**. Reader akzeptieren nur Zertifikate einer öffentlichen Stelle wie Let's Encrypt.
 
 **Nach jeder Erneuerung** kopieren Sie die neuen Dateien in den Ordner `ssl`, wiederholen Schritt 2 und führen `docker compose restart attraccess` aus. Attraccess liest die Dateien nur beim Start. Kopieren Sie die Dateien selbst: Ein Link, zum Beispiel auf `/etc/letsencrypt/live/`, funktioniert im Container nicht.
 

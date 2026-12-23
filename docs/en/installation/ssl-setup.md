@@ -75,7 +75,11 @@ Only for tests. Attraccess creates a certificate for itself, and every browser w
 
 The certificate stays the same after a restart. Attraccess makes a new one at a start when the address has changed or when 30 days or less are left.
 
-To switch it off, first set the **Application URL** to `http://` and sign out, otherwise you cannot sign in afterwards. Then remove the line or set it to `false`, and run `docker compose up -d`.
+**To switch it off:**
+
+1. Set the **Application URL** to its `http://` address and sign out. Otherwise you cannot sign in afterwards. Behind a proxy with HTTPS, keep the `https://` address and let the proxy forward to `http` after step 2.
+2. Remove the line or set it to `false`, and run `docker compose up -d`.
+3. Anyone who still cannot sign in deletes the cookies of this address in the browser.
 
 ## Option 3: Your Own Certificate
 
@@ -107,7 +111,7 @@ To switch it off, first set the **Application URL** to `http://` and sign out, o
 
 4. Run `docker compose up -d` and open Attraccess with `https://` and the same port as before, for example `https://attraccess.your-domain.com:3000`. The port now answers only `https`.
 5. Set **Settings → General → Application URL** to this address.
-6. Switch your Attractap readers to SSL; until then they are offline. On a [Touch reader](attractap/setup.md#on-a-touch-reader): **Settings** → **Use SSL**. All others: connect them over USB and click **Apply current server**. Readers accept only certificates from a public authority such as Let's Encrypt.
+6. Switch your Attractap readers to SSL; until then they are offline. On a [Touch reader](attractap/setup.md#on-a-touch-reader): **Settings** → **API** → **Use SSL** → **Save**. All others: connect them over USB and click **Apply current server**. Readers accept only certificates from a public authority such as Let's Encrypt.
 
 **After every renewal**, copy the new files into the folder `ssl`, repeat step 2 and run `docker compose restart attraccess`. Attraccess reads the files only at the start. Copy the files themselves: a link, for example to `/etc/letsencrypt/live/`, does not work inside the container.
 
