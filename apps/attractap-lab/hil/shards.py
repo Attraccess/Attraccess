@@ -44,6 +44,7 @@ PLACEMENT = {
     "test_ble.py": {0},
     "test_bt_setup.py": {0},
     "test_ui_selftest.py": {0},
+    "test_z_reservations.py": {0},  # ~110 s with HIL_RESERVATIONS=1
 }
 
 
