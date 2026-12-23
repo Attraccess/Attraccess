@@ -21,7 +21,8 @@ A folder in `service-secrets` holds:
 - `inputs`: the hash of the device variables the values were made from. The start command of the service hashes the same
   variables and waits until both are equal, so no service starts with values that belong to other variables. The list of
   names is `SERVICE_VARIABLES` in `lib/values.mjs`; `scripts/checks/balena-setup-gate.mjs` compares it with the compose file.
-- `setup/state.json`: the database password in use, and fingerprints of variables an update replaced.
+- `setup/state.json`: the database password in use, the last used backup password, and fingerprints of variables an
+  update replaced. It exists before PostgreSQL creates its files, so data without it means an earlier release.
 
 To make every service wait for a new setup, delete the `inputs` files and restart (`restore` of the backup service and
 `main-secret.mjs change` do that).

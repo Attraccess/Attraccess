@@ -50,7 +50,11 @@ const commands = {
     console.log(answer(database, pattern.exec(input)) ?? '');
   },
   pg_dump() {
-    const { verifier } = logIn();
+    const { verifier, dumpFails } = logIn();
+    if (dumpFails) {
+      console.error('pg_dump: error: No space left on device');
+      process.exit(1);
+    }
     writeFileSync(args.find((arg) => arg.startsWith('--file=')).slice('--file='.length), verifier);
   },
   htpasswd: () => console.log(`x:$2y$${createHash('sha256').update(input).digest('hex')}`),

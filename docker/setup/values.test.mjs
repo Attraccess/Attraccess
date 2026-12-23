@@ -86,6 +86,8 @@ test('hashes the variables like the start commands of the services do', () => {
     POSTGRES_DB: '',
     OTHER: '1',
   };
+  // Base64 often ends with "=": such a value counts, only an empty one does not.
+  env.POSTGRES_PASSWORD += '==';
   const names = SERVICE_VARIABLES.backup;
   const shell = `env | grep -E '^(${names.join('|')})=.' | LC_ALL=C sort | { sha256sum || shasum -a 256; } 2>/dev/null`;
   const expected = execFileSync('sh', ['-c', shell], { env: { ...env, PATH: process.env.PATH }, encoding: 'utf8' });
@@ -156,4 +158,20 @@ test('the lookup command learns which password is a variable', () => {
     variable: 'GF_SECURITY_ADMIN_PASSWORD',
   });
   assert.equal(logins[2].source, 'derived');
+});
+
+test('every service gets the values it needs, and both sides of a login get the same', () => {
+  const resolved = resolvePasswords({}, SECRET);
+  const files = serviceEnvironments({}, { ...resolved, domain: 'a.example.org', leftover: ['POSTGRES_PASSWORD'] });
+  // PostgreSQL is released earlier than the others, with its password alone.
+  assert.deepEqual(['postgres', ...Object.keys(files)].sort(), Object.keys(SERVICE_VARIABLES).sort());
+  const url = `postgres://attraccess:${derivePassword(SECRET, 'postgres')}@postgres:5432/attraccess`;
+  assert.equal(files.attraccess.DATABASE_URL, url);
+  assert.equal(files.backup.DATABASE_URL, url);
+  assert.equal(files.attraccess.ATTRACCESS_LEFTOVER_VARIABLES, 'POSTGRES_PASSWORD');
+  assert.equal(files.rabbitmq.RABBITMQ_DEFAULT_PASS, resolved.passwords.rabbitmq);
+  assert.equal(files.grafana.GF_SECURITY_ADMIN_PASSWORD, resolved.passwords.grafana);
+  assert.equal(files['config-ui'].PROXY_ADMIN_PASSWORD, resolved.passwords.proxy);
+  assert.equal(files['matter-sidecar'].MATTER_SIDECAR_AUTH_TOKEN, resolved.passwords.matterSidecar);
+  assert.equal(files.attraccess.MATTER_SIDECAR_AUTH_TOKEN, resolved.passwords.matterSidecar);
 });

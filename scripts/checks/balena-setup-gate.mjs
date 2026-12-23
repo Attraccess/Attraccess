@@ -1,14 +1,15 @@
 // Every service of the balena stack that needs a password waits for the setup service (docker/setup/README.md): its
 // start command hashes the device variables it depends on. The setup hashes the same names (SERVICE_VARIABLES), so a
 // name that is only in one of the two places would keep the service waiting forever.
+import { readFileSync } from 'node:fs';
 import { SERVICE_VARIABLES } from '../../docker/setup/lib/values.mjs';
 import { serviceSource } from './balena-backup-gate.mjs';
 
 const GATE =
   /env \| grep -E '\^\(([A-Z_|0-9]+)\)=\.' \| LC_ALL=C sort \| sha256sum \| cmp -s - \/service-secrets\/([a-z0-9-]+)\/inputs/g;
 
-/** Services whose own image waits (its entrypoint script does the same), and services that read another one's values. */
-const WAITS_IN_IMAGE = ['backup', 'config-ui'];
+/** Services whose own image waits (this script hashes the same way), and services that read another one's values. */
+export const WAITS_IN_IMAGE = { backup: 'docker/backup/lib.sh', 'config-ui': 'tools/config-ui/entrypoint.sh' };
 const READS_FROM = { 'grafana-contactpoints-cleanup': 'grafana' };
 
 const dependencies = (service) => [service?.depends_on ?? []].flat();
@@ -34,10 +35,18 @@ export function setupGateProblems({ services, code }) {
     }
     if (!mountsSecrets(service)) problems.push(`${name} must mount service-secrets at /service-secrets`);
     if (!dependencies(service).includes('setup')) problems.push(`${name} must depend on setup`);
-    if (!WAITS_IN_IMAGE.includes(name)) problems.push(...commandProblems(name, serviceSource(code, name)));
+    if (name in WAITS_IN_IMAGE) problems.push(...scriptProblems(name));
+    else problems.push(...commandProblems(name, serviceSource(code, name)));
   }
   if (code.includes('$')) problems.push('must not contain $ (balena fills it in on the machine that pushes)');
   return problems;
+}
+
+/** The list of variables in the script of an image. */
+export function scriptProblems(name, script = readFileSync(new URL(`../../${WAITS_IN_IMAGE[name]}`, import.meta.url))) {
+  const [, names] = /'\^\(([A-Z_|0-9]+)\)=\.'/.exec(String(script)) ?? [];
+  if (names && sorted(names.split('|')) === sorted(SERVICE_VARIABLES[name])) return [];
+  return [`${WAITS_IN_IMAGE[name]} must hash exactly the variables of SERVICE_VARIABLES.${name}`];
 }
 
 function commandProblems(name, source) {

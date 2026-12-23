@@ -17,8 +17,9 @@ The general part of the update is in [Fewer environment variables](installation/
    ```
 
 3. **Write down all device and fleet variables with their values**, above all `AUTH_SESSION_SECRET`, `BACKUP_REPOSITORY` and `BACKUP_PASSWORD`.
-4. **Do not delete any variable yet.** The first start needs the old values.
-5. **Optional: set `ATTRACCESS_BASE_DOMAIN`** to the address the device already has, only the name without `https://`. The device then creates the [addresses](installation/balena-setup.md#addresses) that are still missing. Proxy hosts you set up yourself stay as they are. Use the name for this one device only, and do not change the address people already use: passkeys belong to it. If the device has had no address of its own so far, enter the new one after the update under **Settings → General** too: sign-in is refused at an address Attraccess does not know. Without this variable the device works as before, only without these addresses.
+4. **Check the free space.** The update keeps a copy of the database on the device, in addition to the space a backup needs. The first successful backup after the update removes it. With `BACKUP_DISABLED=true` nothing removes it: once the device works, delete it in a terminal of the service `backup` with `rm -r /var/lib/backup/before-update`.
+5. **Do not delete any variable yet.** The first start needs the old values.
+6. **Optional: set `ATTRACCESS_BASE_DOMAIN`** to the address the device already has, only the name without `https://`. The device then creates the [addresses](installation/balena-setup.md#addresses) that are still missing. Proxy hosts you set up yourself stay as they are. Use the name for this one device only, and do not change the address people already use: passkeys belong to it. If the device has had no address of its own so far, enter the new one after the update under **Settings → General** too: sign-in is refused at an address Attraccess does not know. Without this variable the device works as before, only without these addresses.
 
 > [!WARNING]
 > **Several devices in one fleet:** a fleet variable applies to all of them. Delete old fleet variables only after **every** device of the fleet has made the first start with the new version. Until then, a device that has not been converted still needs them. You can pin the devices to a release and update them one after another.

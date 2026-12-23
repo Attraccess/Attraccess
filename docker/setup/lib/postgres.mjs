@@ -91,12 +91,12 @@ const lastLine = (text) => (text ?? '').trim().split('\n').at(-1) || 'unknown er
 /**
  * Makes the device's own PostgreSQL accept `password`. `candidates` are passwords it may have now. With
  * `fixed` (the operator set the password) nothing is changed: a value that does not work is a mistake.
- * `beforeChange` runs with a working connection before the first change. Returns the password that worked before.
+ * `beforeChange` runs with a working connection before the first change.
  */
 export async function applyDatabasePassword({ urlFor, user, password, fixed, candidates, beforeChange, log }) {
   if (await canLogIn(urlFor(password), { log })) {
     await beforeChange(urlFor(password));
-    return password;
+    return;
   }
   if (fixed) {
     throw new SetupError(
@@ -113,7 +113,7 @@ export async function applyDatabasePassword({ urlFor, user, password, fixed, can
     }
     if (await canLogIn(urlFor(candidate), { log })) throw new SetupError('The earlier database password still works.');
     log('the database has its new password');
-    return candidate;
+    return;
   }
   throw new SetupError(
     'None of the known passwords opens the database on this device. Nothing was changed. Set POSTGRES_PASSWORD to the ' +

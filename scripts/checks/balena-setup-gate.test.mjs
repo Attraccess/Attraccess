@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { SERVICE_VARIABLES } from '../../docker/setup/lib/values.mjs';
-import { setupGateProblems } from './balena-setup-gate.mjs';
+import { scriptProblems, setupGateProblems } from './balena-setup-gate.mjs';
 
 const code = readFileSync(new URL('../../docker-compose.balena.yml', import.meta.url), 'utf8')
   .split('\n')
@@ -49,4 +49,11 @@ test('refuses another list of variables, a missing wait and a $', () => {
     'rabbitmq must hash exactly the variables of SERVICE_VARIABLES.rabbitmq (docker/setup/lib/values.mjs)',
     'must not contain $ (balena fills it in on the machine that pushes)',
   ]);
+});
+
+test('the start scripts inside the images hash the variables the setup hashes', () => {
+  for (const name of ['backup', 'config-ui']) {
+    assert.deepEqual(scriptProblems(name), []);
+    assert.equal(scriptProblems(name, "grep -E '^(OTHER)=.'").length, 1);
+  }
 });

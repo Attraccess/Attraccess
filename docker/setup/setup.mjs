@@ -26,6 +26,7 @@ import { applyDatabasePassword, canLogIn, dumpBeforeUpdate, sql } from './lib/po
 import {
   checkLogin,
   createProxyAdmin,
+  ensureProxyAdmin,
   RABBITMQ_SCRIPT,
   setGrafanaPassword,
   setProxyPassword,
@@ -87,7 +88,7 @@ async function prepare() {
   return {
     device,
     domain,
-    state: state ?? {},
+    state,
     updating,
     wentBack,
     leftover: leftoverVariables(state, updating),
@@ -274,10 +275,12 @@ async function isEarlierData(databaseUrl) {
   );
 }
 
+const proxyTarget = () => ({ baseUrl: env.SETUP_PROXY_URL || 'http://proxy:81', user: proxyEmail(env) });
+
 /** After the services started: a real login everywhere. Problems are reported, they never stop Attraccess. */
 async function verify({ resolved, updating }) {
   const targets = {
-    proxy: { baseUrl: env.SETUP_PROXY_URL || 'http://proxy:81', user: proxyEmail(env), earlier: 'password' },
+    proxy: { ...proxyTarget(), earlier: 'password' },
     grafana: { baseUrl: env.SETUP_GRAFANA_URL || 'http://grafana:3001', user: grafanaUser(env), earlier: 'attraccess' },
     rabbitmq: { baseUrl: env.SETUP_RABBITMQ_URL || 'http://rabbitmq:15672', user: RABBITMQ_USER, earlier: 'password' },
   };
@@ -324,7 +327,7 @@ async function expectEarlierRefused(name, target, password) {
 }
 
 async function main() {
-  const { domain, state, updating, wentBack, leftover, stored } = await prepare();
+  const { device, domain, state, updating, wentBack, leftover, stored } = await prepare();
   const leftoverNames = Object.keys(leftover);
   if (updating) log(`this device runs an earlier release: updating its passwords. More: ${UPDATE_DOCS_URL}`);
   // Judged with a throwaway secret first: a wrong variable stops the setup before anything is written.
@@ -332,16 +335,21 @@ async function main() {
   if (wentBack) forgetUpdate(paths);
   const secret = mainSecret(stored);
   const resolved = resolvePasswords(env, secret, leftoverNames);
-  const current = { resolved, secret, domain, updating, state };
+  const current = { device, resolved, secret, domain, updating };
 
-  await setUpDatabase(current);
+  // Before PostgreSQL creates its files: from then on a start without a state would take this device for one of an
+  // earlier release and replace the passwords its owner chose.
+  if (!current.device.postgres && !state) {
+    writeState(paths, { postgresPassword: resolved.passwords.postgres, backupPassword: null, leftover: {} });
+  }
+  await setUpDatabase({ ...current, state: state ?? {} });
   const environments = serviceEnvironments(env, { ...resolved, domain, leftover: leftoverNames });
   current.environments = environments;
   setUpFiles(current);
   await setUpAttraccess(current);
 
   writeServiceFile(paths, 'rabbitmq', 'keep-password.sh', RABBITMQ_SCRIPT);
-  const backupPassword = read(env, 'BACKUP_PASSWORD') ?? state.backupPassword ?? null;
+  const backupPassword = read(env, 'BACKUP_PASSWORD') ?? state?.backupPassword ?? null;
   writeServiceFile(
     paths,
     'config-ui',
@@ -355,10 +363,14 @@ async function main() {
   for (const [service, values] of Object.entries(environments)) release(service, values);
   log('every service has its values');
   if (leftoverNames.length > 0) {
-    log(`these variables are no longer needed, delete them: ${leftoverNames.join(', ')}. More: ${UPDATE_DOCS_URL}`);
+    log(
+      `these variables are no longer needed, delete them: ${leftoverNames.join(', ')}. They may be device or fleet ` +
+        `variables; a fleet variable only when every device of the fleet is updated. More: ${UPDATE_DOCS_URL}`,
+    );
   }
   await verify(current);
   if (wentBack) log('this device had gone back to an earlier release: restart all services once more');
+  await ensureProxyAdmin(proxyTarget(), resolved.passwords.proxy, { log });
   log('done');
 }
 

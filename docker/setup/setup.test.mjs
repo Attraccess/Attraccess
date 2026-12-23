@@ -206,6 +206,34 @@ test('a new device gets passwords from its main secret, keeps them, and prints n
   assert.equal(existsSync(device.at('main-secret', 'main-secret')), false);
 });
 
+test('a first start that was interrupted keeps the passwords its owner chose', async (t) => {
+  // PostgreSQL creates its files, but the setup does not get to its end.
+  const device = await createDevice(t, { verifier: scramVerifier('not up yet') });
+  const variables = { ...NEW_DEVICE, GF_SECURITY_ADMIN_PASSWORD: 'chosen by the owner' };
+  assert.equal((await device.start(variables)).code, 1);
+  mkdirSync(device.at('volumes', 'postgres', '18', 'docker'), { recursive: true });
+  writeFileSync(device.at('volumes', 'postgres', '18', 'docker', 'PG_VERSION'), '18\n');
+  const verifier = scramVerifier(derivePassword(device.mainSecret(), 'postgres'));
+  writeFileSync(device.at('database.json'), JSON.stringify({ verifier }));
+
+  const { code, output } = await device.start(variables);
+
+  assert.equal(code, 0, output);
+  assert.doesNotMatch(output, /earlier release|no longer needed/);
+  assert.match(readFileSync(device.service('grafana', 'env'), 'utf8'), /='chosen by the owner'/);
+  assert.equal(existsSync(device.at('volumes', 'backup-state', 'before-update')), false);
+});
+
+test('an update that cannot save the database first changes nothing', async (t) => {
+  const device = await createDevice(t, { verifier: scramVerifier('change-me'), converted: false, dumpFails: true });
+  addEarlierData(device);
+  const { code, output } = await device.start({});
+  assert.equal(code, 1);
+  assert.match(output, /could not be saved before the update \(pg_dump: error: No space left on device\)/);
+  assert.ok(device.accepts('change-me'));
+  assert.equal(existsSync(device.service('attraccess', 'env')), false);
+});
+
 test('an update replaces the earlier passwords and names the variables to delete', async (t) => {
   const session = sessionSecretKeyring(EARLIER_SESSION_SECRET).content;
   const server = (id, name, host, password) => ({ id, name, host, username: 'attraccess', password });

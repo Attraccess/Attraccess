@@ -192,10 +192,10 @@ export const SERVICE_VARIABLES = {
 /** What `env | grep -E '^(A|B)=.' | LC_ALL=C sort | sha256sum` prints in a service with these variables. */
 export function inputsOf(env, names) {
   const lines = names
-    .filter((name) => env[name])
     // grep reads lines: of a value with a line break only the first one starts with the name.
-    .map((name) => `${name}=${env[name].split('\n', 1)[0]}`)
-    .filter((line) => !line.endsWith('='))
+    .map((name) => [name, env[name]?.split('\n', 1)[0]])
+    .filter(([, value]) => value)
+    .map(([name, value]) => `${name}=${value}`)
     .sort((a, b) => Buffer.compare(Buffer.from(a), Buffer.from(b)));
   const hash = createHash('sha256').update(lines.map((line) => `${line}\n`).join(''));
   return `${hash.digest('hex')}  -\n`;

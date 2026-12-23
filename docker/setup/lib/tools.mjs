@@ -4,6 +4,7 @@ import { pbkdf2Sync } from 'node:crypto';
 import { chmodSync, chownSync, existsSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { decryptToken, encryptToken } from '../../../apps/api/scripts/lib/main-secret.mjs';
 import { sql } from './postgres.mjs';
 import { DEFAULT_GRAFANA_USER, DEFAULT_PROXY_EMAIL } from './values.mjs';
@@ -31,6 +32,10 @@ export function setGrafanaPassword(file, user, password) {
     // As Grafana hashes it (pkg/util/encoding.go, EncodePassword).
     const hash = pbkdf2Sync(password, row.salt, 10_000, 50, 'sha256').toString('hex');
     database.prepare('UPDATE user SET login = ?, password = ? WHERE id = ?').run(user, hash, row.id);
+    // Whoever signed in with the earlier password is signed out.
+    if (database.prepare("SELECT 1 FROM sqlite_master WHERE name = 'user_auth_token'").get()) {
+      database.prepare('DELETE FROM user_auth_token WHERE user_id = ?').run(row.id);
+    }
     return true;
   });
 }
@@ -78,8 +83,11 @@ const json = (body) => ({
 
 /** Creates the first user of Nginx Proxy Manager; its API allows that without a login only while there is none. */
 export async function createProxyAdmin(baseUrl, email, password) {
-  const status = await (await fetch(`${baseUrl}/api/`, { signal: AbortSignal.timeout(10_000) })).json();
-  if (status.setup !== false) return false;
+  const health = await fetch(`${baseUrl}/api/`, { signal: AbortSignal.timeout(10_000) });
+  const { setup } = health.ok ? await health.json() : {};
+  // An error page is no answer: taken for "there is a user", nobody would create one.
+  if (typeof setup !== 'boolean') throw new Error(`its health check answered with status ${health.status}`);
+  if (setup) return false;
   const response = await fetch(
     `${baseUrl}/api/users`,
     json({
@@ -92,6 +100,24 @@ export async function createProxyAdmin(baseUrl, email, password) {
   );
   if (!response.ok) throw new Error(`creating the administrator failed with status ${response.status}`);
   return true;
+}
+
+/**
+ * While Nginx Proxy Manager has no user, anyone who reaches its port can create the first one. So this does not give up,
+ * however long the service takes to come up.
+ */
+export async function ensureProxyAdmin({ baseUrl, user }, password, { log, wait = 5000 }) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      if (await createProxyAdmin(baseUrl, user, password)) log('created the administrator of Nginx Proxy Manager');
+      return;
+    } catch (error) {
+      if (attempt % 120 === 0) {
+        log(`WARNING: Nginx Proxy Manager may have no administrator yet (${error.message}); trying again`);
+      }
+      await sleep(wait);
+    }
+  }
 }
 
 /** True or false for a right or wrong login; throws while the service is not up. */

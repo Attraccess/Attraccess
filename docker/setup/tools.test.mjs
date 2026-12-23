@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { pbkdf2Sync } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -16,7 +16,14 @@ import {
   writeState,
 } from './lib/device.mjs';
 import { scramVerifier } from './lib/postgres.mjs';
-import { checkLogin, createProxyAdmin, setGrafanaPassword, setProxyPassword, updateZigbee2mqtt } from './lib/tools.mjs';
+import {
+  checkLogin,
+  createProxyAdmin,
+  ensureProxyAdmin,
+  setGrafanaPassword,
+  setProxyPassword,
+  updateZigbee2mqtt,
+} from './lib/tools.mjs';
 
 function folder(t) {
   const path = mkdtempSync(join(tmpdir(), 'setup-'));
@@ -52,12 +59,19 @@ test('sets the password of the Grafana administrator, and only of that user', (t
   const file = sqlite(
     t,
     `CREATE TABLE user (id INTEGER, login TEXT, salt TEXT, password TEXT, is_admin INTEGER);
-     INSERT INTO user VALUES (1, 'admin', 'salt', 'old', 1), (2, 'other', 'salt', 'old', 1);`,
+     INSERT INTO user VALUES (1, 'admin', 'salt', 'old', 1), (2, 'other', 'salt', 'old', 1);
+     CREATE TABLE user_auth_token (id INTEGER, user_id INTEGER);
+     INSERT INTO user_auth_token VALUES (1, 1), (2, 2);`,
   );
   assert.equal(setGrafanaPassword(file, 'admin', 'new'), true);
   assert.deepEqual(
     rows(file, 'SELECT password FROM user ORDER BY id').map((row) => row.password),
     [pbkdf2Sync('new', 'salt', 10_000, 50, 'sha256').toString('hex'), 'old'],
+  );
+  // Whoever signed in with the earlier password is signed out, nobody else.
+  assert.deepEqual(
+    rows(file, 'SELECT user_id FROM user_auth_token').map((row) => row.user_id),
+    [2],
   );
   assert.equal(setGrafanaPassword(file, 'boss', 'newer'), true);
   assert.deepEqual(
@@ -112,6 +126,16 @@ test('creates the proxy administrator only while there is no user', async (t) =>
   setup = true;
   assert.equal(await createProxyAdmin(baseUrl, 'a@example.org', 'secret'), false);
   assert.equal(requests.at(-1).url, '/api/');
+});
+
+test('keeps trying to create the proxy administrator until the service answers', async (t) => {
+  let answers = 0;
+  const { baseUrl, requests } = await server(t, () => (++answers < 4 ? { status: 502 } : { json: { setup: false } }));
+  const lines = [];
+  await ensureProxyAdmin({ baseUrl, user: 'a@example.org' }, 'secret', { log: (line) => lines.push(line), wait: 1 });
+  assert.equal(requests.filter(({ url }) => url === '/api/users').length, 1);
+  assert.match(lines[0], /may have no administrator yet/);
+  assert.deepEqual(lines.slice(1), ['created the administrator of Nginx Proxy Manager']);
 });
 
 test('tells a wrong login from a service that is not up', async (t) => {
@@ -173,6 +197,11 @@ test('a device counts as existing by the files of its servers', (t) => {
   assert.equal(readState(paths), null);
   writeState(paths, { leftover: {} });
   assert.deepEqual(readState(paths), { leftover: {} });
+  // PostgreSQL 18 keeps its data in a folder per version.
+  mkdirSync(join(root, 'postgres', '18', 'docker'), { recursive: true });
+  writeFileSync(join(root, 'postgres', '18', 'docker', 'PG_VERSION'), '18\n');
+  assert.equal(inspectDevice(paths).postgres, true);
+  rmSync(join(root, 'postgres'), { recursive: true });
   // A folder that does not exist (a volume that is not mounted) is not created.
   markManaged(paths, 'a'.repeat(43));
   assert.equal(inspectDevice(paths).managed, false);
