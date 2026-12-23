@@ -64,7 +64,7 @@ test('sets the password of the Grafana administrator, and only of that user', (t
      CREATE TABLE user_auth_token (id INTEGER, user_id INTEGER);
      INSERT INTO user_auth_token VALUES (1, 1), (2, 2);`,
   );
-  assert.equal(setGrafanaPassword(file, 'admin', 'new'), true);
+  assert.equal(setGrafanaPassword(file, 'admin', 'new'), 'set');
   assert.deepEqual(
     rows(file, 'SELECT password FROM user ORDER BY id').map((row) => row.password),
     [pbkdf2Sync('new', 'salt', 10_000, 50, 'sha256').toString('hex'), 'old'],
@@ -74,7 +74,7 @@ test('sets the password of the Grafana administrator, and only of that user', (t
     rows(file, 'SELECT user_id FROM user_auth_token').map((row) => row.user_id),
     [2],
   );
-  assert.equal(setGrafanaPassword(file, 'boss', 'newer'), true);
+  assert.equal(setGrafanaPassword(file, 'boss', 'newer'), 'set');
   assert.deepEqual(
     rows(file, 'SELECT login, password FROM user ORDER BY id').map((row) => [row.login, row.password]),
     [
@@ -82,7 +82,17 @@ test('sets the password of the Grafana administrator, and only of that user', (t
       ['other', 'old'],
     ],
   );
-  assert.equal(setGrafanaPassword(file, 'gone', 'new'), false);
+  assert.equal(setGrafanaPassword(file, 'gone', 'new'), 'missing');
+});
+
+test('a Grafana that has not created its administrator yet is not missing one', (t) => {
+  const unfinished = [
+    'CREATE TABLE migration_log (id INTEGER)',
+    'CREATE TABLE user (id INTEGER, login TEXT, salt TEXT, password TEXT, is_admin INTEGER)',
+  ];
+  for (const statement of unfinished) {
+    assert.equal(setGrafanaPassword(sqlite(t, statement), 'admin', 'new'), 'empty');
+  }
 });
 
 test('sets the password of the proxy administrator, and reports a missing one', (t) => {

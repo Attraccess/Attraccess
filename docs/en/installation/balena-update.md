@@ -38,7 +38,7 @@ The general part of the update is in [Fewer environment variables](installation/
 2. **Attraccess converts its data and then stops** with a message that names the old variables that are still set. Its container may restart a few times. That is harmless.
 3. **Delete the variables** named in the logs of `setup` and `attraccess`, in the device variables and in the fleet variables (see the list below). The services restart, and Attraccess starts.
 4. **Show the new passwords** with [`attraccess-passwords`](installation/balena-setup.md#show-the-passwords) and store them, with the main secret, in a password manager.
-5. Sign in to Attraccess and check **Settings → General** and **Settings → Security**. The values of the old variables are there now.
+5. Sign in to Attraccess and check **Settings → General** and **Settings → Security**. The values of the old variables are there now. If people reach the device through Nginx Proxy Manager and **Trusted proxies** under Security is empty, enter `1`: otherwise all visitors share the limit for sign-in attempts.
 6. **Check your MQTT devices.** Devices with their own login in RabbitMQ keep it. A device that signs in as `attraccess` needs the new RabbitMQ password.
 7. **Run a new backup.** It now contains the main secret. The last backup from before the update stays in the repository with the tag `before-update`, whatever the retention says.
 

@@ -38,7 +38,7 @@ Der allgemeine Teil des Updates steht unter [Weniger Umgebungsvariablen](install
 2. **Attraccess stellt seine Daten um und bleibt dann stehen**, mit einer Meldung, die die noch gesetzten alten Variablen nennt. Der Container startet vielleicht einige Male neu. Das schadet nicht.
 3. **Löschen Sie die Variablen**, die in den Logs von `setup` und `attraccess` stehen, bei den Gerätevariablen und bei den Flottenvariablen (siehe die Liste unten). Die Dienste starten neu, und Attraccess startet.
 4. **Lassen Sie sich die neuen Passwörter** mit [`attraccess-passwords`](installation/balena-setup.md#passwörter-anzeigen) anzeigen und bewahren Sie sie samt Hauptgeheimnis in einem Passwortmanager auf.
-5. Melden Sie sich bei Attraccess an und prüfen Sie **Einstellungen → Allgemein** und **Einstellungen → Sicherheit**. Die Werte der alten Variablen stehen jetzt dort.
+5. Melden Sie sich bei Attraccess an und prüfen Sie **Einstellungen → Allgemein** und **Einstellungen → Sicherheit**. Die Werte der alten Variablen stehen jetzt dort. Wird das Gerät über den Nginx Proxy Manager aufgerufen und sind unter Sicherheit die **Vertrauenswürdigen Proxys** leer, tragen Sie `1` ein: Sonst teilen sich alle Besucher das Limit für Anmeldeversuche.
 6. **Prüfen Sie Ihre MQTT-Geräte.** Geräte mit eigener Anmeldung in RabbitMQ behalten sie. Ein Gerät, das sich als `attraccess` anmeldet, braucht das neue RabbitMQ-Passwort.
 7. **Führen Sie ein neues Backup aus.** Es enthält jetzt das Hauptgeheimnis. Das letzte Backup von vor dem Update bleibt mit dem Tag `before-update` im Repository, unabhängig von den Aufbewahrungsregeln.
 

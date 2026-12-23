@@ -21,14 +21,17 @@ function withSqlite(file, work) {
 }
 
 /**
- * Sets the password of the Grafana administrator while Grafana waits. False when there is no such user. When the
- * variable names another user than before, the default administrator becomes that user and keeps no earlier password.
+ * Sets the password of the Grafana administrator while Grafana waits: 'set', 'missing' (other users exist) or 'empty'
+ * (no user yet: Grafana creates it with the new password). When the variable names another user than before, the
+ * default administrator becomes that user and keeps no earlier password.
  */
 export function setGrafanaPassword(file, user, password) {
   return withSqlite(file, (database) => {
+    const table = database.prepare("SELECT 1 FROM sqlite_master WHERE name = 'user'").get();
+    if (!table || database.prepare('SELECT count(*) AS n FROM user').get().n === 0) return 'empty';
     const find = database.prepare('SELECT id, salt FROM user WHERE login = ? AND is_admin = 1');
     const row = find.get(user) ?? find.get(DEFAULT_GRAFANA_USER);
-    if (!row) return false;
+    if (!row) return 'missing';
     // As Grafana hashes it (pkg/util/encoding.go, EncodePassword).
     const hash = pbkdf2Sync(password, row.salt, 10_000, 50, 'sha256').toString('hex');
     database.prepare('UPDATE user SET login = ?, password = ? WHERE id = ?').run(user, hash, row.id);
@@ -36,7 +39,7 @@ export function setGrafanaPassword(file, user, password) {
     if (database.prepare("SELECT 1 FROM sqlite_master WHERE name = 'user_auth_token'").get()) {
       database.prepare('DELETE FROM user_auth_token WHERE user_id = ?').run(row.id);
     }
-    return true;
+    return 'set';
   });
 }
 

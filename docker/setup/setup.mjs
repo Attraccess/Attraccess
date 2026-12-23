@@ -208,7 +208,7 @@ function setUpFiles({ resolved, domain, environments }) {
   const device = inspectDevice(paths);
   if (device.grafana && waits('grafana')) {
     const user = grafanaUser(env);
-    if (!setGrafanaPassword(paths.grafanaDatabase, user, resolved.passwords.grafana)) {
+    if (setGrafanaPassword(paths.grafanaDatabase, user, resolved.passwords.grafana) === 'missing') {
       log(
         `WARNING: Grafana has no administrator "${user}" any more. None was created; use the login you set up there, ` +
           'or set GF_SECURITY_ADMIN_USER to its name.',
