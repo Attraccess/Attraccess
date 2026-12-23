@@ -33,6 +33,16 @@ mv "$DUMP_FILE.partial" "$DUMP_FILE"
 log "checking the restic repository"
 open_repository
 
+# The newest snapshot at the first run after an update is the way back: the retention below never removes it.
+if [ -d "$STATE_DIR/before-update" ] && [ ! -e "$STATE_DIR/before-update/tagged" ]; then
+  if restic tag --host "$RESTIC_HOST" --add before-update latest; then
+    log "the last backup before the update is kept (tag before-update)"
+    touch "$STATE_DIR/before-update/tagged"
+  else
+    log "WARNING: the last backup before the update could not be marked; the retention may remove it"
+  fi
+fi
+
 paths="$DUMP_DIR"
 [ -d "$DATA_DIR" ] && paths="$paths $DATA_DIR"
 log "uploading: $paths"
@@ -59,6 +69,7 @@ fi
 
 log "applying the retention policy"
 restic forget --prune --host "$RESTIC_HOST" --tag attraccess \
+  --keep-tag before-update \
   --keep-daily "${BACKUP_KEEP_DAILY:-7}" \
   --keep-weekly "${BACKUP_KEEP_WEEKLY:-4}" \
   --keep-monthly "${BACKUP_KEEP_MONTHLY:-6}"

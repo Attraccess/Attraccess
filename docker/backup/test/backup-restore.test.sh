@@ -389,8 +389,17 @@ env -u DATABASE_URL -u BACKUP_DATABASE_URL sh "$lib/backup.sh" >"$work/update.lo
 [ ! -e "$work/state/before-update" ] || die "the dump must be removed after a backup of the converted database"
 pass "the dump from before an update is removed by the first backup of the converted database"
 
+# 12b. The backup from before the update stays, although the retention keeps one snapshot a day.
+sh "$lib/backup.sh" >/dev/null 2>&1 || die "the backup after the update failed"
+[ "$("$lib/entrypoint.sh" restic snapshots --tag before-update --json | grep -o '"short_id"' | wc -l | tr -d ' ')" = 1 ] || die "exactly the last backup before the update must be kept"
+pass "the last backup before an update survives the retention"
+
 # 13. After a restore every service waits until the setup service has applied the restored main secret.
 echo hash >"$SERVICE_SECRETS_DIR/grafana/inputs"
+mkdir -p "$work/data/proxy/data/nginx/proxy_host" "$work/data/config-ui"
+touch "$work/data/proxy/data/nginx/proxy_host/99.conf" "$work/data/config-ui/proxy.json"
 env -u DATABASE_URL -u BACKUP_DATABASE_URL sh "$lib/restore.sh" --force >"$work/restore-setup.log" 2>&1 || { cat "$work/restore-setup.log"; die "restore with the values of the setup service failed"; }
 [ ! -e "$SERVICE_SECRETS_DIR/grafana/inputs" ] && [ ! -e "$SERVICE_SECRETS_DIR/backup/inputs" ] || die "a restore must make the services wait for the setup service"
 pass "a restore makes the services wait for the setup service"
+[ ! -e "$work/data/proxy/data/nginx/proxy_host/99.conf" ] && [ ! -e "$work/data/config-ui/proxy.json" ] || die "a restore must remove the addresses that are not in the snapshot"
+pass "a restore removes addresses that are not in the snapshot"
