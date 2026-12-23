@@ -18,7 +18,7 @@ Der allgemeine Teil des Updates steht unter [Weniger Umgebungsvariablen](install
 
 3. **Notieren Sie alle Geräte- und Flottenvariablen mit ihren Werten**, vor allem `AUTH_SESSION_SECRET`, `BACKUP_REPOSITORY` und `BACKUP_PASSWORD`.
 4. **Löschen Sie noch keine Variable.** Der erste Start braucht die alten Werte.
-5. **Optional: Setzen Sie `ATTRACCESS_BASE_DOMAIN`** auf die Adresse, die das Gerät schon hat, nur den Namen ohne `https://`. Das Gerät legt dann die noch fehlenden [Adressen](installation/balena-setup.md#adressen) an. Proxy-Hosts, die Sie selbst angelegt haben, bleiben, wie sie sind. Verwenden Sie den Namen nur für dieses eine Gerät, und ändern Sie die Adresse nicht, die bereits benutzt wird: Passkeys gehören dazu. Ohne diese Variable funktioniert das Gerät wie bisher, nur ohne diese Adressen.
+5. **Optional: Setzen Sie `ATTRACCESS_BASE_DOMAIN`** auf die Adresse, die das Gerät schon hat, nur den Namen ohne `https://`. Das Gerät legt dann die noch fehlenden [Adressen](installation/balena-setup.md#adressen) an. Proxy-Hosts, die Sie selbst angelegt haben, bleiben, wie sie sind. Verwenden Sie den Namen nur für dieses eine Gerät, und ändern Sie die Adresse nicht, die bereits benutzt wird: Passkeys gehören dazu. Hatte das Gerät bisher keine eigene Adresse, tragen Sie die neue nach dem Update auch unter **Einstellungen → Allgemein** ein: Unter einer Adresse, die Attraccess nicht kennt, wird die Anmeldung abgelehnt. Ohne diese Variable funktioniert das Gerät wie bisher, nur ohne diese Adressen.
 
 > [!WARNING]
 > **Mehrere Geräte in einer Flotte:** Eine Flottenvariable gilt für alle. Löschen Sie alte Flottenvariablen erst, wenn **jedes** Gerät der Flotte einmal mit der neuen Version gestartet ist. Bis dahin braucht ein noch nicht umgestelltes Gerät sie. Sie können die Geräte auf ein Release festlegen und nacheinander aktualisieren.
@@ -39,7 +39,7 @@ Der allgemeine Teil des Updates steht unter [Weniger Umgebungsvariablen](install
 4. **Lassen Sie sich die neuen Passwörter** mit [`attraccess-passwords`](installation/balena-setup.md#passwörter-anzeigen) anzeigen und bewahren Sie sie samt Hauptgeheimnis in einem Passwortmanager auf.
 5. Melden Sie sich bei Attraccess an und prüfen Sie **Einstellungen → Allgemein** und **Einstellungen → Sicherheit**. Die Werte der alten Variablen stehen jetzt dort.
 6. **Prüfen Sie Ihre MQTT-Geräte.** Geräte mit eigener Anmeldung in RabbitMQ behalten sie. Ein Gerät, das sich als `attraccess` anmeldet, braucht das neue RabbitMQ-Passwort.
-7. **Führen Sie ein neues Backup aus.** Es enthält jetzt das Hauptgeheimnis.
+7. **Führen Sie ein neues Backup aus.** Es enthält jetzt das Hauptgeheimnis. Das letzte Backup von vor dem Update bleibt mit dem Tag `before-update` im Repository, unabhängig von den Aufbewahrungsregeln.
 
 ### Variablen, die Sie löschen
 
@@ -61,10 +61,22 @@ Das Gerät verwendet jetzt die neue Hetzner Console statt der alten DNS Console.
 1. Setzen Sie die alten Variablen wieder, auch `AUTH_SESSION_SECRET`, und stellen Sie das Gerät auf das Release zurück, das es vorher hatte.
 2. Stoppen Sie alle Dienste außer `postgres` und `backup`.
 3. Die Datenbank hat noch ihr neues Passwort. Öffnen Sie ein Terminal des Dienstes `postgres`, starten Sie `psql -U attraccess attraccess`, geben Sie `\password` ein und dann das Passwort, das das alte Release verwendet: Ihr `POSTGRES_PASSWORD`, oder den Wert in der Datei `.env.docker-compose` jenes Releases, wenn Sie nie eines gesetzt haben.
-4. Stellen Sie das Backup von vor dem Update wieder her, in einem Terminal des Dienstes `backup`: `attraccess-backup restore --force <snapshot-id>`. Damit kommen auch die alten Anmeldungen der Werkzeuge zurück.
-5. Starten Sie alle Dienste neu.
+4. Entfernen Sie in einem Terminal des Dienstes `backup` die Adressen, die die neue Version angelegt hat. Der frühere Nginx Proxy Manager startet mit ihnen nicht, und Ihre eigenen kommen mit dem Backup zurück:
 
-Alles, was seit dem Backup passiert ist, geht verloren.
+   ```bash
+   rm -f /external-storage/proxy/data/nginx/proxy_host/*.conf /external-storage/config-ui/proxy.json
+   ```
+
+5. Stellen Sie im selben Terminal das Backup von vor dem Update wieder her. In der Liste hat es das Tag `before-update`, wenn die neue Version schon ein Backup gemacht hat. Damit kommen auch die alten Anmeldungen der Werkzeuge zurück:
+
+   ```bash
+   attraccess-backup snapshots
+   attraccess-backup restore --force <snapshot-id>
+   ```
+
+6. Starten Sie alle Dienste neu.
+
+Alles, was seit dem Backup passiert ist, geht verloren. Sie können das Gerät später erneut aktualisieren: Es erkennt, dass es zurückgestellt wurde, und ersetzt die Passwörter noch einmal. Wenn das Log das meldet, starten Sie alle Dienste ein weiteres Mal neu.
 
 ## Fehlerbehebung
 

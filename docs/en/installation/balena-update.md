@@ -18,7 +18,7 @@ The general part of the update is in [Fewer environment variables](installation/
 
 3. **Write down all device and fleet variables with their values**, above all `AUTH_SESSION_SECRET`, `BACKUP_REPOSITORY` and `BACKUP_PASSWORD`.
 4. **Do not delete any variable yet.** The first start needs the old values.
-5. **Optional: set `ATTRACCESS_BASE_DOMAIN`** to the address the device already has, only the name without `https://`. The device then creates the [addresses](installation/balena-setup.md#addresses) that are still missing. Proxy hosts you set up yourself stay as they are. Use the name for this one device only, and do not change the address people already use: passkeys belong to it. Without this variable the device works as before, only without these addresses.
+5. **Optional: set `ATTRACCESS_BASE_DOMAIN`** to the address the device already has, only the name without `https://`. The device then creates the [addresses](installation/balena-setup.md#addresses) that are still missing. Proxy hosts you set up yourself stay as they are. Use the name for this one device only, and do not change the address people already use: passkeys belong to it. If the device has had no address of its own so far, enter the new one after the update under **Settings → General** too: sign-in is refused at an address Attraccess does not know. Without this variable the device works as before, only without these addresses.
 
 > [!WARNING]
 > **Several devices in one fleet:** a fleet variable applies to all of them. Delete old fleet variables only after **every** device of the fleet has made the first start with the new version. Until then, a device that has not been converted still needs them. You can pin the devices to a release and update them one after another.
@@ -39,7 +39,7 @@ The general part of the update is in [Fewer environment variables](installation/
 4. **Show the new passwords** with [`attraccess-passwords`](installation/balena-setup.md#show-the-passwords) and store them, with the main secret, in a password manager.
 5. Sign in to Attraccess and check **Settings → General** and **Settings → Security**. The values of the old variables are there now.
 6. **Check your MQTT devices.** Devices with their own login in RabbitMQ keep it. A device that signs in as `attraccess` needs the new RabbitMQ password.
-7. **Run a new backup.** It now contains the main secret.
+7. **Run a new backup.** It now contains the main secret. The last backup from before the update stays in the repository with the tag `before-update`, whatever the retention says.
 
 ### Variables to delete
 
@@ -61,10 +61,22 @@ The device now uses the new Hetzner Console instead of the old DNS Console. If y
 1. Set the old variables again, including `AUTH_SESSION_SECRET`, and put the device back on the release it had before.
 2. Stop all services except `postgres` and `backup`.
 3. The database still has its new password. Open a terminal of the service `postgres`, start `psql -U attraccess attraccess`, enter `\password` and type the password the old release uses: your `POSTGRES_PASSWORD`, or the value in the file `.env.docker-compose` of that release if you never set one.
-4. Restore the backup you made before the update, in a terminal of the service `backup`: `attraccess-backup restore --force <snapshot id>`. It also brings back the old logins of the tools.
-5. Restart all services.
+4. In a terminal of the service `backup`, remove the addresses the new version created. The earlier Nginx Proxy Manager does not start with them, and your own come back with the backup:
 
-Everything that happened since the backup is lost.
+   ```bash
+   rm -f /external-storage/proxy/data/nginx/proxy_host/*.conf /external-storage/config-ui/proxy.json
+   ```
+
+5. Restore the backup you made before the update, in the same terminal. In the list it has the tag `before-update` if the new version has already made a backup. It also brings back the old logins of the tools:
+
+   ```bash
+   attraccess-backup snapshots
+   attraccess-backup restore --force <snapshot id>
+   ```
+
+6. Restart all services.
+
+Everything that happened since the backup is lost. You can update the device again later: the device notices that it went back and replaces the passwords once more. When its log says so, restart all services one more time.
 
 ## Troubleshooting
 
