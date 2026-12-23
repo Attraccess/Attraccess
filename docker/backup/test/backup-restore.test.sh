@@ -383,9 +383,11 @@ pass "the start waits for the setup service and uses its values"
 echo dump >"$work/state/before-update/attraccess.dump"
 env -u DATABASE_URL -u BACKUP_DATABASE_URL sh "$lib/backup.sh" >"$work/update.log" 2>&1 || { cat "$work/update.log"; die "backup with the values of the setup service failed"; }
 [ -f "$work/state/before-update/attraccess.dump" ] || die "the dump must stay while the database is not converted"
-psql -X -q -v ON_ERROR_STOP=1 -d "$(admin_url_for "$db_src")" -c 'CREATE TABLE setting (parent text, key text, value text)' \
-  -c "INSERT INTO setting VALUES ('system', 'main_secret_check', 'x')"
-env -u DATABASE_URL -u BACKUP_DATABASE_URL sh "$lib/backup.sh" >"$work/update.log" 2>&1 || { cat "$work/update.log"; die "backup of the converted database failed"; }
+# In a schema whose name needs quotes (DATABASE_SCHEMA).
+psql -X -q -v ON_ERROR_STOP=1 -d "$(admin_url_for "$db_src")" -c 'CREATE SCHEMA "Main"' \
+  -c 'CREATE TABLE "Main".setting (parent text, key text, value text)' \
+  -c "INSERT INTO \"Main\".setting VALUES ('system', 'main_secret_check', 'x')"
+DATABASE_SCHEMA=Main env -u DATABASE_URL -u BACKUP_DATABASE_URL sh "$lib/backup.sh" >"$work/update.log" 2>&1 || { cat "$work/update.log"; die "backup of the converted database failed"; }
 [ ! -e "$work/state/before-update" ] || die "the dump must be removed after a backup of the converted database"
 pass "the dump from before an update is removed by the first backup of the converted database"
 

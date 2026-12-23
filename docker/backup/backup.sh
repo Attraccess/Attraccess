@@ -23,7 +23,7 @@ connect_database
 wait_for_postgres
 # The setup service of the balena stack kept a dump from before an update (docker/setup/README.md). It is no longer needed
 # once a backup holds the converted database, so this is checked before the dump below.
-converted=$(PGOPTIONS="-c search_path=${DATABASE_SCHEMA:-public}" psql -X -A -t -d "$PG_URL" -c \
+converted=$(PGOPTIONS="-c search_path=\"${DATABASE_SCHEMA:-public}\"" psql -X -A -t -d "$PG_URL" -c \
   "SELECT count(*) FROM setting WHERE parent = 'system' AND key = 'main_secret_check'" 2>/dev/null) || converted=0
 log "dumping the database"
 remove_dump
