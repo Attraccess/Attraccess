@@ -65,10 +65,13 @@ function blankIsUnset<T extends z.ZodType>(schema: T) {
   return z.preprocess((value) => (typeof value === 'string' && value.trim() === '' ? undefined : value), schema);
 }
 
+/** PEM text, or the same as one long line of base64: no path looks like that. */
+const PASTED_CONTENT = /-----BEGIN|[\r\n]|^[\w+=][\w+/=]{99,}$/;
+
 /** Refuses a pasted key or certificate here: as a path, later messages would print it to the log. */
 const tlsFilePath = z
   .string()
-  .refine((value) => !/-----BEGIN|[\r\n]/.test(value), 'must be the path of a file, not the content of the file');
+  .refine((value) => !PASTED_CONTENT.test(value), 'must be the path of a file, not the content of the file');
 
 export const AppEnvSchema = z
   .object({

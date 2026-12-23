@@ -87,7 +87,7 @@ describe('SSL configuration', () => {
   });
 
   it('accepts both files, also with self-signed certificates switched off', () => {
-    const files = { SSL_KEY_FILE: 'key.pem', SSL_CERT_FILE: 'cert.pem' };
+    const files = { SSL_KEY_FILE: `/${'folder/'.repeat(20)}key`, SSL_CERT_FILE: 'cert.pem' };
     expect(parse({ ...files, SSL_GENERATE_SELF_SIGNED_CERTIFICATES: 'false' })).toMatchObject(files);
   });
 
@@ -106,9 +106,14 @@ describe('SSL configuration', () => {
     expect(messages(env)).toEqual([expect.stringContaining(message)]);
   });
 
-  it.each(['SSL_KEY_FILE', 'SSL_CERT_FILE'])('refuses pasted content in %s without repeating it', (name) => {
+  const pem = `-----BEGIN PRIVATE KEY-----\n${'pastedSecret'.repeat(10)}\n-----END PRIVATE KEY-----`;
+  it.each([
+    ['SSL_KEY_FILE', 'PEM', pem],
+    ['SSL_CERT_FILE', 'PEM', pem],
+    ['SSL_KEY_FILE', 'base64', Buffer.from(pem).toString('base64')],
+    ['SSL_KEY_FILE', 'the body', 'pastedSecret'.repeat(10)],
+  ])('refuses pasted content in %s (%s) without repeating it', (name, _form, content) => {
     const previous = process.env;
-    const content = '-----BEGIN PRIVATE KEY-----\npasted-secret\n-----END PRIVATE KEY-----';
     process.env = { ...previous, SSL_KEY_FILE: 'key.pem', SSL_CERT_FILE: 'cert.pem', [name]: content };
     const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
     try {
@@ -119,7 +124,8 @@ describe('SSL configuration', () => {
         error = reason as Error;
       }
       expect(error?.message).toBe(`${name}: must be the path of a file, not the content of the file`);
-      expect(inspect([error, consoleError.mock.calls])).not.toContain('pasted-secret');
+      const reported = inspect([error, consoleError.mock.calls]);
+      for (const line of content.split('\n')) expect(reported).not.toContain(line);
     } finally {
       process.env = previous;
       jest.restoreAllMocks();
