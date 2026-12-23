@@ -4,7 +4,6 @@ import {
   Logger,
   BadRequestException,
   Body,
-  Delete,
   Get,
   HttpStatus,
   Param,
@@ -218,30 +217,6 @@ export class SSOController {
     return toSsoProviderResponse(
       await this.providers.update(parseInt(id, 10), updateDto, request.user as AuthenticatedUser),
     );
-  }
-
-  @Delete('providers/:id')
-  @Auth('system.sso.manage')
-  @ApiOperation({ summary: 'Delete an SSO provider', operationId: 'deleteOneSSOProvider' })
-  @ApiParam({
-    name: 'id',
-    type: 'number',
-    description: 'The ID of the SSO provider',
-  })
-  @ApiResponse({
-    status: 200,
-    description: 'The SSO provider has been deleted',
-  })
-  @ApiResponse({
-    status: 403,
-    description: `Forbidden - Insufficient permissions, or ${LICENSE_REFUSAL_RESPONSE_DESCRIPTION}`,
-  })
-  @ApiResponse({
-    status: 404,
-    description: 'Provider not found',
-  })
-  async deleteOne(@Param('id') id: string, @Req() request: AuthenticatedRequest): Promise<void> {
-    await this.providers.delete(parseInt(id, 10), request.user as AuthenticatedUser);
   }
 
   @Get('discovery/authentik')

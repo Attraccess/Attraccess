@@ -7,6 +7,7 @@ import type {
   SsoSamlConfigurationChanges,
 } from '@attraccess/application-models';
 import type { AuditEvent } from '../../../../audit/recorder/audit-event';
+import type { TransactionContext } from '../../../../database/transaction-context';
 
 /** DI token for the {@link SsoProviderStore}. */
 export const SSO_PROVIDER_STORE = Symbol.for('attraccess.auth.sso-provider-store');
@@ -49,6 +50,14 @@ export interface SsoProviderStore {
     plan: (current: SsoProviderRecord) => SsoProviderChanges,
     audit: (updated: SsoProviderRecord) => AuditEvent | null,
   ): Promise<SsoProviderRecord | null>;
-  /** Deletes the provider and its configurations, with the audit event. */
-  remove(id: number, audit: (removed: SsoProviderRecord) => AuditEvent): Promise<void>;
+  /**
+   * Deletes the provider and its configurations, with the audit event. `release` runs first, in the same transaction
+   * and with the provider locked against role syncs; when it throws, nothing changes. Null when the provider does
+   * not exist.
+   */
+  remove<T>(
+    id: number,
+    release: (provider: SsoProviderRecord, context: TransactionContext) => Promise<T>,
+    audit: (removed: SsoProviderRecord, released: T) => AuditEvent,
+  ): Promise<T | null>;
 }

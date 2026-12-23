@@ -10,6 +10,9 @@ import { ssoAuditSnapshot } from './audit/provider-audit';
 
 const ACTOR = { id: 1, authenticationMethod: 'session' as const };
 
+const RELEASE = { handling: null, affectedUsers: 0, administratorKept: false };
+const releaseRoles = async () => RELEASE;
+
 describe('SsoService', () => {
   const fixture = registerSsoServiceFixture();
 
@@ -23,7 +26,7 @@ describe('SsoService', () => {
     const changes: Array<[string, () => Promise<unknown>]> = [
       ['create', () => fixture.service.createProvider({ name: 'New', type: SSOProviderType.OIDC }, ACTOR)],
       ['update', () => fixture.service.updateProvider(1, { name: 'Renamed' }, ACTOR)],
-      ['delete', () => fixture.service.deleteProvider(1, ACTOR)],
+      ['delete', () => fixture.service.deleteProvider(1, ACTOR, releaseRoles)],
     ];
 
     beforeEach(() => jest.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined));
@@ -320,7 +323,7 @@ describe('SsoService', () => {
 
   describe('deleteProvider', () => {
     it('should delete a provider and its configuration through the store', async () => {
-      await fixture.service.deleteProvider(1, ACTOR);
+      await fixture.service.deleteProvider(1, ACTOR, releaseRoles);
 
       expect(fixture.store.removed).toEqual([1]);
     });
@@ -328,7 +331,7 @@ describe('SsoService', () => {
     it('should throw NotFoundException if provider not found', async () => {
       fixture.store.findById.mockResolvedValueOnce(null);
 
-      await expect(fixture.service.deleteProvider(999, ACTOR)).rejects.toThrow(NotFoundException);
+      await expect(fixture.service.deleteProvider(999, ACTOR, releaseRoles)).rejects.toThrow(NotFoundException);
       expect(fixture.store.remove).not.toHaveBeenCalled();
     });
   });
@@ -616,7 +619,7 @@ describe('SsoService', () => {
     });
 
     it('records the deleted provider with the delete transaction', async () => {
-      await fixture.service.deleteProvider(1, ACTOR);
+      await fixture.service.deleteProvider(1, ACTOR, releaseRoles);
 
       expect(fixture.audit.record).toHaveBeenCalledTimes(1);
       expect(fixture.audit.record).toHaveBeenCalledWith(
@@ -626,7 +629,11 @@ describe('SsoService', () => {
           operationId: expect.any(String),
           actor: ACTOR,
           subject: { type: 'sso.provider', id: 1 },
-          details: { before: ssoAuditSnapshot(fixture.mockSSOProviderWithOIDCConfig), after: 'null' },
+          details: {
+            before: ssoAuditSnapshot(fixture.mockSSOProviderWithOIDCConfig),
+            after: 'null',
+            roles: JSON.stringify(RELEASE),
+          },
         },
         PROVIDER_TRANSACTION,
       );
@@ -635,7 +642,7 @@ describe('SsoService', () => {
     it('records nothing for a delete that fails before commit', async () => {
       fixture.store.remove.mockRejectedValueOnce(new Error('delete failed'));
 
-      await expect(fixture.service.deleteProvider(1, ACTOR)).rejects.toThrow('delete failed');
+      await expect(fixture.service.deleteProvider(1, ACTOR, releaseRoles)).rejects.toThrow('delete failed');
 
       expect(fixture.audit.record).not.toHaveBeenCalled();
     });

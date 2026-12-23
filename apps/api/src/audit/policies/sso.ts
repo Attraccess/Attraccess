@@ -316,6 +316,24 @@ export function provisioningChange(action: string, value: unknown): boolean {
   }
 }
 
+/** What happened to the role assignments of a deleted provider: the choice and counts, no names. */
+export function providerRoleRelease(value: unknown): boolean {
+  if (typeof value !== 'string' || Buffer.byteLength(value, 'utf8') > 200) return false;
+  try {
+    const release = dataFields(JSON.parse(value), ['handling', 'affectedUsers', 'administratorKept']);
+    return (
+      !!release &&
+      Reflect.ownKeys(release).length === 3 &&
+      (release.handling === null || release.handling === 'delete' || release.handling === 'convert') &&
+      Number.isSafeInteger(release.affectedUsers) &&
+      (release.affectedUsers as number) >= 0 &&
+      typeof release.administratorKept === 'boolean'
+    );
+  } catch {
+    return false;
+  }
+}
+
 export function validSsoDetails(
   event: Record<string, unknown>,
   subject: Record<string, unknown>,
@@ -332,7 +350,9 @@ export function validSsoDetails(
     return false;
   if (
     event.action === 'sso.provider.deleted' &&
-    (detailKeys !== 'after,before' ||
+    // `roles` is absent from events recorded before it existed
+    ((detailKeys !== 'after,before' && detailKeys !== 'after,before,roles') ||
+      (details.roles !== undefined && !providerRoleRelease(details.roles)) ||
       subject.type !== 'sso.provider' ||
       !providerSnapshot(details.before) ||
       details.after !== 'null')
@@ -379,7 +399,7 @@ export function projectSsoAuditEvent(input: unknown): SsoAuditInput | null {
   const providerLifecycle = (event.action as string).startsWith('sso.provider.');
   if (providerLifecycle ? event.actorId === null : event.actorId !== null) return null;
   const subject = dataFields(event.subject, ['type', 'id']);
-  const details = dataFields(event.details, ['before', 'after', 'provider', 'changes']);
+  const details = dataFields(event.details, ['before', 'after', 'provider', 'changes', 'roles']);
   if (!subject || !positive(subject.id) || (subject.type !== 'sso.provider' && subject.type !== 'user') || !details)
     return null;
   if (

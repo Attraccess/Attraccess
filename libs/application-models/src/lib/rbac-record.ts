@@ -65,3 +65,30 @@ export interface SsoRoleChanges {
   removed: string[];
   updated: string[];
 }
+
+/** What happens to the roles an SSO provider gave when the provider is deleted. */
+export enum SsoRoleHandling {
+  DELETE = 'delete',
+  CONVERT = 'convert',
+}
+
+/** An SSO-sourced role assignment of one provider, with the state of its user. */
+export interface SsoProviderAssignmentRecord {
+  id: number;
+  userId: number;
+  roleId: number;
+  roleKey: string;
+  userDeleted: boolean;
+  userDisabled: boolean;
+  createdAt: Date;
+}
+
+/** What deleting a provider did to its role assignments. */
+export interface SsoRoleRelease {
+  /** The choice the caller sent; null when the provider had no assignments to decide about. */
+  handling: SsoRoleHandling | null;
+  /** Users who are not deleted and held a role through the provider. */
+  affectedUsers: number;
+  /** True when an administrator's role became manual instead of being deleted. */
+  administratorKept: boolean;
+}
