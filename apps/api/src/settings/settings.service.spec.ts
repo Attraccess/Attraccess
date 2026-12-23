@@ -74,14 +74,14 @@ describe('SettingsService', () => {
   });
 
   it('updates only supplied application settings and permits explicit clearing of stored secrets', async () => {
-    await service.updateAppSettings({ url: 'https://workspace.test' });
+    await service.updateSystemSettings({ app: { url: 'https://workspace.test' } });
     expect(store.setPlainSetting).toHaveBeenCalledTimes(1);
     expect(store.setPlainSetting).toHaveBeenCalledWith(APP_PARENT, APP_KEYS.url, 'https://workspace.test');
     expect(store.setSecretSetting).not.toHaveBeenCalled();
     expect(store.withLockedSecrets).not.toHaveBeenCalled();
     const write = jest.fn();
     store.withLockedSecrets.mockImplementation(async (_lock, work) => work({ read: async () => 'stored', write }));
-    await service.updateAppSettings({ url: null, publicInternetUrl: null, licenseKey: null });
+    await service.updateSystemSettings({ app: { url: null, publicInternetUrl: null, licenseKey: null } });
     expect(store.setPlainSetting).toHaveBeenCalledWith(APP_PARENT, APP_KEYS.url, null);
     expect(store.setPlainSetting).toHaveBeenCalledWith(APP_PARENT, APP_KEYS.publicInternetUrl, null);
     expect(write).toHaveBeenCalledWith(APP_PARENT, APP_KEYS.licenseKey, null);
@@ -102,12 +102,41 @@ describe('SettingsService', () => {
     store.setPlainSetting.mockImplementation(async (_parent, key, value) => {
       if (key === APP_KEYS.url) url = value;
     });
-    await service.updateAppSettings({ url: 'https://old.example' });
-    await service.updateAppSettings({ publicInternetUrl: 'https://public.example' });
+    await service.updateSystemSettings({ app: { url: 'https://old.example' } });
+    await service.updateSystemSettings({ app: { publicInternetUrl: 'https://public.example' } });
     expect(events.emit).not.toHaveBeenCalledWith(APP_URL_CHANGED_EVENT);
-    await service.updateAppSettings({ url: 'https://new.example' });
+    await service.updateSystemSettings({ app: { url: 'https://new.example' } });
     expect(events.emit).toHaveBeenCalledWith(APP_URL_CHANGED_EVENT);
     expect(events.emit).toHaveBeenCalledTimes(1);
+  });
+
+  it('announces a new URL only after an opt-out of the same request is stored', async () => {
+    const order: string[] = [];
+    let url: string | null = null;
+    store.getPlainSetting.mockImplementation(async (_parent, key) => (key === APP_KEYS.url ? url : null));
+    store.setPlainSetting.mockImplementation(async (_parent, key, value) => {
+      if (key === APP_KEYS.url) url = value;
+    });
+    accounts.countAccounts.mockResolvedValue(1);
+    serverSettings.update.mockImplementation(async () => void order.push('server'));
+    events.emit.mockImplementation((event) => void order.push(event));
+    await service.updateSystemSettings({
+      app: { url: 'https://new.example' },
+      server: { licenseServerEnabled: false },
+    });
+    expect(order).toEqual(['server', APP_URL_CHANGED_EVENT]);
+  });
+
+  it('announces a stored URL although a later setting of the request fails', async () => {
+    let url: string | null = null;
+    store.getPlainSetting.mockImplementation(async (_parent, key) => (key === APP_KEYS.url ? url : null));
+    store.setPlainSetting.mockImplementation(async (_parent, key, value) => {
+      if (key !== APP_KEYS.url) throw new Error('no database');
+      url = value;
+    });
+    const app = { url: 'https://new.example', publicInternetUrl: 'https://public.example' };
+    await expect(service.updateSystemSettings({ app })).rejects.toThrow('no database');
+    expect(events.emit).toHaveBeenCalledWith(APP_URL_CHANGED_EVENT);
   });
 
   describe('license keys', () => {
@@ -184,7 +213,7 @@ describe('SettingsService', () => {
 
     it('replaces all keys with the one of a settings update', async () => {
       secrets.set(APP_KEYS.licenseKeys, JSON.stringify(['a', 'b']));
-      await service.updateAppSettings({ licenseKey: '  c  ' });
+      await service.updateSystemSettings({ app: { licenseKey: '  c  ' } });
       expect(await service.getLicenseKeys()).toEqual(['c']);
     });
 
@@ -235,7 +264,7 @@ describe('SettingsService', () => {
 
   it('defaults existing readers to German, persists the selected language, and falls back to English for corrupt values', async () => {
     expect(await service.getDefaultLanguage()).toBe('de');
-    await service.updateAppSettings({ defaultLanguage: 'en' });
+    await service.updateSystemSettings({ app: { defaultLanguage: 'en' } });
     expect(store.setPlainSetting).toHaveBeenCalledWith(APP_PARENT, APP_KEYS.defaultLanguage, 'en');
     store.getPlainSetting.mockResolvedValue('unexpected');
     expect(await service.getDefaultLanguage()).toBe('en');
@@ -275,7 +304,7 @@ describe('SettingsService', () => {
     expect(await service.getDefaultLanguage()).toBe('en');
     values.set('attractap_language', '');
     expect(await service.getDefaultLanguage()).toBe('en');
-    await service.updateAppSettings({ defaultLanguage: 'de' });
+    await service.updateSystemSettings({ app: { defaultLanguage: 'de' } });
     expect(await service.getDefaultLanguage()).toBe('de');
     expect((await service.getAppSettings()).defaultLanguage).toBe('de');
     expect(await service.resolveLanguage(undefined)).toBe('de');
@@ -319,11 +348,13 @@ describe('SettingsService', () => {
   });
 
   it('announces only successfully persisted language changes', async () => {
-    await service.updateAppSettings({ defaultLanguage: 'en' });
+    await service.updateSystemSettings({ app: { defaultLanguage: 'en' } });
     expect(events.emit).toHaveBeenCalledWith('settings.default-language', 'en');
     events.emit.mockClear();
     store.setPlainSetting.mockRejectedValueOnce(new Error('storage unavailable'));
-    await expect(service.updateAppSettings({ defaultLanguage: 'de' })).rejects.toThrow('storage unavailable');
+    await expect(service.updateSystemSettings({ app: { defaultLanguage: 'de' } })).rejects.toThrow(
+      'storage unavailable',
+    );
     expect(events.emit).not.toHaveBeenCalled();
   });
 
@@ -429,11 +460,14 @@ describe('SettingsService', () => {
       });
       expect(await service.getFirstTimeSetupStatus()).toMatchObject({ url: 'https://device.example' });
       accounts.countAccounts.mockResolvedValue(1);
+      serverSettings.refresh.mockClear();
       expect(await service.getFirstTimeSetupStatus()).toMatchObject({
         url: null,
         licenseServerEnabled: null,
         telemetryEnabled: null,
       });
+      // Every page load asks without a sign-in: no extra work once the setup is done.
+      expect(serverSettings.refresh).not.toHaveBeenCalled();
     });
   });
 

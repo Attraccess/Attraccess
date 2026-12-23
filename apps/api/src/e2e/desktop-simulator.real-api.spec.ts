@@ -57,7 +57,8 @@ describe('desktop simulator against an isolated real API', () => {
     db = app.get(DataSource);
     const database = (db.options as { url?: string }).url;
     if (!database || database !== process.env.DATABASE_URL) throw new Error('API database is not the isolated one');
-    await app.get(SettingsService).updateAppSettings({ licenseKey: nonProfitLicense, defaultLanguage: 'de' });
+    await app.get(SettingsService).updateLicenseKeys(() => [nonProfitLicense]);
+    await app.get(SettingsService).updateSystemSettings({ app: { defaultLanguage: 'de' } });
     await app.listen(0, '127.0.0.1');
     const address = app.getHttpServer().address();
     if (!address || typeof address === 'string') throw new Error('API did not bind TCP');

@@ -1,11 +1,17 @@
 import 'reflect-metadata';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { UpdateServerSettingsDto } from './update-server-settings.dto';
+import { FirstTimeSetupSettingsDto } from './first-time-setup-settings.dto';
+import { UpdateSystemSettingsDto } from './update-system-settings.dto';
 
-const problems = async (body: object) =>
-  (await validate(plainToInstance(UpdateServerSettingsDto, body), { whitelist: true, forbidNonWhitelisted: true })).map(
-    ({ property }) => property,
+/** As the global pipe reads a body (main.bootstrap.ts). */
+const read = <T extends object>(dto: new () => T, body: object): T =>
+  plainToInstance(dto, body, { enableImplicitConversion: true });
+
+/** Checked inside the body of the endpoint, so a missing nested validation shows. */
+const problems = async (server: object) =>
+  (await validate(read(UpdateSystemSettingsDto, { server }), { whitelist: true, forbidNonWhitelisted: true })).flatMap(
+    ({ children }) => (children ?? []).map(({ property }) => property),
   );
 
 describe('UpdateServerSettingsDto', () => {
@@ -41,9 +47,29 @@ describe('UpdateServerSettingsDto', () => {
     { mcpOauthClients: '{' },
     { mcpOauthClients: '[{"client_id":"a","redirect_uris":["javascript:alert(1)"]}]' },
     { licenseServerEnabled: 'no' },
+    { licenseServerEnabled: 'false' },
+    { telemetryEnabled: 'false' },
     { telemetryEnabled: null },
     { somethingElse: true },
   ])('refuses %j', async (body) => {
     expect(await problems(body)).toEqual([Object.keys(body)[0]]);
+  });
+
+  it('takes only the two choices of the wizard without a sign-in', async () => {
+    const body = read(FirstTimeSetupSettingsDto, {
+      app: { url: 'https://space.example' },
+      server: {
+        licenseServerEnabled: false,
+        telemetryEnabled: false,
+        trustedOrigins: ['https://evil.example'],
+        trustProxy: 'true',
+        frontendUrl: 'https://evil.example',
+        mcpOauthClients: '[]',
+      },
+    });
+    expect(await validate(body, { whitelist: true })).toEqual([]);
+    expect(body.app?.url).toBe('https://space.example');
+    expect({ ...body.server }).toEqual({ licenseServerEnabled: false, telemetryEnabled: false });
+    expect(await validate(read(FirstTimeSetupSettingsDto, { server: { telemetryEnabled: 'false' } }))).toHaveLength(1);
   });
 });

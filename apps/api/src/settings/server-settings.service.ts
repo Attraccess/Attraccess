@@ -29,6 +29,8 @@ const normalizedOrigins = (origins: string[] | undefined): string[] | undefined 
 export class ServerSettingsService implements OnModuleInit, OnApplicationShutdown {
   private readonly logger = new Logger(ServerSettingsService.name);
   private timer: NodeJS.Timeout | null = null;
+  private started = 0;
+  private applied = 0;
 
   constructor(
     private readonly store: SettingsStoreService,
@@ -53,6 +55,7 @@ export class ServerSettingsService implements OnModuleInit, OnApplicationShutdow
 
   /** Reads the settings as stored now, past every cache. */
   async refresh(): Promise<Readonly<ServerSettings>> {
+    const read = ++this.started;
     const stored = {} as StoredServerSettings;
     await Promise.all(
       NAMES.map(async (name) => {
@@ -60,6 +63,9 @@ export class ServerSettingsService implements OnModuleInit, OnApplicationShutdow
         stored[name] = await this.store.getPlainSetting(SERVER_PARENT, SERVER_KEYS[name]);
       }),
     );
+    // Reads can overtake each other: an older one must not bring back what was replaced since.
+    if (read < this.applied) return serverSettings();
+    this.applied = read;
     const next = parseServerSettings(stored);
     const changed = JSON.stringify(next) !== JSON.stringify(serverSettings());
     useServerSettings(next);

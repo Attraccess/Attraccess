@@ -1,5 +1,4 @@
 import { SystemLanguageDto } from './dto/system-language.dto';
-
 import { BadRequestException, Inject, Injectable, Optional } from '@nestjs/common';
 
 import SMTPTransport from 'nodemailer/lib/smtp-transport';
@@ -63,9 +62,7 @@ import { AppSettingsDto } from './dto/app-settings.dto';
 import { FirstTimeSetupStatusDto, FirstTimeSetupStepsDto } from './dto/first-time-setup-status.dto';
 
 import { SystemSettingsDto } from './dto/system-settings.dto';
-
 import { UpdateAppSettingsDto } from './dto/update-app-settings.dto';
-
 import { UpdateSystemSettingsDto } from './dto/update-system-settings.dto';
 
 import { randomBytes } from 'crypto';
@@ -226,13 +223,14 @@ export class SettingsService {
   }
 
   async getFirstTimeSetupStatus(): Promise<FirstTimeSetupStatusDto> {
-    const [app, smtp, server, userCount, verifiedAdminCount] = await Promise.all([
+    const [app, smtp, userCount, verifiedAdminCount] = await Promise.all([
       this.getAppSettings(),
       this.smtpSettingsService.getSettings(),
-      this.serverSettingsService.refresh(),
       this.accounts.countAccounts(),
       this.accounts.countVerifiedAccounts(),
     ]);
+    // Every page load asks for this status, so the settings are read past the cache only while the wizard needs them.
+    const server = userCount === 0 ? await this.serverSettingsService.refresh() : null;
 
     const adminEmailVerified = userCount > 0 && verifiedAdminCount > 0;
 
@@ -251,8 +249,8 @@ export class SettingsService {
       available: userCount === 0 || (userCount === 1 && !adminEmailVerified),
       stepsCompleted,
       url: userCount === 0 ? (app.url ?? null) : null,
-      licenseServerEnabled: userCount === 0 ? server.licenseServerEnabled : null,
-      telemetryEnabled: userCount === 0 ? server.telemetryEnabled : null,
+      licenseServerEnabled: server?.licenseServerEnabled ?? null,
+      telemetryEnabled: server?.telemetryEnabled ?? null,
     };
   }
 
@@ -275,9 +273,10 @@ export class SettingsService {
     const licenseKey = update.app?.licenseKey?.trim();
     if (licenseKey) await this.licenseKeyCheck?.(licenseKey, update.app?.url ?? null);
     let licenseKeyStored = false;
+    const changed = { url: false };
     try {
       if (update.app) {
-        await this.updateAppSettings(update.app);
+        await this.storeAppSettings(update.app, changed);
         licenseKeyStored = Object.prototype.hasOwnProperty.call(update.app, 'licenseKey');
       }
       if (update.smtp) {
@@ -287,7 +286,9 @@ export class SettingsService {
         await this.serverSettingsService.update(update.server);
       }
     } finally {
-      // Only after every setting of this request is stored (or failed): the event may restart the server.
+      // Only after every setting of this request is stored (or failed): the first event makes the license server issue
+      // managed keys for the new URL, but this request may have turned it off; the second may restart this server.
+      if (changed.url) this.eventEmitter?.emit(APP_URL_CHANGED_EVENT);
       if (licenseKeyStored) this.eventEmitter?.emit(LICENSE_KEY_CHANGED_EVENT);
     }
     return this.getSystemSettings();
@@ -312,12 +313,12 @@ export class SettingsService {
     };
   }
 
-  async updateAppSettings(update: UpdateAppSettingsDto): Promise<void> {
+  /** Notes a new application URL in `changed`, also when a later setting fails; the caller announces it. */
+  private async storeAppSettings(update: UpdateAppSettingsDto, changed: { url: boolean }): Promise<void> {
     if (Object.prototype.hasOwnProperty.call(update, 'url')) {
       const before = await this.getUrl();
       await this.settingsStore.setPlainSetting(APP_PARENT, APP_KEYS.url, update.url ?? null);
-      // The license server re-issues managed keys for the new device id at the next sync: it should come now.
-      if ((await this.getUrl()) !== before) this.eventEmitter?.emit(APP_URL_CHANGED_EVENT);
+      changed.url = (await this.getUrl()) !== before;
     }
     if (Object.prototype.hasOwnProperty.call(update, 'publicInternetUrl')) {
       await this.settingsStore.setPlainSetting(
