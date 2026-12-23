@@ -30,6 +30,9 @@ export type SupportedCombination = z.infer<typeof supportedCombinationSchema>;
  * suffix: npm `latest` drops `-alpha.0` and nightlies append `-nightly.<run>.<attempt>`, while the sidecar is built
  * from the repository version. An incompatible plugin or sidecar change therefore needs a new patch (or higher)
  * number, never only a new prerelease suffix.
+ *
+ * `matterJs` is compared exactly. After an update of matter.js, plugin and sidecar builds from before and after it do
+ * not work together, although their release numbers may be the same.
  */
 export const COMPATIBILITY_TABLE: readonly SupportedCombination[] = [
   {
