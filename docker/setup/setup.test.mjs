@@ -44,25 +44,32 @@ async function startTools(t, device) {
   const passwordOf = (service, name) =>
     new RegExp(`${name}='([^']*)'`).exec(readFileSync(device.service(service, 'env'), 'utf8'))?.[1];
   const basic = (request) => Buffer.from(request.headers.authorization.slice('Basic '.length), 'base64').toString();
-  const routes = new Map([
-    ['/api/user', (request) => basic(request) === `admin:${passwordOf('grafana', 'GF_SECURITY_ADMIN_PASSWORD')}`],
-    ['/api/whoami', (request) => basic(request) === `attraccess:${passwordOf('rabbitmq', 'RABBITMQ_DEFAULT_PASS')}`],
-    ['/api/', () => true],
-    ['/api/users', (_, body) => created.push(body.auth.secret) > 0],
-    [
-      '/api/tokens',
-      (_, body) => created.includes(body.secret) || device.proxySecret() === `$2b$${sha256(body.secret)}`,
-    ],
-  ]);
+  /** The status a tool answers with. */
+  const answer = (request, body) => {
+    const statusOf = (accepted) => (accepted ? 200 : 401);
+    switch (request.url) {
+      case '/api/':
+        return 200;
+      case '/api/users':
+        created.push(body.auth.secret);
+        return 200;
+      case '/api/tokens':
+        return statusOf(created.includes(body.secret) || device.proxySecret() === `$2b$${sha256(body.secret)}`);
+      case '/api/user':
+        return statusOf(basic(request) === `admin:${passwordOf('grafana', 'GF_SECURITY_ADMIN_PASSWORD')}`);
+      case '/api/whoami':
+        return statusOf(basic(request) === `attraccess:${passwordOf('rabbitmq', 'RABBITMQ_DEFAULT_PASS')}`);
+      default:
+        return 404;
+    }
+  };
   const server = createServer((request, response) => {
     let body = '';
     request.on('data', (chunk) => (body += chunk));
     request.on('end', () => {
-      const route = routes.get(request.url);
-      if (!route) return response.writeHead(404).end();
-      const accepted = route(request, body && JSON.parse(body));
+      const status = answer(request, body && JSON.parse(body));
       const setup = created.length > 0 || device.proxySecret() !== undefined;
-      response.writeHead(accepted ? 200 : 401).end(JSON.stringify({ setup }));
+      response.writeHead(status).end(JSON.stringify({ setup }));
     });
   });
   await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
