@@ -6,8 +6,8 @@ import { MigrationInterface, QueryRunner } from 'typeorm';
  *
  * Instances upgraded from SQLite already have their accounts here: the import runs earlier, as 1760000000001.
  */
-export class InstallationState1798200000000 implements MigrationInterface {
-  name = 'InstallationState1798200000000';
+export class InstallationState1798400000000 implements MigrationInterface {
+  name = 'InstallationState1798400000000';
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(

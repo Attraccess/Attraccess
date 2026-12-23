@@ -81,7 +81,7 @@ describe('Fresh PostgreSQL install (e2e)', () => {
       'DeviceWithoutTypeAndModel1797900000001',
       'FlowEditLease1798000000000',
       'ListSortCollation1798300000000',
-      'InstallationState1798200000000',
+      'InstallationState1798400000000',
       'OrphanedSsoRoleAssignments1798500000000',
     ]);
     expect(postgresBackend.migrationTrack.tableName).toBe('migrations');
