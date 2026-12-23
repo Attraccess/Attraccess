@@ -778,6 +778,12 @@ describe('booking at a reader', () => {
       expect(h.notifier.onChanged).toHaveBeenCalledTimes(1);
     });
 
+    it('lets a finger slide a booking that has not started along the bar', async () => {
+      const { id } = await book(ALICE, '2026-06-02T14:00', '2026-06-02T15:00');
+      const r = await (await reader().tapPage('booking', id)).tap('change');
+      expect(timelineOf(r)).toMatchObject({ drag: 'move' });
+    });
+
     it('keeps the old time when the new one was taken', async () => {
       const { id } = await book(ALICE, '2026-06-02T14:00', '2026-06-02T15:00');
       const r = await (await reader().tapPage('booking', id)).tap('change');

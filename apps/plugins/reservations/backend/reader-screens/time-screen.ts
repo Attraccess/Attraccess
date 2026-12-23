@@ -1,4 +1,9 @@
-import type { ReaderUiButtonNode, ReaderUiNode, ReaderUiScreen } from '@attraccess/plugins-backend-sdk';
+import type {
+  ReaderUiButtonNode,
+  ReaderUiNode,
+  ReaderUiScreen,
+  ReaderUiTimelineDrag,
+} from '@attraccess/plugins-backend-sdk';
 import type { DayPlan } from '../booking-options/day-plan';
 import { formatTime } from '../notifications/format';
 import { isShortening } from '../reservations/rules';
@@ -90,7 +95,7 @@ export function timeScreen(
 }
 
 /** A running booking slides its end; any other one slides as a whole, as long as the day has a free start. */
-function dragOf(plan: DayPlan, old: ChangedBooking | undefined): 'move' | 'end' | undefined {
+function dragOf(plan: DayPlan, old: ChangedBooking | undefined): ReaderUiTimelineDrag | undefined {
   if (old?.running) return 'end';
   return plan.starts.length > 0 ? 'move' : undefined;
 }
