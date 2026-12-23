@@ -8,18 +8,27 @@ import { type ReactNode, useEffect, useState } from 'react';
  */
 export function DataTableVisibleArea({ children }: Readonly<{ children: ReactNode }>) {
   const [element, setElement] = useState<HTMLDivElement | null>(null);
-  const [visibleWidth, setVisibleWidth] = useState<number>();
 
   useEffect(() => {
     const scroller = element?.closest('[data-slot="table-scroll-container"]');
-    if (!scroller || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(() => setVisibleWidth(scroller.clientWidth || undefined));
+    if (!element || !scroller || typeof ResizeObserver === 'undefined') return;
+    // Uncapped while measuring: a table sized by its content is only as wide as this message and would never grow back.
+    const fit = () => {
+      element.style.maxWidth = '';
+      if (scroller.clientWidth) element.style.maxWidth = `${scroller.clientWidth}px`;
+    };
+    const observer = new ResizeObserver(fit);
     observer.observe(scroller);
-    return () => observer.disconnect();
+    // Such a table does not resize with the window while its message is capped, so the observer alone misses it.
+    window.addEventListener('resize', fit);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', fit);
+    };
   }, [element]);
 
   return (
-    <div ref={setElement} className="sticky left-0" style={{ maxWidth: visibleWidth }}>
+    <div ref={setElement} className="sticky left-0">
       {children}
     </div>
   );

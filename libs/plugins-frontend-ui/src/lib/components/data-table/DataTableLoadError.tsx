@@ -20,7 +20,7 @@ export function DataTableLoadError({ error, 'data-cy': dataCy }: Readonly<DataTa
       <div role="alert" className="flex flex-col items-center gap-2">
         <CircleAlertIcon size={36} className="text-danger" />
         <div>
-          <p className="text-sm font-medium">{error.title ?? t('loadError.title')}</p>
+          <p className="text-sm font-medium text-balance">{error.title ?? t('loadError.title')}</p>
           {error.description && <p className="text-sm text-default-500">{error.description}</p>}
         </div>
       </div>

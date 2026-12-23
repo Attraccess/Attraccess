@@ -349,12 +349,20 @@ describe('DataTable', () => {
           disconnect = vi.fn();
         },
       );
-      const clientWidth = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(303);
+      // A table sized by its content: while the message is capped, the scroll area is no wider than the cap.
+      let available = 303;
+      const message = () => document.querySelector<HTMLElement>('[data-cy="machines-load-error"]')?.parentElement;
+      const clientWidth = vi
+        .spyOn(HTMLElement.prototype, 'clientWidth', 'get')
+        .mockImplementation(() => parseInt(message()?.style.maxWidth ?? '', 10) || available);
       renderTable('/', { rows: undefined, error, 'data-cy': 'machines' });
 
-      const message = document.querySelector('[data-cy="machines-load-error"]')?.parentElement;
-      expect(message).toHaveClass('sticky', 'left-0');
-      expect(message).toHaveStyle({ maxWidth: '303px' });
+      expect(message()).toHaveClass('sticky', 'left-0');
+      expect(message()).toHaveStyle({ maxWidth: '303px' });
+
+      available = 600;
+      act(() => void window.dispatchEvent(new Event('resize')));
+      expect(message()).toHaveStyle({ maxWidth: '600px' });
       clientWidth.mockRestore();
       vi.unstubAllGlobals();
     });
