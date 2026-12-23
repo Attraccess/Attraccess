@@ -12,8 +12,23 @@ import appConfig, {
 describe('license server configuration', () => {
   const parse = (env: Record<string, string> = {}) => AppEnvSchema.parse({ ...env });
 
-  it('uses the public license server by default', () => {
-    expect(parse().LICENSE_SERVER_URL).toBe('https://license.attraccess.com');
+  it('is on by default, with the public license server', () => {
+    expect(parse()).toMatchObject({
+      LICENSE_SERVER_ENABLED: true,
+      TELEMETRY_ENABLED: true,
+      LICENSE_SERVER_URL: 'https://license.attraccess.com',
+    });
+  });
+
+  it.each([
+    ['false', false],
+    ['0', false],
+    ['true', true],
+  ])('reads %s as %s (a string "false" is not truthy)', (value, expected) => {
+    expect(parse({ LICENSE_SERVER_ENABLED: value, TELEMETRY_ENABLED: value })).toMatchObject({
+      LICENSE_SERVER_ENABLED: expected,
+      TELEMETRY_ENABLED: expected,
+    });
   });
 
   it('rejects a server url that is not a url', () => {
@@ -32,8 +47,14 @@ describe('license server configuration', () => {
     expect(parse({ LICENSE_SERVER_URL: 'https://ls.example/' }).LICENSE_SERVER_URL).toBe('https://ls.example');
   });
 
-  it.each(['', '   '])('treats the blank value %j as unset, so the default applies', (blank) => {
-    expect(parse({ LICENSE_SERVER_URL: blank }).LICENSE_SERVER_URL).toBe('https://license.attraccess.com');
+  it.each(['', '   '])('treats the blank value %j as unset, so the defaults apply', (blank) => {
+    expect(parse({ LICENSE_SERVER_ENABLED: blank, TELEMETRY_ENABLED: blank, LICENSE_SERVER_URL: blank })).toMatchObject(
+      {
+        LICENSE_SERVER_ENABLED: true,
+        TELEMETRY_ENABLED: true,
+        LICENSE_SERVER_URL: 'https://license.attraccess.com',
+      },
+    );
   });
 
   it('has no setting for the verification key', () => {

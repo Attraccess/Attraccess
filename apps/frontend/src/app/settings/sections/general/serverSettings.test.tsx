@@ -30,7 +30,6 @@ vi.mock('@attraccess/react-query-client', () => ({
   UseGetSystemLanguageKeyFn: () => ['language'],
   UseListLicenseKeysKeyFn: () => ['license-keys'],
   UseGetLicenseInformationKeyFn: () => ['license-information'],
-  UseGetLicenseServerStatusKeyFn: () => ['license-server-status'],
   UseGetResourceVisibilitySettingsKeyFn: () => ['visibility'],
 }));
 vi.mock('@tanstack/react-query', () => ({
@@ -44,8 +43,6 @@ const MB = 1024 * 1024;
 const frontendUrl = () => screen.getByLabelText('Separate frontend address');
 const uploadSize = () => screen.getByRole('textbox', { name: 'Maximum upload size (MB)' });
 const cacheDays = () => screen.getByRole('textbox', { name: 'Image cache (days)' });
-const licenseServer = () => screen.getByRole('switch', { name: 'Connect to the license server' });
-const telemetry = () => screen.getByRole('switch', { name: 'Send telemetry' });
 const save = () => userEvent.click(screen.getByRole('button', { name: 'Save' }));
 const retype = async (field: HTMLElement, text: string) => {
   await userEvent.clear(field);
@@ -66,8 +63,6 @@ describe('GeneralSection: server settings', () => {
       maxFileSizeBytes: 10 * MB,
       imageCacheMaxAgeDays: 7,
       mcpOauthClients: '',
-      licenseServerEnabled: true,
-      telemetryEnabled: true,
     };
   });
 
@@ -85,7 +80,6 @@ describe('GeneralSection: server settings', () => {
     });
     expect(state.toast.success).toHaveBeenCalled();
     expect(state.setQueryData).toHaveBeenCalledWith(['settings'], expect.anything());
-    expect(state.invalidate).toHaveBeenCalledWith({ queryKey: ['license-server-status'] });
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
   });
 
@@ -119,31 +113,6 @@ describe('GeneralSection: server settings', () => {
     expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
   });
 
-  it('switches telemetry off on its own, and says what is sent', async () => {
-    render(<GeneralSection />);
-    expect(screen.getByText(/daily report of counts/)).toBeInTheDocument();
-    await userEvent.click(telemetry());
-    await save();
-    expect(state.save).toHaveBeenCalledWith({ body: { server: { telemetryEnabled: false } } });
-  });
-
-  it('shows telemetry as off and locked without the license server connection', async () => {
-    render(<GeneralSection />);
-    await userEvent.click(licenseServer());
-    expect(telemetry()).not.toBeChecked();
-    expect(telemetry()).toBeDisabled();
-    await save();
-    expect(state.save).toHaveBeenCalledWith({ body: { server: { licenseServerEnabled: false } } });
-  });
-
-  it('shows undecided choices as off', () => {
-    Object.assign(state.server, { licenseServerEnabled: null, telemetryEnabled: null });
-    render(<GeneralSection />);
-    expect(licenseServer()).not.toBeChecked();
-    expect(telemetry()).not.toBeChecked();
-    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
-  });
-
   it('keeps the edit and shows the error of the server when the save fails', async () => {
     const error = new Error('refused');
     state.save.mockRejectedValue(error);
@@ -160,7 +129,7 @@ describe('GeneralSection: server settings', () => {
   it('locks the fields while saving', () => {
     state.isSaving = true;
     render(<GeneralSection />);
-    for (const field of [frontendUrl(), uploadSize(), cacheDays(), licenseServer(), telemetry()]) {
+    for (const field of [frontendUrl(), uploadSize(), cacheDays()]) {
       expect(field).toBeDisabled();
     }
   });
@@ -168,8 +137,8 @@ describe('GeneralSection: server settings', () => {
   it('saves another change while a value from an earlier version is outside the limits', async () => {
     state.server.maxFileSizeBytes = 200 * MB;
     render(<GeneralSection />);
-    await userEvent.click(telemetry());
+    await retype(cacheDays(), '30');
     await save();
-    expect(state.save).toHaveBeenCalledWith({ body: { server: { telemetryEnabled: false } } });
+    expect(state.save).toHaveBeenCalledWith({ body: { server: { imageCacheMaxAgeDays: 30 } } });
   });
 });

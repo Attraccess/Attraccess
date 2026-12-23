@@ -10,8 +10,6 @@ const saved: ServerSettingsDto = {
   maxFileSizeBytes: 5_000_000,
   imageCacheMaxAgeDays: 7,
   mcpOauthClients: '',
-  licenseServerEnabled: null,
-  telemetryEnabled: null,
 };
 
 describe('serverSettings', () => {

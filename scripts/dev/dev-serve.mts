@@ -18,9 +18,8 @@ import {
   discoverPlugins,
   ensureMatterToken,
   type Features,
-  LICENSE_SERVER_URL_ENV,
-  licenseServerUnset,
-  NO_LICENSE_SERVER_URL,
+  LICENSE_SERVER_ENABLED_ENV,
+  licenseServerOffByDefault,
   loadChoices,
   MATTER_TOKEN_ENV,
   pluginsToInstall,
@@ -285,10 +284,10 @@ export async function main() {
   const projects = only === 'both' ? ['api', 'frontend'] : [only];
   if (only === 'api' || only === 'both') {
     ensureDevDatabase(childEnv);
-    // Older worktree .env files name no license server: without this the dev API could register at the production
-    // one. Set LICENSE_SERVER_URL in the environment or .env to connect on purpose.
-    if (licenseServerUnset(join(process.cwd(), '.env'), childEnv))
-      childEnv[LICENSE_SERVER_URL_ENV] = NO_LICENSE_SERVER_URL;
+    // Older worktree .env files lack `LICENSE_SERVER_ENABLED=false`: without this the dev API would register at the
+    // production license server. Set it in the environment or .env to connect on purpose.
+    if (licenseServerOffByDefault(join(process.cwd(), '.env'), childEnv))
+      childEnv[LICENSE_SERVER_ENABLED_ENV] = 'false';
     // Before plugins are prepared and the API starts: license-gated plugins then load on the first boot.
     if (options.license) {
       await applyDevelopmentLicense(options.license, {

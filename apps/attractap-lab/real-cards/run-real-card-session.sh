@@ -67,8 +67,8 @@ STORAGE="$RUN_DIR/storage"; mkdir -p "$STORAGE"
 DATABASE_URL="$(node "$HERE/../hil/throwaway-db.mjs" create)" || { echo "Cannot create the throwaway database: set HIL_DATABASE_ADMIN_URL" >&2; exit 1; }
 export DATABASE_URL
 export WIRETAP_FILE="$RUN_DIR/wiretap.jsonl" WIRETAP_DROP="$RUN_DIR/drop.arm"
-# A lab run never contacts the license server, even with a .env that names none.
-(cd "$ROOT" && LICENSE_SERVER_URL="${LICENSE_SERVER_URL:-http://127.0.0.1:9}" STORAGE_ROOT="$STORAGE" PORT="$API_PORT" LOG_LEVELS=error,warn,log,debug LOG_DESTINATIONS=console \
+# A lab run never contacts the license server, even with a .env older than its LICENSE_SERVER_ENABLED=false line.
+(cd "$ROOT" && LICENSE_SERVER_ENABLED="${LICENSE_SERVER_ENABLED:-false}" STORAGE_ROOT="$STORAGE" PORT="$API_PORT" LOG_LEVELS=error,warn,log,debug LOG_DESTINATIONS=console \
   nohup node -r "$HERE/wiretap.cjs" --env-file="$ROOT/.env" dist/apps/api/main.js >"$RUN_DIR/api.log" 2>&1 &
   echo $! >"$RUN_DIR/api.pid")
 python3 "$HERE/wireproxy.py" --target-port "$API_PORT" --capture "$RUN_DIR/wire.jsonl" --ready "$RUN_DIR/proxy.json" >"$RUN_DIR/proxy.log" 2>&1 &

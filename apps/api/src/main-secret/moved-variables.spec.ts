@@ -29,7 +29,7 @@ describe('variables that moved to Settings', () => {
     expect(ignored.join()).not.toMatch(/my-proxy|hidden|nonsense/);
   });
 
-  it.each(['ATTRACCESS_URL', 'SESSION_COOKIE_MAX_AGE', 'MAX_FILE_SIZE_BYTES', 'TELEMETRY_ENABLED'] as const)(
+  it.each(['ATTRACCESS_URL', 'SESSION_COOKIE_MAX_AGE', 'MAX_FILE_SIZE_BYTES', 'CACHE_MAX_AGE_DAYS'] as const)(
     'stops for an invalid %s, as earlier versions did',
     (name) => {
       expect(() => readMovedSettings({ [name]: 'wrong value' }, () => undefined)).toThrow(name);

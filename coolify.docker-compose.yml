@@ -27,6 +27,9 @@ services:
       - VALKEY_URL=redis://valkey:6379
       - TZ=${TZ:-UTC}
       - LOG_LEVELS=${LOG_LEVELS:-error,warn,log}
+      # License server and telemetry (on by default; set to false to opt out, see the license server docs).
+      - LICENSE_SERVER_ENABLED=${LICENSE_SERVER_ENABLED:-true}
+      - TELEMETRY_ENABLED=${TELEMETRY_ENABLED:-true}
       # Matter sidecar connection, used by the Matter plugin once it is installed (docs/en/plugins/matter/operator.md).
       # The sidecar runs on the host network; the URL reaches it through the host gateway. Its certificate is derived
       # from the shared token, so nothing else needs to be entered. Coolify generates the token.

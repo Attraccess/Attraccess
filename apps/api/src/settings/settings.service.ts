@@ -229,8 +229,6 @@ export class SettingsService {
       this.accounts.countAccounts(),
       this.accounts.countVerifiedAccounts(),
     ]);
-    // Every page load asks for this status, so the settings are read past the cache only while the wizard needs them.
-    const server = userCount === 0 ? await this.serverSettingsService.refresh() : null;
 
     const adminEmailVerified = userCount > 0 && verifiedAdminCount > 0;
 
@@ -249,8 +247,6 @@ export class SettingsService {
       available: userCount === 0 || (userCount === 1 && !adminEmailVerified),
       stepsCompleted,
       url: userCount === 0 ? (app.url ?? null) : null,
-      licenseServerEnabled: server?.licenseServerEnabled ?? null,
-      telemetryEnabled: server?.telemetryEnabled ?? null,
     };
   }
 
@@ -273,10 +269,9 @@ export class SettingsService {
     const licenseKey = update.app?.licenseKey?.trim();
     if (licenseKey) await this.licenseKeyCheck?.(licenseKey, update.app?.url ?? null);
     let licenseKeyStored = false;
-    const changed = { url: false };
     try {
       if (update.app) {
-        await this.storeAppSettings(update.app, changed);
+        await this.updateAppSettings(update.app);
         licenseKeyStored = Object.prototype.hasOwnProperty.call(update.app, 'licenseKey');
       }
       if (update.smtp) {
@@ -286,9 +281,7 @@ export class SettingsService {
         await this.serverSettingsService.update(update.server);
       }
     } finally {
-      // Only after every setting of this request is stored (or failed): the first event makes the license server issue
-      // managed keys for the new URL, but this request may have turned it off; the second may restart this server.
-      if (changed.url) this.eventEmitter?.emit(APP_URL_CHANGED_EVENT);
+      // Only after every setting of this request is stored (or failed): the event may restart the server.
       if (licenseKeyStored) this.eventEmitter?.emit(LICENSE_KEY_CHANGED_EVENT);
     }
     return this.getSystemSettings();
@@ -313,12 +306,12 @@ export class SettingsService {
     };
   }
 
-  /** Notes a new application URL in `changed`, also when a later setting fails; the caller announces it. */
-  private async storeAppSettings(update: UpdateAppSettingsDto, changed: { url: boolean }): Promise<void> {
+  async updateAppSettings(update: UpdateAppSettingsDto): Promise<void> {
     if (Object.prototype.hasOwnProperty.call(update, 'url')) {
       const before = await this.getUrl();
       await this.settingsStore.setPlainSetting(APP_PARENT, APP_KEYS.url, update.url ?? null);
-      changed.url = (await this.getUrl()) !== before;
+      // The license server re-issues managed keys for the new device id at the next sync: it should come now.
+      if ((await this.getUrl()) !== before) this.eventEmitter?.emit(APP_URL_CHANGED_EVENT);
     }
     if (Object.prototype.hasOwnProperty.call(update, 'publicInternetUrl')) {
       await this.settingsStore.setPlainSetting(

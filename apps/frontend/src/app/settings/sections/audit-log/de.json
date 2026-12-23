@@ -623,8 +623,6 @@
     "server.maxFileSizeBytes": "Maximale Upload-Größe (Bytes)",
     "server.imageCacheMaxAgeDays": "Bild-Cache (Tage)",
     "server.mcpOauthClients": "MCP-OAuth-Clients",
-    "server.licenseServerEnabled": "Verbindung zum Lizenzserver",
-    "server.telemetryEnabled": "Telemetrie",
     "smtp.userConfigured": "E-Mail-Benutzername hinterlegt",
     "smtp.userChanged": "E-Mail-Benutzername geändert",
     "smtp.passConfigured": "E-Mail-Passwort hinterlegt",

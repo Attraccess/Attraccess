@@ -13,7 +13,6 @@ import {
   UseGetSystemSettingsKeyFn,
   UseGetSystemLanguageKeyFn,
   UseGetLicenseInformationKeyFn,
-  UseGetLicenseServerStatusKeyFn,
   UseListLicenseKeysKeyFn,
   SystemSettingsDto,
   UpdateServerSettingsDto,
@@ -23,7 +22,6 @@ import {
 import { SettingsSection } from '../../components/SettingsSection';
 import { SettingsRow } from '../../components/SettingsRow';
 import { SettingsSaveBar } from '../../components/SettingsSaveBar';
-import { LicenseServerSwitches } from '../../components/LicenseServerSwitches';
 import { changedServerSettings } from '../../serverSettings';
 import { LicenseKeys } from './LicenseKeys';
 import { LicenseServer } from './LicenseServer';
@@ -136,7 +134,6 @@ export function GeneralSection() {
       // Commercial keys are verified against the application URL, so a new one changes which of them are valid.
       queryClient.invalidateQueries({ queryKey: UseListLicenseKeysKeyFn() });
       queryClient.invalidateQueries({ queryKey: UseGetLicenseInformationKeyFn() });
-      queryClient.invalidateQueries({ queryKey: UseGetLicenseServerStatusKeyFn() });
       setDraft(withoutKeys(['url', 'publicInternetUrl', 'defaultLanguage']));
       setServerDraft({});
     },
@@ -361,14 +358,6 @@ export function GeneralSection() {
 
         {/* Outside the form: the keys save on their own, and the dialog's submit must not save this page. */}
         <LicenseKeys />
-        {savedServer && (
-          <LicenseServerSwitches
-            licenseServerEnabled={serverDraft.licenseServerEnabled ?? savedServer.licenseServerEnabled ?? false}
-            telemetryEnabled={serverDraft.telemetryEnabled ?? savedServer.telemetryEnabled ?? false}
-            isDisabled={isSaving}
-            onChange={changeServer}
-          />
-        )}
         <LicenseServer />
       </div>
 

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { Chip, Spinner } from '@heroui/react';
+import { Chip, Link, Spinner } from '@heroui/react';
 import { RotateCwIcon } from 'lucide-react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button, StatusAlert, useDateTimeFormatter, useTranslations } from '@attraccess/plugins-frontend-ui';
@@ -30,8 +30,8 @@ const isHealthy = (status: LicenseServerStatusDto) =>
   (status.connection === 'connected-live' || status.connection === 'idle') && !status.lastError;
 
 /**
- * The connection to the license server: state, last sync, instance ID and "Sync now". Settings → General, which only
- * users with `system.settings.manage` open, is its only place; the switches for it stand above it there.
+ * The connection to the license server: state, last sync, instance ID, "Sync now" and the telemetry note. Settings →
+ * General, which only users with `system.settings.manage` open, is its only place.
  */
 export function LicenseServer() {
   const { t } = useTranslations({ en, de });
@@ -133,6 +133,13 @@ export function LicenseServer() {
                 {t('sync.button')}
               </Button>
             </div>
+            <p className="text-xs text-muted" data-testid="license-server-telemetry-note">
+              {t(status.telemetryEnabled ? 'telemetry.on' : 'telemetry.off')}{' '}
+              <Link href={t('telemetry.docsUrl')} target="_blank" rel="noreferrer" className="text-xs">
+                {t('telemetry.docs')}
+                <Link.Icon />
+              </Link>
+            </p>
           </>
         )}
       </div>

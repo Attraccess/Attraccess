@@ -127,8 +127,6 @@ export const SETTING_KEYS = [
   'server.maxFileSizeBytes',
   'server.imageCacheMaxAgeDays',
   'server.mcpOauthClients',
-  'server.licenseServerEnabled',
-  'server.telemetryEnabled',
   'audit.enabled',
   'audit.domains',
   'audit.plugin_domains_disabled',
@@ -535,8 +533,6 @@ const SAFE_SERVER_VALUES: Readonly<Record<string, (value: string) => boolean>> =
   'server.trustedOrigins': (value) => /^(?:(?:removed|added): )?(?:(?![<>?#@|^%\\])[!-~])*…?$/.test(value),
   'server.trustProxy': (value) => /^(?:(?:removed|added): )?[0-9A-Za-z:/., ]*…?$/.test(value),
   'server.mcpOauthClients': (value) => /^[0-9A-Za-z._~,-]*…?$/.test(value),
-  'server.licenseServerEnabled': (value) => value === 'true' || value === 'false',
-  'server.telemetryEnabled': (value) => value === 'true' || value === 'false',
 };
 
 function safeSettingValue(key: string, value: unknown): boolean {

@@ -8,6 +8,8 @@ const testStorageRoot = process.env.TEST_STORAGE_ROOT
   : fs.mkdtempSync(path.join(os.tmpdir(), `attraccess-api-test-${process.env.JEST_WORKER_ID ?? '0'}-`));
 
 process.env.STORAGE_ROOT = testStorageRoot;
+// Tests never contact the license server; specs that exercise it pass their own configuration.
+process.env.LICENSE_SERVER_ENABLED = 'false';
 // The secret of an installation belongs to its storage: specs that boot modules read the one created below.
 delete process.env.MAIN_SECRET_DIR;
 // PostgreSQL is the only database: code that resolves the backend needs a connection URL. Specs open their databases

@@ -28,7 +28,6 @@ describe('UpdateServerSettingsDto', () => {
     { imageCacheMaxAgeDays: 0 },
     { mcpOauthClients: '' },
     { mcpOauthClients: '[{"client_id":"a","redirect_uris":["https://app.example.com/callback"]}]' },
-    { licenseServerEnabled: false, telemetryEnabled: false },
   ])('accepts %j', async (body) => {
     expect(await problems(body)).toEqual([]);
   });
@@ -46,30 +45,18 @@ describe('UpdateServerSettingsDto', () => {
     { imageCacheMaxAgeDays: -1 },
     { mcpOauthClients: '{' },
     { mcpOauthClients: '[{"client_id":"a","redirect_uris":["javascript:alert(1)"]}]' },
-    { licenseServerEnabled: 'no' },
-    { licenseServerEnabled: 'false' },
-    { telemetryEnabled: 'false' },
-    { telemetryEnabled: null },
     { somethingElse: true },
   ])('refuses %j', async (body) => {
     expect(await problems(body)).toEqual([Object.keys(body)[0]]);
   });
 
-  it('takes only the two choices of the wizard without a sign-in', async () => {
+  it('takes no server setting without a sign-in', async () => {
     const body = read(FirstTimeSetupSettingsDto, {
       app: { url: 'https://space.example' },
-      server: {
-        licenseServerEnabled: false,
-        telemetryEnabled: false,
-        trustedOrigins: ['https://evil.example'],
-        trustProxy: 'true',
-        frontendUrl: 'https://evil.example',
-        mcpOauthClients: '[]',
-      },
+      server: { trustedOrigins: ['https://evil.example'], trustProxy: 'true' },
     });
     expect(await validate(body, { whitelist: true })).toEqual([]);
     expect(body.app?.url).toBe('https://space.example');
-    expect({ ...body.server }).toEqual({ licenseServerEnabled: false, telemetryEnabled: false });
-    expect(await validate(read(FirstTimeSetupSettingsDto, { server: { telemetryEnabled: 'false' } }))).toHaveLength(1);
+    expect(body).not.toHaveProperty('server');
   });
 });

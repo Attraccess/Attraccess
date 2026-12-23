@@ -98,8 +98,6 @@ export function systemSettingChanges(
     ['server.maxFileSizeBytes', before.server.maxFileSizeBytes, after.server.maxFileSizeBytes],
     ['server.imageCacheMaxAgeDays', before.server.imageCacheMaxAgeDays, after.server.imageCacheMaxAgeDays],
     ['server.mcpOauthClients', mcpClientIds(before.server), mcpClientIds(after.server)],
-    ['server.licenseServerEnabled', before.server.licenseServerEnabled, after.server.licenseServerEnabled],
-    ['server.telemetryEnabled', before.server.telemetryEnabled, after.server.telemetryEnabled],
   ] as const;
   return values
     .filter(

@@ -16,8 +16,10 @@ import {
   replaceMainSecret,
   sessionSecretKeyring,
 } from '../../scripts/lib/main-secret.mjs';
+import appConfig from '../config/app.config';
 import { migrateDatabaseAtStartup } from '../database/postgres/postgres-startup-migrations';
 import { EncryptionService } from '../encryption/encryption.service';
+import { licenseServerSettings } from '../license-server/license-server.config';
 import { createTestDatabaseLocation, type TestDatabaseLocation } from '../test-utils/test-database';
 import { REMOVED_VARIABLES } from './moved-variables';
 import { prepareMainSecret } from './startup-conversion';
@@ -108,8 +110,6 @@ describe('the main secret at startup', () => {
     expect(statSync(join(secrets(), 'main-secret')).mode & 0o777).toBe(0o600);
     expect(statSync(secrets()).mode & 0o777).toBe(0o700);
     expect(matchesKeyCheck(secret as string, (await readKeyCheck(client)) as string)).toBe(true);
-    // Nobody has decided about the license server yet.
-    expect(await setting('server', 'license_server_enabled')).toBeNull();
 
     await migrateDatabaseAtStartup();
     expect(readMainSecret(secrets())).toBe(secret);
@@ -138,9 +138,6 @@ describe('the main secret at startup', () => {
     expect((await client.query('SELECT * FROM session')).rows).toEqual([]);
     expect((await client.query('SELECT "passwordResetToken" FROM "user"')).rows[0].passwordResetToken).toBeNull();
     expect(readPreviousSecrets(secrets())).toEqual([{ kind: 'session-secret', secret: OLD_SECRET }]);
-    // It connected to the license server without a setting: it still does.
-    expect(await setting('server', 'license_server_enabled')).toBe('true');
-    expect(await setting('server', 'telemetry_enabled')).toBe('true');
   });
 
   it('changes nothing without the old secret, with a wrong one, and with a damaged value', async () => {
@@ -210,19 +207,20 @@ describe('the main secret at startup', () => {
 
   it('takes everything back when the last write fails, and succeeds at the next start', async () => {
     await earlierInstallation();
-    process.env.AUTH_SESSION_SECRET = OLD_SECRET;
+    Object.assign(process.env, { AUTH_SESSION_SECRET: OLD_SECRET, TRUST_PROXY: '1' });
     await client.query(`CREATE FUNCTION refuse() RETURNS trigger LANGUAGE plpgsql AS
       $$ BEGIN IF NEW.key = 'main_secret_check' THEN RAISE EXCEPTION 'disk full'; END IF; RETURN NEW; END $$`);
     await client.query(
       'CREATE TRIGGER refuse BEFORE INSERT OR UPDATE ON setting FOR EACH ROW EXECUTE FUNCTION refuse()',
     );
     await expect(migrateDatabaseAtStartup()).rejects.toThrow('disk full');
-    expect(await setting('server', 'license_server_enabled')).toBeNull();
+    expect(await setting('server', 'trust_proxy')).toBeNull();
     expect(decryptToken(old.content, (await setting('smtp', 'pass')) as string)).toBe('geheim äöü');
     expect((await client.query('SELECT "revokedAt" FROM api_token')).rows).toEqual([{ revokedAt: null }]);
     expect((await client.query('SELECT 1 FROM session')).rows).toHaveLength(1);
 
     await client.query('DROP TRIGGER refuse ON setting');
+    delete process.env.TRUST_PROXY;
     const secret = readMainSecret(secrets());
     await expect(migrateDatabaseAtStartup()).rejects.toMatchObject({ variables: ['AUTH_SESSION_SECRET'] });
     expect(readMainSecret(secrets())).toBe(secret);
@@ -279,7 +277,7 @@ describe('the main secret at startup', () => {
     expect(reader().decrypt((await setting('smtp', 'pass')) as string)).toBe('geheim äöü');
   });
 
-  it('copies the moved variables, keeps opt-outs, and names every leftover in one message', async () => {
+  it('copies the moved variables and names every leftover in one message', async () => {
     await earlierInstallation();
     await store('app', 'backend_url', 'https://settings.example');
     Object.assign(process.env, {
@@ -293,8 +291,6 @@ describe('the main secret at startup', () => {
       MAX_FILE_SIZE_BYTES: '209715200',
       CACHE_MAX_AGE_DAYS: '1.5',
       MCP_OAUTH_CLIENTS: '[{"client_id":"x","redirect_uris":["https://x.example/cb"]}]',
-      LICENSE_SERVER_ENABLED: 'false',
-      TELEMETRY_ENABLED: 'off',
     });
     const error = await migrateDatabaseAtStartup().catch((failure) => failure);
     expect(error.variables).toEqual([...REMOVED_VARIABLES]);
@@ -311,19 +307,43 @@ describe('the main secret at startup', () => {
     expect(await setting('server', 'max_file_size_bytes')).toBe('209715200');
     expect(await setting('server', 'image_cache_max_age_days')).toBe('1.5');
     expect(await setting('server', 'mcp_oauth_clients')).toContain('client_id');
-    expect(await setting('server', 'license_server_enabled')).toBe('false');
-    expect(await setting('server', 'telemetry_enabled')).toBe('false');
 
     // Emptied variables count as deleted.
     for (const name of REMOVED_VARIABLES) process.env[name] = '';
     await migrateDatabaseAtStartup();
   });
 
+  it('starts an existing installation with its license server and telemetry variables, which stay in use', async () => {
+    await earlierInstallation();
+    Object.assign(process.env, {
+      AUTH_SESSION_SECRET: OLD_SECRET,
+      LICENSE_SERVER_ENABLED: 'false',
+      TELEMETRY_ENABLED: 'false',
+      LICENSE_SERVER_URL: 'https://license.example',
+    });
+    await expect(migrateDatabaseAtStartup()).rejects.toMatchObject({ variables: ['AUTH_SESSION_SECRET'] });
+
+    delete process.env.AUTH_SESSION_SECRET;
+    await migrateDatabaseAtStartup();
+    expect((await client.query(`SELECT key FROM setting WHERE key ~ 'license_server|telemetry'`)).rows).toEqual([]);
+    const app = appConfig();
+    expect(app.LICENSE_SERVER_URL).toBe('https://license.example');
+    expect(licenseServerSettings(new ConfigService({ app }))).toMatchObject({
+      enabled: false,
+      telemetryEnabled: false,
+    });
+    process.env.LICENSE_SERVER_ENABLED = 'true';
+    expect(licenseServerSettings(new ConfigService({ app: appConfig() }))).toMatchObject({
+      enabled: true,
+      telemetryEnabled: false,
+    });
+  });
+
   it('refuses a value earlier versions refused, before anything changes', async () => {
     await earlierInstallation();
     const before = await contents();
-    Object.assign(process.env, { AUTH_SESSION_SECRET: OLD_SECRET, LICENSE_SERVER_ENABLED: 'maybe' });
-    await expect(migrateDatabaseAtStartup()).rejects.toThrow('LICENSE_SERVER_ENABLED');
+    Object.assign(process.env, { AUTH_SESSION_SECRET: OLD_SECRET, MAX_FILE_SIZE_BYTES: 'maybe' });
+    await expect(migrateDatabaseAtStartup()).rejects.toThrow('MAX_FILE_SIZE_BYTES');
     expect(await contents()).toBe(before);
   });
 
@@ -375,9 +395,9 @@ describe('the main secret at startup', () => {
     expect(await setting('server', 'trust_proxy')).toBeNull();
   });
 
-  it('converts a restored earlier backup again without any variable, opt-outs included', async () => {
+  it('converts a restored earlier backup again without any variable, copied settings included', async () => {
     await earlierInstallation();
-    Object.assign(process.env, { AUTH_SESSION_SECRET: OLD_SECRET, LICENSE_SERVER_ENABLED: 'false' });
+    Object.assign(process.env, { AUTH_SESSION_SECRET: OLD_SECRET, TRUST_PROXY: '2' });
     await expect(migrateDatabaseAtStartup()).rejects.toThrow();
     const secret = readMainSecret(secrets());
 
@@ -385,11 +405,11 @@ describe('the main secret at startup', () => {
     await client.query('DROP TABLE plugin_removed_things');
     await earlierInstallation();
     delete process.env.AUTH_SESSION_SECRET;
-    delete process.env.LICENSE_SERVER_ENABLED;
+    delete process.env.TRUST_PROXY;
     await migrateDatabaseAtStartup();
     expect(readMainSecret(secrets())).toBe(secret);
     expect(reader().decrypt((await setting('smtp', 'pass')) as string)).toBe('geheim äöü');
-    expect(await setting('server', 'license_server_enabled')).toBe('false');
+    expect(await setting('server', 'trust_proxy')).toBe('2');
   });
 
   it('never replaces a lost, wrong or damaged main secret', async () => {

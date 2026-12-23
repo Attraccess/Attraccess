@@ -53,8 +53,8 @@ describe('ManagedLicenseKeysService', () => {
       updateLicenseKeys: jest.fn(async (change: (keys: string[]) => string[]) => {
         manual = change(manual);
       }),
-      updateSystemSettings: jest.fn(async ({ app = {} }: { app?: { licenseKey?: string } }) => {
-        if ('licenseKey' in app) manual = app.licenseKey ? [app.licenseKey] : [];
+      updateAppSettings: jest.fn(async (update: { licenseKey?: string }) => {
+        if ('licenseKey' in update) manual = update.licenseKey ? [update.licenseKey] : [];
       }),
     };
     const config = new ConfigService({ app: { LICENSO_PUBLIC_KEY: pair.publicKey } });
@@ -87,7 +87,7 @@ describe('ManagedLicenseKeysService', () => {
     expect(events.emit).toHaveBeenCalledWith(LICENSE_KEY_CHANGED_EVENT);
     expect(manual).toEqual(['manual-key']);
     expect(settings.updateLicenseKeys).not.toHaveBeenCalled();
-    expect(settings.updateSystemSettings).not.toHaveBeenCalled();
+    expect(settings.updateAppSettings).not.toHaveBeenCalled();
   });
 
   it('never touches the manual keys, also when a list removes every managed key', async () => {

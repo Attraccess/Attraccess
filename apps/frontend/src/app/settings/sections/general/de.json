@@ -1,6 +1,6 @@
 {
   "title": "Allgemein",
-  "description": "Die URLs, unter denen diese Instanz erreichbar ist, Bild-Uploads, ihre Lizenzschlüssel und die Verbindung zum Lizenzserver sowie wer die Maschinenliste und wer die Ressourcennutzung sehen darf. Änderungen gelten ohne Neustart; weitere Server-Instanzen übernehmen sie innerhalb von etwa einer Minute.",
+  "description": "Die URLs, unter denen diese Instanz erreichbar ist, Bild-Uploads, ihre Lizenzschlüssel sowie wer die Maschinenliste und wer die Ressourcennutzung sehen darf. Änderungen gelten ohne Neustart; weitere Server-Instanzen übernehmen sie innerhalb von etwa einer Minute.",
   "loading": "Einstellungen werden geladen...",
   "inputs": {
     "url": {

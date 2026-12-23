@@ -1,5 +1,4 @@
-import { Injectable, Logger, OnApplicationShutdown, OnModuleInit, Optional } from '@nestjs/common';
-import { EventEmitter2 } from '@nestjs/event-emitter';
+import { Injectable, Logger, OnApplicationShutdown, OnModuleInit } from '@nestjs/common';
 import { parseTrustedOrigins } from '../common/security/trusted-origins';
 import {
   parseServerSettings,
@@ -12,9 +11,6 @@ import {
   useServerSettings,
 } from './server-settings';
 import { SettingsStoreService } from './settings-store.service';
-
-/** Emitted on every node when its server settings changed: saved here, or read after another node saved them. */
-export const SERVER_SETTINGS_CHANGED_EVENT = 'settings.server-changed';
 
 /** How long a change made on another API node takes to arrive at most. */
 export const SERVER_SETTINGS_REFRESH_MS = 30_000;
@@ -32,10 +28,7 @@ export class ServerSettingsService implements OnModuleInit, OnApplicationShutdow
   private started = 0;
   private applied = 0;
 
-  constructor(
-    private readonly store: SettingsStoreService,
-    @Optional() private readonly events?: EventEmitter2,
-  ) {}
+  constructor(private readonly store: SettingsStoreService) {}
 
   async onModuleInit(): Promise<void> {
     // Not caught: a server that cannot read these must not start with the defaults instead.
@@ -67,9 +60,7 @@ export class ServerSettingsService implements OnModuleInit, OnApplicationShutdow
     if (read < this.applied) return serverSettings();
     this.applied = read;
     const next = parseServerSettings(stored);
-    const changed = JSON.stringify(next) !== JSON.stringify(serverSettings());
     useServerSettings(next);
-    if (changed) this.events?.emit(SERVER_SETTINGS_CHANGED_EVENT);
     return next;
   }
 

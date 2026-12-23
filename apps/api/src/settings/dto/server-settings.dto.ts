@@ -40,20 +40,4 @@ export class ServerSettingsDto {
     example: '',
   })
   mcpOauthClients!: string;
-
-  @ApiProperty({
-    type: Boolean,
-    nullable: true,
-    description:
-      'Whether this installation connects to the license server. Null while nobody has decided (first-time setup): no ' +
-      'request is made.',
-  })
-  licenseServerEnabled!: boolean | null;
-
-  @ApiProperty({
-    type: Boolean,
-    nullable: true,
-    description: 'Whether the daily telemetry report is sent. Needs the license server connection.',
-  })
-  telemetryEnabled!: boolean | null;
 }

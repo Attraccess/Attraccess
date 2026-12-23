@@ -13,7 +13,6 @@ import { LICENSE_SERVER_PROTOCOL_VERSION } from '@attraccess/license-server-prot
 import { ClusterService } from '../cluster/cluster.service';
 import { resolveAppVersion } from '../config/app.config';
 import { APP_URL_CHANGED_EVENT } from '../settings/constants';
-import { SERVER_SETTINGS_CHANGED_EVENT, ServerSettingsService } from '../settings/server-settings.service';
 import { SettingsService } from '../settings/settings.service';
 import { LICENSE_SERVER_REQUEST_TIMEOUT_MS, LicenseServerClient } from './license-server.client';
 import { licenseServerSettings } from './license-server.config';
@@ -96,9 +95,6 @@ export class LicenseServerSyncService implements OnApplicationBootstrap, OnAppli
   private waiting: { timer: NodeJS.Timeout; resolve: () => void; endsOnSync: boolean } | null = null;
   private streamAbort: AbortController | null = null;
   private streamOpen = false;
-  private started = false;
-  /** The connection is turned on: this node leads or takes part in the election. */
-  private active = false;
   private queue: Promise<unknown> = Promise.resolve();
   private syncQueued = false;
   private eventSyncTimer: NodeJS.Timeout | null = null;
@@ -113,14 +109,13 @@ export class LicenseServerSyncService implements OnApplicationBootstrap, OnAppli
     private readonly managedKeys: ManagedLicenseKeysService,
     private readonly telemetry: TelemetryReporter,
     @Inject(LICENSE_SERVER_LEADER_LOCK) private readonly lock: LicenseServerLeaderLock,
-    private readonly serverSettings: ServerSettingsService,
     @Optional() cluster?: ClusterService,
   ) {
     this.cluster = cluster ?? ClusterService.local();
   }
 
   onApplicationBootstrap(): void {
-    this.started = true;
+    if (!licenseServerSettings(this.config).enabled) return;
     if (this.cluster.enabled) {
       this.cluster.bus.handle(SYNC_NOW_MESSAGE, async () => {
         if (!this.leading) throw new Error('This node does not hold the license server lock');
@@ -128,27 +123,8 @@ export class LicenseServerSyncService implements OnApplicationBootstrap, OnAppli
         return {};
       });
     }
-    this.followSettings();
-  }
-
-  /** Starts or ends the connection when an administrator turns it on or off, on this node or another. */
-  @OnEvent(SERVER_SETTINGS_CHANGED_EVENT)
-  followSettings(): void {
-    if (!this.started || this.stopped) return;
-    const { enabled } = licenseServerSettings(this.config);
-    if (enabled === this.active) return;
-    this.active = enabled;
-    if (enabled) {
-      // In the background: startup never waits for the license server.
-      this.electionTimer = setTimeout(() => void this.elect(), 0);
-      return;
-    }
-    this.stopLeading();
-    if (this.electionTimer) clearTimeout(this.electionTimer);
-    this.electionTimer = null;
-    const lease = this.lease;
-    this.lease = null;
-    void lease?.release().catch(() => undefined);
+    // In the background: startup never waits for the license server.
+    this.electionTimer = setTimeout(() => void this.elect(), 0);
   }
 
   async onApplicationShutdown(): Promise<void> {
@@ -221,12 +197,11 @@ export class LicenseServerSyncService implements OnApplicationBootstrap, OnAppli
 
   private async elect(): Promise<void> {
     this.electionTimer = null;
-    if (this.stopped || !this.active || this.leading) return;
+    if (this.stopped || this.leading) return;
     try {
       const lease = await this.lock.tryAcquire(() => this.onLeadershipLost());
       if (lease) {
-        // Turned off, or turned off and on again with an election of its own, while this one waited.
-        if (this.stopped || !this.active || this.leading) {
+        if (this.stopped) {
           await lease.release();
           return;
         }
@@ -241,8 +216,6 @@ export class LicenseServerSyncService implements OnApplicationBootstrap, OnAppli
   }
 
   private scheduleElection(): void {
-    if (this.stopped || !this.active) return;
-    if (this.electionTimer) clearTimeout(this.electionTimer);
     this.electionTimer = setTimeout(() => void this.elect(), LICENSE_SERVER_TIMING.electionMs);
     this.electionTimer.unref?.();
   }
@@ -357,12 +330,8 @@ export class LicenseServerSyncService implements OnApplicationBootstrap, OnAppli
     const stillLeading = () => {
       if (!this.isCurrent(term)) throw new LeadershipLost();
     };
+    const { url: serverUrl } = licenseServerSettings(this.config);
     try {
-      // Past every cache: an opt-out saved on another node a moment ago holds for this request already. It ends the
-      // connection (followSettings), and with it this term.
-      await this.serverSettings.refresh();
-      const { url: serverUrl, enabled } = licenseServerSettings(this.config);
-      if (!enabled) throw new LeadershipLost();
       let credentials = await this.state.getCredentials();
       stillLeading();
       if (!credentials) {

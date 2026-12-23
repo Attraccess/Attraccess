@@ -118,7 +118,7 @@ describe('SAML sign-in from a real browser', () => {
       ),
     );
     jest.spyOn(app.get(LicenseService), 'verifyLicense').mockResolvedValue({} as never);
-    await app.get(SettingsService).updateSystemSettings({ app: { url: appUrl } });
+    await app.get(SettingsService).updateAppSettings({ url: appUrl });
 
     const provider = await db.getRepository(SSOProvider).save({ name: 'Test IdP', type: SSOProviderType.SAML });
     providerId = provider.id;

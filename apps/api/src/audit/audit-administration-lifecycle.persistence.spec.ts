@@ -188,7 +188,6 @@ describe('administration lifecycle hooks', () => {
         trustedOrigins: ['https://kiosk.example:8443', 'http://[::1]:4200'],
         trustProxy: 'loopback, 10.0.0.0/8',
         maxFileSizeBytes: 2048,
-        telemetryEnabled: false,
         mcpOauthClients: JSON.stringify([
           { client_id: 'desk', client_secret: secret, redirect_uris: ['https://desk.example/cb'] },
         ]),
@@ -233,7 +232,6 @@ describe('administration lifecycle hooks', () => {
           details: expect.objectContaining({ settingKey: 'server.trustProxy', after: 'loopback, 10.0.0.0/8' }),
         }),
         expect.objectContaining({ details: { settingKey: 'server.mcpOauthClients', before: '', after: 'desk' } }),
-        expect.objectContaining({ details: { settingKey: 'server.telemetryEnabled', before: '', after: 'false' } }),
         expect.objectContaining({ details: { settingKey: 'smtp.passwordChanged', before: 'false', after: 'true' } }),
         expect.objectContaining({
           action: 'settings.api_key.generated',

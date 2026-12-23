@@ -13,8 +13,6 @@ export const SERVER_KEYS = {
   imageCacheMaxAgeDays: 'image_cache_max_age_days',
   /** JSON array of { client_id, client_name?, redirect_uris }. */
   mcpOauthClients: 'mcp_oauth_clients',
-  licenseServerEnabled: 'license_server_enabled',
-  telemetryEnabled: 'telemetry_enabled',
 } as const;
 
 export interface ServerSettings {
@@ -26,9 +24,6 @@ export interface ServerSettings {
   maxFileSizeBytes: number;
   imageCacheMaxAgeDays: number;
   mcpOauthClients: string;
-  /** Null: nobody has decided yet (a new installation before its setup step). Counts as off. */
-  licenseServerEnabled: boolean | null;
-  telemetryEnabled: boolean | null;
 }
 
 /** Uploads are held in memory while they are processed. */
@@ -42,8 +37,6 @@ export const SERVER_SETTINGS_DEFAULTS: ServerSettings = Object.freeze({
   maxFileSizeBytes: 10 * 1024 * 1024,
   imageCacheMaxAgeDays: 7,
   mcpOauthClients: '',
-  licenseServerEnabled: null,
-  telemetryEnabled: null,
 });
 
 export type StoredServerSettings = { [K in keyof ServerSettings]: string | null };
@@ -52,8 +45,6 @@ const numberOr = (stored: string | null, fallback: number): number => {
   const value = Number(stored ?? Number.NaN);
   return Number.isFinite(value) ? value : fallback;
 };
-
-const flag = (stored: string | null): boolean | null => (stored === null ? null : stored === 'true');
 
 function storedOrigins(stored: string | null): string[] {
   try {
@@ -75,8 +66,6 @@ export function parseServerSettings(stored: StoredServerSettings): ServerSetting
     maxFileSizeBytes: numberOr(stored.maxFileSizeBytes, defaults.maxFileSizeBytes),
     imageCacheMaxAgeDays: numberOr(stored.imageCacheMaxAgeDays, defaults.imageCacheMaxAgeDays),
     mcpOauthClients: stored.mcpOauthClients ?? '',
-    licenseServerEnabled: flag(stored.licenseServerEnabled),
-    telemetryEnabled: flag(stored.telemetryEnabled),
   };
 }
 

@@ -1,9 +1,3 @@
-import {
-  SERVER_SETTINGS_DEFAULTS,
-  type ServerSettings,
-  serverSettings,
-  useServerSettings,
-} from '../settings/server-settings';
 import { ConfigService } from '@nestjs/config';
 import type { ClusterService } from '../cluster/cluster.service';
 import type { ManagedLicenseKeyState } from '../settings/license-key-storage';
@@ -101,22 +95,14 @@ export function syncHarness() {
   };
   const services: LicenseServerSyncService[] = [];
 
-  const configFor = (settings: Partial<ServerSettings> = {}) => {
-    useServerSettings({
-      ...SERVER_SETTINGS_DEFAULTS,
-      licenseServerEnabled: true,
-      telemetryEnabled: true,
-      ...settings,
-    });
-    return new ConfigService({ app: { LICENSE_SERVER_URL: 'https://ls.test' } });
-  };
-
   const create = (
-    settings: Partial<ServerSettings> = {},
+    env: Record<string, unknown> = {},
     cluster?: ClusterService,
     overrides: { telemetry?: unknown } = {},
   ) => {
-    const config = configFor(settings);
+    const config = new ConfigService({
+      app: { LICENSE_SERVER_ENABLED: true, TELEMETRY_ENABLED: true, LICENSE_SERVER_URL: 'https://ls.test', ...env },
+    });
     const service = new LicenseServerSyncService(
       config,
       {
@@ -132,7 +118,6 @@ export function syncHarness() {
       managedKeys as never,
       (overrides.telemetry ?? telemetry) as never,
       fakeLock.lock(),
-      { refresh: async () => serverSettings() } as never,
       cluster,
     );
     services.push(service);
@@ -147,13 +132,15 @@ export function syncHarness() {
     managedKeys,
     telemetry,
     client,
-    config: configFor,
+    config: (env: Record<string, unknown> = {}) =>
+      new ConfigService({
+        app: { LICENSE_SERVER_ENABLED: true, TELEMETRY_ENABLED: true, LICENSE_SERVER_URL: 'https://ls.test', ...env },
+      }),
     create,
     emitKeysChanged: () => stream.handlers?.onKeysChanged(),
     state: () => new LicenseServerStateService(store as never),
     shutdown: async () => {
       for (const service of services.splice(0)) await service.onApplicationShutdown();
-      useServerSettings(SERVER_SETTINGS_DEFAULTS);
     },
   };
 }

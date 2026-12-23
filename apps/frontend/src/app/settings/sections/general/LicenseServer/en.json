@@ -4,7 +4,7 @@
   "loading": "Loading the license server status...",
   "loadFailed": "The license server status could not be loaded.",
   "retry": "Retry",
-  "disabled": "The connection is off (see \"Connect to the license server\" above). This instance makes no request to the license server, so licenses have to be added as keys.",
+  "disabled": "Disabled by LICENSE_SERVER_ENABLED. This instance makes no request to the license server, so licenses have to be added as keys.",
   "connection": {
     "label": "Connection",
     "registering": "Registering",
@@ -35,5 +35,11 @@
     "success": "Synced with the license server",
     "notConnected": "The sync did not reach the license server",
     "failed": "Could not sync with the license server"
+  },
+  "telemetry": {
+    "on": "This instance sends a daily report of counts, totals and install facts (version, install method, numbers of users, resources and readers, installed plugins, usage totals and license state) to the license server. It contains no names or email addresses, but it is stored with this instance's URL. Turn it off with TELEMETRY_ENABLED=false.",
+    "off": "Telemetry is off (TELEMETRY_ENABLED=false). Nothing but the license sync is sent.",
+    "docs": "What is sent, and how to opt out",
+    "docsUrl": "https://docs.attraccess.com/#/en/installation/license-server"
   }
 }

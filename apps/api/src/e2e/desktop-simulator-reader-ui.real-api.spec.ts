@@ -63,8 +63,7 @@ describe('reader UI against an isolated real API and the desktop simulator', () 
     app = boot.app;
     prefix = `/${boot.globalPrefix}`;
     db = app.get(DataSource);
-    await app.get(SettingsService).updateLicenseKeys(() => [nonProfitLicense]);
-    await app.get(SettingsService).updateSystemSettings({ app: { defaultLanguage: 'de' } });
+    await app.get(SettingsService).updateAppSettings({ licenseKey: nonProfitLicense, defaultLanguage: 'de' });
     await app.listen(0, '127.0.0.1');
     const address = app.getHttpServer().address();
     if (!address || typeof address === 'string') throw new Error('API did not bind TCP');

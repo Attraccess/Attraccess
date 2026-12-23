@@ -249,7 +249,7 @@ async function convert(
         to: mainKeyring(secret),
         pluginIds: await collectPluginIds(client, resolvePluginDir(env)),
       });
-      await storeMovedSettings(client, moved, users > 0);
+      await storeMovedSettings(client, moved);
       await storeBaseDomain(client, env, users === 0);
       await writeKeyCheck(client, secret);
       if (users > 0 && Object.keys(values).length > 0) {
@@ -341,7 +341,7 @@ async function storeSetting(client: Client, parent: string, key: string, value: 
 }
 
 /** Copies the moved variables. The addresses in Settings win; another origin the variables named stays approved. */
-async function storeMovedSettings(client: Client, moved: MovedSettings, existing: boolean): Promise<void> {
+async function storeMovedSettings(client: Client, moved: MovedSettings): Promise<void> {
   const url = await settingValue(client, APP_PARENT, APP_KEYS.url);
   const publicInternetUrl = await settingValue(client, APP_PARENT, APP_KEYS.publicInternetUrl);
   if (!url) await storeSetting(client, APP_PARENT, APP_KEYS.url, moved.url);
@@ -356,11 +356,6 @@ async function storeMovedSettings(client: Client, moved: MovedSettings, existing
     ...moved.server,
     trustedOrigins: [...new Set([...(moved.server.trustedOrigins ?? []), ...kept])],
   };
-  if (existing) {
-    // Earlier versions connected unless told otherwise. Only a new installation is asked in its setup.
-    server.licenseServerEnabled ??= true;
-    server.telemetryEnabled ??= true;
-  }
   for (const [name, value] of Object.entries(server) as [
     keyof ServerSettings,
     ServerSettings[keyof ServerSettings],

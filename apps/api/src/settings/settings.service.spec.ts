@@ -110,23 +110,6 @@ describe('SettingsService', () => {
     expect(events.emit).toHaveBeenCalledTimes(1);
   });
 
-  it('announces a new URL only after an opt-out of the same request is stored', async () => {
-    const order: string[] = [];
-    let url: string | null = null;
-    store.getPlainSetting.mockImplementation(async (_parent, key) => (key === APP_KEYS.url ? url : null));
-    store.setPlainSetting.mockImplementation(async (_parent, key, value) => {
-      if (key === APP_KEYS.url) url = value;
-    });
-    accounts.countAccounts.mockResolvedValue(1);
-    serverSettings.update.mockImplementation(async () => void order.push('server'));
-    events.emit.mockImplementation((event) => void order.push(event));
-    await service.updateSystemSettings({
-      app: { url: 'https://new.example' },
-      server: { licenseServerEnabled: false },
-    });
-    expect(order).toEqual(['server', APP_URL_CHANGED_EVENT]);
-  });
-
   it('announces a stored URL although a later setting of the request fails', async () => {
     let url: string | null = null;
     store.getPlainSetting.mockImplementation(async (_parent, key) => (key === APP_KEYS.url ? url : null));
@@ -439,20 +422,11 @@ describe('SettingsService', () => {
       expect(status.stepsCompleted.smtp).toBe(true);
     });
 
-    it('reports the license server choices while there is no user, and nothing afterwards', async () => {
-      serverSettings.refresh.mockResolvedValue({
-        ...SERVER_SETTINGS_DEFAULTS,
-        licenseServerEnabled: false,
-        telemetryEnabled: false,
-      });
+    it('reports the stored address while there is no user, and nothing afterwards', async () => {
       smtpSettings.getSettings.mockResolvedValue({});
       accounts.countAccounts.mockResolvedValue(0);
       accounts.countVerifiedAccounts.mockResolvedValue(0);
-      expect(await service.getFirstTimeSetupStatus()).toMatchObject({
-        licenseServerEnabled: false,
-        telemetryEnabled: false,
-        url: null,
-      });
+      expect(await service.getFirstTimeSetupStatus()).toMatchObject({ url: null });
       jest.spyOn(service, 'getAppSettings').mockResolvedValue({
         url: 'https://device.example',
         publicInternetUrl: null,
@@ -460,14 +434,7 @@ describe('SettingsService', () => {
       });
       expect(await service.getFirstTimeSetupStatus()).toMatchObject({ url: 'https://device.example' });
       accounts.countAccounts.mockResolvedValue(1);
-      serverSettings.refresh.mockClear();
-      expect(await service.getFirstTimeSetupStatus()).toMatchObject({
-        url: null,
-        licenseServerEnabled: null,
-        telemetryEnabled: null,
-      });
-      // Every page load asks without a sign-in: no extra work once the setup is done.
-      expect(serverSettings.refresh).not.toHaveBeenCalled();
+      expect(await service.getFirstTimeSetupStatus()).toMatchObject({ url: null });
     });
   });
 

@@ -15,8 +15,6 @@ export const MOVED_VARIABLES = [
   'MAX_FILE_SIZE_BYTES',
   'CACHE_MAX_AGE_DAYS',
   'MCP_OAUTH_CLIENTS',
-  'LICENSE_SERVER_ENABLED',
-  'TELEMETRY_ENABLED',
 ] as const;
 export type MovedVariable = (typeof MOVED_VARIABLES)[number];
 export type MovedValues = Partial<Record<MovedVariable, string>>;
@@ -49,7 +47,6 @@ export interface MovedSettings {
 const url = z.string().url();
 const amount = z.coerce.number();
 const positive = z.coerce.number().positive();
-const toggle = z.stringbool();
 
 /**
  * Reads the values with the rules earlier versions applied to them: a value that stopped their start throws, a value
@@ -70,8 +67,6 @@ export function readMovedSettings(values: MovedValues, ignored: (message: string
     sessionCookieMaxAgeMs: read('SESSION_COOKIE_MAX_AGE', amount),
     maxFileSizeBytes: read('MAX_FILE_SIZE_BYTES', positive),
     imageCacheMaxAgeDays: read('CACHE_MAX_AGE_DAYS', positive),
-    licenseServerEnabled: read('LICENSE_SERVER_ENABLED', toggle),
-    telemetryEnabled: read('TELEMETRY_ENABLED', toggle),
   };
   const settings: MovedSettings = {
     url: read('ATTRACCESS_URL', url) ?? null,

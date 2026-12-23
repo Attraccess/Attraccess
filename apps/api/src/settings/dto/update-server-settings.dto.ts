@@ -1,9 +1,7 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
 import {
   ArrayMaxSize,
   IsArray,
-  IsBoolean,
   IsInt,
   IsNumber,
   IsOptional,
@@ -61,10 +59,6 @@ function mcpClientsProblem(value: unknown): string | null {
     return (error as Error).message;
   }
 }
-
-/** Raw JSON value: the global pipe converts implicitly, which would turn the string "false" into true. */
-const Uncoerced = () =>
-  Transform(({ obj, key }: { obj: Record<string, unknown>; key: string }) => obj[key], { toClassOnly: true });
 
 export class UpdateServerSettingsDto {
   @IsOptional()
@@ -137,16 +131,4 @@ export class UpdateServerSettingsDto {
     description: 'Pre-registered MCP OAuth clients: a JSON array of { client_id, client_name?, redirect_uris }.',
   })
   mcpOauthClients?: string;
-
-  @ValidateIf(isSent)
-  @Uncoerced()
-  @IsBoolean()
-  @ApiPropertyOptional({ description: 'Whether this installation connects to the license server.' })
-  licenseServerEnabled?: boolean;
-
-  @ValidateIf(isSent)
-  @Uncoerced()
-  @IsBoolean()
-  @ApiPropertyOptional({ description: 'Whether the daily telemetry report is sent.' })
-  telemetryEnabled?: boolean;
 }

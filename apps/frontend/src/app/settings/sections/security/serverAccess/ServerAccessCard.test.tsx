@@ -70,8 +70,6 @@ describe('ServerAccessCard', () => {
         maxFileSizeBytes: 1024,
         imageCacheMaxAgeDays: 7,
         mcpOauthClients: '',
-        licenseServerEnabled: true,
-        telemetryEnabled: true,
       },
     };
   });

@@ -4,7 +4,7 @@
   "loading": "Status des Lizenzservers wird geladen...",
   "loadFailed": "Der Status des Lizenzservers konnte nicht geladen werden.",
   "retry": "Erneut versuchen",
-  "disabled": "Die Verbindung ist ausgeschaltet (siehe „Mit dem Lizenzserver verbinden“ oben). Diese Instanz stellt keine Anfragen an den Lizenzserver, Lizenzen müssen daher als Schlüssel hinzugefügt werden.",
+  "disabled": "Durch LICENSE_SERVER_ENABLED deaktiviert. Diese Instanz stellt keine Anfragen an den Lizenzserver, Lizenzen müssen daher als Schlüssel hinzugefügt werden.",
   "connection": {
     "label": "Verbindung",
     "registering": "Wird registriert",
@@ -35,5 +35,11 @@
     "success": "Mit dem Lizenzserver synchronisiert",
     "notConnected": "Die Synchronisierung hat den Lizenzserver nicht erreicht",
     "failed": "Die Synchronisierung mit dem Lizenzserver ist fehlgeschlagen"
+  },
+  "telemetry": {
+    "on": "Diese Instanz sendet täglich einen Bericht mit Zahlen, Summen und Angaben zur Installation (Version, Installationsart, Anzahl der Benutzer, Ressourcen und Reader, installierte Plugins, Nutzungssummen und Lizenzstatus) an den Lizenzserver. Er enthält keine Namen oder E-Mail-Adressen, wird aber mit der URL dieser Instanz gespeichert. Mit TELEMETRY_ENABLED=false wird er abgeschaltet.",
+    "off": "Telemetrie ist aus (TELEMETRY_ENABLED=false). Gesendet wird nur die Lizenzsynchronisierung.",
+    "docs": "Was gesendet wird und wie man es abschaltet",
+    "docsUrl": "https://docs.attraccess.com/#/de/installation/license-server"
   }
 }
