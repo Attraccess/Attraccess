@@ -34,16 +34,23 @@ import { WagoCommissioningSession } from '../sessions/session.entity';
 import { RuntimeDeliveryBundle } from '../model';
 
 import { WagoCommissioningPlatform } from './platform';
+import { WagoControllerBusyError } from '../sessions/startup-recovery';
 
 import { isPlaceholderHostKey } from './host-identity';
 
 export abstract class WagoCommissioningRecovery extends WagoCommissioningPlatform {
-  protected async withControllerLock<T>(id: number, operation: () => Promise<T>): Promise<T> {
+  protected async withControllerLock<T>(
+    id: number,
+    operation: () => Promise<T>,
+    { wait = true }: { wait?: boolean } = {},
+  ): Promise<T> {
     const session = await this.sessions.get(id);
     if (!session) throw new NotFoundException('commissioning session not found');
     // Every controller still on WAGO's public factory key shares its fingerprint: lock those by address instead.
     const pinned = isPlaceholderHostKey(session.hostKeyFingerprint) ? null : session.hostKeyFingerprint;
     const key = pinned || session.targetHost || session.hardwareId;
+    if (!wait && this.controllerLocks.has(key))
+      throw new WagoControllerBusyError('Another controller operation is active. Retry after it finishes.');
     const previous = this.controllerLocks.get(key) ?? Promise.resolve();
     let release!: () => void;
     const current = new Promise<void>((resolve) => (release = resolve));
@@ -67,7 +74,7 @@ export abstract class WagoCommissioningRecovery extends WagoCommissioningPlatfor
       if (this.managedRuntime) {
         deviceOperations = new WagoDeviceOperations(openWagoStorage(this.context).deviceOperations);
         if (!(await deviceOperations.acquire(key, owner, Date.now(), deadline + 60_000)))
-          throw new ConflictException('Another controller operation is active. Retry after it finishes.');
+          throw new WagoControllerBusyError('Another controller operation is active. Retry after it finishes.');
       }
       const originalAssert = guard.assertOwned;
       guard.assertOwned = async () => {
@@ -78,7 +85,14 @@ export abstract class WagoCommissioningRecovery extends WagoCommissioningPlatfor
         const enrolled = session.hardwareId
           ? await openWagoStorage(this.context).controllers.findOne({ where: { hardwareId: session.hardwareId } })
           : null;
-        await this.managedRuntime?.assertNetworkSettled(enrolled?.id ?? null, session.hostKeyFingerprint ?? undefined);
+        try {
+          await this.managedRuntime?.assertNetworkSettled(
+            enrolled?.id ?? null,
+            session.hostKeyFingerprint ?? undefined,
+          );
+        } catch (error) {
+          throw error instanceof ConflictException ? new WagoControllerBusyError(error.message) : error;
+        }
         this.activeDeadlines.set(id, deadline);
         return await this.operationContext.run(guard, operation);
       } finally {

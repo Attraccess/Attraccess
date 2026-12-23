@@ -76,7 +76,7 @@ describe('WagoCommissioningService security and lifecycle', () => {
     });
     const lock = jest.fn().mockRejectedValue(new Error('Background check holds lease'));
     service['withControllerLock'] = lock;
-    await expect(service['recoverSessions']()).resolves.toBeUndefined();
+    await expect(service['recoverSessions']()).resolves.toEqual([]);
     expect(lock).not.toHaveBeenCalled();
   });
 
@@ -121,7 +121,7 @@ describe('WagoCommissioningService security and lifecycle', () => {
   });
 
   it.each(['broker', 'database', 'decrypt'])(
-    'fails closed with safe errors during %s recovery failure',
+    'keeps the affected session unclaimable with safe errors during %s recovery failure',
     async (failure) => {
       const { service, stored, spied, wago, context } = await securityHarness({
         state: 'awaiting_discovery',
@@ -137,7 +137,8 @@ describe('WagoCommissioningService security and lifecycle', () => {
         wago.revokeEnrollmentById.mockRejectedValue(new Error('unlabelled-secret'));
       }
       await service.onApplicationBootstrap();
-      expect(wago.registerCommissioningDiscoveryHandler).not.toHaveBeenCalled();
+      // Only a pass that cannot run at all holds claiming back.
+      expect(wago.registerCommissioningDiscoveryHandler).toHaveBeenCalledTimes(failure === 'database' ? 0 : 1);
       expect(JSON.stringify(context.logger.warn.mock.calls)).not.toContain('unlabelled-secret');
       if (failure !== 'database')
         expect(await stored()).toMatchObject({ pairingCode: null, state: 'revoked', enrollmentId: 7 });
@@ -156,7 +157,7 @@ describe('WagoCommissioningService security and lifecycle', () => {
     expect(later).toMatchObject({ state: 'revoked', pairingCode: null, enrollmentId: null });
     expect(later?.progressStep).toBe('Commissioning session revoked');
     expect(wago.revokeEnrollmentById).toHaveBeenCalledWith(8, expect.any(Function));
-    expect(wago.registerCommissioningDiscoveryHandler).not.toHaveBeenCalled();
+    expect(wago.registerCommissioningDiscoveryHandler).toHaveBeenCalledTimes(1);
   });
 
   it('rejects a legacy verifier on direct discovery without passing it to claim', async () => {
