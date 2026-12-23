@@ -11,7 +11,8 @@ export interface SsoRoleActor {
   ceiling: Set<string>;
 }
 
-export type DeleteRolesRefusal = 'MISSING_ROLE_MANAGEMENT' | 'ROLES_EXCEED_OWN_PERMISSIONS';
+export const DELETE_ROLES_REFUSALS = ['MISSING_ROLE_MANAGEMENT', 'ROLES_EXCEED_OWN_PERMISSIONS'] as const;
+export type DeleteRolesRefusal = (typeof DELETE_ROLES_REFUSALS)[number];
 
 export interface SsoRoleImpact {
   /** Users who are not deleted and hold a role through the provider. */
@@ -54,13 +55,9 @@ export class SsoProviderRolesService {
   ): Promise<SsoRoleRelease> {
     await this.store.lockAdministratorGuard(context);
     const assignments = await this.store.findSsoProviderAssignments(providerType, providerId, context);
-    const release: SsoRoleRelease = {
-      handling: handling ?? null,
-      affectedUsers: countUsers(assignments),
-      administratorKept: false,
-    };
-    if (assignments.length === 0) return release;
+    if (assignments.length === 0) return { handling: null, affectedUsers: 0, administratorKept: false };
     if (!handling) throw new ConflictException('SSO_ROLE_HANDLING_REQUIRED');
+    const release: SsoRoleRelease = { handling, affectedUsers: countUsers(assignments), administratorKept: false };
 
     const ids = assignments.map((a) => a.id);
     if (handling === SsoRoleHandling.CONVERT) {

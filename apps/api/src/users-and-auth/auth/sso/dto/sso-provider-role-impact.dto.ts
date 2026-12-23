@@ -1,7 +1,9 @@
 import { ApiProperty } from '@nestjs/swagger';
-import type { DeleteRolesRefusal, SsoRoleImpact } from '../../../rbac/sso-provider-roles.service';
-
-const REFUSALS: DeleteRolesRefusal[] = ['MISSING_ROLE_MANAGEMENT', 'ROLES_EXCEED_OWN_PERMISSIONS'];
+import {
+  DELETE_ROLES_REFUSALS,
+  type DeleteRolesRefusal,
+  type SsoRoleImpact,
+} from '../../../rbac/sso-provider-roles.service';
 
 export class SsoProviderRoleImpactDto implements SsoRoleImpact {
   @ApiProperty({ description: 'Users who are not deleted and hold a role through this provider' })
@@ -16,7 +18,7 @@ export class SsoProviderRoleImpactDto implements SsoRoleImpact {
   @ApiProperty({
     description:
       'Why you may not delete the roles (roleHandling=delete); null when you may. Keeping them is always allowed.',
-    enum: REFUSALS,
+    enum: DELETE_ROLES_REFUSALS,
     nullable: true,
   })
   deleteRolesRefusal: DeleteRolesRefusal | null;

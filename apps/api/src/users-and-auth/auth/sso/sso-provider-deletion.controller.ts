@@ -46,8 +46,9 @@ export class SsoProviderDeletionController {
     description:
       'What happens to the roles users got from this provider. "convert": they stay as manually assigned roles. ' +
       '"delete": they are removed (needs users.roles.manage and every permission of those roles; the last ' +
-      'administrator keeps the role). Required when users hold roles from the provider, so ask the user which one ' +
-      'they want; getSSOProviderRoleImpact tells how many are affected.',
+      'administrator keeps the role). Required when getSSOProviderRoleImpact answers hasRoleAssignments: true. If its ' +
+      'affectedUserCount is above 0, ask the user which one they want; if it is 0, only deleted accounts hold roles ' +
+      'and "convert" is fine.',
   })
   @ApiResponse({ status: 200, description: 'The SSO provider has been deleted' })
   @ApiResponse({ status: 400, description: 'Invalid roleHandling' })
@@ -60,7 +61,8 @@ export class SsoProviderDeletionController {
   @ApiResponse({ status: 404, description: 'Provider not found' })
   @ApiResponse({
     status: 409,
-    description: 'SSO_ROLE_HANDLING_REQUIRED: users hold roles from the provider and roleHandling is missing',
+    description:
+      'SSO_ROLE_HANDLING_REQUIRED: roles from the provider are still assigned (deleted accounts count too) and roleHandling is missing',
   })
   async deleteOne(
     @Param('id', ParseIntPipe) id: number,
