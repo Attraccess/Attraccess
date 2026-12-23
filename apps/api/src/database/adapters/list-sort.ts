@@ -15,7 +15,7 @@ export interface ListSortColumn {
 }
 
 /**
- * Maps each sortable field to a SQL expression of the query (a column like `user.email`, or an alias selected
+ * Maps each sortable field to a SQL expression of the query (a column like `user.id`, or an alias selected
  * with `addSelect`). Only these fixed expressions ever reach the SQL; the request only picks one by key.
  *
  * Declare free text as `{ expression, text: true }`, with the column or SQL itself as the expression, not an alias: the
@@ -40,8 +40,7 @@ export function applyListSort<TEntity extends ObjectLiteral, TField extends stri
   if (!sort.sortBy || !Object.prototype.hasOwnProperty.call(columns, sort.sortBy)) return false;
   const direction = sort.sortDirection === 'desc' ? 'DESC' : 'ASC';
   const column = columns[sort.sortBy];
-  const { expression, text, nullable } =
-    typeof column === 'string' ? ({ expression: column } as ListSortColumn) : column;
+  const { expression, text, nullable }: ListSortColumn = typeof column === 'string' ? { expression: column } : column;
   if (text) builder.addSelect(`${expression} COLLATE "${LIST_SORT_COLLATION}"`, TEXT_SORT_ALIAS);
   const orderBy = text ? TEXT_SORT_ALIAS : expression;
   if (nullable) builder.orderBy(orderBy, direction, 'NULLS LAST');

@@ -46,6 +46,8 @@ describe('list sort collation migration', () => {
           ORDER BY name COLLATE "${LIST_SORT_COLLATION}"`,
       );
       expect(sorted.map((row: { name: string }) => row.name)).toEqual(['anna', 'Ärger', 'Arzt', 'Übel', 'udo', 'Zoe']);
+      const [{ equal }] = await source.query(`SELECT 'Änna' = 'anna' COLLATE "${LIST_SORT_COLLATION}" AS equal`);
+      expect(equal).toBe(true);
 
       await migration.down(runner);
       expect(await collationSchemas()).toEqual([]);

@@ -18,6 +18,7 @@ import {
   type FormScope,
 } from '@attraccess/application-models';
 import type { FormInput } from '../../../resources/forms/forms-store.port';
+import { LIST_SORT_NAMES, LIST_SORT_NAMES_ASCENDING, readSortedPages } from '../list-sort-names.test-fixture';
 import { TypeOrmResourceFormStore } from './resource-form-store.adapter';
 import { TypeOrmResourceGroupStore } from './resource-group-store.adapter';
 import { ResourceGroupsService } from '../../../resources/groups/resourceGroups.service';
@@ -165,21 +166,14 @@ describe('TypeOrmResourceFormStore on real PostgreSQL', () => {
   });
 
   it('sorts form names ignoring accents, the id ordering equal names across pages', async () => {
-    for (const name of ['Zoe', 'udo', 'Übel', 'Öztürk', 'Otto', 'Emil', 'Élodie', 'Arzt', 'Ärger', 'Anna', 'anna']) {
-      await store.createForm(global(name), []);
-    }
-    const names = async (sortDirection: 'asc' | 'desc') => {
-      const result: string[] = [];
-      for (let page = 1; page <= 4; page++) {
-        const { items } = await store.listForms({ page, limit: 3, sortBy: 'name', sortDirection });
-        result.push(...items.map((item) => item.form.name));
-      }
-      return result;
-    };
-    const ascending = ['Anna', 'anna', 'Ärger', 'Arzt', 'Élodie', 'Emil', 'Otto', 'Öztürk', 'Übel', 'udo', 'Zoe'];
+    for (const name of LIST_SORT_NAMES) await store.createForm(global(name), []);
+    const names = (sortDirection: 'asc' | 'desc') =>
+      readSortedPages(async (paging) =>
+        (await store.listForms({ ...paging, sortBy: 'name', sortDirection })).items.map((item) => item.form.name),
+      );
 
-    expect(await names('asc')).toEqual(ascending);
-    expect(await names('desc')).toEqual([...ascending].reverse());
+    expect(await names('asc')).toEqual(LIST_SORT_NAMES_ASCENDING);
+    expect(await names('desc')).toEqual([...LIST_SORT_NAMES_ASCENDING].reverse());
   });
 
   it('sorts the form list and the submissions by a whitelisted field, the id breaking ties', async () => {

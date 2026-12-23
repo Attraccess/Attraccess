@@ -71,6 +71,7 @@ export const PROJECT_INVITATION_STORE = Symbol.for('attraccess.projects.invitati
 
 /** Usage history and statistics of a project. */
 export interface ProjectUsageStore {
+  /** The sessions of the project; those of a deleted resource have no `resource`. */
   listUsageHistory(
     projectId: number,
     range: ProjectUsageDateRange,

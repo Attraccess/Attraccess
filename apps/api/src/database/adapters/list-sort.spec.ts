@@ -33,12 +33,14 @@ describe('applyListSort', () => {
     const builder = fakeBuilder();
     expect(apply(builder, {})).toBe(false);
     expect(builder.orderBy).not.toHaveBeenCalled();
+    expect(builder.addSelect).not.toHaveBeenCalled();
   });
 
   it('ignores a field that is not in the column map', () => {
     const builder = fakeBuilder();
     expect(apply(builder, { sortBy: 'toString' as Field })).toBe(false);
     expect(builder.orderBy).not.toHaveBeenCalled();
+    expect(builder.addSelect).not.toHaveBeenCalled();
   });
 
   it.each([

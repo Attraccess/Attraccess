@@ -78,8 +78,8 @@ export class TypeOrmProjectUsageStore implements ProjectUsageStore {
       .take(paging.limit)
       .getManyAndCount();
     // A soft-deleted resource joins as null; its sessions are listed without a resource.
-    for (const row of rows) if (row.resource === null) Object.assign(row, { resource: undefined });
-    return { data: rows.map(toUsageSession), total };
+    const data = rows.map((row) => toUsageSession(row.resource === null ? { ...row, resource: undefined } : row));
+    return { data, total };
   }
 
   async readAggregates(projectId: number, range: ProjectUsageDateRange): Promise<ProjectUsageAggregates> {
