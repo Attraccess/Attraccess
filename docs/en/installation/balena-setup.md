@@ -106,9 +106,11 @@ It prints the address, user and password of every tool, the main secret and the 
 > [!IMPORTANT]
 > Keep the **main secret** and the **backup password** in a password manager, not only on the device. You need the backup password to restore a backup on a new device.
 
-The passwords are set again at every start. If you change the password of Grafana, RabbitMQ or Nginx Proxy Manager in the tool itself, the next start can replace it. To use one of your own, set its variable. Users you added there yourself stay as they are.
+To use a password of your own, set its variable instead of changing the password in the tool: the device needs these logins itself. RabbitMQ gets its password again at every start. If you changed the password of Grafana or Nginx Proxy Manager in the tool, the log of `setup` says that the login of this device does not work: set the variable to the password you want, and the device uses it from then on. Users you added there yourself stay as they are.
 
 **MQTT:** use the server `rabbitmq`, port `1883`, the user `attraccess` and the RabbitMQ password from the list for the [MQTT server](devices/mqtt/server-setup.md) in Attraccess. Better give every other MQTT device a login of its own in RabbitMQ.
+
+**Zigbee2MQTT** starts with a setup page on a new device. Enter `mqtt://rabbitmq:1883` as the MQTT server there, with the user `attraccess` and the RabbitMQ password. If that password changes later, the device enters the new one itself.
 
 ## DNS and HTTPS
 
@@ -123,7 +125,7 @@ If the DNS zone of your domain is at Hetzner, the device does both itself:
 
 The device points the domain and `*.<domain>` to its address in the local network and requests one certificate for both from Let's Encrypt. This works without opening a port to the internet. Leave out `HETZNER_DNS_UPDATER_ENABLED` if you want to manage the DNS records yourself; the certificate only needs the token. The device finds the zone by its name, `HETZNER_ZONE_ID` is no longer needed.
 
-If you replace the token later, enter the new one in Nginx Proxy Manager too, at the certificate: it keeps the token it was created with for the renewals.
+If a certificate request failed, a new `HETZNER_API_TOKEN` makes the device try again at once. If you replace the token later, enter the new one in Nginx Proxy Manager too, at the certificate: it keeps the token it was created with for the renewals.
 
 ### With another provider
 
@@ -175,29 +177,34 @@ Look at the log of the service `setup` first. After `STOPPED` it tries again by 
 | `This new device is missing …`                                                                                                                         | Set the variables it names as device variables.                                                                                                                                           |
 | `ATTRACCESS_BASE_DOMAIN must be a host name only`                                                                                                      | Enter only the name, for example `makerspace.example.org`, without `https://`, port, path or `*.`.                                                                                        |
 | `… still has the value of an example`                                                                                                                  | Delete the variable, or set a password of your own.                                                                                                                                       |
+| `… must be a single line`                                                                                                                              | The password contains a line break. Enter it again.                                                                                                                                       |
 | `CONFIG_UI_PASSWORD needs at least 12 characters`, `INITIAL_ADMIN_PASSWORD needs at least 8 characters`, `MATTER_SIDECAR_AUTH_TOKEN needs 32 to 512 …` | Choose a longer value, or delete the variable.                                                                                                                                            |
 | `POSTGRES_PASSWORD (or the password in DATABASE_URL) is not the password of the database on this device`                                               | Delete the variable. The device then uses its own password.                                                                                                                               |
 | `POSTGRES_PASSWORD and the password in DATABASE_URL differ`                                                                                            | Delete `DATABASE_URL`.                                                                                                                                                                    |
+| `DATABASE_URL is not a valid connection URL`                                                                                                           | Correct it, for example `postgres://user:password@host:5432/database`. Special characters in the password have to be percent-encoded.                                                     |
 | `None of the known passwords opens the database on this device`                                                                                        | Set `POSTGRES_PASSWORD` to the password the database has now.                                                                                                                             |
 | `The database cannot be reached`                                                                                                                       | The log of the service `postgres` shows the cause, often a full or damaged SD card.                                                                                                       |
 | `The main secret of this device is missing`                                                                                                            | Restore a backup, it contains the main secret. The device does not create a new one, because its data could not be read with it.                                                          |
 | `This device still keeps its data in SQLite`                                                                                                           | See [Update a balena device](installation/balena-update.md#before-you-start).                                                                                                             |
+| `STOPPED by an unexpected error`                                                                                                                       | The device tries again by itself. If the message stays, report it with the complete line on [GitHub](https://github.com/Attraccess/Attraccess/issues).                                    |
 | `WARNING: Grafana has no administrator …`, `WARNING: Nginx Proxy Manager has no user …`                                                                | You renamed or deleted this user. Use your own login. For Nginx Proxy Manager, set `INITIAL_ADMIN_EMAIL` and `INITIAL_ADMIN_PASSWORD` to it, so that the device can create the addresses. |
+| `WARNING: … the login of this device does not work`                                                                                                    | The password was changed in the tool. Set the variable the message names to the password you want.                                                                                        |
 | `attraccess: waiting for the setup service`                                                                                                            | The log of `setup` names the cause. If it says `done`, a variable is set for a single service only: set it for all services.                                                              |
 | `attraccess: waiting for the backup service`                                                                                                           | The log of `backup` names the missing or invalid setting.                                                                                                                                 |
 
 Messages of the service `config-ui`:
 
-| Message in the log                                                | What to do                                                                                                                             |
-| ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `waiting for the Nginx Proxy Manager login`                       | Normal for a few minutes after a start. If it stays, compare the user and password in Nginx Proxy Manager with `attraccess-passwords`. |
-| `the Nginx Proxy Manager account uses two-factor login`           | The device cannot create addresses with this account. Create them yourself, or switch two-factor login off for it.                     |
-| `… is already set up in Nginx Proxy Manager; leaving it as it is` | Nothing to do. The device keeps your own proxy host and does not change it.                                                            |
-| `the proxy hosts for … are set up without HTTPS`                  | Add a certificate, see [DNS and HTTPS](#dns-and-https).                                                                                |
-| `HETZNER_API_TOKEN is not set`                                    | Set the token, or delete `HETZNER_DNS_UPDATER_ENABLED`.                                                                                |
-| `no DNS zone for … in the Hetzner project of HETZNER_API_TOKEN`   | Create the token in the project that holds the DNS zone.                                                                               |
-| `could not get a certificate for …`                               | The rest of the message names the cause. The device tries again after 1, 2, 4 and then 8 hours.                                        |
-| `could not find the LAN address of this device`                   | Check the network, or set `HETZNER_FORCE_IP`.                                                                                          |
+| Message in the log                                                | What to do                                                                                                                                                 |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `waiting for the Nginx Proxy Manager login`                       | Normal for a few minutes after a start. If it stays, compare the user and password in Nginx Proxy Manager with `attraccess-passwords`.                     |
+| `the Nginx Proxy Manager account uses two-factor login`           | The device cannot create addresses with this account. Create them yourself, or switch two-factor login off for it.                                         |
+| `… is already set up in Nginx Proxy Manager; leaving it as it is` | Nothing to do. The device keeps your own proxy host and does not change it.                                                                                |
+| `the proxy hosts for … are set up without HTTPS`                  | Add a certificate, see [DNS and HTTPS](#dns-and-https).                                                                                                    |
+| `the proxy hosts are set up, but without a certificate`           | The message `could not get a certificate` above it names the cause, and this one the time of the next attempt.                                             |
+| `HETZNER_API_TOKEN is not set`                                    | Set the token, or delete `HETZNER_DNS_UPDATER_ENABLED`.                                                                                                    |
+| `no DNS zone for … in the Hetzner project of HETZNER_API_TOKEN`   | Create the token in the project that holds the DNS zone.                                                                                                   |
+| `could not get a certificate for …`                               | The rest of the message names the cause. The device tries again after 1, 2, 4 and then 8 hours, or at once with a new token, but at most five times a day. |
+| `could not find the LAN address of this device`                   | Check the network, or set `HETZNER_FORCE_IP`.                                                                                                              |
 
 ## See also
 

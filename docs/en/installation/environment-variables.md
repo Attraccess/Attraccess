@@ -97,10 +97,10 @@ The balena stack contains a `backup` service that backs up the database and the 
 
 ## Storage
 
-| Variable          | Default                  | Description                                                                                                                                                                                                                            |
-| ----------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `STORAGE_ROOT`    | `/app/storage`           | Base directory for all persistent data                                                                                                                                                                                                 |
-| `MAIN_SECRET_DIR` | `<STORAGE_ROOT>/secrets` | Folder of the [main secret](settings/security.md#main-secret). Only set it to keep the secret apart from the other files. The folder must be persistent, writable by Attraccess, part of your backup, and shared by all API instances. |
+| Variable          | Default                  | Description                                                                                                                                                                                                                                                               |
+| ----------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `STORAGE_ROOT`    | `/app/storage`           | Base directory for all persistent data                                                                                                                                                                                                                                    |
+| `MAIN_SECRET_DIR` | `<STORAGE_ROOT>/secrets` | Folder of the [main secret](settings/security.md#main-secret). Only set it to keep the secret apart from the other files. The folder must be persistent, writable by Attraccess (user `10001` in the Docker image), part of your backup, and shared by all API instances. |
 
 ## License server
 

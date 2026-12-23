@@ -1,25 +1,22 @@
 # Setup Wizard
 
-<!-- llms-description: Walks through the first-run setup wizard: application settings, email settings, administrator account, email verification and the default registration and machine visibility policy. -->
+<!-- llms-description: Walks through the first-run setup wizard: application settings, email settings, license, administrator account, email verification and the default registration and machine visibility policy. -->
 
-When you start Attraccess for the first time and no user account exists yet, you are automatically redirected to the setup wizard. It guides you through the basic configuration in four steps.
+When you start Attraccess for the first time and no user account exists yet, you are automatically redirected to the setup wizard. It guides you through the basic configuration in five steps.
 
 ## Step 1: Application Settings
 
 <!-- TODO: Add screenshot of step 1 -->
 
-| Field                             | Description                                                                                                                                                                                                                        |
-| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **URL**                           | The address where users access Attraccess (e.g. `https://attraccess.your-domain.com`). Automatically pre-filled with the current browser address.                                                                                  |
-| **Public Internet URL**           | Optional. Only needed if external services (e.g. payment providers) reach Attraccess via a different URL than your users.                                                                                                          |
-| **License Key**                   | Your Attraccess license key, including the special key for qualifying non-commercial use. See [Activation](getting-started/overview.md#activation). The wizard takes one key; add further keys later under **Settings → General**. |
-| **Connect to the license server** | Lets the license server deliver and extend licenses for this installation. Switched on in the form; switch it off to stay offline. See [License server and telemetry](installation/license-server.md).                             |
-| **Send telemetry**                | Sends one report per day with counts, totals and install facts. Switched on in the form; needs the license server. See [What is sent](installation/license-server.md#what-is-sent).                                                |
+| Field                   | Description                                                                                                                                                                                                            |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **URL**                 | The address where users access Attraccess (e.g. `https://attraccess.your-domain.com`). Pre-filled with the address that is already stored, for example on a balena device, otherwise with the current browser address. |
+| **Public Internet URL** | Optional. Only needed if external services (e.g. payment providers) reach Attraccess via a different URL than your users.                                                                                              |
 
 > [!NOTE]
+> If the wizard says that the page is open at another address, that is fine during the setup. Sign in at the application URL afterwards.
+>
 > The URL is important for redirects after SSO login and for links in emails. Make sure it is correct. Passkeys belong to this address: if it changes later, users have to register them again.
-
-A new installation makes no request to the license server before you complete this step. Both switches can be changed later under **Settings → General**.
 
 > [!TIP]
 > If Attraccess runs behind a reverse proxy, set the **trusted proxies** under **Settings → Security** right after the setup, so that Attraccess sees the addresses of your users and not the one of the proxy. See [Reverse proxies and the real client IP](settings/security.md#reverse-proxies-and-the-real-client-ip).
@@ -43,9 +40,19 @@ Attraccess needs an email server to send registration emails, password resets an
 > [!TIP]
 > When selecting `Outlook365`, host, port and secure are set automatically. You only need to provide user, password and sender address.
 
-## Step 3: Create Administrator Account
+## Step 3: License
 
-<!-- TODO: Add screenshot of step 3 -->
+| Field                             | Description                                                                                                                                                                                                                        |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **License Key**                   | Your Attraccess license key, including the special key for qualifying non-commercial use. See [Activation](getting-started/overview.md#activation). The wizard takes one key; add further keys later under **Settings → General**. |
+| **Connect to the license server** | Lets the license server deliver and extend licenses for this installation. Switched on in the form; switch it off to stay offline. See [License server and telemetry](installation/license-server.md).                             |
+| **Send telemetry**                | Sends one report per day with counts, totals and install facts. Switched on in the form; needs the license server. See [What is sent](installation/license-server.md#what-is-sent).                                                |
+
+A new installation makes no request to the license server before you complete this step. Both switches can be changed later under **Settings → General**.
+
+## Step 4: Create Administrator Account
+
+<!-- TODO: Add screenshot of step 4 -->
 
 Create your first user account. This will be your administrator account.
 
@@ -53,10 +60,10 @@ Create your first user account. This will be your administrator account.
 | -------------------- | ---------------------------------------------------------------- |
 | **Username**         | 3–32 characters, letters, numbers, underscores, hyphens and dots |
 | **Email**            | Valid email address                                              |
-| **Password**         | At least 8 characters                                            |
+| **Password**         | At least 12 characters                                           |
 | **Confirm Password** | Must match the password                                          |
 
-## Step 4: Email Verification
+## Step 5: Email Verification
 
 After registration, you will receive a confirmation email. Click the link in the email to verify your account.
 

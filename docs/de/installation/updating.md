@@ -102,16 +102,33 @@ Betreiben Sie mehrere API-Instanzen, stoppen Sie vor dem Update alle, geben Sie 
 
 In diesen Fällen wurde nichts geändert. Beheben Sie die Ursache und starten Sie erneut.
 
-| Meldung                                                                                              | Was zu tun ist                                                                                                                                                               |
-| ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `… holds data encrypted with AUTH_SESSION_SECRET, which is not set`                                  | Setzen Sie `AUTH_SESSION_SECRET` für diesen einen Start auf den Wert, den die frühere Version verwendet hat.                                                                 |
-| `AUTH_SESSION_SECRET is not the secret this database was written with, or a stored value is damaged` | Suchen Sie den Wert, den die frühere Version wirklich verwendet hat, zum Beispiel in Ihrem Backup oder im alten Container. Achten Sie auf Anführungszeichen und Leerzeichen. |
-| `These environment variables have an invalid value: …`                                               | Korrigieren Sie die Werte, oder löschen Sie diese Variablen und tragen Sie die Werte später in den Einstellungen ein.                                                        |
-| `The main secret of this installation is missing`                                                    | Das Speicherverzeichnis gehört nicht zu dieser Datenbank. Binden Sie das richtige Volume ein, oder stellen Sie Speicher und Datenbank aus demselben Backup wieder her.       |
-| `The main secret in … does not belong to this database`                                              | Stellen Sie Speicher und Datenbank aus demselben Backup wieder her.                                                                                                          |
-| `This database has no main secret yet`                                                               | Diese Instanz läuft mit `SKIP_DATABASE_MIGRATIONS`. Starten Sie zuerst die Instanz, die die Migrationen ausführt.                                                            |
+| Meldung                                                                                              | Was zu tun ist                                                                                                                                                                            |
+| ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `… holds data encrypted with AUTH_SESSION_SECRET, which is not set`                                  | Setzen Sie `AUTH_SESSION_SECRET` für diesen einen Start auf den Wert, den die frühere Version verwendet hat.                                                                              |
+| `AUTH_SESSION_SECRET is not the secret this database was written with, or a stored value is damaged` | Suchen Sie den Wert, den die frühere Version wirklich verwendet hat, zum Beispiel in Ihrem Backup oder im alten Container. Achten Sie auf Anführungszeichen und Leerzeichen.              |
+| `AUTH_SESSION_SECRET opens the stored data, but not all of it`                                       | Die Meldung nennt die Werte, die sich nicht öffnen lassen. Siehe [Werte mit einem früheren Geheimnis](#werte-mit-einem-früheren-geheimnis).                                               |
+| `These environment variables have an invalid value: …`                                               | Korrigieren Sie die Werte, oder löschen Sie diese Variablen und tragen Sie die Werte später in den Einstellungen ein.                                                                     |
+| `The main secret of this installation is missing`                                                    | Das Speicherverzeichnis gehört nicht zu dieser Datenbank. Binden Sie das richtige Volume ein, oder stellen Sie Speicher und Datenbank aus demselben Backup wieder her.                    |
+| `The main secret in … does not belong to this database`                                              | Stellen Sie Speicher und Datenbank aus demselben Backup wieder her.                                                                                                                       |
+| `The main secret file in … is damaged`, `The main secret in … cannot be read`                        | Prüfen Sie Besitzer und Rechte der Datei `secrets/main-secret`, oder stellen Sie Speicher und Datenbank aus demselben Backup wieder her. Löschen Sie die Datei nicht.                     |
+| `The main secret cannot be stored in …`                                                              | Machen Sie das Speicherverzeichnis oder den Ordner aus `MAIN_SECRET_DIR` für den Benutzer beschreibbar, den die Meldung nennt (`10001` im Docker-Image): `chown -R 10001:10001 <Ordner>`. |
+| `This database has no main secret yet`                                                               | Diese Instanz läuft mit `SKIP_DATABASE_MIGRATIONS`. Starten Sie zuerst die Instanz, die die Migrationen ausführt.                                                                         |
 
 Auch eine **neue** Installation, die eine der alten Variablen setzt, bleibt mit der Meldung aus Schritt 3 stehen. Löschen Sie die Variable und starten Sie erneut.
+
+#### Werte mit einem früheren Geheimnis
+
+Wurde `AUTH_SESSION_SECRET` irgendwann geändert, ohne die Daten umzustellen, gehören einige gespeicherte Zugangsdaten noch zum Wert davor. Auch die frühere Version konnte sie nicht mehr verwenden. Dieselbe Meldung erscheint, wenn ein gespeicherter Wert beschädigt ist oder ein Text wie ein Name zufällig wie ein verschlüsselter Wert aussieht (`v1.` und viele Buchstaben). Wählen Sie einen Weg:
+
+- **Neu eingeben.** Starten Sie die frühere Version, öffnen Sie die genannten Stellen, geben Sie die Zugangsdaten noch einmal ein oder löschen Sie sie, ändern Sie einen Namen, der nur verschlüsselt aussieht, und aktualisieren Sie erneut.
+- **Attraccess auch das frühere Geheimnis geben**, wenn Sie es noch kennen. Speichern Sie es bei gestopptem Attraccess im Speicherverzeichnis und starten Sie danach wieder mit dem bisherigen `AUTH_SESSION_SECRET`:
+
+  ```bash
+  docker compose run --rm --no-deps -T --entrypoint sh attraccess -c \
+    'umask 077 && mkdir -p /app/storage/secrets && cat > /app/storage/secrets/previous-secrets.json' <<'EOF'
+  [{ "kind": "session-secret", "secret": "DAS-FRUEHERE-GEHEIMNIS" }]
+  EOF
+  ```
 
 ### Zurück zur Version davor
 

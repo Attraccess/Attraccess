@@ -77,10 +77,11 @@ http://localhost:3000
 
 Since no user account exists yet, you will be automatically redirected to the **Setup Wizard**. There you will configure:
 
-1. **Application Settings** – URL, license key, license server and telemetry
-2. **Email Settings** – SMTP server for email delivery
-3. **Administrator Account** – Your first user account
-4. **Email Verification** – Check your inbox
+1. **Application settings** – The address of Attraccess
+2. **Email (SMTP)** – Mail server for email delivery
+3. **License** – License key, license server and telemetry
+4. **Create admin user** – Your first user account
+5. **You're all set** – Confirm your email address from your inbox
 
 Details can be found at [First-Time Setup](setup/first-time-setup.md).
 

@@ -43,7 +43,7 @@ The general part of the update is in [Fewer environment variables](installation/
 
 ### Variables to delete
 
-- **The old secret:** `AUTH_SESSION_SECRET`. If you never set it, there is nothing to do: the device knows the value the earlier release used.
+- **The old secret:** `AUTH_SESSION_SECRET`. If you never set it, there is nothing to do.
 - **Settings that moved to the browser:** `ATTRACCESS_URL`, `ATTRACCESS_PUBLIC_INTERNET_URL`, `ATTRACCESS_FRONTEND_URL`, `ATTRACCESS_TRUSTED_ORIGINS`, `TRUST_PROXY`, `SESSION_COOKIE_MAX_AGE`, `MAX_FILE_SIZE_BYTES`, `CACHE_MAX_AGE_DAYS`, `MCP_OAUTH_CLIENTS`, `LICENSE_SERVER_ENABLED`, `TELEMETRY_ENABLED`.
 - **Passwords the device now creates:** `POSTGRES_PASSWORD`, `DATABASE_URL` (only if it points to the database of the device), `GF_SECURITY_ADMIN_PASSWORD`, `GRAFANA_ADMIN_PASSWORD`, `RABBITMQ_DEFAULT_PASS`, `INITIAL_ADMIN_PASSWORD`, `CONFIG_UI_PASSWORD`, `MATTER_SIDECAR_AUTH_TOKEN`.
 - **No longer needed:** `HETZNER_ZONE_ID`.

@@ -100,16 +100,33 @@ If you run several API instances, stop all of them before the update, give them 
 
 Nothing was changed in these cases. Fix the cause and start again.
 
-| Message                                                                                              | What to do                                                                                                                                 |
-| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `… holds data encrypted with AUTH_SESSION_SECRET, which is not set`                                  | Set `AUTH_SESSION_SECRET` to the value the earlier version used, for this one start.                                                       |
-| `AUTH_SESSION_SECRET is not the secret this database was written with, or a stored value is damaged` | Look up the value the earlier version really used, for example in your backup or in the old container. Watch for quotes and spaces.        |
-| `These environment variables have an invalid value: …`                                               | Correct the values, or delete these variables and enter them in Settings later.                                                            |
-| `The main secret of this installation is missing`                                                    | The storage directory is not the one of this database. Mount the right volume, or restore the storage and the database of the same backup. |
-| `The main secret in … does not belong to this database`                                              | Restore the storage and the database of the same backup.                                                                                   |
-| `This database has no main secret yet`                                                               | This instance runs with `SKIP_DATABASE_MIGRATIONS`. Start the instance that runs the migrations first.                                     |
+| Message                                                                                              | What to do                                                                                                                                                              |
+| ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `… holds data encrypted with AUTH_SESSION_SECRET, which is not set`                                  | Set `AUTH_SESSION_SECRET` to the value the earlier version used, for this one start.                                                                                    |
+| `AUTH_SESSION_SECRET is not the secret this database was written with, or a stored value is damaged` | Look up the value the earlier version really used, for example in your backup or in the old container. Watch for quotes and spaces.                                     |
+| `AUTH_SESSION_SECRET opens the stored data, but not all of it`                                       | The message names the values that stay closed. See [Values under an earlier secret](#values-under-an-earlier-secret).                                                   |
+| `These environment variables have an invalid value: …`                                               | Correct the values, or delete these variables and enter them in Settings later.                                                                                         |
+| `The main secret of this installation is missing`                                                    | The storage directory is not the one of this database. Mount the right volume, or restore the storage and the database of the same backup.                              |
+| `The main secret in … does not belong to this database`                                              | Restore the storage and the database of the same backup.                                                                                                                |
+| `The main secret file in … is damaged`, `The main secret in … cannot be read`                        | Check the owner and the permissions of the file `secrets/main-secret`, or restore the storage and the database of the same backup. Do not delete the file.              |
+| `The main secret cannot be stored in …`                                                              | Make the storage directory, or the folder in `MAIN_SECRET_DIR`, writable for the user the message names (`10001` in the Docker image): `chown -R 10001:10001 <folder>`. |
+| `This database has no main secret yet`                                                               | This instance runs with `SKIP_DATABASE_MIGRATIONS`. Start the instance that runs the migrations first.                                                                  |
 
 A **new** installation that sets one of the old variables stops with the message from step 3 too. Delete the variable and start again.
+
+#### Values under an earlier secret
+
+If `AUTH_SESSION_SECRET` was changed at some time without converting the data, some stored credentials still belong to the value before. The earlier version could not use them either. The same message appears when a stored value is damaged, or when a text such as a name happens to look like an encrypted value (`v1.` and many letters). Choose one way:
+
+- **Enter them again.** Start the earlier version, open the places the message names, enter the credentials once more or delete them, change a name that only looks encrypted, and update again.
+- **Give Attraccess the earlier secret too**, if you still know it. With Attraccess stopped, store it in the storage directory, then start again with `AUTH_SESSION_SECRET` as before:
+
+  ```bash
+  docker compose run --rm --no-deps -T --entrypoint sh attraccess -c \
+    'umask 077 && mkdir -p /app/storage/secrets && cat > /app/storage/secrets/previous-secrets.json' <<'EOF'
+  [{ "kind": "session-secret", "secret": "THE-EARLIER-SECRET" }]
+  EOF
+  ```
 
 ### Return to the version before
 

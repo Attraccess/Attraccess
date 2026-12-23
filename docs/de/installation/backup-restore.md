@@ -45,9 +45,15 @@ docker compose exec -T postgres sh -c 'pg_dump -Fc -U "$POSTGRES_USER" attracces
 
 # Storage-Volume (Hauptgeheimnis, Uploads, Plugins)
 docker run --rm \
-  -v attraccess-storage:/data:ro \
-  -v $(pwd)/backups:/backup \
-  alpine tar czf /backup/attraccess-storage-$(date +%Y%m%d).tar.gz -C /data .
+  --volumes-from "$(docker compose ps -aq attraccess):ro" \
+  -v "$(pwd)/backups:/backup" \
+  alpine tar czf /backup/attraccess-storage-$(date +%Y%m%d).tar.gz -C /app/storage .
+```
+
+Der zweite Befehl liest das Storage-Volume über den Container `attraccess`. Den Namen des Volumes brauchen Sie dafür nicht: Docker Compose stellt ihm den Projektnamen voran. Prüfen Sie einmal, ob das Archiv das Hauptgeheimnis enthält; der Befehl muss `./secrets/main-secret` ausgeben:
+
+```bash
+tar tzf backups/attraccess-storage-$(date +%Y%m%d).tar.gz | grep main-secret
 ```
 
 `pg_dump` erstellt einen konsistenten Schnappschuss, ohne Attraccess anzuhalten. Für die beste Übereinstimmung von Datenbank und Dateien führen Sie beide Befehle direkt nacheinander aus oder stoppen den Dienst `attraccess` während der Sicherung.
@@ -70,9 +76,9 @@ docker compose exec -T postgres sh -c 'pg_dump -Fc -U "$POSTGRES_USER" attracces
   > $BACKUP_DIR/attraccess-db-$(date +%Y%m%d).dump
 
 docker run --rm \
-  -v attraccess-storage:/data:ro \
-  -v $BACKUP_DIR:/backup \
-  alpine tar czf /backup/attraccess-storage-$(date +%Y%m%d).tar.gz -C /data .
+  --volumes-from "$(docker compose ps -aq attraccess):ro" \
+  -v "$BACKUP_DIR:/backup" \
+  alpine tar czf /backup/attraccess-storage-$(date +%Y%m%d).tar.gz -C /app/storage .
 
 # Alte Backups löschen
 find $BACKUP_DIR -name "attraccess-*" -mtime +$DAYS_TO_KEEP -delete
@@ -91,9 +97,9 @@ docker compose exec -T postgres sh -c 'pg_restore -U "$POSTGRES_USER" -d attracc
 
 # 3. Storage-Volume einspielen
 docker run --rm \
-  -v attraccess-storage:/data \
-  -v $(pwd)/backups:/backup \
-  alpine sh -c "rm -rf /data/* && tar xzf /backup/attraccess-storage-DATUM.tar.gz -C /data"
+  --volumes-from "$(docker compose ps -aq attraccess)" \
+  -v "$(pwd)/backups:/backup" \
+  alpine sh -c 'rm -rf /app/storage/* && tar xzf /backup/attraccess-storage-DATUM.tar.gz -C /app/storage'
 
 # 4. Attraccess starten
 docker compose start attraccess

@@ -67,7 +67,7 @@ volumes:
 **Configuration:**
 
 1. Open `http://your-server:81` in your browser
-2. Log in (default: `admin@example.com` / `changeme`)
+2. Create the administrator of Nginx Proxy Manager. It asks for a name, an email address and a password of your own on the first visit
 3. Create a **Proxy Host**:
    - **Domain:** Your domain (e.g. `attraccess.your-domain.com`)
    - **Forward Hostname:** `attraccess`
