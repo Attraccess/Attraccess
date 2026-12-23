@@ -6,7 +6,7 @@ const { createHetznerClient, locateRecord } = require('./hetzner-client');
 const { pickLanIPv4 } = require('./lan-address');
 
 const MIN_TTL = 60;
-const NO_ADDRESS_RETRY_MS = 60_000;
+const RETRY_MS = 60_000;
 
 const emptyStatus = () => ({
   enabled: false,
@@ -20,6 +20,7 @@ const emptyStatus = () => ({
 let status = emptyStatus();
 let logger = createLogger('hetzner');
 let timer = null;
+let failures = 0;
 
 function readConfig() {
   const baseDomain = normalizeDomain(getEnvSetting('ATTRACCESS_BASE_DOMAIN'));
@@ -76,15 +77,19 @@ async function runCycle(config = readConfig()) {
     if (!ip) {
       status.lastError = 'could not find the LAN address of this device';
       logger.logChange(`${status.lastError}; trying again every minute`);
-      return NO_ADDRESS_RETRY_MS;
+      return RETRY_MS;
     }
     await updateRecords(config, ip);
     status.lastSuccess = new Date().toISOString();
     status.lastError = null;
+    failures = 0;
     logger.logChange(`DNS records of ${status.names[0]} are up to date (${ip})`);
   } catch (error) {
     status.lastError = logger.clean(error.message);
     logger.logChange(error.message);
+    failures += 1;
+    // After a power cut the router needs longer than this device. A refused token does not recover by itself.
+    if (!error.tokenRejected) return Math.min(RETRY_MS * 2 ** (failures - 1), config.intervalMs);
   }
   return config.intervalMs;
 }

@@ -153,6 +153,15 @@ describe('problems', () => {
     expect(server.requests).toHaveLength(0);
   });
 
+  it('tries again soon after a failure, then less often, but not with a refused token', async () => {
+    await start({ HETZNER_API_URL: 'http://127.0.0.1:1' });
+    expect(await hetzner.runCycle()).toBe(120_000);
+    expect(await hetzner.runCycle()).toBe(240_000);
+    process.env.HETZNER_API_URL = server.url;
+    process.env.HETZNER_API_TOKEN = 'old-console-token';
+    expect(await hetzner.runCycle()).toBe(900_000);
+  });
+
   it('tries again soon while the device has no address', async () => {
     jest.spyOn(os, 'networkInterfaces').mockReturnValue({});
     await start({ HETZNER_FORCE_IP: '' });

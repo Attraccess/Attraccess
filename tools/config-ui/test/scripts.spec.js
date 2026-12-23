@@ -46,7 +46,7 @@ describe('entrypoint.sh', () => {
     fs.writeFileSync(secretFile('env'), "export CONFIG_UI_PASSWORD='it'\\''s set up'\nexport TOOLS_PASSWORD='$HOME'\n");
     fs.writeFileSync(secretFile('inputs'), inputsOf('ATTRACCESS_BASE_DOMAIN=old.test\n'));
     const { done, output } = run({ SERVICE_SECRETS_DIR: path.join(directory, 'secrets') });
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+    while (!output()) await new Promise((resolve) => setTimeout(resolve, 50));
     expect(output()).toBe('[config-ui] waiting for the setup service to provide the settings\n');
     fs.writeFileSync(secretFile('inputs'), currentInputs);
     expect(await done).toBe(0);
