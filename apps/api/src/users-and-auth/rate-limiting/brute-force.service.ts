@@ -1,5 +1,6 @@
-import type { AuthenticatedSessionUser } from '@attraccess/application-models';
-import { Inject, Injectable } from '@nestjs/common';
+import type { AuthenticatedSessionUser, UserAccount } from '@attraccess/application-models';
+import { Inject, Injectable, OnModuleInit, Optional } from '@nestjs/common';
+import { ClusterService } from '../../cluster/cluster.service';
 import { FixedWindowCounterStore } from '../../common/rate-limiting/fixed-window-counter';
 import { SettingsService } from '../../settings/settings.service';
 import {
@@ -14,12 +15,21 @@ import {
   type RateLimitScope,
   MAX_COUNTER_ENTRIES,
   isStale,
+  isUnlockable,
   ipKey,
   ipCoarseKey,
 } from './brute-force-policy';
 
+export const ACCOUNT_UNLOCKED_MESSAGE = 'auth.account-unlocked';
+
+/** The account an administrator unlocks, with every name it can sign in with. */
+interface UnlockedAccount {
+  userId: number;
+  loginNames: string[];
+}
+
 @Injectable()
-export class BruteForceProtectionService {
+export class BruteForceProtectionService implements OnModuleInit {
   private readonly ipCounters = new FixedWindowCounterStore<string, CounterEntry>(MAX_COUNTER_ENTRIES);
   private readonly ipCoarseCounters = new FixedWindowCounterStore<string, CounterEntry>(MAX_COUNTER_ENTRIES);
   private readonly accountCounters = new FixedWindowCounterStore<number, CounterEntry>(MAX_COUNTER_ENTRIES);
@@ -30,7 +40,14 @@ export class BruteForceProtectionService {
     @Inject(ACCOUNT_LOCKOUT_STORE)
     private readonly lockoutStore: AccountLockoutStore,
     private readonly settingsService: SettingsService,
+    @Optional() private readonly cluster?: ClusterService,
   ) {}
+
+  onModuleInit(): void {
+    // The counters are per instance: an unlock on one instance has to reach the one that counted the failures.
+    if (!this.cluster?.enabled) return;
+    this.cluster.bus.on(ACCOUNT_UNLOCKED_MESSAGE, (account) => this.forgetFailures(account as UnlockedAccount));
+  }
 
   async assertIpAllowed(scope: RateLimitScope, ip: string, username: string | null = null): Promise<void> {
     const coarseEntry = this.ipCoarseCounters.get(ipCoarseKey(scope, ip));
@@ -133,9 +150,30 @@ export class BruteForceProtectionService {
     await this.lockoutStore.clearLockout(userId);
   }
 
-  async unlockAccount(userId: number): Promise<void> {
+  /** When the account's lock ends, or null when it is not locked. */
+  lockedUntil(user: Pick<AuthenticatedSessionUser, 'id' | 'lockedUntil'>): Date | null {
+    const until = Math.max(
+      this.accountCounters.get(user.id)?.lockoutUntil ?? 0,
+      user.lockedUntil ? new Date(user.lockedUntil).getTime() : 0,
+    );
+    return until > this.nowFn() ? new Date(until) : null;
+  }
+
+  /**
+   * An administrator lifts the lock: the account's own, and the block of its login names at the addresses the wrong
+   * passwords came from, on every API instance. The coarse per-address limit stays.
+   */
+  async unlockAccount(user: Pick<UserAccount, 'id' | 'username' | 'email'>): Promise<void> {
+    const account: UnlockedAccount = { userId: user.id, loginNames: [user.username, user.email] };
+    await this.lockoutStore.clearLockout(user.id);
+    this.forgetFailures(account);
+    if (this.cluster?.enabled) await this.cluster.bus.broadcast(ACCOUNT_UNLOCKED_MESSAGE, account);
+  }
+
+  private forgetFailures({ userId, loginNames }: UnlockedAccount): void {
     this.accountCounters.delete(userId);
-    await this.lockoutStore.clearLockout(userId);
+    const names = new Set(loginNames.map((name) => name.toLowerCase()));
+    this.ipCounters.evict((entry) => isUnlockable(entry, names));
   }
 
   private upsertCounter<K>(

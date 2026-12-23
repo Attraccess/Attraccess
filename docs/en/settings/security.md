@@ -110,7 +110,7 @@ Rate limit triggers:
 - **`429 Too Many Requests`** with a `Retry-After` header is returned when an IP exceeds the threshold.
 - **`423 Locked`** with a `Retry-After` header is returned for a locked account on subsequent login, SSO account-link and identity-check attempts.
 
-A successful login, a successful SSO account link, or an admin unlock clears the lockout. Admin unlock is available via the user management UI.
+A successful login, a successful SSO account link, or an administrator clears the lockout. While an account is locked, its page under **Users** shows **Locked until** and an **Unlock** button to people with the permission `users.update`. Unlocking lifts the lock of the account and the block of its username and email address on every API instance, so the person can sign in again at once from the same address, and it is recorded in the audit log. An administrator cannot unlock an account that has more permissions than their own. The limit per IP over all accounts stays.
 
 ### Limits on requests that send email
 

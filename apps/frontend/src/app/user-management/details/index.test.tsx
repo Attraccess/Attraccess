@@ -76,6 +76,7 @@ vi.mock('./components/permissionsForm', () => ({
     return <div>Permission editor</div>;
   },
 }));
+vi.mock('./components/AccountLockoutNotice', () => ({ AccountLockoutNotice: () => null }));
 vi.mock('./components/setPasswordForm', () => ({ SetPasswordForm: () => <div>Password editor</div> }));
 vi.mock('./components/changeUsername', () => ({ ChangeUsernameForm: () => <div>Username editor</div> }));
 vi.mock('./components/changeName', () => ({ ChangeNameForm: () => <div>Name editor</div> }));

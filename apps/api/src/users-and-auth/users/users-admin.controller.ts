@@ -7,6 +7,7 @@ import {
   Delete,
   ForbiddenException,
   Get,
+  HttpCode,
   Logger,
   Param,
   ParseIntPipe,
@@ -47,6 +48,8 @@ import { ChangeNameDto } from './dtos/changeName.dto';
 import { SetUserPasswordDto } from './dtos/setUserPassword.dto';
 
 import { SetUserDisabledDto } from './dtos/setUserDisabled.dto';
+
+import { UserLockoutDto } from './dtos/userLockout.dto';
 
 import { mapEmailSendError } from './email-send-error.util';
 
@@ -309,6 +312,37 @@ export class UsersAdminController {
     return toUserAccountDto(
       await this.administration.setDisabled(id, body.isDisabled, request.user, auditOriginOf(request)),
     );
+  }
+
+  @Get(':id/lockout')
+  @Auth('users.update')
+  @ApiOperation({
+    summary: 'Whether a user is locked out after too many wrong passwords',
+    operationId: 'getUserLockout',
+  })
+  @ApiResponse({ status: 200, description: 'The lock of the account.', type: UserLockoutDto })
+  @ApiResponse({ status: 403, description: 'Missing users.update.' })
+  @ApiResponse({ status: 404, description: 'User not found.', type: UserNotFoundException })
+  async getUserLockout(@Param('id', ParseIntPipe) id: number): Promise<UserLockoutDto> {
+    return { lockedUntil: await this.administration.getLockedUntil(id) };
+  }
+
+  @Post(':id/unlock')
+  @HttpCode(204)
+  @Auth('users.update')
+  @ApiOperation({
+    summary: 'Unlock a user who is locked out after too many wrong passwords',
+    description:
+      'Lifts the lock of the account and the block of its username and email address at the addresses the wrong ' +
+      'passwords came from. The limit of failed attempts per address, over all accounts, stays.',
+    operationId: 'unlockUser',
+  })
+  @ApiResponse({ status: 204, description: 'The user can sign in again.' })
+  @ApiResponse({ status: 403, description: PERMISSIONS_EXCEED })
+  @ApiResponse({ status: 404, description: 'User not found.', type: UserNotFoundException })
+  @NotAnMcpTool('Credential flow: lifts the protection against guessing the password of another user')
+  async unlockUser(@Param('id', ParseIntPipe) id: number, @Req() request: AuthenticatedRequest): Promise<void> {
+    await this.administration.unlock(id, request.user, auditOriginOf(request));
   }
 
   @Patch(':id/billing-factor')

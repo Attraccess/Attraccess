@@ -67,6 +67,15 @@
       "enabledDescription": "{{name}} can sign in again."
     }
   },
+  "lockout": {
+    "lockedUntil": "Locked until {{time}}",
+    "description": "Too many wrong passwords. Unlocking lets this user try again at once.",
+    "unlock": "Unlock",
+    "success": {
+      "title": "User unlocked",
+      "description": "The user can sign in again."
+    }
+  },
   "rfidCards": {
     "manage": "Manage RFID Cards"
   },

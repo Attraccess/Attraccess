@@ -67,6 +67,15 @@
       "enabledDescription": "{{name}} kann sich wieder anmelden."
     }
   },
+  "lockout": {
+    "lockedUntil": "Gesperrt bis {{time}}",
+    "description": "Zu viele falsche Passwörter. Nach dem Entsperren kann die Person es sofort wieder versuchen.",
+    "unlock": "Entsperren",
+    "success": {
+      "title": "Benutzer entsperrt",
+      "description": "Die Person kann sich wieder anmelden."
+    }
+  },
   "rfidCards": {
     "manage": "RFID-Karten verwalten"
   },

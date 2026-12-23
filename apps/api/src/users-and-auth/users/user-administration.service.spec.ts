@@ -14,6 +14,7 @@ describe('UserAdministrationService', () => {
       audit as never,
       {} as never,
       {} as never,
+      {} as never,
     );
 
     await expect(service.changeName(7, { firstName: 'Ada', lastName: null }, origin)).resolves.toBe(updated);
@@ -38,6 +39,7 @@ describe('UserAdministrationService', () => {
       audit as never,
       {} as never,
       {} as never,
+      {} as never,
     );
 
     await expect(service.changeName(7, { firstName: 'Ada', lastName: null }, origin)).rejects.toThrow(
@@ -56,6 +58,7 @@ describe('UserAdministrationService', () => {
         {} as never,
         audit as never,
         sessions as never,
+        {} as never,
         {} as never,
       );
       return { service, usersService, audit, sessions };
@@ -140,7 +143,9 @@ describe('UserAdministrationService', () => {
       const usersService = {
         deleteOne: jest.fn(),
         changeEmail: jest.fn().mockResolvedValue({ id: 7 }),
+        findOne: jest.fn().mockResolvedValue({ id: 7 }),
       };
+      const bruteForce = { unlockAccount: jest.fn().mockResolvedValue(undefined) };
       const passwords = {
         setUserPassword: jest.fn(async (_id: number, _body: object, onReplaced: () => Promise<void>) => onReplaced()),
       };
@@ -152,26 +157,36 @@ describe('UserAdministrationService', () => {
         audit as never,
         {} as never,
         rbac as never,
+        bruteForce as never,
       );
       const changes = {
         delete: () => service.deleteUser(7, actor, origin),
         password: () => service.setPassword(7, { password: 'next' }, actor, origin),
         email: () => service.changeEmail(7, 'next@example.com', actor, origin),
+        unlock: () => service.unlock(7, actor, origin),
       };
-      const writes = [usersService.deleteOne, usersService.changeEmail, passwords.setUserPassword];
+      const writes = [
+        usersService.deleteOne,
+        usersService.changeEmail,
+        passwords.setUserPassword,
+        bruteForce.unlockAccount,
+      ];
       return { changes, writes, audit, rbac, passwords };
     }
 
-    it.each(['delete', 'password', 'email'] as const)('refuses %s without writing or auditing', async (change) => {
-      const { changes, writes, audit, rbac } = setup();
-      rbac.assertMayControlAccount.mockRejectedValue(new ForbiddenException('UserPermissionsExceedYourOwn'));
+    it.each(['delete', 'password', 'email', 'unlock'] as const)(
+      'refuses %s without writing or auditing',
+      async (change) => {
+        const { changes, writes, audit, rbac } = setup();
+        rbac.assertMayControlAccount.mockRejectedValue(new ForbiddenException('UserPermissionsExceedYourOwn'));
 
-      await expect(changes[change]()).rejects.toThrow('UserPermissionsExceedYourOwn');
+        await expect(changes[change]()).rejects.toThrow('UserPermissionsExceedYourOwn');
 
-      expect(rbac.assertMayControlAccount).toHaveBeenCalledWith(actor, 7);
-      for (const write of writes) expect(write).not.toHaveBeenCalled();
-      expect(audit.record).not.toHaveBeenCalled();
-    });
+        expect(rbac.assertMayControlAccount).toHaveBeenCalledWith(actor, 7);
+        for (const write of writes) expect(write).not.toHaveBeenCalled();
+        expect(audit.record).not.toHaveBeenCalled();
+      },
+    );
 
     it('audits a replaced password even when the request fails afterwards', async () => {
       const { changes, audit, passwords } = setup();
@@ -183,7 +198,7 @@ describe('UserAdministrationService', () => {
       expect(audit.record).toHaveBeenCalledTimes(1);
     });
 
-    it.each(['delete', 'password', 'email'] as const)('performs and audits an allowed %s', async (change) => {
+    it.each(['delete', 'password', 'email', 'unlock'] as const)('performs and audits an allowed %s', async (change) => {
       const { changes, writes, audit } = setup();
       await changes[change]();
       expect(writes.filter((write) => write.mock.calls.length > 0)).toHaveLength(1);

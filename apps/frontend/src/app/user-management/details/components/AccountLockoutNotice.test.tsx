@@ -1,0 +1,78 @@
+import { act, cleanup, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { UseGetUserLockoutKeyFn } from '@attraccess/react-query-client';
+import { AccountLockoutNotice } from './AccountLockoutNotice';
+
+const state = vi.hoisted(() => ({
+  lockedUntil: null as string | null,
+  permissions: ['users.update'] as string[],
+  enabled: undefined as boolean | undefined,
+  unlock: vi.fn(),
+  options: {} as { onSuccess: () => void; onError: (error: unknown) => void },
+  success: vi.fn(),
+  apiError: vi.fn(),
+}));
+
+vi.mock('@attraccess/react-query-client', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  useGetUserLockout: (_input: unknown, _key: unknown, options: { enabled: boolean }) => {
+    state.enabled = options.enabled;
+    return { data: { lockedUntil: state.lockedUntil } };
+  },
+  useUnlockUser: (_key: unknown, options: typeof state.options) => {
+    state.options = options;
+    return { mutate: state.unlock, isPending: false };
+  },
+}));
+vi.mock('../../../../hooks/useAuth', () => ({
+  useAuth: () => ({ hasPermission: (permission: string) => state.permissions.includes(permission) }),
+}));
+vi.mock('../../../../components/toastProvider', () => ({
+  useToastMessage: () => ({ success: state.success, apiError: state.apiError }),
+}));
+
+const queryClient = new QueryClient();
+const mount = () =>
+  render(
+    <QueryClientProvider client={queryClient}>
+      <AccountLockoutNotice userId={7} />
+    </QueryClientProvider>,
+  );
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  state.lockedUntil = '2030-05-04T10:15:00.000Z';
+  state.permissions = ['users.update'];
+});
+afterEach(cleanup);
+
+it('shows how long the account is locked and unlocks it', async () => {
+  const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+  mount();
+  expect(screen.getByText(/^Locked until .*2030/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Unlock' }));
+  expect(state.unlock).toHaveBeenCalledWith({ path: { id: 7 } });
+
+  act(() => state.options.onSuccess());
+  expect(invalidate).toHaveBeenCalledWith({ queryKey: UseGetUserLockoutKeyFn({ path: { id: 7 } }) });
+  expect(state.success).toHaveBeenCalledWith(expect.objectContaining({ title: 'User unlocked' }));
+
+  const refusal = new Error('UserPermissionsExceedYourOwn');
+  act(() => state.options.onError(refusal));
+  expect(state.apiError).toHaveBeenCalledWith(expect.objectContaining({ error: refusal }));
+});
+
+it('shows nothing for an account that is not locked', () => {
+  state.lockedUntil = null;
+  const { container } = mount();
+  expect(container).toBeEmptyDOMElement();
+});
+
+it('neither asks nor shows anything without users.update', () => {
+  state.permissions = [];
+  const { container } = mount();
+  expect(state.enabled).toBe(false);
+  expect(container).toBeEmptyDOMElement();
+});

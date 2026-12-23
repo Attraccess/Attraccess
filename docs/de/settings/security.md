@@ -110,7 +110,7 @@ Antworten bei Ausloesung:
 - **`429 Too Many Requests`** mit `Retry-After`-Header, wenn eine IP die Schwelle ueberschreitet.
 - **`423 Locked`** mit `Retry-After`-Header bei einem gesperrten Konto, beim Login, bei der SSO-Kontoverknuepfung und bei der Identitaetspruefung.
 
-Erfolgreicher Login, erfolgreiche SSO-Kontoverknuepfung oder Admin-Unlock entsperrt das Konto. Admin-Unlock erfolgt ueber die Benutzerverwaltung.
+Erfolgreicher Login, erfolgreiche SSO-Kontoverknuepfung oder ein Administrator entsperrt das Konto. Solange ein Konto gesperrt ist, zeigt seine Seite unter **Benutzer** Personen mit der Berechtigung `users.update` **Gesperrt bis** und die Schaltflaeche **Entsperren**. Das Entsperren hebt die Sperre des Kontos und die Blockade seines Benutzernamens und seiner E-Mail-Adresse auf allen API-Instanzen auf: Die Person kann sich sofort von derselben Adresse wieder anmelden. Es steht im Audit-Log. Ein Administrator kann kein Konto entsperren, das mehr Berechtigungen hat als sein eigenes. Das Limit pro IP ueber alle Konten bleibt.
 
 ### Grenzen für Anfragen, die E-Mails auslösen
 
